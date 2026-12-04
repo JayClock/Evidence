@@ -6191,49 +6191,41 @@
                                       "id": "O7rea",
                                       "name": "ContextTag",
                                       "fill": "$muted-foreground",
-                                      "content": "设备采购框架合同",
+                                      "content": "采购履约上下文",
                                       "fontFamily": "Inter",
                                       "fontSize": 10,
                                       "fontWeight": "normal"
-                                    }
-                                  ]
-                                },
-                                {
-                                  "type": "frame",
-                                  "id": "xIdA7",
-                                  "name": "IdChip",
-                                  "gap": 4,
-                                  "alignItems": "center",
-                                  "children": [
-                                    {
-                                      "type": "text",
-                                      "id": "qnCg7",
-                                      "name": "EntityIdText",
-                                      "fill": "$muted-foreground",
-                                      "content": "ev.payment_request",
-                                      "fontFamily": "JetBrains Mono",
-                                      "fontSize": 10,
-                                      "fontWeight": "normal"
-                                    },
-                                    {
-                                      "type": "icon",
-                                      "id": "ra4F6",
-                                      "name": "CopyIdIcon",
-                                      "width": 10,
-                                      "height": 10,
-                                      "icon": "copy",
-                                      "library": "lucide",
-                                      "fill": "$muted-foreground"
                                     }
                                   ]
                                 }
                               ]
                             },
                             {
+                              "type": "text",
+                              "id": "uaqII",
+                              "name": "BusinessNameLabel",
+                              "fill": "$secondary-foreground",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "业务名称",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "500"
+                            },
+                            {
                               "type": "frame",
                               "id": "vyYSr",
-                              "name": "EntityNameRow",
+                              "name": "BusinessNameInput",
                               "width": "fill_container",
+                              "height": 28,
+                              "cornerRadius": 6,
+                              "stroke": "$border",
+                              "strokeWidth": 1,
+                              "strokeAlignment": "inner",
+                              "padding": [
+                                0,
+                                8
+                              ],
                               "justifyContent": "space_between",
                               "alignItems": "center",
                               "children": [
@@ -6242,58 +6234,9 @@
                                   "id": "Cwjw0",
                                   "name": "EntityLabel",
                                   "fill": "$foreground",
-                                  "content": "货款支付请求",
+                                  "content": "采购订单",
                                   "fontFamily": "Inter",
-                                  "fontSize": 14,
-                                  "fontWeight": "600"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "OzjaO",
-                                  "name": "EntityEngName",
-                                  "fill": "$muted-foreground",
-                                  "content": "PaymentRequest",
-                                  "fontFamily": "JetBrains Mono",
-                                  "fontSize": 11,
-                                  "fontWeight": "normal"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "Cw55r",
-                              "name": "PrimaryRoutePreview",
-                              "width": "fill_container",
-                              "fill": "$info-subtle",
-                              "cornerRadius": 5,
-                              "stroke": "$info-border",
-                              "strokeWidth": 1,
-                              "strokeAlignment": "inner",
-                              "gap": 6,
-                              "padding": [
-                                4,
-                                8
-                              ],
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "VZMF8",
-                                  "name": "RouteMethod",
-                                  "fill": "$info",
-                                  "content": "POST",
-                                  "fontFamily": "JetBrains Mono",
-                                  "fontSize": 10,
-                                  "fontWeight": "700"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "Nd9Vm",
-                                  "name": "RoutePath",
-                                  "fill": "$secondary-foreground",
-                                  "content": "/orders/{id}/payment-requests",
-                                  "fontFamily": "JetBrains Mono",
-                                  "fontSize": 10,
+                                  "fontSize": 12,
                                   "fontWeight": "normal"
                                 }
                               ]
@@ -6355,28 +6298,6 @@
                                   "fontWeight": "500"
                                 }
                               ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "xa3EX",
-                              "name": "Tab-关系与接口",
-                              "width": "fill_container",
-                              "height": "fill_container",
-                              "cornerRadius": 6,
-                              "justifyContent": "center",
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "rMrvz",
-                                  "name": "TabTxt-关系与接口",
-                                  "fill": "$muted-foreground",
-                                  "content": "关系与接口",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 11,
-                                  "fontWeight": "500"
-                                }
-                              ]
                             }
                           ]
                         },
@@ -6406,43 +6327,78 @@
                             },
                             {
                               "type": "frame",
-                              "id": "PziNO",
-                              "name": "RoleSelect",
+                              "id": "V3Pj3U",
+                              "name": "ResponsibleRoleRow",
                               "width": "fill_container",
-                              "height": 28,
-                              "fill": "$background",
-                              "cornerRadius": 6,
-                              "stroke": "$border",
-                              "strokeWidth": 1,
-                              "strokeAlignment": "inner",
-                              "padding": [
-                                0,
-                                8
-                              ],
+                              "gap": 12,
                               "justifyContent": "space_between",
                               "alignItems": "center",
                               "children": [
                                 {
                                   "type": "text",
-                                  "id": "jik6n",
-                                  "name": "RoleValue",
-                                  "fill": "$foreground",
-                                  "content": "经办：采购方财务专员",
+                                  "id": "b4acqc",
+                                  "name": "RoleLabel",
+                                  "fill": "$secondary-foreground",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "签署/经办角色",
                                   "fontFamily": "Inter",
                                   "fontSize": 11,
                                   "fontWeight": "normal"
                                 },
                                 {
-                                  "type": "icon",
-                                  "id": "QraAE",
-                                  "name": "Chevron",
-                                  "width": 12,
-                                  "height": 12,
-                                  "icon": "chevron-down",
-                                  "library": "lucide",
-                                  "fill": "$muted-foreground"
+                                  "type": "frame",
+                                  "id": "PziNO",
+                                  "name": "RoleSelect",
+                                  "width": 124,
+                                  "height": 28,
+                                  "fill": "$background",
+                                  "cornerRadius": 6,
+                                  "stroke": "$border",
+                                  "strokeWidth": 1,
+                                  "strokeAlignment": "inner",
+                                  "padding": [
+                                    0,
+                                    8
+                                  ],
+                                  "justifyContent": "space_between",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "jik6n",
+                                      "name": "RoleValue",
+                                      "fill": "$foreground",
+                                      "content": "采购方",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 11,
+                                      "fontWeight": "normal"
+                                    },
+                                    {
+                                      "type": "icon",
+                                      "id": "QraAE",
+                                      "name": "Chevron",
+                                      "width": 12,
+                                      "height": 12,
+                                      "icon": "chevron-down",
+                                      "library": "lucide",
+                                      "fill": "$muted-foreground"
+                                    }
+                                  ]
                                 }
                               ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "H4Fy6",
+                              "name": "ContractParties",
+                              "fill": "$muted-foreground",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "合同双方：采购方、供应商",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "normal"
                             },
                             {
                               "type": "text",
@@ -6451,7 +6407,7 @@
                               "fill": "$muted-foreground",
                               "textGrowth": "fixed-width",
                               "width": "fill_container",
-                              "content": "权利方：供应商  ·  义务方：采购方",
+                              "content": "权利方：采购方　义务方：供应商",
                               "fontFamily": "Inter",
                               "fontSize": 11,
                               "fontWeight": "normal"
@@ -6463,7 +6419,7 @@
                               "fill": "$secondary-foreground",
                               "textGrowth": "fixed-width",
                               "width": "fill_container",
-                              "content": "时间窗：验收确认后 7 个工作日内",
+                              "content": "履约承诺：下单后七日内交货",
                               "fontFamily": "Inter",
                               "fontSize": 11,
                               "fontWeight": "normal"
@@ -6501,7 +6457,7 @@
                               "fill": "$secondary-foreground",
                               "textGrowth": "fixed-width",
                               "width": "fill_container",
-                              "content": "乙方完成设备交付并签署验收单后，甲方应在 7 个工作日内完成尾款支付。",
+                              "content": "供应商应在采购方下单后七日内交付约定数量的设备。采购方签收后出具收货确认单。",
                               "lineHeight": 1.45,
                               "fontFamily": "Inter",
                               "fontSize": 11,
@@ -6513,265 +6469,6 @@
                               "name": "ClauseLoc",
                               "fill": "$muted-foreground",
                               "content": "《设备采购协议》第 4.2 条",
-                              "fontFamily": "Inter",
-                              "fontSize": 10,
-                              "fontWeight": "normal"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "frame",
-                          "id": "QpvKA",
-                          "name": "FulfillmentFlowCard",
-                          "width": "fill_container",
-                          "fill": "$surface",
-                          "cornerRadius": 8,
-                          "stroke": "$border",
-                          "strokeWidth": 1,
-                          "strokeAlignment": "inner",
-                          "layout": "vertical",
-                          "gap": 6,
-                          "padding": 10,
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "R4rrY",
-                              "name": "FlowTitle",
-                              "fill": "$secondary-foreground",
-                              "content": "履约流向",
-                              "fontFamily": "Inter",
-                              "fontSize": 11,
-                              "fontWeight": "600"
-                            },
-                            {
-                              "type": "frame",
-                              "id": "XBrIl",
-                              "name": "NormalPath",
-                              "width": "fill_container",
-                              "fill": "$success-subtle",
-                              "cornerRadius": 6,
-                              "stroke": "$success-border",
-                              "strokeWidth": 1,
-                              "strokeAlignment": "inner",
-                              "padding": [
-                                6,
-                                8
-                              ],
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "OtI4Y",
-                                  "name": "OkText",
-                                  "fill": "$success",
-                                  "textGrowth": "fixed-width",
-                                  "width": "fill_container",
-                                  "content": "✓ 正常完成 → 收到「货款支付确认」",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 11,
-                                  "fontWeight": "normal"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "i2GtEB",
-                              "name": "BreachPath",
-                              "width": "fill_container",
-                              "fill": "$warning-subtle",
-                              "cornerRadius": 6,
-                              "stroke": "$warning-border",
-                              "strokeWidth": 1,
-                              "strokeAlignment": "inner",
-                              "padding": [
-                                6,
-                                8
-                              ],
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "WcqT7",
-                                  "name": "WarnText",
-                                  "fill": "$warning",
-                                  "textGrowth": "fixed-width",
-                                  "width": "fill_container",
-                                  "content": "⚠ 逾期未付 → 触发「违约索赔请求」",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 11,
-                                  "fontWeight": "normal"
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "type": "frame",
-                          "id": "lw46I",
-                          "name": "KeyDataSummaryCard",
-                          "width": "fill_container",
-                          "fill": "$surface",
-                          "cornerRadius": 8,
-                          "stroke": "$border",
-                          "strokeWidth": 1,
-                          "strokeAlignment": "inner",
-                          "layout": "vertical",
-                          "gap": 6,
-                          "padding": 10,
-                          "children": [
-                            {
-                              "type": "frame",
-                              "id": "fC4cm",
-                              "name": "KeyHead",
-                              "width": "fill_container",
-                              "justifyContent": "space_between",
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "PDtJm",
-                                  "name": "KeyTitle",
-                                  "fill": "$secondary-foreground",
-                                  "content": "关键业务要素 (4)",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 11,
-                                  "fontWeight": "600"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "j2b8VQ",
-                                  "name": "KeyTabHint",
-                                  "fill": "$primary",
-                                  "content": "规则与字段 →",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 10,
-                                  "fontWeight": "500"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "TVhAx",
-                              "name": "Row-应付尾款金额",
-                              "width": "fill_container",
-                              "fill": "$background",
-                              "cornerRadius": 4,
-                              "padding": [
-                                5,
-                                8
-                              ],
-                              "justifyContent": "space_between",
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "FI3qR",
-                                  "name": "KeyName",
-                                  "fill": "$foreground",
-                                  "content": "应付尾款金额",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 11,
-                                  "fontWeight": "500"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "xRUsy",
-                                  "name": "KeySource",
-                                  "fill": "$muted-foreground",
-                                  "content": "服务端派生 · CEL",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 10,
-                                  "fontWeight": "normal"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "npGK7",
-                              "name": "Row-最晚付款日",
-                              "width": "fill_container",
-                              "fill": "$background",
-                              "cornerRadius": 4,
-                              "padding": [
-                                5,
-                                8
-                              ],
-                              "justifyContent": "space_between",
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "Z7lwt",
-                                  "name": "KeyName",
-                                  "fill": "$foreground",
-                                  "content": "最晚付款日",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 11,
-                                  "fontWeight": "500"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "nnRAl",
-                                  "name": "KeySource",
-                                  "fill": "$muted-foreground",
-                                  "content": "入参 · Date",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 10,
-                                  "fontWeight": "normal"
-                                }
-                              ]
-                            }
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "Hl7rY",
-                      "name": "InspectorFooter",
-                      "width": "fill_container",
-                      "stroke": "$border",
-                      "strokeWidth": {
-                        "top": 1
-                      },
-                      "strokeAlignment": "inner",
-                      "padding": [
-                        10,
-                        12
-                      ],
-                      "children": [
-                        {
-                          "type": "frame",
-                          "id": "g4ZHdU",
-                          "name": "KeyDataLedgerBtn",
-                          "width": "fill_container",
-                          "height": 32,
-                          "fill": "$surface",
-                          "cornerRadius": 6,
-                          "stroke": "$border",
-                          "strokeWidth": 1,
-                          "strokeAlignment": "inner",
-                          "padding": [
-                            0,
-                            10
-                          ],
-                          "justifyContent": "space_between",
-                          "alignItems": "center",
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "PF9tp",
-                              "name": "BtnLabel",
-                              "fill": "$foreground",
-                              "content": "查看核心要素台账",
-                              "fontFamily": "Inter",
-                              "fontSize": 11,
-                              "fontWeight": "500"
-                            },
-                            {
-                              "type": "text",
-                              "id": "XsbZX",
-                              "name": "BtnShortcut",
-                              "fill": "$muted-foreground",
-                              "content": "Alt+L",
                               "fontFamily": "Inter",
                               "fontSize": 10,
                               "fontWeight": "normal"
@@ -11794,7 +11491,7 @@
                     {
                       "type": "frame",
                       "id": "fKATZ",
-                      "name": "DevInspectorBody",
+                      "name": "EntityInspectorPane",
                       "clip": true,
                       "width": "fill_container",
                       "height": "fill_container",
@@ -11804,7 +11501,7 @@
                       "children": [
                         {
                           "type": "frame",
-                          "id": "uhf1u",
+                          "id": "sWsuu",
                           "name": "EntityAnchorCard",
                           "width": "fill_container",
                           "fill": "$background",
@@ -11818,59 +11515,52 @@
                           "children": [
                             {
                               "type": "frame",
-                              "id": "j4Xcjm",
-                              "name": "IdRow",
+                              "id": "TWfU9",
+                              "name": "AnchorTagsRow",
                               "width": "fill_container",
                               "justifyContent": "space_between",
                               "alignItems": "center",
                               "children": [
                                 {
                                   "type": "frame",
-                                  "id": "EhPo2",
-                                  "name": "IdLeft",
+                                  "id": "p4Eh7",
+                                  "name": "TagLeft",
                                   "gap": 6,
                                   "alignItems": "center",
                                   "children": [
                                     {
-                                      "type": "text",
-                                      "id": "E90sL9",
-                                      "name": "EntityId",
-                                      "fill": "$foreground",
-                                      "content": "ev.payment_request",
-                                      "fontFamily": "JetBrains Mono",
-                                      "fontSize": 11,
-                                      "fontWeight": "600"
+                                      "type": "frame",
+                                      "id": "v2pKE",
+                                      "name": "KindBadge",
+                                      "fill": "$domain-evidence-subtle",
+                                      "cornerRadius": 999,
+                                      "stroke": "$domain-evidence-border",
+                                      "strokeWidth": 1,
+                                      "strokeAlignment": "inner",
+                                      "padding": [
+                                        2,
+                                        7
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "A4GyVA",
+                                          "name": "KindText",
+                                          "fill": "$domain-evidence",
+                                          "content": "履约请求",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 10,
+                                          "fontWeight": "500"
+                                        }
+                                      ]
                                     },
                                     {
-                                      "type": "icon",
-                                      "id": "yqFl4",
-                                      "name": "CopyId",
-                                      "width": 12,
-                                      "height": 12,
-                                      "icon": "copy",
-                                      "library": "lucide",
-                                      "fill": "$muted-foreground"
-                                    }
-                                  ]
-                                },
-                                {
-                                  "type": "frame",
-                                  "id": "oYab7",
-                                  "name": "StereoChip",
-                                  "fill": "$muted",
-                                  "cornerRadius": 4,
-                                  "padding": [
-                                    2,
-                                    6
-                                  ],
-                                  "children": [
-                                    {
                                       "type": "text",
-                                      "id": "h6H3T",
-                                      "name": "StereoText",
-                                      "fill": "$secondary-foreground",
-                                      "content": "<fulfillment_request>",
-                                      "fontFamily": "JetBrains Mono",
+                                      "id": "Cu62y",
+                                      "name": "ContextTag",
+                                      "fill": "$muted-foreground",
+                                      "content": "采购履约上下文",
+                                      "fontFamily": "Inter",
                                       "fontSize": 10,
                                       "fontWeight": "normal"
                                     }
@@ -11880,61 +11570,42 @@
                             },
                             {
                               "type": "text",
-                              "id": "Ic6YY",
-                              "name": "EntityTitle",
-                              "fill": "$foreground",
-                              "content": "货款支付请求 · PaymentRequest",
+                              "id": "rZonl",
+                              "name": "BusinessNameLabel",
+                              "fill": "$secondary-foreground",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "业务名称",
                               "fontFamily": "Inter",
-                              "fontSize": 13,
-                              "fontWeight": "600"
+                              "fontSize": 11,
+                              "fontWeight": "500"
                             },
                             {
                               "type": "frame",
-                              "id": "u2VwG4",
-                              "name": "RoutePill",
+                              "id": "TImn2",
+                              "name": "BusinessNameInput",
                               "width": "fill_container",
-                              "fill": "$dev-subtle",
+                              "height": 28,
                               "cornerRadius": 6,
-                              "stroke": "$dev-border",
+                              "stroke": "$border",
                               "strokeWidth": 1,
                               "strokeAlignment": "inner",
-                              "gap": 6,
                               "padding": [
-                                4,
+                                0,
                                 8
                               ],
                               "justifyContent": "space_between",
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "type": "frame",
-                                  "id": "Z2iQsw",
-                                  "name": "RouteLeft",
-                                  "width": "fill_container",
-                                  "gap": 6,
-                                  "alignItems": "center",
-                                  "children": [
-                                    {
-                                      "type": "text",
-                                      "id": "Vgayv",
-                                      "name": "Method",
-                                      "fill": "$dev-accent",
-                                      "content": "POST",
-                                      "fontFamily": "JetBrains Mono",
-                                      "fontSize": 10,
-                                      "fontWeight": "700"
-                                    },
-                                    {
-                                      "type": "text",
-                                      "id": "Yq5vC",
-                                      "name": "Path",
-                                      "fill": "$foreground",
-                                      "content": "/orders/{id}/payment-requests",
-                                      "fontFamily": "JetBrains Mono",
-                                      "fontSize": 10,
-                                      "fontWeight": "normal"
-                                    }
-                                  ]
+                                  "type": "text",
+                                  "id": "iHR3t",
+                                  "name": "EntityLabel",
+                                  "fill": "$foreground",
+                                  "content": "采购订单",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
                                 }
                               ]
                             }
@@ -11996,28 +11667,6 @@
                                   "fontWeight": "600"
                                 }
                               ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "FuzGp",
-                              "name": "Tab-关系与接口",
-                              "width": "fill_container",
-                              "height": "fill_container",
-                              "cornerRadius": 6,
-                              "justifyContent": "center",
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "V4a4q",
-                                  "name": "TabTxt-关系与接口",
-                                  "fill": "$muted-foreground",
-                                  "content": "关系与接口",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 11,
-                                  "fontWeight": "500"
-                                }
-                              ]
                             }
                           ]
                         },
@@ -12076,7 +11725,7 @@
                             {
                               "type": "frame",
                               "id": "hnSPW",
-                              "name": "Row-amount: Money",
+                              "name": "Row-totalAmount",
                               "width": "fill_container",
                               "stroke": "$border",
                               "strokeWidth": {
@@ -12095,7 +11744,7 @@
                                   "id": "nD7uT",
                                   "name": "FieldName",
                                   "fill": "$foreground",
-                                  "content": "amount: Money",
+                                  "content": "⌄  totalAmount: money",
                                   "fontFamily": "JetBrains Mono",
                                   "fontSize": 11,
                                   "fontWeight": "normal"
@@ -12159,8 +11808,120 @@
                             },
                             {
                               "type": "frame",
+                              "id": "rtTk4",
+                              "name": "ExpandedCelRow",
+                              "width": "fill_container",
+                              "fill": "$code-surface",
+                              "layout": "vertical",
+                              "gap": 4,
+                              "padding": [
+                                8,
+                                10
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "HyTnq",
+                                  "name": "CelTitle",
+                                  "fill": "$code-key",
+                                  "content": "采购总额 · 核心要素",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 10,
+                                  "fontWeight": "500"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "DIIFb",
+                                  "name": "CelExpr",
+                                  "fill": "$code-string",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "quote.unitPrice * quote.quantity",
+                                  "fontFamily": "JetBrains Mono",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "BcaYm",
+                              "name": "FieldSourceActions",
+                              "width": "fill_container",
+                              "fill": "$background",
+                              "stroke": "$border",
+                              "strokeWidth": {
+                                "top": 1
+                              },
+                              "strokeAlignment": "inner",
+                              "layout": "vertical",
+                              "gap": 8,
+                              "padding": 10,
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "DRWgY",
+                                  "name": "FieldSourceBtnRow",
+                                  "width": "fill_container",
+                                  "gap": 8,
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "biw3S",
+                                      "name": "LockRequestInputBtn",
+                                      "width": "fill_container",
+                                      "height": 28,
+                                      "fill": "$surface",
+                                      "cornerRadius": 6,
+                                      "stroke": "$border",
+                                      "strokeWidth": 1,
+                                      "strokeAlignment": "inner",
+                                      "justifyContent": "center",
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "F9IIUh",
+                                          "name": "LockRequestInputLabel",
+                                          "fill": "$foreground",
+                                          "content": "设为入参",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 11,
+                                          "fontWeight": "500"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "H409h",
+                                      "name": "AiEditCelBtn",
+                                      "width": "fill_container",
+                                      "height": 28,
+                                      "fill": "$primary",
+                                      "cornerRadius": 6,
+                                      "justifyContent": "center",
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "mEmrb",
+                                          "name": "AiEditCelLabel",
+                                          "fill": "$primary-foreground",
+                                          "content": "✨ AI 编辑派生公式",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 11,
+                                          "fontWeight": "600"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
                               "id": "pltWw",
-                              "name": "Row-dueDate: Date",
+                              "name": "Row-status",
                               "width": "fill_container",
                               "stroke": "$border",
                               "strokeWidth": {
@@ -12179,7 +11940,7 @@
                                   "id": "ZvoBI",
                                   "name": "FieldName",
                                   "fill": "$foreground",
-                                  "content": "dueDate: Date",
+                                  "content": "›  status: string",
                                   "fontFamily": "JetBrains Mono",
                                   "fontSize": 11,
                                   "fontWeight": "normal"
@@ -12244,7 +12005,7 @@
                             {
                               "type": "frame",
                               "id": "XyDP8",
-                              "name": "Row-invoiceRef: String",
+                              "name": "Row-orderNo",
                               "width": "fill_container",
                               "stroke": "$border",
                               "strokeWidth": {
@@ -12263,7 +12024,7 @@
                                   "id": "H0tpMN",
                                   "name": "FieldName",
                                   "fill": "$foreground",
-                                  "content": "invoiceRef: String",
+                                  "content": "›  orderNo: string",
                                   "fontFamily": "JetBrains Mono",
                                   "fontSize": 11,
                                   "fontWeight": "normal"
@@ -12328,7 +12089,7 @@
                             {
                               "type": "frame",
                               "id": "t8ZupR",
-                              "name": "Row-remark: String",
+                              "name": "Row-orderedAt",
                               "width": "fill_container",
                               "stroke": "$border",
                               "strokeWidth": {
@@ -12347,7 +12108,7 @@
                                   "id": "WRpJ3",
                                   "name": "FieldName",
                                   "fill": "$foreground",
-                                  "content": "remark: String",
+                                  "content": "›  orderedAt: timestamp",
                                   "fontFamily": "JetBrains Mono",
                                   "fontSize": 11,
                                   "fontWeight": "normal"
@@ -12398,134 +12159,10 @@
                                           "id": "q1tdJ",
                                           "name": "ApiText",
                                           "fill": "$secondary-foreground",
-                                          "content": "可选",
+                                          "content": "必填",
                                           "fontFamily": "Inter",
                                           "fontSize": 10,
                                           "fontWeight": "normal"
-                                        }
-                                      ]
-                                    }
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "rtTk4",
-                              "name": "ExpandedCelRow",
-                              "width": "fill_container",
-                              "fill": "$code-surface",
-                              "layout": "vertical",
-                              "gap": 4,
-                              "padding": [
-                                8,
-                                10
-                              ],
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "HyTnq",
-                                  "name": "CelTitle",
-                                  "fill": "$code-key",
-                                  "content": "ƒ amount 派生公式 (CEL)",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 10,
-                                  "fontWeight": "500"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "DIIFb",
-                                  "name": "CelExpr",
-                                  "fill": "$code-string",
-                                  "textGrowth": "fixed-width",
-                                  "width": "fill_container",
-                                  "content": "order.totalAmount * contract.finalRatio",
-                                  "fontFamily": "JetBrains Mono",
-                                  "fontSize": 11,
-                                  "fontWeight": "normal"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "BcaYm",
-                              "name": "FieldSourceActions",
-                              "width": "fill_container",
-                              "fill": "$background",
-                              "stroke": "$border",
-                              "strokeWidth": {
-                                "top": 1
-                              },
-                              "strokeAlignment": "inner",
-                              "layout": "vertical",
-                              "gap": 8,
-                              "padding": 10,
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "tPu40",
-                                  "name": "FieldSourceHint",
-                                  "fill": "$muted-foreground",
-                                  "textGrowth": "fixed-width",
-                                  "width": "fill_container",
-                                  "content": "字段来源：入参支持单向锁定，派生公式统一由 AI 核对口径后修订。",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 10,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "frame",
-                                  "id": "DRWgY",
-                                  "name": "FieldSourceBtnRow",
-                                  "width": "fill_container",
-                                  "gap": 8,
-                                  "children": [
-                                    {
-                                      "type": "frame",
-                                      "id": "biw3S",
-                                      "name": "LockRequestInputBtn",
-                                      "width": "fill_container",
-                                      "height": 28,
-                                      "fill": "$surface",
-                                      "cornerRadius": 6,
-                                      "stroke": "$border",
-                                      "strokeWidth": 1,
-                                      "strokeAlignment": "inner",
-                                      "justifyContent": "center",
-                                      "alignItems": "center",
-                                      "children": [
-                                        {
-                                          "type": "text",
-                                          "id": "F9IIUh",
-                                          "name": "LockRequestInputLabel",
-                                          "fill": "$foreground",
-                                          "content": "设为入参",
-                                          "fontFamily": "Inter",
-                                          "fontSize": 11,
-                                          "fontWeight": "500"
-                                        }
-                                      ]
-                                    },
-                                    {
-                                      "type": "frame",
-                                      "id": "H409h",
-                                      "name": "AiEditCelBtn",
-                                      "width": "fill_container",
-                                      "height": 28,
-                                      "fill": "$primary",
-                                      "cornerRadius": 6,
-                                      "justifyContent": "center",
-                                      "alignItems": "center",
-                                      "children": [
-                                        {
-                                          "type": "text",
-                                          "id": "mEmrb",
-                                          "name": "AiEditCelLabel",
-                                          "fill": "$primary-foreground",
-                                          "content": "✨ AI 编辑派生公式",
-                                          "fontFamily": "Inter",
-                                          "fontSize": 11,
-                                          "fontWeight": "600"
                                         }
                                       ]
                                     }
@@ -12538,7 +12175,7 @@
                         {
                           "type": "frame",
                           "id": "IV17A",
-                          "name": "RuleSummaryCard",
+                          "name": "InvariantRulesSection",
                           "width": "fill_container",
                           "fill": "$background",
                           "cornerRadius": 8,
@@ -12552,9 +12189,9 @@
                             {
                               "type": "text",
                               "id": "qR6Yo",
-                              "name": "RuleSumTitle",
+                              "name": "SectionTitle",
                               "fill": "$secondary-foreground",
-                              "content": "履约与合规状态",
+                              "content": "业务约束",
                               "fontFamily": "Inter",
                               "fontSize": 11,
                               "fontWeight": "600"
@@ -12562,277 +12199,245 @@
                             {
                               "type": "text",
                               "id": "uMHJd",
-                              "name": "RuleSumText",
+                              "name": "RuleLabel",
                               "fill": "$muted-foreground",
                               "textGrowth": "fixed-width",
                               "width": "fill_container",
-                              "content": "完成规则 1 条 · 违约规则 1 条 · 不变式 1 条 · CEL 表达式已就地展开",
+                              "content": "采购总额为正 · rule.order-total",
                               "fontFamily": "Inter",
                               "fontSize": 11,
                               "fontWeight": "normal"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "yjE6M",
+                              "name": "InvariantFormula",
+                              "width": "fill_container",
+                              "fill": "$code-surface",
+                              "cornerRadius": 4,
+                              "layout": "vertical",
+                              "padding": [
+                                4,
+                                8
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "ZJO8M",
+                                  "name": "Expression",
+                                  "fill": "$code-foreground",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "order.totalAmount > 0",
+                                  "fontFamily": "JetBrains Mono",
+                                  "fontSize": 10,
+                                  "fontWeight": "normal"
+                                }
+                              ]
                             }
                           ]
                         },
                         {
                           "type": "frame",
-                          "id": "z0G4sZ",
-                          "name": "LinkedCandidateRoutesCard",
+                          "id": "glCsV",
+                          "name": "FulfillmentPairSection",
                           "width": "fill_container",
-                          "fill": "$background",
-                          "cornerRadius": 8,
-                          "stroke": "$border",
-                          "strokeWidth": 1,
                           "layout": "vertical",
-                          "gap": 6,
-                          "padding": 10,
+                          "gap": 7,
                           "children": [
                             {
-                              "type": "frame",
-                              "id": "YTpUs",
-                              "name": "LinkedRoutesHeader",
+                              "type": "text",
+                              "id": "OLzHT",
+                              "name": "SectionTitle",
+                              "fill": "$foreground",
+                              "textGrowth": "fixed-width",
                               "width": "fill_container",
-                              "justifyContent": "space_between",
-                              "alignItems": "center",
+                              "content": "履约结构",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "Gbk88",
+                              "name": "Completion",
+                              "width": "fill_container",
+                              "fill": "$surface",
+                              "cornerRadius": 6,
+                              "stroke": "$border",
+                              "strokeWidth": 1,
+                              "strokeAlignment": "inner",
+                              "layout": "vertical",
+                              "gap": 5,
+                              "padding": 8,
                               "children": [
                                 {
                                   "type": "text",
-                                  "id": "PxBRX",
-                                  "name": "LinkedRoutesTitle",
-                                  "fill": "$secondary-foreground",
-                                  "content": "关联接口 (候选全集 · 2 条)",
+                                  "id": "j146H",
+                                  "name": "CompletionTitle",
+                                  "fill": "$foreground",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "完成条件",
                                   "fontFamily": "Inter",
                                   "fontSize": 11,
                                   "fontWeight": "600"
                                 },
                                 {
                                   "type": "text",
-                                  "id": "Uicxb",
-                                  "name": "GoDeliveryLink",
-                                  "fill": "$primary",
-                                  "content": "交付中心勾选 →",
+                                  "id": "tg7CH",
+                                  "name": "CompletionRule",
+                                  "fill": "$secondary-foreground",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "按期收货 · rule.order-received",
                                   "fontFamily": "Inter",
-                                  "fontSize": 10.5,
+                                  "fontSize": 11,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "c1F8J",
+                                  "name": "CompletionFormula",
+                                  "width": "fill_container",
+                                  "fill": "$code-surface",
+                                  "cornerRadius": 4,
+                                  "layout": "vertical",
+                                  "padding": [
+                                    4,
+                                    8
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "B2vCrv",
+                                      "name": "Expression",
+                                      "fill": "$code-foreground",
+                                      "textGrowth": "fixed-width",
+                                      "width": "fill_container",
+                                      "content": "receipt.receivedAt <= order.orderedAt + duration(\"168h\")",
+                                      "fontFamily": "JetBrains Mono",
+                                      "fontSize": 10,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "tltUc",
+                                  "name": "ReceiptTitle",
+                                  "fill": "$foreground",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "对应完成凭证",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 11,
                                   "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "e9vuwm",
+                                  "name": "Receipt",
+                                  "fill": "$secondary-foreground",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "收货确认单",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal"
                                 }
                               ]
                             },
                             {
                               "type": "frame",
-                              "id": "hDSlJ",
-                              "name": "CandRoute POST",
+                              "id": "D6bRi",
+                              "name": "Breach",
                               "width": "fill_container",
                               "fill": "$surface",
-                              "cornerRadius": 4,
+                              "cornerRadius": 6,
                               "stroke": "$border",
                               "strokeWidth": 1,
-                              "gap": 8,
-                              "padding": [
-                                5,
-                                8
-                              ],
-                              "justifyContent": "space_between",
-                              "alignItems": "center",
+                              "strokeAlignment": "inner",
+                              "layout": "vertical",
+                              "gap": 5,
+                              "padding": 8,
                               "children": [
                                 {
+                                  "type": "text",
+                                  "id": "sYHna",
+                                  "name": "BreachTitle",
+                                  "fill": "$foreground",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "违约条件",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 11,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "PrKkw",
+                                  "name": "BreachRule",
+                                  "fill": "$secondary-foreground",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "逾期未交 · rule.delivery-overdue",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal"
+                                },
+                                {
                                   "type": "frame",
-                                  "id": "b4ptF",
-                                  "name": "ChkWrap",
-                                  "gap": 4,
-                                  "alignItems": "center",
+                                  "id": "MDe2l",
+                                  "name": "BreachFormula",
+                                  "width": "fill_container",
+                                  "fill": "$code-surface",
+                                  "cornerRadius": 4,
+                                  "layout": "vertical",
+                                  "padding": [
+                                    4,
+                                    8
+                                  ],
                                   "children": [
                                     {
-                                      "type": "frame",
-                                      "id": "WPJGi",
-                                      "name": "Checkbox",
-                                      "width": 13,
-                                      "height": 13,
-                                      "fill": "$muted",
-                                      "cornerRadius": 3,
-                                      "stroke": "$border-strong",
-                                      "strokeWidth": 1,
-                                      "justifyContent": "center",
-                                      "alignItems": "center",
-                                      "children": [
-                                        {
-                                          "type": "text",
-                                          "id": "DEkdG",
-                                          "name": "Tick",
-                                          "fill": "$muted-foreground",
-                                          "content": "✓",
-                                          "fontFamily": "Inter",
-                                          "fontSize": 9,
-                                          "fontWeight": "700"
-                                        }
-                                      ]
-                                    },
-                                    {
                                       "type": "text",
-                                      "id": "DhJKU",
-                                      "name": "LockIcon",
-                                      "fill": "$muted-foreground",
-                                      "content": "🔒",
-                                      "fontFamily": "Inter",
-                                      "fontSize": 9.5,
+                                      "id": "p6c55o",
+                                      "name": "Expression",
+                                      "fill": "$code-foreground",
+                                      "textGrowth": "fixed-width",
+                                      "width": "fill_container",
+                                      "content": "receipt == null && now > order.orderedAt + duration(\"168h\")",
+                                      "fontFamily": "JetBrains Mono",
+                                      "fontSize": 10,
                                       "fontWeight": "normal"
                                     }
                                   ]
                                 },
                                 {
-                                  "type": "frame",
-                                  "id": "i4BkiH",
-                                  "name": "Left",
+                                  "type": "text",
+                                  "id": "q5w0YP",
+                                  "name": "OutcomesTitle",
+                                  "fill": "$foreground",
+                                  "textGrowth": "fixed-width",
                                   "width": "fill_container",
-                                  "gap": 6,
-                                  "alignItems": "center",
-                                  "children": [
-                                    {
-                                      "type": "text",
-                                      "id": "l5V6T",
-                                      "name": "Method",
-                                      "fill": "$info",
-                                      "content": "POST",
-                                      "fontFamily": "JetBrains Mono",
-                                      "fontSize": 10,
-                                      "fontWeight": "700"
-                                    },
-                                    {
-                                      "type": "text",
-                                      "id": "DMeXV",
-                                      "name": "Path",
-                                      "fill": "$foreground",
-                                      "textGrowth": "fixed-width",
-                                      "width": "fill_container",
-                                      "content": "/orders/{id}/payment-requests",
-                                      "fontFamily": "JetBrains Mono",
-                                      "fontSize": 10,
-                                      "fontWeight": "normal"
-                                    }
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "Fi002",
-                              "name": "CandRoute GET",
-                              "width": "fill_container",
-                              "fill": "$surface",
-                              "cornerRadius": 4,
-                              "stroke": "$border",
-                              "strokeWidth": 1,
-                              "gap": 8,
-                              "padding": [
-                                5,
-                                8
-                              ],
-                              "justifyContent": "space_between",
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "frame",
-                                  "id": "f0lHG",
-                                  "name": "ChkWrap",
-                                  "gap": 4,
-                                  "alignItems": "center",
-                                  "children": [
-                                    {
-                                      "type": "frame",
-                                      "id": "r921Vz",
-                                      "name": "Checkbox",
-                                      "width": 13,
-                                      "height": 13,
-                                      "fill": "$surface",
-                                      "cornerRadius": 3,
-                                      "stroke": "$border-strong",
-                                      "strokeWidth": 1,
-                                      "justifyContent": "center",
-                                      "alignItems": "center"
-                                    }
-                                  ]
+                                  "content": "处置约定",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 11,
+                                  "fontWeight": "600"
                                 },
                                 {
-                                  "type": "frame",
-                                  "id": "rMkKO",
-                                  "name": "Left",
+                                  "type": "text",
+                                  "id": "U04GIZ",
+                                  "name": "CompensationRequest",
+                                  "fill": "$secondary-foreground",
+                                  "textGrowth": "fixed-width",
                                   "width": "fill_container",
-                                  "gap": 6,
-                                  "alignItems": "center",
-                                  "children": [
-                                    {
-                                      "type": "text",
-                                      "id": "GbLgS",
-                                      "name": "Method",
-                                      "fill": "$muted-foreground",
-                                      "content": "GET",
-                                      "fontFamily": "JetBrains Mono",
-                                      "fontSize": 10,
-                                      "fontWeight": "700"
-                                    },
-                                    {
-                                      "type": "text",
-                                      "id": "y3u0l",
-                                      "name": "Path",
-                                      "fill": "$muted-foreground",
-                                      "textGrowth": "fixed-width",
-                                      "width": "fill_container",
-                                      "content": "/orders/{id}/payment-requests",
-                                      "fontFamily": "JetBrains Mono",
-                                      "fontSize": 10,
-                                      "fontWeight": "normal"
-                                    }
-                                  ]
+                                  "content": "•  违约索赔请求",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal"
                                 }
                               ]
-                            }
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "xECnq",
-                      "width": "fill_container",
-                      "stroke": "$border",
-                      "strokeWidth": {
-                        "top": 1
-                      },
-                      "strokeAlignment": "inner",
-                      "padding": 12,
-                      "children": [
-                        {
-                          "type": "frame",
-                          "id": "XHulV",
-                          "width": "fill_container",
-                          "height": 32,
-                          "fill": "$surface",
-                          "cornerRadius": 6,
-                          "stroke": "$border",
-                          "strokeWidth": 1,
-                          "strokeAlignment": "inner",
-                          "padding": [
-                            0,
-                            12
-                          ],
-                          "justifyContent": "space_between",
-                          "alignItems": "center",
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "to7Hv",
-                              "fill": "$foreground",
-                              "content": "查看核心要素台账",
-                              "fontFamily": "Inter",
-                              "fontSize": 11,
-                              "fontWeight": "500"
-                            },
-                            {
-                              "type": "text",
-                              "id": "WTRKL",
-                              "fill": "$muted-foreground",
-                              "content": "Alt+L",
-                              "fontFamily": "Inter",
-                              "fontSize": 10,
-                              "fontWeight": "normal"
                             }
                           ]
                         }
@@ -12905,7 +12510,7 @@
               "id": "rlMtM",
               "name": "FrameTitle",
               "fill": "$foreground",
-              "content": "08 - Right Inspector States（统一右侧检查器状态：模型总览 / 关系详情 / 实体关系与接口 Tab）",
+              "content": "08 - Right Inspector States（模型总览 / 关系详情 / 履约确认详情）",
               "fontFamily": "Inter",
               "fontSize": 18,
               "fontWeight": "600"
@@ -13817,7 +13422,7 @@
                 {
                   "type": "frame",
                   "id": "vp7Og",
-                  "name": "EntityInspectorPane (关系与接口 Tab)",
+                  "name": "EntityInspectorPane (履约确认 · 业务与权责)",
                   "width": "fill_container",
                   "height": 670,
                   "fill": "$surface",
@@ -13895,33 +13500,60 @@
                           "children": [
                             {
                               "type": "frame",
-                              "id": "qbqyq",
-                              "name": "AnchorTop",
-                              "width": "fill_container",
-                              "justifyContent": "space_between",
+                              "id": "k0EdyO",
+                              "name": "TagLeft",
+                              "gap": 6,
                               "alignItems": "center",
                               "children": [
                                 {
-                                  "type": "text",
-                                  "id": "qi45x",
-                                  "name": "EntityName",
-                                  "fill": "$foreground",
-                                  "content": "货款支付请求 · PaymentRequest",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 13,
-                                  "fontWeight": "600"
+                                  "type": "frame",
+                                  "id": "WNFFv",
+                                  "name": "KindBadge",
+                                  "fill": "$domain-evidence-subtle",
+                                  "cornerRadius": 999,
+                                  "stroke": "$domain-evidence-border",
+                                  "strokeWidth": 1,
+                                  "strokeAlignment": "inner",
+                                  "padding": [
+                                    2,
+                                    7
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "pCvz7",
+                                      "name": "KindText",
+                                      "fill": "$domain-evidence",
+                                      "content": "履约确认",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 10,
+                                      "fontWeight": "500"
+                                    }
+                                  ]
                                 },
                                 {
                                   "type": "text",
-                                  "id": "oBDYG",
-                                  "name": "EntityId",
+                                  "id": "bf0st",
+                                  "name": "ContextTag",
                                   "fill": "$muted-foreground",
-                                  "content": "ev.payment_request",
-                                  "fontFamily": "JetBrains Mono",
+                                  "content": "采购履约上下文",
+                                  "fontFamily": "Inter",
                                   "fontSize": 10,
                                   "fontWeight": "normal"
                                 }
                               ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "gJeWg",
+                              "name": "EntityLabel",
+                              "fill": "$foreground",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "收货确认单",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "600"
                             }
                           ]
                         },
@@ -13942,6 +13574,7 @@
                               "name": "Tab-业务与权责",
                               "width": "fill_container",
                               "height": "fill_container",
+                              "fill": "$surface",
                               "cornerRadius": 6,
                               "justifyContent": "center",
                               "alignItems": "center",
@@ -13950,11 +13583,11 @@
                                   "type": "text",
                                   "id": "MtMF7",
                                   "name": "Txt-业务与权责",
-                                  "fill": "$muted-foreground",
+                                  "fill": "$foreground",
                                   "content": "业务与权责",
                                   "fontFamily": "Inter",
                                   "fontSize": 11,
-                                  "fontWeight": "500"
+                                  "fontWeight": "600"
                                 }
                               ]
                             },
@@ -13979,134 +13612,77 @@
                                   "fontWeight": "500"
                                 }
                               ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "xsJlJ",
-                              "name": "Tab-关系与接口",
-                              "width": "fill_container",
-                              "height": "fill_container",
-                              "fill": "$surface",
-                              "cornerRadius": 6,
-                              "justifyContent": "center",
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "PejoS",
-                                  "name": "Txt-关系与接口",
-                                  "fill": "$foreground",
-                                  "content": "关系与接口",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 11,
-                                  "fontWeight": "600"
-                                }
-                              ]
                             }
                           ]
                         },
                         {
                           "type": "frame",
-                          "id": "w9Besh",
-                          "name": "RelationshipFlowSection",
+                          "id": "TWJ7l",
+                          "name": "ResponsibilityCard",
                           "width": "fill_container",
                           "fill": "$surface",
-                          "cornerRadius": 8,
+                          "cornerRadius": 6,
                           "stroke": "$border",
                           "strokeWidth": 1,
                           "strokeAlignment": "inner",
                           "layout": "vertical",
-                          "gap": 6,
-                          "padding": 10,
+                          "gap": 5,
+                          "padding": 8,
                           "children": [
                             {
                               "type": "text",
-                              "id": "SDzxQ",
-                              "name": "RfTitle",
-                              "fill": "$secondary-foreground",
-                              "content": "关联关系流向 (2)",
+                              "id": "sXUxV",
+                              "name": "SectionTitle",
+                              "fill": "$foreground",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "权责与时间窗",
                               "fontFamily": "Inter",
                               "fontSize": 11,
                               "fontWeight": "600"
                             },
                             {
-                              "type": "frame",
-                              "id": "dPOgA",
-                              "name": "上游 · triggers",
+                              "type": "text",
+                              "id": "f8lnA",
+                              "name": "ResponsibleRole",
+                              "fill": "$secondary-foreground",
+                              "textGrowth": "fixed-width",
                               "width": "fill_container",
-                              "fill": "$background",
-                              "cornerRadius": 5,
-                              "padding": [
-                                5,
-                                8
-                              ],
-                              "justifyContent": "space_between",
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "sFEBs",
-                                  "name": "EdgeTag",
-                                  "fill": "$muted-foreground",
-                                  "content": "上游 · triggers",
-                                  "fontFamily": "JetBrains Mono",
-                                  "fontSize": 10,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "iFgUJ",
-                                  "name": "EdgePath",
-                                  "fill": "$foreground",
-                                  "content": "履约验收单 → 货款支付请求",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 10,
-                                  "fontWeight": "normal"
-                                }
-                              ]
+                              "content": "签署/经办角色　采购方",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "normal"
                             },
                             {
-                              "type": "frame",
-                              "id": "EZMGp",
-                              "name": "下游 · fulfills",
+                              "type": "text",
+                              "id": "xUjYR",
+                              "name": "ContractParties",
+                              "fill": "$secondary-foreground",
+                              "textGrowth": "fixed-width",
                               "width": "fill_container",
-                              "fill": "$background",
-                              "cornerRadius": 5,
-                              "padding": [
-                                5,
-                                8
-                              ],
-                              "justifyContent": "space_between",
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "Lf3T1",
-                                  "name": "EdgeTag",
-                                  "fill": "$muted-foreground",
-                                  "content": "下游 · fulfills",
-                                  "fontFamily": "JetBrains Mono",
-                                  "fontSize": 10,
-                                  "fontWeight": "normal"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "G30ehf",
-                                  "name": "EdgePath",
-                                  "fill": "$foreground",
-                                  "content": "货款支付请求 → 货款支付确认",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 10,
-                                  "fontWeight": "normal"
-                                }
-                              ]
+                              "content": "合同双方：采购方、供应商",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "text",
+                              "id": "JH0ml",
+                              "name": "RightsAndObligations",
+                              "fill": "$secondary-foreground",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "权利方：采购方　义务方：供应商",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "normal"
                             }
                           ]
                         },
                         {
                           "type": "frame",
-                          "id": "A5og7z",
-                          "name": "LinkedCandidateRoutesCard",
+                          "id": "yhNqo",
+                          "name": "ClauseCard",
                           "width": "fill_container",
                           "fill": "$background",
                           "cornerRadius": 8,
@@ -14114,161 +13690,48 @@
                           "strokeWidth": 1,
                           "strokeAlignment": "inner",
                           "layout": "vertical",
-                          "gap": 6,
+                          "gap": 4,
                           "padding": 10,
                           "children": [
                             {
-                              "type": "frame",
-                              "id": "I2Akg",
-                              "name": "RoutesHead",
-                              "width": "fill_container",
-                              "justifyContent": "space_between",
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "Ve52J",
-                                  "name": "RoutesTitle",
-                                  "fill": "$secondary-foreground",
-                                  "content": "关联接口 (候选全集 · 2 条)",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 11,
-                                  "fontWeight": "600"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "t4Vno",
-                                  "name": "GoDelivery",
-                                  "fill": "$primary",
-                                  "content": "打开工程交付中心 →",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 10,
-                                  "fontWeight": "500"
-                                }
-                              ]
+                              "type": "text",
+                              "id": "SaBdh",
+                              "name": "ClauseTitle",
+                              "fill": "$secondary-foreground",
+                              "content": "依据条款原文",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "600"
                             },
                             {
-                              "type": "frame",
-                              "id": "s9HdL9",
-                              "name": "Route-POST",
+                              "type": "text",
+                              "id": "oC66S",
+                              "name": "ClauseBody",
+                              "fill": "$secondary-foreground",
+                              "textGrowth": "fixed-width",
                               "width": "fill_container",
-                              "fill": "$surface",
-                              "cornerRadius": 6,
-                              "stroke": "$border",
-                              "strokeWidth": 1,
-                              "strokeAlignment": "inner",
-                              "gap": 8,
-                              "padding": [
-                                6,
-                                8
-                              ],
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "frame",
-                                  "id": "eu9gh",
-                                  "name": "Chk",
-                                  "width": 14,
-                                  "height": 14,
-                                  "fill": "$primary",
-                                  "cornerRadius": 3,
-                                  "stroke": "$primary",
-                                  "strokeWidth": 1,
-                                  "justifyContent": "center",
-                                  "alignItems": "center",
-                                  "children": [
-                                    {
-                                      "type": "icon",
-                                      "id": "jfgpL",
-                                      "name": "ChkIcon",
-                                      "width": 10,
-                                      "height": 10,
-                                      "icon": "check",
-                                      "library": "lucide",
-                                      "fill": "$primary-foreground"
-                                    }
-                                  ]
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "WnEeW",
-                                  "name": "Method",
-                                  "fill": "$info",
-                                  "content": "POST",
-                                  "fontFamily": "JetBrains Mono",
-                                  "fontSize": 10,
-                                  "fontWeight": "700"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "dyXiP",
-                                  "name": "Path",
-                                  "fill": "$foreground",
-                                  "content": "/orders/{id}/payment-requests",
-                                  "fontFamily": "JetBrains Mono",
-                                  "fontSize": 10,
-                                  "fontWeight": "normal"
-                                }
-                              ]
+                              "content": "采购方签收后出具收货确认单。",
+                              "lineHeight": 1.45,
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "normal"
                             },
                             {
-                              "type": "frame",
-                              "id": "tskBF",
-                              "name": "Route-GET",
-                              "width": "fill_container",
-                              "fill": "$surface",
-                              "cornerRadius": 6,
-                              "stroke": "$border",
-                              "strokeWidth": 1,
-                              "strokeAlignment": "inner",
-                              "gap": 8,
-                              "padding": [
-                                6,
-                                8
-                              ],
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "frame",
-                                  "id": "bqmbg",
-                                  "name": "Chk",
-                                  "width": 14,
-                                  "height": 14,
-                                  "fill": "$surface",
-                                  "cornerRadius": 3,
-                                  "stroke": "$border-strong",
-                                  "strokeWidth": 1,
-                                  "justifyContent": "center",
-                                  "alignItems": "center"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "hmG9V",
-                                  "name": "Method",
-                                  "fill": "$muted-foreground",
-                                  "content": "GET",
-                                  "fontFamily": "JetBrains Mono",
-                                  "fontSize": 10,
-                                  "fontWeight": "700"
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "RczxX",
-                                  "name": "Path",
-                                  "fill": "$foreground",
-                                  "content": "/orders/{id}/payment-requests",
-                                  "fontFamily": "JetBrains Mono",
-                                  "fontSize": 10,
-                                  "fontWeight": "normal"
-                                }
-                              ]
+                              "type": "text",
+                              "id": "N2wMo",
+                              "name": "ClauseLoc",
+                              "fill": "$muted-foreground",
+                              "content": "《设备采购协议》第 4.2 条",
+                              "fontFamily": "Inter",
+                              "fontSize": 10,
+                              "fontWeight": "normal"
                             }
                           ]
                         },
                         {
                           "type": "frame",
                           "id": "V70Xd",
-                          "name": "RegistryGroups",
+                          "name": "NotesCard",
                           "width": "fill_container",
                           "fill": "$surface",
                           "cornerRadius": 8,
@@ -14282,9 +13745,9 @@
                             {
                               "type": "text",
                               "id": "gOFRC",
-                              "name": "RegTitle",
+                              "name": "SectionTitle",
                               "fill": "$secondary-foreground",
-                              "content": "引用来源与注册表",
+                              "content": "备注",
                               "fontFamily": "Inter",
                               "fontSize": 11,
                               "fontWeight": "600"
@@ -14292,70 +13755,11 @@
                             {
                               "type": "text",
                               "id": "UvrEs",
-                              "name": "RegItem",
-                              "fill": "$muted-foreground",
-                              "content": "• 协议原文：clauses/procurement.md#4.2",
-                              "fontFamily": "JetBrains Mono",
-                              "fontSize": 10,
-                              "fontWeight": "normal"
-                            }
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "yfRMr",
-                      "name": "Footer",
-                      "width": "fill_container",
-                      "height": 48,
-                      "stroke": "$border",
-                      "strokeWidth": {
-                        "top": 1
-                      },
-                      "strokeAlignment": "inner",
-                      "padding": [
-                        0,
-                        12
-                      ],
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "frame",
-                          "id": "vV47M",
-                          "name": "KeyDataLedgerBtn",
-                          "width": "fill_container",
-                          "height": 32,
-                          "fill": "$surface",
-                          "cornerRadius": 6,
-                          "stroke": "$border",
-                          "strokeWidth": 1,
-                          "strokeAlignment": "inner",
-                          "padding": [
-                            0,
-                            10
-                          ],
-                          "justifyContent": "space_between",
-                          "alignItems": "center",
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "J1w9a",
-                              "name": "BtnLabel",
-                              "fill": "$foreground",
-                              "content": "查看核心要素台账",
+                              "name": "Notes",
+                              "fill": "$secondary-foreground",
+                              "content": "分批交货时，每批分别签收。",
                               "fontFamily": "Inter",
                               "fontSize": 11,
-                              "fontWeight": "500"
-                            },
-                            {
-                              "type": "text",
-                              "id": "v2Jfs",
-                              "name": "BtnShortcut",
-                              "fill": "$muted-foreground",
-                              "content": "Alt+L",
-                              "fontFamily": "Inter",
-                              "fontSize": 10,
                               "fontWeight": "normal"
                             }
                           ]
