@@ -4,14 +4,15 @@ import type { AddressInfo } from 'node:net';
 import {
   assertOpenApiContract,
   HYPERMEDIA_MEDIA_TYPES,
-  hypermediaFormatOf,
+  readPublishedProjection,
+  renderHypermedia,
   type DeliveryContract,
   type HypermediaFormat,
 } from '@evidence-poc/evidence-api';
 import { parseResponsePath } from '@evidence-poc/evidence-api/delivery';
 import {
   checkWorkspacePath,
-  serviceContractPath,
+  contextContractPath,
 } from '@evidence-poc/evidence-model-io';
 import type { SuiteFlow, SuiteStep } from '../delivery/scenarioProjector.js';
 import { createDriftInspector } from './driftInspector.js';
@@ -26,6 +27,8 @@ interface StubOperation {
   names: string[];
   pattern: RegExp;
   contract: Operation;
+  navigation: ReturnType<typeof renderHypermedia>;
+  itemPath: string;
   mediaType: HypermediaType;
   inspect?: ReturnType<typeof createDriftInspector>;
 }
@@ -35,14 +38,27 @@ const segments = (template: string) => template.split(/\{([^{}]+)\}/g);
 
 export async function loadStubContracts(
   workspaceRoot: string,
-  serviceIds: readonly string[],
+  contextIds: readonly string[],
   modelId: string,
   expectedFormat: HypermediaFormat,
 ): Promise<StubContracts> {
+  if (!contextIds.length) return new Map();
+  const projection = readPublishedProjection(workspaceRoot);
+  if (
+    projection.modelId !== modelId ||
+    projection.hypermediaFormat !== expectedFormat
+  )
+    throw new Error(
+      'Published projection does not match the acceptance model or hypermedia format. Run evidence export.',
+    );
+  const graph = {
+    links: projection.hypermedia,
+    affordances: projection.affordances,
+  };
   return new Map(
     await Promise.all(
-      serviceIds.map(async (serviceId) => {
-        const file = serviceContractPath(workspaceRoot, serviceId);
+      contextIds.map(async (contextId) => {
+        const file = contextContractPath(workspaceRoot, contextId);
         checkWorkspacePath(workspaceRoot, file, 'file');
         let document: DeliveryContract;
         try {
@@ -52,36 +68,43 @@ export async function loadStubContracts(
           await assertOpenApiContract(document);
         } catch (error) {
           throw new Error(
-            `Cannot load stub contract for ${serviceId}. Run evidence export --openapi or supply --stub-map.`,
+            `Cannot load stub contract for ${contextId}. Run evidence export --openapi or supply --stub-map.`,
             { cause: error },
           );
         }
-        if (
-          document['x-evidence-service'] !== serviceId ||
-          document['x-evidence-model'] !== modelId
-        )
-          throw new Error(
-            `Stub contract ${file} belongs to another service or model`,
-          );
-        const format = hypermediaFormatOf(document);
-        if (format !== expectedFormat)
-          throw new Error(
-            `Stub contract ${file} uses ${format}; the acceptance suite requires ${expectedFormat}. Run evidence export.`,
-          );
-        const mediaType = HYPERMEDIA_MEDIA_TYPES[format];
+        const owned = new Map(
+          projection.routes
+            .filter((route) => route.contextRef === contextId)
+            .map((route) => [`${route.method} ${route.path}`, route]),
+        );
+        const mediaType = HYPERMEDIA_MEDIA_TYPES[expectedFormat];
         const operations: StubOperation[] = [];
         for (const [route, methods] of Object.entries(document.paths)) {
           const parts = segments(route);
           for (const verb of ['get', 'post'] as const) {
             const contract = methods[verb];
             if (!contract) continue;
+            const method = verb === 'get' ? 'GET' : 'POST';
+            const metadata = owned.get(`${method} ${route}`);
+            if (!metadata || metadata.operationId !== contract.operationId)
+              throw new Error(
+                `Stub operation ${method} ${route} disagrees with projection.json`,
+              );
             const schema = field(
               field(field(contract.requestBody, 'content'), 'application/json'),
               'schema',
             );
             operations.push({
               route,
-              method: verb === 'get' ? 'GET' : 'POST',
+              method,
+              itemPath: metadata.itemPath,
+              navigation: renderHypermedia(graph, metadata.id, {
+                format: expectedFormat,
+                selfHref:
+                  metadata.responseShape === 'collection'
+                    ? route
+                    : metadata.itemPath,
+              }),
               contract,
               mediaType,
               names: parts.filter((_, index) => index % 2 === 1),
@@ -98,7 +121,9 @@ export async function loadStubContracts(
             });
           }
         }
-        return [serviceId, operations] as const;
+        if (operations.length !== owned.size)
+          throw new Error(`Incomplete stub contract for ${contextId}`);
+        return [contextId, operations] as const;
       }),
     ),
   );
@@ -147,14 +172,11 @@ interface StoredResource {
 }
 
 function representation(
-  response: unknown,
+  operation: StubOperation,
   resource: StoredResource,
-  mediaType: HypermediaType,
   locations: ReadonlyMap<string, string>,
 ) {
-  const media = field(field(response, 'content'), mediaType);
-  const templates = field(media, 'x-evidence-link-templates');
-  const conditional = field(media, 'x-evidence-conditional-templates');
+  const { _links: templates, _templates: forms } = operation.navigation;
   const results = new Map(
     resource.step.asyncPoll?.results.map(({ name, afterStepRef }) => [
       name,
@@ -164,7 +186,6 @@ function representation(
   const links: [string, unknown][] = [];
   if (templates && typeof templates === 'object') {
     for (const [rel, value] of Object.entries(templates)) {
-      if (field(conditional, rel)) continue;
       const linksForRel = (Array.isArray(value) ? value : [value]).flatMap(
         (template: unknown) => {
           const href = field(template, 'href');
@@ -191,19 +212,15 @@ function representation(
     }
   }
   const _links = Object.fromEntries(links);
-  const forms = field(media, 'x-evidence-action-templates');
-  const actions =
-    mediaType === HYPERMEDIA_MEDIA_TYPES['hal-forms'] &&
-    forms &&
-    typeof forms === 'object'
-      ? Object.entries(forms).flatMap(([key, template]) => {
-          const target = field(template, 'target');
-          if (field(conditional, key) || typeof target !== 'string') return [];
-          return [
-            [key, { ...template, target: bind(target, resource.parameters) }],
-          ];
-        })
-      : [];
+  const actions = forms
+    ? Object.entries(forms).flatMap(([key, template]) => {
+        const target = field(template, 'target');
+        if (typeof target !== 'string') return [];
+        return [
+          [key, { ...template, target: bind(target, resource.parameters) }],
+        ];
+      })
+    : [];
   return {
     ...resource.value,
     _links,
@@ -217,7 +234,7 @@ export async function startContractStubs(
   flow: SuiteFlow,
 ) {
   const locations = new Map<string, string>();
-  const byService = new Map<
+  const byContext = new Map<
     string,
     {
       steps: SuiteStep[];
@@ -226,11 +243,11 @@ export async function startContractStubs(
     }
   >();
   for (const [id, operations] of contracts) {
-    const steps = flow.steps.filter(({ serviceId }) => serviceId === id);
+    const steps = flow.steps.filter(({ contextRef }) => contextRef === id);
     if (steps.length)
-      byService.set(id, { steps, resources: new Map(), operations });
+      byContext.set(id, { steps, resources: new Map(), operations });
   }
-  const server = byService.size
+  const server = byContext.size
     ? createServer(async (req, res) => {
         const reply = (
           status: number,
@@ -243,7 +260,7 @@ export async function startContractStubs(
         try {
           const { pathname } = webUrl(req.url ?? '/', 'http://localhost');
           const [, id, publicPath] = /^\/([^/]+)(\/.*)$/.exec(pathname) ?? [];
-          const stub = id && byService.get(id);
+          const stub = id && byContext.get(id);
           if (!stub || !publicPath)
             return reply(404, { error: 'UNKNOWN_STUB' });
           const { operations, steps, resources } = stub;
@@ -266,12 +283,7 @@ export async function startContractStubs(
               return reply(404, { error: 'STUB_OPERATION_NOT_FOUND' });
             return reply(
               200,
-              representation(
-                detail.contract.responses?.['200'],
-                resource,
-                detail.mediaType,
-                locations,
-              ),
+              representation(detail, resource, locations),
               detail.mediaType,
             );
           }
@@ -300,10 +312,8 @@ export async function startContractStubs(
               decodeURIComponent(match[index + 1]!),
             ]),
           );
-          const location = field(
-            field(field(response, 'headers'), 'Location'),
-            'x-evidence-uri-template',
-          );
+          const location =
+            field(field(response, 'headers'), 'Location') && contract.itemPath;
           const resource: StoredResource = {
             step,
             value: value as Record<string, unknown>,
@@ -327,7 +337,7 @@ export async function startContractStubs(
           }
           return reply(
             step.status,
-            representation(response, resource, contract.mediaType, locations),
+            representation(contract, resource, locations),
             contract.mediaType,
           );
         } catch (error) {
@@ -346,12 +356,12 @@ export async function startContractStubs(
     recordLocation(ref: string, href: string) {
       locations.set(ref, href);
     },
-    address(serviceId: string, pathname: string, search: string) {
+    address(contextId: string, pathname: string, search: string) {
       const address = server?.address() as AddressInfo | undefined;
-      if (!address || !byService.has(serviceId))
-        throw new Error(`Missing HTTP stub for ${serviceId}`);
+      if (!address || !byContext.has(contextId))
+        throw new Error(`Missing HTTP stub for ${contextId}`);
       return new URL(
-        `http://127.0.0.1:${address.port}/${serviceId}${pathname}${search}`,
+        `http://127.0.0.1:${address.port}/${contextId}${pathname}${search}`,
       );
     },
     async close() {

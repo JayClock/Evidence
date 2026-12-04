@@ -6,8 +6,7 @@ import {
 } from '@evidence-poc/evidence-model-io';
 import {
   loadModel,
-  canonicalJson,
-  serviceContractsOf,
+  releaseFilesOf,
   writeOutput,
   planContextDelivery,
   verifyContextDelivery,
@@ -70,11 +69,12 @@ export async function exportContexts(
           release,
         } = openWorkspace(root);
         checkWorkspacePath(project, release, 'directory');
-        const files: Record<string, string> = {
-          'openapi.json': canonicalJson(plan.release.openapi),
-        };
-        for (const { serviceId, contract } of serviceContractsOf(plan.release))
-          files[`services/${serviceId}/openapi.json`] = canonicalJson(contract);
+        const files = Object.fromEntries(
+          releaseFilesOf(plan.release).map(({ path, content }) => [
+            path,
+            content,
+          ]),
+        );
         const releaseStatus = verifyDeliverables(release, files);
         checkWorkspacePath(project, out, 'directory');
         if (verify) {

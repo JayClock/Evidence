@@ -44,7 +44,7 @@ const hypermediaRequirements = {
   requiredLinkRels: z.array(name),
   requiredTemplateKeys: z.array(name).optional(),
 };
-const suiteVersion = 10;
+const suiteVersion = 11;
 const manifest = z.object({
   version: z.literal(suiteVersion),
   projection: z.object({
@@ -60,7 +60,7 @@ const manifest = z.object({
               z.object({
                 ref: z.string().min(1),
                 contextRef: name,
-                serviceId: name,
+
                 navigation,
                 dependencies: z.array(name),
                 route: z.object({

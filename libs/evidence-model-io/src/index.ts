@@ -28,7 +28,7 @@ export {
   openWorkspace,
   findWorkspace,
   initializeWorkspace,
-  serviceContractPath,
+  contextContractPath,
   writeWorkspaceFile,
 } from './workspace.js';
 export {

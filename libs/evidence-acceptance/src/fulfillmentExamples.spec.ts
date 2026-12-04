@@ -25,7 +25,7 @@ it.each([
   'sprint-delivery',
   'video-vip-membership',
 ])(
-  'projects immutable evidence and ships a deployment-independent v10 suite for %s',
+  'projects immutable evidence and ships a deployment-independent v11 suite for %s',
   async (name) => {
     const { document, snapshot, flows } = await loadExample(name);
     const published = await readAcceptanceSuite(
@@ -49,10 +49,8 @@ it.each([
     for (const { steps } of published.flows) {
       for (const step of steps) {
         expect(
-          snapshot.services.find(
-            ({ contextRef }) => contextRef === step.contextRef,
-          )?.id,
-        ).toBe(step.serviceId);
+          snapshot.contexts.find(({ id }) => id === step.contextRef)?.id,
+        ).toBe(step.contextRef);
         if (step.navigation.kind === 'entry')
           expect(path.isAbsolute(step.navigation.path)).toBe(true);
       }
@@ -463,8 +461,8 @@ it('branches after membership activation and refunds only the original payment d
     ]),
   );
   expect(
-    snapshot.services.find(
-      ({ contextRef }) => contextRef === '42eeb3c9-671f-57ec-8d84-75873a4801bb',
+    snapshot.contexts.find(
+      ({ id }) => id === '42eeb3c9-671f-57ec-8d84-75873a4801bb',
     )?.supplies,
   ).toContain('5a519521-61de-5f6d-8198-97ac3ef6ab99');
   expect(

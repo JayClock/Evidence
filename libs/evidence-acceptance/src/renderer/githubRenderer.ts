@@ -31,14 +31,14 @@ const checkout = `
           persist-credentials: false`;
 
 export function renderGithubWorkflows(
-  topology: Pick<DeliveryTopology, 'services'>,
+  topology: Pick<DeliveryTopology, 'contexts'>,
   hypermediaFormat: HypermediaFormat = 'hal',
 ): Record<string, string> {
-  const services = topology.services
+  const contexts = topology.contexts
     .filter(({ routes }) => routes.length)
     .map(({ id }) => id)
     .sort();
-  const diff = services.length
+  const diff = contexts.length
     ? `
   contract-diff:
     if: github.event_name == 'pull_request'
@@ -46,7 +46,7 @@ export function renderGithubWorkflows(
     strategy:
       fail-fast: false
       matrix:
-        service: ${JSON.stringify(services)}
+        context: ${JSON.stringify(contexts)}
     steps:${checkout}
       - uses: actions/checkout@v4
         with:
@@ -55,18 +55,18 @@ export function renderGithubWorkflows(
           persist-credentials: false${setup}      - name: Install the pinned OpenAPI comparator
         working-directory: .evidence-toolchain
         run: pnpm api:setup
-      - name: Compare the published service contract
+      - name: Compare the published context contract
         env:
-          SERVICE_ID: \${{ matrix.service }}
+          CONTEXT_ID: \${{ matrix.context }}
         run: |
-          if [[ ! -f ".evidence-baseline/.evidence/delivery/release/services/$SERVICE_ID/openapi.json" ]]; then
-            printf 'No baseline contract for new service %s\\n' "$SERVICE_ID"
+          if [[ ! -f ".evidence-baseline/.evidence/delivery/release/contexts/$CONTEXT_ID/openapi.json" ]]; then
+            printf 'No baseline contract for new context %s\\n' "$CONTEXT_ID"
             exit 0
           fi
-          node .evidence-toolchain/apps/cli/dist/cli.js diff .evidence-baseline . --service "$SERVICE_ID"
+          node .evidence-toolchain/apps/cli/dist/cli.js diff .evidence-baseline . --context "$CONTEXT_ID"
 `
     : '';
-  const currentServices = JSON.stringify(services);
+  const currentContexts = JSON.stringify(contexts);
   const compareRemoved = `
   removed-contracts:
     if: github.event_name == 'pull_request'
@@ -76,16 +76,16 @@ export function renderGithubWorkflows(
         with:
           ref: \${{ github.event.pull_request.base.sha }}
           persist-credentials: false
-      - name: Check for removed service contracts
+      - name: Check for removed context contracts
         env:
-          CURRENT_SERVICES: '${currentServices}'
+          CURRENT_CONTEXTS: '${currentContexts}'
         run: |
           shopt -s nullglob
           result=0
-          for contract in .evidence/delivery/release/services/*/openapi.json; do
-            service="$(basename "$(dirname "$contract")")"
-            if ! jq -e --arg service "$service" 'index($service) != null' <<< "$CURRENT_SERVICES" >/dev/null; then
-              printf 'Removed published service contract: %s\\n' "$service" >&2
+          for contract in .evidence/delivery/release/contexts/*/openapi.json; do
+            context="$(basename "$(dirname "$contract")")"
+            if ! jq -e --arg context "$context" 'index($context) != null' <<< "$CURRENT_CONTEXTS" >/dev/null; then
+              printf 'Removed published context contract: %s\\n' "$context" >&2
               result=1
             fi
           done
@@ -143,7 +143,7 @@ on:
         type: number
         default: 4
       stub_map:
-        description: JSON map of service IDs to HTTP stub URLs
+        description: JSON map of context IDs to HTTP stub URLs
         type: string
 
 permissions:

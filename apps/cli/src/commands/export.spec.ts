@@ -59,7 +59,6 @@ it('exports validated contracts and native acceptance together, deterministicall
   const before = readFileSync(path.join(paths.release, 'openapi.json'), 'utf8');
   expect(JSON.parse(before)).toMatchObject({
     openapi: '3.1.0',
-    'x-evidence-hypermedia-format': 'hal',
   });
   expect(await dispatch(args, context())).toBe(0);
   expect(readFileSync(path.join(paths.release, 'openapi.json'), 'utf8')).toBe(
@@ -68,7 +67,12 @@ it('exports validated contracts and native acceptance together, deterministicall
 });
 it('selects individual artifacts without stale mixed generations', async () => {
   expect(await dispatch(['export', '--openapi'], context())).toBe(0);
-  expect(readdirSync(paths.release)).toEqual(['openapi.json', 'services']);
+  expect(readdirSync(paths.release)).toEqual([
+    'contexts',
+    'openapi.json',
+    'projection.json',
+    'topology.json',
+  ]);
   expect(
     await dispatch(['export', '--tests', '--format', 'bruno'], context()),
   ).toBe(1);
@@ -90,7 +94,10 @@ it('exports and verifies HAL-FORMS contracts, acceptance and the generated workf
   );
   const service = JSON.parse(
     readFileSync(
-      path.join(paths.release, 'services/service.procurement/openapi.json'),
+      path.join(
+        paths.release,
+        'contexts/49eed369-c00a-5d32-a50b-e138642ff58b/openapi.json',
+      ),
       'utf8',
     ),
   );
@@ -101,13 +108,12 @@ it('exports and verifies HAL-FORMS contracts, acceptance and the generated workf
     ),
   );
   for (const artifact of [contract, service]) {
-    expect(artifact['x-evidence-hypermedia-format']).toBe('hal-forms');
     expect(
       artifact.paths['/agreements'].post.responses['201'].content,
     ).toHaveProperty(['application/prs.hal-forms+json']);
   }
   expect(suite).toMatchObject({
-    version: 10,
+    version: 11,
     projection: { hypermediaFormat: 'hal-forms' },
   });
   expect(suite.projection.flows[0].steps[1].navigation).toMatchObject({
@@ -211,7 +217,7 @@ it('syncs and verifies context API drafts without replacing the directory as a t
   ]);
   const artifact = path.join(
     out,
-    'services/b42f9151-623d-5450-b4a0-8d9713d923bf/openapi.json',
+    'contexts/b42f9151-623d-5450-b4a0-8d9713d923bf/openapi.json',
   );
   expect(readFileSync(artifact, 'utf8')).toContain('/product-procurements');
   const rulesDir = path.join(fm, 'rules');
@@ -228,8 +234,9 @@ it('syncs and verifies context API drafts without replacing the directory as a t
   expect(await dispatch(args, context())).toBe(0);
   expect(readFileSync(artifact)).toEqual(before);
   expect(
-    JSON.parse(readFileSync(path.join(out, 'openapi.json'), 'utf8')),
-  ).toMatchObject({ 'x-evidence-delivery-state': 'partial' });
+    JSON.parse(readFileSync(path.join(out, 'delivery-status.json'), 'utf8'))
+      .contexts,
+  ).toContainEqual(expect.objectContaining({ status: 'blocked' }));
   expect(
     await dispatch(['export', '--out', 'delivery', '--openapi'], context()),
   ).toBe(1);
@@ -265,7 +272,7 @@ it('manages only owned workflows, verifies their bytes and supports opting out',
   expect(await dispatch(['export', '--github-only'], context())).toBe(0);
   const gate = path.join(paths.workflows, 'evidence-contract-gate.yml');
   const previous = readFileSync(gate, 'utf8');
-  expect(previous).toContain('"service.procurement"');
+  expect(previous).toContain('"49eed369-c00a-5d32-a50b-e138642ff58b"');
   expect(
     await dispatch(['export', '--github-only', '--verify'], context()),
   ).toBe(0);

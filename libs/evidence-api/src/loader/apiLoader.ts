@@ -1,3 +1,4 @@
+import type { EvidenceApiSnapshot } from '../types.js';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import {
@@ -67,6 +68,18 @@ export function readPublishedContract(
 
 export function readPublishedHypermediaFormat(root: string): HypermediaFormat {
   return hypermediaFormatOf(readPublishedContract(root) ?? {});
+}
+
+export function readPublishedProjection(root: string): EvidenceApiSnapshot {
+  const file = path.join(workspacePaths(root).release, 'projection.json');
+  checkWorkspacePath(root, file, 'file');
+  const data: unknown = JSON.parse(readFileSync(file, 'utf8'));
+  const issues = validateProjection(data);
+  if (issues.length)
+    throw new Error(
+      `Invalid projection ${file}: ${issues.map((issue) => issue.message).join(', ')}`,
+    );
+  return data as EvidenceApiSnapshot;
 }
 
 const SEPARATORS = new Set(['.yaml', '.yml']);

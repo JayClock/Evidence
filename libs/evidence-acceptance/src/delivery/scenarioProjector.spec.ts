@@ -406,7 +406,6 @@ it('compiles mandatory hypermedia, Location reads and a confirmation-bound async
   expect(detail).toMatchObject({
     navigation: { kind: 'follow-location', fromStepRef: 'payment#requested' },
     contextRef: submitted!.contextRef,
-    serviceId: submitted!.serviceId,
   });
   expect(confirm!.requiredLinkRels).toContain('self');
 });

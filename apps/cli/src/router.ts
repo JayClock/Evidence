@@ -61,7 +61,10 @@ export function createCli(context: CommandContext = defaultContext()): CAC {
     .option('--filter <pattern>', 'Filter acceptance flows')
     .option('--tag <label>', 'Filter tags (repeatable)', { type: [] })
     .option('--scope <contextId>', 'Test a single Context against the target')
-    .option('--stub-map <json-or-file>', 'Service IDs mapped to HTTP stub URLs')
+    .option(
+      '--stub-map <json-or-file>',
+      'Context or deployment unit IDs mapped to HTTP stub URLs',
+    )
     .option('--concurrency <n>', 'Maximum parallel flows', { default: '4' })
     .option(
       '--allow-drift',
@@ -93,8 +96,8 @@ export function createCli(context: CommandContext = defaultContext()): CAC {
     .command('diff <base> <target>', 'Compare contracts')
     .option('--format <format>', 'json | markdown (default: markdown)')
     .option(
-      '--service <serviceId>',
-      'Compare a published service contract between workspaces',
+      '--context <contextId>',
+      'Compare a published context contract between workspaces',
     )
     .action((base: string, target: string, options: CommandOptions) =>
       diffCommand(base, target, options, context),

@@ -113,7 +113,7 @@ export function fingerprintFlow(flow: SuiteFlow): string {
     const { navigation, asyncPoll } = step;
     return {
       contextRef: step.contextRef,
-      serviceId: step.serviceId,
+
       method: step.route.method,
       path: step.route.path,
       bindings: bindings(step.parameters, step.ref),

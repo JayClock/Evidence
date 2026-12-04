@@ -34,7 +34,7 @@ function request(overrides: Partial<SuiteStep> = {}): SuiteStep {
   return {
     ref: 'receipt',
     contextRef: '417445ab-176c-529b-ac0c-1ec41ff4104d',
-    serviceId: 'service.payment',
+
     navigation: { kind: 'entry', path: route.path },
     dependencies: [],
     requiredLinkRels: ['self'],
@@ -634,20 +634,14 @@ it('follows a named HAL-FORMS result across contract-backed dependency stubs', a
   );
   try {
     const workspace = await initializeWorkspace(workspaceRoot, model);
-    const {
-      files: { 'openapi.json': aggregate, ...suite },
-      serviceFiles,
-    } = await renderDeliverables(model, {
+    const { files: suite, releaseFiles } = await renderDeliverables(model, {
       openapi: true,
       tests: true,
       bruno: false,
       hypermediaFormat: 'hal-forms',
     });
     await mkdir(workspace.delivery, { recursive: true });
-    writeOutput(workspace.release, {
-      'openapi.json': aggregate!,
-      ...serviceFiles,
-    });
+    writeOutput(workspace.release, releaseFiles);
     writeOutput(workspace.acceptance, suite);
     const { flows, modelId, hypermediaFormat } = await readAcceptanceSuite(
       workspace.acceptance,
@@ -662,7 +656,7 @@ it('follows a named HAL-FORMS result across contract-backed dependency stubs', a
     ]);
     const stubContracts = await loadStubContracts(
       workspace.root,
-      ['service.procurement', 'service.gateway'],
+      [ref('context.procurement'), ref('context.gateway')],
       modelId,
       hypermediaFormat,
     );

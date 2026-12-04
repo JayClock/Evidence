@@ -84,7 +84,7 @@ export async function exportCommand(
         selection,
         hypermediaFormat,
       });
-  const { 'openapi.json': contract, ...acceptance } = delivery?.files ?? {};
+  const acceptance = delivery?.files ?? {};
   for (const warning of delivery?.warnings ?? [])
     context.stderr(`${warning.code}: ${warning.message}`);
   const workflows =
@@ -106,11 +106,8 @@ export async function exportCommand(
     workflows &&
     checkManagedFiles(workspace.root, workflows, { forWrite: !verify });
   const outputs: [string, Record<string, string>][] = [];
-  if (openapi && contract !== undefined)
-    outputs.push([
-      workspace.release,
-      { 'openapi.json': contract, ...delivery?.serviceFiles },
-    ]);
+  if (openapi && delivery)
+    outputs.push([workspace.release, delivery.releaseFiles]);
   if (tests) outputs.push([workspace.acceptance, acceptance]);
   for (const [directory] of outputs)
     checkWorkspacePath(workspace.root, directory, 'directory');

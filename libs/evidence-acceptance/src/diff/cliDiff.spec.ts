@@ -81,7 +81,7 @@ it('compares exported service contracts without re-projecting them', async () =>
     const target = path.join(directory, 'candidate.json');
     writeFileSync(
       base,
-      outputs['services/service.product-procurement/openapi.json']!,
+      outputs['contexts/b42f9151-623d-5450-b4a0-8d9713d923bf/openapi.json']!,
     );
     const options = { base, target, format: 'json' } as const;
     expect(
@@ -103,8 +103,8 @@ it('compares exported service contracts without re-projecting them', async () =>
     });
     writeFileSync(target, outputs['openapi.json']!);
     expect(await runDiff(options)).toMatchObject({
-      exitCode: 2,
-      error: expect.stringContaining('API_SERVICE_MISMATCH'),
+      exitCode: 0,
+      output: { hasBreakingChanges: false },
     });
   } finally {
     rmSync(directory, { recursive: true, force: true });

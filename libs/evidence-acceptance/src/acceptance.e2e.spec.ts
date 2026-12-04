@@ -218,19 +218,15 @@ it.each(['hal', 'hal-forms'] as const)(
     const workspaceRoot = path.join(root, 'deployment');
     mkdirSync(workspaceRoot);
     const workspace = await initializeWorkspace(workspaceRoot, document);
-    const { files, serviceFiles } = await renderDeliverables(document, {
+    const { files, releaseFiles } = await renderDeliverables(document, {
       openapi: true,
       tests: true,
       bruno: false,
       hypermediaFormat,
     });
-    const { 'openapi.json': openapi, ...suiteFiles } = files;
     mkdirSync(path.dirname(workspace.release), { recursive: true });
-    writeOutput(workspace.release, {
-      'openapi.json': openapi!,
-      ...serviceFiles,
-    });
-    writeOutput(workspace.acceptance, suiteFiles);
+    writeOutput(workspace.release, releaseFiles);
+    writeOutput(workspace.acceptance, files);
     const options = { suitePath: workspace.acceptance, workspaceRoot };
     const baseline = readFileSync(
       path.join(workspace.acceptance, 'evidence-acceptance.json'),
@@ -288,7 +284,7 @@ it.each(['hal', 'hal-forms'] as const)(
       'none',
       (_host, services) =>
         verify(services.procurement, '49eed369-c00a-5d32-a50b-e138642ff58b', {
-          'service.sourcing': services.sourcing,
+          '7729f3f7-03ac-55fe-afff-acf04129682d': services.sourcing,
         }),
       { split: true, asynchronous: true, hypermediaFormat },
     );
@@ -323,24 +319,24 @@ it('runs both commodity stories over HTTP using only the ten required write oper
   );
   const { document } = await readModelDirectory(example);
   const workspace = await initializeWorkspace(root, document);
-  const { files, serviceFiles, services, endpointCount } =
+  const { files, releaseFiles, contexts, endpointCount } =
     await renderDeliverables(document, {
       openapi: true,
       tests: true,
       bruno: false,
     });
   expect(endpointCount).toBe(10);
-  const { 'openapi.json': openapi, ...acceptance } = files;
+  const openapi = releaseFiles['openapi.json'];
   expect(Object.values(JSON.parse(openapi!).paths)).toEqual(
     Array.from({ length: 10 }, () => ({ post: expect.any(Object) })),
   );
   mkdirSync(workspace.delivery, { recursive: true });
-  writeOutput(workspace.release, { 'openapi.json': openapi!, ...serviceFiles });
-  writeOutput(workspace.acceptance, acceptance);
+  writeOutput(workspace.release, releaseFiles);
+  writeOutput(workspace.acceptance, files);
   const suite = await readAcceptanceSuite(workspace.acceptance);
   const stubContracts = await loadStubContracts(
     root,
-    services.map(({ id }) => id),
+    contexts.map(({ id }) => id),
     suite.modelId,
     suite.hypermediaFormat,
   );

@@ -30,7 +30,6 @@ beforeEach(async () => {
             {
               ref: 'payment',
               contextRef: '417445ab-176c-529b-ac0c-1ec41ff4104d',
-              serviceId: 'service.payment',
               navigation: { kind: 'entry', path: '/pay' },
               dependencies: [],
               requiredLinkRels: ['self'],

@@ -38,7 +38,6 @@ export async function exportAcceptanceTests(options: {
   const contract = buildDeliveryContract(
     model,
     routes,
-    undefined,
     options.hypermediaFormat,
   );
   await assertOpenApiContract(contract);

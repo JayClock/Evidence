@@ -156,6 +156,6 @@ describe('full-spectrum model lifecycle acceptance', () => {
     const after = await renderDeliverables(model, options);
     expect(after).toEqual(before);
     expect(after.endpointCount).toBeGreaterThan(0);
-    expect(Object.keys(after.files)).toContain('openapi.json');
+    expect(Object.keys(after.releaseFiles)).toContain('openapi.json');
   });
 });

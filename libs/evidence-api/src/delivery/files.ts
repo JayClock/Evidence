@@ -16,7 +16,7 @@ export interface DeliveryFile {
  * Every file is a serialization of one projection, so the tree cannot drift from
  * the document it was built from.
  */
-export const deliveryFilesOf = (bundle: DeliveryBundle): DeliveryFile[] => {
+export const releaseFilesOf = (bundle: DeliveryBundle): DeliveryFile[] => {
   const json = canonicalJson;
   const files: DeliveryFile[] = [
     { path: 'openapi.json', content: json(bundle.openapi) },
@@ -32,19 +32,7 @@ export const deliveryFilesOf = (bundle: DeliveryBundle): DeliveryFile[] => {
         limitations: bundle.limitations,
       }),
     },
-    { path: 'routes.json', content: json(bundle.routes) },
-
     { path: 'projection.json', content: json(bundle) },
-    {
-      path: 'http-journeys.json',
-      content: json({
-        runtimeValidated: false,
-        journeys: bundle.journeys,
-        hypermediaFormat: bundle.hypermediaFormat,
-        hypermedia: bundle.hypermedia,
-        affordances: bundle.affordances,
-      }),
-    },
   ];
 
   for (const { contextId, contract } of contextContractsOf(bundle)) {
@@ -69,6 +57,24 @@ export const deliveryFilesOf = (bundle: DeliveryBundle): DeliveryFile[] => {
     });
   }
 
+  return files;
+};
+
+export const deliveryFilesOf = (bundle: DeliveryBundle): DeliveryFile[] => {
+  const files = releaseFilesOf(bundle);
+  files.push(
+    { path: 'routes.json', content: canonicalJson(bundle.routes) },
+    {
+      path: 'http-journeys.json',
+      content: canonicalJson({
+        runtimeValidated: false,
+        journeys: bundle.journeys,
+        hypermediaFormat: bundle.hypermediaFormat,
+        hypermedia: bundle.hypermedia,
+        affordances: bundle.affordances,
+      }),
+    },
+  );
   if (bundle.limitations.length > 0) {
     files.push({
       path: 'limitations.md',

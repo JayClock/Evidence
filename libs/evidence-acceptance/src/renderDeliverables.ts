@@ -6,8 +6,7 @@ import {
 } from '@evidence-poc/evidence-api';
 import { hasErrors } from '@evidence-poc/evidence-api';
 import { assertOpenApiContract } from '@evidence-poc/evidence-api';
-import { canonicalJson } from '@evidence-poc/evidence-api';
-import { serviceContractsOf } from '@evidence-poc/evidence-api';
+import { releaseFilesOf } from '@evidence-poc/evidence-api';
 import { projectAcceptanceTests } from './delivery/scenarioProjector.js';
 import { renderAcceptanceSuite } from './renderer/acceptanceSuite.js';
 
@@ -58,13 +57,11 @@ export async function renderDeliverables(
     options.selection,
   );
   const files: Record<string, string> = {};
-  const serviceFiles: Record<string, string> = {};
-  if (options.openapi) {
-    files['openapi.json'] = canonicalJson(delivery.openapi);
-    for (const { serviceId, contract } of serviceContractsOf(delivery))
-      serviceFiles[`services/${serviceId}/openapi.json`] =
-        canonicalJson(contract);
-  }
+  const releaseFiles = options.openapi
+    ? Object.fromEntries(
+        releaseFilesOf(delivery).map(({ path, content }) => [path, content]),
+      )
+    : {};
   const projection = options.tests
     ? projectAcceptanceTests(
         model,
@@ -77,8 +74,8 @@ export async function renderDeliverables(
     Object.assign(files, renderAcceptanceSuite(projection, options));
   return {
     files,
-    serviceFiles,
-    services: delivery.services,
+    releaseFiles,
+    contexts: delivery.contexts,
     warnings: delivery.diagnostics.filter(
       (issue) => issue.severity === 'warning',
     ),

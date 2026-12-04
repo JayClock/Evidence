@@ -6,11 +6,11 @@ import { workflowMarker } from '@evidence-poc/evidence-model-io';
 import { renderGithubWorkflows } from './githubRenderer.js';
 
 describe('generated GitHub workflows', () => {
-  it('renders topology-owned contracts in a deterministic PR-only service matrix', () => {
-    const { services } = buildDeliveryTopology(createAcceptanceModel());
-    const first = renderGithubWorkflows({ services });
+  it('renders topology-owned contracts in a deterministic PR-only context matrix', () => {
+    const { contexts } = buildDeliveryTopology(createAcceptanceModel());
+    const first = renderGithubWorkflows({ contexts });
     expect(
-      renderGithubWorkflows({ services: [...services].reverse() }),
+      renderGithubWorkflows({ contexts: [...contexts].reverse() }),
     ).toEqual(first);
     const gate = first['evidence-contract-gate.yml']!;
     expect(gate.split('\n')[0]).toBe(workflowMarker);
@@ -29,7 +29,7 @@ describe('generated GitHub workflows', () => {
           strategy: {
             'fail-fast': false,
             matrix: {
-              service: services
+              context: contexts
                 .filter(({ routes }) => routes.length)
                 .map(({ id }) => id)
                 .sort(),
@@ -38,7 +38,7 @@ describe('generated GitHub workflows', () => {
           steps: expect.arrayContaining([
             expect.objectContaining({
               run: expect.stringContaining(
-                'diff .evidence-baseline . --service "$SERVICE_ID"',
+                'diff .evidence-baseline . --context "$CONTEXT_ID"',
               ),
             }),
           ]),
@@ -47,13 +47,13 @@ describe('generated GitHub workflows', () => {
     });
     expect(
       parse(
-        renderGithubWorkflows({ services: [] })['evidence-contract-gate.yml']!,
+        renderGithubWorkflows({ contexts: [] })['evidence-contract-gate.yml']!,
       ).jobs,
     ).not.toHaveProperty('contract-diff');
   });
 
   it('provides reusable and manual inputs without shell interpolation of workflow expressions', () => {
-    const content = renderGithubWorkflows({ services: [] })[
+    const content = renderGithubWorkflows({ contexts: [] })[
       'evidence-acceptance.yml'
     ]!;
     expect(content.split('\n')[0]).toBe(workflowMarker);

@@ -52,7 +52,7 @@ function invoke(args: string[]) {
   );
 }
 
-it('watches a saved model and repairs a partial gateway without touching blocked artifacts', async () => {
+it('watches a saved model and repairs a partial aggregate without touching blocked artifacts', async () => {
   const source = path.join(root, '.evidence/model');
   // Start the watcher with delivery outputs belonging only to this model.
   rmSync(path.join(root, '.evidence/delivery'), {
@@ -89,10 +89,10 @@ it('watches a saved model and repairs a partial gateway without touching blocked
     writeFileSync(staging, content);
     renameSync(staging, rulePath);
   };
-  const gateway = path.join(root, '.evidence/delivery/openapi.json');
+  const aggregate = path.join(root, '.evidence/delivery/openapi.json');
   const local = path.join(
     root,
-    '.evidence/delivery/services/b42f9151-623d-5450-b4a0-8d9713d923bf/openapi.json',
+    '.evidence/delivery/contexts/b42f9151-623d-5450-b4a0-8d9713d923bf/openapi.json',
   );
   const child = spawn(process.execPath, [cli, 'export', '--watch'], {
     cwd: root,
@@ -105,32 +105,40 @@ it('watches a saved model and repairs a partial gateway without touching blocked
   child.stderr.on('data', (chunk) => {
     output += String(chunk);
   });
-  const expectGateway = (state: string) =>
+  const expectAggregate = (state: string) =>
     expect
       .poll(
         () => {
           try {
-            return JSON.parse(readFileSync(gateway, 'utf8'))[
-              'x-evidence-delivery-state'
-            ];
+            const { contexts } = JSON.parse(
+              readFileSync(
+                path.join(root, '.evidence/delivery/delivery-status.json'),
+                'utf8',
+              ),
+            );
+            return contexts.some(
+              ({ status }: { status: string }) => status === 'blocked',
+            )
+              ? 'partial'
+              : 'complete';
           } catch {
             return undefined;
           }
         },
-        { timeout: 2500, message: `Waiting for ${state} gateway` },
+        { timeout: 2500, message: `Waiting for ${state} aggregate` },
       )
       .toBe(state);
   try {
-    await expectGateway('complete');
+    await expectAggregate('complete');
     const previous = readFileSync(local);
     writeRule(JSON.stringify({ ...JSON.parse(original), expression: '(' }));
-    await expectGateway('partial');
+    await expectAggregate('partial');
     expect(readFileSync(local)).toEqual(previous);
     writeRule(original);
-    await expectGateway('complete');
+    await expectAggregate('complete');
     select([]);
     await expect
-      .poll(() => JSON.parse(readFileSync(gateway, 'utf8')).paths, {
+      .poll(() => JSON.parse(readFileSync(aggregate, 'utf8')).paths, {
         timeout: 3000,
       })
       .toEqual({});

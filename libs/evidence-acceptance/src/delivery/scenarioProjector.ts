@@ -50,7 +50,7 @@ export interface AsyncPollSpec extends Readonly<HypermediaRequirements> {
 export interface AcceptanceStep extends HypermediaRequirements {
   ref: string;
   contextRef: string;
-  serviceId: string;
+
   route: DeliveryRoute;
   navigation: StepNavigation;
   dependencies: readonly string[];
@@ -414,7 +414,7 @@ function projectStory(
     const step: AcceptanceStep = {
       ref,
       contextRef: route.contextRef,
-      serviceId: route.serviceId,
+
       route,
       navigation: { kind: 'entry', path: route.path },
       dependencies,

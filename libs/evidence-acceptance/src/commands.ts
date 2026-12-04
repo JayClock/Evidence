@@ -3,6 +3,7 @@ import path from 'node:path';
 import {
   buildProjection,
   diagnosticToJson,
+  readPublishedProjection,
   loadModel,
 } from '@evidence-poc/evidence-api';
 import {
@@ -14,14 +15,14 @@ import {
   checkWorkspacePath,
   openWorkspace,
   selectionForModelDirectory,
-  serviceContractPath,
+  contextContractPath,
 } from '@evidence-poc/evidence-model-io';
 
 export interface DiffCliOptions {
   base: string;
   target: string;
   format: 'json' | 'markdown';
-  service?: string;
+  context?: string;
 }
 
 export interface CliResult {
@@ -64,24 +65,42 @@ export const runDiff = async (options: DiffCliOptions): Promise<CliResult> => {
       };
   }
   try {
+    const releaseScope = (file: string) => {
+      const match =
+        /^(.*)\/\.evidence\/delivery\/release\/(?:(contexts|deployments)\/([^/]+)\/)?openapi\.json$/.exec(
+          file.split(path.sep).join('/'),
+        );
+      if (!match) return undefined;
+      const workspace = openWorkspace(match[1]!);
+      const projectionFile = path.join(workspace.release, 'projection.json');
+      const modelId = statSync(projectionFile, { throwIfNoEntry: false })
+        ? readPublishedProjection(workspace.root).modelId
+        : undefined;
+      return { modelId, scope: JSON.stringify(match.slice(2)) };
+    };
     const input = (operand: string) => {
-      if (!options.service) return operand;
+      if (!options.context) return operand;
       const { root } = openWorkspace(operand);
-      const artifact = serviceContractPath(root, options.service);
+      const artifact = contextContractPath(root, options.context);
       checkWorkspacePath(root, artifact, 'file');
       return artifact;
     };
-    const baseArtifact = readOpenApiArtifact(input(options.base));
-    const targetArtifact = readOpenApiArtifact(input(options.target));
-    if (
-      options.service &&
-      [baseArtifact, targetArtifact].some(
-        (artifact) => artifact?.['x-evidence-service'] !== options.service,
+    const baseFile = input(options.base),
+      targetFile = input(options.target);
+    const baseScope = releaseScope(baseFile),
+      targetScope = releaseScope(targetFile);
+    if (baseScope && targetScope) {
+      if (
+        baseScope.modelId &&
+        targetScope.modelId &&
+        baseScope.modelId !== targetScope.modelId
       )
-    )
-      throw new Error(
-        `API_SERVICE_MISMATCH: expected contracts for ${options.service}`,
-      );
+        throw new Error('API_MODEL_MISMATCH: 不能比较不同模型');
+      if (baseScope.scope !== targetScope.scope)
+        throw new Error('API_SCOPE_MISMATCH: 两个工作区的契约范围不同');
+    }
+    const baseArtifact = readOpenApiArtifact(baseFile);
+    const targetArtifact = readOpenApiArtifact(targetFile);
     if (baseArtifact !== undefined || targetArtifact !== undefined) {
       if (baseArtifact === undefined || targetArtifact === undefined)
         throw new Error(
@@ -101,6 +120,7 @@ export const runDiff = async (options: DiffCliOptions): Promise<CliResult> => {
           valid: false,
           diagnostics: [...base.diagnostics, ...target.diagnostics].map(
             diagnosticToJson,
+            readPublishedProjection,
           ),
         },
         exitCode: 2,

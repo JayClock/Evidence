@@ -10,13 +10,13 @@ export const MODEL_DIRECTORY = path.join('.evidence', 'model');
 export const isManagedWorkflow = (name: string): boolean =>
   /^evidence-[a-z0-9][a-z0-9._-]*\.yml$/i.test(name);
 
-export function serviceContractPath(root: string, serviceId: string): string {
-  if (!/^[a-z0-9][a-z0-9._-]*$/i.test(serviceId))
-    throw new Error(`Invalid service ID: ${serviceId}`);
+export function contextContractPath(root: string, contextId: string): string {
+  if (!/^[a-z0-9][a-z0-9._-]*$/i.test(contextId))
+    throw new Error(`Invalid context ID: ${contextId}`);
   return path.join(
     workspacePaths(root).release,
-    'services',
-    serviceId,
+    'contexts',
+    contextId,
     'openapi.json',
   );
 }

@@ -1,3 +1,5 @@
+import type { EvidenceApiSnapshot } from '../types.js';
+import { deriveJourneys } from '../http/hateoasWeaver.js';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import {
   analyzeCelExpression,
@@ -20,7 +22,6 @@ import {
 import {
   buildModelDelivery,
   contextContractsOf,
-  type ModelDelivery,
   type DeliveryContract,
 } from './modelDelivery.js';
 import type { DeliveryRoute } from './routes.js';
@@ -41,7 +42,7 @@ export interface ContextDeliveryPlan {
   modelDigest: string;
   contexts: readonly ContextDelivery[];
   aggregate: DeliveryContract;
-  release: ModelDelivery;
+  release: EvidenceApiSnapshot;
   warnings: readonly Diagnostic[];
 }
 
@@ -270,7 +271,14 @@ export async function planContextDelivery(
     modelId: snapshot.modelId,
     modelDigest,
     aggregate,
-    release,
+    release:
+      release === snapshot
+        ? snapshot
+        : {
+            ...snapshot,
+            ...release,
+            journeys: deriveJourneys(release.routes, release.affordances),
+          },
     warnings: snapshot.diagnostics.filter(
       (issue) => issue.severity === 'warning',
     ),

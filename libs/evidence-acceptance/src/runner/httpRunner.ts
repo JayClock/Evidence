@@ -210,7 +210,7 @@ async function executeFlow(
       const mapped =
         step.contextRef === scope
           ? targetUrl
-          : options.stubMap.get(step.serviceId);
+          : options.stubMap.get(step.contextRef);
       if (mapped) {
         const mappedBase = new URL(mapped);
         const alreadyMapped =
@@ -222,7 +222,7 @@ async function executeFlow(
           destination = webUrl(`${mapped}${publicPath}${url.search}`);
         address = destination;
       } else {
-        destination = stubs.address(step.serviceId, publicPath, url.search);
+        destination = stubs.address(step.contextRef, publicPath, url.search);
       }
     }
     const response = await fetch(destination, {

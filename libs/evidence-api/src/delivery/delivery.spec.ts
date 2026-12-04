@@ -334,8 +334,8 @@ describe('buildDelivery', () => {
     expect(paths.filter((file) => !file.includes('/'))).toEqual([
       'openapi.json',
       'topology.json',
-      'routes.json',
       'projection.json',
+      'routes.json',
       'http-journeys.json',
     ]);
     expect(paths).toContain(

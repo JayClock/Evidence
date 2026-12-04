@@ -189,8 +189,8 @@ it('accepts an additive deposit contract and blocks new required caller fields',
   const service = await invoke([
     'diff',
     ...published,
-    '--service',
-    'service.procurement',
+    '--context',
+    '49eed369-c00a-5d32-a50b-e138642ff58b',
     '--format',
     'json',
   ]);
@@ -199,11 +199,11 @@ it('accepts an additive deposit contract and blocks new required caller fields',
   const missing = await invoke([
     'diff',
     ...published,
-    '--service',
+    '--context',
     '../outside',
   ]);
   expect(missing.code).toBe(1);
-  expect(missing.stderr).toContain('Invalid service ID');
+  expect(missing.stderr).toContain('Invalid context ID');
   const { document: model } = await readModelDirectory(
     path.join(current, '.evidence/model'),
   );
@@ -240,8 +240,8 @@ it('accepts an additive deposit contract and blocks new required caller fields',
     'diff',
     published[1]!,
     broken,
-    '--service',
-    'service.procurement',
+    '--context',
+    '49eed369-c00a-5d32-a50b-e138642ff58b',
     '--format',
     'json',
   ]);

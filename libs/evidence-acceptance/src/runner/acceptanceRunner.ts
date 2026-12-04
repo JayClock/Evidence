@@ -157,10 +157,10 @@ export async function runAcceptanceSuite(
           projection.flows.flatMap(({ steps }) =>
             steps
               .filter(
-                ({ contextRef, serviceId }) =>
-                  contextRef !== scope && !stubMap.has(serviceId),
+                ({ contextRef }) =>
+                  contextRef !== scope && !stubMap.has(contextRef),
               )
-              .map(({ serviceId }) => serviceId),
+              .map(({ contextRef }) => contextRef),
           ),
         ),
       ]

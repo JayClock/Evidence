@@ -39,6 +39,7 @@ export { canonicalJson } from './canonicalJson.js';
 
 export {
   loadDesign,
+  readPublishedProjection,
   readPublishedContract,
   readPublishedHypermediaFormat,
   type RouteOverlay,
@@ -78,7 +79,7 @@ export {
   type DeliveryRouteResponse,
 } from './delivery/routes.js';
 
-export { deliveryFilesOf } from './delivery/files.js';
+export { deliveryFilesOf, releaseFilesOf } from './delivery/files.js';
 
 export {
   buildDeliveryTopology,
