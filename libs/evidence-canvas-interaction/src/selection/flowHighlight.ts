@@ -42,10 +42,12 @@ export interface FlowActiveCallout {
   readonly workObjectNodeId: string;
   readonly workObjectLabel: string;
   readonly actorLabel: string;
-  readonly partyLabel?: string;
+  readonly actorParties: readonly string[];
+  readonly recipientParties: readonly string[];
+  readonly playedRoleLabels: readonly string[];
   readonly recipientLabel?: string;
   readonly action: string;
-  /** The story projector can supply a localized sentence with its work object and recipient. */
+  /** The story projector can supply a localized sentence with its work object. */
   readonly actionPhrase?: string;
   readonly inherited: boolean;
   readonly breached: boolean;
@@ -325,7 +327,7 @@ export function computeFlowHighlight({
     string,
     FlowNodeOverlay & { sequences: number[]; fallbackSequences: number[] }
   >();
-  function visitNode(id: string, badge: FlowStepBadge) {
+  function visitNode(id: string, badge: FlowStepBadge, numbered = true) {
     let node = nodes.get(id);
     if (!node) {
       node = {
@@ -339,7 +341,7 @@ export function computeFlowHighlight({
       };
       nodes.set(id, node);
     }
-    if (!node.sequences.includes(badge.sequence))
+    if (numbered && !node.sequences.includes(badge.sequence))
       node.sequences.push(badge.sequence);
     if (priority[badge.role] > priority[node.role]) node.role = badge.role;
     return node;
@@ -396,7 +398,14 @@ export function computeFlowHighlight({
       arrivals.set(badge.sequence, last);
       for (const hop of path) {
         visitEdge(hop, routeBadge);
-        if (hop !== last) visitNode(endOf(hop), badge);
+        if (hop !== last) {
+          const via = graph.getEntity(endOf(hop));
+          visitNode(
+            endOf(hop),
+            badge,
+            !(via?.category === 'role' && via.kind === 'evidence'),
+          );
+        }
       }
     }
   }
@@ -632,6 +641,7 @@ export function applySimulationToFlowHighlight(
   for (const id of base.actorNodeIds) markRole(id, 'flow_member');
   let activeCallout: FlowActiveCallout | null = null;
   if (step && participant) {
+    for (const id of participant.playedRoleNodeIds) markRole(id, 'flow_member');
     for (const id of participant.partyNodeIds) markRole(id, 'party');
     markRole(participant.recipientNodeId, 'recipient');
     markRole(participant.actorNodeId, 'actor');
@@ -660,7 +670,9 @@ export function applySimulationToFlowHighlight(
       workObjectNodeId: step.nodeId ?? step.workObjectRef,
       workObjectLabel: step.workObjectLabel,
       actorLabel: participant.actorLabel,
-      partyLabel: participant.partyLabel,
+      actorParties: participant.actorParties,
+      recipientParties: participant.recipientParties,
+      playedRoleLabels: participant.playedRoleLabels,
       recipientLabel: participant.recipientLabel,
       action: step.activity,
       actionPhrase: activeStepMeta?.actionPhrase,

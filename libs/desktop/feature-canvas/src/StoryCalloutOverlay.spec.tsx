@@ -15,7 +15,9 @@ const callout: FlowActiveCallout = {
   workObjectNodeId: 'request',
   workObjectLabel: '请求',
   actorLabel: '采购方',
-  partyLabel: '甲公司',
+  actorParties: ['甲公司', '分公司'],
+  recipientParties: ['乙公司'],
+  playedRoleLabels: ['付款依据'],
   recipientLabel: '供应方',
   action: '提交',
   inherited: true,
@@ -34,7 +36,11 @@ describe('StoryCalloutOverlay', () => {
         onExpandContext = vi.fn();
       render(
         <StoryCalloutOverlay
-          callout={callout}
+          callout={
+            side === 'bottom'
+              ? { ...callout, actionPhrase: '签发《请求》' }
+              : callout
+          }
           placement={{
             side,
             rect:
@@ -53,8 +59,9 @@ describe('StoryCalloutOverlay', () => {
       const region = screen.getByRole('region', { name: '当前步叙事' });
       expect(region).toHaveAttribute('data-callout-side', side);
       expect(region).toHaveTextContent(
-        '第 2 步 · 采购方（甲公司）向供应方提交《请求》',
+        `第 2 步 · 采购方（甲公司、分公司）向供应方（乙公司）${side === 'bottom' ? '签发' : '提交'}《请求》`,
       );
+      expect(region).toHaveTextContent('扮演《付款依据》');
       expect(region).toHaveTextContent('触发违约');
       expect(region).toHaveTextContent('前置步骤');
       fireEvent.click(screen.getByRole('button', { name: '推演此步' }));

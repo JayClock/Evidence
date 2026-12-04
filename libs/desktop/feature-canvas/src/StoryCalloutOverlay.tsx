@@ -43,9 +43,13 @@ export function StoryCalloutOverlay({
   }, [onHeightChange]);
   const { rect } = placement;
   const { collapsedActorContextId } = callout;
+  const partySuffix = (labels: readonly string[]) =>
+    labels.length ? `（${labels.join('、')}）` : '';
+  const recipient = callout.recipientLabel
+    ? `向${callout.recipientLabel}${partySuffix(callout.recipientParties)}`
+    : '';
   const action =
-    callout.actionPhrase ??
-    `${callout.recipientLabel ? '向' + callout.recipientLabel : ''}${callout.action}《${callout.workObjectLabel}》`;
+    callout.actionPhrase ?? `${callout.action}《${callout.workObjectLabel}》`;
   return (
     <section
       ref={ref}
@@ -71,13 +75,21 @@ export function StoryCalloutOverlay({
           第 {callout.label} 步 ·{' '}
         </span>
         <strong>{callout.actorLabel}</strong>
-        {callout.partyLabel && `（${callout.partyLabel}）`}
+        {partySuffix(callout.actorParties)}
+        {recipient}
         {action}
       </p>
       <div className="mt-1 flex flex-wrap items-center gap-1 empty:hidden">
         {callout.inherited && <span>{FLOW_SEGMENT_LABELS.shared}</span>}
-        {callout.crossContract && (
-          <span className="font-semibold text-primary">跨合同变化点</span>
+        {callout.playedRoleLabels.length > 0 ? (
+          <span className="font-semibold text-primary">
+            扮演
+            {callout.playedRoleLabels.map((label) => `《${label}》`).join('、')}
+          </span>
+        ) : (
+          callout.crossContract && (
+            <span className="font-semibold text-primary">跨合同变化点</span>
+          )
         )}
         {callout.deadline && (
           <span className="text-warning">违约临界 · {callout.deadline}</span>

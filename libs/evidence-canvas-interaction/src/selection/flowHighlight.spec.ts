@@ -347,7 +347,7 @@ describe('computeFlowHighlight', () => {
       expect(
         result.nodeOverlays.get('caf84736-0f5a-55a1-a829-5faac8eb83cd')
           ?.sequences,
-      ).toEqual([2]);
+      ).toEqual(kind === 'socket' ? [] : [2]);
       expect(
         result.edgeOverlays.get('request-caf84736-0f5a-55a1-a829-5faac8eb83cd'),
       ).toMatchObject({
@@ -558,6 +558,16 @@ describe('applySimulationToFlowHighlight', () => {
       '0dc43dae-9d64-5a47-a45a-83ae2520b774',
       'plays_role',
     );
+    doc.entities.push({
+      type: 'entity',
+      category: 'participant',
+      kind: 'party',
+      id: 'supplier',
+      key: 'party.supplier',
+      name: 'Supplier',
+      label: '供货公司',
+    });
+    link(doc, 'supplier', 'df1357d6-6fcc-5719-a86c-df9c373e0c77', 'plays_role');
     link(doc, 'confirmation', 'df1357d6-6fcc-5719-a86c-df9c373e0c77');
     const flow = story(doc, 'main', [
       'request',
@@ -573,6 +583,7 @@ describe('applySimulationToFlowHighlight', () => {
         '0dc43dae-9d64-5a47-a45a-83ae2520b774',
         'df1357d6-6fcc-5719-a86c-df9c373e0c77',
         'b5cccfe9-f19e-5916-aaf8-2c447f2b717c',
+        'supplier',
       ]),
     );
     expect(base.activeCallout).toBeNull();
@@ -606,6 +617,13 @@ describe('applySimulationToFlowHighlight', () => {
         'confirmation-df1357d6-6fcc-5719-a86c-df9c373e0c77',
       )?.participantLink,
     ).toBe('actor_link');
+    expect(result.nodeOverlays.get('supplier')).toMatchObject({
+      participantRole: 'party',
+      sequences: [],
+    });
+    expect(
+      result.edgeOverlays.get('supplier-df1357d6-6fcc-5719-a86c-df9c373e0c77'),
+    ).toMatchObject({ participantLink: 'party_link', badges: [] });
     expect(result.orderedSteps.map((s) => s.progressState)).toEqual([
       'completed',
       'active',
@@ -621,7 +639,8 @@ describe('applySimulationToFlowHighlight', () => {
       recipientLabel: '卖方',
       workObjectLabel: '付款确认',
       actorLabel: '买方',
-      partyLabel: '公司',
+      actorParties: ['公司'],
+      recipientParties: ['供货公司'],
       forks: [fork],
       canExploreStep: true,
       breached: true,
@@ -676,6 +695,66 @@ describe('applySimulationToFlowHighlight', () => {
       badges: [{ sequence: 2 }, { sequence: 3 }],
     });
     expect(result.nodeOverlays.get('request')?.progressState).toBe('completed');
+  });
+  it('matches later confirmations to the request in their causal chain across periods', () => {
+    const doc = model();
+    const socket = 'receipt-role';
+    doc.entities.push({
+      type: 'entity',
+      category: 'role',
+      kind: 'evidence',
+      id: socket,
+      key: socket,
+      contextRef: 'buyer',
+      name: 'Receipt',
+      label: '充值确认',
+    });
+    const request = doc.entities.find((entity) => entity.id === 'request');
+    assert(request?.category === 'evidence');
+    request.kind = 'fulfillment_request';
+    link(doc, 'request', socket);
+    for (const id of ['bank.start', 'bank.end']) {
+      const provider = doc.entities.find((entity) => entity.id === id);
+      assert(provider?.category === 'evidence');
+      provider.kind = 'fulfillment_confirmation';
+      link(doc, id, socket, 'plays_role');
+    }
+    const flow = story(doc, 'periods', [
+      'request',
+      'unlinked',
+      'request',
+      'bank.start',
+      'bank.end',
+    ]);
+    flow.steps[1]!.basedOn = ['s1'];
+    flow.steps[3]!.basedOn = ['s2']; // The newer request is closer, but unrelated.
+    const base = highlight(doc, flow);
+    for (const [sequence, provider] of [
+      [1, 'bank.start'],
+      [4, 'bank.start'],
+      [3, 'bank.end'],
+      [5, 'bank.end'],
+    ] as const) {
+      expect(base.stepParticipants.get(sequence)?.roleifyEdgeIds).toEqual([
+        `${provider}-${socket}`,
+        `request-${socket}`,
+      ]);
+      const active = applySimulationToFlowHighlight(base, {
+        ...simulation,
+        activeStep: sequence,
+      });
+      expect(active.nodeOverlays.get(socket)).toMatchObject({
+        participantRole: 'flow_member',
+        sequences: [],
+      });
+      expect(active.activeCallout?.playedRoleLabels).toEqual(
+        sequence >= 4 ? ['充值确认'] : [],
+      );
+      expect(
+        active.edgeOverlays.get(`${provider}-${socket}`)?.participantLink,
+      ).toBe('roleify_link');
+    }
+    expect(base.stepParticipants.get(2)?.roleifyEdgeIds).toEqual([]);
   });
   it('preserves the identity of a folded actor and projects their role onto the visible placeholder', () => {
     const doc = model();
