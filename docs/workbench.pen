@@ -9348,7 +9348,7 @@
                           "type": "text",
                           "id": "ZwFVP",
                           "fill": "$info",
-                          "content": "第 2 步 · 确认收货入库",
+                          "content": "第 2 步 · 签发《收货确认单》",
                           "fontFamily": "Inter",
                           "fontSize": 11,
                           "fontWeight": "700"
@@ -9359,7 +9359,7 @@
                           "fill": "$secondary-foreground",
                           "textGrowth": "fixed-width",
                           "width": "fill_container",
-                          "content": "仓储管理员核对实收数量并签收，触发履约确认凭证。",
+                          "content": "仓储管理员对照《采购订单》清点到货，签收了 12 件货物。发给采购经办人的《收货确认单》记下实收数量和签收时间。",
                           "lineHeight": 1.4,
                           "fontFamily": "Inter",
                           "fontSize": 11,
@@ -10184,7 +10184,7 @@
                               "id": "QodyU",
                               "name": "StepText",
                               "fill": "$foreground",
-                              "content": "第 2 / 4 步",
+                              "content": "第 2 / 3 步",
                               "fontFamily": "Inter",
                               "fontSize": 10,
                               "fontWeight": "600"
@@ -10288,43 +10288,10 @@
                               "id": "Wyxl4",
                               "name": "StoryTitle",
                               "fill": "$foreground",
-                              "content": "采购验收与履约主流程",
+                              "content": "采购履约主流程",
                               "fontFamily": "Inter",
                               "fontSize": 12,
                               "fontWeight": "600"
-                            },
-                            {
-                              "type": "frame",
-                              "id": "A4ZLdf",
-                              "name": "SyncChip",
-                              "fill": "$success-subtle",
-                              "cornerRadius": 999,
-                              "gap": 4,
-                              "padding": [
-                                2,
-                                7
-                              ],
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "ellipse",
-                                  "id": "IqduY",
-                                  "name": "SyncDot",
-                                  "fill": "$success",
-                                  "width": 5,
-                                  "height": 5
-                                },
-                                {
-                                  "type": "text",
-                                  "id": "fs0ag",
-                                  "name": "SyncTxt",
-                                  "fill": "$success",
-                                  "content": "已同步画布",
-                                  "fontFamily": "Inter",
-                                  "fontSize": 9,
-                                  "fontWeight": "500"
-                                }
-                              ]
                             }
                           ]
                         },
@@ -10339,192 +10306,181 @@
                           "strokeWidth": 1,
                           "strokeAlignment": "inner",
                           "layout": "vertical",
-                          "gap": 8,
-                          "padding": 10,
+                          "gap": 12,
+                          "padding": 12,
                           "children": [
                             {
                               "type": "frame",
                               "id": "s4WTH4",
-                              "name": "SceneTopRow",
-                              "width": "fill_container",
-                              "justifyContent": "space_between",
-                              "alignItems": "center",
-                              "children": [
-                                {
-                                  "type": "frame",
-                                  "id": "R0IaId",
-                                  "name": "SceneTitleGroup",
-                                  "gap": 6,
-                                  "alignItems": "center",
-                                  "children": [
-                                    {
-                                      "type": "text",
-                                      "id": "camg0",
-                                      "name": "SceneTitle",
-                                      "fill": "$foreground",
-                                      "content": "收货确认 · GoodsReceiptNote",
-                                      "fontFamily": "Inter",
-                                      "fontSize": 11,
-                                      "fontWeight": "600"
-                                    },
-                                    {
-                                      "type": "frame",
-                                      "id": "QjRL6",
-                                      "name": "KindPill",
-                                      "fill": "$info-subtle",
-                                      "cornerRadius": 4,
-                                      "padding": [
-                                        1,
-                                        5
-                                      ],
-                                      "children": [
-                                        {
-                                          "type": "text",
-                                          "id": "ME0vS",
-                                          "name": "KindTxt",
-                                          "fill": "$info",
-                                          "content": "履约请求",
-                                          "fontFamily": "Inter",
-                                          "fontSize": 9,
-                                          "fontWeight": "600"
-                                        }
-                                      ]
-                                    }
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "type": "text",
-                              "id": "lGWcO",
-                              "name": "SceneMetaLine",
-                              "fill": "$muted-foreground",
-                              "textGrowth": "fixed-width",
-                              "width": "fill_container",
-                              "content": "义务方：仓储物流部 · 时序：到货后 3 个工作日内",
-                              "fontFamily": "Inter",
-                              "fontSize": 10,
-                              "fontWeight": "normal"
-                            },
-                            {
-                              "type": "frame",
-                              "id": "M8LHQ",
-                              "name": "NarrativeBox",
-                              "width": "fill_container",
-                              "fill": "$surface",
-                              "cornerRadius": 6,
-                              "padding": [
-                                6,
-                                8
-                              ],
-                              "children": [
-                                {
-                                  "type": "text",
-                                  "id": "MqOEu",
-                                  "name": "NarrativeTxt",
-                                  "fill": "$secondary-foreground",
-                                  "textGrowth": "fixed-width",
-                                  "width": "fill_container",
-                                  "content": "仓库签收货物并核对数量，若逾期未确认或数量短缺则触发违约条款。",
-                                  "lineHeight": 1.4,
-                                  "fontFamily": "Inter",
-                                  "fontSize": 10,
-                                  "fontWeight": "normal"
-                                }
-                              ]
-                            },
-                            {
-                              "type": "frame",
-                              "id": "Begi4",
-                              "name": "KeyDataGrid",
+                              "name": "SceneHeader",
                               "width": "fill_container",
                               "layout": "vertical",
                               "gap": 4,
                               "children": [
                                 {
+                                  "type": "text",
+                                  "id": "camg0",
+                                  "name": "SceneTitle",
+                                  "fill": "$foreground",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "仓储管理员 签发 《收货确认单》 → 采购经办人",
+                                  "lineHeight": 1.5,
+                                  "fontFamily": "Inter",
+                                  "fontSize": 14,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "lGWcO",
+                                  "name": "SceneMetaLine",
+                                  "fill": "$muted-foreground",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "2026年8月12日 10:00 UTC",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "MqOEu",
+                              "name": "NarrativeTxt",
+                              "fill": "$foreground",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "仓储管理员对照《采购订单》清点到货，签收了 12 件货物。发给采购经办人的《收货确认单》记下实收数量和签收时间。",
+                              "lineHeight": 1.75,
+                              "fontFamily": "Inter",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "Begi4",
+                              "name": "业务单据",
+                              "width": "fill_container",
+                              "stroke": "$border",
+                              "strokeWidth": {
+                                "top": 1
+                              },
+                              "layout": "vertical",
+                              "gap": 6,
+                              "padding": [
+                                8,
+                                0,
+                                0,
+                                0
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "vAcoY",
+                                  "name": "单据标题",
+                                  "fill": "$foreground",
+                                  "content": "《收货确认单》",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 14,
+                                  "fontWeight": "600"
+                                },
+                                {
                                   "type": "frame",
                                   "id": "Q0nBVO",
-                                  "name": "KDRow1",
+                                  "name": "实收数量",
                                   "width": "fill_container",
-                                  "justifyContent": "space_between",
+                                  "gap": 12,
                                   "children": [
                                     {
                                       "type": "text",
                                       "id": "j0cL2R",
-                                      "name": "KD1K",
+                                      "name": "实收数量标签",
                                       "fill": "$muted-foreground",
-                                      "content": "订单编号",
+                                      "textGrowth": "fixed-width",
+                                      "width": 96,
+                                      "content": "实收数量",
                                       "fontFamily": "Inter",
-                                      "fontSize": 10,
+                                      "fontSize": 12,
                                       "fontWeight": "normal"
                                     },
                                     {
                                       "type": "text",
                                       "id": "bSRRp",
-                                      "name": "KD1V",
+                                      "name": "实收数量值",
                                       "fill": "$foreground",
-                                      "content": "PO-2026-0812",
+                                      "textGrowth": "fixed-width",
+                                      "width": "fill_container",
+                                      "content": "12 件",
                                       "fontFamily": "Inter",
-                                      "fontSize": 10,
-                                      "fontWeight": "500"
+                                      "fontSize": 12,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 },
                                 {
                                   "type": "frame",
                                   "id": "BGcsq",
-                                  "name": "KDRow2",
+                                  "name": "对应订单",
                                   "width": "fill_container",
-                                  "justifyContent": "space_between",
+                                  "gap": 12,
                                   "children": [
                                     {
                                       "type": "text",
                                       "id": "E1q0I",
-                                      "name": "KD2K",
+                                      "name": "对应订单标签",
                                       "fill": "$muted-foreground",
-                                      "content": "验收标准",
+                                      "textGrowth": "fixed-width",
+                                      "width": 96,
+                                      "content": "对应订单",
                                       "fontFamily": "Inter",
-                                      "fontSize": 10,
+                                      "fontSize": 12,
                                       "fontWeight": "normal"
                                     },
                                     {
                                       "type": "text",
                                       "id": "UTXwr",
-                                      "name": "KD2V",
+                                      "name": "对应订单值",
                                       "fill": "$foreground",
-                                      "content": "全量质检合格",
+                                      "textGrowth": "fixed-width",
+                                      "width": "fill_container",
+                                      "content": "《采购订单》",
                                       "fontFamily": "Inter",
-                                      "fontSize": 10,
-                                      "fontWeight": "500"
+                                      "fontSize": 12,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 },
                                 {
                                   "type": "frame",
                                   "id": "y5LzaK",
-                                  "name": "KDRow3",
+                                  "name": "签收时间",
                                   "width": "fill_container",
-                                  "justifyContent": "space_between",
+                                  "gap": 12,
                                   "children": [
                                     {
                                       "type": "text",
                                       "id": "d8coEd",
-                                      "name": "KD3K",
+                                      "name": "签收时间标签",
                                       "fill": "$muted-foreground",
-                                      "content": "条款来源",
+                                      "textGrowth": "fixed-width",
+                                      "width": 96,
+                                      "content": "签收时间",
                                       "fontFamily": "Inter",
-                                      "fontSize": 10,
+                                      "fontSize": 12,
                                       "fontWeight": "normal"
                                     },
                                     {
                                       "type": "text",
                                       "id": "IlYJA",
-                                      "name": "KD3V",
+                                      "name": "签收时间值",
                                       "fill": "$foreground",
-                                      "content": "采购主合同 §4.2",
+                                      "textGrowth": "fixed-width",
+                                      "width": "fill_container",
+                                      "content": "2026年8月12日 10:00 UTC",
                                       "fontFamily": "Inter",
-                                      "fontSize": 10,
-                                      "fontWeight": "500"
+                                      "fontSize": 12,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 }
