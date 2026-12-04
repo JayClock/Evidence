@@ -16,11 +16,6 @@ import type {
   ResponseObject,
 } from 'openapi3-ts/oas31';
 
-import {
-  bindStoryFlowsToRoutes,
-  storyRefsByRoute,
-  type RouteStoryRef,
-} from '../delivery/storyBinding.js';
 import { rejectionBodyOf } from './rejectionExample.js';
 import type {
   DeliveryExample,
@@ -28,7 +23,6 @@ import type {
   DeliveryRouteMethod,
 } from '../delivery/routes.js';
 import { componentName } from '../delivery/schemaName.js';
-import type { DeliveryService } from '../delivery/topology.js';
 import {
   buildOpenApiTagMetadata,
   type OpenApiTagGroup,
@@ -56,12 +50,7 @@ export const methodOf = (method: DeliveryRouteMethod) => methods[method];
 
 type ContractPaths = Record<
   string,
-  Partial<
-    Record<
-      ReturnType<typeof methodOf>,
-      OperationObject & { 'x-evidence-stories'?: readonly RouteStoryRef[] }
-    >
-  >
+  Partial<Record<ReturnType<typeof methodOf>, OperationObject>>
 >;
 
 export interface DeliveryContract extends OpenAPIObject {
@@ -69,51 +58,12 @@ export interface DeliveryContract extends OpenAPIObject {
   tags?: OpenApiTagObject[];
   'x-tagGroups'?: readonly OpenApiTagGroup[];
   info: { title: string; version: string; description: string };
-  'x-evidence-model': string;
-  'x-evidence-model-version': string;
-  'x-evidence-hypermedia-format': HypermediaFormat;
-  'x-evidence-service'?: string;
-  'x-evidence-delivery-state'?: 'partial' | 'complete';
-  'x-evidence-excluded-contexts'?: readonly string[];
   paths: ContractPaths;
   components: Required<Pick<ComponentsObject, 'schemas' | 'examples'>>;
-  'x-evidence-services': readonly Pick<
-    DeliveryService,
-    'id' | 'kind' | 'contextRef' | 'routePrefixes' | 'routes'
-  >[];
 }
 
-type RouteExtensions = {
-  'x-evidence-stories'?: readonly RouteStoryRef[];
-  'x-evidence-purpose': DeliveryRoute['purpose'];
-  'x-evidence-breach-branch'?: NonNullable<DeliveryRoute['breachBranch']>;
-  'x-evidence-context': string;
-  'x-evidence-entity': string;
-  'x-evidence-service': string;
-  'x-evidence-allowed-party-roles': readonly string[];
-  'x-evidence-allowed-callback-roles'?: readonly string[];
-  'x-evidence-exposure': DeliveryRoute['exposure'];
-  'x-evidence-contract'?: string;
-  'x-evidence-fulfillment-request'?: string;
-  'x-evidence-fulfillment-requests'?: readonly string[];
-  'x-evidence-fulfillment-confirmation'?: string;
-  'x-evidence-derived': { name: string; ruleRef: string | null }[];
-  'x-evidence-stamped': string[];
-};
-
-type HypermediaContent = ZodMediaTypeObject & {
-  'x-evidence-link-templates'?: ReturnType<typeof renderHypermedia>['_links'];
-  'x-evidence-action-templates'?: ReturnType<
-    typeof renderHypermedia
-  >['_templates'];
-  'x-evidence-conditional-templates'?: Record<
-    string,
-    DeliveryRoute['breachBranch']
-  >;
-};
-
 type ResponseConfig = Pick<ResponseObject, 'description' | 'headers'> & {
-  content?: Record<string, HypermediaContent>;
+  content?: Record<string, ZodMediaTypeObject>;
 };
 
 const exampleKey = (route: DeliveryRoute, label: string, position: number) =>
@@ -137,9 +87,7 @@ const exampleEntries = (
         ...(example.description === undefined
           ? {}
           : { description: example.description }),
-        ...(value === undefined
-          ? { 'x-evidence-assertions': example.expect ?? {} }
-          : { value }),
+        ...(value !== undefined && { value }),
       },
     ]);
   }
@@ -243,16 +191,12 @@ export const reviewExamplesOf = (
   }));
 };
 
-const locationHeader = (
-  route: DeliveryRoute,
-  accepted: boolean,
-): HeaderObject & { 'x-evidence-uri-template': string } => ({
+const locationHeader = (accepted: boolean): HeaderObject => ({
   ...(accepted
     ? { description: '已受理请求的查询地址' }
     : { description: '新凭证地址' }),
   required: true,
   schema: { type: 'string', format: 'uri-reference' },
-  'x-evidence-uri-template': route.itemPath,
 });
 
 function responseContent(
@@ -286,12 +230,6 @@ function responseContent(
     selfHref:
       route.responseShape === 'collection' ? route.path : route.itemPath,
   });
-  const templates = renderHypermedia(hypermedia, route.id, {
-    format,
-    selfHref:
-      route.responseShape === 'collection' ? route.path : route.itemPath,
-    includeConditionalTemplates: true,
-  });
   const entries = exampleEntries(
     route,
     ({ value }) => responseValue(route, value, hal),
@@ -301,80 +239,22 @@ function responseContent(
     [HYPERMEDIA_MEDIA_TYPES[format]]: {
       schema: responseSchema(entityRef, route.responseShape),
       ...(entries.length > 0 && { examples: Object.fromEntries(entries) }),
-      'x-evidence-link-templates': templates._links,
-      ...(format === 'hal-forms' && {
-        'x-evidence-action-templates': templates._templates ?? {},
-      }),
-      // Availability metadata describes the contract, outside HAL links and HAL-FORMS templates.
-      ...conditionalRelationsOf(hypermedia.affordances, route.id, format),
     },
   };
-}
-
-function conditionalRelationsOf(
-  affordances: HypermediaGraph['affordances'],
-  routeId: string,
-  format: HypermediaFormat,
-) {
-  const branches = affordances.filter(
-    (action) => action.sourceRouteId === routeId && action.breachBranch,
-  );
-  return branches.length === 0
-    ? {}
-    : {
-        'x-evidence-conditional-templates': Object.fromEntries(
-          branches.map((action) => [
-            format === 'hal' ? action.rel : action.templateKey,
-            action.breachBranch,
-          ]),
-        ),
-      };
 }
 
 const operationOf = (
   route: DeliveryRoute,
   tags: string[],
-  stories: readonly RouteStoryRef[],
   responseSchema: ReturnType<typeof registerSchemas>,
   hypermedia: HypermediaGraph,
   format: HypermediaFormat,
-): RouteConfig &
-  RouteExtensions & { responses: Record<string, ResponseConfig> } => ({
+): RouteConfig & { responses: Record<string, ResponseConfig> } => ({
   method: methodOf(route.method),
   path: route.path,
   operationId: route.operationId,
   summary: route.summary,
   tags,
-  ...(stories.length > 0 && { 'x-evidence-stories': stories }),
-  'x-evidence-purpose': route.purpose,
-  ...(route.breachBranch === undefined
-    ? {}
-    : { 'x-evidence-breach-branch': route.breachBranch }),
-  'x-evidence-context': route.contextRef,
-  'x-evidence-entity': route.entityRef,
-  'x-evidence-service': route.serviceId,
-  'x-evidence-allowed-party-roles': route.allowedPartyRoleRefs,
-  ...(route.allowedCallbackRoleRefs === undefined
-    ? {}
-    : { 'x-evidence-allowed-callback-roles': route.allowedCallbackRoleRefs }),
-  'x-evidence-exposure': route.exposure,
-  ...(route.contractRef === null
-    ? {}
-    : { 'x-evidence-contract': route.contractRef }),
-  ...(route.requestRef === null
-    ? {}
-    : { 'x-evidence-fulfillment-request': route.requestRef }),
-  ...(route.requestRefs === undefined
-    ? {}
-    : { 'x-evidence-fulfillment-requests': route.requestRefs }),
-  ...(route.confirmationRef === null
-    ? {}
-    : { 'x-evidence-fulfillment-confirmation': route.confirmationRef }),
-  'x-evidence-derived': route.derived.map(({ name, ruleRef }) => ({
-    name,
-    ruleRef: ruleRef ?? null,
-  })),
-  'x-evidence-stamped': route.stamped.map(({ name }) => name),
   parameters: pathParameters(route),
   ...(route.method === 'POST' ? { request: { body: requestBody(route) } } : {}),
   responses: Object.fromEntries(
@@ -392,7 +272,7 @@ const operationOf = (
         {
           description,
           ...(status === 201 || status === 202
-            ? { headers: { Location: locationHeader(route, status === 202) } }
+            ? { headers: { Location: locationHeader(status === 202) } }
             : {}),
           ...(content && { content }),
         } satisfies ResponseConfig,
@@ -404,26 +284,17 @@ const operationOf = (
 export const generateDeliveryContract = (
   document: DomainModelDocument,
   routes: readonly DeliveryRoute[],
-  services: readonly DeliveryService[],
   format: HypermediaFormat = 'hal',
   hypermedia = weaveHypermedia(document, routes),
 ): DeliveryContract => {
   const registry = new OpenAPIRegistry();
   const responseSchema = registerSchemas(registry, routes, format);
   const { byRoute, ...navigation } = buildOpenApiTagMetadata(document, routes);
-  const stories = storyRefsByRoute(
-    bindStoryFlowsToRoutes(document, routes).map((flow) => ({
-      ...flow,
-      steps: [...flow.fixtures, ...flow.steps],
-    })),
-    (step) => step.route?.id ?? null,
-  );
   for (const route of routes)
     registry.registerPath(
       operationOf(
         route,
         byRoute.get(route.id)!,
-        stories.get(route.id) ?? [],
         responseSchema,
         hypermedia,
         format,
@@ -445,22 +316,10 @@ export const generateDeliveryContract = (
     openapi: '3.1.0',
     info,
     ...navigation,
-    'x-evidence-model': document.manifest.id,
-    'x-evidence-model-version': document.manifest.version,
-    'x-evidence-hypermedia-format': format,
     paths: paths ?? {},
     components: {
       schemas: components?.schemas ?? {},
       examples: examplesForSchemas(routes),
     },
-    'x-evidence-services': services.map(
-      ({ id, kind, contextRef, routePrefixes, routes: owned }) => ({
-        id,
-        kind,
-        contextRef,
-        routePrefixes,
-        routes: owned,
-      }),
-    ),
   };
 };

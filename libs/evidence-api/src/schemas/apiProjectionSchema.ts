@@ -1,7 +1,7 @@
 /** Embedded contract; keep its bytes synchronized with schemas/api-projection.schema.json. */
 export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://evidence.local/api-snapshot/v10/api-projection.schema.json",
+  "$id": "https://evidence.local/api-snapshot/v11/api-projection.schema.json",
   "type": "object",
   "$defs": {
     "hypermediaFormat": { "enum": ["hal", "hal-forms"] },
@@ -32,7 +32,7 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
     "hypermediaFormat",
     "hypermedia",
     "affordances",
-    "services",
+    "contexts",
     "links",
     "openapi",
     "limitations",
@@ -42,7 +42,7 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
   ],
   "properties": {
     "schemaVersion": {
-      "const": "10.0"
+      "const": "11.0"
     },
     "apiId": {
       "type": "string",
@@ -241,21 +241,17 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
         "additionalProperties": false
       }
     },
-    "services": {
+    "contexts": {
       "type": "array",
       "items": {
         "type": "object",
         "required": [
           "id",
-          "contextRef",
           "routePrefixes",
           "routes"
         ],
         "properties": {
           "id": {
-            "type": "string"
-          },
-          "contextRef": {
             "type": "string"
           },
           "routePrefixes": {
@@ -292,7 +288,6 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
       "required": [
         "openapi",
         "info",
-        "x-evidence-hypermedia-format",
         "paths",
         "components"
       ],
@@ -303,7 +298,6 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
         "info": {
           "type": "object"
         },
-        "x-evidence-hypermedia-format": { "$ref": "#/$defs/hypermediaFormat" },
         "paths": {
           "type": "object"
         },

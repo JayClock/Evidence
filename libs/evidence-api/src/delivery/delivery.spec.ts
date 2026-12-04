@@ -99,10 +99,7 @@ describe('buildDeliveryContract', () => {
 
     expect(sign['operationId']).toBe('signContractProductProcurement');
     expect(sign['tags']).toEqual(['flow:signing']);
-    expect(sign['x-evidence-context']).toBe(
-      'b42f9151-623d-5450-b4a0-8d9713d923bf',
-    );
-    expect(sign['x-evidence-service']).toBe('service.product-procurement');
+    expect(JSON.stringify(contract)).not.toMatch(/"x-evidence-[^"]+":/);
     const used = new Set(
       Object.values(contract.paths).flatMap((entry) =>
         Object.values(entry).flatMap((operation) => {
@@ -137,10 +134,6 @@ describe('buildDeliveryContract', () => {
     );
 
     expect(names).not.toContain('confirmed_at');
-    expect(confirm['x-evidence-stamped']).toContain('confirmed_at');
-    expect(confirm['x-evidence-fulfillment-request']).toBe(
-      '05d382d1-d743-5da3-8985-3f8277790a2c',
-    );
   });
 
   it('declares a conflict for a request whose window already closed', async () => {
@@ -157,28 +150,28 @@ describe('buildDeliveryContract', () => {
   });
 
   it('publishes the service business prefixes with the document', async () => {
-    const contract = await fullContract();
+    const delivery = buildSelectedDelivery(await model());
 
     expect(
-      contract['x-evidence-services'].map(({ id, routePrefixes }) => ({
+      delivery.contexts.map(({ id, routePrefixes }) => ({
         id,
         routePrefixes,
       })),
     ).toEqual([
       {
-        id: 'service.product-catalog',
+        id: 'f1ce3090-1166-55d6-ab37-36bcecda11bd',
         routePrefixes: ['/products'],
       },
       {
-        id: 'service.product-procurement',
+        id: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
         routePrefixes: ['/product-inquiries', '/product-procurements'],
       },
       {
-        id: 'service.product-sourcing',
+        id: '35c9520e-e827-5d80-9f42-d2a4e1ad217f',
         routePrefixes: ['/product-inquiries'],
       },
       {
-        id: 'service.wechat-payment',
+        id: 'c5bedf93-d5a9-597b-83b4-dd0597ac2c92',
         routePrefixes: ['/wechat-payments-6usx9m'],
       },
     ]);
@@ -324,7 +317,7 @@ describe('buildDelivery', () => {
     const bundle = buildSelectedDelivery(openEndedModel());
     const report = bundle.limitations.join('\n');
 
-    expect(bundle.schemaVersion).toBe('10.0');
+    expect(bundle.schemaVersion).toBe('11.0');
     expect(bundle.modelId).toBe('open-ended');
     expect(report).toContain('request.delivery 没有履约确认');
     expect(report).toContain('派生属性 total_amount');
@@ -346,7 +339,7 @@ describe('buildDelivery', () => {
       'http-journeys.json',
     ]);
     expect(paths).toContain(
-      'services/service.product-procurement/openapi.json',
+      'contexts/b42f9151-623d-5450-b4a0-8d9713d923bf/openapi.json',
     );
     expect(files.every((file) => file.content.endsWith('\n'))).toBe(true);
   });
@@ -360,27 +353,29 @@ describe('buildDelivery', () => {
     const after = buildSelectedDelivery(swapped);
     const corePaths = (bundle: typeof before): string[] =>
       bundle.routes
-        .filter((route) => route.serviceId === 'service.product-procurement')
+        .filter(
+          (route) =>
+            route.contextRef === 'b42f9151-623d-5450-b4a0-8d9713d923bf',
+        )
         .map((route) => `${route.method} ${route.path}`);
 
     // The core agreement names a socket, never the provider, so replacing the
     // vendor leaves every contract path exactly where it was.
     expect(corePaths(after)).toEqual(corePaths(before));
-    expect(after.services.map((service) => service.id)).toEqual([
-      'service.alipay-payment',
-      'service.product-catalog',
-      'service.product-procurement',
-      'service.product-sourcing',
+    expect(after.contexts.map((service) => service.id)).toEqual([
+      'c5bedf93-d5a9-597b-83b4-dd0597ac2c92',
+      'f1ce3090-1166-55d6-ab37-36bcecda11bd',
+      'b42f9151-623d-5450-b4a0-8d9713d923bf',
+      '35c9520e-e827-5d80-9f42-d2a4e1ad217f',
     ]);
   });
 
-  it('keeps the contract and the topology naming the same services', async () => {
+  it('keeps the contract and the topology naming the same contexts', async () => {
     const bundle = buildSelectedDelivery(await model());
-    const fromTopology = bundle.services.map((service) => service.id).sort();
-    const fromContract = bundle.openapi['x-evidence-services']
-      .map((service) => String(service.id))
-      .sort();
-
+    const fromTopology = bundle.contexts.map((service) => service.id).sort();
+    const fromContract = [
+      ...new Set(bundle.routes.map((route) => route.contextRef)),
+    ].sort();
     expect(fromContract).toEqual(fromTopology);
   });
 });

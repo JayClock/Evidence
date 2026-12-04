@@ -117,16 +117,6 @@ export const createEntitySegmentAllocator = (
     reserved,
   );
 
-/**
- * The one service a Context becomes.
- *
- * A Context is already a boundary with its own knowledge and its own rate of
- * change, so the service id is derived from it rather than assigned by hand: two
- * runs of the projector name the same services.
- */
-export const serviceIdOf = (contextKey: string): string =>
-  `service.${contextKey.replace(/^context\./, '')}`;
-
 /** `signContractProductProcurement` — an operation id OpenAPI can key on. */
 export const operationIdFor = (verb: string, businessName: string): string => {
   const words =

@@ -4,7 +4,7 @@ import { buildDeliveryRoutes } from './routes.js';
 import {
   buildDeliveryContract,
   buildModelDelivery,
-  serviceContractsOf,
+  contextContractsOf,
 } from './modelDelivery.js';
 import { weaveHypermedia } from '../http/hateoasWeaver.js';
 import { renderHypermedia } from '../http/hypermedia.js';
@@ -70,27 +70,19 @@ it('keeps public names and HAL stable with different entity IDs and multiple sig
     const document = fixture(variant);
     const routes = buildDeliveryRoutes(document);
     const projection = buildModelDelivery(document, undefined, routes);
-    const openapi = buildDeliveryContract(
-      document,
-      routes,
-      undefined,
-      'hal-forms',
-    );
+    const openapi = buildDeliveryContract(document, routes, 'hal-forms');
     const hypermedia = weaveHypermedia(document, routes);
     return {
       identities: routes.map(({ id, entityRef }) => ({ id, entityRef })),
-      publicRoutes: routes.map(
-        ({ id, operationId, method, path, serviceId }) => ({
-          operationId,
-          method,
-          path,
-          serviceId,
-          hal: renderHypermedia(hypermedia, id, { format: 'hal-forms' }),
-        }),
-      ),
+      publicRoutes: routes.map(({ id, operationId, method, path }) => ({
+        operationId,
+        method,
+        path,
+        hal: renderHypermedia(hypermedia, id, { format: 'hal-forms' }),
+      })),
       components: Object.keys(openapi.components.schemas).sort(),
-      services: serviceContractsOf(projection).map(
-        ({ serviceId }) => serviceId,
+      contexts: contextContractsOf(projection).map(
+        ({ contract }) => contract.info.title,
       ),
     };
   };

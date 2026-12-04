@@ -67,14 +67,24 @@ describe('route selection', () => {
     }
     const sign = snapshot.routes.find((route) => route.purpose === 'sign')!;
     expect(
-      snapshot.openapi.paths[sign.path]?.post?.responses?.['201']?.content?.[
-        'application/hal+json'
-      ]?.['x-evidence-link-templates']?.self,
-    ).toMatchObject({ href: sign.itemPath });
+      Object.values(
+        snapshot.openapi.paths[sign.path]?.post?.responses?.['201']?.content?.[
+          'application/hal+json'
+        ]?.examples ?? {},
+      ),
+    ).toContainEqual(
+      expect.objectContaining({
+        value: expect.objectContaining({
+          _links: expect.objectContaining({
+            self: expect.objectContaining({ href: sign.itemPath }),
+          }),
+        }),
+      }),
+    );
   });
   it('skips empty contexts when there are no bound stories or optional routes', async () => {
     const plan = await planContextDelivery({ ...model, stories: [] });
-    expect(plan.gateway.paths).toEqual({});
+    expect(plan.aggregate.paths).toEqual({});
     expect(
       plan.contexts.every(
         (context) => context.status === 'empty' && !context.contract,

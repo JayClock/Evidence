@@ -78,11 +78,11 @@ describe('deterministic delivery integrity', () => {
           'projection.json',
           'routes.json',
           'topology.json',
-          ...snapshot.services
+          ...snapshot.contexts
             .filter(({ routes }) => routes.length !== 0)
             .flatMap(({ id }) => [
-              `services/${id}/README.md`,
-              `services/${id}/openapi.json`,
+              `contexts/${id}/README.md`,
+              `contexts/${id}/openapi.json`,
             ]),
         ]
           .filter(

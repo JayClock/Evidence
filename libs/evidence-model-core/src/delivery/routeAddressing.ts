@@ -12,7 +12,6 @@ import {
   pluralSegmentOf,
   itemParameterOf,
   rawSegmentOf,
-  serviceIdOf,
 } from './segments.js';
 
 export type DeliveryRouteMethod = 'GET' | 'POST';
@@ -50,7 +49,6 @@ export interface RouteAddress {
   purpose: DeliveryRoutePurpose;
   breachBranch?: DeliveryBreachBranch;
   /** Service the route is served by. */
-  serviceId: string;
   contextRef: string;
   /** Evidence or domain object the route acts on. */
   entityRef: string;
@@ -315,7 +313,6 @@ export const buildRouteAddresses = (
       path: reading && !collectionRead ? location.itemPath : location.path,
       purpose,
       ...(breachBranch === undefined ? {} : { breachBranch }),
-      serviceId: serviceIdOf(keyOf(contextRef)),
       contextRef,
       entityRef,
       contractRef: refs.contractRef ?? null,

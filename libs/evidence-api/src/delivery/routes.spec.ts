@@ -34,7 +34,9 @@ describe('buildDeliveryRoutes', () => {
     expect(paymentConfirm?.requestRef).toBe(
       '05d382d1-d743-5da3-8985-3f8277790a2c',
     );
-    expect(paymentConfirm?.serviceId).toBe('service.product-procurement');
+    expect(paymentConfirm?.contextRef).toBe(
+      'b42f9151-623d-5450-b4a0-8d9713d923bf',
+    );
     expect(paymentConfirm?.itemPath).toBe(
       '/product-procurements/{contractId}/confirmations/payments/{paymentId}',
     );
@@ -255,7 +257,8 @@ describe('buildDeliveryRoutes', () => {
     });
     expect(
       channel.every(
-        ({ serviceId }) => serviceId === 'service.product-sourcing',
+        ({ contextRef }) =>
+          contextRef === '35c9520e-e827-5d80-9f42-d2a4e1ad217f',
       ),
     ).toBe(true);
     for (const route of channel.filter(({ method }) => method === 'GET'))
@@ -425,7 +428,7 @@ describe('buildDeliveryRoutes', () => {
     const payment = routes.find(({ entityRef }) => entityRef === paymentId)!;
     expect(payment).toMatchObject({
       method: 'POST',
-      serviceId: 'service.wechat-payment',
+      contextRef: 'c5bedf93-d5a9-597b-83b4-dd0597ac2c92',
       // The payment agreement has no explicitly played signatory roles.
       allowedPartyRoleRefs: [],
       exposure: 'internal',
@@ -453,7 +456,7 @@ describe('buildDeliveryRoutes', () => {
     expect(sign).toMatchObject({
       path: '/product-inquiries/{inquiryId}/product-quotation/product-procurements',
       itemPath: '/product-procurements/{contractId}',
-      serviceId: 'service.product-procurement',
+      contextRef: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
       allowedPartyRoleRefs: [
         '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634',
         '22667a55-c54f-56d5-a518-5e0c4b24d730',

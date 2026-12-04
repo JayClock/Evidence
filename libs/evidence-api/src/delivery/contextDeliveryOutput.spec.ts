@@ -38,7 +38,7 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
-it('updates ready outputs, retains blocked bytes, and restores the complete gateway on repair', async () => {
+it('updates ready outputs, retains blocked bytes, and restores the complete aggregate on repair', async () => {
   const model = structuredClone((await fullLifecycleIndex()).document);
   const complete = await planSelectedContexts(model);
   expect(writeContextDelivery(out, complete)).toMatchObject({
@@ -48,7 +48,7 @@ it('updates ready outputs, retains blocked bytes, and restores the complete gate
   expect(writeContextDelivery(out, complete).changedFiles).toEqual([]);
   const procurement = path.join(
     out,
-    'services/b42f9151-623d-5450-b4a0-8d9713d923bf/openapi.json',
+    'contexts/b42f9151-623d-5450-b4a0-8d9713d923bf/openapi.json',
   );
   const before = readFileSync(procurement);
   const rule = model.rules.find(
@@ -62,26 +62,26 @@ it('updates ready outputs, retains blocked bytes, and restores the complete gate
     blocked: 1,
   });
   expect(readFileSync(procurement)).toEqual(before);
-  const gateway = path.join(out, 'openapi.json');
-  expect(JSON.parse(readFileSync(gateway, 'utf8'))).toMatchObject({
-    'x-evidence-delivery-state': 'partial',
-  });
+  const aggregate = path.join(out, 'openapi.json');
+  expect(JSON.parse(readFileSync(aggregate, 'utf8'))).toEqual(
+    partial.aggregate,
+  );
   expect(verifyContextDelivery(out, partial)).toEqual([]);
-  writeFileSync(gateway, '{}');
+  writeFileSync(aggregate, '{}');
   expect(verifyContextDelivery(out, partial)).toEqual(['openapi.json']);
   rule.expression = expression;
   expect(
     writeContextDelivery(out, await planSelectedContexts(model)),
   ).toMatchObject({ synced: 4, blocked: 0 });
   expect(readdirSync(out).sort()).toEqual([
+    'contexts',
     'delivery-status.json',
     'manifest.json',
     'openapi.json',
-    'services',
   ]);
-  expect(
-    JSON.parse(readFileSync(gateway, 'utf8'))['x-evidence-delivery-state'],
-  ).toBe('complete');
+  expect(JSON.parse(readFileSync(aggregate, 'utf8'))).toEqual(
+    complete.aggregate,
+  );
 });
 
 it('rejects symlinked artifacts and an output owned by another model source', async () => {
@@ -93,18 +93,18 @@ it('rejects symlinked artifacts and an output owned by another model source', as
     writeContextDelivery(out, plan, path.join(root, 'two.evidence.json')),
   ).toThrow('DELIVERY_MODEL_MISMATCH');
   if (process.platform === 'win32') return; // Creating symlinks requires Windows developer mode.
-  const gateway = path.join(out, 'openapi.json');
+  const aggregate = path.join(out, 'openapi.json');
   writeFileSync(source, 'model source');
-  rmSync(gateway);
-  symlinkSync(source, gateway);
+  rmSync(aggregate);
+  symlinkSync(source, aggregate);
   expect(() => writeContextDelivery(out, plan, source)).toThrow(
     'DELIVERY_UNSAFE_OUTPUT',
   );
   expect(readFileSync(source, 'utf8')).toBe('model source');
   expect(readdirSync(out).sort()).toEqual([
+    'contexts',
     'delivery-status.json',
     'manifest.json',
     'openapi.json',
-    'services',
   ]);
 });

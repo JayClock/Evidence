@@ -61,7 +61,7 @@ export function contextDeliveryFiles(
         `DELIVERY_UNSAFE_OUTPUT: invalid context path ${contextId}`,
       );
     if (!contract) continue;
-    const directory = `services/${contextId}`;
+    const directory = `contexts/${contextId}`;
     const openapi = canonicalJson(contract);
     const readme = `# ${contract.info.title.replace(/[\r\n]+/g, ' ')}\n\n业务上下文：\`${contextId}\`。此文件由模型自动生成，不代表部署边界或发布授权。\n`;
     files.set(`${directory}/openapi.json`, openapi);
@@ -80,8 +80,8 @@ export function contextDeliveryFiles(
       }),
     );
   }
-  const gateway = canonicalJson(plan.gateway);
-  files.set('openapi.json', gateway);
+  const aggregate = canonicalJson(plan.aggregate);
+  files.set('openapi.json', aggregate);
   files.set(
     'manifest.json',
     canonicalJson({
@@ -105,7 +105,7 @@ export function contextDeliveryFiles(
       ...(sourceKey === undefined ? {} : { sourceKey }),
       mode: 'draft',
       releaseAuthorized: false,
-      gatewayDigest: digestBytes(gateway),
+      aggregateDigest: digestBytes(aggregate),
       contexts: plan.contexts.map(({ contextId, status, issues }) => ({
         contextId,
         status: status === 'ready' ? 'synced' : status,
@@ -126,7 +126,7 @@ function directoriesTo(dir: string, create: boolean): void {
 function filePath(root: string, relative: string, create: boolean): string {
   const file = path.join(root, relative);
   if (path.dirname(file) !== root) {
-    checkDirectory(path.join(root, 'services'), create);
+    checkDirectory(path.join(root, 'contexts'), create);
     checkDirectory(path.dirname(file), create);
   }
   return file;
@@ -155,7 +155,7 @@ function emptyContextFiles(root: string, plan: ContextDeliveryPlan): string[] {
   return plan.contexts
     .filter((context) => context.status === 'empty')
     .flatMap(({ contextId }) => {
-      const directory = `services/${contextId}`;
+      const directory = `contexts/${contextId}`;
       const marker = `${directory}/.context-manifest.json`;
       const manifest = readRegular(filePath(root, marker, false));
       if (!manifest) return [];

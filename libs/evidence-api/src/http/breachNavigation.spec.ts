@@ -118,18 +118,20 @@ it('projects each confirmed branch once and records legal hand-off rather than f
   expect(penalty.path.startsWith(refund.itemPath)).toBe(true);
   expect(escalation).toMatchObject({
     purpose: 'escalate',
-    serviceId: refund.serviceId,
+    contextRef: refund.contextRef,
     entityRef: ref('evidence.handoff'),
   });
   expect(escalation.path).toContain('/handoffs/');
   expect(escalation.path).not.toContain('/arbitration');
   expect(operationFor(snapshot, escalation.id)).toMatchObject({
     tags: ['flow:escalation'],
-    'x-evidence-breach-branch': {
+  });
+  expect(escalation).toMatchObject({
+    breachBranch: {
       kind: 'escalation',
       remedyKind: 'arbitration',
     },
-    'x-evidence-allowed-party-roles': ['60db6e9d-fb72-5844-a565-ecfdfeabe61b'],
+    allowedPartyRoleRefs: ['60db6e9d-fb72-5844-a565-ecfdfeabe61b'],
   });
   expect(
     affordances.filter(({ breachBranch }) => breachBranch !== undefined),

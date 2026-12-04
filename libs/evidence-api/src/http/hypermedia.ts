@@ -18,14 +18,19 @@ export const halSelf = (href: string) => ({
   self: { href, ...(href.includes('{') && { templated: true }) },
 });
 
+/** Generated HAL-FORMS contracts register their template component even with no selected routes. */
 export function hypermediaFormatOf(contract: object): HypermediaFormat {
-  const format =
-    'x-evidence-hypermedia-format' in contract
-      ? contract['x-evidence-hypermedia-format']
-      : undefined;
-  if (format === undefined || format === 'hal') return 'hal';
-  if (format === 'hal-forms') return format;
-  throw new Error('x-evidence-hypermedia-format must be hal or hal-forms');
+  const components = 'components' in contract && contract.components;
+  const schemas =
+    components &&
+    typeof components === 'object' &&
+    'schemas' in components &&
+    components.schemas;
+  return schemas &&
+    typeof schemas === 'object' &&
+    Object.hasOwn(schemas, 'HALFormsTemplates')
+    ? 'hal-forms'
+    : 'hal';
 }
 
 export interface HypermediaLink {

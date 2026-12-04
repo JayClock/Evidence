@@ -29,7 +29,7 @@ import { buildDeliveryRoutes, type DeliveryRoute } from './routes.js';
 import {
   buildDeliveryTopology,
   type DeliveryLink,
-  type DeliveryService,
+  type ContextBoundary,
 } from './topology.js';
 
 export type { DeliveryContract } from '../openapi/contractBuilder.js';
@@ -41,11 +41,9 @@ export const buildDeliveryContract = (
     document,
     buildDeliveryRoutes(document),
   ).effectiveRoutes,
-  services: readonly DeliveryService[] = buildDeliveryTopology(document, routes)
-    .services,
   hypermediaFormat: HypermediaFormat = 'hal',
 ): DeliveryContract =>
-  generateDeliveryContract(document, routes, services, hypermediaFormat);
+  generateDeliveryContract(document, routes, hypermediaFormat);
 
 const hypermediaSchemasOf = ({ components: { schemas } }: DeliveryContract) =>
   Object.fromEntries(
@@ -64,22 +62,20 @@ export function itemResponseSchemaOf(
   return { ...schema, components: { schemas: hypermediaSchemasOf(contract) } };
 }
 
-const serviceSchemasOf = (
+const sliceSchemasOf = (
   openapi: DeliveryContract,
   owned: readonly DeliveryRoute[],
   keys: ReadonlyMap<string, string>,
 ) => {
   const schemas: DeliveryContract['components']['schemas'] =
     hypermediaSchemasOf(openapi);
-  const include = (name: string, description?: string) => {
+  const include = (name: string) => {
     const schema = openapi.components.schemas[name];
     if (!schema) throw new Error(`API schema missing from aggregate: ${name}`);
-    schemas[name] =
-      description === undefined ? schema : { ...schema, description };
+    schemas[name] = schema;
   };
   const { items, collections } = schemaRoutesOf(owned);
-  for (const route of items.values())
-    include(componentName(route.entityKey), route.summary);
+  for (const route of items.values()) include(componentName(route.entityKey));
   const includeCollection = (entityKey: string) => {
     include(collectionName(entityKey));
     include(summaryName(entityKey)); // The only nested named component of a collection.
@@ -97,53 +93,50 @@ const serviceSchemasOf = (
   return schemas;
 };
 
-/** A service view selects final operations; it does not re-address or re-weave them. */
-export const serviceContractsOf = ({
-  openapi,
-  routes,
-  services,
-}: Pick<ModelDelivery, 'openapi' | 'routes' | 'services'>) => {
-  const routesByService = new Map<string, DeliveryRoute[]>();
-  for (const route of routes) {
-    const owned = routesByService.get(route.serviceId) ?? [];
-    owned.push(route);
-    routesByService.set(route.serviceId, owned);
-  }
+/** Slice final operations and their components without rebuilding public addresses. */
+export const contractSliceOf = (
+  { openapi, routes }: Pick<ModelDelivery, 'openapi' | 'routes'>,
+  owned: readonly DeliveryRoute[],
+  title: string,
+): DeliveryContract => {
   const keys = new Map(
     routes.map(({ entityRef, entityKey }) => [entityRef, entityKey]),
   );
-  return services.flatMap((service) => {
-    const owned = routesByService.get(service.id);
-    if (owned === undefined) return [];
-    const paths: DeliveryContract['paths'] = {};
-    const tags = new Set<string>();
-    for (const route of owned) {
-      const method = methodOf(route.method);
-      const operation = openapi.paths[route.path]?.[method];
-      if (operation === undefined)
-        throw new Error(`API operation missing from aggregate: ${route.id}`);
-      for (const tag of operation.tags ?? []) tags.add(tag);
-      const entry = paths[route.path] ?? {};
-      entry[method] = operation;
-      paths[route.path] = entry;
-    }
-    const contract: DeliveryContract = {
-      ...openapi,
-      ...metadataForTags(tags),
-      info: { ...openapi.info, title: service.name },
-      'x-evidence-service': service.id,
-      'x-evidence-services': openapi['x-evidence-services'].filter(
-        ({ id }) => id === service.id,
-      ),
-      paths,
-      components: {
-        schemas: serviceSchemasOf(openapi, owned, keys),
-        examples: examplesForSchemas(owned),
-      },
-    };
-    return [{ serviceId: service.id, contract }];
-  });
+  const paths: DeliveryContract['paths'] = {};
+  const tags = new Set<string>();
+  for (const route of owned) {
+    const method = methodOf(route.method);
+    const operation = openapi.paths[route.path]?.[method];
+    if (operation === undefined)
+      throw new Error(`API operation missing from aggregate: ${route.id}`);
+    for (const tag of operation.tags ?? []) tags.add(tag);
+    const entry = paths[route.path] ?? {};
+    entry[method] = operation;
+    paths[route.path] = entry;
+  }
+  return {
+    ...openapi,
+    ...metadataForTags(tags),
+    info: { ...openapi.info, title },
+    paths,
+    components: {
+      schemas: sliceSchemasOf(openapi, owned, keys),
+      examples: examplesForSchemas(owned),
+    },
+  };
 };
+
+export const contextContractsOf = (
+  delivery: Pick<ModelDelivery, 'openapi' | 'routes' | 'contexts'>,
+) =>
+  delivery.contexts.map((context) => ({
+    contextId: context.id,
+    contract: contractSliceOf(
+      delivery,
+      delivery.routes.filter((route) => route.contextRef === context.id),
+      context.name,
+    ),
+  }));
 
 /** Example facts must satisfy the same payload contract as a real response. */
 export const validateDeliveryExamples = (
@@ -180,7 +173,7 @@ export const validateDeliveryExamples = (
 
 /** The whole delivery, as one document a caller can write to disk. */
 export interface ModelDelivery {
-  schemaVersion: '1.0';
+  schemaVersion: '11.0';
   modelId: string;
   modelName: string;
   modelVersion: string;
@@ -188,7 +181,7 @@ export interface ModelDelivery {
   hypermediaFormat: HypermediaFormat;
   hypermedia: readonly HypermediaLink[];
   affordances: readonly HypermediaAffordance[];
-  services: readonly DeliveryService[];
+  contexts: readonly ContextBoundary[];
   links: readonly DeliveryLink[];
   openapi: DeliveryContract;
   /** Things the model cannot answer, printed so the sketch is not read as a release. */
@@ -232,18 +225,17 @@ export const buildModelDelivery = (
   ).effectiveRoutes,
   candidates?: readonly DeliveryRoute[],
 ): ModelDelivery => {
-  const { services, links } = buildDeliveryTopology(document, routes);
+  const { contexts, links } = buildDeliveryTopology(document, routes);
   const hypermedia = weaveHypermedia(document, routes, candidates);
   const openapi = generateDeliveryContract(
     document,
     routes,
-    services,
     hypermediaFormat,
     hypermedia,
   );
 
   return {
-    schemaVersion: '1.0',
+    schemaVersion: '11.0',
     modelId: document.manifest.id,
     modelName: document.manifest.name,
     modelVersion: document.manifest.version,
@@ -251,7 +243,7 @@ export const buildModelDelivery = (
     hypermediaFormat,
     hypermedia: hypermedia.links,
     affordances: hypermedia.affordances,
-    services,
+    contexts,
     links,
     openapi,
     limitations: limitationsOf(document, routes),

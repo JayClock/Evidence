@@ -18,8 +18,8 @@ import {
   type Diagnostic,
 } from '../diagnostics.js';
 import {
-  buildDeliveryContract,
-  serviceContractsOf,
+  buildModelDelivery,
+  contextContractsOf,
   type ModelDelivery,
   type DeliveryContract,
 } from './modelDelivery.js';
@@ -40,8 +40,8 @@ export interface ContextDeliveryPlan {
   modelId: string;
   modelDigest: string;
   contexts: readonly ContextDelivery[];
-  gateway: DeliveryContract;
-  release: Pick<ModelDelivery, 'openapi' | 'routes' | 'services'>;
+  aggregate: DeliveryContract;
+  release: ModelDelivery;
   warnings: readonly Diagnostic[];
 }
 
@@ -195,20 +195,15 @@ export async function planContextDelivery(
       if (provider) requireContext(rule.contextRef, provider.contextRef);
     }
   }
-  const serviceViews = serviceContractsOf(snapshot);
-  for (const { serviceId, contract } of serviceViews) {
-    const service = snapshot.services.find(({ id }) => id === serviceId)!;
-    const issues = byContext.get(service.contextRef)!;
+  const contextViews = contextContractsOf(snapshot);
+  for (const { contextId, contract } of contextViews) {
+    const issues = byContext.get(contextId)!;
     if (issues.length > 0) continue;
     try {
       await assertOpenApiContract(contract);
     } catch (error) {
       issues.push(
-        errorDiagnostic(
-          'API_CONTEXT_INVALID',
-          String(error),
-          service.contextRef,
-        ),
+        errorDiagnostic('API_CONTEXT_INVALID', String(error), contextId),
       );
     }
   }
@@ -243,54 +238,39 @@ export async function planContextDelivery(
         );
     }
   }
-  const selectedServices = snapshot.services.filter(({ contextRef }) =>
-    ready.has(contextRef),
-  );
   const selectedRoutes = snapshot.routes.filter(({ contextRef }) =>
     ready.has(contextRef),
   );
-  const openapi =
+  const release =
     selectedRoutes.length === snapshot.routes.length
-      ? snapshot.openapi
-      : buildDeliveryContract(
+      ? snapshot
+      : buildModelDelivery(
           model,
-          selectedRoutes,
-          selectedServices,
           snapshot.hypermediaFormat,
+          selectedRoutes,
+          snapshot.routes,
         );
-  const gateway = { ...openapi, info: { ...openapi.info } };
+  const { openapi } = release;
+  const aggregate = { ...openapi, info: { ...openapi.info } };
   const excluded = contextIds.filter(
     (contextRef) => (byContext.get(contextRef)?.length ?? 0) > 0,
   );
-  gateway['x-evidence-delivery-state'] = excluded.length
-    ? 'partial'
-    : 'complete';
-  gateway['x-evidence-excluded-contexts'] = excluded;
-  const draftDescription = `${gateway.info.description}\n自动同步的 API 草稿，不代表已授权发布。`;
-  gateway.info.description = excluded.length
+  const draftDescription = `${aggregate.info.description}\n自动同步的 API 草稿，不代表已授权发布。`;
+  aggregate.info.description = excluded.length
     ? `${draftDescription}\n未收录的上下文：${excluded.join('、')}。`
     : draftDescription;
-  await assertOpenApiContract(gateway);
+  await assertOpenApiContract(aggregate);
 
   const views = new Map(
-    serviceContractsOf({
-      openapi: gateway,
-      routes: selectedRoutes,
-      services: selectedServices,
-    }).map(
-      ({ contract }) =>
-        [contract['x-evidence-services'][0]?.contextRef, contract] as const,
+    contextContractsOf({ ...release, openapi: aggregate }).map(
+      ({ contextId, contract }) => [contextId, contract],
     ),
   );
   return {
     modelId: snapshot.modelId,
     modelDigest,
-    gateway,
-    release: {
-      openapi: excluded.length ? gateway : openapi,
-      routes: selectedRoutes,
-      services: selectedServices,
-    },
+    aggregate,
+    release,
     warnings: snapshot.diagnostics.filter(
       (issue) => issue.severity === 'warning',
     ),
@@ -298,9 +278,6 @@ export async function planContextDelivery(
       const issues = normalizeDiagnostics(byContext.get(contextRef) ?? []);
       const contract = views.get(contextRef);
       if (contract) {
-        // Gateway-only state must not dirty every context when an unrelated context changes.
-        delete contract['x-evidence-delivery-state'];
-        delete contract['x-evidence-excluded-contexts'];
         contract.info.description = draftDescription;
       }
       return {

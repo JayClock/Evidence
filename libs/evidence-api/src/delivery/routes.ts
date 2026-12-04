@@ -258,10 +258,12 @@ export const buildDeliveryRoutes = (
     .filter(
       (route) => contextRefs === undefined || contextRefs.has(route.contextRef),
     )
-    .sort(compareRoutes)
+    .sort(
+      (a, b) =>
+        graph
+          .getEntity(a.contextRef)!
+          .key.localeCompare(graph.getEntity(b.contextRef)!.key) ||
+        a.namingId.localeCompare(b.namingId),
+    )
     .map((route) => ({ ...route, examples: examplesFor(route) }));
 };
-
-export const compareRoutes = (a: DeliveryRoute, b: DeliveryRoute): number =>
-  a.serviceId.localeCompare(b.serviceId) ||
-  a.namingId.localeCompare(b.namingId);

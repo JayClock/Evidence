@@ -197,7 +197,7 @@ export const buildProjection = ({
   const sorted = normalizeDiagnostics(diagnostics);
   const projection: EvidenceApiSnapshot = {
     ...delivery,
-    schemaVersion: '10.0',
+    schemaVersion: '11.0',
     apiId: typeof overlay?.['id'] === 'string' ? overlay['id'] : 'default-api',
     mode: 'draft',
     journeys:

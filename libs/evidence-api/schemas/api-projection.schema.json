@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://evidence.local/api-snapshot/v10/api-projection.schema.json",
+  "$id": "https://evidence.local/api-snapshot/v11/api-projection.schema.json",
   "type": "object",
   "$defs": {
     "hypermediaFormat": { "enum": ["hal", "hal-forms"] },
@@ -31,7 +31,7 @@
     "hypermediaFormat",
     "hypermedia",
     "affordances",
-    "services",
+    "contexts",
     "links",
     "openapi",
     "limitations",
@@ -41,7 +41,7 @@
   ],
   "properties": {
     "schemaVersion": {
-      "const": "10.0"
+      "const": "11.0"
     },
     "apiId": {
       "type": "string",
@@ -240,21 +240,17 @@
         "additionalProperties": false
       }
     },
-    "services": {
+    "contexts": {
       "type": "array",
       "items": {
         "type": "object",
         "required": [
           "id",
-          "contextRef",
           "routePrefixes",
           "routes"
         ],
         "properties": {
           "id": {
-            "type": "string"
-          },
-          "contextRef": {
             "type": "string"
           },
           "routePrefixes": {
@@ -291,7 +287,6 @@
       "required": [
         "openapi",
         "info",
-        "x-evidence-hypermedia-format",
         "paths",
         "components"
       ],
@@ -302,7 +297,6 @@
         "info": {
           "type": "object"
         },
-        "x-evidence-hypermedia-format": { "$ref": "#/$defs/hypermediaFormat" },
         "paths": {
           "type": "object"
         },

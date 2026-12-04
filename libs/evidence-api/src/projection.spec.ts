@@ -60,7 +60,7 @@ describe('model-driven snapshots', () => {
       index: loadModelFromDocument(document).index!,
     }).projection;
     expect(memory).toEqual(projected);
-    expect(memory.schemaVersion).toBe('10.0');
+    expect(memory.schemaVersion).toBe('11.0');
     expect(memory.mode).toBe('draft');
     expect(memory.routes.length).toBeGreaterThan(0);
     expect(memory.journeys.length).toBeGreaterThan(0);
@@ -92,7 +92,7 @@ describe('model-driven snapshots', () => {
     expect(forms.hypermediaFormat).toBe('hal-forms');
     for (const key of [
       'routes',
-      'services',
+      'contexts',
       'links',
       'hypermedia',
       'affordances',

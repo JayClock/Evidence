@@ -1,5 +1,4 @@
 import type { OpenAPIRegistry } from '@asteasolutions/zod-to-openapi';
-import type { SchemaObject } from 'openapi3-ts/oas31';
 import type { DeliveryField, DeliveryRoute } from '../delivery/routes.js';
 import { SHARED_REQUEST_IDS } from '../delivery/routes.js';
 import { componentName } from '../delivery/schemaName.js';
@@ -14,30 +13,10 @@ export const hypermediaSchemaNames = [
 ] as const;
 
 type Shape = Record<string, z.ZodType<unknown>>;
-type FieldExtensions = {
-  'x-evidence-origin'?: DeliveryField['reason'];
-  'x-evidence-caller-input': boolean;
-  'x-evidence-rule'?: string;
-  'x-evidence-derived-by-rule'?: string;
-};
-
-const withFieldMetadata = (
-  field: DeliveryField,
-  schema: z.ZodType<unknown>,
-  keywords: FieldExtensions & Pick<SchemaObject, 'readOnly'>,
-) => schema.openapi({ description: field.meaning, ...keywords });
-
 const fieldSchema = (field: DeliveryField) =>
-  withFieldMetadata(field, valueSchemaFor(field.valueType), {
-    'x-evidence-origin': field.reason,
-    'x-evidence-caller-input': field.reason === 'caller',
-    ...(field.reason === 'caller' ? {} : { readOnly: true }),
-    ...(field.ruleRef === undefined
-      ? {}
-      : {
-          'x-evidence-rule': field.ruleRef,
-          'x-evidence-derived-by-rule': field.ruleRef,
-        }),
+  valueSchemaFor(field.valueType).openapi({
+    description: field.meaning,
+    ...(field.reason !== 'caller' && { readOnly: true }),
   });
 
 const halLink = z
@@ -82,9 +61,7 @@ export const requestSchema = (route: DeliveryRoute) => {
               .refine((ids) => new Set(ids).size === ids.length)
               .openapi({ uniqueItems: true })
           : valueSchemaFor(field.valueType);
-      const schema = withFieldMetadata(field, base, {
-        'x-evidence-caller-input': true,
-      });
+      const schema = base.openapi({ description: field.meaning });
       return [field.name, field.required ? schema : schema.optional()];
     }),
   );

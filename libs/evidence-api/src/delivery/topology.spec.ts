@@ -10,7 +10,7 @@ import {
 
 import { API_FIXTURES } from '../testing/fixtures.js';
 import { sharedConfirmationModel } from '../testing/fulfillment.js';
-import { serviceContractsOf } from './modelDelivery.js';
+import { contextContractsOf } from './modelDelivery.js';
 import { assertOpenApiContract } from '../openapi/validateContract.js';
 import { contractProblems } from '../testing/openapi.js';
 
@@ -25,46 +25,46 @@ const model = async (): Promise<DomainModelDocument> => {
 
 describe('buildDeliveryTopology', () => {
   it('turns each Context into exactly one service with business route ownership', async () => {
-    const { services } = buildDeliveryTopology(await model());
+    const { contexts } = buildDeliveryTopology(await model());
 
-    expect(services.map((service) => service.id)).toEqual([
-      'service.product-catalog',
-      'service.product-procurement',
-      'service.product-sourcing',
-      'service.wechat-payment',
+    expect(contexts.map((service) => service.id)).toEqual([
+      'f1ce3090-1166-55d6-ab37-36bcecda11bd',
+      'b42f9151-623d-5450-b4a0-8d9713d923bf',
+      '35c9520e-e827-5d80-9f42-d2a4e1ad217f',
+      'c5bedf93-d5a9-597b-83b4-dd0597ac2c92',
     ]);
-    expect(services.map((service) => service.routePrefixes)).toEqual([
+    expect(contexts.map((service) => service.routePrefixes)).toEqual([
       ['/products'],
       ['/product-inquiries', '/product-procurements'],
       ['/product-inquiries'],
       ['/wechat-payments-6usx9m'],
     ]);
-    for (const service of services) {
+    for (const service of contexts) {
       expect(service).not.toHaveProperty('lane');
       expect(service.routes.length).toBeGreaterThan(0);
     }
   });
 
   it('reads a pre-contract Context as a channel and a domain Context as a domain', async () => {
-    const { services } = buildDeliveryTopology(await model());
+    const { contexts } = buildDeliveryTopology(await model());
     const kindOf = (id: string) =>
-      services.find((service) => service.id === id)?.kind;
+      contexts.find((service) => service.id === id)?.kind;
 
-    expect(kindOf('service.product-sourcing')).toBe('channel');
-    expect(kindOf('service.product-catalog')).toBe('domain');
+    expect(kindOf('35c9520e-e827-5d80-9f42-d2a4e1ad217f')).toBe('channel');
+    expect(kindOf('f1ce3090-1166-55d6-ab37-36bcecda11bd')).toBe('domain');
   });
 
   it('marks the Context that answers a capability socket as a capability service', async () => {
-    const { services, links } = buildDeliveryTopology(await model());
-    const wechat = services.find(
-      (service) => service.id === 'service.wechat-payment',
+    const { contexts, links } = buildDeliveryTopology(await model());
+    const wechat = contexts.find(
+      (service) => service.id === 'c5bedf93-d5a9-597b-83b4-dd0597ac2c92',
     );
     const capability = links.filter((link) => link.kind === 'capability');
 
     expect(wechat?.kind).toBe('capability');
     expect(wechat?.supplies).toEqual(['0085166c-6073-5b8f-9d86-fbe31383b602']);
     expect(capability).toHaveLength(1);
-    expect(capability[0]?.to).toBe('service.product-procurement');
+    expect(capability[0]?.to).toBe('b42f9151-623d-5450-b4a0-8d9713d923bf');
     expect(capability[0]?.mode).toBe('async');
   });
 
@@ -72,8 +72,8 @@ describe('buildDeliveryTopology', () => {
     const { links } = buildDeliveryTopology(await model());
     const signs = links.find((link) => link.kind === 'signs');
 
-    expect(signs?.from).toBe('service.product-sourcing');
-    expect(signs?.to).toBe('service.product-procurement');
+    expect(signs?.from).toBe('35c9520e-e827-5d80-9f42-d2a4e1ad217f');
+    expect(signs?.to).toBe('b42f9151-623d-5450-b4a0-8d9713d923bf');
     expect(signs?.viaRef).toBe('25cc1ca8-aa76-5b05-9b4f-cc85b10747f4');
   });
 
@@ -130,22 +130,22 @@ describe('buildDeliveryTopology', () => {
     expect(topology.links).toContainEqual(
       expect.objectContaining({
         kind: 'capability',
-        from: 'service.wechat-payment',
-        to: 'service.product-sourcing',
+        from: 'c5bedf93-d5a9-597b-83b4-dd0597ac2c92',
+        to: '35c9520e-e827-5d80-9f42-d2a4e1ad217f',
         viaRef: socket.id,
       }),
     );
-    expect(
-      topology.services.find(({ contextRef }) => contextRef === channel.id),
-    ).toMatchObject({ kind: 'channel', consumes: [socket.id] });
+    expect(topology.contexts.find(({ id }) => id === channel.id)).toMatchObject(
+      { kind: 'channel', consumes: [socket.id] },
+    );
   });
 
   it('links a contract to the domain Context it reads', async () => {
     const { links } = buildDeliveryTopology(await model());
     expect(links).toContainEqual(
       expect.objectContaining({
-        from: 'service.product-procurement',
-        to: 'service.product-catalog',
+        from: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
+        to: 'f1ce3090-1166-55d6-ab37-36bcecda11bd',
         kind: 'subject',
         mode: 'reference',
       }),
@@ -155,8 +155,8 @@ describe('buildDeliveryTopology', () => {
 
 it('keeps shared confirmation creation and reverse lookup with their owner', async () => {
   const delivery = buildSelectedDelivery(await sharedConfirmationModel());
-  const { contract } = serviceContractsOf(delivery).find(
-    ({ serviceId }) => serviceId === 'service.product-procurement',
+  const { contract } = contextContractsOf(delivery).find(
+    ({ contextId }) => contextId === 'b42f9151-623d-5450-b4a0-8d9713d923bf',
   )!;
   expect(
     contract.paths['/product-procurements/{contractId}/confirmations/payments'],
@@ -176,7 +176,7 @@ it('keeps shared confirmation creation and reverse lookup with their owner', asy
 it('exports valid service contracts whose unchanged operations partition the public API', async () => {
   const delivery = buildSelectedDelivery(await model());
   const seen = new Set<string>();
-  for (const { serviceId, contract } of serviceContractsOf(delivery)) {
+  for (const { contextId, contract } of contextContractsOf(delivery)) {
     const usedTags = new Set<string>();
     await assertOpenApiContract(contract);
     expect(contractProblems(contract)).toEqual([]);
@@ -187,7 +187,11 @@ it('exports valid service contracts whose unchanged operations partition the pub
         expect(seen.has(method + path)).toBe(false);
         seen.add(method + path);
         expect(operation).toEqual(delivery.openapi.paths[path]![method]);
-        expect(operation).toMatchObject({ 'x-evidence-service': serviceId });
+        expect(
+          delivery.routes.find(
+            (route) => route.operationId === operation.operationId,
+          )?.contextRef,
+        ).toBe(contextId);
         expect(operation.tags?.length).toBeGreaterThan(0);
         for (const tag of operation.tags!) usedTags.add(tag);
       }
@@ -205,5 +209,5 @@ it('exports valid service contracts whose unchanged operations partition the pub
     id.startsWith('route.sign-from-'),
   )!;
   expect(signing.path.startsWith('/product-inquiries/')).toBe(true);
-  expect(signing.serviceId).toBe('service.product-procurement');
+  expect(signing.contextRef).toBe('b42f9151-623d-5450-b4a0-8d9713d923bf');
 });

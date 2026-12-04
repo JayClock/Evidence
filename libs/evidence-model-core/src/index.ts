@@ -182,5 +182,4 @@ export {
   rawSegmentOf,
   operationIdFor,
   itemParameterOf,
-  serviceIdOf,
 } from './delivery/segments.js';

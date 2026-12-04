@@ -23,25 +23,24 @@ const fixture = async () =>
   structuredClone((await fullLifecycleIndex()).document);
 
 describe('context delivery', () => {
-  it('publishes HAL-FORMS through the gateway and ready context contracts', async () => {
-    const { gateway, contexts } = await planSelectedContexts(
+  it('publishes HAL-FORMS through the aggregate and ready context contracts', async () => {
+    const { aggregate, contexts } = await planSelectedContexts(
       await fixture(),
       'hal-forms',
     );
-    expect(gateway['x-evidence-hypermedia-format']).toBe('hal-forms');
     for (const context of contexts) {
       expect(context.status).toBe('ready');
-      expect(context.contract?.['x-evidence-hypermedia-format']).toBe(
-        'hal-forms',
+      expect(context.contract?.components.schemas).toHaveProperty(
+        'HALFormsTemplates',
       );
     }
     expect(
-      gateway.paths['/product-procurements/{contractId}/payment']?.get
+      aggregate.paths['/product-procurements/{contractId}/payment']?.get
         ?.responses?.['200']?.content,
     ).toHaveProperty(['application/prs.hal-forms+json']);
   });
 
-  it('keeps global API addresses and removes only blocked contexts from the gateway', async () => {
+  it('keeps global API addresses and removes only blocked contexts from the aggregate', async () => {
     const model = await fixture();
     const complete = await planSelectedContexts(model);
     expect(
@@ -68,18 +67,14 @@ describe('context delivery', () => {
       status: 'blocked',
       issues: [{ code: 'cel.syntaxError' }],
     });
-    expect(partial.gateway['x-evidence-delivery-state']).toBe('partial');
-    expect(partial.gateway['x-evidence-excluded-contexts']).toContain(
-      procurement,
+    expect(partial.aggregate.paths['/product-procurements']).toBeUndefined();
+    expect(partial.aggregate.paths['/products/{productId}']).toEqual(
+      complete.aggregate.paths['/products/{productId}'],
     );
-    expect(partial.gateway.paths['/product-procurements']).toBeUndefined();
-    expect(partial.gateway.paths['/products/{productId}']).toEqual(
-      complete.gateway.paths['/products/{productId}'],
-    );
-    expect(partial.gateway.paths['/product-inquiries']).toBeDefined();
+    expect(partial.aggregate.paths['/product-inquiries']).toBeDefined();
     rule.expression = expression;
-    expect((await planSelectedContexts(model)).gateway).toEqual(
-      complete.gateway,
+    expect((await planSelectedContexts(model)).aggregate).toEqual(
+      complete.aggregate,
     );
   });
 

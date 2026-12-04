@@ -115,12 +115,6 @@ describe('OpenAPI consumer contract', () => {
     const operation = operationFor(snapshot, route.id);
     expect(snapshot.diagnostics).toEqual([]);
     await assertOpenApiContract(snapshot.openapi);
-    expect(
-      snapshot.openapi.paths[route.path]!.post!['x-evidence-stories'],
-    ).toEqual([
-      { storyId: 'payment', kind: 'primary', role: 'primary' },
-      { storyId: 'denied', kind: 'negative', role: 'negative' },
-    ]);
     const ok = Object.values(
       operation.responses['201']!.content!['application/hal+json']!.examples!,
     );
@@ -162,10 +156,6 @@ describe('OpenAPI consumer contract', () => {
       });
     }
     expect(JSON.stringify(snapshot.openapi.components)).not.toContain('deny-');
-    const request = snapshot.routes.find((r) => r.purpose === 'request')!;
-    expect(
-      snapshot.openapi.paths[request.path]!.post!['x-evidence-stories'],
-    ).toContainEqual({ storyId: 'denied', kind: 'negative', role: 'shared' });
     const read = snapshot.routes.find(
       (r) => r.id === `route.read.${route.entityRef}`,
     )!;
@@ -202,7 +192,6 @@ describe('OpenAPI consumer contract', () => {
           );
           expect(output.properties![field.name]).toMatchObject({
             readOnly: true,
-            'x-evidence-caller-input': false,
           });
         }
       }
@@ -451,7 +440,7 @@ it('publishes distinct HAL collection schemas with linked summaries', () => {
   expect(summary.required).toEqual(['_links', 'id']);
   expect(summary.properties!.signed_at).toMatchObject({ readOnly: true });
   expect(summary.additionalProperties).toBe(false);
-  expect(snapshot.schemaVersion).toBe('10.0');
+  expect(snapshot.schemaVersion).toBe('11.0');
   expect(snapshot.openapi.info.version).toBe(snapshot.modelVersion);
 });
 
@@ -460,7 +449,7 @@ it.each(['hal', 'hal-forms'] as const)(
   async (format) => {
     const snapshot = buildSelectedDelivery(createAcceptanceModel(), format);
     const { openapi } = snapshot;
-    expect(openapi['x-evidence-hypermedia-format']).toBe(format);
+    expect(snapshot.hypermediaFormat).toBe(format);
     await assertOpenApiContract(openapi);
     const request = operationFor(
       snapshot,
@@ -509,10 +498,6 @@ it.each(['hal', 'hal-forms'] as const)(
             { name: 'note', required: false },
           ],
         },
-      });
-      expect(media).toMatchObject({
-        'x-evidence-action-templates': value._templates,
-        'x-evidence-link-templates': value._links,
       });
     }
   },
@@ -565,7 +550,6 @@ it('preserves shared-confirmation input constraints and async acceptance headers
   expect(submit.responses['202']?.headers?.['Location']).toMatchObject({
     required: true,
     schema: { type: 'string', format: 'uri-reference' },
-    'x-evidence-uri-template': expect.any(String),
   });
   expect(contractProblems(snapshot.openapi)).toEqual([]);
 });

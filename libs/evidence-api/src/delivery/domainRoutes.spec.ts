@@ -514,7 +514,9 @@ it('projects explicit roots, nested collections and singletons, and registration
   ).toBe(`${contentPath}/promotion`);
   const topology = buildDeliveryTopology(document, routes);
   expect(
-    topology.services.find(({ id }) => id === 'service.domain'),
+    topology.contexts.find(
+      ({ id }) => id === 'cd8f4493-dcc5-5824-a60d-3d2bce78b5c3',
+    ),
   ).toMatchObject({
     rootRefs: [
       'db942500-8b0d-588a-ab91-4faa999c3afe',
@@ -531,20 +533,20 @@ it('projects explicit roots, nested collections and singletons, and registration
       expect.objectContaining({
         kind: 'subject',
         viaRef: 'db942500-8b0d-588a-ab91-4faa999c3afe',
-        from: 'service.contract-context',
-        to: 'service.domain',
+        from: 'ac99d2a1-a0e9-5a55-a0e1-ee84206513e1',
+        to: 'cd8f4493-dcc5-5824-a60d-3d2bce78b5c3',
       }),
       expect.objectContaining({
         kind: 'reads',
         viaRef: 'db942500-8b0d-588a-ab91-4faa999c3afe',
-        from: 'service.contract-context',
-        to: 'service.domain',
+        from: 'ac99d2a1-a0e9-5a55-a0e1-ee84206513e1',
+        to: 'cd8f4493-dcc5-5824-a60d-3d2bce78b5c3',
       }),
       expect.objectContaining({
         kind: 'subject',
         viaRef: '54446aa0-876a-51c1-ac08-0d31321876fc',
-        from: 'service.a-channel',
-        to: 'service.domain',
+        from: 'b05b27ff-e9cb-514f-aa61-9c8cf3c542f7',
+        to: 'cd8f4493-dcc5-5824-a60d-3d2bce78b5c3',
       }),
     ]),
   );
@@ -575,10 +577,10 @@ it('projects explicit roots, nested collections and singletons, and registration
   expect(
     snapshot.openapi.paths['/authors']?.post?.responses?.['201'],
   ).toMatchObject({
-    headers: { Location: { 'x-evidence-uri-template': '/authors/{authorId}' } },
+    headers: { Location: { schema: { format: 'uri-reference' } } },
     content: {
       'application/hal+json': {
-        'x-evidence-link-templates': { self: { href: '/authors/{authorId}' } },
+        schema: expect.any(Object),
       },
     },
   });
@@ -654,27 +656,30 @@ it('anchors promotion but switches signing and all fulfillment operations to the
     expect(route.path).toMatch(/^\/orders\/\{orderId\}\//);
   const snapshot = buildSelectedDelivery(document);
   const promotionPath = '/ads/{adId}/promotion';
-  expect(snapshot.openapi.paths[promotionPath]).toMatchObject({
+  const ownership = Object.fromEntries(
+    snapshot.routes
+      .filter((route) => route.path === promotionPath)
+      .map((route) => [route.method.toLowerCase(), route]),
+  );
+  expect(ownership).toMatchObject({
     get: {
-      'x-evidence-allowed-party-roles': [
+      allowedPartyRoleRefs: [
         'ca870648-c502-5b1e-acb9-2b0ddc2eea0f',
         'c3f9e7d5-2cab-50ff-a21c-1a809933b49c',
       ],
     },
     post: {
-      'x-evidence-allowed-party-roles': [
-        'c3f9e7d5-2cab-50ff-a21c-1a809933b49c',
-      ],
+      allowedPartyRoleRefs: ['c3f9e7d5-2cab-50ff-a21c-1a809933b49c'],
     },
   });
   expect(
     snapshot.openapi.paths['/ads/{adId}/promotion/proposal/order']?.post
       ?.responses?.['201'],
   ).toMatchObject({
-    headers: { Location: { 'x-evidence-uri-template': '/orders/{orderId}' } },
+    headers: { Location: { schema: { format: 'uri-reference' } } },
     content: {
       'application/hal+json': {
-        'x-evidence-link-templates': { self: { href: '/orders/{orderId}' } },
+        schema: expect.any(Object),
       },
     },
   });
@@ -737,14 +742,20 @@ it.each([
   const path = anchorPath + example.proposalSuffix;
   const itemPath = path + example.detailSuffix;
   const signPath = itemPath + example.signingSuffix;
-  const post = snapshot.openapi.paths[path]?.post;
+  const post = snapshot.routes.find(
+    (route) => route.path === path && route.method === 'POST',
+  );
   expect(post).toMatchObject({
-    'x-evidence-purpose': 'propose',
-    'x-evidence-service': 'service.offers',
-    'x-evidence-allowed-party-roles': ['ba7b2212-79a0-59bb-a1a2-a92c2c2d880b'],
+    purpose: 'propose',
+    contextRef: '5b24463f-34c0-5091-ad93-85a003dff382',
+    allowedPartyRoleRefs: ['ba7b2212-79a0-59bb-a1a2-a92c2c2d880b'],
   });
-  expect(snapshot.openapi.paths[itemPath]?.get).toMatchObject({
-    'x-evidence-allowed-party-roles': ['ba7b2212-79a0-59bb-a1a2-a92c2c2d880b'],
+  expect(
+    snapshot.routes.find(
+      (route) => route.path === itemPath && route.method === 'GET',
+    ),
+  ).toMatchObject({
+    allowedPartyRoleRefs: ['ba7b2212-79a0-59bb-a1a2-a92c2c2d880b'],
   });
   expect(
     snapshot.routes.find(({ id }) => id === `route.list.${proposalRef}`)?.path,
@@ -761,15 +772,21 @@ it.each([
 
   const contractPath = '/contracts/{contractId}';
   const sign = snapshot.openapi.paths[signPath]?.post;
+  expect(
+    snapshot.routes.find(
+      (route) => route.path === signPath && route.method === 'POST',
+    ),
+  ).toMatchObject({
+    purpose: 'sign',
+    contextRef: '93604415-a0cd-5604-a482-ded24f02fd93',
+  });
   expect(sign).toMatchObject({
-    'x-evidence-purpose': 'sign',
-    'x-evidence-service': 'service.adaptation',
     responses: {
       '201': {
-        headers: { Location: { 'x-evidence-uri-template': contractPath } },
+        headers: { Location: { schema: { format: 'uri-reference' } } },
         content: {
           'application/hal+json': {
-            'x-evidence-link-templates': { self: { href: contractPath } },
+            schema: expect.any(Object),
           },
         },
       },
@@ -793,13 +810,13 @@ it.each([
       expect.objectContaining({
         kind: 'subject',
         viaRef: anchorRef,
-        from: 'service.offers',
-        to: 'service.catalog',
+        from: '5b24463f-34c0-5091-ad93-85a003dff382',
+        to: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
       }),
     ]),
   });
   const contractService = JSON.parse(
-    outputs['services/service.adaptation/openapi.json'],
+    outputs['contexts/93604415-a0cd-5604-a482-ded24f02fd93/openapi.json'],
   );
   expect(contractService.paths[signPath]?.post).toEqual(sign);
 });

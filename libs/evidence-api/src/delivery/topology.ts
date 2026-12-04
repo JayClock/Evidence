@@ -7,7 +7,6 @@ import {
 } from '@evidence-poc/evidence-schema';
 import {
   createDomainGraph,
-  serviceIdOf,
   type DomainGraph,
 } from '@evidence-poc/evidence-model-core';
 
@@ -17,7 +16,7 @@ import { buildDeliveryRoutes, type DeliveryRoute } from './routes.js';
  * Candidate capability boundaries; co-location and transport are deployment decisions.
  *
  * The boundary is the Contract Context, not the noun. Splitting by table would
- * put one agreement's request and confirmation in two services and make every
+ * put one agreement's request and confirmation in two contexts and make every
  * close a distributed transaction; splitting by Context keeps each promise and
  * its answer together. What crosses a boundary is a document, never a row: a
  * signature, an external confirmation, a domain answer.
@@ -34,17 +33,16 @@ import { buildDeliveryRoutes, type DeliveryRoute } from './routes.js';
  *   touching the agreement that needs it.
  */
 
-export type DeliveryServiceKind =
+export type ContextBoundaryKind =
   | 'channel'
   | 'fulfillment'
   | 'domain'
   | 'capability';
 
-export interface DeliveryService {
+export interface ContextBoundary {
   id: string;
   name: string;
-  kind: DeliveryServiceKind;
-  contextRef: string;
+  kind: ContextBoundaryKind;
   /** Business roots served here; deployment boundaries never enter public URIs. */
   routePrefixes: readonly string[];
   /** Exact method/path operations, including cross-context proposal signing. */
@@ -75,7 +73,7 @@ export interface DeliveryLink {
 }
 
 export interface DeliveryTopology {
-  services: readonly DeliveryService[];
+  contexts: readonly ContextBoundary[];
   links: readonly DeliveryLink[];
 }
 
@@ -155,7 +153,7 @@ const domainReads = (graph: DomainGraph, contextId: string): Set<string> => {
 };
 
 const notesFor = (
-  kind: DeliveryServiceKind,
+  kind: ContextBoundaryKind,
   context: ContextEntityAST,
   supplied: number,
 ): string => {
@@ -173,13 +171,7 @@ const notesFor = (
   }
 };
 
-/**
- * Projects the services and their links.
- *
- * A Context becomes exactly one service. A Contract Context that answers another
- * Context's socket becomes a `capability` service, because that is the reason it
- * exists: the core agreement must be able to swap it.
- */
+/** Logical ownership and cross-context dependencies of the selected routes. */
 export const buildDeliveryTopology = (
   document: DomainModelDocument,
   routes: readonly DeliveryRoute[] = buildDeliveryRoutes(document),
@@ -187,10 +179,10 @@ export const buildDeliveryTopology = (
   const graph = createDomainGraph(document);
   const selectedEntities = new Set(routes.map((route) => route.entityRef));
   const supplies = socketSupplies(graph, selectedEntities);
-  const services: DeliveryService[] = [];
+  const contexts: ContextBoundary[] = [];
   const links: DeliveryLink[] = [];
 
-  const contexts = graph
+  const entities = graph
     .entities()
     .filter((entity) => entity.category === 'context')
     .sort((left, right) => left.key.localeCompare(right.key));
@@ -207,11 +199,11 @@ export const buildDeliveryTopology = (
     }),
   );
 
-  const activeServices = new Set(routes.map((route) => route.serviceId));
-  for (const context of contexts) {
-    if (!activeServices.has(serviceIdOf(context.key))) continue;
+  const activeContexts = new Set(routes.map((route) => route.contextRef));
+  for (const context of entities) {
+    if (!activeContexts.has(context.id)) continue;
     const supplied = supplies.get(context.id) ?? [];
-    const kind: DeliveryServiceKind =
+    const kind: ContextBoundaryKind =
       supplied.length > 0
         ? 'capability'
         : context.kind === 'pre_contract'
@@ -230,20 +222,19 @@ export const buildDeliveryTopology = (
       .map((entity) => entity.id)
       .sort();
 
-    services.push({
-      id: serviceIdOf(context.key),
+    contexts.push({
+      id: context.id,
       name: context.label,
       kind,
-      contextRef: context.id,
       routePrefixes: [
         ...new Set(
           routes
-            .filter((route) => route.serviceId === serviceIdOf(context.key))
+            .filter((route) => route.contextRef === context.id)
             .map((route) => '/' + route.path.split('/')[1]),
         ),
       ].sort(),
       routes: routes
-        .filter((route) => route.serviceId === serviceIdOf(context.key))
+        .filter((route) => route.contextRef === context.id)
         .map((route) => route.id)
         .sort(),
       rootRefs: (context.kind === 'domain'
@@ -265,8 +256,8 @@ export const buildDeliveryTopology = (
 
         links.push({
           id: `link.capability.${context.id}.${entry.socketRef}`,
-          from: serviceIdOf(context.key),
-          to: serviceIdOf(graph.getEntity(entry.consumerContextRef)!.key),
+          from: context.id,
+          to: entry.consumerContextRef,
           kind: 'capability',
           // Independent production of a result is not a webhook declaration.
           mode: 'async',
@@ -281,8 +272,8 @@ export const buildDeliveryTopology = (
       if (domain === undefined || domain === context.id) return;
       links.push({
         id: `link.${kind}.${context.id}.${ref}`,
-        from: serviceIdOf(context.key),
-        to: serviceIdOf(graph.getEntity(domain)!.key),
+        from: context.id,
+        to: domain,
         kind,
         mode: 'reference',
         label:
@@ -323,8 +314,8 @@ export const buildDeliveryTopology = (
         if (signing === undefined) continue;
         links.push({
           id: `link.signs.${context.id}.${contract.contextRef}`,
-          from: serviceIdOf(context.key),
-          to: signing.serviceId,
+          from: context.id,
+          to: signing.contextRef,
           kind: 'signs',
           mode: 'sync',
           label: `签约${contract.label}`,
@@ -336,12 +327,12 @@ export const buildDeliveryTopology = (
 
   const uniqueLinks = new Map(
     links
-      .filter((link) => activeServices.has(link.to))
+      .filter((link) => activeContexts.has(link.to))
       .map((link) => [link.id, link]),
   );
 
   return {
-    services,
+    contexts,
     links: [...uniqueLinks.values()].sort((left, right) =>
       left.id.localeCompare(right.id),
     ),

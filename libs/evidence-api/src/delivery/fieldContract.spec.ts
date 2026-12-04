@@ -71,8 +71,6 @@ it('keeps complete response schemas even when GET follows POST and marks server-
   expect(schema.properties['quantity']).toBeDefined();
   expect(schema.properties['total']).toMatchObject({
     readOnly: true,
-    'x-evidence-derived-by-rule': 'rule.total',
-    'x-evidence-caller-input': false,
   });
   expect(schema.properties['signed_at']).toMatchObject({ readOnly: true });
   const operation = api.paths[sign.path]!['post'] as {
@@ -93,7 +91,7 @@ it('keeps complete response schemas even when GET follows POST and marks server-
   expect(input.properties['signed_at']).toBeUndefined();
   expect(input.additionalProperties).toBe(false);
   expect(operation.responses['201']).toMatchObject({
-    headers: { Location: { 'x-evidence-uri-template': sign.itemPath } },
+    headers: { Location: { schema: { format: 'uri-reference' } } },
   });
   expect(
     buildDeliveryContract(document, [...routes].reverse()).components.schemas[

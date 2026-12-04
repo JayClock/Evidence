@@ -5,7 +5,6 @@ import {
   buildSelectedDelivery,
   buildSelectedProjection,
 } from '../testing/selectedRoutes.js';
-import { operationFor } from '../testing/contract.js';
 
 const callback = '01000005-0000-5000-8000-000000000000';
 const confirm = 'route.confirm.462c8452-5d3d-53b2-a9a6-e4450c3c83f1';
@@ -46,9 +45,6 @@ it('delegates only the confirmation write to the named third-party system', () =
       .filter((route) => route.id !== confirm)
       .every((route) => route.allowedCallbackRoleRefs === undefined),
   ).toBe(true);
-  expect(operationFor(snapshot, confirm)).toMatchObject({
-    'x-evidence-allowed-callback-roles': [callback],
-  });
   expect(snapshot.journeys).toContainEqual(
     expect.objectContaining({ routeId: confirm, roleRef: callback }),
   );

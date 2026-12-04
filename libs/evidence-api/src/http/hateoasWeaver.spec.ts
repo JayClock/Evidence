@@ -34,7 +34,7 @@ it('keeps branch links, HAL responses and journeys consistent without imposing a
   expect(
     operation.responses['201']!.content!['application/hal+json'],
   ).toMatchObject({
-    'x-evidence-link-templates': links,
+    schema: expect.any(Object),
   });
   const routeIds = new Set(snapshot.routes.map((route) => route.id));
   const stepIds = new Set(snapshot.journeys.map((step) => step.id));
@@ -179,7 +179,7 @@ it('uses GET self links for every creation and signs proposals into the contract
   });
   expect(
     operationFor(snapshot, sign.id).responses['201']!.headers!['Location'],
-  ).toMatchObject({ 'x-evidence-uri-template': '/agreements/{contractId}' });
+  ).toMatchObject({ schema: { format: 'uri-reference' } });
   for (const route of snapshot.routes.filter(
     (route) => route.method === 'POST',
   )) {
@@ -235,7 +235,7 @@ it.each([false, true])(
     expect(links.self).toMatchObject({ href: path });
     expect(
       operationFor(projection, confirm).responses['201']!.headers!['Location'],
-    ).toMatchObject({ 'x-evidence-uri-template': path });
+    ).toMatchObject({ schema: { format: 'uri-reference' } });
     for (const ref of [
       '05d382d1-d743-5da3-8985-3f8277790a2c',
       '01000012-0000-5000-8000-000000000000',

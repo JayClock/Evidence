@@ -5,6 +5,7 @@ export {
 export type { ApiSelectionDocument } from '@evidence-poc/evidence-model-io';
 export {
   hypermediaFormatOf,
+  renderHypermedia,
   HYPERMEDIA_MEDIA_TYPES,
   EVIDENCE_CURIE,
   type HypermediaFormat,
@@ -82,7 +83,8 @@ export { deliveryFilesOf } from './delivery/files.js';
 export {
   buildDeliveryTopology,
   type DeliveryLink,
-  type DeliveryService,
+  type ContextBoundary,
+  type ContextBoundaryKind,
   type DeliveryTopology,
 } from './delivery/topology.js';
 
@@ -94,7 +96,7 @@ export {
 } from './delivery/delivery.js';
 
 export {
-  serviceContractsOf,
+  contextContractsOf,
   validateDeliveryExamples,
 } from './delivery/modelDelivery.js';
 export { assertOpenApiContract } from './openapi/validateContract.js';

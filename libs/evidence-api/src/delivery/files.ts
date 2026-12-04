@@ -1,6 +1,6 @@
 import type { DeliveryBundle } from './delivery.js';
 import { canonicalJson } from '../canonicalJson.js';
-import { serviceContractsOf } from './modelDelivery.js';
+import { contextContractsOf } from './modelDelivery.js';
 
 /** One file a delivery hand-off writes, relative to the chosen directory. */
 export interface DeliveryFile {
@@ -27,7 +27,7 @@ export const deliveryFilesOf = (bundle: DeliveryBundle): DeliveryFile[] => {
         modelId: bundle.modelId,
         modelName: bundle.modelName,
         modelVersion: bundle.modelVersion,
-        services: bundle.services,
+        contexts: bundle.contexts,
         links: bundle.links,
         limitations: bundle.limitations,
       }),
@@ -47,21 +47,21 @@ export const deliveryFilesOf = (bundle: DeliveryBundle): DeliveryFile[] => {
     },
   ];
 
-  for (const { serviceId, contract } of serviceContractsOf(bundle)) {
-    const directory = `services/${serviceId}`;
-    const service = bundle.services.find(({ id }) => id === serviceId);
-    if (service === undefined) throw new Error(`Unknown service: ${serviceId}`);
+  for (const { contextId, contract } of contextContractsOf(bundle)) {
+    const directory = `contexts/${contextId}`;
+    const context = bundle.contexts.find(({ id }) => id === contextId);
+    if (context === undefined) throw new Error(`Unknown context: ${contextId}`);
     files.push({ path: `${directory}/openapi.json`, content: json(contract) });
     files.push({
       path: `${directory}/README.md`,
       content: [
-        `# ${service.name.replace(/[\r\n]+/g, ' ')}`,
+        `# ${context.name.replace(/[\r\n]+/g, ' ')}`,
         '',
-        `- 上下文：\`${service.contextRef}\``,
-        `- 能力类型：\`${service.kind}\``,
-        `- 操作数：${service.routes.length}`,
+        `- 上下文：\`${context.id}\``,
+        `- 能力类型：\`${context.kind}\``,
+        `- 操作数：${context.routes.length}`,
         '',
-        service.notes,
+        context.notes,
         '',
         '此契约与聚合视图共享 URI，不指定部署方式。',
         '',
