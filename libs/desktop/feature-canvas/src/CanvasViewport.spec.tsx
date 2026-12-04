@@ -469,7 +469,7 @@ describe('CanvasViewport', () => {
     const banner = screen.getByRole('group', { name: '当前业务流' });
     const input = screen.getByRole('textbox', { name: '业务场景' });
     const bar = within(screen.getByRole('region', { name: '选区意图' }));
-    expect(bar.getByText('异常推演 · 交付请求（逾期未交）')).toBeVisible();
+    expect(bar.getByText('异常推演 · 交付请求（到期未交）')).toBeVisible();
     expect(input).toHaveAttribute(
       'placeholder',
       '讲出接下来的异常故事，或说明为何不算违约…',
@@ -484,7 +484,7 @@ describe('CanvasViewport', () => {
     fireEvent.click(bar.getByRole('button', { name: '展开对话' }));
     const dock = screen.getByRole('region', { name: '画布 AI 对话' });
     expect(dock).toHaveTextContent(
-      '当前焦点 · 异常推演 · 交付请求（逾期未交）',
+      '当前焦点 · 异常推演 · 交付请求（到期未交）',
     );
     expect(banner).toBeVisible();
     expect(screen.getAllByRole('textbox')).toEqual([input]);

@@ -53,7 +53,13 @@ export const WhatIfFocusSchema = z
     entityId: EntityIdSchema,
     triggerSummary: z.string().min(1).max(500).optional(),
     triggerKind: z
-      .enum(['missing_confirmation', 'late_confirmation', 'deficit'])
+      .enum([
+        'missing_confirmation',
+        'late_confirmation',
+        'deficit',
+        'quality_failed',
+        'missing_proof',
+      ])
       .optional(),
     targetedRuleId: DomainIdSchema.optional(),
   })

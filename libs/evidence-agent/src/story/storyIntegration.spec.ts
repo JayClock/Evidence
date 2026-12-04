@@ -60,6 +60,17 @@ describe('M1 trace to M2 story integration', () => {
         category: 'late_confirmation',
         hypothesis: { confirmedAt: '2027-01-03T09:00:00.000Z' },
       },
+      {
+        category: 'deficit',
+        targetedRuleId: 'rule.annual-shortfall',
+        hypothesis: {
+          downstreamValues: {
+            '7436c7f9-10ab-550b-b95b-9d97717ab8bd': {
+              amount_minor: 49_999_999,
+            },
+          },
+        },
+      },
     ]);
     const trigger = triggers[0]!;
     const local = evaluateWhatIfTrigger(graph, flow, request, trigger);

@@ -127,6 +127,7 @@ describe('What-If focus context', () => {
             deadline: step.values.expired_at,
             expectedItems: [
               { id: receipt.id, label: receipt.label, kind: 'confirmation' },
+              { label: '银行回单', kind: 'proof' },
             ],
           },
         },
@@ -142,6 +143,34 @@ describe('What-If focus context', () => {
         },
       });
       expect(document).toEqual(before);
+    },
+  );
+
+  it.each(['quality_failed', 'missing_proof'] as const)(
+    'rebuilds the %s trial and its blocked scenes',
+    (triggerKind) => {
+      const graph = createDomainGraph(fixture());
+      const pair = graph.fulfillmentPair(focus.entityId)!;
+      const receipt = pair.confirmations[0]!;
+      receipt.attributes!.push({
+        name: 'accepted',
+        label: '核验结果',
+        meaning: '核验是否通过',
+        valueType: 'bool',
+      });
+      const rule = graph.rules()[0]!;
+      rule.expression = 'confirmations.exists(r, r.accepted == true)';
+      const context = buildWhatIfFocusContext(graph, { ...focus, triggerKind });
+      expect(context).toMatchObject({
+        triggerKind,
+        triggerSummary: expect.stringContaining(receipt.label),
+        verdict: { breached: true },
+        blockedSteps: [{ entityId: receipt.id }],
+        hypothesis:
+          triggerKind === 'missing_proof'
+            ? { omitProofs: true }
+            : { downstreamValues: { [receipt.id]: { accepted: false } } },
+      });
     },
   );
 

@@ -199,9 +199,11 @@ const whatIfSuggestions: readonly IntentSuggestion[] = [
   },
 ];
 const whatIfTriggerLabels = {
-  missing_confirmation: '逾期未交',
-  late_confirmation: '超期确认',
-  deficit: '交付缺额',
+  missing_confirmation: '到期未交',
+  late_confirmation: '超时确认',
+  deficit: '量额不足',
+  quality_failed: '结果不达标',
+  missing_proof: '缺少佐证',
 } satisfies Record<NonNullable<WhatIfFocus['triggerKind']>, string>;
 
 function businessSuggestion(
@@ -377,8 +379,8 @@ export function CanvasIntentBar({
           <KbdChord chord="⌘+Shift+K" />
         </div>
       ) : (
-        <div className="mb-1.5 flex items-start gap-2">
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+        <div className="mb-1.5 flex flex-wrap items-start gap-2">
+          <div className="flex min-w-0 flex-[1_1_15rem] flex-wrap items-center gap-1.5">
             <Badge
               variant={
                 focus?.kind === 'what_if'
@@ -390,7 +392,9 @@ export function CanvasIntentBar({
               className="max-w-full"
               title={activeWhatIfFocus?.triggerSummary ?? focusChipLabel}
             >
-              <span className="truncate">{focusChipLabel}</span>
+              <span className="min-w-0 wrap-anywhere whitespace-normal">
+                {focusChipLabel}
+              </span>
               {activeWhatIfFocus && onDismissWhatIfFocus && (
                 <Button
                   type="button"
@@ -450,7 +454,10 @@ export function CanvasIntentBar({
                 type="button"
                 size="xs"
                 variant="ghost"
-                className={threadOpen ? 'bg-muted' : 'bg-accent text-primary'}
+                className={cn(
+                  'ms-auto shrink-0',
+                  threadOpen ? 'bg-muted' : 'bg-accent text-primary',
+                )}
                 aria-controls={panelId}
                 aria-expanded={threadOpen}
                 data-canvas-thread-toggle=""
