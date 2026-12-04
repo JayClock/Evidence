@@ -88,22 +88,8 @@ export const EditorDetailsRail = ({
       />
     </>
   );
-  const deliveryStep = analysis?.storyFlows
-    .find((flow) => flow.storyId === selectedFlowId)
-    ?.steps.find(
-      (step) =>
-        step.storyId === story.step?.storyId &&
-        step.stepId === story.step?.stepId,
-    );
-  const route = deliveryStep?.routeId
-    ? analysis?.candidateRoutes.find(
-        (candidate) => candidate.id === deliveryStep.routeId,
-      )
-    : undefined;
   return selectedFlowId !== null ? (
     <StoryDrawer
-      deliveryStep={deliveryStep}
-      routeLabel={route && `${route.method} ${route.path}`}
       aiConfigured={ai?.aiConfigured}
       onConfigureAi={ai?.openSettings}
       flowTitle={

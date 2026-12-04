@@ -31,7 +31,6 @@
     "@evidence-poc/evidence-cel": "workspace:*",
     "@evidence-poc/evidence-model-core": "workspace:*",
     "@evidence-poc/evidence-schema": "workspace:*",
-    "lucide-react": "^1.72.0",
     "react": "^19.2.8",
     "tslib": "^2.3.0"
   },

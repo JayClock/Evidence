@@ -115,13 +115,11 @@ const setup = async ({
       </>
     );
   };
-  const { unmount } = render(<Harness />);
+  render(<Harness />);
   await act(async () => {
     await vi.advanceTimersByTimeAsync(STORY_REFRESH_DELAY);
   });
   return {
-    api,
-    unmount,
     flow,
     onReturnToCanvas,
     onDiscussWhatIf,
@@ -140,8 +138,8 @@ describe('StoryDrawer', () => {
     expect(screen.getByRole('tabpanel', { name: '剧情演进' })).toBeVisible();
     expect(screen.getAllByRole('tab')).toHaveLength(2);
     expect(
-      screen.getByRole('button', { name: '技术验证与规则求值' }),
-    ).toHaveAttribute('aria-expanded', 'false');
+      screen.queryByRole('button', { name: '技术验证与规则求值' }),
+    ).toBeNull();
     expect(
       screen.getByRole('heading', { name: '分支推演 (What-If)' }),
     ).toBeVisible();
@@ -201,24 +199,6 @@ describe('StoryDrawer', () => {
       branch.flowId,
       branch.steps[2],
     );
-  });
-
-  it('remembers the step verification disclosure across steps and remounts', async () => {
-    const { unmount } = await setup();
-    fireEvent.click(screen.getByRole('button', { name: '技术验证与规则求值' }));
-    fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
-    const rules = screen.getByRole('tabpanel', { name: '剧情演进' });
-    expect(rules).toHaveTextContent('前置步骤（basedOn）');
-    expect(rules).toHaveTextContent('预期 HTTP 状态');
-    expect(rules).toHaveTextContent('验收接口');
-    expect(rules).toHaveTextContent(
-      'confirmation.confirmed_at <= request.expired_at',
-    );
-    unmount();
-    await setup();
-    expect(
-      screen.getByRole('button', { name: '技术验证与规则求值' }),
-    ).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('switches views with the arrow keys and keeps focus on the selected tab', async () => {

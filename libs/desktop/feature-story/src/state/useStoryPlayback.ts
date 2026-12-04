@@ -6,7 +6,6 @@ import {
   isBusinessStep,
   resolveStorySteps,
   evaluateWhatIfTrigger,
-  whatIfRulesForStep,
   type WhatIfTriggerEvaluation,
   type WhatIfTrigger,
   type DomainGraph,
@@ -118,10 +117,6 @@ export const useStoryPlayback = ({
   const scene =
     step && scenes.find(({ stepIndex }) => stepIndex === step.sequence);
   const graph = loaded?.graph;
-  const sandboxRules = useMemo(
-    () => (graph && step ? whatIfRulesForStep(graph, step.entityId) : []),
-    [graph, step],
-  );
   const forksByStep = useMemo(
     () => (flow ? storyForks(flows, flow) : undefined),
     [flows, flow],
@@ -442,7 +437,6 @@ export const useStoryPlayback = ({
       setIsPlaying(flow.steps.length > 1);
     },
     retry: () => setRefresh((value) => value + 1),
-    sandboxRules,
     whatIfCapability,
     deadline,
     jumpToStep,
