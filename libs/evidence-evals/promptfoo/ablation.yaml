@@ -1,0 +1,30 @@
+description: Evidence instruction ablation
+prompts: [file://request.txt]
+providers:
+  - id: &provider file://../dist/promptfoo/evidenceProvider.js
+    label: baseline-full
+    config: { omitPromptSections: [] }
+  - id: *provider
+    label: omit-modeling
+    config: { omitPromptSections: [modeling] }
+  - id: *provider
+    label: omit-storming
+    config: { omitPromptSections: [storming] }
+  - id: *provider
+    label: omit-clarification
+    config: { omitPromptSections: [clarification] }
+  - id: *provider
+    label: omit-whatIf
+    config: { omitPromptSections: [whatIf] }
+  - id: *provider
+    label: omit-workflow
+    config: { omitPromptSections: [workflow] }
+sharing: false
+evaluateOptions:
+  maxConcurrency: 2
+defaultTest: file://defaults.yaml
+tests:
+  - file://cases/routing.yaml
+  - file://cases/storming.yaml
+  - file://cases/clarification.yaml
+  - file://cases/whatif.yaml

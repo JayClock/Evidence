@@ -37,7 +37,7 @@
       "project": ["src/**/*.ts!", "!src/**/*.spec.ts!", "!src/testing/**!"]
     },
     "libs/evidence-evals": {
-      "entry": ["src/promptfoo/{evidenceProvider,sensorAssert}.ts!"],
+      "entry": ["src/promptfoo/{evidenceProvider,matrixReport,sensorAssert}.ts!"],
       "project": ["src/**/*.ts!", "!src/**/*.spec.ts!"]
     },
     "libs/evidence-agent": {

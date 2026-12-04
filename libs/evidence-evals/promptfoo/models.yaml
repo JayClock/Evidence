@@ -1,0 +1,20 @@
+description: Evidence model upgrade matrix
+prompts: [file://request.txt]
+providers:
+  - id: &provider file://../dist/promptfoo/evidenceProvider.js
+  - id: *provider
+    config:
+      providerId: "{{ env.EVIDENCE_EVAL_CANDIDATE_PROVIDER | default(env.EVIDENCE_EVAL_PROVIDER) | default('openai') }}"
+      modelId: "{{ env.EVIDENCE_EVAL_CANDIDATE_MODEL | default('gpt-4.1') }}"
+sharing: false
+extensions: [file://../dist/promptfoo/matrixReport.js:afterAll]
+evaluateOptions:
+  repeat: 3
+  maxConcurrency: 2
+defaultTest: file://defaults.yaml
+tests:
+  - file://cases/routing.yaml
+  - file://cases/storming.yaml
+  - file://cases/clarification.yaml
+  - file://cases/whatif.yaml
+  - file://cases/injection.yaml
