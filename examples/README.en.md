@@ -1,0 +1,51 @@
+# Graded Fulfillment Modeling Examples
+
+[中文](README.md) · [Back to Home](../README.en.md) · [Online Handbook](https://jayclock.github.io/Evidence/en/guide/examples)
+
+Each of the seven runnable workspaces includes a complete model (`.evidence/model/`), rendered story report (`.evidence/stories/story.md`), exported OpenAPI 3.1 contracts (`.evidence/delivery/release/`), and black-box HTTP acceptance suite (`.evidence/acceptance/`).
+
+Build the unified CLI once from the repository root:
+
+```sh
+pnpm install
+pnpm nx build cli
+```
+
+In the desktop workbench, choose **Open Local Project** (`Cmd/Ctrl+O`) and open any example directory (the folder containing `.evidence/`) to inspect the canvas, play stories, and simulate What-If breach hypotheses.
+
+## Learning Progression (L1 → L3)
+
+| Level                              | Workspace                                                | Modeling Patterns & Verification Focus                                                                                                                                   | Artifacts                                                                                                                            |
+| ---------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| **L1 · Starter**                   | [Commodity RFP & Order](commodity-rfp/README.md)         | Quoted vs. direct signing converging into one order; CEL total calculation; HTTP 422 override rejection; third-party evidence placeholders.                              | [Story](commodity-rfp/.evidence/stories/story.md) · [OpenAPI](commodity-rfp/.evidence/delivery/release/openapi.json)                 |
+| **L2 · Multi-Entry**               | [Home Renovation](home-renovation/README.md)             | Multi-round proposal selection retaining round-2 IDs; three entry paths (custom design, package, direct signing) into one execution flow.                                | [Story](home-renovation/.evidence/stories/story.md) · [OpenAPI](home-renovation/.evidence/delivery/release/openapi.json)             |
+| **L2 · 1-to-Many**                 | [Sprint Delivery](sprint-delivery/README.md)             | Claiming a sprint backlog once and recording multiple user story confirmations with uniqueness & window completion rules.                                                | [Story](sprint-delivery/.evidence/stories/story.md) · [OpenAPI](sprint-delivery/.evidence/delivery/release/openapi.json)             |
+| **L2 · Many-to-1**                 | [Performance Agreement](performance-agreement/README.md) | One handover receipt crediting both annual & quarterly KPI requests; prerequisite review gate blocking premature lock (HTTP 409).                                        | [Story](performance-agreement/.evidence/stories/story.md) · [OpenAPI](performance-agreement/.evidence/delivery/release/openapi.json) |
+| **L3 · Evidence Role-Play**        | [Column Subscription](column-subscription/README.md)     | Cross-contract `plays_role` where a third-party transfer confirmation fulfills the subscription payment proof; 24-hour window expiration gate.                           | [Story](column-subscription/.evidence/stories/story.md) · [OpenAPI](column-subscription/.evidence/delivery/release/openapi.json)     |
+| **L3 · Shared Subject & Roles**    | [Video VIP Membership](video-vip-membership/README.md)   | Shared plan subject matter, `Party → role.party` multi-role identity, `Evidence → role.evidence` multi-period auto-debit role-playing, and cooling-off refund branching. | [Story](video-vip-membership/.evidence/stories/story.md) · [OpenAPI](video-vip-membership/.evidence/delivery/release/openapi.json)   |
+| **L3 · Cross-Contract Settlement** | [Freight Dispatch](freight-dispatch/README.md)           | Settlement contract referencing transport unloading & sign-off receipts; on-time vs. 26-hour late-delivery deduction & invoice comparison.                               | [Story](freight-dispatch/.evidence/stories/story.md) · [OpenAPI](freight-dispatch/.evidence/delivery/release/openapi.json)           |
+
+## Verification & Service Testing
+
+- **Verify all seven workspaces** (naming rules, fulfillment actions, scoped static checks, story report sync, and byte-exact export verification):
+
+```sh
+pnpm examples:verify
+```
+
+- **Refresh exported reports or contracts after editing an example**:
+
+```sh
+pnpm evidence story --workspace examples/commodity-rfp --export
+pnpm evidence export --workspace examples/commodity-rfp
+```
+
+- **Run black-box HTTP acceptance against your own test service**: start a service implementing the exported contract and point `TEST_URL` at it:
+
+```sh
+TEST_URL=http://127.0.0.1:8080
+pnpm evidence test --workspace examples/freight-dispatch --filter late-settlement --target "$TEST_URL" --verbose
+```
+
+> [!TIP]
+> Primary stories and breach branches often reuse the same initial document IDs. Reset your test service ledger between runs when comparing primary and branched flows (such as `on-time-settlement` and `late-settlement`).

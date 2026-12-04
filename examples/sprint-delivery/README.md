@@ -14,6 +14,10 @@
 | 逐条登记用户故事     | `POST /sprint-plans/{contractId}/user-stories`         |
 | 查询本轮已登记的故事 | `GET /sprint-plans/{contractId}/user-stories`          |
 
+## 产物流转与探索入口
+
+- [完整故事报告](.evidence/stories/story.md) · [OpenAPI 3.1 契约](.evidence/delivery/release/openapi.json) · [HTTP 验收套件](.evidence/acceptance/evidence-acceptance.json)
+
 ## 运行案例
 
 先在仓库根目录完成 `pnpm install` 和 `pnpm nx build cli`，然后执行以下三条命令。
@@ -26,4 +30,4 @@ pnpm evidence export --workspace examples/sprint-delivery --verify
 
 ## 在桌面端体验
 
-打开 `examples/sprint-delivery`，按 `Cmd/Ctrl+3` 进入业务流。播放 `complete-sprint-stories`，查看两份用户故事确认的清单编号。选中评审申请，推演只完成一个故事时还缺哪项交付。 卡片按当前模型的规则显示，也可以用「和 AI 一起续写异常分支」讨论尚未建模的情况。
+打开 `examples/sprint-delivery`，按 `Cmd/Ctrl+3` 进入业务流。播放 `complete-sprint-stories`，查看两份用户故事确认的清单编号。选中评审申请，推演只完成一个故事时还缺哪项交付。卡片按当前模型的规则显示，也可以用「和 AI 一起续写异常分支」讨论尚未建模的情况。

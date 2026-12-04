@@ -21,6 +21,10 @@
 
 Bruno 验收会检查撮合回调、实际送达时间、签收编号、扣款、付款及发票金额。自行填写 `paid_minor` 预期返回 HTTP 422，对同一申请重复开票预期返回 HTTP 409。
 
+## 产物流转与探索入口
+
+- [完整故事报告](.evidence/stories/story.md) · [OpenAPI 3.1 契约](.evidence/delivery/release/openapi.json) · [HTTP 验收套件](.evidence/acceptance/evidence-acceptance.json)
+
 ## 运行案例
 
 先在仓库根目录完成 `pnpm install` 和 `pnpm nx build cli`，然后执行以下三条命令。
@@ -33,4 +37,4 @@ pnpm evidence export --workspace examples/freight-dispatch --verify
 
 ## 在桌面端体验
 
-打开 `examples/freight-dispatch`，按 `Cmd/Ctrl+3` 进入业务流。在 `on-time-settlement` 的 `unload` 步骤进入 `late-settlement`，对照延迟 26 小时前后的扣款与发票，再选送达申请推演到期未交。 卡片按当前模型的规则显示，也可以用「和 AI 一起续写异常分支」讨论尚未建模的情况。
+打开 `examples/freight-dispatch`，按 `Cmd/Ctrl+3` 进入业务流。在 `on-time-settlement` 的 `unload` 步骤进入 `late-settlement`，对照延迟 26 小时前后的扣款与发票，再选送达申请推演到期未交。卡片按当前模型的规则显示，也可以用「和 AI 一起续写异常分支」讨论尚未建模的情况。

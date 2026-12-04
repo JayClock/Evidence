@@ -18,6 +18,10 @@
 3. 两个完成规则各自核对申请、指标确认、考核窗口，以及不同项目的数量。错挂确认或重复登记的成果不能核销目标。
 4. 复核前尝试锁账，预期收到 HTTP 409 和 `REVIEW_REQUIRED`。负责人随后核对送审成果，出具复核回执，核查组在锁账记录中归档这份回执的编号。
 
+## 产物流转与探索入口
+
+- [完整故事报告](.evidence/stories/story.md) · [OpenAPI 3.1 契约](.evidence/delivery/release/openapi.json) · [HTTP 验收套件](.evidence/acceptance/evidence-acceptance.json)
+
 ## 运行案例
 
 先在仓库根目录完成 `pnpm install` 和 `pnpm nx build cli`，然后执行以下三条命令。
@@ -30,4 +34,4 @@ pnpm evidence export --workspace examples/performance-agreement --verify
 
 ## 在桌面端体验
 
-打开 `examples/performance-agreement`，按 `Cmd/Ctrl+3` 进入业务流。播放 `credit-quarter-and-year`，从季度和年度两处定位同一成果。选中锁账步骤，对照复核回执，讨论缺少佐证时谁应补签。 卡片按当前模型的规则显示，也可以用「和 AI 一起续写异常分支」讨论尚未建模的情况。
+打开 `examples/performance-agreement`，按 `Cmd/Ctrl+3` 进入业务流。播放 `credit-quarter-and-year`，从季度和年度两处定位同一成果。选中锁账步骤，对照复核回执，讨论缺少佐证时谁应补签。卡片按当前模型的规则显示，也可以用「和 AI 一起续写异常分支」讨论尚未建模的情况。
