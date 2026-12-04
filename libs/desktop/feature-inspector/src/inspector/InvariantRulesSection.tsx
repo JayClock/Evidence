@@ -11,14 +11,12 @@ export const InvariantRulesSection = ({
   entityId: string;
   graph: DomainGraph;
 }) => {
+  if (rules.length === 0) return null;
   return (
     <section aria-label="业务约束" className="flex flex-col gap-2">
       <h3 className="text-[11px] font-semibold text-secondary-foreground">
         业务约束
       </h3>
-      {rules.length === 0 ? (
-        <p className="text-muted-foreground">尚未约定业务约束</p>
-      ) : null}
       {rules.map((rule) => (
         <div
           key={rule.id}

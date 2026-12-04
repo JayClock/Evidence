@@ -2,7 +2,10 @@ import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import { isEvidenceEntity } from '@evidence-poc/evidence-schema';
-import { createDomainGraph } from '@evidence-poc/evidence-model-core';
+import {
+  createDomainGraph,
+  executeOperator,
+} from '@evidence-poc/evidence-model-core';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 import { FulfillmentPairSection } from './FulfillmentPairSection';
 
@@ -42,17 +45,57 @@ describe('FulfillmentPairSection', () => {
     expect(region.getByRole('listitem')).toHaveTextContent(
       '到账确认（凭证角色化）',
     );
-    expect(region.queryByText(/未声明结果端确认/)).toBeNull();
+    expect(region.queryByText('未声明对应完成凭证')).toBeNull();
   });
 
   it('separates missing rules from declared confirmation evidence', () => {
     const region = setup({ ...createDesktopFixture(), rules: [] });
     expect(region.getByText('未声明完成规则')).toBeVisible();
     expect(region.getByText('未声明违约规则')).toBeVisible();
+    expect(region.queryByRole('list', { name: '处置约定' })).toBeNull();
     expect(
       region.getByText('6f95bdde-3c9e-530c-a110-0eb3b699638a'),
     ).toBeVisible();
     expect(region.queryByRole('button')).toBeNull();
+  });
+
+  it('lists the modeled compensation request and terminal handoff for this request', () => {
+    const requestRef = '9f790b4d-f91f-59f1-afa0-5408679f49dd';
+    const compensation = executeOperator(
+      createDesktopFixture(),
+      {
+        operator: 'record_breach_outcome',
+        input: {
+          requestRef,
+          condition: '未按期交付',
+          outcome: {
+            kind: 'compensation_pair',
+            request: { name: 'Refund Request', label: '请求退款' },
+            confirmation: { name: 'Refund Receipt', label: '退款确认' },
+          },
+        },
+      },
+      { source: 'agent' },
+    );
+    const { document } = executeOperator(
+      compensation.document,
+      {
+        operator: 'record_breach_outcome',
+        input: {
+          requestRef,
+          condition: '对交付有争议',
+          outcome: {
+            kind: 'terminal_escalation',
+            remedyKind: 'arbitration',
+            handoff: { name: 'Arbitration Referral', label: '争议移交凭证' },
+          },
+        },
+      },
+      { source: 'agent' },
+    );
+    const outcomes = setup(document).getByRole('list', { name: '处置约定' });
+    expect(within(outcomes).getByText('请求退款')).toBeVisible();
+    expect(within(outcomes).getByText('仲裁（争议移交凭证）')).toBeVisible();
   });
 
   it('shows modeled completion and breach rules as read-only CEL', () => {

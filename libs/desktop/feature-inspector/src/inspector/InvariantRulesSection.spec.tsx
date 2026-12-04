@@ -71,7 +71,7 @@ describe('entity invariants', () => {
     );
     select('9f790b4d-f91f-59f1-afa0-5408679f49dd');
     expect(screen.queryByRole('region', { name: '依据条款原文' })).toBeNull();
-    expect(screen.getByText('尚未约定业务约束')).toBeVisible();
+    expect(screen.queryByRole('region', { name: '业务约束' })).toBeNull();
   });
 
   it('shows the current expression without an editing or apply action', () => {

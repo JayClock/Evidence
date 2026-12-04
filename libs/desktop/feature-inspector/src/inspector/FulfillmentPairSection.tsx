@@ -1,4 +1,8 @@
-import type { EvidenceEntityAST, RuleAST } from '@evidence-poc/evidence-schema';
+import {
+  TERMINAL_REMEDY_LABELS,
+  type EvidenceEntityAST,
+  type RuleAST,
+} from '@evidence-poc/evidence-schema';
 import {
   whatIfRulesForStep,
   type DomainGraph,
@@ -22,6 +26,7 @@ export const FulfillmentPairSection = ({
     ? [...pair.confirmations, ...pair.confirmationRoles]
     : [];
   const breachRules = decisions.filter(({ kind }) => kind === 'breach');
+  const outcomes = graph.breachOutcomesOf(entity.id);
 
   return (
     <section
@@ -48,9 +53,7 @@ export const FulfillmentPairSection = ({
         )}
         <h4 className="font-medium text-secondary-foreground">对应完成凭证</h4>
         {results.length === 0 ? (
-          <p className="text-muted-foreground">
-            未声明结果端确认；确认凭证不是条件成立后自动生成的节点。
-          </p>
+          <p className="text-muted-foreground">未声明对应完成凭证</p>
         ) : (
           <ul className="flex flex-col gap-1">
             {results.map(({ id, label, category }) => (
@@ -77,9 +80,23 @@ export const FulfillmentPairSection = ({
             />
           ))
         )}
-        <p className="text-muted-foreground">
-          模型不推断违约后的自动流转；已声明的引用可在履约引用路径中查看。
-        </p>
+        {outcomes.length > 0 && (
+          <>
+            <h4 className="font-medium text-secondary-foreground">处置约定</h4>
+            <ul
+              aria-label="处置约定"
+              className="list-disc space-y-1 pl-4 wrap-anywhere"
+            >
+              {outcomes.map((branch) => (
+                <li key={branch.edge.id}>
+                  {branch.kind === 'compensation_pair'
+                    ? branch.compensation.request.label
+                    : `${TERMINAL_REMEDY_LABELS[branch.remedyKind]}（${branch.handoff.label}）`}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </div>
     </section>
   );
