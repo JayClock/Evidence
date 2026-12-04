@@ -65,6 +65,8 @@ describe('evidence modeling instructions', () => {
   it('asks both modeling and ingestion to record business narration and describe rejections as attempts', () => {
     for (const prompt of [EVIDENCE_SYSTEM_PROMPT, INGESTION_PROMPT]) {
       expect(prompt).toContain('`narration`');
+      expect(prompt).toContain('仅基于本步事实与 `basedOn` 直接引用的前置单据');
+      expect(prompt).toContain('简短动词');
       expect(prompt).toContain('`expectedStatus >= 400`');
       expect(prompt).toContain('不得写成活动已完成');
     }

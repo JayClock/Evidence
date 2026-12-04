@@ -6,7 +6,7 @@ import { vocabularyIds } from '../vocabulary.js';
 
 const nonEmptyText = z.string().regex(/\S/u, 'must be a non-empty string');
 export const StoryNarrationSchema = nonEmptyText.describe(
-  '结合前序步骤和凭证写约 100–150 字的中文业务旁白，说明经办方、动作、单据与已知接续安排。预期拒绝的情形不得写成活动已完成。',
+  '仅基于本步事实（经办方、动作、单据、接收方、时点、values）与 basedOn 直接引用的前置单据，用 2–3 句中文记录此刻的业务动作与关键数值。预期拒绝的情形写明尝试与预期不予受理。',
 );
 const uniqueTexts = z
   .array(nonEmptyText)
@@ -89,7 +89,9 @@ export const StoryStepASTSchema = z
     id: StoryStepIdSchema,
     sequence: z.number().int().min(1),
     actorRef: EntityIdSchema,
-    activity: nonEmptyText,
+    activity: nonEmptyText.describe(
+      '简短中文动词，如“发出”“签发”“出具”“签署”。只写动作本身，不含参与方或单据名称。',
+    ),
     workObjectRef: EntityIdSchema,
     targetActorRef: EntityIdSchema.optional(),
     asOf: StoryTimestampSchema,

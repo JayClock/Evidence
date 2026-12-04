@@ -158,6 +158,7 @@
           "$ref": "#/$defs/entityId"
         },
         "activity": {
+          "description": "简短中文动词，如“发出”“签发”“出具”“签署”。只写动作本身，不含参与方或单据名称。",
           "type": "string",
           "pattern": "\\S"
         },
@@ -187,7 +188,7 @@
         "narration": {
           "type": "string",
           "pattern": "\\S",
-          "description": "结合前序步骤和凭证写约 100–150 字的中文业务旁白，说明经办方、动作、单据与已知接续安排。预期拒绝的情形不得写成活动已完成。"
+          "description": "仅基于本步事实（经办方、动作、单据、接收方、时点、values）与 basedOn 直接引用的前置单据，用 2–3 句中文记录此刻的业务动作与关键数值。预期拒绝的情形写明尝试与预期不予受理。"
         },
         "expectedStatus": {
           "type": "integer",
