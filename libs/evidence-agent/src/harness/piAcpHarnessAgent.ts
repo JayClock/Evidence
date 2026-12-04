@@ -16,10 +16,13 @@ import {
 import type {
   AgentSessionEvent,
   AgentSessionRuntime,
+  SessionStats,
 } from '@earendil-works/pi-coding-agent';
 import type { EvidenceModelOptions } from '../completion/modelOptions.js';
 import { EVIDENCE_SYSTEM_PROMPT } from '../prompts/index.js';
 import { connectMcpTools } from './mcpToPiTools.js';
+
+export type PiSessionUsage = Pick<SessionStats, 'tokens' | 'cost'>;
 
 type Publish = (update: SessionUpdate) => Promise<void>;
 type ModelOptions = Required<

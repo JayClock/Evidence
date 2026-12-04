@@ -127,7 +127,9 @@ export async function createInMemoryMcpClient({
         summary: {
           entities: entities.length,
           rules: rules.length,
-          contracts: entities.filter((e) => e.kind === 'contract').length,
+          contracts: entities.filter(
+            (e) => e.category === 'evidence' && e.kind === 'contract',
+          ).length,
           fulfillments: entities.filter(
             (e) =>
               e.kind === 'fulfillment_confirmation' ||

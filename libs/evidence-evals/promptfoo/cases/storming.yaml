@@ -1,12 +1,12 @@
 - description: S01 从商品采购原文提取凭证
   vars:
-    material: file://../../../../examples/commodity-rfp/README.md
+    material: file://../../../examples/commodity-rfp/README.md
     request: 只按以下材料列出可以指名的凭证，说明哪两条路径通往同一种订单，先不要写入。
     criterion: 包含询价书、报价、商品订单及付款或交付回执，明确经报价签约与直接签约都产生同一种订单。
     checks: {noWriteToolsCalled: true}
 - description: S02 从专栏订阅原文区分两份协议的收付事实
   vars:
-    material: file://../../../../examples/column-subscription/README.md
+    material: file://../../../examples/column-subscription/README.md
     request: 从材料提取账单、支付与开通凭证，向业务方解释 39 元如何核对。先只起草。
     criterion: 说清平台账单、支付机构按委托书出具代付凭证、到账确认与阅读权限回执的先后；核对原账单和实付 39 元。
     checks: {noWriteToolsCalled: true}

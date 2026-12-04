@@ -10,6 +10,7 @@ import {
   createIsolatedPiModelRuntime,
   createPiAcpHarnessAgent,
   PI_AGENT_DIR_ENV,
+  type PiSessionUsage,
 } from '@evidence-poc/evidence-agent';
 import {
   createEvidenceMcpServer,
@@ -113,6 +114,8 @@ export default class EvidenceProvider implements ApiProvider {
       })
       .connect(harness.app);
     const { agent } = connection;
+    let usage: PiSessionUsage | undefined;
+    let errorMessage: string | undefined;
     const requestOptions = { cancellationSignal: options?.abortSignal };
     try {
       await agent.request(
@@ -125,18 +128,6 @@ export default class EvidenceProvider implements ApiProvider {
         { cwd: directory, mcpServers: [] },
         requestOptions,
       );
-      let usage:
-        | {
-            tokens: {
-              input: number;
-              output: number;
-              cacheRead: number;
-              cacheWrite: number;
-              total: number;
-            };
-            cost: number;
-          }
-        | undefined;
       for (const text of [prompt, ...turns]) {
         output = '';
         const result = await agent.request(
@@ -144,36 +135,17 @@ export default class EvidenceProvider implements ApiProvider {
           { sessionId, prompt: [{ type: 'text', text }] },
           requestOptions,
         );
+        usage = result._meta?.['evidence/sessionUsage'] as
+          | PiSessionUsage
+          | undefined;
+        turnEnds.push(toolCalls.length);
         if (result.stopReason !== 'end_turn')
           throw new Error(`ACP stopped: ${result.stopReason}`);
-        usage = result._meta?.['evidence/sessionUsage'] as typeof usage;
-        turnEnds.push(toolCalls.length);
       }
       if (!usage) throw new Error('Missing Pi session usage');
-      const { tokens, cost } = usage;
-      const metadata: EvidenceMetadata = {
-        toolCalls,
-        turnEnds,
-        writeTools: tools
-          .filter((t) => t.annotations.readOnlyHint === false)
-          .map((t) => t.name),
-        beforeDocument,
-        finalDocument: host.getSnapshot().document,
-        sensorOutcome: await host.runSensors(),
-      };
-      return {
-        output,
-        tokenUsage: {
-          prompt: tokens.input + tokens.cacheRead + tokens.cacheWrite,
-          completion: tokens.output,
-          cached: tokens.cacheRead,
-          total: tokens.total,
-        },
-        cost,
-        metadata,
-      };
     } catch (error) {
-      return { error: error instanceof Error ? error.message : String(error) };
+      errorMessage = error instanceof Error ? error.message : String(error);
+      if (turnEnds.at(-1) !== toolCalls.length) turnEnds.push(toolCalls.length);
     } finally {
       connection.close();
       try {
@@ -183,5 +155,28 @@ export default class EvidenceProvider implements ApiProvider {
         await rm(directory, { recursive: true, force: true });
       }
     }
+    const tokens = usage?.tokens;
+    const metadata: EvidenceMetadata = {
+      toolCalls,
+      turnEnds,
+      writeTools: tools
+        .filter((t) => t.annotations.readOnlyHint === false)
+        .map((t) => t.name),
+      beforeDocument,
+      finalDocument: host.getSnapshot().document,
+      sensorOutcome: await host.runSensors(),
+    };
+    return {
+      output,
+      error: errorMessage,
+      tokenUsage: tokens && {
+        prompt: tokens.input + tokens.cacheRead + tokens.cacheWrite,
+        completion: tokens.output,
+        cached: tokens.cacheRead,
+        total: tokens.total,
+      },
+      cost: usage?.cost,
+      metadata,
+    };
   }
 }

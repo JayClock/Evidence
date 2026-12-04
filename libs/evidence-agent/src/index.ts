@@ -51,4 +51,7 @@ export {
 } from './completion/modelOptions.js';
 export type { McpServerStdio as AcpMcpServer } from '@agentclientprotocol/sdk';
 
-export { createPiAcpHarnessAgent } from './harness/piAcpHarnessAgent.js';
+export {
+  createPiAcpHarnessAgent,
+  type PiSessionUsage,
+} from './harness/piAcpHarnessAgent.js';
