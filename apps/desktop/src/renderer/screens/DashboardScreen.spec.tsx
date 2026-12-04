@@ -209,7 +209,7 @@ describe('DashboardScreen', () => {
     );
 
     expect(
-      screen.getByText(`v${version} · Fulfillment Modeling`),
+      screen.getByText(`v${version} · 履约建模法`),
     ).toBeInTheDocument();
     fireEvent.click(
       await screen.findByRole('button', { name: '配置大模型：Flash Gateway' }),
@@ -221,7 +221,7 @@ describe('DashboardScreen', () => {
 });
 
 describe('DashboardScreen starters', () => {
-  it('offers the lecture cases on the empty screen', async () => {
+  it('offers starter templates on the empty screen', async () => {
     installDesktopApi({ projects: [] });
 
     render(<DashboardScreen />);

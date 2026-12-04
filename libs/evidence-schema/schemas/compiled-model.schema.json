@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://jayclock.dev/fm/v9/compiled-model.schema.json",
-  "title": "Compiled Fulfillment Modeling document",
+  "title": "履约建模法编译文档",
   "type": "object",
   "required": [
     "schemaVersion",

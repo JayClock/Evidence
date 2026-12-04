@@ -187,7 +187,7 @@ export function normalizeDraftEvidenceKind(
 }
 
 /**
- * Evidence kinds the lecture treats as an instant.
+ * Evidence kinds that record an instant.
  *
  * A time span (`rfp`, `proposal`, fulfillment request) only says an attempt was
  * started; a contract, a confirmation and a proving document say a business

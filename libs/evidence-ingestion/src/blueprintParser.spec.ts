@@ -208,7 +208,7 @@ describe('reading the service-blueprint variant', () => {
 });
 
 describe('inferring a kind from the document name', () => {
-  it('reads the lecture vocabulary', () => {
+  it('recognizes procurement and payment records', () => {
     expect(inferEvidenceKind('商品询价单')).toBe('rfp');
     expect(inferEvidenceKind('商品报价单')).toBe('proposal');
     expect(inferEvidenceKind('采购框架合同')).toBe('contract');

@@ -62,7 +62,7 @@ describe('the extraction prompt', () => {
 });
 
 describe('the shipped readings', () => {
-  it('are the lecture cases, so the examples teach the split and not just the JSON', () => {
+  it('cover a procurement contract and a subscription with compensation', () => {
     expect(INGESTION_EXAMPLES).toHaveLength(2);
     expect(INGESTION_EXAMPLES[0]?.input).toContain('企业级云服务采购协议');
     expect(INGESTION_EXAMPLES[1]?.input).toContain('断更');

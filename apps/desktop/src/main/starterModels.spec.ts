@@ -103,7 +103,7 @@ describe('starter models', () => {
     expect(document.manifest.id).toBe('procurement-demo');
   });
 
-  it('replays the lecture cases with pre-contract and contract contexts', () => {
+  it('provides procurement and subscription models with pre-contract and contract contexts', () => {
     const procurement = createStarterDocument('procurement', starterContext);
     const kinds = procurement.entities.map((entity) => entity.kind);
 

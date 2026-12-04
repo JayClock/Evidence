@@ -84,7 +84,6 @@ export const defaultTemplates = (): readonly ProjectTemplateMeta[] => [
     name: '空白模型',
     description:
       '只有 model.json 的空源树，适合已经想清楚业务边界的建模者从零开始。',
-    source: '履约建模法元模型',
     entityCount: 0,
     relationshipCount: 0,
     ruleCount: 0,
@@ -94,7 +93,6 @@ export const defaultTemplates = (): readonly ProjectTemplateMeta[] => [
     name: '公对公商品采购履约',
     description:
       '询价与报价、采购协议，加上发货、支付、开票三组履约项与对应凭证。',
-    source: '直播案例：商品采购协议履约',
     entityCount: 22,
     relationshipCount: 15,
     ruleCount: 3,

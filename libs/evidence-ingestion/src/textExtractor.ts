@@ -22,9 +22,7 @@ export interface TextExtractionResult {
 /**
  * What establishes a contract in a clause.
  *
- * 订阅 and 开通会员 are here because a subscription *is* the agreement in the
- * lecture's own example; requiring the word 合同 would read that case as a
- * document list with no contract at all.
+ * 订阅 and 开通会员 can establish an agreement even when the clause omits 合同.
  */
 const AGREEMENT = /签订|签署|签约|认购|订阅|开通会员/;
 const AGREEMENT_SUBJECT = /合同|协议|专栏|课程|服务|会员/;
@@ -126,7 +124,7 @@ const contractLabelOf = (clause: string): string => {
   }
 
   // 订阅 and 会员 are agreements the text names by their subject, not by the
-  // word 合同: 「读者订阅极客时间专栏」is the 极客时间专栏订阅协议.
+  // word 合同: 「读者订阅数据分析专栏」 yields 数据分析专栏订阅协议.
   // Two to four characters keeps the nearest noun: the leftmost match of a
   // longer run would swallow the readers as part of the subject.
   const subject = /([\u4e00-\u9fa5]{2,4})(专栏|课程|服务|会员)/.exec(clause);
@@ -140,11 +138,8 @@ const isBreachClause = (clause: string): boolean =>
 /**
  * Reads business prose into rows without a model.
  *
- * This is the offline reading, not the good one: it recognises the vocabulary
- * the lecture uses (deadlines, completion verbs, proof documents, the two sides
- * of a contract) and nothing more. Whatever it cannot see stays missing and is
- * reported, so the review panel still decides the model — which is also what
- * keeps the result honest when no model is configured.
+ * The offline reader recognizes deadlines, completion verbs, proof documents
+ * and contract parties. Unresolved facts stay open for review.
  *
  * The clause discipline it does encode is the one that matters: a clause with a
  * deadline is an obligation (`request`), a clause that only reports a result is

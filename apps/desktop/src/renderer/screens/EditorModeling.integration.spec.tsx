@@ -755,7 +755,7 @@ describe('Editor modeling and patch review', () => {
     const radar = async () => {
       fireEvent.click(screen.getByRole('button', { name: /^体检 \d+ 分/ }));
       return within(
-        await screen.findByRole('dialog', { name: '8X Flow 模型体检' }),
+        await screen.findByRole('dialog', { name: '履约建模法体检' }),
       );
     };
     let drawer = await radar();

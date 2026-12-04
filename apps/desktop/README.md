@@ -1,6 +1,6 @@
 # @evidence-poc/desktop
 
-Electron desktop workspace for the Fulfillment Modeling source tree. It opens a
+Electron desktop workspace for models built with 履约建模法. It opens a
 local `<project>/.evidence/model` directory, draws the model as an interactive
 canvas and writes edits back to the same JSON files that Git, the sensors and
 the MCP tools already read.

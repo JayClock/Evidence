@@ -230,7 +230,7 @@ export const createModelTools = (
     }),
     define({
       name: MODEL_TOOL_NAMES.scanModelHealth,
-      label: '8X Flow 模型体检',
+      label: '履约建模法体检',
       description:
         '只读检查当前模型中的权责、异常处置、标的物和跨合同协作。发现项是待澄清的线索，不是合同结论，也不阻塞保存或交付。传入 issueId 可复核指定发现项；未找到表示当前模型已无该提示。',
       parameters: z

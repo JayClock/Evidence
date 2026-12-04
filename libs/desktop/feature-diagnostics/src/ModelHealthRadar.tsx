@@ -72,7 +72,7 @@ export const ModelHealthRadar = ({
         }}
       >
         <SheetHeader>
-          <SheetTitle>8X Flow 模型体检</SheetTitle>
+          <SheetTitle>履约建模法体检</SheetTitle>
           <SheetDescription>
             只提示当前模型中可观察的缺口；评分不是业务批准，也不影响保存或交付。
           </SheetDescription>

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://jayclock.dev/fm/v9/traceability.schema.json",
-  "title": "FM deterministic attribute traceability report",
+  "title": "履约建模法字段追溯报告",
   "type": "object",
   "required": ["schemaVersion", "modelId", "nodes", "edges", "constraints"],
   "properties": {

@@ -109,8 +109,6 @@ export interface ProjectTemplateMeta {
   id: ProjectTemplateId;
   name: string;
   description: string;
-  /** Short provenance line, e.g. the lecture case the starter replays. */
-  source: string;
   entityCount: number;
   relationshipCount: number;
   ruleCount: number;

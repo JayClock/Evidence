@@ -1,14 +1,16 @@
 # 三方货运调度与托运履约
 
+## 业务背景
+
 货主、司机和撮合平台如何就同一车货核对运费？运单记录装卸地点、交付截止时间和约定运价。平台根据卸货与签收回执结算，按实付运费开票。
+
+## 核心建模模式
 
 | 协议或磋商     | 参与方         | 权责与凭证                                                                         |
 | -------------- | -------------- | ---------------------------------------------------------------------------------- |
 | 货源撮合询价   | 货主、司机     | 货主发布装卸地点，司机报出基础运价、附加费并承诺送达时间。                         |
 | 货物托运合同   | 货主、司机     | 按中选报价签发运单。平台回调确认派车，司机登记装货封签和卸货时间，货主核验后签收。 |
 | 运费结算与开票 | 货主、撮合平台 | 以货主签收回执指定待结算运单。平台核对逾期扣款，收到运费后按实付金额开票。         |
-
-## 故事演练
 
 两条故事共享从发布货源到 `unload`（申请送达）的步骤。基础运费 800 元，装卸附加费 50 元，约定 8 月 3 日 09 时（UTC）前送达。逾期每开始一个 24 小时区间扣 25 元，累计以运单总运费为限。
 
@@ -19,11 +21,16 @@
 
 Bruno 验收会检查撮合回调、实际送达时间、签收编号、扣款、付款及发票金额。自行填写 `paid_minor` 预期返回 HTTP 422，对同一申请重复开票预期返回 HTTP 409。
 
+## 运行案例
+
+先在仓库根目录完成 `pnpm install` 和 `pnpm nx build cli`，然后执行以下三条命令。
+
 ```sh
-pnpm nx build cli
 pnpm evidence check --workspace examples/freight-dispatch --scope ecd39f3c-6a46-51da-b5b3-598899394175 --scope 9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f
 pnpm evidence story --workspace examples/freight-dispatch --flow late-settlement
 pnpm evidence export --workspace examples/freight-dispatch --verify
 ```
 
-业务场景参考 [《基于合同的建模方法——以货运场景为例》](https://www.woshipm.com/pd/5707139.html)。
+## 在桌面端体验
+
+打开 `examples/freight-dispatch`，按 `Cmd/Ctrl+3` 进入业务流。在 `on-time-settlement` 的 `unload` 步骤进入 `late-settlement`，对照延迟 26 小时前后的扣款与发票，再选送达申请推演到期未交。 卡片按当前模型的规则显示，也可以用「和 AI 一起续写异常分支」讨论尚未建模的情况。

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://jayclock.dev/fm/v9/model.schema.json",
-  "title": "Fulfillment Modeling manifest",
+  "title": "履约建模法模型清单",
   "type": "object",
   "required": [
     "type",

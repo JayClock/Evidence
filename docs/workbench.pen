@@ -93,7 +93,7 @@
                           "type": "text",
                           "id": "VPjhI",
                           "fill": "$secondary-foreground",
-                          "content": "v0.1.0 · Fulfillment Modeling",
+                          "content": "v0.1.0 · 履约建模法",
                           "fontFamily": "Inter",
                           "fontSize": 11,
                           "fontWeight": "normal"

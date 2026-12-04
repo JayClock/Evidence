@@ -6,7 +6,7 @@ import {
 /**
  * How a large model is asked to read business prose into a draft.
  *
- * The lecture's method is a reading discipline, not a diagram style: find the
+ * To extract responsibilities with 履约建模法, find the
  * contract, split what came before it, pair every claim with the delivery that
  * answers it, and turn each failure into another explicit claim. The prompt
  * therefore states the five readings in order, because an extraction that starts
@@ -66,7 +66,7 @@ ${BUSINESS_TIME_INSTRUCTIONS}
 从导入草稿继续生成业务流时，按原文中已明确的证据关系与业务时点建立步骤。${STORY_NARRATION_INSTRUCTIONS}`;
 
 /**
- * Two readings that pin the prompt to the lecture's own cases.
+ * Two examples of extracting obligations from business prose.
  *
  * They are shipped with the prompt because the method's hard part is deciding
  * what is an evidence and what is prose: an example that only demonstrates the
@@ -84,7 +84,7 @@ export const INGESTION_EXAMPLES: readonly {
   {
     note: '订阅规则：正向履约之外，断更触发的补偿履约',
     input:
-      '读者订阅极客时间专栏后，可在订阅期内访问付费内容。读者未在 15 分钟内完成支付，订单自动关闭。若专栏出现断更，极客时间须在 3 个工作日内下架专栏并全额退款；退款完成后，下次同专栏上架不再向原读者收费。',
+      '读者订阅数据分析专栏后，可在订阅期内访问付费内容。读者未在 15 分钟内完成支付，订单自动关闭。若专栏出现断更，平台须在 3 个工作日内下架专栏并全额退款；退款完成后，下次同专栏上架不再向原读者收费。',
   },
 ];
 

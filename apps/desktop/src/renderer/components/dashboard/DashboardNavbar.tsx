@@ -36,7 +36,7 @@ export const DashboardNavbar = ({
           Evidence Studio
         </span>
         <Badge className="rounded-xl border-border bg-muted px-2 py-0.5 text-[11px] font-normal text-secondary-foreground">
-          v{version} · Fulfillment Modeling
+          v{version} · 履约建模法
         </Badge>
       </div>
       <div className="evidence-no-drag flex flex-wrap items-center gap-2.5">

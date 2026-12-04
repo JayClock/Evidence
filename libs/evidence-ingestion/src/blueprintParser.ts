@@ -9,7 +9,7 @@ import {
 } from './draftAssembly.js';
 
 /**
- * The blueprint columns the lecture names as the entry point into modeling.
+ * Service blueprint columns accepted by the importer.
  *
  * The variant table is deliberately close to what a business workshop already
  * produces: a stage, an activity, the document the step leaves behind, who
@@ -239,7 +239,7 @@ const readTable = (
 };
 
 /**
- * Reads the lecture's service-blueprint variant into an ingestion draft.
+ * Reads a service blueprint table into an ingestion draft.
  *
  * Table reading stays here; the three structural readings (contract split,
  * request/confirmation pairing, two Party Roles) are shared with the prose

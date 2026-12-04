@@ -2,9 +2,9 @@ import type { ContextEntityAST, EntityAST, EvidenceKind } from './entity.js';
 import { isVocabularyId, vocabularyIds } from '../vocabulary.js';
 
 /**
- * The four business moments an 8X Flow workshop reads a model through.
+ * The four lifecycle stages in 履约建模法.
  *
- * The lecture's lifecycle is a reading order, not a fifth entity category: an
+ * Read the stages in business order: an
  * RFP is opened, a proposal answers it, a contract is signed, and the contract is
  * then discharged by fulfillment requests and confirmations. Modeling it as
  * vocabulary keeps the canvas, the sidebar and the sensors agreeing on one
@@ -21,7 +21,7 @@ export interface LifecycleStageDefinition {
   readonly label: string;
   /** One line describing what a stage holds, printed under its label. */
   readonly caption: string;
-  /** English name, kept beside the Chinese so a reader can map to the lecture. */
+  /** English label displayed alongside the Chinese stage name. */
   readonly englishLabel: string;
 }
 

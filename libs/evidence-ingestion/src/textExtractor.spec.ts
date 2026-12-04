@@ -10,7 +10,7 @@ const CONTRACT_CLAUSE =
   '当甲乙双方签订《企业级云服务采购协议》后，甲方需在 5 个工作日内完成首期技术服务费支付，并提供银行转账凭证；乙方在确认到账后 2 个工作日内开通企业账号权限并出具开通确认函。若乙方未在期限内开通服务，甲方有权发起违约退款申请，乙方应在 3 个工作日内全额原路退还。';
 
 const SUBSCRIPTION_RULE =
-  '读者订阅极客时间专栏后，可在订阅期内访问付费内容。读者未在 15 分钟内完成支付，订单自动关闭。若专栏出现断更，极客时间须在 3 个工作日内下架专栏并全额退款。';
+  '读者订阅数据分析专栏后，可在订阅期内访问付费内容。读者未在 15 分钟内完成支付，订单自动关闭。若专栏出现断更，平台须在 3 个工作日内下架专栏并全额退款。';
 
 describe('reading prose without a model', () => {
   it('finds the contract before it finds the documents', () => {
@@ -95,14 +95,14 @@ describe('reading prose without a model', () => {
     expect(issues).toEqual(['没有读到任何业务句子。']);
   });
 
-  it('treats 订阅 as the agreement the lecture treats it as', () => {
+  it('uses the subscribed column to name its agreement', () => {
     const { draft } = draftFromBusinessText(SUBSCRIPTION_RULE);
 
     const contract = draft.evidences.find(
       (evidence) => evidence.kind === 'contract',
     );
 
-    expect(contract?.label).toBe('极客时间专栏订阅协议');
+    expect(contract?.label).toBe('数据分析专栏订阅协议');
   });
 
   it('does not read the same obligation twice when a breach clause repeats it', () => {

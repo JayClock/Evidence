@@ -127,7 +127,7 @@ const binding = edge(result.id, request.id);
 const ids = (report: ReturnType<typeof scan>) =>
   report.issues.map(({ id }) => id);
 
-describe('8X Flow health advisories', () => {
+describe('履约建模法 health advisories', () => {
   it('checks the subject of a socket-closed request and recognizes indirect confirmations', () => {
     const socket = role('role.payment', 'evidence', contractContext.id);
     const child = { ...result, id: 'ccc27bf1-719b-5649-a106-b4000f5f7cb9' };

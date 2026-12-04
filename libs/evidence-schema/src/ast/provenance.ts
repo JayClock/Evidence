@@ -5,9 +5,8 @@ import { vocabularyIds } from '../vocabulary.js';
 /**
  * Where a draft element came from.
  *
- * The lecture gave the model one rule about its own origin: a business fact is
- * only worth keeping if it can be traced back to the clause, document or
- * blueprint row that established it.
+ * A business fact can be traced back to the clause, document or blueprint
+ * row that established it.
  */
 export const INGESTION_SOURCE_KIND_DEFINITIONS = {
   contract: { label: '合同（Contract）' },

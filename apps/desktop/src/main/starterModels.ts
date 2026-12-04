@@ -22,35 +22,31 @@ export const STARTER_MODEL_VERSION = '0.1.0';
 
 const TEMPLATES: readonly Pick<
   ProjectTemplateMeta,
-  'id' | 'name' | 'description' | 'source'
+  'id' | 'name' | 'description'
 >[] = [
   {
     id: 'blank',
     name: '空白模型',
     description:
       '只有 model.json 的空源树，适合已经想清楚业务边界的建模者从零开始。',
-    source: '履约建模法元模型',
   },
   {
     id: 'procurement',
     name: '公对公商品采购履约',
     description:
       '询价与报价、采购协议，加上发货、支付、开票三组履约项与对应凭证。',
-    source: '直播案例：商品采购协议履约',
   },
   {
     id: 'subscription',
     name: '专栏订阅与断更补偿',
     description:
       '订阅付款与内容访问两组履约项，断更退款作为违约触发项，付款由支付协议上下文支撑。',
-    source: '直播案例：极客时间专栏订阅',
   },
   {
     id: 'service_blueprint',
     name: '服务蓝图起点',
     description:
       '把服务蓝图的阶段与活动落成一条最小链路：方案征询、服务合同、交付验收。',
-    source: '直播讲义：服务蓝图变种作为建模输入',
   },
 ];
 

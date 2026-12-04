@@ -142,9 +142,6 @@ export const CreateProjectModal = ({
                 <span className="text-[11px] text-secondary-foreground">
                   {template.description}
                 </span>
-                <span className="text-[10px] text-muted-foreground">
-                  {template.source}
-                </span>
               </ToggleGroupItem>
             ))}
           </ToggleGroup>
