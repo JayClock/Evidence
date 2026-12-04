@@ -57,6 +57,7 @@ export {
 export { executeOperator } from './operators/execute.js';
 export {
   RAW_PATCH_OPERATOR,
+  MODEL_WRITE_OPERATOR_NAMES,
   modelOperatorLabel,
   prepareCommittedTransaction,
   type CommittedOperatorTransaction,

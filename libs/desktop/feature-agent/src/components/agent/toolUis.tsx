@@ -4,8 +4,7 @@ import {
 } from '@evidence-poc/desktop-ui-chat';
 import { Badge } from '@evidence-poc/desktop-ui-kit';
 import {
-  MODEL_OPERATORS,
-  RAW_PATCH_OPERATOR,
+  MODEL_WRITE_OPERATOR_NAMES,
   modelOperatorLabel,
 } from '@evidence-poc/evidence-model-core';
 import { useMemo, type ReactNode } from 'react';
@@ -116,7 +115,7 @@ const changeLabels = {
   modified: '修改',
   removed: '删除',
 } as const;
-function MutationCard(props: ToolProps) {
+function MutationCard({ title, ...props }: ToolProps & { title: string }) {
   const result = useMemo(() => readToolResult(props.result), [props.result]);
   const response = isRecord(result) ? result : undefined;
   const status =
@@ -126,21 +125,26 @@ function MutationCard(props: ToolProps) {
       : response?.undoable === false
         ? '无变更'
         : '已完成');
+  // Older tool results identify newly created entities by their business key.
   const changes = Array.isArray(response?.changes)
     ? response.changes.filter(isRecord)
-    : undefined;
+    : Array.isArray(response?.createdEntities)
+      ? response.createdEntities
+          .filter(isRecord)
+          .map(({ id, key }) => ({
+            id,
+            label: key,
+            kind: 'entity',
+            change: 'added',
+          }))
+      : [];
   const rationale = props.args.rationale;
   const error = typeof result === 'string' ? result : response?.error;
   return (
-    <ToolCard
-      title={modelOperatorLabel(
-        props.toolName as Parameters<typeof modelOperatorLabel>[0],
-      )}
-      status={status}
-    >
+    <ToolCard title={title} status={status}>
       {typeof rationale === 'string' && <p>{rationale}</p>}
       {status === '失败' && typeof error === 'string' && <p>{error}</p>}
-      {changes && (
+      {changes.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {changes.map(({ id, kind, label, change }) => {
             if (
@@ -177,15 +181,14 @@ const RunSensorsToolUI = makeAssistantToolUI({
   display: 'standalone',
   render: SensorCard,
 });
-const mutationTools = [
-  RAW_PATCH_OPERATOR,
-  ...Object.values(MODEL_OPERATORS).map(({ name }) => name),
-].map((toolName) => ({
+const mutationTools = MODEL_WRITE_OPERATOR_NAMES.map((toolName) => ({
   toolName,
   ToolUI: makeAssistantToolUI({
     toolName,
     display: 'standalone',
-    render: MutationCard,
+    render: (props: ToolProps) => (
+      <MutationCard {...props} title={modelOperatorLabel(toolName)} />
+    ),
   }),
 }));
 

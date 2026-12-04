@@ -22,6 +22,12 @@ export const RAW_PATCH_OPERATOR = 'apply_model_patch';
 export type ModelWriteOperatorName =
   | ModelOperatorName
   | typeof RAW_PATCH_OPERATOR;
+/** Names for consumers that display writes without executing their implementations. */
+export const MODEL_WRITE_OPERATOR_NAMES: readonly ModelWriteOperatorName[] =
+  Object.freeze([
+    RAW_PATCH_OPERATOR,
+    ...Object.values(MODEL_OPERATORS).map(({ name }) => name),
+  ]);
 export type ExternalOperatorSource = Exclude<OperatorSource, 'ui'>;
 
 export const modelOperatorLabel = (operator: ModelWriteOperatorName): string =>

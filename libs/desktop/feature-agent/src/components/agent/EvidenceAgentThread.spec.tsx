@@ -53,6 +53,10 @@ describe('EvidenceAgentThread', () => {
           ],
         },
       },
+      {
+        toolName: 'create_entities',
+        result: { createdEntities: [{ id: 'invoice', key: 'invoice' }] },
+      },
     ];
     render(
       <EvidenceAgentThread
@@ -80,8 +84,11 @@ describe('EvidenceAgentThread', () => {
     fireEvent.click(screen.getByText('应用模型补丁 · 已完成'));
     expect(screen.getByText('修改对象 · 采购单')).toBeVisible();
     expect(screen.getByText('删除关系 · 确认收货')).toBeVisible();
+    fireEvent.click(screen.getByText('创建业务对象 · 已完成'));
+    expect(screen.getByText('新增对象 · invoice')).toBeVisible();
     expect(screen.queryByText(/"severity"/)).toBeNull();
   });
+
   it('places a patch after its own assistant message, defaulting to the latest assistant reply', () => {
     const conversation: EvidenceAgentThreadProps['conversation'] = {
       ...idleConversation,
