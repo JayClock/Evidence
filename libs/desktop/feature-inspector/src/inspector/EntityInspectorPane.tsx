@@ -1,18 +1,11 @@
 import { useMemo } from 'react';
-import {
-  Badge,
-  Card,
-  Tabs,
-  TabsList,
-  TabsTrigger,
-  TabsContent,
-} from '@evidence-poc/desktop-ui-kit';
+import { Badge, Card } from '@evidence-poc/desktop-ui-kit';
 import { whatIfRulesForStep } from '@evidence-poc/evidence-model-core';
 import { entityKindLabel, type EntityAST } from '@evidence-poc/evidence-schema';
 import type { RightInspectorProps } from '../RightInspector';
 import { AttributeDataGridCard } from './AttributeDataGrid';
 import { CelRuleDetails } from './CelRuleDetails';
-import { EntityResponsibilities } from './EntityResponsibilities';
+import { ClauseCard } from './ClauseCard';
 import { InlineName } from './InlineName';
 import { InspectorCard } from './InspectorCard';
 import { InvariantRulesSection } from './InvariantRulesSection';
@@ -32,7 +25,6 @@ export function EntityInspectorPane({
     entity.category !== 'context' && entity.contextRef
       ? graph.getEntity(entity.contextRef)
       : undefined;
-  const initialTab = selectedAttribute ? 'fields' : 'business';
   const boundRules = useMemo(
     () => graph.rulesReferencing(entity.id),
     [graph, entity.id],
@@ -74,68 +66,44 @@ export function EntityInspectorPane({
           )}
         </section>
       </Card>
-      <Tabs defaultValue={initialTab} className="flex min-w-0 flex-col gap-2.5">
-        <TabsList
-          aria-label="对象详情分区"
-          className="grid w-full grid-cols-2 rounded-lg"
-        >
-          {(
-            [
-              ['business', '业务与权责'],
-              ['fields', '规则与字段'],
-            ] as const
-          ).map(([value, label]) => (
-            <TabsTrigger
-              className="h-auto min-h-7 min-w-0 px-1"
-              key={value}
-              value={value}
-            >
-              {label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        <TabsContent value="business" className="flex flex-col gap-2.5">
-          <EntityResponsibilities
-            entity={entity}
-            graph={graph}
-            quickMutate={quickMutate}
-          />
-        </TabsContent>
-        <TabsContent value="fields" className="flex flex-col gap-2.5">
-          <AttributeDataGridCard
-            entity={entity}
-            graph={graph}
-            selectedAttribute={selectedAttribute}
-            quickMutate={quickMutate}
-            onDispatchIntent={onDispatchIntent}
-          />
-          <InvariantRulesSection
-            entityId={entity.id}
-            graph={graph}
-            rules={invariants}
-          />
-          {entity.kind === 'fulfillment_request' ? (
-            <FulfillmentPairSection
-              entity={entity}
-              graph={graph}
-              decisions={decisions}
-            />
-          ) : (
-            decisions.length > 0 && (
-              <InspectorCard title="关联履约规则">
-                {decisions.map((rule) => (
-                  <CelRuleDetails
-                    key={rule.id}
-                    rule={rule}
-                    graph={graph}
-                    entityRef={entity.id}
-                  />
-                ))}
-              </InspectorCard>
-            )
-          )}
-        </TabsContent>
-      </Tabs>
+      <AttributeDataGridCard
+        entity={entity}
+        graph={graph}
+        selectedAttribute={selectedAttribute}
+        quickMutate={quickMutate}
+        onDispatchIntent={onDispatchIntent}
+      />
+      <InvariantRulesSection
+        entityId={entity.id}
+        graph={graph}
+        rules={invariants}
+      />
+      {entity.kind === 'fulfillment_request' ? (
+        <FulfillmentPairSection
+          entity={entity}
+          graph={graph}
+          decisions={decisions}
+        />
+      ) : (
+        decisions.length > 0 && (
+          <InspectorCard title="关联履约规则">
+            {decisions.map((rule) => (
+              <CelRuleDetails
+                key={rule.id}
+                rule={rule}
+                graph={graph}
+                entityRef={entity.id}
+              />
+            ))}
+          </InspectorCard>
+        )
+      )}
+      {entity.sourceSnippet && <ClauseCard snippet={entity.sourceSnippet} />}
+      {entity.notes?.trim() && (
+        <InspectorCard title="备注">
+          <p className="wrap-anywhere whitespace-pre-wrap">{entity.notes}</p>
+        </InspectorCard>
+      )}
     </>
   );
 }

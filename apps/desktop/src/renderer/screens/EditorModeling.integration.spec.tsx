@@ -1410,9 +1410,6 @@ describe('Editor modeling and patch review', () => {
     expect(
       within(inspector).getByRole('region', { name: '对象摘要' }),
     ).toHaveTextContent('付款凭证');
-    fireEvent.mouseDown(screen.getByRole('tab', { name: '规则与字段' }), {
-      button: 0,
-    });
     fireEvent.click(
       within(inspector).getByRole('button', { name: 'confirmed_at 字段详情' }),
     );

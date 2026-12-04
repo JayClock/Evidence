@@ -165,9 +165,14 @@ describe('Editor playback', () => {
     fireEvent.mouseDown(screen.getByRole('tab', { name: '节点详情' }), {
       button: 0,
     });
-    expect(
+    const nodeDetails = within(
       screen.getByRole('tabpanel', { name: '节点详情' }),
+    );
+    expect(
+      nodeDetails.getByRole('region', { name: '对象摘要' }),
     ).toHaveTextContent('交付请求');
+    expect(nodeDetails.getByRole('region', { name: '字段清单' })).toBeVisible();
+    expect(nodeDetails.queryByRole('tablist')).toBeNull();
     fireEvent.mouseDown(screen.getByRole('tab', { name: '剧情演进' }), {
       button: 0,
     });

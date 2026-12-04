@@ -184,17 +184,14 @@ describe('EditorScreen with product-procurement', () => {
     ) as HTMLElement;
 
     fireEvent.click(contract);
-    const summary = within(screen.getByRole('region', { name: '对象摘要' }));
+    const inspector = within(screen.getByRole('region', { name: '对象详情' }));
+    const summary = within(inspector.getByRole('region', { name: '对象摘要' }));
     expect(summary.getByText('合同')).toBeVisible();
     expect(summary.getByText('商品采购协议上下文')).toBeVisible();
     expect(summary.getByRole('textbox', { name: '业务名称' })).toHaveValue(
       '商品采购协议',
     );
-    const tabs = within(screen.getByRole('tablist', { name: '对象详情分区' }));
-    expect(tabs.getAllByRole('tab')).toHaveLength(2);
-    expect(
-      tabs.getByRole('tab', { name: '业务与权责', selected: true }),
-    ).toBeVisible();
-    expect(tabs.getByRole('tab', { name: '规则与字段' })).toBeVisible();
+    expect(inspector.getByRole('region', { name: '字段清单' })).toBeVisible();
+    expect(inspector.queryByRole('tablist')).toBeNull();
   });
 });

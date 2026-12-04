@@ -237,7 +237,7 @@ describe('direct manipulation in the desktop editor', () => {
     expect(api.calls.persistence).toHaveLength(7);
   });
 
-  it('commits names and request-field provenance from the inspector and shares the guarded responsibility badge', async () => {
+  it('edits names and field sources in the inspector and rebinds roles on the canvas', async () => {
     const fixture = createDesktopFixture();
     const request = fixture.entities.find(
       (e) => e.id === '9f790b4d-f91f-59f1-afa0-5408679f49dd',
@@ -286,24 +286,27 @@ describe('direct manipulation in the desktop editor', () => {
     expect(savedRequest().label).toBe('设备交付请求');
     expect(name).toHaveValue('设备交付请求');
     const renameWrites = api.calls.persistence.length;
-    const role = details().getByRole('combobox', { name: '签署/经办角色' });
-    chooseOption(role, '采购方');
-    expect(role).toHaveTextContent('供应方');
-    expect(api.calls.persistence).toHaveLength(renameWrites);
+    expect(details().queryByRole('combobox', { name: /经办角色/ })).toBeNull();
     const badge = within(screen.getByLabelText('履约模型画布')).getByRole(
       'button',
       {
         name: '切换责任角色：设备交付请求',
       },
     );
-    fireEvent.keyDown(badge, { key: 'ArrowDown' });
-    fireEvent.click(screen.getByRole('menuitemradio', { name: '未绑定' }));
-    expect(role).toHaveTextContent('未绑定');
-    expect(badge).toHaveTextContent('+ 责任角色');
-    chooseOption(role, '供应方');
+    const chooseRole = (name: string) => {
+      fireEvent.keyDown(badge, { key: 'ArrowDown' });
+      fireEvent.click(screen.getByRole('menuitemradio', { name }));
+    };
+    chooseRole('采购方');
     expect(badge).toHaveTextContent('供应方');
-    fireEvent.mouseDown(details().getByRole('tab', { name: '规则与字段' }), {
-      button: 0,
+    expect(api.calls.persistence).toHaveLength(renameWrites);
+    chooseRole('未绑定');
+    expect(badge).toHaveTextContent('+ 责任角色');
+    expect(savedRequest()).not.toHaveProperty('responsibleRoleRef');
+    chooseRole('供应方');
+    expect(badge).toHaveTextContent('供应方');
+    expect(savedRequest()).toMatchObject({
+      responsibleRoleRef: 'd3b950a6-2c37-5e79-ab67-bf0d3bcf8f05',
     });
     fireEvent.click(details().getByRole('button', { name: 'due_at 字段详情' }));
     const derived = saved();

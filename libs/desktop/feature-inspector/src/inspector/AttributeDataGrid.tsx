@@ -49,7 +49,7 @@ export function AttributeDataGridCard({
   );
   const attributes = entity.attributes ?? [];
   return (
-    <Card asChild className="overflow-hidden bg-background">
+    <Card asChild className="shrink-0 overflow-hidden bg-background">
       <section aria-label="字段清单">
         <div className={cn(columns, 'bg-muted px-2 py-1.5 font-medium')}>
           <span>字段名 / 类型</span>

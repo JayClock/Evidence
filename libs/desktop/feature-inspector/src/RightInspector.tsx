@@ -70,7 +70,6 @@ export const RightInspector = ({
       return (
         <div key={entity.id} className={paneClass}>
           <EntityInspectorPane
-            key={selection.attributeName}
             graph={graph}
             entity={entity}
             quickMutate={quickMutate}

@@ -502,7 +502,7 @@ describe('EditorScreen', () => {
     expect(api.calls.persistence).toHaveLength(0);
   });
 
-  it('shows the selected object’s source excerpt in the inspector', async () => {
+  it('shows the selected object’s fields and source excerpt together', async () => {
     const document = createDesktopFixture();
     document.entities.find(
       (entity) => entity.id === '9f790b4d-f91f-59f1-afa0-5408679f49dd',
@@ -529,6 +529,7 @@ describe('EditorScreen', () => {
       )!,
     );
     const excerpt = await screen.findByLabelText('依据条款原文');
+    expect(screen.getByRole('region', { name: '字段清单' })).toBeVisible();
     expect(excerpt).toHaveTextContent('交货条款');
     expect(excerpt).toHaveTextContent('第 1 条');
   });
@@ -543,15 +544,10 @@ describe('EditorScreen', () => {
     fireEvent.click(
       screen.getByRole('button', { name: '交付请求（履约请求）' }),
     );
-    fireEvent.mouseDown(screen.getByRole('tab', { name: '规则与字段' }), {
-      button: 0,
-    });
     fireEvent.keyDown(window, { key: '2', metaKey: true });
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
     expect(lens()).toHaveAttribute('aria-pressed', 'true');
-    expect(
-      screen.getByRole('tab', { name: '规则与字段', selected: true }),
-    ).toBeVisible();
+    expect(screen.getByRole('region', { name: '字段清单' })).toBeVisible();
     expect(screen.getByLabelText('模型检查结果')).toBeVisible();
     expect(localStorage.getItem('evidence.canvas.lens')).toBe('engineering');
     unmount();

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { createModelSession } from '@evidence-poc/evidence-model-core';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
@@ -47,15 +47,7 @@ const setup = () => {
     />
   );
   const view = render(inspector());
-  const rules = () =>
-    fireEvent.mouseDown(screen.getByRole('tab', { name: '规则与字段' }), {
-      button: 0,
-    });
-  rules();
-  const select = (nodeId?: string) => {
-    view.rerender(inspector(nodeId));
-    rules();
-  };
+  const select = (nodeId?: string) => view.rerender(inspector(nodeId));
   return { session, select };
 };
 
@@ -63,9 +55,7 @@ describe('entity invariants', () => {
   it('reads only bound invariants once, and shows only modeled provenance', () => {
     const { select } = setup();
     expect(screen.getAllByText(id)).toHaveLength(1);
-    fireEvent.mouseDown(screen.getByRole('tab', { name: '业务与权责' }), {
-      button: 0,
-    });
+    expect(screen.getByRole('region', { name: '业务约束' })).toBeVisible();
     expect(screen.getByRole('blockquote')).toHaveTextContent(
       '采购数量应为正数。',
     );
