@@ -335,7 +335,7 @@ function deficitTrial(
   return {
     category: 'deficit',
     label: `「${label}」不足`,
-    triggerSummary: `${obligor}实际${label}${shortfall}`,
+    triggerSummary: `${obligor}的${label}${shortfall}`,
     normal: quantity(normal),
     abnormal,
   };

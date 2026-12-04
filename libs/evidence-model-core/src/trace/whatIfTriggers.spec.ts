@@ -162,6 +162,7 @@ describe('fixture dependencies in What-If scenarios', () => {
       ['bill', 'authorize-debit', 'instruct', 'open'],
     ],
     ['home-renovation', 'custom-design', ['start', 'handover']],
+    ['commodity-rfp', 'direct-order', ['ship']],
   ] as const)(
     'offers both timing failures on the downstream requests in %s',
     async (example, flowId, stepIds) => {
@@ -192,6 +193,14 @@ describe('fixture dependencies in What-If scenarios', () => {
             triggers.find(({ category }) => category === 'missing_proof'),
           ).toMatchObject({
             triggerSummary: expect.stringContaining('但缺少《代付支付凭证》'),
+          });
+        }
+        if (example === 'commodity-rfp') {
+          expect(
+            triggers.find(({ category }) => category === 'deficit'),
+          ).toMatchObject({
+            label: '「实际交付件数」不足',
+            triggerSummary: '供货方的实际交付件数只有 2，少于约定的 3',
           });
         }
         for (const trigger of triggers)
@@ -641,7 +650,7 @@ describe('deterministic What-If triggers', () => {
       expect(deficits).toHaveLength(1);
       expect(deficits[0]).toMatchObject({
         label: '「实付金额」不足',
-        triggerSummary: '买方实际实付金额只有 38.99元，少于约定的 39.00元',
+        triggerSummary: '买方的实付金额只有 38.99元，少于约定的 39.00元',
         hypothesis: {
           confirmedAt: step.asOf,
           downstreamValues: { [source.id]: { amount: 3899 } },
