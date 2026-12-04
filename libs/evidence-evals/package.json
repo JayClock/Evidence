@@ -1,0 +1,42 @@
+{
+  "name": "@evidence-poc/evidence-evals",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    "./package.json": "./package.json",
+    ".": {
+      "@evidence-poc/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "nx": {
+    "name": "evidence-evals",
+    "tags": [
+      "type:lib",
+      "layer:orchestration",
+      "platform:node",
+      "scope:evals"
+    ]
+  },
+  "dependencies": {
+    "@agentclientprotocol/sdk": "2.12.0",
+    "@evidence-poc/evidence-agent": "workspace:*",
+    "@evidence-poc/evidence-agent-sensors": "workspace:*",
+    "@evidence-poc/evidence-api": "workspace:*",
+    "@evidence-poc/evidence-mcp": "workspace:*",
+    "@evidence-poc/evidence-model-core": "workspace:*",
+    "@evidence-poc/evidence-model-io": "workspace:*",
+    "@evidence-poc/evidence-schema": "workspace:*",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "promptfoo": "0.127.0"
+  }
+}

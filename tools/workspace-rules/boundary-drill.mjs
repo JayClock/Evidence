@@ -28,6 +28,13 @@ const ROOT = path.resolve(
  */
 const CASES = [
   {
+    name: 'a production app reaching offline evaluations',
+    project: 'cli',
+    file: 'apps/cli/src/__boundary-drill.ts',
+    body: "export * from '@evidence-poc/evidence-evals';\n",
+    expects: 'A project tagged with "scope:cli" can not depend on libs',
+  },
+  {
     name: 'renderer using a native select',
     project: 'desktop',
     file: 'apps/desktop/src/renderer/__boundary-drill.tsx',

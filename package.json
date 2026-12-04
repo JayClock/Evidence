@@ -23,7 +23,10 @@
     "desktop:verify-packaged": "nx run desktop:verify-packaged",
     "release:desktop:dry-run": "node .agents/skills/desktop-release/scripts/preflight.mjs",
     "knip": "knip",
-    "knip:prod": "knip --production --include-entry-exports"
+    "knip:prod": "knip --production --include-entry-exports",
+    "evals:regression": "nx build evidence-evals && promptfoo eval -c libs/evidence-evals/promptfoo/regression.yaml -o dist/evals/regression.json",
+    "evals:capability": "nx build evidence-evals && promptfoo eval -c libs/evidence-evals/promptfoo/capability.yaml -o dist/evals/capability.json",
+    "evals:view": "promptfoo view"
   },
   "private": true,
   "packageManager": "pnpm@12.16.1",

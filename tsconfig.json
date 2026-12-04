@@ -80,6 +80,9 @@
     },
     {
       "path": "./libs/desktop/services"
+    },
+    {
+      "path": "./libs/evidence-evals"
     }
   ]
 }

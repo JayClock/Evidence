@@ -214,6 +214,14 @@ export default [
             // acceptance composes the API contract, never the other way around,
             // and a desktop-only fixture library is not
             // something a model package may reach for.
+            ...['shared', 'model', 'api', 'acceptance', 'agent', 'mcp', 'desktop', 'cli'].map((scope) => ({
+              sourceTag: 'scope:' + scope,
+              notDependOnLibsWithTags: ['scope:evals'],
+            })),
+            {
+              sourceTag: 'scope:evals',
+              onlyDependOnLibsWithTags: ['scope:shared', 'scope:model', 'scope:api', 'scope:agent', 'scope:mcp'],
+            },
             {
               sourceTag: 'scope:shared',
               notDependOnLibsWithTags: ['scope:desktop', 'layer:testing'],
