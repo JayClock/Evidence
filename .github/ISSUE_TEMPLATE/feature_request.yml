@@ -1,0 +1,24 @@
+name: Feature Request / 功能建议
+description: Suggest a modeling capability, projection rule, or workflow improvement / 提出建模能力、契约投影或工作流改进建议
+title: '[Feature]: '
+labels: ['enhancement']
+body:
+  - type: textarea
+    id: scenario
+    attributes:
+      label: Problem & Scenario / 使用场景与当前限制
+      description: Who is performing which task in which workspace, and where does the current workflow break down? / 谁在什么工作区完成哪项任务？目前在哪一步受阻？
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired Outcome / 期望效果与验收标准
+      description: Describe the expected behavior with a concrete, verifiable example (model snippet, CLI command, or desktop flow). / 请给出一个可验证的例子（模型片段、CLI 命令或桌面流程）。
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives & Related Examples / 已尝试的替代方案或相关案例
+      description: Mention any workaround or related workspace under `examples/`. / 可附上当前替代方案或相关的示例工作区。

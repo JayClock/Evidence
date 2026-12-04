@@ -40,7 +40,7 @@ the CLI and desktop. For example:
 
 ```bash
 pnpm exec nx build cli
-pnpm evidence check --workspace examples/commodity-rfp --scope context.commodity-order
+pnpm evidence check --workspace examples/commodity-rfp --scope c4ba2d7b-cf05-58b9-95e4-d24365c36c34
 pnpm evidence compile --workspace examples/commodity-rfp
 pnpm evidence export --workspace examples/commodity-rfp --openapi
 ```

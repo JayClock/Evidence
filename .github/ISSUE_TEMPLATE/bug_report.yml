@@ -1,0 +1,45 @@
+name: Bug Report / 问题反馈
+description: Report a reproducible CLI, desktop, MCP, or documentation defect / 提交可复现的桌面端、CLI、MCP 或文档问题
+title: '[Bug]: '
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！请在提交前确认已移除 API Key、真实合同原文与敏感个人/商业信息。
+        Thanks for reporting! Please remove API keys, confidential contracts, and personal data before submitting.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component / 影响模块
+      options:
+        - Desktop Workbench (桌面工作台)
+        - CLI (`evidence check / story / export / test / diff`)
+        - Built-in Pi / ACP Agent
+        - MCP Bridge (`--mcp-stdio`)
+        - Documentation / Examples (文档与示例)
+        - Other (其他)
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Version & Environment / 版本与环境
+      description: Desktop version or commit SHA, OS/arch, and `node -v` / `pnpm -v` when running from source. / 桌面版本或提交号、操作系统与架构；源码运行请附 Node.js 与 pnpm 版本。
+      placeholder: 'e.g. macOS arm64, main@<sha>, Node v22.22.2, pnpm 12.16.1'
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to Reproduce / 复现步骤
+      description: Provide an example workspace name or minimal anonymized `.evidence/` model, plus exact CLI commands or UI actions. / 给出示例工作区名称或脱敏后的最小模型，以及具体操作或 CLI 命令。
+    validations:
+      required: true
+  - type: textarea
+    id: expected_actual
+    attributes:
+      label: Expected vs. Actual Behavior / 预期与实际结果
+      description: Attach full command output, stack traces, or screenshots. / 可附完整命令输出、报错堆栈或截图。
+    validations:
+      required: true

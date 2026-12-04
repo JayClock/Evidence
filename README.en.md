@@ -1,0 +1,197 @@
+<div align="center">
+
+<img src="apps/docs/public/logo.svg" alt="Evidence Framework Logo" width="72" height="72" />
+
+# Evidence Framework
+
+**The Pencil for Backend Architecture** · AI-Native Business Modeling & Black-Box Verification Workbench
+
+[中文](README.md) · [Documentation](https://jayclock.github.io/Evidence/en/) · [5-Min Quickstart](https://jayclock.github.io/Evidence/en/guide/quickstart) · [Examples](examples/README.en.md) · [Releases](https://github.com/JayClock/Evidence/releases)
+
+[![MIT License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/JayClock/Evidence/actions/workflows/ci.yml/badge.svg)](https://github.com/JayClock/Evidence/actions/workflows/ci.yml)
+[![Docs](https://github.com/JayClock/Evidence/actions/workflows/docs.yml/badge.svg)](https://jayclock.github.io/Evidence/en/)
+[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A522.22.2-339933?logo=node.js&logoColor=white)](ENVIRONMENT.md)
+[![pnpm](https://img.shields.io/badge/pnpm-12.16.1-F69220?logo=pnpm&logoColor=white)](pnpm-workspace.yaml)
+
+</div>
+
+---
+
+A buyer orders 12 units at 1,250 minor currency units each. Who is allowed to set the total? Who confirms delivery? If only 10 units arrive, can an invoice still be issued?
+
+**Evidence Framework** applies **Fulfillment Modeling (履约建模法)** with a language-independent formal DSL to capture obligations, evidence trails, deadlines, and server-side derivation rules as a single source of truth. An AI assistant drafts models from business text, and humans review roles, receipts, and rules on a deterministic canvas with turn-level Keep/Revert control. The same model projects **OpenAPI 3.1 contracts** and **black-box HTTP acceptance suites** to keep any backend implementation honest.
+
+<div align="center">
+  <img src="apps/docs/public/media/draft-review.jpg" alt="Evidence Desktop Workbench — AI Draft and Turn Review" width="90%" />
+  <br />
+  <sub>Desktop Workbench: AI drafts via typed model operators on a deterministic canvas with turn-level Keep/Revert review (<a href="https://jayclock.github.io/Evidence/en/guide/first-model">watch walkthrough</a>)</sub>
+</div>
+
+---
+
+## Why Evidence?
+
+| Dimension                 | Traditional Hand-Coded CRUD                          | Natural-Language Spec + Unconstrained AI                               | Evidence Fulfillment Modeling                                                                                     |
+| ------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| **Abstraction**           | Entities coupled to an ORM or language; docs drift   | Relies on prose Specs that invite ambiguity and prompt drift           | **Language-independent primitives**: contexts, roles, contracts, requests, confirmations, and evidence            |
+| **Security & Derivation** | Checks scattered in services; easy to miss overrides | Relies on prompt reminders; still exposes totals or statuses as inputs | **Stripped API inputs + 422 cases**: derived fields stay `readOnly`, overrides rejected by contract               |
+| **Human-AI Loop**         | No shared visual contract                            | Maintaining bloated Markdown Specs while reviewing code line by line   | **Deterministic canvas + spatial pointer**: reviewable turns (`Cmd/Ctrl+Enter` keep, `Cmd/Ctrl+Backspace` revert) |
+| **Coding Acceptance**     | Coupled to self-written unit tests                   | Same agent reads prose Spec and writes self-justifying tests           | **Executable API as the external exam**: OpenAPI 3.1 + black-box HTTP suite + `oasdiff` & dual gates              |
+
+## End-to-End Workflow
+
+```mermaid
+flowchart LR
+  A[Business Text / Requirements] --> B[AI Drafts Fulfillment Model]
+  B --> C[Deterministic Canvas & Story Review]
+  C -->|Keep Turn| D[Static Checks & Story Simulation]
+  C -->|Revert & Clarify| B
+  D --> E[Export OpenAPI 3.1 & HTTP Acceptance Suite]
+  E --> F[Implement Service in Any Stack]
+  E --> G[Black-Box HTTP Acceptance & oasdiff Gate]
+  F --> G
+```
+
+> **Prose belongs upstream during modeling, not as an ambiguous Coding Spec.** Instead of handing coding agents pages of natural-language prose to interpret and self-test, Evidence hands over an OpenAPI 3.1 contract and an executable black-box HTTP exam—leaving internal stack choices open while enforcing external behavior.
+
+## Core Capabilities
+
+- **Fulfillment Modeling v9 DSL**: Separate business obligations (`pre_contract` / `contract`) from `domain` logic, model immutable CR-only evidence across the 5-stage lifecycle (RFP → Proposal → Contract → Request [duration] → Confirmation [moment]) with breach compensation chains, and connect contracts via direct moment links, shared participants, or dependency-inverting `plays_role` without fabricating virtual steps. [Core Concepts](https://jayclock.github.io/Evidence/en/concepts/fulfillment-101)
+- **AI-Native Workbench & Typed Operators**: Connect built-in Pi (cloud models or keyless local OpenAI-compatible endpoints such as Ollama), local ACP CLIs (`claude-agent-acp`, `codex-acp`, `opencode acp`), or external MCP clients (Cursor / Claude Desktop via `--mcp-stdio`). All writes execute as atomic reviewable patches. [AI & MCP Setup](https://jayclock.github.io/Evidence/en/how-to/ai-and-mcp)
+- **Story Replay & What-If Breach Simulation**: Replay business stories offline with explicit business clocks and `narration`; trigger five local breach hypotheses (overdue non-delivery, late confirmation, quantity/amount shortfall, failed outcome, missing supporting evidence) to inspect frozen downstream steps and co-author remedies with AI. [Story & What-If](https://jayclock.github.io/Evidence/en/how-to/story-and-whatif)
+- **CEL Server-Side Derivation Discipline**: Declare totals, deadlines, and completion predicates in Google CEL; exported API schemas keep derived fields read-only and verify rejection of client overrides via explicit negative steps. [CEL Derivation](https://jayclock.github.io/Evidence/en/how-to/cel-derivation)
+- **OpenAPI 3.1 Projection & Dual-Gate Acceptance**: Generate aggregate, per-context, and deployment-unit OpenAPI 3.1 contracts (HAL / HAL-FORMS), run black-box HTTP acceptance (`regression` & `dod` gates, `--scope`, `--stub-map`), and detect breaking changes via pinned native `oasdiff`. [CI Gates](https://jayclock.github.io/Evidence/en/how-to/ci-gates)
+- **Opt-In OTLP / Langfuse Observability & Promptfoo Evals**: Disabled by default; inspect `invoke_agent evidence-pi` turns and `execute_tool` spans, attribute implicit human review feedback, and import candidate traces into Promptfoo suites. [Observability](https://jayclock.github.io/Evidence/en/how-to/observability)
+
+---
+
+## 5-Minute Quick Start
+
+### Option 1: Explore the Desktop Workbench
+
+- **Prebuilt Installers**: Download platform installers and SHA-256 checksums from [GitHub Releases](https://github.com/JayClock/Evidence/releases) (macOS Apple Silicon / Intel, Windows x64, Linux x64). Choose **Code → Download ZIP** on GitHub, extract, and open `examples/commodity-rfp`.
+- **Run from Source** (requires **Node.js ≥ 22.22.2** and **pnpm 12.16.1**):
+
+```sh
+git clone https://github.com/JayClock/Evidence.git
+cd Evidence
+pnpm install
+pnpm desktop
+```
+
+1. On the start screen, choose **Open Local Project** (`Cmd/Ctrl+O`) and select `examples/commodity-rfp`.
+2. Press `Cmd/Ctrl+3` to open **Business Flows**, select `order-from-quotation`, and play the simulation across inquiry, quotation, order, payment, delivery, and invoicing.
+3. Expand the server-computed fields on the order step to verify the derived total (`15,000` minor units), and press `Alt+D` to inspect projected OpenAPI interfaces and acceptance coverage.
+4. To draft from your own business text, press `Cmd/Ctrl+,` to configure an assistant, then use `Cmd/Ctrl+Enter` to keep a turn or `Cmd/Ctrl+Backspace` to revert it.
+
+| Assistant                   | How to Connect                                                                                                                          |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **Built-in Pi**             | Select a provider and model, or add a local OpenAI-compatible endpoint such as Ollama (`http://127.0.0.1:11434/v1`) without an API key. |
+| **Local ACP CLI**           | Install and authenticate `claude-agent-acp`, `codex-acp`, or `opencode acp`, test the handshake in Settings, and enable the preset.     |
+| **Cursor / Claude Desktop** | Launch the client once, keep the Evidence editor open, and connect through the auto-registered `evidence-desktop` MCP stdio server.     |
+
+### Option 2: Run the CLI Loop in Your Terminal
+
+From the repository root after `pnpm install`, build the unified CLI once:
+
+```sh
+pnpm nx build cli
+pnpm evidence inspect --workspace examples/commodity-rfp
+pnpm evidence check --workspace examples/commodity-rfp --scope c4ba2d7b-cf05-58b9-95e4-d24365c36c34
+pnpm evidence story --workspace examples/commodity-rfp --flow order-from-quotation
+pnpm evidence export --workspace examples/commodity-rfp --verify
+```
+
+Expected key output:
+
+```text
+商品询价与订单签约 (commodity-rfp) — 26 entities, 21 relationships, 12 rules
+Model: commodity-rfp
+PASSED: static model checks (not HTTP acceptance)
+...
+Deliverables synchronized (exact byte comparison; no files written).
+```
+
+After editing a model, run `pnpm evidence export --workspace examples/commodity-rfp` to regenerate deliverables and inspect the Git diff, or `pnpm evidence story --workspace examples/commodity-rfp --export` to refresh `.evidence/stories/story.md`.
+
+### Verify a Running Backend Service
+
+Hand the exported OpenAPI contract and acceptance suite to an implementer, start a test instance with resettable state, and run:
+
+```sh
+TEST_URL=http://127.0.0.1:8080
+pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --verbose
+```
+
+The runner issues real HTTP requests, follows `Location` or HAL hypermedia links, verifies negative rejections (such as HTTP `422` when a caller attempts to override `total_amount_minor`), and asserts calculated values.
+
+---
+
+## Compare Normal & Breach Outcomes in One Model
+
+In `examples/freight-dispatch`, unloading receipts in the transport contract drive settlement and invoicing across contract boundaries:
+
+| Actual Unloading Time                    | Settled Outcome in Story                                                                    |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------- |
+| **8 hours early** (`on-time-settlement`) | Freight `85,000` minor units, deduction `0`, invoice `85,000`.                              |
+| **26 hours late** (`late-settlement`)    | Two started 24-hour windows deduct `2,500` each (`5,000` total); invoice drops to `80,000`. |
+
+<div align="center">
+  <img src="apps/docs/public/media/story-whatif.jpg" alt="What-If Breach Simulation — Frozen Steps and AI Remedy Branch" width="90%" />
+  <br />
+  <sub>Step 8 (Unloading Request): selecting the late-confirmation hypothesis freezes dependent steps and lets AI draft a remedy branch</sub>
+</div>
+
+---
+
+## 7 Graded Runnable Examples
+
+All seven workspaces live under [`examples/`](examples/README.en.md) with complete models, stories, OpenAPI 3.1 contracts, and HTTP acceptance suites verified by `pnpm examples:verify`:
+
+| Level                              | Example                                                           | Patterns Demonstrated                                                                                                             |
+| ---------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| **L1 · Starter**                   | [Commodity RFP & Order](examples/commodity-rfp/README.md)         | Dual signing entry points (quoted vs. direct), CEL total derivation, HTTP 422 override rejection                                  |
+| **L2 · Multi-Entry**               | [Home Renovation](examples/home-renovation/README.md)             | Multi-round design proposals and three signing paths converging into one fulfillment flow                                         |
+| **L2 · 1-to-Many**                 | [Sprint Delivery](examples/sprint-delivery/README.md)             | Single backlog confirmation linked to multiple user story confirmations with uniqueness rules                                     |
+| **L2 · Many-to-1**                 | [Performance Agreement](examples/performance-agreement/README.md) | Single achievement receipt crediting both quarterly & annual goals with prerequisite review gate (HTTP 409)                       |
+| **L3 · Evidence Role-Play**        | [Column Subscription](examples/column-subscription/README.md)     | Third-party transfer confirmation fulfilling subscription payment proof via `plays_role`                                          |
+| **L3 · Shared Subject & Roles**    | [Video VIP Membership](examples/video-vip-membership/README.md)   | Shared plan subject matter, `Party → role.party` & `Evidence → role.evidence` multi-period renewal, and cooling-off refund branch |
+| **L3 · Cross-Contract Settlement** | [Freight Dispatch](examples/freight-dispatch/README.md)           | Direct cross-contract unloading & sign-off references driving tiered late-delivery deductions                                     |
+
+---
+
+## Documentation & Repository Map
+
+### Online Handbook (Bilingual)
+
+Browse the full documentation at [https://jayclock.github.io/Evidence/en/](https://jayclock.github.io/Evidence/en/) (or preview locally with `pnpm docs:dev`):
+
+| Topic                | English                                                                                                                                                                                                                                                                                                                                                                                           | 中文                                                                                                                                                                                                                                                                                                                                                                 |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Installation & Setup | [Installation](https://jayclock.github.io/Evidence/en/guide/installation)                                                                                                                                                                                                                                                                                                                         | [安装指南](https://jayclock.github.io/Evidence/guide/installation)                                                                                                                                                                                                                                                                                                   |
+| Tutorials            | [5-Min Quickstart](https://jayclock.github.io/Evidence/en/guide/quickstart) · [First Model](https://jayclock.github.io/Evidence/en/guide/first-model)                                                                                                                                                                                                                                             | [五分钟体验](https://jayclock.github.io/Evidence/guide/quickstart) · [建立第一个模型](https://jayclock.github.io/Evidence/guide/first-model)                                                                                                                                                                                                                         |
+| Core Concepts        | [Fulfillment Modeling & `plays_role`](https://jayclock.github.io/Evidence/en/concepts/fulfillment-101) · [Three Gates](https://jayclock.github.io/Evidence/en/concepts/three-gates)                                                                                                                                                                                                               | [履约建模法与 `plays_role`](https://jayclock.github.io/Evidence/concepts/fulfillment-101) · [三道关卡](https://jayclock.github.io/Evidence/concepts/three-gates)                                                                                                                                                                                                     |
+| How-To Guides        | [AI & MCP](https://jayclock.github.io/Evidence/en/how-to/ai-and-mcp) · [CEL Derivation](https://jayclock.github.io/Evidence/en/how-to/cel-derivation) · [Story & What-If](https://jayclock.github.io/Evidence/en/how-to/story-and-whatif) · [CI Gates](https://jayclock.github.io/Evidence/en/how-to/ci-gates) · [Troubleshooting](https://jayclock.github.io/Evidence/en/how-to/troubleshooting) | [AI 与 MCP](https://jayclock.github.io/Evidence/how-to/ai-and-mcp) · [CEL 派生](https://jayclock.github.io/Evidence/how-to/cel-derivation) · [故事与 What-If](https://jayclock.github.io/Evidence/how-to/story-and-whatif) · [CI 门禁](https://jayclock.github.io/Evidence/how-to/ci-gates) · [排错 FAQ](https://jayclock.github.io/Evidence/how-to/troubleshooting) |
+| References           | [CLI](https://jayclock.github.io/Evidence/en/reference/cli) · [DSL & Schema](https://jayclock.github.io/Evidence/en/reference/dsl-schema) · [Shortcuts](https://jayclock.github.io/Evidence/en/reference/desktop-shortcuts) · [Workspace](https://jayclock.github.io/Evidence/en/reference/workspace-layout) · [MCP Tools](https://jayclock.github.io/Evidence/en/reference/mcp-tools)            | [CLI](https://jayclock.github.io/Evidence/reference/cli) · [DSL & Schema](https://jayclock.github.io/Evidence/reference/dsl-schema) · [快捷键](https://jayclock.github.io/Evidence/reference/desktop-shortcuts) · [工作区结构](https://jayclock.github.io/Evidence/reference/workspace-layout) · [MCP 工具](https://jayclock.github.io/Evidence/reference/mcp-tools) |
+
+### Repository Layout
+
+```text
+├── apps/
+│   ├── cli/          # Unified `evidence` CLI (`check`, `story`, `export`, `test`, `diff`)
+│   ├── desktop/      # Electron + React Flow modeling workbench
+│   └── docs/         # Bilingual VitePress documentation site
+├── libs/             # Schema, core graph/checks, CEL, OpenAPI projection, HTTP acceptance, MCP, Pi agent & evals
+├── examples/         # 7 runnable workspaces organized by modeling complexity
+├── docs/             # Engineering specifications (API projection, workspace layout, observability)
+└── openwiki/         # Generated source-code architecture wiki
+```
+
+---
+
+## Contributing & Community
+
+- [Contributing Guide](CONTRIBUTING.en.md) ([中文](CONTRIBUTING.md)) · [Environment](ENVIRONMENT.md) · [Source Wiki](openwiki/quickstart.md) · [Agent Evals](libs/evidence-evals/README.md)
+- [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Security Policy](SECURITY.md) · [Support](SUPPORT.md)
+- Released under the [MIT License](LICENSE).

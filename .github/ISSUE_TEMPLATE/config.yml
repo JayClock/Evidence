@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 文档与排错 / Documentation & Troubleshooting
+    url: https://jayclock.github.io/Evidence/
+    about: 阅读快速开始、DSL 参考、CLI 文档与常见问题 / Read quickstart, DSL reference, CLI docs, and troubleshooting.
+  - name: 安全漏洞上报 / Report a Security Vulnerability
+    url: https://github.com/JayClock/Evidence/security/advisories/new
+    about: 请勿在公开 Issue 中披露安全漏洞 / Please report security vulnerabilities privately via Security Advisories.
