@@ -3,6 +3,7 @@ import {
   validateTypedValue,
 } from '@evidence-poc/evidence-cel';
 import {
+  domainHierarchy,
   isCreatableDomainParticipant,
   isFulfillmentRequest,
   timeAttributeOf,
@@ -37,6 +38,11 @@ export function createFulfillmentRuntime(
     (route) => route.method === 'POST',
   );
   const pairs = graph.fulfillmentPairs();
+  const domainParents = new Map<string, ReadonlySet<string>>();
+  for (const context of document.entities)
+    if (context.category === 'context' && context.kind === 'domain')
+      for (const [child, parents] of domainHierarchy(document, context).parents)
+        domainParents.set(child, parents);
   const fields = (entityRef: string) =>
     graph
       .attributesOf(entityRef)
@@ -100,9 +106,8 @@ export function createFulfillmentRuntime(
           seen.add(parent);
       return [...instances.values()].filter((f) => seen.has(f.instanceId));
     }
-    // Stop at the request that owns each causal path. A renewal can depend on a
-    // previous cycle without crediting its receipts to that older request.
-    function nearestRequests(ids: readonly string[], entityRef: string) {
+    // Stop at the nearest owner of this type on each path, including across renewals.
+    function nearestOfType(ids: readonly string[], entityRef: string) {
       const pending = new Set(ids),
         found: FactInstance[] = [];
       for (const id of pending) {
@@ -112,6 +117,13 @@ export function createFulfillmentRuntime(
         else for (const parent of fact.parentRefs) pending.add(parent);
       }
       return found;
+    }
+    function alreadyEmitted(entityRef: string, owner: FactInstance) {
+      return [...instances.values()].some(
+        (fact) =>
+          fact.entityRef === entityRef &&
+          nearestOfType(fact.parentRefs, owner.entityRef).includes(owner),
+      );
     }
     function requestInputs(
       request: FactInstance,
@@ -126,7 +138,7 @@ export function createFulfillmentRuntime(
       );
       for (const f of instances.values())
         if (
-          nearestRequests(f.parentRefs, request.entityRef).some(
+          nearestOfType(f.parentRefs, request.entityRef).some(
             (p) => p.instanceId === request.instanceId,
           )
         )
@@ -277,6 +289,9 @@ export function createFulfillmentRuntime(
       if (missing)
         return fail(422, 'input.invalid', `缺少前置用例 ${missing}。`);
       const ancestors = lineage(parentInstanceIds);
+      for (const parent of domainParents.get(entityRef) ?? [])
+        if (!ancestors.some((fact) => fact.entityRef === parent))
+          return fail(422, 'input.invalid', 'Missing domain parent.');
       if (
         ancestors.some(
           (parent) => Date.parse(parent.emittedAt) > Date.parse(asOf),
@@ -304,9 +319,23 @@ export function createFulfillmentRuntime(
         !ancestors.some((f) => f.entityRef === contract.id)
       )
         return fail(422, 'input.invalid', 'Missing upstream contract.');
+      if (
+        contract &&
+        routes.some(
+          (r) => r.entityRef === entityRef && r.shape === 'singleton',
+        ) &&
+        nearestOfType(parentInstanceIds, contract.id).some((owner) =>
+          alreadyEmitted(entityRef, owner),
+        )
+      )
+        return fail(
+          409,
+          'state.conflict',
+          'Request already exists for this contract.',
+        );
       const owns = ownerPairs(entityRef);
       const owners = owns.flatMap((pair) =>
-        nearestRequests(parentInstanceIds, pair.request.id),
+        nearestOfType(parentInstanceIds, pair.request.id),
       );
       const nativeOwners = owns.filter(
         (p) => p.request.contextRef === entity.contextRef,
@@ -323,13 +352,7 @@ export function createFulfillmentRuntime(
         .find((c) => c.entity.id === entityRef);
       if (
         receipt?.topologyKind === 'exclusive_singleton' &&
-        owners.some((owner) =>
-          [...instances.values()].some(
-            (f) =>
-              f.entityRef === entityRef &&
-              nearestRequests(f.parentRefs, owner.entityRef).includes(owner),
-          ),
-        )
+        owners.some((owner) => alreadyEmitted(entityRef, owner))
       )
         return fail(409, 'state.conflict', 'Confirmation already exists.');
       if (owners.some((f) => f.requestState !== 'open'))
@@ -548,11 +571,7 @@ export function createFulfillmentRuntime(
                     c.entity.id === entity.id &&
                     c.topologyKind === 'exclusive_singleton',
                 )) &&
-            [...instances.values()].some(
-              (f) =>
-                f.entityRef === entity.id &&
-                lineage(f.parentRefs).includes(fact),
-            )
+            alreadyEmitted(entity.id, fact)
           )
             reason = 'state.conflict';
           else

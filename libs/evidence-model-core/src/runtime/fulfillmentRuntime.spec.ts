@@ -119,9 +119,93 @@ it('isolates forks, processes deadline and receipt events, and exports replayabl
   expect(runtime.affordancesOf('request', receipt!.actorRef)).toContainEqual(
     expect.objectContaining({ purpose: 'confirm', status: 'blocked' }),
   );
+  const repeat = {
+    entityRef: request!.workObjectRef,
+    actingRoleRef: request!.actorRef,
+    callerInputs: { requested_minor_units: 200 },
+    parentInstanceIds: ['contract'],
+  };
+  expect(runtime.dispatch(repeat)).toMatchObject({
+    status: 409,
+    code: 'state.conflict',
+  });
+  const independent = runtime.fork();
+  independent.dispatch({ ...command, injectedInstanceId: 'second-contract' });
+  expect(
+    independent.dispatch({ ...repeat, parentInstanceIds: ['second-contract'] })
+      .ok,
+  ).toBe(true);
   const draft = runtime.exportStoryDraft('测试');
   expect(draft.steps[2]?.basedOn).toEqual(['fact-2']);
   assertValidDomainModel({ ...document, stories: [draft] });
+});
+
+it('requires a domain parent and receives service-owned values exclusively through its ports or test injection', () => {
+  const document = createProcurementModel();
+  const product = document.entities.find((e) => e.key === 'thing.product');
+  if (product?.category !== 'participant') throw new Error('Missing product');
+  product.lifecycle = 'creatable';
+  const child = {
+    ...product,
+    id: 'variant',
+    key: 'thing.variant',
+    attributes: [
+      {
+        name: 'code',
+        label: '商品编码',
+        meaning: '继承商品编码',
+        valueType: 'string' as const,
+        required: true,
+        source: {
+          kind: 'domain-source' as const,
+          entityRef: product.id,
+          attribute: 'product_code',
+        },
+      },
+    ],
+  };
+  document.entities.push(child);
+  document.relationships.push({
+    type: 'relationship',
+    kind: 'references',
+    id: 'variant-product',
+    label: '所属商品',
+    sourceRef: child.id,
+    targetRef: product.id,
+  });
+  const runtime = createFulfillmentRuntime(document, {
+    ...ports,
+    resolveServiceValue: () => 'catalogue-code',
+  });
+  const emit = {
+    entityRef: child.id,
+    callerInputs: {},
+    parentInstanceIds: ['product'],
+  };
+  expect(runtime.dispatch({ ...emit, parentInstanceIds: [] })).toMatchObject({
+    status: 422,
+  });
+  expect(
+    runtime.dispatch({
+      entityRef: product.id,
+      callerInputs: { product_code: 'catalogue-code' },
+      parentInstanceIds: [],
+      injectedInstanceId: 'product',
+    }).ok,
+  ).toBe(true);
+  expect(
+    runtime.dispatch({ ...emit, callerInputs: { code: 'override' } }),
+  ).toMatchObject({ code: 'input.forbiddenField' });
+  expect(
+    runtime.dispatch({ ...emit, injectedServiceValues: { code: undefined } }),
+  ).toMatchObject({ code: 'input.invalid' });
+  expect(runtime.dispatch(emit)).toMatchObject({
+    ok: true,
+    instance: { values: { code: 'catalogue-code' } },
+  });
+  expect(
+    runtime.dispatch({ ...emit, injectedServiceValues: { code: 'simulated' } }),
+  ).toMatchObject({ ok: true, instance: { values: { code: 'simulated' } } });
 });
 
 it('opens the modeled remedy only at breach and closes a request through a foreign evidence role', () => {
