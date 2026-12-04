@@ -27,7 +27,7 @@ import {
 import {
   buildWhatIfFocusContext,
   createAcpAgentSession,
-  EVIDENCE_INSTRUCTIONS,
+  EVIDENCE_PROMPT_SECTIONS,
   INTENT_ROUTING_INSTRUCTIONS,
   STORY_ENTRY_INSTRUCTIONS,
   STORY_NARRATION_INSTRUCTIONS,
@@ -499,7 +499,7 @@ export const createAgentRuntime = ({
       mcpServers,
       version,
       sessionId: previous ?? undefined,
-      instructions: EVIDENCE_INSTRUCTIONS,
+      instructions: Object.values(EVIDENCE_PROMPT_SECTIONS),
       preferSystemPromptOverride: agentId === BUILTIN_AGENT_ID,
       canUseTool:
         supportsMcpPassthrough && agentId !== BUILTIN_AGENT_ID
