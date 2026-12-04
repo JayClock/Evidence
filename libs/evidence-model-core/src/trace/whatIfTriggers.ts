@@ -173,20 +173,6 @@ type Trial = ReturnType<Scenario['apply']>;
 const names = (items: readonly { label: string }[]) =>
   items.map(({ label }) => `《${label}》`).join('、');
 
-function fieldHypothesis(
-  step: FlowStepTrace,
-  source: BoundField,
-  value: unknown,
-): WhatIfHypothesis {
-  const values = { [source.field.name]: value };
-  return source.entityId === step.entityId
-    ? { values }
-    : {
-        confirmedAt: step.asOf,
-        downstreamValues: { [source.entityId]: values },
-      };
-}
-
 function timeTriggers(
   step: FlowStepTrace,
   scenario: Scenario,
@@ -400,12 +386,22 @@ function fieldTriggers(
           trial = deficitTrial(source, limit, target, strictMinimum, obligor);
         }
         if (!trial || found.has(trial.category)) return;
-        const hypothesis = fieldHypothesis(step, source, trial.abnormal);
+        const hypothesis = scenario.fieldTrial(
+          source.entityId,
+          source.field.name,
+          trial.abnormal,
+        );
         const decide = (h: WhatIfHypothesis) =>
           whenEvaluable(() => scenario.apply(h).decide(rule).result);
         if (
           decide(hypothesis) !== breach ||
-          decide(fieldHypothesis(step, source, trial.normal)) !== !breach
+          decide(
+            scenario.fieldTrial(
+              source.entityId,
+              source.field.name,
+              trial.normal,
+            ),
+          ) !== !breach
         )
           return;
         const { category, label, triggerSummary } = trial;

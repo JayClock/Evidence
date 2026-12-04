@@ -169,7 +169,15 @@ export function resolveStoryTraces(
           inherited: fixture.inherited,
           entityId: entity.id,
           entityLabel: entity.label,
-          dependsOn: fixture.dependsOn,
+          dependsOn: [
+            ...new Set([
+              ...fixture.dependsOn,
+              ...Object.values(fixture.pathParameters ?? {}).map(
+                (p) => p.stepRef,
+              ),
+            ]),
+          ],
+          actorRef: fixture.actorRef,
           asOf: fixture.asOf,
           values: fixture.values,
         };
@@ -193,7 +201,12 @@ export function resolveStoryTraces(
         activity: step.activity,
         targetActorRef: step.targetActorRef,
         asOf: step.asOf,
-        basedOn: step.basedOn,
+        basedOn: [
+          ...new Set([
+            ...step.basedOn,
+            ...Object.values(step.pathParameters ?? {}).map((p) => p.stepRef),
+          ]),
+        ],
         values: step.values,
         derivedAssertions: step.expect,
         expectedStatus: step.expectedStatus,

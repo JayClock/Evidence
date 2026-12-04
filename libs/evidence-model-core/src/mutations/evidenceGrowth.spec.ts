@@ -614,8 +614,8 @@ it('evaluates the compensation branch with its confirmed clocks and undoes it in
   expect(branch.steps[0]).toMatchObject({ asOf: breachAsOf, values });
   expect(evaluateScenario(model, branch.id).at(-1)).toMatchObject({
     ref: `${branch.id}#step-1`,
-    gaps: [],
-    values,
+    status:409,
+    gaps:[expect.stringContaining('breached request')],
   });
   session.undo();
   expect(session.getDocument()).toEqual(before);
@@ -632,7 +632,7 @@ it('uses the anchor clock for an untimed compensation fork', () => {
   const branch = model.stories[1]!;
   expect(branch.forkedFrom).not.toHaveProperty('asOf');
   expect(branch.steps[0]).toMatchObject({ asOf, values: { started_at: asOf } });
-  expect(evaluateScenario(model, branch.id).at(-1)?.gaps).toEqual([]);
+  expect(evaluateScenario(model, branch.id).at(-1)?.status).toBe(409);
 });
 
 it.each([

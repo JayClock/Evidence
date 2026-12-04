@@ -42,7 +42,8 @@ export function createFulfillmentRuntime(
       .attributesOf(entityRef)
       .map((attribute) => fieldFor(attribute, graph, entityRef));
   const allowed = (entity: EntityAST, role?: string) => {
-    if (entity.category === 'participant') return true;
+    if (entity.category === 'participant')
+      return !role || graph.getEntity(role)?.category === 'role';
     if (entity.category !== 'evidence' || !role) return false;
     if (entity.callbackRoleRefs?.includes(role)) return true;
     if (entity.responsibleRoleRef) return entity.responsibleRoleRef === role;
@@ -53,35 +54,30 @@ export function createFulfillmentRuntime(
       actor.contextRef === entity.contextRef
     );
   };
-  const seedsFor = (requestRef: string) => {
+  function absentEvidenceFor(requestRef: string) {
     const pair = graph.fulfillmentPair(requestRef);
-    return new Set(
-      [
-        ...(pair?.confirmations ?? []),
-        ...(pair?.proofs ?? []),
-        ...(pair?.confirmationRoles ?? []),
-      ]
-        .map((e) => e.id)
-        .concat(
-          (pair?.confirmationRoles ?? []).flatMap((role) =>
-            graph
-              .incoming(role.id)
-              .filter((e) => e.kind === 'plays_role')
-              .map((e) => e.sourceRef),
-          ),
-          (pair?.confirmations ?? []).flatMap((c) =>
-            graph.outgoing(c.id).flatMap((edge) =>
-              graph.getEntity(edge.targetRef)?.kind === 'evidence'
-                ? graph
-                    .incoming(edge.targetRef)
-                    .filter((e) => e.kind === 'plays_role')
-                    .map((e) => e.sourceRef)
-                : [],
-            ),
-          ),
-        ),
+    if (!pair) return new Set<string>();
+    const absent = new Set(
+      [...pair.confirmations, ...pair.proofs, ...pair.confirmationRoles].map(
+        (e) => e.id,
+      ),
     );
-  };
+    const sockets = new Set(pair.confirmationRoles.map((e) => e.id));
+    for (const confirmation of pair.confirmations)
+      for (const edge of graph.outgoing(confirmation.id)) {
+        const target = graph.getEntity(edge.targetRef);
+        if (
+          edge.kind === 'references' &&
+          target?.category === 'role' &&
+          target.kind === 'evidence'
+        )
+          sockets.add(target.id);
+      }
+    for (const socket of sockets)
+      for (const edge of graph.incoming(socket))
+        if (edge.kind === 'plays_role') absent.add(edge.sourceRef);
+    return absent;
+  }
   const ownerPairs = (ref: string) =>
     pairs.filter(
       (pair) =>
@@ -130,7 +126,7 @@ export function createFulfillmentRuntime(
         rule,
         facts,
         clock,
-        seedsFor(request.entityRef),
+        absentEvidenceFor(request.entityRef),
       );
     }
     function decisions(
@@ -278,7 +274,18 @@ export function createFulfillmentRuntime(
         isFulfillmentRequest(entity) && entity.contextRef
           ? graph.rootContractOf(entity.contextRef)
           : undefined;
-      if (contract && !ancestors.some((f) => f.entityRef === contract.id))
+      if (
+        contract &&
+        graph
+          .outgoing(entityRef)
+          .some(
+            (edge) =>
+              edge.kind === 'references' &&
+              edge.targetRef === contract.id &&
+              edge.targetCardinality?.min === 1,
+          ) &&
+        !ancestors.some((f) => f.entityRef === contract.id)
+      )
         return fail(422, 'input.invalid', 'Missing upstream contract.');
       const owns = ownerPairs(entityRef);
       const owners = ancestors.filter((f) =>
@@ -294,8 +301,42 @@ export function createFulfillmentRuntime(
         )
       )
         return fail(422, 'input.invalid', 'Missing upstream request.');
+      const receipt = graph
+        .fulfillmentConfirmations()
+        .find((c) => c.entity.id === entityRef);
+      if (
+        receipt?.topologyKind === 'exclusive_singleton' &&
+        owners.some((owner) =>
+          [...instances.values()].some(
+            (f) =>
+              f.entityRef === entityRef &&
+              lineage(f.parentRefs).includes(owner),
+          ),
+        )
+      )
+        return fail(409, 'state.conflict', 'Confirmation already exists.');
       if (owners.some((f) => f.requestState !== 'open'))
         return fail(409, 'state.conflict', 'Request is already closed.');
+      if (
+        entity.category === 'evidence' &&
+        entity.anchorRef &&
+        !ancestors.some((f) => f.entityRef === entity.anchorRef)
+      )
+        return fail(422, 'input.invalid', 'Missing domain anchor.');
+      const requiredRfp =
+        entity.kind === 'proposal' &&
+        graph
+          .outgoing(entityRef)
+          .find(
+            (edge) =>
+              edge.kind === 'references' &&
+              graph.getEntity(edge.targetRef)?.kind === 'rfp',
+          );
+      if (
+        requiredRfp &&
+        !ancestors.some((f) => f.entityRef === requiredRfp.targetRef)
+      )
+        return fail(422, 'input.invalid', 'Missing upstream inquiry.');
       const branches = routes.filter(
         (r) => r.entityRef === entityRef && r.breachBranch,
       );
@@ -473,6 +514,22 @@ export function createFulfillmentRuntime(
             (route.purpose === 'confirm' &&
               fact.requestState &&
               fact.requestState !== 'open')
+          )
+            reason = 'state.conflict';
+          else if (
+            (route.shape === 'singleton' ||
+              graph
+                .fulfillmentConfirmations()
+                .some(
+                  (c) =>
+                    c.entity.id === entity.id &&
+                    c.topologyKind === 'exclusive_singleton',
+                )) &&
+            [...instances.values()].some(
+              (f) =>
+                f.entityRef === entity.id &&
+                lineage(f.parentRefs).includes(fact),
+            )
           )
             reason = 'state.conflict';
           else

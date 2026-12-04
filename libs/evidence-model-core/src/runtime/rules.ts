@@ -3,13 +3,14 @@ import {
   type ExampleRuleInputs,
 } from '@evidence-poc/evidence-cel';
 import type { RuleAST } from '@evidence-poc/evidence-schema';
+import { extractRuleAttributeAccesses } from '../validation/traceability.js';
 import type { DomainGraph } from '../model/graph.js';
 import type { FactInstance, RuleExecutionOutcome } from './types.js';
 
 export function resolveRuleBindings(
   graph: DomainGraph,
   rule: RuleAST,
-  facts: readonly FactInstance[],
+  facts: readonly Pick<FactInstance, 'entityRef' | 'values'>[],
   asOf: string,
   absentEvidenceRefs: ReadonlySet<string> = new Set(),
 ): ExampleRuleInputs {
@@ -58,8 +59,8 @@ export function executeRule(
 
 export function deriveValues(
   graph: DomainGraph,
-  candidate: FactInstance,
-  facts: readonly FactInstance[],
+  candidate: Pick<FactInstance, 'entityRef' | 'emittedAt'>,
+  facts: readonly Pick<FactInstance, 'entityRef' | 'values'>[],
   values: Record<string, unknown>,
   outcomes: RuleExecutionOutcome[],
 ) {
@@ -70,9 +71,33 @@ export function deriveValues(
         rule.kind === 'derivation' &&
         rule.target?.entityRef === candidate.entityRef,
     );
+  const targets = new Set(pending.map((rule) => rule.target!.attribute));
+  const dependencies = new Map(
+    pending.map((rule) => [
+      rule,
+      extractRuleAttributeAccesses(rule)
+        .accesses.filter(
+          (access) =>
+            access.entityRef === candidate.entityRef &&
+            targets.has(access.attribute),
+        )
+        .map((access) => access.attribute),
+    ]),
+  );
   while (pending.length) {
     const failed = new Map<RuleAST, RuleExecutionOutcome>();
     for (const rule of pending) {
+      const missing = dependencies
+        .get(rule)!
+        .filter((attribute) => !Object.hasOwn(values, attribute));
+      if (missing.length) {
+        failed.set(rule, {
+          ruleRef: rule.id,
+          label: rule.label,
+          error: `Unresolved derived fields: ${missing.join(', ')}`,
+        });
+        continue;
+      }
       const outcome = executeRule(graph, rule, () =>
         resolveRuleBindings(graph, rule, facts, candidate.emittedAt),
       );

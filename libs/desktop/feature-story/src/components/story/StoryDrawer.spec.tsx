@@ -69,6 +69,7 @@ const setup = async ({
     };
   });
   const document = empty ? createEmptyDomainModel() : model;
+  if (!withDeadline) for(const entity of document.entities)if(entity.kind==='fulfillment_request')entity.attributes=entity.attributes?.filter(attr=>attr.timeRole!=='deadline');
   if (noRules) document.rules = [];
   if (breach) {
     document.rules.push({

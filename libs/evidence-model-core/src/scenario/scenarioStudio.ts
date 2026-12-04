@@ -2,196 +2,188 @@ import {
   isCreatableDomainParticipant,
   isStoryWorkObject,
   type DomainModelDocument,
-  type EntityAST,
   type StoryStepAST,
 } from '@evidence-poc/evidence-schema';
+import { jsonValuesEqual } from '@evidence-poc/evidence-cel';
+import { createDomainGraph, type DomainGraph } from '../model/graph.js';
+import { parseResponsePath } from './responsePath.js';
+import { fieldFor } from '../delivery/fieldOrigin.js';
+import { createFulfillmentRuntime } from '../runtime/fulfillmentRuntime.js';
+import type {
+  DynamicAffordance,
+  RuleExecutionOutcome,
+} from '../runtime/types.js';
 import {
   resolveStoryFixtures,
   resolveStorySteps,
 } from '../trace/storyResolver.js';
-import {
-  evaluateRuleOnExample,
-  validateTypedValue,
-  jsonValuesEqual,
-} from '@evidence-poc/evidence-cel';
 
 export interface ScenarioEvaluation {
   ref: string;
   values: Record<string, unknown>;
-  rules: { ruleRef: string; label: string; value?: unknown; error?: string }[];
+  rules: RuleExecutionOutcome[];
   gaps: string[];
+  status: number;
+  rejectedByRuleRef?: string;
+  nextAffordances: DynamicAffordance[];
 }
-
-function inputGaps(
-  entity: EntityAST,
-  values: Record<string, unknown>,
-  required: boolean,
-): string[] {
-  const gaps: string[] = [];
-  for (const attribute of entity.attributes ?? []) {
-    if (attribute.derivedByRuleRef) continue;
-    if (!Object.hasOwn(values, attribute.name)) {
-      if (attribute.required && required)
-        gaps.push(`尚未输入【${entity.label}.${attribute.label}】。`);
-    } else {
-      const problem = validateTypedValue(
-        values[attribute.name],
-        attribute.valueType ?? 'dynamic',
-      );
-      if (problem) gaps.push(`【${attribute.label}】：${problem}`);
-    }
+export const createInteractiveScenarioSession = (
+  model: DomainModelDocument,
+  initialClock: string,
+) =>
+  createFulfillmentRuntime(model, {
+    clock: () => initialClock,
+    idGenerator: (key, n) => `${key}-${n}`,
+  });
+export function exampleInputs(
+  graph: DomainGraph,
+  entityRef: string,
+  values: Readonly<Record<string, unknown>>,
+) {
+  const callerInputs: Record<string, unknown> = {},
+    injectedServiceValues: Record<string, unknown> = {};
+  for (const attr of graph.attributesOf(entityRef)) {
+    if (!Object.hasOwn(values, attr.name)) continue;
+    const origin = fieldFor(attr, graph, entityRef).reason;
+    if (origin === 'caller') callerInputs[attr.name] = values[attr.name];
+    if (origin === 'service-value')
+      injectedServiceValues[attr.name] = values[attr.name];
   }
-  return gaps;
+  return { callerInputs, injectedServiceValues };
 }
-
-/** Local oracle only, not a workflow executor or proof of HTTP acceptance. */
-export const evaluateScenario = (
+function parents(
+  deps: readonly string[],
+  parameters: StoryStepAST['pathParameters'],
+) {
+  return [
+    ...new Set([
+      ...deps,
+      ...Object.values(parameters ?? {}).map((source) => source.stepRef),
+    ]),
+  ];
+}
+export function evaluateScenario(
   model: DomainModelDocument,
   flowId: string,
-): readonly ScenarioEvaluation[] => {
-  if (!model.stories.some((story) => story.id === flowId)) return [];
+): readonly ScenarioEvaluation[] {
+  if (!model.stories.some((s) => s.id === flowId)) return [];
   const steps = resolveStorySteps(model, flowId);
-  const entities = new Map(model.entities.map((entity) => [entity.id, entity]));
-  const facts = new Map<
-    string,
-    { entityRef: string; values: Record<string, unknown> }
-  >();
-  const ancestors = new Map<string, Set<string>>();
-  const recordDependencies = (
-    ref: string,
-    dependencies: readonly string[],
-    pathParameters: StoryStepAST['pathParameters'],
-  ) => {
-    const deps = new Set<string>();
-    for (const key of [
-      ...dependencies,
-      ...Object.values(pathParameters ?? {}).map((source) => source.stepRef),
-    ]) {
-      deps.add(key);
-      for (const ancestor of ancestors.get(key) ?? []) deps.add(ancestor);
-    }
-    ancestors.set(ref, deps);
-    return deps;
-  };
+  if (!steps.length) return [];
+  const graph = createDomainGraph(model),
+    entities = new Map(model.entities.map((e) => [e.id, e]));
+  const runtime = createInteractiveScenarioSession(model, steps[0]!.asOf);
   const fixtureGaps: string[] = [];
   for (const fixture of resolveStoryFixtures(model, flowId)) {
-    const { ref, workObjectRef, values, dependsOn, pathParameters } = fixture;
-    const entity = entities.get(workObjectRef);
-    if (!isCreatableDomainParticipant(entity, entities))
-      throw new Error(`Unknown fixture work object at '${ref}'`);
-    const deps = recordDependencies(ref, dependsOn, pathParameters);
-    const gaps = inputGaps(entity, values, true);
-    const missing = [...deps].filter((dependency) => !facts.has(dependency));
-    if (missing.length) gaps.push(`缺少前置用例 ${missing.join('、')}。`);
-    if (gaps.length)
-      fixtureGaps.push(...gaps.map((gap) => `领域前提 ${ref}：${gap}`));
-    else facts.set(ref, { entityRef: entity.id, values });
+    if (
+      !isCreatableDomainParticipant(
+        graph.getEntity(fixture.workObjectRef),
+        entities,
+      )
+    )
+      throw new Error(`Unknown fixture work object at '${fixture.ref}'`);
+    const res = runtime.dispatch({
+      entityRef: fixture.workObjectRef,
+      ...exampleInputs(graph, fixture.workObjectRef, fixture.values),
+      parentInstanceIds: parents(fixture.dependsOn, fixture.pathParameters),
+      asOf: fixture.asOf ?? steps[0]!.asOf,
+      actingRoleRef: fixture.actorRef ?? steps[0]!.actorRef,
+      injectedInstanceId: fixture.ref,
+    });
+    if (!res.ok) fixtureGaps.push(`领域前提 ${fixture.ref}：${res.message}`);
   }
-  const results: ScenarioEvaluation[] = [];
-  for (const step of steps) {
-    const ref = step.ref;
-    const entity = entities.get(step.workObjectRef);
-    if (!isStoryWorkObject(entity))
-      throw new Error(`Unknown work object at '${ref}'`);
-    const negative = (step.expectedStatus ?? 201) >= 400;
-    const deps = recordDependencies(ref, step.basedOn, step.pathParameters);
-    const values = structuredClone(step.values);
-    const result: ScenarioEvaluation = { ref, values, rules: [], gaps: [] };
-    const derived = model.rules.filter(
-      (r) => r.kind === 'derivation' && r.target?.entityRef === entity.id,
+  const readSources = new Map<string, string>();
+  return steps.map((step, index) => {
+    if (!isStoryWorkObject(graph.getEntity(step.workObjectRef)))
+      throw new Error(`Unknown work object at '${step.ref}'`);
+    const parentInstanceIds = parents(step.basedOn, step.pathParameters).map(
+      (ref) => readSources.get(ref) ?? ref,
     );
-    // Never feed an expected answer back into its derivation.
-    for (const rule of derived)
-      if (rule.target) delete values[rule.target.attribute];
-    result.gaps.push(...inputGaps(entity, values, !negative));
-    const inputIncomplete = result.gaps.length > 0;
-    const evaluate = (rule: DomainModelDocument['rules'][number]) => {
-      const bindings: Record<string, unknown> = {};
-      for (const [alias, binding] of Object.entries(rule.bindings)) {
-        if ('type' in binding) continue;
-        const sources =
-          binding.ref === entity.id
-            ? [values]
-            : [...deps].flatMap((d) => {
-                const fact = facts.get(d);
-                return fact?.entityRef === binding.ref ? [fact.values] : [];
-              });
-        if (binding.cardinality === 'many') bindings[alias] = sources;
-        else {
-          if (sources.length !== 1)
-            throw new Error(
-              `【${entities.get(binding.ref)?.label ?? binding.ref}】需要一个明确的前置用例，当前为 ${sources.length} 个。`,
-            );
-          bindings[alias] = sources[0];
-        }
-      }
-      return evaluateRuleOnExample(model, rule, { bindings, asOf: step.asOf });
-    };
-    if (!negative) {
-      let pending = [...derived];
-      while (pending.length) {
-        const remaining: typeof pending = [];
-        for (const rule of pending) {
-          if (!rule.target) continue;
-          try {
-            const value = evaluate(rule);
-            values[rule.target.attribute] = value;
-            result.rules.push({ ruleRef: rule.id, label: rule.label, value });
-            const expected = step.values[rule.target.attribute];
-            if (expected !== undefined && !jsonValuesEqual(expected, value))
-              result.gaps.push(`【${rule.label}】计算值与填写的预期值不一致。`);
-          } catch {
-            remaining.push(rule);
+    runtime.advanceClock(step.asOf);
+    const isRead = step.expectedStatus === 200;
+    const sources = isRead
+      ? new Map(
+          parentInstanceIds
+            .flatMap((id) => [runtime.get(id), ...runtime.ancestors(id)])
+            .filter((f) => !!f && f.entityRef === step.workObjectRef)
+            .map((f) => [f!.instanceId, f!]),
+        )
+      : undefined;
+    const existing = sources?.size === 1 ? [...sources.values()][0] : undefined;
+    if (existing) readSources.set(step.ref, existing.instanceId);
+    const res = isRead
+      ? existing
+        ? {
+            ok: true as const,
+            status: 200,
+            instance: existing,
+            ruleOutcomes: [],
           }
-        }
-        if (remaining.length === pending.length) {
-          for (const rule of remaining)
-            try {
-              evaluate(rule);
-            } catch (error) {
-              result.rules.push({
-                ruleRef: rule.id,
-                label: rule.label,
-                error: error instanceof Error ? error.message : String(error),
-              });
-            }
-          break;
-        }
-        pending = remaining;
-      }
-      for (const rule of model.rules.filter(
-        (r) =>
-          r.contextRef === entity.contextRef &&
-          r.kind !== 'derivation' &&
-          Object.values(r.bindings).some(
-            (b) => 'ref' in b && b.ref === entity.id,
-          ),
-      )) {
-        try {
-          result.rules.push({
-            ruleRef: rule.id,
-            label: rule.label,
-            value: evaluate(rule),
-          });
-        } catch (error) {
-          result.rules.push({
-            ruleRef: rule.id,
-            label: rule.label,
-            error: error instanceof Error ? error.message : String(error),
-          });
-        }
-      }
-      const derivationFailed = result.rules.some(
-        (r) => r.error && derived.some((d) => d.id === r.ruleRef),
+        : {
+            ok: false as const,
+            status: 404,
+            message: '找不到唯一的前置实例。',
+            ruleOutcomes: [],
+            failedRuleRef: undefined,
+            code: 'resource.missing',
+          }
+      : runtime.dispatch({
+          entityRef: step.workObjectRef,
+          actingRoleRef: step.actorRef,
+          asOf: step.asOf,
+          injectedInstanceId: step.ref,
+          parentInstanceIds,
+          ...exampleInputs(graph, step.workObjectRef, step.values),
+          ...(step.inputs && { callerInputs: step.inputs }),
+        });
+    const gaps = index === 0 ? [...fixtureGaps] : [];
+    const expected = step.expectedStatus ?? (res.ok ? res.status : 201);
+    if (expected !== res.status)
+      gaps.push(
+        `预期 HTTP ${expected}，实际 ${res.status}。${res.ok ? '模型缺少对应前置守卫规则。' : res.message}`,
       );
-      if (!inputIncomplete && !derivationFailed)
-        facts.set(ref, { entityRef: entity.id, values });
-    } else
-      result.gaps.push(
-        '负向请求不会形成后续凭证；HTTP 拒绝结果需运行后端验收。',
+    const values = res.ok ? res.instance.values : {};
+    if (res.ok)
+      for (const [name, value] of Object.entries(step.values))
+        if (!jsonValuesEqual(values[name], value))
+          gaps.push(
+            `【${graph.attribute(step.workObjectRef, name)?.label ?? name}】计算值与填写的预期值不一致。`,
+          );
+    const payload = res.ok
+      ? {
+          ...values,
+          ...(res.instance.requestState && {
+            requestState: res.instance.requestState,
+          }),
+        }
+      : {
+          code: res.code,
+          error: res.status === 422 ? 'INVALID_INPUT' : res.code,
+          failedRuleRef: res.failedRuleRef,
+          message: res.message,
+        };
+    for (const [path, assertion] of Object.entries(step.expect ?? {})) {
+      const actual = parseResponsePath(path).reduce<unknown>(
+        (value, key) =>
+          value && typeof value === 'object' && Object.hasOwn(value, key)
+            ? Reflect.get(value, key)
+            : undefined,
+        payload,
       );
-    results.push(result);
-  }
-  results[0]?.gaps.unshift(...fixtureGaps);
-  return results;
-};
+      if (!jsonValuesEqual(actual, assertion))
+        gaps.push(`${path} 与填写的预期值不一致。`);
+    }
+    const source = res.ok ? res.instance.instanceId : parentInstanceIds.at(-1);
+    return {
+      ref: step.ref,
+      values,
+      rules: res.ruleOutcomes,
+      status: res.status,
+      ...(!res.ok &&
+        res.failedRuleRef && { rejectedByRuleRef: res.failedRuleRef }),
+      gaps,
+      nextAffordances: source
+        ? runtime.affordancesOf(source, step.actorRef, step.asOf)
+        : [],
+    };
+  });
+}

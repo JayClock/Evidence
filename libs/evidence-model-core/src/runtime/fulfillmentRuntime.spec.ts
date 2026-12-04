@@ -123,3 +123,127 @@ it('isolates forks, processes deadline and receipt events, and exports replayabl
   expect(draft.steps[2]?.basedOn).toEqual(['fact-2']);
   assertValidDomainModel({ ...document, stories: [draft] });
 });
+
+it('opens the modeled remedy only at breach and closes a request through a foreign evidence role', () => {
+  const document = createProcurementModel();
+  const original = document.entities.find(
+    (e) => e.id === request!.workObjectRef,
+  )!;
+  const remedy = { ...original, id: 'remedy', key: 'request.remedy' };
+  const foreign = {
+    ...document.entities.find((e) => e.id === receipt!.workObjectRef)!,
+    id: 'foreign',
+    key: 'confirmation.foreign',
+    contextRef: 'foreign-context',
+  };
+  const socket = {
+    type: 'entity',
+    category: 'role',
+    kind: 'evidence',
+    key: 'role.receipt',
+    id: 'socket',
+    contextRef: model.rules[0]!.contextRef,
+    name: 'Receipt',
+    label: '回执',
+  } as const;
+  document.entities.push(remedy, foreign, socket);
+  const edge = document.relationships[0]!;
+  document.relationships.push(
+    {
+      ...edge,
+      id: 'relation.remedy',
+      sourceRef: remedy.id,
+      targetRef: original.id,
+      flowKind: 'breach_compensation',
+    },
+    {
+      ...edge,
+      id: 'relation.socket',
+      sourceRef: original.id,
+      targetRef: socket.id,
+    },
+    {
+      ...edge,
+      id: 'relation.plays',
+      sourceRef: foreign.id,
+      targetRef: socket.id,
+      kind: 'plays_role',
+    },
+  );
+  document.rules.push(
+    {
+      ...model.rules[0]!,
+      id: 'rule.external',
+      expression: 'receipt.paid_minor_units == 200',
+      bindings: { receipt: { ref: socket.id } },
+      trigger: {
+        event: 'on_emit',
+        subjectRef: foreign.id,
+        requestRef: original.id,
+      },
+    },
+    {
+      ...model.rules[0]!,
+      id: 'rule.timeout',
+      kind: 'breach',
+      expression: 'true',
+      bindings: {},
+      trigger: { event: 'on_deadline', subjectRef: original.id },
+    },
+  );
+  const runtime = createFulfillmentRuntime(document, ports);
+  runtime.dispatch(command);
+  expect(
+    runtime.dispatch({
+      entityRef: original.id,
+      actingRoleRef: request!.actorRef,
+      parentInstanceIds: ['contract'],
+      callerInputs: { requested_minor_units: 200 },
+      injectedInstanceId: 'req',
+    }).ok,
+  ).toBe(true);
+  const fork = runtime.fork();
+  const remedyOf = () =>
+    fork
+      .affordancesOf('req', request!.actorRef)
+      .find((a) => a.purpose === 'compensate');
+  expect(remedyOf()?.status).toBe('blocked');
+  fork.advanceClock(receipt!.asOf);
+  expect(remedyOf()?.status).toBe('ready');
+  expect(
+    runtime.dispatch({
+      entityRef: foreign.id,
+      actingRoleRef: receipt!.actorRef,
+      parentInstanceIds: ['req'],
+      callerInputs: { paid_minor_units: 200 },
+    }),
+  ).toMatchObject({
+    ok: true,
+    transitionedRequests: [
+      { nextState: 'completed', ruleRef: 'rule.external' },
+    ],
+  });
+});
+
+it('orders derivations even when a missing value would give a valid CEL fallback', () => {
+  const document = createProcurementModel(),
+    contract = document.entities.find((e) => e.id === command.entityRef)!;
+  const doubled = {
+    ...model.rules[1]!,
+    id: 'rule.double',
+    target: { entityRef: contract.id, attribute: 'doubled' },
+    expression:
+      'has(contract.total_minor_units) ? contract.total_minor_units * 2 : 0',
+  };
+  contract.attributes!.push({
+    name: 'doubled',
+    label: '两倍',
+    meaning: '总额的两倍',
+    valueType: 'int',
+    derivedByRuleRef: doubled.id,
+  });
+  document.rules.unshift(doubled);
+  expect(
+    createFulfillmentRuntime(document, ports).dispatch(command),
+  ).toMatchObject({ ok: true, instance: { values: { doubled: 400 } } });
+});

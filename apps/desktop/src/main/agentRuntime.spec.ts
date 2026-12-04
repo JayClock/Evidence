@@ -434,7 +434,7 @@ describe('ACP editor runtime', () => {
         triggerKind: 'missing_confirmation' as const,
       };
       const narration = '未按期收到交付确认，经办方提交仲裁移交单。';
-      const triggerAsOf = '2026-11-12T09:00:00.000Z';
+      const triggerAsOf = '2026-11-12T08:00:00.000Z';
       const asOf = explicitAsOf ?? triggerAsOf;
       const values = { case_number: 'A-17' };
       fake.prompt.mockImplementation(async (text) => {

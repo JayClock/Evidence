@@ -22,6 +22,19 @@ import { evaluateScenario } from './scenarioStudio.js';
 it('evaluates inherited facts, late confirmation, and missing or inconsistent oracle inputs', () => {
   const model = createProcurementModel(),
     story = createPaymentStory();
+  const request = story.steps[1]!;
+  model.entities
+    .find((e) => e.id === request.workObjectRef)!
+    .attributes!.find((a) => a.name === 'expired_at')!.derivedByRuleRef =
+    'rule.cutoff';
+  model.rules.push({
+    ...model.rules[1]!,
+    id: 'rule.cutoff',
+    bindings: { now: { type: 'timestamp' } },
+    expression: 'now + duration("1h")',
+    resultType: 'timestamp',
+    target: { entityRef: request.workObjectRef, attribute: 'expired_at' },
+  });
   createStory(model, story);
   const result = evaluateScenario(model, story.id);
   expect(result[0].values.total_minor_units).toBe(200);
@@ -147,7 +160,8 @@ it.each(['basedOn', 'pathParameters'] as const)(
     expect(incomplete.gaps.join()).toContain(
       '领域前提 payment#register：尚未输入【商品.商品单价】',
     );
-    expect(incomplete.rules[0]?.error).toContain('当前为 0 个');
+    expect(incomplete.status).toBe(422);
+    expect(incomplete.gaps.join()).toContain('缺少前置用例');
     const registeredProduct = copied.entities
       .filter(isParticipantEntity)
       .find(({ id }) => id === product.id)!;
@@ -232,4 +246,35 @@ it('rolls back broken dependencies and fork anchors and records edits in session
     input: { storyId: story.id, stepId: 'confirm' },
   });
   expect(session.getDocument().stories[0].steps).toHaveLength(2);
+});
+
+it('executes negative guard attempts locally and compares rejection assertions', () => {
+  const model = createProcurementModel();
+  const story = createPaymentStory();
+  const sign = story.steps[0]!;
+  const guard = {
+    ...model.rules[0]!,
+    id: 'rule.minimum',
+    kind: 'eligibility' as const,
+    trigger: { event: 'before_emit' as const, subjectRef: sign.workObjectRef },
+    bindings: { contract: { ref: sign.workObjectRef } },
+    expression: 'contract.quantity > 0',
+  };
+  model.rules.push(guard);
+  story.steps = [
+    {
+      ...sign,
+      inputs: { quantity: 0 },
+      expectedStatus: 422,
+      expect: { '$.failedRuleRef': guard.id },
+    },
+  ];
+  model.stories = [story];
+  expect(evaluateScenario(model, story.id)).toMatchObject([
+    { status: 422, rejectedByRuleRef: guard.id, values: {}, gaps: [] },
+  ]);
+  guard.expression = 'true';
+  expect(evaluateScenario(model, story.id)[0]?.gaps.join()).toContain(
+    '模型缺少对应前置守卫规则',
+  );
 });

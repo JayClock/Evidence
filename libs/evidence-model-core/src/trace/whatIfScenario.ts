@@ -8,6 +8,11 @@ import {
   isTimestampText,
   validateTypedValue,
 } from '@evidence-poc/evidence-cel';
+import {
+  createInteractiveScenarioSession,
+  exampleInputs,
+} from '../scenario/scenarioStudio.js';
+import { fieldFor } from '../delivery/fieldOrigin.js';
 import type { DomainGraph } from '../model/graph.js';
 import type { FlowScenarioTrace, FlowStepTrace } from './types.js';
 import { whatIfRulesForStep } from './whatIfRules.js';
@@ -38,8 +43,6 @@ export interface WhatIfCompletionGap {
   readonly ruleId: string;
   readonly deadline: string;
 }
-
-type DerivationRule = RuleAST & { target: NonNullable<RuleAST['target']> };
 
 export type WhatIfTraceInput = Pick<FlowScenarioTrace, 'steps' | 'fixtures'>;
 
@@ -165,27 +168,71 @@ export function createWhatIfScenario(
       .filter(({ id }) => !received.has(id))
       .map(({ id, label }) => ({ id, label, kind: 'proof' as const })),
   ];
-  const downstream = new Set(
-    pair ? [...pair.confirmations, ...proofs.values()].map(({ id }) => id) : [],
-  );
-  const deadlineField = pair
-    ? timeAttributeOf(pair.request, 'deadline')
-    : undefined;
+  const deadlineField = pair && timeAttributeOf(pair.request, 'deadline');
   const inputsOf = (entityId: string) =>
     graph
       .attributesOf(entityId)
-      .filter(
-        ({ name, derivedByRuleRef }) =>
-          !derivedByRuleRef &&
-          !graph
-            .rules()
-            .some(
-              (rule) =>
-                rule.kind === 'derivation' &&
-                rule.target?.entityRef === entityId &&
-                rule.target.attribute === name,
-            ),
-      );
+      .filter((attr) => fieldFor(attr, graph, entityId).reason === 'caller');
+  const baseRuntime = createInteractiveScenarioSession(
+    graph.document,
+    current.asOf,
+  );
+  for (const fixture of upstreamFixtures) {
+    const result = baseRuntime.dispatch({
+      entityRef: fixture.entityId,
+      asOf:
+        fixture.asOf ??
+        upstream.find((step) => step.basedOn.includes(fixture.ref))?.asOf ??
+        current.asOf,
+      actingRoleRef: fixture.actorRef ?? current.actorRef,
+      parentInstanceIds: fixture.dependsOn,
+      injectedInstanceId: fixture.ref,
+      ...exampleInputs(graph, fixture.entityId, fixture.values),
+    });
+    if (!result.ok) throw new Error(`${fixture.ref}: ${result.message}`);
+  }
+  const commandFor = (
+    step: FlowStepTrace,
+    values: Readonly<Record<string, unknown>> = step.values,
+  ) => ({
+    entityRef: step.entityId,
+    asOf: step.asOf,
+    actingRoleRef: step.actorRef,
+    parentInstanceIds: step.basedOn,
+    injectedInstanceId: stepRef(step),
+    ...exampleInputs(graph, step.entityId, values),
+  });
+  for (const step of upstream) {
+    baseRuntime.advanceClock(step.asOf);
+    const result = baseRuntime.dispatch(commandFor(step));
+    if (!result.ok) throw new Error(`${stepRef(step)}: ${result.message}`);
+  }
+  // Complete explicitly proposed field trials with declared caller inputs from a
+  // matching story receipt. Never import future receipts into the causal snapshot.
+  const fieldTrial = (
+    entityRef: string,
+    name: string,
+    value: unknown,
+  ): WhatIfHypothesis => {
+    if (entityRef === current.entityId) return { values: { [name]: value } };
+    const sample = trace.steps.find(
+      (step) =>
+        step.entityId === entityRef &&
+        step.sequence > current.sequence &&
+        (step.expectedStatus ?? 201) < 400 &&
+        ancestors(step).steps.some(
+          (prior) => stepRef(prior) === stepRef(current),
+        ),
+    );
+    const inputs: Record<string, unknown> = {};
+    for (const attr of inputsOf(entityRef))
+      if (attr.required && sample && Object.hasOwn(sample.values, attr.name))
+        inputs[attr.name] = sample.values[attr.name];
+    return {
+      confirmedAt: current.asOf,
+      downstreamValues: { [entityRef]: { ...inputs, [name]: value } },
+    };
+  };
   const inputAttributes = inputsOf(current.entityId);
   const downstreamInputs = new Map(
     expectedItems.map(({ id }) => [id, inputsOf(id)]),
@@ -244,147 +291,54 @@ export function createWhatIfScenario(
       throw new Error('Hypothesis clock precedes its dependency facts.');
     }
 
-    const materialized = new Map<string, Record<string, unknown>>();
-    // Keep each step's declared values available while evaluating only the relevant facts.
-    const factsOf = (step: FlowStepTrace): Record<string, unknown> =>
-      materialized.get(stepRef(step)) ?? {
-        ...step.values,
-        ...(stepRef(step) === stepRef(current) ? hypothesis.values : {}),
-      };
-    const bindingsFor = (
-      rule: RuleAST,
-      step: FlowStepTrace,
-      local: Record<string, unknown>,
-    ): Record<string, unknown> => {
-      const bindings: Record<string, unknown> = {};
-      const currentDecision =
-        step === current &&
-        (rule.kind === 'completion' || rule.kind === 'breach');
-      for (const [alias, binding] of Object.entries(rule.bindings)) {
-        // evaluateRuleOnExample injects only the explicit now/asOf clock; other
-        // type-only bindings are deliberately unavailable, never guessed by AI.
-        if ('type' in binding) continue;
-        const candidates: Record<string, unknown>[] = [];
-        if (binding.ref === step.entityId) candidates.push(local);
-        else {
-          const history = ancestors(step);
-          for (const fixture of history.fixtures)
-            if (fixture.entityId === binding.ref)
-              candidates.push(structuredClone(fixture.values));
-          for (const source of history.steps)
-            if (source.entityId === binding.ref)
-              candidates.push(materialize(source));
-        }
-        if (currentDecision) {
-          const overrides = hypothesis.downstreamValues?.[binding.ref];
-          const confirmed =
-            confirmedAt && expectedConfirmationIds.has(binding.ref);
-          if (
-            (confirmed || overrides) &&
-            !(hypothesis.omitProofs && proofs.has(binding.ref))
-          ) {
-            candidates.push({
-              ...(confirmedAt && { confirmed_at: confirmedAt }),
-              ...overrides,
-            });
-          }
-        }
-        if (binding.cardinality === 'many') bindings[alias] = candidates;
-        else if (candidates.length === 1) bindings[alias] = candidates[0];
-        else if (
-          candidates.length === 0 &&
-          currentDecision &&
-          downstream.has(binding.ref)
-        )
-          bindings[alias] = null;
-        else
-          throw new Error(
-            `${rule.id}: binding '${alias}' requires one '${binding.ref}' example, found ${candidates.length}.`,
-          );
-      }
-      return bindings;
-    };
-    const materialize = (step: FlowStepTrace): Record<string, unknown> => {
-      const ref = stepRef(step);
-      const cached = materialized.get(ref);
-      if (cached !== undefined) return cached;
-      const values = structuredClone(factsOf(step));
-      const modeledEntity = graph.getEntity(step.entityId);
-      if (modeledEntity === undefined)
-        throw new Error(`Unknown entity '${step.entityId}'.`);
-      const derivations = graph
-        .rules()
-        .filter(
-          (rule): rule is DerivationRule =>
-            rule.kind === 'derivation' &&
-            rule.target?.entityRef === step.entityId,
-        );
-      for (const attribute of modeledEntity.attributes ?? []) {
-        if (
-          attribute.derivedByRuleRef !== undefined &&
-          !derivations.some(
-            (rule) =>
-              rule.id === attribute.derivedByRuleRef &&
-              rule.target?.attribute === attribute.name,
-          )
-        ) {
-          throw new Error(
-            `Missing derivation '${attribute.derivedByRuleRef}' for '${step.entityId}.${attribute.name}'.`,
-          );
-        }
-      }
-      // Never use asserted derived values as oracle inputs, including values
-      // supplied directly by a hand-constructed trace. Recompute from raw facts.
-      for (const rule of derivations) delete values[rule.target.attribute];
-      materialized.set(ref, values);
-      let pending = derivations;
-      while (pending.length > 0) {
-        const remaining: DerivationRule[] = [];
-        const errors: string[] = [];
-        for (const rule of pending) {
-          try {
-            values[rule.target.attribute] = evaluateRuleOnExample(
-              graph.document,
-              rule,
-              {
-                asOf: ref === stepRef(current) ? asOf : step.asOf,
-                bindings: bindingsFor(rule, step, values),
-              },
-            );
-          } catch (error) {
-            remaining.push(rule);
-            errors.push(error instanceof Error ? error.message : String(error));
-          }
-        }
-        if (remaining.length === pending.length) {
-          materialized.delete(ref);
-          throw new Error(
-            `Cannot compute '${ref}' derivations: ${errors.join('; ')}`,
-          );
-        }
-        pending = remaining;
-      }
-      return values;
-    };
-
-    const bindingsOf = (rule: RuleAST) =>
-      bindingsFor(rule, current, materialize(current));
-    const decide = (rule: RuleAST) => {
-      const result = evaluateRuleOnExample(graph.document, rule, {
-        asOf,
-        bindings: bindingsOf(rule),
-        absentEvidenceRefs: downstream,
+    const runtime = baseRuntime.fork();
+    const ref = stepRef(current);
+    runtime.advanceClock(current.asOf);
+    const result = runtime.dispatch(
+      commandFor(current, { ...current.values, ...hypothesis.values }),
+    );
+    if (!result.ok) throw new Error(`${ref}: ${result.message}`);
+    const attempts = [];
+    const downstreamRefs: string[] = [];
+    for (const item of [...expectedItems].sort(
+      (a, b) =>
+        Number(a.kind === 'confirmation') - Number(b.kind === 'confirmation'),
+    )) {
+      const overrides = hypothesis.downstreamValues?.[item.id];
+      if (
+        (!overrides &&
+          !(confirmedAt && expectedConfirmationIds.has(item.id))) ||
+        (hypothesis.omitProofs && proofs.has(item.id))
+      )
+        continue;
+      const entity = graph.getEntity(item.id);
+      if (entity?.category !== 'evidence') continue;
+      const issuedAt = confirmedAt ?? asOf;
+      runtime.advanceClock(issuedAt);
+      const emitted = runtime.dispatch({
+        entityRef: entity.id,
+        asOf: issuedAt,
+        actingRoleRef: entity.responsibleRoleRef ?? current.actorRef,
+        parentInstanceIds: [ref, ...downstreamRefs],
+        ...exampleInputs(graph, entity.id, overrides ?? {}),
       });
-      if (typeof result !== 'boolean')
-        throw new Error(`${rule.id}: a decision rule must return boolean.`);
-      return { ruleId: rule.id, result };
-    };
+      attempts.push(emitted);
+      if (emitted.ok) downstreamRefs.push(emitted.instance.instanceId);
+    }
+    runtime.advanceClock(asOf);
+    const valuesOf = (step: FlowStepTrace) =>
+      runtime.get(stepRef(step))!.values;
+    const inputsOfRule = (rule: RuleAST) => runtime.ruleInputs(ref, rule, asOf);
+    const bindingsOf = (rule: RuleAST) => inputsOfRule(rule).bindings;
+    const decide = (rule: RuleAST) => ({
+      ruleId: rule.id,
+      result:
+        evaluateRuleOnExample(graph.document, rule, inputsOfRule(rule)) ===
+        true,
+    });
     const requestDeadline = () => {
       if (!deadlineField) return;
-      const values = inputAttributes.includes(deadlineField)
-        ? factsOf(current)
-        : materialize(current);
-      const value = values[deadlineField.name];
+      const value = valuesOf(current)[deadlineField.name];
       if (!isTimestampText(value)) return;
       return {
         field: deadlineField,
@@ -401,6 +355,7 @@ export function createWhatIfScenario(
     ): WhatIfCompletionGap | undefined => {
       if (
         !pair ||
+        runtime.get(ref)?.requestState !== 'open' ||
         outcomes.some(({ kind, result }) => kind === 'breach' && result)
       )
         return;
@@ -418,8 +373,10 @@ export function createWhatIfScenario(
     };
     return {
       asOf,
-      valuesOf: materialize,
-      factsOf,
+      valuesOf,
+      factsOf: valuesOf,
+      attempts,
+      requestState: runtime.get(ref)?.requestState,
       bindingsOf,
       decide,
       requestDeadline,
@@ -428,6 +385,7 @@ export function createWhatIfScenario(
   };
   return {
     pair,
+    fieldTrial,
     upstream: [...upstream],
     upstreamFixtures,
     inputAttributes,

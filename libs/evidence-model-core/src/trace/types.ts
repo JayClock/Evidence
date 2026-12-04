@@ -34,6 +34,7 @@ export interface FlowStepTrace extends StepFingerprintInput {
 export interface FlowFixtureTrace {
   readonly storyId: string;
   readonly fixtureId: string;
+  readonly actorRef?: string;
   readonly ref: string;
   readonly inherited: boolean;
   readonly entityId: string;

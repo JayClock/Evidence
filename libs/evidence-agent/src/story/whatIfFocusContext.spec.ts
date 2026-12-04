@@ -65,7 +65,7 @@ describe('What-If focus context', () => {
     'reconstructs %s without a decision rule',
     (category) => {
       const document = fixture();
-      document.rules = [];
+      document.rules = document.rules.filter(rule=>rule.kind==='derivation');
       document.entities.push(
         {
           type: 'entity',
@@ -124,7 +124,7 @@ describe('What-If focus context', () => {
           ruleOutcomes: [],
           structuralBreach: {
             kind: category,
-            deadline: step.values.expired_at,
+            deadline: step.asOf,
             expectedItems: [
               { id: receipt.id, label: receipt.label, kind: 'confirmation' },
               { label: '银行回单', kind: 'proof' },
@@ -183,6 +183,7 @@ describe('What-If focus context', () => {
         ({ id }) => id === '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
       )!,
       id: acceptanceId,
+      key: acceptanceId,
     });
     rule.bindings.acceptance = { ref: acceptanceId };
     rule.expression = 'acceptance.confirmed_at <= request.expired_at';

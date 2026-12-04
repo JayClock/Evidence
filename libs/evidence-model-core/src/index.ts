@@ -25,7 +25,11 @@ export {
   normalizeJsonValue,
   validateTypedValue,
 } from '@evidence-poc/evidence-cel';
-export { evaluateScenario } from './scenario/scenarioStudio.js';
+export {
+  evaluateScenario,
+  createInteractiveScenarioSession,
+  type ScenarioEvaluation,
+} from './scenario/scenarioStudio.js';
 export * from '@evidence-poc/evidence-ingestion';
 export {
   deriveContextMapGraph,
@@ -191,3 +195,5 @@ export {
 } from './delivery/fieldOrigin.js';
 export { createFulfillmentRuntime } from './runtime/fulfillmentRuntime.js';
 export type * from './runtime/types.js';
+export { parseResponsePath } from './scenario/responsePath.js';
+export { deriveValues as deriveExampleValues } from './runtime/rules.js';

@@ -107,7 +107,7 @@ describe('story playback', () => {
       prose: expect.any(String),
       status: 'baseline',
     });
-    expect(hook.result.current.whatIfCapability?.status).toBe('story_only');
+    expect(hook.result.current.whatIfCapability?.status).toBe('eligible');
     expect(load).toHaveBeenCalledOnce();
   });
 

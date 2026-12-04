@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { readModelRoot } from '../../tests/support/modelRoot.js';
 import { createDomainGraph } from '../model/graph.js';
-import { createProcurementModel } from '../testing/modelFixture.js';
+import { createProcurementModel as procurementFixture } from '../testing/modelFixture.js';
 import type { FlowFixtureTrace, FlowStepTrace } from './types.js';
 import { resolveStoryTraces } from './storyResolver.js';
 import {
@@ -11,6 +11,37 @@ import {
 } from './whatIfTriggers.js';
 import { whatIfDecisionRules, whatIfRulesForStep } from './whatIfRules.js';
 import { createWhatIfScenario } from './whatIfScenario.js';
+
+// This isolated request can be opened without signing a contract. Fields unrelated
+// to a trial are optional, and the service owns the modeled cutoff policy.
+function createProcurementModel() {
+  const model = procurementFixture();
+  const product = model.entities.find((e) => e.key === 'thing.product')!;
+  if (product.category === 'participant') product.lifecycle = 'creatable';
+  const request = model.entities.find((e) => e.key === 'request.payment')!;
+  model.relationships = model.relationships.filter(
+    (e) => e.id !== 'relation.request-references-contract',
+  );
+  for (const entity of model.entities)
+    for (const attr of entity.attributes ?? [])
+      if (
+        ['quantity', 'requested_minor_units', 'paid_minor_units'].includes(
+          attr.name,
+        )
+      )
+        attr.required = false;
+  const deadline = request.attributes!.find((a) => a.timeRole === 'deadline')!;
+  deadline.derivedByRuleRef = 'rule.cutoff';
+  model.rules.push({
+    ...model.rules[1]!,
+    id: 'rule.cutoff',
+    bindings: {},
+    expression: '"2026-12-31T01:00:00+08:00"',
+    resultType: 'timestamp',
+    target: { entityRef: request.id, attribute: deadline.name },
+  });
+  return model;
+}
 
 const step: FlowStepTrace = {
   sequence: 1,
@@ -21,7 +52,7 @@ const step: FlowStepTrace = {
   storyId: 'payment',
   stepId: 'pay',
   inherited: false,
-  actorRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+  actorRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
   activity: '发起',
   asOf: '2026-12-31T00:30:00+08:00',
   basedOn: [],
@@ -221,6 +252,7 @@ describe('deterministic What-If triggers', () => {
       const deadline = graph.attribute(step.entityId, 'expired_at')!;
       delete deadline.timeRole;
       deadline.name = name;
+      graph.getRule('rule.cutoff')!.target!.attribute = name;
       const current = { ...step, values: { [name]: step.values.expired_at } };
       expect(
         createWhatIfScenario(graph, { steps: [current], fixtures: [] }, current)
@@ -240,7 +272,10 @@ describe('deterministic What-If triggers', () => {
       const rule = {
         ...graph.rules()[0]!,
         kind: 'breach' as const,
-        trigger: { event: 'on_deadline' as const, subjectRef: current.entityId },
+        trigger: {
+          event: 'on_deadline' as const,
+          subjectRef: current.entityId,
+        },
         expression: 'now > request.expired_at',
         bindings: {
           now: { type: 'timestamp' as const },
@@ -352,7 +387,7 @@ describe('deterministic What-If triggers', () => {
 
   it('offers both native timing failures without a decision rule and respects the deadline boundary', () => {
     const model = createProcurementModel();
-    model.rules = [];
+    model.rules = model.rules.filter((rule) => rule.kind === 'derivation');
     const graph = createDomainGraph(model);
     graph.fulfillmentPair(step.entityId)!.request.fulfillmentAction =
       '支付货款';
@@ -447,8 +482,11 @@ describe('deterministic What-If triggers', () => {
       ))
         expect(trigger.triggerSummary).toContain(`《${label}》`);
     }
+    const earlier = { ...step, stepId: 'previous-request', sequence: 0 };
     const prior = {
       ...step,
+      basedOn: ['payment#previous-request'],
+      actorRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
       entityId: confirmation.id,
       stepId: 'previous-receipt',
       entityKind: 'fulfillment_confirmation' as const,
@@ -460,7 +498,7 @@ describe('deterministic What-If triggers', () => {
     };
     const triggers = buildDeterministicWhatIfTriggers(
       graph,
-      { steps: [prior, current], fixtures: [] },
+      { steps: [earlier, prior, current], fixtures: [] },
       current,
     );
     expect(triggers).toMatchObject([
@@ -475,7 +513,7 @@ describe('deterministic What-If triggers', () => {
     expect(
       buildDeterministicWhatIfTriggers(
         graph,
-        { steps: [prior, receivedProof, complete], fixtures: [] },
+        { steps: [earlier, prior, receivedProof, complete], fixtures: [] },
         complete,
       ),
     ).toEqual([]);
@@ -526,19 +564,17 @@ describe('deterministic What-If triggers', () => {
       expect(
         ruleOutcomes.map(({ ruleId, result }) => [ruleId, result]),
       ).toEqual([
-        ['rule.late', isLate],
-        ['rule.missing', !isLate],
-        ...(!isLate ? [['rule.paid', false]] : []),
+        ['rule.late', false],
+        ['rule.missing', true],
+        ['rule.paid', false],
         [completion.id, false],
       ]);
+      expect(unevaluatedRules).toBeUndefined();
       if (isLate)
-        expect(unevaluatedRules).toMatchObject([
-          {
-            ruleId: 'rule.paid',
-            reason: expect.stringContaining('paid_minor_units'),
-          },
-        ]);
-      else expect(unevaluatedRules).toBeUndefined();
+        expect(
+          createWhatIfScenario(graph, flow, step).apply(trigger.hypothesis)
+            .attempts,
+        ).toMatchObject([{ ok: false, status: 409 }]);
     }
     expect(later.values).toEqual({
       confirmed_at: step.asOf,
@@ -777,7 +813,7 @@ describe('deterministic What-If triggers', () => {
     expect(trial.bindingsOf(rule)).toEqual({
       receipt: null,
       slip: null,
-      request: step.values,
+      request: { ...step.values, started_at: step.asOf },
     });
     const decides = (expression: string) =>
       trial.decide({ ...rule, expression }).result;
@@ -823,12 +859,12 @@ describe('deterministic What-If triggers', () => {
         expression: 'request.amount.minorUnits >= 10000',
         bindings: { request: { ref: step.entityId } },
       };
-      const [card] = buildDeterministicWhatIfTriggers(
+      const card = buildDeterministicWhatIfTriggers(
         graph,
         { steps: [current], fixtures: [] },
         current,
         [rule],
-      );
+      ).find((card) => card.category === 'deficit');
       expect(card?.triggerSummary).toContain(below);
       if (threshold) expect(card?.triggerSummary).toContain(threshold);
       expect(card?.triggerSummary).not.toMatch(/[？?]/u);
