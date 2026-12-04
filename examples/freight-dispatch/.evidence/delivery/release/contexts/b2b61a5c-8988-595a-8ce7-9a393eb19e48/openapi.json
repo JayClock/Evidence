@@ -273,7 +273,7 @@
             "application/json": {
               "examples": {
                 "route_open_rfp_load-offer_on-time-settlement_post-load_1": {
-                  "description": "托运需求方向承运报价方发布《货源询价单》，请对方就从宁波装货并运往杭州的这票货物提供报价。询价从发出起二十四小时内有效。承运报价方接续说明基础运费、附加费及可承诺的送达时刻，供托运需求方核对报价是否对应这一次运输。",
+                  "description": "托运需求方向承运报价方发布《货源询价单》，询问宁波到杭州的运价。询价有效至8月2日 09:00（UTC）。",
                   "summary": "on-time-settlement#post-load",
                   "value": {
                     "destination": "杭州",
@@ -315,7 +315,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_open_rfp_load-offer_on-time-settlement_post-load_1": {
-                    "description": "托运需求方向承运报价方发布《货源询价单》，请对方就从宁波装货并运往杭州的这票货物提供报价。询价从发出起二十四小时内有效。承运报价方接续说明基础运费、附加费及可承诺的送达时刻，供托运需求方核对报价是否对应这一次运输。",
+                    "description": "托运需求方向承运报价方发布《货源询价单》，询问宁波到杭州的运价。询价有效至8月2日 09:00（UTC）。",
                     "summary": "on-time-settlement#post-load",
                     "value": {
                       "_links": {
@@ -385,7 +385,7 @@
             "application/json": {
               "examples": {
                 "route_propose_proposal_freight-quote_on-time-settlement_quote_1": {
-                  "description": "承运报价方根据宁波至杭州的《货源询价单》提交《司机运费报价》，提出基础运费八百元、装卸附加费五十元，并承诺八月三日九时（UTC）前送达。报价自发出起十二小时内有效。托运需求方可核对费用和送达承诺后，在报价期内据此签发运单。",
+                  "description": "承运报价方就《货源询价单》向托运需求方报价，基础运费800元，装卸附加费50元。承诺送达时间为8月3日 09:00（UTC），这份《司机运费报价》有效至8月1日 22:00（UTC）。",
                   "summary": "on-time-settlement#quote",
                   "value": {
                     "base_minor": 80000,
@@ -454,7 +454,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_propose_proposal_freight-quote_on-time-settlement_quote_1": {
-                    "description": "承运报价方根据宁波至杭州的《货源询价单》提交《司机运费报价》，提出基础运费八百元、装卸附加费五十元，并承诺八月三日九时（UTC）前送达。报价自发出起十二小时内有效。托运需求方可核对费用和送达承诺后，在报价期内据此签发运单。",
+                    "description": "承运报价方就《货源询价单》向托运需求方报价，基础运费800元，装卸附加费50元。承诺送达时间为8月3日 09:00（UTC），这份《司机运费报价》有效至8月1日 22:00（UTC）。",
                     "summary": "on-time-settlement#quote",
                     "value": {
                       "_links": {

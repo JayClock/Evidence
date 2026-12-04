@@ -723,7 +723,7 @@
             "application/json": {
               "examples": {
                 "route_sign-from-proposal_freight-quote_contract_waybill_on-time-settlement_waybill_1": {
-                  "description": "托运方根据中选的《司机运费报价》向承运方签发《货物运单》，确认本票运费共八百五十元，约定八月三日九时（UTC）前送达，逾期按约定扣款。运单将报价的运价和送达承诺带入正式托运关系。托运方随后请撮合平台核实司机是否接单。",
+                  "description": "托运方依《司机运费报价》向承运方签发《货物运单》，运费合计850元。运单约定8月3日 09:00（UTC）前送达，每逾期一天扣25元。",
                   "summary": "on-time-settlement#waybill",
                   "value": {
                     "base_minor": 80000,
@@ -808,7 +808,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_sign-from-proposal_freight-quote_contract_waybill_on-time-settlement_waybill_1": {
-                    "description": "托运方根据中选的《司机运费报价》向承运方签发《货物运单》，确认本票运费共八百五十元，约定八月三日九时（UTC）前送达，逾期按约定扣款。运单将报价的运价和送达承诺带入正式托运关系。托运方随后请撮合平台核实司机是否接单。",
+                    "description": "托运方依《司机运费报价》向承运方签发《货物运单》，运费合计850元。运单约定8月3日 09:00（UTC）前送达，每逾期一天扣25元。",
                     "summary": "on-time-settlement#waybill",
                     "value": {
                       "_links": {
@@ -898,14 +898,14 @@
             "application/json": {
               "examples": {
                 "route_request_request_cargo-signoff_late-settlement_ask-signoff_1": {
-                  "description": "承运方凭逾期送达的《卸货送达回执》提交《货物签收申请》，请托运方核对本票货物及其封签并签收。签收申请自发出起二十四小时内有效。托运方的回执用于确认收货，结算方另要看卸货回执所记的实际到达时间，以核对运费和逾期扣款。",
+                  "description": "承运方凭《卸货送达回执》向托运方发出《货物签收申请》，请核对封签并签收。签收申请有效至8月5日 11:00（UTC）。",
                   "summary": "late-settlement#ask-signoff",
                   "value": {
                     "id": "late-settlement-ask-signoff"
                   }
                 },
                 "route_request_request_cargo-signoff_on-time-settlement_ask-signoff_2": {
-                  "description": "承运方依据已经出具的《卸货送达回执》，向托运方提交《货物签收申请》，请货主核对送达的货物及封签。申请自发出起二十四小时内有效。托运方接续签发货主签收回执，让本次卸货的实际到达时间与货主的签收记录分别有据可查。",
+                  "description": "承运方凭《卸货送达回执》向托运方发出《货物签收申请》，请核对封签并签收。签收申请有效至8月4日 01:00（UTC）。",
                   "summary": "on-time-settlement#ask-signoff",
                   "value": {
                     "id": "on-time-settlement-ask-signoff"
@@ -935,7 +935,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_request_request_cargo-signoff_late-settlement_ask-signoff_1": {
-                    "description": "承运方凭逾期送达的《卸货送达回执》提交《货物签收申请》，请托运方核对本票货物及其封签并签收。签收申请自发出起二十四小时内有效。托运方的回执用于确认收货，结算方另要看卸货回执所记的实际到达时间，以核对运费和逾期扣款。",
+                    "description": "承运方凭《卸货送达回执》向托运方发出《货物签收申请》，请核对封签并签收。签收申请有效至8月5日 11:00（UTC）。",
                     "summary": "late-settlement#ask-signoff",
                     "value": {
                       "_links": {
@@ -961,7 +961,7 @@
                     }
                   },
                   "route_request_request_cargo-signoff_on-time-settlement_ask-signoff_2": {
-                    "description": "承运方依据已经出具的《卸货送达回执》，向托运方提交《货物签收申请》，请货主核对送达的货物及封签。申请自发出起二十四小时内有效。托运方接续签发货主签收回执，让本次卸货的实际到达时间与货主的签收记录分别有据可查。",
+                    "description": "承运方凭《卸货送达回执》向托运方发出《货物签收申请》，请核对封签并签收。签收申请有效至8月4日 01:00（UTC）。",
                     "summary": "on-time-settlement#ask-signoff",
                     "value": {
                       "_links": {
@@ -1035,7 +1035,7 @@
             "application/json": {
               "examples": {
                 "route_confirm_confirmation_cargo-signoff_late-settlement_signed_1": {
-                  "description": "托运方依《货物签收申请》核对到货及装货时登记的封签，向承运方出具《货主签收回执》。这份回执说明货主已签收，实际逾期多久可另查《卸货送达回执》。运费支付方随后引用两份凭据办理本票结算，以便核对签收和延迟送达两项事实。",
+                  "description": "托运方按《货物签收申请》核对封签 seal-381，向承运方签发《货主签收回执》。签收时间为8月4日 12:00（UTC）。",
                   "summary": "late-settlement#signed",
                   "value": {
                     "id": "late-settlement-signed",
@@ -1043,7 +1043,7 @@
                   }
                 },
                 "route_confirm_confirmation_cargo-signoff_on-time-settlement_signed_2": {
-                  "description": "托运方按《货物签收申请》核对本次送达的货物及封签，向承运方出具《货主签收回执》，记录确认时点和对应封签。运费支付方随后与结算开票方一起核对这份签收回执及前序卸货回执，明确运费结算的是哪一份运单和哪一次交付。",
+                  "description": "托运方按《货物签收申请》核对封签 seal-381，向承运方签发《货主签收回执》。签收时间为8月3日 02:00（UTC）。",
                   "summary": "on-time-settlement#signed",
                   "value": {
                     "id": "on-time-settlement-signed",
@@ -1079,7 +1079,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_confirm_confirmation_cargo-signoff_late-settlement_signed_1": {
-                    "description": "托运方依《货物签收申请》核对到货及装货时登记的封签，向承运方出具《货主签收回执》。这份回执说明货主已签收，实际逾期多久可另查《卸货送达回执》。运费支付方随后引用两份凭据办理本票结算，以便核对签收和延迟送达两项事实。",
+                    "description": "托运方按《货物签收申请》核对封签 seal-381，向承运方签发《货主签收回执》。签收时间为8月4日 12:00（UTC）。",
                     "summary": "late-settlement#signed",
                     "value": {
                       "_links": {
@@ -1104,7 +1104,7 @@
                     }
                   },
                   "route_confirm_confirmation_cargo-signoff_on-time-settlement_signed_2": {
-                    "description": "托运方按《货物签收申请》核对本次送达的货物及封签，向承运方出具《货主签收回执》，记录确认时点和对应封签。运费支付方随后与结算开票方一起核对这份签收回执及前序卸货回执，明确运费结算的是哪一份运单和哪一次交付。",
+                    "description": "托运方按《货物签收申请》核对封签 seal-381，向承运方签发《货主签收回执》。签收时间为8月3日 02:00（UTC）。",
                     "summary": "on-time-settlement#signed",
                     "value": {
                       "_links": {
@@ -1177,7 +1177,7 @@
             "application/json": {
               "examples": {
                 "route_request_request_dispatch_on-time-settlement_dispatch_1": {
-                  "description": "托运方凭已签发的《货物运单》提出《撮合确认申请》，请撮合平台核实司机对本票业务的接单情况。该申请在发出后二十四小时内有效。撮合服务商接续反馈派车流水，托运方才能把后续装货安排与这票已撮合的运输对应起来。",
+                  "description": "托运方凭《货物运单》向承运方提交《撮合确认申请》，请核实司机接单情况。申请有效至8月2日 12:00（UTC）。",
                   "summary": "on-time-settlement#dispatch",
                   "value": {
                     "id": "on-time-settlement-dispatch"
@@ -1207,7 +1207,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_request_request_dispatch_on-time-settlement_dispatch_1": {
-                    "description": "托运方凭已签发的《货物运单》提出《撮合确认申请》，请撮合平台核实司机对本票业务的接单情况。该申请在发出后二十四小时内有效。撮合服务商接续反馈派车流水，托运方才能把后续装货安排与这票已撮合的运输对应起来。",
+                    "description": "托运方凭《货物运单》向承运方提交《撮合确认申请》，请核实司机接单情况。申请有效至8月2日 12:00（UTC）。",
                     "summary": "on-time-settlement#dispatch",
                     "value": {
                       "_links": {
@@ -1281,7 +1281,7 @@
             "application/json": {
               "examples": {
                 "route_confirm_confirmation_dispatch_on-time-settlement_matched_1": {
-                  "description": "撮合服务商回应托运方的《撮合确认申请》，回传《平台撮合回执》，登记本次派车的业务流水。托运方凭这张回执确认司机已为该运单接单，并据此安排承运方装货。平台派车与现场装货是依次办理的两项事项，实际装货另由承运方出具凭证。",
+                  "description": "撮合服务商核对《撮合确认申请》，向托运方出具《平台撮合回执》。本次派车的流水号为 dispatch-381。",
                   "summary": "on-time-settlement#matched",
                   "value": {
                     "dispatch_id": "dispatch-381",
@@ -1317,7 +1317,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_confirm_confirmation_dispatch_on-time-settlement_matched_1": {
-                    "description": "撮合服务商回应托运方的《撮合确认申请》，回传《平台撮合回执》，登记本次派车的业务流水。托运方凭这张回执确认司机已为该运单接单，并据此安排承运方装货。平台派车与现场装货是依次办理的两项事项，实际装货另由承运方出具凭证。",
+                    "description": "撮合服务商核对《撮合确认申请》，向托运方出具《平台撮合回执》。本次派车的流水号为 dispatch-381。",
                     "summary": "on-time-settlement#matched",
                     "value": {
                       "_links": {
@@ -1391,7 +1391,7 @@
             "application/json": {
               "examples": {
                 "route_request_request_loading_on-time-settlement_load_1": {
-                  "description": "托运方依据《平台撮合回执》向承运方发出《装货申请》，安排已接单的司机装载这票宁波至杭州的货物。申请从发出起二十四小时内有效。承运方接续办理装货，并在打卡凭证上登记封签，供到达卸货和货主签收时核对是否为同一批货物。",
+                  "description": "托运方凭《平台撮合回执》向承运方发出《装货申请》，安排司机装货。申请截止时间为8月2日 13:00（UTC）。",
                   "summary": "on-time-settlement#load",
                   "value": {
                     "id": "on-time-settlement-load"
@@ -1421,7 +1421,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_request_request_loading_on-time-settlement_load_1": {
-                    "description": "托运方依据《平台撮合回执》向承运方发出《装货申请》，安排已接单的司机装载这票宁波至杭州的货物。申请从发出起二十四小时内有效。承运方接续办理装货，并在打卡凭证上登记封签，供到达卸货和货主签收时核对是否为同一批货物。",
+                    "description": "托运方凭《平台撮合回执》向承运方发出《装货申请》，安排司机装货。申请截止时间为8月2日 13:00（UTC）。",
                     "summary": "on-time-settlement#load",
                     "value": {
                       "_links": {
@@ -1495,7 +1495,7 @@
             "application/json": {
               "examples": {
                 "route_confirm_confirmation_loading_on-time-settlement_loaded_1": {
-                  "description": "承运方按照《装货申请》办理装货，向托运方出具《装货打卡凭证》，登记装货时间和本车货物的封签编号。该凭证给后续收货提供了可核对的装货记录。托运方接续提出送达要求，承运方在卸货时用同一封签对应这一次装货。",
+                  "description": "承运方按《装货申请》装货，向托运方出具《装货打卡凭证》。凭证记录了封签 seal-381 和装货时间8月1日 14:00（UTC）。",
                   "summary": "on-time-settlement#loaded",
                   "value": {
                     "id": "on-time-settlement-loaded",
@@ -1531,7 +1531,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_confirm_confirmation_loading_on-time-settlement_loaded_1": {
-                    "description": "承运方按照《装货申请》办理装货，向托运方出具《装货打卡凭证》，登记装货时间和本车货物的封签编号。该凭证给后续收货提供了可核对的装货记录。托运方接续提出送达要求，承运方在卸货时用同一封签对应这一次装货。",
+                    "description": "承运方按《装货申请》装货，向托运方出具《装货打卡凭证》。凭证记录了封签 seal-381 和装货时间8月1日 14:00（UTC）。",
                     "summary": "on-time-settlement#loaded",
                     "value": {
                       "_links": {
@@ -1605,7 +1605,7 @@
             "application/json": {
               "examples": {
                 "route_request_request_unloading_on-time-settlement_unload_1": {
-                  "description": "托运方凭《装货打卡凭证》向承运方发出《卸货送达申请》，要求将该车货物运抵杭州，并在约定的八月三日九时（UTC）前送达。承运方接续核验装货封签，按实登记卸货时间并交回送达凭据，供托运方签收以及结算方随后核对是否按期到货。",
+                  "description": "托运方凭《装货打卡凭证》向承运方提交《卸货送达申请》。这票货物须在8月3日 09:00（UTC）前送达卸货。",
                   "summary": "on-time-settlement#unload",
                   "value": {
                     "id": "on-time-settlement-unload"
@@ -1635,7 +1635,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_request_request_unloading_on-time-settlement_unload_1": {
-                    "description": "托运方凭《装货打卡凭证》向承运方发出《卸货送达申请》，要求将该车货物运抵杭州，并在约定的八月三日九时（UTC）前送达。承运方接续核验装货封签，按实登记卸货时间并交回送达凭据，供托运方签收以及结算方随后核对是否按期到货。",
+                    "description": "托运方凭《装货打卡凭证》向承运方提交《卸货送达申请》。这票货物须在8月3日 09:00（UTC）前送达卸货。",
                     "summary": "on-time-settlement#unload",
                     "value": {
                       "_links": {
@@ -1709,7 +1709,7 @@
             "application/json": {
               "examples": {
                 "route_confirm_confirmation_unloading_late-settlement_arrived_1": {
-                  "description": "承运方依据原《卸货送达申请》核验装货封签，在《卸货送达回执》上记下八月四日十一时（UTC）的实际卸货时间，比运单约定晚二十六小时，按约计入两天扣款。承运方仍需请货主核对货物并签收，之后用这份实际卸货记录与签收回执办理结算。",
+                  "description": "承运方按《卸货送达申请》核对封签 seal-381，在8月4日 11:00（UTC）向托运方出具《卸货送达回执》。本次卸货比申请截止时间晚26小时，回执记为逾期2天。",
                   "summary": "late-settlement#arrived",
                   "value": {
                     "id": "late-settlement-arrived",
@@ -1717,7 +1717,7 @@
                   }
                 },
                 "route_confirm_confirmation_unloading_on-time-settlement_arrived_2": {
-                  "description": "承运方依据《卸货送达申请》核验装货封签，在《卸货送达回执》上登记八月三日一时（UTC）实际卸货，比运单约定时刻早八小时。本次送达记录供托运方核对货物，并与签收凭据一并作为后续结算的依据。接下来由承运方申请货主签收。",
+                  "description": "承运方按《卸货送达申请》核对封签 seal-381，在8月3日 01:00（UTC）向托运方出具《卸货送达回执》。实际卸货时间早于申请截止时间，回执记为逾期0天。",
                   "summary": "on-time-settlement#arrived",
                   "value": {
                     "id": "on-time-settlement-arrived",
@@ -1753,7 +1753,7 @@
               "application/hal+json": {
                 "examples": {
                   "route_confirm_confirmation_unloading_late-settlement_arrived_1": {
-                    "description": "承运方依据原《卸货送达申请》核验装货封签，在《卸货送达回执》上记下八月四日十一时（UTC）的实际卸货时间，比运单约定晚二十六小时，按约计入两天扣款。承运方仍需请货主核对货物并签收，之后用这份实际卸货记录与签收回执办理结算。",
+                    "description": "承运方按《卸货送达申请》核对封签 seal-381，在8月4日 11:00（UTC）向托运方出具《卸货送达回执》。本次卸货比申请截止时间晚26小时，回执记为逾期2天。",
                     "summary": "late-settlement#arrived",
                     "value": {
                       "_links": {
@@ -1783,7 +1783,7 @@
                     }
                   },
                   "route_confirm_confirmation_unloading_on-time-settlement_arrived_2": {
-                    "description": "承运方依据《卸货送达申请》核验装货封签，在《卸货送达回执》上登记八月三日一时（UTC）实际卸货，比运单约定时刻早八小时。本次送达记录供托运方核对货物，并与签收凭据一并作为后续结算的依据。接下来由承运方申请货主签收。",
+                    "description": "承运方按《卸货送达申请》核对封签 seal-381，在8月3日 01:00（UTC）向托运方出具《卸货送达回执》。实际卸货时间早于申请截止时间，回执记为逾期0天。",
                     "summary": "on-time-settlement#arrived",
                     "value": {
                       "_links": {
