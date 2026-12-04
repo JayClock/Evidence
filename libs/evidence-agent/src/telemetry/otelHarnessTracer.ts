@@ -22,6 +22,7 @@ export interface TurnSpan {
     isError: boolean,
     output?: string,
   ): void;
+  recordResponse?: (text: string) => void;
   recordUsage(input: number, output: number): void;
 }
 export interface HarnessTelemetry {

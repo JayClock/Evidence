@@ -378,6 +378,11 @@ function projectPiUpdates(
         if (span && event.message.role === 'assistant') {
           const { input, cacheRead, cacheWrite, output } = event.message.usage;
           span.recordUsage(input + cacheRead + cacheWrite, output);
+          span.recordResponse?.(
+            event.message.content
+              .flatMap((part) => (part.type === 'text' ? [part.text] : []))
+              .join('\n'),
+          );
         }
         break;
       case 'message_update': {

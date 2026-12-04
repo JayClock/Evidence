@@ -5,9 +5,10 @@ export function redactTraceText(text: string): string {
       /-----BEGIN [^-]*PRIVATE KEY-----[\s\S]*?(?:-----END [^-]*PRIVATE KEY-----|$)/gi,
       '[redacted]',
     )
+    .replace(/\b(?:https?|file):\/\/[^\s<>"']+/gi, '[redacted]')
     .replace(/\b(?:Bearer|Basic)\s+[A-Za-z0-9+/=._~-]+/gi, '[redacted]')
     .replace(
-      /(["']?(?:[\w-]*(?:api[_-]?key|token|password|secret)|authorization|cookie)["']?\s*[:=]\s*)(?:"(?:\\.|[^"\\])*"|'[^']*'|[^\s,;}]+)/gi,
+      /(["']?(?:[\w-]*(?:api[_-]?key|token|password|secret(?:[_-]?key)?|private[_-]?key)|authorization|cookie)["']?\s*[:=]\s*)(?:"(?:\\.|[^"\\])*"|'[^']*'|[^\s,;}]+)/gi,
       '$1"[redacted]"',
     )
     .replace(

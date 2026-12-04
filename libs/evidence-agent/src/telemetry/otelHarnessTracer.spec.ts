@@ -2,7 +2,7 @@ import {
   InMemorySpanExporter,
   SimpleSpanProcessor,
 } from '@opentelemetry/sdk-trace';
-import { expect, it, vi } from 'vitest';
+import { assert, expect, it, vi } from 'vitest';
 import {
   createHarnessTelemetry,
   noopTelemetry,
@@ -35,16 +35,18 @@ it.each([false, true])(
       processor,
     );
     const stdout = vi.spyOn(process.stdout, 'write');
-    let original: TurnTrace;
+    let original: TurnTrace | undefined;
     try {
       await telemetry.withTurnSpan(turn, async (span) => {
-        original = { ...turn, parent: span!.parent };
+        assert(span);
+        original = { ...turn, parent: span.parent };
+        span.recordResponse?.('answer-private');
         for (const id of ['call1', 'call2']) {
-          span!.startTool('run_sensors', id, {
+          span.startTool('run_sensors', id, {
             password: turn.systemPrompt,
             label: 'argument-private',
           });
-          span!.endTool(
+          span.endTool(
             'run_sensors',
             id,
             false,
@@ -59,11 +61,12 @@ it.each([false, true])(
             }),
           );
         }
-        span!.recordUsage(2, 3);
-        span!.recordUsage(3, 4);
+        span.recordUsage(2, 3);
+        span.recordUsage(3, 4);
         return { stopReason: 'end_turn' };
       });
-      telemetry.recordFeedback(original!, 'undo_ai_write');
+      assert(original);
+      telemetry.recordFeedback(original, 'undo_ai_write');
       await processor.forceFlush();
       const [tool, other, root, feedback] = exporter.getFinishedSpans();
       for (const child of [tool, other, feedback]) {
@@ -86,10 +89,13 @@ it.each([false, true])(
       const attrs = JSON.stringify(
         exporter.getFinishedSpans().map((s) => s.attributes),
       );
-      expect(attrs).not.toMatch(
-        /system-private|me@example.com/,
-      );
-      for (const text of ['user-private', 'argument-private', 'result-private'])
+      expect(attrs).not.toMatch(/system-private|me@example.com/);
+      for (const text of [
+        'user-private',
+        'argument-private',
+        'result-private',
+        'answer-private',
+      ])
         expect(attrs.includes(text)).toBe(capture);
       expect(stdout).not.toHaveBeenCalled();
     } finally {
@@ -98,3 +104,44 @@ it.each([false, true])(
     }
   },
 );
+
+it('finishes failed and interrupted spans without exporting exception messages or mixing sensor runs', async () => {
+  const exporter = new InMemorySpanExporter();
+  const processor = new SimpleSpanProcessor({ exporter });
+  const telemetry = await createHarnessTelemetry({}, processor);
+  try {
+    await expect(
+      telemetry.withTurnSpan(turn, async (span) => {
+        assert(span);
+        for (const [n, code] of ['BLOCK_A', '', 'BLOCK_A'].entries()) {
+          span.startTool('run_sensors', String(n), {});
+          span.endTool(
+            'run_sensors',
+            String(n),
+            false,
+            JSON.stringify({
+              issues: code ? [{ severity: 'block', code }] : [],
+            }),
+          );
+        }
+        span.startTool('inspect', 'failed', {});
+        span.endTool('inspect', 'failed', true, 'private tool error');
+        span.startTool('inspect', 'unfinished', {});
+        throw new Error('private runtime error');
+      }),
+    ).rejects.toThrow('private runtime error');
+    await processor.forceFlush();
+    const spans = exporter.getFinishedSpans();
+    const root = spans.at(-1);
+    assert(root);
+    expect(root.attributes['evidence.stop_reason']).toBe('error');
+    expect(root.attributes['evidence.sensor_loop']).toBeUndefined();
+    expect(spans.at(-3)?.attributes['evidence.tool.is_error']).toBe(true);
+    expect(spans.at(-2)?.attributes['evidence.tool.incomplete']).toBe(true);
+    expect(
+      JSON.stringify(spans.map((s) => [s.status, s.events, s.attributes])),
+    ).not.toContain('private');
+  } finally {
+    await telemetry.shutdown();
+  }
+});

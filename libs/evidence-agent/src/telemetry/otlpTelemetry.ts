@@ -62,6 +62,8 @@ export function otlpTelemetry(
           attributes: {
             ...identity(turn),
             [genAi.operation]: 'invoke_agent',
+            // Langfuse calculates model costs on GENERATION observations.
+            'langfuse.observation.type': 'generation',
             [genAi.model]: turn.modelId,
             'evidence.prompt_digest': createHash('sha256')
               .update(turn.systemPrompt)
@@ -130,9 +132,26 @@ export function otlpTelemetry(
             });
             span.end();
           },
+          recordResponse: capture
+            ? (text) => {
+                const content = redactTraceText(text);
+                root.setAttribute(
+                  genAi.output,
+                  JSON.stringify([
+                    { role: 'assistant', parts: [{ type: 'text', content }] },
+                  ]),
+                );
+                root.setAttribute(
+                  'langfuse.observation.output',
+                  JSON.stringify(content),
+                );
+              }
+            : undefined,
           recordUsage(input, output) {
-            root.setAttribute(genAi.inputTokens, (inputTokens += input));
-            root.setAttribute(genAi.outputTokens, (outputTokens += output));
+            inputTokens += input;
+            outputTokens += output;
+            root.setAttribute(genAi.inputTokens, inputTokens);
+            root.setAttribute(genAi.outputTokens, outputTokens);
           },
         });
         root.setAttribute('evidence.stop_reason', result.stopReason);

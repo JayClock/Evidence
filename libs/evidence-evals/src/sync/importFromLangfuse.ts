@@ -40,9 +40,10 @@ function userRequest(value: unknown): string | undefined {
         : undefined);
   }
   if (typeof value !== 'string' || !value.trim()) return;
-  return redactTraceText(value)
-    .replace(/(?:https?|file):\/\/[^\s]+/gi, '[网址]')
-    .replace(/\{\{[\s\S]*?(?:\}\}|$)|\{%[\s\S]*?(?:%\}|$)/g, '[模板]');
+  return redactTraceText(value).replace(
+    /\{\{[\s\S]*?(?:\}\}|$)|\{%[\s\S]*?(?:%\}|$)/g,
+    '[模板]',
+  );
 }
 
 export async function importFromLangfuse({

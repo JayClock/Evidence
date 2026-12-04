@@ -19,9 +19,9 @@ export EVIDENCE_OTEL_HEADERS="Authorization=Basic $(printf '%s:%s' "$LANGFUSE_PU
 pnpm desktop
 ```
 
-显式端点优先，认证来自 `EVIDENCE_OTEL_HEADERS`。多个请求头用逗号分隔，值中的逗号和百分号需进行百分号编码。根 span 带实际系统提示的 SHA-256、模型 ID、结束原因和本轮累计输入、输出 token。输入计数含缓存读写。每次工具调用记录耗时、调用 ID 和错误标志。`run_sensors` 仅提取 `block` 的机器错误码；同一轮相邻两次体检有相同阻塞码时，根 span 带 `evidence.sensor_loop=true`。ACP 进程通过 HTTP 导出，关闭会话后刷盘。
+显式端点优先，认证来自 `EVIDENCE_OTEL_HEADERS`。多个请求头用逗号分隔，值中的逗号和百分号需进行百分号编码。根 span 带实际系统提示的 SHA-256、模型 ID、结束原因和本轮累计输入、输出 token。输入计数含缓存读写。Langfuse 将该根 span 映射为 generation，可按项目里的模型费率计算成本。每次工具调用记录耗时、调用 ID 和错误标志。`run_sensors` 仅提取 `block` 的机器错误码；同一轮相邻两次体检有相同阻塞码时，根 span 带 `evidence.sensor_loop=true`。ACP 进程通过 HTTP 导出，关闭会话后刷盘。
 
-默认只上报元数据。仅在接受将业务内容发给该观测平台时设置 `EVIDENCE_OTEL_CAPTURE_CONTENT=1`。启用后附带用户输入、工具参数及返回摘要，每段最多 2,048 个字符，屏蔽常见凭据、邮箱及长号码。自由文本仍可能包含合同条款、姓名或其他业务标识，导入草稿需要人工复核。[Langfuse 的 OTLP 接入与字段映射](https://langfuse.com/integrations/native/opentelemetry)
+默认只上报元数据。仅在接受将业务内容发给该观测平台时设置 `EVIDENCE_OTEL_CAPTURE_CONTENT=1`。启用后附带用户输入、助手可见回复、工具参数及返回摘要，每段最多 2,048 个字符，屏蔽常见凭据、邮箱及长号码。自由文本仍可能包含合同条款、姓名或其他业务标识，导入草稿需要人工复核。[Langfuse 的 OTLP 接入与字段映射](https://langfuse.com/integrations/native/opentelemetry)
 
 ## 反馈归属
 
@@ -49,7 +49,9 @@ pnpm evals:import-traces --tag eval-candidate
 先检查脱敏，将 `vars.criterion` 改成一条可判 0/1 的业务标准，并在 `vars.checks` 写入期望的工具或模型断言。历史中调用过的工具可能正是失败原因，故只保存在快照中。草稿提供合成的空模型作为 `vars.document` 初始快照。需要非空画布时补写脱敏的实体与关系，或移除 `vars.document` 并指定仓库中的 `vars.example`。配置评测模型与裁判后，可单独试跑草稿：
 
 ```sh
-pnpm evals:capability --tests "$PWD/libs/evidence-evals/promptfoo/cases/imported/<文件名>.yaml"
+pnpm exec promptfoo eval -c libs/evidence-evals/promptfoo/capability.yaml \
+  --tests "$PWD/libs/evidence-evals/promptfoo/cases/imported/<文件名>.yaml" \
+  -o dist/evals/imported.json
 ```
 
-复核后将用例以 `file://cases/imported/<文件名>.yaml` 加入 `capability.yaml` 的 `tests`。结果稳定后再纳入 `regression.yaml`。[评测模型、裁判及断言配置](../libs/evidence-evals/README.md)
+单独试跑的结果写入 `dist/evals/imported.json`。复核后将用例以 `file://cases/imported/<文件名>.yaml` 加入 `capability.yaml` 的 `tests`，用 `pnpm evals:capability` 运行完整能力集。结果稳定后再纳入 `regression.yaml`。[评测模型、裁判及断言配置](../libs/evidence-evals/README.md)
