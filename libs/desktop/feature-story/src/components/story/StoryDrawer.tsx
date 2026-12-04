@@ -27,7 +27,6 @@ interface StoryDrawerProps {
   externalConflict?: boolean;
   aiConfigured?: boolean;
   onConfigureAi?: () => void;
-  onReturnToCanvas: () => void;
   onOpenBranchEntity?: (nodeId: string) => void;
   onDiscussWhatIf?: (focus: WhatIfFocus) => void;
   reviewPending?: boolean;
@@ -46,13 +45,12 @@ export const StoryDrawer = ({
   externalConflict = false,
   aiConfigured = true,
   onConfigureAi,
-  onReturnToCanvas,
   onOpenBranchEntity,
   onDiscussWhatIf,
   reviewPending = false,
 }: StoryDrawerProps) => {
   const evolutionTab = useRef<HTMLButtonElement>(null);
-  const whatIfHeading = useRef<HTMLHeadingElement>(null);
+  const whatIfHeading = useRef<HTMLElement>(null);
   const revealWhatIf = () => {
     const heading = whatIfHeading.current;
     if (!heading) return;
@@ -150,7 +148,6 @@ export const StoryDrawer = ({
               aiConfigured={aiConfigured}
               onConfigureAi={onConfigureAi}
               reviewPending={reviewPending}
-              onReturnToCanvas={onReturnToCanvas}
               onOpenBranchEntity={onOpenBranchEntity}
               onDiscussWhatIf={onDiscussWhatIf}
               onPlayBranch={playBranch}

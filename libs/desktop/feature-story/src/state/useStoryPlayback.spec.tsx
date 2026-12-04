@@ -12,7 +12,10 @@ import {
   storyFlow,
   storySnapshot,
 } from '@evidence-poc/desktop-testing/story';
-import { resolveStoryTraces } from '@evidence-poc/evidence-model-core';
+import {
+  executeOperator,
+  resolveStoryTraces,
+} from '@evidence-poc/evidence-model-core';
 import {
   STORY_REFRESH_DELAY,
   STORY_STEP_DURATION,
@@ -307,6 +310,10 @@ describe('story playback', () => {
     await tick();
     expect(hook.result.current.activeWhatIfFocus).toBeNull();
     act(() => hook.result.current.jumpToStep(2));
+    expect(hook.result.current.activeWhatIfFocus).toBeNull();
+    act(() => {
+      hook.result.current.beginWhatIfDiscussion();
+    });
     expect(hook.result.current.activeWhatIfFocus).toEqual({
       kind: 'what_if',
       flowId: flow.flowId,
@@ -322,6 +329,34 @@ describe('story playback', () => {
     await tick();
     expect(hook.result.current.activeFlowId).toBe('new-flow');
     expect(hook.result.current.currentStepSequence).toBe(1);
+  });
+
+  it('offers agreed remedies on the request before selecting a trial', async () => {
+    const { hook, tick } = setup();
+    const { document } = executeOperator(
+      createDesktopStoryFixture(),
+      {
+        operator: 'record_breach_outcome',
+        input: {
+          requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+          condition: '验收失败',
+          outcome: {
+            kind: 'terminal_escalation',
+            remedyKind: 'arbitration',
+            handoff: { name: 'Arbitration Referral', label: '仲裁移交单' },
+          },
+        },
+      },
+      { source: 'ui' },
+    );
+    hook.rerender({ document, enabled: true });
+    await tick();
+    expect(hook.result.current.modeledOutcomes).toEqual([]);
+    act(() => hook.result.current.jumpToStep(2));
+    expect(hook.result.current.activeEvaluation).toBeUndefined();
+    expect(hook.result.current.modeledOutcomes).toMatchObject([
+      { condition: '验收失败', entity: { label: '仲裁移交单' } },
+    ]);
   });
 
   it('freezes dependent scenes and updates the focused native breach as triggers change', async () => {
@@ -371,18 +406,24 @@ describe('story playback', () => {
     }
     act(() => hook.result.current.jumpToStep(3));
     expect(hook.result.current.currentStepSequence).toBe(2);
-    act(() => hook.result.current.resetSceneTrial());
+    act(() =>
+      hook.result.current.selectWhatIfTrigger(capability.triggers.at(-1)!),
+    );
+    expect(hook.result.current.activeEvaluation).toBeUndefined();
     expect(hook.result.current.canNext).toBe(true);
     expect(hook.result.current.activeWhatIfFocus).toBeNull();
   });
 
-  it('clears the focus while refreshing a revised snapshot and restores story-only focus', async () => {
+  it('clears an open-ended interview when its snapshot is revised', async () => {
     const { hook, tick } = setup();
     const document = createDesktopFixture();
     document.rules = [];
     hook.rerender({ document, enabled: true });
     await tick();
     act(() => hook.result.current.jumpToStep(2));
+    act(() => {
+      hook.result.current.beginWhatIfDiscussion();
+    });
     const focus = hook.result.current.activeWhatIfFocus;
     expect(focus?.kind).toBe('what_if');
     hook.rerender({
@@ -391,7 +432,6 @@ describe('story playback', () => {
     });
     expect(hook.result.current.activeWhatIfFocus).toBeNull();
     await tick();
-    expect(hook.result.current.activeWhatIfFocus).toEqual(focus);
-    expect(hook.result.current.activeWhatIfFocus).not.toBe(focus);
+    expect(hook.result.current.activeWhatIfFocus).toBeNull();
   });
 });

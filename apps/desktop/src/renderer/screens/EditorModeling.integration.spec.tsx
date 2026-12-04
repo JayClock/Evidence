@@ -718,7 +718,7 @@ describe('Editor modeling and patch review', () => {
       await screen.findByRole('region', { name: '业务故事' }),
     );
     expect(
-      await story.findByRole('heading', { name: '分支推演 (What-If)' }),
+      await story.findByRole('heading', { name: '如果这一步没按约定发生？' }),
     ).toHaveFocus();
     expect(
       story.getByRole('tab', { name: '剧情演进', selected: true }),
@@ -726,7 +726,7 @@ describe('Editor modeling and patch review', () => {
     expect(
       screen.getByRole('region', { name: '当前步叙事' }),
     ).toHaveTextContent('交付请求');
-    expect(story.getByText(/暂无可计算的触发情境/)).toBeVisible();
+    expect(story.getByText(/可以直接描述一种业务意外/)).toBeVisible();
     expect(api.calls.prompt).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: '退出业务流高亮' }));
     drawer = await radar();
@@ -1414,12 +1414,16 @@ describe('Editor modeling and patch review', () => {
     expect(within(card).getByText('2026年4月1日 10:00 UTC')).toBeVisible();
     expect(within(card).getByText('2026年4月1日 12:00 UTC')).toBeVisible();
     expect(card.querySelector('details')).toBeNull();
-    fireEvent.click(story.getByRole('button', { name: /^逾期未交/ }));
-    expect(story.getByText('逾期未到账 · 触发违约')).toBeVisible();
+    fireEvent.click(story.getByRole('button', { name: /^到期仍未/ }));
+    expect(
+      story.getByRole('region', { name: '后续故事中断' }),
+    ).toHaveTextContent('本流程后续步骤不受影响');
     expect(api.calls.prompt).toHaveLength(5);
     const persistedBefore = api.calls.persistence.length;
     const beforeBreach = document;
-    fireEvent.click(story.getByRole('button', { name: '与 AI 探讨异常处置' }));
+    fireEvent.click(
+      story.getByRole('button', { name: '和 AI 一起续写异常分支' }),
+    );
     const dock = screen.getByRole('region', { name: '画布 AI 对话' });
     expect(dock).toHaveTextContent(example);
     expect(dock).toHaveTextContent(confirmedPayment);
@@ -1483,7 +1487,7 @@ describe('Editor modeling and patch review', () => {
       container.querySelector('[data-region="canvas-viewport"]'),
     ).toBeVisible();
     expect(
-      story.queryByRole('button', { name: '切换至违约处置分支「退款请求」' }),
+      story.queryByRole('button', { name: '放映「退款请求」' }),
     ).toBeNull();
     expect(screen.getByRole('region', { name: 'AI 修改复核' })).toBeVisible();
     fireEvent.click(review.getByRole('button', { name: '保留修改' }));
@@ -1492,7 +1496,7 @@ describe('Editor modeling and patch review', () => {
       await callout().findByRole('button', { name: '分支 · 退款请求' }),
     ).toHaveAttribute('title', '逾期未到账');
     const branch = await story.findByRole('button', {
-      name: '切换至违约处置分支「退款请求」',
+      name: '放映「退款请求」',
     });
     fireEvent.click(branch);
     expect(
@@ -1513,7 +1517,7 @@ describe('Editor modeling and patch review', () => {
     );
     expect(await screen.findByText('第 2 / 2 步')).toBeVisible();
     expect(
-      story.queryByRole('button', { name: '切换至违约处置分支「退款请求」' }),
+      story.queryByRole('button', { name: '放映「退款请求」' }),
     ).toBeNull();
     expect(dock).toHaveTextContent(exceptionStory);
   }, 15_000);

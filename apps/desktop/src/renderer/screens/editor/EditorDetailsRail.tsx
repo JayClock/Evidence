@@ -96,7 +96,6 @@ export const EditorDetailsRail = ({
       onWhatIfFocused={surfaces.clearWhatIfFocus}
       inspectorContent={inspector}
       collapsed={rightRailCollapsed}
-      onReturnToCanvas={returnToCanvas}
       onOpenBranchEntity={revealOnGraph}
       onDiscussWhatIf={
         modelActionsBlocked

@@ -272,6 +272,7 @@ export const useStoryPlayback = ({
   const [trial, setTrial] = useState<{
     key: object;
     evaluation?: WhatIfTriggerEvaluation;
+    discussing?: boolean;
     error?: string;
   }>();
   const activeTrial = trial?.key === sandboxKey ? trial : undefined;
@@ -282,7 +283,11 @@ export const useStoryPlayback = ({
     const selected = whatIfCapability.triggers.find(
       ({ id }) => id === trigger.id,
     );
-    if (!selected || selected === activeEvaluation?.trigger) return;
+    if (!selected) return;
+    if (selected === activeEvaluation?.trigger) {
+      resetSceneTrial();
+      return;
+    }
     setIsPlaying(false);
     try {
       setTrial({
@@ -295,10 +300,13 @@ export const useStoryPlayback = ({
   };
   const hasSandboxBreach = hasWhatIfBreach(activeEvaluation);
   const breachedStep = hasSandboxBreach ? step?.sequence : undefined;
-  const canTellException =
-    hasSandboxBreach || whatIfCapability?.status === 'story_only';
-  const activeWhatIfFocus = useMemo<WhatIfFocus | null>(() => {
-    if (!ready || !canTellException) return null;
+  const discussionFocus = useMemo<WhatIfFocus | null>(() => {
+    if (
+      !ready ||
+      !whatIfCapability ||
+      whatIfCapability.status === 'not_applicable'
+    )
+      return null;
     const trigger = activeEvaluation?.trigger;
     return {
       kind: 'what_if',
@@ -317,7 +325,16 @@ export const useStoryPlayback = ({
         }),
       }),
     };
-  }, [ready, canTellException, flow, step, activeEvaluation]);
+  }, [ready, whatIfCapability, flow, step, activeEvaluation]);
+  // An open-ended interview uses the same composer as a selected hypothesis.
+  const activeWhatIfFocus =
+    activeEvaluation || activeTrial?.discussing ? discussionFocus : null;
+  const beginWhatIfDiscussion = () => {
+    setIsPlaying(false);
+    if (discussionFocus && !activeEvaluation)
+      setTrial({ key: sandboxKey, discussing: true });
+    return discussionFocus;
+  };
   const blockedScenes = useMemo(
     () => blockedStoryScenes(scenes, breachedStep),
     [scenes, breachedStep],
@@ -365,10 +382,8 @@ export const useStoryPlayback = ({
 
   const modeledOutcomes = useMemo(
     () =>
-      activeEvaluation && graph && step
-        ? modeledStoryOutcomes(graph, flows, step)
-        : [],
-    [activeEvaluation, graph, flows, step],
+      ready && graph && step ? modeledStoryOutcomes(graph, flows, step) : [],
+    [ready, graph, flows, step],
   );
   const pause = useCallback(() => setIsPlaying(false), []);
   return {
@@ -438,6 +453,7 @@ export const useStoryPlayback = ({
     activeEvaluation,
     evaluationError: activeTrial?.error,
     activeWhatIfFocus,
+    beginWhatIfDiscussion,
     modeledOutcomes,
     hasSandboxBreach,
     breachedStep,

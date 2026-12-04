@@ -153,7 +153,7 @@ describe('Editor playback', () => {
     ).toHaveAttribute('data-participant-role', 'recipient');
     fireEvent.click(callout.getByRole('button', { name: '推演此步' }));
     expect(
-      screen.getByRole('heading', { name: '分支推演 (What-If)' }),
+      screen.getByRole('heading', { name: '如果这一步没按约定发生？' }),
     ).toHaveFocus();
     expect(screen.getByRole('tabpanel', { name: '剧情演进' })).toBeVisible();
     expect(screen.getByRole('button', { name: '自动播放' })).toBeEnabled();
@@ -217,7 +217,7 @@ describe('Editor playback', () => {
     });
     expect(screen.getByRole('button', { name: '自动播放' })).toBeDisabled();
     expect(
-      screen.queryByRole('region', { name: '分支推演 (What-If)' }),
+      screen.queryByRole('region', { name: '如果这一步没按约定发生？' }),
     ).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '重新加载' }));
     fireEvent.click(
@@ -335,23 +335,20 @@ describe('Editor playback', () => {
     expect(screen.getByText('第 2 / 3 步')).toBeVisible();
     const details = within(screen.getByRole('region', { name: '业务故事' }));
     const sandbox = within(details.getByRole('tabpanel', { name: '剧情演进' }));
-    fireEvent.click(sandbox.getByRole('button', { name: /^逾期未交/ }));
+    fireEvent.click(sandbox.getByRole('button', { name: /^到期仍未/ }));
     expect(api.calls.prompt).toHaveLength(0);
     expect(
-      sandbox.queryByRole('button', { name: '与 AI 探讨异常处置' }),
+      sandbox.queryByRole('button', { name: '和 AI 一起续写异常分支' }),
     ).toBeNull();
     expect(
-      sandbox.getByRole('list', { name: '履约推演结论' }),
-    ).toHaveTextContent('未按期交付 · 触发违约');
-    expect(
-      sandbox.getByRole('region', { name: '合同已有处置约定' }),
+      sandbox.getByRole('region', { name: '已约定的异常处置' }),
     ).toHaveTextContent('请求过期且未交付');
     expect(
-      sandbox.getByRole('button', { name: '放映约定分支「仲裁移交」' }),
+      sandbox.getByRole('button', { name: '放映「仲裁移交」' }),
     ).toBeEnabled();
     expect(
-      sandbox.getByRole('region', { name: '受影响的后续步骤' }),
-    ).toHaveTextContent('第 3 幕 · 交付确认');
+      sandbox.getByRole('region', { name: '后续故事中断' }),
+    ).toHaveTextContent('第 3 步 · 交付确认');
     const rows = within(screen.getByRole('list', { name: '采购履约流的步骤' }));
     expect(rows.getAllByRole('button')[2]).toBeDisabled();
     expect(screen.getByRole('button', { name: '步骤 3' })).toBeDisabled();
@@ -362,9 +359,7 @@ describe('Editor playback', () => {
     expect(api.calls.persistence).toHaveLength(0);
     expect(sandbox.queryByRole('button', { name: /手动登记/ })).toBeNull();
     expect(sandbox.getByRole('button', { name: '配置大模型' })).toBeEnabled();
-    fireEvent.click(
-      sandbox.getByRole('button', { name: '放映约定分支「仲裁移交」' }),
-    );
+    fireEvent.click(sandbox.getByRole('button', { name: '放映「仲裁移交」' }));
     const parent = await screen.findByRole('button', {
       name: '返回《采购履约流》',
     });
@@ -383,6 +378,45 @@ describe('Editor playback', () => {
         screen.getByRole('list', { name: '采购履约流的步骤' }),
       ).getAllByRole('button')[1],
     ).toHaveAttribute('aria-current', 'step');
+  });
+
+  it('sends an open-ended exception with the current request and no deterministic trigger', async () => {
+    const document = createDesktopStoryFixture();
+    const request = document.stories[0]!.steps[1]!;
+    request.values = {
+      started_at: request.asOf,
+      expired_at: '2026-11-11T09:00:00Z',
+    };
+    const api = readyProject(document);
+    api.story.load = async () => storySnapshot(resolveStoryTraces(document));
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    await startCanvasSimulation();
+    fireEvent.click(
+      await screen.findByRole('button', { name: '前往《交付请求》' }),
+    );
+    expect(
+      screen.getByRole('button', { name: /^到期仍未/, pressed: false }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: '移除异常推演焦点' }),
+    ).toBeNull();
+    fireEvent.click(
+      screen.getByRole('button', { name: '和 AI 一起续写异常分支' }),
+    );
+    const input = screen.getByRole('textbox', { name: '业务场景' });
+    expect(input).toHaveFocus();
+    fireEvent.change(input, { target: { value: '如果采购方主动撤单呢？' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await waitFor(() =>
+      expect(api.calls.prompt[0]?.focus).toEqual({
+        kind: 'what_if',
+        flowId: 'procurement',
+        storyId: 'procurement',
+        stepId: request.id,
+        entityId: request.workObjectRef,
+      }),
+    );
   });
 
   it('continues a multi-turn What-If interview and reviews a compensation fork in playback', async () => {
@@ -476,24 +510,21 @@ describe('Editor playback', () => {
     const next = screen.getByRole('button', { name: /下一步/ });
     fireEvent.click(next);
     const pane = within(screen.getByRole('tabpanel', { name: '剧情演进' }));
-    for (const [name, verdict] of [
-      [/^逾期未交/, '缺少确认凭证（已逾期）'],
-      [/^超期确认/, '履约确认超时'],
-    ] as const) {
+    for (const name of [/^到期仍未/, /^超时后才/]) {
       const card = pane.getByRole('button', { name });
-      expect(within(card).getByText(`《${label}》`)).toBeVisible();
+      expect(card).toHaveTextContent(`《${label}》`);
       fireEvent.click(card);
+      expect(card).toHaveAttribute('aria-pressed', 'true');
       expect(
-        pane.getByRole('list', { name: '履约推演结论' }),
-      ).toHaveTextContent(verdict);
-      expect(
-        pane.getByRole('region', { name: '受影响的后续步骤' }),
-      ).toHaveTextContent(`第 3 幕 · ${label}`);
+        pane.getByRole('region', { name: '后续故事中断' }),
+      ).toHaveTextContent(`第 3 步 · ${label}`);
       expect(next).toBeDisabled();
     }
     expect(api.calls.prompt).toHaveLength(0);
     expect(pane.queryByRole('form', { name: '固化违约分支' })).toBeNull();
-    fireEvent.click(pane.getByRole('button', { name: '与 AI 探讨异常处置' }));
+    fireEvent.click(
+      pane.getByRole('button', { name: '和 AI 一起续写异常分支' }),
+    );
     const input = screen.getByRole('textbox', { name: '业务场景' });
     expect(input).toHaveFocus();
     expect(input).toHaveAttribute(
@@ -509,7 +540,7 @@ describe('Editor playback', () => {
     await waitFor(() => expect(dock).toHaveTextContent(followUp));
     await waitFor(() => expect(input).toHaveValue(''));
     expect(api.calls.persistence).toHaveLength(0);
-    expect(pane.getByRole('button', { name: /^超期确认/ })).toHaveAttribute(
+    expect(pane.getByRole('button', { name: /^超时后才/ })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
@@ -561,7 +592,7 @@ describe('Editor playback', () => {
     ]);
     expect(
       await pane.findByRole('button', {
-        name: '切换至违约处置分支「补验申请」',
+        name: '放映「补验申请」',
       }),
     ).toBeEnabled();
     expect(
@@ -569,9 +600,9 @@ describe('Editor playback', () => {
         screen.getByRole('region', { name: '当前步叙事' }),
       ).findByRole('button', { name: '分支 · 补验申请' }),
     ).toBeEnabled();
-    fireEvent.click(await pane.findByRole('button', { name: /^超期确认/ }));
+    fireEvent.click(await pane.findByRole('button', { name: /^超时后才/ }));
     expect(
-      pane.getByRole('region', { name: '合同已有处置约定' }),
+      pane.getByRole('region', { name: '已约定的异常处置' }),
     ).toHaveTextContent(condition);
   });
 
@@ -633,10 +664,10 @@ describe('Editor playback', () => {
     await screen.findByText('第 1 / 3 步');
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
     const pane = within(screen.getByRole('tabpanel', { name: '剧情演进' }));
-    fireEvent.click(await pane.findByRole('button', { name: /^超期确认/ }));
-    expect(pane.getByRole('list', { name: '履约推演结论' })).toHaveTextContent(
-      '完成落空，已逾期',
-    );
+    fireEvent.click(await pane.findByRole('button', { name: /^超时后才/ }));
+    expect(
+      pane.getByRole('region', { name: '后续故事中断' }),
+    ).toHaveTextContent('交付确认');
     fireEvent.click(screen.getByRole('button', { name: '质疑当前判定规则' }));
     const dock = await screen.findByRole('region', { name: '画布 AI 对话' });
     await within(dock).findByText('双方同意的展期是多久？');
@@ -667,10 +698,10 @@ describe('Editor playback', () => {
           ?.expression,
       ).toBe(expression),
     );
-    fireEvent.click(await pane.findByRole('button', { name: /^超期确认/ }));
-    expect(pane.getByRole('list', { name: '履约推演结论' })).toHaveTextContent(
-      '完成条件已达成',
-    );
+    fireEvent.click(await pane.findByRole('button', { name: /^超时后才/ }));
+    expect(
+      pane.getByRole('region', { name: '后续故事中断' }),
+    ).toHaveTextContent('交付确认');
     expect(dock).toHaveTextContent('双方同意的展期是多久？');
     expect(dock).toHaveTextContent(authorization);
     expect(screen.getByText('第 2 / 3 步')).toBeVisible();
