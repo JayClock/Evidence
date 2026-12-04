@@ -117,9 +117,9 @@ const reasoningDuration = (timing: ThreadGroupPart['timing']) =>
 /**
  * Optional component overrides for the thread. `AssistantMessage` and
  * `Welcome` replace whole sections; the remaining slots override how the
- * assistant message renders tool calls and part groups. Tool UIs registered
+ * assistant message renders tool invocations and part groups. Tool UIs registered
  * by name (toolkit `render`, `useAssistantDataUI`) take precedence over
- * `ToolFallback`. When `TaskGroup` is set, tool calls that carry a nested
+ * `ToolFallback`. When `TaskGroup` is set, tools that carry a nested
  * conversation and have no registered UI render through it instead of the
  * tool group; without it they render like any other tool call.
  * `renderUserMessageHeader` adds context immediately above a user bubble.
@@ -497,6 +497,7 @@ export const ThreadComposer: FC<ThreadComposerProps> = ({
             minRows={multiline ? 3 : 1}
             rows={multiline ? 3 : 1}
             readOnly={disabled}
+            disabled={disabled}
             enterKeyHint="send"
             cancelOnEscape={false}
             onKeyDown={(event) => {

@@ -48,7 +48,7 @@ const AttachmentPreview: FC<AttachmentPreviewProps> = ({ src, name }) => {
   return (
     <img
       src={src}
-      alt={`Preview of ${name}`}
+      alt={`预览${name}`}
       className={cn(
         "block h-auto max-h-[80vh] w-auto max-w-full rounded-sm object-contain transition-opacity duration-300 motion-reduce:transition-none",
         isLoaded
@@ -86,7 +86,7 @@ const AttachmentPreviewDialog: FC<AttachmentPreviewDialogProps> = ({
       </DialogTrigger>
       <DialogContent className="aui-attachment-preview-dialog-content [&>button]:bg-foreground/60 [&>button]:hover:bg-foreground/80 [&_svg]:text-background p-2 sm:max-w-3xl [&>button]:rounded-full [&>button]:p-1 [&>button]:opacity-100 [&>button]:ring-0!">
         <DialogTitle className="aui-sr-only sr-only">
-          Preview {name}
+          预览{name}
         </DialogTitle>
         <div className="aui-attachment-preview bg-background relative mx-auto flex max-h-[80dvh] w-full items-center justify-center overflow-hidden rounded-sm">
           <AttachmentPreview src={src} name={name} />
@@ -166,8 +166,8 @@ export const Attachment: FC = () => {
                       }
                     : undefined
                 }
-                aria-label={`${src ? `Preview ${name}` : `${typeLabel} attachment ${name}`}${
-                  isError ? ", upload failed" : isUploading ? ", uploading" : ""
+                aria-label={`${src ? `预览${name}` : `${typeLabel}附件 ${name}`}${
+                  isError ? "，上传失败" : isUploading ? "，上传中" : ""
                 }`}
               >
                 <AttachmentThumb src={src} />
@@ -207,7 +207,7 @@ const AttachmentRemove: FC<{ name: string }> = ({ name }) => {
   return (
     <AttachmentPrimitive.Remove asChild>
       <TooltipIconButton
-        tooltip={`Remove ${name}`}
+        tooltip={`移除${name}`}
         className="aui-attachment-tile-remove absolute end-1 top-1 size-5 rounded-full bg-black/50! text-white after:absolute after:-inset-1.5 hover:bg-black/70! hover:text-white! active:scale-[0.96] motion-reduce:transition-none"
         side="top"
       >

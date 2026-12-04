@@ -89,7 +89,7 @@ export interface EvidenceDesktopApi {
   story: EvidenceStoryApi;
   /** ACP agent, sensors and patch application. */
   agent: EvidenceAgentApi;
-  /** MCP bridge status and the renderer side of external tool calls. */
+  /** MCP bridge status and the renderer side of external tool requests. */
   mcp: EvidenceMcpApi;
   system: {
     platform: NodeJS.Platform;
