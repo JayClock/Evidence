@@ -104,6 +104,8 @@ export function reviewRoute(
     fields: [],
     derived: [],
     stamped: [],
+    serviceValues: [],
+    operation:{guards:[],derivations:[],invariants:[],completions:[],breaches:[]},
     outputFields: [],
     responses: [],
     examples: [],

@@ -1,5 +1,6 @@
 import {
   isTimestampText,
+  buildRouteAddresses,
   type FactInstance,
   type FulfillmentRuntime,
 } from '@evidence-poc/evidence-model-core';
@@ -31,6 +32,7 @@ export interface DispatchHttpResponse {
   body: Record<string, unknown>;
 }
 export function createHttpDispatcher({
+  document,
   routes,
   hypermedia,
   runtime,
@@ -42,6 +44,10 @@ export function createHttpDispatcher({
   runtime: FulfillmentRuntime;
   format?: HypermediaFormat;
 }) {
+  const singletons = buildRouteAddresses(document).filter(
+    (r) =>
+      r.method === 'GET' && r.shape === 'singleton' && r.path === r.itemPath,
+  );
   const patterns = routes.map((route) => ({
     route,
     segments: route.path.split('/'),
@@ -113,6 +119,16 @@ export function createHttpDispatcher({
             .ancestors(f.instanceId)
             .some((a) => a.instanceId === p.instanceId),
       );
+    for (const parent of singletons
+      .filter((r) => route.path.startsWith(r.itemPath + '/'))
+      .sort((a, b) => a.itemPath.length - b.itemPath.length)) {
+      if (parents.some((f) => f.entityRef === parent.entityRef)) continue;
+      const matches = runtime
+        .instances()
+        .filter((f) => f.entityRef === parent.entityRef && within(f));
+      if (matches.length !== 1) return fail(404, 'resource.missing');
+      parents.push(matches[0]!);
+    }
     const headers: Record<string, string> = {
       'content-type': HYPERMEDIA_MEDIA_TYPES[format],
     };
@@ -131,7 +147,17 @@ export function createHttpDispatcher({
     if (route.method === 'GET') {
       const matches = runtime
         .instances()
-        .filter((f) => f.entityRef === route.entityRef && within(f));
+        .filter(
+          (f) =>
+            f.entityRef === route.entityRef &&
+            within(f) &&
+            (route.responseShape === 'collection' ||
+              !parents.some(
+                (p) =>
+                  p.entityRef === route.entityRef &&
+                  p.instanceId !== f.instanceId,
+              )),
+        );
       if (route.responseShape === 'collection') {
         const detail = routes.find(
           (r) =>
@@ -189,7 +215,13 @@ export function createHttpDispatcher({
           return fail(422, 'input.invalid');
         ids.add(f.instanceId);
       }
-      delete inputs[SHARED_REQUEST_IDS];
+      if (
+        !route.outputFields.some(
+          (field) =>
+            field.name === SHARED_REQUEST_IDS && field.reason === 'caller',
+        )
+      )
+        delete inputs[SHARED_REQUEST_IDS];
     }
     if (
       route.shape === 'singleton' &&
@@ -198,6 +230,28 @@ export function createHttpDispatcher({
         .some((f) => f.entityRef === route.entityRef && within(f))
     )
       return fail(409, 'state.conflict');
+    const ancestry = new Map<string, FactInstance>();
+    for (const id of ids) {
+      const f = runtime.get(id);
+      if (!f) return fail(422, 'input.invalid', 'Missing causal parent.');
+      for (const ancestor of [...runtime.ancestors(id), f])
+        ancestry.set(ancestor.instanceId, ancestor);
+    }
+    const scope = [...ancestry.values()].filter(
+      (f) => f.entityRef !== route.entityRef,
+    );
+    // Validate the canonical resource address before committing the command.
+    const parentPath = route.itemPath.replace(
+      /\{([^{}]+)\}/gu,
+      (part, name: string) =>
+        route.parameterEntityRefs[name] === route.entityRef ? '_' : part,
+    );
+    if (!boundPath(parentPath, route, scope))
+      return fail(
+        422,
+        'input.invalid',
+        'Cannot resolve the canonical resource parents.',
+      );
     const result = runtime.dispatch({
       entityRef: route.entityRef,
       actingRoleRef: role,
@@ -215,10 +269,7 @@ export function createHttpDispatcher({
         result.failedRuleRef,
       );
     const { instance } = result;
-    headers.Location = boundPath(route.itemPath, route, [
-      instance,
-      ...runtime.ancestors(instance.instanceId),
-    ])!;
+    headers.Location = boundPath(route.itemPath, route, [instance, ...scope])!;
     return {
       status: result.status,
       headers,

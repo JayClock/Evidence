@@ -330,12 +330,17 @@ export function createWhatIfScenario(
       runtime.get(stepRef(step))!.values;
     const inputsOfRule = (rule: RuleAST) => runtime.ruleInputs(ref, rule, asOf);
     const bindingsOf = (rule: RuleAST) => inputsOfRule(rule).bindings;
-    const decide = (rule: RuleAST) => ({
-      ruleId: rule.id,
-      result:
-        evaluateRuleOnExample(graph.document, rule, inputsOfRule(rule)) ===
-        true,
-    });
+    const decide = (rule: RuleAST) => {
+      const observed =
+        graph.getRule(rule.id) === rule && runtime.lastDecision(ref, rule.id);
+      if (observed && observed.error) throw new Error(observed.error);
+      const value = observed
+        ? observed.value
+        : evaluateRuleOnExample(graph.document, rule, inputsOfRule(rule));
+      if (typeof value !== 'boolean')
+        throw new Error(`${rule.id}: a decision must return boolean.`);
+      return { ruleId: rule.id, result: value };
+    };
     const requestDeadline = () => {
       if (!deadlineField) return;
       const value = valuesOf(current)[deadlineField.name];

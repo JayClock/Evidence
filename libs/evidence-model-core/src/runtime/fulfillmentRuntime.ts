@@ -90,6 +90,7 @@ export function createFulfillmentRuntime(
   function session(
     instances: Map<string, FactInstance>,
     history: DispatchRecord[],
+    observed: Map<string, RuleExecutionOutcome>,
     advanced?: string,
   ): FulfillmentRuntime {
     function lineage(ids: readonly string[]): FactInstance[] {
@@ -98,6 +99,19 @@ export function createFulfillmentRuntime(
         for (const parent of instances.get(id)?.parentRefs ?? [])
           seen.add(parent);
       return [...instances.values()].filter((f) => seen.has(f.instanceId));
+    }
+    // Stop at the request that owns each causal path. A renewal can depend on a
+    // previous cycle without crediting its receipts to that older request.
+    function nearestRequests(ids: readonly string[], entityRef: string) {
+      const pending = new Set(ids),
+        found: FactInstance[] = [];
+      for (const id of pending) {
+        const fact = instances.get(id);
+        if (!fact) continue;
+        if (fact.entityRef === entityRef) found.push(fact);
+        else for (const parent of fact.parentRefs) pending.add(parent);
+      }
+      return found;
     }
     function requestInputs(
       request: FactInstance,
@@ -112,7 +126,9 @@ export function createFulfillmentRuntime(
       );
       for (const f of instances.values())
         if (
-          lineage(f.parentRefs).some((p) => p.instanceId === request.instanceId)
+          nearestRequests(f.parentRefs, request.entityRef).some(
+            (p) => p.instanceId === request.instanceId,
+          )
         )
           family.set(f.instanceId, f);
       if (candidate) family.set(candidate.instanceId, candidate);
@@ -141,6 +157,7 @@ export function createFulfillmentRuntime(
           requestInputs(request, rule, asOf, candidate),
         );
         outcomes.push(outcome);
+        observed.set(JSON.stringify([request.instanceId, rule.id]), outcome);
         return outcome.value === true;
       });
       const deciding = hits.find((rule) => rule.kind === 'breach') ?? hits[0];
@@ -288,8 +305,8 @@ export function createFulfillmentRuntime(
       )
         return fail(422, 'input.invalid', 'Missing upstream contract.');
       const owns = ownerPairs(entityRef);
-      const owners = ancestors.filter((f) =>
-        owns.some((p) => p.request.id === f.entityRef),
+      const owners = owns.flatMap((pair) =>
+        nearestRequests(parentInstanceIds, pair.request.id),
       );
       const nativeOwners = owns.filter(
         (p) => p.request.contextRef === entity.contextRef,
@@ -310,7 +327,7 @@ export function createFulfillmentRuntime(
           [...instances.values()].some(
             (f) =>
               f.entityRef === entityRef &&
-              lineage(f.parentRefs).includes(owner),
+              nearestRequests(f.parentRefs, owner.entityRef).includes(owner),
           ),
         )
       )
@@ -431,11 +448,12 @@ export function createFulfillmentRuntime(
         status:
           entity.category === 'evidence' && entity.asyncAcceptance ? 202 : 201,
         instance: candidate,
+        affordances: runtime.affordancesOf(id, actingRoleRef, asOf),
         ruleOutcomes: outcomes,
         transitionedRequests,
       };
     }
-    return {
+    const runtime: FulfillmentRuntime = {
       clock,
       get: (id) => structuredClone(instances.get(id)),
       instances: () => structuredClone([...instances.values()]),
@@ -482,6 +500,11 @@ export function createFulfillmentRuntime(
       affordancesOf(instanceId, role, asOf = clock()) {
         const fact = instances.get(instanceId);
         if (!fact) return [];
+        if (fact.requestState === 'open' && asOf !== advanced) {
+          const trial = runtime.fork();
+          trial.advanceClock(asOf);
+          return trial.affordancesOf(instanceId, role, asOf);
+        }
         const ancestors = lineage([instanceId]);
         return routes.flatMap((route) => {
           const entity = graph.getEntity(route.entityRef)!;
@@ -565,9 +588,18 @@ export function createFulfillmentRuntime(
         if (!fact) throw new Error(`Missing fact '${id}'.`);
         return structuredClone(requestInputs(fact, rule, asOf));
       },
-      fork: () => session(new Map(instances), history.slice(), advanced),
+      lastDecision: (id, ruleRef) =>
+        structuredClone(observed.get(JSON.stringify([id, ruleRef]))),
+      fork: () =>
+        session(
+          new Map(instances),
+          history.slice(),
+          new Map(observed),
+          advanced,
+        ),
       exportStoryDraft: (title) => storyDraft(graph, history, title),
     };
+    return runtime;
   }
-  return session(new Map(), []);
+  return session(new Map(), [], new Map());
 }

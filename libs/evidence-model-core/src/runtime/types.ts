@@ -55,6 +55,7 @@ export type DispatchResult =
       ok: true;
       status: 201 | 202;
       instance: FactInstance;
+      affordances: DynamicAffordance[];
       ruleOutcomes: RuleExecutionOutcome[];
       transitionedRequests: RequestTransition[];
     }
@@ -91,6 +92,11 @@ export interface FulfillmentRuntime {
     rule: RuleAST,
     asOf: string,
   ): import('@evidence-poc/evidence-cel').ExampleRuleInputs;
+  /** Latest decision actually fired for this request and rule in this branch. */
+  lastDecision(
+    instanceId: string,
+    ruleRef: string,
+  ): RuleExecutionOutcome | undefined;
   fork(): FulfillmentRuntime;
   exportStoryDraft(title: string): DomainStoryAST;
 }

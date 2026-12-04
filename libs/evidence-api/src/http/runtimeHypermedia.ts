@@ -82,6 +82,14 @@ export function renderRuntimeHypermedia(
       const href = boundPath(link.href, target, facts);
       return href ? [{ ...link, href, templated: false }] : [];
     });
+  // Only one resource may occupy a scalar relation. Drafts with several results
+  // still need to expose every concrete receipt.
+  for (const link of links)
+    if (
+      link.cardinality === 'single' &&
+      links.some((other) => other !== link && other.rel === link.rel)
+    )
+      link.cardinality = 'many';
   const affordances = graph.affordances
     .filter((a) => a.sourceRouteId === route.id && ready.has(a.targetRouteId))
     .flatMap((action) => {
