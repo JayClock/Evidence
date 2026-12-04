@@ -280,11 +280,20 @@ export const createPiAcpHarnessAgent = ({
             : last?.stopReason === 'aborted'
               ? 'cancelled'
               : 'end_turn';
-        const { tokens, cost } = session.getSessionStats();
-        return {
-          stopReason,
-          _meta: { 'evidence/sessionUsage': { tokens, cost } },
-        };
+        const { tokens, cost, contextUsage } = session.getSessionStats();
+        if (contextUsage && contextUsage.tokens !== null) {
+          await client.notify('session/update', {
+            sessionId,
+            update: {
+              sessionUpdate: 'usage_update',
+              used: contextUsage.tokens,
+              size: contextUsage.contextWindow,
+              cost: { amount: cost, currency: 'USD' },
+              _meta: { 'evidence/tokens': tokens },
+            },
+          });
+        }
+        return { stopReason };
       } catch (error) {
         if (turn.cancelled) return { stopReason: 'cancelled' };
         if (error instanceof RequestError) throw error;

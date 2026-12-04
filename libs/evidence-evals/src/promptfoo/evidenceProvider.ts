@@ -95,10 +95,20 @@ export default class EvidenceProvider implements ApiProvider {
     });
     const toolCalls: ToolUpdate[] = [];
     const turnEnds: number[] = [];
+    let usage: PiSessionUsage | undefined;
     let output = '';
     let messageId: string | null | undefined;
     const connection = client()
       .onNotification('session/update', ({ params: { update } }) => {
+        if (
+          update.sessionUpdate === 'usage_update' &&
+          update.cost?.currency === 'USD'
+        ) {
+          const tokens = update._meta?.['evidence/tokens'] as
+            | PiSessionUsage['tokens']
+            | undefined;
+          if (tokens) usage = { tokens, cost: update.cost.amount };
+        }
         if (
           update.sessionUpdate === 'tool_call' ||
           update.sessionUpdate === 'tool_call_update'
@@ -115,7 +125,6 @@ export default class EvidenceProvider implements ApiProvider {
       })
       .connect(harness.app);
     const { agent } = connection;
-    let usage: PiSessionUsage | undefined;
     let errorMessage: string | undefined;
     const requestOptions = { cancellationSignal: options?.abortSignal };
     try {
@@ -136,9 +145,6 @@ export default class EvidenceProvider implements ApiProvider {
           { sessionId, prompt: [{ type: 'text', text }] },
           requestOptions,
         );
-        usage = result._meta?.['evidence/sessionUsage'] as
-          | PiSessionUsage
-          | undefined;
         turnEnds.push(toolCalls.length);
         if (result.stopReason !== 'end_turn')
           throw new Error(`ACP stopped: ${result.stopReason}`);
