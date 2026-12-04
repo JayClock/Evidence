@@ -55,6 +55,13 @@ export interface DeliveryRoute extends Omit<RouteAddress, 'accepted'> {
   fields: readonly DeliveryField[];
   derived: readonly DeliveryField[];
   stamped: readonly DeliveryField[];
+  serviceValues: readonly DeliveryField[];
+  operation: Readonly<
+    Record<
+      'guards' | 'derivations' | 'invariants' | 'completions' | 'breaches',
+      readonly string[]
+    >
+  >;
   responses: readonly DeliveryRouteResponse[];
   allowedPartyRoleRefs: readonly string[];
   /** Third-party delegates explicitly authorized to record this confirmation. */
@@ -131,12 +138,16 @@ const fieldsOf = (
   fields: DeliveryField[];
   derived: DeliveryField[];
   stamped: DeliveryField[];
+  serviceValues: DeliveryField[];
 } => {
   const classified = graph
     .attributesOf(entityRef)
     .map((attribute) => fieldFor(attribute, graph, entityRef));
 
   return {
+    serviceValues: classified.filter(
+      (field) => field.reason === 'service-value',
+    ),
     fields: classified.filter((field) => field.reason === 'caller'),
     derived: classified.filter((field) => field.reason === 'derived'),
     stamped: classified.filter((field) => field.reason === 'service-time'),
@@ -179,6 +190,37 @@ export const buildDeliveryRoutes = (
         parameterEntityRefs,
         ...identity
       } = route;
+      const rules = graph
+        .rules()
+        .filter(
+          (rule) =>
+            rule.target?.entityRef === entityRef ||
+            rule.trigger?.subjectRef === entityRef,
+        )
+        .map(
+          ({
+            id,
+            kind,
+            expression,
+            bindings,
+            target,
+            trigger,
+            resultType,
+          }) => ({
+            id,
+            kind,
+            expression,
+            bindings,
+            ...(target === undefined ? {} : { target }),
+            ...(trigger === undefined ? {} : { trigger }),
+            resultType,
+          }),
+        )
+        .sort((a, b) => a.id.localeCompare(b.id));
+      const ids = (...kinds: RuleAST['kind'][]) =>
+        rules
+          .filter((rule) => kinds.includes(rule.kind))
+          .map((rule) => rule.id);
       return {
         ...identity,
         ...classified,
@@ -213,33 +255,14 @@ export const buildDeliveryRoutes = (
           allowedPartyRoleRefs.length + allowedCallbackRoleRefs.length === 0
             ? 'internal'
             : 'external',
-        rules: graph
-          .rules()
-          .filter(
-            (rule) =>
-              rule.target?.entityRef === entityRef ||
-              rule.trigger?.subjectRef === entityRef,
-          )
-          .map(
-            ({
-              id,
-              kind,
-              expression,
-              bindings,
-              target,
-              trigger,
-              resultType,
-            }) => ({
-              id,
-              kind,
-              expression,
-              bindings,
-              ...(target === undefined ? {} : { target }),
-              ...(trigger === undefined ? {} : { trigger }),
-              resultType,
-            }),
-          )
-          .sort((a, b) => a.id.localeCompare(b.id)),
+        rules,
+        operation: {
+          guards: ids('precondition', 'eligibility'),
+          derivations: ids('derivation'),
+          invariants: ids('invariant'),
+          completions: ids('completion'),
+          breaches: ids('breach'),
+        },
         outputFields: graph
           .attributesOf(entityRef)
           .map((attribute) => fieldFor(attribute, graph, entityRef)),

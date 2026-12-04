@@ -116,6 +116,12 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
           "derived": {
             "type": "array"
           },
+          "serviceValues": { "type": "array" },
+          "operation": {
+            "type": "object",
+            "required": ["guards", "derivations", "invariants", "completions", "breaches"],
+            "additionalProperties": { "type": "array", "items": { "type": "string" } }
+          },
           "stamped": {
             "type": "array"
           },

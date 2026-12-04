@@ -119,3 +119,9 @@ export {
   readDeploymentOverlay,
   type DeploymentOverlay,
 } from './delivery/deploymentOverlay.js';
+export {
+  createHttpDispatcher,
+  type DispatchHttpRequest,
+  type DispatchHttpResponse,
+} from './http/dispatcher.js';
+export { renderRuntimeHypermedia } from './http/runtimeHypermedia.js';

@@ -140,6 +140,11 @@ export const registerSchemas = (
         field.required ? schema : schema.optional(),
       ]),
     );
+    if (route.requestRef === ref)
+      shape.requestState = z
+        .enum(['open', 'completed', 'breached'])
+        .optional()
+        .openapi({ readOnly: true });
     const examples = (resourceExamples.get(ref) ?? route.examples).filter(
       (e) => e.expectedStatus < 400,
     );
