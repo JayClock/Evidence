@@ -5,7 +5,7 @@ Nx project: `evidence-acceptance`; package: `@evidence-poc/evidence-acceptance`.
 Consumes [`evidence-api`](../evidence-api/README.md) projections and owns:
 
 - Compilation of domain stories into the HTTP acceptance manifest and a Bruno debugging collection. Each fork includes its inherited steps and owns its response captures.
-- Projection of aggregate and per-service OpenAPI contracts and managed GitHub workflows.
+- Projection of aggregate and context OpenAPI contracts and managed GitHub workflows.
 - Native HTTP execution, scoped contract stubs, regression and DoD gates, and response-schema validation.
 - Native `oasdiff` comparison of published OpenAPI contracts.
 
@@ -26,9 +26,9 @@ The `/projection` entry uses `evidence-api/delivery` and the universal model eng
 
 `evidence test` reads `evidence-acceptance.json` and runs up to four flows concurrently. `--concurrency` changes the flow limit. Each flow executes in order, stops on its first failure, and generates unique IDs for records it creates. Requests carry the story clock and acting role.
 
-The generated suite records the OpenAPI contract's `x-evidence-hypermedia-format`. The default HAL mode expects `application/hal+json` and discovers commands through HAL relations. HAL-FORMS expects `application/prs.hal-forms+json` and follows each POST template's `target`. Both formats follow `Location` for created and accepted resources and use named `ev:result` links after asynchronous confirmation. JSON Schema 2020-12 drift fails by default. `--allow-drift` reports it without failing the schema check.
+The generated suite records the projection's `hypermediaFormat`. The default HAL mode expects `application/hal+json` and discovers commands through HAL relations. HAL-FORMS expects `application/prs.hal-forms+json` and follows each POST template's `target`. Both formats follow `Location` for created and accepted resources and use named `ev:result` links after asynchronous confirmation. JSON Schema 2020-12 drift fails by default. `--allow-drift` reports it without failing the schema check.
 
-`--scope <contextId>` selects the Context's steps and their prerequisites. External prerequisites go to local HTTP stubs driven by the published service contracts. `--stub-map` accepts an inline JSON object or the path to a JSON file mapping service IDs to provisioned HTTP stub base URLs. With no scope, use the same suite against a monolith or gateway.
+`--scope <id>` selects one context or deployment unit's steps and their prerequisites. External prerequisites go to local HTTP stubs driven by the published context contracts and `projection.json`. `--stub-map` accepts an inline JSON object or the path to a JSON file mapping context UUIDs or published deployment unit IDs to provisioned HTTP stub base URLs. With no scope, use the same suite against the aggregate URL.
 
 Open the `.bru` files in Bruno for interactive request debugging. The HTTP runner adds concurrent flow isolation, polling, scoped stubs, and the acceptance gates.
 
@@ -56,16 +56,16 @@ pnpm exec nx build cli
 pnpm evidence export
 pnpm evidence export --verify
 pnpm evidence test --target http://localhost:8080 --json
-pnpm evidence test --target http://localhost:8080 --scope context.commodity-order --concurrency 4
-pnpm evidence diff /absolute/v1-workspace /absolute/v2-workspace --service service.commodity-order --format json
+pnpm evidence test --target http://localhost:8080 --scope c4ba2d7b-cf05-58b9-95e4-d24365c36c34 --concurrency 4
+pnpm evidence diff /absolute/v1-workspace /absolute/v2-workspace --context c4ba2d7b-cf05-58b9-95e4-d24365c36c34 --format json
 ```
 
 `evidence-acceptance:export-tests` and `evidence-acceptance:diff` are uncached Nx
 command targets that build the unified CLI first. `evidence-api:export-openapi`
-exports only the aggregate contract. The root shortcuts are `pnpm evidence:diff`
+exports the aggregate and its slices. The root shortcuts are `pnpm evidence:diff`
 and `pnpm evidence:export`.
 
-`evidence diff` compares two workspace roots and defaults to Markdown. Use `--service` to compare a single published `services/<serviceId>/openapi.json` under each workspace's `.evidence/delivery/release/`. Use `--format json` for automation. WARN and ERR findings block the compatibility gate.
+`evidence diff` compares two workspace roots and defaults to Markdown. Use `--context` to compare a single published `contexts/<contextId>/openapi.json` under each workspace's `.evidence/delivery/release/`. Use `--format json` for automation. WARN and ERR findings block the compatibility gate.
 `runDiff({ base, target, format })` takes absolute paths to two model directories
 or two OpenAPI JSON files of the same scope. To compare contracts generated with
 overlays, pass the resulting OpenAPI files. `runDiff` returns `0` (compatible),

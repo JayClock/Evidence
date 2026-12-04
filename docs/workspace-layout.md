@@ -26,9 +26,11 @@ canvas renders these alongside the structural model and follows the selected
 step. The story feature supplies playback, narration and What-If evaluations.
 The editor shares one flow and step selection between the canvas and details rail.
 
-Delivery service topology (`topology.json`) still comes from
-`evidence-api`. It describes the exported contract's service boundaries,
-not a desktop canvas layout. See the [desktop navigation guide](../apps/desktop/README.md#editor-navigation)
+`evidence-api` owns `topology.json`, which lists logical context ownership and
+cross-context dependencies. An optional workspace deployment overlay groups selected
+operations into deployment units and writes their cross-unit topology alongside the
+release contracts. See the [API delivery guide](api-projection-v6.md) for the file
+layout and the [desktop navigation guide](../apps/desktop/README.md#editor-navigation)
 for the current controls.
 
 ## Dependency declarations
@@ -164,7 +166,7 @@ Tags drive `@nx/enforce-module-boundaries` in `eslint.config.mjs`:
   test-only `evidence-api/testing` export.
 - `evidence-acceptance` exposes `renderDeliverables`, acceptance renderers and
   typed contract comparison (`runDiff`). `evidence-api` exposes projection and
-  service artifacts; it does not depend on the acceptance runtime.
+  context and optional deployment artifacts; it does not depend on the acceptance runtime.
 
 ## Common commands
 

@@ -47,7 +47,7 @@ pnpm evidence export --workspace examples/commodity-rfp --openapi
 
 The API projection uses business aggregate roots rather than deployment Context
 prefixes. See [API delivery](docs/api-projection-v6.md) for URI rules, HAL and
-gateway ownership.
+context ownership.
 
 ## Unified contracts and acceptance CLI
 
@@ -64,7 +64,7 @@ pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --ver
 pnpm evidence diff ./baseline-workspace ./target-workspace --format markdown
 ```
 
-`export` writes the aggregate and per-service OpenAPI contracts under
+`export` writes the aggregate and context OpenAPI contracts under
 `.evidence/delivery/release/`, the HTTP acceptance suite under `.evidence/acceptance/`,
 and two managed workflows under `.github/workflows/`. Commit these outputs with the model.
 `export --verify` compares generated files byte for byte. Use `--github-only` to

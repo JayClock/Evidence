@@ -76,7 +76,7 @@ the local installer, version preview and GitHub release commands.
   **Esc** closes the active AI surface or clears flow highlighting. Opening **总台账**
   pauses playback. Returning to the canvas restores the selected step.
 - The canvas toolbar controls zoom, fit and **工程透视**. Toggle the lens there or
-  press **Shift+D** on the canvas to see service boundaries, route hints and
+  press **Shift+D** on the canvas to see context boundaries, route hints and
   endpoint cardinalities. The canvas remembers the lens across windows and restarts.
   **更多画布工具** contains canvas texture and selection controls.
 - Inspect an object on the canvas or in the story’s **节点详情** tab. Use **业务与权责**,

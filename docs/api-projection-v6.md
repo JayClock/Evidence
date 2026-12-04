@@ -1,14 +1,14 @@
-# API delivery (FM v9, projection v10)
+# API delivery (FM v9, projection v11)
 
 FM source documents use schema version 9.0. API snapshots and their export
-manifests use 10.0. Generated HTTP acceptance suites use version 10.
+manifests use 11.0. Generated HTTP acceptance suites use version 11.
 The generated contract uses OpenAPI 3.1 with the business model's version in
-`info.version` and `x-evidence-model-version`.
+`info.version`. The aggregate and all slices contain zero `x-evidence-*` extensions.
 
 ## Business resource addresses
 
 Public paths start at the aggregate's business noun, derived from its business key. Entity UUIDs remain internal references.
-A Context supplies a logical service owner, never a deployment-specific URI prefix.
+Each operation belongs to its model Context UUID. Deployment choices preserve the public URI.
 
 | Resource               | Creation                            | Primary GET                                         |
 | ---------------------- | ----------------------------------- | --------------------------------------------------- |
@@ -56,7 +56,7 @@ multi-subject entrances use top-level collections by omitting `anchorRef`.
 
 A proposal that answers an RFP nests under that RFP through its `references`
 edge and must omit `anchorRef`. A contract that references a proposal gets a
-signing POST under the proposal's detail URI. The contract service owns that
+signing POST under the proposal's detail URI. The Contract Context owns that
 operation. For example, `/novels/{novelId}/adaptation-proposals/{proposalId}/contracts`
 returns `201` with `Location: /contracts/{contractId}` and the same HAL `self`
 URI. An anchored RFP can lead to `/ads/{adId}/promotion/proposal/order` with
@@ -99,8 +99,8 @@ change and should be checked with `evidence diff`.
 
 ## Hypermedia formats
 
-OpenAPI declares the format in `x-evidence-hypermedia-format`. Both formats share
-the same operations, roles, services and journeys. Successful creation and
+OpenAPI declares the response media type on each operation. The projection records
+`hypermediaFormat`. Both formats share the same operations, roles, contexts and journeys. Successful creation and
 acceptance responses identify the canonical GET through `Location` and
 `_links.self`. Collection GETs return linked summaries in
 `_embedded["ev:<collection>"]` and a nonnegative `total`.
@@ -112,8 +112,8 @@ acceptance responses identify the canonical GET through `Location` and
 
 The action key combines the operation purpose and evidence segment, for example
 `confirm-payment`. When keys collide on a resource, the projector adds a
-deterministic suffix. `x-evidence-link-templates` describes possible links for
-each successful response. HAL-FORMS also publishes `x-evidence-action-templates`.
+deterministic suffix. `projection.json` records route-keyed `hypermedia` links and `affordances`.
+The HTTP stubs render these as HAL links or HAL-FORMS action templates.
 Error example bodies use `application/json`.
 
 Both formats declare the `ev` CURIE in `_links.curies` using
@@ -129,8 +129,7 @@ array. Changing the provider changes `href` and `name` while preserving the rel.
 A modeled breach yields a compensation creation entrance beneath the original
 request and a separate canonical resource URI for later reads and confirmations.
 A typed escalation models a hand-off record for the named remedy.
-`x-evidence-conditional-templates` associates each conditional action
-with its branch metadata. Response examples omit those actions. Use
+Each conditional affordance carries its `breachBranch` in the projection. Response examples omit those actions. Use
 `resolveRuntimeHypermedia` with separate availability and URI binding decisions
 for navigation and commands. An action appears when the owner confirms its
 availability and resolves its URI variables. Write handlers must recheck
@@ -142,7 +141,7 @@ compiler rejects ambiguous branches.
 
 Only caller-owned attributes appear in POST input, with
 `additionalProperties: false`. Derived and service-time response fields are
-`readOnly`; derivations retain their `RuleAST` references in `x-evidence-derived`.
+`readOnly`. The domain model records derivation rules and their targets.
 All five Role kinds have zero resource operations. Contract resource GETs admit
 both bound Party Roles played by participants. Fulfillment and breach POSTs
 require the bound `responsibleRoleRef`. Signing admits the bound parties when
@@ -160,8 +159,7 @@ their players with `plays_role`. Update its evidence `responsibleRoleRef` and
 the channel steps' `actorRef` in each story.
 
 A fulfillment confirmation can delegate its POST to a local `role.third_party`
-through `callbackRoleRefs`. OpenAPI lists the allowed parties and delegates in
-`x-evidence-allowed-party-roles` and `x-evidence-allowed-callback-roles`. Services
+through `callbackRoleRefs`. Projected routes list `allowedPartyRoleRefs` and `allowedCallbackRoleRefs`. Implementations
 authenticate the caller and enforce the role and instance policy on every request.
 
 An overlay can move a creation entrance independently of its primary GET. Moving
@@ -177,33 +175,67 @@ request GET exposes `ev:result` once the associated result exists. The runner
 selects the result link by `name` and reads it with a role bound to the result's
 contract. The service checks the request–result instance association.
 
-## Service ownership and delivery
+## Published contracts and context ownership
 
-A service has `routePrefixes` and `routes` (exact route IDs). Topology, OpenAPI
-service extensions, desktop previews and MCP return the same ownership. A contract
-service may own a proposal-signing URI under the channel's business root, so a
-prefix alone is not sufficient to decide ownership.
+`evidence export --openapi` writes the authoritative `openapi.json` under
+`.evidence/delivery/release/`. Each active context gets `contexts/<contextId>/openapi.json`
+and a README. Operations are selected by identity and retain the exact HTTP method,
+URI, request and response schemas, examples and hypermedia of the aggregate.
+A proposal-signing URI can sit under the channel's business root and still belong
+to the Contract Context.
 
-`evidence export --openapi` exports the aggregate `openapi.json` and service
-contracts. `evidence export --hypermedia hal-forms` exports HAL-FORMS contracts
-and matching acceptance artifacts. Use the same format with `export --verify`.
-`renderOutputs` from `@evidence-poc/evidence-api` also emits `topology.json` and
-projection artifacts. Each operation appears unchanged in its service view,
-including hypermedia templates that point to other services.
-`topology.json` describes modeled subject references, signing and capability
-outcomes; it does not prescribe containers, transports or runtime dependencies.
-There is no generated Compose or broker configuration.
+`topology.json` lists contexts, their routes and links. `projection.json` supplies
+route ownership, the navigation graph and generated metadata to the tools. Use the
+model in `.evidence/model/` for rules, roles and stories. The desktop's context
+boundary view and the MCP tool `read_context_topology` use the same context IDs.
+The separate MCP tool `parse_service_blueprint` parses a business blueprint table.
 
-Compare two workspaces before release:
+### Migrating from projection v10
 
-```bash
-pnpm evidence diff ./baseline-workspace ./candidate-workspace --format markdown
+Regenerate the release, acceptance suite and managed workflows together with
+`evidence export`. Change consumers of `services/<serviceId>/` to
+`contexts/<contextId>/`, using the model entity UUID. Use `evidence diff <base>
+<target> --context <contextId>` for a published context. For a v10 to v11 upgrade,
+compare the two published aggregate `openapi.json` files directly. Standalone files
+are compared by `oasdiff`. Published workspace slices must identify the same scope.
+
+### Optional deployment overlay
+
+Save `.evidence/deployment.overlay.json` in the workspace, or pass
+`evidence export --deployment-overlay <path>`. An explicit file takes precedence.
+This example assigns the inquiry context and a single payment confirmation from
+`examples/commodity-rfp` to separate units. All other operations belong to `core`.
+
+```json
+{
+  "schemaVersion": "1.0",
+  "defaultUnit": "core",
+  "units": [
+    { "id": "core" },
+    { "id": "inquiry", "includeContexts": ["ea3e7c8c-c206-54ff-9e24-23a1437d3789"] },
+    { "id": "payment-callback", "includeRoutes": ["route.confirm.bbe6000e-09f7-5523-bd9c-5882059d572f"] }
+  ]
+}
 ```
 
-The CLI also compares two published OpenAPI JSON files at the same scope. Use
-that form to compare a v7 release against a v8 release without reprojecting the
-old model. Exit code `1` reports breaking changes. Invalid inputs or tool failures
-also exit nonzero. `oasdiff` checks the declared interface.
+`includeRoutes` takes precedence over `includeContexts`, followed by `defaultUnit`.
+Each effective operation must have exactly one owner. Unknown references produce
+`DEPLOYMENT_TARGET_NOT_FOUND`, overlapping claims produce `DEPLOYMENT_ROUTE_CONFLICT`,
+and missing assignments produce `DEPLOYMENT_ROUTE_UNASSIGNED`. Validation precedes
+publication. The [overlay schema](../libs/evidence-api/schemas/deployment-overlay.schema.json)
+defines the accepted fields and unit IDs.
+
+Configured releases also contain `deployments/<unitId>/openapi.json` and
+`deployments/deployment-topology.json`. The topology records route membership and
+cross-unit `signs`, `capability`, `reads` and `subject` dependencies. A release
+without an overlay contains only the aggregate, context views and their metadata.
+
+To test a unit, run `evidence test --scope <unitId> --target <url>` against its
+implementation. The runner selects its story steps and prerequisites, including
+polling and result reads. `--stub-map` accepts a JSON object or file mapping
+context UUIDs or deployment unit IDs to HTTP URLs. A mapped unit takes precedence
+over its context for external calls. Unmapped prerequisites use local contract
+stubs. The full suite can also run against one deployment URL.
 
 ## Automatic API draft sync
 
@@ -215,17 +247,16 @@ monoliths and multiple deployment units.
 - Draft output is fixed at `<projectRoot>/.evidence/delivery/`.
 - A business Context is the unit of validation and sync. Contract files contain
   the exact operations owned by that Context, not everything under a URI prefix.
-  A blocked Context's existing `services/<contextId>/` files are retained.
+  A blocked Context's existing `contexts/<contextId>/` files are retained.
   Contexts with required HTTP dependencies in blocked scopes also wait; optional
   navigation to excluded routes is not emitted.
-- The generated `openapi.json` includes only the currently ready subset and is
-  marked `x-evidence-delivery-state: partial` when there are blockers. On recovery
+- The generated `openapi.json` includes the currently ready subset. `delivery-status.json` identifies any blocked contexts. On recovery
   it automatically includes the repaired Context. An ambiguous model-level
   failure, such as duplicate IDs, leaves the previous output intact.
 - Desktop sync uses the format declared by the published aggregate contract when
   present. CLI draft sync accepts the `--hypermedia` export option.
 - `delivery-status.json` records the model digest, included/blocked/empty
-  contexts, and the gateway digest. Context manifests record their file digests.
+  contexts, and `aggregateDigest`. Context manifests record their file digests.
   Files are replaced atomically one by one, with the context manifest and status
   placed last. Consumers that need a consistent multi-file read should verify
   the digests and retry on mismatch. No history or backup is generated.
@@ -238,7 +269,7 @@ pnpm evidence export --only-unblocked --verify
 pnpm evidence export --watch
 ```
 
-Desktop changes to the API checklist write `.evidence/delivery/selection.json` and regenerate the draft contracts immediately. All exports allocate the full candidate URI space before including story-bound operations, their required asynchronous polling/result reads, and explicitly selected optional route IDs. A missing selection file selects only the required operations. CLI `--only-unblocked` and `--watch` also refresh the release tree with the selected operations from ready contexts. Full export writes the aggregate and per-service contracts under `.evidence/delivery/release/`, the HTTP suite under `.evidence/acceptance/`, and managed workflows under `.github/workflows/`.
+Desktop changes to the API checklist write `.evidence/delivery/selection.json` and regenerate the draft contracts immediately. All exports allocate the full candidate URI space before including story-bound operations, their required asynchronous polling/result reads, and explicitly selected optional route IDs. A missing selection file selects only the required operations. CLI `--only-unblocked` and `--watch` also refresh the release tree with the selected operations from ready contexts. Full export writes the aggregate and context contracts under `.evidence/delivery/release/`, the HTTP suite under `.evidence/acceptance/`, and managed workflows under `.github/workflows/`.
 
 ## API overlays
 

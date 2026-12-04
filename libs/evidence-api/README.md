@@ -2,7 +2,7 @@
 
 Nx project: `evidence-api`; package: `@evidence-poc/evidence-api`.
 
-Projects an FM model into delivery routes, service topology, OpenAPI 3.1 and HTTP
+Projects an FM model into delivery routes, context topology, OpenAPI 3.1 and HTTP
 journeys, validates overlays and examples, and publishes deterministic contract
 artifacts. This package does **not** generate Bruno collections, execute HTTP
 acceptance, or spawn `oasdiff`. Those concerns live in
@@ -27,16 +27,17 @@ pnpm exec nx build cli
 pnpm evidence export --openapi
 ```
 
-The CLI exports the aggregate `openapi.json`. For the full projection, including
-`services/<serviceId>/openapi.json`, topology and the manifest, use
+The CLI exports the aggregate `openapi.json`, `contexts/<contextId>/openapi.json`,
+topology and projection. Add `.evidence/deployment.overlay.json` for deployment unit
+views. For a full hand-off with an integrity manifest, use
 `loadModel` / `buildProjection` and `renderOutputs` from this package. Pass the
 optional pinned check report to `loadModel` and a validated overlay to
 `buildProjection`; these inputs are not accepted by `evidence export`. Overlays
 may adjust routes and journeys but cannot invent model semantics or hide errors.
 
 See [API delivery](../../docs/api-projection-v6.md) for resource addresses, HAL,
-logical service ownership and compatibility checks. API snapshots and
-manifests use schema 10.0; FM sources use schema 9.0.
+logical context ownership and compatibility checks. API snapshots and
+manifests use schema 11.0; FM sources use schema 9.0.
 
 ## Story facts in OpenAPI and Bruno
 
