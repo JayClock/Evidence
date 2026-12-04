@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:73938e680c3755af11123f7b6ae06b815e250d6ad93bb599babc0b70d18b3ee2",
+  "claims": [
+    {
+      "id": "claim_8f09d2f9e00849f7b31f776628bec281",
+      "statement": "Pi 评测通过内存 MCP 连接建模工具，并结合模型检查与独立裁判。",
+      "evidence": [
+        {
+          "resource": "repo://docs/workspace-layout.md",
+          "version": "repo-file-v1:sha256:57b987a60dab571747f8867394952545aae61576266dd581fefccf77eb73fcaa"
+        },
+        {
+          "resource": "repo://libs/evidence-evals/promptfoo/defaults.yaml",
+          "version": "repo-file-v1:sha256:c5e15b816e4d442cb444892cdd8216f8bb6b5bc437942e0e36bdc1683334aaed"
+        }
+      ]
+    },
+    {
+      "id": "claim_ade4666f75a14e3c93d01901dee23aaf",
+      "statement": "回归、能力、删节指令对照与模型三轮矩阵分别衡量稳定性、探索能力、提示贡献与模型升级风险。",
+      "evidence": [
+        {
+          "resource": "repo://libs/evidence-evals/README.md",
+          "version": "repo-file-v1:sha256:b6a2193afa72164f4d4633761c7b788cb8f15811b89e3c0a2cc9a92f86f81549"
+        },
+        {
+          "resource": "repo://libs/evidence-evals/promptfoo/models.yaml",
+          "version": "repo-file-v1:sha256:e95e4d51fe6375efc96f67c3d591b396eea8f7689ee16041291969289e0e698b"
+        }
+      ]
+    },
+    {
+      "id": "claim_e1d7f0bd58a1484d98a764b8af940bd8",
+      "statement": "pass@3 和 pass^3 分别统计至少通过一次及三次全过的案例比例，错误另行计数。",
+      "evidence": [
+        {
+          "resource": "repo://libs/evidence-evals/src/promptfoo/matrixReport.ts",
+          "version": "repo-file-v1:sha256:48efb50262178f156fdc32f91e991e1c135f51a6c5ab86f7105a45b652160c5a"
+        }
+      ]
+    },
+    {
+      "id": "claim_ea87c9d7ff5a4dbeba9ee89ff74a54c8",
+      "statement": "轨迹导入只生成待审草稿，不自动将历史工具序列变为正确断言。",
+      "evidence": [
+        {
+          "resource": "repo://libs/evidence-evals/src/sync/importFromLangfuse.ts",
+          "version": "repo-file-v1:sha256:9893de7ccbad56853fc24e706c144ad4f92347f6156feb02ea18a9ba5b4a7747"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T09:55:34.768Z"
+  }
+}

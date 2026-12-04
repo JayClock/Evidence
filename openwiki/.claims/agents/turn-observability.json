@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:71fda2e3d69c51fc5c96f11ce2bd06a63d42adc919fe76c9a44e3eef003aeca0",
+  "claims": [
+    {
+      "id": "claim_e5d6aa527d794078b0ec31220d33771b",
+      "statement": "UI 将连续工具卡分组并对需关注的工具结果提供提示。",
+      "evidence": [
+        {
+          "resource": "repo://libs/desktop/ui-chat/src/assistant-ui/README.md#L11-L15",
+          "version": "repo-lines-v1:sha256:dbd6a4039375a87662296e2804a36e75d13ef42ec8e0006e97812cc25442247f:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDY2ZGMxZTc5ODY0MmY5ZGVlMzViYjUzZmY3N2Y2YmY1Y2VkZjViMmJkNjY1NzNiNzExZGEzZjE3OTAxYWFjZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWI3OTgwOWM3YjlhZTQyZTE1ZDQzNTBhMDIzZTI2MTU1ZWRlZDNkNTQ4N2Y4NDAyOThiN2FiYjBjYzRjNjY1NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWJhMjQzODg5NmE0NjIyNmE5YWU5OGRjYjFhZmRhNTAwM2EyNTliNDdkM2EwMTFiYTExODMxYWU1Yjg0ZDJlYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_9550a5aeeefc478cb5121d26b6df650f",
+      "statement": "内置 Pi 按轮次和工具调用组织 span，并记录用量、重复阻塞和可选内容摘要。",
+      "evidence": [
+        {
+          "resource": "repo://docs/observability-langfuse.md#L3-L23",
+          "version": "repo-lines-v1:sha256:74cc64c6f7e66197615eb6ee923fb4045cdabf32f6b08304ddf776123f23a2a6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAzNGVhMGQ0YzViZWI5NzBiNTE4N2E3MTExZDc1MzBkZWQ1OTRhNWFjYmY0NzVhMjQwNzVlZjA0MGMxOWFlZDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoyLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRhZTBiZDk1MTA4ZTZlMzFiNDE4ZTE1MzgwMmNhMDdkYTQ3ZmMyZDIwMWE1NTE0ODFhOTA5NzMzMWI0NGVjM2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZhYWVhZWJmMmU4YTFmODdmYzUwMmQ4ZDNiYjdlYmEzMDE4YjIwYTJlZmE0ZTUyODY4ZDgxMmE5NmZhMjlmMDEifQ"
+        },
+        {
+          "resource": "repo://libs/evidence-agent/src/telemetry/otlpTelemetry.ts",
+          "version": "repo-file-v1:sha256:c62e902beabe9ac650780396daadd689274fa281dd08fac13e5db9ff565aa050"
+        }
+      ]
+    },
+    {
+      "id": "claim_e7d78c172716407a9442af507d3a1c07",
+      "statement": "内容采集需单独开启，脱敏文本限长 2048 字符。",
+      "evidence": [
+        {
+          "resource": "repo://docs/observability-langfuse.md#L19-L24",
+          "version": "repo-lines-v1:sha256:c21a22c86d2bd0b32458db8be586cfdfdc33a4c617a5318ae1eb81614ae4d1f9:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODczNzk1NjZiY2IxMGI1NGY1OTIxODIzODlkOGYzZmE1NGYxNGVmMjY2NzRmODQ4NDRlMDEyYjhhNTU0MDBmZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzgxMjZhNDNkMmFlN2IzNjJhZWM3NzZkYzNlODhmNWJhMjNlYTczNzM5N2RjODU4NDQ0ZmQ3MWQ5M2ViM2Y5MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWE0OTkxMGE0N2I0NmE3ZWJmMTJlZDhiN2MxNzg0NzJjYmFlYmExNTI0ZjUyZTI3MmU2NDNhODhmNmI5ZmJkZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWJjYWUxODViMmEyYTg4NDljZjkzZTFiMDU2MmFiMzk0MzVmYTcwZDY3ZDI5MmM0ZDkxNWNkZDRiZTJmNTliNCJ9"
+        },
+        {
+          "resource": "repo://libs/evidence-agent/src/telemetry/redactTraceText.ts",
+          "version": "repo-file-v1:sha256:e891b0047c1f2a036ccdc6662d045958bea3cdd255cdd65344dc475834c7d9cd"
+        }
+      ]
+    },
+    {
+      "id": "claim_48e44b8a02c34080b8dcbe1c869cc480",
+      "statement": "四种反馈按原轮次归属并按种类去重，撤销与同字段覆盖使用时间窗口。",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L151-L205",
+          "version": "repo-lines-v1:sha256:84d0c1793f703c44011e9d49847d23b718b8096a855228e845625f67fea0e997:eyJzZWxlY3RlZExpbmVDb3VudCI6NTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzYWI2NTIwOGExZmY5ZjBmNjNkNzZkOGIzOThjNGRjY2VhYTI2Y2I3NWYyZWFmZTZjMzk4ZjgzZmY2ZmRlNTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3MWNlN2E1ODY4OWIxNTAzNmMwMDk1ZDgwMjlkMDE1NWExNWMwNTY1OTA4YmE2YzZmMzhhNTRmMmQwNTk3YjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI4NzI5NDExZmFjOTI4YWQzMjMxNzE4ZWM1OGFiMzUzNjBmNjQ2MmFkNDZjYTU1ZmRjZjY1NmZlZmNjZGM3NDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIxNjk0ODI5ZWJiNmMyM2I5YjY5ZWRmNTVkZWZiZjU5MjI1MmMyMTNlZGEzZDQ4MjY1YTU5Zjc0ZmRiNWQ0OGYifQ"
+        },
+        {
+          "resource": "repo://docs/observability-langfuse.md#L25-L37",
+          "version": "repo-lines-v1:sha256:ea9930d414f0f2e3d694ec9ad358cf6f8cbe82c891366ac2b8239929b193dd79:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM2MjA2ZWJlZDNmOTdiNDVlMGIyNjQxY2ExYWMwYWZjZWU4YjdmMDE0MGY5MTdkYmRkNGQ3MTVlMjhiMDBmNzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRkYjI0ZmE0YjYyYmRmMmI5MzU3YWEyMzQzMTE3ZGE2OTBlMTRmODE4NjQ1MDAxOTUwODRjMTY3MDBhMmRiNmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRiMTlkODlmNTE4YmIyMzc0YzE2ZmJjYWU1NDhkMTE2MGFkMjQyZDY0ZjgzNDQ1NmI1NzBlYTZjNDZhYjEyNDUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-04T09:55:34.768Z"
+  }
+}

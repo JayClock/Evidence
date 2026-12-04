@@ -1,11 +1,11 @@
 ---
 type: guide
 title: 快速开始与任务导航
-description: 安装 Evidence 桌面与 CLI，用商品询价示例检查 FM v8 模型、查看 Story、验证 OpenAPI 和 HTTP 产物，并按任务定位文档。
+description: 安装 Evidence 桌面与 CLI，用商品询价示例检查履约模型、查看 Story、验证 OpenAPI 和 HTTP 产物，并按任务定位文档。
 tags: [quickstart, onboarding, navigation, commands]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-03T04:01:00.253Z
+    at: 2026-12-04T10:30:36.189Z
 sources:
   - id: openwiki-source-5466111549d3bdae4dce66a7
     resource: repo://apps/cli/package.json
@@ -13,6 +13,8 @@ sources:
     resource: repo://apps/cli/src/commands/story.ts
   - id: openwiki-source-69d58f985d20203ea0c2f899
     resource: repo://apps/cli/src/router.ts
+  - id: openwiki-source-50653d85dd136bcea03c759a
+    resource: repo://apps/desktop/README.md
   - id: openwiki-source-55138c775f581f8c989ca7dc
     resource: repo://apps/desktop/src/main/agentRuntime.ts
   - id: openwiki-source-8a985fe113b4313884662500
@@ -53,16 +55,16 @@ sources:
     resource: repo://package.json
   - id: openwiki-source-98d5ddb014a0fd4d678f6f2a
     resource: repo://tsconfig.json
-generated: { by: "codex", at: "2026-12-03T04:01:00.253Z" }
+generated: { by: "codex", at: "2026-12-04T10:30:36.189Z" }
 ---
 
 # 快速开始与任务导航
 
-Evidence 是语言无关的业务建模工作台：先描述权责、请求时段、确认时刻和派生规则，再投影接口与验收。画布、CLI、传感器和生成器共享一个领域模型，生成契约不是实现后端。
+Evidence 工作台采用履约建模法。先描述权责、请求时段、确认时刻和派生规则，再投影接口与验收。画布、CLI、传感器和生成器共享一个领域模型，生成契约不是实现后端。
 
 ## 从干净环境启动
 
-工作区有 desktop、CLI 两个应用和二十六个库，使用 Node.js 22、pnpm 12.16.1 与 Nx。验收使用 Node HTTP；API 比较另外准备固定原生 oasdiff，不需要 Go 或 Docker。
+桌面与 CLI 共用建模和投影库，使用 Node.js 22、pnpm 12.16.1 与 Nx。验收使用 Node HTTP；API 比较另外准备固定原生 oasdiff，不需要 Go 或 Docker。
 
 ```bash
 pnpm install
@@ -72,15 +74,15 @@ pnpm evidence --help
 pnpm desktop                   # 启动 Electron 工作台
 ```
 
-工作区包通过 @evidence-poc/source 读取源文件；遗漏该解析条件可能回退到 dist。删除 node_modules 后需要重装依赖与 oasdiff。
+工作区包通过 @evidence-poc/source 读取源文件；遗漏该解析条件可能回退到 dist。删除 node_modules 后需要重装依赖与 oasdiff。根目录的 build/test/lint 交由 Nx 分发，evidence 调用 apps/cli/dist 的入口，也有 inspect/export/diff 的根脚本。
 
 ## 用商品询价案例走通 CLI
 
-在已有目录可运行 `pnpm evidence init --workspace /path/to/project --name '履约模型'`，不会覆盖既有 .evidence。FM v9 模型保存在 `.evidence/model/` 下的 model.json、entities、relationships、rules、stories。没有额外的项目指令树；桌面使用随包 schema 和提示。
+在已有目录可运行 `pnpm evidence init --workspace /path/to/project --name '履约模型'`，不会覆盖既有 .evidence。履约模型保存在 `.evidence/model/` 下的 model.json、entities、relationships、rules、stories。没有额外的项目指令树；桌面使用随包 schema 和提示。
 
 ```bash
 pnpm evidence inspect --workspace examples/commodity-rfp --json
-pnpm evidence check --workspace examples/commodity-rfp --scope context.commodity-order --json
+pnpm evidence check --workspace examples/commodity-rfp --scope c4ba2d7b-cf05-58b9-95e4-d24365c36c34 --json
 pnpm evidence story --workspace examples/commodity-rfp --flow order-from-quotation
 pnpm evidence export --workspace examples/commodity-rfp --verify
 ```
@@ -95,13 +97,13 @@ pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --jso
 
 ## 开始桌面工作
 
-打开已有工作区或选模板；从资料导入会建立空白工作区，再把原文交给画布 AI 起草。AI 设置可选内置 Pi 或外部 ACP CLI。默认使用业务画布，Dev Mode 增加工程与交付信息。Mod+1 打开总台账，Mod+2/3/4 对应问题、业务流和对象目录，Mod+K 搜命令。
+打开已有工作区或选模板；从资料导入会建立空白工作区，再把原文交给画布 AI 起草。AI 设置可选内置 Pi 或外部 ACP CLI。画布确定性布局。Cmd/Ctrl+1 打开总台账，Cmd/Ctrl+2 打开体检，Cmd/Ctrl+3 播放业务流。Alt+D 打开交付中心，Shift+D 切换工程透视，Cmd/Ctrl+, 配置模型。Cmd/Ctrl+Enter 保留 AI 修改，Cmd/Ctrl+Backspace 撤回。
 
 内置与外部 ACP 使用本地 MCP 工具；外部通用 MCP 客户端也可启动 --mcp-stdio 代理。写入在主进程按 revision 提交，并在画布对话内保留或撤回；待审事务不会当成已保存修订。已保留或直接修改的模型自动保存，产物基于确认的磁盘版本更新；外部改写冲突需要显式重载。
 
 ## 先分清几个门槛
 
-- **静态一致性不等于 scope 完整，不等于 HTTP 验收，更不等于业务批准。** FM check v6 的 testExampleCount 计声明的故事步骤；不会执行后端。
+- **静态一致性不等于 scope 完整，不等于 HTTP 验收，更不等于业务批准。** 静态报告的 testExampleCount 计声明的故事步骤；不会执行后端。
 - **草稿不是发布。** 交付要处理范围完整性、API 覆盖和破坏性变化。CI 的 export --verify 只比字节，不改输出。
 - **双验收 gate 按基线选场景。** Regression 跑基线流程；DoD 跑新增或变化的流程。Pending 表示未通过，不当成执行成功。
 - **故事与推演不是 HTTP 验收。** 前者可离线呈现或求值，只有 evidence test 对实际测试后端执行请求。
@@ -111,12 +113,12 @@ pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --jso
 | 任务/问题 | 页面 |
 | --- | --- |
 | CLI导出、真实验收、regression/DoD、pending、CI baseline | [统一CLI与双门禁](./workflows/cli-governance.md) |
-| 包依赖、两应用、universal/Node/browser边界 | [系统架构](./architecture/overview.md) |
-| FM可写什么、Zod strict/refinement、责任/引用红线 | [FM 语言](./language/fm-dsl.md) |
+| 包依赖、应用、universal/Node/browser边界 | [系统架构](./architecture/overview.md) |
+| 履约建模法的 DSL 能表达什么，Zod 如何校验责任与引用 | [模型语言](./language/fm-dsl.md) |
 | 金额/截止时间谁提供、native CEL属性lineage、文本来源 | [关键数据与来源](./language/key-data-and-provenance.md) |
 | 工作区、源文件、摘要与写入冲突 | [源格式](./model/source-formats.md) |
 | Immer recipes、RFC6902安全、原子历史和选择 | [模型变更与会话](./model/commands-and-session.md) |
-| 静态v6证明什么、scope、CEL精确整数/样例oracle | [检查与样例求值](./model/checks-and-simulation.md) |
+| 静态检查证明什么、scope、CEL精确整数/样例oracle | [检查与样例求值](./model/checks-and-simulation.md) |
 | sensor severity、版本化stage gate、治理策略 | [传感器](./agents/sensor-orchestration.md) |
 | ACP/Pi 会话、随包指令、镜像与补丁 | [内置Agent](./agents/pi-harness.md) |
 | 外部 Cursor/Claude、socket、超时和工具 | [MCP](./agents/mcp-integration.md) |
@@ -129,3 +131,5 @@ pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --jso
 | 文本导入、对话内复核、Agent补丁审查 | [摄取与审查](./desktop/ingestion-and-patch-review.md) |
 | setup、Nx/Forge、边界lint、CI/OpenWiki维护 | [构建与维护](./operations/build-and-package.md) |
 | 选最窄测试、fixtures、注入/真实socket/SUT/browser验证 | [验证策略](./testing/verification-strategy.md) |
+| 聊天工具分组、OTLP 用量、操作反馈归属 | [建模轮次与反馈](./agents/turn-observability.md) |
+| Promptfoo 回归、能力、指令消融与模型矩阵 | [Agent 评测](./testing/agent-evaluations.md) |
