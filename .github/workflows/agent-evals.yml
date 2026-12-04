@@ -1,0 +1,120 @@
+name: Agent evaluations
+
+on:
+  pull_request:
+    paths:
+      - 'libs/evidence-agent/**'
+      - 'libs/evidence-agent-sensors/**'
+      - 'libs/evidence-tools/**'
+      - 'libs/evidence-mcp/**'
+      - 'libs/evidence-model-core/**'
+      - 'libs/evidence-evals/**'
+      - 'examples/**/.evidence/model/**'
+      - 'examples/*/README.md'
+      - '.github/workflows/agent-evals.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: agent-evals-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NX_DAEMON: 'false'
+  PROMPTFOO_DISABLE_TELEMETRY: '1'
+  PROMPTFOO_DISABLE_UPDATE: '1'
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm api:setup
+      - run: pnpm nx build evidence-evals
+      - name: Locate the Promptfoo cache
+        run: echo "PROMPTFOO_CACHE_PATH=$HOME/.cache/promptfoo" >> "$GITHUB_ENV"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/promptfoo
+          key: promptfoo-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'libs/evidence-evals/promptfoo/**') }}
+      - name: Verify model access is configured
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: test -n "$OPENAI_API_KEY" || { echo 'Agent evaluations require the OPENAI_API_KEY repository secret.' >&2; exit 1; }
+      - name: Run the base revision for comparison
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          PROMPTFOO_CACHE_PATH: ${{ runner.temp }}/promptfoo-base-cache
+        run: |
+          if git cat-file -e "$BASE_SHA:libs/evidence-evals/promptfoo/regression.yaml"; then
+            git worktree add --detach "$RUNNER_TEMP/evals-base" "$BASE_SHA"
+            cd "$RUNNER_TEMP/evals-base"
+            pnpm install --frozen-lockfile
+            pnpm api:setup
+            pnpm evals:regression --no-table || test "$?" = 100
+            cp dist/evals/regression.json "$RUNNER_TEMP/base.json"
+          fi
+      - name: Gate on all three regression runs
+        id: regression
+        uses: promptfoo/promptfoo-action@267cd4081aea4fa330164d33a4779cd9d092c2d7 # v1
+        env:
+          PROMPTFOO_CONFIG_DIR: ${{ runner.temp }}/promptfoo-head
+        with:
+          github-token: ${{ github.token }}
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          config: libs/evidence-evals/promptfoo/regression.yaml
+          promptfoo-version: '0.127.0'
+          force-run: 'true'
+          use-config-prompts: 'true'
+          repeat: '3'
+          repeat-min-pass: '3'
+          fail-on-threshold: '100'
+          no-share: 'true'
+          no-table: 'true'
+          disable-comment: 'true'
+      - name: Export the PR results
+        if: "!cancelled() && (steps.regression.outcome == 'success' || steps.regression.outcome == 'failure')"
+        env:
+          PROMPTFOO_CONFIG_DIR: ${{ runner.temp }}/promptfoo-head
+        run: pnpm exec promptfoo export eval latest -o dist/evals/regression.json
+      - name: Comment with the before and after results
+        if: "!cancelled() && github.event_name == 'pull_request' && hashFiles('dist/evals/regression.json') != ''"
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('node:fs');
+            function summary(path) {
+              if (!fs.existsSync(path)) return 'Suite unavailable on the base revision';
+              const { successes, failures, errors } = JSON.parse(fs.readFileSync(path)).results.stats;
+              const total = successes + failures + errors;
+              return `${successes}/${total} passed (${(100 * successes / total).toFixed(1)}%), ${errors} errors`;
+            }
+            await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number,
+              body: `**Agent regression** · each case must pass 3/3\n\n| Revision | Result |\n|---|---|\n| Base | ${summary(process.env.RUNNER_TEMP + '/base.json')} |\n| Proposed merge | ${summary('dist/evals/regression.json')} |` });
+      - name: Run the capability suite on manual dispatch
+        if: "!cancelled() && github.event_name == 'workflow_dispatch' && steps.regression.outcome != 'skipped'"
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          pnpm evals:capability --no-table || test "$?" = 100
+          node -e "const {errors} = require('./dist/evals/capability.json').results.stats; if (errors) throw Error(errors + ' capability errors')"
+      - uses: actions/upload-artifact@v4
+        if: "!cancelled() && hashFiles('dist/evals/*.json') != ''"
+        with:
+          name: agent-evals
+          path: dist/evals/*.json

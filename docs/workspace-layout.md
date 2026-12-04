@@ -64,7 +64,7 @@ ignored. Every key in it is there for a reason:
 | -------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `nodeLinker`               | `hoisted`                                                                   | Electron Forge walks the app's runtime tree with `flora-colossus`, which does not follow pnpm's symlinks; Forge's docs require a hoisted linker. This also keeps `apps/desktop` packaging working.  |
 | `blockExoticSubdeps`       | `false`                                                                     | `electron-winstaller` depends on `@electron/node-gyp` through a git URL, and pnpm refuses transitive exotic dependencies by default.                                                                |
-| `allowBuilds`              | electron, nx, `@swc/core`, protobufjs, `@google/genai`, electron-winstaller, fs-xattr, macos-alias | Enables lifecycle scripts for the runtime, build tools and native installer helpers. The DMG maker uses fs-xattr and macos-alias. |
+| `allowBuilds`              | esbuild, electron, nx, `@swc/core`, protobufjs, `@google/genai`, electron-winstaller, fs-xattr, macos-alias | Enables lifecycle scripts for the runtime, build tools and native installer helpers. The DMG maker uses fs-xattr and macos-alias. |
 | `minimumReleaseAgeExclude` | the `@earendil-works/pi-*@1.5.2` set                                        | pnpm 12 refuses packages published inside a quarantine window. The Pi SDK is the modeling runtime and is pinned exactly, so the exemption is per version: a newer release has to be reviewed again. |
 
 Because the linker is hoisted, an undeclared import can still resolve locally;
@@ -155,6 +155,11 @@ Tags drive `@nx/enforce-module-boundaries` in `eslint.config.mjs`:
 - `evidence-agent-sensors` runs native checks and produces reports. Its
   `/browser` entry exposes reports and summaries for the renderer.
   The agent's existing entry points forward their sensor APIs.
+- `evidence-evals` owns the Promptfoo provider, example-backed fixtures and
+  regression and capability suites. Its `scope:evals` may consume model, shared,
+  API, Agent and MCP libraries. Production projects prohibit dependencies on
+  `scope:evals`. The provider connects Pi to the MCP registry over the SDK’s
+  in-memory transport. See the [evaluation guide](../libs/evidence-evals/README.md).
 - `evidence-tools` is a universal domain library: one registry of validated
   patch/recipe operations and write-safety metadata. `evidence-mcp` serves
   these operations and the read tools to every Agent. The host owns approvals,
