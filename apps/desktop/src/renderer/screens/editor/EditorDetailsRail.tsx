@@ -125,24 +125,6 @@ export const EditorDetailsRail = ({
               void dispatchIntent({ focus });
             }
       }
-      onClarifyGap={
-        modelActionsBlocked
-          ? undefined
-          : (nodeId, gap) => {
-              revealOnGraph(nodeId);
-              void dispatchIntent({
-                focus: { kind: 'entities', nodeIds: [nodeId] },
-                prompt: {
-                  contract:
-                    '请读取这张凭证，和我核对它属于哪份合同，确认后再补齐合同归属。',
-                  completion:
-                    '请读取这项履约请求，和我核对哪些交付事实能证明完成，确认后再补齐完成规则。',
-                  request:
-                    '请读取这张凭证，和我核对它回应的履约请求及其示例依据。',
-                }[gap],
-              });
-            }
-      }
       playback={story}
       reviewPending={patchReview.review !== null}
       pendingPersistence={state.persistence.kind !== 'persisted'}

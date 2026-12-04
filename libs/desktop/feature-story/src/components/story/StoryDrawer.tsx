@@ -15,7 +15,7 @@ import {
 } from '@evidence-poc/desktop-ui-kit';
 import type { StoryPlaybackController } from '../../state/useStoryPlayback';
 import { StorySandboxPane } from './StorySandboxPane';
-import { StorySceneSheet, type ClarifyStoryGap } from './StorySceneSheet';
+import { StorySceneSheet } from './StorySceneSheet';
 
 const techDetailsKey = 'evidence.story.techDetailsOpen';
 
@@ -37,7 +37,6 @@ interface StoryDrawerProps {
   aiConfigured?: boolean;
   onConfigureAi?: () => void;
   onReturnToCanvas: () => void;
-  onClarifyGap?: ClarifyStoryGap;
   onOpenBranchEntity?: (nodeId: string) => void;
   onDiscussWhatIf?: (focus: WhatIfFocus) => void;
   reviewPending?: boolean;
@@ -59,7 +58,6 @@ export const StoryDrawer = ({
   aiConfigured = true,
   onConfigureAi,
   onReturnToCanvas,
-  onClarifyGap,
   onOpenBranchEntity,
   onDiscussWhatIf,
   reviewPending = false,
@@ -103,7 +101,7 @@ export const StoryDrawer = ({
     setView('evolution');
     evolutionTab.current?.focus();
   };
-  const { step, scene, checklist } = playback;
+  const { step, scene, keyData } = playback;
   const title = flowTitle ?? playback.projection?.storyTitle;
   return (
     <section
@@ -165,22 +163,11 @@ export const StoryDrawer = ({
           className="mx-auto min-h-0 w-full max-w-2xl flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-3.5 data-[state=active]:flex"
         >
           {title && <h3 className="break-words font-semibold">{title}</h3>}
-          {step && scene && checklist ? (
+          {step && scene && keyData ? (
             <StorySceneSheet
               key={`${playback.projection?.flowId}:${step.storyId}:${step.stepId}`}
               scene={scene}
-              checklist={checklist}
-              ready={playback.ready}
-              onClarifyGap={onClarifyGap}
-              onExploreStep={
-                step.entityKind === 'fulfillment_request' &&
-                !playback.blockedScenes.has(step.sequence)
-                  ? () => {
-                      playback.pause();
-                      revealWhatIf();
-                    }
-                  : undefined
-              }
+              keyData={keyData}
             />
           ) : null}
           {step && (

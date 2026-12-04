@@ -22,16 +22,15 @@ const setup = async ({
   breach = false,
   noRules = false,
   withDeadline = true,
-  unassignedConfirmation = false,
   aiConfigured = true,
   reviewPending = false,
   canRevealEntity = true,
   model = createDesktopStoryFixture(),
-  initialFlow = storyFlow(),
   drawerPlayback = (playback: StoryPlaybackController) => playback,
 } = {}) => {
   vi.useFakeTimers();
   const api = installDesktopApi();
+  const initialFlow = storyFlow();
   const flow = {
     ...initialFlow,
     steps: initialFlow.steps.map((step) =>
@@ -65,12 +64,6 @@ const setup = async ({
     ),
   );
   const document = empty ? createEmptyDomainModel() : model;
-  if (unassignedConfirmation) {
-    const confirmation = document.entities.find(
-      ({ id }) => id === '6f95bdde-3c9e-530c-a110-0eb3b699638a',
-    );
-    if (confirmation?.category === 'evidence') delete confirmation.contextRef;
-  }
   if (noRules) document.rules = [];
   if (breach) {
     document.rules.push({
@@ -85,7 +78,6 @@ const setup = async ({
       expression: 'now > request.expired_at',
     });
   }
-  const onClarifyGap = vi.fn();
   const onReturnToCanvas = vi.fn();
   const onOpenBranchEntity = vi.fn();
   const onDiscussWhatIf = vi.fn();
@@ -115,7 +107,6 @@ const setup = async ({
           onConfigureAi={onConfigureAi}
           onReturnToCanvas={onReturnToCanvas}
           onOpenBranchEntity={canRevealEntity ? onOpenBranchEntity : undefined}
-          onClarifyGap={onClarifyGap}
           onDiscussWhatIf={onDiscussWhatIf}
           reviewPending={reviewPending}
           pendingPersistence
@@ -132,7 +123,6 @@ const setup = async ({
     api,
     unmount,
     flow,
-    onClarifyGap,
     onReturnToCanvas,
     onDiscussWhatIf,
     onConfigureAi,
@@ -173,11 +163,9 @@ describe('StoryDrawer', () => {
         name: /经办方：供货方.*要求采购方验收交付成果.*《交付请求》.*接收方：采购方/,
       }),
     ).toBeVisible();
-    const checks = screen.getByRole('region', { name: '前置检查与归属确认' });
-    expect(checks).toHaveTextContent('待采购方落实交付确认');
-    expect(checks).toHaveTextContent('本步履约请求 (交付请求)');
-    expect(checks).toHaveTextContent('标的物：待明确');
-    expect(checks).toHaveClass('bg-warning-subtle');
+    expect(
+      screen.queryByRole('region', { name: '前置检查与归属确认' }),
+    ).toBeNull();
     expect(screen.getByRole('article', { name: '业务单据' })).toHaveTextContent(
       '交付请求',
     );
@@ -185,9 +173,6 @@ describe('StoryDrawer', () => {
     expect(
       screen.getByRole('heading', { name: /《交付确认》.*义务方：采购方/ }),
     ).toBeVisible();
-    expect(
-      screen.getByRole('region', { name: '前置检查与归属确认' }),
-    ).toHaveTextContent('前置履约请求已关联 (交付请求)');
     fireEvent.mouseDown(screen.getByRole('tab', { name: '节点详情' }), {
       button: 0,
     });
@@ -251,7 +236,6 @@ describe('StoryDrawer', () => {
   it('keeps the selected What-If trigger while inspecting a node and dispatches it to the shared conversation', async () => {
     const { onDiscussWhatIf } = await setup({ noRules: true });
     fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
-    fireEvent.click(screen.getByRole('button', { name: '推演此步' }));
     const sandbox = within(
       screen.getByRole('region', { name: '分支推演 (What-If)' }),
     );
@@ -301,59 +285,6 @@ describe('StoryDrawer', () => {
     expect(card.getByText(/合同参数/)).toBeVisible();
   });
 
-  it('checks the causal request on a confirmation and directs each gap to its own evidence', async () => {
-    const { onClarifyGap } = await setup({
-      noRules: true,
-      unassignedConfirmation: true,
-    });
-    fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
-    fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
-    const checklist = within(
-      screen.getByRole('region', { name: '前置检查与归属确认' }),
-    );
-    expect(checklist.getByText('权利方：供货方')).toBeVisible();
-    expect(checklist.getByText('义务方：采购方')).toBeVisible();
-    expect(checklist.getByText('约定交付：验收交付成果')).toBeVisible();
-    fireEvent.click(checklist.getByRole('button', { name: '补齐合同归属' }));
-    fireEvent.click(checklist.getByRole('button', { name: '补齐完成规则' }));
-    expect(onClarifyGap.mock.calls).toEqual([
-      ['6f95bdde-3c9e-530c-a110-0eb3b699638a', 'contract'],
-      ['9f790b4d-f91f-59f1-afa0-5408679f49dd', 'completion'],
-    ]);
-  });
-
-  it('shows pre-contract ownership for an inquiry anchored to a fixture', async () => {
-    const model = createDesktopStoryFixture({ withFixture: true });
-    const story = model.stories[0]!;
-    const step = story.steps[0]!;
-    const evidence = model.entities.find(({ id }) => id === step.workObjectRef);
-    if (evidence?.category !== 'evidence') throw new Error('missing evidence');
-    const contextRef = '01000009-0000-5000-8000-000000000000';
-    model.entities.push({
-      type: 'entity',
-      id: contextRef,
-      key: 'context.inquiry',
-      category: 'context',
-      kind: 'pre_contract',
-      name: 'Inquiry',
-      label: '询价上下文',
-    });
-    evidence.kind = 'rfp';
-    evidence.contextRef = contextRef;
-    evidence.anchorRef = story.fixtures![0]!.workObjectRef;
-    step.activity = '发出询价';
-    const [initialFlow] = resolveStoryTraces(model);
-    await setup({ model, initialFlow });
-    const checklist = screen.getByRole('region', {
-      name: '前置检查与归属确认',
-    });
-    expect(checklist).toHaveTextContent('✓ 前期磋商归属已确认 (询价上下文)');
-    expect(checklist).toHaveClass('bg-success-subtle');
-    expect(
-      within(checklist).queryByRole('button', { name: '补齐合同归属' }),
-    ).toBeNull();
-  });
-
   it('does not offer a question on the contract and jumps to a fulfillment step', async () => {
     const { onDiscussWhatIf } = await setup();
     expect(screen.getByText(/合同步骤记录双方的约定/)).toBeVisible();
@@ -368,24 +299,16 @@ describe('StoryDrawer', () => {
     expect(onDiscussWhatIf).not.toHaveBeenCalled();
   });
 
-  it('opens the sandbox from the current request and returns there from the confirmation', async () => {
+  it('shows What-If on the request and returns focus there from the confirmation', async () => {
     const { onDiscussWhatIf } = await setup();
-    expect(screen.queryByRole('button', { name: '推演此步' })).toBeNull();
     const next = screen.getByRole('button', { name: /下一步/ });
     fireEvent.click(next);
-    fireEvent.click(screen.getByRole('button', { name: '自动播放' }));
-    const notes = within(
-      screen.getByRole('region', { name: '前置检查与归属确认' }),
+    const sandbox = within(
+      screen.getByRole('region', { name: '分支推演 (What-If)' }),
     );
-    fireEvent.click(notes.getByRole('button', { name: '推演此步' }));
-    expect(
-      screen.getByRole('heading', { name: '分支推演 (What-If)' }),
-    ).toHaveFocus();
-    expect(screen.getByRole('tabpanel', { name: '剧情演进' })).toBeVisible();
-    expect(screen.getByRole('button', { name: '自动播放' })).toBeVisible();
+    expect(sandbox.getByRole('button', { name: /^逾期未交/ })).toBeVisible();
     expect(screen.getByText('第 2 / 3 步')).toBeVisible();
     fireEvent.click(next);
-    expect(screen.queryByRole('button', { name: '推演此步' })).toBeNull();
     expect(screen.getByText(/履约确认记录已达成的履约结果/)).toBeVisible();
     expect(
       screen.queryByRole('button', { name: '与 AI 探讨异常处置' }),
@@ -399,21 +322,6 @@ describe('StoryDrawer', () => {
     expect(onDiscussWhatIf).not.toHaveBeenCalled();
   });
 
-  it('hides the sandbox shortcut when the displayed request is blocked', async () => {
-    const request = storySnapshot().selected!.projection.scenes[1]!;
-    await setup({
-      drawerPlayback: (playback) => ({
-        ...playback,
-        blockedScenes: new Map([[request.stepIndex, request]]),
-      }),
-    });
-    fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
-    expect(screen.getByRole('article', { name: '业务单据' })).toHaveTextContent(
-      '交付请求',
-    );
-    expect(screen.queryByRole('button', { name: '推演此步' })).toBeNull();
-  });
-
   it('falls back to returning to the canvas from the sandbox when no entity action is supplied', async () => {
     const { onReturnToCanvas } = await setup({
       canRevealEntity: false,
@@ -422,7 +330,6 @@ describe('StoryDrawer', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
     expect(screen.queryByRole('button', { name: '定位结构画布' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: '推演此步' }));
     fireEvent.click(screen.getByRole('button', { name: '在画布查看履约请求' }));
     expect(onReturnToCanvas).toHaveBeenCalledOnce();
   });
@@ -526,7 +433,6 @@ describe('StoryDrawer', () => {
     expect(screen.getByRole('article', { name: '业务单据' })).toHaveTextContent(
       '仲裁移交凭证',
     );
-    expect(screen.queryByRole('button', { name: '推演此步' })).toBeNull();
     expect(screen.getByText(/过程凭证用于佐证履约事实/)).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: /前往「交付请求/ }));
     expect(screen.getByText('第 2 / 3 步')).toBeVisible();
@@ -555,6 +461,5 @@ describe('StoryDrawer', () => {
     await setup({ empty: true });
     expect(screen.getByRole('tab', { name: '节点详情' })).toBeVisible();
     expect(screen.queryByRole('article', { name: '本幕叙事' })).toBeNull();
-    expect(screen.queryByRole('button', { name: '推演此步' })).toBeNull();
   });
 });

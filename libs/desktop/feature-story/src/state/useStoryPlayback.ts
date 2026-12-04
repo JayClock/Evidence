@@ -18,7 +18,7 @@ import type {
   StoryStepAST,
 } from '@evidence-poc/evidence-schema';
 import { previewJourneyStep } from './journeyPreview';
-import { sceneChecklist } from './sceneChecklist';
+import { sceneKeyData } from './sceneKeyData';
 import { modeledStoryOutcomes, stepRef, storyForks } from './storyForks';
 import {
   blockedStoryScenes,
@@ -126,10 +126,9 @@ export const useStoryPlayback = ({
     () => (flow ? storyForks(flows, flow) : undefined),
     [flows, flow],
   );
-  const checklist = useMemo(
-    () =>
-      graph && flow && scene ? sceneChecklist(graph, flow, scene) : undefined,
-    [graph, flow, scene],
+  const keyData = useMemo(
+    () => (graph && scene ? sceneKeyData(graph, scene) : undefined),
+    [graph, scene],
   );
   const flowReady =
     enabled && !loading && !error && !stale && flow !== undefined;
@@ -392,7 +391,7 @@ export const useStoryPlayback = ({
     pause,
     step,
     scene,
-    checklist,
+    keyData,
     scenes,
     forksByStep,
     forkedFrom: flow?.forkedFrom,

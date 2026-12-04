@@ -215,12 +215,10 @@ describe('Editor playback', () => {
         error: '外部源文件已更新',
       });
     });
+    expect(screen.getByRole('button', { name: '自动播放' })).toBeDisabled();
     expect(
-      within(screen.getByRole('region', { name: '业务故事' })).getByRole(
-        'button',
-        { name: '推演此步' },
-      ),
-    ).toBeDisabled();
+      screen.queryByRole('region', { name: '分支推演 (What-If)' }),
+    ).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '重新加载' }));
     fireEvent.click(
       within(screen.getByRole('alertdialog')).getByRole('button', {

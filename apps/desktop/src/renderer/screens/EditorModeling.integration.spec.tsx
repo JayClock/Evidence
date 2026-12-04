@@ -692,52 +692,6 @@ describe('Editor modeling and patch review', () => {
     expect(api.calls.prompt).toHaveLength(0);
   });
 
-  it('reopens the same conversation to clarify a gap from story playback', async () => {
-    const document = createDesktopStoryFixture();
-    document.rules = [];
-    const api = readyProject(document);
-    api.story.load = vi.fn(async ({ document, preferredFlowId }) =>
-      storySnapshot(
-        document ? resolveStoryTraces(document) : [],
-        preferredFlowId,
-      ),
-    );
-    render(<EditorScreen rootPath="/models/procurement" />);
-    await readyCanvas();
-    const input = screen.getByRole('textbox', { name: '业务场景' });
-    fireEvent.change(input, { target: { value: '先核对采购履约流' } });
-    fireEvent.keyDown(input, { key: 'Enter' });
-    await waitFor(() => expect(input).toHaveValue(''));
-    await startCanvasSimulation();
-    const story = within(
-      await screen.findByRole('region', { name: '业务故事' }),
-    );
-    expect(
-      screen.getByRole('region', { name: '画布 AI 对话' }),
-    ).toHaveTextContent('先核对采购履约流');
-    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
-    const clarify = await story.findByRole('button', { name: '补齐完成规则' });
-    await waitFor(() => expect(clarify).toBeEnabled());
-    fireEvent.click(clarify);
-
-    const dock = await screen.findByRole('region', { name: '画布 AI 对话' });
-    expect(dock).toHaveTextContent('先核对采购履约流');
-    expect(
-      within(dock).getByRole('button', { name: '交付请求' }),
-    ).toBeVisible();
-    expect(screen.queryByRole('region', { name: '业务故事' })).toBeNull();
-    await waitFor(() =>
-      expect(api.calls.prompt.at(-1)).toMatchObject({
-        text: expect.stringContaining('补齐完成规则'),
-        focus: {
-          kind: 'entities',
-          nodeIds: ['9f790b4d-f91f-59f1-afa0-5408679f49dd'],
-          inquiry: 'trace',
-        },
-      }),
-    );
-  });
-
   it('opens the affected playback step from a breach finding and keeps ordinary clarification read-only', async () => {
     const document = createDesktopStoryFixture();
     const request = document.entities.find(
@@ -1452,17 +1406,12 @@ describe('Editor modeling and patch review', () => {
       await screen.findByRole('region', { name: '业务故事' }),
     );
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
-    await story.findByRole('region', { name: '前置检查与归属确认' });
     const callout = () =>
       within(screen.getByRole('region', { name: '当前步叙事' }));
-    expect(
-      story.getByRole('region', { name: '前置检查与归属确认' }),
-    ).toHaveTextContent('合同归属已确认 (口头买卖合同)');
-    const card = story.getByRole('article', { name: '业务单据' });
+    const card = await story.findByRole('article', { name: '业务单据' });
     fireEvent.click(within(card).getByText('单据归档与字段依据'));
     expect(within(card).getAllByText(/请求形成事实/)[0]).toBeVisible();
     expect(card).toHaveTextContent('示例未提供');
-    fireEvent.click(story.getByRole('button', { name: '推演此步' }));
     fireEvent.click(story.getByRole('button', { name: /^逾期未交/ }));
     expect(story.getByText('逾期未到账 · 触发违约')).toBeVisible();
     expect(api.calls.prompt).toHaveLength(5);
