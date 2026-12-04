@@ -24,8 +24,11 @@ describe('buildDeliveryRoutes', () => {
         route.id === 'route.confirm.3625d3a3-dedc-5dee-86b0-05af5d63dac2',
     );
 
-    expect(paymentRequest?.rules.map(({id}) => id)).not.toContain('rule.payment-completed');
-    expect(paymentConfirm?.rules).toContainEqual(expect.objectContaining({id: 'rule.payment-completed', trigger: { event: 'on_emit', subjectRef: paymentConfirm?.entityRef, requestRef: paymentRequest?.entityRef }}));
+    expect(paymentRequest?.rules.map(({ id }) => id)).not.toContain('rule.payment-completed');
+    expect(paymentConfirm?.rules).toContainEqual(expect.objectContaining({
+      id: 'rule.payment-completed',
+      trigger: { event: 'on_emit', subjectRef: paymentConfirm?.entityRef, requestRef: paymentRequest?.entityRef },
+    }));
     expect(paymentRequest?.method).toBe('POST');
     expect(paymentRequest?.path).toBe(
       '/product-procurements/{contractId}/payment',

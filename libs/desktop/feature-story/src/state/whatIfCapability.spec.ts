@@ -261,6 +261,12 @@ describe('What-If capability', () => {
 
   it('does not count rules on the contract or offer a dead jump without another step', () => {
     const model = createDesktopFixture();
+    model.rules[0]!.kind = 'invariant';
+    model.rules[0]!.expression = 'has(contract.signed_at)';
+    model.rules[0]!.trigger = {
+      event: 'on_emit',
+      subjectRef: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
+    };
     model.rules[0]!.bindings = {
       contract: { ref: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a' },
     };

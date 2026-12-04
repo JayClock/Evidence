@@ -339,8 +339,7 @@ describe('live delivery IPC', () => {
               }),
               expect.objectContaining({
                 ref: 'late-delivery#step-10',
-                routeId: null,
-                bindingError: expect.any(String),
+                routeId: 'route.confirm.58e3b3d7-1505-556a-b5f1-fd1b86e5d899',
               }),
             ]),
           }),

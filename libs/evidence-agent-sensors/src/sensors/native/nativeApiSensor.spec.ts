@@ -96,22 +96,16 @@ describe('API sensor', () => {
 
   it('keeps a stable baseline and escalates breaking changes only for release analysis', async () => {
     const before = await model();
-    const after = structuredClone(before);
-    after.entities = after.entities.filter(
-      (entity) => entity.id !== '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
-    );
-    after.relationships = after.relationships.filter(
-      (edge) =>
-        edge.sourceRef !== '3625d3a3-dedc-5dee-86b0-05af5d63dac2' &&
-        edge.targetRef !== '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
-    );
-    after.rules = after.rules.filter(
-      (rule) =>
-        !Object.values(rule.bindings).some(
-          (binding) =>
-            'ref' in binding &&
-            binding.ref === '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
-        ),
+    const { document: after } = executeOperator(
+      before,
+      {
+        operator: 'delete_entities',
+        input: {
+          entityIds: ['3625d3a3-dedc-5dee-86b0-05af5d63dac2'],
+          cascade: true,
+        },
+      },
+      { source: 'ui' },
     );
     const draft = await checkNativeApiSensor({
       currentDocument: after,

@@ -54,7 +54,7 @@ describe('evidence modeling instructions', () => {
       /模糊或残缺[\s\S]*从零建模[\s\S]*先在回复中起草领域故事[\s\S]*「原文事实」与「待确认补全」[\s\S]*确认前禁止调用写入算子或 apply_model_patch/,
     );
     expect(WORKFLOW_PROMPT).toMatch(
-      /明确的修改指令[^\n]+直接调用类型化业务算子[^\n]+apply_model_patch[^\n]+run_sensors/,
+      /明确的修改指令[^\n]+update_attribute[^\n]+update_rule[^\n]+run_sensors/,
     );
     expect(WORKFLOW_PROMPT).toMatch(
       /异常或局部后续流程[^\n]+forkSource[^\n]+确认[^\n]+暂存分支/,

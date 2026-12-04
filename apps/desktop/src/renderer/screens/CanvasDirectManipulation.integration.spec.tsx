@@ -183,6 +183,8 @@ describe('direct manipulation in the desktop editor', () => {
 
   it('routes edge labels, cardinality and deletion through the same undo stack and restores the route', async () => {
     const document = createDesktopFixture();
+    // Deleting the sole confirmation edge is legal only without a decision anchored to that pair.
+    document.rules = [];
     const modelEdge = document.relationships.find(
       (edge) => edge.kind === 'references',
     )!;

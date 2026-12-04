@@ -289,7 +289,10 @@ describe('deterministic What-If triggers', () => {
       whatIfRulesForStep(graph, step.entityId, [
         {
           ...completion,
-          trigger: { ...completion.trigger!, requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd' },
+          trigger: {
+            ...completion.trigger!,
+            requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+          },
         },
       ]),
     ).toEqual([]);
