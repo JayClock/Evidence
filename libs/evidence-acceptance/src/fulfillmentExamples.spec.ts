@@ -1,7 +1,15 @@
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { expect, it } from 'vitest';
-import { createModelSession } from '@evidence-poc/evidence-model-core';
+import {
+  buildDeterministicWhatIfTriggers,
+  createDomainGraph,
+  createModelSession,
+  createWhatIfScenario,
+  evaluateScenario,
+  evaluateWhatIfTrigger,
+  resolveStoryTraces,
+} from '@evidence-poc/evidence-model-core';
 import { buildDelivery } from '@evidence-poc/evidence-api';
 import { operationFor } from '@evidence-poc/evidence-api/testing';
 import { evaluateRuleOnExample } from '@evidence-poc/evidence-cel';
@@ -28,6 +36,30 @@ it.each([
   'projects immutable evidence and ships a deployment-independent v11 suite for %s',
   async (name) => {
     const { document, snapshot, flows } = await loadExample(name);
+    const graph = createDomainGraph(document);
+    for (const story of document.stories) {
+      const gaps = evaluateScenario(document, story.id).flatMap((step) =>
+        step.gaps.map((gap) => `${step.ref}: ${gap}`),
+      );
+      expect(gaps).toEqual([]);
+    }
+    for (const flow of resolveStoryTraces(document, undefined, 'business')) {
+      for (const step of flow.steps.filter(
+        (s) => s.entityKind === 'fulfillment_request',
+      )) {
+        expect(
+          createWhatIfScenario(graph, flow, step).apply().requestState,
+        ).toBe('open');
+        for (const trigger of buildDeterministicWhatIfTriggers(
+          graph,
+          flow,
+          step,
+        ))
+          expect(
+            evaluateWhatIfTrigger(graph, flow, step, trigger).breached,
+          ).toBe(true);
+      }
+    }
     const published = await readAcceptanceSuite(
       fileURLToPath(
         new URL(
@@ -304,7 +336,7 @@ it('registers the publishing aggregate before crediting the originating transfer
   const overdue = flow('unpaid-at-deadline');
   expect(overdue.steps.at(-1)).toMatchObject({
     status: 409,
-    assertions: { '$.error': 'PAYMENT_WINDOW_CLOSED' },
+    assertions: { '$.code': 'state.conflict' },
   });
   const bill = {
     amount_due_minor: 3900,
@@ -738,7 +770,10 @@ it('aggregates distinct outcomes per target and locks the quarter with its own r
     step(journey, 'credit-quarter-and-year#unreviewed-lock'),
   ).toMatchObject({
     status: 409,
-    assertions: { '$.error': 'REVIEW_REQUIRED' },
+    assertions: {
+      '$.code': 'guard.rejected',
+      '$.failedRuleRef': 'rule.review-before-lock',
+    },
   });
   expect(journey.steps.at(-1)?.assertions['$["review_id"]']).toBe(
     step(journey, 'credit-quarter-and-year#reviewed').inputs.id,

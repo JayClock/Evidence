@@ -28,7 +28,7 @@
       "name": "invoice_number",
       "label": "发票号码",
       "meaning": "发票号码",
-      "valueType": "id",
+      "valueType": "string",
       "required": true
     },
     {

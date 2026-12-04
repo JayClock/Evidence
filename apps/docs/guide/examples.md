@@ -33,7 +33,7 @@ pnpm examples:verify
 ## 重点推荐学习路线
 
 1. **第 1 站：`commodity-rfp`** — 先看懂 `Context`、`Contract`、`Request` / `Confirmation` 成对结构、CEL 派生与 HTTP 422 负向验收。
-2. **第 2 站：`performance-agreement`** — 体会多对一核销与前置复核约束（`REVIEW_REQUIRED` / HTTP 409）。
+2. **第 2 站：`performance-agreement`** — 体会多对一核销与前置复核约束（`rule.review-before-lock` / HTTP 409）。
 3. **第 3 站：`video-vip-membership`** — 重点观察 `plays_role` 的完整表现：
    ```sh
    pnpm evidence story --workspace examples/video-vip-membership --flow purchase-and-activate

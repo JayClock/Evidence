@@ -52,7 +52,7 @@ script:pre-request {
 
 assert {
   res.status: eq 409
-  res.body?.error: eq "ALREADY_INVOICED"
+  res.body?.code: eq "state.conflict"
 }
 
 settings {

@@ -1301,7 +1301,8 @@
             "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
             "asOf": "2026-03-26T09:00:00Z",
             "assertions": {
-              "$.error": "REVIEW_REQUIRED"
+              "$.code": "guard.rejected",
+              "$.failedRuleRef": "rule.review-before-lock"
             },
             "captures": {},
             "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",

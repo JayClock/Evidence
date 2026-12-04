@@ -33,7 +33,7 @@ pnpm examples:verify
 ## Recommended Study Path
 
 1. **Start with `commodity-rfp`** — learn Contexts, Request/Confirmation pairs, CEL derivations, and HTTP 422 override rejection.
-2. **Inspect `performance-agreement`** — explore many-to-one crediting and prerequisite confirmation rules (`REVIEW_REQUIRED` / HTTP 409).
+2. **Inspect `performance-agreement`** — explore many-to-one crediting and prerequisite confirmation rules (`rule.review-before-lock` / HTTP 409).
 3. **Explore `video-vip-membership`** — see unified `plays_role` projection in action:
    ```sh
    pnpm evidence story --workspace examples/video-vip-membership --flow purchase-and-activate

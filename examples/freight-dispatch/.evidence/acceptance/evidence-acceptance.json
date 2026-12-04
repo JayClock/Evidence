@@ -3508,7 +3508,7 @@
             "actingRoleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
             "asOf": "2026-08-04T17:00:00Z",
             "assertions": {
-              "$.error": "ALREADY_INVOICED"
+              "$.code": "state.conflict"
             },
             "captures": {},
             "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
@@ -7045,7 +7045,7 @@
             "actingRoleRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
             "asOf": "2026-08-03T07:00:00Z",
             "assertions": {
-              "$.error": "ALREADY_INVOICED"
+              "$.code": "state.conflict"
             },
             "captures": {},
             "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",

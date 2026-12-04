@@ -148,7 +148,8 @@
         "id": "credit-quarter-and-year-unreviewed-lock"
       },
       "expect": {
-        "$.error": "REVIEW_REQUIRED"
+        "$.code": "guard.rejected",
+        "$.failedRuleRef": "rule.review-before-lock"
       },
       "narration": "运营核查方凭《季度指标申请》和《成果验收确认》尝试向业绩负责人签发《季度锁账回执》。本季成果还缺少复核回执，这次锁账预期不予受理。"
     },

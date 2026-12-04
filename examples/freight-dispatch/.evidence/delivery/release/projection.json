@@ -488,7 +488,7 @@
   ],
   "diagnostics": [],
   "digests": {
-    "model": "sha256:39d99cc15ecaa203703c0a2ac73d302383dd92e08c202f9940658a7235c23394"
+    "model": "sha256:daa72ea18f16d1e5d38b23724195729fa1a01d93df46ec5d64f4b53e8940d47d"
   },
   "hypermedia": [],
   "hypermediaFormat": "hal",
@@ -2801,14 +2801,14 @@
                       "description": "结算开票方尝试就同一笔运费再次向运费支付方开具《运费发票》。这笔运费已有发票 INV-882，重复开票预期不予受理。",
                       "summary": "late-settlement#duplicate-invoice",
                       "value": {
-                        "error": "ALREADY_INVOICED"
+                        "code": "state.conflict"
                       }
                     },
                     "route_confirm_confirmation_invoice_on-time-settlement_duplicate-invoice_4": {
                       "description": "结算开票方尝试就同一笔运费再次向运费支付方开具《运费发票》。这笔运费已有发票 INV-881，重复开票预期不予受理。",
                       "summary": "on-time-settlement#duplicate-invoice",
                       "value": {
-                        "error": "ALREADY_INVOICED"
+                        "code": "state.conflict"
                       }
                     }
                   },
@@ -4838,7 +4838,7 @@
         {
           "description": "结算开票方尝试就同一笔运费再次向运费支付方开具《运费发票》。这笔运费已有发票 INV-882，重复开票预期不予受理。",
           "expect": {
-            "$.error": "ALREADY_INVOICED"
+            "$.code": "state.conflict"
           },
           "expectedStatus": 409,
           "inputs": {
@@ -4871,7 +4871,7 @@
         {
           "description": "结算开票方尝试就同一笔运费再次向运费支付方开具《运费发票》。这笔运费已有发票 INV-881，重复开票预期不予受理。",
           "expect": {
-            "$.error": "ALREADY_INVOICED"
+            "$.code": "state.conflict"
           },
           "expectedStatus": 409,
           "inputs": {
@@ -4904,7 +4904,7 @@
           "name": "invoice_number",
           "reason": "caller",
           "required": true,
-          "valueType": "id"
+          "valueType": "string"
         }
       ],
       "id": "route.confirm.a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
@@ -4944,7 +4944,7 @@
           "name": "invoice_number",
           "reason": "caller",
           "required": true,
-          "valueType": "id"
+          "valueType": "string"
         },
         {
           "label": "票面运费",

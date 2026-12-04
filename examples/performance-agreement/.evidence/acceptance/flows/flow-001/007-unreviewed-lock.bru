@@ -51,7 +51,8 @@ script:pre-request {
 
 assert {
   res.status: eq 409
-  res.body?.error: eq "REVIEW_REQUIRED"
+  res.body?.code: eq "guard.rejected"
+  res.body?.failedRuleRef: eq "rule.review-before-lock"
 }
 
 settings {

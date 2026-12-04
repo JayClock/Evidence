@@ -26,6 +26,6 @@
       "ref": "9c9ffc88-9178-535c-8a57-455e218ad34b"
     }
   },
-  "expression": "review.quarter_id == quarter.id && reviewed.achievement_id == achievement.id && quarter.id in achievement.request_ids && lock.review_id == reviewed.id && lock.confirmed_at >= reviewed.confirmed_at",
+  "expression": "review.quarter_id == quarter.id && reviewed.achievement_id == achievement.id && quarter.id in achievement.request_ids && lock.confirmed_at >= reviewed.confirmed_at",
   "resultType": "bool"
 }
