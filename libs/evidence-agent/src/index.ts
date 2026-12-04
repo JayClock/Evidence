@@ -13,6 +13,10 @@ export type {
   DocumentCardFieldEmphasis,
   StoryDocumentCard,
   StoryScene,
+  StoryPartyRef,
+  StoryRoleRef,
+  StoryRole,
+  StoryFulfillmentRequest,
 } from './story/types.js';
 
 // ─── Agent session and prompts ───────────────────────────────────────────

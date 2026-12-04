@@ -29,12 +29,22 @@ export interface StoryDocumentCard {
   readonly systemFields: readonly DocumentCardField[];
 }
 
-interface StoryRole {
+export interface StoryPartyRef {
+  readonly partyId: string;
+  readonly partyLabel: string;
+}
+
+export interface StoryRoleRef {
   readonly roleId: string;
   readonly roleLabel: string;
 }
 
+export interface StoryRole extends StoryRoleRef {
+  readonly parties: readonly StoryPartyRef[];
+}
+
 export interface StoryFulfillmentRequest {
+  readonly viaRole?: StoryRoleRef;
   readonly stepIndex: number;
   readonly action?: string;
   readonly rightHolder?: StoryRole;
@@ -53,6 +63,7 @@ export interface DomainActivity {
     readonly entityId: string;
     readonly entityLabel: string;
     readonly entityKind: StoryWorkObjectKind;
+    readonly playedRoles: readonly StoryRoleRef[];
     readonly referenceCode?: string;
   };
   readonly recipient?: StoryRole;

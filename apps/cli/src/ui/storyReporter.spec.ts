@@ -20,14 +20,15 @@ const stories: BusinessStoryProjection[] = [
           displayDate: '2026年4月1日 10:00 UTC',
         },
         activity: {
-          actor: { roleId: 'seller', roleLabel: '卖方' },
-          recipient: { roleId: 'buyer', roleLabel: '买方' },
+          actor: { roleId: 'seller', roleLabel: '卖方', parties: [] },
+          recipient: { roleId: 'buyer', roleLabel: '买方', parties: [] },
           verb: '提交',
           actionPhrase: '提交《付款申请》',
           workObject: {
             entityId: '186b3e07-8be8-5cea-ad93-f899c416d066',
             entityLabel: '付款申请',
             entityKind: 'fulfillment_request',
+            playedRoles: [],
           },
         },
         narrative: {

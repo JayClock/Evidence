@@ -7,6 +7,7 @@ import {
 } from '@evidence-poc/evidence-model-core';
 import {
   isEvidenceEntity,
+  isFulfillmentConfirmation,
   isRoleEntity,
   timeAttributeOf,
   type DomainModelDocument,
@@ -16,16 +17,24 @@ import {
   businessDate,
   documentReferenceOf,
 } from './storyDocument.js';
+import { describeConfirmationRole } from './storyExpectation.js';
 import type {
   BusinessStoryProjection,
   DomainActivity,
   StoryFulfillmentRequest,
   NextStepExpectation,
   StoryScene,
+  StoryRoleRef,
 } from './types.js';
 
 const stepRef = (step: FlowStepTrace) => `${step.storyId}#${step.stepId}`;
-const actingRole = (step: FlowStepTrace) => step.actorRef;
+const roleRef = ({
+  id,
+  label,
+}: {
+  id: string;
+  label: string;
+}): StoryRoleRef => ({ roleId: id, roleLabel: label });
 const uniqueRole = (refs: readonly (string | undefined)[]) => {
   const ids = new Set(refs);
   return ids.size === 1 ? ids.values().next().value : undefined;
@@ -34,20 +43,23 @@ const uniqueRole = (refs: readonly (string | undefined)[]) => {
 const nextExpectation = (
   step: FlowStepTrace,
   successors: readonly FlowStepTrace[],
+  observed: readonly FlowStepTrace[],
   graph: DomainGraph | undefined,
   roleLabel: (ref: string | undefined) => string | undefined,
-): { expectation?: NextStepExpectation; nextRole?: string } => {
+): NextStepExpectation | undefined => {
   const pair = graph?.fulfillmentPair(step.entityId);
-  const observedConfirmations = successors.filter(
-    (next) =>
-      next.entityKind === 'fulfillment_confirmation' &&
-      (!graph || pair?.confirmations.some(({ id }) => id === next.entityId)),
-  );
-  const confirmations =
-    step.entityKind === 'fulfillment_request' ? observedConfirmations : [];
   const modeled = pair?.confirmations ?? [];
-  const next =
-    confirmations.length || modeled.length ? confirmations : successors;
+  const sockets = pair?.confirmationRoles ?? [];
+  const confirmations =
+    !graph && step.entityKind === 'fulfillment_request'
+      ? successors.filter(
+          (next) => next.entityKind === 'fulfillment_confirmation',
+        )
+      : observed;
+  const expectsConfirmation = Boolean(
+    confirmations.length || modeled.length || sockets.length,
+  );
+  const next = expectsConfirmation ? confirmations : successors;
   const missingConfirmation =
     step.entityKind === 'fulfillment_request' &&
     step.gaps.some((gap) =>
@@ -55,23 +67,35 @@ const nextExpectation = (
         gap,
       ),
     );
-  const needsConfirmation =
-    missingConfirmation && !confirmations.length && !modeled.length;
+  const needsConfirmation = missingConfirmation && !expectsConfirmation;
+  const observedIds = new Set(confirmations.map((step) => step.entityId));
+  const modeledRoles = sockets.map((socket) => {
+    const providers = (graph?.incoming(socket.id) ?? [])
+      .filter((edge) => edge.kind === 'plays_role')
+      .map((edge) => graph?.getEntity(edge.sourceRef))
+      .filter(isFulfillmentConfirmation);
+    const names = providers
+      .filter((provider) => observedIds.has(provider.id))
+      .map((provider) => provider.label);
+    return { label: describeConfirmationRole(socket.label, names), providers };
+  });
   const nextRole = needsConfirmation
     ? undefined
-    : uniqueRole(
-        next.length
-          ? next.map(actingRole)
-          : modeled.map(({ responsibleRoleRef }) => responsibleRoleRef),
-      );
-  const workObjects = [
-    ...new Set(
-      next.length
-        ? next.map(({ entityLabel }) => entityLabel)
-        : modeled.map(({ label }) => label),
-    ),
-  ];
-  if (!workObjects.length && !step.gaps.length) return {};
+    : next.length
+      ? uniqueRole(next.map((step) => step.actorRef))
+      : (pair?.obligorRoleRef ??
+        uniqueRole(
+          [...modeled, ...modeledRoles.flatMap((role) => role.providers)].map(
+            (entity) => entity.responsibleRoleRef,
+          ),
+        ));
+  const expected = modeledRoles.length
+    ? [...modeledRoles, ...modeled].map(({ label }) => label)
+    : next.length
+      ? next.map(({ entityLabel }) => entityLabel)
+      : modeled.map(({ label }) => label);
+  const workObjects = [...new Set(expected)];
+  if (!workObjects.length && !step.gaps.length) return undefined;
   const entity = graph?.getEntity(step.entityId);
   const deadlineField = isEvidenceEntity(entity)
     ? timeAttributeOf(entity, 'deadline')
@@ -85,21 +109,17 @@ const nextExpectation = (
       ? workObjects.join('、')
       : '单据依据与责任约定';
   return {
-    nextRole,
-    expectation: {
-      assignedToRoleLabel: roleLabel(nextRole) ?? '责任方待明确',
-      expectedWorkObject,
-      ...(date &&
-      (confirmations.length ||
-        modeled.length ||
-        needsConfirmation ||
-        (step.entityKind === 'rfp' &&
-          next.length &&
-          next.every(({ entityKind }) => entityKind === 'proposal')))
-        ? { deadlineNotice: `于${date}前` }
-        : {}),
-      isControlGap: step.gaps.length > 0,
-    },
+    assignedToRoleLabel: roleLabel(nextRole) ?? '责任方待明确',
+    expectedWorkObject,
+    ...(date &&
+    (expectsConfirmation ||
+      needsConfirmation ||
+      (step.entityKind === 'rfp' &&
+        next.length &&
+        next.every(({ entityKind }) => entityKind === 'proposal')))
+      ? { deadlineNotice: `于${date}前` }
+      : {}),
+    isControlGap: step.gaps.length > 0,
   };
 };
 
@@ -172,9 +192,18 @@ export const projectStoryFacts = (
   });
   const storyRole = (roleId: string | undefined) => {
     const label = roleLabel(roleId);
-    return roleId && label ? { roleId, roleLabel: label } : undefined;
+    return roleId && label
+      ? {
+          roleId,
+          roleLabel: label,
+          parties: (graph?.partiesOfRole(roleId) ?? []).map(
+            ({ id, label }) => ({ partyId: id, partyLabel: label }),
+          ),
+        }
+      : undefined;
   };
   const confirmationRequests = (step: FlowStepTrace) => {
+    const playedRoles = graph?.playedEvidenceRolesOf(step.entityId) ?? [];
     const pending = [...(upstream.get(step) ?? [])];
     const visited = new Set<FlowStepTrace>();
     const byRequest = new Map<string, StoryFulfillmentRequest[]>();
@@ -184,9 +213,19 @@ export const projectStoryFacts = (
       visited.add(parent);
       pending.push(...(upstream.get(parent) ?? []));
       const pair = graph?.fulfillmentPair(parent.entityId);
-      if (!pair?.confirmations.some(({ id }) => id === step.entityId)) continue;
+      if (!pair) continue;
+      const direct = pair.confirmations.some(({ id }) => id === step.entityId);
+      const via =
+        !direct &&
+        playedRoles.find((role) =>
+          pair.confirmationRoles.some(({ id }) => id === role.id),
+        );
+      if (!direct && !via) continue;
       const instances = byRequest.get(parent.entityId) ?? [];
-      instances.push(requestFacts(parent, pair));
+      instances.push({
+        ...requestFacts(parent, pair),
+        ...(via && { viaRole: roleRef(via) }),
+      });
       byRequest.set(parent.entityId, instances);
     }
     // A shared confirmation can cover multiple request types, never an ambiguous instance.
@@ -195,22 +234,44 @@ export const projectStoryFacts = (
       .sort((a, b) => a.stepIndex - b.stepIndex);
   };
 
+  // Read both ends of the handoff from the same accepted, causal match.
+  const requestsByConfirmation = new Map<
+    FlowStepTrace,
+    StoryFulfillmentRequest[]
+  >();
+  const observedByRequest = new Map<number, FlowStepTrace[]>();
+  for (const step of ordered) {
+    if (step.entityKind !== 'fulfillment_confirmation') continue;
+    const requests = confirmationRequests(step);
+    requestsByConfirmation.set(step, requests);
+    if (rejected.has(step)) continue;
+    for (const { stepIndex } of requests) {
+      const observations = observedByRequest.get(stepIndex) ?? [];
+      observations.push(step);
+      observedByRequest.set(stepIndex, observations);
+    }
+  }
+
   // Raw document numbers are usable links only when they identify one preceding step.
   const priorByNumber = new Map<string, FlowStepTrace | null>();
   const priorScenes = new Map<number, StoryScene>();
   const scenes = ordered.map((step): StoryScene => {
     const parents = upstream.get(step) ?? [];
-    const { expectation } = nextExpectation(
+    const expectation = nextExpectation(
       step,
       (downstream.get(step) ?? []).filter((next) => !rejected.has(next)),
+      observedByRequest.get(step.sequence) ?? [],
       graph,
       roleLabel,
     );
-    const actorId = actingRole(step);
-    const actor = {
-      roleId: actorId ?? '',
-      roleLabel: roleLabel(actorId) ?? '经办方待明确',
+    const actor = storyRole(step.actorRef) ?? {
+      roleId: '',
+      roleLabel: '经办方待明确',
+      parties: [],
     };
+    const playedRoles = (graph?.playedEvidenceRolesOf(step.entityId) ?? []).map(
+      roleRef,
+    );
     const fulfillment: DomainActivity['fulfillment'] =
       step.entityKind === 'fulfillment_request'
         ? {
@@ -220,7 +281,10 @@ export const projectStoryFacts = (
             ],
           }
         : step.entityKind === 'fulfillment_confirmation'
-          ? { phase: 'confirmation', requests: confirmationRequests(step) }
+          ? {
+              phase: 'confirmation',
+              requests: requestsByConfirmation.get(step) ?? [],
+            }
           : undefined;
     const recipient = storyRole(step.targetActorRef);
     const rejectedExample = rejected.has(step);
@@ -235,6 +299,7 @@ export const projectStoryFacts = (
         entityId: step.entityId,
         entityLabel: step.entityLabel,
         entityKind: step.entityKind,
+        playedRoles,
         ...(referenceCode ? { referenceCode } : {}),
       },
       ...(recipient ? { recipient } : {}),
@@ -269,6 +334,9 @@ export const projectStoryFacts = (
       [
         preceding && `本环节承接${preceding}。`,
         `${timing.displayDate}，${headline}。${rejectedExample ? '该情形预期不予受理。' : ''}`,
+        playedRoles.length > 0 &&
+          !rejectedExample &&
+          `该单据同时作为${playedRoles.map(({ roleLabel }) => `《${roleLabel}》`).join('、')}。`,
       ]
         .filter(Boolean)
         .join('\n\n');

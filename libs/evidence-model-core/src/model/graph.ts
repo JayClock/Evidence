@@ -104,6 +104,8 @@ export interface DomainGraph {
   fulfillmentConfirmations(): readonly ClassifiedConfirmation[];
   preContractPairs(): readonly PreContractPair[];
   subjectMattersOf(evidenceId: string): readonly ParticipantEntityAST[];
+  partiesOfRole(roleId: string): readonly ParticipantEntityAST[];
+  playedEvidenceRolesOf(evidenceId: string): readonly RoleEntityAST[];
   socketRolesInContext(contextId: string): readonly RoleEntityAST[];
   /** Direct, explicitly modeled outcomes; an untyped escalation is not terminal. */
   breachOutcomesOf(requestId: string): readonly BreachOutcomeBranch[];
@@ -214,6 +216,19 @@ export function createDomainGraph(document: DomainModelDocument): DomainGraph {
     outgoing: (id: string) => outgoing.get(id) ?? [],
     incoming: (id: string) => incoming.get(id) ?? [],
   };
+  const roleEndpoints = (
+    edges: readonly RelationshipAST[],
+    ref: 'sourceRef' | 'targetRef',
+  ) =>
+    [
+      ...new Set(
+        edges
+          .filter((edge) => edge.kind === 'plays_role')
+          .map((edge) => edge[ref]),
+      ),
+    ]
+      .sort()
+      .map((id) => entityById.get(id));
   const inContext = groupBy(document.entities, (entity) =>
     'contextRef' in entity ? entity.contextRef : undefined,
   );
@@ -486,6 +501,16 @@ export function createDomainGraph(document: DomainModelDocument): DomainGraph {
       }
       return [...subjects];
     },
+    partiesOfRole: (roleId) =>
+      roleEndpoints(adjacency.incoming(roleId), 'sourceRef').filter(
+        (entity): entity is ParticipantEntityAST =>
+          isParticipantEntity(entity) && entity.kind === 'party',
+      ),
+    playedEvidenceRolesOf: (evidenceId) =>
+      roleEndpoints(adjacency.outgoing(evidenceId), 'targetRef').filter(
+        (entity): entity is RoleEntityAST =>
+          isRoleEntity(entity) && entity.kind === 'evidence',
+      ),
     socketRolesInContext: (contextId) =>
       (inContext.get(contextId) ?? []).filter(
         (entity): entity is RoleEntityAST =>

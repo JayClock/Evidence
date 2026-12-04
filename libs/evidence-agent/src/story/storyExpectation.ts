@@ -1,5 +1,15 @@
 import type { NextStepExpectation } from './types.js';
 
+export const describeConfirmationRole = (
+  label: string,
+  observedProviders: readonly string[],
+) => {
+  const documents = [...new Set(observedProviders)].map(
+    (name) => `《${name}》`,
+  );
+  return documents.length ? `${label}（由${documents.join('、')}提供）` : label;
+};
+
 export const describeStoryExpectation = ({
   assignedToRoleLabel,
   expectedWorkObject,

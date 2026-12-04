@@ -1,3 +1,6 @@
+import { fileURLToPath } from 'node:url';
+import { readModelDirectory } from '@evidence-poc/evidence-model-io';
+import { resolveStoryTraces } from '@evidence-poc/evidence-model-core';
 import { expect, it } from 'vitest';
 import { projectStoryFacts } from './flowStoryProjector.js';
 import { isFulfillmentRequest } from '@evidence-poc/evidence-schema';
@@ -500,5 +503,64 @@ it('keeps unmodeled values in a compact receipt and omits an unknown actor', () 
       { name: 'paid', label: 'paid', origin: 'submitted', value: '是' },
     ],
     systemFields: [],
+  });
+});
+
+it('closes each subscription period through its own payment and preserves both parties', async () => {
+  const { document } = await readModelDirectory(
+    fileURLToPath(
+      new URL(
+        '../../../../examples/video-vip-membership/.evidence/model',
+        import.meta.url,
+      ),
+    ),
+  );
+  const trace = resolveStoryTraces(document).find(
+    (flow) => flow.flowId === 'purchase-and-activate',
+  )!;
+  const project = (steps: typeof trace.steps) =>
+    projectStoryFacts({ ...trace, steps }, document).scenes;
+  const scenes = project(
+    trace.steps.map((step) => ({ ...step, narration: undefined })),
+  );
+  const socket = {
+    roleId: document.entities.find(
+      (e) => e.key === 'role.recharge-confirmation',
+    )!.id,
+    roleLabel: '充值确认',
+  };
+  expect(scenes[0]?.activity).toMatchObject({
+    actor: { roleLabel: '个人会员', parties: [{ partyLabel: '订阅用户' }] },
+    recipient: {
+      roleLabel: '会员服务商',
+      parties: [{ partyLabel: '视频服务商' }],
+    },
+  });
+  for (const [index, deadline] of [
+    [4, '6月2日'],
+    [9, '7月1日'],
+  ] as const) {
+    expect(scenes[index]?.expectation).toMatchObject({
+      assignedToRoleLabel: '支付通道',
+      expectedWorkObject: '充值确认（由《自动代扣确认》提供）',
+      deadlineNotice: expect.stringContaining(deadline),
+    });
+    const paid = scenes[index + 2]!;
+    expect(paid.activity.workObject.playedRoles).toEqual([socket]);
+    expect(paid.narrative.prose).toContain('该单据同时作为《充值确认》');
+    expect(
+      paid.activity.fulfillment?.requests.map(({ stepIndex, viaRole }) => [
+        stepIndex,
+        viaRole,
+      ]),
+    ).toEqual([
+      [index + 1, socket],
+      [index + 2, undefined],
+    ]);
+  }
+  expect(project(trace.steps.slice(0, 6))[4]?.expectation).toMatchObject({
+    assignedToRoleLabel: '个人会员',
+    expectedWorkObject: '充值确认',
+    deadlineNotice: expect.stringContaining('6月2日'),
   });
 });

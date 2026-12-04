@@ -9,6 +9,10 @@ export type { AgentStreamEvent } from './client/streamEvents.js';
 // Story DTOs are safe to consume without loading the Node agent runtime.
 export type {
   StoryScene,
+  StoryPartyRef,
+  StoryRoleRef,
+  StoryRole,
+  StoryFulfillmentRequest,
   StoryDocumentCard,
   DocumentCardField,
   DocumentCardFieldOrigin,

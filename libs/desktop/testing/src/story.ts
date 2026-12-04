@@ -128,27 +128,20 @@ const storyResult = (flow = storyFlow()): StoryProjectResult => ({
           : step.entityKind === 'fulfillment_confirmation'
             ? 'confirmation'
             : undefined;
-      const actor =
-        step.entityKind === 'fulfillment_request'
-          ? {
-              roleId: 'd3b950a6-2c37-5e79-ab67-bf0d3bcf8f05',
-              roleLabel: '供货方',
-            }
-          : {
-              roleId: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
-              roleLabel: '采购方',
-            };
       const request = flow.steps.find(
         ({ entityKind }) => entityKind === 'fulfillment_request',
       );
       const holder = {
         roleId: 'd3b950a6-2c37-5e79-ab67-bf0d3bcf8f05',
         roleLabel: '供货方',
+        parties: [],
       };
       const obligor = {
         roleId: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
         roleLabel: '采购方',
+        parties: [],
       };
+      const actor = phase === 'request' ? holder : obligor;
       const fulfillment =
         phase && request
           ? ({
@@ -182,6 +175,7 @@ const storyResult = (flow = storyFlow()): StoryProjectResult => ({
             entityId: step.entityId,
             entityLabel: step.entityLabel,
             entityKind: step.entityKind,
+            playedRoles: [],
           },
           ...(step.targetActorRef && {
             recipient: step.targetActorRef === holder.roleId ? holder : obligor,
