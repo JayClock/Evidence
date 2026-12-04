@@ -1,5 +1,7 @@
 import {
   makeAssistantToolUI,
+  ToolCardShell,
+  type ToolCardStatus,
   type ToolCallMessagePartProps,
 } from '@evidence-poc/desktop-ui-chat';
 import { Badge } from '@evidence-poc/desktop-ui-kit';
@@ -7,7 +9,7 @@ import {
   MODEL_WRITE_OPERATOR_NAMES,
   modelOperatorLabel,
 } from '@evidence-poc/evidence-model-core';
-import { useMemo, type ReactNode } from 'react';
+import { useMemo } from 'react';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -35,78 +37,97 @@ function readToolResult(result: unknown): unknown {
   }
 }
 
-function ToolCard({
-  title,
-  status,
-  children,
-}: {
-  title: string;
-  status: string;
-  children?: ReactNode;
-}) {
-  return (
-    <details className="my-1 rounded-lg border border-border bg-background px-3 py-2 text-xs">
-      <summary className="cursor-pointer font-medium">
-        {title} · {status}
-      </summary>
-      {children && <div className="mt-2 flex flex-col gap-1.5">{children}</div>}
-    </details>
-  );
-}
-
 type ToolProps = ToolCallMessagePartProps<Record<string, unknown>, unknown>;
-function pendingOrFailed({ status, isError, result }: ToolProps) {
+type Summary = { status: ToolCardStatus; label: string };
+
+function executionSummary({ status, isError }: ToolProps): Summary | undefined {
   if (status.type === 'incomplete' && status.reason === 'cancelled')
-    return '已取消';
-  if (isError || status.type === 'incomplete') return '失败';
-  return result === undefined ? '运行中' : undefined;
+    return { status: 'cancelled', label: '已取消' };
+  if (isError || status.type === 'incomplete')
+    return { status: 'error', label: '失败' };
+  if (status.type === 'running') return { status: 'running', label: '运行中…' };
+  if (status.type === 'requires-action')
+    return { status: 'warn', label: '等待处理' };
+  return undefined;
 }
 
-const severityLabels = { block: '阻塞', warn: '警告', info: '提示' } as const;
+const severityBadges = {
+  block: { label: '阻塞', variant: 'destructive' },
+  warn: { label: '警告', variant: 'warning' },
+  info: { label: '提示', variant: 'info' },
+} as const;
+
+function sensorFindings(report: unknown) {
+  if (!isRecord(report) || !Array.isArray(report.issues)) return;
+  return report.issues.filter(isRecord);
+}
+
+function sensorSummary(issues: ReturnType<typeof sensorFindings>): Summary {
+  if (!issues) return { status: 'warn', label: '结果不可用' };
+  const blocks = issues.filter(({ severity }) => severity === 'block').length;
+  if (blocks) return { status: 'error', label: `${blocks} 项阻塞` };
+  if (issues.length)
+    return { status: 'warn', label: `0 错误 · ${issues.length} 提醒` };
+  return { status: 'ok', label: '通过' };
+}
+
+const writeTools = new Set<string>(MODEL_WRITE_OPERATOR_NAMES);
+export function toolResultNeedsAttention(toolName: string, result: unknown) {
+  if (toolName === 'run_sensors')
+    return (
+      sensorSummary(sensorFindings(readToolResult(result))).status !== 'ok'
+    );
+  if (!writeTools.has(toolName)) return false;
+  const response = readToolResult(result);
+  return isRecord(response) && response.success === false;
+}
+
 function SensorCard(props: ToolProps) {
   const report = useMemo(() => readToolResult(props.result), [props.result]);
-  const issues =
-    isRecord(report) && Array.isArray(report.issues)
-      ? report.issues.filter(isRecord)
-      : undefined;
-  const problemCount = issues?.filter(
-    ({ severity }) => severity === 'block' || severity === 'warn',
-  ).length;
-  const status =
-    pendingOrFailed(props) ??
-    (problemCount === undefined
-      ? '结果不可用'
-      : problemCount
-        ? `${problemCount} 项问题`
-        : '通过');
+  const issues = sensorFindings(report);
+  const summary = executionSummary(props) ?? sensorSummary(issues);
+  const error =
+    typeof report === 'string'
+      ? report
+      : isRecord(report)
+        ? report.error
+        : undefined;
   return (
-    <ToolCard title="传感器体检" status={status}>
-      {typeof report === 'string' && props.isError && <p>{report}</p>}
-      {issues &&
-        Object.entries(severityLabels).map(([severity, label]) => {
-          const findings = issues.filter(
-            (issue) =>
-              issue.severity === severity && typeof issue.message === 'string',
-          );
-          return (
-            findings.length > 0 && (
-              <section key={severity}>
-                <h4 className="font-medium">
-                  {label} · {findings.length}
-                </h4>
-                <ul className="list-disc ps-4">
-                  {findings.map(({ issueId, message }, i) => (
-                    <li key={typeof issueId === 'string' ? issueId : i}>
-                      {String(message)}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )
-          );
-        })}
-      {issues?.length === 0 && <p>未发现问题。</p>}
-    </ToolCard>
+    <ToolCardShell
+      toolName={props.toolName}
+      title={`传感器体检 · ${summary.label}`}
+      status={summary.status}
+    >
+      {issues?.length ? (
+        <ul className="space-y-1">
+          {Object.entries(severityBadges).flatMap(([severity, badge]) =>
+            issues
+              .filter(
+                (issue) =>
+                  issue.severity === severity &&
+                  typeof issue.message === 'string',
+              )
+              .map(({ issueId, message }, i) => (
+                <li
+                  className="flex items-start gap-1.5"
+                  key={
+                    typeof issueId === 'string' ? issueId : `${severity}-${i}`
+                  }
+                >
+                  <Badge variant={badge.variant}>{badge.label}</Badge>
+                  <span className="min-w-0 wrap-anywhere">
+                    {String(message)}
+                  </span>
+                </li>
+              )),
+          )}
+        </ul>
+      ) : summary.status === 'ok' ? (
+        <p>未发现问题。</p>
+      ) : typeof error === 'string' ? (
+        <p>{error}</p>
+      ) : null}
+    </ToolCardShell>
   );
 }
 
@@ -118,13 +139,6 @@ const changeLabels = {
 function MutationCard({ title, ...props }: ToolProps & { title: string }) {
   const result = useMemo(() => readToolResult(props.result), [props.result]);
   const response = isRecord(result) ? result : undefined;
-  const status =
-    pendingOrFailed(props) ??
-    (response?.success === false
-      ? '失败'
-      : response?.undoable === false
-        ? '无变更'
-        : '已完成');
   // Older tool results identify newly created entities by their business key.
   const changes = Array.isArray(response?.changes)
     ? response.changes.filter(isRecord)
@@ -138,54 +152,79 @@ function MutationCard({ title, ...props }: ToolProps & { title: string }) {
             change: 'added',
           }))
       : [];
+  const counts = Object.entries(changeLabels).flatMap(([change, label]) => {
+    const count = changes.filter((item) => item.change === change).length;
+    return count ? [`${label} ${count}`] : [];
+  });
+  const summary: Summary =
+    executionSummary(props) ??
+    (response?.success === false
+      ? { status: 'error', label: '失败' }
+      : {
+          status: 'ok',
+          label:
+            counts.join(' · ') ||
+            (response?.undoable === false ? '无变更' : '已完成'),
+        });
   const rationale = props.args.rationale;
-  const error = typeof result === 'string' ? result : response?.error;
+  const error =
+    summary.status === 'error' &&
+    (typeof result === 'string' ? result : response?.error);
   return (
-    <ToolCard title={title} status={status}>
-      {typeof rationale === 'string' && <p>{rationale}</p>}
-      {status === '失败' && typeof error === 'string' && <p>{error}</p>}
-      {changes.length > 0 && (
-        <div className="flex flex-wrap gap-1">
-          {changes.map(({ id, kind, label, change }) => {
-            if (
-              typeof label !== 'string' ||
-              (change !== 'added' &&
-                change !== 'modified' &&
-                change !== 'removed')
-            )
-              return null;
-            return (
-              <Badge
-                key={`${kind}-${id}`}
-                variant={
-                  change === 'added'
-                    ? 'success'
-                    : change === 'removed'
-                      ? 'warning'
-                      : 'info'
-                }
-              >
-                {changeLabels[change]}
-                {kind === 'relationship' ? '关系' : '对象'} · {label}
-              </Badge>
-            );
-          })}
-        </div>
+    <ToolCardShell
+      toolName={props.toolName}
+      title={`${title} · ${summary.label}`}
+      status={summary.status}
+    >
+      {(typeof rationale === 'string' ||
+        typeof error === 'string' ||
+        changes.length > 0) && (
+        <>
+          {typeof rationale === 'string' && <p>{rationale}</p>}
+          {typeof error === 'string' && <p>{error}</p>}
+          {changes.length > 0 && (
+            <div className="flex flex-wrap gap-1">
+              {changes.map(({ id, kind, label, change }) => {
+                if (
+                  typeof label !== 'string' ||
+                  (change !== 'added' &&
+                    change !== 'modified' &&
+                    change !== 'removed')
+                )
+                  return null;
+                return (
+                  <Badge
+                    key={`${kind}-${id}`}
+                    className="max-w-full whitespace-normal wrap-anywhere"
+                    variant={
+                      change === 'added'
+                        ? 'success'
+                        : change === 'removed'
+                          ? 'warning'
+                          : 'info'
+                    }
+                  >
+                    {changeLabels[change]}
+                    {kind === 'relationship' ? '关系' : '对象'} · {label}
+                  </Badge>
+                );
+              })}
+            </div>
+          )}
+        </>
       )}
-    </ToolCard>
+    </ToolCardShell>
   );
 }
 
 const RunSensorsToolUI = makeAssistantToolUI({
   toolName: 'run_sensors',
-  display: 'standalone',
   render: SensorCard,
 });
 const mutationTools = MODEL_WRITE_OPERATOR_NAMES.map((toolName) => ({
   toolName,
   ToolUI: makeAssistantToolUI({
     toolName,
-    display: 'standalone',
     render: (props: ToolProps) => (
       <MutationCard {...props} title={modelOperatorLabel(toolName)} />
     ),

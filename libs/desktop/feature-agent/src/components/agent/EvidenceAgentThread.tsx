@@ -5,7 +5,7 @@ import { Badge, Button, badgeVariants, cn } from '@evidence-poc/desktop-ui-kit';
 import { Thread, type ThreadComponents } from '@evidence-poc/desktop-ui-chat';
 import type { AgentConversation } from '../../state/useAgentConversation';
 
-import { EvidenceToolUis } from './toolUis';
+import { EvidenceToolUis, toolResultNeedsAttention } from './toolUis';
 
 const noWelcome = () => null;
 
@@ -61,6 +61,7 @@ export const EvidenceAgentThread = ({
   const components = useMemo<ThreadComponents>(
     () => ({
       Welcome: noWelcome,
+      toolResultNeedsAttention,
       renderAssistantActionBarExtra: (messageId) =>
         onLocateMessage && canLocateMessage?.(messageId) ? (
           <Button

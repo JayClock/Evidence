@@ -9,6 +9,7 @@ import { assert, describe, expect, it, vi } from 'vitest';
 import {
   Thread,
   ThreadComposer,
+  ToolCardShell,
   ThreadFollowupSuggestions,
   ExternalThreadProvider,
   type ThreadMessageLike,
@@ -28,6 +29,26 @@ const mount = (messages: ThreadMessageLike[]) =>
   );
 
 describe('Thread', () => {
+  it('discloses tool details independently of their semantic status', () => {
+    render(
+      <ToolCardShell
+        title="传感器体检 · 1 项阻塞"
+        toolName="run_sensors"
+        status="error"
+      >
+        <p>缺少付款方</p>
+      </ToolCardShell>,
+    );
+    const trigger = screen.getByRole('button', {
+      name: /传感器体检 · 1 项阻塞.*run_sensors/,
+    });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(trigger);
+    expect(screen.getByText('缺少付款方')).toBeVisible();
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it('exposes localized tooltips and custom actions on their assistant reply', () => {
     const action = vi.fn();
     render(

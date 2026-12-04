@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { AgentTurnFocus } from '@evidence-poc/desktop-contracts/agentIpc';
 import { ExternalThreadProvider } from '@evidence-poc/desktop-ui-chat';
@@ -90,16 +90,131 @@ describe('EvidenceAgentThread', () => {
         }}
       />,
     );
-    fireEvent.click(await screen.findByText('传感器体检 · 2 项问题'));
+    const group = await screen.findByRole('button', {
+      name: '3 次工具调用',
+      expanded: true,
+    });
+    const tools = within(
+      document.getElementById(group.getAttribute('aria-controls')!)!,
+    );
+    fireEvent.click(
+      tools.getByRole('button', { name: /传感器体检 · 1 项阻塞/ }),
+    );
     expect(
       screen.getAllByRole('listitem').map((item) => item.textContent),
-    ).toEqual(['缺少约定的付款方', '需要确认交付日期', '关键字段齐全']);
-    fireEvent.click(screen.getByText('应用模型补丁 · 已完成'));
+    ).toEqual([
+      '阻塞缺少约定的付款方',
+      '警告需要确认交付日期',
+      '提示关键字段齐全',
+    ]);
+    fireEvent.click(
+      tools.getByRole('button', { name: /应用模型补丁 · 修改 1 · 删除 1/ }),
+    );
     expect(screen.getByText('修改对象 · 采购单')).toBeVisible();
     expect(screen.getByText('删除关系 · 确认收货')).toBeVisible();
-    fireEvent.click(screen.getByText('创建业务对象 · 已完成'));
+    fireEvent.click(
+      tools.getByRole('button', { name: /创建业务对象 · 新增 1/ }),
+    );
     expect(screen.getByText('新增对象 · invoice')).toBeVisible();
-    expect(screen.queryByText(/"severity"/)).toBeNull();
+    fireEvent.click(group);
+    expect(group).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it.each([
+    { issues: [], label: '通过', status: 'ok', expanded: false },
+    {
+      issues: [{ severity: 'info', message: '需确认' }],
+      label: '0 错误 · 1 提醒',
+      status: 'warn',
+      expanded: true,
+    },
+  ])(
+    'opens sensor reports based on their findings ($status)',
+    async ({ issues, label, status, expanded }) => {
+      render(
+        <EvidenceAgentThread
+          conversation={{
+            ...idleConversation,
+            messages: [
+              {
+                id: 'reply',
+                role: 'assistant',
+                content: [
+                  {
+                    type: 'tool-call',
+                    toolCallId: 'check',
+                    toolName: 'run_sensors',
+                    args: {},
+                    result: { issues },
+                  },
+                ],
+              },
+            ],
+          }}
+        />,
+      );
+      const group = await screen.findByRole('button', {
+        name: '1 次工具调用',
+        expanded,
+      });
+      if (!expanded) fireEvent.click(group);
+      expect(
+        screen.getByText(`传感器体检 · ${label}`).closest('[data-status]'),
+      ).toHaveAttribute('data-status', status);
+    },
+  );
+
+  it('keeps a running tool visible and lets the user collapse its failure', async () => {
+    const tool = {
+      type: 'tool-call',
+      toolName: 'apply_model_patch',
+      toolCallId: 'patch',
+      args: { rationale: '补全收货' },
+    } as const;
+    const { rerender } = render(
+      <EvidenceAgentThread
+        conversation={{
+          ...idleConversation,
+          messages: [
+            {
+              id: 'reply',
+              role: 'assistant',
+              status: { type: 'running' },
+              content: [tool],
+            },
+          ],
+        }}
+      />,
+    );
+    const group = await screen.findByRole('button', {
+      name: '1 次工具调用',
+      expanded: true,
+    });
+    expect(screen.getByText('应用模型补丁 · 运行中…')).toBeVisible();
+    fireEvent.click(group);
+    rerender(
+      <EvidenceAgentThread
+        conversation={{
+          ...idleConversation,
+          messages: [
+            {
+              id: 'reply',
+              role: 'assistant',
+              content: [
+                { ...tool, result: { success: false, error: '无效的引用' } },
+              ],
+            },
+          ],
+        }}
+      />,
+    );
+    fireEvent.click(
+      await screen.findByRole('button', { name: /应用模型补丁 · 失败/ }),
+    );
+    expect(screen.getByText('无效的引用')).toBeVisible();
+    expect(screen.getByText('补全收货')).toBeVisible();
+    fireEvent.click(group);
+    expect(group).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('places a patch after its own assistant message, defaulting to the latest assistant reply', () => {

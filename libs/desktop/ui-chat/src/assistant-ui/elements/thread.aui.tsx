@@ -89,7 +89,30 @@ const DefaultToolGroup: FC<PropsWithChildren<{ group: ThreadGroupPart }>> = ({
   group,
   children,
 }) => {
-  const [open, setOpen] = useState(false);
+  const { toolResultNeedsAttention } = useContext(ThreadComponentsContext);
+  const hasFinding = useAuiState((s) =>
+    group.indices.some((index) => {
+      const part = s.message.content[index];
+      return (
+        part?.type === 'tool-call' &&
+        (part.isError ||
+          (part.result !== undefined &&
+            toolResultNeedsAttention?.(part.toolName, part.result)))
+      );
+    }),
+  );
+  const active = group.status.type === 'running';
+  const attention =
+    hasFinding ||
+    group.counts.incomplete > 0 ||
+    group.counts.requiresAction > 0;
+  const [open, setOpen] = useState(active || attention);
+  const [previous, setPrevious] = useState({ active, attention });
+  if (previous.active !== active || previous.attention !== attention) {
+    setPrevious({ active, attention });
+    if ((active && !previous.active) || (attention && !previous.attention))
+      setOpen(true);
+  }
 
   return (
     <ToolGroupRoot
@@ -97,10 +120,7 @@ const DefaultToolGroup: FC<PropsWithChildren<{ group: ThreadGroupPart }>> = ({
       open={open || group.counts.requiresAction > 0}
       onOpenChange={setOpen}
     >
-      <ToolGroupTrigger
-        count={group.indices.length}
-        active={group.status.type === 'running'}
-      />
+      <ToolGroupTrigger count={group.indices.length} active={active} />
       <ToolGroupContent>{children}</ToolGroupContent>
     </ToolGroupRoot>
   );
@@ -129,6 +149,7 @@ export type ThreadComponents = {
   AssistantMessage?: ComponentType | undefined;
   Welcome?: ComponentType | undefined;
   ToolFallback?: ToolCallMessagePartComponent | undefined;
+  toolResultNeedsAttention?: (toolName: string, result: unknown) => boolean;
   TaskGroup?: ComponentType<{ group: ThreadGroupPart }> | undefined;
   renderUserMessageHeader?: (messageId: string) => ReactNode;
   renderAssistantMessageFooter?: (messageId: string) => ReactNode;

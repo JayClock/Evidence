@@ -19,3 +19,7 @@ export {
   type ThreadMessageLike,
   type ToolCallMessagePartProps,
 } from '@assistant-ui/react';
+export {
+  ToolCardShell,
+  type ToolCardStatus,
+} from './assistant-ui/elements/tool-card.js';
