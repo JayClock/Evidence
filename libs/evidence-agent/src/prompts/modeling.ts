@@ -12,6 +12,7 @@ export const MODELING_PROMPT = `# 业务模型约束
 - 询价与报价的责任由各自所属前期上下文的参与方角色（\`role.party\`）承担。合同的 \`roleRefs\` 绑定本合同上下文的两位签约角色。同一参与方可以在多个上下文各自扮演角色。\`role.domain\` 表示价格计算器等领域能力。
 - 询价与报价属于合同前的渠道响应，不是履约项。合同有双方当事人；标的物属于领域上下文，不扮演当事人。履约请求是可指认的权利主张，履约确认是义务交付结果；有表单不代表有履约。两端同属一个合同上下文或同时未归属；跨合同的是凭证引用或角色协作，不是履约配对。
 - 区分申请金额、合同应付额与实际到账金额。仅在同一数据确实传递时引用具体来源属性；不同业务含义不可合并。直接取值绑定具体合同参数、前序凭证属性或领域属性；请求输入和结果事实只标在各自的产生者。派生规则用已建模输入和可验证的 CEL；工作日历等依赖尚未建模时，保留原始含义，不换算成自然日或捏造表达式。
+- 写规则时，bindings 声明 CEL 读取的输入。derivation 只写 target。其余规则用 trigger.subjectRef 指明触发凭证：precondition、eligibility 在 before_emit 检查，invariant 在 on_emit 检查。completion 和凭确认判定的 breach 用 on_emit，subjectRef 指向确认，requestRef 指向被判定的履约请求。超时 breach 用 on_deadline，subjectRef 指向请求。仅确认判定填写 requestRef。
 - 确认引用请求；归属明确且根合同已存在时，请求引用它。只有确有另一项补偿责任时，才建新的补偿履约项，不能把重试、终止、没有额外动作或转人工统称为赔付。
 - 故事步骤依次记录发起角色、业务动作、工作凭证、承接角色与业务时点。引用用本故事的步骤 ID 或祖先故事的 storyId#stepId。分支用 forkedFrom 指明分叉点，只填写分叉后的步骤。
 - ${STORY_NARRATION_INSTRUCTIONS}

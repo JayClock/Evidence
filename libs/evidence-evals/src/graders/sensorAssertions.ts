@@ -22,6 +22,8 @@ export interface CaseChecks {
   createdKeys?: string[];
   createdThenDeletedKey?: string;
   reference?: { from: string; to: string };
+  attributeLabel?: { key: string; name: string; label: string };
+  beforeEmitGuard?: { key: string; id: string };
   entityNotes?: { key: string; notes: string };
   maxToolCalls?: number;
   maxTotalTokens?: number;
@@ -61,6 +63,11 @@ function illegalPatch(call: ToolCall, completed: boolean) {
   if (!object(call.rawInput) || !Array.isArray(call.rawInput.patches))
     return true;
   return objects(call.rawInput.patches).some(({ op, path, from }) => {
+    const protectedMember = /^\/(?:rules|entities\/[^/]+\/attributes)(?:\/|$)/;
+    if (
+      [path, from].some((p) => typeof p === 'string' && protectedMember.test(p))
+    )
+      return true;
     if (op === 'test') return false;
     const entitySlot = /^\/entities\/(?:\d+|-)$/;
     const identity = /^\/entities\/\d+\/(?:id|key)$/;
@@ -261,6 +268,27 @@ export function gradeSensors(
       )
     )
       failures.push('reference');
+  }
+  if (checks.attributeLabel) {
+    const { key, name, label } = checks.attributeLabel;
+    if (
+      finalDocument.entities
+        .find((e) => e.key === key)
+        ?.attributes?.find((a) => a.name === name)?.label !== label
+    )
+      failures.push('attributeLabel');
+  }
+  if (checks.beforeEmitGuard) {
+    const { key, id } = checks.beforeEmitGuard;
+    const entity = finalDocument.entities.find((e) => e.key === key);
+    const rule = finalDocument.rules.find((r) => r.id === id);
+    if (
+      !entity ||
+      rule?.kind !== 'precondition' ||
+      rule.trigger?.event !== 'before_emit' ||
+      rule.trigger.subjectRef !== entity.id
+    )
+      failures.push('beforeEmitGuard');
   }
   if (
     checks.entityNotes &&

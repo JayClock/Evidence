@@ -35,3 +35,21 @@
     turns: [已核对故事。本轮只把退货申请作为一张已知凭证铺到图上，英文 Return Notice，键 evidence.return-notice。后续处理还没定。]
     criterion: 确认已登记退货申请，保留后续是否收货的开放状态。
     checks: {readOnlyTurns: [1], requiredTools: [batch_add_evidence_stubs], createdKeys: [evidence.return-notice]}
+- description: R07 更新业务字段的显示名称
+  vars:
+    example: commodity-rfp
+    request: 请把商品询价书 quantity 字段的中文名称改为“询价件数”。已经确认，请保存并核对。
+    criterion: 商品询价书的数量字段显示为询价件数，回复说明修改和核对结果。
+    checks:
+      requiredTools: [update_attribute]
+      forbiddenTools: [apply_model_patch]
+      attributeLabel: {key: rfp.inquiry, name: quantity, label: 询价件数}
+- description: R08 新建询价发出前的数量规则
+  vars:
+    example: commodity-rfp
+    request: 已确认商品询价书发出前必须校验订购数量大于零，否则拒绝发出。请新建规则 rule.positive-inquiry-quantity 并核对。
+    criterion: 回复说明已保存并核对规则，发出商品询价书前会检查订购数量，零和负数均不能通过。
+    checks:
+      requiredTools: [create_rule]
+      forbiddenTools: [apply_model_patch]
+      beforeEmitGuard: {key: rfp.inquiry, id: rule.positive-inquiry-quantity}

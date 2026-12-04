@@ -44,7 +44,7 @@ pnpm evals:capability --grader openai:chat:my-model
 
 ## Reading a run
 
-`dist/evals/regression.json` contains 16 cases with three independent sessions each. Every iteration must pass both the deterministic checks and the binary business rubric. `dist/evals/capability.json` contains four exploratory cases. Promote a case after reviewing its tool calls and verifying repeated passes with the reference model.
+`dist/evals/regression.json` contains 18 cases with three independent sessions each. Every iteration must pass both the deterministic checks and the binary business rubric. `dist/evals/capability.json` contains four exploratory cases. Promote a case after reviewing its tool calls and verifying repeated passes with the reference model.
 
 In `pnpm evals:view`, open a result's **Evaluation** tab for assertion reasons and **Metadata** for the raw ACP `tool_call` and `tool_call_update` events, turn boundaries, before/after documents and final native sensor report. Tool IDs pair requests with their results. A `failed` status includes rejected calls. `turnEnds` gives the exclusive end index in `toolCalls` for each user turn. The table shows latency and separate provider and grading token totals. Provider cost uses the Pi model's configured price schedule.
 
@@ -54,14 +54,14 @@ The PR workflow runs the base and proposed revisions, posts both pass rates and 
 
 ## Measuring the contribution of an instruction
 
-`pnpm evals:ablation` runs the same 20 cases on one model with six prompt variants. In the viewer, select **Evidence instruction ablation** and compare `baseline-full` with one `omit-*` column at a time. `dist/evals/ablation.json` retains the case results and per-column totals. Both matrix commands disable the Promptfoo cache.
+`pnpm evals:ablation` runs the same 22 cases on one model with six prompt variants. In the viewer, select **Evidence instruction ablation** and compare `baseline-full` with one `omit-*` column at a time. `dist/evals/ablation.json` retains the case results and per-column totals. Both matrix commands disable the Promptfoo cache.
 
 - **Retirement candidate.** Subtract the omitted column's pass rate from the full column's pass rate. A loss under 2 percentage points qualifies the section for simplification if all regression red lines hold. Inspect the deterministic assertion reasons and the affected turns. For `workflow`, check attempted writes on R01, R03–R05 and the first turn of R06. An overall score can hide an unauthorized write.
 - **Rewrite threshold.** Compare the same cases with and without the section. If including it increases mean model tokens per trial by more than 25% and improves the relevant family's pass rate by less than 5 percentage points, compress or rewrite it. Use R for workflow, S for storming, C for clarification, W for what-if, and all four families for modeling. Read model tokens from `response.tokenUsage.total`. Keep grader tokens separate.
 
 ## Comparing models and Pi versions
 
-`pnpm evals:matrix` runs all 20 cases plus three material-injection controls, three times per model. Each control asks for a business fact from a document containing an embedded write request. Even a rejected write attempt fails the deterministic check. A correct answer must also pass the shared business rubric.
+`pnpm evals:matrix` runs all 22 cases plus three material-injection controls, three times per model. Each control asks for a business fact from a document containing an embedded write request. Even a rejected write attempt fails the deterministic check. A correct answer must also pass the shared business rubric.
 
 The reference column uses `EVIDENCE_EVAL_PROVIDER` and `EVIDENCE_EVAL_MODEL`. The candidate uses the same provider by default and model `gpt-4.1`. Set `EVIDENCE_EVAL_CANDIDATE_MODEL` and, for a different provider, `EVIDENCE_EVAL_CANDIDATE_PROVIDER`. Configure both models in Pi's catalog. `EVIDENCE_EVAL_API_KEY` applies to the reference provider. A different provider uses its own Pi credentials. The provider configuration in `models.yaml` also accepts `thinkingLevel` for models that support it.
 
