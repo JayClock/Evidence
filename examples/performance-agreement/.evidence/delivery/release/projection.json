@@ -927,6 +927,15 @@
               "description": "凭证编号",
               "type": "string"
             },
+            "requestState": {
+              "enum": [
+                "open",
+                "completed",
+                "breached"
+              ],
+              "readOnly": true,
+              "type": "string"
+            },
             "required_count": {
               "anyOf": [
                 {
@@ -1004,6 +1013,15 @@
               "description": "待核季度指标编号",
               "type": "string"
             },
+            "requestState": {
+              "enum": [
+                "open",
+                "completed",
+                "breached"
+              ],
+              "readOnly": true,
+              "type": "string"
+            },
             "started_at": {
               "description": "发起时间",
               "format": "date-time",
@@ -1073,6 +1091,15 @@
                 }
               ],
               "description": "考核年度中的季度序号，取值一至四"
+            },
+            "requestState": {
+              "enum": [
+                "open",
+                "completed",
+                "breached"
+              ],
+              "readOnly": true,
+              "type": "string"
             },
             "required_count": {
               "anyOf": [
@@ -2339,6 +2366,19 @@
       "itemPath": "/performance-agreements/{contractId}/confirmations/achievements/{achievementId}",
       "method": "POST",
       "namingId": "route.confirm.confirmation.achievement",
+      "operation": {
+        "breaches": [],
+        "completions": [
+          "rule.request.annual-target-completed",
+          "rule.request.quarterly-target-completed"
+        ],
+        "derivations": [
+          "rule.achievement-annual",
+          "rule.achievement-quarter"
+        ],
+        "guards": [],
+        "invariants": []
+      },
       "operationId": "confirmConfirmationAchievement",
       "outputFields": [
         {
@@ -2499,6 +2539,7 @@
           }
         }
       ],
+      "serviceValues": [],
       "shape": "collection",
       "stamped": [
         {
@@ -2563,6 +2604,15 @@
       "itemPath": "/performance-agreements/{contractId}/confirmations/annual-targets/{annualTargetId}",
       "method": "POST",
       "namingId": "route.confirm.confirmation.annual-target",
+      "operation": {
+        "breaches": [],
+        "completions": [],
+        "derivations": [
+          "rule.annual-request"
+        ],
+        "guards": [],
+        "invariants": []
+      },
       "operationId": "confirmConfirmationAnnualTarget",
       "outputFields": [
         {
@@ -2632,6 +2682,7 @@
           }
         }
       ],
+      "serviceValues": [],
       "shape": "collection",
       "stamped": [
         {
@@ -2714,6 +2765,17 @@
       "itemPath": "/performance-agreements/{contractId}/confirmations/quarter-locks/{quarterLockId}",
       "method": "POST",
       "namingId": "route.confirm.confirmation.quarter-lock",
+      "operation": {
+        "breaches": [],
+        "completions": [],
+        "derivations": [
+          "rule.lock-review"
+        ],
+        "guards": [
+          "rule.review-before-lock"
+        ],
+        "invariants": []
+      },
       "operationId": "confirmConfirmationQuarterLock",
       "outputFields": [
         {
@@ -2811,6 +2873,7 @@
           }
         }
       ],
+      "serviceValues": [],
       "shape": "collection",
       "stamped": [
         {
@@ -2875,6 +2938,15 @@
       "itemPath": "/performance-agreements/{contractId}/confirmations/quarter-reviews/{quarterReviewId}",
       "method": "POST",
       "namingId": "route.confirm.confirmation.quarter-review",
+      "operation": {
+        "breaches": [],
+        "completions": [],
+        "derivations": [
+          "rule.reviewed-achievement"
+        ],
+        "guards": [],
+        "invariants": []
+      },
       "operationId": "confirmConfirmationQuarterReview",
       "outputFields": [
         {
@@ -2945,6 +3017,7 @@
           }
         }
       ],
+      "serviceValues": [],
       "shape": "collection",
       "stamped": [
         {
@@ -3009,6 +3082,15 @@
       "itemPath": "/performance-agreements/{contractId}/confirmations/quarterly-targets/{quarterlyTargetId}",
       "method": "POST",
       "namingId": "route.confirm.confirmation.quarterly-target",
+      "operation": {
+        "breaches": [],
+        "completions": [],
+        "derivations": [
+          "rule.quarter-request"
+        ],
+        "guards": [],
+        "invariants": []
+      },
       "operationId": "confirmConfirmationQuarterlyTarget",
       "outputFields": [
         {
@@ -3079,6 +3161,7 @@
           }
         }
       ],
+      "serviceValues": [],
       "shape": "collection",
       "stamped": [
         {
@@ -3152,6 +3235,15 @@
       "itemPath": "/performance-agreements/{contractId}/annual-target",
       "method": "POST",
       "namingId": "route.request.request.annual-target",
+      "operation": {
+        "breaches": [],
+        "completions": [],
+        "derivations": [
+          "rule.annual-end"
+        ],
+        "guards": [],
+        "invariants": []
+      },
       "operationId": "requestRequestAnnualTarget",
       "outputFields": [
         {
@@ -3228,6 +3320,7 @@
           }
         }
       ],
+      "serviceValues": [],
       "shape": "singleton",
       "stamped": [
         {
@@ -3310,6 +3403,17 @@
       "itemPath": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}",
       "method": "POST",
       "namingId": "route.request.request.quarter-review",
+      "operation": {
+        "breaches": [],
+        "completions": [],
+        "derivations": [
+          "rule.review-deadline"
+        ],
+        "guards": [
+          "rule.review-quarter"
+        ],
+        "invariants": []
+      },
       "operationId": "requestRequestQuarterReview",
       "outputFields": [
         {
@@ -3416,6 +3520,7 @@
           }
         }
       ],
+      "serviceValues": [],
       "shape": "collection",
       "stamped": [
         {
@@ -3498,6 +3603,17 @@
       "itemPath": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
       "method": "POST",
       "namingId": "route.request.request.quarterly-target",
+      "operation": {
+        "breaches": [],
+        "completions": [],
+        "derivations": [
+          "rule.quarter-end"
+        ],
+        "guards": [
+          "rule.scheduled-quarter"
+        ],
+        "invariants": []
+      },
       "operationId": "requestRequestQuarterlyTarget",
       "outputFields": [
         {
@@ -3604,6 +3720,7 @@
           }
         }
       ],
+      "serviceValues": [],
       "shape": "collection",
       "stamped": [
         {
@@ -3689,6 +3806,13 @@
       "itemPath": "/performance-agreements/{contractId}",
       "method": "POST",
       "namingId": "route.sign.contract.performance-agreement",
+      "operation": {
+        "breaches": [],
+        "completions": [],
+        "derivations": [],
+        "guards": [],
+        "invariants": []
+      },
       "operationId": "signContractPerformanceAgreement",
       "outputFields": [
         {
@@ -3755,6 +3879,7 @@
         }
       ],
       "rules": [],
+      "serviceValues": [],
       "shape": "collection",
       "stamped": [
         {

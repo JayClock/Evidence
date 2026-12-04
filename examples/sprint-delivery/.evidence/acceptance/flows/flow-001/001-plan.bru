@@ -56,10 +56,6 @@ tests {
     const value = res.body?._links?.["ev:request-backlog"];
     expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
   });
-  test("HAL link ev:request-sprint-review", function () {
-    const value = res.body?._links?.["ev:request-sprint-review"];
-    expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
-  });
 }
 
 settings {

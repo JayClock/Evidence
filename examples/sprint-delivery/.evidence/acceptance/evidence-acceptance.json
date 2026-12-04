@@ -30,8 +30,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
-              "ev:request-backlog",
-              "ev:request-sprint-review"
+              "ev:request-backlog"
             ],
             "requiresLocation": true,
             "responseSchema": {
@@ -221,8 +220,7 @@
             "ref": "complete-sprint-stories#backlog",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:confirm-backlog"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchema": {
@@ -365,6 +363,15 @@
                   "description": "凭证编号",
                   "type": "string"
                 },
+                "requestState": {
+                  "enum": [
+                    "open",
+                    "completed",
+                    "breached"
+                  ],
+                  "readOnly": true,
+                  "type": "string"
+                },
                 "required_count": {
                   "anyOf": [
                     {
@@ -420,6 +427,7 @@
             "navigation": {
               "fromStepRef": "complete-sprint-stories#backlog",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:confirm-backlog"
             },
             "parameters": {
@@ -1053,8 +1061,7 @@
             "ref": "complete-sprint-stories#review",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:confirm-sprint-review"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchema": {
@@ -1196,6 +1203,15 @@
                   "description": "凭证编号",
                   "type": "string"
                 },
+                "requestState": {
+                  "enum": [
+                    "open",
+                    "completed",
+                    "breached"
+                  ],
+                  "readOnly": true,
+                  "type": "string"
+                },
                 "started_at": {
                   "description": "发起时间",
                   "format": "date-time",
@@ -1237,6 +1253,7 @@
             "navigation": {
               "fromStepRef": "complete-sprint-stories#review",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:confirm-sprint-review"
             },
             "parameters": {

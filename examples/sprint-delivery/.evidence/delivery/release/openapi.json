@@ -375,6 +375,15 @@
             "description": "凭证编号",
             "type": "string"
           },
+          "requestState": {
+            "enum": [
+              "open",
+              "completed",
+              "breached"
+            ],
+            "readOnly": true,
+            "type": "string"
+          },
           "required_count": {
             "anyOf": [
               {
@@ -440,6 +449,15 @@
           },
           "id": {
             "description": "凭证编号",
+            "type": "string"
+          },
+          "requestState": {
+            "enum": [
+              "open",
+              "completed",
+              "breached"
+            ],
+            "readOnly": true,
             "type": "string"
           },
           "started_at": {

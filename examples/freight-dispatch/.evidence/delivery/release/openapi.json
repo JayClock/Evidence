@@ -885,6 +885,15 @@
             "description": "凭证编号",
             "type": "string"
           },
+          "requestState": {
+            "enum": [
+              "open",
+              "completed",
+              "breached"
+            ],
+            "readOnly": true,
+            "type": "string"
+          },
           "started_at": {
             "description": "发起时间",
             "format": "date-time",
@@ -935,6 +944,15 @@
           },
           "id": {
             "description": "凭证编号",
+            "type": "string"
+          },
+          "requestState": {
+            "enum": [
+              "open",
+              "completed",
+              "breached"
+            ],
+            "readOnly": true,
             "type": "string"
           },
           "started_at": {
@@ -1007,6 +1025,15 @@
             "description": "凭证编号",
             "type": "string"
           },
+          "requestState": {
+            "enum": [
+              "open",
+              "completed",
+              "breached"
+            ],
+            "readOnly": true,
+            "type": "string"
+          },
           "started_at": {
             "description": "发起时间",
             "format": "date-time",
@@ -1077,6 +1104,15 @@
             "description": "凭证编号",
             "type": "string"
           },
+          "requestState": {
+            "enum": [
+              "open",
+              "completed",
+              "breached"
+            ],
+            "readOnly": true,
+            "type": "string"
+          },
           "started_at": {
             "description": "发起时间",
             "format": "date-time",
@@ -1129,6 +1165,15 @@
             "description": "凭证编号",
             "type": "string"
           },
+          "requestState": {
+            "enum": [
+              "open",
+              "completed",
+              "breached"
+            ],
+            "readOnly": true,
+            "type": "string"
+          },
           "started_at": {
             "description": "发起时间",
             "format": "date-time",
@@ -1179,6 +1224,15 @@
           },
           "id": {
             "description": "凭证编号",
+            "type": "string"
+          },
+          "requestState": {
+            "enum": [
+              "open",
+              "completed",
+              "breached"
+            ],
+            "readOnly": true,
             "type": "string"
           },
           "started_at": {

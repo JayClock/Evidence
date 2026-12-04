@@ -32,8 +32,7 @@
             "ref": "on-time-settlement#post-load",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:propose-freight-quote"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchema": {
@@ -233,6 +232,7 @@
             "navigation": {
               "fromStepRef": "on-time-settlement#post-load",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:propose-freight-quote"
             },
             "parameters": {
@@ -241,8 +241,7 @@
             "ref": "on-time-settlement#quote",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:sign-waybill"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchema": {
@@ -473,6 +472,7 @@
             "navigation": {
               "fromStepRef": "on-time-settlement#quote",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:sign-waybill"
             },
             "parameters": {
@@ -482,7 +482,6 @@
             "requiredLinkRels": [
               "self",
               "curies",
-              "ev:request-cargo-signoff",
               "ev:request-dispatch",
               "ev:request-loading",
               "ev:request-unloading"
@@ -739,8 +738,7 @@
             "ref": "on-time-settlement#dispatch",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:confirm-dispatch"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchema": {
@@ -882,6 +880,15 @@
                   "description": "凭证编号",
                   "type": "string"
                 },
+                "requestState": {
+                  "enum": [
+                    "open",
+                    "completed",
+                    "breached"
+                  ],
+                  "readOnly": true,
+                  "type": "string"
+                },
                 "started_at": {
                   "description": "发起时间",
                   "format": "date-time",
@@ -923,6 +930,7 @@
             "navigation": {
               "fromStepRef": "on-time-settlement#dispatch",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:confirm-dispatch"
             },
             "parameters": {
@@ -931,8 +939,7 @@
             "ref": "on-time-settlement#matched",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-loading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchema": {
@@ -1112,6 +1119,7 @@
             "navigation": {
               "fromStepRef": "on-time-settlement#matched",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-loading"
             },
             "parameters": {
@@ -1120,8 +1128,7 @@
             "ref": "on-time-settlement#load",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:confirm-loading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchema": {
@@ -1263,6 +1270,15 @@
                   "description": "凭证编号",
                   "type": "string"
                 },
+                "requestState": {
+                  "enum": [
+                    "open",
+                    "completed",
+                    "breached"
+                  ],
+                  "readOnly": true,
+                  "type": "string"
+                },
                 "started_at": {
                   "description": "发起时间",
                   "format": "date-time",
@@ -1304,6 +1320,7 @@
             "navigation": {
               "fromStepRef": "on-time-settlement#load",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:confirm-loading"
             },
             "parameters": {
@@ -1312,8 +1329,7 @@
             "ref": "on-time-settlement#loaded",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchema": {
@@ -1493,6 +1509,7 @@
             "navigation": {
               "fromStepRef": "on-time-settlement#loaded",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-unloading"
             },
             "parameters": {
@@ -1501,8 +1518,7 @@
             "ref": "on-time-settlement#unload",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:confirm-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchema": {
@@ -1644,6 +1660,15 @@
                   "description": "凭证编号",
                   "type": "string"
                 },
+                "requestState": {
+                  "enum": [
+                    "open",
+                    "completed",
+                    "breached"
+                  ],
+                  "readOnly": true,
+                  "type": "string"
+                },
                 "started_at": {
                   "description": "发起时间",
                   "format": "date-time",
@@ -1686,6 +1711,7 @@
             "navigation": {
               "fromStepRef": "on-time-settlement#unload",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:confirm-unloading"
             },
             "parameters": {
@@ -1695,8 +1721,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
-              "ev:request-cargo-signoff",
-              "ev:sign-freight-settlement"
+              "ev:request-cargo-signoff"
             ],
             "requiresLocation": true,
             "responseSchema": {
@@ -1920,8 +1945,7 @@
             "ref": "late-settlement#ask-signoff",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:confirm-cargo-signoff"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchema": {
@@ -2081,6 +2105,15 @@
                   "description": "凭证编号",
                   "type": "string"
                 },
+                "requestState": {
+                  "enum": [
+                    "open",
+                    "completed",
+                    "breached"
+                  ],
+                  "readOnly": true,
+                  "type": "string"
+                },
                 "started_at": {
                   "description": "发起时间",
                   "format": "date-time",
@@ -2122,6 +2155,7 @@
             "navigation": {
               "fromStepRef": "late-settlement#ask-signoff",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:confirm-cargo-signoff"
             },
             "parameters": {
@@ -2130,8 +2164,7 @@
             "ref": "late-settlement#signed",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:sign-freight-settlement"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchema": {
@@ -2335,6 +2368,7 @@
             "navigation": {
               "fromStepRef": "late-settlement#signed",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:sign-freight-settlement"
             },
             "parameters": {},
@@ -2342,7 +2376,6 @@
             "requiredLinkRels": [
               "self",
               "curies",
-              "ev:request-freight-payment",
               "ev:request-invoice"
             ],
             "requiresLocation": true,
@@ -2577,6 +2610,7 @@
             "navigation": {
               "fromStepRef": "late-settlement#settle",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-freight-payment"
             },
             "parameters": {
@@ -2585,8 +2619,7 @@
             "ref": "late-settlement#bill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:confirm-freight-payment"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchema": {
@@ -2746,6 +2779,15 @@
                   "description": "凭证编号",
                   "type": "string"
                 },
+                "requestState": {
+                  "enum": [
+                    "open",
+                    "completed",
+                    "breached"
+                  ],
+                  "readOnly": true,
+                  "type": "string"
+                },
                 "started_at": {
                   "description": "发起时间",
                   "format": "date-time",
@@ -2785,6 +2827,7 @@
             "navigation": {
               "fromStepRef": "late-settlement#bill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:confirm-freight-payment"
             },
             "parameters": {
@@ -2817,6 +2860,7 @@
             "navigation": {
               "fromStepRef": "late-settlement#bill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:confirm-freight-payment"
             },
             "parameters": {
@@ -3043,8 +3087,7 @@
             "ref": "late-settlement#invoice",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:confirm-invoice"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchema": {
@@ -3204,6 +3247,15 @@
                   "description": "凭证编号",
                   "type": "string"
                 },
+                "requestState": {
+                  "enum": [
+                    "open",
+                    "completed",
+                    "breached"
+                  ],
+                  "readOnly": true,
+                  "type": "string"
+                },
                 "started_at": {
                   "description": "发起时间",
                   "format": "date-time",
@@ -3246,6 +3298,7 @@
             "navigation": {
               "fromStepRef": "late-settlement#invoice",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:confirm-invoice"
             },
             "parameters": {
@@ -3469,6 +3522,7 @@
             "navigation": {
               "fromStepRef": "late-settlement#invoice",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:confirm-invoice"
             },
             "parameters": {
@@ -3515,8 +3569,7 @@
             "ref": "on-time-settlement#post-load",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:propose-freight-quote"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchema": {
@@ -3716,6 +3769,7 @@
             "navigation": {
               "fromStepRef": "on-time-settlement#post-load",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:propose-freight-quote"
             },
             "parameters": {
@@ -3724,8 +3778,7 @@
             "ref": "on-time-settlement#quote",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:sign-waybill"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchema": {
@@ -3956,6 +4009,7 @@
             "navigation": {
               "fromStepRef": "on-time-settlement#quote",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:sign-waybill"
             },
             "parameters": {
@@ -3965,7 +4019,6 @@
             "requiredLinkRels": [
               "self",
               "curies",
-              "ev:request-cargo-signoff",
               "ev:request-dispatch",
               "ev:request-loading",
               "ev:request-unloading"
@@ -4222,8 +4275,7 @@
             "ref": "on-time-settlement#dispatch",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:confirm-dispatch"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchema": {
@@ -4365,6 +4417,15 @@
                   "description": "凭证编号",
                   "type": "string"
                 },
+                "requestState": {
+                  "enum": [
+                    "open",
+                    "completed",
+                    "breached"
+                  ],
+                  "readOnly": true,
+                  "type": "string"
+                },
                 "started_at": {
                   "description": "发起时间",
                   "format": "date-time",
@@ -4406,6 +4467,7 @@
             "navigation": {
               "fromStepRef": "on-time-settlement#dispatch",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:confirm-dispatch"
             },
             "parameters": {
@@ -4414,8 +4476,7 @@
             "ref": "on-time-settlement#matched",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-loading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchema": {
@@ -4595,6 +4656,7 @@
             "navigation": {
               "fromStepRef": "on-time-settlement#matched",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-loading"
             },
             "parameters": {
@@ -4603,8 +4665,7 @@
             "ref": "on-time-settlement#load",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:confirm-loading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchema": {
@@ -4746,6 +4807,15 @@
                   "description": "凭证编号",
                   "type": "string"
                 },
+                "requestState": {
+                  "enum": [
+                    "open",
+                    "completed",
+                    "breached"
+                  ],
+                  "readOnly": true,
+                  "type": "string"
+                },
                 "started_at": {
                   "description": "发起时间",
                   "format": "date-time",
@@ -4787,6 +4857,7 @@
             "navigation": {
               "fromStepRef": "on-time-settlement#load",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:confirm-loading"
             },
             "parameters": {
@@ -4795,8 +4866,7 @@
             "ref": "on-time-settlement#loaded",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:request-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchema": {
@@ -4976,6 +5046,7 @@
             "navigation": {
               "fromStepRef": "on-time-settlement#loaded",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-unloading"
             },
             "parameters": {
@@ -4984,8 +5055,7 @@
             "ref": "on-time-settlement#unload",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:confirm-unloading"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchema": {
@@ -5127,6 +5197,15 @@
                   "description": "凭证编号",
                   "type": "string"
                 },
+                "requestState": {
+                  "enum": [
+                    "open",
+                    "completed",
+                    "breached"
+                  ],
+                  "readOnly": true,
+                  "type": "string"
+                },
                 "started_at": {
                   "description": "发起时间",
                   "format": "date-time",
@@ -5169,6 +5248,7 @@
             "navigation": {
               "fromStepRef": "on-time-settlement#unload",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:confirm-unloading"
             },
             "parameters": {
@@ -5178,8 +5258,7 @@
             "requiredLinkRels": [
               "self",
               "curies",
-              "ev:request-cargo-signoff",
-              "ev:sign-freight-settlement"
+              "ev:request-cargo-signoff"
             ],
             "requiresLocation": true,
             "responseSchema": {
@@ -5403,8 +5482,7 @@
             "ref": "on-time-settlement#ask-signoff",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:confirm-cargo-signoff"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchema": {
@@ -5564,6 +5642,15 @@
                   "description": "凭证编号",
                   "type": "string"
                 },
+                "requestState": {
+                  "enum": [
+                    "open",
+                    "completed",
+                    "breached"
+                  ],
+                  "readOnly": true,
+                  "type": "string"
+                },
                 "started_at": {
                   "description": "发起时间",
                   "format": "date-time",
@@ -5605,6 +5692,7 @@
             "navigation": {
               "fromStepRef": "on-time-settlement#ask-signoff",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:confirm-cargo-signoff"
             },
             "parameters": {
@@ -5613,8 +5701,7 @@
             "ref": "on-time-settlement#signed",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:sign-freight-settlement"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchema": {
@@ -5818,6 +5905,7 @@
             "navigation": {
               "fromStepRef": "on-time-settlement#signed",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:sign-freight-settlement"
             },
             "parameters": {},
@@ -5825,7 +5913,6 @@
             "requiredLinkRels": [
               "self",
               "curies",
-              "ev:request-freight-payment",
               "ev:request-invoice"
             ],
             "requiresLocation": true,
@@ -6060,6 +6147,7 @@
             "navigation": {
               "fromStepRef": "on-time-settlement#settle",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:request-freight-payment"
             },
             "parameters": {
@@ -6068,8 +6156,7 @@
             "ref": "on-time-settlement#bill",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:confirm-freight-payment"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchema": {
@@ -6229,6 +6316,15 @@
                   "description": "凭证编号",
                   "type": "string"
                 },
+                "requestState": {
+                  "enum": [
+                    "open",
+                    "completed",
+                    "breached"
+                  ],
+                  "readOnly": true,
+                  "type": "string"
+                },
                 "started_at": {
                   "description": "发起时间",
                   "format": "date-time",
@@ -6268,6 +6364,7 @@
             "navigation": {
               "fromStepRef": "on-time-settlement#bill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:confirm-freight-payment"
             },
             "parameters": {
@@ -6300,6 +6397,7 @@
             "navigation": {
               "fromStepRef": "on-time-settlement#bill",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:confirm-freight-payment"
             },
             "parameters": {
@@ -6526,8 +6624,7 @@
             "ref": "on-time-settlement#invoice",
             "requiredLinkRels": [
               "self",
-              "curies",
-              "ev:confirm-invoice"
+              "curies"
             ],
             "requiresLocation": true,
             "responseSchema": {
@@ -6687,6 +6784,15 @@
                   "description": "凭证编号",
                   "type": "string"
                 },
+                "requestState": {
+                  "enum": [
+                    "open",
+                    "completed",
+                    "breached"
+                  ],
+                  "readOnly": true,
+                  "type": "string"
+                },
                 "started_at": {
                   "description": "发起时间",
                   "format": "date-time",
@@ -6729,6 +6835,7 @@
             "navigation": {
               "fromStepRef": "on-time-settlement#invoice",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:confirm-invoice"
             },
             "parameters": {
@@ -6952,6 +7059,7 @@
             "navigation": {
               "fromStepRef": "on-time-settlement#invoice",
               "kind": "follow-hal",
+              "optional": true,
               "rel": "ev:confirm-invoice"
             },
             "parameters": {

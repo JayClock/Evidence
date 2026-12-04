@@ -82,18 +82,6 @@ tests {
     const value = res.body?._links?.["curies"];
     expect(Array.isArray(value) && value.some(link => link?.name === "ev" && link?.href === "https://evidence.local/rels/{rel}" && link.templated === true)).to.equal(true);
   });
-  test("HAL link ev:confirm-quarter-lock", function () {
-    const value = res.body?._links?.["ev:confirm-quarter-lock"];
-    expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
-  });
-  test("HAL link ev:confirm-quarterly-target", function () {
-    const value = res.body?._links?.["ev:confirm-quarterly-target"];
-    expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
-  });
-  test("HAL link ev:request-quarter-review", function () {
-    const value = res.body?._links?.["ev:request-quarter-review"];
-    expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
-  });
 }
 
 settings {

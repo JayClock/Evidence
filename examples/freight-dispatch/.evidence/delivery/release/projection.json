@@ -1619,6 +1619,15 @@
               "description": "凭证编号",
               "type": "string"
             },
+            "requestState": {
+              "enum": [
+                "open",
+                "completed",
+                "breached"
+              ],
+              "readOnly": true,
+              "type": "string"
+            },
             "started_at": {
               "description": "发起时间",
               "format": "date-time",
@@ -1669,6 +1678,15 @@
             },
             "id": {
               "description": "凭证编号",
+              "type": "string"
+            },
+            "requestState": {
+              "enum": [
+                "open",
+                "completed",
+                "breached"
+              ],
+              "readOnly": true,
               "type": "string"
             },
             "started_at": {
@@ -1741,6 +1759,15 @@
               "description": "凭证编号",
               "type": "string"
             },
+            "requestState": {
+              "enum": [
+                "open",
+                "completed",
+                "breached"
+              ],
+              "readOnly": true,
+              "type": "string"
+            },
             "started_at": {
               "description": "发起时间",
               "format": "date-time",
@@ -1811,6 +1838,15 @@
               "description": "凭证编号",
               "type": "string"
             },
+            "requestState": {
+              "enum": [
+                "open",
+                "completed",
+                "breached"
+              ],
+              "readOnly": true,
+              "type": "string"
+            },
             "started_at": {
               "description": "发起时间",
               "format": "date-time",
@@ -1863,6 +1899,15 @@
               "description": "凭证编号",
               "type": "string"
             },
+            "requestState": {
+              "enum": [
+                "open",
+                "completed",
+                "breached"
+              ],
+              "readOnly": true,
+              "type": "string"
+            },
             "started_at": {
               "description": "发起时间",
               "format": "date-time",
@@ -1913,6 +1958,15 @@
             },
             "id": {
               "description": "凭证编号",
+              "type": "string"
+            },
+            "requestState": {
+              "enum": [
+                "open",
+                "completed",
+                "breached"
+              ],
+              "readOnly": true,
               "type": "string"
             },
             "started_at": {
@@ -4259,6 +4313,15 @@
       "itemPath": "/load-offers/{offerId}",
       "method": "POST",
       "namingId": "route.open.rfp.load-offer",
+      "operation": {
+        "breaches": [],
+        "completions": [],
+        "derivations": [
+          "rule.rfp.load-offer-deadline"
+        ],
+        "guards": [],
+        "invariants": []
+      },
       "operationId": "openRfpLoadOffer",
       "outputFields": [
         {
@@ -4335,6 +4398,7 @@
           }
         }
       ],
+      "serviceValues": [],
       "shape": "collection",
       "stamped": [
         {
@@ -4426,6 +4490,15 @@
       "itemPath": "/load-offers/{offerId}/freight-quote",
       "method": "POST",
       "namingId": "route.propose.proposal.freight-quote",
+      "operation": {
+        "breaches": [],
+        "completions": [],
+        "derivations": [
+          "rule.proposal.freight-quote-deadline"
+        ],
+        "guards": [],
+        "invariants": []
+      },
       "operationId": "proposeProposalFreightQuote",
       "outputFields": [
         {
@@ -4518,6 +4591,7 @@
           }
         }
       ],
+      "serviceValues": [],
       "shape": "singleton",
       "stamped": [
         {
@@ -4633,6 +4707,15 @@
       "itemPath": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}",
       "method": "POST",
       "namingId": "route.confirm.confirmation.freight-payment",
+      "operation": {
+        "breaches": [],
+        "completions": [],
+        "derivations": [
+          "rule.freight-paid"
+        ],
+        "guards": [],
+        "invariants": []
+      },
       "operationId": "confirmConfirmationFreightPayment",
       "outputFields": [
         {
@@ -4702,6 +4785,7 @@
           }
         }
       ],
+      "serviceValues": [],
       "shape": "collection",
       "stamped": [
         {
@@ -4827,6 +4911,15 @@
       "itemPath": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}",
       "method": "POST",
       "namingId": "route.confirm.confirmation.invoice",
+      "operation": {
+        "breaches": [],
+        "completions": [],
+        "derivations": [
+          "rule.invoice-amount"
+        ],
+        "guards": [],
+        "invariants": []
+      },
       "operationId": "confirmConfirmationInvoice",
       "outputFields": [
         {
@@ -4904,6 +4997,7 @@
           }
         }
       ],
+      "serviceValues": [],
       "shape": "collection",
       "stamped": [
         {
@@ -4981,6 +5075,15 @@
       "itemPath": "/freight-settlements/{contractId}/freight-payment",
       "method": "POST",
       "namingId": "route.request.request.freight-payment",
+      "operation": {
+        "breaches": [],
+        "completions": [],
+        "derivations": [
+          "rule.request.freight-payment-deadline"
+        ],
+        "guards": [],
+        "invariants": []
+      },
       "operationId": "requestRequestFreightPayment",
       "outputFields": [
         {
@@ -5049,6 +5152,7 @@
           }
         }
       ],
+      "serviceValues": [],
       "shape": "singleton",
       "stamped": [
         {
@@ -5126,6 +5230,15 @@
       "itemPath": "/freight-settlements/{contractId}/invoice",
       "method": "POST",
       "namingId": "route.request.request.invoice",
+      "operation": {
+        "breaches": [],
+        "completions": [],
+        "derivations": [
+          "rule.request.invoice-deadline"
+        ],
+        "guards": [],
+        "invariants": []
+      },
       "operationId": "requestRequestInvoice",
       "outputFields": [
         {
@@ -5194,6 +5307,7 @@
           }
         }
       ],
+      "serviceValues": [],
       "shape": "singleton",
       "stamped": [
         {
@@ -5294,6 +5408,18 @@
       "itemPath": "/freight-settlements/{contractId}",
       "method": "POST",
       "namingId": "route.sign.contract.freight-settlement",
+      "operation": {
+        "breaches": [],
+        "completions": [],
+        "derivations": [
+          "rule.late-deduction",
+          "rule.net-freight"
+        ],
+        "guards": [
+          "rule.settlement-signoff"
+        ],
+        "invariants": []
+      },
       "operationId": "signContractFreightSettlement",
       "outputFields": [
         {
@@ -5419,6 +5545,7 @@
           }
         }
       ],
+      "serviceValues": [],
       "shape": "collection",
       "stamped": [
         {
@@ -5493,6 +5620,13 @@
       "itemPath": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}",
       "method": "POST",
       "namingId": "route.confirm.confirmation.cargo-signoff",
+      "operation": {
+        "breaches": [],
+        "completions": [],
+        "derivations": [],
+        "guards": [],
+        "invariants": []
+      },
       "operationId": "confirmConfirmationCargoSignoff",
       "outputFields": [
         {
@@ -5544,6 +5678,7 @@
         }
       ],
       "rules": [],
+      "serviceValues": [],
       "shape": "collection",
       "stamped": [
         {
@@ -5608,6 +5743,13 @@
       "itemPath": "/waybills/{contractId}/confirmations/dispatches/{dispatchId}",
       "method": "POST",
       "namingId": "route.confirm.confirmation.dispatch",
+      "operation": {
+        "breaches": [],
+        "completions": [],
+        "derivations": [],
+        "guards": [],
+        "invariants": []
+      },
       "operationId": "confirmConfirmationDispatch",
       "outputFields": [
         {
@@ -5659,6 +5801,7 @@
         }
       ],
       "rules": [],
+      "serviceValues": [],
       "shape": "collection",
       "stamped": [
         {
@@ -5720,6 +5863,13 @@
       "itemPath": "/waybills/{contractId}/confirmations/loadings/{loadingId}",
       "method": "POST",
       "namingId": "route.confirm.confirmation.loading",
+      "operation": {
+        "breaches": [],
+        "completions": [],
+        "derivations": [],
+        "guards": [],
+        "invariants": []
+      },
       "operationId": "confirmConfirmationLoading",
       "outputFields": [
         {
@@ -5771,6 +5921,7 @@
         }
       ],
       "rules": [],
+      "serviceValues": [],
       "shape": "collection",
       "stamped": [
         {
@@ -5858,6 +6009,17 @@
       "itemPath": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}",
       "method": "POST",
       "namingId": "route.confirm.confirmation.unloading",
+      "operation": {
+        "breaches": [
+          "rule.late-arrival"
+        ],
+        "completions": [],
+        "derivations": [
+          "rule.late-days"
+        ],
+        "guards": [],
+        "invariants": []
+      },
       "operationId": "confirmConfirmationUnloading",
       "outputFields": [
         {
@@ -5957,6 +6119,7 @@
           }
         }
       ],
+      "serviceValues": [],
       "shape": "collection",
       "stamped": [
         {
@@ -6034,6 +6197,15 @@
       "itemPath": "/waybills/{contractId}/cargo-signoff",
       "method": "POST",
       "namingId": "route.request.request.cargo-signoff",
+      "operation": {
+        "breaches": [],
+        "completions": [],
+        "derivations": [
+          "rule.request.cargo-signoff-deadline"
+        ],
+        "guards": [],
+        "invariants": []
+      },
       "operationId": "requestRequestCargoSignoff",
       "outputFields": [
         {
@@ -6102,6 +6274,7 @@
           }
         }
       ],
+      "serviceValues": [],
       "shape": "singleton",
       "stamped": [
         {
@@ -6166,6 +6339,15 @@
       "itemPath": "/waybills/{contractId}/dispatch",
       "method": "POST",
       "namingId": "route.request.request.dispatch",
+      "operation": {
+        "breaches": [],
+        "completions": [],
+        "derivations": [
+          "rule.request.dispatch-deadline"
+        ],
+        "guards": [],
+        "invariants": []
+      },
       "operationId": "requestRequestDispatch",
       "outputFields": [
         {
@@ -6234,6 +6416,7 @@
           }
         }
       ],
+      "serviceValues": [],
       "shape": "singleton",
       "stamped": [
         {
@@ -6298,6 +6481,15 @@
       "itemPath": "/waybills/{contractId}/loading",
       "method": "POST",
       "namingId": "route.request.request.loading",
+      "operation": {
+        "breaches": [],
+        "completions": [],
+        "derivations": [
+          "rule.request.loading-deadline"
+        ],
+        "guards": [],
+        "invariants": []
+      },
       "operationId": "requestRequestLoading",
       "outputFields": [
         {
@@ -6366,6 +6558,7 @@
           }
         }
       ],
+      "serviceValues": [],
       "shape": "singleton",
       "stamped": [
         {
@@ -6430,6 +6623,15 @@
       "itemPath": "/waybills/{contractId}/unloading",
       "method": "POST",
       "namingId": "route.request.request.unloading",
+      "operation": {
+        "breaches": [],
+        "completions": [],
+        "derivations": [
+          "rule.delivery-deadline"
+        ],
+        "guards": [],
+        "invariants": []
+      },
       "operationId": "requestRequestUnloading",
       "outputFields": [
         {
@@ -6498,6 +6700,7 @@
           }
         }
       ],
+      "serviceValues": [],
       "shape": "singleton",
       "stamped": [
         {
@@ -6599,6 +6802,17 @@
       "itemPath": "/waybills/{contractId}",
       "method": "POST",
       "namingId": "route.sign-from-proposal.freight-quote.contract.waybill",
+      "operation": {
+        "breaches": [],
+        "completions": [],
+        "derivations": [
+          "rule.waybill-total"
+        ],
+        "guards": [
+          "rule.waybill-quote"
+        ],
+        "invariants": []
+      },
       "operationId": "sign-from-proposal.freight-quoteContractWaybill",
       "outputFields": [
         {
@@ -6718,6 +6932,7 @@
           }
         }
       ],
+      "serviceValues": [],
       "shape": "collection",
       "stamped": [
         {

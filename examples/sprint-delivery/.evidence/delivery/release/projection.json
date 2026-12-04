@@ -617,6 +617,15 @@
               "description": "凭证编号",
               "type": "string"
             },
+            "requestState": {
+              "enum": [
+                "open",
+                "completed",
+                "breached"
+              ],
+              "readOnly": true,
+              "type": "string"
+            },
             "required_count": {
               "anyOf": [
                 {
@@ -682,6 +691,15 @@
             },
             "id": {
               "description": "凭证编号",
+              "type": "string"
+            },
+            "requestState": {
+              "enum": [
+                "open",
+                "completed",
+                "breached"
+              ],
+              "readOnly": true,
               "type": "string"
             },
             "started_at": {
@@ -1479,6 +1497,15 @@
       "itemPath": "/sprint-plans/{contractId}/confirmations/backlogs/{backlogId}",
       "method": "POST",
       "namingId": "route.confirm.confirmation.backlog",
+      "operation": {
+        "breaches": [],
+        "completions": [],
+        "derivations": [
+          "rule.backlog-request"
+        ],
+        "guards": [],
+        "invariants": []
+      },
       "operationId": "confirmConfirmationBacklog",
       "outputFields": [
         {
@@ -1548,6 +1575,7 @@
           }
         }
       ],
+      "serviceValues": [],
       "shape": "collection",
       "stamped": [
         {
@@ -1609,6 +1637,13 @@
       "itemPath": "/sprint-plans/{contractId}/confirmations/sprint-reviews/{sprintReviewId}",
       "method": "POST",
       "namingId": "route.confirm.confirmation.sprint-review",
+      "operation": {
+        "breaches": [],
+        "completions": [],
+        "derivations": [],
+        "guards": [],
+        "invariants": []
+      },
       "operationId": "confirmConfirmationSprintReview",
       "outputFields": [
         {
@@ -1660,6 +1695,7 @@
         }
       ],
       "rules": [],
+      "serviceValues": [],
       "shape": "collection",
       "stamped": [
         {
@@ -1747,6 +1783,17 @@
       "itemPath": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
       "method": "POST",
       "namingId": "route.confirm.confirmation.user-story",
+      "operation": {
+        "breaches": [],
+        "completions": [
+          "rule.backlog-completed"
+        ],
+        "derivations": [
+          "rule.story-backlog"
+        ],
+        "guards": [],
+        "invariants": []
+      },
       "operationId": "confirmConfirmationUserStory",
       "outputFields": [
         {
@@ -1847,6 +1894,7 @@
           }
         }
       ],
+      "serviceValues": [],
       "shape": "collection",
       "stamped": [
         {
@@ -1920,6 +1968,15 @@
       "itemPath": "/sprint-plans/{contractId}/backlog",
       "method": "POST",
       "namingId": "route.request.request.backlog",
+      "operation": {
+        "breaches": [],
+        "completions": [],
+        "derivations": [
+          "rule.request.backlog-deadline"
+        ],
+        "guards": [],
+        "invariants": []
+      },
       "operationId": "requestRequestBacklog",
       "outputFields": [
         {
@@ -1996,6 +2053,7 @@
           }
         }
       ],
+      "serviceValues": [],
       "shape": "singleton",
       "stamped": [
         {
@@ -2060,6 +2118,15 @@
       "itemPath": "/sprint-plans/{contractId}/sprint-review",
       "method": "POST",
       "namingId": "route.request.request.sprint-review",
+      "operation": {
+        "breaches": [],
+        "completions": [],
+        "derivations": [
+          "rule.request.sprint-review-deadline"
+        ],
+        "guards": [],
+        "invariants": []
+      },
       "operationId": "requestRequestSprintReview",
       "outputFields": [
         {
@@ -2128,6 +2195,7 @@
           }
         }
       ],
+      "serviceValues": [],
       "shape": "singleton",
       "stamped": [
         {
@@ -2190,6 +2258,13 @@
       "itemPath": "/sprint-plans/{contractId}",
       "method": "POST",
       "namingId": "route.sign.contract.sprint-plan",
+      "operation": {
+        "breaches": [],
+        "completions": [],
+        "derivations": [],
+        "guards": [],
+        "invariants": []
+      },
       "operationId": "signContractSprintPlan",
       "outputFields": [
         {
@@ -2240,6 +2315,7 @@
         }
       ],
       "rules": [],
+      "serviceValues": [],
       "shape": "collection",
       "stamped": [
         {
