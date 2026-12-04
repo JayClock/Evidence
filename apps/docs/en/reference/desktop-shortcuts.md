@@ -1,0 +1,45 @@
+# Desktop Workbench & Keyboard Shortcuts
+
+In the tables below, `Cmd/Ctrl` refers to `Command (⌘)` on macOS and `Control (Ctrl)` on Windows and Linux. Canvas-local shortcuts require focus on the canvas pane.
+
+## Global & View Switching
+
+| Shortcut     | Action                      | Notes                                                                                                              |
+| ------------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `Cmd/Ctrl+O` | Open Local Project          | Select a local workspace folder containing `.evidence/` from the start screen.                                     |
+| `Cmd/Ctrl+1` | Open Total Ledger           | Filter by all objects, evidence, missing key-data sources, or bound APIs; toggle technical columns and export CSV. |
+| `Alt+1`      | Return to Canvas            | Switch directly back to the canvas from the ledger, diagnostics, or delivery views.                                |
+| `Cmd/Ctrl+2` | Open Diagnostics            | Inspect static findings, key-data gaps, and breach alerts; jump to cards or launch What-If simulation.             |
+| `Cmd/Ctrl+3` | Open Business Flows         | Browse stories, acceptance coverage, play simulations, and launch What-If hypotheses.                              |
+| `Alt+D`      | Open Delivery Center        | Inspect projected OpenAPI endpoints, negative acceptance examples, and release stage gates.                        |
+| `Shift+D`    | Toggle Engineering Lens     | Reveal context frames, route hints, and relationship endpoint cardinalities on the canvas.                         |
+| `Cmd/Ctrl+,` | AI Model & Service Settings | Configure built-in Pi (including local Ollama), local ACP CLIs, and thinking levels.                               |
+| `Cmd/Ctrl+K` | Command Palette             | Search workbench actions or jump directly to any business entity.                                                  |
+
+## AI Collaboration, Review & Persistence
+
+| Shortcut             | Action                            | Notes                                                                                         |
+| -------------------- | --------------------------------- | --------------------------------------------------------------------------------------------- |
+| `/`                  | Ask AI About Selection            | Opens the side composer bound to the currently selected cards or edge.                        |
+| `Cmd/Ctrl+Shift+K`   | Selection Chat / Canvas Command   | Opens selection chat when objects are selected, or the single-line canvas command when empty. |
+| `Cmd/Ctrl+Enter`     | Keep AI Turn                      | Accepts the pending turn as one undoable edit and flushes it to persistence.                  |
+| `Cmd/Ctrl+Backspace` | Revert AI Turn                    | Discards the entire pending turn and restores the pre-turn snapshot.                          |
+| `Esc`                | Dismiss Overlay / Clear Highlight | Closes active AI panels/modals or clears active flow playback highlights.                     |
+| `Cmd/Ctrl+S`         | Flush Edits & Sync Drafts         | Immediately drains pending disk writes and refreshes delivery drafts.                         |
+| `Cmd/Ctrl+Shift+R`   | Re-Run Model Checks               | Manually triggers sensors and static consistency checks.                                      |
+| `Cmd/Ctrl+Z`         | Undo Kept Edit                    | Undoes the last kept AI turn or manual model edit.                                            |
+
+## Canvas Navigation & Direct Manipulation
+
+| Gesture / Key                            | Behavior                                                                                    |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `Cmd/Ctrl+0` / `Shift+1`                 | Reset zoom to 100% / fit the entire model in view.                                          |
+| Drag empty canvas / `Space+drag` / Wheel | Pan the canvas (left, middle, or right drag and two-finger scroll).                         |
+| Pinch / `Cmd/Ctrl+wheel`                 | Zoom centered at the cursor.                                                                |
+| Click card / `Cmd/Ctrl+click`            | Select an entity and highlight its causal chain; toggle multi-selection with `Cmd/Ctrl`.    |
+| Click corner badge / cardinality label   | Rebind the responsible role badge or cycle relationship cardinality under Engineering Lens. |
+| `Delete` / `Backspace`                   | Delete selected objects or relationships when unreferenced and no AI turn is pending.       |
+
+::: tip Turn Review Lock
+While an AI turn awaits Keep (`Cmd/Ctrl+Enter`) or Revert (`Cmd/Ctrl+Backspace`), manual canvas edits, the ledger, and the delivery center remain paused until the turn is settled.
+:::

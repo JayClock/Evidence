@@ -5,7 +5,7 @@ each answers a different question.
 
 | Directory       | Holds                                                                                                | Listed in `pnpm-workspace.yaml` |
 | --------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------- |
-| `apps/`         | Runnable entry points: `desktop` (Electron Forge) and `cli` (the unified `evidence` command)         | yes (`apps/*`)                  |
+| `apps/`         | Runnable entry points: `desktop` (Electron Forge), `cli` (the `evidence` command) and `docs` (VitePress)         | yes (`apps/*`)                  |
 | `libs/`         | Model/schema/interaction engines, model I/O, shared tools, API projection, acceptance, Agent and MCP | yes (`libs/*`)                  |
 | `libs/desktop/` | Desktop contracts, Node services, UI libraries, feature libraries and test support     | yes (`libs/desktop/*`)          |
 
@@ -191,8 +191,7 @@ nx affected --target=test --base=main        # only what a branch touched
 ```
 
 Root scripts are thin wrappers: `pnpm build`, `pnpm test`, `pnpm lint` all call
-`nx run-many`, so the target graph — not the script — decides what runs. There is
-no `dev` script: `pnpm desktop` starts the only runnable app.
+`nx run-many`, so the target graph — not the script — decides what runs. Use `pnpm desktop` for the modeling workbench and `pnpm docs:dev` for the user documentation site.
 
 `apps/desktop` defines `prepare-oasdiff`, `build`, `package`, `verify-packaged`,
 `make`, `nx-release-publish`, `start` and `typecheck`. Its release targets forward

@@ -1,0 +1,42 @@
+# 7 Graded Examples
+
+The `examples/` directory contains seven progressive, runnable business workspaces. Every workspace ships complete `.evidence/model/` sources, rendered story reports (`.evidence/stories/story.md`), exported OpenAPI 3.1 contracts, and black-box HTTP acceptance suites continuously verified by `pnpm examples:verify`.
+
+## Progression Overview
+
+| Level                              | Workspace                                       | Patterns & Verification Focus                                                                                                                                                                                                                                               |
+| ---------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **L1 · Starter**                   | `commodity-rfp` (Commodity RFP & Order)         | Quoted vs. direct signing converging into one order; CEL total calculation; HTTP 422 override rejection; third-party evidence placeholders.                                                                                                                                 |
+| **L2 · Multi-Entry**               | `home-renovation` (Home Renovation)             | Multi-round proposal selection preserving round-2 IDs; custom design, package, and direct paths converging into one execution flow.                                                                                                                                         |
+| **L2 · 1-to-Many**                 | `sprint-delivery` (Sprint Delivery)             | Claiming a backlog once and registering multiple user story confirmations with uniqueness and window completion rules.                                                                                                                                                      |
+| **L2 · Many-to-1**                 | `performance-agreement` (Performance Agreement) | One handover receipt crediting both annual and quarterly requests; prerequisite review gate rejecting premature locking (HTTP 409).                                                                                                                                         |
+| **L3 · Evidence Role-Play**        | `column-subscription` (Column Subscription)     | Third-party transfer confirmation fulfilling the subscription payment proof via `plays_role`; 24-hour payment window expiration (HTTP 409).                                                                                                                                 |
+| **L3 · Shared Subject & Roles**    | `video-vip-membership` (Video VIP Membership)   | Shared plan subject matter; one party acting as both member and renewing subscriber (`Party → role.party`); auto-debit receipt fulfilling recharge confirmation across periods (`Evidence → role.evidence`) without extra virtual steps, plus cooling-off refund branching. |
+| **L3 · Cross-Contract Settlement** | `freight-dispatch` (Freight Dispatch)           | Settlement contract referencing transport unloading & sign-off receipts; comparing 8h early delivery (`85,000`) vs. 26h late deduction (`80,000`).                                                                                                                          |
+
+## Verify All Seven Workspaces
+
+From the repository root:
+
+```sh
+pnpm nx build cli
+pnpm examples:verify
+```
+
+`examples:verify` verifies:
+
+1. Domain naming rules and fulfillment action definitions across all 153 entities and 27 requests;
+2. Scoped `check`, `story --flow`, and `export --verify` commands documented in each example `README.md`;
+3. Exact match between `.evidence/stories/story.md` and current model projections;
+4. Byte-exact synchronization of all exported OpenAPI 3.1 and HTTP acceptance files.
+
+## Recommended Study Path
+
+1. **Start with `commodity-rfp`** — learn Contexts, Request/Confirmation pairs, CEL derivations, and HTTP 422 override rejection.
+2. **Inspect `performance-agreement`** — explore many-to-one crediting and prerequisite confirmation rules (`REVIEW_REQUIRED` / HTTP 409).
+3. **Explore `video-vip-membership`** — see unified `plays_role` projection in action:
+   ```sh
+   pnpm evidence story --workspace examples/video-vip-membership --flow purchase-and-activate
+   ```
+   Steps 1–2 surface both contextual roles and the shared underlying party (`个人会员（订阅用户）`, `续费订户（订阅用户）`), while steps 7 and 12 annotate `自动代扣确认（扮演：充值确认）` and resolve both first-period and renewal recharge requests independently in causal order.
+4. **Explore `freight-dispatch`** — open it in the desktop workbench, play `on-time-settlement` to step 8, and compare `late-settlement` alongside local What-If breach hypotheses.

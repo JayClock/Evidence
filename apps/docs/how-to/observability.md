@@ -1,0 +1,68 @@
+# 采集 OTLP / Langfuse 建模轨迹与评测回流
+
+桌面端内置 Pi 运行时的遥测默认**完全关闭**。当你需要排查提示词耗时、工具调用循环或把不满意的建模轮次沉淀为评测案例时，可以通过环境变量显式启用 OTLP/HTTP 链路追踪。外部 ACP CLI 助手使用其自身的观测配置。
+
+## 第一步：选择上报目标并启动桌面端
+
+在启动 Evidence 桌面端（或运行 `pnpm desktop`）的**同一个终端会话**中配置以下任意一种导出目标：
+
+### 方案 A：本地 OTLP/HTTP Collector（推荐本地调试）
+
+```sh
+export EVIDENCE_OTEL_ENDPOINT=http://127.0.0.1:4318/v1/traces
+pnpm desktop
+```
+
+（可选）如需附带自定义认证请求头，设置 `EVIDENCE_OTEL_HEADERS`（多个头以逗号分隔，值中的逗号或百分号需百分号编码）。
+
+### 方案 B：Langfuse（云端或自托管）
+
+```sh
+export LANGFUSE_PUBLIC_KEY=pk-lf-...
+export LANGFUSE_SECRET_KEY=sk-lf-...
+export LANGFUSE_BASE_URL=https://cloud.langfuse.com   # 自托管实例替换为实际根地址
+pnpm desktop
+```
+
+应用会自动把 OTLP/HTTP protobuf 数据发送至 `${LANGFUSE_BASE_URL}/api/public/otel/v1/traces`（当两者同时设置时，显式的 `EVIDENCE_OTEL_ENDPOINT` 优先级更高）。
+
+## 第二步：解读 Trace 层级与关键属性
+
+在观测平台中，可以按 `gen_ai.conversation.id` 聚合一次完整的建模会话，按 `evidence.turn.id` 定位单轮对话：
+
+- **根 Span（`invoke_agent evidence-pi`）**：记录模型 ID、系统提示词 SHA-256 散列、结束原因，以及包含缓存读写的本轮累计输入/输出 token；Langfuse 会自动将其映射为 generation 节点以便核算成本。
+- **子 Span（`execute_tool <工具名>`）**：记录每次 MCP 工具调用 ID、耗时与错误状态。
+- **循环体检检测（`evidence.sensor_loop=true`）**：当同一轮内连续两次 `run_sensors` 返回相同的阻塞错误码时自动标记，方便识别 Agent 卡死。
+
+## 第三步：隐私与内容采集边界
+
+::: warning 默认只发元数据
+在默认模式下，**用户输入、业务合同正文、模型回复与工具参数均不会离开本机**。只有当你明确确认目标观测平台可接收业务文本后，才额外设置：
+
+```sh
+export EVIDENCE_OTEL_CAPTURE_CONTENT=1
+```
+
+开启后每段载荷截断为最多 `2,048` 字符，并自动屏蔽常见密钥、邮箱与长数字串；但合同自由文本中仍可能保留业务术语、单据名称或人名，用于真实合同时请谨慎评估。
+:::
+
+## 第四步：隐式反馈归属与回流 Promptfoo
+
+桌面主进程会为每个编辑器窗口缓存最近 **100 个已采集轮次** 的 W3C Trace Context。当发生以下四种人类审阅行为时，系统会自动把 `evidence.feedback` 子 Span 精确挂回**产生该修改的原始轮次**（分数记为 `0` 并附加 `eval-candidate` 标签，同轮每类仅记一次）：
+
+| 人类操作             | 信号名               | 触发窗口与条件                                                 |
+| -------------------- | -------------------- | -------------------------------------------------------------- |
+| 审阅条撤回待审补丁   | `reject_patch`       | 撤回当前尚未保留的模型修改。                                   |
+| 撤销已保留的 AI 写入 | `undo_ai_write`      | 自该轮最后一次实际落盘起 **60 秒内** 在画布按下 `Cmd/Ctrl+Z`。 |
+| 手动覆盖同一字段     | `overwrite_ai_write` | 保留修改后 **60 秒内** 手动改写了 AI 刚写入的同一个字段。      |
+| 重试历史轮次         | `retry_turn`         | 重新提交某条历史提问时，反馈记在被重试的原轮次上。             |
+
+### 将候选轨迹导入 Promptfoo 草稿
+
+维护者可在仓库根目录筛选零分或带 `eval-candidate` 标签的 trace 转为待审测试用例：
+
+```sh
+pnpm evals:import-traces --tag eval-candidate
+```
+
+导出的 YAML 草稿保存在 `libs/evidence-evals/promptfoo/cases/imported/`（保留历史工具顺序作为参考线索，不自动当作标准答案）。维护者需人工脱敏、补写业务期待（`vars.criterion`）与断言后，再先跑 `pnpm evals:capability` 验证，稳定后再纳入 `regression`。完整规范见 [docs/observability-langfuse.md](https://github.com/JayClock/Evidence/blob/main/docs/observability-langfuse.md) 与 [libs/evidence-evals/README.md](https://github.com/JayClock/Evidence/blob/main/libs/evidence-evals/README.md)。

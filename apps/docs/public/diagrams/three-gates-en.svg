@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 156" width="920" height="156" role="img" aria-label="Evidence Three Independent Gates">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <style>
+      text { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+    </style>
+  </defs>
+  <rect width="920" height="156" rx="12" fill="#0b1220"/>
+
+  <rect x="24" y="28" width="256" height="98" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-width="1.6"/>
+  <text x="152" y="58" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">Gate 1 · Static Check (check)</text>
+  <text x="152" y="82" text-anchor="middle" fill="#f8fafc" font-size="11">In-memory AST &amp; Scope Rules</text>
+  <text x="152" y="104" text-anchor="middle" fill="#94a3b8" font-size="11">No stories run · No HTTP traffic</text>
+
+  <line x1="280" y1="77" x2="326" y2="77" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <rect x="330" y="28" width="260" height="98" rx="10" fill="#0f172a" stroke="#f59e0b" stroke-width="1.6"/>
+  <text x="460" y="58" text-anchor="middle" fill="#fcd34d" font-size="13" font-weight="600">Gate 2 · Story &amp; What-If (story)</text>
+  <text x="460" y="82" text-anchor="middle" fill="#f8fafc" font-size="11">Offline Replay &amp; Breach Simulation</text>
+  <text x="460" y="104" text-anchor="middle" fill="#94a3b8" font-size="11">Verifies domain flow · Not runtime</text>
+
+  <line x1="590" y1="77" x2="636" y2="77" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <rect x="640" y="28" width="256" height="98" rx="10" fill="#064e3b" stroke="#34d399" stroke-width="1.6"/>
+  <text x="768" y="58" text-anchor="middle" fill="#34d399" font-size="13" font-weight="600">Gate 3 · HTTP Acceptance (test)</text>
+  <text x="768" y="82" text-anchor="middle" fill="#ecfdf5" font-size="11">Live HTTP Requests &amp; Assertions</text>
+  <text x="768" y="104" text-anchor="middle" fill="#a7f3d0" font-size="11">Proves the backend obeys the contract</text>
+</svg>

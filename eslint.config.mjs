@@ -54,6 +54,8 @@ export default [
     ignores: [
       '**/dist',
       '**/out-tsc',
+      '**/.vitepress/cache',
+      '**/.vitepress/dist',
       '**/vite.config.*.timestamp*',
       '**/vitest.config.*.timestamp*',
     ],

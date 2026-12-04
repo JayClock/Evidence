@@ -1,0 +1,81 @@
+# Build Your First Model in 15 Minutes
+
+<script setup>
+import { withBase } from 'vitepress'
+</script>
+
+This tutorial takes you from plain business text to an AI-drafted Fulfillment Model, human turn review with locked CEL derivations, exported OpenAPI 3.1 contracts, and black-box HTTP verification.
+
+## Prerequisites
+
+- The desktop workbench is running and configured with built-in Pi, a local Ollama endpoint, or an external ACP CLI (`Cmd/Ctrl+,`). See [Configure AI & MCP](../how-to/ai-and-mcp).
+- An empty writable directory for your project workspace.
+- For the final step, a test backend implementing the exported contract.
+
+## Step 1: Import Business Text and Draft the Skeleton
+
+On the start screen, choose **Import Text & Draft with AI**, name the project `Commodity Order`, paste the following scenario, and pick your empty folder:
+
+> A buyer orders 12 units directly from a supplier at 1,250 minor units each. The server computes the order total upon signing. The buyer confirms payment with a payment-channel trace, the supplier delivers goods, and the buyer confirms received quantity using a dispatch note. When delivery falls short, keep the delivery request open until the supplier fulfills the remainder.
+
+In the canvas composer, ask the assistant to:
+
+1. Create the buyer and supplier party roles, the commodity order contract, and the payment and delivery request/confirmation pairs.
+2. Link the supporting payment trace and dispatch note evidence.
+3. Add a primary business story covering signing, payment, and delivery confirmation.
+
+::: tip Establish Facts First, Tighten Details Next
+Start by modeling the agreed documents and fulfillment pairs. Uncertain field sources or breach remedies can be refined in follow-up turns using selection-scoped questions.
+:::
+
+## Step 2: Review on the Canvas and Lock Server-Side Derivation
+
+1. **Selection-Scoped Clarification**: Select the delivery request on the auto-laid-out canvas and press `/` to ask with context: _"Who is responsible for completing a partial delivery, and which document proves the received count?"_ Verify `responsibleRoleRef` and supporting references.
+2. **Audit the Ledger & Lock CEL Derivation**: Settle any pending turn first, then press `Cmd/Ctrl+1` to open the **Total Ledger**. Expand `total_amount_minor` on the order:
+   - `quantity` and `unit_price_minor` belong to **`request-input`**;
+   - `total_amount_minor` must bind to a **CEL derivation rule (`quantity * unit_price_minor`)** with conflicting input sources removed so clients cannot override the payable amount. See [Server-Side CEL Derivation](../how-to/cel-derivation).
+3. **Keep or Revert Each Turn**: Every AI turn presents a review bar at the bottom of the canvas:
+   - Press `Cmd/Ctrl+Enter` to **Keep** the atomic transaction (recorded as one undoable step and persisted to disk);
+   - Press `Cmd/Ctrl+Backspace` to **Revert** the entire turn and clarify your prompt.
+4. **Resolve Blockers & Replay the Story**: Press `Cmd/Ctrl+2` to check diagnostics, then press `Cmd/Ctrl+3` to play the story and confirm the calculated order total equals `15,000` minor units.
+
+## Step 3: Export Contracts and Hand Off to Implementers
+
+From the framework repository root, point `MODEL_DIR` at your new workspace and run static check plus export:
+
+```sh
+MODEL_DIR="/path/to/commodity-order"
+pnpm evidence check --workspace "$MODEL_DIR"
+pnpm evidence export --workspace "$MODEL_DIR"
+pnpm evidence export --workspace "$MODEL_DIR" --verify
+```
+
+(To compare against a complete reference model, set `MODEL_DIR=examples/commodity-rfp`.)
+
+Hand two projected deliverables (rather than a long natural-language spec) to your backend team or coding agent:
+
+- `.evidence/delivery/release/openapi.json` — the OpenAPI 3.1 contract locking external boundaries and `readOnly` derived fields;
+- `.evidence/acceptance/evidence-acceptance.json` — the black-box HTTP acceptance suite acting as an independent external exam.
+
+Prompt your coding agent clearly:
+
+> _"Implement the signing, payment, and delivery endpoints strictly matching `.evidence/delivery/release/openapi.json` using any internal design or stack. Compute `total_amount_minor` server-side and reject client overrides, then verify against `.evidence/acceptance/evidence-acceptance.json`."_
+
+## Step 4: Verify Your Running Test Service
+
+Start your service against a clean test ledger and run:
+
+```sh
+TEST_URL=http://127.0.0.1:8080
+pnpm evidence test --workspace "$MODEL_DIR" --target "$TEST_URL" --verbose
+```
+
+If any step fails, start from the first failing step's HTTP status, response shape, or assertion — such as returning `422` when a client attempts to supply `total_amount_minor`, or returning valid HAL / `Location` navigation links. See [The Three Independent Gates](../concepts/three-gates).
+
+## Walkthrough · Drafting and Reviewing Three Documents
+
+<div class="ev-media-frame">
+  <video controls playsinline loading="lazy" preload="none" width="1360" height="880" aria-label="Drafting and reviewing three documents from source text" :poster="withBase('/media/draft-review.jpg')" :src="withBase('/media/draft-review.webm')"></video>
+</div>
+
+> Desktop capture excerpt: built-in Pi calls typed modeling operators to draft three documents on the canvas, followed by deterministic layout and turn review.

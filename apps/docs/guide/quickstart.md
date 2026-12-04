@@ -1,0 +1,83 @@
+# 五分钟快速体验商品询价
+
+本教程用已完成的示例 `examples/commodity-rfp` 回答一个具体问题：**供应商给 12 件商品报了每件 1,250 分，谁来核定订单总价，下游又凭什么确认收款、交货与开票？**
+
+全程在本地运行，无需配置 AI 密钥或启动后端服务。
+
+## 第一步：构建 CLI 并探查模型
+
+如果你尚未安装依赖，请先完成 [安装与环境准备](./installation)。在仓库根目录执行：
+
+```sh
+pnpm nx build cli
+pnpm evidence inspect --workspace examples/commodity-rfp
+```
+
+你将看到类似输出：
+
+```text
+商品询价与订单签约 (commodity-rfp) — 26 entities, 21 relationships, 12 rules
+```
+
+## 第二步：依次运行三类核心检查
+
+```sh
+pnpm evidence check --workspace examples/commodity-rfp --scope c4ba2d7b-cf05-58b9-95e4-d24365c36c34
+pnpm evidence story --workspace examples/commodity-rfp --flow order-from-quotation
+pnpm evidence export --workspace examples/commodity-rfp --verify
+```
+
+### 每一条命令在检查什么？
+
+1. **`evidence check --scope ...`（静态检查）**
+   输出：
+
+   ```text
+   Model: commodity-rfp
+   PASSED: static model checks (not HTTP acceptance)
+   ```
+
+   它在内存中解析实体、关系、CEL 绑定和指定上下文（`c4ba2d7b-cf05-58b9-95e4-d24365c36c34`，即商品销售订单合同）内的责任归属。加上 `--json` 可查看规则列表与诊断摘要。
+
+2. **`evidence story --flow order-from-quotation`（离线故事推演）**
+   按步骤时间线展开「经询价报价签约」的完整单据流：
+   - **第 1 步**：询价方（采购企业）发出《商品询价书》，订购 `cotton-01` 共 12 件，有效期 72 小时。
+   - **第 2 步**：报价方（供货企业）提交《商品报价单》，单价 1,250 分，服务端自动核算整单报价 `15000` 分。
+   - **第 3 步**：采购方**尝试**签署《商品订单合同》并把总价手填为 1 分（`expectedStatus: 422`）——明确记录应被服务端拒绝的负向尝试。
+   - **第 4 步**：采购方提交正确数量与单价签署订单，服务端按 `rule.order-total` 自动核定总价为 `15,000` 分（¥150.00）。
+   - 随后依次展开货款支付申请与回执（引用 `payment_proof_id`）、交货申请与回执（引用 `dispatch_note_id`），以及税务开票。
+
+   ::: tip 查看另一个签约入口
+   运行 `pnpm evidence story --workspace examples/commodity-rfp --flow direct-order`，可以看到不经报价、直接签署 3 件 × 1,500 分订单的流程，共享同一套后续履约链路。
+   :::
+
+3. **`evidence export --verify`（交付物同步校验）**
+   输出：
+   ```text
+   Deliverables synchronized (exact byte comparison; no files written).
+   ```
+   它在内存中重新投影 OpenAPI 3.1 契约、HTTP 黑盒验收套件和受管 GitHub 工作流，并与仓库已提交的文件逐字节比对。
+
+## 第三步：查看生成的交付产物
+
+打开 `examples/commodity-rfp/` 下的导出目录，体会模型与实现如何解耦：
+
+| 文件                                            | 作用                                                                                              |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `.evidence/delivery/release/openapi.json`       | 面向后端实现方的聚合 OpenAPI 3.1 规格（派生字段如 `total_amount_minor` 不会出现在签约请求体中）。 |
+| `.evidence/acceptance/evidence-acceptance.json` | 编译后的 HTTP 黑盒验收清单，包含请求序列、前置步骤、状态码及金额断言。                            |
+| `.evidence/stories/story.md`                    | 可读性强的离线业务故事报告，可通过 `evidence story --export` 刷新。                               |
+
+## 第四步：在桌面端画布中直观核对
+
+1. 启动桌面工作台（已安装安装包可直接打开应用；源码环境运行 `pnpm desktop`）。
+2. 在首页点击「打开本地项目」（`Cmd/Ctrl+O`），选择 `examples/commodity-rfp`。
+3. 按 `Cmd/Ctrl+3` 打开「业务流」，选中「经询价报价签约」并点击「播放模拟」。
+4. 选中订单步骤，在右侧「剧情演进」面板展开「系统自动核定 / 带出」，核对数量、单价与 CEL 派生出的总价 `15,000` 分。
+5. 按 `Alt+D` 打开交付中心，浏览投影出的路由端点、验收用例覆盖率与模型阶段门禁状态。
+
+## 下一步
+
+- 想从零用自然语言和 AI 起草一个新模型？继续 [十五分钟建立第一个模型](./first-model)。
+- 想了解跨合同角色扮演与七个模式案例？浏览 [七个分级案例导览](./examples)。
+- 想让验收运行器请求你自己的测试后端？查看 [接入 CI 契约与验收门禁](../how-to/ci-gates)。

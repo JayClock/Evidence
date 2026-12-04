@@ -1,0 +1,72 @@
+# DSL 与 JSON Schema 参考（FM v9）
+
+Evidence 使用语言无关的 JSON AST 描述履约模型，当前规范版本为 `schemaVersion: "9.0"`，规则语言固定为 `CEL`。完整的正式 Schema 定义随 `libs/evidence-schema/schemas/` 发布：
+
+- [`model.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/model.schema.json)
+- [`entity.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/entity.schema.json)
+- [`relationship.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/relationship.schema.json)
+- [`rule.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/rule.schema.json)
+- [`story.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/story.schema.json)
+
+## 1. 模型清单（`model.json`）
+
+声明模型标识、版本、规则语言以及核心校验入口 `entryContextRefs`（Context UUID 列表）：
+
+```json
+{
+  "type": "fm_model",
+  "schemaVersion": "9.0",
+  "id": "commodity-rfp",
+  "name": "商品询价与订单签约",
+  "version": "1.0.0",
+  "ruleLanguage": "CEL",
+  "entryContextRefs": ["c4ba2d7b-cf05-58b9-95e4-d24365c36c34"]
+}
+```
+
+## 2. 业务对象（`entities/*.json`）
+
+每个实体具有全局唯一 UUID `id`、用于文件名与路由派生的唯一业务键 `key`、英文业务名 `name` 和中文展示名 `label`（不加括号英文后缀，不含 `角色`/`上下文` 等元模型词）。
+
+| `category`    | `kind` 可选值                                                                                      | 关键特有字段                                                                                                                           |
+| ------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `context`     | `contract`、`pre_contract`、`domain`                                                               | 不含 `contextRef`                                                                                                                      |
+| `participant` | `party`（组织/个人）、`thing`（标的物）                                                            | `thing` 必须带 `contextRef`；可选 `lifecycle`（`readonly` / `creatable`）                                                              |
+| `role`        | `party`、`domain`、`third_party`、`context`、`evidence`                                            | 必须带 `contextRef`；不可设置 `responsibleRoleRef`                                                                                     |
+| `evidence`    | `rfp`、`proposal`、`contract`、`fulfillment_request`、`fulfillment_confirmation`、`other_evidence` | `responsibleRoleRef`、`stage`、`fulfillmentAction`（仅请求）、`asyncAcceptance`、`callbackRoleRefs`（仅确认）、`anchorRef`、`roleRefs` |
+
+### 属性时间角色与来源约束
+
+- **`timeRole`**：`rfp` / `proposal` / `fulfillment_request` 使用 `started_at`（`start`）与 `expired_at`（`deadline`）；`contract` 使用 `signed_at`（`occurrence`）；`fulfillment_confirmation` 使用 `confirmed_at`（`occurrence`）；`other_evidence` 使用 `created_at`（`occurrence`）。带 `timeRole` 的属性必须是 `valueType: "timestamp"` 且 `required: true, keyData: true`。
+- **来源互斥**：同一属性上 `source` 与 `derivedByRuleRef` 互斥。`source.kind` 支持 `request-input`、`result-fact`，以及需同时指定 `entityRef` + `attribute` 的 `contract-term`、`domain-source`、`preceding-evidence`。
+
+## 3. 关系（`relationships/*.json`）
+
+| `kind`       | 用途                                                                                                   | 约束规则                                                                                                                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `references` | 凭证间、合同与标的、请求与确认、或跨合同间的业务引用                                                   | 支持 `flowKind`（`primary` / `breach_compensation` / `escalation`）和两端基数（`min` + `max: number \| "many"`）；若含 `terminalRemedyKind`（`lawsuit` / `arbitration` / `contract_termination`），`flowKind` 必须为 `escalation`。 |
+| `plays_role` | 参与方扮演参与方角色（`Party → role.party`）或确认凭证扮演跨合同凭证角色（`Evidence → role.evidence`） | 不允许设置两端基数；若声明 `flowKind`，必须为 `primary`。                                                                                                                                                                           |
+
+来自 `examples/video-vip-membership` 的凭证角色扮演示例：
+
+```json
+{
+  "type": "relationship",
+  "id": "relation.confirmation.auto-debit-role.recharge-confirmation",
+  "kind": "plays_role",
+  "sourceRef": "89f27bf7-47a6-595b-b50a-8ece8b1cc9ed",
+  "targetRef": "5a519521-61de-5f6d-8198-97ac3ef6ab99",
+  "label": "自动代扣回执作为主协议当期的充值确认"
+}
+```
+
+## 4. CEL 规则（`rules/*.json`）
+
+`kind` 支持 `derivation`、`precondition`、`invariant`、`eligibility`、`completion`、`breach`。其中 `derivation` 类型必须提供 `target`（目标实体 UUID 与属性名），并通过 `bindings` 将 CEL 变量绑定到单个（`one`）或集合（`many`）实体。支持的 `resultType` 包括 `bool`、`int`、`uint`、`double`、`decimal`、`string`、`bytes`、`timestamp`、`duration`、`date`、`money`、`enum`、`id`、`list`、`map`、`dynamic`。
+
+## 5. 领域故事（`stories/*.json`）
+
+- **`kind`**：`primary`（主流程）、`breach_branch`（违约补救分支，必须包含 `forkedFrom: { storyId, stepId }`）、`negative`（负向拒绝场景）。
+- **`fixtures`**：仅用于预建领域基础档案资源，故事步骤的 `pathParameters` 可通过 `stepRef` + `jsonpath`（`$` 开头）引用前置步骤或 fixture 返回的 ID。
+- **`steps`**：每步记录 `sequence`、`actorRef`、纯动词 `activity`、具体单据 `workObjectRef`（不为 `role.evidence` 或 `plays_role` 拆分步骤）、可选 `targetActorRef`、业务时钟 `asOf`、`basedOn`、`values` 与离线 `narration`。
+- **负向断言**：当步骤包含 `inputs`（刻意传入的错误或覆盖载荷）时，必须同时声明 `expectedStatus >= 400`，并可用 `expect` 对响应 JSONPath 做精确断言。

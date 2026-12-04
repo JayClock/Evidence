@@ -1,0 +1,31 @@
+# The Three Independent Gates
+
+<script setup>
+import { withBase } from 'vitepress'
+</script>
+
+Conflating static schema validation, story replay, and runtime service verification leads to false confidence. Evidence separates quality verification into **three independent gates**, each answering a distinct question:
+
+<div class="ev-diagram-card">
+  <img :src="withBase('/diagrams/three-gates-en.svg')" alt="Evidence Three Independent Gates" />
+  <div class="ev-diagram-caption">Each gate proves a distinct layer of correctness and never substitutes for the others</div>
+</div>
+
+## Gate Responsibilities
+
+| Gate                                  | Command & Input                            | What It Proves                                                                                                                              | What It Does Not Replace                                                                                               |
+| ------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| **1. Static Consistency & Scope**     | `evidence check [--scope <contextId>]`     | References, CEL bindings, key-data sources, and scoped responsibilities are consistent.                                                     | Does **not** execute backend code or verify business acceptance scenarios.                                             |
+| **2. Offline Story Replay & What-If** | `evidence story` / Desktop flow simulation | Story timelines, deadlines, cross-contract `plays_role` links, CEL oracle examples, and breach impact are sound.                            | Sends **no** HTTP traffic; a valid story cannot prove your running backend implements the rules.                       |
+| **3. Black-Box HTTP Acceptance**      | `evidence test --target <url>`             | The deployed test service accepts valid requests, rejects invalid overrides (`422` / `409`), follows HAL links, and computes exact outputs. | Serves as the **external black-box exam** independent of code and prose specs; pair with `export --verify` and `diff`. |
+
+## Supporting Delivery Checks
+
+- **`evidence export --verify`**: Recomputes OpenAPI 3.1 contracts, acceptance manifests, and managed workflows in memory and checks byte-for-byte parity with committed files.
+- **`evidence diff <base> <target>`**: Runs pinned native `oasdiff` across two workspaces or OpenAPI specs to flag breaking changes before merge.
+
+## Diagnostic Triage Rule
+
+1. **`story` passes, `test` fails** → Your model expectations are clear; inspect the first failing HTTP step's status code, response body, or dirty test ledger state in the target service.
+2. **`story` already shows wrong values or chains** → Fix the key-data provenance or CEL rules in the model first, re-run `export`, then update the service implementation.
+3. **`check` reports missing scope or sources** → Resolve `responsibleRoleRef`, `bind_key_data_source`, or unpaired confirmations before expecting API stage gates to open.

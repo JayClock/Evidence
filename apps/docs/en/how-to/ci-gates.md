@@ -1,0 +1,84 @@
+# Integrate CI Contract & Acceptance Gates
+
+<script setup>
+import { withBase } from 'vitepress'
+</script>
+
+Evidence exports managed GitHub Actions workflows alongside OpenAPI specs and acceptance manifests so static checks, contract compatibility, and post-deploy black-box tests run automatically.
+
+## Step 1: Export and Commit Deliverables
+
+From the Evidence repository root, point `--workspace` at your business repository (`$MODEL_DIR`):
+
+```sh
+pnpm evidence export --workspace "$MODEL_DIR"
+```
+
+Review and commit these paths together in your business repository:
+
+- `.evidence/model/` — domain model sources;
+- `.evidence/delivery/selection.json` (when present) and `.evidence/delivery/release/` — aggregate, per-context, and deployment-unit OpenAPI 3.1 contracts;
+- `.evidence/acceptance/` — compiled HTTP acceptance manifest and optional Bruno collection;
+- `.github/workflows/evidence-*.yml` — managed CI workflows (use `--github-only` to refresh workflows alone).
+
+### Managed Contract Gate (`evidence-contract-gate.yml`)
+
+Runs automatically on pushes and pull requests:
+
+1. `evidence check` (static consistency check);
+2. `evidence export --verify` (ensures generated artifacts match the model byte-for-byte);
+3. Per-context `oasdiff` compatibility checks and removed-context detection on pull requests.
+
+::: tip Pin the Toolchain Revision
+Configure repository variables `EVIDENCE_FRAMEWORK_REPOSITORY` and `EVIDENCE_FRAMEWORK_REF` in your target repo to pin CI runs to the exact framework revision used at export time.
+:::
+
+Compare two workspaces or contract files locally (after running `pnpm api:setup`):
+
+```sh
+pnpm evidence diff "$BASE_DIR" "$MODEL_DIR" --format markdown
+# Compare a single published context:
+pnpm evidence diff "$BASE_DIR" "$MODEL_DIR" --context <context-uuid>
+```
+
+## Step 2: Run Regression and DoD Gates Against a Test Deployment
+
+Deploy your backend to a resettable test environment (`$TEST_URL`) and run both gates against your baseline workspace (`$BASE_DIR`):
+
+```sh
+pnpm evidence test --workspace "$MODEL_DIR" --gate regression --baseline-workspace "$BASE_DIR" --target "$TEST_URL"
+pnpm evidence test --workspace "$MODEL_DIR" --gate dod --baseline-workspace "$BASE_DIR" --target "$TEST_URL"
+```
+
+| Gate                           | Flows Executed                                                      | Purpose                                                                                                         |
+| ------------------------------ | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| **`regression`**               | Baseline flows carried forward from `$BASE_DIR`.                    | Protects existing end-to-end journeys against regressions.                                                      |
+| **`dod` (Definition of Done)** | Compares flow fingerprints and runs **only new or modified** flows. | Turns "done" from a prose checklist or PR claim into an objective HTTP exam; pending items never pass as green. |
+
+> [!WARNING]
+> Omitting `--baseline-workspace` switches both gates to tag-based selection (`regression` / `dod` tags on stories). Reset your test ledger between flows that reuse the same initial document IDs.
+
+The generated `evidence-acceptance.yml` supports manual `workflow_dispatch` or reuse via `uses: ./.github/workflows/evidence-acceptance.yml` with required `target_url` and optional `scope`, `stub_map`, `gate`, and `concurrency`.
+
+## Step 3: Per-Service Testing, Stub Maps, and Reports
+
+- **Targeted Scope (`--scope` + `--stub-map`)**:
+  Test a single context or deployment unit against `--target`, mapping external dependency IDs to HTTP stub URLs in JSON:
+  ```json
+  {
+    "85fe38d7-592d-58c1-b742-015d970fd273": "http://127.0.0.1:8081"
+  }
+  ```
+  ```sh
+  pnpm evidence test --workspace "$MODEL_DIR" --scope 3cfa87d0-ea5c-5e09-8f99-f72ccd3f5bc6 --stub-map ./stubs.json --target "$TEST_URL"
+  ```
+- **Relaxation Flags**: By default, response schema drift fails the gate. Pass `--allow-drift` to report drift as warnings, or `--allow-pending` (DoD only) to report unfinished flows as pending without turning execution errors green.
+- **Reports**: Pass `--report junit` for CI-ready XML on stdout, or `--write-reports` to save JSON, Markdown, and JUnit XML under `.evidence/reports/`.
+
+## Walkthrough · Sync Check & Overdue Payment Rejection
+
+<div class="ev-media-frame">
+  <video controls playsinline loading="lazy" preload="none" width="1360" height="880" aria-label="Sync check and overdue payment acceptance test" :poster="withBase('/media/http-acceptance.jpg')" :src="withBase('/media/http-acceptance.webm')"></video>
+</div>
+
+> Terminal capture excerpt: `WS` points to `examples/column-subscription` and `TEST_URL` targets a test backend. Subscription and billing return `201`, while confirmation at hour 25 returns the expected `409`.

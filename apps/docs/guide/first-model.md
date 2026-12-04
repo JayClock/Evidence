@@ -1,0 +1,81 @@
+# 十五分钟建立第一个模型
+
+<script setup>
+import { withBase } from 'vitepress'
+</script>
+
+本教程带你从一段自然语言业务描述出发，通过桌面端 AI 起草履约模型、在画布上逐轮审阅并锁定 CEL 派生规则、导出 OpenAPI 与验收套件，并最终对后端执行 HTTP 黑盒验收。
+
+## 准备条件
+
+- 已启动桌面端工作台，且按 `Cmd/Ctrl+,` 配置好了内置 Pi、本地 Ollama 或外部 ACP CLI 助手（详见 [配置 AI 助手与 MCP](../how-to/ai-and-mcp)）。
+- 准备一个可写的空目录作为业务工作区。
+- 若要运行最终的 HTTP 验收步骤，需另备一个按导出契约实现的测试服务。
+
+## 第一步：导入原文并让 AI 起草骨架
+
+在桌面首页点击「导入原文并 AI 起草」，项目命名为「商品订单」，粘贴以下业务约定并选择准备好的空目录：
+
+> 采购方直接向供应商订购 12 件商品，每件 1,250 分。服务端签约时核定总价。采购方凭渠道流水确认付款，供应商交货，采购方凭发货单确认收到的件数。少交时保留交货申请，待供应商补齐。
+
+在画布对话中输入指令，要求助手：
+
+1. 建立采购方、供货方两个参与方角色，以及商品订单、付款与交货两对履约请求/确认；
+2. 关联付款对应的支付凭证与交货对应的发货单；
+3. 增加一条从签约、付款到分批/足额收货的业务故事。
+
+::: tip 先建事实骨架，再逐步收紧细节
+先把双方公认的实体与履约对铺出来；尚未确定的字段类型或违约补偿条款可以留待下一轮带着选区追问。
+:::
+
+## 第二步：带着画布选区审阅并锁定派生规则
+
+1. **空间指针追问**：在自动布局后的画布中点击「交货申请」，按 `/` 打开对话（会自动携带当前选区），追问「谁负责补齐少交的商品，哪份凭证用来核对实收件数？」，核对 `responsibleRoleRef` 与引用关系。
+2. **检查总台账与服务端派生**：先保留或撤回当前待审补丁，然后按 `Cmd/Ctrl+1` 打开「总台账」。找到订单的 `total_amount_minor`（总价）字段：
+   - 数量（`quantity`）和单价（`unit_price_minor`）属于**外部请求输入（`request-input`）**；
+   - 总价必须绑定为 **CEL 派生规则（`quantity * unit_price_minor`）**，并移除与之冲突的输入来源，确保调用方无法在签约接口传入伪造总价。[详细原理见锁定 CEL 服务端派生值](../how-to/cel-derivation)
+3. **逐轮保留或撤回**：每轮模型工具写完后，画布底部会出现审阅条。检查节点变更与体检报告后：
+   - 满意则按 `Cmd/Ctrl+Enter` **保留修改**（合并入撤回栈并自动落盘）；
+   - 偏离预期则按 `Cmd/Ctrl+Backspace` **整轮撤回**，重新澄清后再试。
+4. **解决阻塞与播放故事**：按 `Cmd/Ctrl+2` 打开体检查看未定字段来源或作用域缺口；按 `Cmd/Ctrl+3` 打开业务流并播放，验证订单总价最终显示为 `15,000` 分。
+
+## 第三步：导出契约并交给后端实现
+
+在框架仓库根目录将 `MODEL_DIR` 指向你的业务工作区目录，依次检查并导出交付物：
+
+```sh
+MODEL_DIR="/path/to/商品订单"
+pnpm evidence check --workspace "$MODEL_DIR"
+pnpm evidence export --workspace "$MODEL_DIR"
+pnpm evidence export --workspace "$MODEL_DIR" --verify
+```
+
+（若想先对照完整参考模型，可将 `MODEL_DIR` 设为 `examples/commodity-rfp`。）
+
+将生成的两份核心产物（而非冗长的自然语言 Spec）交给后端开发者或编码助手：
+
+- `.evidence/delivery/release/openapi.json`：OpenAPI 3.1 接口规格（约定外部资源边界与只读派生字段）；
+- `.evidence/acceptance/evidence-acceptance.json`：黑盒 HTTP 验收清单（作为独立于实现代码的外部考卷）。
+
+你可以给编码助手下达明确提示：
+
+> 「请严格按 `.evidence/delivery/release/openapi.json` 实现签约、付款与交货接口；技术栈与内部结构由你选择，服务端按规则核算 `total_amount_minor` 并拒绝客户端覆盖。实现后直接对着 `.evidence/acceptance/evidence-acceptance.json` 运行黑盒验收。」
+
+## 第四步：对运行的测试服务执行黑盒验收
+
+启动你的后端服务并保证测试账本为空，将 `TEST_URL` 替换为服务地址后执行：
+
+```sh
+TEST_URL=http://127.0.0.1:8080
+pnpm evidence test --workspace "$MODEL_DIR" --target "$TEST_URL" --verbose
+```
+
+若测试出现红灯，从第一条失败步骤的状态码、响应字段或数值断言入手排查——例如尝试手填总价时是否返回预期的 `422`，或 `Location` / HAL 链接是否可继续追踪后续步骤。[了解三道关卡各自的职责](../concepts/three-gates)
+
+## 演示 · 从原文起草并审阅三份凭证
+
+<div class="ev-media-frame">
+  <video controls playsinline loading="lazy" preload="none" width="1360" height="880" aria-label="从原文起草并审阅三份凭证" :poster="withBase('/media/draft-review.jpg')" :src="withBase('/media/draft-review.webm')"></video>
+</div>
+
+> 桌面实录节选：内置 Pi 调用真实建模算子起草三份凭证，画布自动布局并展示待审补丁及保留后的状态。

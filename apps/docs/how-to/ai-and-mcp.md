@@ -1,0 +1,57 @@
+# 配置 AI 建模助手与外部 MCP 客户端
+
+Evidence 支持三种协作接入模式：在桌面工作台内使用 **内置 Pi**、挂载本机 **ACP CLI 助手**，或让 **Cursor / Claude Desktop** 等外部工具通过 `--mcp-stdio` 连接当前打开的模型画布。
+
+## 模式一：内置 Pi（云端厂商与本地 Ollama）
+
+1. 在桌面顶部点击 AI 状态徽标，或按 `Cmd/Ctrl+,` 打开「AI 模型与服务配置」，进入「模型服务」标签页。
+2. **使用远端模型服务**：选择供应商（如 OpenAI、Anthropic 等）、目标模型以及该模型支持的思考级别；可输入 API Key，也可在启动环境变量中配置对应 Key。
+3. **使用本地 Ollama / OpenAI 兼容端点**：
+   - 先在本机启动 Ollama，并拉取支持工具调用（Tool Calling）的模型。
+   - 在配置界面点击「添加自定义端点」，填写：
+     - **显示名称**：如 `Local Ollama`
+     - **提供商 ID**：未被占用的标识（如 `local-ollama`）
+     - **协议**：`openai-completions`
+     - **接口地址**：`http://127.0.0.1:11434/v1`
+     - **模型 ID**：本机已拉取的实际模型名
+   - 本地端点允许将 API Key 留空。
+4. 点击 **「测试连接」**：工作台会用当前草稿执行一次真实的流式工具调用。测试通过后选中默认模型并点击「保存并应用」。
+5. 回到画布确认输入框旁的模型标识，即可选中任意节点提问或起草模型。
+
+::: info 凭据与配置存储位置
+Pi 的配置保存在应用数据目录下的 `pi-agent/`。已保存的 API Key 通过 Electron `safeStorage` 存入系统密钥环；若系统密钥环不可用，密钥仅保留在本次进程内存中直到退出应用。
+:::
+
+## 模式二：挂载本地 ACP CLI 助手
+
+如果你本机已经安装并登录了外部编码助手，可通过 ACP（Agent Client Protocol）v1 stdio 通道接入桌面工作台：
+
+| 预设名称        | 可执行文件         | 启动参数 |
+| --------------- | ------------------ | -------- |
+| **Claude Code** | `claude-agent-acp` | 无       |
+| **Codex CLI**   | `codex-acp`        | 无       |
+| **OpenCode**    | `opencode`         | `acp`    |
+
+1. 先在系统终端安装对应 CLI 并完成账号登录，确保终端可直接调用该命令。
+2. 在配置弹窗切换到 **「本地 CLI 助手」**，找到对应预设并点击 **「测试连接」** 验证 ACP 握手（自定义可执行文件可手动填写路径与参数后在底部「保存并应用」）。
+3. 握手成功后点击该行 **「启用」** 即可切换引擎。
+
+::: warning 引擎切换行为
+在对话运行期间切换助手引擎会取消当前正在执行的轮次；ACP 握手仅验证协议通道，首次发送建模消息时仍依赖该 CLI 本身有效的登录状态。
+:::
+
+## 模式三：让 Cursor 或 Claude Desktop 连接当前画布（MCP）
+
+外部编辑器或桌面 AI 客户端可通过 `evidence-desktop` MCP Server 读取当前画布选区、截图和模型状态，或调用受控模型算子：
+
+1. **自动发现与合并**：先启动至少一次目标客户端（使其用户配置目录存在），再打开 Evidence 桌面应用并载入目标项目。Evidence 会幂等地将 `evidence-desktop` 项合并到既有配置中（不覆盖其他已配 Server）：
+   - **Cursor**：`~/.cursor/mcp.json`
+   - **Claude Desktop（macOS）**：`~/Library/Application Support/Claude/claude_desktop_config.json`
+   - **Claude Desktop（Windows）**：`%APPDATA%\Claude\claude_desktop_config.json`
+2. **重启或重载客户端 MCP**：确认 `evidence-desktop` 状态就绪，列出可用工具后，建议先调用 `get_app_state` 确认当前工作区名称，再调用 `get_selected_entity` 或 `get_canvas_focus_context` 获取画布上下文。
+3. **手动接入其他 stdio 客户端**：从已自动注册的配置文件复制完整 `mcpServers.evidence-desktop` 段落：
+   - `command`：本机 Electron 可执行文件绝对路径；
+   - `args`：随应用分发的 `headless.js` 绝对路径与 `--mcp-stdio`；
+   - `env`：保留 `ELECTRON_RUN_AS_NODE=1` 与当前运行的 `EVIDENCE_MCP_ENDPOINT`（Unix `0600` socket 或 Windows 命名管道路径）。
+
+所有通过 MCP 提交的模型写入都会在主进程经过 Revision 校验，并与画布共用同一套逐轮审阅或撤销栈。完整工具清单见 [MCP 工具清单与边界](../reference/mcp-tools)。
