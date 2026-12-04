@@ -36,7 +36,6 @@ import {
   ThreadPrimitive,
   type FileMessagePartComponent,
   type ImageMessagePartComponent,
-  type TextMessagePartComponent,
   type ToolCallMessagePartComponent,
   type ToolCallMessagePartProps,
   useAuiState,
@@ -44,15 +43,12 @@ import {
 import {
   ArrowDownIcon,
   ArrowUpIcon,
-  AudioLinesIcon,
   CheckIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   CopyIcon,
   DownloadIcon,
-  MicIcon,
   PencilIcon,
-  PhoneIcon,
   RefreshCwIcon,
   TriangleAlertIcon,
   Loader2Icon,
@@ -241,7 +237,6 @@ export const Thread: FC<{ components?: ThreadComponents }> = ({
   components = EMPTY_COMPONENTS,
 }) => {
   const { Welcome = ThreadWelcome } = components;
-  const isEmpty = useAuiState(isNewChatView);
   return (
     <ThreadComponentsContext.Provider value={components}>
       <ThreadPrimitive.Root className="aui-root aui-thread-root @container flex min-h-0 flex-1 flex-col bg-surface [--composer-radius:1rem]">
@@ -250,14 +245,11 @@ export const Thread: FC<{ components?: ThreadComponents }> = ({
           data-slot="aui_thread-viewport"
           className="relative flex min-h-0 flex-1 flex-col overflow-auto overscroll-contain motion-safe:scroll-smooth"
         >
-          <div
-            className={cn(
-              'mx-auto flex w-full max-w-[44rem] flex-1 flex-col px-4 pt-3',
-              isEmpty && 'justify-center',
-            )}
-          >
+          <div className="mx-auto flex w-full max-w-[44rem] flex-1 flex-col px-4 pt-3">
             <AuiIf condition={isNewChatView}>
-              <Welcome />
+              <div className="flex flex-1 flex-col justify-center">
+                <Welcome />
+              </div>
             </AuiIf>
             <AuiIf condition={isHistoryLoadingView}>
               <ThreadHistorySkeleton />
@@ -286,111 +278,10 @@ const ThreadMessage: FC = () => {
     useContext(ThreadComponentsContext);
   const role = useAuiState((s) => s.message.role);
   const isEditing = useAuiState((s) => s.message.composer.isEditing);
-  const isSpoken = useAuiState((s) => s.message.metadata.modality === 'voice');
 
   if (isEditing) return <EditComposer />;
-  if (isSpoken) return <SpokenMessage />;
   if (role === 'user') return <UserMessage />;
   return <AssistantMessageComponent />;
-};
-
-type VoiceRunPosition = 'single' | 'start' | 'middle' | 'end';
-
-const useVoiceRunPosition = (): VoiceRunPosition =>
-  useAuiState((s) => {
-    const before =
-      s.thread.messages[s.message.index - 1]?.metadata.modality === 'voice';
-    const after =
-      s.thread.messages[s.message.index + 1]?.metadata.modality === 'voice';
-    if (before) return after ? 'middle' : 'end';
-    return after ? 'start' : 'single';
-  });
-
-const SpokenText: TextMessagePartComponent = ({ text }) => (
-  <p className="aui-spoken-message-text m-0">{text}</p>
-);
-
-const SpokenMessage: FC = () => {
-  const role = useAuiState((s) => s.message.role);
-  const position = useVoiceRunPosition();
-  const isSpeaking = useAuiState(
-    (s) =>
-      s.message.role === 'assistant' && s.message.status?.type === 'running',
-  );
-  const opensExchange = position === 'start' || position === 'single';
-
-  return (
-    <MessagePrimitive.Root
-      data-slot="aui_spoken-message-root"
-      data-role={role}
-      data-voice-run={position}
-      className={cn(
-        'aui-spoken-message bg-muted/40 mx-2 px-3 py-1.5 [contain-intrinsic-size:auto_48px] [content-visibility:auto]',
-        position === 'single' && 'rounded-xl py-2',
-        position === 'start' && 'rounded-t-xl pt-2',
-        position === 'middle' && '-mt-6',
-        position === 'end' && '-mt-6 rounded-b-xl pb-2',
-      )}
-    >
-      {opensExchange && (
-        <div
-          data-slot="aui_spoken-exchange-header"
-          className="text-muted-foreground mb-1.5 flex items-center gap-1.5 text-xs"
-        >
-          <PhoneIcon className="size-3" aria-hidden />
-          <span>语音对话</span>
-        </div>
-      )}
-      <div
-        data-slot="aui_spoken-message-content"
-        className="text-foreground flex items-start gap-2 text-sm leading-relaxed"
-      >
-        <span className="text-muted-foreground mt-1 shrink-0" aria-hidden>
-          {role === 'user' ? (
-            <MicIcon className="size-3.5" />
-          ) : (
-            <AudioLinesIcon className="size-3.5" />
-          )}
-        </span>
-        <span className="sr-only">{role === 'user' ? '你说' : '助手说'}</span>
-        <div className="min-w-0 flex-1 wrap-break-word">
-          <MessagePrimitive.Parts components={{ Text: SpokenText }} />
-          {isSpeaking && (
-            <span
-              data-slot="aui_spoken-message-indicator"
-              role="status"
-              className="text-muted-foreground ms-1 animate-pulse font-sans"
-              aria-label="助手正在说话"
-            >
-              ●
-            </span>
-          )}
-        </div>
-        <SpokenActionBar />
-      </div>
-    </MessagePrimitive.Root>
-  );
-};
-
-const SpokenActionBar: FC = () => {
-  return (
-    <ActionBarPrimitive.Root
-      hideWhenRunning
-      autohide="always"
-      className="aui-spoken-action-bar text-muted-foreground flex shrink-0 gap-1"
-    >
-      <ActionBarPrimitive.Copy asChild>
-        <TooltipIconButton tooltip="复制" className="size-6">
-          <AuiIf condition={(s) => s.message.isCopied}>
-            <CheckIcon className="animate-in zoom-in-50 fade-in duration-200 ease-out" />
-          </AuiIf>
-          <AuiIf condition={(s) => !s.message.isCopied}>
-            <CopyIcon className="animate-in zoom-in-75 fade-in duration-150" />
-          </AuiIf>
-        </TooltipIconButton>
-      </ActionBarPrimitive.Copy>
-    </ActionBarPrimitive.Root>
-  );
 };
 
 const FOCUSABLE_SELECTOR =
@@ -508,7 +399,7 @@ export const ThreadComposer: FC<ThreadComposerProps> = ({
       <ComposerPrimitive.AttachmentDropzone asChild>
         <div
           data-slot="aui_composer-shell"
-          className="flex w-full cursor-text flex-col gap-1 rounded-xl border border-border bg-background p-2 focus-within:border-ring data-[dragging=true]:border-dashed"
+          className="flex w-full cursor-text flex-col gap-1 rounded-xl border border-border bg-background p-2 transition-[border-color,background-color,box-shadow] focus-within:border-primary focus-within:bg-surface focus-within:ring-2 focus-within:ring-ring motion-reduce:transition-none forced-colors:focus-within:outline-2 data-[dragging=true]:border-dashed"
         >
           <ComposerAttachments />
           <ComposerPrimitive.Input
@@ -565,54 +456,15 @@ const ComposerAction: FC<
   );
 
   return (
-    <div className="aui-composer-action-wrapper relative flex items-center justify-between">
-      {ComposerExtra ? (
-        <div className="aui-composer-action-start flex items-center gap-1.5">
-          <ComposerAddAttachment />
-          <ComposerExtra />
-        </div>
-      ) : (
+    <div className="aui-composer-action-wrapper relative flex items-center gap-1.5">
+      <AuiIf condition={(s) => s.thread.capabilities.attachments}>
         <ComposerAddAttachment />
-      )}
-      <div className="flex items-center gap-1.5">
-        <AuiIf condition={(s) => s.thread.capabilities.dictation}>
-          <AuiIf condition={(s) => s.composer.dictation == null}>
-            <ComposerPrimitive.Dictate asChild>
-              <TooltipIconButton
-                tooltip="语音输入"
-                side="bottom"
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="aui-composer-dictate text-muted-foreground hover:text-foreground size-7 rounded-full"
-                aria-label="开始语音输入"
-              >
-                <MicIcon className="aui-composer-dictate-icon size-4" />
-              </TooltipIconButton>
-            </ComposerPrimitive.Dictate>
-          </AuiIf>
-          <AuiIf condition={(s) => s.composer.dictation != null}>
-            <ComposerPrimitive.StopDictation asChild>
-              <TooltipIconButton
-                tooltip="停止听写"
-                side="bottom"
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="aui-composer-stop-dictation text-destructive size-7 rounded-full"
-                aria-label="停止语音输入"
-              >
-                <SquareIcon className="aui-composer-stop-dictation-icon size-3.5 animate-pulse fill-current" />
-              </TooltipIconButton>
-            </ComposerPrimitive.StopDictation>
-          </AuiIf>
-        </AuiIf>
+      </AuiIf>
+      {ComposerExtra && <ComposerExtra />}
+      <div className="ms-auto flex items-center gap-1.5">
         <AuiIf
           condition={(s) =>
-            (!s.composer.canCancel ||
-              (s.thread.voice !== undefined &&
-                s.composer.submission === undefined)) &&
-            !shouldShowComposerResume(s)
+            !s.composer.canCancel && !shouldShowComposerResume(s)
           }
         >
           <ComposerPrimitive.Send disabled={disabled} asChild>
@@ -644,17 +496,11 @@ const ComposerAction: FC<
             </TooltipIconButton>
           </ComposerPrimitive.Resume>
         </AuiIf>
-        <AuiIf
-          condition={(s) =>
-            s.composer.canCancel &&
-            (s.thread.voice === undefined ||
-              s.composer.submission !== undefined)
-          }
-        >
+        <AuiIf condition={(s) => s.composer.canCancel}>
           <ComposerPrimitive.Cancel asChild>
             <Button
               type="button"
-              variant="default"
+              variant="destructive"
               size="icon"
               className="aui-composer-cancel size-7 rounded-full"
               aria-label={isSending ? '取消发送' : '停止'}
@@ -806,47 +652,62 @@ const AssistantActionBar: FC = () => {
     <ActionBarPrimitive.Root
       hideWhenRunning
       autohide={extra ? 'never' : 'not-last'}
-      className="aui-assistant-action-bar-root text-muted-foreground animate-in fade-in col-start-3 row-start-2 -ms-1 flex gap-1 duration-200"
+      className="aui-assistant-action-bar-root text-muted-foreground animate-in fade-in col-start-3 row-start-2 -ms-1 flex flex-wrap gap-1 duration-200"
     >
       <ActionBarPrimitive.Copy asChild>
-        <TooltipIconButton tooltip="复制">
+        <Button type="button" variant="ghost" size="xs">
           <AuiIf condition={(s) => s.message.isCopied}>
-            <CheckIcon className="animate-in zoom-in-50 fade-in duration-200 ease-out" />
+            <CheckIcon
+              aria-hidden
+              className="size-3.5 animate-in zoom-in-50 fade-in duration-200 ease-out"
+            />
           </AuiIf>
           <AuiIf condition={(s) => !s.message.isCopied}>
-            <CopyIcon className="animate-in zoom-in-75 fade-in duration-150" />
+            <CopyIcon
+              aria-hidden
+              className="size-3.5 animate-in zoom-in-75 fade-in duration-150"
+            />
           </AuiIf>
-        </TooltipIconButton>
+          复制
+        </Button>
       </ActionBarPrimitive.Copy>
       <AuiIf condition={(s) => s.thread.capabilities.feedback}>
         <ActionBarPrimitive.FeedbackPositive asChild>
-          <TooltipIconButton
-            tooltip="有帮助"
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
             className="data-[submitted=true]:bg-accent data-[submitted=true]:text-accent-foreground"
           >
-            <ThumbsUpIcon />
-          </TooltipIconButton>
+            <ThumbsUpIcon aria-hidden className="size-3.5" />
+            有帮助
+          </Button>
         </ActionBarPrimitive.FeedbackPositive>
         <ActionBarPrimitive.FeedbackNegative asChild>
-          <TooltipIconButton
-            tooltip="无帮助"
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
             className="data-[submitted=true]:bg-accent data-[submitted=true]:text-accent-foreground"
           >
-            <ThumbsDownIcon />
-          </TooltipIconButton>
+            <ThumbsDownIcon aria-hidden className="size-3.5" />
+            无帮助
+          </Button>
         </ActionBarPrimitive.FeedbackNegative>
       </AuiIf>
       <AuiIf condition={(s) => s.thread.capabilities.reload}>
         <ActionBarPrimitive.Reload asChild>
-          <TooltipIconButton tooltip="重新生成">
-            <RefreshCwIcon />
-          </TooltipIconButton>
+          <Button type="button" variant="ghost" size="xs">
+            <RefreshCwIcon aria-hidden className="size-3.5" />
+            重新生成
+          </Button>
         </ActionBarPrimitive.Reload>
       </AuiIf>
       <ActionBarPrimitive.ExportMarkdown asChild>
-        <TooltipIconButton tooltip="导出为 Markdown">
-          <DownloadIcon />
-        </TooltipIconButton>
+        <Button type="button" variant="ghost" size="xs">
+          <DownloadIcon aria-hidden className="size-3.5" />
+          导出 Markdown
+        </Button>
       </ActionBarPrimitive.ExportMarkdown>
       {extra}
     </ActionBarPrimitive.Root>

@@ -314,6 +314,14 @@ describe('EvidenceAgentThread', () => {
     expect(onLocateMessage).toHaveBeenCalledExactlyOnceWith('change');
   });
 
+  it('welcomes an empty configured conversation', () => {
+    render(<EvidenceAgentThread conversation={idleConversation} />);
+    expect(
+      screen.getByRole('heading', { name: '画布 AI 对话已就绪' }),
+    ).toBeVisible();
+    expect(screen.getByText(/点击下方推荐意图/)).toBeVisible();
+  });
+
   it('offers AI configuration and surfaces a stop error without mounting a composer', () => {
     const onConfigureAi = vi.fn();
     render(
@@ -327,6 +335,7 @@ describe('EvidenceAgentThread', () => {
         onConfigureAi={onConfigureAi}
       />,
     );
+    expect(screen.queryByText('画布 AI 对话已就绪')).toBeNull();
     expect(screen.getByRole('alert')).toHaveTextContent('暂时无法停止请求');
     fireEvent.click(screen.getByRole('button', { name: '配置内置 API Key' }));
     expect(onConfigureAi).toHaveBeenCalledOnce();

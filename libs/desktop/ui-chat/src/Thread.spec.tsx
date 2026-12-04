@@ -49,7 +49,7 @@ describe('Thread', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('exposes localized tooltips and custom actions on their assistant reply', () => {
+  it('exposes labeled controls and custom actions on their assistant reply', () => {
     const action = vi.fn();
     render(
       <ExternalThreadProvider
@@ -108,12 +108,17 @@ describe('Thread', () => {
         />
       </ExternalThreadProvider>,
     );
+    const suggestions = screen.getByRole('group', { name: '建议问题' });
+    expect(suggestions).toHaveClass('flex-nowrap', 'overflow-x-auto');
+    const chip = within(suggestions).getByRole('button', { name: '核对期限' });
+    expect(chip.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.queryByRole('button', { name: '添加附件' })).toBeNull();
     const input = screen.getByPlaceholderText('继续提问');
     expect(input).toHaveAttribute('data-canvas-composer');
     expect(input).toHaveAttribute('rows', '3');
     expect(screen.getByRole('button', { name: '切换引擎' })).toBeVisible();
     fireEvent.change(input, { target: { value: '我自己的问题' } });
-    fireEvent.click(screen.getByRole('button', { name: '核对期限' }));
+    fireEvent.click(chip);
     await waitFor(() => expect(onNew).toHaveBeenCalledTimes(1));
     expect(onNew).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -162,7 +167,12 @@ describe('Thread', () => {
           <Thread />
         </ExternalThreadProvider>,
       );
-      fireEvent.click(screen.getByRole('button', { name: '导出为 Markdown' }));
+      for (const label of ['复制', '重新生成', '导出 Markdown']) {
+        expect(
+          within(screen.getByRole('button', { name: label })).getByText(label),
+        ).not.toHaveClass('sr-only');
+      }
+      fireEvent.click(screen.getByRole('button', { name: '导出 Markdown' }));
       expect(createObjectURL).toHaveBeenCalledWith(
         expect.objectContaining({
           type: 'text/markdown',

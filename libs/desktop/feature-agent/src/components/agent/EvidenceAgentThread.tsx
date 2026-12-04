@@ -7,7 +7,16 @@ import type { AgentConversation } from '../../state/useAgentConversation';
 
 import { EvidenceToolUis, toolResultNeedsAttention } from './toolUis';
 
-const noWelcome = () => null;
+function EvidenceThreadWelcome() {
+  return (
+    <div className="space-y-1 px-3 py-4 text-center">
+      <h3 className="text-sm font-semibold">画布 AI 对话已就绪</h3>
+      <p className="text-xs text-muted-foreground">
+        点击下方推荐意图或直接输入业务问题，AI 将结合当前选中对象协助建模。
+      </p>
+    </div>
+  );
+}
 
 const defaultFocusLabel = (focus: AgentTurnFocus) => {
   switch (focus.kind) {
@@ -60,7 +69,7 @@ export const EvidenceAgentThread = ({
     : undefined;
   const components = useMemo<ThreadComponents>(
     () => ({
-      Welcome: noWelcome,
+      Welcome: EvidenceThreadWelcome,
       toolResultNeedsAttention,
       renderAssistantActionBarExtra: (messageId) =>
         onLocateMessage && canLocateMessage?.(messageId) ? (
@@ -68,7 +77,6 @@ export const EvidenceAgentThread = ({
             type="button"
             size="xs"
             variant="ghost"
-            className="text-primary"
             onClick={() => onLocateMessage(messageId)}
           >
             <Crosshair aria-hidden="true" className="size-3.5" />
