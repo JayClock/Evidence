@@ -497,7 +497,7 @@ describe('ACP editor runtime', () => {
             token(),
           );
         await expect(
-          record('2026-11-12T16:59:59+08:00'),
+          record(new Date(Date.parse(triggerAsOf) - 1000).toISOString()),
         ).resolves.toMatchObject({
           success: false,
           error: expect.stringContaining('早于当前推演的触发时点'),

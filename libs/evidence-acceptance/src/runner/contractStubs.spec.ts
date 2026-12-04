@@ -10,6 +10,7 @@ import {
 import { initializeWorkspace } from '@evidence-poc/evidence-model-io';
 import { renderDeliverables } from '../renderDeliverables.js';
 import { loadStubContracts, startContractStubs } from './contractStubs.js';
+import { field, halTemplate } from './httpNavigation.js';
 
 it('handles unscripted HTTP commands in causal order and rechecks guards, roles and closed requests', async () => {
   const document = createAcceptanceModel();
@@ -108,7 +109,7 @@ it('handles unscripted HTTP commands in causal order and rechecks guards, roles 
       const read = () =>
         call(location, receipt!.actorRef).then((r) => r.json());
       const ready = await read();
-      const target = ready._templates['confirm-payment'].target;
+      const target = halTemplate(ready, 'confirm-payment')!.target;
       expect(
         (
           await call(target, receipt!.actorRef, {
@@ -122,8 +123,8 @@ it('handles unscripted HTTP commands in causal order and rechecks guards, roles 
       });
       expect(await confirmed.json()).toMatchObject({ total_amount: 14 });
       const closed = await read();
-      expect(closed.requestState).toBe('completed');
-      expect(closed._templates).toBeUndefined();
+      expect(closed).toMatchObject({ requestState: 'completed' });
+      expect(field(closed, '_templates')).toBeUndefined();
     } finally {
       await stubs.close();
     }

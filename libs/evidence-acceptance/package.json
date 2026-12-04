@@ -82,7 +82,6 @@
   },
   "dependencies": {
     "@evidence-poc/evidence-api": "workspace:*",
-    "@evidence-poc/evidence-cel": "workspace:*",
     "@evidence-poc/evidence-model-core": "workspace:*",
     "@evidence-poc/evidence-model-io": "workspace:*",
     "@evidence-poc/evidence-schema": "workspace:*",
@@ -94,6 +93,7 @@
   "description": "从 API 契约生成验收脚本、执行 HTTP 门禁并检测契约兼容性",
   "devDependencies": {
     "@evidence-poc/evidence-canvas-interaction": "workspace:*",
+    "@evidence-poc/evidence-cel": "workspace:*",
     "@usebruno/lang": "0.41.0",
     "yaml": "2.9.1"
   }
