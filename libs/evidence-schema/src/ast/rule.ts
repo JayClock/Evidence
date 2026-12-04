@@ -55,6 +55,17 @@ export const RuleKindSchema = z.enum(
   RULE_KINDS as unknown as [RuleKind, ...RuleKind[]],
 );
 
+const allowedTriggerEvents: Record<
+  Exclude<RuleKind, 'derivation'>,
+  RuleTriggerEvent[]
+> = {
+  precondition: ['before_emit'],
+  eligibility: ['before_emit'],
+  invariant: ['on_emit'],
+  completion: ['on_emit'],
+  breach: ['on_emit', 'on_deadline'],
+};
+
 export const BOOLEAN_RULE_KINDS: readonly RuleKind[] = RULE_KINDS.filter(
   (kind) => RULE_KIND_DEFINITIONS[kind].booleanResult,
 );
@@ -110,21 +121,11 @@ export const RuleASTSchema = z
         params: { validationCode: 'rule.trigger.required' },
       });
     } else {
-      const allowed: Record<
-        Exclude<RuleKind, 'derivation'>,
-        RuleTriggerEvent[]
-      > = {
-        precondition: ['before_emit'],
-        eligibility: ['before_emit'],
-        invariant: ['on_emit'],
-        completion: ['on_emit'],
-        breach: ['on_emit', 'on_deadline'],
-      };
-      if (!allowed[kind].includes(trigger.event))
+      if (!allowedTriggerEvents[kind].includes(trigger.event))
         ctx.addIssue({
           code: 'custom',
           path: ['trigger', 'event'],
-          message: `${kind} requires ${allowed[kind].join(' or ')}.`,
+          message: `${kind} requires ${allowedTriggerEvents[kind].join(' or ')}.`,
           params: { validationCode: 'rule.trigger.invalidEvent' },
         });
       const needsRequest =

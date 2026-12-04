@@ -2,6 +2,7 @@ import {
   isFulfillmentConfirmation,
   isFulfillmentRequest,
   type EntityAST,
+  type EvidenceEntityAST,
 } from '../entity.js';
 import type { RelationshipAST } from '../relationship.js';
 import { ownerContextOf } from './modelIndex.js';
@@ -12,7 +13,7 @@ type ResolveEntity = (id: string) => EntityAST | undefined;
 /** A result can be a downstream receipt or the external player of a request's evidence role. */
 function confirmsRequest(
   subject: EntityAST,
-  request: EntityAST,
+  request: EvidenceEntityAST,
   edges: readonly RelationshipAST[],
   resolve: ResolveEntity,
 ): boolean {
@@ -25,7 +26,7 @@ function confirmsRequest(
         edge.kind === 'plays_role' &&
         target?.category === 'role' &&
         target.kind === 'evidence' &&
-        target.contextRef === ownerContextOf(request) &&
+        target.contextRef === request.contextRef &&
         edges.some(
           (ref) =>
             ref.kind === 'references' &&
@@ -37,8 +38,9 @@ function confirmsRequest(
         return true;
       if (
         edge.kind !== 'references' ||
+        ownerContextOf(resolve(id)) !== request.contextRef ||
         !target ||
-        ownerContextOf(target) !== ownerContextOf(request)
+        ownerContextOf(target) !== request.contextRef
       )
         continue;
       if (target.id === request.id) return true;

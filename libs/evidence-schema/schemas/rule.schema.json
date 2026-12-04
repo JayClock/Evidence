@@ -15,12 +15,8 @@
     "resultType"
   ],
   "properties": {
-    "type": {
-      "const": "rule"
-    },
-    "id": {
-      "$ref": "#/$defs/id"
-    },
+    "type": { "const": "rule" },
+    "id": { "$ref": "#/$defs/id" },
     "kind": {
       "enum": [
         "derivation",
@@ -31,41 +27,25 @@
         "breach"
       ]
     },
-    "label": {
-      "type": "string",
-      "minLength": 1
-    },
+    "label": { "type": "string", "minLength": 1 },
     "description": {
       "description": "Business-language explanation. Refer to entities by their Chinese display label and concrete entity ID, for example 付款请求[request.payment].",
       "type": "string",
       "minLength": 1
     },
-    "contextRef": {
-      "$ref": "#/$defs/entityId"
-    },
+    "contextRef": { "$ref": "#/$defs/entityId" },
     "bindings": {
       "type": "object",
-      "propertyNames": {
-        "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
-      },
-      "additionalProperties": {
-        "$ref": "#/$defs/binding"
-      }
+      "propertyNames": { "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+      "additionalProperties": { "$ref": "#/$defs/binding" }
     },
-    "expression": {
-      "type": "string",
-      "minLength": 1
-    },
-    "resultType": {
-      "$ref": "#/$defs/valueType"
-    },
+    "expression": { "type": "string", "minLength": 1 },
+    "resultType": { "$ref": "#/$defs/valueType" },
     "target": {
       "type": "object",
       "required": ["entityRef", "attribute"],
       "properties": {
-        "entityRef": {
-          "$ref": "#/$defs/entityId"
-        },
+        "entityRef": { "$ref": "#/$defs/entityId" },
         "attribute": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
@@ -73,155 +53,52 @@
       },
       "additionalProperties": false
     },
-    "notes": {
-      "type": "string",
-      "minLength": 1
-    },
     "trigger": {
       "type": "object",
       "required": ["event", "subjectRef"],
       "properties": {
-        "event": {
-          "enum": ["before_emit", "on_emit", "on_deadline"]
-        },
-        "subjectRef": {
-          "$ref": "#/$defs/entityId"
-        },
-        "requestRef": {
-          "$ref": "#/$defs/entityId"
-        }
+        "event": { "enum": ["before_emit", "on_emit", "on_deadline"] },
+        "subjectRef": { "$ref": "#/$defs/entityId" },
+        "requestRef": { "$ref": "#/$defs/entityId" }
       },
       "additionalProperties": false
-    }
+    },
+    "notes": { "type": "string", "minLength": 1 }
   },
   "allOf": [
     {
       "if": {
-        "properties": {
-          "kind": {
-            "const": "derivation"
-          }
-        }
+        "properties": { "kind": { "const": "derivation" } },
+        "required": ["kind"]
       },
-      "then": {
-        "required": ["target"],
-        "not": {
-          "required": ["trigger"]
-        }
-      },
+      "then": { "required": ["target"], "not": { "required": ["trigger"] } },
       "else": {
         "required": ["trigger"],
-        "not": {
-          "required": ["target"]
-        },
-        "properties": {
-          "resultType": {
-            "const": "bool"
-          }
-        }
+        "not": { "required": ["target"] },
+        "properties": { "resultType": { "const": "bool" } }
       }
+    },
+    {
+      "if": { "properties": { "kind": { "enum": ["precondition", "eligibility"] } } },
+      "then": { "properties": { "trigger": { "properties": { "event": { "const": "before_emit" } } } } }
+    },
+    {
+      "if": { "properties": { "kind": { "enum": ["invariant", "completion"] } } },
+      "then": { "properties": { "trigger": { "properties": { "event": { "const": "on_emit" } } } } }
+    },
+    {
+      "if": { "properties": { "kind": { "const": "breach" } } },
+      "then": { "properties": { "trigger": { "properties": { "event": { "enum": ["on_emit", "on_deadline"] } } } } }
     },
     {
       "if": {
         "properties": {
-          "kind": {
-            "enum": ["precondition", "eligibility"]
-          }
+          "kind": { "enum": ["completion", "breach"] },
+          "trigger": { "properties": { "event": { "const": "on_emit" } } }
         }
       },
-      "then": {
-        "properties": {
-          "trigger": {
-            "properties": {
-              "event": {
-                "enum": ["before_emit"]
-              }
-            },
-            "not": {
-              "required": ["requestRef"]
-            }
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "kind": {
-            "enum": ["invariant"]
-          }
-        }
-      },
-      "then": {
-        "properties": {
-          "trigger": {
-            "properties": {
-              "event": {
-                "enum": ["on_emit"]
-              }
-            },
-            "not": {
-              "required": ["requestRef"]
-            }
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "kind": {
-            "enum": ["completion"]
-          }
-        }
-      },
-      "then": {
-        "properties": {
-          "trigger": {
-            "properties": {
-              "event": {
-                "enum": ["on_emit"]
-              }
-            },
-            "required": ["requestRef"]
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "kind": {
-            "const": "breach"
-          }
-        }
-      },
-      "then": {
-        "properties": {
-          "trigger": {
-            "properties": {
-              "event": {
-                "enum": ["on_emit", "on_deadline"]
-              }
-            },
-            "if": {
-              "properties": {
-                "event": {
-                  "const": "on_emit"
-                }
-              }
-            },
-            "then": {
-              "required": ["requestRef"]
-            },
-            "else": {
-              "not": {
-                "required": ["requestRef"]
-              }
-            }
-          }
-        }
-      }
+      "then": { "properties": { "trigger": { "required": ["requestRef"] } } },
+      "else": { "properties": { "trigger": { "not": { "required": ["requestRef"] } } } }
     }
   ],
   "additionalProperties": false,
@@ -262,9 +139,7 @@
         {
           "required": ["ref"],
           "properties": {
-            "ref": {
-              "$ref": "#/$defs/entityId"
-            },
+            "ref": { "$ref": "#/$defs/entityId" },
             "cardinality": {
               "description": "Whether the CEL binding is one modeled instance or a collection of instances.",
               "enum": ["one", "many"]
@@ -274,11 +149,7 @@
         },
         {
           "required": ["type"],
-          "properties": {
-            "type": {
-              "$ref": "#/$defs/valueType"
-            }
-          },
+          "properties": { "type": { "$ref": "#/$defs/valueType" } },
           "additionalProperties": false
         }
       ]
