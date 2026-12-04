@@ -73,11 +73,11 @@ const client = (): EvidenceMcpAppClient => ({
     exitCode: 1,
     blockingReasons: ['key data decision owed'],
   })),
-  getDeliveryTopology: vi.fn(async () => ({
+  readContextTopology: vi.fn(async () => ({
     modelId: 'product-procurement',
     modelName: '商品采购',
     modelVersion: '1.0.0',
-    services: [],
+    contexts: [],
     links: [],
     limitations: [],
   })),

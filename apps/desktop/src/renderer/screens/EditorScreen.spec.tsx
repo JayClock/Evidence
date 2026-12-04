@@ -945,12 +945,11 @@ describe('EditorScreen', () => {
           modelId: 'desktop-fixture',
           modelName: '桌面端夹具',
           modelVersion: '1.0.0',
-          services: [
+          contexts: [
             {
-              id: 'b9f55ac3-a99f-5094-adb1-c06d8b3ffc2b',
+              id: 'e0d0675e-06b3-5915-af89-0107287723fe',
               name: '商品采购',
               kind: 'fulfillment',
-              contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
               supplies: [],
               consumes: [],
               notes: '合同上下文。',
@@ -999,7 +998,7 @@ describe('EditorScreen', () => {
                       entityRef: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
                       contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
                       contractRef: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a',
-                      serviceId: 'service.procurement',
+
                       summary: '签署采购协议',
                     },
                   ),
@@ -1026,7 +1025,7 @@ describe('EditorScreen', () => {
       baseDocument: expect.any(Object),
       document: expect.any(Object),
     });
-    fireEvent.mouseDown(within(hub).getByRole('tab', { name: '服务边界' }), {
+    fireEvent.mouseDown(within(hub).getByRole('tab', { name: '上下文边界' }), {
       button: 0,
     });
     expect(within(hub).getByText('核心履约')).toBeInTheDocument();

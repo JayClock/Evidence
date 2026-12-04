@@ -208,7 +208,7 @@ export const createEvidenceMcpBridgeClient = ({
     applyModelPatch: (patch) => call({ method: 'apply_model_patch', patch }),
     readModelDiagnostics: (request) => call(request),
     runStageGate: (input) => call({ method: 'run_stage_gate', ...input }),
-    getDeliveryTopology: () => call({ method: 'get_delivery_topology' }),
+    readContextTopology: () => call({ method: 'read_context_topology' }),
     exportOpenApiContract: () => call({ method: 'export_openapi_contract' }),
   };
 };

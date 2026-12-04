@@ -279,10 +279,9 @@ describe('business flow review tree', () => {
       contractFlows: [draft],
       preview: {
         ...input.preview,
-        services: [
+        contexts: [
           {
-            id: '35fef3f1-d91c-52bf-a1df-10ae85c7ccdb',
-            contextRef: owner.contextRef,
+            id: owner.contextRef,
             name: '待关联签约的渠道',
             kind: 'channel',
             routeCount: 2,

@@ -1,5 +1,5 @@
 import type {
-  McpDeliveryTopology,
+  McpContextTopology,
   McpOpenApiContract,
 } from '@evidence-poc/evidence-mcp';
 import type { DeliveryBundle } from '@evidence-poc/evidence-api';
@@ -18,31 +18,24 @@ import { modelSourceOf } from './modelSource.js';
  */
 
 export interface McpDeliveryService {
-  topology: (rootPath: string) => Promise<McpDeliveryTopology>;
+  topology: (rootPath: string) => Promise<McpContextTopology>;
   openapi: (rootPath: string) => Promise<McpOpenApiContract>;
 }
 
-const topologyOf = (bundle: DeliveryBundle): McpDeliveryTopology => {
-  const counts = new Map<string, number>();
-
-  for (const route of bundle.routes) {
-    counts.set(route.serviceId, (counts.get(route.serviceId) ?? 0) + 1);
-  }
-
+const topologyOf = (bundle: DeliveryBundle): McpContextTopology => {
   return {
     modelId: bundle.modelId,
     modelName: bundle.modelName,
     modelVersion: bundle.modelVersion,
-    services: bundle.services.map((service) => ({
-      id: service.id,
-      name: service.name,
-      kind: service.kind,
-      contextRef: service.contextRef,
-      routePrefixes: [...service.routePrefixes],
-      routes: [...service.routes],
-      supplies: [...service.supplies],
-      consumes: [...service.consumes],
-      routeCount: counts.get(service.id) ?? 0,
+    contexts: bundle.contexts.map((context) => ({
+      id: context.id,
+      name: context.name,
+      kind: context.kind,
+      routePrefixes: [...context.routePrefixes],
+      routes: [...context.routes],
+      supplies: [...context.supplies],
+      consumes: [...context.consumes],
+      routeCount: context.routes.length,
     })),
     links: bundle.links.map((link) => ({
       from: link.from,

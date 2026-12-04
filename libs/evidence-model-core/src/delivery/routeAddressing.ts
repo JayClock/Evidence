@@ -48,7 +48,7 @@ export interface RouteAddress {
   path: string;
   purpose: DeliveryRoutePurpose;
   breachBranch?: DeliveryBreachBranch;
-  /** Service the route is served by. */
+  /** Business context that owns this operation. */
   contextRef: string;
   /** Evidence or domain object the route acts on. */
   entityRef: string;
@@ -612,7 +612,7 @@ export const buildRouteAddresses = (
             'singleton',
             child,
           );
-          // Signing executes in the contract service while retaining the proposal URI.
+          // Signing executes in the contract context while retaining the proposal URI.
           add(
             contract.id,
             owner,

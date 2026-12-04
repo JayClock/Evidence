@@ -45,7 +45,7 @@ it('writes API and Bruno outputs from the same persisted revision, blocks bad CE
   await mkdir(workspace.release, { recursive: true });
   await writeFile(
     path.join(workspace.release, 'openapi.json'),
-    JSON.stringify(release.gateway),
+    JSON.stringify(release.aggregate),
   );
   const store = createProjectStore({
     recentProjectsFile: path.join(root, 'recents.json'),
@@ -70,9 +70,9 @@ it('writes API and Bruno outputs from the same persisted revision, blocks bad CE
     },
   });
   const manifest = path.join(workspace.acceptance, 'evidence-acceptance.json');
-  const gateway = path.join(workspace.delivery, 'openapi.json');
+  const aggregate = path.join(workspace.delivery, 'openapi.json');
   editor.enqueue({ persistenceId: 'editor', revision: 1, document });
-  await expect(readFile(gateway)).rejects.toMatchObject({ code: 'ENOENT' });
+  await expect(readFile(aggregate)).rejects.toMatchObject({ code: 'ENOENT' });
   expect(status).not.toHaveBeenCalled();
   expect(await editor.flush()).toEqual({ success: true });
   await pipeline.drain();
@@ -90,8 +90,8 @@ it('writes API and Bruno outputs from the same persisted revision, blocks bad CE
     'hal-forms',
   );
   expect(
-    JSON.parse(await readFile(gateway, 'utf8'))['x-evidence-hypermedia-format'],
-  ).toBe('hal-forms');
+    JSON.parse(await readFile(aggregate, 'utf8')).components.schemas,
+  ).toHaveProperty('HALFormsTemplates');
   const draft = structuredClone(document);
   draft.rules.find(
     ({ id }) => id === 'rule.request.annual-target-deadline',
@@ -111,8 +111,13 @@ it('writes API and Bruno outputs from the same persisted revision, blocks bad CE
   );
   expect(await readFile(manifest)).toEqual(previous);
   expect(
-    JSON.parse(await readFile(gateway, 'utf8'))['x-evidence-delivery-state'],
-  ).toBe('partial');
+    JSON.parse(
+      await readFile(
+        path.join(workspace.delivery, 'delivery-status.json'),
+        'utf8',
+      ),
+    ).contexts,
+  ).toContainEqual(expect.objectContaining({ status: 'blocked' }));
 
   // A user-created file in the generated tree must never disappear during autosync.
   await writeFile(

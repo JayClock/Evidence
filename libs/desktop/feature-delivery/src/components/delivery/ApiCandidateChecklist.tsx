@@ -38,8 +38,11 @@ export function ApiCandidateChecklist({
   onFocusEntity,
 }: Props) {
   const [filter, setFilter] = useState<keyof typeof filters>('all');
-  const [service, setService] = useState('all');
+  const [contextId, setContextId] = useState('all');
   const routes = analysis.candidateRoutes;
+  const contextNames = new Map(
+    analysis.preview.contexts.map(({ id, name }) => [id, name]),
+  );
   const tree = useMemo(
     () => buildFlowReviewTree({ ...analysis, reviewRoutes: routes }),
     [analysis, routes],
@@ -60,7 +63,7 @@ export function ApiCandidateChecklist({
   }, [analysis.storyFlows]);
   const visible = routes.filter(
     (route) =>
-      (service === 'all' || route.serviceId === service) &&
+      (contextId === 'all' || route.contextRef === contextId) &&
       (filter === 'all' || route.selected === (filter === 'selected')),
   );
   const inspectedId =
@@ -72,7 +75,7 @@ export function ApiCandidateChecklist({
     .map((route) => route.id);
   const inspectLinked = (id: string) => {
     setFilter('all');
-    setService('all');
+    setContextId('all');
     onInspect(id);
   };
   return (
@@ -93,18 +96,18 @@ export function ApiCandidateChecklist({
           ))}
         </ToggleGroup>
         <SelectField
-          aria-label="按服务过滤"
+          aria-label="按上下文过滤"
           size="xs"
           className="max-w-56"
-          value={service}
-          onValueChange={setService}
+          value={contextId}
+          onValueChange={setContextId}
         >
-          <SelectItem value="all">全部服务</SelectItem>
-          {[...new Set(routes.map((route) => route.serviceId))]
+          <SelectItem value="all">全部上下文</SelectItem>
+          {[...new Set(routes.map((route) => route.contextRef))]
             .sort()
             .map((id) => (
               <SelectItem key={id} value={id}>
-                {id}
+                {contextNames.get(id) ?? id}
               </SelectItem>
             ))}
         </SelectField>
@@ -207,7 +210,7 @@ export function ApiCandidateChecklist({
                       {route.path}
                     </button>
                     <code className="block text-muted-foreground">
-                      {route.serviceId}
+                      {contextNames.get(route.contextRef) ?? route.contextRef}
                     </code>
                   </td>
                   <td className="p-2">

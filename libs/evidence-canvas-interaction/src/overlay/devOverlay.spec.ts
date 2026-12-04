@@ -22,7 +22,7 @@ const relationship = (
 });
 
 const topology: ArchitectureTopology = {
-  services: (
+  contexts: (
     [
       ['35c9520e-e827-5d80-9f42-d2a4e1ad217f', 'channel', '/inquiries'],
       ['b42f9151-623d-5450-b4a0-8d9713d923bf', 'fulfillment', '/orders'],
@@ -30,8 +30,7 @@ const topology: ArchitectureTopology = {
       ['7cbb4d78-3140-532e-a348-6f826d124514', 'capability', '/shipments'],
     ] as const
   ).map(([contextRef, kind, route]) => ({
-    id: kind,
-    contextRef,
+    id: contextRef,
     kind,
     routePrefixes: [route],
     notes: `${kind} summary`,
@@ -40,29 +39,29 @@ const topology: ArchitectureTopology = {
     {
       kind: 'signs',
       mode: 'sync',
-      from: 'channel',
-      to: 'fulfillment',
+      from: '35c9520e-e827-5d80-9f42-d2a4e1ad217f',
+      to: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
       viaRef: '4eb82518-e7e4-562a-a62b-694d6ed9f940',
     },
     {
       kind: 'capability',
       mode: 'async',
-      from: 'capability',
-      to: 'fulfillment',
+      from: '7cbb4d78-3140-532e-a348-6f826d124514',
+      to: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
       viaRef: 'ef3dca89-56fa-54a2-a869-df494e0b765f',
     },
     {
       kind: 'reads',
       mode: 'reference',
-      from: 'fulfillment',
-      to: 'domain',
+      from: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
+      to: 'f1ce3090-1166-55d6-ab37-36bcecda11bd',
       viaRef: '5afa0590-beb3-53e9-a423-4578e2f61936',
     },
     {
       kind: 'subject',
       mode: 'reference',
-      from: 'fulfillment',
-      to: 'domain',
+      from: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
+      to: 'f1ce3090-1166-55d6-ab37-36bcecda11bd',
       viaRef: 'd1c8d619-49b7-5bbf-ab3e-c51a2d6f9182',
     },
   ],
@@ -182,10 +181,10 @@ describe('elasticity overlay', () => {
       { entityRef: '6ac6863c-9d02-5af7-a463-9c4021c495f4', ...route },
       { entityRef: '6ac6863c-9d02-5af7-a463-9c4021c495f4', ...read },
     ]);
-    for (const service of topology.services) {
-      expect(snapshot.contexts.get(service.contextRef)).toMatchObject({
-        serviceId: service.id,
-        serviceKind: service.kind,
+    for (const service of topology.contexts) {
+      expect(snapshot.contexts.get(service.id)).toMatchObject({
+        contextId: service.id,
+        contextKind: service.kind,
         routePrefixes: service.routePrefixes,
         summary: service.notes,
       });
@@ -281,7 +280,7 @@ describe('evolution overlay', () => {
       snapshot.nodes.get('ef3dca89-56fa-54a2-a869-df494e0b765f')?.isSocket,
     ).toBe(true);
     expect(snapshot.summary).toMatchObject({
-      serviceCount: 4,
+      contextCount: 4,
       calculatorCount: 1,
       isolatedSocketCount: 1,
       exposedCouplingCount: 1,

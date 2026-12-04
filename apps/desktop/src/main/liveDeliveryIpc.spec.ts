@@ -464,7 +464,7 @@ it('persists optional IDs with the draft contracts and compares deselection with
     const draft = path.join(rootPath, '.evidence/delivery');
     const contract = path.join(
       draft,
-      'services',
+      'contexts',
       internal.contextRef,
       'openapi.json',
     );

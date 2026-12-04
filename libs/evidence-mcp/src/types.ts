@@ -112,16 +112,15 @@ export type McpPatchResult = ModelPatchResult & {
   diagnostics: readonly McpSensorIssue[];
 };
 
-/** The services a model splits into, and what crosses their boundaries. */
-export interface McpDeliveryTopology {
+/** Logical contexts and the dependencies that cross their boundaries. */
+export interface McpContextTopology {
   modelId: string;
   modelName: string;
   modelVersion: string;
-  services: readonly {
+  contexts: readonly {
     id: string;
     name: string;
     kind: 'channel' | 'fulfillment' | 'domain' | 'capability';
-    contextRef: string;
     supplies: readonly string[];
     consumes: readonly string[];
     routePrefixes: readonly string[];
@@ -170,7 +169,7 @@ export type EvidenceMcpAppRequest =
     }
   | McpDiagnosticRequest
   | { method: 'run_stage_gate'; target: 'api' }
-  | { method: 'get_delivery_topology' }
+  | { method: 'read_context_topology' }
   | { method: 'export_openapi_contract' };
 
 export type McpDiagnosticRequest =
@@ -190,7 +189,7 @@ export type EvidenceMcpAppResult =
   | McpScreenshot
   | McpPatchResult
   | McpStageGateResult
-  | McpDeliveryTopology
+  | McpContextTopology
   | McpOpenApiContract
   | McpDiagnosticResult;
 
@@ -225,8 +224,8 @@ export interface EvidenceMcpAppClient {
     request: McpDiagnosticRequest,
   ): Promise<McpDiagnosticResult>;
   runStageGate(input: { target: 'api' }): Promise<McpStageGateResult>;
-  /** Services, boundary crossings and open questions, from the saved model. */
-  getDeliveryTopology(): Promise<McpDeliveryTopology>;
+  /** Contexts, boundary crossings and open questions, from the saved model. */
+  readContextTopology(): Promise<McpContextTopology>;
   /** The OpenAPI 3.1 contract the saved model implies. */
   exportOpenApiContract(): Promise<McpOpenApiContract>;
 }

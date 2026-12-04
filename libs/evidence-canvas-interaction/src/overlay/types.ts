@@ -1,4 +1,4 @@
-export type ElasticityServiceKind =
+export type ArchitectureContextKind =
   | 'channel'
   | 'fulfillment'
   | 'domain'
@@ -10,16 +10,15 @@ export type ElasticityEdgeKind =
   | 'domain_read';
 
 /** The parts of the delivery projection consumed by the canvas. */
-export interface ArchitectureService {
+export interface ArchitectureContext {
   readonly id: string;
-  readonly contextRef: string;
-  readonly kind: ElasticityServiceKind;
+  readonly kind: ArchitectureContextKind;
   readonly routePrefixes: readonly string[];
   readonly notes: string;
 }
 
 export interface ArchitectureTopology {
-  readonly services: readonly ArchitectureService[];
+  readonly contexts: readonly ArchitectureContext[];
   readonly links: readonly {
     readonly from: string;
     readonly to: string;
@@ -70,8 +69,8 @@ export interface DevOverlaySnapshot {
   readonly contexts: ReadonlyMap<
     string,
     {
-      readonly serviceId: string;
-      readonly serviceKind: ElasticityServiceKind;
+      readonly contextId: string;
+      readonly contextKind: ArchitectureContextKind;
       readonly stabilityTier: EvolutionStabilityTier;
       readonly routePrefixes: readonly string[];
       readonly summary: string;
@@ -80,7 +79,7 @@ export interface DevOverlaySnapshot {
   readonly nodes: ReadonlyMap<string, DevNodeOverlay>;
   readonly edges: ReadonlyMap<string, DevEdgeOverlay>;
   readonly summary: {
-    readonly serviceCount: number;
+    readonly contextCount: number;
     readonly isolatedSocketCount: number;
     readonly exposedCouplingCount: number;
     readonly calculatorCount: number;

@@ -20,11 +20,11 @@ import { DeliveryCopyButton } from './DeliveryCopyButton';
 import { DeliveryStatusBar } from './DeliveryStatusBar';
 import { ApiCandidateChecklist } from './ApiCandidateChecklist';
 import { FlowReviewWorkspace } from './FlowReviewWorkspace';
-import { ServiceBoundaryView } from './ServiceBoundaryView';
+import { ContextBoundaryView } from './ContextBoundaryView';
 
 const views = {
   'flow-review': 'API 候选清单',
-  services: '服务边界',
+  contexts: '上下文边界',
 } as const;
 type DeliveryView = keyof typeof views;
 
@@ -181,11 +181,11 @@ export const DeliveryHub = ({
             </p>
           )}
           <TabsContent
-            value="services"
+            value="contexts"
             className="flex min-h-0 flex-1 flex-col"
           >
             {analysis && (
-              <ServiceBoundaryView
+              <ContextBoundaryView
                 analysis={analysis}
                 onSelectRoute={(id) => {
                   setActiveStoryId(null);

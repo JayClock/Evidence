@@ -110,9 +110,9 @@ describe('CanvasScopeLegendPill', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: '工程图例' }));
     for (const label of [
-      '渠道服务',
+      '渠道上下文',
       '核心履约',
-      '领域服务',
+      '领域上下文',
       '能力支撑',
       '同步签约切换',
       '异步履约窗口',

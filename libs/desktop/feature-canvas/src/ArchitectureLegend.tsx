@@ -5,7 +5,7 @@ import {
   type DevOverlaySnapshot,
 } from '@evidence-poc/evidence-canvas-interaction';
 import {
-  ARCHITECTURE_SERVICES,
+  ARCHITECTURE_CONTEXTS,
   ELASTICITY_EDGES,
   EVOLUTION_EDGES,
   EVOLUTION_TIERS,
@@ -19,7 +19,7 @@ type LegendSwatch = {
   borderStyle?: string;
 };
 
-const serviceSwatches = Object.values(ARCHITECTURE_SERVICES);
+const contextSwatches = Object.values(ARCHITECTURE_CONTEXTS);
 const stabilitySwatches = [
   {
     ...EVOLUTION_TIERS.core_skeleton,
@@ -37,7 +37,7 @@ const stabilitySwatches = [
 
 export function ArchitectureLegend() {
   const swatches: readonly LegendSwatch[] = [
-    ...serviceSwatches,
+    ...contextSwatches,
     ...stabilitySwatches,
   ];
   const lines: readonly ArchitectureEdgeStyle[] = [
@@ -94,7 +94,7 @@ export function EvolutionSummary({
 
   return (
     <div className="flex shrink-0 items-center gap-1 text-secondary-foreground">
-      <span>服务 {snapshot.summary.serviceCount}</span>
+      <span>上下文 {snapshot.summary.contextCount}</span>
       <span aria-hidden="true">·</span>
       <span>已隔离 {isolatedSocketCount}</span>
       <span aria-hidden="true">·</span>

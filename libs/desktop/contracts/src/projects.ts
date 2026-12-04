@@ -1,5 +1,5 @@
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
-import type { DeliveryLink, DeliveryService } from '@evidence-poc/evidence-api';
+import type { DeliveryLink, ContextBoundary } from '@evidence-poc/evidence-api';
 
 /** A directory that owns a canonical .evidence workspace. */
 export interface EvidenceProjectSummary {
@@ -72,9 +72,9 @@ export type OpenProjectDialogResult =
   | { success: false; canceled: true }
   | { success: false; canceled?: false; error: string };
 
-/** One service the model splits into, as the delivery hub lists it. */
-export interface DeliveryPreviewService
-  extends Omit<DeliveryService, 'rootRefs' | 'evidenceRefs'> {
+/** A logical context boundary in the delivery hub. */
+export interface DeliveryPreviewContext
+  extends Omit<ContextBoundary, 'rootRefs' | 'evidenceRefs'> {
   routeCount: number;
 }
 
@@ -85,7 +85,7 @@ export interface DeliveryPreview {
   modelId: string;
   modelName: string;
   modelVersion: string;
-  services: readonly DeliveryPreviewService[];
+  contexts: readonly DeliveryPreviewContext[];
   links: readonly DeliveryPreviewLink[];
   /** What the model cannot answer yet, shown instead of hidden. */
   limitations: readonly string[];

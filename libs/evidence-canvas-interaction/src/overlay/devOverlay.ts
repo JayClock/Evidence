@@ -18,10 +18,10 @@ import type {
   DevNodeOverlay,
   DevOverlaySnapshot,
   EvolutionStabilityTier,
-  ElasticityServiceKind,
+  ArchitectureContextKind,
 } from './types.js';
 
-const tierOfService: Record<ElasticityServiceKind, EvolutionStabilityTier> = {
+const tierOfContext: Record<ArchitectureContextKind, EvolutionStabilityTier> = {
   channel: 'volatile_edge',
   fulfillment: 'core_skeleton',
   domain: 'domain_policy',
@@ -60,7 +60,7 @@ const domainSubject = {
   badge: '领域对象引用',
 } as const;
 
-const servicePair = (from: string, to: string, viaRef?: string) =>
+const contextPair = (from: string, to: string, viaRef?: string) =>
   JSON.stringify([from, to, viaRef]);
 
 export function buildDevOverlay(
@@ -69,12 +69,12 @@ export function buildDevOverlay(
   routes: readonly ArchitectureRouteBinding[],
 ): DevOverlaySnapshot {
   const contexts = new Map(
-    topology?.services.map((service) => [
-      service.contextRef,
+    topology?.contexts.map((service) => [
+      service.id,
       {
-        serviceId: service.id,
-        serviceKind: service.kind,
-        stabilityTier: tierOfService[service.kind],
+        contextId: service.id,
+        contextKind: service.kind,
+        stabilityTier: tierOfContext[service.kind],
         routePrefixes: service.routePrefixes,
         summary: service.notes,
       },
@@ -85,13 +85,13 @@ export function buildDevOverlay(
   const domainReads = new Set<string>();
   const subjects = new Set<string>();
   for (const { from, to, kind, mode, viaRef } of topology?.links ?? []) {
-    if (kind === 'signs' && mode === 'sync') signing.add(servicePair(from, to));
+    if (kind === 'signs' && mode === 'sync') signing.add(contextPair(from, to));
     if (kind === 'capability' && mode === 'async')
-      capabilities.add(servicePair(from, to, viaRef));
+      capabilities.add(contextPair(from, to, viaRef));
     if (kind === 'reads' && mode === 'reference')
-      domainReads.add(servicePair(from, to));
+      domainReads.add(contextPair(from, to));
     if (kind === 'subject' && mode === 'reference')
-      subjects.add(servicePair(from, to, viaRef));
+      subjects.add(contextPair(from, to, viaRef));
   }
 
   const routesByEntity = new Map<string, ArchitectureRoute[]>();
@@ -126,25 +126,25 @@ export function buildDevOverlay(
     if (
       edge.kind === 'plays_role' &&
       isFulfillmentConfirmation(source) &&
-      capabilities.has(servicePair(from.serviceId, to.serviceId, target.id))
+      capabilities.has(contextPair(from.contextId, to.contextId, target.id))
     ) {
       edges.set(edge.id, asyncCapability);
     } else if (edge.kind === 'references') {
       if (
         isContractEntity(source) &&
         target.kind === 'proposal' &&
-        signing.has(servicePair(to.serviceId, from.serviceId))
+        signing.has(contextPair(to.contextId, from.contextId))
       ) {
         edges.set(edge.id, syncSign);
       } else if (
-        subjects.has(servicePair(from.serviceId, to.serviceId, target.id))
+        subjects.has(contextPair(from.contextId, to.contextId, target.id))
       ) {
         edges.set(edge.id, domainSubject);
       } else if (
-        to.serviceKind === 'domain' &&
+        to.contextKind === 'domain' &&
         target.kind !== 'thing' &&
         target.category !== 'context' &&
-        domainReads.has(servicePair(from.serviceId, to.serviceId))
+        domainReads.has(contextPair(from.contextId, to.contextId))
       ) {
         edges.set(edge.id, domainRead);
       }
@@ -165,12 +165,12 @@ export function buildDevOverlay(
     sourceContextRef,
     targetContextRef,
   } of domainRuleDependencies(graph)) {
-    const from = contexts.get(sourceContextRef)?.serviceId;
-    const to = contexts.get(targetContextRef)?.serviceId;
+    const from = contexts.get(sourceContextRef)?.contextId;
+    const to = contexts.get(targetContextRef)?.contextId;
     if (
       from !== undefined &&
       to !== undefined &&
-      domainReads.has(servicePair(from, to))
+      domainReads.has(contextPair(from, to))
     )
       edges.set(id, domainRead);
   }
@@ -228,7 +228,7 @@ export function buildDevOverlay(
     nodes,
     edges,
     summary: {
-      serviceCount: contexts.size,
+      contextCount: contexts.size,
       calculatorCount,
       exposedCouplingCount,
       isolatedSocketCount,

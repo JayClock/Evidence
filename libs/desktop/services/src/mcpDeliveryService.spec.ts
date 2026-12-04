@@ -25,7 +25,7 @@ const bundle = (): DeliveryBundle =>
         method: 'POST',
         path: '/procurements',
         purpose: 'sign',
-        serviceId: 'service.procurement',
+
         contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
         entityRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
         contractRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
@@ -53,7 +53,7 @@ const bundle = (): DeliveryBundle =>
         method: 'GET',
         path: '/procurements/{contractId}',
         purpose: 'read',
-        serviceId: 'service.procurement',
+
         contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
         entityRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
         contractRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
@@ -76,12 +76,11 @@ const bundle = (): DeliveryBundle =>
         responses: [],
       },
     ],
-    services: [
+    contexts: [
       {
-        id: 'service.procurement',
+        id: 'e0d0675e-06b3-5915-af89-0107287723fe',
         name: '采购',
         kind: 'fulfillment',
-        contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
         routePrefixes: ['/procurements'],
         routes: [
           'route.sign.bec92c11-2455-5e8f-a8c0-07e6e3759259',
@@ -97,8 +96,8 @@ const bundle = (): DeliveryBundle =>
     links: [
       {
         id: 'b4d06eb6-f3eb-5ecb-ac22-726494a21eea',
-        from: 'service.wechat-payment',
-        to: 'service.procurement',
+        from: 'c5bedf93-d5a9-597b-83b4-dd0597ac2c92',
+        to: 'e0d0675e-06b3-5915-af89-0107287723fe',
         kind: 'capability',
         mode: 'async',
         label: '扮演支付凭证',
@@ -108,15 +107,12 @@ const bundle = (): DeliveryBundle =>
     openapi: {
       openapi: '3.1.0',
       info: { title: '商品采购', version: '6.0.0', description: '' },
-      'x-evidence-model': 'procurement',
-      'x-evidence-model-version': '1.1.0',
-      'x-evidence-hypermedia-format': 'hal',
+
       paths: {
         '/procurements': { post: {} },
         '/procurements/{contractId}': { get: {} },
       },
       components: { schemas: {} },
-      'x-evidence-services': [],
     },
     limitations: ['request.delivery 没有履约确认，未生成确认回调接口。'],
   }) as unknown as DeliveryBundle;
@@ -127,8 +123,8 @@ describe('createMcpDeliveryService', () => {
   it('counts the routes each service answers', async () => {
     const topology = await service().topology('/models/procurement');
 
-    expect(topology.services[0]).toMatchObject({
-      id: 'service.procurement',
+    expect(topology.contexts[0]).toMatchObject({
+      id: 'e0d0675e-06b3-5915-af89-0107287723fe',
       kind: 'fulfillment',
       routeCount: 2,
       routePrefixes: ['/procurements'],

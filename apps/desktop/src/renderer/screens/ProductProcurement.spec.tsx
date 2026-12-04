@@ -134,7 +134,7 @@ describe('EditorScreen with product-procurement', () => {
     ).toBeInTheDocument();
     await waitFor(() => {
       expect(
-        container.querySelector('[data-service-kind="channel"]'),
+        container.querySelector('[data-context-kind="channel"]'),
       ).toBeInTheDocument();
       expect(
         container.querySelector('[data-architecture-edge="sync_sign"]'),

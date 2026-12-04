@@ -2,10 +2,10 @@ import type {
   DeliveryReviewRoute,
   LiveDeliveryPreview,
 } from '@evidence-poc/desktop-contracts/delivery';
-import type { DeliveryPreviewService } from '@evidence-poc/desktop-contracts/projects';
+import type { DeliveryPreviewContext } from '@evidence-poc/desktop-contracts/projects';
 import { Badge } from '@evidence-poc/desktop-ui-kit';
 
-const kinds: Record<DeliveryPreviewService['kind'], string> = {
+const kinds: Record<DeliveryPreviewContext['kind'], string> = {
   channel: '渠道前置',
   fulfillment: '核心履约',
   domain: '领域资源',
@@ -28,7 +28,7 @@ const purposes: Record<DeliveryReviewRoute['purpose'], string> = {
   escalate: '升级',
 };
 
-export function ServiceBoundaryView({
+export function ContextBoundaryView({
   analysis,
   onSelectRoute,
 }: {
@@ -36,57 +36,58 @@ export function ServiceBoundaryView({
   onSelectRoute: (id: string) => void;
 }) {
   const { preview } = analysis;
-  const services = [
-    ...preview.services.filter(({ kind }) => kind === 'domain'),
-    ...preview.services.filter(({ kind }) => kind !== 'domain'),
+  const contexts = [
+    ...preview.contexts.filter(({ kind }) => kind === 'domain'),
+    ...preview.contexts.filter(({ kind }) => kind !== 'domain'),
   ];
-  const byService = new Map<string, DeliveryReviewRoute[]>();
+  const names = new Map(contexts.map(({ id, name }) => [id, name]));
+  const byContext = new Map<string, DeliveryReviewRoute[]>();
   for (const route of analysis.reviewRoutes) {
-    const group = byService.get(route.serviceId) ?? [];
+    const group = byContext.get(route.contextRef) ?? [];
     group.push(route);
-    byService.set(route.serviceId, group);
+    byContext.set(route.contextRef, group);
   }
   return (
     <div className="min-h-0 flex-1 overflow-auto overscroll-contain p-4 text-xs [overflow-wrap:anywhere] xl:p-6">
       <div className="mx-auto flex max-w-screen-2xl flex-col gap-4">
         <section>
           <h2 className="mb-3 text-base font-semibold">
-            服务边界与接口归属（{services.length}）
+            上下文边界与接口归属（{contexts.length}）
           </h2>
-          {services.length ? (
+          {contexts.length ? (
             <ul className="grid items-start gap-4 lg:grid-cols-2">
-              {services.map((service) => (
+              {contexts.map((context) => (
                 <li
-                  key={service.id}
+                  key={context.id}
                   className="flex min-w-0 flex-col gap-2.5 rounded-lg border border-border bg-surface p-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-sm font-semibold">{service.name}</h3>
+                    <h3 className="text-sm font-semibold">{context.name}</h3>
                     <Badge
                       variant={
-                        service.kind === 'domain' ? 'participant' : 'outline'
+                        context.kind === 'domain' ? 'participant' : 'outline'
                       }
                     >
-                      {kinds[service.kind]}
+                      {kinds[context.kind]}
                     </Badge>
                   </div>
-                  <p className="text-secondary-foreground">{service.notes}</p>
+                  <p className="text-secondary-foreground">{context.notes}</p>
                   <p className="text-[11px] text-muted-foreground">
-                    <code>{service.contextRef}</code>
-                    {service.routePrefixes.length ? (
+                    <code>{context.id}</code>
+                    {context.routePrefixes.length ? (
                       <>
                         {' '}
-                        · <code>{service.routePrefixes.join(' · ')}</code>
+                        · <code>{context.routePrefixes.join(' · ')}</code>
                       </>
                     ) : null}
                   </p>
-                  {service.routeCount ? (
+                  {context.routeCount ? (
                     <details>
                       <summary className="cursor-pointer font-medium">
-                        {service.routeCount} 条接口
+                        {context.routeCount} 条接口
                       </summary>
                       <ul className="mt-2 divide-y divide-border rounded-md border border-border">
-                        {(byService.get(service.id) ?? []).map((route) => (
+                        {(byContext.get(context.id) ?? []).map((route) => (
                           <li key={route.id}>
                             <button
                               type="button"
@@ -127,7 +128,7 @@ export function ServiceBoundaryView({
               ))}
             </ul>
           ) : (
-            <p>尚无服务边界。</p>
+            <p>尚无上下文边界。</p>
           )}
         </section>
         <section className="rounded-lg border border-border bg-surface p-4">
@@ -138,7 +139,8 @@ export function ServiceBoundaryView({
             <ul className="divide-y divide-border">
               {preview.links.map((link) => (
                 <li key={link.id} className="py-1.5">
-                  {link.from} → {link.to} · {link.label} ·{' '}
+                  {names.get(link.from) ?? link.from} →{' '}
+                  {names.get(link.to) ?? link.to} · {link.label} ·{' '}
                   {modes[link.mode] ?? link.mode}
                 </li>
               ))}

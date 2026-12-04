@@ -22,23 +22,25 @@ import {
 import { DeliveryHub } from './DeliveryHub';
 
 const base = liveDeliveryPreview();
-const serviceId = 'service.procurement';
+const contextRef = '5dd237a9-522f-5abd-aa26-5faf5610fba9';
 const sign = reviewRoute('agreement', 'sign', {
   summary: '签署采购协议',
-  serviceId,
+  contextRef,
 });
-const ship = reviewRoute('ship', 'request', { summary: '发起发货', serviceId });
+const ship = reviewRoute('ship', 'request', {
+  summary: '发起发货',
+  contextRef,
+});
 const analysis = {
   ...base,
   contractFlows: flowReviewPreview().contractFlows,
   preview: {
     ...base.preview,
-    services: [
+    contexts: [
       {
-        id: serviceId,
+        id: contextRef,
         name: '采购服务',
         kind: 'fulfillment',
-        contextRef: '5dd237a9-522f-5abd-aa26-5faf5610fba9',
         notes: '采购履约边界',
         supplies: [],
         consumes: [],
@@ -112,7 +114,7 @@ describe('DeliveryHub', () => {
       'custom-design',
     );
     expect(screen.getByRole('table', { name: 'API 候选清单' })).toBeVisible();
-    fireEvent.mouseDown(screen.getByRole('tab', { name: '服务边界' }), {
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '上下文边界' }), {
       button: 0,
     });
     expect(screen.getByText('领域资源')).toBeVisible();
@@ -196,7 +198,7 @@ describe('DeliveryHub', () => {
     );
     expect(views.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
       'API 候选清单',
-      '服务边界',
+      '上下文边界',
     ]);
     expect(
       views.getByRole('tab', { name: 'API 候选清单', selected: true }),
@@ -250,7 +252,7 @@ describe('DeliveryHub', () => {
 
   it('navigates from service boundaries to a specific route and retains the full session diff', () => {
     show();
-    fireEvent.mouseDown(screen.getByRole('tab', { name: '服务边界' }), {
+    fireEvent.mouseDown(screen.getByRole('tab', { name: '上下文边界' }), {
       button: 0,
     });
     expect(screen.getByText('采购服务')).toBeVisible();

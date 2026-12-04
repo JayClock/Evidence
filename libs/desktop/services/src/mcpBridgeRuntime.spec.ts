@@ -17,7 +17,7 @@ const deliveryService = () => ({
     modelId: 'product-procurement',
     modelName: '商品采购',
     modelVersion: '1.1.0',
-    services: [],
+    contexts: [],
     links: [],
     limitations: [],
   }),

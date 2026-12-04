@@ -30,7 +30,7 @@ export type {
   ArchitectureTopology,
   DevOverlaySnapshot,
   ElasticityEdgeKind,
-  ElasticityServiceKind,
+  ArchitectureContextKind,
   EvolutionStabilityTier,
 } from './overlay/types.js';
 export {

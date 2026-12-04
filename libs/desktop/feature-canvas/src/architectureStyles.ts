@@ -1,6 +1,6 @@
 import type {
   ElasticityEdgeKind,
-  ElasticityServiceKind,
+  ArchitectureContextKind,
   EvolutionStabilityTier,
 } from '@evidence-poc/evidence-canvas-interaction';
 
@@ -20,10 +20,10 @@ const volatile = {
   fill: 'var(--color-warning-subtle)',
 } as const;
 
-export const ARCHITECTURE_SERVICES = {
-  channel: { ...volatile, label: '渠道服务', borderStyle: 'dashed' },
+export const ARCHITECTURE_CONTEXTS = {
+  channel: { ...volatile, label: '渠道上下文', borderStyle: 'dashed' },
   fulfillment: { ...fulfillment, label: '核心履约', borderStyle: 'solid' },
-  domain: { ...domain, label: '领域服务', borderStyle: 'dotted' },
+  domain: { ...domain, label: '领域上下文', borderStyle: 'dotted' },
   capability: {
     variant: 'role',
     stroke: 'var(--color-domain-role)',
@@ -31,7 +31,7 @@ export const ARCHITECTURE_SERVICES = {
     label: '能力支撑',
     borderStyle: 'dashed',
   },
-} as const satisfies Record<ElasticityServiceKind, object>;
+} as const satisfies Record<ArchitectureContextKind, object>;
 
 export const EVOLUTION_TIERS = {
   core_skeleton: fulfillment,
@@ -56,7 +56,7 @@ export const ELASTICITY_EDGES: Record<
     label: '异步履约窗口',
   },
   async_capability: {
-    stroke: ARCHITECTURE_SERVICES.capability.stroke,
+    stroke: ARCHITECTURE_CONTEXTS.capability.stroke,
     dash: '7 4',
     label: '异步能力协作',
   },

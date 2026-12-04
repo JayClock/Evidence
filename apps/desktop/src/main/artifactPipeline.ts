@@ -140,15 +140,14 @@ export function createArtifactPipeline({
         }
         if (!isCurrent()) return;
         checkWorkspacePath(workspace.root, workspace.acceptance, 'directory');
-        const hypermediaFormat =
-          projection.gateway['x-evidence-hypermedia-format'];
+        const hypermediaFormat = projection.release.hypermediaFormat;
         const existing = (name: string) =>
           Boolean(
             lstatSync(path.join(workspace.acceptance, name), {
               throwIfNoEntry: false,
             }),
           );
-        let services = projection.release.services;
+        let contexts = projection.release.contexts;
         if (hasScenarios) {
           const rendered = await renderAcceptance(document, {
             openapi: false,
@@ -160,9 +159,9 @@ export function createArtifactPipeline({
           });
           files = rendered.files;
           flows = rendered.flowCount;
-          services = rendered.services;
+          contexts = rendered.contexts;
         }
-        const generated = renderGithubWorkflows({ services }, hypermediaFormat);
+        const generated = renderGithubWorkflows({ contexts }, hypermediaFormat);
         const { missing } = checkManagedFiles(workspace.root, generated);
         if (missing.length < Object.keys(generated).length) {
           checkManagedFiles(workspace.root, generated, { forWrite: true });

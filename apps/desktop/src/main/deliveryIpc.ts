@@ -92,7 +92,7 @@ export function registerDeliveryIpc(
         };
         const plan = await planContextDelivery(
           saved.document,
-          analysis.openapi['x-evidence-hypermedia-format'],
+          analysis.hypermediaFormat,
           selection,
         );
         const current = await readModelDirectory(workspace.model);

@@ -8,6 +8,7 @@ import type {
   BoundStoryFlow,
   BoundStoryStep,
   DeliveryContract,
+  HypermediaFormat,
   DeliveryRoute,
 } from '@evidence-poc/evidence-api';
 import type {
@@ -106,6 +107,7 @@ export interface LiveDeliveryPreview {
   preview: DeliveryPreview;
   /** Full authoring preview. Automatic sync writes only validated contexts. */
   openapi: DeliveryContract;
+  hypermediaFormat: HypermediaFormat;
   diff: ContractComparison | null;
   changeLog: string;
   apiSummary: ApiCoverageSummary;

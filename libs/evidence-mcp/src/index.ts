@@ -4,7 +4,7 @@ export {
   type EvidenceMcpAppResult,
   type McpAppState,
   type McpBridgeContext,
-  type McpDeliveryTopology,
+  type McpContextTopology,
   type McpOpenApiContract,
   type McpKeyDataAudit,
   type McpPatchInput,

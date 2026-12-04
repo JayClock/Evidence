@@ -105,7 +105,7 @@ export const createMcpRequestHandler = ({
           rootPath: await activeRoot(renderer),
           target: request.target,
         });
-      case 'get_delivery_topology':
+      case 'read_context_topology':
         return (await delivery.topology(
           await activeRoot(renderer),
         )) as EvidenceMcpAppResult;

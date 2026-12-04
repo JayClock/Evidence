@@ -104,16 +104,15 @@ const createClient = (
     exitCode: 0,
     blockingReasons: [],
   })),
-  getDeliveryTopology: vi.fn(async () => ({
+  readContextTopology: vi.fn(async () => ({
     modelId: 'product-procurement',
     modelName: '商品采购',
     modelVersion: '1.0.0',
-    services: [
+    contexts: [
       {
-        id: 'b9f55ac3-a99f-5094-adb1-c06d8b3ffc2b',
+        id: 'e0d0675e-06b3-5915-af89-0107287723fe',
         name: '采购',
         kind: 'fulfillment' as const,
-        contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
         supplies: [],
         consumes: [],
         routeCount: 1,
@@ -453,13 +452,13 @@ describe('createEvidenceTools', () => {
       TOOL_NAMES.syncApiProjection,
       TOOL_NAMES.getCanvasFocusContext,
       TOOL_NAMES.annotateContractClauses,
-      TOOL_NAMES.readServiceBlueprint,
+      TOOL_NAMES.parseServiceBlueprint,
       TOOL_NAMES.inspectContextMapTopology,
       TOOL_NAMES.applyModelPatch,
       TOOL_NAMES.inspectFulfillmentRequest,
       TOOL_NAMES.scanModelHealth,
       ...Object.keys(MODEL_OPERATORS),
-      TOOL_NAMES.deliveryTopology,
+      TOOL_NAMES.contextTopology,
       TOOL_NAMES.openApiContract,
     ]);
     expect(createEvidenceTools(createClient())).toHaveLength(
@@ -468,17 +467,17 @@ describe('createEvidenceTools', () => {
   });
 
   it('hands an outside agent the delivery boundaries and the contract', async () => {
-    const topology = toolOf(TOOL_NAMES.deliveryTopology);
+    const topology = toolOf(TOOL_NAMES.contextTopology);
     const contract = toolOf(TOOL_NAMES.openApiContract);
 
     const topologyResult = await topology.tool.run({});
     const contractResult = await contract.tool.run({});
 
-    expect(topology.client.getDeliveryTopology).toHaveBeenCalledTimes(1);
+    expect(topology.client.readContextTopology).toHaveBeenCalledTimes(1);
     expect(topology.tool.annotations.readOnlyHint).toBe(true);
     expect(topologyResult.value).toMatchObject({
       modelId: 'product-procurement',
-      services: [
+      contexts: [
         {
           routePrefixes: ['/product-procurements'],
           routes: ['route.sign.25cc1ca8-aa76-5b05-9b4f-cc85b10747f4'],

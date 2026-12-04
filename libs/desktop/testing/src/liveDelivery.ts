@@ -16,10 +16,11 @@ export const liveDeliveryPreview = (
     modelId: 'test',
     modelName: '测试',
     modelVersion: '1.0',
-    services: [],
+    contexts: [],
     links: [],
     limitations: [],
   },
+  hypermediaFormat: 'hal',
   openapi: {
     openapi: '3.1.0',
     info: {
@@ -27,12 +28,9 @@ export const liveDeliveryPreview = (
       version: '6.0.0',
       description: '由履约模型直接投影的契约。',
     },
-    'x-evidence-model': 'test',
-    'x-evidence-model-version': '1.0',
-    'x-evidence-hypermedia-format': 'hal',
+
     paths: {},
     components: { schemas: {}, examples: {} },
-    'x-evidence-services': [],
   },
   diff: {
     baseModelDigest: 'sha256:base',
@@ -94,7 +92,7 @@ export function reviewRoute(
     path: `/${id}`,
     itemPath: `/${id}`,
     contextRef: 'context.trade',
-    serviceId: 'service.trade',
+
     contractRef: 'agreement',
     requestRef: null,
     confirmationRef: null,
@@ -372,7 +370,6 @@ export function multiContractReviewPreview(): LiveDeliveryPreview {
   const owner = {
     contractRef: bank.contractRef,
     contextRef: bank.contextId,
-    serviceId: 'service.bank',
   };
   return withCandidates({
     ...trade,
@@ -485,7 +482,6 @@ export function columnSubscriptionReviewPreview(): LiveDeliveryPreview {
           path,
           contextRef: contextId,
           contractRef: null,
-          serviceId: 'service.publishing',
         }),
       ),
     ],
@@ -503,7 +499,6 @@ export function homeRenovationReviewPreview(): LiveDeliveryPreview {
     entityLabel: '房屋',
     contextRef: contextId,
     contractRef: null,
-    serviceId: 'service.property',
   };
   const houseRoutes = [
     reviewRoute('house', 'register', {
@@ -532,7 +527,7 @@ export function homeRenovationReviewPreview(): LiveDeliveryPreview {
       evidenceKind: 'proposal',
       summary: '提交房屋装修报价',
       contextRef: offerContextId,
-      serviceId: 'service.package-offering',
+
       contractRef: null,
       path: '/houses/{houseId}/house-estimates',
       itemPath: '/houses/{houseId}/house-estimates/{estimateId}',
@@ -623,12 +618,11 @@ export function homeRenovationReviewPreview(): LiveDeliveryPreview {
     reviewRoutes: [...routes, ...houseRoutes.slice(1), estimate],
     preview: {
       ...base.preview,
-      services: [
+      contexts: [
         {
-          id: house.serviceId,
+          id: house.contextRef,
           name: '房屋资料服务',
           kind: 'domain',
-          contextRef: contextId,
           notes: '房屋建档与查询',
           supplies: [],
           consumes: [],
@@ -637,10 +631,9 @@ export function homeRenovationReviewPreview(): LiveDeliveryPreview {
           routeCount: houseRoutes.length,
         },
         {
-          id: estimate.serviceId,
+          id: estimate.contextRef,
           name: '装修报价服务',
           kind: 'channel',
-          contextRef: offerContextId,
           notes: '接收房屋装修报价',
           supplies: [],
           consumes: [],

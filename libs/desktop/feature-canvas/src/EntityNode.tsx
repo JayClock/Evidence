@@ -13,7 +13,7 @@ import {
 
 import { useCanvasInteraction } from './CanvasInteractionContext';
 import { useDevOverlay } from './DevOverlayContext';
-import { ARCHITECTURE_SERVICES } from './architectureStyles';
+import { ARCHITECTURE_CONTEXTS } from './architectureStyles';
 import { NodeCard } from './NodeCard';
 import { ResponsibleRoleMenu } from './ResponsibleRoleMenu';
 import { FlowSequenceBadge } from './FlowSequenceBadge';
@@ -258,7 +258,7 @@ export const ContextGroupNode = ({ data }: NodeProps<ContextFlowNode>) => {
     useCanvasInteraction();
   const { snapshot } = useDevOverlay();
   const service = snapshot?.contexts.get(data.contextId);
-  const architecture = service && ARCHITECTURE_SERVICES[service.serviceKind];
+  const architecture = service && ARCHITECTURE_CONTEXTS[service.contextKind];
   const prefixes = service?.routePrefixes ?? [];
   const removals = data.removals;
   const foldLabel =
@@ -268,7 +268,7 @@ export const ContextGroupNode = ({ data }: NodeProps<ContextFlowNode>) => {
       role="group"
       aria-label={data.label}
       data-context-id={data.contextId}
-      data-service-kind={service?.serviceKind}
+      data-context-kind={service?.contextKind}
       data-evolution-tier={service?.stabilityTier}
       className={[
         'h-full w-full rounded-lg border border-dashed transition-opacity duration-150',

@@ -469,9 +469,9 @@ export function buildFlowReviewTree(input: ReviewInput): FlowReviewTree {
     (route) => route.contextRef,
   );
   const channelLabels = new Map(
-    input.preview.services
+    input.preview.contexts
       .filter(({ kind }) => kind === 'channel')
-      .map(({ contextRef, name }) => [contextRef, name]),
+      .map(({ id, name }) => [id, name]),
   );
   // A modeled negotiation channel can have routes before an agreement adopts it.
   for (const [contextId, label] of channelLabels) {
