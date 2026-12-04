@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { assert, describe, expect, it, vi } from 'vitest';
 import type { AgentTurnFocus } from '@evidence-poc/desktop-contracts/agentIpc';
 import { ExternalThreadProvider } from '@evidence-poc/desktop-ui-chat';
 import {
@@ -94,9 +94,11 @@ describe('EvidenceAgentThread', () => {
       name: '3 次工具调用',
       expanded: true,
     });
-    const tools = within(
-      document.getElementById(group.getAttribute('aria-controls')!)!,
-    );
+    const panelId = group.getAttribute('aria-controls');
+    assert(panelId);
+    const panel = document.getElementById(panelId);
+    assert(panel);
+    const tools = within(panel);
     fireEvent.click(
       tools.getByRole('button', { name: /传感器体检 · 1 项阻塞/ }),
     );
@@ -215,6 +217,50 @@ describe('EvidenceAgentThread', () => {
     expect(screen.getByText('补全收货')).toBeVisible();
     fireEvent.click(group);
     expect(group).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('preserves completed results and marks unfinished calls as cancelled after a stopped turn', async () => {
+    render(
+      <EvidenceAgentThread
+        conversation={{
+          ...idleConversation,
+          messages: [
+            {
+              id: 'reply',
+              role: 'assistant',
+              status: { type: 'incomplete', reason: 'cancelled' },
+              content: [
+                {
+                  type: 'tool-call',
+                  toolCallId: 'first',
+                  toolName: 'run_sensors',
+                  args: {},
+                  result: { issues: [] },
+                },
+                {
+                  type: 'tool-call',
+                  toolCallId: 'second',
+                  toolName: 'apply_model_patch',
+                  args: {},
+                },
+              ],
+            },
+          ],
+        }}
+      />,
+    );
+    expect(
+      await screen.findByRole('button', {
+        name: '2 次工具调用',
+        expanded: true,
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByText('传感器体检 · 通过').closest('[data-status]'),
+    ).toHaveAttribute('data-status', 'ok');
+    expect(
+      screen.getByText('应用模型补丁 · 已取消').closest('[data-status]'),
+    ).toHaveAttribute('data-status', 'cancelled');
   });
 
   it('places a patch after its own assistant message, defaulting to the latest assistant reply', () => {
