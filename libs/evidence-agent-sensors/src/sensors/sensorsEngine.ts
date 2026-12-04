@@ -40,6 +40,7 @@ export interface SensorOutcome {
 }
 
 export interface StageGateInput {
+  document?: DomainModelDocument;
   /** Optional published contract baseline; never inferred from the latest edit. */
   baseDocument?: DomainModelDocument;
   target: 'api';
@@ -77,6 +78,7 @@ export const createSensorsEngine = ({
     const fresh = await runFullSensors({
       modelRoot: input.modelRoot,
       apiMode: 'release',
+      document: input.document,
       ...(input.baseDocument === undefined
         ? {}
         : { baseDocument: input.baseDocument }),

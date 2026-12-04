@@ -50,3 +50,5 @@ export {
   createIsolatedPiModelRuntime,
 } from './completion/modelOptions.js';
 export type { McpServerStdio as AcpMcpServer } from '@agentclientprotocol/sdk';
+
+export { createPiAcpHarnessAgent } from './harness/piAcpHarnessAgent.js';

@@ -8,6 +8,7 @@ import {
 import type { ToolDefinition } from '@earendil-works/pi-coding-agent';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 
 const validateServers = (servers: McpServer[]): McpServerStdio[] => {
@@ -48,16 +49,35 @@ const toPiResult = (result: CallToolResult) => ({
   isError: result.isError === true,
 });
 
+function stdioTransport({ command, args, env }: McpServerStdio, cwd: string) {
+  const transport = new StdioClientTransport({
+    command,
+    args,
+    cwd,
+    env: Object.fromEntries(env.map(({ name, value }) => [name, value])),
+    stderr: 'pipe',
+  });
+  // MCP logs may contain credentials. Drain without forwarding them.
+  transport.stderr?.on('data', () => undefined);
+  return transport;
+}
+
 export async function connectMcpTools({
   servers,
+  localMcp,
   cwd,
   signal,
 }: {
   servers: McpServer[];
+  localMcp?: () => Promise<Transport>;
   cwd: string;
   signal: AbortSignal;
 }) {
-  const configs = validateServers(servers);
+  const configs = validateServers(servers).map((server) => ({
+    name: server.name,
+    open: async () => stdioTransport(server, cwd) as Transport,
+  }));
+  if (localMcp) configs.push({ name: 'evidence-local', open: localMcp });
   const clients: Client[] = [];
   const tools: ToolDefinition<Parameters>[] = [];
   const usedNames = new Set<string>();
@@ -65,17 +85,9 @@ export async function connectMcpTools({
     await Promise.allSettled(clients.map((mcp) => mcp.close()));
   };
   try {
-    for (const { name, command, args, env } of configs) {
+    for (const { name, open } of configs) {
       const mcp = new Client({ name: 'evidence-pi', version: '0.0.1' });
-      const transport = new StdioClientTransport({
-        command,
-        args,
-        cwd,
-        env: Object.fromEntries(env.map(({ name, value }) => [name, value])),
-        // MCP logs may contain credentials. Drain the pipe without forwarding them.
-        stderr: 'pipe',
-      });
-      transport.stderr?.on('data', () => undefined);
+      const transport = await open();
       clients.push(mcp);
       const onAbort = () => {
         void mcp.close().catch(() => undefined);

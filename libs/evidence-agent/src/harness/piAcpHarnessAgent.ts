@@ -66,9 +66,11 @@ type Session = {
 export const createPiAcpHarnessAgent = ({
   getModelOptions,
   sessionDirectory,
+  localMcp,
 }: {
   getModelOptions: () => Promise<ModelOptions>;
   sessionDirectory: string;
+  localMcp?: Parameters<typeof connectMcpTools>[0]['localMcp'];
 }) => {
   const sessions = new Map<string, Session>();
   let closing = false;
@@ -131,6 +133,7 @@ export const createPiAcpHarnessAgent = ({
     const sessionId = sessionManager.getSessionId();
     const mcp = await connectMcpTools({
       servers: request.mcpServers,
+      localMcp,
       cwd,
       signal,
     });
@@ -274,7 +277,11 @@ export const createPiAcpHarnessAgent = ({
             : last?.stopReason === 'aborted'
               ? 'cancelled'
               : 'end_turn';
-        return { stopReason };
+        const { tokens, cost } = session.getSessionStats();
+        return {
+          stopReason,
+          _meta: { 'evidence/sessionUsage': { tokens, cost } },
+        };
       } catch (error) {
         if (turn.cancelled) return { stopReason: 'cancelled' };
         if (error instanceof RequestError) throw error;

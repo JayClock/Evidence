@@ -1,5 +1,6 @@
 export {
   EvidenceMcpError,
+  type EvidenceMcpAppClient,
   type EvidenceMcpAppRequest,
   type EvidenceMcpAppResult,
   type McpAppState,
@@ -22,7 +23,8 @@ export {
   type EvidenceMcpBridgeServer,
 } from './bridge/server.js';
 
-export { TOOL_NAMES } from './server/toolset.js';
+export { createEvidenceMcpServer } from './server/mcpServer.js';
+export { TOOL_NAMES, createEvidenceTools } from './server/toolset.js';
 
 export {
   MCP_ENDPOINT_ENV,

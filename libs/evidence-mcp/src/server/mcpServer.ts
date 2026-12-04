@@ -10,6 +10,7 @@ import {
 import {
   SERVER_INSTRUCTIONS,
   createEvidenceTools,
+  type EvidenceTool,
   type EvidenceToolResult,
 } from './toolset.js';
 
@@ -44,16 +45,17 @@ const errorResult = (error: unknown): CallToolResult => ({
 });
 
 /** Creates the MCP server and registers every tool over one app client. */
-export const createEvidenceMcpServer = ({
-  appClient,
-}: {
-  appClient: EvidenceMcpAppClient;
-}): McpServer => {
+export const createEvidenceMcpServer = (
+  input:
+    | { appClient: EvidenceMcpAppClient }
+    | { tools: readonly EvidenceTool[] },
+): McpServer => {
   const server = new McpServer(
     { name: MCP_SERVER_NAME, version: MCP_SERVER_VERSION },
     { instructions: SERVER_INSTRUCTIONS },
   );
-  const tools = createEvidenceTools(appClient);
+  const tools =
+    'tools' in input ? input.tools : createEvidenceTools(input.appClient);
 
   for (const tool of tools) {
     server.registerTool(
