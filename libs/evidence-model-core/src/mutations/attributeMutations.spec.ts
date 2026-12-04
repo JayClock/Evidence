@@ -190,7 +190,7 @@ describe('removeAttributeMutator', () => {
             bindings: {
               contract: { ref: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a' },
             },
-            expression: 'contract.signed_at != null',
+            expression: '{"minorUnits": 100, "currency": "CNY"}',
             resultType: 'money',
           },
         }),
@@ -278,7 +278,7 @@ describe('updateAttributeMutator', () => {
             bindings: {
               contract: { ref: '35f8cb1d-50ea-5a11-a3d0-20b967bfd12a' },
             },
-            expression: 'contract.signed_at != null',
+            expression: '{"minorUnits": 100, "currency": "CNY"}',
             resultType: 'money',
           },
         }),

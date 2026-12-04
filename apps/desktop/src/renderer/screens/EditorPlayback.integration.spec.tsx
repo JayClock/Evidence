@@ -280,7 +280,10 @@ describe('Editor playback', () => {
           condition: '请求过期且未交付',
           breachRule: {
             id: 'rule.delivery-timeout',
-            trigger: { event: 'on_deadline', subjectRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd' },
+            trigger: {
+              event: 'on_deadline',
+              subjectRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+            },
             label: '未按期交付',
             description: '未在期限内取得交付确认。',
             bindings: {
@@ -639,14 +642,14 @@ describe('Editor playback', () => {
       });
       if (input.text === authorization) {
         api.agentMock.commitPatch(
-          {
-            operator: 'apply_model_patch',
-            rationale: '双方确认展期条件',
-            patches: [
-              { op: 'test', path: '/rules/0/id', value: rule.id },
-              { op: 'replace', path: '/rules/0/expression', value: expression },
-            ],
-          },
+          commandPatch(
+            document,
+            {
+              operator: 'update_rule',
+              input: { ruleId: rule.id, patch: { expression } },
+            },
+            '双方确认展期条件',
+          ),
           request.workObjectRef,
         );
         api.agentMock.emitEvent({

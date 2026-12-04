@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import { nonEmptyText, renameEntityInput } from './inputSchemas.js';
 import {
+  AttributeASTSchema,
+  AttributeNameSchema,
+  RuleASTSchema,
   AssignFulfillmentContextInputSchema,
   BatchAddEvidenceInputSchema,
   BindKeyDataSourceInputSchema,
@@ -22,6 +25,16 @@ import {
   StoryStepIdSchema,
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
+import {
+  createRuleMutator,
+  updateRuleMutator,
+  deleteRuleMutator,
+} from '../mutations/ruleMutations.js';
+import {
+  addAttributeMutator,
+  updateAttributeMutator,
+  removeAttributeMutator,
+} from '../mutations/attributeMutations.js';
 import type { Draft } from 'immer';
 import {
   bindBoundaryRoleMutator,
@@ -100,7 +113,90 @@ const noCreatedIds: OperatorResult = { createdIds: [] };
 const storyInput = z.object({ story: DomainStoryASTSchema }).strict();
 const storyIdInput = z.object({ storyId: DomainIdSchema }).strict();
 
+const insertionIndex = z.number().int().nonnegative().optional();
+const attributeInput = z
+  .object({ entityId: EntityIdSchema, attributeName: AttributeNameSchema })
+  .strict();
+const ruleIdInput = z.object({ ruleId: DomainIdSchema }).strict();
+const rulePatch = RuleASTSchema.innerType()
+  .omit({ id: true, type: true, kind: true, contextRef: true, target: true })
+  .partial();
+
 const definitions = [
+  defineModelOperator({
+    name: 'create_rule',
+    label: '创建规则',
+    description:
+      '创建 CEL 规则。派生规则指定目标字段，其余规则指定事件和触发凭证。',
+    channel: 'dual',
+    inputSchema: z
+      .object({ rule: RuleASTSchema, index: insertionIndex })
+      .strict(),
+    apply: (draft, { rule, index }) => ({
+      createdIds: [createRuleMutator(draft, rule, index).id],
+    }),
+  }),
+  defineModelOperator({
+    name: 'update_rule',
+    label: '修改规则',
+    description: '更新规则说明、CEL 表达式、绑定、结果类型或触发事件。',
+    channel: 'dual',
+    inputSchema: ruleIdInput.extend({ patch: rulePatch }),
+    apply: (draft, { ruleId, patch }) => {
+      updateRuleMutator(draft, ruleId, patch);
+      return noCreatedIds;
+    },
+  }),
+  defineModelOperator({
+    name: 'delete_rule',
+    label: '删除规则',
+    description: '删除指定规则。cascade 可同时清除字段的派生引用。',
+    channel: 'dual',
+    inputSchema: ruleIdInput.extend({ cascade: z.boolean().optional() }),
+    apply: (draft, { ruleId, cascade }) => {
+      deleteRuleMutator(draft, ruleId, { cascade });
+      return noCreatedIds;
+    },
+  }),
+  defineModelOperator({
+    name: 'add_attribute',
+    label: '添加字段',
+    description: '为指定对象添加字段，可指定插入位置。',
+    channel: 'dual',
+    inputSchema: z
+      .object({
+        entityId: EntityIdSchema,
+        attribute: AttributeASTSchema,
+        index: insertionIndex,
+      })
+      .strict(),
+    apply: (draft, { entityId, attribute, index }) => {
+      addAttributeMutator(draft, entityId, attribute, index);
+      return noCreatedIds;
+    },
+  }),
+  defineModelOperator({
+    name: 'update_attribute',
+    label: '修改字段',
+    description: '按对象 ID 和字段名修改字段定义。',
+    channel: 'dual',
+    inputSchema: attributeInput.extend({ patch: AttributeASTSchema.partial() }),
+    apply: (draft, { entityId, attributeName, patch }) => {
+      updateAttributeMutator(draft, entityId, attributeName, patch);
+      return noCreatedIds;
+    },
+  }),
+  defineModelOperator({
+    name: 'remove_attribute',
+    label: '删除字段',
+    description: '按对象 ID 和字段名删除字段。cascade 可同时删除其派生规则。',
+    channel: 'dual',
+    inputSchema: attributeInput.extend({ cascade: z.boolean().optional() }),
+    apply: (draft, { entityId, attributeName, cascade }) => {
+      removeAttributeMutator(draft, entityId, attributeName, { cascade });
+      return noCreatedIds;
+    },
+  }),
   defineModelOperator({
     name: 'create_entities',
     label: '创建业务对象',

@@ -132,3 +132,78 @@ describe('atomic model operator registry', () => {
     expect(first.createdIds).toHaveLength(5);
   });
 });
+
+it.each([
+  'request.',
+  'unknown_alias',
+  '1',
+  'request.expired_at',
+  'request.requested_minor_units && true',
+])('rejects invalid CEL on create and update: %s', (expression) => {
+  const model = createProcurementModel();
+  const rule = model.rules[0]!;
+  for (const command of [
+    {
+      operator: 'create_rule',
+      input: { rule: { ...rule, id: 'rule.new', expression } },
+    },
+    {
+      operator: 'update_rule',
+      input: { ruleId: rule.id, patch: { expression } },
+    },
+  ] as const) {
+    expect(() => executeOperator(model, command, { source: 'agent' })).toThrow(
+      expect.objectContaining({ code: 'rule.celInvalid' }),
+    );
+  }
+});
+
+it('creates a derivation and its target binding in one reversible transaction', () => {
+  const model = createProcurementModel();
+  const rule = model.rules.find((r) => r.kind === 'derivation')!;
+  const target = { ...rule.target!, attribute: 'quantity' };
+  const result = executeOperator(
+    model,
+    {
+      operator: 'create_rule',
+      input: {
+        rule: { ...rule, id: 'rule.quantity', expression: '1', target },
+      },
+    },
+    { source: 'ui' },
+  );
+  const entity = result.document.entities.find(
+    (e) => e.id === target.entityRef,
+  )!;
+  expect(
+    entity.attributes!.find((a) => a.name === target.attribute)
+      ?.derivedByRuleRef,
+  ).toBe('rule.quantity');
+  expect(applyModelPatches(result.document, result.inversePatches)).toEqual(
+    model,
+  );
+});
+
+it('rolls back field changes that would invalidate an existing expression', () => {
+  const model = createProcurementModel();
+  const input = {
+    entityId: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
+    attributeName: 'quantity',
+  };
+  for (const command of [
+    { operator: 'remove_attribute', input },
+    {
+      operator: 'update_attribute',
+      input: { ...input, patch: { valueType: 'bool' } },
+    },
+  ] as const) {
+    expect(() => executeOperator(model, command, { source: 'ui' })).toThrow(
+      expect.objectContaining({ code: 'rule.celInvalid' }),
+    );
+  }
+  expect(
+    model.entities.find((e) => e.id === input.entityId)?.attributes,
+  ).toContainEqual(
+    expect.objectContaining({ name: 'quantity', valueType: 'int' }),
+  );
+});

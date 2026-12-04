@@ -10,6 +10,7 @@ export {
 } from './ast/jsonPatch.js';
 
 export {
+  AttributeNameSchema,
   ATTRIBUTE_NAME_PATTERN,
   CEL_VARIABLE_PATTERN,
   DOMAIN_ID_PATTERN,
@@ -30,6 +31,7 @@ export {
   CONTEXT_KINDS,
   CONTEXT_KIND_LABELS,
   ENTITY_CATEGORIES,
+  AttributeASTSchema,
   EntityASTSchema,
   EntityIdSchema,
   EntityKeySchema,

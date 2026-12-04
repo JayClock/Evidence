@@ -1,3 +1,4 @@
+export { analyzeRule } from './analyzeRule.js';
 export {
   translateBusinessFormula,
   replaceBusinessFormulaToken,

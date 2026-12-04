@@ -1,10 +1,12 @@
 import {
   type DomainModelDocument,
   type RuleAST,
-  isBooleanRuleKind,
+  RuleASTSchema,
+  ruleTriggerIssues,
   isContextEntity,
 } from '@evidence-poc/evidence-schema';
 
+import { analyzeRule } from '@evidence-poc/evidence-cel';
 import {
   assertId,
   assertUniqueId,
@@ -13,14 +15,25 @@ import {
   requireEntity,
 } from './guards.js';
 import { assignFields } from './entityMutations.js';
-/** Guards that keep a rule resolvable and consistent with its target. */
-export const assertRuleInsertable = (
+export function assertRuleCel(
+  document: DomainModelDocument,
+  rule: RuleAST,
+): void {
+  const diagnostic = analyzeRule(document, rule);
+  if (diagnostic) fail('rule.celInvalid', `${rule.id}: ${diagnostic}`);
+}
+
+/** Validate the complete candidate before changing its target or the saved rule. */
+const assertRuleWritable = (
   document: DomainModelDocument,
   rule: RuleAST,
 ): void => {
-  assertId(rule.id);
-  assertUniqueId(document, rule.id);
-
+  const shape = RuleASTSchema.safeParse(rule);
+  if (!shape.success)
+    fail(
+      'rule.context',
+      shape.error.issues.map((issue) => issue.message).join(', '),
+    );
   const context = requireEntity(document, rule.contextRef);
 
   if (!isContextEntity(context)) {
@@ -30,26 +43,19 @@ export const assertRuleInsertable = (
     );
   }
 
-  if (isBooleanRuleKind(rule.kind) && rule.resultType !== 'bool') {
-    fail('rule.context', `${rule.kind} rules must return bool.`);
+  for (const issue of ruleTriggerIssues(rule, document.relationships, (id) =>
+    document.entities.find((e) => e.id === id),
+  )) {
+    fail('rule.context', issue.message);
   }
-
-  if (rule.kind !== 'derivation' && rule.target !== undefined) {
-    fail('rule.context', 'only derivation rules may declare a target.');
-  }
-
-  if (rule.kind === 'derivation') {
-    if (rule.target === undefined) {
-      fail(
-        'rule.context',
-        'derivation rules must declare the target attribute.',
-      );
-    }
-
+  if (rule.target) {
     const entity = requireEntity(document, rule.target.entityRef);
     const attribute = requireAttribute(entity, rule.target.attribute);
 
-    if (attribute.derivedByRuleRef !== undefined) {
+    if (
+      attribute.derivedByRuleRef !== undefined &&
+      attribute.derivedByRuleRef !== rule.id
+    ) {
       fail(
         'derivation.alreadyBound',
         `'${entity.id}.${attribute.name}' is already derived by '${attribute.derivedByRuleRef}'.`,
@@ -89,7 +95,18 @@ export const createRuleMutator = (
   rule: RuleAST,
   index = draft.rules.length,
 ): RuleAST => {
-  assertRuleInsertable(draft, rule);
+  assertId(rule.id);
+  assertUniqueId(draft, rule.id);
+  assertRuleWritable(draft, rule);
+  assertRuleCel(draft, rule);
+  if (rule.target) {
+    const attribute = requireAttribute(
+      requireEntity(draft, rule.target.entityRef),
+      rule.target.attribute,
+    );
+    delete attribute.source;
+    attribute.derivedByRuleRef = rule.id;
+  }
   draft.rules.splice(Math.max(0, index), 0, rule);
   return rule;
 };
@@ -110,8 +127,8 @@ export const updateRuleMutator = (
     );
   }
   const next = { ...rule, ...patch };
-  if (isBooleanRuleKind(next.kind) && next.resultType !== 'bool')
-    fail('rule.context', `${next.kind} rules must return bool.`);
+  assertRuleWritable(draft, next);
+  assertRuleCel(draft, next);
   assignFields(rule, patch);
   return rule;
 };

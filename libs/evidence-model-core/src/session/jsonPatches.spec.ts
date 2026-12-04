@@ -101,18 +101,12 @@ describe('RFC 6902 patch transactions', () => {
 
   it('copies objects by value, without aliasing future writes or freezing caller input', () => {
     const session = subject();
-    const attribute = { name: 'note', label: '备注', meaning: '合同备注' };
-    const index = session
-      .getDocument()
-      .entities.findIndex(({ key }) => key === 'contract.procurement');
-    replay(session, [
-      { op: 'add', path: `/entities/${index}/attributes/-`, value: attribute },
-    ]);
-    expect(Object.isFrozen(attribute)).toBe(false);
-    attribute.label = 'caller changed';
-    expect(
-      session.getDocument().entities[index]?.attributes?.at(-1)?.label,
-    ).toBe('备注');
+    const story = createPaymentStory();
+    const title = story.title;
+    replay(session, [{ op: 'add', path: '/stories/-', value: story }]);
+    expect(Object.isFrozen(story)).toBe(false);
+    story.title = 'caller changed';
+    expect(session.getDocument().stories.at(-1)?.title).toBe(title);
     replay(session, [
       {
         op: 'copy',

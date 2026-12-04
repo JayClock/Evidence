@@ -126,22 +126,20 @@ describe('usePatchReview', () => {
     const story = createPaymentStory();
     document.stories.push(story);
     const sign = story.steps[0];
-    const index = document.entities.findIndex(
-      (entity) => entity.id === sign.workObjectRef,
-    );
     const session = createModelSession({ document });
     const before = session.getDocument();
     const { result } = renderHook(() => usePatchReview(session));
     const { transaction } = prepareCommittedTransaction(
       before,
       {
-        operator: 'apply_model_patch',
+        operator: 'add_attribute',
         rationale: '要求填写币种',
-        patches: [
-          {
-            op: 'add',
-            path: `/entities/${index}/attributes/-`,
-            value: {
+        patches: [{ op: 'test', path: '', value: before }],
+        command: {
+          operator: 'add_attribute',
+          input: {
+            entityId: sign.workObjectRef,
+            attribute: {
               name: 'currency',
               label: '币种',
               meaning: '结算币种',
@@ -149,7 +147,7 @@ describe('usePatchReview', () => {
               required: true,
             },
           },
-        ],
+        },
       },
       'agent',
     );

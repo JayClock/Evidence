@@ -152,27 +152,28 @@ describe('useMcpBridge', () => {
     render(<BridgeHarness session={session} />);
 
     const response = await answerFor(api, {
-      operator: 'apply_model_patch',
+      operator: 'update_attribute',
       rationale: '标注请求开始时间',
-      patches: [
-        {
-          op: 'replace',
-          path: '/entities/8/attributes/0/keyData',
-          value: false,
+      patches: [{ op: 'test', path: '', value: before }],
+      command: {
+        operator: 'update_attribute',
+        input: {
+          entityId: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+          attributeName: 'started_at',
+          patch: { label: '申请开始时间' },
         },
-      ],
+      },
     });
 
     expect(response).toMatchObject({
       success: true,
-      result: { success: true, appliedCommands: ['apply_model_patch'] },
+      result: { success: true, appliedCommands: ['update_attribute'] },
     });
     expect(
       session
         .getGraph()
-        .attribute('9f790b4d-f91f-59f1-afa0-5408679f49dd', 'started_at')
-        ?.keyData,
-    ).toBe(false);
+        .attribute('9f790b4d-f91f-59f1-afa0-5408679f49dd', 'started_at')?.label,
+    ).toBe('申请开始时间');
 
     await act(async () => {
       expect(session.acceptReview()).toBe(true);

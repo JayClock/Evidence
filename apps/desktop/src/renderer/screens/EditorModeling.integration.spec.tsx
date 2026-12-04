@@ -14,7 +14,6 @@ import {
   storySnapshot,
 } from '@evidence-poc/desktop-testing/story';
 import {
-  executeOperator,
   type OperatorCommand,
   resolveStoryTraces,
 } from '@evidence-poc/evidence-model-core';
@@ -262,7 +261,7 @@ describe('Editor modeling and patch review', () => {
       name: 'currency',
       label: '币种',
       meaning: '结算币种',
-      valueType: 'string',
+      valueType: 'string' as const,
       required: true,
     };
     const edit = '给采购合同新增必填字段 currency';
@@ -271,17 +270,16 @@ describe('Editor modeling and patch review', () => {
     api.agent.prompt = async (input) => {
       const response = await execute(input);
       if (input.text === edit) {
-        api.agentMock.commitPatch({
-          operator: 'apply_model_patch',
-          rationale: edit,
-          patches: [
+        api.agentMock.commitPatch(
+          commandPatch(
+            model,
             {
-              op: 'add',
-              path: `/entities/${index}/attributes/-`,
-              value: field,
+              operator: 'add_attribute',
+              input: { entityId: sign.workObjectRef, attribute: field },
             },
-          ],
-        });
+            edit,
+          ),
+        );
       } else {
         const accepted = api.calls.persistence.at(-1)!.document;
         expect(accepted.entities[index].attributes).toContainEqual(field);
@@ -1212,40 +1210,44 @@ describe('Editor modeling and patch review', () => {
         const sale = authored.entities.find(({ id }) => id === saleRef)!;
         if (sale.category === 'evidence')
           sale.contextRef = idOf('context.sale');
-        const assigned = structuredClone(
-          executeOperator(
-            authored,
-            {
-              operator: 'assign_fulfillment_context',
-              input: {
-                requestRef: idOf('request.payment'),
-                contextRef: idOf('context.sale'),
+        apply('关联口头合同', [{ op: 'replace', path: '', value: authored }]);
+        apply('关联付款合同', {
+          operator: 'assign_fulfillment_context',
+          input: {
+            requestRef: idOf('request.payment'),
+            contextRef: idOf('context.sale'),
+          },
+        });
+        apply('记录付款违约条件', {
+          operator: 'create_rule',
+          input: {
+            rule: {
+              type: 'rule',
+              kind: 'breach',
+              trigger: {
+                event: 'on_deadline',
+                subjectRef: idOf('request.payment'),
               },
-            },
-            { source: 'agent' },
-          ).document,
-        );
-        assigned.rules.push({
-          type: 'rule',
-          kind: 'breach',
-          trigger: { event: 'on_deadline', subjectRef: idOf('request.payment') },
-          contextRef: idOf('context.sale'),
-          id: 'rule.payment-late',
-          label: '逾期未到账',
-          description: '截止后仍未收到付款凭证。',
-          resultType: 'bool',
-          bindings: {
-            now: { type: 'timestamp' },
-            request: { ref: idOf('request.payment') },
-            confirmations: {
-              ref: idOf('evidence.payment'),
-              cardinality: 'many',
+              contextRef: idOf('context.sale'),
+              id: 'rule.payment-late',
+              label: '逾期未到账',
+              description: '截止后仍未收到付款凭证。',
+              resultType: 'bool',
+              bindings: {
+                now: { type: 'timestamp' },
+                request: { ref: idOf('request.payment') },
+                confirmations: {
+                  ref: idOf('evidence.payment'),
+                  cardinality: 'many',
+                },
+              },
+              expression:
+                'now > request.expired_at && size(confirmations) == 0',
             },
           },
-          expression: 'now > request.expired_at && size(confirmations) == 0',
         });
-        const story = executeOperator(
-          assigned,
+        apply(
+          '记录已确认的付款示例',
           {
             operator: 'create_story',
             input: {
@@ -1279,11 +1281,6 @@ describe('Editor modeling and patch review', () => {
               },
             },
           },
-          { source: 'agent' },
-        ).document;
-        apply(
-          '记录已确认的付款示例',
-          [{ op: 'replace', path: '', value: story }],
           input.focus?.kind === 'entities' ? input.focus.nodeIds[0] : undefined,
         );
       } else if (

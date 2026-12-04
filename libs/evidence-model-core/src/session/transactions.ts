@@ -84,21 +84,50 @@ const ModelOperatorPatchRequestSchema = ModelPatchRequestSchema.extend({
     .optional(),
 });
 
-function assertSameEntityIdentities(
+const protectedRules =
+  '通用补丁不能增删或修改规则，请使用 create_rule / update_rule / delete_rule 算子。';
+const protectedAttributes =
+  '通用补丁不能增删或修改实体属性，请使用 add_attribute / update_attribute / remove_attribute 或 bind_key_data_source 算子。';
+
+function assertRawPatchBoundary(patches: readonly JsonPatchOperation[]): void {
+  for (const patch of patches) {
+    const pointers = 'from' in patch ? [patch.path, patch.from] : [patch.path];
+    for (const pointer of pointers) {
+      if (/^\/rules(?:\/|$)/.test(pointer)) throw new Error(protectedRules);
+      if (/^\/entities\/[^/]+\/attributes(?:\/|$)/.test(pointer))
+        throw new Error(protectedAttributes);
+    }
+  }
+}
+
+function assertRawPatchResult(
   before: DomainModelDocument,
   after: DomainModelDocument,
 ): void {
-  const keys = new Map(before.entities.map(({ id, key }) => [id, key]));
+  const entitiesById = new Map(
+    before.entities.map((entity) => [entity.id, entity]),
+  );
+  const identityError =
+    '通用补丁不能创建、删除对象或改动对象的 id / key；请使用类型化算子。';
+  if (after.entities.length !== before.entities.length)
+    throw new Error(identityError);
+  // A replacement at the root, collection or entity still has to preserve protected members.
   if (
-    after.entities.length !== before.entities.length ||
-    after.entities.some(
-      ({ id, key }) => keys.get(id) !== key || !keys.delete(id),
-    ) ||
-    keys.size !== 0
-  ) {
-    throw new Error(
-      '通用补丁不能创建、删除对象或改动对象的 id / key；请使用类型化算子。',
-    );
+    before.rules !== after.rules &&
+    !jsonValuesEqual(before.rules, after.rules)
+  )
+    throw new Error(protectedRules);
+  for (const entity of after.entities) {
+    const original = entitiesById.get(entity.id);
+    if (!original || original.key !== entity.key)
+      throw new Error(identityError);
+    entitiesById.delete(entity.id);
+    const { attributes } = original;
+    if (
+      attributes !== entity.attributes &&
+      !jsonValuesEqual(attributes, entity.attributes)
+    )
+      throw new Error(protectedAttributes);
   }
   const ids = [
     ...after.entities,
@@ -159,8 +188,9 @@ export function prepareCommittedTransaction(
     };
   }
   if (command !== undefined) throw new Error('通用补丁不能包含算子入参。');
+  assertRawPatchBoundary(patches);
   const prepared = prepareModelPatchBatch(document, patches);
-  assertSameEntityIdentities(document, prepared.document);
+  assertRawPatchResult(document, prepared.document);
   if (!prepared.patches.length) return { document, transaction: null };
 
   return {

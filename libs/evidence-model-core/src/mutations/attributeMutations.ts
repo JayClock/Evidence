@@ -6,7 +6,22 @@ import {
 } from '@evidence-poc/evidence-schema';
 import { assignFields } from './entityMutations.js';
 import { fail, requireAttribute, requireEntity } from './guards.js';
-import { deleteRuleMutator } from './ruleMutations.js';
+import { assertRuleCel, deleteRuleMutator } from './ruleMutations.js';
+
+/** A field rename, removal or type change can invalidate a rule's CEL environment. */
+const checkDependentRules = (
+  draft: DomainModelDocument,
+  entityId: string,
+): void => {
+  for (const rule of draft.rules) {
+    if (
+      Object.values(rule.bindings).some(
+        (binding) => 'ref' in binding && binding.ref === entityId,
+      )
+    )
+      assertRuleCel(draft, rule);
+  }
+};
 
 const assertAttributeShape = (attribute: AttributeAST): void => {
   if (!isAttributeName(attribute.name))
@@ -43,6 +58,7 @@ export const addAttributeMutator = (
     0,
     attribute,
   );
+  checkDependentRules(draft, entityId);
   return attribute;
 };
 
@@ -100,6 +116,7 @@ export const removeAttributeMutator = (
     1,
   );
   if (entity.attributes?.length === 0) delete entity.attributes;
+  checkDependentRules(draft, entityId);
   return true;
 };
 
@@ -131,6 +148,10 @@ export const updateAttributeMutator = (
       );
   }
   assertAttributeShape({ ...attribute, ...patch });
+  const changesType =
+    ('valueType' in patch && patch.valueType !== attribute.valueType) ||
+    ('name' in patch && patch.name !== attribute.name);
   assignFields(attribute, patch);
+  if (changesType) checkDependentRules(draft, entityId);
   return attribute;
 };

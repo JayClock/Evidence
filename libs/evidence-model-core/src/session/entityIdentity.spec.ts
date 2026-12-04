@@ -12,6 +12,7 @@ import {
   prepareCommittedTransaction,
 } from './transactions.js';
 import type { OperatorCommand } from '../operators/registry.js';
+import { createProcurementModel } from '../testing/modelFixture.js';
 import { modelSourcePaths } from '../adapters/modelSourceFiles.js';
 
 const existing = '01234567-89ab-5123-89ab-cdef01234567';
@@ -195,5 +196,81 @@ describe('FM v9 entity identities', () => {
     ]);
     expect(paths.get(second)).toBe('entities/participant-party--a-b.json');
     expect(paths.get(first)).toBe('entities/participant-party--a-b-2.json');
+  });
+});
+
+describe('raw patch protection for rules and attributes', () => {
+  const document = model();
+  const run = (patches: JsonPatchOperation[]) =>
+    prepareCommittedTransaction(
+      document,
+      { operator: RAW_PATCH_OPERATOR, rationale: 'metadata', patches },
+      'agent',
+    );
+  it.each<[JsonPatchOperation, string]>([
+    [
+      { op: 'replace', path: '/rules/0/expression', value: 'true' },
+      'update_rule',
+    ],
+    [
+      { op: 'remove', path: '/entities/0/attributes/0/label' },
+      'update_attribute',
+    ],
+    [{ op: 'copy', from: '/rules', path: '/stories' }, 'update_rule'],
+    [
+      { op: 'move', from: '/entities/0/attributes', path: '/entities/0/notes' },
+      'update_attribute',
+    ],
+    [
+      {
+        op: 'replace',
+        path: '/entities/0',
+        value: { ...document.entities[0], attributes: [] },
+      },
+      'update_attribute',
+    ],
+    [
+      {
+        op: 'replace',
+        path: '',
+        value: {
+          ...document,
+          entities: [{ ...document.entities[0], attributes: [] }],
+        },
+      },
+      'update_attribute',
+    ],
+  ])('rejects protected changes atomically', (patch, operator) => {
+    expect(() =>
+      run([
+        { op: 'replace', path: '/entities/0/label', value: '新客户' },
+        patch,
+      ]),
+    ).toThrow(operator);
+    expect(document.entities[0]!.label).toBe('客户');
+  });
+  it('rejects rule changes hidden inside a whole-document replacement', () => {
+    const before = createProcurementModel();
+    const replacement = structuredClone(before);
+    replacement.rules[0]!.expression = 'unknown';
+    expect(() =>
+      prepareCommittedTransaction(
+        before,
+        {
+          operator: RAW_PATCH_OPERATOR,
+          rationale: 'bulk edit',
+          patches: [{ op: 'replace', path: '', value: replacement }],
+        },
+        'mcp',
+      ),
+    ).toThrow('update_rule');
+  });
+  it('allows a baseline test and a metadata edit', () => {
+    expect(
+      run([
+        { op: 'test', path: '', value: document },
+        { op: 'replace', path: '/entities/0/label', value: '新客户' },
+      ]).document.entities[0]!.label,
+    ).toBe('新客户');
   });
 });

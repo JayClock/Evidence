@@ -149,7 +149,43 @@ type ParityCases = {
   };
 };
 
+const baseRule = createProcurementModel().rules[0]!;
+const freeEntity = '55be199f-b3f2-5cb1-a3d2-8937cd0a379f';
+const attribute = { name: 'amount', label: '金额', meaning: '由申请方填写。' };
 const cases = {
+  create_rule: {
+    valid: { rule: { ...baseRule, id: 'rule.second' } },
+    invalid: { rule: baseRule },
+  },
+  update_rule: {
+    valid: { ruleId: baseRule.id, patch: { expression: 'true' } },
+    invalid: { ruleId: baseRule.id, patch: { expression: 'missing > 1' } },
+  },
+  delete_rule: { valid: { ruleId: baseRule.id }, invalid: { ruleId: missing } },
+  add_attribute: {
+    valid: { entityId: freeEntity, attribute },
+    invalid: { entityId: missingEntity, attribute },
+  },
+  update_attribute: {
+    valid: {
+      entityId: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
+      attributeName: 'quantity',
+      patch: { label: '订购数量' },
+    },
+    invalid: {
+      entityId: freeEntity,
+      attributeName: 'missing',
+      patch: { label: '数量' },
+    },
+  },
+  remove_attribute: {
+    valid: {
+      entityId: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
+      attributeName: 'total_minor_units',
+      cascade: true,
+    },
+    invalid: { entityId: freeEntity, attributeName: 'missing' },
+  },
   create_entities: {
     valid: {
       entities: [

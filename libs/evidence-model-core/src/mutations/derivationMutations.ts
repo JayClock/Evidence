@@ -45,10 +45,7 @@ export const bindDerivedRuleMutator = (
     contextRef,
     target: { entityRef: entity.id, attribute: attribute.name },
   };
-  createRuleMutator(draft, rule);
-  delete attribute.source;
-  attribute.derivedByRuleRef = rule.id;
-  return rule;
+  return createRuleMutator(draft, rule);
 };
 
 /** Attributes whose business time a modeled moment must declare. */

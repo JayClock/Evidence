@@ -37,6 +37,7 @@ export type MutationErrorCode =
   | 'rule.notFound'
   | 'rule.duplicate'
   | 'rule.referenced'
+  | 'rule.celInvalid'
   | 'rule.context'
   | 'derivation.lineage'
   | 'derivation.alreadyBound';
