@@ -32,12 +32,14 @@ const navigation = z.discriminatedUnion('kind', [
     kind: z.literal('follow-hal'),
     fromStepRef: name,
     rel: name,
+    optional: z.literal(true).optional(),
     name: name.optional(),
   }),
   z.object({
     kind: z.literal('follow-template'),
     fromStepRef: name,
     key: name,
+    optional: z.literal(true).optional(),
   }),
 ]);
 const hypermediaRequirements = {

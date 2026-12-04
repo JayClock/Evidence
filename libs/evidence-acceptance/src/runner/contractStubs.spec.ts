@@ -1,0 +1,133 @@
+import { mkdtemp, rm, mkdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { it, expect } from 'vitest';
+import { buildDeliveryRoutes, writeOutput } from '@evidence-poc/evidence-api';
+import {
+  createAcceptanceModel,
+  EXAMPLE_AS_OF,
+} from '@evidence-poc/evidence-api/testing';
+import { initializeWorkspace } from '@evidence-poc/evidence-model-io';
+import { renderDeliverables } from '../renderDeliverables.js';
+import { loadStubContracts, startContractStubs } from './contractStubs.js';
+
+it('handles unscripted HTTP commands in causal order and rechecks guards, roles and closed requests', async () => {
+  const document = createAcceptanceModel();
+  const [contract, request, receipt] = document.stories[0]!.steps;
+  const contextRef = document.rules[0]!.contextRef;
+  document.rules.push(
+    {
+      type: 'rule',
+      kind: 'completion',
+      id: 'rule.received',
+      label: '完成',
+      description: '已收到付款确认',
+      contextRef,
+      trigger: {
+        event: 'on_emit',
+        subjectRef: receipt!.workObjectRef,
+        requestRef: request!.workObjectRef,
+      },
+      bindings: {},
+      expression: 'true',
+      resultType: 'bool',
+    },
+    {
+      type: 'rule',
+      kind: 'precondition',
+      id: 'rule.window',
+      label: '窗口',
+      description: '订单窗口已关闭',
+      contextRef,
+      trigger: { event: 'before_emit', subjectRef: request!.workObjectRef },
+      bindings: { now: { type: 'timestamp' } },
+      expression: 'now < timestamp("2027-01-01T00:00:00Z")',
+      resultType: 'bool',
+    },
+  );
+  const root = await mkdtemp(path.join(tmpdir(), 'runtime-stub-'));
+  try {
+    const workspace = await initializeWorkspace(root, document);
+    const routes = buildDeliveryRoutes(document);
+    const release = await renderDeliverables(document, {
+      openapi: true,
+      tests: false,
+      hypermediaFormat: 'hal-forms',
+      selection: {
+        schemaVersion: '1.0',
+        selectedOptionalRouteIds: routes.map((r) => r.id),
+      },
+    });
+    await mkdir(workspace.delivery, { recursive: true });
+    writeOutput(workspace.release, release.releaseFiles);
+    const stubs = await startContractStubs(
+      await loadStubContracts(
+        root,
+        [contextRef],
+        document.manifest.id,
+        'hal-forms',
+      ),
+      { id: 'probe', steps: [] },
+    );
+    try {
+      const call = (
+        url: string,
+        role: string,
+        body?: Record<string, unknown>,
+        clock = EXAMPLE_AS_OF,
+      ) =>
+        fetch(stubs.address(contextRef, url, ''), {
+          method: body ? 'POST' : 'GET',
+          headers: {
+            'content-type': 'application/json',
+            'x-evidence-role': role,
+            'x-evidence-asof': clock,
+          },
+          ...(body && { body: JSON.stringify(body) }),
+        });
+      const create = routes.find(
+        (r) => r.purpose === 'sign' && !r.path.includes('{'),
+      )!.path;
+      const open = routes
+        .find((r) => r.purpose === 'request')!
+        .path.replace(/\{[^{}]+\}/gu, 'agreement');
+      const input = { id: 'probe', quantity: 2, unit_price: 7 };
+      expect((await call(open, request!.actorRef, input)).status).toBe(404);
+      expect(
+        (await call(create, contract!.actorRef, { id: 'agreement' })).status,
+      ).toBe(201);
+      expect((await call(open, contract!.actorRef, input)).status).toBe(403);
+      expect(
+        await (
+          await call(open, request!.actorRef, input, '2027-01-02T00:00:00Z')
+        ).json(),
+      ).toMatchObject({ code: 'guard.rejected', failedRuleRef: 'rule.window' });
+      const opened = await call(open, request!.actorRef, input);
+      expect(opened.status).toBe(201);
+      const location = opened.headers.get('location')!;
+      const read = () =>
+        call(location, receipt!.actorRef).then((r) => r.json());
+      const ready = await read();
+      const target = ready._templates['confirm-payment'].target;
+      expect(
+        (
+          await call(target, receipt!.actorRef, {
+            id: 'received',
+            total_amount: 999,
+          })
+        ).status,
+      ).toBe(422);
+      const confirmed = await call(target, receipt!.actorRef, {
+        id: 'received',
+      });
+      expect(await confirmed.json()).toMatchObject({ total_amount: 14 });
+      const closed = await read();
+      expect(closed.requestState).toBe('completed');
+      expect(closed._templates).toBeUndefined();
+    } finally {
+      await stubs.close();
+    }
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});

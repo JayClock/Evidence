@@ -1,3 +1,4 @@
+import { modelDailyDeadlines } from '../tests/support/dailyDeadlines.js';
 import { withPaymentServer } from '../tests/support/paymentServer.js';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
@@ -215,6 +216,7 @@ it.each(['hal', 'hal-forms'] as const)(
         },
       });
     }
+    modelDailyDeadlines(document);
     const workspaceRoot = path.join(root, 'deployment');
     mkdirSync(workspaceRoot);
     const workspace = await initializeWorkspace(workspaceRoot, document);

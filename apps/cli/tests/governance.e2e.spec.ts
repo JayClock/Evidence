@@ -100,7 +100,8 @@ it('selects baseline and incremental flows and records pending and unchanged DoD
   try {
     for (const [gate, flows] of [
       ['regression', ['payment']],
-      ['dod', ['deposit', 'payment']],
+      // The additional deposit operation does not change this actor's payment affordances.
+      ['dod', ['deposit']],
     ] as const) {
       const red = await run(...gateArgs(gate), '--write-reports');
       expect(red.code, red.stderr).toBe(1);

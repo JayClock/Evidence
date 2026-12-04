@@ -3,7 +3,11 @@ import {
   type DomainModelDocument,
   type RuleAST,
 } from '@evidence-poc/evidence-schema';
-import { evaluateRuleOnExample } from '@evidence-poc/evidence-cel';
+import {
+  createFulfillmentRuntime,
+  createDomainGraph,
+  deriveExampleValues,
+} from '@evidence-poc/evidence-model-core';
 import {
   bindStoryFlowsToRoutes,
   type BoundStoryFlow,
@@ -26,8 +30,19 @@ import {
 export type StepNavigation =
   | { kind: 'entry'; path: string }
   | { kind: 'follow-location'; fromStepRef: string }
-  | { kind: 'follow-hal'; fromStepRef: string; rel: string; name?: string }
-  | { kind: 'follow-template'; fromStepRef: string; key: string };
+  | {
+      kind: 'follow-hal';
+      fromStepRef: string;
+      rel: string;
+      name?: string;
+      optional?: true;
+    }
+  | {
+      kind: 'follow-template';
+      fromStepRef: string;
+      key: string;
+      optional?: true;
+    };
 
 interface HypermediaRequirements {
   requiredLinkRels: readonly string[];
@@ -279,6 +294,7 @@ function projectStory(
       status: expectedStatus,
     });
   }
+  const graph = createDomainGraph(model);
   const facts = new Map<string, Record<string, unknown>>();
   const steps = new Map<string, AcceptanceStep>();
   const flow: AcceptanceFlow = {
@@ -306,6 +322,12 @@ function projectStory(
     source.captures[variable] = path;
     return variable;
   };
+  const runtime = createFulfillmentRuntime(model, {
+    clock: () => story.steps[0]!.source.asOf,
+    idGenerator: (key, n) => `${key}-${n}`,
+  });
+  const emitted = new Map<string, string>();
+  const available = new Map<string, HypermediaGraph>();
   for (const item of cases.values()) {
     const { ref, route, source: test, status, dependencies } = item;
     if (!route.responses.some((response) => response.status === status))
@@ -330,55 +352,30 @@ function projectStory(
     if (positive) {
       // Clear asserted derived values first: the oracle may not read its own expected answer.
       for (const field of route.derived) delete values[field.name];
-      let pending: RuleAST[] = [...rules];
-      while (pending.length > 0) {
-        const remaining: RuleAST[] = [],
-          errors: string[] = [];
-        for (const rule of pending) {
-          try {
-            const bindings: Record<string, unknown> = {};
-            for (const [alias, binding] of Object.entries(rule.bindings)) {
-              if ('type' in binding) continue; // sandbox injects clock aliases, refuses any other missing literal
-              const sources =
-                binding.ref === route.entityRef
-                  ? [{ values }]
-                  : upstream
-                      .filter(
-                        (source) => source.route.entityRef === binding.ref,
-                      )
-                      .map((source) => ({ values: facts.get(source.ref)! }));
-              if (binding.cardinality === 'many')
-                bindings[alias] = sources.map((source) => source.values);
-              else {
-                if (sources.length !== 1)
-                  throw new Error(
-                    `binding '${alias}' requires one example for '${binding.ref}', found ${sources.length}`,
-                  );
-                bindings[alias] = sources[0]!.values;
-              }
-            }
-            const computed = evaluateRuleOnExample(model, rule, {
-              asOf: test.asOf,
-              bindings,
-            });
-            const name = rule.target!.attribute;
-            if (
-              Object.hasOwn(test.values, name) &&
-              stable(test.values[name]) !== stable(computed)
-            )
-              fail(
-                ref,
-                `expected '${name}' disagrees with ${rule.id}: ${stable(computed)}`,
-              );
-            values[name] = computed;
-          } catch (error) {
-            remaining.push(rule);
-            errors.push(error instanceof Error ? error.message : String(error));
-          }
-        }
-        if (remaining.length === pending.length)
-          fail(ref, `cannot evaluate derivations: ${errors.join('; ')}`);
-        pending = remaining;
+      const causalFacts = upstream
+        .filter((source) => source.route.entityRef !== route.entityRef)
+        .map((source) => ({
+          entityRef: source.route.entityRef,
+          values: facts.get(source.ref)!,
+        }));
+      const error = deriveExampleValues(
+        graph,
+        { entityRef: route.entityRef, emittedAt: test.asOf },
+        [...causalFacts, { entityRef: route.entityRef, values }],
+        values,
+        [],
+      );
+      if (error) fail(ref, `cannot evaluate derivations: ${error.error}`);
+      for (const rule of rules) {
+        const name = rule.target!.attribute;
+        if (
+          Object.hasOwn(test.values, name) &&
+          stable(test.values[name]) !== stable(values[name])
+        )
+          fail(
+            ref,
+            `expected '${name}' disagrees with ${rule.id}: ${stable(values[name])}`,
+          );
       }
     }
     const inputs =
@@ -411,6 +408,50 @@ function projectStory(
         fail(ref, `conflicting assertion '${path}'`);
       assertions[path] = value;
     }
+    runtime.advanceClock(test.asOf);
+    const parentInstanceIds = dependencies.flatMap(
+      (ref) => emitted.get(ref) ?? [],
+    );
+    let instanceId = parentInstanceIds.find(
+      (id) => runtime.get(id)?.entityRef === route.entityRef,
+    );
+    if (route.method === 'POST') {
+      const call = runtime.dispatch({
+        entityRef: route.entityRef,
+        actingRoleRef: test.actorRef,
+        callerInputs: inputs,
+        asOf: test.asOf,
+        parentInstanceIds,
+        injectedInstanceId: ref,
+        injectedServiceValues: Object.fromEntries(
+          route.serviceValues
+            .filter((f) => Object.hasOwn(values, f.name))
+            .map((f) => [f.name, values[f.name]]),
+        ),
+      });
+      if (call.ok) instanceId = call.instance.instanceId;
+    }
+    const possible = navigationOf(route.id);
+    const lineage = instanceId
+      ? [runtime.get(instanceId)!, ...runtime.ancestors(instanceId)]
+      : [];
+    const linkRefs = new Set(lineage.map((f) => `route.read.${f.entityRef}`));
+    const ready = new Set(
+      instanceId
+        ? runtime
+            .affordancesOf(instanceId, test.actorRef, test.asOf)
+            .filter((a) => a.status === 'ready')
+            .map((a) => a.routeId)
+        : [],
+    );
+    const navigation = {
+      links: possible.links.filter((l) => linkRefs.has(l.targetRouteId)),
+      affordances: possible.affordances.filter((a) =>
+        ready.has(a.targetRouteId),
+      ),
+    };
+    available.set(ref, navigation);
+    if (instanceId) emitted.set(ref, instanceId);
     const step: AcceptanceStep = {
       ref,
       contextRef: route.contextRef,
@@ -423,7 +464,7 @@ function projectStory(
       status,
       ...((status === 201 || status === 202) && { requiresLocation: true }),
       ...(hasRepresentation(status)
-        ? requirementsOf(navigationOf(route.id), format)
+        ? requirementsOf(navigation, format)
         : { requiredLinkRels: [] }),
       inputs,
       assertions,
@@ -503,17 +544,24 @@ function projectStory(
               targetRouteId === route.id && !breachBranch,
           );
           if (!action) continue;
+          const required = available
+            .get(source.ref)!
+            .affordances.includes(action);
+          if (!required && names.some((name) => !sources.has(name))) continue;
+          const optional = required ? {} : { optional: true as const };
           step.navigation =
             format === 'hal-forms'
               ? {
                   kind: 'follow-template',
                   fromStepRef: source.ref,
                   key: action.templateKey,
+                  ...optional,
                 }
               : {
                   kind: 'follow-hal',
                   fromStepRef: source.ref,
                   rel: action.rel,
+                  ...optional,
                 };
         }
         break;
@@ -591,7 +639,14 @@ function projectStory(
       maxAttempts: 20,
       intervalMs: 250,
       ...requirementsOf(
-        { links: detailNavigation.links, affordances: [] },
+        {
+          links: detailNavigation.links.filter((l) =>
+            available
+              .get(step.ref)
+              ?.links.some((link) => link.targetRouteId === l.targetRouteId),
+          ),
+          affordances: [],
+        },
         format,
       ),
       results,

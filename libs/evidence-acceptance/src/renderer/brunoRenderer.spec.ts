@@ -123,7 +123,7 @@ it('follows the advertised HAL-FORMS template in the generated Bruno command', (
         }),
       ]),
     },
-    tests: expect.stringContaining('HAL-FORMS template confirm-payment'),
+    tests: expect.not.stringContaining('HAL-FORMS template confirm-payment'),
   });
   expect(consumer).toContain('value.target');
   expect(consumer).toContain('Missing confirm-payment target');

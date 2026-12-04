@@ -186,8 +186,16 @@ async function executeFlow(
       throw new Error(`Missing response from ${navigation.fromStepRef}`);
     if (navigation.kind === 'follow-location') return locationOf(upstream);
     const bindings = variables(step.parameters);
+    const entry = () =>
+      webUrl(`${targetUrl}${expandPath(step.route.path, bindings)}`);
     if (navigation.kind === 'follow-template') {
       const template = halTemplate(upstream.body, navigation.key);
+      if (
+        !template &&
+        navigation.optional &&
+        !field(field(upstream.body, '_templates'), navigation.key)
+      )
+        return entry();
       if (!template)
         throw new Error(
           `Missing or invalid HAL-FORMS template '${navigation.key}' from ${navigation.fromStepRef}`,
@@ -195,6 +203,12 @@ async function executeFlow(
       return followTemplate(template, upstream.url, bindings);
     }
     const link = halLink(upstream.body, navigation.rel, navigation.name);
+    if (
+      !link &&
+      navigation.optional &&
+      !field(field(upstream.body, '_links'), navigation.rel)
+    )
+      return entry();
     if (!link)
       throw new Error(
         `Missing HAL link '${navigation.rel}' from ${navigation.fromStepRef}`,
@@ -240,6 +254,9 @@ async function executeFlow(
       headers: {
         accept: `${mediaType}, application/json`,
         'x-evidence-role': step.actingRoleRef,
+        ...(scope &&
+          destination !== address &&
+          !read && { 'x-evidence-step': step.ref }),
         'x-evidence-asof': options.asOf ?? clock,
         ...(method === 'POST' && { 'content-type': 'application/json' }),
       },
@@ -479,11 +496,7 @@ async function executeFlow(
             );
           if (canContinue()) {
             responses.set(step.ref, response);
-            if (
-              options.destination &&
-              (step.asyncPoll || results.has(step.ref)) &&
-              response.headers.has('location')
-            ) {
+            if (response.headers.has('location')) {
               stubs.recordResource(
                 step,
                 publicPathOf(locationOf(response)),
@@ -502,8 +515,6 @@ async function executeFlow(
                 canContinue,
               );
             const completed = results.get(step.ref) ?? [];
-            if (completed.length > 0)
-              stubs.recordLocation(step.ref, locationOf(response).href);
             for (const { request, result } of completed) {
               if (!canContinue()) break;
               if (request.asyncPoll)

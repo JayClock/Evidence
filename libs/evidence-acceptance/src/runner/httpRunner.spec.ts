@@ -1,3 +1,4 @@
+import { modelDailyDeadlines } from '../../tests/support/dailyDeadlines.js';
 import { createServer, type RequestListener } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
@@ -629,6 +630,7 @@ it('follows a named HAL-FORMS result across contract-backed dependency stubs', a
       },
     },
   );
+  modelDailyDeadlines(model);
   const workspaceRoot = await mkdtemp(
     path.join(tmpdir(), 'acceptance-cross-contract-'),
   );

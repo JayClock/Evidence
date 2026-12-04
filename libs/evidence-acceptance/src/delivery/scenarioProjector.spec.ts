@@ -238,7 +238,7 @@ describe('native story acceptance projection', () => {
       'missing path binding',
       (model: ReturnType<typeof createAcceptanceModel>) =>
         Object.assign(getStep(model), { basedOn: [] }),
-      'requires one example',
+      'requires one',
     ],
     [
       'invalid raw input',
@@ -383,7 +383,7 @@ it('compiles mandatory hypermedia, Location reads and a confirmation-bound async
   expect(sign).toMatchObject({
     status: 201,
     requiresLocation: true,
-    requiredLinkRels: ['self', 'curies', 'ev:request-payment'],
+    requiredLinkRels: ['self', 'curies'],
   });
   expect(submitted).toMatchObject({
     status: 202,

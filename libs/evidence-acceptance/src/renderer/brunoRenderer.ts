@@ -328,8 +328,15 @@ export function renderBruno(
         );
         script.push(
           ...readAddress(navigation, variable!),
+          ...('optional' in navigation && navigation.optional
+            ? [
+                `if (value == null) href = bru.getEnvVar("host").replace(/\\/$/, "") + ${JSON.stringify(step.route.path)};`,
+              ]
+            : []),
           `if (typeof href !== "string" || !href) throw new Error(${JSON.stringify(`Missing ${rel} target`)});`,
-          'if (templated) {',
+          'optional' in navigation && navigation.optional
+            ? 'if (templated || value == null) {'
+            : 'if (templated) {',
           `  const parameters = ${JSON.stringify(parameters)};`,
           '  href = href.replace(/\\{([^{}]+)\\}/g, (_, name) => {',
           '    const value = bru.getVar(Object.hasOwn(parameters, name) ? parameters[name] : name);',
