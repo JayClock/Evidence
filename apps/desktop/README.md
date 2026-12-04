@@ -52,28 +52,27 @@ the local installer, version preview and GitHub release commands.
   the business time, and the narration. The document lists its business values
   directly, with derivation notes beside the values they explain. Field sources
   are available under **节点详情 → 规则与字段**.
-- The **分支推演 (What-If)** card follows the script on the same tab. Choose
-  **推演此步** on the canvas step banner to pause playback and focus the What-If
-  card for the current fulfillment request. The flow list shows acceptance
-  coverage and groups rejected scenarios under **负面验收用例**.
-  On a confirmation or supporting evidence step, **前往** takes you back to the
-  corresponding request when it appears in the story. A request deadline and
-  outstanding evidence open **逾期未交** in **违约触发条件**. An outstanding
-  confirmation also opens **超期确认**.
-  Each card names the expected confirmations and supporting evidence. The sandbox
-  evaluates these timing failures locally, alongside any CEL decisions and
-  rule-based **交付缺额**. The verdict identifies blocked
-  downstream steps and links to existing contract remedies and their stories.
-- Choose **与 AI 探讨异常处置** to pause playback, open the shared canvas AI
-  conversation and focus its composer on the current request and hypothesis.
-  Describe who acts next and what confirms the outcome. The same conversation
-  supports follow-up questions, challenges to the current rule and confirmed
-  compensation or terminal handoff proposals. It keeps the story step as the
-  fork anchor. Requests with no applicable trigger can start directly from a
-  story. Use **配置大模型** to set up the agent if needed. Keep or revert the
-  proposed changes in the canvas conversation. After keeping a new branch, play it from the
-  current story or inspect its evidence. Use **Cmd/Ctrl+Enter** to keep the turn
-  or **Cmd/Ctrl+Backspace** to revert it.
+- At a fulfillment request, **如果这一步没按约定发生？** offers the exceptions
+  the model can establish locally. These include overdue non-delivery (**到期未交**),
+  late confirmation (**超时确认**), a quantity or payment shortfall (**量额不足**),
+  a failed result (**结果不达标**), and a confirmation lacking supporting evidence
+  (**缺少佐证**). Select a hypothesis to see which dependent steps stop. Select
+  the same card again or choose **恢复正常流** to resume the normal story.
+  **已约定的异常处置** shows each recorded condition and remedy before you select
+  a hypothesis. Choose **放映** to open its branch at the first local step, or
+  inspect the remedy on the canvas if its story has yet to be written.
+  Contracts, confirmations and supporting documents show a compact **前往** link
+  when the related request is available, plus any branches anchored to that step.
+  **推演此步** in the canvas banner pauses playback and focuses the exception panel.
+  The flow list shows acceptance coverage and groups rejected scenarios under **负面验收用例**.
+- Choose **和 AI 一起续写异常分支** to pause playback and open the shared canvas
+  conversation. A selected hypothesis supplies its evidence and affected steps.
+  For an unexpected cancellation or another open-ended exception, open the
+  conversation directly from the request and describe who acts next and which
+  document confirms the outcome. The current step anchors the branch. Use
+  **配置大模型** to set up the agent if needed. You can question a rule, propose
+  compensation or a terminal handoff, and review changes in the same conversation.
+  Use **Cmd/Ctrl+Enter** to keep the turn or **Cmd/Ctrl+Backspace** to revert it.
   **Esc** closes the active AI surface or clears flow highlighting. Opening **总台账**
   pauses playback. Returning to the canvas restores the selected step.
 - The canvas toolbar controls zoom, fit and **工程透视**. Toggle the lens there or
@@ -263,7 +262,7 @@ carry the same selection. **Cmd/Ctrl+Shift+K** opens the conversation for a
 selection or the single-line canvas command when there is no selection. The
 empty canvas offers a business-scenario guide. Review a turn with **保留** or
 **撤销修改** before editing the model again. For a breach finding in **体检**, choose
-**在画布中推演** to focus **分支推演 (What-If)** at the request's declared scenario step.
+**在画布中推演** to focus **如果这一步没按约定发生？** at the request's declared scenario step.
 If the request has no flow example yet, use **定位** to find its card and add
 an example to a business flow to enable playback for that request.
 
@@ -312,8 +311,8 @@ Canvas storming / selection inquiry ──▶ agentRuntime (main) via agent:prom
   negative cases for the selected story or an end-to-end scenario for the model.
   After you accept the patch, the delivery pipeline regenerates acceptance cases.
 - A `fulfillment_request` exposes its completion condition, the confirmation that
-  decides it and the breach condition. In playback, **与 AI 探讨异常处置** opens a
-  canvas conversation from the current trial and lets you review a branch patch.
+  decides it and the breach condition. In playback, **和 AI 一起续写异常分支** opens a
+  canvas conversation about the request or selected hypothesis and lets you review a branch patch.
 
 ## MCP bridge (phase 4)
 
