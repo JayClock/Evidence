@@ -1,12 +1,12 @@
 # desktop-feature-inspector
 
-Read-only review of the selected entity. The right pane shows modeled fields,
-responsibility, provenance, and fulfillment structure. `Alt+L` or the pane's
-ledger button opens the wide, read-only key-data ledger. Its field buttons
-select a formula to inspect, and CodeMirror provides selectable, highlighted
-CEL source without editing, completion, or submit handlers.
+The selected node’s summary shows its type, context and business name.
+**业务与权责** shows responsibilities, time windows, source clauses and notes.
+**规则与字段** shows fields and their provenance, business constraints and
+fulfillment rules. Requests also show the corresponding confirmation evidence
+and any modeled compensation requests or terminal remedies.
 
-The inspector takes a `DomainGraph` and a selection, not a `ModelSession` or a
-write callback. To change node information in the workbench, use the existing
-AI modeling and patch review flow; the inspector reflects the updated graph.
-This change does not remove model mutation APIs or change the saved FM format.
+`RightInspector` reads the `DomainGraph` and the current selection. When the
+workbench supplies editing actions, users can rename the node inline, change
+its responsible role or lock a request field as an input. Expand a field to
+inspect its CEL formula and ask the modeling assistant to revise it.

@@ -78,9 +78,10 @@ the local installer, version preview and GitHub release commands.
   press **Shift+D** on the canvas to see context boundaries, route hints and
   endpoint cardinalities. The canvas remembers the lens across windows and restarts.
   **更多画布工具** contains canvas texture and selection controls.
-- Inspect an object on the canvas or in the story’s **节点详情** tab. Use **业务与权责**,
-  **规则与字段** and **关系与接口** to move from the source clause to its rules and routes.
-  **Alt+L** opens the field ledger for an object with attributes. **返回画布** restores
+- Inspect an object on the canvas or in the story’s **节点详情** tab. **业务与权责** shows
+  responsibilities, time windows, source clauses and notes. In **规则与字段**, expand a
+  field to inspect its provenance, or review fulfillment rules and modeled breach outcomes.
+  **返回画布** restores
   keyboard focus to the selection. **Cmd/Ctrl+Shift+R** reruns model checks.
   Automatic checks run after edits reach disk.
 
