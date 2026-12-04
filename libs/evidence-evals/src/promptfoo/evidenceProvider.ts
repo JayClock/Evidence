@@ -44,6 +44,7 @@ export interface EvidenceMetadata {
   sensorOutcome: SensorOutcome;
 }
 
+/** @public Loaded by Promptfoo from the suite configuration. */
 export default class EvidenceProvider implements ApiProvider {
   private readonly provider = process.env.EVIDENCE_EVAL_PROVIDER ?? 'openai';
   private readonly modelId = process.env.EVIDENCE_EVAL_MODEL ?? 'gpt-4.1-mini';

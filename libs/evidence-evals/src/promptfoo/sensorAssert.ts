@@ -2,6 +2,7 @@ import type { AssertionValueFunctionContext } from 'promptfoo';
 import { gradeSensors, type CaseChecks } from '../graders/sensorAssertions.js';
 import type { EvidenceMetadata } from './evidenceProvider.js';
 
+/** @public JavaScript assertion entry point loaded by Promptfoo. */
 export default function sensorAssert(
   _output: unknown,
   { vars, providerResponse }: AssertionValueFunctionContext,
