@@ -184,3 +184,10 @@ export {
   operationIdFor,
   itemParameterOf,
 } from './delivery/segments.js';
+export {
+  fieldFor,
+  type DeliveryField,
+  type DeliveryFieldReason,
+} from './delivery/fieldOrigin.js';
+export { createFulfillmentRuntime } from './runtime/fulfillmentRuntime.js';
+export type * from './runtime/types.js';

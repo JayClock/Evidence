@@ -1,0 +1,96 @@
+import type { DomainStoryAST, RuleAST } from '@evidence-poc/evidence-schema';
+import type { DeliveryRoutePurpose } from '../delivery/routeAddressing.js';
+
+export interface RuntimePorts {
+  clock(): string;
+  idGenerator(entityKey: string, sequence: number): string;
+  resolveServiceValue?(request: {
+    entityRef: string;
+    attribute: string;
+    callerInputs: Readonly<Record<string, unknown>>;
+    asOf: string;
+  }): unknown;
+}
+export type RequestLifecycleState = 'open' | 'completed' | 'breached';
+export interface FactInstance {
+  readonly instanceId: string;
+  readonly entityRef: string;
+  readonly entityKey: string;
+  readonly contextRef?: string;
+  readonly actingRoleRef?: string;
+  readonly emittedAt: string;
+  readonly parentRefs: readonly string[];
+  readonly values: Readonly<Record<string, unknown>>;
+  readonly requestState?: RequestLifecycleState;
+}
+export interface DispatchCommand {
+  readonly entityRef: string;
+  readonly actingRoleRef?: string;
+  readonly callerInputs: Readonly<Record<string, unknown>>;
+  readonly parentInstanceIds: readonly string[];
+  readonly asOf?: string;
+  readonly injectedServiceValues?: Readonly<Record<string, unknown>>;
+  readonly injectedInstanceId?: string;
+}
+export interface RuleExecutionOutcome {
+  ruleRef: string;
+  label: string;
+  value?: unknown;
+  error?: string;
+}
+export interface RequestTransition {
+  requestInstanceId: string;
+  nextState: RequestLifecycleState;
+  ruleRef: string;
+}
+export interface DynamicAffordance {
+  routeId: string;
+  entityRef: string;
+  purpose: DeliveryRoutePurpose;
+  status: 'ready' | 'blocked';
+  reason?: string;
+}
+export type DispatchResult =
+  | {
+      ok: true;
+      status: 201 | 202;
+      instance: FactInstance;
+      ruleOutcomes: RuleExecutionOutcome[];
+      transitionedRequests: RequestTransition[];
+    }
+  | {
+      ok: false;
+      status: 403 | 409 | 422;
+      code:
+        | 'role.forbidden'
+        | 'input.forbiddenField'
+        | 'input.invalid'
+        | 'guard.rejected'
+        | 'invariant.violated'
+        | 'derivation.failed'
+        | 'state.conflict';
+      message: string;
+      failedRuleRef?: string;
+      ruleOutcomes: RuleExecutionOutcome[];
+    };
+export interface FulfillmentRuntime {
+  dispatch(command: DispatchCommand): DispatchResult;
+  advanceClock(asOf: string): RequestTransition[];
+  clock(): string;
+  get(instanceId: string): FactInstance | undefined;
+  instances(): readonly FactInstance[];
+  ancestors(instanceId: string): readonly FactInstance[];
+  affordancesOf(
+    instanceId: string,
+    actingRoleRef?: string,
+    asOf?: string,
+  ): DynamicAffordance[];
+  /** Inspect a rule against a recorded request, including its own receipts. */
+  ruleInputs(
+    instanceId: string,
+    rule: RuleAST,
+    asOf: string,
+  ): import('@evidence-poc/evidence-cel').ExampleRuleInputs;
+  fork(): FulfillmentRuntime;
+  exportStoryDraft(title: string): DomainStoryAST;
+}

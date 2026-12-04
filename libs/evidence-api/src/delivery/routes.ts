@@ -1,5 +1,5 @@
 import { bindStoryFlowsToRoutes, type BoundStoryFlow } from './storyBinding.js';
-import { fieldFor } from './fieldOrigin.js';
+import { fieldFor, type DeliveryField } from './fieldOrigin.js';
 import type {
   DomainModelDocument,
   RuleAST,
@@ -27,25 +27,7 @@ export type {
  * when the moment actually happens, so a caller cannot backdate one.
  */
 
-/** Why an attribute is or is not part of the request body. */
-export type DeliveryFieldReason =
-  | 'caller'
-  | 'derived'
-  | 'service-time'
-  | 'service-value';
-
-/** One attribute as the contract describes it. */
-export interface DeliveryField {
-  name: string;
-  label: string;
-  valueType: string;
-  required: boolean;
-  reason: DeliveryFieldReason;
-  meaning: string;
-  /** Rule that produces the value, for a derived field. */
-  ruleRef?: string;
-  ruleExpression?: string;
-}
+export type { DeliveryField, DeliveryFieldReason } from './fieldOrigin.js';
 
 export interface DeliveryRouteResponse {
   status: number;

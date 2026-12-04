@@ -1,0 +1,69 @@
+import {
+  DomainStoryASTSchema,
+  type DomainStoryAST,
+} from '@evidence-poc/evidence-schema';
+import type { DomainGraph } from '../model/graph.js';
+import type { DispatchCommand, DispatchResult } from './types.js';
+
+export interface DispatchRecord {
+  command: DispatchCommand;
+  result: DispatchResult;
+  asOf: string;
+}
+
+export function storyDraft(
+  graph: DomainGraph,
+  history: readonly DispatchRecord[],
+  title: string,
+): DomainStoryAST {
+  let number = 1;
+  while (
+    graph.document.stories.some((story) => story.id === `session-${number}`)
+  )
+    number++;
+  const story: DomainStoryAST = {
+    type: 'story',
+    id: `session-${number}`,
+    title,
+    kind: 'primary',
+    fixtures: [],
+    steps: [],
+  };
+  const refs = new Map<string, string>();
+  for (const [index, { command, result, asOf }] of history.entries()) {
+    const entity = graph.getEntity(command.entityRef);
+    if (!entity) continue;
+    const id = `fact-${index + 1}`;
+    const dependencies = command.parentInstanceIds
+      .map((parent) => refs.get(parent))
+      .filter((ref): ref is string => !!ref);
+    const actorRef = command.actingRoleRef;
+    const common = {
+      id,
+      workObjectRef: entity.id,
+      asOf,
+      actorRef,
+      values: structuredClone(result.ok ? result.instance.values : {}),
+    };
+    if (entity.category === 'participant') {
+      if (result.ok)
+        story.fixtures!.push({ ...common, dependsOn: dependencies });
+    } else {
+      if (!actorRef)
+        throw new Error(
+          'An evidence step needs an acting role to export a story.',
+        );
+      story.steps.push({
+        ...common,
+        actorRef,
+        activity: '提交',
+        sequence: story.steps.length + 1,
+        basedOn: dependencies,
+        expectedStatus: result.status,
+        ...(!result.ok && { inputs: structuredClone(command.callerInputs) }),
+      });
+    }
+    if (result.ok) refs.set(result.instance.instanceId, id);
+  }
+  return DomainStoryASTSchema.parse(story);
+}

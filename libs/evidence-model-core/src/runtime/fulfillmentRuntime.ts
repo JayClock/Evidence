@@ -1,0 +1,516 @@
+import {
+  isTimestampText,
+  validateTypedValue,
+} from '@evidence-poc/evidence-cel';
+import {
+  isCreatableDomainParticipant,
+  isFulfillmentRequest,
+  timeAttributeOf,
+  type DomainModelDocument,
+  type EntityAST,
+  type RuleAST,
+} from '@evidence-poc/evidence-schema';
+import { fieldFor } from '../delivery/fieldOrigin.js';
+import { buildRouteAddresses } from '../delivery/routeAddressing.js';
+import { createDomainGraph } from '../model/graph.js';
+import { deriveValues, executeRule, resolveRuleBindings } from './rules.js';
+import { storyDraft, type DispatchRecord } from './storyDraft.js';
+import type {
+  DispatchCommand,
+  DispatchResult,
+  FactInstance,
+  FulfillmentRuntime,
+  RequestTransition,
+  RuleExecutionOutcome,
+  RuntimePorts,
+} from './types.js';
+
+export function createFulfillmentRuntime(
+  document: DomainModelDocument,
+  ports: RuntimePorts,
+): FulfillmentRuntime {
+  const graph = createDomainGraph(document);
+  const entities = new Map(
+    document.entities.map((entity) => [entity.id, entity]),
+  );
+  const routes = buildRouteAddresses(document, graph).filter(
+    (route) => route.method === 'POST',
+  );
+  const pairs = graph.fulfillmentPairs();
+  const fields = (entityRef: string) =>
+    graph
+      .attributesOf(entityRef)
+      .map((attribute) => fieldFor(attribute, graph, entityRef));
+  const allowed = (entity: EntityAST, role?: string) => {
+    if (entity.category === 'participant') return true;
+    if (entity.category !== 'evidence' || !role) return false;
+    if (entity.callbackRoleRefs?.includes(role)) return true;
+    if (entity.responsibleRoleRef) return entity.responsibleRoleRef === role;
+    const actor = graph.getEntity(role);
+    return (
+      actor?.category === 'role' &&
+      actor.kind === 'party' &&
+      actor.contextRef === entity.contextRef
+    );
+  };
+  const seedsFor = (requestRef: string) => {
+    const pair = graph.fulfillmentPair(requestRef);
+    return new Set(
+      [
+        ...(pair?.confirmations ?? []),
+        ...(pair?.proofs ?? []),
+        ...(pair?.confirmationRoles ?? []),
+      ]
+        .map((e) => e.id)
+        .concat(
+          (pair?.confirmationRoles ?? []).flatMap((role) =>
+            graph
+              .incoming(role.id)
+              .filter((e) => e.kind === 'plays_role')
+              .map((e) => e.sourceRef),
+          ),
+          (pair?.confirmations ?? []).flatMap((c) =>
+            graph.outgoing(c.id).flatMap((edge) =>
+              graph.getEntity(edge.targetRef)?.kind === 'evidence'
+                ? graph
+                    .incoming(edge.targetRef)
+                    .filter((e) => e.kind === 'plays_role')
+                    .map((e) => e.sourceRef)
+                : [],
+            ),
+          ),
+        ),
+    );
+  };
+  const ownerPairs = (ref: string) =>
+    pairs.filter(
+      (pair) =>
+        pair.confirmations.some((entity) => entity.id === ref) ||
+        pair.confirmationRoles.some((role) =>
+          graph.playedEvidenceRolesOf(ref).some((e) => e.id === role.id),
+        ),
+    );
+
+  function session(
+    instances: Map<string, FactInstance>,
+    history: DispatchRecord[],
+    advanced?: string,
+  ): FulfillmentRuntime {
+    function lineage(ids: readonly string[]): FactInstance[] {
+      const seen = new Set(ids);
+      for (const id of seen)
+        for (const parent of instances.get(id)?.parentRefs ?? [])
+          seen.add(parent);
+      return [...instances.values()].filter((f) => seen.has(f.instanceId));
+    }
+    function requestInputs(
+      request: FactInstance,
+      rule: RuleAST,
+      clock: string,
+      candidate?: FactInstance,
+    ) {
+      const family = new Map(
+        lineage([request.instanceId, ...(candidate?.parentRefs ?? [])]).map(
+          (f) => [f.instanceId, f],
+        ),
+      );
+      for (const f of instances.values())
+        if (
+          lineage(f.parentRefs).some((p) => p.instanceId === request.instanceId)
+        )
+          family.set(f.instanceId, f);
+      if (candidate) family.set(candidate.instanceId, candidate);
+      const facts = [...family.values()].filter(
+        (f) =>
+          f.entityRef !== request.entityRef ||
+          f.instanceId === request.instanceId,
+      );
+      return resolveRuleBindings(
+        graph,
+        rule,
+        facts,
+        clock,
+        seedsFor(request.entityRef),
+      );
+    }
+    function decisions(
+      request: FactInstance,
+      rules: readonly RuleAST[],
+      asOf: string,
+      outcomes: RuleExecutionOutcome[],
+      candidate?: FactInstance,
+    ): RequestTransition[] {
+      const hits = rules.filter((rule) => {
+        const outcome = executeRule(graph, rule, () =>
+          requestInputs(request, rule, asOf, candidate),
+        );
+        outcomes.push(outcome);
+        return outcome.value === true;
+      });
+      const deciding = hits.find((rule) => rule.kind === 'breach') ?? hits[0];
+      return deciding
+        ? [
+            {
+              requestInstanceId: request.instanceId,
+              nextState: deciding.kind === 'breach' ? 'breached' : 'completed',
+              ruleRef: deciding.id,
+            },
+          ]
+        : [];
+    }
+    function transition(changes: RequestTransition[]) {
+      for (const change of changes)
+        instances.set(change.requestInstanceId, {
+          ...instances.get(change.requestInstanceId)!,
+          requestState: change.nextState,
+        });
+    }
+    const clock = () => advanced ?? ports.clock();
+    function run(command: DispatchCommand, asOf: string): DispatchResult {
+      const {
+        entityRef,
+        actingRoleRef,
+        callerInputs,
+        parentInstanceIds,
+        injectedServiceValues = {},
+      } = command;
+      const outcomes: RuleExecutionOutcome[] = [];
+      const fail = (
+        status: 403 | 409 | 422,
+        code: Extract<DispatchResult, { ok: false }>['code'],
+        message: string,
+        failedRuleRef?: string,
+      ): DispatchResult => ({
+        ok: false,
+        status,
+        code,
+        message,
+        failedRuleRef,
+        ruleOutcomes: outcomes,
+      });
+      const entity = graph.getEntity(entityRef);
+      if (
+        !entity ||
+        !(
+          entity.category === 'evidence' ||
+          isCreatableDomainParticipant(entity, entities)
+        )
+      )
+        return fail(
+          422,
+          'input.invalid',
+          `Unknown writable entity '${entityRef}'.`,
+        );
+      if (!allowed(entity, actingRoleRef))
+        return fail(403, 'role.forbidden', `Role cannot emit ${entity.label}.`);
+      if (!isTimestampText(asOf))
+        return fail(422, 'input.invalid', 'Invalid business clock.');
+      const attributes = fields(entityRef);
+      for (const [values, origin] of [
+        [callerInputs, 'caller'],
+        [injectedServiceValues, 'service-value'],
+      ] as const) {
+        for (const key of Object.keys(values))
+          if (attributes.find((f) => f.name === key)?.reason !== origin)
+            return fail(
+              422,
+              'input.forbiddenField',
+              `Field '${key}' is not a ${origin} field.`,
+            );
+      }
+      const values: Record<string, unknown> = {};
+      for (const field of attributes) {
+        if (field.reason === 'derived') {
+          if (
+            !field.ruleRef ||
+            graph.getRule(field.ruleRef)?.target?.attribute !== field.name
+          )
+            return fail(
+              422,
+              'derivation.failed',
+              `Missing derivation '${field.ruleRef}'.`,
+              field.ruleRef,
+            );
+          continue;
+        }
+        const value =
+          field.reason === 'caller'
+            ? callerInputs[field.name]
+            : field.reason === 'service-time'
+              ? asOf
+              : Object.hasOwn(injectedServiceValues, field.name)
+                ? injectedServiceValues[field.name]
+                : ports.resolveServiceValue?.({
+                    entityRef,
+                    attribute: field.name,
+                    callerInputs,
+                    asOf,
+                  });
+        if (value === undefined) {
+          if (field.required)
+            return fail(
+              422,
+              'input.invalid',
+              `尚未输入【${entity.label}.${field.label}】。`,
+            );
+          continue;
+        }
+        const problem = validateTypedValue(value, field.valueType);
+        if (problem)
+          return fail(422, 'input.invalid', `【${field.label}】：${problem}`);
+        values[field.name] = structuredClone(value);
+      }
+      const missing = parentInstanceIds.find((id) => !instances.has(id));
+      if (missing)
+        return fail(422, 'input.invalid', `缺少前置用例 ${missing}。`);
+      const ancestors = lineage(parentInstanceIds);
+      if (
+        ancestors.some(
+          (parent) => Date.parse(parent.emittedAt) > Date.parse(asOf),
+        )
+      )
+        return fail(
+          422,
+          'input.invalid',
+          'Dependency clock is after the command.',
+        );
+      const contract =
+        isFulfillmentRequest(entity) && entity.contextRef
+          ? graph.rootContractOf(entity.contextRef)
+          : undefined;
+      if (contract && !ancestors.some((f) => f.entityRef === contract.id))
+        return fail(422, 'input.invalid', 'Missing upstream contract.');
+      const owns = ownerPairs(entityRef);
+      const owners = ancestors.filter((f) =>
+        owns.some((p) => p.request.id === f.entityRef),
+      );
+      const nativeOwners = owns.filter(
+        (p) => p.request.contextRef === entity.contextRef,
+      );
+      if (
+        nativeOwners.length &&
+        !owners.some((f) =>
+          nativeOwners.some((p) => p.request.id === f.entityRef),
+        )
+      )
+        return fail(422, 'input.invalid', 'Missing upstream request.');
+      if (owners.some((f) => f.requestState !== 'open'))
+        return fail(409, 'state.conflict', 'Request is already closed.');
+      const branches = routes.filter(
+        (r) => r.entityRef === entityRef && r.breachBranch,
+      );
+      if (
+        branches.length &&
+        !branches.some((r) =>
+          ancestors.some(
+            (f) =>
+              f.entityRef === r.breachBranch!.breachedRequestRef &&
+              f.requestState === 'breached',
+          ),
+        )
+      )
+        return fail(
+          409,
+          'state.conflict',
+          'This action requires a breached request.',
+        );
+      const id =
+        command.injectedInstanceId ??
+        (typeof values.id === 'string'
+          ? values.id
+          : ports.idGenerator(entity.key, instances.size + 1));
+      if (!id || id === '.' || id === '..' || instances.has(id))
+        return fail(409, 'state.conflict', `Unavailable instance ID '${id}'.`);
+      const candidate: FactInstance = {
+        instanceId: id,
+        entityRef,
+        entityKey: entity.key,
+        contextRef: entity.contextRef,
+        actingRoleRef,
+        emittedAt: asOf,
+        parentRefs: [...new Set(parentInstanceIds)],
+        values,
+        ...(isFulfillmentRequest(entity) && { requestState: 'open' }),
+      };
+      const facts = [
+        ...ancestors.filter((f) => f.entityRef !== entityRef),
+        candidate,
+      ];
+      const triggered = graph
+        .rules()
+        .filter((rule) => rule.trigger?.subjectRef === entityRef);
+      const check = (rule: RuleAST) => {
+        const outcome = executeRule(graph, rule, () =>
+          resolveRuleBindings(graph, rule, facts, asOf),
+        );
+        outcomes.push(outcome);
+        return outcome.value === true
+          ? undefined
+          : fail(
+              rule.kind === 'eligibility' ? 422 : 409,
+              rule.kind === 'invariant'
+                ? 'invariant.violated'
+                : 'guard.rejected',
+              outcome.error ?? rule.description,
+              rule.id,
+            );
+      };
+      for (const rule of triggered.filter(
+        (r) => r.trigger!.event === 'before_emit',
+      )) {
+        const rejection = check(rule);
+        if (rejection) return rejection;
+      }
+      const issue = deriveValues(graph, candidate, facts, values, outcomes);
+      if (issue)
+        return fail(422, 'derivation.failed', issue.error!, issue.ruleRef);
+      for (const rule of triggered.filter(
+        (r) => r.kind === 'invariant' && r.trigger!.event === 'on_emit',
+      )) {
+        const rejection = check(rule);
+        if (rejection) return rejection;
+      }
+      const transitionedRequests = owners.flatMap((owner) =>
+        decisions(
+          owner,
+          triggered.filter(
+            (r) =>
+              r.trigger!.event === 'on_emit' &&
+              r.trigger!.requestRef === owner.entityRef,
+          ),
+          asOf,
+          outcomes,
+          candidate,
+        ),
+      );
+      instances.set(id, candidate);
+      transition(transitionedRequests);
+      return {
+        ok: true,
+        status:
+          entity.category === 'evidence' && entity.asyncAcceptance ? 202 : 201,
+        instance: candidate,
+        ruleOutcomes: outcomes,
+        transitionedRequests,
+      };
+    }
+    return {
+      clock,
+      get: (id) => structuredClone(instances.get(id)),
+      instances: () => structuredClone([...instances.values()]),
+      ancestors: (id) =>
+        structuredClone(lineage(instances.get(id)?.parentRefs ?? [])),
+      dispatch(command) {
+        const asOf = command.asOf ?? clock();
+        const result = run(command, asOf);
+        history.push({ command: structuredClone(command), asOf, result });
+        return structuredClone(result);
+      },
+      advanceClock(asOf) {
+        if (!isTimestampText(asOf)) throw new Error('Invalid business clock.');
+        advanced = asOf;
+        const changes: RequestTransition[] = [];
+        for (const request of instances.values()) {
+          if (request.requestState !== 'open') continue;
+          const field = timeAttributeOf(
+            graph.getEntity(request.entityRef)!,
+            'deadline',
+          );
+          const due = field && request.values[field.name];
+          if (!isTimestampText(due) || Date.parse(asOf) <= Date.parse(due))
+            continue;
+          changes.push(
+            ...decisions(
+              request,
+              graph
+                .rules()
+                .filter(
+                  (r) =>
+                    r.kind === 'breach' &&
+                    r.trigger?.event === 'on_deadline' &&
+                    r.trigger.subjectRef === request.entityRef,
+                ),
+              asOf,
+              [],
+            ),
+          );
+        }
+        transition(changes);
+        return changes;
+      },
+      affordancesOf(instanceId, role, asOf = clock()) {
+        const fact = instances.get(instanceId);
+        if (!fact) return [];
+        const ancestors = lineage([instanceId]);
+        return routes.flatMap((route) => {
+          const entity = graph.getEntity(route.entityRef)!;
+          const branch = route.breachBranch;
+          const relevant = branch
+            ? branch.breachedRequestRef === fact.entityRef
+            : entity.category === 'evidence' &&
+              (entity.anchorRef === fact.entityRef ||
+                graph
+                  .outgoing(entity.id)
+                  .some(
+                    (e) =>
+                      e.kind === 'references' &&
+                      (e.flowKind ?? 'primary') === 'primary' &&
+                      e.targetRef === fact.entityRef,
+                  ) ||
+                ownerPairs(entity.id).some(
+                  (p) => p.request.id === fact.entityRef,
+                ));
+          if (!relevant) return [];
+          if (
+            route.purpose === 'sign' &&
+            route.id !== `route.sign-from-${fact.entityRef}.${entity.id}`
+          )
+            return [];
+          let reason: string | undefined;
+          if (!allowed(entity, role)) reason = 'role.forbidden';
+          else if (
+            (branch && fact.requestState !== 'breached') ||
+            (route.purpose === 'confirm' &&
+              fact.requestState &&
+              fact.requestState !== 'open')
+          )
+            reason = 'state.conflict';
+          else
+            for (const rule of graph
+              .rules()
+              .filter(
+                (r) =>
+                  r.trigger?.event === 'before_emit' &&
+                  r.trigger.subjectRef === entity.id,
+              )) {
+              // Guards reading as-yet unknown command input are checked when it is submitted.
+              const outcome = executeRule(graph, rule, () =>
+                resolveRuleBindings(graph, rule, ancestors, asOf),
+              );
+              if (outcome.value === false) {
+                reason = rule.id;
+                break;
+              }
+            }
+          return [
+            {
+              routeId: route.id,
+              entityRef: entity.id,
+              purpose: route.purpose,
+              status: reason ? ('blocked' as const) : ('ready' as const),
+              reason,
+            },
+          ];
+        });
+      },
+      ruleInputs(id, rule, asOf) {
+        const fact = instances.get(id);
+        if (!fact) throw new Error(`Missing fact '${id}'.`);
+        return structuredClone(requestInputs(fact, rule, asOf));
+      },
+      fork: () => session(new Map(instances), history.slice(), advanced),
+      exportStoryDraft: (title) => storyDraft(graph, history, title),
+    };
+  }
+  return session(new Map(), []);
+}
