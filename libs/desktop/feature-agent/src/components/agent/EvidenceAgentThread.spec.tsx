@@ -15,6 +15,73 @@ const idleConversation: EvidenceAgentThreadProps['conversation'] = {
 };
 
 describe('EvidenceAgentThread', () => {
+  it('shows severity-ordered sensor findings and names the changed objects and relationships', async () => {
+    const parts = [
+      {
+        toolName: 'run_sensors',
+        result: JSON.stringify({
+          issues: [
+            { severity: 'warn', message: '需要确认交付日期' },
+            { severity: 'block', message: '缺少约定的付款方' },
+            { severity: 'info', message: '关键字段齐全' },
+          ],
+        }),
+      },
+      {
+        toolName: 'apply_model_patch',
+        result: {
+          content: [
+            {
+              type: 'text',
+              text: JSON.stringify({
+                changes: [
+                  {
+                    id: 'order',
+                    kind: 'entity',
+                    label: '采购单',
+                    change: 'modified',
+                  },
+                  {
+                    id: 'proof',
+                    kind: 'relationship',
+                    label: '确认收货',
+                    change: 'removed',
+                  },
+                ],
+              }),
+            },
+          ],
+        },
+      },
+    ];
+    render(
+      <EvidenceAgentThread
+        conversation={{
+          ...idleConversation,
+          messages: [
+            {
+              id: 'reply',
+              role: 'assistant',
+              content: parts.map((part) => ({
+                ...part,
+                args: {},
+                type: 'tool-call',
+                toolCallId: part.toolName,
+              })),
+            },
+          ],
+        }}
+      />,
+    );
+    fireEvent.click(await screen.findByText('传感器体检 · 2 项问题'));
+    expect(
+      screen.getAllByRole('listitem').map((item) => item.textContent),
+    ).toEqual(['缺少约定的付款方', '需要确认交付日期', '关键字段齐全']);
+    fireEvent.click(screen.getByText('应用模型补丁 · 已完成'));
+    expect(screen.getByText('修改对象 · 采购单')).toBeVisible();
+    expect(screen.getByText('删除关系 · 确认收货')).toBeVisible();
+    expect(screen.queryByText(/"severity"/)).toBeNull();
+  });
   it('places a patch after its own assistant message, defaulting to the latest assistant reply', () => {
     const conversation: EvidenceAgentThreadProps['conversation'] = {
       ...idleConversation,

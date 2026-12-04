@@ -11,6 +11,8 @@ import {
 } from '@evidence-poc/desktop-ui-chat';
 import type { AgentConversation } from '../../state/useAgentConversation';
 
+import { EvidenceToolUis } from './toolUis';
+
 const convertMessage = (message: ThreadMessageLike) => message;
 const noWelcome = () => null;
 const ignoreMessage = async () => undefined;
@@ -126,6 +128,7 @@ export const EvidenceAgentThread = ({
 
   return (
     <ExternalThreadProvider adapter={adapter}>
+      <EvidenceToolUis />
       <div
         className="flex min-h-0 flex-1 flex-col text-sm [&_.aui-user-message-content]:bg-accent [&_.aui-user-message-content]:px-3"
         data-evidence-agent-thread=""

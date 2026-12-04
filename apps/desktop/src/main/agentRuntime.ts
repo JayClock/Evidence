@@ -14,6 +14,7 @@ import {
 import {
   applyModelPatches,
   createDomainGraph,
+  diffDomainModels,
   MODEL_OPERATORS,
   ModelMutationError,
   primaryNodeIdOf,
@@ -307,8 +308,22 @@ export const createAgentRuntime = ({
             message: `${issue.path}: ${issue.message}`,
           }))
         : [];
+    const changes: NonNullable<McpPatchResult['changes']>[number][] = [];
+    if (transaction && live) {
+      const diff = diffDomainModels(snapshot.document, live.document);
+      for (const [kind, items] of [
+        ['entity', [...diff.contexts, ...diff.entities]],
+        ['relationship', diff.relationships],
+      ] as const) {
+        for (const { id, label, changeType } of items) {
+          if (changeType !== 'unchanged')
+            changes.push({ id, label, kind, change: changeType });
+        }
+      }
+    }
     return {
       ...result,
+      ...(changes.length > 0 && { changes }),
       revision: live?.revision ?? snapshot.revision,
       undoable: transaction !== undefined,
       diagnostics,

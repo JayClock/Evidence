@@ -89,6 +89,46 @@ const setup = (options: Partial<AgentRuntimeOptions> = {}) => {
 };
 
 describe('ACP editor runtime', () => {
+  it('includes the committed display names in the result of each modeling tool', async () => {
+    const { runtime, fake, token } = setup();
+    fake.prompt.mockImplementation(async () => {
+      expect(
+        await runtime.requestSessionPatch(
+          {
+            ...patch,
+            patches: [
+              { op: 'replace', path: '/entities/0/label', value: '采购方' },
+              {
+                op: 'replace',
+                path: '/relationships/0/label',
+                value: '核对交付',
+              },
+            ],
+          },
+          token(),
+        ),
+      ).toMatchObject({
+        success: true,
+        changes: expect.arrayContaining([
+          {
+            id: document.entities[0].id,
+            label: '采购方',
+            kind: 'entity',
+            change: 'modified',
+          },
+          {
+            id: document.relationships[0].id,
+            label: '核对交付',
+            kind: 'relationship',
+            change: 'modified',
+          },
+        ]),
+      });
+    });
+    await runtime.prompt('更新名称', { kind: 'canvas' }, 1, []);
+    expect(fake.prompt).toHaveBeenCalledOnce();
+    runtime.dispose();
+  });
   it('starts lazily, pins focus and streams throughout a reused session', async () => {
     const { runtime, fake, sessions, token, events, emit } = setup();
     expect(fake.start).not.toHaveBeenCalled();

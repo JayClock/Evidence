@@ -4,6 +4,9 @@ import type { AgentStreamEvent } from '@evidence-poc/desktop-contracts/agentIpc'
 type Part = Exclude<ThreadMessageLike['content'], string>[number];
 type ToolPart = Extract<Part, { type: 'tool-call' }> & { toolCallId: string };
 
+const evidenceToolName = (name: string) =>
+  name.replace(/^(?:mcp__evidence-mcp__|evidence-mcp\/)/, '');
+
 /** Overlay execution results on the assembled assistant message. */
 export class AgentTurnMessages {
   private finished: Part[] = [];
@@ -19,7 +22,7 @@ export class AgentTurnMessages {
           part.type === 'tool-call'
             ? {
                 type: 'tool-call',
-                toolName: part.toolName,
+                toolName: evidenceToolName(part.toolName),
                 toolCallId: part.toolCallId,
                 argsText: JSON.stringify(part.input ?? {}),
               }
@@ -38,7 +41,7 @@ export class AgentTurnMessages {
         this.tools.set(event.toolCallId, {
           type: 'tool-call',
           toolCallId: event.toolCallId,
-          toolName: event.toolName,
+          toolName: evidenceToolName(event.toolName),
           argsText: JSON.stringify(event.input ?? {}),
         });
         break;
@@ -48,7 +51,7 @@ export class AgentTurnMessages {
           ...tool,
           type: 'tool-call',
           toolCallId: event.toolCallId,
-          toolName: event.toolName,
+          toolName: evidenceToolName(event.toolName),
           result: event.output ?? null,
           isError: event.isError,
         });

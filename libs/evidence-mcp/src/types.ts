@@ -110,6 +110,13 @@ export type McpPatchResult = ModelPatchResult & {
   revision: number;
   undoable: boolean;
   diagnostics: readonly McpSensorIssue[];
+  /** Display names from the exact snapshots on either side of this tool call. */
+  changes?: ReadonlyArray<{
+    id: string;
+    label: string;
+    kind: 'entity' | 'relationship';
+    change: 'added' | 'modified' | 'removed';
+  }>;
 };
 
 /** Logical contexts and the dependencies that cross their boundaries. */
