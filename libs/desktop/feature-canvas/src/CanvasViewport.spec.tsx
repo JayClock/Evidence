@@ -237,6 +237,8 @@ describe('CanvasViewport', () => {
 
     const dock = screen.getByRole('region', { name: '画布 AI 对话' });
     expect(dock).toHaveAttribute('data-canvas-ai', 'dock');
+    expect(dock.parentElement).toHaveClass('max-w-[680px]');
+    expect(dock.parentElement).toContainElement(input);
     expect(dock).toHaveFocus();
     expect(within(dock).getByText('当前焦点 · 交付请求')).toBeVisible();
     expect(within(dock).queryByRole('button', { name: '清空会话' })).toBeNull();
@@ -250,16 +252,14 @@ describe('CanvasViewport', () => {
     expect(input).toBeVisible();
   });
 
-  it('opens AI settings from the dock and clears only an idle conversation with messages', () => {
+  it('clears only an idle conversation with messages', () => {
     const onClear = vi.fn();
-    const onOpenSettings = vi.fn();
     const aiSession = {
       open: true,
       hasMessages: true,
       onOpen: vi.fn(),
       onClose: vi.fn(),
       onClear,
-      onOpenSettings,
       content: null,
     };
     const props = {
@@ -290,8 +290,7 @@ describe('CanvasViewport', () => {
     expect(clear).toBeDisabled();
     fireEvent.click(clear);
     expect(onClear).not.toHaveBeenCalled();
-    fireEvent.click(controls.getByRole('button', { name: '配置模型' }));
-    expect(onOpenSettings).toHaveBeenCalledOnce();
+    expect(controls.queryByRole('button', { name: '配置模型' })).toBeNull();
 
     rerender(
       <CanvasViewport

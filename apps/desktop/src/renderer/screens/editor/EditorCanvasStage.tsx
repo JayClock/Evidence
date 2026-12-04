@@ -311,7 +311,6 @@ export const EditorCanvasStage = ({
     onOpen: openCanvasAi,
     onClose: closeCanvasAi,
     onClear: agent.reset,
-    onOpenSettings: ai?.openSettings,
     content: (
       <EvidenceAgentThread
         conversation={agent}

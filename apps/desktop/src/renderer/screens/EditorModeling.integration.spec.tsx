@@ -447,7 +447,7 @@ describe('Editor modeling and patch review', () => {
     expect(api.calls.persistence).toHaveLength(0);
   });
 
-  it('shows the configured model and CLI, opens settings from the dock, and clears messages without losing the selection', async () => {
+  it('shows the configured model and CLI, opens settings from the engine menu, and clears messages without losing the selection', async () => {
     const api = readyProject();
     const builtin = aiConfigStatus({
       activeModelName: 'deepseek-chat',
@@ -500,7 +500,10 @@ describe('Editor modeling and patch review', () => {
     expect(within(dock).getByText('核对交付期限')).toBeVisible();
     const clear = within(dock).getByRole('button', { name: '清空会话' });
     await waitFor(() => expect(clear).toBeEnabled());
-    fireEvent.click(within(dock).getByRole('button', { name: '配置模型' }));
+    fireEvent.keyDown(screen.getByRole('button', { name: /切换对话引擎/ }), {
+      key: 'Enter',
+    });
+    fireEvent.click(screen.getByRole('menuitem', { name: '配置模型…' }));
     const settings = screen.getByRole('dialog', { name: 'AI 模型与服务配置' });
     expect(
       within(settings).getByRole('tab', { name: '本地 CLI 助手' }),
@@ -510,6 +513,9 @@ describe('Editor modeling and patch review', () => {
     fireEvent.click(clear);
     expect(clear).toBeDisabled();
     expect(dock).toBeVisible();
+    expect(
+      within(dock).getByRole('heading', { name: '画布 AI 对话已就绪' }),
+    ).toBeVisible();
     expect(within(dock).queryByText('核对交付期限')).toBeNull();
     expect(within(dock).getByText('当前焦点 · 交付请求')).toBeVisible();
     expect(input).toHaveAttribute(

@@ -181,7 +181,6 @@ export interface CanvasAiControls {
   onOpen: () => void;
   onClose: () => void;
   onClear?: () => void;
-  onOpenSettings?: () => void;
   content: ReactNode;
 }
 
@@ -1201,7 +1200,7 @@ const CanvasSurface = ({
         )}
         <div
           className={cn(
-            'mx-auto mt-auto flex min-h-0 w-full max-w-[600px] flex-col gap-2',
+            'mx-auto mt-auto flex min-h-0 w-full max-w-[680px] flex-col gap-2',
             flowHighlight && 'px-2',
           )}
         >

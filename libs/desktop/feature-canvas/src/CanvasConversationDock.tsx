@@ -1,12 +1,5 @@
 import { Badge, Button, KbdChord, cn } from '@evidence-poc/desktop-ui-kit';
-import {
-  Bot,
-  ChevronDown,
-  Maximize2,
-  Minimize2,
-  SlidersHorizontal,
-  Trash2,
-} from 'lucide-react';
+import { Bot, ChevronDown, Maximize2, Minimize2, Trash2 } from 'lucide-react';
 import { useRef, useState, type RefObject } from 'react';
 import type { CanvasAiControls } from './CanvasViewport';
 
@@ -55,7 +48,7 @@ export function CanvasConversationDock({
         maxHeight,
       }}
       className={cn(
-        'pointer-events-auto min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-hud',
+        '@container/dock pointer-events-auto min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-hud',
         session.open && 'flex',
       )}
     >
@@ -63,7 +56,7 @@ export function CanvasConversationDock({
         type="button"
         aria-label="调整对话高度，使用上下方向键"
         aria-controls={id}
-        className="group flex h-3 w-full shrink-0 cursor-ns-resize touch-none items-center justify-center select-none focus-visible:outline-ring"
+        className="group flex h-3 w-full shrink-0 cursor-ns-resize touch-none items-center justify-center bg-background select-none focus-visible:outline-ring"
         onPointerDown={(event) => {
           if (event.button !== 0 || drag.current || !ref.current) return;
           drag.current = {
@@ -99,28 +92,42 @@ export function CanvasConversationDock({
           className="h-1 w-10 rounded-full bg-border-strong group-hover:bg-primary"
         />
       </button>
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border px-3 pb-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <h2 className="flex items-center gap-1.5 text-xs font-semibold">
+      <div className="flex shrink-0 items-center gap-2 border-b border-border bg-background px-3 pb-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <h2 className="flex shrink-0 items-center gap-1.5 text-xs font-semibold whitespace-nowrap">
             <Bot aria-hidden className="size-4 text-primary" />
             画布 AI 对话
           </h2>
           {focusLabel ? (
-            <Badge variant={whatIf ? 'warning' : 'info'} className="max-w-full">
+            <Badge
+              variant={whatIf ? 'warning' : 'info'}
+              className="min-w-0 shrink"
+              title={focusLabel}
+            >
               <span className="truncate">当前焦点 · {focusLabel}</span>
             </Badge>
           ) : (
-            <Badge>单线程 · 绑定画布</Badge>
+            <Badge className="min-w-0 shrink">
+              <span className="truncate">单线程 · 绑定画布</span>
+            </Badge>
           )}
           {busy && (
-            <span role="status" className="text-xs text-muted-foreground">
+            <span
+              role="status"
+              className="shrink-0 text-xs whitespace-nowrap text-muted-foreground @max-sm/dock:sr-only"
+            >
               思考中…
             </span>
           )}
         </div>
-        <div className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-1">
+        <div className="ms-auto flex shrink-0 items-center gap-1 [&_svg]:size-3.5">
           {busy && onStop && (
-            <Button type="button" variant="outline" size="xs" onClick={onStop}>
+            <Button
+              type="button"
+              variant="destructive"
+              size="xs"
+              onClick={onStop}
+            >
               停止
             </Button>
           )}
@@ -128,17 +135,21 @@ export function CanvasConversationDock({
             type="button"
             variant="ghost"
             size="xs"
+            title={expanded ? '标准高度' : '展开阅读'}
             aria-pressed={expanded}
             onClick={() => setExpanded((value) => !value)}
           >
             {expanded ? <Minimize2 aria-hidden /> : <Maximize2 aria-hidden />}
-            {expanded ? '标准高度' : '展开阅读'}
+            <span className="@max-lg/dock:sr-only">
+              {expanded ? '标准高度' : '展开阅读'}
+            </span>
           </Button>
           {session.onClear && (
             <Button
               type="button"
               variant="ghost"
               size="xs"
+              title="清空会话"
               disabled={busy || session.hasPendingPatch || !session.hasMessages}
               onClick={() => {
                 ref.current?.focus();
@@ -146,18 +157,7 @@ export function CanvasConversationDock({
               }}
             >
               <Trash2 aria-hidden />
-              清空会话
-            </Button>
-          )}
-          {session.onOpenSettings && (
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              onClick={session.onOpenSettings}
-            >
-              <SlidersHorizontal aria-hidden />
-              配置模型
+              <span className="@max-lg/dock:sr-only">清空会话</span>
             </Button>
           )}
           <Button
@@ -169,7 +169,7 @@ export function CanvasConversationDock({
           >
             <ChevronDown aria-hidden />
             收起
-            <span aria-hidden>
+            <span aria-hidden className="@max-lg/dock:hidden">
               <KbdChord chord="Esc" />
             </span>
           </Button>
