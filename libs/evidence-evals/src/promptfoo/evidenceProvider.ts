@@ -7,10 +7,17 @@ import {
   type SessionUpdate,
 } from '@agentclientprotocol/sdk';
 import {
+  getSupportedThinkingLevels,
+  type ModelThinkingLevel,
+} from '@earendil-works/pi-ai';
+import {
+  composeEvidenceSystemPrompt,
   createIsolatedPiModelRuntime,
   createPiAcpHarnessAgent,
+  EVIDENCE_PROMPT_SECTIONS,
   PI_AGENT_DIR_ENV,
   type PiSessionUsage,
+  type PromptSectionKey,
 } from '@evidence-poc/evidence-agent';
 import {
   createEvidenceMcpServer,
@@ -44,12 +51,39 @@ export interface EvidenceMetadata {
   sensorOutcome: SensorOutcome;
 }
 
+interface ProviderConfig {
+  providerId?: string;
+  modelId?: string;
+  thinkingLevel?: ModelThinkingLevel;
+  omitPromptSections?: readonly PromptSectionKey[];
+}
+
 /** @public Loaded by Promptfoo from the suite configuration. */
 export default class EvidenceProvider implements ApiProvider {
-  private readonly provider = process.env.EVIDENCE_EVAL_PROVIDER ?? 'openai';
-  private readonly modelId = process.env.EVIDENCE_EVAL_MODEL ?? 'gpt-4.1-mini';
+  private readonly provider: string;
+  private readonly modelId: string;
+  private readonly thinkingLevel?: ModelThinkingLevel;
+  private readonly omit?: readonly PromptSectionKey[];
+
+  constructor({ config = {} }: { config?: ProviderConfig } = {}) {
+    this.provider =
+      config.providerId ?? process.env.EVIDENCE_EVAL_PROVIDER ?? 'openai';
+    this.modelId =
+      config.modelId ?? process.env.EVIDENCE_EVAL_MODEL ?? 'gpt-4.1-mini';
+    this.thinkingLevel = config.thinkingLevel;
+    const omit = config.omitPromptSections;
+    if (
+      omit !== undefined &&
+      (!Array.isArray(omit) ||
+        omit.some((key) => !Object.hasOwn(EVIDENCE_PROMPT_SECTIONS, key)))
+    ) {
+      throw new Error(`Invalid omitPromptSections: ${JSON.stringify(omit)}`);
+    }
+    this.omit = omit;
+  }
+
   id() {
-    return `evidence-pi:${this.provider}:${this.modelId}`;
+    return `evidence-pi:${this.provider}:${this.modelId}:${this.thinkingLevel ?? 'default'}:omit-${this.omit?.join(',') || 'none'}`;
   }
 
   async callApi(
@@ -78,7 +112,10 @@ export default class EvidenceProvider implements ApiProvider {
       },
       getModelOptions: async () => {
         const agentDir = process.env[PI_AGENT_DIR_ENV] ?? directory;
-        const key = process.env.EVIDENCE_EVAL_API_KEY;
+        const key =
+          this.provider === (process.env.EVIDENCE_EVAL_PROVIDER ?? 'openai')
+            ? process.env.EVIDENCE_EVAL_API_KEY
+            : undefined;
         const modelRuntime = await createIsolatedPiModelRuntime(
           agentDir,
           key ? { [this.provider]: key } : {},
@@ -90,7 +127,17 @@ export default class EvidenceProvider implements ApiProvider {
           throw new Error(
             `Model unavailable: ${this.id()}. Configure the Pi model and its API key.`,
           );
-        return { agentDir, modelRuntime, model };
+        if (
+          this.thinkingLevel !== undefined &&
+          !getSupportedThinkingLevels(model).includes(this.thinkingLevel)
+        )
+          throw new Error(`Unsupported thinking level: ${this.id()}`);
+        return {
+          agentDir,
+          modelRuntime,
+          model,
+          thinkingLevel: this.thinkingLevel,
+        };
       },
     });
     const toolCalls: ToolUpdate[] = [];
@@ -135,7 +182,21 @@ export default class EvidenceProvider implements ApiProvider {
       );
       const { sessionId } = await agent.request(
         'session/new',
-        { cwd: directory, mcpServers: [] },
+        {
+          cwd: directory,
+          mcpServers: [],
+          ...(this.omit && {
+            systemPrompt: {
+              mode: 'override',
+              content: [
+                {
+                  type: 'text',
+                  text: composeEvidenceSystemPrompt({ omit: this.omit }),
+                },
+              ],
+            },
+          }),
+        },
         requestOptions,
       );
       for (const text of [prompt, ...turns]) {

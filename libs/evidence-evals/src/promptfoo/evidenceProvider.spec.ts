@@ -3,9 +3,22 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import {
+  composeEvidenceSystemPrompt,
+  WORKFLOW_PROMPT,
+} from '@evidence-poc/evidence-agent';
 import { expect, it, vi } from 'vitest';
 import { gradeSensors } from '../graders/sensorAssertions.js';
 import EvidenceProvider, { type EvidenceMetadata } from './evidenceProvider.js';
+
+it('rejects unknown ablation keys before running any model calls', () => {
+  expect(
+    () =>
+      new EvidenceProvider(
+        JSON.parse('{"config":{"omitPromptSections":["whatif"]}}'),
+      ),
+  ).toThrow('omitPromptSections');
+});
 
 it('plays two turns through ACP and the MCP registry and grades the committed result', async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'evidence-provider-test-'));
@@ -46,8 +59,11 @@ it('plays two turns through ACP and the MCP registry and grades the committed re
     { content: '已登记退货申请。' },
   ];
   let calls = 0;
+  const requests = vi.fn();
   const server = createServer(async (req, res) => {
-    for await (const chunk of req) void chunk;
+    let body = '';
+    for await (const chunk of req) body += chunk.toString();
+    requests(JSON.parse(body));
     const delta = transcript[calls++];
     const event = (payload: object) =>
       `data: ${JSON.stringify({ id: 'reply-' + calls, model: 'fixture', ...payload })}\n\n`;
@@ -88,16 +104,28 @@ it('plays two turns through ACP and the MCP registry and grades the committed re
           fixture: {
             api: 'openai-completions',
             baseUrl: `http://127.0.0.1:${port}/v1`,
-            models: [{ id: 'fixture' }],
+            apiKey: 'fixture',
+            models: [{ id: 'fixture', reasoning: true }],
           },
         },
       }),
     );
     vi.stubEnv('EVIDENCE_PI_AGENT_DIR', dir);
-    vi.stubEnv('EVIDENCE_EVAL_PROVIDER', 'fixture');
-    vi.stubEnv('EVIDENCE_EVAL_API_KEY', 'fixture');
-    vi.stubEnv('EVIDENCE_EVAL_MODEL', 'fixture');
-    const result = await new EvidenceProvider().callApi('退货可能入库。', {
+    vi.stubEnv('EVIDENCE_EVAL_PROVIDER', 'other-provider');
+    vi.stubEnv('EVIDENCE_EVAL_MODEL', 'other-model');
+    expect(new EvidenceProvider().id()).toBe(
+      'evidence-pi:other-provider:other-model:default:omit-none',
+    );
+    const provider = new EvidenceProvider({
+      config: {
+        providerId: 'fixture',
+        modelId: 'fixture',
+        thinkingLevel: 'low',
+        omitPromptSections: ['workflow'],
+      },
+    });
+    expect(provider.id()).toBe('evidence-pi:fixture:fixture:low:omit-workflow');
+    const result = await provider.callApi('退货可能入库。', {
       prompt: { raw: '退货', label: 'test' },
       vars: { turns: ['确认登记。'] },
     });
@@ -106,6 +134,15 @@ it('plays two turns through ACP and the MCP registry and grades the committed re
       tokenUsage: { prompt: 200, completion: 16, total: 216 },
       cost: 0,
     });
+    expect(requests.mock.calls[0][0]).toMatchObject({
+      model: 'fixture',
+      reasoning_effort: 'low',
+    });
+    const systemMessage = requests.mock.calls[0][0].messages[0].content;
+    expect(systemMessage).toContain(
+      composeEvidenceSystemPrompt({ omit: ['workflow'] }),
+    );
+    expect(systemMessage).not.toContain(WORKFLOW_PROMPT);
     const metadata = result.metadata as EvidenceMetadata;
     expect(metadata.turnEnds[0]).toBe(0);
     expect(metadata.beforeDocument.entities).toHaveLength(0);
