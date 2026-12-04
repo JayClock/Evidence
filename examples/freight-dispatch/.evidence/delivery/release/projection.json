@@ -488,7 +488,7 @@
   ],
   "diagnostics": [],
   "digests": {
-    "model": "sha256:3ba31287706c5033d1487f69be5516ab802d198cc6c35d1c9fc3ebec63df7211"
+    "model": "sha256:39d99cc15ecaa203703c0a2ac73d302383dd92e08c202f9940658a7235c23394"
   },
   "hypermedia": [],
   "hypermediaFormat": "hal",
@@ -4516,20 +4516,6 @@
             "attribute": "expired_at",
             "entityRef": "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b"
           }
-        },
-        {
-          "bindings": {
-            "bill": {
-              "ref": "7d907933-1d49-5cf9-938b-3e695b1a4e7b"
-            },
-            "quote": {
-              "ref": "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b"
-            }
-          },
-          "expression": "bill.signed_at >= quote.started_at && bill.signed_at <= quote.expired_at && bill.base_minor == quote.base_minor && bill.surcharge_minor == quote.surcharge_minor && bill.deliver_by == quote.deliver_by",
-          "id": "rule.waybill-quote",
-          "kind": "precondition",
-          "resultType": "bool"
         }
       ],
       "shape": "singleton",
@@ -4713,21 +4699,6 @@
           "target": {
             "attribute": "paid_minor",
             "entityRef": "e3b3cdc3-ec40-5c50-83d4-d102866addd1"
-          }
-        },
-        {
-          "bindings": {
-            "payment": {
-              "ref": "e3b3cdc3-ec40-5c50-83d4-d102866addd1"
-            }
-          },
-          "expression": "payment.paid_minor",
-          "id": "rule.invoice-amount",
-          "kind": "derivation",
-          "resultType": "int",
-          "target": {
-            "attribute": "invoiced_minor",
-            "entityRef": "a8a02748-5b96-5a8c-a0c5-c486d7d9e858"
           }
         }
       ],
@@ -5395,21 +5366,6 @@
       "rules": [
         {
           "bindings": {
-            "statement": {
-              "ref": "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
-            }
-          },
-          "expression": "statement.payable_minor",
-          "id": "rule.freight-paid",
-          "kind": "derivation",
-          "resultType": "int",
-          "target": {
-            "attribute": "paid_minor",
-            "entityRef": "e3b3cdc3-ec40-5c50-83d4-d102866addd1"
-          }
-        },
-        {
-          "bindings": {
             "arrival": {
               "ref": "3197146f-effb-5209-9879-6e8e738f3236"
             },
@@ -5456,7 +5412,11 @@
           "expression": "statement.signoff_id == signoff.id && signoff.confirmed_at <= statement.signed_at",
           "id": "rule.settlement-signoff",
           "kind": "precondition",
-          "resultType": "bool"
+          "resultType": "bool",
+          "trigger": {
+            "event": "before_emit",
+            "subjectRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
+          }
         }
       ],
       "shape": "collection",
@@ -5583,22 +5543,7 @@
           "status": 422
         }
       ],
-      "rules": [
-        {
-          "bindings": {
-            "signoff": {
-              "ref": "9e93b844-2d83-5013-92ab-08d5b1963d1b"
-            },
-            "statement": {
-              "ref": "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
-            }
-          },
-          "expression": "statement.signoff_id == signoff.id && signoff.confirmed_at <= statement.signed_at",
-          "id": "rule.settlement-signoff",
-          "kind": "precondition",
-          "resultType": "bool"
-        }
-      ],
+      "rules": [],
       "shape": "collection",
       "stamped": [
         {
@@ -5986,7 +5931,12 @@
           "expression": "arrival.confirmed_at > delivery.expired_at",
           "id": "rule.late-arrival",
           "kind": "breach",
-          "resultType": "bool"
+          "resultType": "bool",
+          "trigger": {
+            "event": "on_emit",
+            "requestRef": "00b1db17-3200-570d-b681-29c7953cbfb9",
+            "subjectRef": "3197146f-effb-5209-9879-6e8e738f3236"
+          }
         },
         {
           "bindings": {
@@ -6004,24 +5954,6 @@
           "target": {
             "attribute": "late_days",
             "entityRef": "3197146f-effb-5209-9879-6e8e738f3236"
-          }
-        },
-        {
-          "bindings": {
-            "arrival": {
-              "ref": "3197146f-effb-5209-9879-6e8e738f3236"
-            },
-            "bill": {
-              "ref": "7d907933-1d49-5cf9-938b-3e695b1a4e7b"
-            }
-          },
-          "expression": "cel.bind(deduction, arrival.late_days * bill.daily_penalty_minor, deduction < bill.freight_minor ? deduction : bill.freight_minor)",
-          "id": "rule.late-deduction",
-          "kind": "derivation",
-          "resultType": "int",
-          "target": {
-            "attribute": "penalty_minor",
-            "entityRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
           }
         }
       ],
@@ -6564,38 +6496,6 @@
             "attribute": "expired_at",
             "entityRef": "00b1db17-3200-570d-b681-29c7953cbfb9"
           }
-        },
-        {
-          "bindings": {
-            "arrival": {
-              "ref": "3197146f-effb-5209-9879-6e8e738f3236"
-            },
-            "delivery": {
-              "ref": "00b1db17-3200-570d-b681-29c7953cbfb9"
-            }
-          },
-          "expression": "arrival.confirmed_at > delivery.expired_at",
-          "id": "rule.late-arrival",
-          "kind": "breach",
-          "resultType": "bool"
-        },
-        {
-          "bindings": {
-            "arrival": {
-              "ref": "3197146f-effb-5209-9879-6e8e738f3236"
-            },
-            "delivery": {
-              "ref": "00b1db17-3200-570d-b681-29c7953cbfb9"
-            }
-          },
-          "expression": "arrival.confirmed_at <= delivery.expired_at ? 0 : ((arrival.confirmed_at - delivery.expired_at).getMilliseconds() + 86399999) / 86400000",
-          "id": "rule.late-days",
-          "kind": "derivation",
-          "resultType": "int",
-          "target": {
-            "attribute": "late_days",
-            "entityRef": "3197146f-effb-5209-9879-6e8e738f3236"
-          }
         }
       ],
       "shape": "singleton",
@@ -6788,57 +6688,6 @@
           "bindings": {
             "bill": {
               "ref": "7d907933-1d49-5cf9-938b-3e695b1a4e7b"
-            }
-          },
-          "expression": "bill.deliver_by",
-          "id": "rule.delivery-deadline",
-          "kind": "derivation",
-          "resultType": "timestamp",
-          "target": {
-            "attribute": "expired_at",
-            "entityRef": "00b1db17-3200-570d-b681-29c7953cbfb9"
-          }
-        },
-        {
-          "bindings": {
-            "arrival": {
-              "ref": "3197146f-effb-5209-9879-6e8e738f3236"
-            },
-            "bill": {
-              "ref": "7d907933-1d49-5cf9-938b-3e695b1a4e7b"
-            }
-          },
-          "expression": "cel.bind(deduction, arrival.late_days * bill.daily_penalty_minor, deduction < bill.freight_minor ? deduction : bill.freight_minor)",
-          "id": "rule.late-deduction",
-          "kind": "derivation",
-          "resultType": "int",
-          "target": {
-            "attribute": "penalty_minor",
-            "entityRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
-          }
-        },
-        {
-          "bindings": {
-            "bill": {
-              "ref": "7d907933-1d49-5cf9-938b-3e695b1a4e7b"
-            },
-            "statement": {
-              "ref": "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
-            }
-          },
-          "expression": "bill.freight_minor - statement.penalty_minor",
-          "id": "rule.net-freight",
-          "kind": "derivation",
-          "resultType": "int",
-          "target": {
-            "attribute": "payable_minor",
-            "entityRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
-          }
-        },
-        {
-          "bindings": {
-            "bill": {
-              "ref": "7d907933-1d49-5cf9-938b-3e695b1a4e7b"
             },
             "quote": {
               "ref": "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b"
@@ -6847,7 +6696,11 @@
           "expression": "bill.signed_at >= quote.started_at && bill.signed_at <= quote.expired_at && bill.base_minor == quote.base_minor && bill.surcharge_minor == quote.surcharge_minor && bill.deliver_by == quote.deliver_by",
           "id": "rule.waybill-quote",
           "kind": "precondition",
-          "resultType": "bool"
+          "resultType": "bool",
+          "trigger": {
+            "event": "before_emit",
+            "subjectRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b"
+          }
         },
         {
           "bindings": {

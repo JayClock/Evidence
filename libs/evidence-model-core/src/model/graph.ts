@@ -14,6 +14,7 @@ import {
   isContextEntity,
   isContractEntity,
   isEvidenceEntity,
+  decisionRequestRef,
   isFulfillmentConfirmation,
   isFulfillmentRequest,
   isParticipantEntity,
@@ -348,10 +349,12 @@ export function createDomainGraph(document: DomainModelDocument): DomainGraph {
       confirmationRoles,
       proofs,
       completionRules: document.rules.filter(
-        (rule) => rule.kind === 'completion' && rulesBinding(rule, request.id),
+        (rule) =>
+          rule.kind === 'completion' && decisionRequestRef(rule) === request.id,
       ),
       breachRules: document.rules.filter(
-        (rule) => rule.kind === 'breach' && rulesBinding(rule, request.id),
+        (rule) =>
+          rule.kind === 'breach' && decisionRequestRef(rule) === request.id,
       ),
     };
   };

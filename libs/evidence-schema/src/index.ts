@@ -138,6 +138,7 @@ export {
   RULE_KINDS,
   RULE_KIND_LABELS,
   isBooleanRuleKind,
+  decisionRequestRef,
   isDerivationRule,
   isRuleBinding,
   isRuleKind,

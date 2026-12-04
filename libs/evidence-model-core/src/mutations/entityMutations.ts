@@ -300,6 +300,8 @@ export const entityReferences = (
     if (
       rule.contextRef === entityId ||
       rule.target?.entityRef === entityId ||
+      rule.trigger?.subjectRef === entityId ||
+      rule.trigger?.requestRef === entityId ||
       Object.values(rule.bindings).some(
         (binding) => 'ref' in binding && binding.ref === entityId,
       )

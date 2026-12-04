@@ -188,6 +188,16 @@ export const RuleASTSchema = z
   });
 export type RuleAST = z.infer<typeof RuleASTSchema>;
 
+/** Request whose outcome this rule decides, independent of the values it reads. */
+export function decisionRequestRef(
+  rule: Pick<RuleAST, 'kind' | 'trigger'>,
+): string | undefined {
+  if (rule.kind !== 'completion' && rule.kind !== 'breach') return undefined;
+  return rule.trigger?.event === 'on_deadline'
+    ? rule.trigger.subjectRef
+    : rule.trigger?.requestRef;
+}
+
 export function isRuleKind(value: unknown): value is RuleKind {
   return isVocabularyId(RULE_KIND_DEFINITIONS, value);
 }

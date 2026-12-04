@@ -302,7 +302,7 @@
   ],
   "diagnostics": [],
   "digests": {
-    "model": "sha256:12d646b252e1e93cf50941a5c9403803dab31b9f178b3c3e73d54e7b142db169"
+    "model": "sha256:f4d8bbcbf7de0ee01a81475aeae004a6b2ca37cd7e93b06e30183844f7ec6810"
   },
   "hypermedia": [],
   "hypermediaFormat": "hal",
@@ -2468,7 +2468,12 @@
           "expression": "confirmed.request_id == goal.id && confirmed.confirmed_at >= goal.started_at && cel.bind(credited, receipts.filter(r, goal.id in r.request_ids && r.annual_confirmation_id == confirmed.id && r.confirmed_at >= confirmed.confirmed_at && r.confirmed_at <= goal.expired_at), size(credited) >= goal.required_count && credited.all(r, credited.exists_one(other, other.outcome_id == r.outcome_id)))",
           "id": "rule.request.annual-target-completed",
           "kind": "completion",
-          "resultType": "bool"
+          "resultType": "bool",
+          "trigger": {
+            "event": "on_emit",
+            "requestRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
+            "subjectRef": "9c9ffc88-9178-535c-8a57-455e218ad34b"
+          }
         },
         {
           "bindings": {
@@ -2486,61 +2491,11 @@
           "expression": "confirmed.request_id == goal.id && confirmed.confirmed_at >= goal.started_at && cel.bind(credited, receipts.filter(r, goal.id in r.request_ids && r.quarter_confirmation_id == confirmed.id && r.confirmed_at >= confirmed.confirmed_at && r.confirmed_at <= goal.expired_at), size(credited) >= goal.required_count && credited.all(r, credited.exists_one(other, other.outcome_id == r.outcome_id)))",
           "id": "rule.request.quarterly-target-completed",
           "kind": "completion",
-          "resultType": "bool"
-        },
-        {
-          "bindings": {
-            "achievement": {
-              "ref": "9c9ffc88-9178-535c-8a57-455e218ad34b"
-            },
-            "lock": {
-              "ref": "b1d8609e-b088-5f32-b71c-17d8cdb739bf"
-            },
-            "quarter": {
-              "ref": "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
-            },
-            "review": {
-              "ref": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd"
-            },
-            "reviewed": {
-              "ref": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3"
-            }
-          },
-          "expression": "review.quarter_id == quarter.id && reviewed.achievement_id == achievement.id && quarter.id in achievement.request_ids && lock.review_id == reviewed.id && lock.confirmed_at >= reviewed.confirmed_at",
-          "id": "rule.review-before-lock",
-          "kind": "precondition",
-          "resultType": "bool"
-        },
-        {
-          "bindings": {
-            "achievement": {
-              "ref": "9c9ffc88-9178-535c-8a57-455e218ad34b"
-            },
-            "quarter": {
-              "ref": "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
-            },
-            "review": {
-              "ref": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd"
-            }
-          },
-          "expression": "review.quarter_id == quarter.id && review.achievement_id == achievement.id && quarter.id in achievement.request_ids",
-          "id": "rule.review-quarter",
-          "kind": "precondition",
-          "resultType": "bool"
-        },
-        {
-          "bindings": {
-            "achievement": {
-              "ref": "9c9ffc88-9178-535c-8a57-455e218ad34b"
-            }
-          },
-          "expression": "achievement.id",
-          "id": "rule.reviewed-achievement",
-          "kind": "derivation",
-          "resultType": "id",
-          "target": {
-            "attribute": "achievement_id",
-            "entityRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3"
+          "resultType": "bool",
+          "trigger": {
+            "event": "on_emit",
+            "requestRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+            "subjectRef": "9c9ffc88-9178-535c-8a57-455e218ad34b"
           }
         }
       ],
@@ -2663,21 +2618,6 @@
       "rules": [
         {
           "bindings": {
-            "confirmed": {
-              "ref": "fed64d3b-b48c-5e9c-8b95-7383e0981360"
-            }
-          },
-          "expression": "confirmed.id",
-          "id": "rule.achievement-annual",
-          "kind": "derivation",
-          "resultType": "id",
-          "target": {
-            "attribute": "annual_confirmation_id",
-            "entityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b"
-          }
-        },
-        {
-          "bindings": {
             "goal": {
               "ref": "6d76d7fb-564c-5308-98fe-ebb78073a92a"
             }
@@ -2690,24 +2630,6 @@
             "attribute": "request_id",
             "entityRef": "fed64d3b-b48c-5e9c-8b95-7383e0981360"
           }
-        },
-        {
-          "bindings": {
-            "confirmed": {
-              "ref": "fed64d3b-b48c-5e9c-8b95-7383e0981360"
-            },
-            "goal": {
-              "ref": "6d76d7fb-564c-5308-98fe-ebb78073a92a"
-            },
-            "receipts": {
-              "cardinality": "many",
-              "ref": "9c9ffc88-9178-535c-8a57-455e218ad34b"
-            }
-          },
-          "expression": "confirmed.request_id == goal.id && confirmed.confirmed_at >= goal.started_at && cel.bind(credited, receipts.filter(r, goal.id in r.request_ids && r.annual_confirmation_id == confirmed.id && r.confirmed_at >= confirmed.confirmed_at && r.confirmed_at <= goal.expired_at), size(credited) >= goal.required_count && credited.all(r, credited.exists_one(other, other.outcome_id == r.outcome_id)))",
-          "id": "rule.request.annual-target-completed",
-          "kind": "completion",
-          "resultType": "bool"
         }
       ],
       "shape": "collection",
@@ -2882,7 +2804,11 @@
           "expression": "review.quarter_id == quarter.id && reviewed.achievement_id == achievement.id && quarter.id in achievement.request_ids && lock.review_id == reviewed.id && lock.confirmed_at >= reviewed.confirmed_at",
           "id": "rule.review-before-lock",
           "kind": "precondition",
-          "resultType": "bool"
+          "resultType": "bool",
+          "trigger": {
+            "event": "before_emit",
+            "subjectRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf"
+          }
         }
       ],
       "shape": "collection",
@@ -3003,44 +2929,6 @@
         }
       ],
       "rules": [
-        {
-          "bindings": {
-            "reviewed": {
-              "ref": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3"
-            }
-          },
-          "expression": "reviewed.id",
-          "id": "rule.lock-review",
-          "kind": "derivation",
-          "resultType": "id",
-          "target": {
-            "attribute": "review_id",
-            "entityRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf"
-          }
-        },
-        {
-          "bindings": {
-            "achievement": {
-              "ref": "9c9ffc88-9178-535c-8a57-455e218ad34b"
-            },
-            "lock": {
-              "ref": "b1d8609e-b088-5f32-b71c-17d8cdb739bf"
-            },
-            "quarter": {
-              "ref": "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
-            },
-            "review": {
-              "ref": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd"
-            },
-            "reviewed": {
-              "ref": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3"
-            }
-          },
-          "expression": "review.quarter_id == quarter.id && reviewed.achievement_id == achievement.id && quarter.id in achievement.request_ids && lock.review_id == reviewed.id && lock.confirmed_at >= reviewed.confirmed_at",
-          "id": "rule.review-before-lock",
-          "kind": "precondition",
-          "resultType": "bool"
-        },
         {
           "bindings": {
             "achievement": {
@@ -3177,21 +3065,6 @@
       "rules": [
         {
           "bindings": {
-            "confirmed": {
-              "ref": "60166131-ac92-54a2-a968-47d514c7fdd8"
-            }
-          },
-          "expression": "confirmed.id",
-          "id": "rule.achievement-quarter",
-          "kind": "derivation",
-          "resultType": "id",
-          "target": {
-            "attribute": "quarter_confirmation_id",
-            "entityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b"
-          }
-        },
-        {
-          "bindings": {
             "goal": {
               "ref": "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
             }
@@ -3204,24 +3077,6 @@
             "attribute": "request_id",
             "entityRef": "60166131-ac92-54a2-a968-47d514c7fdd8"
           }
-        },
-        {
-          "bindings": {
-            "confirmed": {
-              "ref": "60166131-ac92-54a2-a968-47d514c7fdd8"
-            },
-            "goal": {
-              "ref": "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
-            },
-            "receipts": {
-              "cardinality": "many",
-              "ref": "9c9ffc88-9178-535c-8a57-455e218ad34b"
-            }
-          },
-          "expression": "confirmed.request_id == goal.id && confirmed.confirmed_at >= goal.started_at && cel.bind(credited, receipts.filter(r, goal.id in r.request_ids && r.quarter_confirmation_id == confirmed.id && r.confirmed_at >= confirmed.confirmed_at && r.confirmed_at <= goal.expired_at), size(credited) >= goal.required_count && credited.all(r, credited.exists_one(other, other.outcome_id == r.outcome_id)))",
-          "id": "rule.request.quarterly-target-completed",
-          "kind": "completion",
-          "resultType": "bool"
         }
       ],
       "shape": "collection",
@@ -3371,39 +3226,6 @@
             "attribute": "expired_at",
             "entityRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a"
           }
-        },
-        {
-          "bindings": {
-            "goal": {
-              "ref": "6d76d7fb-564c-5308-98fe-ebb78073a92a"
-            }
-          },
-          "expression": "goal.id",
-          "id": "rule.annual-request",
-          "kind": "derivation",
-          "resultType": "id",
-          "target": {
-            "attribute": "request_id",
-            "entityRef": "fed64d3b-b48c-5e9c-8b95-7383e0981360"
-          }
-        },
-        {
-          "bindings": {
-            "confirmed": {
-              "ref": "fed64d3b-b48c-5e9c-8b95-7383e0981360"
-            },
-            "goal": {
-              "ref": "6d76d7fb-564c-5308-98fe-ebb78073a92a"
-            },
-            "receipts": {
-              "cardinality": "many",
-              "ref": "9c9ffc88-9178-535c-8a57-455e218ad34b"
-            }
-          },
-          "expression": "confirmed.request_id == goal.id && confirmed.confirmed_at >= goal.started_at && cel.bind(credited, receipts.filter(r, goal.id in r.request_ids && r.annual_confirmation_id == confirmed.id && r.confirmed_at >= confirmed.confirmed_at && r.confirmed_at <= goal.expired_at), size(credited) >= goal.required_count && credited.all(r, credited.exists_one(other, other.outcome_id == r.outcome_id)))",
-          "id": "rule.request.annual-target-completed",
-          "kind": "completion",
-          "resultType": "bool"
         }
       ],
       "shape": "singleton",
@@ -3559,29 +3381,6 @@
       "rules": [
         {
           "bindings": {
-            "achievement": {
-              "ref": "9c9ffc88-9178-535c-8a57-455e218ad34b"
-            },
-            "lock": {
-              "ref": "b1d8609e-b088-5f32-b71c-17d8cdb739bf"
-            },
-            "quarter": {
-              "ref": "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
-            },
-            "review": {
-              "ref": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd"
-            },
-            "reviewed": {
-              "ref": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3"
-            }
-          },
-          "expression": "review.quarter_id == quarter.id && reviewed.achievement_id == achievement.id && quarter.id in achievement.request_ids && lock.review_id == reviewed.id && lock.confirmed_at >= reviewed.confirmed_at",
-          "id": "rule.review-before-lock",
-          "kind": "precondition",
-          "resultType": "bool"
-        },
-        {
-          "bindings": {
             "quarter": {
               "ref": "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
             }
@@ -3610,7 +3409,11 @@
           "expression": "review.quarter_id == quarter.id && review.achievement_id == achievement.id && quarter.id in achievement.request_ids",
           "id": "rule.review-quarter",
           "kind": "precondition",
-          "resultType": "bool"
+          "resultType": "bool",
+          "trigger": {
+            "event": "before_emit",
+            "subjectRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd"
+          }
         }
       ],
       "shape": "collection",
@@ -3784,94 +3587,6 @@
         },
         {
           "bindings": {
-            "goal": {
-              "ref": "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
-            }
-          },
-          "expression": "goal.id",
-          "id": "rule.quarter-request",
-          "kind": "derivation",
-          "resultType": "id",
-          "target": {
-            "attribute": "request_id",
-            "entityRef": "60166131-ac92-54a2-a968-47d514c7fdd8"
-          }
-        },
-        {
-          "bindings": {
-            "confirmed": {
-              "ref": "60166131-ac92-54a2-a968-47d514c7fdd8"
-            },
-            "goal": {
-              "ref": "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
-            },
-            "receipts": {
-              "cardinality": "many",
-              "ref": "9c9ffc88-9178-535c-8a57-455e218ad34b"
-            }
-          },
-          "expression": "confirmed.request_id == goal.id && confirmed.confirmed_at >= goal.started_at && cel.bind(credited, receipts.filter(r, goal.id in r.request_ids && r.quarter_confirmation_id == confirmed.id && r.confirmed_at >= confirmed.confirmed_at && r.confirmed_at <= goal.expired_at), size(credited) >= goal.required_count && credited.all(r, credited.exists_one(other, other.outcome_id == r.outcome_id)))",
-          "id": "rule.request.quarterly-target-completed",
-          "kind": "completion",
-          "resultType": "bool"
-        },
-        {
-          "bindings": {
-            "achievement": {
-              "ref": "9c9ffc88-9178-535c-8a57-455e218ad34b"
-            },
-            "lock": {
-              "ref": "b1d8609e-b088-5f32-b71c-17d8cdb739bf"
-            },
-            "quarter": {
-              "ref": "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
-            },
-            "review": {
-              "ref": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd"
-            },
-            "reviewed": {
-              "ref": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3"
-            }
-          },
-          "expression": "review.quarter_id == quarter.id && reviewed.achievement_id == achievement.id && quarter.id in achievement.request_ids && lock.review_id == reviewed.id && lock.confirmed_at >= reviewed.confirmed_at",
-          "id": "rule.review-before-lock",
-          "kind": "precondition",
-          "resultType": "bool"
-        },
-        {
-          "bindings": {
-            "quarter": {
-              "ref": "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
-            }
-          },
-          "expression": "quarter.expired_at",
-          "id": "rule.review-deadline",
-          "kind": "derivation",
-          "resultType": "timestamp",
-          "target": {
-            "attribute": "expired_at",
-            "entityRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd"
-          }
-        },
-        {
-          "bindings": {
-            "achievement": {
-              "ref": "9c9ffc88-9178-535c-8a57-455e218ad34b"
-            },
-            "quarter": {
-              "ref": "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
-            },
-            "review": {
-              "ref": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd"
-            }
-          },
-          "expression": "review.quarter_id == quarter.id && review.achievement_id == achievement.id && quarter.id in achievement.request_ids",
-          "id": "rule.review-quarter",
-          "kind": "precondition",
-          "resultType": "bool"
-        },
-        {
-          "bindings": {
             "agreement": {
               "ref": "67bea59c-949a-5a85-bdf3-ec99da750795"
             },
@@ -3882,7 +3597,11 @@
           "expression": "agreement.quarter_deadlines.size() == 4 && goal.quarter >= 1 && goal.quarter <= 4",
           "id": "rule.scheduled-quarter",
           "kind": "precondition",
-          "resultType": "bool"
+          "resultType": "bool",
+          "trigger": {
+            "event": "before_emit",
+            "subjectRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
+          }
         }
       ],
       "shape": "collection",
@@ -4035,55 +3754,7 @@
           "status": 422
         }
       ],
-      "rules": [
-        {
-          "bindings": {
-            "agreement": {
-              "ref": "67bea59c-949a-5a85-bdf3-ec99da750795"
-            }
-          },
-          "expression": "agreement.annual_deadline",
-          "id": "rule.annual-end",
-          "kind": "derivation",
-          "resultType": "timestamp",
-          "target": {
-            "attribute": "expired_at",
-            "entityRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a"
-          }
-        },
-        {
-          "bindings": {
-            "agreement": {
-              "ref": "67bea59c-949a-5a85-bdf3-ec99da750795"
-            },
-            "goal": {
-              "ref": "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
-            }
-          },
-          "expression": "timestamp(agreement.quarter_deadlines[goal.quarter - 1])",
-          "id": "rule.quarter-end",
-          "kind": "derivation",
-          "resultType": "timestamp",
-          "target": {
-            "attribute": "expired_at",
-            "entityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
-          }
-        },
-        {
-          "bindings": {
-            "agreement": {
-              "ref": "67bea59c-949a-5a85-bdf3-ec99da750795"
-            },
-            "goal": {
-              "ref": "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
-            }
-          },
-          "expression": "agreement.quarter_deadlines.size() == 4 && goal.quarter >= 1 && goal.quarter <= 4",
-          "id": "rule.scheduled-quarter",
-          "kind": "precondition",
-          "resultType": "bool"
-        }
-      ],
+      "rules": [],
       "shape": "collection",
       "stamped": [
         {

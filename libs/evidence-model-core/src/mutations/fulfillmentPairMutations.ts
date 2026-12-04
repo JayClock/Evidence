@@ -4,6 +4,7 @@ import {
   type RelationshipAST,
   type RuleAST,
   type RuleTrigger,
+  decisionRequestRef,
   isFulfillmentConfirmation,
   isFulfillmentRequest,
 } from '@evidence-poc/evidence-schema';
@@ -126,10 +127,7 @@ export const completionRuleOf = (
 ): RuleAST | undefined =>
   document.rules.find(
     (rule) =>
-      rule.kind === 'completion' &&
-      Object.values(rule.bindings).some(
-        (binding) => 'ref' in binding && binding.ref === requestRef,
-      ),
+      rule.kind === 'completion' && decisionRequestRef(rule) === requestRef,
   );
 
 export const pairFulfillmentMutator = (
@@ -165,7 +163,11 @@ export const pairFulfillmentMutator = (
     type: 'rule',
     id: input.ruleId ?? `rule.${request.key}-completed`,
     kind: 'completion',
-    trigger: { event: 'on_emit', subjectRef: confirmation.id, requestRef: request.id },
+    trigger: {
+      event: 'on_emit',
+      subjectRef: confirmation.id,
+      requestRef: request.id,
+    },
     label: input.label ?? `${request.label}完成判断`,
     description:
       input.description ??
@@ -194,7 +196,9 @@ export const pairFulfillmentMutator = (
 };
 export interface BindBreachRuleInput {
   requestRef: string;
-  rule: Omit<RuleAST, 'type' | 'kind' | 'contextRef' | 'target'> & { trigger: RuleTrigger };
+  rule: Omit<RuleAST, 'type' | 'kind' | 'contextRef' | 'target'> & {
+    trigger: RuleTrigger;
+  };
 }
 
 /** True when a rule already states how the request is breached. */
@@ -203,11 +207,7 @@ export const breachRuleOf = (
   requestRef: string,
 ): RuleAST | undefined =>
   document.rules.find(
-    (rule) =>
-      rule.kind === 'breach' &&
-      Object.values(rule.bindings).some(
-        (binding) => 'ref' in binding && binding.ref === requestRef,
-      ),
+    (rule) => rule.kind === 'breach' && decisionRequestRef(rule) === requestRef,
   );
 
 export const bindBreachRuleMutator = (
@@ -240,10 +240,12 @@ export const bindBreachRuleMutator = (
   }
 
   const { trigger } = input.rule;
-  if ((trigger.event === 'on_deadline' ? trigger.subjectRef : trigger.requestRef) !== request.id) {
-    fail('rule.context', 'a breach trigger must identify the request it decides.', [
-      request.id,
-    ]);
+  if (decisionRequestRef({ kind: 'breach', trigger }) !== request.id) {
+    fail(
+      'rule.context',
+      'a breach trigger must identify the request it decides.',
+      [request.id],
+    );
   }
 
   const { id, label, description, bindings, expression, resultType, notes } =

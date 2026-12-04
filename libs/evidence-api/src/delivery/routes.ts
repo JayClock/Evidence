@@ -83,7 +83,13 @@ export interface DeliveryRoute extends Omit<RouteAddress, 'accepted'> {
   examples: readonly DeliveryExample[];
   rules: readonly Pick<
     RuleAST,
-    'id' | 'kind' | 'expression' | 'bindings' | 'target' | 'resultType'
+    | 'id'
+    | 'kind'
+    | 'expression'
+    | 'bindings'
+    | 'target'
+    | 'trigger'
+    | 'resultType'
   >[];
 }
 
@@ -230,18 +236,27 @@ export const buildDeliveryRoutes = (
           .filter(
             (rule) =>
               rule.target?.entityRef === entityRef ||
-              Object.values(rule.bindings).some(
-                (binding) => 'ref' in binding && binding.ref === entityRef,
-              ),
+              rule.trigger?.subjectRef === entityRef,
           )
-          .map(({ id, kind, expression, bindings, target, resultType }) => ({
-            id,
-            kind,
-            expression,
-            bindings,
-            ...(target === undefined ? {} : { target }),
-            resultType,
-          }))
+          .map(
+            ({
+              id,
+              kind,
+              expression,
+              bindings,
+              target,
+              trigger,
+              resultType,
+            }) => ({
+              id,
+              kind,
+              expression,
+              bindings,
+              ...(target === undefined ? {} : { target }),
+              ...(trigger === undefined ? {} : { trigger }),
+              resultType,
+            }),
+          )
           .sort((a, b) => a.id.localeCompare(b.id)),
         outputFields: graph
           .attributesOf(entityRef)

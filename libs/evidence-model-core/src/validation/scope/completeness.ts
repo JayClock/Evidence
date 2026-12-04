@@ -13,6 +13,7 @@ import {
   entitySignature,
   isContractContext,
   isContractEntity,
+  decisionRequestRef,
   isFulfillmentConfirmation,
   isFulfillmentRequest,
 } from '@evidence-poc/evidence-schema';
@@ -174,7 +175,7 @@ export const completenessIssues = (
  * Confirmations and proof Roles that close one request.
  *
  * A result counts as associated through a `references` relationship or through
- * the request's own completion and breach rule bindings, which is how the
+ * the request's explicitly triggered completion and breach rules, which is how the
  * checker decides whether a request can ever be completed.
  */
 export const fulfillmentResults = (
@@ -197,22 +198,18 @@ const scopedFulfillmentResults = (graph: DomainGraph, requestId: string) => {
         isFulfillmentConfirmation(graph.getEntity(edge.sourceRef)),
     )
     .map((edge) => edge.sourceRef);
-  const boundRefs = graph
-    .rulesReferencing(requestId)
-    .filter(
-      (rule) =>
-        rule.contextRef === request.contextRef &&
-        (rule.kind === 'completion' || rule.kind === 'breach'),
-    )
+  const triggerRefs = graph
+    .rules()
     .flatMap((rule) =>
-      Object.values(rule.bindings).flatMap((binding) =>
-        'ref' in binding ? [binding.ref] : [],
-      ),
+      decisionRequestRef(rule) === requestId &&
+      rule.trigger?.event === 'on_emit'
+        ? [rule.trigger.subjectRef]
+        : [],
     );
   const { confirmations, confirmationRoles } = fulfillmentEndpoints(
     graph,
     request,
-    [...branchReceipts, ...boundRefs],
+    [...branchReceipts, ...triggerRefs],
   );
   const byId = (a: EntityAST, b: EntityAST) =>
     a.id < b.id ? -1 : a.id > b.id ? 1 : 0;

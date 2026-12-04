@@ -240,6 +240,7 @@ describe('deterministic What-If triggers', () => {
       const rule = {
         ...graph.rules()[0]!,
         kind: 'breach' as const,
+        trigger: { event: 'on_deadline' as const, subjectRef: current.entityId },
         expression: 'now > request.expired_at',
         bindings: {
           now: { type: 'timestamp' as const },
@@ -261,7 +262,7 @@ describe('deterministic What-If triggers', () => {
     },
   );
 
-  it('finds decisions bound to any member of the pair only from its request, in rule ID order', () => {
+  it('selects only decisions anchored to the current request, in rule ID order', () => {
     const model = createProcurementModel();
     const completion = model.rules[0]!;
     model.rules.push({
@@ -288,9 +289,7 @@ describe('deterministic What-If triggers', () => {
       whatIfRulesForStep(graph, step.entityId, [
         {
           ...completion,
-          bindings: {
-            contract: { ref: 'bec92c11-2455-5e8f-a8c0-07e6e3759259' },
-          },
+          trigger: { ...completion.trigger!, requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd' },
         },
       ]),
     ).toEqual([]);
@@ -487,6 +486,7 @@ describe('deterministic What-If triggers', () => {
         ...completion,
         id: 'rule.missing',
         kind: 'breach',
+        trigger: { event: 'on_deadline', subjectRef: step.entityId },
         expression: 'size(confirmations) == 0',
       },
       {
