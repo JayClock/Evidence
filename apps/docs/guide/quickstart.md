@@ -2,7 +2,7 @@
 
 本教程用已完成的示例 `examples/commodity-rfp` 回答一个具体问题：**供应商给 12 件商品报了每件 1,250 分，谁来核定订单总价，下游又凭什么确认收款、交货与开票？**
 
-全程在本地运行，无需配置 AI 密钥或启动后端服务。
+前四步全程离线运行，无需配置 AI 密钥或外部数据库；文末的 HTTP 黑盒验收可直接使用案例内置的零依赖参考后端。
 
 ## 第一步：构建 CLI 并探查模型
 
@@ -75,6 +75,24 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 3. 按 `Cmd/Ctrl+3` 打开「业务流」，选中「经询价报价签约」并点击「播放模拟」。
 4. 选中订单步骤，在右侧「剧情演进」面板展开「系统自动核定 / 带出」，核对数量、单价与 CEL 派生出的总价 `15,000` 分。
 5. 按 `Alt+D` 打开交付中心，浏览投影出的路由端点、验收用例覆盖率与模型阶段门禁状态。
+
+## 运行 HTTP 黑盒验收
+
+完成静态检查与故事推演后，还可以直接用 `examples/commodity-rfp` 自带的零依赖参考后端跑通真实 HTTP 黑盒验收：
+
+```sh
+# 终端 1：启动零依赖参考后端（默认端口 8080）
+pnpm example:commodity-rfp:server
+
+# 终端 2：运行黑盒 HTTP 验收（含 422 拒收与 15,000 分总价断言）
+pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:8080 --verbose
+```
+
+或者运行一条自动化冒烟命令，在临时端口拉起服务并验证两条故事全绿：
+
+```sh
+pnpm example:commodity-rfp:accept
+```
 
 ## 下一步
 

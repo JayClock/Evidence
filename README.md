@@ -115,16 +115,19 @@ Deliverables synchronized (exact byte comparison; no files written).
 
 修改模型后，运行 `pnpm evidence export --workspace examples/commodity-rfp` 生成最新交付物并用 Git 审阅差异；查看或刷新故事报告可用 `pnpm evidence story --workspace examples/commodity-rfp --export`。
 
-### 对真实后端运行 HTTP 黑盒验收
+### 运行 HTTP 黑盒验收
 
-将导出的契约与验收清单交给实现方，部署可重置测试数据的服务后执行：
+`examples/commodity-rfp` 内置了零依赖参考后端，无需手写或部署外部服务即可在本地 1 分钟跑通完整 HTTP 黑盒验收：
 
 ```sh
-TEST_URL=http://127.0.0.1:8080
-pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --verbose
+# 终端 1：启动零依赖参考后端（默认端口 8080）
+pnpm example:commodity-rfp:server
+
+# 终端 2：运行黑盒 HTTP 验收（含 422 拒收与 15,000 分总价断言）
+pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:8080 --verbose
 ```
 
-验收运行器会发送真实 HTTP 请求、沿 `Location` 或 HAL 链接推进流程，并校验响应状态（包括手填总价时预期返回 HTTP `422`）与金额断言。
+也可以直接执行 `pnpm example:commodity-rfp:accept` 在临时端口一键验证。对自己的后端实现运行验收时，只需把 `--target` 替换为你的测试服务基址；验收运行器会发送真实 HTTP 请求、沿 `Location` 或 HAL 链接推进流程，并校验响应状态（包括手填总价时预期返回 HTTP `422`）与金额断言。
 
 ---
 

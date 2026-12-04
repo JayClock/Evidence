@@ -115,16 +115,19 @@ Deliverables synchronized (exact byte comparison; no files written).
 
 After editing a model, run `pnpm evidence export --workspace examples/commodity-rfp` to regenerate deliverables and inspect the Git diff, or `pnpm evidence story --workspace examples/commodity-rfp --export` to refresh `.evidence/stories/story.md`.
 
-### Verify a Running Backend Service
+### Run Black-Box HTTP Acceptance
 
-Hand the exported OpenAPI contract and acceptance suite to an implementer, start a test instance with resettable state, and run:
+`examples/commodity-rfp` ships with a zero-dependency Node.js reference backend so you can run the full HTTP acceptance suite locally in under a minute:
 
 ```sh
-TEST_URL=http://127.0.0.1:8080
-pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --verbose
+# Terminal 1: start the zero-dependency reference server (default port 8080)
+pnpm example:commodity-rfp:server
+
+# Terminal 2: run black-box HTTP acceptance (including 422 rejection and 15,000-minor-unit total assertions)
+pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:8080 --verbose
 ```
 
-The runner issues real HTTP requests, follows `Location` or HAL hypermedia links, verifies negative rejections (such as HTTP `422` when a caller attempts to override `total_amount_minor`), and asserts calculated values.
+Or run `pnpm example:commodity-rfp:accept` to spin up an ephemeral port and verify both stories in one command. When testing your own backend implementation, point `--target` at your service base URL; the runner sends real HTTP requests, follows `Location` and HAL hypermedia links, verifies negative rejections (`422` when attempting to override `total_amount_minor`), and asserts derived values.
 
 ---
 

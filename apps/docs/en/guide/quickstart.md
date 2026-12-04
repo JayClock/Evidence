@@ -2,7 +2,7 @@
 
 This walkthrough uses the completed `examples/commodity-rfp` workspace to answer a concrete question: **when a supplier quotes 12 units at 1,250 minor currency units each, who determines the order total, and which receipts authorize payment, delivery, and invoicing?**
 
-Everything runs locally with no AI API key or backend service required.
+Steps 1–4 run offline with no AI API key or external service required; the final HTTP acceptance section uses the bundled zero-dependency reference server.
 
 ## Step 1: Build the CLI and Inspect the Model
 
@@ -75,6 +75,24 @@ Check the files generated inside `examples/commodity-rfp/`:
 3. Press `Cmd/Ctrl+3` to open **Business Flows**, pick `order-from-quotation`, and click **Play Simulation**.
 4. Select the order step and expand the server-computed fields in the right pane to confirm the derived total (`15,000` minor units).
 5. Press `Alt+D` to open the **Delivery Center** and review projected endpoints, acceptance coverage, and stage gate status.
+
+## Run Black-Box HTTP Acceptance
+
+After running the offline checks, you can exercise the full black-box HTTP acceptance suite against the bundled zero-dependency reference server for `examples/commodity-rfp`:
+
+```sh
+# Terminal 1: start the zero-dependency reference server (default port 8080)
+pnpm example:commodity-rfp:server
+
+# Terminal 2: run black-box HTTP acceptance (including 422 rejection and 15,000-minor-unit total assertions)
+pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:8080 --verbose
+```
+
+Or run the automated smoke test in one command using an ephemeral port:
+
+```sh
+pnpm example:commodity-rfp:accept
+```
 
 ## Next Steps
 
