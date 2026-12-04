@@ -75,7 +75,7 @@ export const StoryDrawer = ({
     setView('evolution');
     evolutionTab.current?.focus();
   };
-  const { step, scene, keyData } = playback;
+  const { step, scene } = playback;
   const title = flowTitle ?? playback.projection?.storyTitle;
   return (
     <section
@@ -137,11 +137,10 @@ export const StoryDrawer = ({
           className="mx-auto min-h-0 w-full max-w-2xl flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-3.5 data-[state=active]:flex"
         >
           {title && <h3 className="break-words font-semibold">{title}</h3>}
-          {step && scene && keyData ? (
+          {step && scene ? (
             <StorySceneSheet
               key={`${playback.projection?.flowId}:${step.storyId}:${step.stepId}`}
               scene={scene}
-              keyData={keyData}
             />
           ) : null}
           {step && (

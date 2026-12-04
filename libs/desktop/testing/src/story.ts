@@ -162,12 +162,7 @@ const storyResult = (flow = storyFlow()): StoryProjectResult => ({
               ],
             } as const)
           : undefined;
-      const actionPhrase =
-        phase === 'request'
-          ? `要求采购方验收交付成果（《${step.entityLabel}》）`
-          : phase === 'confirmation'
-            ? `记录「验收交付成果」的履约确认（《${step.entityLabel}》）`
-            : `${step.activity}《${step.entityLabel}》`;
+      const actionPhrase = `${step.activity}《${step.entityLabel}》`;
       const headline = actor.roleLabel + actionPhrase;
       const previous = flow.steps[index - 1];
       return {
@@ -179,6 +174,7 @@ const storyResult = (flow = storyFlow()): StoryProjectResult => ({
         timing: { rawIso: step.asOf, displayDate: '2026年11月11日 08:00 UTC' },
         activity: {
           actor,
+          verb: step.activity,
           actionPhrase,
           ...(fulfillment ? { fulfillment } : {}),
           workObject: {
@@ -186,14 +182,9 @@ const storyResult = (flow = storyFlow()): StoryProjectResult => ({
             entityLabel: step.entityLabel,
             entityKind: step.entityKind,
           },
-          ...(phase === 'request'
-            ? {
-                recipient: {
-                  roleId: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
-                  roleLabel: '采购方',
-                },
-              }
-            : {}),
+          ...(step.targetActorRef && {
+            recipient: step.targetActorRef === holder.roleId ? holder : obligor,
+          }),
         },
         prerequisites:
           previous && step.basedOn.length
@@ -213,10 +204,7 @@ const storyResult = (flow = storyFlow()): StoryProjectResult => ({
         },
         documentCard: {
           title: step.entityLabel,
-          keyAttributes: [{ name: 'amount', label: '金额', value: '500' }],
-          generalAttributes: [
-            { name: 'id', label: '单据编号', value: 'C-001' },
-          ],
+          fields: [{ name: 'amount', label: '金额', value: '500' }],
         },
         ...(step.gaps.length
           ? {

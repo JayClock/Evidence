@@ -25,13 +25,8 @@ const handoff = ({
   timing,
 }: StoryScene): string =>
   `${timing.displayDate} · ${actor.roleLabel}${recipient ? ` → ${recipient.roleLabel}` : ''}`;
-const groups = ({ documentCard }: StoryScene) =>
-  [
-    ['核心商业要素', documentCard.keyAttributes],
-    ['业务归档要素', documentCard.generalAttributes],
-  ] as const;
-const detail = ({ label, value, sourceOrigin }: DocumentCardField) =>
-  `${label}：${value}${sourceOrigin ? `（据${sourceOrigin}）` : ''}`;
+const detail = ({ label, value, note }: DocumentCardField) =>
+  `${label}：${value}${note ? `（${note}）` : ''}`;
 const paragraphs = (prose: string) => prose.trim().split(/\r?\n\s*\r?\n/u);
 const nextHeading = (scene: StoryScene) =>
   scene.expectation?.isControlGap ? '协同闭环待补' : '协同待办';
@@ -94,17 +89,13 @@ export function renderStoryMarkdown(
         for (const paragraph of paragraphs(scene.narrative.prose))
           lines.push(markdown(paragraph), '');
       lines.push(`#### ${markdown(scene.documentCard.title)}`, '');
-      for (const [label, fields] of groups(scene)) {
-        if (!fields.length) continue;
+      if (scene.documentCard.fields.length)
         lines.push(
-          `**${label}**`,
-          '',
-          ...fields.map((field) => `- ${markdown(detail(field))}`),
+          ...scene.documentCard.fields.map(
+            (field) => `- ${markdown(detail(field))}`,
+          ),
           '',
         );
-      }
-      if (scene.documentCard.clauseRef)
-        lines.push(`条款依据：${markdown(scene.documentCard.clauseRef)}`, '');
       if (scene.expectation)
         lines.push(
           `> **${nextHeading(scene)}**：${markdown(describeStoryExpectation(scene.expectation))}`,
@@ -141,15 +132,8 @@ export function renderStoryText(
       if (!options.compact)
         lines.push('', ...paragraphs(scene.narrative.prose).map(inline), '');
       lines.push(`单据：${inline(scene.documentCard.title)}`);
-      for (const [label, fields] of groups(scene)) {
-        if (!fields.length) continue;
-        lines.push(
-          `  ${label}`,
-          ...fields.map((field) => `  · ${inline(detail(field))}`),
-        );
-      }
-      if (scene.documentCard.clauseRef)
-        lines.push(`  条款依据：${inline(scene.documentCard.clauseRef)}`);
+      for (const field of scene.documentCard.fields)
+        lines.push(`  · ${inline(detail(field))}`);
       if (scene.expectation)
         lines.push(
           `${nextHeading(scene)}：${inline(describeStoryExpectation(scene.expectation))}`,

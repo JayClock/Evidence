@@ -1409,9 +1409,11 @@ describe('Editor modeling and patch review', () => {
     const callout = () =>
       within(screen.getByRole('region', { name: '当前步叙事' }));
     const card = await story.findByRole('article', { name: '业务单据' });
-    fireEvent.click(within(card).getByText('单据归档与字段依据'));
-    expect(within(card).getAllByText(/请求形成事实/)[0]).toBeVisible();
-    expect(card).toHaveTextContent('示例未提供');
+    expect(card).toBeVisible();
+    expect(within(card).getAllByRole('definition')).toHaveLength(2);
+    expect(within(card).getByText('2026年4月1日 10:00 UTC')).toBeVisible();
+    expect(within(card).getByText('2026年4月1日 12:00 UTC')).toBeVisible();
+    expect(card.querySelector('details')).toBeNull();
     fireEvent.click(story.getByRole('button', { name: /^逾期未交/ }));
     expect(story.getByText('逾期未到账 · 触发违约')).toBeVisible();
     expect(api.calls.prompt).toHaveLength(5);

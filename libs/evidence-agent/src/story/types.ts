@@ -5,12 +5,12 @@ import type {
   TerminalRemedyKind,
 } from '@evidence-poc/evidence-schema';
 
-/** A field on a business document, including its modeled data provenance. */
+/** A field on a business document, with an optional explanation from its derivation rule. */
 export interface DocumentCardField {
   readonly name: string;
   readonly label: string;
   readonly value: string;
-  readonly sourceOrigin?: string;
+  readonly note?: string;
 }
 
 interface StoryRole {
@@ -31,6 +31,7 @@ export interface DomainActivity {
     readonly phase: 'request' | 'confirmation';
     readonly requests: readonly StoryFulfillmentRequest[];
   };
+  readonly verb: string;
   readonly actionPhrase: string;
   readonly workObject: {
     readonly entityId: string;
@@ -79,9 +80,7 @@ export interface StoryScene {
   readonly narrative: StoryNarrativeText;
   readonly documentCard: {
     readonly title: string;
-    readonly keyAttributes: readonly DocumentCardField[];
-    readonly generalAttributes: readonly DocumentCardField[];
-    readonly clauseRef?: string;
+    readonly fields: readonly DocumentCardField[];
   };
   readonly expectation?: NextStepExpectation;
 }

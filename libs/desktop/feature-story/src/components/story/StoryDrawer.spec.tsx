@@ -152,13 +152,13 @@ describe('StoryDrawer', () => {
     const next = screen.getByRole('button', { name: /下一步/ });
     fireEvent.click(next);
     expect(screen.getByText('第 2 / 3 步')).toBeVisible();
-    expect(screen.getByText(/^业务时点：/)).toHaveAttribute(
+    expect(screen.getByText('2026年11月11日 08:00 UTC')).toHaveAttribute(
       'datetime',
       flow.steps[1]!.asOf,
     );
     expect(
       screen.getByRole('heading', {
-        name: /经办方：供货方.*要求采购方验收交付成果.*《交付请求》.*接收方：采购方/,
+        name: /^供货方 发起 《交付请求》 接收方：\s*采购方$/,
       }),
     ).toBeVisible();
     expect(
@@ -169,7 +169,9 @@ describe('StoryDrawer', () => {
     );
     fireEvent.click(next);
     expect(
-      screen.getByRole('heading', { name: /《交付确认》.*义务方：采购方/ }),
+      screen.getByRole('heading', {
+        name: /^采购方 确认 《交付确认》 接收方：\s*供货方$/,
+      }),
     ).toBeVisible();
     fireEvent.mouseDown(screen.getByRole('tab', { name: '节点详情' }), {
       button: 0,
@@ -254,15 +256,13 @@ describe('StoryDrawer', () => {
     ).toBeNull();
   });
 
-  it('keeps core values visible and discloses the archive and source of each field on demand', async () => {
+  it('shows the business fields directly in the document snapshot', async () => {
     await setup();
-    const card = within(screen.getByRole('article', { name: '业务单据' }));
-    expect(card.getByText('500')).toBeVisible();
-    expect(card.getByText('业务归档要素')).not.toBeVisible();
-    expect(card.getByText(/合同参数/)).not.toBeVisible();
-    fireEvent.click(card.getByText('单据归档与字段依据'));
-    expect(card.getByText('C-001')).toBeVisible();
-    expect(card.getByText(/合同参数/)).toBeVisible();
+    const card = screen.getByRole('article', { name: '业务单据' });
+    expect(within(card).getByRole('term')).toHaveTextContent('金额');
+    expect(within(card).getByRole('definition')).toHaveTextContent('500');
+    expect(card.querySelector('details')).toBeNull();
+    expect(card).not.toHaveTextContent(/Request Input|Contract Term/);
   });
 
   it('does not offer a question on the contract and jumps to a fulfillment step', async () => {

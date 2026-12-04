@@ -46,6 +46,7 @@ export function businessTextValue(
     field.name !== 'id' &&
     field.name !== 'ref' &&
     (field.valueType === 'id' ||
+      (field.valueType === 'list' && field.name.endsWith('_ids')) ||
       field.source?.kind === 'preceding-evidence' ||
       value.includes('#'))
   ) {
@@ -68,9 +69,7 @@ export const buildStoryDocument = (
       ?.attributesOf(step.entityId)
       .map((attribute) => [attribute.name, attribute]),
   );
-  const keyAttributes: DocumentCardField[] = [];
-  const generalAttributes: DocumentCardField[] = [];
-  const clauses = new Set<string>();
+
   const displayValue = (
     value: unknown,
     attribute: AttributeAST | undefined,
@@ -78,7 +77,11 @@ export const buildStoryDocument = (
   ): string => {
     if (value === null) return '未填写';
     if (typeof value === 'boolean') return value ? '是' : '否';
-    if (attribute?.valueType === 'money') {
+    if (
+      attribute?.valueType === 'money' ||
+      attribute?.valueType === 'int' ||
+      attribute?.valueType === 'uint'
+    ) {
       const money = formatBusinessQuantity(attribute, value, 'symbol');
       if (money) return money;
     }
@@ -94,35 +97,45 @@ export const buildStoryDocument = (
       referenceLabel,
     );
   };
-  for (const name of Object.keys(step.values).sort()) {
+  const priority = (name: string): number => {
     const attribute = attributes.get(name);
-    const source = attribute?.source;
-    const sourceEntity =
-      source && 'entityRef' in source
-        ? graph?.getEntity(source.entityRef)
-        : undefined;
-    const sourceAttribute =
-      source && 'attribute' in source
-        ? sourceEntity?.attributes?.find(
-            ({ name }) => name === source.attribute,
-          )
-        : undefined;
-    const sourceOrigin = sourceEntity
-      ? `《${sourceEntity.label}》${sourceAttribute ? ` · ${sourceAttribute.label}` : ''}`
-      : undefined;
-    if (source?.kind === 'contract-term' && sourceOrigin)
-      clauses.add(sourceOrigin);
-    (attribute?.keyData ? keyAttributes : generalAttributes).push({
-      name,
-      label: attribute?.label ?? name,
-      value: displayValue(step.values[name], attribute, name),
-      ...(sourceOrigin ? { sourceOrigin } : {}),
-    });
-  }
-  return {
-    title: step.entityLabel,
-    keyAttributes,
-    generalAttributes,
-    ...(clauses.size ? { clauseRef: [...clauses].join('、') } : {}),
+    if (attribute?.timeRole)
+      return { start: 2, deadline: 3, occurrence: 4 }[attribute.timeRole];
+    if (attribute?.valueType === 'timestamp' || attribute?.valueType === 'date')
+      return 4;
+    const value = step.values[name];
+    if (
+      attribute?.valueType === 'id' ||
+      (attribute?.valueType === 'list' && name.endsWith('_ids')) ||
+      (typeof value === 'string' &&
+        value.includes('#') &&
+        referenceLabel(value))
+    )
+      return 1;
+    if (
+      attribute?.keyData ||
+      ['money', 'int', 'uint', 'decimal', 'double', 'enum'].includes(
+        attribute?.valueType ?? '',
+      )
+    )
+      return 0;
+    return 5;
   };
+  const fields = Object.keys(step.values)
+    .filter((name) => name !== 'id' && name !== 'ref')
+    .sort()
+    .sort((a, b) => priority(a) - priority(b))
+    .map((name): DocumentCardField => {
+      const attribute = attributes.get(name);
+      const note =
+        attribute?.derivedByRuleRef &&
+        graph?.getRule(attribute.derivedByRuleRef)?.label;
+      return {
+        name,
+        label: attribute?.label ?? name,
+        value: displayValue(step.values[name], attribute, name),
+        ...(note && { note }),
+      };
+    });
+  return { title: step.entityLabel, fields };
 };

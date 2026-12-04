@@ -22,6 +22,7 @@ const stories: BusinessStoryProjection[] = [
         activity: {
           actor: { roleId: 'seller', roleLabel: '卖方' },
           recipient: { roleId: 'buyer', roleLabel: '买方' },
+          verb: '提交',
           actionPhrase: '提交《付款申请》',
           workObject: {
             entityId: '186b3e07-8be8-5cea-ad93-f899c416d066',
@@ -30,7 +31,7 @@ const stories: BusinessStoryProjection[] = [
           },
         },
         narrative: {
-          headline: '卖方向买方提交《付款申请》',
+          headline: '卖方提交《付款申请》',
           prose: '依据已签署的合同。\n\n提交给买方。',
           status: 'recorded',
         },
@@ -44,15 +45,13 @@ const stories: BusinessStoryProjection[] = [
         ],
         documentCard: {
           title: '付款申请',
-          keyAttributes: [
+          fields: [
             {
               name: 'amount',
               label: '金额',
               value: '¥500.00',
-              sourceOrigin: '合同',
+              note: '按约定单价计算',
             },
-          ],
-          generalAttributes: [
             {
               name: 'memo',
               label: '备注',
@@ -73,11 +72,10 @@ const stories: BusinessStoryProjection[] = [
 
 it('renders a causal storyboard with real paragraphs and safely escaped model values', () => {
   const result = renderStoryMarkdown(stories);
-  expect(result).toContain('### 2. 卖方向买方提交《付款申请》');
+  expect(result).toContain('### 2. 卖方提交《付款申请》');
   expect(result).toContain('承接第 1 步**：卖方签署《采购合同》');
   expect(result).toContain('依据已签署的合同。\n\n提交给买方。');
-  expect(result).toContain('核心商业要素');
-  expect(result).toContain('业务归档要素');
+  expect(result).toContain('金额：¥500\\.00（按约定单价计算）');
   expect(result).toContain('协同闭环待补');
   expect(result).toContain('于4月3日前');
   expect(result).toContain('&lt;script&gt;');
@@ -89,7 +87,7 @@ it('keeps the causal rails and commercial values in compact text, without adding
   const plain = renderStoryText(stories, { compact: true, color: false });
   expect(plain).toContain('承接第 1 步：卖方签署《采购合同》');
   expect(plain).toContain('金额：¥500.00');
-  expect(plain).toContain('业务归档要素');
+  expect(plain).toContain('备注：');
   expect(plain).toContain('协同闭环待补');
   expect(plain).not.toContain('提交给买方。');
   expect(plain).not.toContain('\u001b');

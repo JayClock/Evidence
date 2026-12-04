@@ -102,10 +102,9 @@ describe('story IPC', () => {
       first.selected?.flow.traceDigest,
     );
     expect(
-      second.selected?.projection.scenes.flatMap(({ documentCard }) => [
-        ...documentCard.keyAttributes,
-        ...documentCard.generalAttributes,
-      ]),
+      second.selected?.projection.scenes.flatMap(
+        ({ documentCard }) => documentCard.fields,
+      ),
     ).toContainEqual(
       expect.objectContaining({ name: 'quantity', value: '12' }),
     );

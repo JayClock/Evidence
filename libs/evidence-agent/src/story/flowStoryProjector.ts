@@ -11,7 +11,6 @@ import {
   timeAttributeOf,
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
-import { describeStoryExpectation } from './storyExpectation.js';
 import {
   buildStoryDocument,
   businessDate,
@@ -187,6 +186,8 @@ export const projectStoryFacts = (
       .sort((a, b) => a.stepIndex - b.stepIndex);
   };
 
+  // Raw document numbers are usable links only when they identify one preceding step.
+  const priorByNumber = new Map<string, FlowStepTrace | null>();
   const priorScenes = new Map<number, StoryScene>();
   const scenes = ordered.map((step): StoryScene => {
     const parents = upstream.get(step) ?? [];
@@ -214,11 +215,12 @@ export const projectStoryFacts = (
           : undefined;
     const recipient = storyRole(step.targetActorRef);
     const rejectedExample = rejected.has(step);
-    const action = `${recipient ? '向' + recipient.roleLabel : ''}${step.activity}《${step.entityLabel}》`;
+    const verb = `${rejectedExample ? '尝试' : ''}${step.activity}`;
     const referenceCode = documentReferenceOf(step);
     const activity: DomainActivity = {
       actor,
-      actionPhrase: `${rejectedExample ? '尝试' : ''}${action}`,
+      verb,
+      actionPhrase: `${verb}《${step.entityLabel}》`,
       ...(fulfillment ? { fulfillment } : {}),
       workObject: {
         entityId: step.entityId,
@@ -257,10 +259,7 @@ export const projectStoryFacts = (
       narration ||
       [
         preceding && `本环节承接${preceding}。`,
-        `${timing.displayDate}，${headline}${referenceCode ? `（${referenceCode}）` : ''}。${rejectedExample ? '该情形预期不予受理。' : ''}`,
-        !rejectedExample &&
-          expectation &&
-          describeStoryExpectation(expectation),
+        `${timing.displayDate}，${headline}。${rejectedExample ? '该情形预期不予受理。' : ''}`,
       ]
         .filter(Boolean)
         .join('\n\n');
@@ -279,13 +278,19 @@ export const projectStoryFacts = (
         status: narration ? 'recorded' : 'baseline',
       },
       documentCard: buildStoryDocument(step, graph, (ref) => {
-        const linked = resolve(ref);
-        if (!linked) return undefined;
-        const code = documentReferenceOf(linked);
-        return `《${linked.entityLabel}》${code && code !== ref ? `（${code}）` : ''}`;
+        const linked = resolve(ref) ?? priorByNumber.get(ref);
+        return linked && linked.sequence < step.sequence
+          ? `《${linked.entityLabel}》`
+          : undefined;
       }),
       ...(expectation && !rejectedExample ? { expectation } : {}),
     };
+    if (!rejectedExample) {
+      for (const number of new Set([step.values.id, step.values.ref])) {
+        if (typeof number === 'string' && number)
+          priorByNumber.set(number, priorByNumber.has(number) ? null : step);
+      }
+    }
     priorScenes.set(scene.stepIndex, scene);
     return scene;
   });

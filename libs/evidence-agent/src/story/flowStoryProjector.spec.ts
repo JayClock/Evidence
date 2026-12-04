@@ -20,6 +20,7 @@ const request = stepFixture({
   basedOn: ['purchase#sign'],
   values: {
     id: 'PAY-1',
+    ref: 'PAY-1',
     amount: { currency: 'CNY', minorUnits: 10000025 },
     agreement: 'purchase#sign',
     expired_at: '2026-04-06T16:00:00+08:00',
@@ -111,6 +112,8 @@ it('projects a deterministic DST handoff from both dependency forms, with locali
     timing: { displayDate: '2026年4月1日 10:00 UTC' },
     activity: {
       recipient: { roleLabel: '买方财务部' },
+      verb: '提交',
+      actionPhrase: '提交《付款申请单》',
       workObject: { referenceCode: 'PAY-1' },
     },
     prerequisites: [
@@ -127,24 +130,18 @@ it('projects a deterministic DST handoff from both dependency forms, with locali
       isControlGap: false,
     },
     documentCard: {
-      keyAttributes: [
+      fields: [
         { name: 'amount', label: '金额', value: '¥100,000.25' },
+        { name: 'agreement', label: 'agreement', value: '《采购合同》' },
         {
           name: 'expired_at',
           label: '截止',
           value: '2026年4月6日 16:00 UTC+08:00',
         },
       ],
-      generalAttributes: expect.arrayContaining([
-        {
-          name: 'agreement',
-          label: 'agreement',
-          value: '《采购合同》（CT-088）',
-        },
-      ]),
     },
     narrative: {
-      headline: '供应商销售部向买方财务部提交《付款申请单》',
+      headline: '供应商销售部提交《付款申请单》',
       prose: expect.stringContaining(
         '承接第 1 步中供应商销售部经手的《采购合同》',
       ),
@@ -153,10 +150,10 @@ it('projects a deterministic DST handoff from both dependency forms, with locali
   });
   expect(facts.scenes[2]?.activity.recipient?.roleLabel).toBe('供应商销售部');
   expect(facts.scenes[2]?.narrative.headline).toBe(
-    '买方财务部向供应商销售部记录《支付确认单》',
+    '买方财务部记录《支付确认单》',
   );
   expect(facts.scenes[1]?.narrative.prose).not.toMatch(
-    /办理|规则判定|contract\.purchase/u,
+    /支付确认单|办理|规则判定|contract\.purchase/u,
   );
   expect(() => projectStoryFacts(flowFixture([request, request]))).toThrow(
     'unique positive',
@@ -234,7 +231,7 @@ it('keeps a rejected confirmation as an attempt, not a result', () => {
     modelFixture(),
   ).scenes[2]!;
   expect(scene.activity.rejectedExample).toBe(true);
-  expect(scene.narrative.headline).toContain('尝试向供应商销售部记录');
+  expect(scene.narrative.headline).toContain('尝试记录');
   expect(scene.narrative.prose).toContain('预期不予受理');
 });
 
@@ -255,4 +252,40 @@ it('uses recorded narration and falls back to deterministic prose for other step
     status: 'baseline',
   });
   expect(projectStoryFacts(trace)).toEqual(projection);
+});
+
+it.each([
+  ['int', '人民币分'],
+  ['uint', 'CNY 分'],
+] as const)('formats a %s amount in %s', (valueType, unit) => {
+  const model = modelFixture();
+  const field = model.entities.find(isFulfillmentRequest)!.attributes![0]!;
+  field.valueType = valueType;
+  field.meaning = `应付订阅款，单位为${unit}`;
+  const step = stepFixture({
+    values: { id: 'test-id', ref: 'test-ref', amount: 3900 },
+  });
+  expect(
+    projectStoryFacts(flowFixture([step]), model).scenes[0]?.documentCard
+      .fields,
+  ).toEqual([{ name: 'amount', label: '金额', value: '¥39.00' }]);
+});
+
+it('links a document number only to an unambiguous preceding business document', () => {
+  const model = modelFixture();
+  model.entities.find(isFulfillmentRequest)?.attributes?.push({
+    name: 'agreement',
+    label: '对应合同',
+    meaning: '签约凭据',
+    valueType: 'id',
+  });
+  const payment = { ...request, values: { agreement: 'CT-088' } };
+  const sameNumber = { ...contract, sequence: 3, stepId: 'another-contract' };
+  const laterPayment = { ...payment, sequence: 4, stepId: 'another-payment' };
+  const scenes = projectStoryFacts(
+    flowFixture([contract, payment, sameNumber, laterPayment]),
+    model,
+  ).scenes;
+  expect(scenes[1]?.documentCard.fields[0]?.value).toBe('《采购合同》');
+  expect(scenes[3]?.documentCard.fields[0]?.value).toBe('CT-088');
 });

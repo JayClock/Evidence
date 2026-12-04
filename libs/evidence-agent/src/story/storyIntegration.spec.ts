@@ -112,13 +112,12 @@ describe('M1 trace to M2 story integration', () => {
         );
         for (const [index, scene] of projection.scenes.entries()) {
           expect(
-            [
-              ...scene.documentCard.keyAttributes,
-              ...scene.documentCard.generalAttributes,
-            ]
-              .map(({ name }) => name)
+            scene.documentCard.fields.map(({ name }) => name).sort(),
+          ).toEqual(
+            Object.keys(flow.steps[index]!.values)
+              .filter((name) => name !== 'id' && name !== 'ref')
               .sort(),
-          ).toEqual(Object.keys(flow.steps[index]!.values).sort());
+          );
           expect(scene.expectation?.isControlGap ?? false).toBe(
             flow.steps[index]!.gaps.length > 0 &&
               !scene.activity.rejectedExample,

@@ -48,8 +48,10 @@ the local installer, version preview and GitHub release commands.
   Click the step counter to return to the full flow.
   Follow a branch at its source step and use the banner to return to the parent.
   The right pane has two tabs, **剧情演进** and **节点详情**. In **剧情演进**,
-  the script shows the active step's actor, narrative, and document card. Open
-  **单据归档与字段依据** to inspect field sources.
+  each scene shows who acts on which document, its recipient when recorded,
+  the business time, and the narration. The document lists its business values
+  directly, with derivation notes beside the values they explain. Field sources
+  are available under **节点详情 → 规则与字段**.
 - The **分支推演 (What-If)** card follows the script on the same tab. Choose
   **推演此步** on the canvas step banner to pause playback and focus the What-If
   card for the current fulfillment request. The flow list shows acceptance
