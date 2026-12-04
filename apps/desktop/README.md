@@ -48,13 +48,12 @@ the local installer, version preview and GitHub release commands.
   Click the step counter to return to the full flow.
   Follow a branch at its source step and use the banner to return to the parent.
   The right pane has two tabs, **剧情演进** and **节点详情**. In **剧情演进**,
-  the script and **前置检查与归属确认** show who owes what and how completion is decided. Open
-  **单据归档与字段依据** to inspect the sources.
-- The **分支推演 (What-If)** card follows the checks on the same tab. Choose
-  **推演此步** to pause playback and focus the current fulfillment request.
-  Expand **技术验证与规则求值** to see prerequisites, the bound route, expected HTTP
-  status and CEL results. The drawer remembers this preference. The flow list shows
-  acceptance coverage and groups rejected scenarios under **负面验收用例**.
+  the script shows the active step's actor, narrative, and document card. Open
+  **单据归档与字段依据** to inspect field sources.
+- The **分支推演 (What-If)** card follows the script on the same tab. Choose
+  **推演此步** on the canvas step banner to pause playback and focus the What-If
+  card for the current fulfillment request. The flow list shows acceptance
+  coverage and groups rejected scenarios under **负面验收用例**.
   On a confirmation or supporting evidence step, **前往** takes you back to the
   corresponding request when it appears in the story. A request deadline and
   outstanding evidence open **逾期未交** in **违约触发条件**. An outstanding
