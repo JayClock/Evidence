@@ -1,7 +1,15 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  within,
+  waitFor,
+} from '@testing-library/react';
 import { assert, describe, expect, it, vi } from 'vitest';
 import {
   Thread,
+  ThreadComposer,
+  ThreadFollowupSuggestions,
   ExternalThreadProvider,
   type ThreadMessageLike,
 } from './index';
@@ -34,7 +42,6 @@ describe('Thread', () => {
         }}
       >
         <Thread
-          showComposer={false}
           components={{
             renderAssistantActionBarExtra: (messageId) =>
               messageId === 'edited' ? (
@@ -54,9 +61,102 @@ describe('Thread', () => {
     expect(
       screen.getByRole('button', { name: '回到底部' }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Refresh|More/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: '重新生成' })).toBeNull();
+    expect(screen.queryByRole('textbox')).toBeNull();
     fireEvent.click(button);
     expect(action).toHaveBeenCalledExactlyOnceWith('edited');
+  });
+
+  it('sends from suggestions and a separately mounted composer, preserving a draft on a suggestion click', async () => {
+    const onNew = vi.fn(async () => undefined);
+    render(
+      <ExternalThreadProvider
+        adapter={{
+          messages: [],
+          convertMessage: (m) => m,
+          suggestions: [{ title: '核对期限', prompt: '请核对交付期限。' }],
+          onNew,
+        }}
+      >
+        <ThreadFollowupSuggestions />
+        <ThreadComposer
+          ComposerExtra={() => <button type="button">切换引擎</button>}
+          placeholder="继续提问"
+          multiline
+          data-canvas-composer=""
+        />
+      </ExternalThreadProvider>,
+    );
+    const input = screen.getByPlaceholderText('继续提问');
+    expect(input).toHaveAttribute('data-canvas-composer');
+    expect(input).toHaveAttribute('rows', '3');
+    expect(screen.getByRole('button', { name: '切换引擎' })).toBeVisible();
+    fireEvent.change(input, { target: { value: '我自己的问题' } });
+    fireEvent.click(screen.getByRole('button', { name: '核对期限' }));
+    await waitFor(() => expect(onNew).toHaveBeenCalledTimes(1));
+    expect(onNew).toHaveBeenCalledWith(
+      expect.objectContaining({
+        content: [{ type: 'text', text: '请核对交付期限。' }],
+      }),
+    );
+    expect(input).toHaveValue('我自己的问题');
+    fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+    fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 });
+    fireEvent.keyDown(input, { key: 'Enter', shiftKey: true });
+    expect(onNew).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await waitFor(() => expect(onNew).toHaveBeenCalledTimes(2));
+    expect(input).toHaveValue('');
+  });
+
+  it('regenerates the selected reply and downloads its Markdown', async () => {
+    const onReload = vi.fn(async () => undefined);
+    const createObjectURL = vi.fn(() => 'blob:reply');
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(function (this: HTMLAnchorElement) {
+        expect(this.download).toMatch(/\.md$/);
+        expect(this.href).toBe('blob:reply');
+      });
+    vi.stubGlobal(
+      'URL',
+      class extends URL {
+        static override createObjectURL = createObjectURL;
+        static override revokeObjectURL = vi.fn();
+      },
+    );
+    try {
+      render(
+        <ExternalThreadProvider
+          adapter={{
+            messages: [
+              { id: 'user', role: 'user', content: '问' },
+              { id: 'reply', role: 'assistant', content: '**答**' },
+            ],
+            convertMessage: (m) => m,
+            onNew: vi.fn(),
+            onReload,
+          }}
+        >
+          <Thread />
+        </ExternalThreadProvider>,
+      );
+      fireEvent.click(screen.getByRole('button', { name: '导出为 Markdown' }));
+      expect(createObjectURL).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'text/markdown',
+          size: new Blob(['**答**']).size,
+        }),
+      );
+      expect(click).toHaveBeenCalledOnce();
+      fireEvent.click(screen.getByRole('button', { name: '重新生成' }));
+      await waitFor(() =>
+        expect(onReload).toHaveBeenCalledWith('user', expect.anything()),
+      );
+    } finally {
+      click.mockRestore();
+      vi.unstubAllGlobals();
+    }
   });
 
   it('renders Markdown and official reasoning/tool disclosures without activating model HTML or URLs', async () => {
@@ -87,7 +187,7 @@ describe('Thread', () => {
     expect(screen.getByText('网页')).not.toHaveAttribute('href');
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
     expect(view.container.querySelector('mark')).toBeNull();
-    const reasoning = screen.getByRole('button', { name: /Reasoning/ });
+    const reasoning = screen.getByRole('button', { name: /思考过程/ });
     expect(reasoning.closest('[data-slot="reasoning-root"]')).toHaveAttribute(
       'data-variant',
       'ghost',

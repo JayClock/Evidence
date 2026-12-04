@@ -161,7 +161,7 @@ export const EvidenceAgentThread = ({
           </p>
         )}
         {(aiConfigured || messages.length > 0) && (
-          <Thread showComposer={false} components={components} />
+          <Thread components={components} />
         )}
       </div>
     </ExternalThreadProvider>

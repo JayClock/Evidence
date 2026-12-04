@@ -7,7 +7,6 @@ import {
   UserMessageAttachments,
 } from './attachment.aui';
 import { File, getFileHref } from './file';
-import { ThreadFollowupSuggestions } from './follow-up-suggestions.aui';
 import { Image } from './image';
 import { MarkdownText } from './markdown-text';
 import {
@@ -26,7 +25,6 @@ import {
 import { TooltipIconButton } from './tooltip-icon-button';
 import { Button, Skeleton, cn } from '@evidence-poc/desktop-ui-kit';
 import {
-  ActionBarMorePrimitive,
   ActionBarPrimitive,
   AuiIf,
   type AssistantState,
@@ -35,7 +33,6 @@ import {
   ErrorPrimitive,
   groupPartByType,
   MessagePrimitive,
-  SuggestionPrimitive,
   ThreadPrimitive,
   type FileMessagePartComponent,
   type ImageMessagePartComponent,
@@ -54,7 +51,6 @@ import {
   CopyIcon,
   DownloadIcon,
   MicIcon,
-  MoreHorizontalIcon,
   PencilIcon,
   PhoneIcon,
   RefreshCwIcon,
@@ -68,6 +64,7 @@ import {
 import {
   createContext,
   useContext,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -125,8 +122,7 @@ const reasoningDuration = (timing: ThreadGroupPart['timing']) =>
  * `ToolFallback`. When `TaskGroup` is set, tool calls that carry a nested
  * conversation and have no registered UI render through it instead of the
  * tool group; without it they render like any other tool call.
- * `ComposerExtra` renders in the composer's action row beside the attach
- * button. `renderUserMessageHeader` adds context immediately above a user bubble.
+ * `renderUserMessageHeader` adds context immediately above a user bubble.
  * `renderAssistantActionBarExtra` adds actions beside the copy button.
  */
 export type ThreadComponents = {
@@ -134,7 +130,6 @@ export type ThreadComponents = {
   Welcome?: ComponentType | undefined;
   ToolFallback?: ToolCallMessagePartComponent | undefined;
   TaskGroup?: ComponentType<{ group: ThreadGroupPart }> | undefined;
-  ComposerExtra?: ComponentType | undefined;
   renderUserMessageHeader?: (messageId: string) => ReactNode;
   renderAssistantMessageFooter?: (messageId: string) => ReactNode;
   renderAssistantActionBarExtra?: (messageId: string) => ReactNode;
@@ -170,25 +165,25 @@ const taskAwareGroupBy = (
     : path;
 };
 
-type ComposerLabels = {
-  composerLabel?: string;
-  composerPlaceholder?: string;
-};
-
-export type ThreadProps = ComposerLabels & {
-  components?: ThreadComponents | undefined;
-  autoFocus?: boolean | undefined;
-  showComposer?: boolean;
+export type ThreadComposerProps = Pick<
+  ComposerPrimitive.Input.Props,
+  'aria-label' | 'aria-keyshortcuts' | 'onFocus' | 'autoFocus' | 'placeholder'
+> & {
+  ComposerExtra?: ComponentType;
+  formLabel?: string;
+  multiline?: boolean;
+  disabled?: boolean;
+  error?: string | null;
+  hint?: string;
+  'data-canvas-composer'?: string;
 };
 
 const EMPTY_COMPONENTS: ThreadComponents = {};
 
 const ThreadComponentsContext =
   createContext<ThreadComponents>(EMPTY_COMPONENTS);
-const ThreadComposerContext = createContext(true);
 
-// Startup exposes a loading placeholder thread; treat it as a new chat so
-// the composer mounts centered. Loads after startup keep the docked layout.
+// Startup exposes a loading placeholder thread before history resolves.
 const isNewChatView = (s: AssistantState) =>
   s.thread.messages.length === 0 &&
   (!s.thread.isLoading || s.threads.isLoading);
@@ -206,7 +201,7 @@ const ThreadHistorySkeleton: FC = () => (
     role="status"
     className="animate-in fade-in fill-mode-both flex flex-col gap-y-6 [animation-delay:150ms] [animation-duration:200ms]"
   >
-    <span className="sr-only">Loading conversation</span>
+    <span className="sr-only">正在加载会话</span>
     <Skeleton className="ml-auto h-9 w-2/5 rounded-xl motion-reduce:animate-none" />
     <div className="flex flex-col gap-y-2">
       <Skeleton className="h-4 w-11/12 motion-reduce:animate-none" />
@@ -221,120 +216,58 @@ const ThreadHistorySkeleton: FC = () => (
   </div>
 );
 
-export const Thread: FC<ThreadProps> = ({
+export const Thread: FC<{ components?: ThreadComponents }> = ({
   components = EMPTY_COMPONENTS,
-  autoFocus = true,
-  showComposer = true,
-  ...composerLabels
 }) => {
+  const { Welcome = ThreadWelcome } = components;
   const isEmpty = useAuiState(isNewChatView);
-
   return (
     <ThreadComponentsContext.Provider value={components}>
-      <ThreadComposerContext.Provider value={showComposer}>
-        <ThreadRoot
-          isEmpty={isEmpty}
-          autoFocus={autoFocus}
-          showComposer={showComposer}
-          {...composerLabels}
-        />
-      </ThreadComposerContext.Provider>
-    </ThreadComponentsContext.Provider>
-  );
-};
-
-const ThreadRoot: FC<
-  {
-    isEmpty: boolean;
-    autoFocus: boolean;
-    showComposer: boolean;
-  } & ComposerLabels
-> = ({ isEmpty, autoFocus, showComposer, ...composerLabels }) => {
-  const { Welcome = ThreadWelcome } = useContext(ThreadComponentsContext);
-
-  return (
-    <ThreadPrimitive.Root
-      className={cn(
-        'aui-root aui-thread-root @container flex min-h-0 flex-1 flex-col',
-        showComposer ? 'bg-background' : 'bg-surface',
-      )}
-      style={{
-        ['--thread-max-width' as string]: '44rem',
-        ['--composer-bg' as string]:
-          'color-mix(in oklab, var(--color-muted) 30%, transparent)',
-        ['--composer-radius' as string]: '1rem',
-        ['--composer-padding' as string]: '8px',
-      }}
-    >
-      <ThreadPrimitive.Viewport
-        turnAnchor={showComposer ? 'top' : 'bottom'}
-        data-slot="aui_thread-viewport"
-        className="relative flex min-h-0 flex-1 flex-col overflow-auto overscroll-contain scroll-smooth"
-      >
-        <div
-          className={cn(
-            'mx-auto flex w-full max-w-(--thread-max-width) flex-1 flex-col px-4',
-            showComposer ? 'pt-4' : 'pt-3',
-            isEmpty && 'justify-center',
-          )}
+      <ThreadPrimitive.Root className="aui-root aui-thread-root @container flex min-h-0 flex-1 flex-col bg-surface [--composer-radius:1rem]">
+        <ThreadPrimitive.Viewport
+          turnAnchor="bottom"
+          data-slot="aui_thread-viewport"
+          className="relative flex min-h-0 flex-1 flex-col overflow-auto overscroll-contain motion-safe:scroll-smooth"
         >
-          <AuiIf condition={isNewChatView}>
-            <Welcome />
-          </AuiIf>
-          <AuiIf condition={isHistoryLoadingView}>
-            <ThreadHistorySkeleton />
-          </AuiIf>
-
-          <ThreadLoadEarlier />
-
           <div
-            data-slot="aui_message-group"
             className={cn(
-              'flex flex-col empty:hidden',
-              showComposer ? 'mb-14 gap-y-6' : 'mb-3 gap-y-3',
+              'mx-auto flex w-full max-w-[44rem] flex-1 flex-col px-4 pt-3',
+              isEmpty && 'justify-center',
             )}
           >
-            <ThreadPrimitive.Messages>
-              {() => <ThreadMessage />}
-            </ThreadPrimitive.Messages>
+            <AuiIf condition={isNewChatView}>
+              <Welcome />
+            </AuiIf>
+            <AuiIf condition={isHistoryLoadingView}>
+              <ThreadHistorySkeleton />
+            </AuiIf>
+            <ThreadLoadEarlier />
+            <div
+              data-slot="aui_message-group"
+              className="mb-3 flex flex-col gap-y-3 empty:hidden"
+            >
+              <ThreadPrimitive.Messages>
+                {() => <ThreadMessage />}
+              </ThreadPrimitive.Messages>
+            </div>
+            <ThreadPrimitive.ViewportFooter className="aui-thread-viewport-footer sticky bottom-0 mt-auto flex flex-col overflow-visible">
+              <ThreadScrollToBottom />
+            </ThreadPrimitive.ViewportFooter>
           </div>
-
-          <ThreadPrimitive.ViewportFooter
-            className={cn(
-              'aui-thread-viewport-footer flex flex-col overflow-visible',
-              showComposer && 'bg-background gap-4 pb-4 md:pb-6',
-              !isEmpty &&
-                'sticky bottom-0 mt-auto rounded-t-(--composer-radius)',
-            )}
-          >
-            <ThreadScrollToBottom />
-            {showComposer && (
-              <>
-                <ThreadFollowupSuggestions />
-                <Composer autoFocus={autoFocus} {...composerLabels} />
-                <AuiIf
-                  condition={(s) => isNewChatView(s) && s.composer.isEmpty}
-                >
-                  <ThreadSuggestions />
-                </AuiIf>
-              </>
-            )}
-          </ThreadPrimitive.ViewportFooter>
-        </div>
-      </ThreadPrimitive.Viewport>
-    </ThreadPrimitive.Root>
+        </ThreadPrimitive.Viewport>
+      </ThreadPrimitive.Root>
+    </ThreadComponentsContext.Provider>
   );
 };
 
 const ThreadMessage: FC = () => {
   const { AssistantMessage: AssistantMessageComponent = AssistantMessage } =
     useContext(ThreadComponentsContext);
-  const showComposer = useContext(ThreadComposerContext);
   const role = useAuiState((s) => s.message.role);
   const isEditing = useAuiState((s) => s.message.composer.isEditing);
   const isSpoken = useAuiState((s) => s.message.metadata.modality === 'voice');
 
-  if (showComposer && isEditing) return <EditComposer />;
+  if (isEditing) return <EditComposer />;
   if (isSpoken) return <SpokenMessage />;
   if (role === 'user') return <UserMessage />;
   return <AssistantMessageComponent />;
@@ -384,7 +317,7 @@ const SpokenMessage: FC = () => {
           className="text-muted-foreground mb-1.5 flex items-center gap-1.5 text-xs"
         >
           <PhoneIcon className="size-3" aria-hidden />
-          <span>Voice conversation</span>
+          <span>语音对话</span>
         </div>
       )}
       <div
@@ -398,9 +331,7 @@ const SpokenMessage: FC = () => {
             <AudioLinesIcon className="size-3.5" />
           )}
         </span>
-        <span className="sr-only">
-          {role === 'user' ? 'You said' : 'Assistant said'}
-        </span>
+        <span className="sr-only">{role === 'user' ? '你说' : '助手说'}</span>
         <div className="min-w-0 flex-1 wrap-break-word">
           <MessagePrimitive.Parts components={{ Text: SpokenText }} />
           {isSpeaking && (
@@ -408,7 +339,7 @@ const SpokenMessage: FC = () => {
               data-slot="aui_spoken-message-indicator"
               role="status"
               className="text-muted-foreground ms-1 animate-pulse font-sans"
-              aria-label="Assistant is speaking"
+              aria-label="助手正在说话"
             >
               ●
             </span>
@@ -487,7 +418,7 @@ const ThreadLoadEarlier: FC = () => {
       }}
     >
       <span role="status" className="sr-only">
-        {loading ? 'Loading earlier messages' : ''}
+        {loading ? '正在加载更早消息' : ''}
       </span>
       {visible && (
         <ThreadPrimitive.LoadEarlier asChild>
@@ -500,7 +431,7 @@ const ThreadLoadEarlier: FC = () => {
             <span
               className={cn(loading && 'shimmer motion-reduce:animate-none')}
             >
-              {loading ? 'Loading earlier messages' : 'Load earlier messages'}
+              {loading ? '正在加载更早消息' : '加载更早消息'}
             </span>
           </Button>
         </ThreadPrimitive.LoadEarlier>
@@ -527,76 +458,83 @@ const ThreadWelcome: FC = () => {
   return (
     <div className="aui-thread-welcome-root mb-6 flex flex-col px-2">
       <p className="aui-thread-welcome-message-inner fade-in slide-in-from-bottom-1 animate-in fill-mode-both text-2xl font-medium tracking-tight duration-200">
-        How can I help you today?
+        有什么想讨论的？
       </p>
     </div>
   );
 };
 
-const ThreadSuggestions: FC = () => {
-  return (
-    <div className="aui-thread-welcome-suggestions flex w-full flex-col">
-      <ThreadPrimitive.Suggestions>
-        {() => <ThreadSuggestionItem />}
-      </ThreadPrimitive.Suggestions>
-    </div>
-  );
-};
-
-const ThreadSuggestionItem: FC = () => {
-  return (
-    <div className="aui-thread-welcome-suggestion-display fade-in slide-in-from-bottom-2 animate-in fill-mode-both duration-200">
-      <SuggestionPrimitive.Trigger send asChild>
-        <button
-          type="button"
-          className="aui-thread-welcome-suggestion group hover:bg-foreground/[0.03] focus-visible:ring-ring/50 flex w-full items-baseline gap-2.5 rounded-md px-2 py-2 text-start text-sm transition-colors outline-none focus-visible:ring-1 motion-reduce:transition-none"
-        >
-          <span
-            aria-hidden
-            className="text-muted-foreground/60 group-hover:text-foreground font-mono text-xs transition-colors motion-reduce:transition-none"
-          >
-            {'>'}
-          </span>
-          <span className="min-w-0 flex-1 truncate">
-            <SuggestionPrimitive.Title className="aui-thread-welcome-suggestion-text-1 text-foreground" />{' '}
-            <SuggestionPrimitive.Description className="aui-thread-welcome-suggestion-text-2 text-muted-foreground empty:hidden" />
-          </span>
-        </button>
-      </SuggestionPrimitive.Trigger>
-    </div>
-  );
-};
-
-const Composer: FC<{ autoFocus: boolean } & ComposerLabels> = ({
-  autoFocus,
-  composerLabel = '消息内容',
-  composerPlaceholder = '输入消息',
+export const ThreadComposer: FC<ThreadComposerProps> = ({
+  ComposerExtra,
+  formLabel,
+  placeholder = '输入消息',
+  multiline = false,
+  disabled = false,
+  error,
+  hint,
+  'aria-label': label = '消息内容',
+  ...inputProps
 }) => {
+  const hintId = useId();
   return (
-    <ComposerPrimitive.Root className="aui-composer-root relative flex w-full flex-col">
+    <ComposerPrimitive.Root
+      aria-label={formLabel}
+      className="aui-composer-root relative flex w-full flex-col gap-1"
+      onSubmit={(event) => {
+        if (disabled) event.preventDefault();
+      }}
+    >
       <ComposerPrimitive.AttachmentDropzone asChild>
         <div
           data-slot="aui_composer-shell"
-          className="border-foreground/10 focus-within:border-foreground/25 data-[dragging=true]:border-ring flex w-full cursor-text flex-col gap-2 rounded-(--composer-radius) border bg-(--composer-bg) p-(--composer-padding) transition-[border-color] data-[dragging=true]:border-dashed data-[dragging=true]:bg-[color-mix(in_oklab,var(--color-accent)_50%,var(--color-background))]"
+          className="flex w-full cursor-text flex-col gap-1 rounded-xl border border-border bg-background p-2 focus-within:border-ring data-[dragging=true]:border-dashed"
         >
           <ComposerAttachments />
           <ComposerPrimitive.Input
-            placeholder={composerPlaceholder}
-            className="aui-composer-input caret-primary placeholder:text-muted-foreground/60 max-h-48 min-h-10 w-full resize-none bg-transparent px-2.5 py-1 text-base leading-6 outline-none"
-            rows={1}
-            autoFocus={autoFocus}
+            {...inputProps}
+            placeholder={placeholder}
+            className="aui-composer-input caret-primary placeholder:text-muted-foreground max-h-28 w-full resize-none bg-transparent px-2 py-1 text-sm outline-none"
+            minRows={multiline ? 3 : 1}
+            rows={multiline ? 3 : 1}
+            readOnly={disabled}
             enterKeyHint="send"
-            aria-label={composerLabel}
+            cancelOnEscape={false}
+            onKeyDown={(event) => {
+              if (
+                event.key === 'Escape' &&
+                event.currentTarget.value &&
+                !event.nativeEvent.isComposing &&
+                event.nativeEvent.keyCode !== 229
+              ) {
+                event.preventDefault();
+                event.currentTarget.blur();
+              }
+            }}
+            aria-label={label}
+            aria-describedby={error || hint ? hintId : undefined}
           />
-          <ComposerAction />
+          <ComposerAction ComposerExtra={ComposerExtra} disabled={disabled} />
         </div>
       </ComposerPrimitive.AttachmentDropzone>
+      {(error || hint) && (
+        <p
+          id={hintId}
+          role={error ? 'alert' : 'status'}
+          className={cn(
+            'text-xs',
+            error ? 'text-destructive' : 'text-muted-foreground',
+          )}
+        >
+          {error || hint}
+        </p>
+      )}
     </ComposerPrimitive.Root>
   );
 };
 
-const ComposerAction: FC = () => {
-  const { ComposerExtra } = useContext(ThreadComponentsContext);
+const ComposerAction: FC<
+  Pick<ThreadComposerProps, 'ComposerExtra' | 'disabled'>
+> = ({ ComposerExtra, disabled }) => {
   // The stop control only cancels the send while no run it could stop is going.
   const isSending = useAuiState(
     (s) =>
@@ -619,13 +557,13 @@ const ComposerAction: FC = () => {
           <AuiIf condition={(s) => s.composer.dictation == null}>
             <ComposerPrimitive.Dictate asChild>
               <TooltipIconButton
-                tooltip="Voice input"
+                tooltip="语音输入"
                 side="bottom"
                 type="button"
                 variant="ghost"
                 size="icon"
                 className="aui-composer-dictate text-muted-foreground hover:text-foreground size-7 rounded-full"
-                aria-label="Start voice input"
+                aria-label="开始语音输入"
               >
                 <MicIcon className="aui-composer-dictate-icon size-4" />
               </TooltipIconButton>
@@ -634,13 +572,13 @@ const ComposerAction: FC = () => {
           <AuiIf condition={(s) => s.composer.dictation != null}>
             <ComposerPrimitive.StopDictation asChild>
               <TooltipIconButton
-                tooltip="Stop dictation"
+                tooltip="停止听写"
                 side="bottom"
                 type="button"
                 variant="ghost"
                 size="icon"
                 className="aui-composer-stop-dictation text-destructive size-7 rounded-full"
-                aria-label="Stop voice input"
+                aria-label="停止语音输入"
               >
                 <SquareIcon className="aui-composer-stop-dictation-icon size-3.5 animate-pulse fill-current" />
               </TooltipIconButton>
@@ -655,7 +593,7 @@ const ComposerAction: FC = () => {
             !shouldShowComposerResume(s)
           }
         >
-          <ComposerPrimitive.Send asChild>
+          <ComposerPrimitive.Send disabled={disabled} asChild>
             <TooltipIconButton
               tooltip="发送"
               side="bottom"
@@ -672,13 +610,13 @@ const ComposerAction: FC = () => {
         <AuiIf condition={shouldShowComposerResume}>
           <ComposerPrimitive.Resume asChild>
             <TooltipIconButton
-              tooltip="Resume generating"
+              tooltip="继续生成"
               side="bottom"
               type="button"
               variant="default"
               size="icon"
               className="aui-composer-resume size-7 rounded-full"
-              aria-label="Resume generating"
+              aria-label="继续生成"
             >
               <PlayIcon className="aui-composer-resume-icon size-4" />
             </TooltipIconButton>
@@ -722,7 +660,7 @@ const MessageError: FC = () => {
             className="h-7 gap-1.5 border-warning-border bg-transparent hover:bg-warning-border/60 disabled:hidden"
           >
             <PlayIcon className="size-3.5" />
-            Resume
+            继续
           </Button>
         </ActionBarPrimitive.Resume>
         <ActionBarPrimitive.RefreshRun asChild>
@@ -732,7 +670,7 @@ const MessageError: FC = () => {
             className="h-7 gap-1.5 disabled:hidden"
           >
             <RefreshCwIcon className="size-3.5" />
-            Refresh
+            重试
           </Button>
         </ActionBarPrimitive.RefreshRun>
       </ErrorPrimitive.Root>
@@ -747,21 +685,13 @@ const AssistantMessage: FC = () => {
     renderAssistantMessageFooter,
   } = useContext(ThreadComponentsContext);
   const messageId = useAuiState((s) => s.message.id);
-  const showComposer = useContext(ThreadComposerContext);
   const groupBy = TaskGroupComponent ? taskAwareGroupBy : messageGroupBy;
-
-  const ACTION_BAR_PT = 'pt-1.5';
-  // Keep the action bar inside the contained root's paint box, then cancel its reserved space in flow.
-  const ACTION_BAR_HEIGHT = `${showComposer ? 'min-h-7.5' : 'min-h-6'} ${ACTION_BAR_PT}`;
 
   return (
     <MessagePrimitive.Root
       data-slot="aui_assistant-message-root"
       data-role="assistant"
-      className={cn(
-        'fade-in slide-in-from-bottom-1 animate-in relative duration-150 [contain-intrinsic-size:auto_200px] [content-visibility:auto]',
-        showComposer ? '-mb-7.5 pb-7.5' : '-mb-6 pb-6',
-      )}
+      className="fade-in slide-in-from-bottom-1 animate-in relative -mb-6 pb-6 duration-150 [contain-intrinsic-size:auto_200px] [content-visibility:auto]"
     >
       <div
         data-slot="aui_assistant-message-content"
@@ -821,7 +751,7 @@ const AssistantMessage: FC = () => {
                   <span
                     data-slot="aui_assistant-message-indicator"
                     className="animate-pulse font-sans"
-                    aria-label="Assistant is working"
+                    aria-label="助手正在处理"
                   >
                     {'●'}
                   </span>
@@ -837,9 +767,9 @@ const AssistantMessage: FC = () => {
 
       <div
         data-slot="aui_assistant-message-footer"
-        className={cn('ms-2 flex items-center', ACTION_BAR_HEIGHT)}
+        className="ms-2 flex min-h-6 items-center pt-1.5"
       >
-        {showComposer && <BranchPicker />}
+        <BranchPicker />
         <AssistantActionBar />
       </div>
     </MessagePrimitive.Root>
@@ -848,7 +778,6 @@ const AssistantMessage: FC = () => {
 
 const AssistantActionBar: FC = () => {
   const { renderAssistantActionBarExtra } = useContext(ThreadComponentsContext);
-  const showComposer = useContext(ThreadComposerContext);
   const messageId = useAuiState((s) => s.message.id);
   const extra = renderAssistantActionBarExtra?.(messageId);
   return (
@@ -867,11 +796,10 @@ const AssistantActionBar: FC = () => {
           </AuiIf>
         </TooltipIconButton>
       </ActionBarPrimitive.Copy>
-      {extra}
       <AuiIf condition={(s) => s.thread.capabilities.feedback}>
         <ActionBarPrimitive.FeedbackPositive asChild>
           <TooltipIconButton
-            tooltip="Helpful"
+            tooltip="有帮助"
             className="data-[submitted=true]:bg-accent data-[submitted=true]:text-accent-foreground"
           >
             <ThumbsUpIcon />
@@ -879,45 +807,26 @@ const AssistantActionBar: FC = () => {
         </ActionBarPrimitive.FeedbackPositive>
         <ActionBarPrimitive.FeedbackNegative asChild>
           <TooltipIconButton
-            tooltip="Not helpful"
+            tooltip="无帮助"
             className="data-[submitted=true]:bg-accent data-[submitted=true]:text-accent-foreground"
           >
             <ThumbsDownIcon />
           </TooltipIconButton>
         </ActionBarPrimitive.FeedbackNegative>
       </AuiIf>
-      {showComposer && (
+      <AuiIf condition={(s) => s.thread.capabilities.reload}>
         <ActionBarPrimitive.Reload asChild>
-          <TooltipIconButton tooltip="Refresh">
+          <TooltipIconButton tooltip="重新生成">
             <RefreshCwIcon />
           </TooltipIconButton>
         </ActionBarPrimitive.Reload>
-      )}
-      {showComposer && (
-        <ActionBarMorePrimitive.Root>
-          <ActionBarMorePrimitive.Trigger asChild>
-            <TooltipIconButton
-              tooltip="More"
-              className="data-[state=open]:bg-accent"
-            >
-              <MoreHorizontalIcon />
-            </TooltipIconButton>
-          </ActionBarMorePrimitive.Trigger>
-          <ActionBarMorePrimitive.Content
-            side="bottom"
-            align="start"
-            sideOffset={6}
-            className="aui-action-bar-more-content bg-popover text-popover-foreground data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=closed]:animate-out data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 min-w-[8rem] overflow-hidden rounded-xl border p-1.5"
-          >
-            <ActionBarPrimitive.ExportMarkdown asChild>
-              <ActionBarMorePrimitive.Item className="aui-action-bar-more-item hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm outline-none select-none">
-                <DownloadIcon className="size-4" />
-                Export as Markdown
-              </ActionBarMorePrimitive.Item>
-            </ActionBarPrimitive.ExportMarkdown>
-          </ActionBarMorePrimitive.Content>
-        </ActionBarMorePrimitive.Root>
-      )}
+      </AuiIf>
+      <ActionBarPrimitive.ExportMarkdown asChild>
+        <TooltipIconButton tooltip="导出为 Markdown">
+          <DownloadIcon />
+        </TooltipIconButton>
+      </ActionBarPrimitive.ExportMarkdown>
+      {extra}
     </ActionBarPrimitive.Root>
   );
 };
@@ -954,7 +863,6 @@ const UserImagePart: ImageMessagePartComponent = (part) => (
 
 const UserMessage: FC = () => {
   const { renderUserMessageHeader } = useContext(ThreadComponentsContext);
-  const showComposer = useContext(ThreadComposerContext);
   const messageId = useAuiState((s) => s.message.id);
   const header = renderUserMessageHeader?.(messageId);
   return (
@@ -979,19 +887,17 @@ const UserMessage: FC = () => {
             components={{ File: UserFilePart, Image: UserImagePart }}
           />
         </div>
-        {showComposer && (
+        <AuiIf condition={(s) => s.thread.capabilities.edit}>
           <div className="aui-user-action-bar-wrapper absolute start-0 top-1/2 -translate-x-full -translate-y-1/2 pe-2 peer-empty:hidden rtl:translate-x-full">
             <UserActionBar />
           </div>
-        )}
+        </AuiIf>
       </div>
 
-      {showComposer && (
-        <BranchPicker
-          data-slot="aui_user-branch-picker"
-          className="col-span-full col-start-1 -me-1 justify-end"
-        />
-      )}
+      <BranchPicker
+        data-slot="aui_user-branch-picker"
+        className="col-span-full col-start-1 -me-1 justify-end"
+      />
     </MessagePrimitive.Root>
   );
 };
@@ -1004,7 +910,7 @@ const UserActionBar: FC = () => {
       className="aui-user-action-bar-root flex flex-col items-end"
     >
       <ActionBarPrimitive.Edit asChild>
-        <TooltipIconButton tooltip="Edit" className="aui-user-action-edit">
+        <TooltipIconButton tooltip="编辑" className="aui-user-action-edit">
           <PencilIcon />
         </TooltipIconButton>
       </ActionBarPrimitive.Edit>
@@ -1026,12 +932,12 @@ const EditComposer: FC = () => {
         <div className="aui-edit-composer-footer mx-2.5 mb-2.5 flex items-center gap-1.5 self-end">
           <ComposerPrimitive.Cancel asChild>
             <Button variant="ghost" size="sm" className="h-8 px-3">
-              Cancel
+              取消
             </Button>
           </ComposerPrimitive.Cancel>
           <ComposerPrimitive.Send asChild>
             <Button size="sm" className="h-8 px-3">
-              Update
+              更新
             </Button>
           </ComposerPrimitive.Send>
         </div>
@@ -1054,7 +960,7 @@ const BranchPicker: FC<BranchPickerPrimitive.Root.Props> = ({
       {...rest}
     >
       <BranchPickerPrimitive.Previous asChild>
-        <TooltipIconButton tooltip="Previous">
+        <TooltipIconButton tooltip="上一条">
           <ChevronLeftIcon />
         </TooltipIconButton>
       </BranchPickerPrimitive.Previous>
@@ -1062,7 +968,7 @@ const BranchPicker: FC<BranchPickerPrimitive.Root.Props> = ({
         <BranchPickerPrimitive.Number /> / <BranchPickerPrimitive.Count />
       </span>
       <BranchPickerPrimitive.Next asChild>
-        <TooltipIconButton tooltip="Next">
+        <TooltipIconButton tooltip="下一条">
           <ChevronRightIcon />
         </TooltipIconButton>
       </BranchPickerPrimitive.Next>

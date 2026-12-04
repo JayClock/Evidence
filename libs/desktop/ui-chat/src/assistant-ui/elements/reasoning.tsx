@@ -179,7 +179,7 @@ function ReasoningTrigger({
   active?: boolean;
   duration?: number | undefined;
 }) {
-  const durationText = duration ? ` (${duration}s)` : "";
+  const durationText = duration ? `（${duration} 秒）` : "";
 
   return (
     <CollapsibleTrigger
@@ -201,7 +201,7 @@ function ReasoningTrigger({
           active && "shimmer motion-reduce:animate-none",
         )}
       >
-        Reasoning{durationText}
+        {active ? "思考中" : "思考过程"}{durationText}
       </span>
       <ChevronDownIcon
         data-slot="reasoning-trigger-chevron"

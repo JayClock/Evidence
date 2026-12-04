@@ -161,14 +161,14 @@ function ToolFallbackTrigger({
   const Icon = statusIconMap[statusType];
   const label =
     responseDeliveryStatus === "queued"
-      ? "Reply queued, not sent yet"
+      ? "回复已排队"
       : statusType === "running"
-        ? "Running tool"
+        ? "正在运行工具"
         : statusType === "requires-action"
-          ? "Waiting on tool"
+          ? "等待工具"
           : statusType === "incomplete"
-            ? `${isCancelled ? "Cancelled" : "Failed"} tool`
-            : "Used tool";
+            ? (isCancelled ? "工具已取消" : "工具失败")
+            : "已使用工具";
 
   return (
     <CollapsibleTrigger
@@ -195,7 +195,7 @@ function ToolFallbackTrigger({
           isRunning && "shimmer motion-reduce:animate-none",
         )}
       >
-        {label}: <b>{toolName}</b>
+        {label} · <b>{toolName}</b>
       </span>
       <ToolFallbackDuration />
       <ChevronDownIcon
@@ -301,7 +301,7 @@ function ToolFallbackResult({
       {...props}
     >
       <p className="aui-tool-fallback-result-header text-muted-foreground text-xs font-medium">
-        Result:
+        结果
       </p>
       <pre className="aui-tool-fallback-result-content bg-muted/50 text-foreground/90 mt-1 rounded-md p-2.5 text-xs break-words whitespace-pre-wrap">
         {formatUnknownValue(result, 2)}
@@ -326,7 +326,7 @@ function ToolFallbackError({
   if (!errorText) return null;
 
   const isCancelled = status.reason === "cancelled";
-  const headerText = isCancelled ? "Cancelled reason:" : "Error:";
+  const headerText = isCancelled ? "取消原因" : "错误";
 
   return (
     <div
