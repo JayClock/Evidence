@@ -135,6 +135,21 @@ export const StoryDrawer = ({
           className="mx-auto min-h-0 w-full max-w-2xl flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-3.5 data-[state=active]:flex"
         >
           {title && <h3 className="break-words font-semibold">{title}</h3>}
+          {playback.projection?.kind === 'breach_branch' &&
+            playback.projection.branchContext && (
+              <div
+                role="note"
+                aria-label="违约处置分支说明"
+                className="flex items-baseline gap-1.5 rounded-lg border border-warning-border bg-warning-subtle px-2.5 py-1.5 text-[11.5px] text-warning"
+              >
+                <strong className="shrink-0 font-semibold">
+                  <span aria-hidden="true">⑂ </span>违约处置分支
+                </strong>
+                <span className="wrap-anywhere">
+                  {playback.projection.branchContext}
+                </span>
+              </div>
+            )}
           {step && scene ? (
             <StorySceneSheet
               key={`${playback.projection?.flowId}:${step.storyId}:${step.stepId}`}

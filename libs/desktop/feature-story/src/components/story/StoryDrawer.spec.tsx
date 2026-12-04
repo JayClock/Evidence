@@ -2,12 +2,13 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
 import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
+import { projectStoryFacts } from '@evidence-poc/evidence-agent';
 import {
   executeOperator,
   resolveStoryTraces,
 } from '@evidence-poc/evidence-model-core';
 import { installDesktopApi } from '@evidence-poc/desktop-testing/desktopApi';
-import { storyFlow, storySnapshot } from '@evidence-poc/desktop-testing/story';
+import { storyFlow } from '@evidence-poc/desktop-testing/story';
 import {
   STORY_REFRESH_DELAY,
   useStoryPlayback,
@@ -25,11 +26,11 @@ const setup = async ({
   aiConfigured = true,
   reviewPending = false,
   model = createDesktopStoryFixture(),
+  initialFlow = storyFlow(),
   drawerPlayback = (playback: StoryPlaybackController) => playback,
 } = {}) => {
   vi.useFakeTimers();
   const api = installDesktopApi();
-  const initialFlow = storyFlow();
   const flow = {
     ...initialFlow,
     steps: initialFlow.steps.map((step) =>
@@ -49,19 +50,24 @@ const setup = async ({
           : step,
     ),
   };
-  api.story.load = vi.fn(async ({ document, preferredFlowId }) =>
-    storySnapshot(
-      empty
-        ? []
-        : [
-            flow,
-            ...(document
-              ? resolveStoryTraces(document).filter((s) => s.forkedFrom)
-              : []),
-          ],
-      preferredFlowId,
-    ),
-  );
+  api.story.load = vi.fn(async ({ document, preferredFlowId }) => {
+    const branches = document
+      ? resolveStoryTraces(document).filter((s) => s.kind === 'breach_branch')
+      : [];
+    const flows = empty ? [] : [flow, ...branches];
+    const selected =
+      flows.find((s) => s.flowId === preferredFlowId) ?? flows[0];
+    return {
+      snapshotId: crypto.randomUUID(),
+      flows,
+      ...(selected && {
+        selected: {
+          flow: selected,
+          projection: projectStoryFacts(selected, document),
+        },
+      }),
+    };
+  });
   const document = empty ? createEmptyDomainModel() : model;
   if (noRules) document.rules = [];
   if (breach) {
@@ -154,7 +160,7 @@ describe('StoryDrawer', () => {
     );
     expect(
       screen.getByRole('heading', {
-        name: /^供货方 发起 《交付请求》 接收方：\s*采购方$/,
+        name: /^供应方 发起 《交付请求》 接收方：\s*采购方$/,
       }),
     ).toBeVisible();
     expect(
@@ -166,7 +172,7 @@ describe('StoryDrawer', () => {
     fireEvent.click(next);
     expect(
       screen.getByRole('heading', {
-        name: /^采购方 确认 《交付确认》 接收方：\s*供货方$/,
+        name: /^采购方 确认 《交付确认》 接收方：\s*供应方$/,
       }),
     ).toBeVisible();
     fireEvent.mouseDown(screen.getByRole('tab', { name: '节点详情' }), {
@@ -251,13 +257,79 @@ describe('StoryDrawer', () => {
     ).toBeNull();
   });
 
-  it('shows the business fields directly in the document snapshot', async () => {
-    await setup();
-    const card = screen.getByRole('article', { name: '业务单据' });
-    expect(within(card).getByRole('term')).toHaveTextContent('金额');
-    expect(within(card).getByRole('definition')).toHaveTextContent('500');
-    expect(card.querySelector('details')).toBeNull();
-    expect(card).not.toHaveTextContent(/Request Input|Contract Term/);
+  it('keeps a submitted-only receipt compact and shows a signing note for an empty receipt', async () => {
+    const flow = storyFlow();
+    await setup({
+      withDeadline: false,
+      initialFlow: {
+        ...flow,
+        steps: flow.steps.map((s, i) => ({
+          ...s,
+          values: i === 0 ? { ref: 'CT-088', signed_at: s.asOf } : {},
+        })),
+      },
+    });
+    const receipt = () =>
+      within(screen.getByRole('article', { name: '业务单据' }));
+    expect(
+      receipt().getByRole('heading', { name: /《采购协议》\s*· CT-088/u }),
+    ).toBeVisible();
+    expect(receipt().getByText('已签署')).toBeVisible();
+    expect(receipt().getByRole('term')).toHaveTextContent('签署时间');
+    expect(
+      receipt().queryByRole('heading', { name: /本次提交内容|系统自动核定/ }),
+    ).toBeNull();
+    expect(screen.queryByRole('note', { name: '违约处置分支说明' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+    expect(
+      receipt().getByText('本步仅确认签署，无额外填报明细。'),
+    ).toBeVisible();
+  });
+
+  it('collapses only the system values of the current receipt', async () => {
+    const model = createDesktopStoryFixture();
+    const flow = storyFlow();
+    const contract = model.entities.find(
+      (e) => e.id === flow.steps[0]!.entityId,
+    )!;
+    for (const step of flow.steps.slice(1)) {
+      model.entities
+        .find((e) => e.id === step.entityId)!
+        .attributes!.push({
+          name: 'amount',
+          label: '合同金额',
+          meaning: '本合同约定的金额',
+          valueType: 'int',
+          source: {
+            kind: 'preceding-evidence',
+            entityRef: contract.id,
+            attribute: 'amount',
+          },
+        });
+    }
+    await setup({ model });
+    const next = screen.getByRole('button', { name: '下一步' });
+    fireEvent.click(next);
+    const card = within(screen.getByRole('article', { name: '业务单据' }));
+    expect(
+      card.getByRole('heading', { name: '本次提交内容（供应方填报）' }),
+    ).toBeVisible();
+    expect(
+      card.getByRole('heading', { name: '系统自动核定 / 带出（1 项）' }),
+    ).toBeVisible();
+    expect(card.getByText('引自《采购协议》')).toBeVisible();
+    fireEvent.click(card.getByRole('button', { name: '收起', expanded: true }));
+    expect(card.queryByText('合同金额')).toBeNull();
+    expect(card.getByText('截止时间')).toBeVisible();
+    fireEvent.click(
+      card.getByRole('button', { name: '展开核对', expanded: false }),
+    );
+    expect(card.getByText('合同金额')).toBeVisible();
+    fireEvent.click(card.getByRole('button', { name: '收起' }));
+    fireEvent.click(next);
+    expect(screen.getByRole('article', { name: '业务单据' })).toHaveTextContent(
+      '引自《采购协议》',
+    );
   });
 
   it('does not offer a question on the contract and jumps to a fulfillment step', async () => {
@@ -436,6 +508,12 @@ describe('StoryDrawer', () => {
       screen.getByRole('tab', { name: '剧情演进', selected: true }),
     ).toHaveFocus();
     expect(screen.getByRole('tabpanel', { name: '剧情演进' })).toBeVisible();
+    expect(
+      screen.getByRole('note', { name: '违约处置分支说明' }),
+    ).toHaveTextContent('由第 2 步《交付请求》触发');
+    expect(screen.getByRole('article', { name: '业务单据' })).toHaveTextContent(
+      '· 违约处置',
+    );
     expect(screen.getByRole('article', { name: '业务单据' })).toHaveTextContent(
       '仲裁移交凭证',
     );

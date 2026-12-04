@@ -117,6 +117,7 @@ const storyResult = (flow = storyFlow()): StoryProjectResult => ({
   flow,
   projection: {
     flowId: flow.flowId,
+    kind: flow.kind,
     storyTitle: flow.flowTitle,
     storySummary: '从采购协议到交付确认',
     businessGoal: '核对单据流转',
@@ -204,7 +205,19 @@ const storyResult = (flow = storyFlow()): StoryProjectResult => ({
         },
         documentCard: {
           title: step.entityLabel,
-          fields: [{ name: 'amount', label: '金额', value: '500' }],
+          statusLabel: `已${step.activity}${flow.kind === 'breach_branch' ? ' · 违约处置' : ''}`,
+          isBreach: flow.kind === 'breach_branch',
+          submittedBy: `${actor.roleLabel}填报`,
+          submittedFields: [
+            {
+              name: 'amount',
+              label: '金额',
+              value: '500',
+              origin: 'submitted',
+              emphasis: 'number',
+            },
+          ],
+          systemFields: [],
         },
         ...(step.gaps.length
           ? {

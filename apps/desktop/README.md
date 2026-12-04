@@ -49,9 +49,11 @@ the local installer, version preview and GitHub release commands.
   Follow a branch at its source step and use the banner to return to the parent.
   The right pane has two tabs, **剧情演进** and **节点详情**. In **剧情演进**,
   each scene shows who acts on which document, its recipient when recorded,
-  the business time, and the narration. The document lists its business values
-  directly, with derivation notes beside the values they explain. Field sources
-  are available under **节点详情 → 规则与字段**.
+  the business time, and the narration. The receipt shows the document number
+  when available, its status, and the values the actor submitted. Expand or
+  collapse **系统自动核定 / 带出** to check calculated values against their rules
+  and carried-over values against their sources. A breach branch names the step
+  that triggered it below the story title.
 - At a fulfillment request, **如果这一步没按约定发生？** offers the exceptions
   the model can establish locally. These include overdue non-delivery (**到期未交**),
   late confirmation (**超时确认**), a quantity or payment shortfall (**量额不足**),

@@ -1,8 +1,77 @@
-import type { StoryScene } from '@evidence-poc/evidence-agent/browser';
-import { Card } from '@evidence-poc/desktop-ui-kit';
+import { useState } from 'react';
+import type {
+  DocumentCardField,
+  StoryScene,
+} from '@evidence-poc/evidence-agent/browser';
+import {
+  Badge,
+  Button,
+  Card,
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+  cn,
+} from '@evidence-poc/desktop-ui-kit';
+
+function ReceiptFields({
+  fields,
+  isBreach,
+}: {
+  fields: readonly DocumentCardField[];
+  isBreach: boolean;
+}) {
+  return (
+    <dl className="grid gap-1.5">
+      {fields.map(
+        ({
+          name,
+          label,
+          value,
+          emphasis,
+          explanation,
+          isReference,
+          origin,
+        }) => (
+          <div
+            key={name}
+            className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-baseline gap-x-2"
+          >
+            <dt className="wrap-anywhere text-muted-foreground">{label}</dt>
+            <dd className="flex min-w-0 flex-col items-end gap-0.5 text-right">
+              <span
+                className={cn(
+                  'max-w-full whitespace-pre-wrap wrap-anywhere',
+                  emphasis === 'number' && 'font-semibold tabular-nums',
+                  emphasis === 'highlight' &&
+                    'text-[13px] font-semibold tabular-nums',
+                  emphasis === 'highlight' &&
+                    origin === 'derived' &&
+                    isBreach &&
+                    'text-warning',
+                  isReference &&
+                    'rounded-md bg-accent px-1.5 py-0.5 text-primary',
+                )}
+              >
+                {value}
+              </span>
+              {explanation && (
+                <small className="wrap-anywhere text-[10.5px] text-muted-foreground">
+                  {explanation}
+                </small>
+              )}
+            </dd>
+          </div>
+        ),
+      )}
+    </dl>
+  );
+}
 
 export const StorySceneSheet = ({ scene }: { scene: StoryScene }) => {
   const { activity, documentCard, timing, narrative } = scene;
+  const { isBreach, submittedFields, systemFields, submittedBy } = documentCard;
+  const hasSystemFields = systemFields.length > 0;
+  const [expanded, setExpanded] = useState(true);
   return (
     <Card className="flex flex-col gap-3 bg-background p-3">
       <header className="flex flex-col gap-1">
@@ -38,31 +107,66 @@ export const StorySceneSheet = ({ scene }: { scene: StoryScene }) => {
           </p>
         ))}
       </article>
-      <article
-        aria-label="业务单据"
-        className="flex flex-col gap-2 border-t border-border pt-2"
+      <Card
+        asChild
+        className={cn('overflow-hidden', isBreach && 'border-warning-border')}
       >
-        <h4 className="break-words text-sm font-semibold">
-          《{documentCard.title}》
-        </h4>
-        {documentCard.fields.length ? (
-          <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-3 gap-y-1">
-            {documentCard.fields.map(({ name, label, value, note }) => (
-              <div key={name} className="col-span-2 grid grid-cols-subgrid">
-                <dt className="break-words text-muted-foreground">{label}</dt>
-                <dd className="break-words whitespace-pre-wrap">
-                  {value}
-                  {note ? (
-                    <span className="text-muted-foreground">（{note}）</span>
-                  ) : null}
-                </dd>
+        <article aria-label="业务单据">
+          <header className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 border-b border-border px-3 py-2">
+            <h4 className="min-w-0 flex-[1_1_9rem] wrap-anywhere font-semibold">
+              《{documentCard.title}》
+              {documentCard.referenceCode && (
+                <span className="font-normal text-muted-foreground tabular-nums">
+                  {' '}
+                  · {documentCard.referenceCode}
+                </span>
+              )}
+            </h4>
+            <Badge
+              variant={isBreach ? 'warning' : 'success'}
+              className="ml-auto max-w-full whitespace-normal wrap-anywhere"
+            >
+              {documentCard.statusLabel}
+            </Badge>
+          </header>
+          {submittedFields.length > 0 && (
+            <div className="grid gap-2 px-3 py-2">
+              {hasSystemFields && (
+                <h5 className="font-semibold">
+                  本次提交内容{submittedBy && `（${submittedBy}）`}
+                </h5>
+              )}
+              <ReceiptFields fields={submittedFields} isBreach={isBreach} />
+            </div>
+          )}
+          {hasSystemFields && (
+            <Collapsible
+              open={expanded}
+              onOpenChange={setExpanded}
+              className="border-t border-dashed border-border bg-background px-3 py-2"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h5 className="font-medium text-muted-foreground">
+                  系统自动核定 / 带出（{systemFields.length} 项）
+                </h5>
+                <CollapsibleTrigger asChild>
+                  <Button size="xs" variant="ghost">
+                    {expanded ? '收起' : '展开核对'}
+                  </Button>
+                </CollapsibleTrigger>
               </div>
-            ))}
-          </dl>
-        ) : (
-          <p className="text-muted-foreground">该示例没有列出单据明细。</p>
-        )}
-      </article>
+              <CollapsibleContent className="pt-1.5">
+                <ReceiptFields fields={systemFields} isBreach={isBreach} />
+              </CollapsibleContent>
+            </Collapsible>
+          )}
+          {!submittedFields.length && !hasSystemFields && (
+            <p className="px-3 py-2 text-muted-foreground">
+              本步仅确认签署，无额外填报明细。
+            </p>
+          )}
+        </article>
+      </Card>
     </Card>
   );
 };
