@@ -256,6 +256,9 @@ const operationOf = (
   summary: route.summary,
   tags,
   parameters: pathParameters(route),
+  ...(route.capabilities.length && route.method === 'POST'
+    ? { 'x-evidence-capabilities': route.capabilities }
+    : {}),
   ...(route.method === 'POST' ? { request: { body: requestBody(route) } } : {}),
   responses: Object.fromEntries(
     route.responses.map((response) => {

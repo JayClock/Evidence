@@ -53,6 +53,11 @@ export function storyDraft(
         throw new Error(
           'An evidence step needs an acting role to export a story.',
         );
+      const rejected =
+        !result.ok &&
+        result.code === 'capability.rejected' &&
+        result.capabilityRef;
+      const roleKey = rejected && graph.getEntity(rejected.roleRef)?.key;
       story.steps.push({
         ...common,
         actorRef,
@@ -60,6 +65,17 @@ export function storyDraft(
         sequence: story.steps.length + 1,
         basedOn: dependencies,
         expectedStatus: result.status,
+        ...(rejected &&
+          roleKey &&
+          rejected.errorCode && {
+            expect: {
+              capabilityError: {
+                roleKey,
+                operation: rejected.operation,
+                errorCode: rejected.errorCode,
+              },
+            },
+          }),
         ...(!result.ok && { inputs: structuredClone(command.callerInputs) }),
       });
     }

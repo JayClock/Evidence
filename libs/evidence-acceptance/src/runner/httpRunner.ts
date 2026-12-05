@@ -79,6 +79,16 @@ function isolateIds(flow: SuiteFlow, prefix: string): SuiteFlow {
       ...step,
       inputs: data(step.inputs),
       assertions: data(step.assertions),
+      ...(step.capabilityResults && {
+        capabilityResults: Object.fromEntries(
+          Object.entries(step.capabilityResults).map(([key, result]) => [
+            key,
+            result.ok
+              ? { ...result, outputs: data({ ...result.outputs }) }
+              : result,
+          ]),
+        ),
+      }),
     })),
   };
 }

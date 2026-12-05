@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { EntityIdSchema } from './entity.js';
-import { DomainIdSchema } from './id.js';
+import { CapabilityErrorCodeSchema } from './capability.js';
+import { AttributeNameSchema, DomainIdSchema } from './id.js';
 import { JsonObjectSchema } from './json.js';
 import { vocabularyIds } from '../vocabulary.js';
 
@@ -83,6 +84,27 @@ export const StoryFixtureASTSchema = z
   .strict();
 export type StoryFixtureAST = z.infer<typeof StoryFixtureASTSchema>;
 
+const StoryExpectationSchema = JsonObjectSchema.and(
+  z
+    .object({
+      capabilityError: z
+        .object({
+          roleKey: DomainIdSchema,
+          operation: AttributeNameSchema,
+          errorCode: CapabilityErrorCodeSchema,
+        })
+        .strict()
+        .optional(),
+    })
+    .passthrough(),
+).refine(
+  (value) =>
+    Object.keys(value).every(
+      (key) => key === 'capabilityError' || key.startsWith('$'),
+    ),
+  'expect keys must be JSONPath expressions or capabilityError',
+);
+
 /** One Domain Storytelling sentence bound to formal evidence facts and HTTP assertions. */
 export const StoryStepASTSchema = z
   .object({
@@ -101,13 +123,16 @@ export const StoryStepASTSchema = z
     expectedStatus: z.number().int().min(200).max(599).optional(),
     inputs: JsonObjectSchema.optional(),
     pathParameters: storyPathParameters.optional(),
-    expect: JsonObjectSchema.refine(
-      (value) => Object.keys(value).every((key) => key.startsWith('$')),
-      'expect keys must be JSONPath expressions',
-    ).optional(),
+    expect: StoryExpectationSchema.optional(),
   })
   .strict()
   .superRefine((step, ctx) => {
+    if (step.expect?.capabilityError && (step.expectedStatus ?? 0) < 400)
+      ctx.addIssue({
+        code: 'custom',
+        path: ['expect', 'capabilityError'],
+        message: 'A capability rejection needs an explicit error status.',
+      });
     if (
       step.inputs !== undefined &&
       !(step.expectedStatus !== undefined && step.expectedStatus >= 400)

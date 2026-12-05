@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { readFile } from 'node:fs/promises';
 import type { AddressInfo } from 'node:net';
 import {
@@ -16,8 +17,7 @@ import {
 import {
   createFulfillmentRuntime,
   jsonValuesEqual,
-  resolveStorySteps,
-  resolveStoryFixtures,
+  exampleCapabilityResults,
 } from '@evidence-poc/evidence-model-core';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import {
@@ -145,11 +145,24 @@ export async function startContractStubs(
   destination: (step: SuiteStep) => string = (step) => step.contextRef,
 ) {
   const source = contracts.values().next().value;
+  const fixtures = new AsyncLocalStorage<
+    NonNullable<SuiteStep['capabilityResults']>
+  >();
   const runtime =
     source &&
     createFulfillmentRuntime(source.model, {
       clock: () => flow.steps[0]?.asOf ?? new Date().toISOString(),
       idGenerator: (key, n) => `${key}-${n}`,
+      capabilities: {
+        invoke({ roleKey, operation }) {
+          const result = fixtures.getStore()?.[`${roleKey}.${operation}`];
+          if (!result)
+            throw new Error(
+              `Missing capability fixture for ${roleKey}.${operation}`,
+            );
+          return result;
+        },
+      },
     });
   const dispatcher =
     source &&
@@ -164,28 +177,9 @@ export async function startContractStubs(
         affordances: source.projection.affordances,
       },
     });
-  const examples = new Map(
-    source?.model.stories.some((s) => s.id === flow.id)
-      ? [
-          ...resolveStoryFixtures(source.model, flow.id),
-          ...resolveStorySteps(source.model, flow.id),
-        ].map((e) => [e.ref, e.values])
-      : [],
-  );
   const ids = new Map<string, string>();
   const parents = (step: SuiteStep) =>
     step.dependencies.flatMap((ref) => ids.get(ref) ?? []);
-  const serviceValues = (
-    route: DeliveryRoute,
-    values: Readonly<Record<string, unknown>>,
-  ) =>
-    Object.fromEntries(
-      route.outputFields
-        .filter(
-          (f) => f.reason === 'service-value' && Object.hasOwn(values, f.name),
-        )
-        .map((f) => [f.name, values[f.name]]),
-    );
   const server =
     dispatcher && runtime
       ? createServer(async (req, res) => {
@@ -238,7 +232,7 @@ export async function startContractStubs(
               candidates.find(
                 (s) => s.ref === req.headers['x-evidence-step'],
               ) ?? (candidates.length === 1 ? candidates[0] : undefined);
-            const values = (step && examples.get(step.ref)) ?? {};
+            const expectedId = step?.assertions['$["id"]'];
             const asOf =
               req.headers['x-evidence-asof'] ?? step?.asOf ?? runtime.clock();
             if (typeof asOf !== 'string')
@@ -252,21 +246,22 @@ export async function startContractStubs(
                   ? 'input.forbiddenField'
                   : 'input.invalid',
               });
-            const response = dispatcher.handle({
-              method: route.method,
-              path,
-              asOf,
-              headers: { 'x-evidence-role': role },
-              body,
-              injectedServiceValues: serviceValues(route, values),
-              parentInstanceIds: step ? parents(step) : [],
-              injectedInstanceId:
-                typeof field(body, 'id') === 'string'
-                  ? String(field(body, 'id'))
-                  : step && typeof values.id === 'string'
-                    ? values.id
-                    : undefined,
-            });
+            const response = fixtures.run(step?.capabilityResults ?? {}, () =>
+              dispatcher.handle({
+                method: route.method,
+                path,
+                asOf,
+                headers: { 'x-evidence-role': role },
+                body,
+                parentInstanceIds: step ? parents(step) : [],
+                injectedInstanceId:
+                  typeof field(body, 'id') === 'string'
+                    ? String(field(body, 'id'))
+                    : typeof expectedId === 'string'
+                      ? expectedId
+                      : undefined,
+              }),
+            );
             if (step && response.status < 300 && response.headers.Location) {
               const created = runtime.instances().at(-1);
               if (created) ids.set(step.ref, created.instanceId);
@@ -312,8 +307,8 @@ export async function startContractStubs(
         asOf: step.asOf,
         callerInputs: step.inputs,
         injectedInstanceId: id,
-        injectedServiceValues: serviceValues(
-          route,
+        injectedCapabilityResults: exampleCapabilityResults(
+          route.capabilities,
           value as Record<string, unknown>,
         ),
       });

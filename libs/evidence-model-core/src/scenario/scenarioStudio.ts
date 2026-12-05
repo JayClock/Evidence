@@ -8,6 +8,11 @@ import { jsonValuesEqual } from '@evidence-poc/evidence-cel';
 import { createDomainGraph, type DomainGraph } from '../model/graph.js';
 import { parseResponsePath } from './responsePath.js';
 import { fieldFor } from '../delivery/fieldOrigin.js';
+import { capabilityRequirements } from '../delivery/capabilities.js';
+import {
+  exampleCapabilityResults,
+  storyResponseAssertions,
+} from './capabilityExamples.js';
 import { createFulfillmentRuntime } from '../runtime/fulfillmentRuntime.js';
 import type {
   DynamicAffordance,
@@ -39,17 +44,24 @@ export function exampleInputs(
   graph: DomainGraph,
   entityRef: string,
   values: Readonly<Record<string, unknown>>,
+  expect?: StoryStepAST['expect'],
 ) {
-  const callerInputs: Record<string, unknown> = {},
-    injectedServiceValues: Record<string, unknown> = {};
-  for (const attr of graph.attributesOf(entityRef)) {
-    if (!Object.hasOwn(values, attr.name)) continue;
-    const origin = fieldFor(attr, graph, entityRef).reason;
-    if (origin === 'caller') callerInputs[attr.name] = values[attr.name];
-    if (origin === 'service-value')
-      injectedServiceValues[attr.name] = values[attr.name];
-  }
-  return { callerInputs, injectedServiceValues };
+  const fields = graph
+    .attributesOf(entityRef)
+    .map((attr) => fieldFor(attr, graph, entityRef));
+  const contracts = capabilityRequirements(graph, fields);
+  return {
+    callerInputs: Object.fromEntries(
+      fields
+        .filter((f) => f.reason === 'caller' && Object.hasOwn(values, f.name))
+        .map((f) => [f.name, values[f.name]]),
+    ),
+    injectedCapabilityResults: exampleCapabilityResults(
+      contracts,
+      values,
+      expect,
+    ),
+  };
 }
 function parents(
   deps: readonly string[],
@@ -132,7 +144,7 @@ export function evaluateScenario(
           asOf: step.asOf,
           injectedInstanceId: step.ref,
           parentInstanceIds,
-          ...exampleInputs(graph, step.workObjectRef, step.values),
+          ...exampleInputs(graph, step.workObjectRef, step.values, step.expect),
           ...(step.inputs && { callerInputs: step.inputs }),
         });
     const gaps = index === 0 ? [...fixtureGaps] : [];
@@ -157,11 +169,22 @@ export function evaluateScenario(
         }
       : {
           code: res.code,
+          capabilityRef: 'capabilityRef' in res ? res.capabilityRef : undefined,
           error: res.status === 422 ? 'INVALID_INPUT' : res.code,
           failedRuleRef: res.failedRuleRef,
           message: res.message,
         };
-    for (const [path, assertion] of Object.entries(step.expect ?? {})) {
+    const contracts = step.expect?.capabilityError
+      ? capabilityRequirements(
+          graph,
+          graph
+            .attributesOf(step.workObjectRef)
+            .map((attr) => fieldFor(attr, graph, step.workObjectRef)),
+        )
+      : [];
+    for (const [path, assertion] of Object.entries(
+      storyResponseAssertions(step.expect, contracts),
+    )) {
       const actual = parseResponsePath(path).reduce<unknown>(
         (value, key) =>
           value && typeof value === 'object' && Object.hasOwn(value, key)

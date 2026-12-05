@@ -201,15 +201,24 @@
         "pathParameters": { "$ref": "#/$defs/pathParameters" },
         "expect": {
           "type": "object",
-          "propertyNames": {
-            "pattern": "^\\$"
-          }
+          "properties": {
+            "capabilityError": {
+              "type": "object", "additionalProperties": false,
+              "required": ["roleKey", "operation", "errorCode"],
+              "properties": {
+                "roleKey": {"type":"string","pattern":"^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"},
+                "operation": {"type":"string","pattern":"^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"},
+                "errorCode": {"type":"string","pattern":"^[A-Z][A-Z0-9_]*$"}
+              }
+            }
+          },
+          "patternProperties": {"^\\$": {}}, "additionalProperties": false
         }
       },
       "allOf": [
         {
           "if": {
-            "required": ["inputs"]
+            "anyOf": [{"required": ["inputs"]}, {"required":["expect"], "properties":{"expect":{"required":["capabilityError"]}}}]
           },
           "then": {
             "required": ["expectedStatus"],

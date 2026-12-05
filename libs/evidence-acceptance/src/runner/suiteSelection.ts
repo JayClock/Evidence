@@ -145,6 +145,9 @@ export function fingerprintFlow(flow: SuiteFlow): string {
       },
       inputs: step.inputs,
       assertions: step.assertions,
+      ...(step.capabilityResults && {
+        capabilityResults: step.capabilityResults,
+      }),
       responseSchema: validationSchema(step.responseSchema),
     };
   });

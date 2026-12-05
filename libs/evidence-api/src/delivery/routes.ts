@@ -7,6 +7,9 @@ import type {
 } from '@evidence-poc/evidence-schema';
 import {
   buildRouteAddresses,
+  capabilityRequirements,
+  storyResponseAssertions,
+  type DeliveryCapabilityRequirement,
   createDomainGraph,
   type DomainGraph,
   type RouteAddress,
@@ -14,6 +17,7 @@ import {
 import { callbackRoles, callerRoles } from './addressing.js';
 
 export type {
+  DeliveryCapabilityRequirement,
   DeliveryRouteMethod,
   DeliveryRoutePurpose,
   DeliveryBreachBranch,
@@ -56,6 +60,7 @@ export interface DeliveryRoute extends Omit<RouteAddress, 'accepted'> {
   derived: readonly DeliveryField[];
   stamped: readonly DeliveryField[];
   serviceValues: readonly DeliveryField[];
+  capabilities: readonly DeliveryCapabilityRequirement[];
   operation: Readonly<
     Record<
       'guards' | 'derivations' | 'invariants' | 'completions' | 'breaches',
@@ -114,7 +119,13 @@ function examplesOf(
         description: narration,
         value: step.source.values,
         ...(inputs && { inputs }),
-        ...(step.expectedStatus >= 400 && expect && { expect }),
+        ...(step.expectedStatus >= 400 &&
+          expect && {
+            expect: storyResponseAssertions(
+              expect,
+              step.route?.capabilities ?? [],
+            ),
+          }),
       };
       if (step.route) append(byCommand, step.route.id, example);
       if (step.expectedStatus < 400)
@@ -180,6 +191,9 @@ export const buildDeliveryRoutes = (
         ];
       }
       const reading = route.method === 'GET';
+      const capabilities = reading
+        ? []
+        : capabilityRequirements(graph, classified.serviceValues);
       const allowedPartyRoleRefs = callerRoles(graph, route);
       const allowedCallbackRoleRefs = callbackRoles(graph, route);
       const {
@@ -224,6 +238,7 @@ export const buildDeliveryRoutes = (
       return {
         ...identity,
         ...classified,
+        capabilities,
         fields: reading ? [] : classified.fields,
         responses: [
           accepted
@@ -235,12 +250,18 @@ export const buildDeliveryRoutes = (
             : { status: reading ? 200 : 201, description: summary, entityRef },
           ...(reading
             ? [{ status: 404, description: '资源不存在' }]
-            : purpose === 'open'
+            : purpose === 'open' && !capabilities.length
               ? []
               : [
                   { status: 409, description: '业务窗口已关闭或资源状态冲突' },
                   { status: 422, description: '输入内容或业务角色不成立' },
                 ]),
+          ...(capabilities.length
+            ? [
+                { status: 502, description: '能力提供方返回不符合契约的结果' },
+                { status: 503, description: '能力服务暂时不可用' },
+              ]
+            : []),
         ],
         shape,
         itemPath,

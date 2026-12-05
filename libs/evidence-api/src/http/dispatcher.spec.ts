@@ -1,10 +1,12 @@
 import { expect, it } from 'vitest';
 import { createFulfillmentRuntime } from '@evidence-poc/evidence-model-core';
 import {
+  createCapabilityModel,
   createProcurementModel,
   createPaymentStory,
 } from '@evidence-poc/evidence-model-core/testing';
 import { buildDeliveryRoutes } from '../delivery/routes.js';
+import { generateDeliveryContract } from '../openapi/contractBuilder.js';
 import { weaveHypermedia } from './hateoasWeaver.js';
 import { createHttpDispatcher } from './dispatcher.js';
 
@@ -84,4 +86,72 @@ it('binds canonical locations and serves role- and state-specific actions on sub
     post(form.target, { paid_minor_units: 200 }, confirm!.actorRef, 'another')
       .status,
   ).toBe(409);
+});
+
+it('publishes the capability contract and preserves upstream failures on the wire', () => {
+  const document = createCapabilityModel();
+  const routes = buildDeliveryRoutes(document);
+  const route = routes.find((r) => r.purpose === 'sign')!;
+  const openapi = generateDeliveryContract(document, routes);
+  expect(openapi.paths[route.path]!.post).toMatchObject({
+    'x-evidence-capabilities': [
+      {
+        operation: 'assess',
+        bindings: [
+          { attribute: 'quantity', output: 'units' },
+          { attribute: 'assessment', output: 'reference' },
+        ],
+      },
+    ],
+    responses: { '502': {}, '503': {} },
+  });
+  const runtime = createFulfillmentRuntime(document, {
+    clock: () => '2026-01-01T10:00:00Z',
+    idGenerator: () => 'contract',
+  });
+  const dispatcher = createHttpDispatcher({
+    document,
+    routes,
+    hypermedia: weaveHypermedia(document, routes),
+    runtime,
+  });
+  const request = {
+    method: 'POST',
+    path: route.path,
+    headers: { 'x-evidence-role': route.allowedPartyRoleRefs[0] },
+  };
+  expect(dispatcher.handle(request)).toMatchObject({
+    status: 503,
+    body: { code: 'capability.missingProvider' },
+  });
+  expect(
+    dispatcher.handle({
+      ...request,
+      injectedCapabilityResults: {
+        'role.pricing.assess': { ok: true, outputs: {} },
+      },
+    }),
+  ).toMatchObject({
+    status: 502,
+    body: { code: 'capability.contractViolation' },
+  });
+  expect(
+    dispatcher.handle({
+      ...request,
+      injectedCapabilityResults: {
+        'role.pricing.assess': { ok: false, errorCode: 'UNAVAILABLE' },
+      },
+    }),
+  ).toMatchObject({
+    status: 503,
+    body: {
+      code: 'capability.rejected',
+      capabilityRef: {
+        operation: 'assess',
+        errorCode: 'UNAVAILABLE',
+        retryable: true,
+      },
+    },
+  });
+  expect(runtime.instances()).toHaveLength(0);
 });

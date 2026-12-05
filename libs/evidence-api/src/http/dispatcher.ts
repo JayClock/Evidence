@@ -2,6 +2,8 @@ import {
   isTimestampText,
   buildRouteAddresses,
   type FactInstance,
+  type DispatchCommand,
+  type CapabilityRef,
   type FulfillmentRuntime,
 } from '@evidence-poc/evidence-model-core';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
@@ -21,7 +23,7 @@ export interface DispatchHttpRequest {
   headers?: Readonly<Record<string, string | undefined>>;
   body?: unknown;
   asOf?: string;
-  injectedServiceValues?: Readonly<Record<string, unknown>>;
+  injectedCapabilityResults?: DispatchCommand['injectedCapabilityResults'];
   injectedInstanceId?: string;
   /** Trusted causal captures from the transport adapter, including cross-context dependencies. */
   parentInstanceIds?: readonly string[];
@@ -57,6 +59,7 @@ export function createHttpDispatcher({
     code: string,
     message?: string,
     failedRuleRef?: string,
+    capabilityRef?: CapabilityRef,
   ): DispatchHttpResponse => ({
     status,
     headers: { 'content-type': 'application/json' },
@@ -64,6 +67,7 @@ export function createHttpDispatcher({
       code,
       error: status === 422 ? 'INVALID_INPUT' : code,
       ...(message && { message }),
+      ...(capabilityRef && { capabilityRef }),
       ...(failedRuleRef && { failedRuleRef }),
     },
   });
@@ -258,7 +262,7 @@ export function createHttpDispatcher({
       callerInputs: inputs,
       parentInstanceIds: [...ids],
       asOf,
-      injectedServiceValues: request.injectedServiceValues,
+      injectedCapabilityResults: request.injectedCapabilityResults,
       injectedInstanceId: request.injectedInstanceId,
     });
     if (!result.ok)
@@ -267,6 +271,7 @@ export function createHttpDispatcher({
         result.code,
         result.message,
         result.failedRuleRef,
+        result.capabilityRef,
       );
     const { instance } = result;
     headers.Location = boundPath(route.itemPath, route, [instance, ...scope])!;

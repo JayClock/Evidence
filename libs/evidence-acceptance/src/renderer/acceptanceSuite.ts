@@ -84,6 +84,20 @@ const manifest = z.object({
                   .optional(),
                 inputs: data,
                 assertions: data,
+                capabilityResults: z
+                  .record(
+                    z.discriminatedUnion('ok', [
+                      z.object({ ok: z.literal(true), outputs: data }).strict(),
+                      z
+                        .object({
+                          ok: z.literal(false),
+                          errorCode: name,
+                          message: z.string().optional(),
+                        })
+                        .strict(),
+                    ]),
+                  )
+                  .optional(),
                 responseSchema: data.optional(),
                 parameters: bindings,
                 captures: bindings,

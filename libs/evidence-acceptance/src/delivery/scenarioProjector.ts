@@ -7,6 +7,9 @@ import {
   createFulfillmentRuntime,
   createDomainGraph,
   deriveExampleValues,
+  exampleCapabilityResults,
+  storyResponseAssertions,
+  type CapabilityCallResult,
 } from '@evidence-poc/evidence-model-core';
 import {
   bindStoryFlowsToRoutes,
@@ -77,6 +80,7 @@ export interface AcceptanceStep extends HypermediaRequirements {
   asyncPoll?: AsyncPollSpec;
   inputs: Record<string, unknown>;
   assertions: Record<string, unknown>;
+  capabilityResults?: Record<string, CapabilityCallResult>;
   responseSchema?: Record<string, unknown>;
   /** Path placeholder -> captured variable name. */
   parameters: Record<string, string>;
@@ -400,7 +404,9 @@ function projectStory(
           ]),
         )
       : {};
-    for (const [path, value] of Object.entries(test.expect ?? {})) {
+    for (const [path, value] of Object.entries(
+      storyResponseAssertions(test.expect, route.capabilities),
+    )) {
       if (
         Object.hasOwn(assertions, path) &&
         stable(assertions[path]) !== stable(value)
@@ -415,6 +421,11 @@ function projectStory(
     let instanceId = parentInstanceIds.find(
       (id) => runtime.get(id)?.entityRef === route.entityRef,
     );
+    const capabilityResults = exampleCapabilityResults(
+      route.capabilities,
+      values,
+      test.expect,
+    );
     if (route.method === 'POST') {
       const call = runtime.dispatch({
         entityRef: route.entityRef,
@@ -423,12 +434,17 @@ function projectStory(
         asOf: test.asOf,
         parentInstanceIds,
         injectedInstanceId: ref,
-        injectedServiceValues: Object.fromEntries(
-          route.serviceValues
-            .filter((f) => Object.hasOwn(values, f.name))
-            .map((f) => [f.name, values[f.name]]),
-        ),
+        injectedCapabilityResults: capabilityResults,
       });
+      if (
+        test.expect?.capabilityError &&
+        (call.ok ||
+          call.code !== 'capability.rejected' ||
+          call.status !== status ||
+          call.capabilityRef?.errorCode !==
+            test.expect.capabilityError.errorCode)
+      )
+        fail(ref, 'Runtime did not produce the expected capability rejection');
       if (call.ok) instanceId = call.instance.instanceId;
     }
     const possible = navigationOf(route.id);
@@ -468,6 +484,7 @@ function projectStory(
         : { requiredLinkRels: [] }),
       inputs,
       assertions,
+      ...(route.capabilities.length > 0 && { capabilityResults }),
       ...(positive
         ? {
             responseSchema: itemResponseSchemaOf(contract, route.entityKey),

@@ -75,6 +75,7 @@ export {
   type DeliveryBreachBranch,
   type DeliveryRoute,
   type DeliveryRouteMethod,
+  type DeliveryCapabilityRequirement,
   type DeliveryRoutePurpose,
   type DeliveryRouteResponse,
 } from './delivery/routes.js';

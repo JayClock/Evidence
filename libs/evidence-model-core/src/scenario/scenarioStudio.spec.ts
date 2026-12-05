@@ -3,6 +3,7 @@ import {
   type DomainStoryAST,
 } from '@evidence-poc/evidence-schema';
 import {
+  createCapabilityModel,
   createPaymentStory,
   createProcurementModel,
 } from '../testing/modelFixture.js';
@@ -277,4 +278,36 @@ it('executes negative guard attempts locally and compares rejection assertions',
   expect(evaluateScenario(model, story.id)[0]?.gaps.join()).toContain(
     '模型缺少对应前置守卫规则',
   );
+});
+
+it('replays operation outputs and checks the identity of an expected capability rejection', () => {
+  const model = createCapabilityModel();
+  const story = createPaymentStory();
+  const sign = story.steps[0]!;
+  sign.values.assessment = 'price-a';
+  story.steps = [
+    {
+      ...sign,
+      id: 'expired',
+      expectedStatus: 409,
+      expect: {
+        capabilityError: {
+          roleKey: 'role.pricing',
+          operation: 'assess',
+          errorCode: 'PRICE_EXPIRED',
+        },
+      },
+      values: {},
+    },
+    { ...sign, sequence: 2 },
+  ];
+  model.stories = [story];
+  expect(evaluateScenario(model, story.id)).toMatchObject([
+    { status: 409, values: {}, gaps: [] },
+    {
+      status: 201,
+      values: { quantity: 2, assessment: 'price-a', total_minor_units: 200 },
+      gaps: [],
+    },
+  ]);
 });

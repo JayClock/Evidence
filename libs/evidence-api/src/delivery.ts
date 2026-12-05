@@ -15,7 +15,10 @@ export {
   itemResponseSchemaOf,
 } from './delivery/modelDelivery.js';
 export { compareText } from './order.js';
-export type { DeliveryRoute } from './delivery/routes.js';
+export type {
+  DeliveryRoute,
+  DeliveryCapabilityRequirement,
+} from './delivery/routes.js';
 
 export {
   bindStoryFlowsToRoutes,

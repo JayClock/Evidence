@@ -157,7 +157,32 @@ export function validateStories(
             ['workObjectRef'],
             `expected evidence at '${step.workObjectRef}'`,
           );
-        else validateValues(entity, step.values, issue);
+        else {
+          validateValues(entity, step.values, issue);
+          const rejected = step.expect?.capabilityError;
+          if (rejected) {
+            const role = document.entities.find(
+              (e) => e.key === rejected.roleKey,
+            );
+            const op =
+              role?.category === 'role' &&
+              role.capabilities?.find((o) => o.name === rejected.operation);
+            const error =
+              op && op.errors.find((e) => e.code === rejected.errorCode);
+            const bound = entity.attributes?.some(
+              ({ source }) =>
+                source?.kind === 'capability-output' &&
+                source.roleRef === role?.id &&
+                source.operation === rejected.operation,
+            );
+            if (!bound || !error || error.httpStatus !== step.expectedStatus)
+              issue(
+                'story.reference',
+                ['expect', 'capabilityError'],
+                'Expected capability error must match a bound operation, declared code and HTTP status.',
+              );
+          }
+        }
         const check = (ref: string, location: (string | number)[]) => {
           const source = preceding.get(canonicalStepRef(storyId, ref));
           if (
