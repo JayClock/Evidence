@@ -89,10 +89,7 @@ it('signs the same renovation contract from a revised design, a standalone packa
     }),
   );
   for (const [id, path] of [
-    [
-      'custom-design',
-      '/design-briefs/{briefId}/designs/{designId}/renovations',
-    ],
+    ['custom-design', '/designs/{designId}/renovations'],
     ['standard-package', '/packages/{packageId}/renovations'],
     ['direct-signing', '/renovations'],
   ] as const) {
@@ -112,7 +109,15 @@ it('signs the same renovation contract from a revised design, a standalone packa
   expect(
     snapshot.contexts.find(({ id }) => id === selected.contextRef)
       ?.routePrefixes,
-  ).toEqual(['/design-briefs', '/packages', '/renovations']);
+  ).toEqual([
+    '/designs',
+    '/handover-confirmations',
+    '/handover-requests',
+    '/packages',
+    '/renovations',
+    '/start-work-confirmations',
+    '/start-work-requests',
+  ]);
 });
 
 it('signs commodity orders directly and from a quotation while keeping the total server-derived', async () => {

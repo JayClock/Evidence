@@ -47,7 +47,7 @@ export async function withPaymentServer<T>(
   const inquiries = new Set<string>();
   const payments = new Map<
     string,
-    { value: object; total: number; result?: string }
+    { value: object; contract: string; total: number; result?: string }
   >();
   const results = new Map<string, object>();
   let procurementUrl = '';
@@ -113,12 +113,13 @@ export async function withPaymentServer<T>(
             payment.value,
             payment.result ? {} : { 'confirm-payment': `${url}/confirmation` },
             {
+              'ev:contract': { href: payment.contract },
               ...(payment.result && {
                 'ev:result': {
                   name: 'confirmation.payment',
                   ...(templatedResult
                     ? {
-                        href: '/agreements/{contractId}/confirmations/payments/{paymentId}',
+                        href: '/payment-confirmations/{paymentConfirmationId}',
                         templated: true,
                       }
                     : { href: payment.result }),
@@ -141,8 +142,8 @@ export async function withPaymentServer<T>(
     const expiry = new Date(Date.parse(clock) + 86400000)
       .toISOString()
       .replace('.000Z', 'Z');
-    const [, collection, agreement, action, request, suffix] = url.split('/');
-    if (collection === 'inquiries' && !agreement) {
+    const [, collection, resource, action, child] = url.split('/');
+    if (collection === 'inquiries' && !resource) {
       inquiries.add(body.id);
       const href = `/inquiries/${body.id}`;
       created(
@@ -155,10 +156,10 @@ export async function withPaymentServer<T>(
     } else if (
       collection === 'inquiries' &&
       action === 'quotations' &&
-      inquiries.has(agreement!) &&
-      !request
+      inquiries.has(resource!) &&
+      !child
     ) {
-      const href = `${url}/${body.id}`;
+      const href = `/quotations/${body.id}`;
       created(
         href,
         { ...body, started_at: clock, expired_at: expiry },
@@ -167,8 +168,8 @@ export async function withPaymentServer<T>(
         },
       );
     } else if (
-      (collection === 'agreements' && !agreement) ||
-      url.endsWith('/agreements')
+      (collection === 'agreements' && !resource) ||
+      (collection === 'quotations' && action === 'agreements' && !child)
     ) {
       agreements.add(body.id);
       created(
@@ -181,13 +182,18 @@ export async function withPaymentServer<T>(
         { 'request-payment': `/agreements/${body.id}/payments` },
       );
     } else if (
-      agreements.has(agreement!) &&
+      collection === 'agreements' &&
+      agreements.has(resource!) &&
       action === 'payments' &&
-      !request
+      !child
     ) {
-      const href = `${url}/${body.id}`;
+      const href = `/payment-requests/${body.id}`;
       const value = { ...body, started_at: clock, expired_at: expiry };
-      payments.set(href, { value, total: body.quantity * body.unit_price });
+      payments.set(href, {
+        value,
+        contract: `/agreements/${resource}`,
+        total: body.quantity * body.unit_price,
+      });
       created(
         href,
         value,
@@ -195,27 +201,30 @@ export async function withPaymentServer<T>(
         asynchronous ? 202 : 201,
       );
     } else if (
-      suffix === 'confirmation' &&
-      payments.has(url.slice(0, -'/confirmation'.length))
+      collection === 'payment-requests' &&
+      action === 'confirmation' &&
+      !child &&
+      payments.has(`/payment-requests/${resource}`)
     ) {
       if ('total_amount' in body && fault !== 'accept-derived') {
         reply(422, { error: 'INVALID_INPUT' });
         return;
       }
-      const payment = payments.get(url.slice(0, -'/confirmation'.length))!;
+      const payment = payments.get(`/payment-requests/${resource}`)!;
       const value = {
         id: body.id,
         confirmed_at: clock,
         total_amount: payment.total + (fault === 'amount' ? 1 : 0),
       };
-      const href = `/agreements/${agreement}/confirmations/payments/${body.id}`;
+      const href = `/payment-confirmations/${body.id}`;
       payment.result = href;
       results.set(href, value);
       created(href, value);
     } else reply(404, {});
   };
   const isSourcing = (url: string) =>
-    url.startsWith('/inquiries') && !url.endsWith('/agreements');
+    url.startsWith('/inquiries') ||
+    (url.startsWith('/quotations/') && !url.endsWith('/agreements'));
   const backends = [];
   try {
     if (!split) {

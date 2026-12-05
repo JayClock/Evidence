@@ -25,7 +25,10 @@ describe('scenario studio to standard acceptance', () => {
             asOf: '2026-03-31T18:00:00+08:00',
             basedOn: ['payment#requested'],
             pathParameters: {
-              paymentId: { stepRef: 'payment#requested', jsonpath: '$.id' },
+              paymentRequestId: {
+                stepRef: 'payment#requested',
+                jsonpath: '$.id',
+              },
             },
           },
         ],

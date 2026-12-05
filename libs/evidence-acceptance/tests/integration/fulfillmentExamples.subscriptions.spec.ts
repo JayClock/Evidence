@@ -326,6 +326,14 @@ it('aggregates distinct outcomes per target and locks the quarter with its own r
   ).toEqual([
     '/performance-agreements/{contractId}/confirmations/achievements',
   ]);
+  expect(receipt.route.itemPath).toBe('/achievements/{achievementId}');
+  expect(routes).toContainEqual(
+    expect.objectContaining({
+      method: 'GET',
+      path: receipt.route.itemPath,
+      responseShape: 'item',
+    }),
+  );
   const schema = operationFor(snapshot, receipt.route.id).requestBody!.content[
     'application/json'
   ]!.schema;

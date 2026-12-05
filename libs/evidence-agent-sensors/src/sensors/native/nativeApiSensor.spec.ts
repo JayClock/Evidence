@@ -125,7 +125,7 @@ describe('API sensor', () => {
         targetNodeId: '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
         apiOperation: {
           method: 'GET',
-          path: '/product-procurements/{contractId}/confirmations/payments/{paymentId}',
+          path: '/payment-confirmations/{paymentConfirmationId}',
         },
       }),
     );
@@ -178,7 +178,7 @@ describe('API sensor', () => {
         severity: 'block',
         apiOperation: {
           method: 'GET',
-          path: '/product-procurements/{contractId}/confirmations/payments/{paymentId}',
+          path: '/payment-confirmations/{paymentConfirmationId}',
         },
       }),
     );

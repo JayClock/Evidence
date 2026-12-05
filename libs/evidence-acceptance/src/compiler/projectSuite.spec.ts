@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { executeOperator } from '@evidence-poc/evidence-model-core';
 import { projectAcceptanceTests } from './projectSuite.js';
 import { buildDeliveryRoutes } from '@evidence-poc/evidence-api/delivery';
-import { brunoRequestPath, renderBruno } from '../renderers/bruno/brunoRenderer.js';
+import {
+  brunoRequestPath,
+  renderBruno,
+} from '../renderers/bruno/brunoRenderer.js';
 import {
   createAcceptanceModel,
   EXAMPLE_AS_OF,
@@ -51,9 +54,38 @@ describe('native story acceptance projection', () => {
     expect(steps[2]!.inputs).not.toHaveProperty('total_amount');
     expect(steps[2]!.inputs).not.toHaveProperty('confirmed_at');
     expect(Object.values(steps[1]!.captures)).toContain('$.id');
-    expect(steps[2]!.parameters.paymentId).toBeDefined();
+    expect(steps[2]!.parameters.paymentRequestId).toBeDefined();
     expect(model).toEqual(before);
     expect(projectAcceptanceTests(model)).toEqual(projection);
+  });
+  it('follows the Location of the explicitly captured request when several instances share a canonical detail', () => {
+    const model = createAcceptanceModel();
+    const flow = model.stories[0]!;
+    const request = flow.steps[1]!;
+    flow.steps.push(
+      {
+        ...request,
+        id: 'another-request',
+        sequence: 4,
+        values: { ...request.values, id: 'request-002' },
+      },
+      {
+        ...request,
+        id: 'read',
+        sequence: 5,
+        expectedStatus: 200,
+        basedOn: ['another-request', request.id],
+        pathParameters: {
+          paymentRequestId: { stepRef: request.id, jsonpath: '$.id' },
+        },
+      },
+    );
+    const read = projectAcceptanceTests(model).flows[0]!.steps.at(-1)!;
+    expect(read.route.path).toBe('/payment-requests/{paymentRequestId}');
+    expect(read.navigation).toEqual({
+      kind: 'follow-location',
+      fromStepRef: 'payment#requested',
+    });
   });
   it('projects a delegated callback without giving it the request action', () => {
     const model = createAcceptanceModel();
@@ -85,7 +117,7 @@ describe('native story acceptance projection', () => {
       status: 201,
       route: {
         purpose: 'confirm',
-        itemPath: '/agreements/{contractId}/confirmations/payments/{paymentId}',
+        itemPath: '/payment-confirmations/{paymentConfirmationId}',
       },
     });
     const filename = brunoRequestPath(0, 2, projection.flows[0]!.steps[2]!.ref);
@@ -145,9 +177,9 @@ describe('native story acceptance projection', () => {
       ({ route }) => route.entityRef === '186b3e07-8be8-5cea-ad93-f899c416d066',
     )!;
     expect(claim.route.path).toContain(
-      '/payments/{paymentId}/compensations/penalty',
+      '/payment-requests/{paymentRequestId}/compensations/penalty',
     );
-    expect(original.captures[claim.parameters.paymentId!]).toBe('$.id');
+    expect(original.captures[claim.parameters.paymentRequestId!]).toBe('$.id');
     expect(claim).toMatchObject({
       asOf,
       assertions: { '$["started_at"]': asOf, '$["expired_at"]': expiredAt },
@@ -270,7 +302,7 @@ describe('native story acceptance projection', () => {
     const model = createAcceptanceModel();
     Object.assign(getStep(model), {
       pathParameters: {
-        paymentId: {
+        paymentRequestId: {
           stepRef: 'requested',
           jsonpath: '$.reference',
         },
@@ -350,13 +382,8 @@ it('selects proposal signing from example causality and captures business-named 
     'request',
     'confirm',
   ]);
-  expect(steps[2]!.route.path).toBe(
-    '/inquiries/{inquiryId}/quotations/{quotationId}/agreements',
-  );
-  expect(Object.keys(steps[2]!.parameters).sort()).toEqual([
-    'inquiryId',
-    'quotationId',
-  ]);
+  expect(steps[2]!.route.path).toBe('/quotations/{quotationId}/agreements');
+  expect(Object.keys(steps[2]!.parameters)).toEqual(['quotationId']);
   expect(
     renderBruno(projection)[brunoRequestPath(0, 2, steps[2]!.ref)],
   ).toContain('Missing ev:sign-agreement target');

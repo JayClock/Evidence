@@ -407,13 +407,25 @@ export function projectStory(
       sources.set(name, source.stepRef);
     }
     if (route.method === 'GET' && route.path === route.itemPath) {
-      const source = upstream
+      const itemParameter = names.find(
+        (name) => route.parameterEntityRefs[name] === route.entityRef,
+      );
+      const capturedFrom = itemParameter && sources.get(itemParameter);
+      const producers = upstream
         .map(({ ref }) => steps.get(ref))
-        .find(
-          (candidate) =>
-            candidate?.requiresLocation &&
+        .filter(
+          (candidate): candidate is AcceptanceStep =>
+            candidate?.requiresLocation === true &&
             candidate.route.entityRef === route.entityRef,
         );
+      const direct = producers.filter(({ ref }) => dependencies.includes(ref));
+      const [source] = capturedFrom
+        ? producers.filter(({ ref }) => ref === capturedFrom)
+        : direct.length === 1
+          ? direct
+          : producers.length === 1
+            ? producers
+            : [];
       if (source)
         step.navigation = { kind: 'follow-location', fromStepRef: source.ref };
     }
@@ -513,24 +525,11 @@ export function projectStory(
             step.ref,
             `result '${name}' has no authorized party reader`,
           );
-        const upstream = ancestors(cases.get(confirmation.ref)!.dependencies);
-        const parameters: Record<string, string> = {};
-        for (const [, name] of detail.path.matchAll(/\{([^{}]+)\}/g)) {
-          const ref = detail.parameterEntityRefs[name!];
-          if (ref === confirmation.route.entityRef)
-            parameters[name!] = capture(confirmation, '$.id');
-          else if (Object.hasOwn(confirmation.parameters, name!))
-            parameters[name!] = confirmation.parameters[name!]!;
-          else {
-            const candidates = upstream.filter(
-              (source) => entityOf(source) === ref,
-            );
-            const source =
-              candidates.length === 1 &&
-              (seeds.get(candidates[0]!) ?? steps.get(candidates[0]!));
-            if (source) parameters[name!] = capture(source, '$.id');
-          }
-        }
+        const parameters = Object.fromEntries(
+          Object.entries(detail.parameterEntityRefs)
+            .filter(([, ref]) => ref === confirmation.route.entityRef)
+            .map(([name]) => [name, capture(confirmation, '$.id')]),
+        );
         return [
           {
             name,

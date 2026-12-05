@@ -89,7 +89,7 @@ it.each([
   },
 );
 
-it('compiles the same authored captures through parent parameter collisions and anchored contract renames', async () => {
+it('keeps canonical evidence captures stable when the domain anchor and contract are renamed', async () => {
   const { document } = await loadExample('home-renovation');
   const custom = document.stories.find(({ id }) => id === 'custom-design')!;
   const [brief, proposal, , sign, start] = custom.steps;
@@ -105,7 +105,7 @@ it('compiles the same authored captures through parent parameter collisions and 
       .document;
   const rootId = custom.fixtures![0]!.workObjectRef;
   for (const [key, parentParam, childParam] of [
-    ['thing.brief', 'briefId', 'itemRfpDesignBriefId'],
+    ['thing.brief', 'briefId2', 'briefId'],
     ['thing.household', 'householdId', 'briefId'],
   ] as const) {
     const renamed = rename(rootId, key);
