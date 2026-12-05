@@ -18,7 +18,6 @@ it.each([
     anchorPath: '/novels/{novelId}',
     reverseRel: 'ev:subject',
     proposalSuffix: '/adaptation-proposal',
-    detailSuffix: '',
     signingSuffix: '/contract',
   },
   {
@@ -28,7 +27,6 @@ it.each([
     anchorPath: '/novels/{novelId}',
     reverseRel: 'ev:subject',
     proposalSuffix: '/adaptation-proposals',
-    detailSuffix: '/{proposalId}',
     signingSuffix: '/contracts',
   },
   {
@@ -38,7 +36,6 @@ it.each([
     anchorPath: '/authors/{authorId}',
     reverseRel: 'ev:party',
     proposalSuffix: '/adaptation-proposals',
-    detailSuffix: '/{proposalId}',
     signingSuffix: '/contracts',
   },
 ] as const)('projects a $shape Proposal anchored to $anchorRef', (example) => {
@@ -47,12 +44,14 @@ it.each([
   expect(snapshot.diagnostics).toEqual([]);
 
   const path = anchorPath + example.proposalSuffix;
-  const itemPath = path + example.detailSuffix;
+  const itemPath =
+    shape === 'collection' ? '/adaptation-proposals/{proposalId}' : path;
   const signPath = itemPath + example.signingSuffix;
   const post = snapshot.routes.find(
     (route) => route.path === path && route.method === 'POST',
   );
   expect(post).toMatchObject({
+    itemPath,
     purpose: 'propose',
     contextRef: '5b24463f-34c0-5091-ad93-85a003dff382',
     allowedPartyRoleRefs: ['ba7b2212-79a0-59bb-a1a2-a92c2c2d880b'],
@@ -66,7 +65,7 @@ it.each([
   });
   expect(
     snapshot.routes.find(({ id }) => id === `route.list.${proposalRef}`)?.path,
-  ).toBe(shape === 'collection' ? path : undefined);
+  ).toBe(shape === 'collection' ? '/adaptation-proposals' : undefined);
   const links = (id: string) =>
     halLinksFor(snapshot.hypermedia, snapshot.affordances, `route.read.${id}`);
   expect(links(anchorRef)).toMatchObject({
@@ -128,7 +127,7 @@ it.each([
   expect(contractService.paths[signPath]?.post).toEqual(sign);
 });
 
-it('allocates declared anchored Proposals outside the top-level namespace', () => {
+it('allocates collection Proposal roots together while keeping their anchored entrance', () => {
   const document = adaptation(identities['thing.novel']!);
   const channel = document.entities.find(
     ({ id }) => id === '5b24463f-34c0-5091-ad93-85a003dff382',
@@ -146,12 +145,31 @@ it('allocates declared anchored Proposals outside the top-level namespace', () =
   const proposals = () =>
     buildDeliveryRoutes(document, new Set([channel.id]))
       .filter(({ purpose }) => purpose === 'propose')
-      .map(({ entityRef, path }) => [entityRef, path]);
+      .map(({ entityRef, path, itemPath }) => ({ entityRef, path, itemPath }));
   expect(proposals()).toEqual([
-    [proposalRef, '/novels/{novelId}/adaptation-proposals'],
-    [topLevelRef, '/adaptation-proposals'],
+    {
+      entityRef: proposalRef,
+      path: '/novels/{novelId}/adaptation-proposals',
+      itemPath: expect.stringMatching(
+        /^\/adaptation-proposals-\w+\/\{proposalId\}$/,
+      ),
+    },
+    {
+      entityRef: topLevelRef,
+      path: expect.stringMatching(/^\/adaptation-proposals-\w+$/),
+      itemPath: expect.stringMatching(
+        /^\/adaptation-proposals-\w+\/\{proposalId\}$/,
+      ),
+    },
   ]);
+  expect(new Set(proposals().map(({ itemPath }) => itemPath)).size).toBe(2);
 
   channel.rootRefs = [topLevelRef];
-  expect(proposals()).toEqual([[topLevelRef, '/adaptation-proposals']]);
+  expect(proposals()).toEqual([
+    {
+      entityRef: topLevelRef,
+      path: '/adaptation-proposals',
+      itemPath: '/adaptation-proposals/{proposalId}',
+    },
+  ]);
 });

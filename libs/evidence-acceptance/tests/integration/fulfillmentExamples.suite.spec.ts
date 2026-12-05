@@ -95,9 +95,9 @@ it('compiles the same authored captures through parent parameter collisions and 
   const [brief, proposal, , sign, start] = custom.steps;
   const house = brief!.pathParameters!.houseId!;
   const briefId = { stepRef: brief!.id, jsonpath: '$.id' };
-  proposal!.pathParameters = { houseId: house, briefId };
+  proposal!.pathParameters = { briefId };
   start!.pathParameters = {
-    renovationId: { stepRef: sign!.id, jsonpath: '$.id' },
+    contractId: { stepRef: sign!.id, jsonpath: '$.id' },
   };
   const session = createModelSession({ document });
   const rename = (entityId: string, key: string) =>
@@ -110,17 +110,13 @@ it('compiles the same authored captures through parent parameter collisions and 
   ] as const) {
     const renamed = rename(rootId, key);
     const story = renamed.stories.find(({ id }) => id === custom.id)!;
-    expect(story.steps[1]!.pathParameters).toEqual({
-      [parentParam]: house,
-      [childParam]: briefId,
-    });
+    expect(story.steps[0]!.pathParameters).toEqual({ [parentParam]: house });
+    expect(story.steps[1]!.pathParameters).toEqual({ [childParam]: briefId });
     const projected = projectAcceptanceTests(renamed).flows.find(
       ({ id }) => id === custom.id,
     )!;
     const offer = step(projected, `${custom.id}#${proposal!.id}`);
-    expect(offer.route.path).toContain(
-      `{${parentParam}}/design-briefs/{${childParam}}`,
-    );
+    expect(offer.route.path).toBe(`/design-briefs/{${childParam}}/designs`);
     expect(
       step(projected, `${custom.id}#${brief!.id}`).captures[
         offer.parameters[childParam]!
@@ -131,11 +127,11 @@ it('compiles the same authored captures through parent parameter collisions and 
   expect(
     renamed.stories.find(({ id }) => id === custom.id)!.steps[4]!
       .pathParameters,
-  ).toEqual({ remodelId: { stepRef: sign!.id, jsonpath: '$.id' } });
+  ).toEqual({ contractId: { stepRef: sign!.id, jsonpath: '$.id' } });
   const projected = projectAcceptanceTests(renamed).flows.find(
     ({ id }) => id === custom.id,
   )!;
   expect(step(projected, `${custom.id}#${start!.id}`).route.path).toContain(
-    '/remodels/{remodelId}/',
+    '/remodels/{contractId}/',
   );
 });

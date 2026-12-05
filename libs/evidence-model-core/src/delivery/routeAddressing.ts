@@ -181,17 +181,22 @@ export const buildRouteAddresses = (
         ),
     );
   const anchoredEntries = new Map<string, EvidenceEntityAST[]>();
-  const anchoredEntryRefs = new Set<string>();
+  const collectionAnchoredEntryRefs = new Set<string>();
+  const singletonAnchoredEntryRefs = new Set<string>();
   for (const entry of preContractEntries) {
     if (entry.anchorRef === undefined) continue;
     const entries = anchoredEntries.get(entry.anchorRef) ?? [];
     entries.push(entry);
     anchoredEntries.set(entry.anchorRef, entries);
-    anchoredEntryRefs.add(entry.id);
+    const shape = childShape(graph, entry.anchorRef, entry.id);
+    (shape === 'collection'
+      ? collectionAnchoredEntryRefs
+      : singletonAnchoredEntryRefs
+    ).add(entry.id);
   }
   const usesDomainAnchor = (ref: string) =>
-    anchoredEntryRefs.has(ref) ||
-    anchoredEntryRefs.has(answeredBy.get(ref) ?? '');
+    singletonAnchoredEntryRefs.has(ref) ||
+    singletonAnchoredEntryRefs.has(answeredBy.get(ref) ?? '');
   const anchoredContractRefs = new Set(
     graph.relationships().flatMap((edge) => {
       const contract = graph.getEntity(edge.sourceRef);
@@ -209,11 +214,14 @@ export const buildRouteAddresses = (
       (entity) =>
         entity.category === 'evidence' &&
         (entity.kind === 'contract' ||
-          (entity.kind === 'rfp' && entity.anchorRef === undefined) ||
+          (entity.kind === 'rfp' &&
+            (entity.anchorRef === undefined ||
+              collectionAnchoredEntryRefs.has(entity.id))) ||
           entity.kind === 'fulfillment_confirmation' ||
           (entity.kind === 'proposal' &&
             !answeredBy.has(entity.id) &&
-            entity.anchorRef === undefined) ||
+            (entity.anchorRef === undefined ||
+              collectionAnchoredEntryRefs.has(entity.id))) ||
           (entity.kind === 'other_evidence' &&
             !domainContextRefs.has(entity.contextRef ?? '') &&
             (handoffRefs.has(entity.id) ||
@@ -372,6 +380,14 @@ export const buildRouteAddresses = (
     entry.anchorRef === undefined
       ? topLevel(entry.id)
       : anchoredEntryAddresses.get(entry.id);
+  const primaryEntryAddress = (entryRef: string, entrance: Address) => {
+    if (!collectionAnchoredEntryRefs.has(entryRef)) return entrance;
+    // Keep the entry's own parameter disjoint from the anchor parameters on POST.
+    const parameter = Object.keys(entrance.parameterEntityRefs).find(
+      (name) => entrance.parameterEntityRefs[name] === entryRef,
+    );
+    return topLevel(entryRef, parameter);
+  };
 
   // Allocate complete domain trees and their pre-contract entrances before walking channels.
   for (const { context, roots, parents } of hierarchies) {
@@ -515,17 +531,21 @@ export const buildRouteAddresses = (
       );
       const rfpAddresses = new Map<string, Address>();
       for (const rfp of rfps) {
-        const root = entryAddress(rfp);
-        if (root === undefined) continue;
-        rfpAddresses.set(rfp.id, root);
+        const entrance = entryAddress(rfp);
+        if (entrance === undefined) continue;
+        const primary = primaryEntryAddress(rfp.id, entrance);
+        rfpAddresses.set(rfp.id, primary);
         add(
           rfp.id,
           context.id,
-          root,
+          entrance,
           'open',
           '发起' + rfp.label + '，向对方征询方案',
+          {},
+          undefined,
+          primary,
         );
-        reads(rfp.id, context.id, root);
+        reads(rfp.id, context.id, primary);
       }
       const proposals = members.filter((entity) => entity.kind === 'proposal');
       const proposalSegments = new Map(
@@ -544,7 +564,7 @@ export const buildRouteAddresses = (
         const parent =
           rfpRef === undefined ? undefined : rfpAddresses.get(rfpRef);
         if (rfpRef !== undefined && parent === undefined) continue;
-        const child =
+        const entrance =
           parent === undefined
             ? entryAddress(proposal)
             : address(
@@ -555,11 +575,12 @@ export const buildRouteAddresses = (
                 childShape(graph, rfpRef!, proposal.id),
                 parent,
               );
-        if (child === undefined) continue;
+        if (entrance === undefined) continue;
+        const primary = primaryEntryAddress(proposal.id, entrance);
         add(
           proposal.id,
           context.id,
-          child,
+          entrance,
           'propose',
           parent === undefined
             ? '提交' + proposal.label + '（模型未声明所属征询）'
@@ -567,8 +588,11 @@ export const buildRouteAddresses = (
                 proposal.label +
                 '，回应' +
                 graph.getEntity(rfpRef!)!.label,
+          {},
+          undefined,
+          primary,
         );
-        reads(proposal.id, context.id, child);
+        reads(proposal.id, context.id, primary);
         const contracts = [
           ...new Set(
             graph
@@ -602,12 +626,12 @@ export const buildRouteAddresses = (
         );
         for (const contract of contracts) {
           const owner = contract.contextRef!;
-          const primary = contractAddresses.get(owner)!;
+          const contractAddress = contractAddresses.get(owner)!;
           const sign = address(
-            child.itemPath + '/' + signSegments.segmentOf(contract.id),
+            primary.itemPath + '/' + signSegments.segmentOf(contract.id),
             contract.id,
             'singleton',
-            child,
+            primary,
           );
           // Signing executes in the contract context while retaining the proposal URI.
           add(
@@ -621,7 +645,7 @@ export const buildRouteAddresses = (
               identity: 'sign-from-' + proposal.id,
               name: 'sign-from-' + proposal.key,
             },
-            primary,
+            contractAddress,
           );
         }
       }

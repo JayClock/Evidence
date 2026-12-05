@@ -17,6 +17,10 @@ it('signs the same renovation contract from a revised design, a standalone packa
     values: { id: 'house-18' },
   });
   expect(custom.steps[0]).toBe(brief);
+  expect(brief.route).toMatchObject({
+    path: '/houses/{houseId}/design-briefs',
+    itemPath: '/design-briefs/{briefId}',
+  });
   expect(house!.captures[brief.parameters.houseId!]).toBe('$.id');
   expect(
     snapshot.routes.find(({ path }) => path === '/houses/{houseId}'),
@@ -58,6 +62,8 @@ it('signs the same renovation contract from a revised design, a standalone packa
     ({ route }) => route.entityRef === '60761307-7ffd-5309-b368-86b574eaf818',
   );
   expect(proposals.map(({ inputs }) => inputs.revision)).toEqual([1, 2]);
+  expect(proposals[0]!.route.path).toBe('/design-briefs/{briefId}/designs');
+  expect(proposals[0]!.parameters).not.toHaveProperty('houseId');
   expect(proposals[0]!.parameters.briefId).toBe(
     proposals[1]!.parameters.briefId,
   );
@@ -80,7 +86,7 @@ it('signs the same renovation contract from a revised design, a standalone packa
   for (const [id, path] of [
     [
       'custom-design',
-      '/houses/{houseId}/design-briefs/{briefId}/designs/{designId}/renovations',
+      '/design-briefs/{briefId}/designs/{designId}/renovations',
     ],
     ['standard-package', '/packages/{packageId}/renovations'],
     ['direct-signing', '/renovations'],
@@ -89,7 +95,7 @@ it('signs the same renovation contract from a revised design, a standalone packa
     const sign = step(journey, `${id}#sign`);
     expect(sign.route).toMatchObject({
       path,
-      itemPath: '/renovations/{renovationId}',
+      itemPath: '/renovations/{contractId}',
     });
     expect(step(journey, `${id}#started`).assertions['$["crew_code"]']).toBe(
       'crew-07',
@@ -98,6 +104,10 @@ it('signs the same renovation contract from a revised design, a standalone packa
       sign.inputs.work_scope,
     );
   }
+  expect(
+    snapshot.contexts.find(({ id }) => id === selected.contextRef)
+      ?.routePrefixes,
+  ).toEqual(['/design-briefs', '/packages', '/renovations']);
 });
 
 it('signs commodity orders directly and from a quotation while keeping the total server-derived', async () => {
