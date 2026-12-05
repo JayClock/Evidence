@@ -57,7 +57,7 @@ const model = () => {
 it.each([
   ['pre_contract', ['rfp', 'proposal']],
   ['contract', ['contract', 'fulfillment']],
-  ['domain', ['fulfillment']],
+  ['domain', []],
 ] as const)(
   'validates explicit supporting evidence stages in a %s context',
   (kind, allowed) => {
@@ -93,6 +93,8 @@ it.each([
         ]);
       }
     }
+    delete evidence.stage;
+    expect(strictValidateDomainModel(document).issues).toEqual([]);
   },
 );
 

@@ -201,7 +201,8 @@ The separate MCP tool `parse_service_blueprint` parses a business blueprint tabl
 
 Update the model manifest to version 10.0. Remove `lifecycle` from participants
 and remove `actorRef` and `asOf` from story `fixtures`. Keep the seed values and
-any `dependsOn` or `pathParameters` bindings. Remove references to registration
+any `dependsOn` or `pathParameters` bindings. Remove any explicit business `stage`
+from supporting evidence owned by a Domain Context. Remove references to registration
 operations from route selections and deployment overlays. Select the internal
 read operations you want to publish for domain resources.
 
