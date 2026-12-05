@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Badge, Card } from '@evidence-poc/desktop-ui-kit';
 import { whatIfRulesForStep } from '@evidence-poc/evidence-model-core';
 import { entityKindLabel, type EntityAST } from '@evidence-poc/evidence-schema';
@@ -34,13 +34,6 @@ export function EntityInspectorPane({
   entity: EntityAST;
   selectedAttribute: string | null;
 }) {
-  const [attributeFocus, setAttributeFocus] = useState<{
-    name: string;
-    selectedAttribute: string | null;
-  } | null>(null);
-  if (attributeFocus && attributeFocus.selectedAttribute !== selectedAttribute)
-    setAttributeFocus(null);
-
   const preview = delivery?.engineeringLens ? delivery.preview : null;
   const flowStepRoute = delivery?.flowStepRoute ?? null;
   const apiView = useMemo(
@@ -108,20 +101,19 @@ export function EntityInspectorPane({
           routesStale={delivery?.stale}
           onOpenDelivery={onOpenDelivery}
           onSelectNode={onSelectNode}
-          onFocusAttribute={(name) => {
-            if (entity.attributes?.some((attribute) => attribute.name === name))
-              setAttributeFocus({ name, selectedAttribute });
-          }}
+          entityAttributes={entity.attributes}
+          selectedAttribute={selectedAttribute}
         />
       )}
-      <AttributeDataGridCard
-        entity={entity}
-        graph={graph}
-        selectedAttribute={selectedAttribute}
-        attributeFocus={apiView?.kind === 'flow_chain' ? attributeFocus : null}
-        quickMutate={quickMutate}
-        onDispatchIntent={onDispatchIntent}
-      />
+      {apiView?.kind !== 'flow_chain' && (
+        <AttributeDataGridCard
+          entity={entity}
+          graph={graph}
+          selectedAttribute={selectedAttribute}
+          quickMutate={quickMutate}
+          onDispatchIntent={onDispatchIntent}
+        />
+      )}
       <InvariantRulesSection
         entityId={entity.id}
         graph={graph}

@@ -24,6 +24,11 @@ const chip = (name: string, sampleValue: unknown): IoFieldChip => ({
   required: true,
   sampleValue,
 });
+const internalNote = {
+  name: 'internalNote',
+  label: '内部备注',
+  meaning: '记录本次交付的补充说明。',
+};
 const flowChain = {
   kind: 'flow_chain',
   preReads: [
@@ -133,7 +138,6 @@ describe('EntityRoutesSection', () => {
   });
 
   it('shows the HATEOAS pipeline, conditional transitions, and stale preview', () => {
-    const onFocusAttribute = vi.fn();
     const onSelectNode = vi.fn();
     const onOpenDelivery = vi.fn();
     render(
@@ -141,7 +145,6 @@ describe('EntityRoutesSection', () => {
         view={flowChain}
         hypermediaFormat="hal-forms"
         routesStale
-        onFocusAttribute={onFocusAttribute}
         onSelectNode={onSelectNode}
         onOpenDelivery={onOpenDelivery}
       />,
@@ -149,39 +152,56 @@ describe('EntityRoutesSection', () => {
     const section = within(
       screen.getByRole('region', { name: '完成本业务所需接口' }),
     );
+    const table = within(section.getByRole('table', { name: '接口调用链' }));
+    expect(
+      table.getAllByRole('columnheader').map((header) => header.textContent),
+    ).toEqual(['归属', '字段 / 入口', '样例值 / 规则']);
     for (const name of [/前置读取/, /核心提交/, /结果回查/]) {
-      expect(section.getByRole('heading', { name })).toBeVisible();
+      expect(table.getByRole('heading', { name })).toBeVisible();
     }
     for (const label of [
-      'HAL-FORMS',
       'API 待刷新',
-      'OUT · 被本步消费',
-      'quote.unitPrice: 12',
-      'IN · 路径定位',
-      'IN · 调用方提交（_templates 声明）',
-      '⚙ 服务端加工',
-      'OUT · 响应 202',
+      '上游输出',
+      '写入入口',
+      '路径定位',
+      '提交',
+      '派生',
       '202 异步受理',
-      'OUT · 读模型字段',
+      '读模型',
       'ev:refund',
     ]) {
       expect(section.getByText(label)).toBeVisible();
     }
+    expect(table.getByRole('row', { name: /上游输出/ })).toHaveTextContent(
+      'quote.unitPrice',
+    );
+    expect(table.getByRole('row', { name: /派生.*amount/ })).toHaveTextContent(
+      'CEL: quote.unitPrice * request.quantity',
+    );
+    expect(table.getByRole('row', { name: /路径定位/ })).toHaveTextContent(
+      '"agreement-1"',
+    );
     expect(section.getByText(/target \+ 1 项必填声明/)).toBeVisible();
     expect(section.getByText(/202 响应头 Location/)).toBeVisible();
     expect(section.getByText(/超过截止时间/)).toBeVisible();
-    expect(
-      section.getByText(/另有 1 条可选查询端点/).closest('details'),
-    ).not.toHaveAttribute('open');
-    fireEvent.click(section.getByRole('button', { name: /quantity/ }));
-    fireEvent.click(section.getByRole('button', { name: /amount/ }));
-    expect(onFocusAttribute.mock.calls).toEqual([['quantity'], ['amount']]);
+    const additionalReads = section.getByText(/另有 1 条可选查询端点/);
+    const disclosure = additionalReads.closest('details');
+    if (!disclosure)
+      throw new Error('Expected an optional endpoint disclosure');
+    expect(disclosure).not.toHaveAttribute('open');
+    fireEvent.click(additionalReads);
+    expect(within(disclosure).getByText('/list')).toBeVisible();
+    expect(table.queryByRole('button', { name: /quantity|amount/ })).toBeNull();
+    fireEvent.click(table.getByRole('button', { name: '采购协议 ↗' }));
     fireEvent.click(
-      section.getByRole('button', {
-        name: /contractId.*agreement-1.*采购协议/,
+      table.getByRole('button', {
+        name: '{contractId} · 采购协议',
       }),
     );
-    expect(onSelectNode).toHaveBeenCalledExactlyOnceWith(agreement.entityRef);
+    expect(onSelectNode.mock.calls).toEqual([
+      [agreement.entityRef],
+      [agreement.entityRef],
+    ]);
     fireEvent.click(section.getByRole('button', { name: /契约详情/ }));
     expect(onOpenDelivery).toHaveBeenCalledOnce();
   });
@@ -207,7 +227,7 @@ describe('EntityRoutesSection', () => {
         hypermediaFormat="hal"
       />,
     );
-    expect(screen.getByText('判定《交付请求》违约：')).toBeVisible();
+    expect(screen.getByText('判定《交付请求》违约')).toBeVisible();
     expect(screen.getByText('open → breached')).toBeVisible();
     expect(
       screen.getByText('confirmation.paid < request.amount'),
@@ -233,9 +253,84 @@ describe('EntityRoutesSection', () => {
     expect(
       screen.getByRole('region', { name: 'Response · 交付请求' }),
     ).toHaveTextContent('"status": "pending"');
-    expect(screen.queryByText('⚙ 服务端加工')).toBeNull();
-    fireEvent.click(screen.getByRole('radio', { name: '结构' }));
-    expect(screen.getByText('⚙ 服务端加工')).toBeVisible();
+    expect(screen.getByRole('heading', { name: /核心提交/ })).toBeVisible();
+    expect(screen.getByText(/202 响应头 Location/)).toBeVisible();
+    expect(screen.queryByText('派生')).toBeNull();
+    expect(screen.queryByText('路径定位')).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: '表格' }));
+    expect(screen.getByText('派生')).toBeVisible();
+  });
+
+  it('discloses all read model fields after the first-row preview', () => {
+    const [read] = flowChain.postReads;
+    if (!read) throw new Error('Expected a result endpoint');
+    render(
+      <EntityRoutesSection
+        view={{
+          ...flowChain,
+          postReads: [
+            {
+              ...read,
+              outputSummary: [
+                ...read.outputSummary,
+                chip('id', 1),
+                chip('updatedAt', '2026-12-01'),
+                chip('owner', 'buyer'),
+              ],
+            },
+          ],
+        }}
+        hypermediaFormat="hal"
+      />,
+    );
+    const toggle = screen.getByRole('button', { name: '展开全部 4 个字段' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getAllByText('读模型')).toHaveLength(1);
+    expect(screen.getByText('ev:refund')).toBeVisible();
+    fireEvent.click(toggle);
+    expect(screen.getAllByText('读模型')).toHaveLength(4);
+    fireEvent.click(screen.getByRole('button', { name: '收起读模型字段' }));
+    expect(screen.getAllByText('读模型')).toHaveLength(1);
+  });
+
+  it('shows unprojected model fields and reveals a diagnostic selection from JSON', () => {
+    const props = {
+      view: flowChain,
+      hypermediaFormat: 'hal' as const,
+      entityAttributes: [
+        internalNote,
+        { name: 'amount', label: '金额', meaning: '已投影字段' },
+      ],
+    };
+    const { rerender } = render(<EntityRoutesSection {...props} />);
+    const toggle = screen.getByRole('button', {
+      name: '另有 1 个未投影模型字段',
+    });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText(internalNote.meaning)).toBeNull();
+    fireEvent.click(toggle);
+    expect(screen.getByText(internalNote.meaning)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: '收起未投影模型字段' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'JSON' }));
+
+    rerender(
+      <EntityRoutesSection {...props} selectedAttribute={internalNote.name} />,
+    );
+    expect(screen.getByRole('radio', { name: '表格' })).toBeChecked();
+    expect(
+      screen.getByRole('button', { name: '收起未投影模型字段' }),
+    ).toHaveAttribute('aria-expanded', 'true');
+    const row = screen.getByRole('row', { name: /未投影.*internalNote/ });
+    expect(row).toHaveAttribute('data-attribute-name', internalNote.name);
+    expect(row).toHaveAttribute('aria-current', 'true');
+    expect(row).toHaveClass('bg-accent');
+
+    rerender(<EntityRoutesSection {...props} selectedAttribute="quantity" />);
+    expect(screen.getByRole('row', { name: /提交.*quantity/ })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    expect(screen.queryByText(internalNote.meaning)).toBeNull();
   });
 
   it('renders HAL links and explains missing primary samples', () => {
@@ -252,7 +347,11 @@ describe('EntityRoutesSection', () => {
         hypermediaFormat="hal"
       />,
     );
-    expect(screen.getByText('HAL')).toBeVisible();
+    expect(
+      screen
+        .getByRole('region', { name: '完成本业务所需接口' })
+        .querySelector('header'),
+    ).toHaveTextContent('HAL');
     expect(screen.getByText('↳ _links["ev:request"].href')).toBeVisible();
     fireEvent.click(screen.getByRole('radio', { name: 'JSON' }));
     expect(screen.getAllByText('暂无样例报文')).toHaveLength(2);

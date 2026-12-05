@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { ChevronRight } from 'lucide-react';
 import {
   Badge,
@@ -23,7 +23,6 @@ const timeLabels: Record<TimeRole, string> = {
   occurrence: '发生时刻',
 };
 const columns = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2';
-type AttributeFocus = { readonly name: string };
 const originLabels = {
   caller: '外部入参',
   derived: '服务端派生',
@@ -38,25 +37,14 @@ export function AttributeDataGridCard({
   quickMutate,
   onDispatchIntent,
   selectedAttribute,
-  attributeFocus = null,
 }: Pick<RightInspectorProps, 'graph' | 'quickMutate' | 'onDispatchIntent'> & {
   entity: EntityAST;
   selectedAttribute?: string | null;
-  attributeFocus?: AttributeFocus | null;
 }) {
-  const [disclosures, setDisclosures] = useState<
-    ReadonlyMap<string, { open: boolean; focus: AttributeFocus | null }>
-  >(new Map());
   const selectedRow = useRef<HTMLLIElement>(null);
-  const selectedTrigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (attributeFocus) {
-      selectedTrigger.current?.focus({ preventScroll: true });
-      selectedTrigger.current?.scrollIntoView?.({ block: 'nearest' });
-    } else {
-      selectedRow.current?.scrollIntoView?.({ block: 'nearest' });
-    }
-  }, [attributeFocus, selectedAttribute]);
+    selectedRow.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [selectedAttribute]);
   const entries = useMemo(
     () =>
       new Map(
@@ -87,25 +75,9 @@ export function AttributeDataGridCard({
                   entity.category === 'participant'
                 ? '领域只读'
                 : originLabels[field.reason];
-            const selected =
-              attribute.name === (attributeFocus?.name ?? selectedAttribute);
-            const focus =
-              attributeFocus?.name === attribute.name ? attributeFocus : null;
-            const disclosure = disclosures.get(attribute.name);
+            const selected = attribute.name === selectedAttribute;
             return (
-              <Collapsible
-                asChild
-                key={attribute.name}
-                open={
-                  (focus !== null && focus !== disclosure?.focus) ||
-                  (disclosure?.open ?? false)
-                }
-                onOpenChange={(open) =>
-                  setDisclosures((current) =>
-                    new Map(current).set(attribute.name, { open, focus }),
-                  )
-                }
-              >
+              <Collapsible asChild key={attribute.name}>
                 <li
                   ref={selected ? selectedRow : undefined}
                   data-attribute-name={attribute.name}
@@ -116,7 +88,6 @@ export function AttributeDataGridCard({
                   )}
                 >
                   <CollapsibleTrigger
-                    ref={focus ? selectedTrigger : undefined}
                     className={cn(
                       columns,
                       'group w-full px-2 py-2 text-left hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',

@@ -7,7 +7,7 @@ import {
 } from '@evidence-poc/evidence-model-core';
 
 import { resolveInspectorHeaderMeta } from './inspector/inspectorHeaderMeta';
-import { RightInspector } from './RightInspector';
+import { RightInspector, type RightInspectorProps } from './RightInspector';
 import {
   createDesktopArchitectureFixture,
   createDesktopFixture,
@@ -119,10 +119,35 @@ describe('RightInspector', () => {
     expect(screen.getByRole('region', { name: '字段清单' })).toBeVisible();
   });
 
-  it('opens, highlights and focuses the matching field from the active step API', () => {
+  it('keeps the field list for a role without projected endpoints in engineering view', () => {
+    const document = createDesktopFixture();
+    const role = document.entities.find(({ key }) => key === 'role.buyer');
+    if (!role) throw new Error('Expected the buyer role');
+    render(
+      <RightInspector
+        graph={createDomainGraph(document)}
+        selection={{
+          kind: 'entities',
+          primaryId: role.id,
+          nodeIds: [role.id],
+          attributeName: null,
+        }}
+        delivery={{
+          engineeringLens: true,
+          preview: liveDeliveryPreview(),
+          flowStepRoute: null,
+        }}
+      />,
+    );
+    expect(screen.queryByRole('region', { name: '对象投影接口' })).toBeNull();
+    expect(screen.getByRole('region', { name: '字段清单' })).toHaveTextContent(
+      '未声明业务属性',
+    );
+  });
+
+  it('routes a field diagnostic to the active step table and restores the field list in business view', () => {
     const entityRef = '9f790b4d-f91f-59f1-afa0-5408679f49dd';
     const { session } = setup(entityRef);
-    const graph = session.getGraph();
     const field = {
       name: 'started_at',
       label: '开始时间',
@@ -134,48 +159,59 @@ describe('RightInspector', () => {
     const write = candidateRoute(
       reviewRoute('request', 'request', { entityRef, stamped: [field] }),
     );
-    render(
+    const props = {
+      graph: session.getGraph(),
+      selection: {
+        kind: 'entities',
+        primaryId: entityRef,
+        nodeIds: [entityRef],
+        attributeName: null,
+      },
+      delivery: {
+        engineeringLens: true,
+        preview: { ...liveDeliveryPreview(), candidateRoutes: [write] },
+        flowStepRoute: {
+          storyId: 'procurement',
+          stepId: 'request',
+          causeRefs: [],
+          precedingSteps: [],
+          entityRef,
+          routeId: write.id,
+          expectedStatus: 201,
+          domainSeedEntityRefs: [],
+        },
+      },
+    } satisfies RightInspectorProps;
+    const { rerender } = render(<RightInspector {...props} />);
+    const api = within(screen.getByRole('table', { name: '接口调用链' }));
+    expect(screen.queryByRole('region', { name: '字段清单' })).toBeNull();
+    expect(api.getByText('无前置读取端点')).toBeVisible();
+    expect(api.getByText('无结果回查端点')).toBeVisible();
+    expect(
+      api.getByRole('row', { name: /响应.*requestState/ }),
+    ).toHaveTextContent('"open"');
+    const row = api.getByRole('row', { name: /打点.*started_at/ });
+    const scrollIntoView = vi.fn();
+    Object.defineProperty(row, 'scrollIntoView', { value: scrollIntoView });
+    const selection = { ...props.selection, attributeName: field.name };
+    rerender(<RightInspector {...props} selection={selection} />);
+    expect(row).toHaveAttribute('aria-current', 'true');
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+
+    rerender(
       <RightInspector
-        graph={graph}
-        selection={session.getSelection()}
-        delivery={{
-          engineeringLens: true,
-          preview: { ...liveDeliveryPreview(), candidateRoutes: [write] },
-          flowStepRoute: {
-            storyId: 'procurement',
-            stepId: 'request',
-            causeRefs: [],
-            precedingSteps: [],
-            entityRef,
-            routeId: write.id,
-            expectedStatus: 201,
-            domainSeedEntityRefs: [],
-          },
-        }}
+        {...props}
+        selection={selection}
+        delivery={{ ...props.delivery, engineeringLens: false }}
       />,
     );
-    const api = within(
-      screen.getByRole('region', { name: '完成本业务所需接口' }),
-    );
-    const fieldChip = api.getByRole('button', { name: 'started_at' });
-    expect(api.getByText('requestState: "open"')).toBeVisible();
-    const fieldTrigger = screen.getByRole('button', {
-      name: 'started_at 字段详情',
-    });
-    const scrollIntoView = vi.fn();
-    Object.defineProperty(fieldTrigger, 'scrollIntoView', {
-      value: scrollIntoView,
-    });
-    expect(fieldTrigger).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(fieldChip);
-    expect(fieldTrigger).toHaveAttribute('aria-expanded', 'true');
-    expect(fieldTrigger).toHaveFocus();
-    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
-    expect(fieldTrigger.closest('li')).toHaveAttribute('aria-current', 'true');
-    fireEvent.click(fieldTrigger);
-    expect(fieldTrigger).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(fieldChip);
-    expect(fieldTrigger).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.queryByRole('table', { name: '接口调用链' })).toBeNull();
+    const list = within(screen.getByRole('region', { name: '字段清单' }));
+    const trigger = list.getByRole('button', { name: 'started_at 字段详情' });
+    expect(trigger.closest('li')).toHaveAttribute('aria-current', 'true');
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('dispatches a relationship-focused intent for exposed cross-contract coupling', () => {

@@ -242,9 +242,12 @@ describe('Editor playback', () => {
     expect(signing.getByText('/designs/{designId}/renovations')).toBeVisible();
     expect(
       signing.getByRole('button', {
-        name: /designId.*custom-design-revised-design/,
+        name: /\{designId\}/,
       }),
     ).toBeVisible();
+    expect(
+      signing.getByRole('row', { name: /路径定位.*designId/ }),
+    ).toHaveTextContent('custom-design-revised-design');
     expect(signing.getByText('/renovations/{contractId}')).toBeVisible();
     fireEvent.click(next());
     const expectStages = (section: ReturnType<typeof within>) => {
@@ -252,19 +255,29 @@ describe('Editor playback', () => {
         expect(section.getByRole('heading', { name })).toBeVisible();
       expect(
         section.getByRole('button', {
-          name: /contractId.*custom-design-sign.*装修服务合同/,
+          name: /contractId.*装修服务合同/,
         }),
       ).toBeVisible();
+      expect(
+        section.getByRole('row', { name: /路径定位.*contractId/ }),
+      ).toHaveTextContent('custom-design-sign');
     };
     const request = await routes();
     expectStages(request);
     expect(request.getByText('服务端生成')).toBeVisible();
+    expect(screen.queryByRole('region', { name: '字段清单' })).toBeNull();
     expect(request.getByText('/renovations/{contractId}')).toBeVisible();
     expect(
       request.getByText('/start-work-requests/{startWorkRequestId}'),
     ).toBeVisible();
     expect(request.queryByText('/houses/{houseId}')).not.toBeInTheDocument();
-    expect(request.getAllByText('requestState: "open"')).toHaveLength(2);
+    expect(
+      request.getByRole('row', { name: /响应.*requestState/ }),
+    ).toHaveTextContent('"open"');
+    fireEvent.click(request.getByRole('button', { name: /展开全部.*个字段/ }));
+    expect(
+      request.getByRole('row', { name: /读模型.*requestState/ }),
+    ).toHaveTextContent('"open"');
     expect(request.getByText('ev:confirm-start-work')).toBeVisible();
     fireEvent.click(request.getByRole('radio', { name: 'JSON' }));
     expect(
@@ -273,7 +286,7 @@ describe('Editor playback', () => {
     expect(
       request.getByRole('region', { name: 'Response · 开工申请' }),
     ).toHaveTextContent('"id": "custom-design-start"');
-    fireEvent.click(request.getByRole('radio', { name: '结构' }));
+    fireEvent.click(request.getByRole('radio', { name: '表格' }));
 
     fireEvent.click(next());
     const confirmation = await routes();
@@ -284,7 +297,7 @@ describe('Editor playback', () => {
     expect(
       confirmation.getByText('/start-work-requests/{startWorkRequestId}'),
     ).toBeVisible();
-    expect(confirmation.getByText('闭合《开工申请》：')).toBeVisible();
+    expect(confirmation.getByText('闭合《开工申请》')).toBeVisible();
     expect(confirmation.getByText('open → completed')).toBeVisible();
     expect(
       confirmation.getByText(/confirmation.confirmed_at >= request.started_at/),
@@ -299,7 +312,7 @@ describe('Editor playback', () => {
     fireEvent.click(next());
     fireEvent.click(next());
     const acceptance = await routes();
-    expect(acceptance.getByText('闭合《竣工交付申请》：')).toBeVisible();
+    expect(acceptance.getByText('闭合《竣工交付申请》')).toBeVisible();
     expect(acceptance.queryByText('/houses/{houseId}')).not.toBeInTheDocument();
   }, 10000);
 
