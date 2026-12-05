@@ -1,3 +1,4 @@
+export { isJsonValue } from './ast/json.js';
 export * from './ast/capability.js';
 export {
   compactCanonicalJson,

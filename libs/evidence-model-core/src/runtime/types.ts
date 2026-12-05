@@ -1,15 +1,35 @@
 import type { DomainStoryAST, RuleAST } from '@evidence-poc/evidence-schema';
 import type { DeliveryRoutePurpose } from '../delivery/routeAddressing.js';
 
+export interface CapabilityInvocation {
+  readonly roleRef: string;
+  readonly roleKey: string;
+  readonly operation: string;
+  readonly inputs: Readonly<Record<string, unknown>>;
+  readonly asOf: string;
+  readonly idempotencyKey?: string;
+}
+export type CapabilityCallResult =
+  | { readonly ok: true; readonly outputs: Readonly<Record<string, unknown>> }
+  | {
+      readonly ok: false;
+      readonly errorCode: string;
+      readonly message?: string;
+    };
+export interface CapabilityProvider {
+  invoke(invocation: CapabilityInvocation): CapabilityCallResult;
+}
+export type CapabilityRegistry = Readonly<Record<string, CapabilityProvider>>;
+export interface CapabilityRef {
+  readonly roleRef: string;
+  readonly operation: string;
+  readonly errorCode?: string;
+  readonly retryable?: boolean;
+}
 export interface RuntimePorts {
   clock(): string;
   idGenerator(entityKey: string, sequence: number): string;
-  resolveServiceValue?(request: {
-    entityRef: string;
-    attribute: string;
-    callerInputs: Readonly<Record<string, unknown>>;
-    asOf: string;
-  }): unknown;
+  readonly capabilities?: CapabilityProvider | CapabilityRegistry;
 }
 export type RequestLifecycleState = 'open' | 'completed' | 'breached';
 export interface FactInstance {
@@ -29,7 +49,9 @@ export interface DispatchCommand {
   readonly callerInputs: Readonly<Record<string, unknown>>;
   readonly parentInstanceIds: readonly string[];
   readonly asOf?: string;
-  readonly injectedServiceValues?: Readonly<Record<string, unknown>>;
+  readonly injectedCapabilityResults?: Readonly<
+    Record<string, CapabilityCallResult>
+  >;
   readonly injectedInstanceId?: string;
 }
 export interface RuleExecutionOutcome {
@@ -61,7 +83,8 @@ export type DispatchResult =
     }
   | {
       ok: false;
-      status: 403 | 409 | 422;
+      status: 403 | 409 | 422 | 502 | 503;
+      capabilityRef?: CapabilityRef;
       code:
         | 'role.forbidden'
         | 'input.forbiddenField'
@@ -69,6 +92,9 @@ export type DispatchResult =
         | 'guard.rejected'
         | 'invariant.violated'
         | 'derivation.failed'
+        | 'capability.missingProvider'
+        | 'capability.rejected'
+        | 'capability.contractViolation'
         | 'state.conflict';
       message: string;
       failedRuleRef?: string;

@@ -326,7 +326,11 @@ export function createProcurementModel(): DomainModelDocument {
       type: 'rule',
       id: 'rule.payment-completed',
       kind: 'completion',
-      trigger: { event: 'on_emit', subjectRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1', requestRef: '186b3e07-8be8-5cea-ad93-f899c416d066' },
+      trigger: {
+        event: 'on_emit',
+        subjectRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+        requestRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
+      },
       label: '付款履约完成判断',
       description:
         '同一付款请求存在有效期内的付款确认，且确认金额与请求金额一致时，付款履约完成。',
@@ -426,4 +430,97 @@ export function createPaymentStory(): import('@evidence-poc/evidence-schema').Do
       },
     ],
   };
+}
+
+/** A contract whose quantity and assessment reference come from one pricing call. */
+export function createCapabilityModel(): DomainModelDocument {
+  const model = createProcurementModel();
+  const contract = model.entities.find(
+    (e) => e.kind === 'contract' && e.category === 'evidence',
+  )!;
+  if (contract.category !== 'evidence') throw new Error('Missing contract');
+  const quantity = contract.attributes!.find((a) => a.name === 'quantity')!;
+  const roleRef = '41d11a29-34bc-430a-a5e9-19f83bbe7e1c';
+  const source = {
+    kind: 'capability-output' as const,
+    operation: 'assess',
+    roleRef,
+    output: 'units',
+  };
+  quantity.source = source;
+  const reference: AttributeAST = {
+    name: 'assessment',
+    valueType: 'id',
+    label: '核定编号',
+    meaning: '定价核定的编号',
+    required: true,
+    source: { ...source, output: 'reference' },
+  };
+  contract.attributes!.push(reference);
+  model.entities.push({
+    type: 'entity',
+    category: 'role',
+    kind: 'domain',
+    id: roleRef,
+    key: 'role.pricing',
+    contextRef: contract.contextRef!,
+    name: 'Pricing',
+    label: '定价',
+    capabilities: [
+      {
+        name: 'assess',
+        label: '核定',
+        description: '核定采购数量',
+        inputs: [
+          {
+            name: 'signed_at',
+            label: '签约时间',
+            meaning: '合同签订时间',
+            required: true,
+            valueType: 'timestamp',
+          },
+        ],
+        outputs: [
+          {
+            name: 'units',
+            label: quantity.label,
+            meaning: quantity.meaning,
+            required: true,
+            valueType: 'int',
+          },
+          {
+            name: 'reference',
+            label: reference.label,
+            meaning: reference.meaning,
+            required: true,
+            valueType: 'id',
+          },
+        ],
+        errors: [
+          {
+            code: 'PRICE_EXPIRED',
+            label: '价格已过期',
+            httpStatus: 409,
+            retryable: false,
+          },
+          {
+            code: 'UNAVAILABLE',
+            label: '暂时不可用',
+            httpStatus: 503,
+            retryable: true,
+          },
+        ],
+        idempotency: 'idempotency-key',
+      },
+    ],
+  });
+  model.relationships.push({
+    type: 'relationship',
+    kind: 'references',
+    id: 'relation.contract-pricing',
+    sourceRef: contract.id,
+    targetRef: roleRef,
+    label: '合同定价',
+  });
+  return model;
 }

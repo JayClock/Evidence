@@ -1,4 +1,7 @@
-import type { AttributeAST } from '@evidence-poc/evidence-schema';
+import type {
+  AttributeAST,
+  AttributeSource,
+} from '@evidence-poc/evidence-schema';
 import type { DomainGraph } from '../model/graph.js';
 /** Why an attribute is or is not part of the request body. */
 export type DeliveryFieldReason =
@@ -16,6 +19,10 @@ export interface DeliveryField {
   reason: DeliveryFieldReason;
   meaning: string;
   /** Rule that produces the value, for a derived field. */
+  capability?: Omit<
+    Extract<AttributeSource, { kind: 'capability-output' }>,
+    'kind'
+  >;
   ruleRef?: string;
   ruleExpression?: string;
 }
@@ -51,6 +58,14 @@ export const fieldFor = (
       ruleRef: rule?.id ?? attribute.derivedByRuleRef,
       ...(rule === undefined ? {} : { ruleExpression: rule.expression }),
     };
+  if (attribute.source?.kind === 'capability-output') {
+    const { roleRef, operation, output } = attribute.source;
+    return {
+      ...field,
+      reason: 'service-value',
+      capability: { roleRef, operation, output },
+    };
+  }
   if (
     graph.getEntity(entityRef)?.category === 'participant' &&
     attribute.source !== undefined &&

@@ -1,9 +1,10 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import {
   assertValidDomainModel,
   type RuleAST,
 } from '@evidence-poc/evidence-schema';
 import {
+  createCapabilityModel,
   createPaymentStory,
   createProcurementModel,
 } from '../testing/modelFixture.js';
@@ -140,7 +141,7 @@ it('isolates forks, processes deadline and receipt events, and exports replayabl
   assertValidDomainModel({ ...document, stories: [draft] });
 });
 
-it('requires a domain parent and receives service-owned values exclusively through its ports or test injection', () => {
+it('reads participant service-owned fields from the modeled domain parent', () => {
   const document = createProcurementModel();
   const product = document.entities.find((e) => e.key === 'thing.product');
   if (product?.category !== 'participant') throw new Error('Missing product');
@@ -173,10 +174,7 @@ it('requires a domain parent and receives service-owned values exclusively throu
     sourceRef: child.id,
     targetRef: product.id,
   });
-  const runtime = createFulfillmentRuntime(document, {
-    ...ports,
-    resolveServiceValue: () => 'catalogue-code',
-  });
+  const runtime = createFulfillmentRuntime(document, ports);
   const emit = {
     entityRef: child.id,
     callerInputs: {},
@@ -196,16 +194,10 @@ it('requires a domain parent and receives service-owned values exclusively throu
   expect(
     runtime.dispatch({ ...emit, callerInputs: { code: 'override' } }),
   ).toMatchObject({ code: 'input.forbiddenField' });
-  expect(
-    runtime.dispatch({ ...emit, injectedServiceValues: { code: undefined } }),
-  ).toMatchObject({ code: 'input.invalid' });
   expect(runtime.dispatch(emit)).toMatchObject({
     ok: true,
     instance: { values: { code: 'catalogue-code' } },
   });
-  expect(
-    runtime.dispatch({ ...emit, injectedServiceValues: { code: 'simulated' } }),
-  ).toMatchObject({ ok: true, instance: { values: { code: 'simulated' } } });
 });
 
 it('opens the modeled remedy only at breach and closes a request through a foreign evidence role', () => {
@@ -330,4 +322,62 @@ it('orders derivations even when a missing value would give a valid CEL fallback
   expect(
     createFulfillmentRuntime(document, ports).dispatch(command),
   ).toMatchObject({ ok: true, instance: { values: { doubled: 400 } } });
+});
+
+it('groups bound fields, validates provider results before guards, and persists only successful commands', () => {
+  const document = createCapabilityModel();
+  document.rules.push(rule('eligibility', 'c.quantity > 0'));
+  const invoke = vi.fn(() => ({
+    ok: true as const,
+    outputs: { units: 2, reference: 'price-a' },
+  }));
+  const runtime = createFulfillmentRuntime(document, {
+    ...ports,
+    capabilities: { 'role.pricing': { invoke } },
+  });
+  expect(runtime.dispatch(command)).toMatchObject({
+    status: 422,
+    code: 'input.forbiddenField',
+  });
+  const emit = { ...command, callerInputs: {} };
+  for (const [result, status, code] of [
+    [{ ok: true, outputs: { units: 1 } }, 502, 'capability.contractViolation'],
+    [
+      { ok: true, outputs: { units: 'wrong', reference: 'ref' } },
+      502,
+      'capability.contractViolation',
+    ],
+    [{ ok: false, errorCode: 'UNKNOWN' }, 502, 'capability.contractViolation'],
+    [{ ok: false, errorCode: 'PRICE_EXPIRED' }, 409, 'capability.rejected'],
+    [
+      { ok: true, outputs: { units: 0, reference: 'ref' } },
+      422,
+      'guard.rejected',
+    ],
+  ] as const)
+    expect(
+      runtime.dispatch({
+        ...emit,
+        injectedCapabilityResults: { 'role.pricing.assess': result },
+      }),
+    ).toMatchObject({ status, code });
+  expect(runtime.instances()).toEqual([]);
+  expect(invoke).not.toHaveBeenCalled();
+  expect(
+    createFulfillmentRuntime(document, ports).dispatch(emit),
+  ).toMatchObject({ status: 503, code: 'capability.missingProvider' });
+  expect(runtime.dispatch(emit)).toMatchObject({
+    ok: true,
+    instance: {
+      values: { quantity: 2, assessment: 'price-a', total_minor_units: 200 },
+    },
+  });
+  expect(invoke).toHaveBeenCalledTimes(1);
+  expect(invoke).toHaveBeenCalledWith(
+    expect.objectContaining({
+      operation: 'assess',
+      inputs: { signed_at: sign!.asOf },
+      idempotencyKey: expect.any(String),
+    }),
+  );
 });

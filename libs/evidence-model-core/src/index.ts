@@ -193,6 +193,7 @@ export {
   type DeliveryField,
   type DeliveryFieldReason,
 } from './delivery/fieldOrigin.js';
+export * from './delivery/capabilities.js';
 export { createFulfillmentRuntime } from './runtime/fulfillmentRuntime.js';
 export type * from './runtime/types.js';
 export { parseResponsePath } from './scenario/responsePath.js';

@@ -4,6 +4,7 @@ import {
 } from '@evidence-poc/evidence-cel';
 import {
   domainHierarchy,
+  isAttributeSourceReference,
   isCreatableDomainParticipant,
   isFulfillmentRequest,
   timeAttributeOf,
@@ -11,6 +12,8 @@ import {
   type EntityAST,
   type RuleAST,
 } from '@evidence-poc/evidence-schema';
+import { capabilityRequirements } from '../delivery/capabilities.js';
+import { invokeCapabilities } from './capabilities.js';
 import { fieldFor } from '../delivery/fieldOrigin.js';
 import { buildRouteAddresses } from '../delivery/routeAddressing.js';
 import { createDomainGraph } from '../model/graph.js';
@@ -99,11 +102,16 @@ export function createFulfillmentRuntime(
     observed: Map<string, RuleExecutionOutcome>,
     advanced?: string,
   ): FulfillmentRuntime {
-    function lineage(ids: readonly string[]): FactInstance[] {
+    function lineage(
+      ids: readonly string[],
+      nearestFirst = false,
+    ): FactInstance[] {
       const seen = new Set(ids);
       for (const id of seen)
         for (const parent of instances.get(id)?.parentRefs ?? [])
           seen.add(parent);
+      if (nearestFirst)
+        return [...seen].flatMap((id) => instances.get(id) ?? []);
       return [...instances.values()].filter((f) => seen.has(f.instanceId));
     }
     // Stop at the nearest owner of this type on each path, including across renewals.
@@ -192,13 +200,8 @@ export function createFulfillmentRuntime(
     }
     const clock = () => advanced ?? ports.clock();
     function run(command: DispatchCommand, asOf: string): DispatchResult {
-      const {
-        entityRef,
-        actingRoleRef,
-        callerInputs,
-        parentInstanceIds,
-        injectedServiceValues = {},
-      } = command;
+      const { entityRef, actingRoleRef, callerInputs, parentInstanceIds } =
+        command;
       const outcomes: RuleExecutionOutcome[] = [];
       const fail = (
         status: 403 | 409 | 422,
@@ -231,18 +234,18 @@ export function createFulfillmentRuntime(
       if (!isTimestampText(asOf))
         return fail(422, 'input.invalid', 'Invalid business clock.');
       const attributes = fields(entityRef);
-      for (const [values, origin] of [
-        [callerInputs, 'caller'],
-        [injectedServiceValues, 'service-value'],
-      ] as const) {
-        for (const key of Object.keys(values))
-          if (attributes.find((f) => f.name === key)?.reason !== origin)
-            return fail(
-              422,
-              'input.forbiddenField',
-              `Field '${key}' is not a ${origin} field.`,
-            );
-      }
+      for (const key of Object.keys(callerInputs))
+        if (attributes.find((f) => f.name === key)?.reason !== 'caller')
+          return fail(
+            422,
+            'input.forbiddenField',
+            `Field '${key}' is not a caller field.`,
+          );
+      const missing = parentInstanceIds.find((id) => !instances.has(id));
+      if (missing)
+        return fail(422, 'input.invalid', `缺少前置用例 ${missing}。`);
+      const ancestors = lineage(parentInstanceIds);
+      const inputAncestors = lineage(parentInstanceIds, true);
       const values: Record<string, unknown> = {};
       for (const field of attributes) {
         if (field.reason === 'derived') {
@@ -258,19 +261,17 @@ export function createFulfillmentRuntime(
             );
           continue;
         }
+        if (field.capability) continue;
+        const source = graph.attribute(entityRef, field.name)?.source;
         const value =
           field.reason === 'caller'
             ? callerInputs[field.name]
             : field.reason === 'service-time'
               ? asOf
-              : Object.hasOwn(injectedServiceValues, field.name)
-                ? injectedServiceValues[field.name]
-                : ports.resolveServiceValue?.({
-                    entityRef,
-                    attribute: field.name,
-                    callerInputs,
-                    asOf,
-                  });
+              : isAttributeSourceReference(source)
+                ? inputAncestors.find((f) => f.entityRef === source.entityRef)
+                    ?.values[source.attribute]
+                : undefined;
         if (value === undefined) {
           if (field.required)
             return fail(
@@ -285,10 +286,6 @@ export function createFulfillmentRuntime(
           return fail(422, 'input.invalid', `【${field.label}】：${problem}`);
         values[field.name] = structuredClone(value);
       }
-      const missing = parentInstanceIds.find((id) => !instances.has(id));
-      if (missing)
-        return fail(422, 'input.invalid', `缺少前置用例 ${missing}。`);
-      const ancestors = lineage(parentInstanceIds);
       for (const parent of domainParents.get(entityRef) ?? [])
         if (!ancestors.some((fact) => fact.entityRef === parent))
           return fail(422, 'input.invalid', 'Missing domain parent.');
@@ -402,6 +399,15 @@ export function createFulfillmentRuntime(
           : ports.idGenerator(entity.key, instances.size + 1));
       if (!id || id === '.' || id === '..' || instances.has(id))
         return fail(409, 'state.conflict', `Unavailable instance ID '${id}'.`);
+      const capabilityFailure = invokeCapabilities(
+        capabilityRequirements(graph, attributes),
+        ports,
+        command,
+        values,
+        inputAncestors,
+        asOf,
+      );
+      if (capabilityFailure) return capabilityFailure;
       const candidate: FactInstance = {
         instanceId: id,
         entityRef,
