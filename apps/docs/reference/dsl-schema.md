@@ -32,13 +32,19 @@ Evidence 使用语言无关的 JSON AST 描述履约模型，当前规范版本�
 | ------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `context`     | `contract`、`pre_contract`、`domain`                                                               | 不含 `contextRef`                                                                                                                      |
 | `participant` | `party`（组织/个人）、`thing`（标的物）                                                            | `thing` 必须带 `contextRef`；可选 `lifecycle`（`readonly` / `creatable`）                                                              |
-| `role`        | `party`、`domain`、`third_party`、`context`、`evidence`                                            | 必须带 `contextRef`；不可设置 `responsibleRoleRef`                                                                                     |
+| `role`        | `party`、`domain`、`third_party`、`context`、`evidence`                                            | 必须带 `contextRef`；不可设置 `responsibleRoleRef`；`domain`/`third_party` 可声明 `capabilities` 操作契约                              |
 | `evidence`    | `rfp`、`proposal`、`contract`、`fulfillment_request`、`fulfillment_confirmation`、`other_evidence` | `responsibleRoleRef`、`stage`、`fulfillmentAction`（仅请求）、`asyncAcceptance`、`callbackRoleRefs`（仅确认）、`anchorRef`、`roleRefs` |
+
+### 角色能力契约（`capabilities`）与高阶语义
+
+- **边界能力契约**：`role.domain` 与 `role.third_party` 可声明 `capabilities` 数组，每项包含操作名 `name`、`label`、`description`、`inputs`、`outputs`（至少一项），以及可选的 `errors`（`code`、`label`、`httpStatus: 409 | 422 | 502 | 503`、`retryable`）和 `idempotency`（`none` / `natural-key` / `idempotency-key`）。
+- **领域资源生命周期与锚定入口**：`domain` 上下文内的 `participant` 默认 `lifecycle: "readonly"`；设为 `"creatable"` 会投影出创建端点并可在故事 `fixtures` 建档。`rfp` 或未回应已有 `rfp` 的独立 `proposal` 可声明 `anchorRef` 指向持久化领域对象，将该入口挂到对应资源详情路径下。
+- **异步受理与第三方回调**：仅 `fulfillment_request` 可设 `asyncAcceptance: true`（POST 返回 `202 Accepted`，后续由请求 GET 暴露 `ev:result` 供轮询）；`fulfillment_confirmation` 可通过 `callbackRoleRefs` 授权同一上下文内的 `role.third_party` 执行回调写入。
 
 ### 属性时间角色与来源约束
 
 - **`timeRole`**：`rfp` / `proposal` / `fulfillment_request` 使用 `started_at`（`start`）与 `expired_at`（`deadline`）；`contract` 使用 `signed_at`（`occurrence`）；`fulfillment_confirmation` 使用 `confirmed_at`（`occurrence`）；`other_evidence` 使用 `created_at`（`occurrence`）。带 `timeRole` 的属性必须是 `valueType: "timestamp"` 且 `required: true, keyData: true`。
-- **来源互斥**：同一属性上 `source` 与 `derivedByRuleRef` 互斥。`source.kind` 支持 `request-input`、`result-fact`，以及需同时指定 `entityRef` + `attribute` 的 `contract-term`、`domain-source`、`preceding-evidence`。
+- **来源互斥与六类显式来源**：同一属性上 `source` 与 `derivedByRuleRef` 互斥。`source.kind` 支持 `request-input`（限 `fulfillment_request`）、`result-fact`（限 `fulfillment_confirmation` / `other_evidence`）、需同时指定 `entityRef` + `attribute` 的 `contract-term` / `domain-source` / `preceding-evidence`，以及指向边界角色操作输出的 `capability-output`（`{ kind: "capability-output", roleRef, operation, output }`，要求该凭证已通过 `references` 或 `callbackRoleRefs` 关联该角色且类型一致）。
 
 ## 3. 关系（`relationships/*.json`）
 
@@ -66,7 +72,7 @@ Evidence 使用语言无关的 JSON AST 描述履约模型，当前规范版本�
 
 ## 5. 领域故事（`stories/*.json`）
 
-- **`kind`**：`primary`（主流程）、`breach_branch`（违约补救分支，必须包含 `forkedFrom: { storyId, stepId }`）、`negative`（负向拒绝场景）。
-- **`fixtures`**：仅用于预建领域基础档案资源，故事步骤的 `pathParameters` 可通过 `stepRef` + `jsonpath`（`$` 开头）引用前置步骤或 fixture 返回的 ID。
+- **`kind`**：`primary`（主流程）、`breach_branch`（违约补救分支，必须包含 `forkedFrom: { storyId, stepId }`，可选 `asOf` / `triggerRuleRef` / `reason`）、`negative`（负向拒绝场景）。
+- **`fixtures`**：仅用于预建 `creatable` 领域基础档案资源；故事步骤与后续 fixture 的 `pathParameters` 可通过 `stepRef`（跨分支支持 `storyId#stepId`）+ `jsonpath`（`$` 开头）引用前置返回的 ID。
 - **`steps`**：每步记录 `sequence`、`actorRef`、纯动词 `activity`、具体单据 `workObjectRef`（不为 `role.evidence` 或 `plays_role` 拆分步骤）、可选 `targetActorRef`、业务时钟 `asOf`、`basedOn`、`values` 与离线 `narration`。
-- **负向断言**：当步骤包含 `inputs`（刻意传入的错误或覆盖载荷）时，必须同时声明 `expectedStatus >= 400`，并可用 `expect` 对响应 JSONPath 做精确断言。
+- **负向与能力错误断言**：当步骤包含 `inputs` 或 `expect.capabilityError`（`{ roleKey, operation, errorCode }`）时，必须同时声明 `expectedStatus >= 400`；其中 `capabilityError` 须匹配凭证绑定的能力操作、错误码与对应的 HTTP 状态码。`expect` 还支持以 `$` 开头的 JSONPath 响应断言。

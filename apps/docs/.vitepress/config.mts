@@ -88,6 +88,10 @@ export default defineConfig({
             text: '核心概念',
             items: [
               {
+                text: '领域故事与履约建模法融合',
+                link: '/concepts/domain-storytelling-and-fm',
+              },
+              {
                 text: '履约建模法与 plays_role',
                 link: '/concepts/fulfillment-101',
               },
@@ -99,7 +103,14 @@ export default defineConfig({
             text: '任务指南',
             items: [
               { text: '配置 AI 助手与 MCP', link: '/how-to/ai-and-mcp' },
-              { text: '锁定 CEL 服务端派生值', link: '/how-to/cel-derivation' },
+              {
+                text: '从原文、蓝图与对话渐进建模',
+                link: '/how-to/ingestion-and-progressive-modeling',
+              },
+              {
+                text: '锁定 CEL 派生与能力输出',
+                link: '/how-to/cel-derivation',
+              },
               {
                 text: '播放故事与 What-If 推演',
                 link: '/how-to/story-and-whatif',
@@ -174,6 +185,10 @@ export default defineConfig({
             text: 'Core Concepts',
             items: [
               {
+                text: 'Storytelling & FM in Practice',
+                link: '/en/concepts/domain-storytelling-and-fm',
+              },
+              {
                 text: 'Fulfillment Modeling & plays_role',
                 link: '/en/concepts/fulfillment-101',
               },
@@ -192,7 +207,11 @@ export default defineConfig({
             items: [
               { text: 'Configure AI & MCP', link: '/en/how-to/ai-and-mcp' },
               {
-                text: 'Server-Side CEL Derivation',
+                text: 'Text, Blueprints & Progressive Modeling',
+                link: '/en/how-to/ingestion-and-progressive-modeling',
+              },
+              {
+                text: 'Server-Side CEL & Capabilities',
                 link: '/en/how-to/cel-derivation',
               },
               {

@@ -1,0 +1,93 @@
+# Domain Storytelling & Fulfillment Modeling in Practice
+
+Teams often get stuck at one of two extremes: jumping straight into entity/attribute tables modeled after database schemas (which business experts struggle to verify), or sketching informal **Domain Stories** that leave asynchronous deadlines, breach remedies, and server-side calculations underspecified for backend implementers.
+
+Evidence fuses **Domain Storytelling** and **Fulfillment Modeling (FM)** into a single **dual-wheel co-creation loop**: stories drive discovery, shared language, and timeline verification, while FM supplies formal boundaries, immutable evidence semantics, and executable contracts.
+
+---
+
+## 1. Why Combine Both Methods?
+
+| Dimension               | Domain Storytelling Alone                                        | Fulfillment Modeling Alone (Abstract Upfront)                               | Integrated Practice (Story-First + Progressive FM)                                                                                           |
+| ----------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Cold-Start Friction** | Stakeholders naturally explain who sends what to whom.           | Asking for contexts, roles, and fields immediately feels like form-filling. | For greenfield or ambiguous prose, **draft a step-by-step story first**, confirm, then lay down stubs via `batch_add_evidence_stubs`.        |
+| **Async & Breaches**    | Linear flows easily overlook deadlines and remedies.             | Separates `request` (duration) from `confirmation` (moment).                | Replay any request step to launch **What-If breach probes**, turning failure stories into compensation pairs.                                |
+| **Boundary Discipline** | Business actions, pricing logic, and external APIs mix together. | Separates `pre_contract` / `contract` / `domain` and five role kinds.       | Stories record cross-role **business evidence** only; algorithms & external gateways live behind `role.domain` / `third_party` capabilities. |
+| **Delivery Alignment**  | Stops at workshop diagrams requiring manual PRDs.                | Immutable CR resources map cleanly to OpenAPI endpoints.                    | Story steps drive **Flow Review** in the Delivery Center and compile directly into black-box HTTP acceptance suites.                         |
+
+---
+
+## 2. The End-to-End Dual-Wheel Loop
+
+```text
+  1. Story-First Storming ──▶ 2. Stubs & Canvas Clarification ──▶ 3. Playback & What-If ──▶ 4. Story-Driven HTTP Verification
+     (Text + branch review)       (Spatial selection + health)       (Narration + forks)       (Flow review + 422/409 suite)
+               ▲                                                              │
+               └────────────── Surface missing proofs / remedies / rules ─────┘
+```
+
+1. **Story-First Storming**: When starting from scratch or facing ambiguous prose, the assistant first drafts a numbered domain story in chat—explicitly separating **Source Facts (`原文事实`)** from **Pending Completions (`待确认补全`)** and listing decision forks. No model write tools run before human confirmation. Once confirmed, `batch_add_evidence_stubs` lays down named evidence records without forcing premature contracts, roles, or attributes.
+2. **Progressive Clarification**: Using selection-scoped questions (`/`) on the canvas, clarify one gap at a time: distinguish pre-contract negotiation from binding obligations, split settled facts into `fulfillment_request` + `fulfillment_confirmation` pairs, bind contract contexts, party roles, and subject matters, and consult non-blocking health probes (`scan_model_health`).
+3. **Playback & What-If Probing**: Verify business timelines and `narration` offline; on any fulfillment request, trigger the five deterministic breach hypotheses, inspect frozen downstream steps, and co-author compensation branches (`fork_story` / `record_breach_outcome`).
+4. **Story-Driven Delivery & Acceptance**: Review projected OpenAPI 3.1 endpoints step by step inside the Delivery Center's **Flow Review (`Alt+D`)**, inspect positive and negative examples, and run `evidence test` against your service.
+
+---
+
+## 3. Domain Storytelling Rules Inside FM
+
+To keep stories readable for domain experts while compiling cleanly into black-box HTTP tests, [story.schema.json](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/story.schema.json) and the modeling instructions enforce five conventions:
+
+### 1. Start at the First Cross-Role Evidence — Keep Setup in `fixtures`
+
+- Every story begins at the **first cross-role business document** (`rfp`, standalone `proposal`, or `contract`).
+- Pre-existing or registration-time domain resources (`party` / `thing` with `lifecycle: "creatable"`) belong **exclusively in `fixtures`**, never in `steps`. Story steps reference created resource IDs via `pathParameters` (`stepRef` + `jsonpath`).
+
+### 2. One Step = Role + Pure Verb + Concrete Evidence + Business Clock
+
+- **Actors (`actorRef` / `targetActorRef`)**: Point to contextual roles; when participants play roles via `plays_role`, the projector renders `Role (Party)` automatically.
+- **Activity (`activity`)**: Keep to a concise verb (e.g., issue, sign, submit, confirm) without repeating actor or document names.
+- **Work Object (`workObjectRef`)**: Always reference a **concrete business evidence entity**—never fabricate virtual steps for status flips or `role.evidence` / `plays_role` bindings.
+- **Clock & Causality (`asOf` / `basedOn`)**: Record explicit timezone-aware timestamps (`asOf`) and causal prerequisites (`basedOn`, using `storyId#stepId` across branches). Never confuse temporal adjacency with causality.
+
+### 3. Inline Projection for `plays_role`
+
+Both `Party → role.party` and `Evidence → role.evidence` are **structural bindings**, never standalone activities:
+
+- A confirmation fulfilling a foreign slot (such as `自动代扣确认` in `examples/video-vip-membership`) carries an inline role badge (`扮演：充值确认`) on its document card;
+- Causal references in `basedOn` and step `values` close each cycle's request independently, lighting up the exact `party_link` and `roleify_link` edges on the canvas.
+
+### 4. Negative Probes as First-Class Story Steps
+
+Adversarial and rejected attempts belong inside stories rather than external test scripts:
+
+- Steps carrying invalid or tampered `inputs` must declare `expectedStatus >= 400` (e.g., `422` for client total overrides, `409` for expired windows) and optional JSONPath or `expect.capabilityError` assertions;
+- Their `narration` must describe an **attempted submission expected to be rejected**, never a completed fact.
+
+### 5. Business-Language `narration` Discipline
+
+Every created or edited step should carry 2–3 sentences of business `narration` grounded strictly in that step's `values` and direct `basedOn` predecessors—naming actors, documents, amounts, counts, and deadlines without leaking UUIDs, JSON field names, hashes, or rule IDs.
+
+---
+
+## 4. Decision Matrix for Variation Points & Computations
+
+When a story reaches pricing formulas, external gateways, or cross-contract dependencies, choose the right FM primitive instead of over-engineering upfront:
+
+| Modeling Need                                                           | Recommended Mechanism                                                                   | Guidance & Examples                                                                                                                 |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| **Deterministic arithmetic or deadline rules**                          | **Inline CEL (`derivation` / `completion` / `breach`)**                                 | `commodity-rfp` order total (`quantity * unit_price_minor`); `freight-dispatch` 24-hour late deduction windows.                     |
+| **Complex domain engines or external service gateways**                 | **`role.domain` / `role.third_party` + `define_role_capability` + `capability-output`** | `video-vip-membership` entitlement calculator & payment channel; declares `inputs`, `outputs`, and typed errors (`502`/`503`).      |
+| **Stable cross-contract evidence reference (no polymorphism needed)**   | **Direct Cross-Contract Link (`link_cross_context_evidence`)**                          | `freight-dispatch` settlement referencing transport unloading and sign-off confirmations directly.                                  |
+| **Core contract inverting dependency across interchangeable providers** | **`role.evidence` + `plays_role` (`roleify_and_invert_dependency`)**                    | `column-subscription` & `video-vip-membership` recharge slots; apply **only after both agreements and confirmations are concrete**. |
+
+::: tip Hold Off When Rules Are Still Unspecified
+If stakeholders mention "we might add another payment vendor later" or "within three business days" without an agreed provider contract or business calendar, keep the condition open—never invent placeholder supporting contracts or fabricate calendar math in CEL.
+:::
+
+---
+
+## Next Steps
+
+- Walk through drafting from text, service blueprints, and iterative clarification: [Draft from Text, Blueprints & Progressive Modeling](../how-to/ingestion-and-progressive-modeling)
+- Review FM primitives and the 5-stage lifecycle: [Fulfillment Modeling & `plays_role`](./fulfillment-101)
+- Explore playback and What-If breach probing: [Stories & What-If Simulation](../how-to/story-and-whatif)

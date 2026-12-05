@@ -81,4 +81,4 @@ Primary flows and breach branches (such as `on-time-settlement` and `late-settle
 
 ### 11. `evidence test` fails on a negative override step (e.g., returns `200` instead of `422`)
 
-Your backend is likely accepting client-supplied derived fields (such as `total_amount_minor`) directly into persistence. Follow [Server-Side CEL Derivation](./cel-derivation) so derived fields are computed server-side and overridden payloads fail validation with the modeled 4xx status and error payload.
+Your backend is likely accepting client-supplied derived fields (such as `total_amount_minor`) directly into persistence. Follow [Lock Server-Side Derivation & Capability Outputs](./cel-derivation) so derived fields are computed server-side and overridden payloads fail validation with the modeled 4xx status and error payload.

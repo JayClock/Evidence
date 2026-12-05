@@ -1,8 +1,8 @@
-# 锁定 CEL 服务端派生值
+# 锁定 CEL 服务端派生值与能力输出
 
-在业务系统里，「单价 × 数量 = 订单总价」、「实际送达时间超过约定窗口时每 24 小时扣 25 元」这类计算绝对不能由调用方在接口请求中手填覆盖。Evidence 通过**字段来源分类 + CEL 派生规则 + 负向验收步骤**三步把服务端派生纪律锁死。
+在业务系统里，「单价 × 数量 = 订单总价」、「实际送达时间超过约定窗口时每 24 小时扣 25 元」以及「会员权益计算器核定的权益截止时间」这类服务端计算与外部服务返回绝对不能由调用方在接口请求中手填覆盖。Evidence 通过**字段来源分类 + CEL 派生规则 / 能力输出绑定 + 负向验收步骤**三步把服务端派生纪律锁死。
 
-## 第一步：区分五类字段来源
+## 第一步：区分字段来源与 `capability-output`
 
 在桌面端打开 **总台账（`Cmd/Ctrl+1`）** 并展开任意实体的属性，每个关键字段都会实时标注由传感器分类的来源类型：
 
@@ -11,12 +11,19 @@
 | `request-input`      | 确由本步请求方填报的业务输入（如商品数量 `quantity`、报价单价 `unit_price_minor`）。 | 是（作为接口入参）              |
 | `contract-term`      | 沿用合同中约定的固定条款参数（如约定套餐天数、基准运费）。                           | 否（由合同投影/带出）           |
 | `domain-source`      | 来自领域上下文或标的物档案的既有属性。                                               | 否（从领域实体引用）            |
+| `negotiation-source` | 签约前渠道凭证（`rfp` / `proposal`）中填报或形成的参数。                             | 仅作为询价/报价阶段输入         |
 | `preceding-evidence` | 从前置凭证继承或带出的编号与事实（如选中报价编号、支付流水引用）。                   | 仅按路径/关联引用               |
-| `result-fact`        | 由实际执行动作产生的结果事实（如实际收货件数、实际扣款流水号）。                     | 是（确认接口结果输入）          |
+| `result-fact`        | 由实际执行动作产生的结果事实（如实际收货件数、确认时间）。                           | 是（确认接口结果输入）          |
+| `capability-output`  | 由 `role.domain` 或 `role.third_party` 声明的操作契约计算或返回的输出字段。          | **否（物理排除出请求 Schema）** |
 | `derivedByRuleRef`   | 绑定到 `derivation` 类型 CEL 规则，由服务端自动核算并写入目标属性。                  | **否（物理排除出请求 Schema）** |
 
+### 什么时候选 CEL `derivation`，什么时候选 `capability-output`？
+
+- **用内联 CEL `derivation`**：确定性的算术、区间扣款、日期加减或前置单据聚合（如 `order.quantity * order.unit_price_minor`）。
+- **用边界角色能力 `capability-output`**：涉及复杂领域算法、工作日历/费率表或外部网关调用（如 `examples/video-vip-membership` 中 `role.entitlement-calculator` 的 `calculate_entitlement_window`、`role.payment-channel` 的 `execute_auto_debit`）。先通过 `define_role_capability` 声明操作的 `inputs`、`outputs`、`errors`（`409`/`422`/`502`/`503`）及 `idempotency`，通过 `bind_boundary_role` 关联凭证，再用 `bind_key_data_source`（`source.kind: "capability-output"`，新字段可加 `createFromOutput: true`）绑定到目标属性。
+
 ::: warning 待决定的字段来源会阻塞 API 阶段门禁
-尚未指定来源或尚未绑定规则的关键数据在体检中记为警告，但会使 `isStageGateReady` 保持关闭：模型依然可以保存到磁盘，但阶段门禁不会放行发布。
+尚未指定来源、能力输出或派生规则的关键数据在体检中记为待决，会使 `isStageGateReady` 保持关闭：模型依然可以保存到磁盘，但阶段门禁不会放行发布。
 :::
 
 ## 第二步：编写并绑定 CEL 派生规则
@@ -50,4 +57,4 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 pnpm evidence test --workspace examples/commodity-rfp --filter direct-order --target "$TEST_URL"
 ```
 
-如果测试服务没有拒绝手填的总价，黑盒验收会立即在该步骤亮红灯。状态派生（例如凭确认记录与实际交付件数判定是否履约完成）同样适用这一纪律。更多规则语法详见 [DSL 与 JSON Schema 参考](../reference/dsl-schema)。
+导出后，`total_amount_minor` 以及绑定了 `capability-output` 的字段都不会出现在请求入参中（后者还会为接口契约补上 `502` / `503` 能力异常响应）。如果测试服务没有拒绝手填的总价或违背能力契约，黑盒验收会立即在该步骤亮红灯（对能力错误可使用 `expect.capabilityError` 断言）。状态派生（例如凭确认记录与实际交付件数判定是否履约完成）同样适用这一纪律。更多规则语法详见 [DSL 与 JSON Schema 参考](../reference/dsl-schema)。

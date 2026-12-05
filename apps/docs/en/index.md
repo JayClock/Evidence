@@ -3,7 +3,7 @@ layout: home
 hero:
   name: Evidence Framework
   text: From Obligations to HTTP Verification
-  tagline: The Pencil for Backend Architecture · Draft Fulfillment Modeling specs with AI on a deterministic canvas, then project OpenAPI 3.1 contracts and black-box HTTP acceptance suites from the same model.
+  tagline: The Pencil for Backend Architecture · Co-create business models with Domain Storytelling and Fulfillment Modeling on a deterministic canvas, then project OpenAPI 3.1 contracts and black-box HTTP acceptance suites.
   image:
     src: /logo.svg
     alt: Evidence Framework
@@ -18,14 +18,14 @@ hero:
       text: Build Your First Model
       link: /en/guide/first-model
 features:
-  - title: Fulfillment Modeling & plays_role
-    details: Partition responsibilities into contexts; trace contracts, requests, confirmations, and evidence; model cross-contract party and evidence role-playing without fabricating virtual steps.
-    link: /en/concepts/fulfillment-101
+  - title: Story-First & Fulfillment Modeling
+    details: Start fuzzy requirements with reviewable domain stories, classify contract clauses or parse service blueprints, and converge into contracts, pairs, and plays_role.
+    link: /en/concepts/domain-storytelling-and-fm
   - title: Deterministic Canvas & Turn Review
     details: Connect built-in Pi (including keyless Ollama endpoints), local ACP CLIs, or Cursor / Claude Desktop via MCP. Every write runs as an atomic patch with Keep/Revert review.
     link: /en/concepts/philosophy
-  - title: CEL Server-Side Derivation Lock
-    details: Compute totals, deadlines, and statuses in Google CEL. Derived fields are stripped from API request payloads and enforced with negative HTTP 422 acceptance steps.
+  - title: CEL Derivation & Capability Contracts
+    details: Evaluate totals, deadlines, and statuses via CEL rules or domain/third-party capability outputs; strip derived fields from request inputs and verify HTTP 422 rejections.
     link: /en/how-to/cel-derivation
   - title: Story Replay & What-If Simulation
     details: Replay domain stories offline with explicit business clocks and narration. Evaluate five local breach hypotheses to see frozen downstream steps and co-author remedies with AI.

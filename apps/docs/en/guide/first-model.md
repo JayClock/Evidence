@@ -12,20 +12,25 @@ This tutorial takes you from plain business text to an AI-drafted Fulfillment Mo
 - An empty writable directory for your project workspace.
 - For the final step, a test backend implementing the exported contract.
 
-## Step 1: Import Business Text and Draft the Skeleton
+## Step 1: Import Source Text, Review the Story Draft, and Lay Down the Model
 
-On the start screen, choose **Import Text & Draft with AI**, name the project `Commodity Order`, paste the following scenario, and pick your empty folder:
+On the start screen, you can begin in two ways:
+
+- **Built-in Starter Templates**: Create a workspace from `procurement`, `subscription`, `service_blueprint`, or `blank`.
+- **Import Text & Draft with AI (used in this walkthrough)**: Click **Import Text & Draft with AI**, name the project `Commodity Order`, paste the scenario below, and pick your empty folder (the dialog also includes contract-clause and service-blueprint presets):
 
 > A buyer orders 12 units directly from a supplier at 1,250 minor units each. The server computes the order total upon signing. The buyer confirms payment with a payment-channel trace, the supplier delivers goods, and the buyer confirms received quantity using a dispatch note. When delivery falls short, keep the delivery request open until the supplier fulfills the remainder.
 
-In the canvas composer, ask the assistant to:
+Clicking **Create & Draft on Canvas** opens the composer following the **Story-First co-creation flow**:
 
-1. Create the buyer and supplier party roles, the commodity order contract, and the payment and delivery request/confirmation pairs.
-2. Link the supporting payment trace and dispatch note evidence.
-3. Add a primary business story covering signing, payment, and delivery confirmation.
+1. **Review the Story Draft First**: The assistant first replies with a step-by-step domain story tagging **Source Facts (`原文事实`)** vs. **Pending Completions (`待确认补全`)**, without modifying the model yet.
+2. **Confirm & Lay Down the Skeleton**: Once satisfied, reply confirming the story and ask the assistant to:
+   - Create the buyer and supplier party roles, the commodity order contract, and the payment and delivery request/confirmation pairs;
+   - Link the supporting payment trace and dispatch note evidence;
+   - Save the primary domain story with business-language `narration`.
 
-::: tip Establish Facts First, Tighten Details Next
-Start by modeling the agreed documents and fulfillment pairs. Uncertain field sources or breach remedies can be refined in follow-up turns using selection-scoped questions.
+::: tip Story First, Skeleton Next, Tighten Details Iteratively
+Align open branches in the story draft before writing entities. Once a model exists, explicit incremental requests (renaming a label or adding a rule) execute directly via typed operators without re-drafting the whole story ([see Progressive Modeling](../how-to/ingestion-and-progressive-modeling)).
 :::
 
 ## Step 2: Review on the Canvas and Lock Server-Side Derivation
@@ -33,11 +38,11 @@ Start by modeling the agreed documents and fulfillment pairs. Uncertain field so
 1. **Selection-Scoped Clarification**: Select the delivery request on the auto-laid-out canvas and press `/` to ask with context: _"Who is responsible for completing a partial delivery, and which document proves the received count?"_ Verify `responsibleRoleRef` and supporting references.
 2. **Audit the Ledger & Lock CEL Derivation**: Settle any pending turn first, then press `Cmd/Ctrl+1` to open the **Total Ledger**. Expand `total_amount_minor` on the order:
    - `quantity` and `unit_price_minor` belong to **`request-input`**;
-   - `total_amount_minor` must bind to a **CEL derivation rule (`quantity * unit_price_minor`)** with conflicting input sources removed so clients cannot override the payable amount. See [Server-Side CEL Derivation](../how-to/cel-derivation).
+   - `total_amount_minor` must bind to a **CEL derivation rule (`quantity * unit_price_minor`)** with conflicting input sources removed so clients cannot override the payable amount. See [Server-Side CEL & Capability Outputs](../how-to/cel-derivation).
 3. **Keep or Revert Each Turn**: Every AI turn presents a review bar at the bottom of the canvas:
    - Press `Cmd/Ctrl+Enter` to **Keep** the atomic transaction (recorded as one undoable step and persisted to disk);
    - Press `Cmd/Ctrl+Backspace` to **Revert** the entire turn and clarify your prompt.
-4. **Resolve Blockers & Replay the Story**: Press `Cmd/Ctrl+2` to check diagnostics, then press `Cmd/Ctrl+3` to play the story and confirm the calculated order total equals `15,000` minor units.
+4. **Diagnostics, Replay & Flow Review**: Press `Cmd/Ctrl+2` to inspect non-blocking health probes, press `Cmd/Ctrl+3` to replay the story and confirm the calculated order total equals `15,000` minor units, and press `Alt+D` to audit the projected OpenAPI routes step by step by story flow.
 
 ## Step 3: Export Contracts and Hand Off to Implementers
 

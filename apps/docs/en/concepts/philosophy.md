@@ -20,7 +20,8 @@ Manual diagramming breaks down as soon as a model grows or an AI assistant adds 
    - Each fulfillment request (duration) shares a row with its exclusive confirmations (moment) and supporting evidence, while shared outcomes align naturally to the right;
    - Cross-context links render as dashed lines, and only `plays_role` relationships carry arrows so structural role bindings never look like temporal transitions.
 2. **Human Effort Focuses on High-Leverage Decisions**:
-   - Humans never waste time nudging box coordinates; manual intervention is focused on assigning responsible roles, cycling endpoint cardinalities in the engineering lens (`Shift+D`), auditing field provenance, and keeping or reverting AI turns.
+   - Humans never waste time nudging box coordinates; manual intervention is focused on assigning responsible roles, toggling the **Engineering Lens (`Shift+D`)** to inspect evolution stability tiers (core skeleton / domain policy / volatile edge), locate unisolated cross-contract links, and cycle cardinalities, auditing field provenance, and keeping or reverting AI turns.
+   - Inside the **Delivery Center (`Alt+D`)**, reviewers can audit either the API candidate checklist or step-by-step **Flow Review**, aligning every domain story step directly with its projected OpenAPI route and positive/negative examples.
 
 ## Spatial Selection & Turn-Level Atomic Review
 

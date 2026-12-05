@@ -38,17 +38,17 @@
 
 ### 4. 对象、关系与履约组织算子（写入）
 
-| 类别                     | 工具名                                                                                                                                                                                                                       |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **对象与关系增删改**     | `create_entities`、`batch_add_evidence_stubs`、`rename_entity`、`rename_relationship`、`delete_entities`、`delete_relationship`、`update_relationship_cardinality`、`link_cross_context_evidence`、`identify_subject_matter` |
-| **权责、角色与成对履约** | `rebind_responsible_role`、`expand_context_role`、`split_evidence_to_pair`、`link_proposal_to_rfp`、`bind_party_role`、`bind_boundary_role`、`assign_fulfillment_context`、`roleify_and_invert_dependency`                   |
-| **字段来源与违约规则**   | `bind_key_data_source`、`record_breach_outcome`                                                                                                                                                                              |
-| **故事与验收场景**       | `create_story`、`fork_story`、`upsert_story_step`、`reorder_story_steps`、`remove_story_step`、`replace_story`、`delete_story`、`create_scenario`、`copy_scenario`                                                           |
-| **受限 RFC 6902 补丁**   | `apply_model_patch`（不可增删实体或修改 `id`/`key`，修改关键标识须改用 `rename_entity` 等类型化算子）                                                                                                                        |
+| 类别                       | 工具名                                                                                                                                                                                                                       |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **对象与关系增删改**       | `create_entities`、`batch_add_evidence_stubs`、`rename_entity`、`rename_relationship`、`delete_entities`、`delete_relationship`、`update_relationship_cardinality`、`link_cross_context_evidence`、`identify_subject_matter` |
+| **权责、角色与成对履约**   | `rebind_responsible_role`、`expand_context_role`、`split_evidence_to_pair`、`link_proposal_to_rfp`、`bind_party_role`、`bind_boundary_role`、`assign_fulfillment_context`、`roleify_and_invert_dependency`                   |
+| **属性、能力、规则与违约** | `add_attribute`、`update_attribute`、`remove_attribute`、`define_role_capability`、`remove_role_capability`、`bind_key_data_source`、`create_rule`、`update_rule`、`delete_rule`、`record_breach_outcome`                    |
+| **故事与验收场景**         | `create_story`、`fork_story`、`upsert_story_step`、`reorder_story_steps`、`remove_story_step`、`replace_story`、`delete_story`、`create_scenario`、`copy_scenario`                                                           |
+| **受限 RFC 6902 补丁**     | `apply_model_patch`（不可增删实体或修改 `id`/`key`，也不可修改规则或实体属性；这些变更须改用 `rename_entity`、`create_rule`、`add_attribute`、`define_role_capability` 等类型化算子）                                        |
 
 ## 架构边界与使用准则
 
 - **传输安全**：`headless.js --mcp-stdio` 通过本机用户权限限制的 Unix socket（`0600`）或 Windows 命名管道转发至主进程桥接；主进程在转发至渲染器会话前校验模型修订号（revision）与 Schema 约束。
 - **切勿直接改盘**：外部 Agent 绝不要直接用文本编辑工具修改 `.evidence/model/*.json`。所有通过 MCP 工具提交的写入都会进入桌面端统一审阅条或撤回栈。
 - **非幂等写入重试原则**：写算子带有 `destructiveHint: true` 与 `idempotentHint: false` 标记；如果调用超时，应先调用 `get_domain_model` 读取当前状态，确认是否已落入事务后再决定下一步操作。
-- **显式发布仍需 CLI**：`sync_api_projection` 与 `export_openapi_contract` 仅用于预览与诊断；真正写出 `.evidence/delivery/release/`、`.evidence/acceptance/` 与工作流文件请运行 `pnpm evidence export`。
+- **显式发布仍需 CLI**：`sync_api_projection` 与 `export_openapi_contract` 仅用于预览与诊断；真正写出 `.evidence/delivery/release/`、`.evidence/acceptance/evidence-acceptance.json`（可选附带 Bruno 调试集合）与工作流文件请运行 `pnpm evidence export`，再对运行中的后端执行 `pnpm evidence test`。

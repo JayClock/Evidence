@@ -86,6 +86,9 @@ Across the canvas legend and [entity.schema.json](https://github.com/JayClock/Ev
 | `context`     | **Context Role**: Placeholder for an external/unexpanded contract context (`expand_context_role`).                                     | Payment Context, Fulfillment Warehouse Context.         |
 | `evidence`    | **Evidence Role**: Declares an expected confirmation slot inside a contract so external moment proofs can fulfill it via `plays_role`. | `Recharge Confirmation`, `Payment Proof`.               |
 
+> [!TIP] Capability Contracts vs. `role.evidence` Roleification
+> When a contract only needs computed outputs or external gateway calls (such as entitlement windows, trace IDs, or channel fees), define operations on `role.domain` / `role.third_party` (`define_role_capability`) and bind `capability-output` sources. Reserve `role.evidence` + `plays_role` for cases where a core contract must accept moment confirmations from **multiple interchangeable supporting contracts** ([see Integrated Practice](./domain-storytelling-and-fm)).
+
 ---
 
 ## 5. Three Cross-Contract Patterns & Unified `plays_role` Projection
@@ -121,21 +124,30 @@ Both `Party → role.party` and `Evidence → role.evidence` are **structural bi
 
 ---
 
-## 6. Two Practical Paths to Model from Scratch
+## 6. Three Practical Paths to Model from Scratch
 
-### Path A: Forward 7-Step Deductive Method (Starting from Contracts)
+In day-to-day practice, Domain Storytelling and Fulfillment Modeling work as a single iterative loop rather than separate sequential phases ([see Integrated Practice](./domain-storytelling-and-fm)):
 
-1. **Identify contracts and pre-contract channels**: Partition negotiation contexts (`pre_contract`) from binding bilateral contracts (`contract`).
+### Path A: Story-First Progressive Modeling (Recommended for Greenfield, Discovery & Blueprints)
+
+1. **Align with a Domain Story First**: When starting from rough prose, interviews, or service blueprints, draft a step-by-step story in conversation first—marking **Source Facts** vs **Pending Completions** and open branches before writing model files.
+2. **Lay Down Evidence Stubs**: Once the story is confirmed, create identifiable records across RFP, proposal, contract, and fulfillment via `batch_add_evidence_stubs`, leaving contexts, roles, deadlines, and fields open where facts are not yet decided.
+3. **Clarify Incrementally on the Canvas**: Use `/` on specific cards to link proposals (`link_proposal_to_rfp`), pair requests and confirmations (`split_evidence_to_pair`), assign contract contexts and party roles, attach subject matters, and follow non-blocking hints from `scan_model_health` (`Cmd/Ctrl+2`).
+4. **Close the Loop with Playback & What-If**: Replay stories, probe failure branches to uncover breach pairs and CEL rules, then review projected routes flow by flow in the Delivery Center ([walkthrough: Draft from Text, Blueprints & Progressive Modeling](../how-to/ingestion-and-progressive-modeling)).
+
+### Path B: Contract-Driven 7-Step Deductive Method (When Clear Written Contracts Exist)
+
+1. **Identify contracts and pre-contract channels**: Classify agreement text (`annotate_contract_clauses` keeps boilerplate out) and partition `pre_contract` channels from bilateral `contract` contexts.
 2. **Extract primary fulfillment pairs**: Break contractual obligations into asynchronous `fulfillment_request` (duration) and `fulfillment_confirmation` (moment) pairs.
 3. **Chain breach remedies**: Ask what happens when each request is overdue, late, short, failed, or missing proof; model `breach_compensation` pairs up to terminal legal escalation boundaries.
-4. **Trace evidence & lock key-data provenance**: Connect supporting documents and lock amounts, quantities, and deadlines using CEL `derivation` / `completion` rules and `attributeSource`.
+4. **Trace evidence & lock key-data provenance**: Connect supporting documents and lock amounts, quantities, and deadlines using CEL `derivation` / `completion` rules, `attributeSource`, and `capability-output`.
 5. **Extract participants & domain boundaries**: Move shared `Party` and `Thing` entities into `domain` contexts.
 6. **Introduce roles to isolate variation points**: Bind all five `Role` kinds, using `role.evidence` + `plays_role` to invert cross-contract dependencies where providers may vary.
-7. **Write domain stories & validate**: Author primary, negative, and breach-branch stories and run `check`, `story`, and black-box HTTP `test`.
+7. **Continuously verify with stories & HTTP gates**: Author `stories/*.json` covering `fixtures`, positive/negative probes, and breach branches, then run `check`, `story`, and black-box HTTP `test`.
 
-### Path B: Inductive Fallback (When No Written Contract Exists Yet)
+### Path C: Inductive Fallback (When No Written Contract Exists Yet)
 
-When no contract document is available initially, consult domain/legal stakeholders or draft the agreement terms first. If starting strictly from existing forms or event logs, ask three questions about every document:
+When neither clear stories nor written contracts exist initially, consult domain/legal stakeholders or draft the agreement terms first. If starting strictly from existing forms or event logs, ask three questions about every document:
 
 1. **Is this a business evidence artifact that must be retained and audited?** (Filter out transient logs.)
 2. **Which counterparties' rights and obligations does this document prove?** (Reconstruct the `request` and `confirmation` pair.)

@@ -32,13 +32,19 @@ Every entity carries a permanent UUID `id`, a globally unique business `key` (us
 | ------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `context`     | `contract`, `pre_contract`, `domain`                                                               | Cannot carry `contextRef`                                                                                                                             |
 | `participant` | `party`, `thing`                                                                                   | `thing` requires `contextRef`; optional `lifecycle` (`readonly` / `creatable`)                                                                        |
-| `role`        | `party`, `domain`, `third_party`, `context`, `evidence`                                            | Requires `contextRef`; cannot carry `responsibleRoleRef` or `roleRefs`                                                                                |
+| `role`        | `party`, `domain`, `third_party`, `context`, `evidence`                                            | Requires `contextRef`; cannot carry `responsibleRoleRef` or `roleRefs`; `domain`/`third_party` may declare `capabilities`                             |
 | `evidence`    | `rfp`, `proposal`, `contract`, `fulfillment_request`, `fulfillment_confirmation`, `other_evidence` | `responsibleRoleRef`, `stage`, `fulfillmentAction` (request only), `asyncAcceptance`, `callbackRoleRefs` (confirmation only), `anchorRef`, `roleRefs` |
+
+### Role Capabilities & Advanced Semantics
+
+- **Boundary Capabilities (`capabilities`)**: `role.domain` and `role.third_party` can declare operations with `name`, `label`, `description`, `inputs`, `outputs` (min 1), plus optional `errors` (`code`, `label`, `httpStatus: 409 | 422 | 502 | 503`, `retryable`) and `idempotency` (`none` / `natural-key` / `idempotency-key`).
+- **Domain Lifecycles & Anchored Entrances**: Domain participants default to `lifecycle: "readonly"`; `"creatable"` projects registration endpoints usable inside story `fixtures`. An `rfp` or standalone `proposal` (that does not answer an `rfp`) may set `anchorRef` to nest its entrance under a domain participant URI.
+- **Async Acceptance & Callbacks**: Only `fulfillment_request` may declare `asyncAcceptance: true` (`202 Accepted` with `ev:result` polling on GET); `fulfillment_confirmation` may set `callbackRoleRefs` to authorize a local `role.third_party` callback caller.
 
 ### Attribute Time Roles & Provenance Rules
 
 - **`timeRole`**: `started_at` (`start`) and `expired_at` (`deadline`) on `rfp` / `proposal` / `fulfillment_request`; `signed_at` (`occurrence`) on `contract`; `confirmed_at` (`occurrence`) on `fulfillment_confirmation`; `created_at` (`occurrence`) on `other_evidence`. Any attribute with a `timeRole` must use `valueType: "timestamp"`, `required: true`, and `keyData: true`.
-- **Mutual exclusion**: An attribute cannot declare both `source` and `derivedByRuleRef`. `source.kind` accepts `request-input`, `result-fact`, or (`entityRef` + `attribute` required) `contract-term`, `domain-source`, `preceding-evidence`.
+- **Mutual exclusion & explicit sources**: An attribute cannot declare both `source` and `derivedByRuleRef`. `source.kind` accepts `request-input` (requests only), `result-fact` (confirmations / `other_evidence` only), `contract-term` / `domain-source` / `preceding-evidence` (`entityRef` + `attribute` required), and `capability-output` (`{ kind: "capability-output", roleRef, operation, output }` where the evidence references the capability role via `references` or `callbackRoleRefs` with matching `valueType`).
 
 ## 3. Relationships (`relationships/*.json`)
 
@@ -66,7 +72,7 @@ Supported `kind` values: `derivation`, `precondition`, `invariant`, `eligibility
 
 ## 5. Domain Stories (`stories/*.json`)
 
-- **`kind`**: `primary`, `breach_branch` (requires `forkedFrom: { storyId, stepId }`), or `negative`.
-- **`fixtures`**: Pre-created domain setup resources referenced by step `pathParameters` via `stepRef` + JSONPath (`$...`).
+- **`kind`**: `primary`, `breach_branch` (requires `forkedFrom: { storyId, stepId }`, with optional `asOf`, `triggerRuleRef`, `reason`), or `negative`.
+- **`fixtures`**: Exclusively for pre-creating `creatable` domain setup resources; step and downstream fixture `pathParameters` reference prior IDs via `stepRef` (supporting `storyId#stepId` across forks) + JSONPath (`$...`).
 - **`steps`**: Each step holds `sequence`, `actorRef`, verb `activity`, concrete document `workObjectRef` (never split into abstract `role.evidence` steps), optional `targetActorRef`, business clock `asOf`, `basedOn`, `values`, and offline `narration`.
-- **Negative Assertions**: Supplying adversarial `inputs` requires `expectedStatus >= 400`, optionally paired with JSONPath response assertions in `expect`.
+- **Negative & Capability Error Assertions**: Supplying adversarial `inputs` or `expect.capabilityError` (`{ roleKey, operation, errorCode }`) requires `expectedStatus >= 400`. `capabilityError` must match an operation bound on the step's evidence, its declared error code, and HTTP status. `expect` also supports `$`-prefixed JSONPath assertions.

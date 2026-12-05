@@ -1,22 +1,29 @@
-# Lock Server-Side Derivation with CEL
+# Lock Server-Side Derivation & Capability Outputs
 
-Calculations such as `quantity * unit_price_minor` or tiered late-delivery penalties must never be overridable by an API caller. Evidence enforces server-side derivation discipline through **field provenance classification**, **CEL derivation rules**, and **explicit negative HTTP acceptance steps**.
+Server-side calculations—such as `quantity * unit_price_minor`, tiered late-delivery penalties, or entitlement expiration timestamps returned by a domain calculator—must never be overridable by an API caller. Evidence enforces this boundary through **field provenance classification**, **CEL rules / capability bindings**, and **explicit negative HTTP acceptance steps**.
 
-## Step 1: Audit Key-Data Provenance
+## Step 1: Audit Key-Data Provenance & `capability-output`
 
 Press `Cmd/Ctrl+1` to open the **Total Ledger** and expand any document's fields. Every key attribute displays its classified provenance:
 
-| Provenance           | Meaning                                                                                 | Exposed in Request Input?             |
-| -------------------- | --------------------------------------------------------------------------------------- | ------------------------------------- |
-| `request-input`      | External input genuinely supplied by the caller (e.g., `quantity`, `unit_price_minor`). | Yes                                   |
-| `contract-term`      | Fixed parameter carried from the parent contract (e.g., plan duration, base freight).   | No (projected from contract)          |
-| `domain-source`      | Attribute read from a domain context or subject matter record.                          | No                                    |
-| `preceding-evidence` | Identifier or value inherited from an earlier document (e.g., chosen quotation ID).     | By link/path parameter only           |
-| `result-fact`        | Outcome observed when confirming fulfillment (e.g., actual delivered count, trace ID).  | Yes (on confirmation endpoint)        |
-| `derivedByRuleRef`   | Bound to a `derivation` CEL rule evaluated by the server.                               | **No (stripped from request schema)** |
+| Provenance           | Meaning                                                                                      | Exposed in Request Input?             |
+| -------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `request-input`      | External input genuinely supplied by the caller (e.g., `quantity`, `unit_price_minor`).      | Yes                                   |
+| `contract-term`      | Fixed parameter carried from the parent contract (e.g., plan duration, base freight).        | No (projected from contract)          |
+| `domain-source`      | Attribute read from a domain context or subject matter record.                               | No                                    |
+| `negotiation-source` | Attribute captured on a pre-contract `rfp` or `proposal`.                                    | Pre-contract input only               |
+| `preceding-evidence` | Identifier or value inherited from an earlier document (e.g., chosen quotation ID).          | By link/path parameter only           |
+| `result-fact`        | Outcome observed when confirming fulfillment (e.g., actual delivered count, confirmed time). | Yes (on confirmation endpoint)        |
+| `capability-output`  | Output produced by a `role.domain` or `role.third_party` capability operation.               | **No (stripped from request schema)** |
+| `derivedByRuleRef`   | Bound to a `derivation` CEL rule evaluated by the server.                                    | **No (stripped from request schema)** |
+
+### Choosing Between Inline CEL `derivation` and `capability-output`
+
+- **Use inline CEL `derivation`** for deterministic arithmetic, window deductions, date math, or collection rollups (e.g., `order.quantity * order.unit_price_minor`).
+- **Use boundary role `capability-output`** when a calculation belongs to a domain engine or external gateway (such as `calculate_entitlement_window` on `role.entitlement-calculator` or `execute_auto_debit` on `role.payment-channel` in `examples/video-vip-membership`). Declare `inputs`, `outputs`, `errors` (`409`/`422`/`502`/`503`), and `idempotency` via `define_role_capability`, link the role to the evidence with `bind_boundary_role`, and bind the field using `bind_key_data_source` (`source.kind: "capability-output"`, with `createFromOutput: true` for new attributes).
 
 ::: warning Missing Provenance Blocks the API Stage Gate
-Key attributes awaiting a provider or derivation rule do not stop you from saving `.evidence/model/`, but they keep `isStageGateReady` closed until resolved.
+Key attributes awaiting a provider, capability output, or derivation rule do not stop you from saving `.evidence/model/`, but they keep `isStageGateReady` closed until resolved.
 :::
 
 ## Step 2: Bind a CEL Derivation Rule
@@ -50,4 +57,4 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 pnpm evidence test --workspace examples/commodity-rfp --filter direct-order --target "$TEST_URL"
 ```
 
-If the test backend silently accepts or trusts the client-supplied total, the acceptance runner fails immediately at that step. See [DSL & JSON Schemas](../reference/dsl-schema) for all CEL rule kinds and value types.
+Both `derivedByRuleRef` and `capability-output` attributes are omitted from caller request inputs (and capability-backed endpoints automatically document `502`/`503` responses). If the test backend accepts client overrides or ignores capability error contracts (asserted via `expect.capabilityError`), the acceptance runner fails immediately at that step. See [DSL & JSON Schemas](../reference/dsl-schema) for all rule kinds and capability options.
