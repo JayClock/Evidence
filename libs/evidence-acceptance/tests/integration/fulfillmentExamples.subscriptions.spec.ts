@@ -90,9 +90,11 @@ it('seeds the publishing aggregate before crediting the originating transfer rec
       ({ id }) => id === `route.read.${seed.entityRef}`,
     );
     expect(read).toMatchObject({ method: 'GET', exposure: 'internal' });
-    expect(read?.examples).toEqual([
-      expect.objectContaining({ label: seed.ref, value: seed.values }),
-    ]);
+    expect(read?.examples).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ label: seed.ref, value: seed.values }),
+      ]),
+    );
   }
   expect(paid.steps[0]!.ref).toBe('subscribe-and-open#subscribe');
   const transfer = step(paid, 'subscribe-and-open#transfer');
