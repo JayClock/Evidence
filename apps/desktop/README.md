@@ -47,8 +47,8 @@ the local installer, version preview and GitHub release commands.
   Drag during playback to take over the camera. **重新跟随** resumes tracking.
   Click the step counter to return to the full flow.
   Follow a branch at its source step and use the banner to return to the parent.
-  The right pane has two tabs, **剧情演进** and **节点详情**. In **剧情演进**,
-  each scene shows who acts on which document, its recipient when recorded,
+  In the business view, single-click a step node to read its scene in **业务故事**.
+  Each scene shows who acts on which document, its recipient when recorded,
   the business time, and the narration. The receipt shows the document number
   when available, its status, and the values the actor submitted. Expand or
   collapse **系统自动核定 / 带出** to check calculated values against their rules
@@ -65,7 +65,8 @@ the local installer, version preview and GitHub release commands.
   inspect the remedy on the canvas if its story has yet to be written.
   Contracts, confirmations and supporting documents show a compact **前往** link
   when the related request is available, plus any branches anchored to that step.
-  **推演此步** in the canvas banner pauses playback and focuses the exception panel.
+  **推演此步** in the canvas banner pauses playback, switches to the business view,
+  and focuses the exception panel.
   The flow list shows acceptance coverage and groups rejected scenarios under **负面验收用例**.
 - Choose **和 AI 一起续写异常分支** to pause playback and open the shared canvas
   conversation. A selected hypothesis supplies its evidence and affected steps.
@@ -75,13 +76,21 @@ the local installer, version preview and GitHub release commands.
   **配置大模型** to set up the agent if needed. You can question a rule, propose
   compensation or a terminal handoff, and review changes in the same conversation.
   Use **Cmd/Ctrl+Enter** to keep the turn or **Cmd/Ctrl+Backspace** to revert it.
-  **Esc** closes the active AI surface or clears flow highlighting. Opening **总台账**
-  pauses playback. Returning to the canvas restores the selected step.
+  **Esc** closes the active AI surface. From object details in the business view,
+  press **Esc** to return to the current scene and press it again to exit the flow.
+  From engineering view, **Esc** exits the flow directly. Opening **总台账** pauses
+  playback. Returning to the canvas restores the selected step.
 - The canvas toolbar controls zoom, fit and **工程透视**. Toggle the lens there or
   press **Shift+D** on the canvas to see context boundaries, route hints and
-  endpoint cardinalities. The canvas remembers the lens across windows and restarts.
+  endpoint cardinalities. During playback, the inspector follows the current step.
+  Toggle back to return to the current scene. The canvas remembers the lens across
+  windows and restarts.
   **更多画布工具** contains canvas texture and selection controls.
-- Inspect an object on the canvas or in the story’s **节点详情** tab. Its summary
+- In the business view of a flow, double-click or Alt+click a step node, press
+  **Alt+Enter** while it has focus, or choose **模型定义** on its receipt to open
+  the same inspector used outside the flow.
+  Single-click a role or relationship to inspect it. Click empty canvas space or
+  single-click a step node to return to the story. An object’s summary
   and field list appear together. Expand a field to see its source and derivation
   formula. Below the fields, review business constraints, fulfillment conditions
   and modeled remedies, followed by any source clause and notes. To change the
