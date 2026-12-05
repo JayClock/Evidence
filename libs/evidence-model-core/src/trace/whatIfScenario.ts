@@ -138,7 +138,7 @@ export function createWhatIfScenario(
         if (
           provider.kind === 'plays_role' &&
           isFulfillmentConfirmation(proof) &&
-          boundRefs.has(proof.id) &&
+          (boundRefs.has(proof.id) || boundRefs.has(role.id)) &&
           !pair?.confirmations.some(({ id }) => id === proof.id)
         )
           proofs.set(proof.id, proof);

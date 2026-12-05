@@ -79,9 +79,11 @@ export function createFulfillmentRuntime(
         )
           sockets.add(target.id);
       }
-    for (const socket of sockets)
+    for (const socket of sockets) {
+      absent.add(socket);
       for (const edge of graph.incoming(socket))
         if (edge.kind === 'plays_role') absent.add(edge.sourceRef);
+    }
     return absent;
   }
   const ownerPairs = (ref: string) =>
