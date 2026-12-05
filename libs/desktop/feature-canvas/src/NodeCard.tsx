@@ -45,6 +45,7 @@ interface NodeCardProps {
   roleControl?: ReactNode;
   virtual?: boolean;
   onSelect: (nodeId: string, additive: boolean) => void;
+  onDoubleClick?: (nodeId: string) => void;
 }
 
 const EMPTY_ROUTES = [] as const;
@@ -167,6 +168,7 @@ export const NodeCard = ({
   roleControl,
   virtual = false,
   onSelect,
+  onDoubleClick,
 }: NodeCardProps) => {
   const { entity, box } = node;
   const interactive = !outOfScope && (!virtual || !!flowOverlay);
@@ -213,6 +215,16 @@ export const NodeCard = ({
     summary.remainingAttributes + summary.attributes.length - fields.length;
   const baseFill = standard ? token.fill : token.simplifiedFill;
   const socket = devNode?.isSocket;
+  const inspectHint = onDoubleClick ? '双击查看对象详情' : undefined;
+  const activate = (event: {
+    altKey: boolean;
+    metaKey: boolean;
+    ctrlKey: boolean;
+  }) => {
+    const additive = event.metaKey || event.ctrlKey;
+    if (event.altKey && !additive && onDoubleClick) onDoubleClick(entity.id);
+    else onSelect(entity.id, additive);
+  };
 
   const card = (
     <div
@@ -220,7 +232,9 @@ export const NodeCard = ({
       tabIndex={interactive ? 0 : -1}
       aria-disabled={outOfScope || undefined}
       aria-label={`${entity.label}（${entityKindLabel(entity)}）`}
+      aria-keyshortcuts={inspectHint ? 'Alt+Enter' : undefined}
       aria-pressed={virtual ? undefined : selected}
+      title={inspectHint}
       data-node-id={entity.id}
       data-primary-selected={primarySelected || undefined}
       data-category={entity.category}
@@ -269,14 +283,18 @@ export const NodeCard = ({
             ? 2
             : entityRadius(entity),
       }}
-      onClick={(event) =>
-        interactive && onSelect(entity.id, event.metaKey || event.ctrlKey)
-      }
+      onClick={(event) => interactive && activate(event)}
+      onDoubleClick={(event) => {
+        if (!interactive || !onDoubleClick || event.metaKey || event.ctrlKey)
+          return;
+        event.preventDefault();
+        onDoubleClick(entity.id);
+      }}
       onKeyDown={(event) => {
         if (!interactive) return;
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
-          onSelect(entity.id, event.metaKey || event.ctrlKey);
+          activate(event);
         }
       }}
     >
@@ -369,7 +387,9 @@ export const NodeCard = ({
               ? 'truncate text-[12px] leading-tight font-semibold'
               : 'line-clamp-2 text-sm leading-tight font-semibold'
           }
-          title={entity.label}
+          title={
+            inspectHint ? `${entity.label} · ${inspectHint}` : entity.label
+          }
         >
           {entity.label}
         </span>

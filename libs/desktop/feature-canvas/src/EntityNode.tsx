@@ -71,6 +71,8 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
     activeFlowStep !== null && sequences.includes(activeFlowStep)
       ? activeFlowStep
       : sequences[0];
+  const virtual = entity.id.startsWith('__collapsed_ctx:');
+  const businessView = viewMode === 'simplified';
   const canPreview = flowActive && !data.outOfScope;
   const previewStep = canPreview
     ? () => onPreviewFlowStep(currentStep ?? null)
@@ -124,11 +126,25 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
       outOfScope={data.outOfScope}
       primarySelected={data.primarySelected}
       roleControl={roleControl}
-      virtual={entity.id.startsWith('__collapsed_ctx:')}
+      virtual={virtual}
       onSelect={(id, additive) => {
-        if (currentStep !== undefined) onSelectFlowStep(currentStep);
-        if (!id.startsWith('__collapsed_ctx:')) onSelectNode(id, additive);
+        if (currentStep !== undefined && !additive) {
+          onSelectFlowStep(currentStep);
+          if (businessView) return;
+        }
+        if (virtual) return;
+        onSelectNode(id, additive);
+        if (flowActive) onInspect?.();
       }}
+      onDoubleClick={
+        !virtual && businessView && currentStep !== undefined
+          ? (id) => {
+              onSelectFlowStep(currentStep);
+              onSelectNode(id, false);
+              onInspect?.();
+            }
+          : undefined
+      }
     />
   );
 
@@ -199,7 +215,7 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
       <EdgeHandles />
     </div>
   );
-  if (data.outOfScope || entity.id.startsWith('__collapsed_ctx:')) return node;
+  if (data.outOfScope || virtual) return node;
   return (
     <ContextMenu>
       <ContextMenuTrigger asChild>{node}</ContextMenuTrigger>

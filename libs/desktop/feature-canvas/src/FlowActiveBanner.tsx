@@ -45,6 +45,7 @@ export function FlowActiveBanner({
   previewStep,
   onSelectStep,
   onClear,
+  onEscape = onClear,
   shortcuts = true,
   playback,
   dockedCallout,
@@ -55,6 +56,7 @@ export function FlowActiveBanner({
   previewStep: number | null;
   onSelectStep: (sequence: number | null) => void;
   onClear: () => void;
+  onEscape?: () => void;
   shortcuts?: boolean;
   playback?: FlowPlaybackControls;
   dockedCallout?: ReactNode;
@@ -95,7 +97,8 @@ export function FlowActiveBanner({
       return;
     switch (event.key) {
       case 'Escape':
-        onClear();
+        if (event.repeat) return;
+        onEscape();
         break;
       case 'ArrowLeft':
         if (previous !== null) onSelectStep(previous);

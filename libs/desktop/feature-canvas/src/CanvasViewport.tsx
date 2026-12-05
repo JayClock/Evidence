@@ -133,6 +133,7 @@ interface CanvasViewportProps
   onSelectFlowStep?: (sequence: number | null) => void;
   onPreviewFlowStep?: (sequence: number | null) => void;
   onClearFlow?: () => void;
+  onEscapeFlow?: () => void;
   /** Incremented by navigation to reveal a canvas object or group. */
   focusRequest: CanvasFocusRequest | null;
   /**
@@ -319,6 +320,7 @@ const CanvasSurface = ({
   onSelectFlowStep = noop,
   onPreviewFlowStep = noop,
   onClearFlow = noop,
+  onEscapeFlow,
   focusRequest = null,
   zoomCommand = null,
   hud,
@@ -1195,6 +1197,7 @@ const CanvasSurface = ({
             previewStep={previewFlowStep}
             onSelectStep={onSelectFlowStep}
             onClear={onClearFlow}
+            onEscape={onEscapeFlow}
             shortcuts={!threadOpen && !overlay}
           />
         )}

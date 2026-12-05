@@ -165,9 +165,9 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
   const interactive = !outOfScope;
   const paintedStroke = reviewChange ? OVERLAY_COLOR[reviewChange] : stroke;
 
-  const selectable =
-    interactive && (data.modeled || !!exposedOrigin) && !flowActive;
-  const quick = selectable && data.modeled ? onQuickMutate : undefined;
+  const selectable = interactive && (data.modeled || !!exposedOrigin);
+  const quick =
+    selectable && data.modeled && !flowActive ? onQuickMutate : undefined;
   const editableCardinality =
     !!quick && data.canSetCardinality && viewMode !== 'simplified';
   const showUnset = editableCardinality && data.selected;
@@ -179,6 +179,11 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
         )
       : null;
   const select = () => onSelectEdge(exposedOrigin || edge.relationshipId);
+  const inspect = () => {
+    select();
+    onInspect?.();
+  };
+  const activate = flowActive ? inspect : select;
   const cycle = (end: 'source' | 'target') =>
     quick?.updateCardinality({
       relationshipId: edge.relationshipId,
@@ -202,7 +207,11 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
       data-flow-role={direction?.role}
       data-flow-progress={progress}
       data-participant-link={sideLink}
-      opacity={reviewChange ? 1 : opacity}
+      opacity={
+        reviewChange || (flowActive && data.selected && interactive)
+          ? 1
+          : opacity
+      }
       tabIndex={selectable || (interactive && hiddenLabels) ? 0 : undefined}
       role={selectable ? 'button' : architectureBadge ? 'img' : undefined}
       aria-pressed={selectable ? data.selected : undefined}
@@ -219,7 +228,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
           ? (event) => {
               event.stopPropagation();
               event.currentTarget.focus();
-              select();
+              activate();
             }
           : undefined
       }
@@ -231,7 +240,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
                 (event.key === 'Enter' || event.key === ' ')
               ) {
                 event.preventDefault();
-                select();
+                activate();
               }
             }
           : undefined
@@ -259,13 +268,14 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
           data-edge-hit={edge.relationshipId}
         />
       )}
-      {data.selected && !flowActive && (
+      {data.selected && (
         <polyline
           points={points}
           fill="none"
           stroke="var(--color-primary)"
           strokeWidth={8}
           opacity={0.22}
+          vectorEffect={flowActive ? 'non-scaling-stroke' : undefined}
           pointerEvents="none"
         />
       )}
@@ -477,7 +487,10 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
   if (!selectable || !modelEdge) return line;
   return (
     <ContextMenu>
-      <ContextMenuTrigger asChild onContextMenu={select}>
+      <ContextMenuTrigger
+        asChild
+        onContextMenu={flowActive ? undefined : select}
+      >
         {line}
       </ContextMenuTrigger>
       <ContextMenuContent
@@ -485,14 +498,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
         data-evidence-capture-hide=""
       >
         <ContextMenuGroup>
-          <ContextMenuItem
-            onSelect={() => {
-              select();
-              onInspect?.();
-            }}
-          >
-            查看关系详情
-          </ContextMenuItem>
+          <ContextMenuItem onSelect={inspect}>查看关系详情</ContextMenuItem>
           {viewMode !== 'simplified' &&
             data.canSetCardinality &&
             (['source', 'target'] as const).map((end) => (
