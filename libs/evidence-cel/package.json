@@ -15,10 +15,10 @@
       "default": "./dist/index.js"
     },
     "./ast": {
-      "@evidence-poc/source": "./src/celAst.ts",
-      "types": "./dist/celAst.d.ts",
-      "import": "./dist/celAst.js",
-      "default": "./dist/celAst.js"
+      "@evidence-poc/source": "./src/engine/ast.ts",
+      "types": "./dist/engine/ast.d.ts",
+      "import": "./dist/engine/ast.js",
+      "default": "./dist/engine/ast.js"
     }
   },
   "nx": {

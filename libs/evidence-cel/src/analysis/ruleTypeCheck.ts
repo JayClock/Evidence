@@ -1,29 +1,10 @@
 import type {
   DomainModelDocument,
   RuleAST,
-  ValueType,
 } from '@evidence-poc/evidence-schema';
 import { Environment } from '@marcbachmann/cel-js';
 
-/** CEL types at the model's JSON evaluation boundary (see transientSandbox). */
-const celTypes: Record<ValueType, string> = {
-  bool: 'bool',
-  int: 'int',
-  uint: 'uint',
-  double: 'double',
-  decimal: 'double',
-  string: 'string',
-  bytes: 'string',
-  timestamp: 'google.protobuf.Timestamp',
-  duration: 'google.protobuf.Duration',
-  date: 'string',
-  money: 'map',
-  enum: 'string',
-  id: 'string',
-  list: 'list',
-  map: 'map',
-  dynamic: 'dyn',
-};
+import { CEL_TYPE_NAMES } from '../values/codec.js';
 
 /** Type-check against the authored aliases, including element types in CEL macros. */
 export function analyzeRule(
@@ -36,7 +17,7 @@ export function analyzeRule(
   try {
     for (const [alias, binding] of Object.entries(rule.bindings)) {
       if ('type' in binding) {
-        env.registerVariable(alias, celTypes[binding.type]);
+        env.registerVariable(alias, CEL_TYPE_NAMES[binding.type]);
         continue;
       }
       let name = entityTypes.get(binding.ref);
@@ -47,7 +28,7 @@ export function analyzeRule(
         const fields = Object.fromEntries(
           (entity.attributes ?? []).map((attribute) => [
             attribute.name,
-            celTypes[attribute.valueType ?? 'dynamic'],
+            CEL_TYPE_NAMES[attribute.valueType ?? 'dynamic'],
           ]),
         );
         // This environment only checks declarations. Values at runtime are plain JSON objects.
@@ -67,7 +48,7 @@ export function analyzeRule(
     if (!checked.valid)
       return checked.error?.message ?? 'Invalid CEL expression.';
     const actual = checked.type?.split('<')[0];
-    const expected = celTypes[rule.resultType];
+    const expected = CEL_TYPE_NAMES[rule.resultType];
     if (actual === expected || actual === 'dyn' || expected === 'dyn') return;
     if (expected === 'double' && (actual === 'int' || actual === 'uint'))
       return;

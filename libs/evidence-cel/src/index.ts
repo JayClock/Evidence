@@ -1,39 +1,48 @@
-export { analyzeRule } from './analyzeRule.js';
+// Engine
 export {
-  translateBusinessFormula,
-  replaceBusinessFormulaToken,
-  type BusinessFormula,
-  type BusinessFormulaToken,
-} from './celFormulaTranslator.js';
-export {
-  evaluateRuleOnExample,
-  type ExampleRuleInputs,
-} from './transientSandbox.js';
-export { timeoutExpressionFor } from './fulfillmentTime.js';
-export {
-  analyzeCelExpression,
-  type CelAnalysis,
-  type CelCandidate,
-  type CelDiagnostic,
-  type CelDiagnosticCode,
-} from './celAnalysis.js';
-export {
-  celValueToJson,
   compileCelExpression,
   evaluateCelExpression,
   type CompiledCel,
-} from './celEvaluator.js';
+} from './engine/evaluator.js';
 export {
-  aliasFor,
-  bindingsForAliases,
-  collectCelCandidates,
-  derivationRuleOf,
-} from './celCandidates.js';
-export { validateTypedValue } from './typedValues.js';
+  evaluateRuleOnExample,
+  type ExampleRuleInputs,
+} from './engine/exampleEvaluator.js';
+
+// Values
+export { celValueToJson } from './values/codec.js';
+export { validateTypedValue } from './values/validate.js';
 /** @deprecated Import from '@evidence-poc/evidence-schema' directly. */
 export {
   isTimestampText,
   jsonValuesEqual,
   normalizeJsonValue,
 } from '@evidence-poc/evidence-schema';
-export { completionExpressionFor } from './fulfillmentTime.js';
+
+// Analysis
+export { type CelCandidate } from './analysis/types.js';
+export {
+  analyzeCelExpression,
+  type CelAnalysis,
+  type CelDiagnostic,
+  type CelDiagnosticCode,
+} from './analysis/diagnostics.js';
+export { analyzeRule } from './analysis/ruleTypeCheck.js';
+export {
+  aliasFor,
+  bindingsForAliases,
+  collectCelCandidates,
+  derivationRuleOf,
+} from './analysis/candidates.js';
+
+// Authoring
+export {
+  translateBusinessFormula,
+  replaceBusinessFormulaToken,
+  type BusinessFormula,
+  type BusinessFormulaToken,
+} from './authoring/businessFormula.js';
+export {
+  completionExpressionFor,
+  timeoutExpressionFor,
+} from './authoring/fulfillmentTemplates.js';

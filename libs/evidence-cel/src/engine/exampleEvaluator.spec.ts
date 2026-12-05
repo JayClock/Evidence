@@ -3,7 +3,7 @@ import {
   createEmptyDomainModel,
   type RuleAST,
 } from '@evidence-poc/evidence-schema';
-import { evaluateRuleOnExample } from './transientSandbox.js';
+import { evaluateRuleOnExample } from './exampleEvaluator.js';
 
 const model = createEmptyDomainModel({
   id: 'example',

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+
+import type { CelCandidate } from '../analysis/types.js';
 import {
-  translateBusinessFormula,
   replaceBusinessFormulaToken,
-} from './celFormulaTranslator.js';
-import type { CelCandidate } from './celAnalysis.js';
+  translateBusinessFormula,
+} from './businessFormula.js';
 
 const candidates: CelCandidate[] = [
   {

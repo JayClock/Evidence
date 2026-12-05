@@ -1,11 +1,8 @@
 import { EvaluationError, ParseError } from '@marcbachmann/cel-js';
-import { Duration, UnsignedInt } from '@marcbachmann/cel-js/evaluator';
+import { Duration } from '@marcbachmann/cel-js/evaluator';
 
-import {
-  celValueToJson,
-  compileCelExpression,
-  evaluateCelExpression,
-} from './celEvaluator.js';
+import { celValueToJson } from '../values/codec.js';
+import { compileCelExpression, evaluateCelExpression } from './evaluator.js';
 
 const at = (iso: string): Date => new Date(iso);
 
@@ -208,64 +205,5 @@ describe('evaluateCelExpression (native CEL)', () => {
         'cel.bind(x, request, x.a == other.a)',
       ).identifiers(),
     ).toEqual(['request', 'other']);
-  });
-});
-
-describe('celValueToJson', () => {
-  it('normalizes native timestamps and preserves fractional duration precision', () => {
-    expect(celValueToJson(at('2025-01-01T08:00:00+08:00'))).toBe(
-      '2025-01-01T00:00:00Z',
-    );
-    expect(celValueToJson(new Duration(90n, 500_000_000))).toBe('90.5s');
-    expect(
-      celValueToJson(evaluateCelExpression('duration("0.000000001s")', {})),
-    ).toBe('0.000000001s');
-    expect(celValueToJson([at('2025-01-01T00:00:00.750Z')])).toEqual([
-      '2025-01-01T00:00:00Z',
-    ]);
-  });
-
-  it.each([
-    [0n, 0],
-    [1200n, 1200],
-    [9007199254740991n, Number.MAX_SAFE_INTEGER],
-    [-9007199254740991n, Number.MIN_SAFE_INTEGER],
-    [9007199254740992n, '9007199254740992'],
-    [-9007199254740992n, '-9007199254740992'],
-    [1857392817294827136n, '1857392817294827136'],
-  ])('normalizes integer %s without losing precision', (value, expected) => {
-    expect(celValueToJson(value)).toBe(expected);
-  });
-
-  it('serializes native CEL bytes using the JSON base64 representation', () => {
-    expect(celValueToJson(evaluateCelExpression('b"hello"', {}))).toBe(
-      'aGVsbG8=',
-    );
-    expect(celValueToJson(new Uint8Array([0, 1, 255]))).toBe('AAH/');
-  });
-
-  it('normalizes uints and nested containers without leaking native classes or bigint', () => {
-    expect(
-      celValueToJson(evaluateCelExpression('18446744073709551615u', {})),
-    ).toBe('18446744073709551615');
-    const value = {
-      nested: [
-        1200n,
-        new UnsignedInt(3n),
-        {
-          id: 1857392817294827136n,
-          when: at('2025-06-01T00:00:00Z'),
-        },
-      ],
-      map: new Map([['count', 2n]]),
-    };
-    expect(JSON.parse(JSON.stringify(celValueToJson(value)))).toEqual({
-      nested: [
-        1200,
-        3,
-        { id: '1857392817294827136', when: '2025-06-01T00:00:00Z' },
-      ],
-      map: { count: 2 },
-    });
   });
 });

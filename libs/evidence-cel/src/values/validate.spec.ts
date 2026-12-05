@@ -1,4 +1,4 @@
-import { validateTypedValue } from './typedValues.js';
+import { validateTypedValue } from './validate.js';
 
 describe('CEL JSON typed values', () => {
   it.each([

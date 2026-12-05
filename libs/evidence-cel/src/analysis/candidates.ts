@@ -5,7 +5,7 @@ import type {
   RuleAST,
 } from '@evidence-poc/evidence-schema';
 
-import type { CelCandidate } from './celAnalysis.js';
+import type { CelCandidate } from './types.js';
 
 /** The read-only graph operations needed to suggest and resolve bindings. */
 interface CandidateGraph {

@@ -1,8 +1,7 @@
 import { Environment, type ParseResult } from '@marcbachmann/cel-js';
-import { Duration, UnsignedInt } from '@marcbachmann/cel-js/evaluator';
 
 import { isTimestampText } from '@evidence-poc/evidence-schema';
-import { walkCelAst } from './celAst.js';
+import { walkCelAst } from './ast.js';
 
 const environment = new Environment({ unlistedVariablesAreDyn: true });
 
@@ -53,33 +52,3 @@ export const evaluateCelExpression = (
   source: string,
   activation: Readonly<Record<string, unknown>>,
 ): unknown => compileCelExpression(source).evaluate(activation);
-
-/** JSON boundary: safe integers stay numbers; wider integers stay exact strings. */
-export const celValueToJson = (value: unknown): unknown => {
-  if (value instanceof Date) return `${value.toISOString().slice(0, 19)}Z`;
-  if (value instanceof Duration) return value.toString();
-  if (value instanceof UnsignedInt) return celValueToJson(value.value);
-  if (typeof value === 'bigint') {
-    return value >= BigInt(Number.MIN_SAFE_INTEGER) &&
-      value <= BigInt(Number.MAX_SAFE_INTEGER)
-      ? Number(value)
-      : value.toString();
-  }
-  if (Array.isArray(value)) return value.map(celValueToJson);
-  if (value instanceof Map) {
-    return Object.fromEntries(
-      [...value].map(([key, item]) => [String(key), celValueToJson(item)]),
-    );
-  }
-  if (value instanceof Uint8Array) {
-    return btoa(
-      Array.from(value, (byte) => String.fromCharCode(byte)).join(''),
-    );
-  }
-  if (value !== null && typeof value === 'object') {
-    return Object.fromEntries(
-      Object.entries(value).map(([key, item]) => [key, celValueToJson(item)]),
-    );
-  }
-  return value;
-};

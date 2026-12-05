@@ -4,28 +4,11 @@ import {
   type RuleAST,
 } from '@evidence-poc/evidence-schema';
 import { EvaluationError } from '@marcbachmann/cel-js';
-import { resolveCelReference, walkCelAst } from './celAst.js';
-import {
-  celValueToJson,
-  compileCelExpression,
-  type CompiledCel,
-} from './celEvaluator.js';
-import { UnsignedInt, parse } from '@marcbachmann/cel-js/evaluator';
-import { validateTypedValue } from './typedValues.js';
 
-const parseDuration = parse('duration(value)');
-
-const typedToCel = (value: unknown, type: string): unknown => {
-  if (type === 'timestamp')
-    return typeof value === 'string' ? new Date(value) : value;
-  if (type === 'duration') return parseDuration({ value });
-  if (type === 'int') return BigInt(value as number | string | bigint);
-  if (type === 'uint')
-    return new UnsignedInt(BigInt(value as number | string | bigint));
-  if (['double', 'decimal'].includes(type))
-    return typeof value === 'number' ? value : Number(value);
-  return value;
-};
+import { celValueToJson, typedToCel } from '../values/codec.js';
+import { validateTypedValue } from '../values/validate.js';
+import { resolveCelReference, walkCelAst } from './ast.js';
+import { compileCelExpression, type CompiledCel } from './evaluator.js';
 
 export interface ExampleRuleInputs {
   /** Alias -> concrete modeled values (or list of values for a many binding). */

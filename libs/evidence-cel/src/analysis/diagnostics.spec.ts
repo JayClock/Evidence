@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { analyzeCelExpression, type CelCandidate } from './celAnalysis.js';
+import { analyzeCelExpression, type CelCandidate } from './diagnostics.js';
 
 const candidates: readonly CelCandidate[] = [
   {

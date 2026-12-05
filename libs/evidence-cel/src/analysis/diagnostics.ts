@@ -1,19 +1,10 @@
-import type { AttributeAST, ValueType } from '@evidence-poc/evidence-schema';
 import { ParseError } from '@marcbachmann/cel-js';
 
-import { resolveCelReference, walkCelAst } from './celAst.js';
-import { compileCelExpression, isCelBuiltin } from './celEvaluator.js';
+import { resolveCelReference, walkCelAst } from '../engine/ast.js';
+import { compileCelExpression, isCelBuiltin } from '../engine/evaluator.js';
+import type { CelCandidate } from './types.js';
 
-/** One alias the CEL expression may read, with the attributes it exposes. */
-export interface CelCandidate {
-  alias: string;
-  label: string;
-  /** Modeled object the alias binds; absent for runtime value bindings. */
-  ref?: string;
-  valueType?: ValueType;
-  cardinality?: 'one' | 'many';
-  attributes: readonly Pick<AttributeAST, 'name' | 'label' | 'valueType'>[];
-}
+export type { CelCandidate } from './types.js';
 
 export type CelDiagnosticCode =
   | 'cel.empty'

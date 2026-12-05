@@ -1,6 +1,8 @@
 import type { ASTNode } from '@marcbachmann/cel-js';
-import { analyzeCelExpression, type CelCandidate } from './celAnalysis.js';
-import { compileCelExpression } from './celEvaluator.js';
+
+import { analyzeCelExpression } from '../analysis/diagnostics.js';
+import type { CelCandidate } from '../analysis/types.js';
+import { compileCelExpression } from '../engine/evaluator.js';
 
 export interface BusinessFormulaToken {
   kind: 'attribute' | 'literal' | 'syntax';
