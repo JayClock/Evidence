@@ -2288,6 +2288,7 @@
       "allowedPartyRoleRefs": [
         "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
       ],
+      "capabilities": [],
       "confirmationRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
       "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
       "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
@@ -2534,6 +2535,7 @@
       "allowedPartyRoleRefs": [
         "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
       ],
+      "capabilities": [],
       "confirmationRef": "fed64d3b-b48c-5e9c-8b95-7383e0981360",
       "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
       "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
@@ -2677,6 +2679,7 @@
       "allowedPartyRoleRefs": [
         "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
       ],
+      "capabilities": [],
       "confirmationRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
       "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
       "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
@@ -2894,6 +2897,7 @@
       "allowedPartyRoleRefs": [
         "f5cc0474-23e9-582d-92ba-5c00167d61ef"
       ],
+      "capabilities": [],
       "confirmationRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
       "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
       "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
@@ -3038,6 +3042,7 @@
       "allowedPartyRoleRefs": [
         "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
       ],
+      "capabilities": [],
       "confirmationRef": "60166131-ac92-54a2-a968-47d514c7fdd8",
       "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
       "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
@@ -3182,6 +3187,7 @@
       "allowedPartyRoleRefs": [
         "f5cc0474-23e9-582d-92ba-5c00167d61ef"
       ],
+      "capabilities": [],
       "confirmationRef": null,
       "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
       "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
@@ -3341,6 +3347,7 @@
       "allowedPartyRoleRefs": [
         "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
       ],
+      "capabilities": [],
       "confirmationRef": null,
       "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
       "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
@@ -3541,6 +3548,7 @@
       "allowedPartyRoleRefs": [
         "f5cc0474-23e9-582d-92ba-5c00167d61ef"
       ],
+      "capabilities": [],
       "confirmationRef": null,
       "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
       "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
@@ -3742,6 +3750,7 @@
         "f5cc0474-23e9-582d-92ba-5c00167d61ef",
         "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
       ],
+      "capabilities": [],
       "confirmationRef": null,
       "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
       "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",

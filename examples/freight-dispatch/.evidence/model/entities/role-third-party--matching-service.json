@@ -7,5 +7,53 @@
   "label": "撮合服务商",
   "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
   "notes": "由货运撮合平台回调派车结果。货主与司机承担运单上的托运和承运义务。",
-  "key": "role.matching-service"
+  "key": "role.matching-service",
+  "capabilities": [
+    {
+      "name": "match_capacity",
+      "label": "匹配运输运力",
+      "description": "依据货源起讫地和交付期限确认派车流水。",
+      "inputs": [
+        {
+          "name": "origin",
+          "label": "始发地",
+          "meaning": "始发地",
+          "valueType": "string",
+          "required": true
+        },
+        {
+          "name": "destination",
+          "label": "目的地",
+          "meaning": "目的地",
+          "valueType": "string",
+          "required": true
+        },
+        {
+          "name": "deliver_by",
+          "label": "送达期限",
+          "meaning": "送达期限",
+          "valueType": "timestamp",
+          "required": true
+        }
+      ],
+      "outputs": [
+        {
+          "name": "dispatch_id",
+          "label": "平台派车流水号",
+          "meaning": "平台派车流水号",
+          "valueType": "id",
+          "required": true
+        }
+      ],
+      "errors": [
+        {
+          "code": "NO_CAPACITY",
+          "label": "无可用运力",
+          "httpStatus": 409,
+          "retryable": false
+        }
+      ],
+      "idempotency": "idempotency-key"
+    }
+  ]
 }

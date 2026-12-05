@@ -918,13 +918,20 @@
               "$[\"dispatch_id\"]": "dispatch-381",
               "$[\"id\"]": "on-time-settlement-matched"
             },
+            "capabilityResults": {
+              "role.matching-service.match_capacity": {
+                "ok": true,
+                "outputs": {
+                  "dispatch_id": "dispatch-381"
+                }
+              }
+            },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
             "dependencies": [
               "on-time-settlement#dispatch"
             ],
             "inputs": {
-              "dispatch_id": "dispatch-381",
               "id": "on-time-settlement-matched"
             },
             "navigation": {
@@ -1079,6 +1086,7 @@
                 },
                 "dispatch_id": {
                   "description": "平台派车流水号",
+                  "readOnly": true,
                   "type": "string"
                 },
                 "id": {
@@ -4455,13 +4463,20 @@
               "$[\"dispatch_id\"]": "dispatch-381",
               "$[\"id\"]": "on-time-settlement-matched"
             },
+            "capabilityResults": {
+              "role.matching-service.match_capacity": {
+                "ok": true,
+                "outputs": {
+                  "dispatch_id": "dispatch-381"
+                }
+              }
+            },
             "captures": {},
             "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
             "dependencies": [
               "on-time-settlement#dispatch"
             ],
             "inputs": {
-              "dispatch_id": "dispatch-381",
               "id": "on-time-settlement-matched"
             },
             "navigation": {
@@ -4616,6 +4631,7 @@
                 },
                 "dispatch_id": {
                   "description": "平台派车流水号",
+                  "readOnly": true,
                   "type": "string"
                 },
                 "id": {

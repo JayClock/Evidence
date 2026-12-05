@@ -206,11 +206,6 @@
           "name": "id",
           "prompt": "凭证编号",
           "required": true
-        },
-        {
-          "name": "dispatch_id",
-          "prompt": "平台派车流水号",
-          "required": true
         }
       ],
       "rel": "ev:confirm-dispatch",
@@ -488,7 +483,7 @@
   ],
   "diagnostics": [],
   "digests": {
-    "model": "sha256:daa72ea18f16d1e5d38b23724195729fa1a01d93df46ec5d64f4b53e8940d47d"
+    "model": "sha256:4c25a5682708ff34dacf49aba36cb53b1ffbd69566070462ff26a1798b542eb2"
   },
   "hypermedia": [],
   "hypermediaFormat": "hal",
@@ -937,6 +932,7 @@
             },
             "dispatch_id": {
               "description": "平台派车流水号",
+              "readOnly": true,
               "type": "string"
             },
             "id": {
@@ -3655,7 +3651,6 @@
                     "description": "撮合服务商核对《撮合确认申请》，向托运方出具《平台撮合回执》。本次派车的流水号为 dispatch-381。",
                     "summary": "on-time-settlement#matched",
                     "value": {
-                      "dispatch_id": "dispatch-381",
                       "id": "on-time-settlement-matched"
                     }
                   }
@@ -3663,18 +3658,13 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
-                    "dispatch_id": {
-                      "description": "平台派车流水号",
-                      "type": "string"
-                    },
                     "id": {
                       "description": "凭证编号",
                       "type": "string"
                     }
                   },
                   "required": [
-                    "id",
-                    "dispatch_id"
+                    "id"
                   ],
                   "type": "object"
                 }
@@ -3736,11 +3726,75 @@
             },
             "422": {
               "description": "输入内容或业务角色不成立"
+            },
+            "502": {
+              "description": "能力提供方返回不符合契约的结果"
+            },
+            "503": {
+              "description": "能力服务暂时不可用"
             }
           },
           "summary": "登记平台撮合回执",
           "tags": [
             "flow:fulfillment"
+          ],
+          "x-evidence-capabilities": [
+            {
+              "bindings": [
+                {
+                  "attribute": "dispatch_id",
+                  "output": "dispatch_id",
+                  "required": true
+                }
+              ],
+              "description": "依据货源起讫地和交付期限确认派车流水。",
+              "errors": [
+                {
+                  "code": "NO_CAPACITY",
+                  "httpStatus": 409,
+                  "label": "无可用运力",
+                  "retryable": false
+                }
+              ],
+              "idempotency": "idempotency-key",
+              "inputs": [
+                {
+                  "label": "始发地",
+                  "meaning": "始发地",
+                  "name": "origin",
+                  "required": true,
+                  "valueType": "string"
+                },
+                {
+                  "label": "目的地",
+                  "meaning": "目的地",
+                  "name": "destination",
+                  "required": true,
+                  "valueType": "string"
+                },
+                {
+                  "label": "送达期限",
+                  "meaning": "送达期限",
+                  "name": "deliver_by",
+                  "required": true,
+                  "valueType": "timestamp"
+                }
+              ],
+              "label": "匹配运输运力",
+              "operation": "match_capacity",
+              "outputs": [
+                {
+                  "label": "平台派车流水号",
+                  "meaning": "平台派车流水号",
+                  "name": "dispatch_id",
+                  "required": true,
+                  "valueType": "id"
+                }
+              ],
+              "roleKey": "role.matching-service",
+              "roleKind": "third_party",
+              "roleRef": "aef1158a-db1d-5eee-baea-614152695b54"
+            }
           ]
         }
       },
@@ -4248,6 +4302,7 @@
       "allowedPartyRoleRefs": [
         "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
       ],
+      "capabilities": [],
       "confirmationRef": null,
       "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
       "contractRef": null,
@@ -4416,6 +4471,7 @@
       "allowedPartyRoleRefs": [
         "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
       ],
+      "capabilities": [],
       "confirmationRef": null,
       "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
       "contractRef": null,
@@ -4609,6 +4665,7 @@
       "allowedPartyRoleRefs": [
         "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8"
       ],
+      "capabilities": [],
       "confirmationRef": "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
       "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
       "contractRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
@@ -4803,6 +4860,7 @@
       "allowedPartyRoleRefs": [
         "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
       ],
+      "capabilities": [],
       "confirmationRef": "a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
       "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
       "contractRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
@@ -5015,6 +5073,7 @@
       "allowedPartyRoleRefs": [
         "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
       ],
+      "capabilities": [],
       "confirmationRef": null,
       "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
       "contractRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
@@ -5170,6 +5229,7 @@
       "allowedPartyRoleRefs": [
         "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8"
       ],
+      "capabilities": [],
       "confirmationRef": null,
       "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
       "contractRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
@@ -5326,6 +5386,7 @@
         "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
         "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
       ],
+      "capabilities": [],
       "confirmationRef": null,
       "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
       "contractRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
@@ -5563,6 +5624,7 @@
       "allowedPartyRoleRefs": [
         "1adcf302-bead-54f7-93cf-98115bcce8a3"
       ],
+      "capabilities": [],
       "confirmationRef": "9e93b844-2d83-5013-92ab-08d5b1963d1b",
       "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
       "contractRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
@@ -5699,6 +5761,64 @@
       "allowedPartyRoleRefs": [
         "27b2d78f-4da4-5893-b0d8-49f6d5aa7794"
       ],
+      "capabilities": [
+        {
+          "bindings": [
+            {
+              "attribute": "dispatch_id",
+              "output": "dispatch_id",
+              "required": true
+            }
+          ],
+          "description": "依据货源起讫地和交付期限确认派车流水。",
+          "errors": [
+            {
+              "code": "NO_CAPACITY",
+              "httpStatus": 409,
+              "label": "无可用运力",
+              "retryable": false
+            }
+          ],
+          "idempotency": "idempotency-key",
+          "inputs": [
+            {
+              "label": "始发地",
+              "meaning": "始发地",
+              "name": "origin",
+              "required": true,
+              "valueType": "string"
+            },
+            {
+              "label": "目的地",
+              "meaning": "目的地",
+              "name": "destination",
+              "required": true,
+              "valueType": "string"
+            },
+            {
+              "label": "送达期限",
+              "meaning": "送达期限",
+              "name": "deliver_by",
+              "required": true,
+              "valueType": "timestamp"
+            }
+          ],
+          "label": "匹配运输运力",
+          "operation": "match_capacity",
+          "outputs": [
+            {
+              "label": "平台派车流水号",
+              "meaning": "平台派车流水号",
+              "name": "dispatch_id",
+              "required": true,
+              "valueType": "id"
+            }
+          ],
+          "roleKey": "role.matching-service",
+          "roleKind": "third_party",
+          "roleRef": "aef1158a-db1d-5eee-baea-614152695b54"
+        }
+      ],
       "confirmationRef": "ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
       "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
       "contractRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
@@ -5726,14 +5846,6 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
-          "required": true,
-          "valueType": "id"
-        },
-        {
-          "label": "平台派车流水号",
-          "meaning": "平台派车流水号",
-          "name": "dispatch_id",
           "reason": "caller",
           "required": true,
           "valueType": "id"
@@ -5769,10 +5881,15 @@
           "valueType": "timestamp"
         },
         {
+          "capability": {
+            "operation": "match_capacity",
+            "output": "dispatch_id",
+            "roleRef": "aef1158a-db1d-5eee-baea-614152695b54"
+          },
           "label": "平台派车流水号",
           "meaning": "平台派车流水号",
           "name": "dispatch_id",
-          "reason": "caller",
+          "reason": "service-value",
           "required": true,
           "valueType": "id"
         }
@@ -5798,10 +5915,32 @@
         {
           "description": "输入内容或业务角色不成立",
           "status": 422
+        },
+        {
+          "description": "能力提供方返回不符合契约的结果",
+          "status": 502
+        },
+        {
+          "description": "能力服务暂时不可用",
+          "status": 503
         }
       ],
       "rules": [],
-      "serviceValues": [],
+      "serviceValues": [
+        {
+          "capability": {
+            "operation": "match_capacity",
+            "output": "dispatch_id",
+            "roleRef": "aef1158a-db1d-5eee-baea-614152695b54"
+          },
+          "label": "平台派车流水号",
+          "meaning": "平台派车流水号",
+          "name": "dispatch_id",
+          "reason": "service-value",
+          "required": true,
+          "valueType": "id"
+        }
+      ],
       "shape": "collection",
       "stamped": [
         {
@@ -5819,6 +5958,7 @@
       "allowedPartyRoleRefs": [
         "27b2d78f-4da4-5893-b0d8-49f6d5aa7794"
       ],
+      "capabilities": [],
       "confirmationRef": "95cd5e52-866e-57cf-8a99-44af5f80a176",
       "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
       "contractRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
@@ -5939,6 +6079,7 @@
       "allowedPartyRoleRefs": [
         "27b2d78f-4da4-5893-b0d8-49f6d5aa7794"
       ],
+      "capabilities": [],
       "confirmationRef": "3197146f-effb-5209-9879-6e8e738f3236",
       "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
       "contractRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
@@ -6137,6 +6278,7 @@
       "allowedPartyRoleRefs": [
         "27b2d78f-4da4-5893-b0d8-49f6d5aa7794"
       ],
+      "capabilities": [],
       "confirmationRef": null,
       "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
       "contractRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
@@ -6292,6 +6434,7 @@
       "allowedPartyRoleRefs": [
         "1adcf302-bead-54f7-93cf-98115bcce8a3"
       ],
+      "capabilities": [],
       "confirmationRef": null,
       "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
       "contractRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
@@ -6434,6 +6577,7 @@
       "allowedPartyRoleRefs": [
         "1adcf302-bead-54f7-93cf-98115bcce8a3"
       ],
+      "capabilities": [],
       "confirmationRef": null,
       "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
       "contractRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
@@ -6576,6 +6720,7 @@
       "allowedPartyRoleRefs": [
         "1adcf302-bead-54f7-93cf-98115bcce8a3"
       ],
+      "capabilities": [],
       "confirmationRef": null,
       "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
       "contractRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
@@ -6719,6 +6864,7 @@
         "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
         "1adcf302-bead-54f7-93cf-98115bcce8a3"
       ],
+      "capabilities": [],
       "confirmationRef": null,
       "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
       "contractRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b",

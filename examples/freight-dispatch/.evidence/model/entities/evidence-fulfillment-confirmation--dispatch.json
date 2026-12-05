@@ -32,7 +32,14 @@
       "label": "平台派车流水号",
       "meaning": "平台派车流水号",
       "valueType": "id",
-      "required": true
+      "required": true,
+      "source": {
+        "kind": "capability-output",
+        "roleRef": "aef1158a-db1d-5eee-baea-614152695b54",
+        "operation": "match_capacity",
+        "output": "dispatch_id"
+      },
+      "keyData": true
     }
   ],
   "key": "confirmation.dispatch"

@@ -137,9 +137,17 @@ describe('built evidence story binary', () => {
     const result = await invoke([...args, '--format', 'json']);
     expect(result.code, result.stderr).toBe(0);
     const scenes = stories(result.stdout)[0]!.scenes;
-    expect(scenes).toHaveLength(14);
-    for (const index of [6, 11]) {
-      const activity = scenes[index]!.activity;
+    expect(
+      scenes.find((scene) => scene.stepId === 'channel-timeout')?.narrative
+        .prose,
+    ).toContain('超时');
+    for (const [payment, recharge, debit] of [
+      ['paid', 'charge', 'debit'],
+      ['next-paid', 'next-charge', 'next-debit'],
+    ]) {
+      const activity = scenes.find(
+        (scene) => scene.stepId === payment,
+      )!.activity;
       expect(activity.workObject.playedRoles.map((r) => r.roleLabel)).toEqual([
         '充值确认',
       ]);
@@ -149,8 +157,11 @@ describe('built evidence story binary', () => {
           r.viaRole?.roleLabel,
         ]),
       ).toEqual([
-        [index - 1, '充值确认'],
-        [index, undefined],
+        [
+          scenes.find((scene) => scene.stepId === recharge)!.stepIndex,
+          '充值确认',
+        ],
+        [scenes.find((scene) => scene.stepId === debit)!.stepIndex, undefined],
       ]);
     }
     const markdown = await invoke(args);
@@ -163,7 +174,7 @@ describe('built evidence story binary', () => {
     );
     expect(
       markdown.stdout.match(/#### 自动代扣确认（扮演：充值确认）/gu),
-    ).toHaveLength(2);
+    ).toHaveLength(3);
   });
 
   it('defaults to Markdown', async () => {

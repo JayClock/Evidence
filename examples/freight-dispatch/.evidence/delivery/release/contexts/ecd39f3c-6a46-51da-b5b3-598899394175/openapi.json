@@ -203,6 +203,7 @@
           },
           "dispatch_id": {
             "description": "平台派车流水号",
+            "readOnly": true,
             "type": "string"
           },
           "id": {
@@ -1320,7 +1321,6 @@
                   "description": "撮合服务商核对《撮合确认申请》，向托运方出具《平台撮合回执》。本次派车的流水号为 dispatch-381。",
                   "summary": "on-time-settlement#matched",
                   "value": {
-                    "dispatch_id": "dispatch-381",
                     "id": "on-time-settlement-matched"
                   }
                 }
@@ -1328,18 +1328,13 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
-                  "dispatch_id": {
-                    "description": "平台派车流水号",
-                    "type": "string"
-                  },
                   "id": {
                     "description": "凭证编号",
                     "type": "string"
                   }
                 },
                 "required": [
-                  "id",
-                  "dispatch_id"
+                  "id"
                 ],
                 "type": "object"
               }
@@ -1401,11 +1396,75 @@
           },
           "422": {
             "description": "输入内容或业务角色不成立"
+          },
+          "502": {
+            "description": "能力提供方返回不符合契约的结果"
+          },
+          "503": {
+            "description": "能力服务暂时不可用"
           }
         },
         "summary": "登记平台撮合回执",
         "tags": [
           "flow:fulfillment"
+        ],
+        "x-evidence-capabilities": [
+          {
+            "bindings": [
+              {
+                "attribute": "dispatch_id",
+                "output": "dispatch_id",
+                "required": true
+              }
+            ],
+            "description": "依据货源起讫地和交付期限确认派车流水。",
+            "errors": [
+              {
+                "code": "NO_CAPACITY",
+                "httpStatus": 409,
+                "label": "无可用运力",
+                "retryable": false
+              }
+            ],
+            "idempotency": "idempotency-key",
+            "inputs": [
+              {
+                "label": "始发地",
+                "meaning": "始发地",
+                "name": "origin",
+                "required": true,
+                "valueType": "string"
+              },
+              {
+                "label": "目的地",
+                "meaning": "目的地",
+                "name": "destination",
+                "required": true,
+                "valueType": "string"
+              },
+              {
+                "label": "送达期限",
+                "meaning": "送达期限",
+                "name": "deliver_by",
+                "required": true,
+                "valueType": "timestamp"
+              }
+            ],
+            "label": "匹配运输运力",
+            "operation": "match_capacity",
+            "outputs": [
+              {
+                "label": "平台派车流水号",
+                "meaning": "平台派车流水号",
+                "name": "dispatch_id",
+                "required": true,
+                "valueType": "id"
+              }
+            ],
+            "roleKey": "role.matching-service",
+            "roleKind": "third_party",
+            "roleRef": "aef1158a-db1d-5eee-baea-614152695b54"
+          }
         ]
       }
     },

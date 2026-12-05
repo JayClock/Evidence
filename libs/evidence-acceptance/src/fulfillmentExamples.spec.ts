@@ -533,6 +533,7 @@ it('branches after membership activation and refunds only the original payment d
         {
           payment: {
             ...receipt.inputs,
+            paid_minor: receipt.assertions['$["paid_minor"]'],
             recharge_id,
             confirmed_at: receipt.asOf,
           },
@@ -553,8 +554,8 @@ it('branches after membership activation and refunds only the original payment d
   );
   expect(purchase.steps.at(-1)?.assertions).toMatchObject({
     '$["active_until"]': '2026-07-31T10:00:00Z',
-    '$["transaction_id"]': nextPayment.inputs.transaction_id,
-    '$["paid_minor"]': nextPayment.inputs.paid_minor,
+    '$["transaction_id"]': nextPayment.assertions['$["transaction_id"]'],
+    '$["paid_minor"]': nextPayment.assertions['$["paid_minor"]'],
   });
   const authorization = step(purchase, `${purchase.id}#enabled`);
   const closure = step(fork, `${fork.id}#stopped`);
@@ -588,7 +589,7 @@ it('branches after membership activation and refunds only the original payment d
     inputs: { requested_minor: 3500 },
   });
   expect(fork.steps.at(-1)?.assertions).toMatchObject({
-    '$["original_transaction_id"]': payment.inputs.transaction_id,
+    '$["original_transaction_id"]': payment.assertions['$["transaction_id"]'],
     '$["refunded_minor"]': 3000,
   });
   const eligible = (

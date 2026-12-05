@@ -537,16 +537,22 @@ it('closes each subscription period through its own payment and preserves both p
       parties: [{ partyLabel: '视频服务商' }],
     },
   });
-  for (const [index, deadline] of [
-    [4, '6月2日'],
-    [9, '7月1日'],
+  for (const [index, payment, deadline] of [
+    [4, 'paid', '6月2日'],
+    [9, 'next-paid', '7月1日'],
   ] as const) {
     expect(scenes[index]?.expectation).toMatchObject({
       assignedToRoleLabel: '支付通道',
       expectedWorkObject: '充值确认（由《自动代扣确认》提供）',
       deadlineNotice: expect.stringContaining(deadline),
     });
-    const paid = scenes[index + 2]!;
+    const paid = scenes.find((scene) => scene.stepId === payment)!;
+    expect(paid.documentCard.systemFields).toContainEqual(
+      expect.objectContaining({
+        name: 'transaction_id',
+        explanation: expect.stringContaining('支付通道'),
+      }),
+    );
     expect(paid.activity.workObject.playedRoles).toEqual([socket]);
     expect(paid.narrative.prose).toContain('该单据同时作为《充值确认》');
     expect(
@@ -562,7 +568,7 @@ it('closes each subscription period through its own payment and preserves both p
   const paid = trace.steps[6]!;
   const secondRecorder = {
     ...paid,
-    sequence: 15,
+    sequence: trace.steps.length + 1,
     stepId: 'also-recorded',
     actorRef: trace.steps[0]!.actorRef,
   };
