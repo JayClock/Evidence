@@ -87,8 +87,8 @@ the local installer, version preview and GitHub release commands.
   windows and restarts.
   **更多画布工具** contains canvas texture and selection controls.
 - In the business view of a flow, double-click or Alt+click a step node, press
-  **Alt+Enter** while it has focus, or choose **模型定义** on its receipt to open
-  the same inspector used outside the flow.
+  **Alt+Enter** while it has focus, or use its context menu to open the same
+  inspector used outside the flow.
   Single-click a role or relationship to inspect it. Click empty canvas space or
   single-click a step node to return to the story. An object’s summary
   and field list appear together. Expand a field to see its source and derivation

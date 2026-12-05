@@ -84,7 +84,6 @@ const setup = async ({
     });
   }
   const onOpenBranchEntity = vi.fn();
-  const onInspectWorkObject = vi.fn();
   const onDiscussWhatIf = vi.fn();
   const onConfigureAi = vi.fn();
   const Harness = () => {
@@ -104,7 +103,6 @@ const setup = async ({
         </button>
         <StoryDrawer
           playback={drawerPlayback(playback)}
-          onInspectWorkObject={onInspectWorkObject}
           aiConfigured={aiConfigured}
           onConfigureAi={onConfigureAi}
           onOpenBranchEntity={onOpenBranchEntity}
@@ -122,7 +120,6 @@ const setup = async ({
   });
   return {
     flow,
-    onInspectWorkObject,
     onDiscussWhatIf,
     onConfigureAi,
   };
@@ -153,7 +150,7 @@ describe('StoryDrawer', () => {
       sourceRef: confirmation.entityId,
       targetRef: 'receipt-role',
     });
-    const { flow, onInspectWorkObject } = await setup({ model });
+    const { flow } = await setup({ model });
     expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
     expect(screen.queryByRole('tablist')).toBeNull();
     expect(
@@ -198,12 +195,7 @@ describe('StoryDrawer', () => {
         { name: /扮演《验收凭据》/ },
       ),
     ).toBeVisible();
-    fireEvent.click(
-      screen.getByRole('button', { name: '查看《交付确认》模型定义' }),
-    );
-    expect(onInspectWorkObject).toHaveBeenCalledExactlyOnceWith(
-      confirmation.entityId,
-    );
+    expect(screen.queryByRole('button', { name: /模型定义/ })).toBeNull();
   });
 
   it('hides What-If on a step with no target and opens an existing fork directly at its first authored step', async () => {

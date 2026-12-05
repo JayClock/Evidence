@@ -11490,44 +11490,6 @@
                                           "fontFamily": "Inter",
                                           "fontSize": 10.5,
                                           "fontWeight": "normal"
-                                        },
-                                        {
-                                          "type": "frame",
-                                          "id": "I8oN0",
-                                          "name": "InspectWorkObjectBtn",
-                                          "fill": "$muted",
-                                          "cornerRadius": 4,
-                                          "stroke": "$border",
-                                          "strokeWidth": 1,
-                                          "strokeAlignment": "inner",
-                                          "gap": 3,
-                                          "padding": [
-                                            2,
-                                            6
-                                          ],
-                                          "alignItems": "center",
-                                          "children": [
-                                            {
-                                              "type": "text",
-                                              "id": "N0AI8",
-                                              "name": "InspectBtnLabel",
-                                              "fill": "$secondary-foreground",
-                                              "content": "模型定义",
-                                              "fontFamily": "Inter",
-                                              "fontSize": 10,
-                                              "fontWeight": "500"
-                                            },
-                                            {
-                                              "type": "icon",
-                                              "id": "PPXZW",
-                                              "name": "InspectBtnIcon",
-                                              "width": 10,
-                                              "height": 10,
-                                              "icon": "arrow-up-right",
-                                              "library": "lucide",
-                                              "fill": "$secondary-foreground"
-                                            }
-                                          ]
                                         }
                                       ]
                                     },
@@ -30405,7 +30367,7 @@
                               "fill": "$secondary-foreground",
                               "textGrowth": "fixed-width",
                               "width": "fill_container",
-                              "content": "交互：单击步骤仅切步看剧情（零误触），点击单据「模型定义 ↗」下钻",
+                              "content": "交互：单击步骤切步看剧情，双击步骤打开对象详情",
                               "lineHeight": 1.4,
                               "fontFamily": "Inter",
                               "fontSize": 11,
@@ -30655,44 +30617,6 @@
                                                   "fontFamily": "Inter",
                                                   "fontSize": 10.5,
                                                   "fontWeight": "normal"
-                                                },
-                                                {
-                                                  "type": "frame",
-                                                  "id": "z0PRvO",
-                                                  "name": "InspectWorkObjectBtn",
-                                                  "fill": "$muted",
-                                                  "cornerRadius": 4,
-                                                  "stroke": "$border",
-                                                  "strokeWidth": 1,
-                                                  "strokeAlignment": "inner",
-                                                  "gap": 3,
-                                                  "padding": [
-                                                    2,
-                                                    6
-                                                  ],
-                                                  "alignItems": "center",
-                                                  "children": [
-                                                    {
-                                                      "type": "text",
-                                                      "id": "zNHOy",
-                                                      "name": "InspectBtnLabel",
-                                                      "fill": "$secondary-foreground",
-                                                      "content": "模型定义",
-                                                      "fontFamily": "Inter",
-                                                      "fontSize": 10,
-                                                      "fontWeight": "500"
-                                                    },
-                                                    {
-                                                      "type": "icon",
-                                                      "id": "swDzp",
-                                                      "name": "InspectBtnIcon",
-                                                      "width": 10,
-                                                      "height": 10,
-                                                      "icon": "arrow-up-right",
-                                                      "library": "lucide",
-                                                      "fill": "$secondary-foreground"
-                                                    }
-                                                  ]
                                                 }
                                               ]
                                             },
@@ -31528,7 +31452,7 @@
                               "fill": "$secondary-foreground",
                               "textGrowth": "fixed-width",
                               "width": "fill_container",
-                              "content": "触发：双击步骤节点 / Alt+Click / 单据「模型定义 ↗」/ 单击非步骤节点或连线",
+                              "content": "触发：双击步骤节点 / Alt+Click / Alt+Enter / 单击非步骤节点或连线",
                               "lineHeight": 1.4,
                               "fontFamily": "Inter",
                               "fontSize": 11,

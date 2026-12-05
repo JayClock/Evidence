@@ -9,7 +9,6 @@ interface StoryDrawerProps {
   playback: StoryPlaybackController;
   focusWhatIf?: boolean;
   onWhatIfFocused?: () => void;
-  onInspectWorkObject?: (nodeId: string) => void;
   flowTitle?: string;
   collapsed?: boolean;
   pendingPersistence?: boolean;
@@ -23,7 +22,6 @@ interface StoryDrawerProps {
 
 export const StoryDrawer = ({
   playback,
-  onInspectWorkObject,
   focusWhatIf = false,
   onWhatIfFocused,
   flowTitle,
@@ -107,9 +105,6 @@ export const StoryDrawer = ({
           <StorySceneSheet
             key={`${playback.projection?.flowId}:${step.storyId}:${step.stepId}`}
             scene={scene}
-            onInspectWorkObject={
-              onInspectWorkObject && (() => onInspectWorkObject(step.entityId))
-            }
           />
         ) : null}
         {step && (

@@ -76,8 +76,8 @@ describe('Editor playback', () => {
     expect(
       container.querySelector('[data-region="right-inspector"]'),
     ).toBeNull();
-    fireEvent.click(
-      drawer.getByRole('button', { name: '查看《交付请求》模型定义' }),
+    fireEvent.doubleClick(
+      screen.getByRole('button', { name: /^交付请求（/ }),
     );
     expect(
       container.querySelector('[data-region="right-inspector"]'),
@@ -836,11 +836,11 @@ describe('Editor playback', () => {
     expect(
       await within(details).findByRole('article', { name: '本幕叙事' }),
     ).toBeVisible();
-    const inspect = within(details).getByRole('button', {
-      name: '查看《采购协议》模型定义',
+    const jump = within(details).getByRole('button', {
+      name: '前往《交付请求》',
     });
-    act(() => inspect.focus());
-    fireEvent.keyDown(inspect, { key: 'Escape' });
+    act(() => jump.focus());
+    fireEvent.keyDown(jump, { key: 'Escape' });
     expect(screen.queryByRole('region', { name: '当前步叙事' })).toBeNull();
     expect(screen.queryByRole('region', { name: '业务故事' })).toBeNull();
     expect(screen.getByRole('region', { name: '模型总览' })).toBeVisible();

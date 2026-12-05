@@ -61,10 +61,6 @@ export const EditorDetailsRail = ({
         }
         focusWhatIf={surfaces.focusWhatIf}
         onWhatIfFocused={surfaces.clearWhatIfFocus}
-        onInspectWorkObject={(nodeId) => {
-          state.session.select(nodeId);
-          surfaces.expandRightRail();
-        }}
         collapsed={rightRailCollapsed}
         onOpenBranchEntity={revealOnGraph}
         onDiscussWhatIf={
