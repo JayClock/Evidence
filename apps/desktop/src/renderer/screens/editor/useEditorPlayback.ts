@@ -61,7 +61,7 @@ export const useEditorPlayback = (
     stepSequence: activeFlowStep,
     onPositionChange,
   });
-  const { openLeftDrawer } = layout;
+  const { openFlowsDrawer } = layout;
   const requestedPlayback = useRef<string | null>(null);
   const openStory = useCallback(
     (id: string) => {
@@ -84,10 +84,10 @@ export const useEditorPlayback = (
         businessStories.find((s) => s.kind === 'primary') ?? businessStories[0];
       if (!first || ledgerActive) return;
       requestedPlayback.current = autoplay ? first.id : null;
-      openLeftDrawer('flows');
+      openFlowsDrawer();
       openStory(first.id);
     },
-    [businessStories, ledgerActive, openLeftDrawer, openStory],
+    [businessStories, ledgerActive, openFlowsDrawer, openStory],
   );
   const { ready, error, canPlay, isPlaying, togglePlaying } = story;
   useEffect(() => {

@@ -1,4 +1,4 @@
-import { GitBranch, ListTree, Zap, type LucideIcon } from 'lucide-react';
+import { GitBranch, Zap, type LucideIcon } from 'lucide-react';
 
 import {
   Button,
@@ -29,11 +29,6 @@ export interface ActivityRailProps {
 }
 
 const items = {
-  directory: {
-    label: '业务要素目录',
-    hint: '浏览并定位画布中的凭证、参与元素与角色',
-    icon: ListTree,
-  },
   flows: { label: '业务流', hint: '在画布上查看业务流与步骤', icon: GitBranch },
   diagnostics: {
     label: '模型合规检查',
@@ -115,7 +110,6 @@ export const ActivityRail = ({
           aria-label="左侧抽屉"
           className="flex flex-col items-center gap-1.5"
         >
-          {renderItem('directory')}
           {renderItem('flows')}
         </div>
         <div

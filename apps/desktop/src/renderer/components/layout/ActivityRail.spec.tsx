@@ -6,18 +6,17 @@ import { ActivityRail } from './ActivityRail';
 const closed = {
   diagnostics: false,
   flows: false,
-  directory: false,
 };
 
 describe('ActivityRail', () => {
-  it('groups drawers above the diagnostics panel', () => {
+  it('places the flow drawer above the diagnostics panel', () => {
     render(<ActivityRail pressed={closed} onSelect={vi.fn()} />);
 
     const rail = screen.getByRole('navigation', { name: '活动导轨' });
     expect(rail).toBeVisible();
     expect(
       within(rail).getByRole('group', { name: '左侧抽屉' }),
-    ).toContainElement(screen.getByLabelText('业务要素目录'));
+    ).toContainElement(screen.getByLabelText('业务流'));
     expect(
       within(rail).getByRole('group', { name: '底部面板' }),
     ).toContainElement(screen.getByLabelText('模型合规检查'));
@@ -25,22 +24,23 @@ describe('ActivityRail', () => {
       within(rail)
         .getAllByRole('button')
         .map((button) => button.getAttribute('aria-label')),
-    ).toEqual(['业务要素目录', '业务流', '模型合规检查']);
+    ).toEqual(['业务流', '模型合规检查']);
   });
 
-  it('marks diagnostics independently of the directory and reports its click', () => {
+  it('marks diagnostics independently of the flow drawer and reports its click', () => {
     const onSelect = vi.fn();
 
     render(
       <ActivityRail
-        pressed={{ ...closed, diagnostics: true, directory: true }}
+        pressed={{ diagnostics: true, flows: true }}
         onSelect={onSelect}
       />,
     );
 
-    expect(
-      screen.getByRole('button', { name: '业务要素目录' }),
-    ).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: '业务流' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     const panel = screen.getByRole('button', { name: '模型合规检查' });
     expect(panel).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(panel);

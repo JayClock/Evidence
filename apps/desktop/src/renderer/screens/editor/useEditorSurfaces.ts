@@ -216,8 +216,8 @@ export const useEditorSurfaces = (session: ModelSession) => {
     ledgerActive ? workspaceView.returnToGraph : undefined,
     allowModelAction,
   );
-  const visibleDrawer = ledgerActive ? null : layout.activeLeftDrawer;
-  useLayoutEffect(() => setPreviewFlowStep(null), [visibleDrawer]);
+  const flowsVisible = !ledgerActive && layout.isFlowsDrawerOpen;
+  useLayoutEffect(() => setPreviewFlowStep(null), [flowsVisible]);
   return {
     viewMode,
     canvasLens,
@@ -252,8 +252,7 @@ export const useEditorSurfaces = (session: ModelSession) => {
     expandRightRail,
     toggleRightRail,
     layout,
-    directoryVisible: visibleDrawer === 'directory',
-    flowsVisible: visibleDrawer === 'flows',
+    flowsVisible,
   };
 };
 

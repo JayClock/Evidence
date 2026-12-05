@@ -15,10 +15,10 @@ const press = (init: KeyboardEventInit) => {
 };
 
 describe('useWorkspaceLayoutState', () => {
-  it('starts with the entity directory open but no tool drawer or overlay', () => {
+  it('starts with no drawer or overlay open', () => {
     const { result } = setup();
 
-    expect(result.current.activeLeftDrawer).toBe('directory');
+    expect(result.current.isFlowsDrawerOpen).toBe(false);
     expect(result.current.isProblemsPanelOpen).toBe(false);
     expect(result.current.isDeliveryOpen).toBe(false);
   });
@@ -31,6 +31,7 @@ describe('useWorkspaceLayoutState', () => {
     press({ key: '1', metaKey: true });
 
     expect(toggleLedger).toHaveBeenCalledTimes(2);
+    expect(result.current.isFlowsDrawerOpen).toBe(false);
     expect(result.current.isProblemsPanelOpen).toBe(false);
   });
 
@@ -45,20 +46,21 @@ describe('useWorkspaceLayoutState', () => {
     expect(result.current.isProblemsPanelOpen).toBe(false);
   });
 
-  it('uses one mutually exclusive drawer for Mod+3 and Mod+4', () => {
+  it('toggles the flow drawer with Mod+3 and leaves it unchanged with Mod+4', () => {
     const { result } = setup();
 
     press({ key: '3', metaKey: true });
-    expect(result.current.activeLeftDrawer).toBe('flows');
+    expect(result.current.isFlowsDrawerOpen).toBe(true);
     press({ key: '4', metaKey: true });
-    expect(result.current.activeLeftDrawer).toBe('directory');
+    expect(result.current.isFlowsDrawerOpen).toBe(true);
 
+    press({ key: '3', ctrlKey: true });
+    expect(result.current.isFlowsDrawerOpen).toBe(false);
     press({ key: '4', ctrlKey: true });
-    expect(result.current.activeLeftDrawer).toBeNull();
-    act(() => result.current.openLeftDrawer('flows'));
-    expect(result.current.activeLeftDrawer).toBe('flows');
-    act(() => result.current.closeLeftDrawer());
-    expect(result.current.activeLeftDrawer).toBeNull();
+    expect(result.current.isFlowsDrawerOpen).toBe(false);
+
+    act(() => result.current.openFlowsDrawer());
+    expect(result.current.isFlowsDrawerOpen).toBe(true);
   });
 
   it('opens the problems panel on the finding it was asked for', () => {
@@ -91,7 +93,7 @@ describe('useWorkspaceLayoutState', () => {
       );
     });
 
-    expect(result.current.activeLeftDrawer).toBe('directory');
+    expect(result.current.isFlowsDrawerOpen).toBe(false);
     expect(toggleLedger).not.toHaveBeenCalled();
     act(() => input.remove());
   });

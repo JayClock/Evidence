@@ -38,6 +38,10 @@ describe('EditorScreen stage navigation', () => {
     expect(screen.queryByLabelText('密度')).toBeNull();
     const rail = within(screen.getByRole('navigation', { name: '活动导轨' }));
     expect(rail.queryByLabelText('总台账')).toBeNull();
+    expect(rail.queryByRole('button', { name: '业务要素目录' })).toBeNull();
+    expect(
+      screen.queryByRole('complementary', { name: '业务要素目录' }),
+    ).toBeNull();
     const ledger = within(
       screen.getByRole('banner', { name: '工作台顶栏' }),
     ).getByRole('radio', { name: '总台账' });
@@ -50,9 +54,6 @@ describe('EditorScreen stage navigation', () => {
       screen.getByRole('tab', { name: '全部对象 (8)', selected: true }),
     ).toBeVisible();
     expect(screen.getByRole('button', { name: '导出 CSV' })).toBeEnabled();
-    expect(
-      screen.queryByRole('complementary', { name: '业务要素目录' }),
-    ).toBeNull();
     expect(
       container.querySelector('[data-region="canvas-viewport"]'),
     ).toBeNull();
@@ -109,7 +110,7 @@ describe('EditorScreen stage navigation', () => {
     ).toHaveLength(1);
   });
 
-  it('opens diagnostics from the ledger and returns to the graph for graph-side rail tools', async () => {
+  it('keeps the ledger open for diagnostics and returns to the graph for flows', async () => {
     readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
@@ -118,10 +119,10 @@ describe('EditorScreen stage navigation', () => {
     fireEvent.keyDown(window, { key: '2', metaKey: true });
     expect(await screen.findByLabelText('模型检查结果')).toBeVisible();
     expect(ledger).toHaveAttribute('aria-checked', 'true');
-    fireEvent.keyDown(window, { key: '4', metaKey: true });
-    expect(
-      screen.getByRole('complementary', { name: '业务要素目录' }),
-    ).toBeVisible();
+    expect(fireEvent.keyDown(window, { key: '4', metaKey: true })).toBe(true);
+    expect(ledger).toHaveAttribute('aria-checked', 'true');
+    fireEvent.keyDown(window, { key: '3', metaKey: true });
+    expect(screen.getByRole('complementary', { name: '业务流' })).toBeVisible();
     expect(ledger).toHaveAttribute('aria-checked', 'false');
   });
 

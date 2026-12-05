@@ -16,7 +16,6 @@ import {
   useEntityLedger,
 } from '@evidence-poc/desktop-feature-ledger';
 import { ActivityRail } from '../components/layout/ActivityRail';
-import { EntityDrawer } from '../components/layout/EntityDrawer';
 import { FlowDrawer } from '../components/layout/FlowDrawer';
 import {
   DeliveryHub,
@@ -80,7 +79,6 @@ const EditorWorkspace = ({
     setRightRailCollapsed,
     workspaceRef,
     layout,
-    directoryVisible,
     flowsVisible,
   } = surfaces;
   const session = useEditorSession(
@@ -220,7 +218,6 @@ const EditorWorkspace = ({
             pressed={{
               diagnostics: layout.isProblemsPanelOpen,
               flows: flowsVisible,
-              directory: directoryVisible,
             }}
             onSelect={layout.toggleRailTab}
             badges={{
@@ -241,15 +238,6 @@ const EditorWorkspace = ({
                   }),
             }}
           />
-
-          {directoryVisible ? (
-            <EntityDrawer
-              diagnostics={diagnosticsStale ? undefined : diagnostics}
-              graph={state.graph}
-              selectedNodeId={primaryNodeIdOf(state.selection)}
-              onReveal={revealOnGraph}
-            />
-          ) : null}
 
           {flowsVisible && (
             <FlowDrawer

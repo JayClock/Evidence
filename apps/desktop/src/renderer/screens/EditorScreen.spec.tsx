@@ -114,9 +114,6 @@ describe('EditorScreen', () => {
     const rail = screen.getByRole('button', { name: '业务流' });
     expect(rail).toHaveTextContent('2');
     fireEvent.click(rail);
-    expect(
-      screen.queryByRole('complementary', { name: '业务要素目录' }),
-    ).toBeNull();
     const drawer = within(
       screen.getByRole('complementary', { name: '业务流' }),
     );
@@ -208,7 +205,7 @@ describe('EditorScreen', () => {
     expect(container.querySelector('[data-flow-role]')).toBeNull();
   });
 
-  it('returns from the ledger to the fitted flow after an earlier directory reveal', async () => {
+  it('returns from the ledger to the fitted flow after an earlier quick search reveal', async () => {
     preferReducedMotion();
     const width = vi
       .spyOn(HTMLElement.prototype, 'offsetWidth', 'get')
@@ -225,11 +222,11 @@ describe('EditorScreen', () => {
       <EditorScreen rootPath="/models/flow-return" />,
     );
     await readyCanvas();
-    fireEvent.click(
-      within(
-        screen.getByRole('complementary', { name: '业务要素目录' }),
-      ).getByRole('button', { name: /库存/ }),
-    );
+    fireEvent.keyDown(window, { key: 'k', metaKey: true });
+    fireEvent.change(await screen.findByLabelText('搜索命令或业务对象'), {
+      target: { value: '库存' },
+    });
+    fireEvent.click(screen.getByRole('option', { name: /库存/ }));
     const rail = screen.getByRole('button', { name: '业务流' });
     fireEvent.click(rail);
     fireEvent.click(
@@ -637,7 +634,7 @@ describe('EditorScreen', () => {
       within(screen.getByRole('navigation', { name: '活动导轨' })).getAllByRole(
         'button',
       ),
-    ).toHaveLength(3);
+    ).toHaveLength(2);
     expect(screen.getByText('权责履约 1')).toBeInTheDocument();
     expect(screen.getByText('上下文 2')).toBeInTheDocument();
   });
@@ -699,7 +696,7 @@ describe('EditorScreen', () => {
     expect(node).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('switches the ledger and still opens rail tools with Mod+1, Mod+2 and Mod+4', async () => {
+  it('switches the ledger and still opens rail tools with Mod+1, Mod+2 and Mod+3', async () => {
     readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
@@ -712,59 +709,8 @@ describe('EditorScreen', () => {
     fireEvent.keyDown(window, { key: '2', metaKey: true });
     expect(await screen.findByLabelText('模型检查结果')).toBeInTheDocument();
 
-    const directory = screen.getByRole('button', { name: '业务要素目录' });
-    expect(directory).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.keyDown(window, { key: '4', metaKey: true });
-    expect(
-      screen.queryByRole('complementary', { name: '业务要素目录' }),
-    ).toBeNull();
-    fireEvent.click(directory);
-    expect(
-      screen.getByRole('complementary', { name: '业务要素目录' }),
-    ).toBeVisible();
-  });
-
-  it('keeps selection in sync when locating an out-of-scope entity from its directory menu', async () => {
-    const api = readyProject();
-    const { container } = render(
-      <EditorScreen rootPath="/models/procurement" />,
-    );
-    await readyCanvas();
-    const directory = within(
-      screen.getByRole('complementary', { name: '业务要素目录' }),
-    );
-    expect(
-      directory.getByRole('heading', { name: '业务要素目录 (8)' }),
-    ).toBeVisible();
-    expect(directory.getByRole('heading', { name: '角色' })).toBeVisible();
-    const contract = directory.getByRole('button', { name: /采购协议/ });
-    const request = directory.getByRole('button', { name: /交付请求/ });
-    const contractNode = container.querySelector(
-      '[data-node-id="35f8cb1d-50ea-5a11-a3d0-20b967bfd12a"]',
-    );
-    if (contractNode === null)
-      throw new Error('Expected the contract on canvas');
-    fireEvent.click(contractNode);
-    expect(contract).toHaveAttribute('aria-current', 'true');
-    chooseOption(screen.getByLabelText('业务边界'), /商品目录/);
-    fireEvent.contextMenu(request);
-    fireEvent.click(
-      await screen.findByRole('menuitem', { name: '在画布中定位' }),
-    );
-    expect(request).toHaveAttribute('aria-current', 'true');
-    expect(contract).not.toHaveAttribute('aria-current');
-    expect(screen.getByLabelText('业务边界')).toHaveTextContent('全部');
-    expect(
-      container.querySelector(
-        '[data-node-id="9f790b4d-f91f-59f1-afa0-5408679f49dd"]',
-      ),
-    ).toHaveClass('ring-2');
-    expect(
-      within(screen.getByRole('banner', { name: '工作台顶栏' })).getByText(
-        /交付请求.*凭证/,
-      ),
-    ).toBeVisible();
-    expect(api.calls.persistence).toHaveLength(0);
+    fireEvent.keyDown(window, { key: '3', metaKey: true });
+    expect(screen.getByRole('complementary', { name: '业务流' })).toBeVisible();
   });
 
   it('keeps scope and view mode out of the document and undo history', async () => {

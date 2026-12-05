@@ -967,7 +967,6 @@ describe('Editor playback', () => {
     const node = container.querySelector(
       '[data-node-id="35f8cb1d-50ea-5a11-a3d0-20b967bfd12a"]',
     )!;
-    fireEvent.click(screen.getByRole('button', { name: '业务要素目录' }));
     fireEvent.click(node);
     const inspector = screen.getByRole('region', { name: '对象详情' });
     fireEvent.keyDown(node, { key: 'i', metaKey: true });
@@ -987,9 +986,6 @@ describe('Editor playback', () => {
     expect(screen.queryByRole('region', { name: '当前步叙事' })).toBeNull();
     expect(screen.queryByRole('region', { name: '业务故事' })).toBeNull();
     expect(screen.getByRole('region', { name: '模型总览' })).toBeVisible();
-    expect(
-      screen.queryByRole('complementary', { name: '业务要素目录' }),
-    ).toBeNull();
     expect(
       container.querySelector(
         '[data-node-id="35f8cb1d-50ea-5a11-a3d0-20b967bfd12a"]',

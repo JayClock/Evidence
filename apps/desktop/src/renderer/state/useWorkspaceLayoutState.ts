@@ -1,19 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 
-const ACTIVITY_RAIL_TABS = ['diagnostics', 'flows', 'directory'] as const;
+const ACTIVITY_RAIL_TABS = ['diagnostics', 'flows'] as const;
 export type ActivityRailTabId = (typeof ACTIVITY_RAIL_TABS)[number];
-export type LeftDrawer = 'directory' | 'flows';
 
 export interface WorkspaceLayoutState {
-  readonly activeLeftDrawer: LeftDrawer | null;
+  readonly isFlowsDrawerOpen: boolean;
   readonly isProblemsPanelOpen: boolean;
   readonly activeIssueId: string | null;
   readonly isDeliveryOpen: boolean;
 }
 
 export interface WorkspaceLayoutActions {
-  openLeftDrawer: (drawer: LeftDrawer) => void;
-  closeLeftDrawer: () => void;
+  openFlowsDrawer: () => void;
   toggleRailTab: (tab: ActivityRailTabId) => void;
   toggleProblemsPanel: () => void;
   openProblemsPanel: () => void;
@@ -30,7 +28,6 @@ export type WorkspaceLayoutController = WorkspaceLayoutState &
 export const RAIL_TAB_CHORDS: Record<ActivityRailTabId, string> = {
   diagnostics: '⌘+2',
   flows: '⌘+3',
-  directory: '⌘+4',
 };
 
 const isEditable = (target: EventTarget | null): boolean => {
@@ -65,35 +62,29 @@ export const useWorkspaceLayoutState = (
   returnToCanvas?: () => void,
   canOpenDelivery?: () => boolean,
 ): WorkspaceLayoutController => {
-  const [activeLeftDrawer, setActiveLeftDrawer] = useState<LeftDrawer | null>(
-    'directory',
-  );
+  const [isFlowsDrawerOpen, setFlowsDrawerOpen] = useState(false);
   const [isProblemsPanelOpen, setProblemsPanelOpen] = useState(false);
   const [activeIssueId, setActiveIssueId] = useState<string | null>(null);
   const [isDeliveryOpen, setDeliveryOpen] = useState(false);
 
-  const openLeftDrawer = useCallback(
-    (drawer: LeftDrawer) => {
-      returnToCanvas?.();
-      setActiveLeftDrawer(drawer);
-    },
-    [returnToCanvas],
-  );
-  const closeLeftDrawer = useCallback(() => setActiveLeftDrawer(null), []);
+  const openFlowsDrawer = useCallback(() => {
+    returnToCanvas?.();
+    setFlowsDrawerOpen(true);
+  }, [returnToCanvas]);
 
   /** Route clicks and shortcuts to the same workspace surfaces. */
   const toggleRailTab = useCallback(
     (tab: ActivityRailTabId) => {
-      if (tab === 'directory' || tab === 'flows') {
-        if (returnToCanvas) openLeftDrawer(tab);
-        else setActiveLeftDrawer((current) => (current === tab ? null : tab));
+      if (tab === 'flows') {
+        if (returnToCanvas) openFlowsDrawer();
+        else setFlowsDrawerOpen((open) => !open);
         return;
       }
 
       setActiveIssueId(null);
       setProblemsPanelOpen((open) => !open);
     },
-    [returnToCanvas, openLeftDrawer],
+    [returnToCanvas, openFlowsDrawer],
   );
 
   const toggleProblemsPanel = useCallback(() => {
@@ -162,9 +153,8 @@ export const useWorkspaceLayoutState = (
   }, [toggleLedger, toggleRailTab]);
 
   return {
-    activeLeftDrawer,
-    openLeftDrawer,
-    closeLeftDrawer,
+    isFlowsDrawerOpen,
+    openFlowsDrawer,
     isProblemsPanelOpen,
     activeIssueId,
     isDeliveryOpen,
