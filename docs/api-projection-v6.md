@@ -165,11 +165,28 @@ eligibility. A story step that executes an exception command identifies the
 breached request step through `basedOn` or a path parameter's `stepRef`. The
 compiler rejects ambiguous branches.
 
-## Read and write roles
+## Field ownership
 
 Only caller-owned attributes appear in POST input, with
-`additionalProperties: false`. Derived and service-time response fields are
-`readOnly`. The domain model records derivation rules and their targets.
+`additionalProperties: false`. The service allocates the modeled resource key
+`id` (`service-id`) before evaluating guards and derivations. The response marks
+`id` as required and `readOnly`. Its value matches the identity in `Location`
+and HAL `self`. Supplying `id` in a POST body returns `422 input.forbiddenField`.
+An operation with no caller-owned fields accepts `{}` and advertises an empty
+HAL-FORMS `properties` array.
+
+Business references such as `column_id` remain caller-owned when the caller
+chooses the referenced resource. Derived references and service-owned values
+and timestamps remain `readOnly`. Domain participant attributes default to
+domain-owned read-only fields, and fixtures use IDs from their domain service.
+
+Story `values.id` documents the identity used for offline replay and example
+responses. Omit it from `inputs` except in a test that explicitly probes the
+rejection. HTTP and Bruno acceptance bind the story's identity to the service's
+actual response ID and reuse it in subsequent references and assertions.
+
+## Read and write roles
+
 All five Role kinds have zero resource operations. Contract resource GETs admit
 both bound Party Roles played by participants. Fulfillment and breach POSTs
 require the bound `responsibleRoleRef`. Signing admits the bound parties when

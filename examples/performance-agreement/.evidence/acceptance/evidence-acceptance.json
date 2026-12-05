@@ -25,10 +25,10 @@
             },
             "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
             "dependencies": [],
+            "generatedId": "credit-quarter-and-year-agree",
             "inputs": {
               "annual_deadline": "2026-12-31T23:59:00Z",
               "fiscal_year": 2026,
-              "id": "credit-quarter-and-year-agree",
               "quarter_deadlines": [
                 "2026-03-31T23:59:00Z",
                 "2026-06-30T23:59:00Z",
@@ -206,6 +206,7 @@
                 },
                 "id": {
                   "description": "凭证编号",
+                  "readOnly": true,
                   "type": "string"
                 },
                 "quarter_deadlines": {
@@ -250,8 +251,8 @@
             "dependencies": [
               "credit-quarter-and-year#agree"
             ],
+            "generatedId": "credit-quarter-and-year-annual",
             "inputs": {
-              "id": "credit-quarter-and-year-annual",
               "required_count": 1
             },
             "navigation": {
@@ -406,6 +407,7 @@
                 },
                 "id": {
                   "description": "凭证编号",
+                  "readOnly": true,
                   "type": "string"
                 },
                 "requestState": {
@@ -470,8 +472,8 @@
             "dependencies": [
               "credit-quarter-and-year#agree"
             ],
+            "generatedId": "credit-quarter-and-year-quarter",
             "inputs": {
-              "id": "credit-quarter-and-year-quarter",
               "quarter": 1,
               "required_count": 1
             },
@@ -628,6 +630,7 @@
                 },
                 "id": {
                   "description": "凭证编号",
+                  "readOnly": true,
                   "type": "string"
                 },
                 "quarter": {
@@ -703,9 +706,8 @@
             "dependencies": [
               "credit-quarter-and-year#annual"
             ],
-            "inputs": {
-              "id": "credit-quarter-and-year-annual-confirmed"
-            },
+            "generatedId": "credit-quarter-and-year-annual-confirmed",
+            "inputs": {},
             "navigation": {
               "fromStepRef": "credit-quarter-and-year#annual",
               "kind": "follow-hal",
@@ -859,6 +861,7 @@
                 },
                 "id": {
                   "description": "凭证编号",
+                  "readOnly": true,
                   "type": "string"
                 },
                 "request_id": {
@@ -894,9 +897,8 @@
             "dependencies": [
               "credit-quarter-and-year#quarter"
             ],
-            "inputs": {
-              "id": "credit-quarter-and-year-quarter-confirmed"
-            },
+            "generatedId": "credit-quarter-and-year-quarter-confirmed",
+            "inputs": {},
             "navigation": {
               "fromStepRef": "credit-quarter-and-year#quarter",
               "kind": "follow-hal",
@@ -1050,6 +1052,7 @@
                 },
                 "id": {
                   "description": "凭证编号",
+                  "readOnly": true,
                   "type": "string"
                 },
                 "request_id": {
@@ -1092,8 +1095,8 @@
               "credit-quarter-and-year#quarter-confirmed",
               "credit-quarter-and-year#annual-confirmed"
             ],
+            "generatedId": "credit-quarter-and-year-achieved",
             "inputs": {
-              "id": "credit-quarter-and-year-achieved",
               "outcome_id": "warehouse-handover",
               "request_ids": [
                 "credit-quarter-and-year-quarter",
@@ -1263,6 +1266,7 @@
                 },
                 "id": {
                   "description": "凭证编号",
+                  "readOnly": true,
                   "type": "string"
                 },
                 "outcome_id": {
@@ -1310,9 +1314,7 @@
               "credit-quarter-and-year#quarter",
               "credit-quarter-and-year#achieved"
             ],
-            "inputs": {
-              "id": "credit-quarter-and-year-unreviewed-lock"
-            },
+            "inputs": {},
             "navigation": {
               "fromStepRef": "credit-quarter-and-year#quarter",
               "kind": "follow-hal",
@@ -1348,9 +1350,9 @@
               "credit-quarter-and-year#quarter",
               "credit-quarter-and-year#achieved"
             ],
+            "generatedId": "credit-quarter-and-year-review",
             "inputs": {
               "achievement_id": "credit-quarter-and-year-achieved",
-              "id": "credit-quarter-and-year-review",
               "quarter_id": "credit-quarter-and-year-quarter"
             },
             "navigation": {
@@ -1511,6 +1513,7 @@
                 },
                 "id": {
                   "description": "凭证编号",
+                  "readOnly": true,
                   "type": "string"
                 },
                 "quarter_id": {
@@ -1562,9 +1565,8 @@
             "dependencies": [
               "credit-quarter-and-year#review"
             ],
-            "inputs": {
-              "id": "credit-quarter-and-year-reviewed"
-            },
+            "generatedId": "credit-quarter-and-year-reviewed",
+            "inputs": {},
             "navigation": {
               "fromStepRef": "credit-quarter-and-year#review",
               "kind": "follow-hal",
@@ -1722,6 +1724,7 @@
                 },
                 "id": {
                   "description": "凭证编号",
+                  "readOnly": true,
                   "type": "string"
                 }
               },
@@ -1753,9 +1756,8 @@
               "credit-quarter-and-year#quarter",
               "credit-quarter-and-year#reviewed"
             ],
-            "inputs": {
-              "id": "credit-quarter-and-year-lock"
-            },
+            "generatedId": "credit-quarter-and-year-lock",
+            "inputs": {},
             "navigation": {
               "fromStepRef": "credit-quarter-and-year#quarter",
               "kind": "follow-hal",
@@ -1908,6 +1910,7 @@
                 },
                 "id": {
                   "description": "凭证编号",
+                  "readOnly": true,
                   "type": "string"
                 },
                 "review_id": {

@@ -207,6 +207,7 @@
           },
           "id": {
             "description": "凭证编号",
+            "readOnly": true,
             "type": "string"
           },
           "started_at": {
@@ -282,6 +283,7 @@
           },
           "id": {
             "description": "凭证编号",
+            "readOnly": true,
             "type": "string"
           },
           "origin": {
@@ -308,7 +310,7 @@
     }
   },
   "info": {
-    "description": "由履约模型直接投影的契约：业务上下文路径对应只可创建和读取的凭证，领域上下文为持久化主体与标的物聚合提供服务间只读支撑契约，其写生命周期由领域服务独立管理。\n派生值由服务端计算，业务时间由服务端打点，调用方不能提交或回填。",
+    "description": "由履约模型直接投影的契约：业务上下文路径对应只可创建和读取的凭证，领域上下文为持久化主体与标的物聚合提供服务间只读支撑契约，其写生命周期由领域服务独立管理。\n凭证主键由服务端生成，业务时间由服务端打点，派生值由服务端计算，调用方不能提交或回填。",
     "title": "货源撮合询价",
     "version": "1.0.0"
   },
@@ -396,7 +398,6 @@
                   "summary": "on-time-settlement#post-load",
                   "value": {
                     "destination": "杭州",
-                    "id": "on-time-settlement-post-load",
                     "origin": "宁波"
                   }
                 }
@@ -408,17 +409,12 @@
                     "description": "卸货地",
                     "type": "string"
                   },
-                  "id": {
-                    "description": "凭证编号",
-                    "type": "string"
-                  },
                   "origin": {
                     "description": "装货地",
                     "type": "string"
                   }
                 },
                 "required": [
-                  "id",
                   "origin",
                   "destination"
                 ],
@@ -478,6 +474,9 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "输入内容或业务角色不成立"
           }
         },
         "summary": "发起货源询价单，向对方征询方案",
@@ -573,7 +572,6 @@
                   "value": {
                     "base_minor": 80000,
                     "deliver_by": "2026-08-03T09:00:00Z",
-                    "id": "on-time-settlement-quote",
                     "surcharge_minor": 5000
                   }
                 }
@@ -600,10 +598,6 @@
                     "format": "date-time",
                     "type": "string"
                   },
-                  "id": {
-                    "description": "凭证编号",
-                    "type": "string"
-                  },
                   "surcharge_minor": {
                     "anyOf": [
                       {
@@ -620,7 +614,6 @@
                   }
                 },
                 "required": [
-                  "id",
                   "base_minor",
                   "surcharge_minor",
                   "deliver_by"

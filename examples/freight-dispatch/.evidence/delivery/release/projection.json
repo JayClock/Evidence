@@ -4,11 +4,6 @@
       "contentType": "application/json",
       "properties": [
         {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        },
-        {
           "name": "signoff_id",
           "prompt": "货主签收回执编号",
           "required": true
@@ -23,13 +18,7 @@
     },
     {
       "contentType": "application/json",
-      "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        }
-      ],
+      "properties": [],
       "rel": "ev:request-loading",
       "sourceRouteId": "route.confirm.ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
       "target": "/waybills/{contractId}/loading",
@@ -39,13 +28,7 @@
     },
     {
       "contentType": "application/json",
-      "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        }
-      ],
+      "properties": [],
       "rel": "ev:request-invoice",
       "sourceRouteId": "route.confirm.e3b3cdc3-ec40-5c50-83d4-d102866addd1",
       "target": "/freight-settlements/{contractId}/invoice",
@@ -55,13 +38,7 @@
     },
     {
       "contentType": "application/json",
-      "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        }
-      ],
+      "properties": [],
       "rel": "ev:request-unloading",
       "sourceRouteId": "route.confirm.95cd5e52-866e-57cf-8a99-44af5f80a176",
       "target": "/waybills/{contractId}/unloading",
@@ -71,13 +48,7 @@
     },
     {
       "contentType": "application/json",
-      "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        }
-      ],
+      "properties": [],
       "rel": "ev:request-cargo-signoff",
       "sourceRouteId": "route.confirm.3197146f-effb-5209-9879-6e8e738f3236",
       "target": "/waybills/{contractId}/cargo-signoff",
@@ -88,11 +59,6 @@
     {
       "contentType": "application/json",
       "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        },
         {
           "name": "signoff_id",
           "prompt": "货主签收回执编号",
@@ -109,11 +75,6 @@
     {
       "contentType": "application/json",
       "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        },
         {
           "name": "base_minor",
           "prompt": "基础运费",
@@ -142,11 +103,6 @@
     {
       "contentType": "application/json",
       "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        },
         {
           "name": "base_minor",
           "prompt": "基础运费",
@@ -182,11 +138,6 @@
       "contentType": "application/json",
       "properties": [
         {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        },
-        {
           "name": "signoff_id",
           "prompt": "货主签收回执编号",
           "required": true
@@ -201,13 +152,7 @@
     },
     {
       "contentType": "application/json",
-      "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        }
-      ],
+      "properties": [],
       "rel": "ev:request-loading",
       "sourceRouteId": "route.read.ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
       "target": "/waybills/{contractId}/loading",
@@ -217,13 +162,7 @@
     },
     {
       "contentType": "application/json",
-      "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        }
-      ],
+      "properties": [],
       "rel": "ev:request-invoice",
       "sourceRouteId": "route.read.e3b3cdc3-ec40-5c50-83d4-d102866addd1",
       "target": "/freight-settlements/{contractId}/invoice",
@@ -233,13 +172,7 @@
     },
     {
       "contentType": "application/json",
-      "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        }
-      ],
+      "properties": [],
       "rel": "ev:request-unloading",
       "sourceRouteId": "route.read.95cd5e52-866e-57cf-8a99-44af5f80a176",
       "target": "/waybills/{contractId}/unloading",
@@ -249,13 +182,7 @@
     },
     {
       "contentType": "application/json",
-      "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        }
-      ],
+      "properties": [],
       "rel": "ev:request-cargo-signoff",
       "sourceRouteId": "route.read.3197146f-effb-5209-9879-6e8e738f3236",
       "target": "/waybills/{contractId}/cargo-signoff",
@@ -266,11 +193,6 @@
     {
       "contentType": "application/json",
       "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        },
         {
           "name": "signoff_id",
           "prompt": "货主签收回执编号",
@@ -286,13 +208,7 @@
     },
     {
       "contentType": "application/json",
-      "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        }
-      ],
+      "properties": [],
       "rel": "ev:request-freight-payment",
       "sourceRouteId": "route.read.ea172db3-7015-55ca-b76d-eddaadc8c3f8",
       "target": "/freight-settlements/{contractId}/freight-payment",
@@ -302,13 +218,7 @@
     },
     {
       "contentType": "application/json",
-      "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        }
-      ],
+      "properties": [],
       "rel": "ev:request-invoice",
       "sourceRouteId": "route.read.ea172db3-7015-55ca-b76d-eddaadc8c3f8",
       "target": "/freight-settlements/{contractId}/invoice",
@@ -318,13 +228,7 @@
     },
     {
       "contentType": "application/json",
-      "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        }
-      ],
+      "properties": [],
       "rel": "ev:request-cargo-signoff",
       "sourceRouteId": "route.read.7d907933-1d49-5cf9-938b-3e695b1a4e7b",
       "target": "/waybills/{contractId}/cargo-signoff",
@@ -334,13 +238,7 @@
     },
     {
       "contentType": "application/json",
-      "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        }
-      ],
+      "properties": [],
       "rel": "ev:request-dispatch",
       "sourceRouteId": "route.read.7d907933-1d49-5cf9-938b-3e695b1a4e7b",
       "target": "/waybills/{contractId}/dispatch",
@@ -350,13 +248,7 @@
     },
     {
       "contentType": "application/json",
-      "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        }
-      ],
+      "properties": [],
       "rel": "ev:request-loading",
       "sourceRouteId": "route.read.7d907933-1d49-5cf9-938b-3e695b1a4e7b",
       "target": "/waybills/{contractId}/loading",
@@ -366,13 +258,7 @@
     },
     {
       "contentType": "application/json",
-      "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        }
-      ],
+      "properties": [],
       "rel": "ev:request-unloading",
       "sourceRouteId": "route.read.7d907933-1d49-5cf9-938b-3e695b1a4e7b",
       "target": "/waybills/{contractId}/unloading",
@@ -383,11 +269,6 @@
     {
       "contentType": "application/json",
       "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        },
         {
           "name": "base_minor",
           "prompt": "基础运费",
@@ -423,11 +304,6 @@
       "contentType": "application/json",
       "properties": [
         {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        },
-        {
           "name": "seal_id",
           "prompt": "货主签收的封签号",
           "required": true
@@ -442,13 +318,7 @@
     },
     {
       "contentType": "application/json",
-      "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        }
-      ],
+      "properties": [],
       "rel": "ev:confirm-dispatch",
       "sourceRouteId": "route.read.b825defb-c148-50ee-b88f-1ecc27c0f465",
       "target": "/waybills/{contractId}/dispatch/confirmation",
@@ -458,13 +328,7 @@
     },
     {
       "contentType": "application/json",
-      "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        }
-      ],
+      "properties": [],
       "rel": "ev:confirm-freight-payment",
       "sourceRouteId": "route.read.107e3743-f9cc-5238-808b-121c32be78f7",
       "target": "/freight-settlements/{contractId}/freight-payment/confirmation",
@@ -475,11 +339,6 @@
     {
       "contentType": "application/json",
       "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        },
         {
           "name": "invoice_number",
           "prompt": "发票号码",
@@ -497,11 +356,6 @@
       "contentType": "application/json",
       "properties": [
         {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        },
-        {
           "name": "seal_id",
           "prompt": "装货封签号",
           "required": true
@@ -518,11 +372,6 @@
       "contentType": "application/json",
       "properties": [
         {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        },
-        {
           "name": "seal_id",
           "prompt": "卸货核验的封签号",
           "required": true
@@ -538,11 +387,6 @@
     {
       "contentType": "application/json",
       "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        },
         {
           "name": "base_minor",
           "prompt": "基础运费",
@@ -572,11 +416,6 @@
       "contentType": "application/json",
       "properties": [
         {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        },
-        {
           "name": "seal_id",
           "prompt": "货主签收的封签号",
           "required": true
@@ -591,13 +430,7 @@
     },
     {
       "contentType": "application/json",
-      "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        }
-      ],
+      "properties": [],
       "rel": "ev:confirm-dispatch",
       "sourceRouteId": "route.request.b825defb-c148-50ee-b88f-1ecc27c0f465",
       "target": "/waybills/{contractId}/dispatch/confirmation",
@@ -607,13 +440,7 @@
     },
     {
       "contentType": "application/json",
-      "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        }
-      ],
+      "properties": [],
       "rel": "ev:confirm-freight-payment",
       "sourceRouteId": "route.request.107e3743-f9cc-5238-808b-121c32be78f7",
       "target": "/freight-settlements/{contractId}/freight-payment/confirmation",
@@ -624,11 +451,6 @@
     {
       "contentType": "application/json",
       "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        },
         {
           "name": "invoice_number",
           "prompt": "发票号码",
@@ -646,11 +468,6 @@
       "contentType": "application/json",
       "properties": [
         {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        },
-        {
           "name": "seal_id",
           "prompt": "装货封签号",
           "required": true
@@ -667,11 +484,6 @@
       "contentType": "application/json",
       "properties": [
         {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        },
-        {
           "name": "seal_id",
           "prompt": "卸货核验的封签号",
           "required": true
@@ -686,13 +498,7 @@
     },
     {
       "contentType": "application/json",
-      "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        }
-      ],
+      "properties": [],
       "rel": "ev:request-cargo-signoff",
       "sourceRouteId": "route.sign-from-f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b.7d907933-1d49-5cf9-938b-3e695b1a4e7b",
       "target": "/waybills/{contractId}/cargo-signoff",
@@ -702,13 +508,7 @@
     },
     {
       "contentType": "application/json",
-      "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        }
-      ],
+      "properties": [],
       "rel": "ev:request-dispatch",
       "sourceRouteId": "route.sign-from-f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b.7d907933-1d49-5cf9-938b-3e695b1a4e7b",
       "target": "/waybills/{contractId}/dispatch",
@@ -718,13 +518,7 @@
     },
     {
       "contentType": "application/json",
-      "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        }
-      ],
+      "properties": [],
       "rel": "ev:request-loading",
       "sourceRouteId": "route.sign-from-f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b.7d907933-1d49-5cf9-938b-3e695b1a4e7b",
       "target": "/waybills/{contractId}/loading",
@@ -734,13 +528,7 @@
     },
     {
       "contentType": "application/json",
-      "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        }
-      ],
+      "properties": [],
       "rel": "ev:request-unloading",
       "sourceRouteId": "route.sign-from-f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b.7d907933-1d49-5cf9-938b-3e695b1a4e7b",
       "target": "/waybills/{contractId}/unloading",
@@ -750,13 +538,7 @@
     },
     {
       "contentType": "application/json",
-      "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        }
-      ],
+      "properties": [],
       "rel": "ev:request-freight-payment",
       "sourceRouteId": "route.sign.ea172db3-7015-55ca-b76d-eddaadc8c3f8",
       "target": "/freight-settlements/{contractId}/freight-payment",
@@ -766,13 +548,7 @@
     },
     {
       "contentType": "application/json",
-      "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        }
-      ],
+      "properties": [],
       "rel": "ev:request-invoice",
       "sourceRouteId": "route.sign.ea172db3-7015-55ca-b76d-eddaadc8c3f8",
       "target": "/freight-settlements/{contractId}/invoice",
@@ -902,7 +678,7 @@
   ],
   "diagnostics": [],
   "digests": {
-    "model": "sha256:12caa4caa40865060214bc83443c9a51a42fbc1327f179f40ceb5c0398727018"
+    "model": "sha256:d3ce6c3b5307ad8fecbbe221c581c7feedcf170640a0b61e85e1ea37d390079c"
   },
   "hypermedia": [
     {
@@ -2378,6 +2154,7 @@
             },
             "id": {
               "description": "凭证编号",
+              "readOnly": true,
               "type": "string"
             },
             "seal_id": {
@@ -2433,6 +2210,7 @@
             },
             "id": {
               "description": "凭证编号",
+              "readOnly": true,
               "type": "string"
             }
           },
@@ -2497,6 +2275,7 @@
             },
             "id": {
               "description": "凭证编号",
+              "readOnly": true,
               "type": "string"
             },
             "paid_minor": {
@@ -2578,6 +2357,7 @@
             },
             "id": {
               "description": "凭证编号",
+              "readOnly": true,
               "type": "string"
             },
             "invoice_number": {
@@ -2644,6 +2424,7 @@
             },
             "id": {
               "description": "凭证编号",
+              "readOnly": true,
               "type": "string"
             },
             "seal_id": {
@@ -2714,6 +2495,7 @@
             },
             "id": {
               "description": "凭证编号",
+              "readOnly": true,
               "type": "string"
             },
             "late_days": {
@@ -2796,6 +2578,7 @@
             },
             "id": {
               "description": "凭证编号",
+              "readOnly": true,
               "type": "string"
             },
             "payable_minor": {
@@ -2930,6 +2713,7 @@
             },
             "id": {
               "description": "凭证编号",
+              "readOnly": true,
               "type": "string"
             },
             "signed_at": {
@@ -3022,6 +2806,7 @@
             },
             "id": {
               "description": "凭证编号",
+              "readOnly": true,
               "type": "string"
             },
             "started_at": {
@@ -3109,6 +2894,7 @@
             },
             "id": {
               "description": "凭证编号",
+              "readOnly": true,
               "type": "string"
             },
             "requestState": {
@@ -3170,6 +2956,7 @@
             },
             "id": {
               "description": "凭证编号",
+              "readOnly": true,
               "type": "string"
             },
             "requestState": {
@@ -3249,6 +3036,7 @@
             },
             "id": {
               "description": "凭证编号",
+              "readOnly": true,
               "type": "string"
             },
             "requestState": {
@@ -3328,6 +3116,7 @@
             },
             "id": {
               "description": "凭证编号",
+              "readOnly": true,
               "type": "string"
             },
             "requestState": {
@@ -3389,6 +3178,7 @@
             },
             "id": {
               "description": "凭证编号",
+              "readOnly": true,
               "type": "string"
             },
             "requestState": {
@@ -3450,6 +3240,7 @@
             },
             "id": {
               "description": "凭证编号",
+              "readOnly": true,
               "type": "string"
             },
             "requestState": {
@@ -3517,6 +3308,7 @@
             },
             "id": {
               "description": "凭证编号",
+              "readOnly": true,
               "type": "string"
             },
             "origin": {
@@ -3543,7 +3335,7 @@
       }
     },
     "info": {
-      "description": "由履约模型直接投影的契约：业务上下文路径对应只可创建和读取的凭证，领域上下文为持久化主体与标的物聚合提供服务间只读支撑契约，其写生命周期由领域服务独立管理。\n派生值由服务端计算，业务时间由服务端打点，调用方不能提交或回填。",
+      "description": "由履约模型直接投影的契约：业务上下文路径对应只可创建和读取的凭证，领域上下文为持久化主体与标的物聚合提供服务间只读支撑契约，其写生命周期由领域服务独立管理。\n凭证主键由服务端生成，业务时间由服务端打点，派生值由服务端计算，调用方不能提交或回填。",
       "title": "三方货运调度与托运履约",
       "version": "1.0.0"
     },
@@ -4204,7 +3996,6 @@
                     "description": "运费支付方（托运货主）核对《货主签收回执》和《卸货送达回执》，向结算开票方（货运撮合平台）签发《运费结算单》。本票逾期2天，扣款50元，应付运费800元。",
                     "summary": "late-settlement#settle",
                     "value": {
-                      "id": "late-settlement-settle",
                       "signoff_id": "late-settlement-signed"
                     }
                   },
@@ -4212,7 +4003,6 @@
                     "description": "运费支付方（托运货主）核对《货主签收回执》和《卸货送达回执》，向结算开票方（货运撮合平台）签发《运费结算单》。本票按时送达，逾期扣款为0元，应付运费850元。",
                     "summary": "on-time-settlement#settle",
                     "value": {
-                      "id": "on-time-settlement-settle",
                       "signoff_id": "on-time-settlement-signed"
                     }
                   }
@@ -4220,17 +4010,12 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
-                    "id": {
-                      "description": "凭证编号",
-                      "type": "string"
-                    },
                     "signoff_id": {
                       "description": "货主签收回执编号",
                       "type": "string"
                     }
                   },
                   "required": [
-                    "id",
                     "signoff_id"
                   ],
                   "type": "object"
@@ -4459,29 +4244,17 @@
                   "route_request_request_freight-payment_late-settlement_bill_1": {
                     "description": "结算开票方按《运费结算单》向运费支付方发出《运费支付申请》，请付800元。付款申请有效至8月5日 13:00（UTC）。",
                     "summary": "late-settlement#bill",
-                    "value": {
-                      "id": "late-settlement-bill"
-                    }
+                    "value": {}
                   },
                   "route_request_request_freight-payment_on-time-settlement_bill_2": {
                     "description": "结算开票方按《运费结算单》向运费支付方发出《运费支付申请》，请付850元。付款申请有效至8月4日 03:00（UTC）。",
                     "summary": "on-time-settlement#bill",
-                    "value": {
-                      "id": "on-time-settlement-bill"
-                    }
+                    "value": {}
                   }
                 },
                 "schema": {
                   "additionalProperties": false,
-                  "properties": {
-                    "id": {
-                      "description": "凭证编号",
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "id"
-                  ],
+                  "properties": {},
                   "type": "object"
                 }
               }
@@ -4597,44 +4370,30 @@
                     "description": "运费支付方收到《运费支付申请》，尝试向结算开票方提交《运费支付回执》。付款方自行填入实付0.01元，这次填报预期不予受理。",
                     "summary": "late-settlement#forged-payment",
                     "value": {
-                      "id": "late-settlement-forged-payment",
                       "paid_minor": 1
                     }
                   },
                   "route_confirm_confirmation_freight-payment_late-settlement_paid_2": {
                     "description": "运费支付方按《运费支付申请》向结算开票方付款，并出具《运费支付回执》。回执确认本次实付800元。",
                     "summary": "late-settlement#paid",
-                    "value": {
-                      "id": "late-settlement-paid"
-                    }
+                    "value": {}
                   },
                   "route_confirm_confirmation_freight-payment_on-time-settlement_forged-payment_3": {
                     "description": "运费支付方收到《运费支付申请》，尝试向结算开票方提交《运费支付回执》。付款方自行填入实付0.01元，这次填报预期不予受理。",
                     "summary": "on-time-settlement#forged-payment",
                     "value": {
-                      "id": "on-time-settlement-forged-payment",
                       "paid_minor": 1
                     }
                   },
                   "route_confirm_confirmation_freight-payment_on-time-settlement_paid_4": {
                     "description": "运费支付方按《运费支付申请》向结算开票方付款，并出具《运费支付回执》。回执确认本次实付850元。",
                     "summary": "on-time-settlement#paid",
-                    "value": {
-                      "id": "on-time-settlement-paid"
-                    }
+                    "value": {}
                   }
                 },
                 "schema": {
                   "additionalProperties": false,
-                  "properties": {
-                    "id": {
-                      "description": "凭证编号",
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "id"
-                  ],
+                  "properties": {},
                   "type": "object"
                 }
               }
@@ -4784,29 +4543,17 @@
                   "route_request_request_invoice_late-settlement_invoice_1": {
                     "description": "运费支付方凭《运费支付回执》向结算开票方提交《运费开票申请》，请按实付的800元开票。申请有效至8月6日 15:00（UTC）。",
                     "summary": "late-settlement#invoice",
-                    "value": {
-                      "id": "late-settlement-invoice"
-                    }
+                    "value": {}
                   },
                   "route_request_request_invoice_on-time-settlement_invoice_2": {
                     "description": "运费支付方凭《运费支付回执》向结算开票方提交《运费开票申请》，请按实付的850元开票。申请有效至8月5日 05:00（UTC）。",
                     "summary": "on-time-settlement#invoice",
-                    "value": {
-                      "id": "on-time-settlement-invoice"
-                    }
+                    "value": {}
                   }
                 },
                 "schema": {
                   "additionalProperties": false,
-                  "properties": {
-                    "id": {
-                      "description": "凭证编号",
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "id"
-                  ],
+                  "properties": {},
                   "type": "object"
                 }
               }
@@ -4922,7 +4669,6 @@
                     "description": "结算开票方尝试就同一笔运费再次向运费支付方开具《运费发票》。这笔运费已有发票 INV-882，重复开票预期不予受理。",
                     "summary": "late-settlement#duplicate-invoice",
                     "value": {
-                      "id": "late-settlement-duplicate-invoice",
                       "invoice_number": "INV-duplicate"
                     }
                   },
@@ -4930,7 +4676,6 @@
                     "description": "结算开票方按《运费开票申请》向运费支付方开具《运费发票》。发票号码为 INV-882，票面金额为800元。",
                     "summary": "late-settlement#issued",
                     "value": {
-                      "id": "late-settlement-issued",
                       "invoice_number": "INV-882"
                     }
                   },
@@ -4938,7 +4683,6 @@
                     "description": "结算开票方尝试就同一笔运费再次向运费支付方开具《运费发票》。这笔运费已有发票 INV-881，重复开票预期不予受理。",
                     "summary": "on-time-settlement#duplicate-invoice",
                     "value": {
-                      "id": "on-time-settlement-duplicate-invoice",
                       "invoice_number": "INV-duplicate"
                     }
                   },
@@ -4946,7 +4690,6 @@
                     "description": "结算开票方按《运费开票申请》向运费支付方开具《运费发票》。发票号码为 INV-881，票面金额为850元。",
                     "summary": "on-time-settlement#issued",
                     "value": {
-                      "id": "on-time-settlement-issued",
                       "invoice_number": "INV-881"
                     }
                   }
@@ -4954,17 +4697,12 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
-                    "id": {
-                      "description": "凭证编号",
-                      "type": "string"
-                    },
                     "invoice_number": {
                       "description": "发票号码",
                       "type": "string"
                     }
                   },
                   "required": [
-                    "id",
                     "invoice_number"
                   ],
                   "type": "object"
@@ -5313,7 +5051,6 @@
                     "summary": "on-time-settlement#post-load",
                     "value": {
                       "destination": "杭州",
-                      "id": "on-time-settlement-post-load",
                       "origin": "宁波"
                     }
                   }
@@ -5325,17 +5062,12 @@
                       "description": "卸货地",
                       "type": "string"
                     },
-                    "id": {
-                      "description": "凭证编号",
-                      "type": "string"
-                    },
                     "origin": {
                       "description": "装货地",
                       "type": "string"
                     }
                   },
                   "required": [
-                    "id",
                     "origin",
                     "destination"
                   ],
@@ -5395,6 +5127,9 @@
                   }
                 }
               }
+            },
+            "422": {
+              "description": "输入内容或业务角色不成立"
             }
           },
           "summary": "发起货源询价单，向对方征询方案",
@@ -5490,7 +5225,6 @@
                     "value": {
                       "base_minor": 80000,
                       "deliver_by": "2026-08-03T09:00:00Z",
-                      "id": "on-time-settlement-quote",
                       "surcharge_minor": 5000
                     }
                   }
@@ -5517,10 +5251,6 @@
                       "format": "date-time",
                       "type": "string"
                     },
-                    "id": {
-                      "description": "凭证编号",
-                      "type": "string"
-                    },
                     "surcharge_minor": {
                       "anyOf": [
                         {
@@ -5537,7 +5267,6 @@
                     }
                   },
                   "required": [
-                    "id",
                     "base_minor",
                     "surcharge_minor",
                     "deliver_by"
@@ -5637,7 +5366,6 @@
                       "base_minor": 80000,
                       "daily_penalty_minor": 2500,
                       "deliver_by": "2026-08-03T09:00:00Z",
-                      "id": "on-time-settlement-waybill",
                       "surcharge_minor": 5000
                     }
                   }
@@ -5678,10 +5406,6 @@
                       "format": "date-time",
                       "type": "string"
                     },
-                    "id": {
-                      "description": "凭证编号",
-                      "type": "string"
-                    },
                     "surcharge_minor": {
                       "anyOf": [
                         {
@@ -5698,7 +5422,6 @@
                     }
                   },
                   "required": [
-                    "id",
                     "base_minor",
                     "surcharge_minor",
                     "deliver_by",
@@ -6223,29 +5946,17 @@
                   "route_request_request_cargo-signoff_late-settlement_ask-signoff_1": {
                     "description": "承运方凭《卸货送达回执》向托运方发出《货物签收申请》，请核对封签并签收。签收申请有效至8月5日 11:00（UTC）。",
                     "summary": "late-settlement#ask-signoff",
-                    "value": {
-                      "id": "late-settlement-ask-signoff"
-                    }
+                    "value": {}
                   },
                   "route_request_request_cargo-signoff_on-time-settlement_ask-signoff_2": {
                     "description": "承运方凭《卸货送达回执》向托运方发出《货物签收申请》，请核对封签并签收。签收申请有效至8月4日 01:00（UTC）。",
                     "summary": "on-time-settlement#ask-signoff",
-                    "value": {
-                      "id": "on-time-settlement-ask-signoff"
-                    }
+                    "value": {}
                   }
                 },
                 "schema": {
                   "additionalProperties": false,
-                  "properties": {
-                    "id": {
-                      "description": "凭证编号",
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "id"
-                  ],
+                  "properties": {},
                   "type": "object"
                 }
               }
@@ -6361,7 +6072,6 @@
                     "description": "托运方按《货物签收申请》核对封签 seal-381，向承运方签发《货主签收回执》。签收时间为8月4日 12:00（UTC）。",
                     "summary": "late-settlement#signed",
                     "value": {
-                      "id": "late-settlement-signed",
                       "seal_id": "seal-381"
                     }
                   },
@@ -6369,7 +6079,6 @@
                     "description": "托运方按《货物签收申请》核对封签 seal-381，向承运方签发《货主签收回执》。签收时间为8月3日 02:00（UTC）。",
                     "summary": "on-time-settlement#signed",
                     "value": {
-                      "id": "on-time-settlement-signed",
                       "seal_id": "seal-381"
                     }
                   }
@@ -6377,17 +6086,12 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
-                    "id": {
-                      "description": "凭证编号",
-                      "type": "string"
-                    },
                     "seal_id": {
                       "description": "货主签收的封签号",
                       "type": "string"
                     }
                   },
                   "required": [
-                    "id",
                     "seal_id"
                   ],
                   "type": "object"
@@ -6516,22 +6220,12 @@
                   "route_request_request_dispatch_on-time-settlement_dispatch_1": {
                     "description": "托运方凭《货物运单》向承运方提交《撮合确认申请》，请核实司机接单情况。申请有效至8月2日 12:00（UTC）。",
                     "summary": "on-time-settlement#dispatch",
-                    "value": {
-                      "id": "on-time-settlement-dispatch"
-                    }
+                    "value": {}
                   }
                 },
                 "schema": {
                   "additionalProperties": false,
-                  "properties": {
-                    "id": {
-                      "description": "凭证编号",
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "id"
-                  ],
+                  "properties": {},
                   "type": "object"
                 }
               }
@@ -6620,22 +6314,12 @@
                   "route_confirm_confirmation_dispatch_on-time-settlement_matched_1": {
                     "description": "撮合服务商核对《撮合确认申请》，向托运方出具《平台撮合回执》。本次派车的流水号为 dispatch-381。",
                     "summary": "on-time-settlement#matched",
-                    "value": {
-                      "id": "on-time-settlement-matched"
-                    }
+                    "value": {}
                   }
                 },
                 "schema": {
                   "additionalProperties": false,
-                  "properties": {
-                    "id": {
-                      "description": "凭证编号",
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "id"
-                  ],
+                  "properties": {},
                   "type": "object"
                 }
               }
@@ -6795,22 +6479,12 @@
                   "route_request_request_loading_on-time-settlement_load_1": {
                     "description": "托运方凭《平台撮合回执》向承运方发出《装货申请》，安排司机装货。申请截止时间为8月2日 13:00（UTC）。",
                     "summary": "on-time-settlement#load",
-                    "value": {
-                      "id": "on-time-settlement-load"
-                    }
+                    "value": {}
                   }
                 },
                 "schema": {
                   "additionalProperties": false,
-                  "properties": {
-                    "id": {
-                      "description": "凭证编号",
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "id"
-                  ],
+                  "properties": {},
                   "type": "object"
                 }
               }
@@ -6900,7 +6574,6 @@
                     "description": "承运方按《装货申请》装货，向托运方出具《装货打卡凭证》。凭证记录了封签 seal-381 和装货时间8月1日 14:00（UTC）。",
                     "summary": "on-time-settlement#loaded",
                     "value": {
-                      "id": "on-time-settlement-loaded",
                       "seal_id": "seal-381"
                     }
                   }
@@ -6908,17 +6581,12 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
-                    "id": {
-                      "description": "凭证编号",
-                      "type": "string"
-                    },
                     "seal_id": {
                       "description": "装货封签号",
                       "type": "string"
                     }
                   },
                   "required": [
-                    "id",
                     "seal_id"
                   ],
                   "type": "object"
@@ -7016,22 +6684,12 @@
                   "route_request_request_unloading_on-time-settlement_unload_1": {
                     "description": "托运方凭《装货打卡凭证》向承运方提交《卸货送达申请》。这票货物须在8月3日 09:00（UTC）前送达卸货。",
                     "summary": "on-time-settlement#unload",
-                    "value": {
-                      "id": "on-time-settlement-unload"
-                    }
+                    "value": {}
                   }
                 },
                 "schema": {
                   "additionalProperties": false,
-                  "properties": {
-                    "id": {
-                      "description": "凭证编号",
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "id"
-                  ],
+                  "properties": {},
                   "type": "object"
                 }
               }
@@ -7121,7 +6779,6 @@
                     "description": "承运方（承运司机）按《卸货送达申请》核对封签 seal-381，在8月4日 11:00（UTC）向托运方（托运货主）出具《卸货送达回执》。本次卸货比申请截止时间晚26小时，回执记为逾期2天。",
                     "summary": "late-settlement#arrived",
                     "value": {
-                      "id": "late-settlement-arrived",
                       "seal_id": "seal-381"
                     }
                   },
@@ -7129,7 +6786,6 @@
                     "description": "承运方按《卸货送达申请》核对封签 seal-381，在8月3日 01:00（UTC）向托运方出具《卸货送达回执》。实际卸货时间早于申请截止时间，回执记为逾期0天。",
                     "summary": "on-time-settlement#arrived",
                     "value": {
-                      "id": "on-time-settlement-arrived",
                       "seal_id": "seal-381"
                     }
                   }
@@ -7137,17 +6793,12 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
-                    "id": {
-                      "description": "凭证编号",
-                      "type": "string"
-                    },
                     "seal_id": {
                       "description": "卸货核验的封签号",
                       "type": "string"
                     }
                   },
                   "required": [
-                    "id",
                     "seal_id"
                   ],
                   "type": "object"
@@ -7349,14 +7000,6 @@
       "exposure": "external",
       "fields": [
         {
-          "label": "凭证编号",
-          "meaning": "凭证编号",
-          "name": "id",
-          "reason": "caller",
-          "required": true,
-          "valueType": "id"
-        },
-        {
           "label": "装货地",
           "meaning": "装货地",
           "name": "origin",
@@ -7392,7 +7035,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -7443,6 +7086,10 @@
           "description": "发起货源询价单，向对方征询方案",
           "entityRef": "bfc51985-7014-55f1-bc0c-b0c7a40126b1",
           "status": 201
+        },
+        {
+          "description": "输入内容或业务角色不成立",
+          "status": 422
         }
       ],
       "rules": [
@@ -7460,6 +7107,16 @@
             "attribute": "expired_at",
             "entityRef": "bfc51985-7014-55f1-bc0c-b0c7a40126b1"
           }
+        }
+      ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
         }
       ],
       "serviceValues": [],
@@ -7519,14 +7176,6 @@
       "exposure": "external",
       "fields": [
         {
-          "label": "凭证编号",
-          "meaning": "凭证编号",
-          "name": "id",
-          "reason": "caller",
-          "required": true,
-          "valueType": "id"
-        },
-        {
           "label": "基础运费",
           "meaning": "基础运费，单位为人民币分",
           "name": "base_minor",
@@ -7570,7 +7219,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -7657,6 +7306,16 @@
           }
         }
       ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
+        }
+      ],
       "serviceValues": [],
       "shape": "singleton",
       "stamped": [
@@ -7733,7 +7392,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -7815,6 +7474,16 @@
           }
         }
       ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
+        }
+      ],
       "serviceValues": [],
       "shape": "collection",
       "stamped": [
@@ -7890,7 +7559,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -7964,6 +7633,16 @@
           }
         }
       ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
+        }
+      ],
       "serviceValues": [],
       "shape": "collection",
       "stamped": [
@@ -8008,7 +7687,6 @@
           },
           "expectedStatus": 422,
           "inputs": {
-            "id": "late-settlement-forged-payment",
             "paid_minor": 1
           },
           "label": "late-settlement#forged-payment",
@@ -8040,7 +7718,6 @@
           },
           "expectedStatus": 422,
           "inputs": {
-            "id": "on-time-settlement-forged-payment",
             "paid_minor": 1
           },
           "label": "on-time-settlement#forged-payment",
@@ -8067,16 +7744,7 @@
         }
       ],
       "exposure": "external",
-      "fields": [
-        {
-          "label": "凭证编号",
-          "meaning": "凭证编号",
-          "name": "id",
-          "reason": "caller",
-          "required": true,
-          "valueType": "id"
-        }
-      ],
+      "fields": [],
       "id": "route.confirm.e3b3cdc3-ec40-5c50-83d4-d102866addd1",
       "itemPath": "/freight-payment-confirmations/{freightPaymentConfirmationId}",
       "method": "POST",
@@ -8096,7 +7764,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -8159,6 +7827,16 @@
           }
         }
       ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
+        }
+      ],
       "serviceValues": [],
       "shape": "singleton",
       "stamped": [
@@ -8217,7 +7895,6 @@
           },
           "expectedStatus": 409,
           "inputs": {
-            "id": "late-settlement-duplicate-invoice",
             "invoice_number": "INV-duplicate"
           },
           "label": "late-settlement#duplicate-invoice",
@@ -8250,7 +7927,6 @@
           },
           "expectedStatus": 409,
           "inputs": {
-            "id": "on-time-settlement-duplicate-invoice",
             "invoice_number": "INV-duplicate"
           },
           "label": "on-time-settlement#duplicate-invoice",
@@ -8265,14 +7941,6 @@
       ],
       "exposure": "external",
       "fields": [
-        {
-          "label": "凭证编号",
-          "meaning": "凭证编号",
-          "name": "id",
-          "reason": "caller",
-          "required": true,
-          "valueType": "id"
-        },
         {
           "label": "发票号码",
           "meaning": "发票号码",
@@ -8301,7 +7969,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -8370,6 +8038,16 @@
             "attribute": "invoiced_minor",
             "entityRef": "a8a02748-5b96-5a8c-a0c5-c486d7d9e858"
           }
+        }
+      ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
         }
       ],
       "serviceValues": [],
@@ -8458,7 +8136,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -8514,6 +8192,16 @@
             "attribute": "paid_minor",
             "entityRef": "e3b3cdc3-ec40-5c50-83d4-d102866addd1"
           }
+        }
+      ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
         }
       ],
       "serviceValues": [],
@@ -8604,7 +8292,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -8668,6 +8356,16 @@
             "attribute": "invoiced_minor",
             "entityRef": "a8a02748-5b96-5a8c-a0c5-c486d7d9e858"
           }
+        }
+      ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
         }
       ],
       "serviceValues": [],
@@ -8773,7 +8471,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -8888,6 +8586,16 @@
           }
         }
       ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
+        }
+      ],
       "serviceValues": [],
       "shape": "collection",
       "stamped": [
@@ -8974,7 +8682,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -9030,6 +8738,16 @@
             "attribute": "expired_at",
             "entityRef": "107e3743-f9cc-5238-808b-121c32be78f7"
           }
+        }
+      ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
         }
       ],
       "serviceValues": [],
@@ -9118,7 +8836,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -9174,6 +8892,16 @@
             "attribute": "expired_at",
             "entityRef": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf"
           }
+        }
+      ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
         }
       ],
       "serviceValues": [],
@@ -9241,16 +8969,7 @@
         }
       ],
       "exposure": "external",
-      "fields": [
-        {
-          "label": "凭证编号",
-          "meaning": "凭证编号",
-          "name": "id",
-          "reason": "caller",
-          "required": true,
-          "valueType": "id"
-        }
-      ],
+      "fields": [],
       "id": "route.request.107e3743-f9cc-5238-808b-121c32be78f7",
       "itemPath": "/freight-payment-requests/{freightPaymentRequestId}",
       "method": "POST",
@@ -9270,7 +8989,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -9331,6 +9050,16 @@
             "attribute": "expired_at",
             "entityRef": "107e3743-f9cc-5238-808b-121c32be78f7"
           }
+        }
+      ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
         }
       ],
       "serviceValues": [],
@@ -9398,16 +9127,7 @@
         }
       ],
       "exposure": "external",
-      "fields": [
-        {
-          "label": "凭证编号",
-          "meaning": "凭证编号",
-          "name": "id",
-          "reason": "caller",
-          "required": true,
-          "valueType": "id"
-        }
-      ],
+      "fields": [],
       "id": "route.request.14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
       "itemPath": "/invoice-requests/{invoiceRequestId}",
       "method": "POST",
@@ -9427,7 +9147,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -9488,6 +9208,16 @@
             "attribute": "expired_at",
             "entityRef": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf"
           }
+        }
+      ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
         }
       ],
       "serviceValues": [],
@@ -9572,14 +9302,6 @@
       "exposure": "external",
       "fields": [
         {
-          "label": "凭证编号",
-          "meaning": "凭证编号",
-          "name": "id",
-          "reason": "caller",
-          "required": true,
-          "valueType": "id"
-        },
-        {
           "label": "货主签收回执编号",
           "meaning": "货主签收回执编号",
           "name": "signoff_id",
@@ -9610,7 +9332,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -9729,6 +9451,16 @@
           }
         }
       ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
+        }
+      ],
       "serviceValues": [],
       "shape": "collection",
       "stamped": [
@@ -9785,14 +9517,6 @@
       "exposure": "external",
       "fields": [
         {
-          "label": "凭证编号",
-          "meaning": "凭证编号",
-          "name": "id",
-          "reason": "caller",
-          "required": true,
-          "valueType": "id"
-        },
-        {
           "label": "货主签收的封签号",
           "meaning": "货主签收的封签号",
           "name": "seal_id",
@@ -9818,7 +9542,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -9863,6 +9587,16 @@
         }
       ],
       "rules": [],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
+        }
+      ],
       "serviceValues": [],
       "shape": "singleton",
       "stamped": [
@@ -9964,16 +9698,7 @@
         }
       ],
       "exposure": "external",
-      "fields": [
-        {
-          "label": "凭证编号",
-          "meaning": "凭证编号",
-          "name": "id",
-          "reason": "caller",
-          "required": true,
-          "valueType": "id"
-        }
-      ],
+      "fields": [],
       "id": "route.confirm.ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
       "itemPath": "/dispatch-confirmations/{dispatchConfirmationId}",
       "method": "POST",
@@ -9991,7 +9716,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -10049,6 +9774,16 @@
         }
       ],
       "rules": [],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
+        }
+      ],
       "serviceValues": [
         {
           "capability": {
@@ -10106,14 +9841,6 @@
       "exposure": "external",
       "fields": [
         {
-          "label": "凭证编号",
-          "meaning": "凭证编号",
-          "name": "id",
-          "reason": "caller",
-          "required": true,
-          "valueType": "id"
-        },
-        {
           "label": "装货封签号",
           "meaning": "装货封签号",
           "name": "seal_id",
@@ -10139,7 +9866,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -10184,6 +9911,16 @@
         }
       ],
       "rules": [],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
+        }
+      ],
       "serviceValues": [],
       "shape": "singleton",
       "stamped": [
@@ -10253,14 +9990,6 @@
       "exposure": "external",
       "fields": [
         {
-          "label": "凭证编号",
-          "meaning": "凭证编号",
-          "name": "id",
-          "reason": "caller",
-          "required": true,
-          "valueType": "id"
-        },
-        {
           "label": "卸货核验的封签号",
           "meaning": "卸货核验的封签号",
           "name": "seal_id",
@@ -10290,7 +10019,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -10383,6 +10112,16 @@
           }
         }
       ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
+        }
+      ],
       "serviceValues": [],
       "shape": "singleton",
       "stamped": [
@@ -10456,7 +10195,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -10496,6 +10235,16 @@
         }
       ],
       "rules": [],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
+        }
+      ],
       "serviceValues": [],
       "shape": "collection",
       "stamped": [
@@ -10556,7 +10305,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -10601,6 +10350,16 @@
         }
       ],
       "rules": [],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
+        }
+      ],
       "serviceValues": [
         {
           "capability": {
@@ -10675,7 +10434,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -10715,6 +10474,16 @@
         }
       ],
       "rules": [],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
+        }
+      ],
       "serviceValues": [],
       "shape": "collection",
       "stamped": [
@@ -10805,7 +10574,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -10893,6 +10662,16 @@
           }
         }
       ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
+        }
+      ],
       "serviceValues": [],
       "shape": "collection",
       "stamped": [
@@ -10972,7 +10751,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -11080,6 +10859,16 @@
           }
         }
       ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
+        }
+      ],
       "serviceValues": [],
       "shape": "collection",
       "stamped": [
@@ -11166,7 +10955,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -11222,6 +11011,16 @@
             "attribute": "expired_at",
             "entityRef": "f312814a-0c0f-5f33-ba5c-c46243a90158"
           }
+        }
+      ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
         }
       ],
       "serviceValues": [],
@@ -11297,7 +11096,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -11353,6 +11152,16 @@
             "attribute": "expired_at",
             "entityRef": "b825defb-c148-50ee-b88f-1ecc27c0f465"
           }
+        }
+      ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
         }
       ],
       "serviceValues": [],
@@ -11428,7 +11237,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -11484,6 +11293,16 @@
             "attribute": "expired_at",
             "entityRef": "ebfd2d23-a7e1-5b3b-a521-24583c363d83"
           }
+        }
+      ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
         }
       ],
       "serviceValues": [],
@@ -11559,7 +11378,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -11615,6 +11434,16 @@
             "attribute": "expired_at",
             "entityRef": "00b1db17-3200-570d-b681-29c7953cbfb9"
           }
+        }
+      ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
         }
       ],
       "serviceValues": [],
@@ -11682,16 +11511,7 @@
         }
       ],
       "exposure": "external",
-      "fields": [
-        {
-          "label": "凭证编号",
-          "meaning": "凭证编号",
-          "name": "id",
-          "reason": "caller",
-          "required": true,
-          "valueType": "id"
-        }
-      ],
+      "fields": [],
       "id": "route.request.f312814a-0c0f-5f33-ba5c-c46243a90158",
       "itemPath": "/cargo-signoff-requests/{cargoSignoffRequestId}",
       "method": "POST",
@@ -11711,7 +11531,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -11774,6 +11594,16 @@
           }
         }
       ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
+        }
+      ],
       "serviceValues": [],
       "shape": "singleton",
       "stamped": [
@@ -11826,16 +11656,7 @@
         }
       ],
       "exposure": "external",
-      "fields": [
-        {
-          "label": "凭证编号",
-          "meaning": "凭证编号",
-          "name": "id",
-          "reason": "caller",
-          "required": true,
-          "valueType": "id"
-        }
-      ],
+      "fields": [],
       "id": "route.request.b825defb-c148-50ee-b88f-1ecc27c0f465",
       "itemPath": "/dispatch-requests/{dispatchRequestId}",
       "method": "POST",
@@ -11855,7 +11676,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -11918,6 +11739,16 @@
           }
         }
       ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
+        }
+      ],
       "serviceValues": [],
       "shape": "singleton",
       "stamped": [
@@ -11970,16 +11801,7 @@
         }
       ],
       "exposure": "external",
-      "fields": [
-        {
-          "label": "凭证编号",
-          "meaning": "凭证编号",
-          "name": "id",
-          "reason": "caller",
-          "required": true,
-          "valueType": "id"
-        }
-      ],
+      "fields": [],
       "id": "route.request.ebfd2d23-a7e1-5b3b-a521-24583c363d83",
       "itemPath": "/loading-requests/{loadingRequestId}",
       "method": "POST",
@@ -11999,7 +11821,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -12062,6 +11884,16 @@
           }
         }
       ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
+        }
+      ],
       "serviceValues": [],
       "shape": "singleton",
       "stamped": [
@@ -12114,16 +11946,7 @@
         }
       ],
       "exposure": "external",
-      "fields": [
-        {
-          "label": "凭证编号",
-          "meaning": "凭证编号",
-          "name": "id",
-          "reason": "caller",
-          "required": true,
-          "valueType": "id"
-        }
-      ],
+      "fields": [],
       "id": "route.request.00b1db17-3200-570d-b681-29c7953cbfb9",
       "itemPath": "/unloading-requests/{unloadingRequestId}",
       "method": "POST",
@@ -12143,7 +11966,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -12206,6 +12029,16 @@
           }
         }
       ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
+        }
+      ],
       "serviceValues": [],
       "shape": "singleton",
       "stamped": [
@@ -12265,14 +12098,6 @@
       "exposure": "external",
       "fields": [
         {
-          "label": "凭证编号",
-          "meaning": "凭证编号",
-          "name": "id",
-          "reason": "caller",
-          "required": true,
-          "valueType": "id"
-        },
-        {
           "label": "基础运费",
           "meaning": "基础运费，单位为人民币分",
           "name": "base_minor",
@@ -12326,7 +12151,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -12437,6 +12262,16 @@
             "attribute": "freight_minor",
             "entityRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b"
           }
+        }
+      ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
         }
       ],
       "serviceValues": [],

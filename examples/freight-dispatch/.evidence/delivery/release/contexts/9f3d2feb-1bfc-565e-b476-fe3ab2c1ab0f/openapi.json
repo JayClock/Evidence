@@ -380,6 +380,7 @@
           },
           "id": {
             "description": "凭证编号",
+            "readOnly": true,
             "type": "string"
           },
           "paid_minor": {
@@ -461,6 +462,7 @@
           },
           "id": {
             "description": "凭证编号",
+            "readOnly": true,
             "type": "string"
           },
           "invoice_number": {
@@ -543,6 +545,7 @@
           },
           "id": {
             "description": "凭证编号",
+            "readOnly": true,
             "type": "string"
           },
           "payable_minor": {
@@ -649,6 +652,7 @@
           },
           "id": {
             "description": "凭证编号",
+            "readOnly": true,
             "type": "string"
           },
           "requestState": {
@@ -728,6 +732,7 @@
           },
           "id": {
             "description": "凭证编号",
+            "readOnly": true,
             "type": "string"
           },
           "requestState": {
@@ -757,7 +762,7 @@
     }
   },
   "info": {
-    "description": "由履约模型直接投影的契约：业务上下文路径对应只可创建和读取的凭证，领域上下文为持久化主体与标的物聚合提供服务间只读支撑契约，其写生命周期由领域服务独立管理。\n派生值由服务端计算，业务时间由服务端打点，调用方不能提交或回填。",
+    "description": "由履约模型直接投影的契约：业务上下文路径对应只可创建和读取的凭证，领域上下文为持久化主体与标的物聚合提供服务间只读支撑契约，其写生命周期由领域服务独立管理。\n凭证主键由服务端生成，业务时间由服务端打点，派生值由服务端计算，调用方不能提交或回填。",
     "title": "运费结算与开票",
     "version": "1.0.0"
   },
@@ -991,7 +996,6 @@
                   "description": "运费支付方（托运货主）核对《货主签收回执》和《卸货送达回执》，向结算开票方（货运撮合平台）签发《运费结算单》。本票逾期2天，扣款50元，应付运费800元。",
                   "summary": "late-settlement#settle",
                   "value": {
-                    "id": "late-settlement-settle",
                     "signoff_id": "late-settlement-signed"
                   }
                 },
@@ -999,7 +1003,6 @@
                   "description": "运费支付方（托运货主）核对《货主签收回执》和《卸货送达回执》，向结算开票方（货运撮合平台）签发《运费结算单》。本票按时送达，逾期扣款为0元，应付运费850元。",
                   "summary": "on-time-settlement#settle",
                   "value": {
-                    "id": "on-time-settlement-settle",
                     "signoff_id": "on-time-settlement-signed"
                   }
                 }
@@ -1007,17 +1010,12 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
-                  "id": {
-                    "description": "凭证编号",
-                    "type": "string"
-                  },
                   "signoff_id": {
                     "description": "货主签收回执编号",
                     "type": "string"
                   }
                 },
                 "required": [
-                  "id",
                   "signoff_id"
                 ],
                 "type": "object"
@@ -1246,29 +1244,17 @@
                 "route_request_request_freight-payment_late-settlement_bill_1": {
                   "description": "结算开票方按《运费结算单》向运费支付方发出《运费支付申请》，请付800元。付款申请有效至8月5日 13:00（UTC）。",
                   "summary": "late-settlement#bill",
-                  "value": {
-                    "id": "late-settlement-bill"
-                  }
+                  "value": {}
                 },
                 "route_request_request_freight-payment_on-time-settlement_bill_2": {
                   "description": "结算开票方按《运费结算单》向运费支付方发出《运费支付申请》，请付850元。付款申请有效至8月4日 03:00（UTC）。",
                   "summary": "on-time-settlement#bill",
-                  "value": {
-                    "id": "on-time-settlement-bill"
-                  }
+                  "value": {}
                 }
               },
               "schema": {
                 "additionalProperties": false,
-                "properties": {
-                  "id": {
-                    "description": "凭证编号",
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "id"
-                ],
+                "properties": {},
                 "type": "object"
               }
             }
@@ -1384,44 +1370,30 @@
                   "description": "运费支付方收到《运费支付申请》，尝试向结算开票方提交《运费支付回执》。付款方自行填入实付0.01元，这次填报预期不予受理。",
                   "summary": "late-settlement#forged-payment",
                   "value": {
-                    "id": "late-settlement-forged-payment",
                     "paid_minor": 1
                   }
                 },
                 "route_confirm_confirmation_freight-payment_late-settlement_paid_2": {
                   "description": "运费支付方按《运费支付申请》向结算开票方付款，并出具《运费支付回执》。回执确认本次实付800元。",
                   "summary": "late-settlement#paid",
-                  "value": {
-                    "id": "late-settlement-paid"
-                  }
+                  "value": {}
                 },
                 "route_confirm_confirmation_freight-payment_on-time-settlement_forged-payment_3": {
                   "description": "运费支付方收到《运费支付申请》，尝试向结算开票方提交《运费支付回执》。付款方自行填入实付0.01元，这次填报预期不予受理。",
                   "summary": "on-time-settlement#forged-payment",
                   "value": {
-                    "id": "on-time-settlement-forged-payment",
                     "paid_minor": 1
                   }
                 },
                 "route_confirm_confirmation_freight-payment_on-time-settlement_paid_4": {
                   "description": "运费支付方按《运费支付申请》向结算开票方付款，并出具《运费支付回执》。回执确认本次实付850元。",
                   "summary": "on-time-settlement#paid",
-                  "value": {
-                    "id": "on-time-settlement-paid"
-                  }
+                  "value": {}
                 }
               },
               "schema": {
                 "additionalProperties": false,
-                "properties": {
-                  "id": {
-                    "description": "凭证编号",
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "id"
-                ],
+                "properties": {},
                 "type": "object"
               }
             }
@@ -1571,29 +1543,17 @@
                 "route_request_request_invoice_late-settlement_invoice_1": {
                   "description": "运费支付方凭《运费支付回执》向结算开票方提交《运费开票申请》，请按实付的800元开票。申请有效至8月6日 15:00（UTC）。",
                   "summary": "late-settlement#invoice",
-                  "value": {
-                    "id": "late-settlement-invoice"
-                  }
+                  "value": {}
                 },
                 "route_request_request_invoice_on-time-settlement_invoice_2": {
                   "description": "运费支付方凭《运费支付回执》向结算开票方提交《运费开票申请》，请按实付的850元开票。申请有效至8月5日 05:00（UTC）。",
                   "summary": "on-time-settlement#invoice",
-                  "value": {
-                    "id": "on-time-settlement-invoice"
-                  }
+                  "value": {}
                 }
               },
               "schema": {
                 "additionalProperties": false,
-                "properties": {
-                  "id": {
-                    "description": "凭证编号",
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "id"
-                ],
+                "properties": {},
                 "type": "object"
               }
             }
@@ -1709,7 +1669,6 @@
                   "description": "结算开票方尝试就同一笔运费再次向运费支付方开具《运费发票》。这笔运费已有发票 INV-882，重复开票预期不予受理。",
                   "summary": "late-settlement#duplicate-invoice",
                   "value": {
-                    "id": "late-settlement-duplicate-invoice",
                     "invoice_number": "INV-duplicate"
                   }
                 },
@@ -1717,7 +1676,6 @@
                   "description": "结算开票方按《运费开票申请》向运费支付方开具《运费发票》。发票号码为 INV-882，票面金额为800元。",
                   "summary": "late-settlement#issued",
                   "value": {
-                    "id": "late-settlement-issued",
                     "invoice_number": "INV-882"
                   }
                 },
@@ -1725,7 +1683,6 @@
                   "description": "结算开票方尝试就同一笔运费再次向运费支付方开具《运费发票》。这笔运费已有发票 INV-881，重复开票预期不予受理。",
                   "summary": "on-time-settlement#duplicate-invoice",
                   "value": {
-                    "id": "on-time-settlement-duplicate-invoice",
                     "invoice_number": "INV-duplicate"
                   }
                 },
@@ -1733,7 +1690,6 @@
                   "description": "结算开票方按《运费开票申请》向运费支付方开具《运费发票》。发票号码为 INV-881，票面金额为850元。",
                   "summary": "on-time-settlement#issued",
                   "value": {
-                    "id": "on-time-settlement-issued",
                     "invoice_number": "INV-881"
                   }
                 }
@@ -1741,17 +1697,12 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
-                  "id": {
-                    "description": "凭证编号",
-                    "type": "string"
-                  },
                   "invoice_number": {
                     "description": "发票号码",
                     "type": "string"
                   }
                 },
                 "required": [
-                  "id",
                   "invoice_number"
                 ],
                 "type": "object"

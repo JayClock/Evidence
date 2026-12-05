@@ -293,6 +293,7 @@
           },
           "id": {
             "description": "凭证编号",
+            "readOnly": true,
             "type": "string"
           },
           "request_id": {
@@ -358,6 +359,7 @@
           },
           "id": {
             "description": "凭证编号",
+            "readOnly": true,
             "type": "string"
           }
         },
@@ -429,6 +431,7 @@
           },
           "id": {
             "description": "凭证编号",
+            "readOnly": true,
             "type": "string"
           },
           "story_key": {
@@ -474,6 +477,7 @@
           },
           "id": {
             "description": "凭证编号",
+            "readOnly": true,
             "type": "string"
           },
           "signed_at": {
@@ -531,6 +535,7 @@
           },
           "id": {
             "description": "凭证编号",
+            "readOnly": true,
             "type": "string"
           },
           "requestState": {
@@ -607,6 +612,7 @@
           },
           "id": {
             "description": "凭证编号",
+            "readOnly": true,
             "type": "string"
           },
           "requestState": {
@@ -636,7 +642,7 @@
     }
   },
   "info": {
-    "description": "由履约模型直接投影的契约：业务上下文路径对应只可创建和读取的凭证，领域上下文为持久化主体与标的物聚合提供服务间只读支撑契约，其写生命周期由领域服务独立管理。\n派生值由服务端计算，业务时间由服务端打点，调用方不能提交或回填。",
+    "description": "由履约模型直接投影的契约：业务上下文路径对应只可创建和读取的凭证，领域上下文为持久化主体与标的物聚合提供服务间只读支撑契约，其写生命周期由领域服务独立管理。\n凭证主键由服务端生成，业务时间由服务端打点，派生值由服务端计算，调用方不能提交或回填。",
     "title": "研发敏捷迭代交付",
     "version": "1.0.0"
   },
@@ -806,7 +812,6 @@
                   "description": "产品负责人（产品经理）与研发团队（工程小组）在5月4日 09:00（UTC）签署《迭代计划》。双方将这轮迭代登记为 SPR-12。",
                   "summary": "complete-sprint-stories#plan",
                   "value": {
-                    "id": "complete-sprint-stories-plan",
                     "sprint_code": "SPR-12"
                   }
                 }
@@ -814,17 +819,12 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
-                  "id": {
-                    "description": "凭证编号",
-                    "type": "string"
-                  },
                   "sprint_code": {
                     "description": "迭代编号",
                     "type": "string"
                   }
                 },
                 "required": [
-                  "id",
                   "sprint_code"
                 ],
                 "type": "object"
@@ -986,7 +986,6 @@
                   "description": "产品负责人按《迭代计划》向研发团队提交《代办清单申请》。本轮要求交付两个用户故事，截止时间为5月18日 10:00（UTC）。",
                   "summary": "complete-sprint-stories#backlog",
                   "value": {
-                    "id": "complete-sprint-stories-backlog",
                     "required_count": 2
                   }
                 }
@@ -994,10 +993,6 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
-                  "id": {
-                    "description": "凭证编号",
-                    "type": "string"
-                  },
                   "required_count": {
                     "anyOf": [
                       {
@@ -1014,7 +1009,6 @@
                   }
                 },
                 "required": [
-                  "id",
                   "required_count"
                 ],
                 "type": "object"
@@ -1106,22 +1100,12 @@
                 "route_confirm_confirmation_backlog_complete-sprint-stories_committed_1": {
                   "description": "研发团队向产品负责人签发《代办清单确认》，认领《代办清单申请》中列出的工作。团队本轮承接两个用户故事。",
                   "summary": "complete-sprint-stories#committed",
-                  "value": {
-                    "id": "complete-sprint-stories-committed"
-                  }
+                  "value": {}
                 }
               },
               "schema": {
                 "additionalProperties": false,
-                "properties": {
-                  "id": {
-                    "description": "凭证编号",
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "id"
-                ],
+                "properties": {},
                 "type": "object"
               }
             }
@@ -1217,22 +1201,12 @@
                 "route_request_request_sprint-review_complete-sprint-stories_review_1": {
                   "description": "研发团队凭 SEARCH-12 和 SAVE-08 的两份《用户故事确认》，向产品负责人提交《验收评审申请》。本次评审涵盖这两个故事，申请有效至5月15日 10:00（UTC）。",
                   "summary": "complete-sprint-stories#review",
-                  "value": {
-                    "id": "complete-sprint-stories-review"
-                  }
+                  "value": {}
                 }
               },
               "schema": {
                 "additionalProperties": false,
-                "properties": {
-                  "id": {
-                    "description": "凭证编号",
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "id"
-                ],
+                "properties": {},
                 "type": "object"
               }
             }
@@ -1322,8 +1296,7 @@
                   "description": "产品负责人按《验收评审申请》核对送审的用户故事，向研发团队出具《验收评审确认》。本次通过验收的故事共两个。",
                   "summary": "complete-sprint-stories#accepted",
                   "value": {
-                    "accepted_count": 2,
-                    "id": "complete-sprint-stories-accepted"
+                    "accepted_count": 2
                   }
                 }
               },
@@ -1343,14 +1316,9 @@
                       }
                     ],
                     "description": "验收通过的故事数"
-                  },
-                  "id": {
-                    "description": "凭证编号",
-                    "type": "string"
                   }
                 },
                 "required": [
-                  "id",
                   "accepted_count"
                 ],
                 "type": "object"
@@ -1445,7 +1413,6 @@
                   "description": "研发团队向产品负责人登记《用户故事确认》，确认 SAVE-08 已完成。这条完成记录引用了团队认领的《代办清单确认》。",
                   "summary": "complete-sprint-stories#save",
                   "value": {
-                    "id": "complete-sprint-stories-save",
                     "story_key": "SAVE-08"
                   }
                 },
@@ -1453,7 +1420,6 @@
                   "description": "研发团队向产品负责人登记《用户故事确认》，确认 SEARCH-12 已完成。这条完成记录归在团队已认领的《代办清单确认》下。",
                   "summary": "complete-sprint-stories#search",
                   "value": {
-                    "id": "complete-sprint-stories-search",
                     "story_key": "SEARCH-12"
                   }
                 }
@@ -1461,17 +1427,12 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
-                  "id": {
-                    "description": "凭证编号",
-                    "type": "string"
-                  },
                   "story_key": {
                     "description": "用户故事编号",
                     "type": "string"
                   }
                 },
                 "required": [
-                  "id",
                   "story_key"
                 ],
                 "type": "object"

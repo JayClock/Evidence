@@ -699,6 +699,7 @@
           },
           "id": {
             "description": "凭证编号",
+            "readOnly": true,
             "type": "string"
           },
           "seal_id": {
@@ -754,6 +755,7 @@
           },
           "id": {
             "description": "凭证编号",
+            "readOnly": true,
             "type": "string"
           }
         },
@@ -818,6 +820,7 @@
           },
           "id": {
             "description": "凭证编号",
+            "readOnly": true,
             "type": "string"
           },
           "paid_minor": {
@@ -899,6 +902,7 @@
           },
           "id": {
             "description": "凭证编号",
+            "readOnly": true,
             "type": "string"
           },
           "invoice_number": {
@@ -965,6 +969,7 @@
           },
           "id": {
             "description": "凭证编号",
+            "readOnly": true,
             "type": "string"
           },
           "seal_id": {
@@ -1035,6 +1040,7 @@
           },
           "id": {
             "description": "凭证编号",
+            "readOnly": true,
             "type": "string"
           },
           "late_days": {
@@ -1117,6 +1123,7 @@
           },
           "id": {
             "description": "凭证编号",
+            "readOnly": true,
             "type": "string"
           },
           "payable_minor": {
@@ -1251,6 +1258,7 @@
           },
           "id": {
             "description": "凭证编号",
+            "readOnly": true,
             "type": "string"
           },
           "signed_at": {
@@ -1343,6 +1351,7 @@
           },
           "id": {
             "description": "凭证编号",
+            "readOnly": true,
             "type": "string"
           },
           "started_at": {
@@ -1430,6 +1439,7 @@
           },
           "id": {
             "description": "凭证编号",
+            "readOnly": true,
             "type": "string"
           },
           "requestState": {
@@ -1491,6 +1501,7 @@
           },
           "id": {
             "description": "凭证编号",
+            "readOnly": true,
             "type": "string"
           },
           "requestState": {
@@ -1570,6 +1581,7 @@
           },
           "id": {
             "description": "凭证编号",
+            "readOnly": true,
             "type": "string"
           },
           "requestState": {
@@ -1649,6 +1661,7 @@
           },
           "id": {
             "description": "凭证编号",
+            "readOnly": true,
             "type": "string"
           },
           "requestState": {
@@ -1710,6 +1723,7 @@
           },
           "id": {
             "description": "凭证编号",
+            "readOnly": true,
             "type": "string"
           },
           "requestState": {
@@ -1771,6 +1785,7 @@
           },
           "id": {
             "description": "凭证编号",
+            "readOnly": true,
             "type": "string"
           },
           "requestState": {
@@ -1838,6 +1853,7 @@
           },
           "id": {
             "description": "凭证编号",
+            "readOnly": true,
             "type": "string"
           },
           "origin": {
@@ -1864,7 +1880,7 @@
     }
   },
   "info": {
-    "description": "由履约模型直接投影的契约：业务上下文路径对应只可创建和读取的凭证，领域上下文为持久化主体与标的物聚合提供服务间只读支撑契约，其写生命周期由领域服务独立管理。\n派生值由服务端计算，业务时间由服务端打点，调用方不能提交或回填。",
+    "description": "由履约模型直接投影的契约：业务上下文路径对应只可创建和读取的凭证，领域上下文为持久化主体与标的物聚合提供服务间只读支撑契约，其写生命周期由领域服务独立管理。\n凭证主键由服务端生成，业务时间由服务端打点，派生值由服务端计算，调用方不能提交或回填。",
     "title": "三方货运调度与托运履约",
     "version": "1.0.0"
   },
@@ -2525,7 +2541,6 @@
                   "description": "运费支付方（托运货主）核对《货主签收回执》和《卸货送达回执》，向结算开票方（货运撮合平台）签发《运费结算单》。本票逾期2天，扣款50元，应付运费800元。",
                   "summary": "late-settlement#settle",
                   "value": {
-                    "id": "late-settlement-settle",
                     "signoff_id": "late-settlement-signed"
                   }
                 },
@@ -2533,7 +2548,6 @@
                   "description": "运费支付方（托运货主）核对《货主签收回执》和《卸货送达回执》，向结算开票方（货运撮合平台）签发《运费结算单》。本票按时送达，逾期扣款为0元，应付运费850元。",
                   "summary": "on-time-settlement#settle",
                   "value": {
-                    "id": "on-time-settlement-settle",
                     "signoff_id": "on-time-settlement-signed"
                   }
                 }
@@ -2541,17 +2555,12 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
-                  "id": {
-                    "description": "凭证编号",
-                    "type": "string"
-                  },
                   "signoff_id": {
                     "description": "货主签收回执编号",
                     "type": "string"
                   }
                 },
                 "required": [
-                  "id",
                   "signoff_id"
                 ],
                 "type": "object"
@@ -2780,29 +2789,17 @@
                 "route_request_request_freight-payment_late-settlement_bill_1": {
                   "description": "结算开票方按《运费结算单》向运费支付方发出《运费支付申请》，请付800元。付款申请有效至8月5日 13:00（UTC）。",
                   "summary": "late-settlement#bill",
-                  "value": {
-                    "id": "late-settlement-bill"
-                  }
+                  "value": {}
                 },
                 "route_request_request_freight-payment_on-time-settlement_bill_2": {
                   "description": "结算开票方按《运费结算单》向运费支付方发出《运费支付申请》，请付850元。付款申请有效至8月4日 03:00（UTC）。",
                   "summary": "on-time-settlement#bill",
-                  "value": {
-                    "id": "on-time-settlement-bill"
-                  }
+                  "value": {}
                 }
               },
               "schema": {
                 "additionalProperties": false,
-                "properties": {
-                  "id": {
-                    "description": "凭证编号",
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "id"
-                ],
+                "properties": {},
                 "type": "object"
               }
             }
@@ -2918,44 +2915,30 @@
                   "description": "运费支付方收到《运费支付申请》，尝试向结算开票方提交《运费支付回执》。付款方自行填入实付0.01元，这次填报预期不予受理。",
                   "summary": "late-settlement#forged-payment",
                   "value": {
-                    "id": "late-settlement-forged-payment",
                     "paid_minor": 1
                   }
                 },
                 "route_confirm_confirmation_freight-payment_late-settlement_paid_2": {
                   "description": "运费支付方按《运费支付申请》向结算开票方付款，并出具《运费支付回执》。回执确认本次实付800元。",
                   "summary": "late-settlement#paid",
-                  "value": {
-                    "id": "late-settlement-paid"
-                  }
+                  "value": {}
                 },
                 "route_confirm_confirmation_freight-payment_on-time-settlement_forged-payment_3": {
                   "description": "运费支付方收到《运费支付申请》，尝试向结算开票方提交《运费支付回执》。付款方自行填入实付0.01元，这次填报预期不予受理。",
                   "summary": "on-time-settlement#forged-payment",
                   "value": {
-                    "id": "on-time-settlement-forged-payment",
                     "paid_minor": 1
                   }
                 },
                 "route_confirm_confirmation_freight-payment_on-time-settlement_paid_4": {
                   "description": "运费支付方按《运费支付申请》向结算开票方付款，并出具《运费支付回执》。回执确认本次实付850元。",
                   "summary": "on-time-settlement#paid",
-                  "value": {
-                    "id": "on-time-settlement-paid"
-                  }
+                  "value": {}
                 }
               },
               "schema": {
                 "additionalProperties": false,
-                "properties": {
-                  "id": {
-                    "description": "凭证编号",
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "id"
-                ],
+                "properties": {},
                 "type": "object"
               }
             }
@@ -3105,29 +3088,17 @@
                 "route_request_request_invoice_late-settlement_invoice_1": {
                   "description": "运费支付方凭《运费支付回执》向结算开票方提交《运费开票申请》，请按实付的800元开票。申请有效至8月6日 15:00（UTC）。",
                   "summary": "late-settlement#invoice",
-                  "value": {
-                    "id": "late-settlement-invoice"
-                  }
+                  "value": {}
                 },
                 "route_request_request_invoice_on-time-settlement_invoice_2": {
                   "description": "运费支付方凭《运费支付回执》向结算开票方提交《运费开票申请》，请按实付的850元开票。申请有效至8月5日 05:00（UTC）。",
                   "summary": "on-time-settlement#invoice",
-                  "value": {
-                    "id": "on-time-settlement-invoice"
-                  }
+                  "value": {}
                 }
               },
               "schema": {
                 "additionalProperties": false,
-                "properties": {
-                  "id": {
-                    "description": "凭证编号",
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "id"
-                ],
+                "properties": {},
                 "type": "object"
               }
             }
@@ -3243,7 +3214,6 @@
                   "description": "结算开票方尝试就同一笔运费再次向运费支付方开具《运费发票》。这笔运费已有发票 INV-882，重复开票预期不予受理。",
                   "summary": "late-settlement#duplicate-invoice",
                   "value": {
-                    "id": "late-settlement-duplicate-invoice",
                     "invoice_number": "INV-duplicate"
                   }
                 },
@@ -3251,7 +3221,6 @@
                   "description": "结算开票方按《运费开票申请》向运费支付方开具《运费发票》。发票号码为 INV-882，票面金额为800元。",
                   "summary": "late-settlement#issued",
                   "value": {
-                    "id": "late-settlement-issued",
                     "invoice_number": "INV-882"
                   }
                 },
@@ -3259,7 +3228,6 @@
                   "description": "结算开票方尝试就同一笔运费再次向运费支付方开具《运费发票》。这笔运费已有发票 INV-881，重复开票预期不予受理。",
                   "summary": "on-time-settlement#duplicate-invoice",
                   "value": {
-                    "id": "on-time-settlement-duplicate-invoice",
                     "invoice_number": "INV-duplicate"
                   }
                 },
@@ -3267,7 +3235,6 @@
                   "description": "结算开票方按《运费开票申请》向运费支付方开具《运费发票》。发票号码为 INV-881，票面金额为850元。",
                   "summary": "on-time-settlement#issued",
                   "value": {
-                    "id": "on-time-settlement-issued",
                     "invoice_number": "INV-881"
                   }
                 }
@@ -3275,17 +3242,12 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
-                  "id": {
-                    "description": "凭证编号",
-                    "type": "string"
-                  },
                   "invoice_number": {
                     "description": "发票号码",
                     "type": "string"
                   }
                 },
                 "required": [
-                  "id",
                   "invoice_number"
                 ],
                 "type": "object"
@@ -3634,7 +3596,6 @@
                   "summary": "on-time-settlement#post-load",
                   "value": {
                     "destination": "杭州",
-                    "id": "on-time-settlement-post-load",
                     "origin": "宁波"
                   }
                 }
@@ -3646,17 +3607,12 @@
                     "description": "卸货地",
                     "type": "string"
                   },
-                  "id": {
-                    "description": "凭证编号",
-                    "type": "string"
-                  },
                   "origin": {
                     "description": "装货地",
                     "type": "string"
                   }
                 },
                 "required": [
-                  "id",
                   "origin",
                   "destination"
                 ],
@@ -3716,6 +3672,9 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "输入内容或业务角色不成立"
           }
         },
         "summary": "发起货源询价单，向对方征询方案",
@@ -3811,7 +3770,6 @@
                   "value": {
                     "base_minor": 80000,
                     "deliver_by": "2026-08-03T09:00:00Z",
-                    "id": "on-time-settlement-quote",
                     "surcharge_minor": 5000
                   }
                 }
@@ -3838,10 +3796,6 @@
                     "format": "date-time",
                     "type": "string"
                   },
-                  "id": {
-                    "description": "凭证编号",
-                    "type": "string"
-                  },
                   "surcharge_minor": {
                     "anyOf": [
                       {
@@ -3858,7 +3812,6 @@
                   }
                 },
                 "required": [
-                  "id",
                   "base_minor",
                   "surcharge_minor",
                   "deliver_by"
@@ -3958,7 +3911,6 @@
                     "base_minor": 80000,
                     "daily_penalty_minor": 2500,
                     "deliver_by": "2026-08-03T09:00:00Z",
-                    "id": "on-time-settlement-waybill",
                     "surcharge_minor": 5000
                   }
                 }
@@ -3999,10 +3951,6 @@
                     "format": "date-time",
                     "type": "string"
                   },
-                  "id": {
-                    "description": "凭证编号",
-                    "type": "string"
-                  },
                   "surcharge_minor": {
                     "anyOf": [
                       {
@@ -4019,7 +3967,6 @@
                   }
                 },
                 "required": [
-                  "id",
                   "base_minor",
                   "surcharge_minor",
                   "deliver_by",
@@ -4544,29 +4491,17 @@
                 "route_request_request_cargo-signoff_late-settlement_ask-signoff_1": {
                   "description": "承运方凭《卸货送达回执》向托运方发出《货物签收申请》，请核对封签并签收。签收申请有效至8月5日 11:00（UTC）。",
                   "summary": "late-settlement#ask-signoff",
-                  "value": {
-                    "id": "late-settlement-ask-signoff"
-                  }
+                  "value": {}
                 },
                 "route_request_request_cargo-signoff_on-time-settlement_ask-signoff_2": {
                   "description": "承运方凭《卸货送达回执》向托运方发出《货物签收申请》，请核对封签并签收。签收申请有效至8月4日 01:00（UTC）。",
                   "summary": "on-time-settlement#ask-signoff",
-                  "value": {
-                    "id": "on-time-settlement-ask-signoff"
-                  }
+                  "value": {}
                 }
               },
               "schema": {
                 "additionalProperties": false,
-                "properties": {
-                  "id": {
-                    "description": "凭证编号",
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "id"
-                ],
+                "properties": {},
                 "type": "object"
               }
             }
@@ -4682,7 +4617,6 @@
                   "description": "托运方按《货物签收申请》核对封签 seal-381，向承运方签发《货主签收回执》。签收时间为8月4日 12:00（UTC）。",
                   "summary": "late-settlement#signed",
                   "value": {
-                    "id": "late-settlement-signed",
                     "seal_id": "seal-381"
                   }
                 },
@@ -4690,7 +4624,6 @@
                   "description": "托运方按《货物签收申请》核对封签 seal-381，向承运方签发《货主签收回执》。签收时间为8月3日 02:00（UTC）。",
                   "summary": "on-time-settlement#signed",
                   "value": {
-                    "id": "on-time-settlement-signed",
                     "seal_id": "seal-381"
                   }
                 }
@@ -4698,17 +4631,12 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
-                  "id": {
-                    "description": "凭证编号",
-                    "type": "string"
-                  },
                   "seal_id": {
                     "description": "货主签收的封签号",
                     "type": "string"
                   }
                 },
                 "required": [
-                  "id",
                   "seal_id"
                 ],
                 "type": "object"
@@ -4837,22 +4765,12 @@
                 "route_request_request_dispatch_on-time-settlement_dispatch_1": {
                   "description": "托运方凭《货物运单》向承运方提交《撮合确认申请》，请核实司机接单情况。申请有效至8月2日 12:00（UTC）。",
                   "summary": "on-time-settlement#dispatch",
-                  "value": {
-                    "id": "on-time-settlement-dispatch"
-                  }
+                  "value": {}
                 }
               },
               "schema": {
                 "additionalProperties": false,
-                "properties": {
-                  "id": {
-                    "description": "凭证编号",
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "id"
-                ],
+                "properties": {},
                 "type": "object"
               }
             }
@@ -4941,22 +4859,12 @@
                 "route_confirm_confirmation_dispatch_on-time-settlement_matched_1": {
                   "description": "撮合服务商核对《撮合确认申请》，向托运方出具《平台撮合回执》。本次派车的流水号为 dispatch-381。",
                   "summary": "on-time-settlement#matched",
-                  "value": {
-                    "id": "on-time-settlement-matched"
-                  }
+                  "value": {}
                 }
               },
               "schema": {
                 "additionalProperties": false,
-                "properties": {
-                  "id": {
-                    "description": "凭证编号",
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "id"
-                ],
+                "properties": {},
                 "type": "object"
               }
             }
@@ -5116,22 +5024,12 @@
                 "route_request_request_loading_on-time-settlement_load_1": {
                   "description": "托运方凭《平台撮合回执》向承运方发出《装货申请》，安排司机装货。申请截止时间为8月2日 13:00（UTC）。",
                   "summary": "on-time-settlement#load",
-                  "value": {
-                    "id": "on-time-settlement-load"
-                  }
+                  "value": {}
                 }
               },
               "schema": {
                 "additionalProperties": false,
-                "properties": {
-                  "id": {
-                    "description": "凭证编号",
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "id"
-                ],
+                "properties": {},
                 "type": "object"
               }
             }
@@ -5221,7 +5119,6 @@
                   "description": "承运方按《装货申请》装货，向托运方出具《装货打卡凭证》。凭证记录了封签 seal-381 和装货时间8月1日 14:00（UTC）。",
                   "summary": "on-time-settlement#loaded",
                   "value": {
-                    "id": "on-time-settlement-loaded",
                     "seal_id": "seal-381"
                   }
                 }
@@ -5229,17 +5126,12 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
-                  "id": {
-                    "description": "凭证编号",
-                    "type": "string"
-                  },
                   "seal_id": {
                     "description": "装货封签号",
                     "type": "string"
                   }
                 },
                 "required": [
-                  "id",
                   "seal_id"
                 ],
                 "type": "object"
@@ -5337,22 +5229,12 @@
                 "route_request_request_unloading_on-time-settlement_unload_1": {
                   "description": "托运方凭《装货打卡凭证》向承运方提交《卸货送达申请》。这票货物须在8月3日 09:00（UTC）前送达卸货。",
                   "summary": "on-time-settlement#unload",
-                  "value": {
-                    "id": "on-time-settlement-unload"
-                  }
+                  "value": {}
                 }
               },
               "schema": {
                 "additionalProperties": false,
-                "properties": {
-                  "id": {
-                    "description": "凭证编号",
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "id"
-                ],
+                "properties": {},
                 "type": "object"
               }
             }
@@ -5442,7 +5324,6 @@
                   "description": "承运方（承运司机）按《卸货送达申请》核对封签 seal-381，在8月4日 11:00（UTC）向托运方（托运货主）出具《卸货送达回执》。本次卸货比申请截止时间晚26小时，回执记为逾期2天。",
                   "summary": "late-settlement#arrived",
                   "value": {
-                    "id": "late-settlement-arrived",
                     "seal_id": "seal-381"
                   }
                 },
@@ -5450,7 +5331,6 @@
                   "description": "承运方按《卸货送达申请》核对封签 seal-381，在8月3日 01:00（UTC）向托运方出具《卸货送达回执》。实际卸货时间早于申请截止时间，回执记为逾期0天。",
                   "summary": "on-time-settlement#arrived",
                   "value": {
-                    "id": "on-time-settlement-arrived",
                     "seal_id": "seal-381"
                   }
                 }
@@ -5458,17 +5338,12 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
-                  "id": {
-                    "description": "凭证编号",
-                    "type": "string"
-                  },
                   "seal_id": {
                     "description": "卸货核验的封签号",
                     "type": "string"
                   }
                 },
                 "required": [
-                  "id",
                   "seal_id"
                 ],
                 "type": "object"

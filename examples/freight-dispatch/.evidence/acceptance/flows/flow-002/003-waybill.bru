@@ -22,7 +22,6 @@ body:json {
     "base_minor": 80000,
     "daily_penalty_minor": 2500,
     "deliver_by": "2026-08-03T09:00:00Z",
-    "id": "on-time-settlement-waybill",
     "surcharge_minor": 5000
   }
 }
@@ -57,6 +56,7 @@ vars:post-response {
   capture_2_3_1: res.body?.id
   address_2_3: req.getUrl()
   address_2_3_1: res.body?._links?.["ev:request-dispatch"]
+  identity_2_3: res.body?.id
 }
 
 assert {
@@ -65,7 +65,6 @@ assert {
   res.body?.daily_penalty_minor: eq 2500
   res.body?.deliver_by: eq "2026-08-03T09:00:00Z"
   res.body?.freight_minor: eq 85000
-  res.body?.id: eq "on-time-settlement-waybill"
   res.body?.signed_at: eq "2026-08-01T11:00:00Z"
   res.body?.surcharge_minor: eq 5000
 }
@@ -76,6 +75,13 @@ tests {
   });
   test("201 requires a non-empty Location header", function () {
     expect(res.getHeader("location")).to.be.a("string").and.match(/\S/);
+  });
+  test("Generated ID matches Location and self", function () {
+    const id = res.body?.id;
+    expect(id).to.be.a("string").and.not.empty;
+    const resourceId = href => decodeURIComponent(href.split(/[?#]/)[0].split("/").pop());
+    expect(resourceId(res.getHeader("location"))).to.equal(id);
+    expect(resourceId(res.body._links.self.href)).to.equal(id);
   });
   test("HAL link self", function () {
     const value = res.body?._links?.["self"];

@@ -144,9 +144,7 @@
         "confirmed_at": "2026-03-26T09:00:00Z"
       },
       "expectedStatus": 409,
-      "inputs": {
-        "id": "credit-quarter-and-year-unreviewed-lock"
-      },
+      "inputs": {},
       "expect": {
         "$.code": "guard.rejected",
         "$.failedRuleRef": "rule.review-before-lock"

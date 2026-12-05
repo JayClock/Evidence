@@ -4,11 +4,6 @@
       "contentType": "application/json",
       "properties": [
         {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        },
-        {
           "name": "quarter_id",
           "prompt": "待核季度指标编号",
           "required": true
@@ -30,11 +25,6 @@
       "contentType": "application/json",
       "properties": [
         {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        },
-        {
           "name": "outcome_id",
           "prompt": "已验收的业务成果编号",
           "required": true
@@ -54,13 +44,7 @@
     },
     {
       "contentType": "application/json",
-      "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        }
-      ],
+      "properties": [],
       "rel": "ev:confirm-quarter-lock",
       "sourceRouteId": "route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
       "target": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock",
@@ -71,11 +55,6 @@
     {
       "contentType": "application/json",
       "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        },
         {
           "name": "outcome_id",
           "prompt": "已验收的业务成果编号",
@@ -98,11 +77,6 @@
       "contentType": "application/json",
       "properties": [
         {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        },
-        {
           "name": "quarter_id",
           "prompt": "待核季度指标编号",
           "required": true
@@ -124,11 +98,6 @@
       "contentType": "application/json",
       "properties": [
         {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        },
-        {
           "name": "outcome_id",
           "prompt": "已验收的业务成果编号",
           "required": true
@@ -148,13 +117,7 @@
     },
     {
       "contentType": "application/json",
-      "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        }
-      ],
+      "properties": [],
       "rel": "ev:confirm-quarter-lock",
       "sourceRouteId": "route.read.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
       "target": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock",
@@ -165,11 +128,6 @@
     {
       "contentType": "application/json",
       "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        },
         {
           "name": "outcome_id",
           "prompt": "已验收的业务成果编号",
@@ -192,11 +150,6 @@
       "contentType": "application/json",
       "properties": [
         {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        },
-        {
           "name": "required_count",
           "prompt": "需验收的项目数",
           "required": true,
@@ -213,11 +166,6 @@
     {
       "contentType": "application/json",
       "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        },
         {
           "name": "quarter_id",
           "prompt": "待核季度指标编号",
@@ -239,11 +187,6 @@
     {
       "contentType": "application/json",
       "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        },
         {
           "name": "quarter",
           "prompt": "季度序号",
@@ -266,13 +209,7 @@
     },
     {
       "contentType": "application/json",
-      "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        }
-      ],
+      "properties": [],
       "rel": "ev:confirm-annual-target",
       "sourceRouteId": "route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a",
       "target": "/performance-agreements/{contractId}/annual-target/confirmation",
@@ -282,13 +219,7 @@
     },
     {
       "contentType": "application/json",
-      "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        }
-      ],
+      "properties": [],
       "rel": "ev:confirm-quarter-review",
       "sourceRouteId": "route.read.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
       "target": "/quarter-review-requests/{quarterReviewRequestId}/confirmation",
@@ -298,13 +229,7 @@
     },
     {
       "contentType": "application/json",
-      "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        }
-      ],
+      "properties": [],
       "rel": "ev:confirm-quarter-lock",
       "sourceRouteId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
       "target": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock",
@@ -314,13 +239,7 @@
     },
     {
       "contentType": "application/json",
-      "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        }
-      ],
+      "properties": [],
       "rel": "ev:confirm-quarterly-target",
       "sourceRouteId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
       "target": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarterly-target",
@@ -331,11 +250,6 @@
     {
       "contentType": "application/json",
       "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        },
         {
           "name": "quarter_id",
           "prompt": "待核季度指标编号",
@@ -356,13 +270,7 @@
     },
     {
       "contentType": "application/json",
-      "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        }
-      ],
+      "properties": [],
       "rel": "ev:confirm-annual-target",
       "sourceRouteId": "route.request.6d76d7fb-564c-5308-98fe-ebb78073a92a",
       "target": "/performance-agreements/{contractId}/annual-target/confirmation",
@@ -372,13 +280,7 @@
     },
     {
       "contentType": "application/json",
-      "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        }
-      ],
+      "properties": [],
       "rel": "ev:confirm-quarter-review",
       "sourceRouteId": "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
       "target": "/quarter-review-requests/{quarterReviewRequestId}/confirmation",
@@ -388,13 +290,7 @@
     },
     {
       "contentType": "application/json",
-      "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        }
-      ],
+      "properties": [],
       "rel": "ev:confirm-quarter-lock",
       "sourceRouteId": "route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
       "target": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock",
@@ -404,13 +300,7 @@
     },
     {
       "contentType": "application/json",
-      "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        }
-      ],
+      "properties": [],
       "rel": "ev:confirm-quarterly-target",
       "sourceRouteId": "route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
       "target": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarterly-target",
@@ -421,11 +311,6 @@
     {
       "contentType": "application/json",
       "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        },
         {
           "name": "quarter_id",
           "prompt": "待核季度指标编号",
@@ -447,11 +332,6 @@
     {
       "contentType": "application/json",
       "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        },
         {
           "name": "required_count",
           "prompt": "需验收的项目数",
@@ -470,11 +350,6 @@
       "contentType": "application/json",
       "properties": [
         {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        },
-        {
           "name": "quarter_id",
           "prompt": "待核季度指标编号",
           "required": true
@@ -495,11 +370,6 @@
     {
       "contentType": "application/json",
       "properties": [
-        {
-          "name": "id",
-          "prompt": "凭证编号",
-          "required": true
-        },
         {
           "name": "quarter",
           "prompt": "季度序号",
@@ -579,7 +449,7 @@
   ],
   "diagnostics": [],
   "digests": {
-    "model": "sha256:f0093ac821cd8e158e9a755a87800bae845571c513db406bb0676bd2c9436e96"
+    "model": "sha256:0f95367a8800ecdb2e27b918a5bffaabae54476a884dd76c33ef35f62a0329ad"
   },
   "hypermedia": [
     {
@@ -1452,6 +1322,7 @@
             },
             "id": {
               "description": "凭证编号",
+              "readOnly": true,
               "type": "string"
             },
             "outcome_id": {
@@ -1515,6 +1386,7 @@
             },
             "id": {
               "description": "凭证编号",
+              "readOnly": true,
               "type": "string"
             },
             "request_id": {
@@ -1566,6 +1438,7 @@
             },
             "id": {
               "description": "凭证编号",
+              "readOnly": true,
               "type": "string"
             },
             "review_id": {
@@ -1622,6 +1495,7 @@
             },
             "id": {
               "description": "凭证编号",
+              "readOnly": true,
               "type": "string"
             }
           },
@@ -1668,6 +1542,7 @@
             },
             "id": {
               "description": "凭证编号",
+              "readOnly": true,
               "type": "string"
             },
             "request_id": {
@@ -1739,6 +1614,7 @@
             },
             "id": {
               "description": "凭证编号",
+              "readOnly": true,
               "type": "string"
             },
             "quarter_deadlines": {
@@ -1799,6 +1675,7 @@
             },
             "id": {
               "description": "凭证编号",
+              "readOnly": true,
               "type": "string"
             },
             "requestState": {
@@ -1881,6 +1758,7 @@
             },
             "id": {
               "description": "凭证编号",
+              "readOnly": true,
               "type": "string"
             },
             "quarter_id": {
@@ -1950,6 +1828,7 @@
             },
             "id": {
               "description": "凭证编号",
+              "readOnly": true,
               "type": "string"
             },
             "quarter": {
@@ -2009,7 +1888,7 @@
       }
     },
     "info": {
-      "description": "由履约模型直接投影的契约：业务上下文路径对应只可创建和读取的凭证，领域上下文为持久化主体与标的物聚合提供服务间只读支撑契约，其写生命周期由领域服务独立管理。\n派生值由服务端计算，业务时间由服务端打点，调用方不能提交或回填。",
+      "description": "由履约模型直接投影的契约：业务上下文路径对应只可创建和读取的凭证，领域上下文为持久化主体与标的物聚合提供服务间只读支撑契约，其写生命周期由领域服务独立管理。\n凭证主键由服务端生成，业务时间由服务端打点，派生值由服务端计算，调用方不能提交或回填。",
       "title": "组织内部绩效协议",
       "version": "1.0.0"
     },
@@ -2265,7 +2144,6 @@
                     "value": {
                       "annual_deadline": "2026-12-31T23:59:00Z",
                       "fiscal_year": 2026,
-                      "id": "credit-quarter-and-year-agree",
                       "quarter_deadlines": [
                         "2026-03-31T23:59:00Z",
                         "2026-06-30T23:59:00Z",
@@ -2297,10 +2175,6 @@
                       ],
                       "description": "考核年度"
                     },
-                    "id": {
-                      "description": "凭证编号",
-                      "type": "string"
-                    },
                     "quarter_deadlines": {
                       "description": "按第一至第四季度顺序列出 UTC 截止时间",
                       "items": {},
@@ -2308,7 +2182,6 @@
                     }
                   },
                   "required": [
-                    "id",
                     "fiscal_year",
                     "annual_deadline",
                     "quarter_deadlines"
@@ -2494,7 +2367,6 @@
                     "description": "业绩负责人凭《年度绩效承诺书》向运营核查方提交《年度指标申请》。本年度须验收1个项目，截止时间为12月31日 23:59（UTC）。",
                     "summary": "credit-quarter-and-year#annual",
                     "value": {
-                      "id": "credit-quarter-and-year-annual",
                       "required_count": 1
                     }
                   }
@@ -2502,10 +2374,6 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
-                    "id": {
-                      "description": "凭证编号",
-                      "type": "string"
-                    },
                     "required_count": {
                       "anyOf": [
                         {
@@ -2522,7 +2390,6 @@
                     }
                   },
                   "required": [
-                    "id",
                     "required_count"
                   ],
                   "type": "object"
@@ -2614,22 +2481,12 @@
                   "route_confirm_confirmation_annual-target_credit-quarter-and-year_annual-confirmed_1": {
                     "description": "运营核查方核对《年度指标申请》，向业绩负责人签发《年度指标确认》。确认单对应本年度验收1个项目的目标。",
                     "summary": "credit-quarter-and-year#annual-confirmed",
-                    "value": {
-                      "id": "credit-quarter-and-year-annual-confirmed"
-                    }
+                    "value": {}
                   }
                 },
                 "schema": {
                   "additionalProperties": false,
-                  "properties": {
-                    "id": {
-                      "description": "凭证编号",
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "id"
-                  ],
+                  "properties": {},
                   "type": "object"
                 }
               }
@@ -2726,7 +2583,6 @@
                     "description": "运营核查方对照《季度指标确认》和《年度指标确认》，向业绩负责人出具一份《成果验收确认》。同一次仓库交接关联首季和年度两份指标申请。",
                     "summary": "credit-quarter-and-year#achieved",
                     "value": {
-                      "id": "credit-quarter-and-year-achieved",
                       "outcome_id": "warehouse-handover",
                       "request_ids": [
                         "credit-quarter-and-year-quarter",
@@ -2738,10 +2594,6 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
-                    "id": {
-                      "description": "凭证编号",
-                      "type": "string"
-                    },
                     "outcome_id": {
                       "description": "已验收的业务成果编号",
                       "type": "string"
@@ -2758,7 +2610,6 @@
                     }
                   },
                   "required": [
-                    "id",
                     "outcome_id",
                     "request_ids"
                   ],
@@ -2870,7 +2721,6 @@
                     "summary": "credit-quarter-and-year#review",
                     "value": {
                       "achievement_id": "credit-quarter-and-year-achieved",
-                      "id": "credit-quarter-and-year-review",
                       "quarter_id": "credit-quarter-and-year-quarter"
                     }
                   }
@@ -2882,17 +2732,12 @@
                       "description": "送审的成果凭证编号",
                       "type": "string"
                     },
-                    "id": {
-                      "description": "凭证编号",
-                      "type": "string"
-                    },
                     "quarter_id": {
                       "description": "待核季度指标编号",
                       "type": "string"
                     }
                   },
                   "required": [
-                    "id",
                     "quarter_id",
                     "achievement_id"
                   ],
@@ -2987,7 +2832,6 @@
                     "description": "业绩负责人按《年度绩效承诺书》向运营核查方提交《季度指标申请》。第一季度须验收1个项目，截止时间为3月31日 23:59（UTC）。",
                     "summary": "credit-quarter-and-year#quarter",
                     "value": {
-                      "id": "credit-quarter-and-year-quarter",
                       "quarter": 1,
                       "required_count": 1
                     }
@@ -2996,10 +2840,6 @@
                 "schema": {
                   "additionalProperties": false,
                   "properties": {
-                    "id": {
-                      "description": "凭证编号",
-                      "type": "string"
-                    },
                     "quarter": {
                       "anyOf": [
                         {
@@ -3030,7 +2870,6 @@
                     }
                   },
                   "required": [
-                    "id",
                     "quarter",
                     "required_count"
                   ],
@@ -3354,22 +3193,12 @@
                   "route_confirm_confirmation_quarter-review_credit-quarter-and-year_reviewed_1": {
                     "description": "业绩负责人根据《季度复核申请》核对仓库交接成果，向运营核查方签发《季度复核回执》。回执指明本次复核对应的成果验收记录。",
                     "summary": "credit-quarter-and-year#reviewed",
-                    "value": {
-                      "id": "credit-quarter-and-year-reviewed"
-                    }
+                    "value": {}
                   }
                 },
                 "schema": {
                   "additionalProperties": false,
-                  "properties": {
-                    "id": {
-                      "description": "凭证编号",
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "id"
-                  ],
+                  "properties": {},
                   "type": "object"
                 }
               }
@@ -3631,29 +3460,17 @@
                   "route_confirm_confirmation_quarter-lock_credit-quarter-and-year_lock_2": {
                     "description": "运营核查方核对首季《季度指标申请》和《季度复核回执》，向业绩负责人签发《季度锁账回执》。本季账目已锁定，回执记载了所依据的复核记录。",
                     "summary": "credit-quarter-and-year#lock",
-                    "value": {
-                      "id": "credit-quarter-and-year-lock"
-                    }
+                    "value": {}
                   },
                   "route_confirm_confirmation_quarter-lock_credit-quarter-and-year_unreviewed-lock_1": {
                     "description": "运营核查方凭《季度指标申请》和《成果验收确认》尝试向业绩负责人签发《季度锁账回执》。本季成果还缺少复核回执，这次锁账预期不予受理。",
                     "summary": "credit-quarter-and-year#unreviewed-lock",
-                    "value": {
-                      "id": "credit-quarter-and-year-unreviewed-lock"
-                    }
+                    "value": {}
                   }
                 },
                 "schema": {
                   "additionalProperties": false,
-                  "properties": {
-                    "id": {
-                      "description": "凭证编号",
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "id"
-                  ],
+                  "properties": {},
                   "type": "object"
                 }
               }
@@ -3760,22 +3577,12 @@
                   "route_confirm_confirmation_quarterly-target_credit-quarter-and-year_quarter-confirmed_1": {
                     "description": "运营核查方核对《季度指标申请》，向业绩负责人签发《季度指标确认》。本次签认的指标是第一季度验收1个项目。",
                     "summary": "credit-quarter-and-year#quarter-confirmed",
-                    "value": {
-                      "id": "credit-quarter-and-year-quarter-confirmed"
-                    }
+                    "value": {}
                   }
                 },
                 "schema": {
                   "additionalProperties": false,
-                  "properties": {
-                    "id": {
-                      "description": "凭证编号",
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "id"
-                  ],
+                  "properties": {},
                   "type": "object"
                 }
               }
@@ -3942,14 +3749,6 @@
       "exposure": "external",
       "fields": [
         {
-          "label": "凭证编号",
-          "meaning": "凭证编号",
-          "name": "id",
-          "reason": "caller",
-          "required": true,
-          "valueType": "id"
-        },
-        {
           "label": "已验收的业务成果编号",
           "meaning": "已验收的业务成果编号",
           "name": "outcome_id",
@@ -3988,7 +3787,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -4119,6 +3918,16 @@
           }
         }
       ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
+        }
+      ],
       "serviceValues": [],
       "shape": "collection",
       "stamped": [
@@ -4171,16 +3980,7 @@
         }
       ],
       "exposure": "external",
-      "fields": [
-        {
-          "label": "凭证编号",
-          "meaning": "凭证编号",
-          "name": "id",
-          "reason": "caller",
-          "required": true,
-          "valueType": "id"
-        }
-      ],
+      "fields": [],
       "id": "route.confirm.fed64d3b-b48c-5e9c-8b95-7383e0981360",
       "itemPath": "/annual-target-confirmations/{annualTargetConfirmationId}",
       "method": "POST",
@@ -4200,7 +4000,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -4263,6 +4063,16 @@
           }
         }
       ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
+        }
+      ],
       "serviceValues": [],
       "shape": "singleton",
       "stamped": [
@@ -4307,9 +4117,7 @@
             "$.failedRuleRef": "rule.review-before-lock"
           },
           "expectedStatus": 409,
-          "inputs": {
-            "id": "credit-quarter-and-year-unreviewed-lock"
-          },
+          "inputs": {},
           "label": "credit-quarter-and-year#unreviewed-lock",
           "stepId": "unreviewed-lock",
           "storyId": "credit-quarter-and-year",
@@ -4334,16 +4142,7 @@
         }
       ],
       "exposure": "external",
-      "fields": [
-        {
-          "label": "凭证编号",
-          "meaning": "凭证编号",
-          "name": "id",
-          "reason": "caller",
-          "required": true,
-          "valueType": "id"
-        }
-      ],
+      "fields": [],
       "id": "route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
       "itemPath": "/quarter-locks/{quarterLockId}",
       "method": "POST",
@@ -4367,7 +4166,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -4480,6 +4279,16 @@
           }
         }
       ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
+        }
+      ],
       "serviceValues": [],
       "shape": "singleton",
       "stamped": [
@@ -4532,16 +4341,7 @@
         }
       ],
       "exposure": "external",
-      "fields": [
-        {
-          "label": "凭证编号",
-          "meaning": "凭证编号",
-          "name": "id",
-          "reason": "caller",
-          "required": true,
-          "valueType": "id"
-        }
-      ],
+      "fields": [],
       "id": "route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
       "itemPath": "/quarter-review-confirmations/{quarterReviewConfirmationId}",
       "method": "POST",
@@ -4561,7 +4361,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -4624,6 +4424,16 @@
           }
         }
       ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
+        }
+      ],
       "serviceValues": [],
       "shape": "singleton",
       "stamped": [
@@ -4676,16 +4486,7 @@
         }
       ],
       "exposure": "external",
-      "fields": [
-        {
-          "label": "凭证编号",
-          "meaning": "凭证编号",
-          "name": "id",
-          "reason": "caller",
-          "required": true,
-          "valueType": "id"
-        }
-      ],
+      "fields": [],
       "id": "route.confirm.60166131-ac92-54a2-a968-47d514c7fdd8",
       "itemPath": "/quarterly-target-confirmations/{quarterlyTargetConfirmationId}",
       "method": "POST",
@@ -4705,7 +4506,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -4766,6 +4567,16 @@
             "attribute": "request_id",
             "entityRef": "60166131-ac92-54a2-a968-47d514c7fdd8"
           }
+        }
+      ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
         }
       ],
       "serviceValues": [],
@@ -4860,7 +4671,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -4982,6 +4793,16 @@
           }
         }
       ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
+        }
+      ],
       "serviceValues": [],
       "shape": "collection",
       "stamped": [
@@ -5055,7 +4876,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -5111,6 +4932,16 @@
             "attribute": "request_id",
             "entityRef": "fed64d3b-b48c-5e9c-8b95-7383e0981360"
           }
+        }
+      ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
         }
       ],
       "serviceValues": [],
@@ -5190,7 +5021,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -5298,6 +5129,16 @@
           }
         }
       ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
+        }
+      ],
       "serviceValues": [],
       "shape": "collection",
       "stamped": [
@@ -5371,7 +5212,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -5427,6 +5268,16 @@
             "attribute": "achievement_id",
             "entityRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3"
           }
+        }
+      ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
         }
       ],
       "serviceValues": [],
@@ -5502,7 +5353,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -5558,6 +5409,16 @@
             "attribute": "request_id",
             "entityRef": "60166131-ac92-54a2-a968-47d514c7fdd8"
           }
+        }
+      ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
         }
       ],
       "serviceValues": [],
@@ -5627,7 +5488,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -5683,6 +5544,16 @@
         }
       ],
       "rules": [],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
+        }
+      ],
       "serviceValues": [],
       "shape": "collection",
       "stamped": [
@@ -5757,7 +5628,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -5821,6 +5692,16 @@
             "attribute": "expired_at",
             "entityRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a"
           }
+        }
+      ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
         }
       ],
       "serviceValues": [],
@@ -5900,7 +5781,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -5995,6 +5876,16 @@
           }
         }
       ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
+        }
+      ],
       "serviceValues": [],
       "shape": "collection",
       "stamped": [
@@ -6072,7 +5963,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -6167,6 +6058,16 @@
           }
         }
       ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
+        }
+      ],
       "serviceValues": [],
       "shape": "collection",
       "stamped": [
@@ -6222,14 +6123,6 @@
       "exposure": "external",
       "fields": [
         {
-          "label": "凭证编号",
-          "meaning": "凭证编号",
-          "name": "id",
-          "reason": "caller",
-          "required": true,
-          "valueType": "id"
-        },
-        {
           "label": "需验收的项目数",
           "meaning": "需验收的项目数",
           "name": "required_count",
@@ -6257,7 +6150,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -6328,6 +6221,16 @@
           }
         }
       ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
+        }
+      ],
       "serviceValues": [],
       "shape": "singleton",
       "stamped": [
@@ -6384,14 +6287,6 @@
       "exposure": "external",
       "fields": [
         {
-          "label": "凭证编号",
-          "meaning": "凭证编号",
-          "name": "id",
-          "reason": "caller",
-          "required": true,
-          "valueType": "id"
-        },
-        {
           "label": "待核季度指标编号",
           "meaning": "待核季度指标编号",
           "name": "quarter_id",
@@ -6429,7 +6324,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -6529,6 +6424,16 @@
           }
         }
       ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
+        }
+      ],
       "serviceValues": [],
       "shape": "collection",
       "stamped": [
@@ -6585,14 +6490,6 @@
       "exposure": "external",
       "fields": [
         {
-          "label": "凭证编号",
-          "meaning": "凭证编号",
-          "name": "id",
-          "reason": "caller",
-          "required": true,
-          "valueType": "id"
-        },
-        {
           "label": "季度序号",
           "meaning": "考核年度中的季度序号，取值一至四",
           "name": "quarter",
@@ -6630,7 +6527,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -6730,6 +6627,16 @@
           }
         }
       ],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
+        }
+      ],
       "serviceValues": [],
       "shape": "collection",
       "stamped": [
@@ -6781,14 +6688,6 @@
       "exposure": "external",
       "fields": [
         {
-          "label": "凭证编号",
-          "meaning": "凭证编号",
-          "name": "id",
-          "reason": "caller",
-          "required": true,
-          "valueType": "id"
-        },
-        {
           "label": "考核年度",
           "meaning": "考核年度",
           "name": "fiscal_year",
@@ -6830,7 +6729,7 @@
           "label": "凭证编号",
           "meaning": "凭证编号",
           "name": "id",
-          "reason": "caller",
+          "reason": "service-id",
           "required": true,
           "valueType": "id"
         },
@@ -6890,6 +6789,16 @@
         }
       ],
       "rules": [],
+      "serviceIds": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "service-id",
+          "required": true,
+          "valueType": "id"
+        }
+      ],
       "serviceValues": [],
       "shape": "collection",
       "stamped": [

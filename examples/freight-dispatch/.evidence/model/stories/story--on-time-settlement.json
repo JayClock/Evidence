@@ -266,7 +266,6 @@
       },
       "expectedStatus": 422,
       "inputs": {
-        "id": "on-time-settlement-forged-payment",
         "paid_minor": 1
       },
       "expect": {
@@ -346,7 +345,6 @@
       },
       "expectedStatus": 409,
       "inputs": {
-        "id": "on-time-settlement-duplicate-invoice",
         "invoice_number": "INV-duplicate"
       },
       "expect": {

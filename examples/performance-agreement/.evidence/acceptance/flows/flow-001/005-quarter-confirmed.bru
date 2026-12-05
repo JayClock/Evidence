@@ -18,9 +18,7 @@ headers {
 }
 
 body:json {
-  {
-    "id": "credit-quarter-and-year-quarter-confirmed"
-  }
+  {}
 }
 
 script:pre-request {
@@ -52,13 +50,12 @@ script:pre-request {
 vars:post-response {
   address_1_5: req.getUrl()
   address_1_5_1: res.body?._links?.["ev:confirm-achievement"]
+  identity_1_5: res.body?.id
 }
 
 assert {
   res.status: eq 201
   res.body?.confirmed_at: eq "2026-01-02T09:00:00Z"
-  res.body?.id: eq "credit-quarter-and-year-quarter-confirmed"
-  res.body?.request_id: eq "credit-quarter-and-year-quarter"
 }
 
 tests {
@@ -67,6 +64,13 @@ tests {
   });
   test("201 requires a non-empty Location header", function () {
     expect(res.getHeader("location")).to.be.a("string").and.match(/\S/);
+  });
+  test("Generated ID matches Location and self", function () {
+    const id = res.body?.id;
+    expect(id).to.be.a("string").and.not.empty;
+    const resourceId = href => decodeURIComponent(href.split(/[?#]/)[0].split("/").pop());
+    expect(resourceId(res.getHeader("location"))).to.equal(id);
+    expect(resourceId(res.body._links.self.href)).to.equal(id);
   });
   test("HAL link self", function () {
     const value = res.body?._links?.["self"];
@@ -79,6 +83,9 @@ tests {
   test("HAL link ev:confirm-achievement", function () {
     const value = res.body?._links?.["ev:confirm-achievement"];
     expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
+  });
+  test("$[\"request_id\"]", function () {
+    expect(res.body?.request_id).to.deep.equal(bru.getVar("identity_1_3"));
   });
 }
 
