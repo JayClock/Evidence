@@ -1,0 +1,26 @@
+{
+  "aggregateDigest": "6dfdf4947878198d99611e628b085d72db47576a5a22269cee4ab72a2a856dc4",
+  "contexts": [
+    {
+      "contextId": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "issues": [],
+      "status": "synced"
+    },
+    {
+      "contextId": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
+      "issues": [],
+      "status": "synced"
+    },
+    {
+      "contextId": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "issues": [],
+      "status": "synced"
+    }
+  ],
+  "mode": "draft",
+  "modelDigest": "sha256:d3ce6c3b5307ad8fecbbe221c581c7feedcf170640a0b61e85e1ea37d390079c",
+  "modelId": "freight-dispatch",
+  "releaseAuthorized": false,
+  "schemaVersion": 1,
+  "sourceKey": "../model"
+}

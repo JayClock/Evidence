@@ -1,0 +1,16 @@
+{
+  "aggregateDigest": "3acd82c7a0efeb6c41a2f467207f76bb87c02646c61b9a5ef1e9fcdcd84a5f53",
+  "contexts": [
+    {
+      "contextId": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+      "issues": [],
+      "status": "synced"
+    }
+  ],
+  "mode": "draft",
+  "modelDigest": "sha256:0f95367a8800ecdb2e27b918a5bffaabae54476a884dd76c33ef35f62a0329ad",
+  "modelId": "performance-agreement",
+  "releaseAuthorized": false,
+  "schemaVersion": 1,
+  "sourceKey": "../model"
+}

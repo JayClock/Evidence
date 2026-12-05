@@ -1,0 +1,16 @@
+{
+  "aggregateDigest": "024712ed007a993f522893b46fac14ee3bfecfa7193ecbcf16401c8341894f5f",
+  "contexts": [
+    {
+      "contextId": "0e734d86-6623-589b-8f66-9e064000d5e0",
+      "issues": [],
+      "status": "synced"
+    }
+  ],
+  "mode": "draft",
+  "modelDigest": "sha256:a38ab68f143c2f1b542258a71761c5e34ae7f6b854b84e77a0edab007ed8e96f",
+  "modelId": "sprint-delivery",
+  "releaseAuthorized": false,
+  "schemaVersion": 1,
+  "sourceKey": "../model"
+}

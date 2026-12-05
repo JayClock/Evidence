@@ -1,0 +1,10 @@
+{
+  "contextId": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+  "files": {
+    "README.md": "263f4f04aef881a949761db3ee61cb6a555e50193e02cc7a5efeecc554bdd70c",
+    "openapi.json": "6aced7a1e348fe943e765a16daba513f47f8c12808274bbac1193de8049e150c"
+  },
+  "mode": "draft",
+  "modelId": "performance-agreement",
+  "releaseAuthorized": false
+}

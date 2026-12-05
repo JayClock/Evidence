@@ -1,0 +1,27 @@
+{
+  "mode": "draft",
+  "modelId": "performance-agreement",
+  "outputs": {
+    "contexts/74f8c0ab-3650-5e30-9442-246de9b6f9d3/.context-manifest.json": {
+      "bytes": 335,
+      "sha256": "659b26c6cbe77ee9c94357a041e04bd60c08811a3a26250bc697f7313ea105be"
+    },
+    "contexts/74f8c0ab-3650-5e30-9442-246de9b6f9d3/README.md": {
+      "bytes": 163,
+      "sha256": "263f4f04aef881a949761db3ee61cb6a555e50193e02cc7a5efeecc554bdd70c"
+    },
+    "contexts/74f8c0ab-3650-5e30-9442-246de9b6f9d3/openapi.json": {
+      "bytes": 99980,
+      "sha256": "6aced7a1e348fe943e765a16daba513f47f8c12808274bbac1193de8049e150c"
+    },
+    "openapi.json": {
+      "bytes": 99977,
+      "sha256": "3acd82c7a0efeb6c41a2f467207f76bb87c02646c61b9a5ef1e9fcdcd84a5f53"
+    }
+  },
+  "runtime": {
+    "dependencies": {
+      "ajv": "8.20.0"
+    }
+  }
+}

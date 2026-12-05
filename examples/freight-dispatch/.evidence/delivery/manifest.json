@@ -1,0 +1,51 @@
+{
+  "mode": "draft",
+  "modelId": "freight-dispatch",
+  "outputs": {
+    "contexts/9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f/.context-manifest.json": {
+      "bytes": 330,
+      "sha256": "8a4b2babba66101d98ace86560f502b34927df624c7defef0a29ed9fbfef6ba3"
+    },
+    "contexts/9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f/README.md": {
+      "bytes": 157,
+      "sha256": "b0aacb329bc620828c80510c8c66555e05b473fe33e5d5663bdc877c5af0a233"
+    },
+    "contexts/9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f/openapi.json": {
+      "bytes": 78699,
+      "sha256": "9b41571872d7208310a09689b3fcb3be1c8952254508695169974c52d55f0e59"
+    },
+    "contexts/b2b61a5c-8988-595a-8ce7-9a393eb19e48/.context-manifest.json": {
+      "bytes": 330,
+      "sha256": "352ede1d6ca89e61605a4b8a0d3204fc523f5d3b72309bf507e45938c815c5df"
+    },
+    "contexts/b2b61a5c-8988-595a-8ce7-9a393eb19e48/README.md": {
+      "bytes": 154,
+      "sha256": "99af9beeaf642967bcf6114d93adaebc418819bfb742328d19ca4272efce3c47"
+    },
+    "contexts/b2b61a5c-8988-595a-8ce7-9a393eb19e48/openapi.json": {
+      "bytes": 23615,
+      "sha256": "38221bb900f8b68d6a4579fe5fea5b620eaf5f9bc90e9905c43b21508efd4102"
+    },
+    "contexts/ecd39f3c-6a46-51da-b5b3-598899394175/.context-manifest.json": {
+      "bytes": 330,
+      "sha256": "7c5cd403578a5000d486e6a7d2cea4271abd8ee1fc1082705ec2360e08ba86e5"
+    },
+    "contexts/ecd39f3c-6a46-51da-b5b3-598899394175/README.md": {
+      "bytes": 154,
+      "sha256": "6c77f607e4ddbb22c2d5aa57c6f9e9543d09a2f21bc7e2885bbae4e4099e0324"
+    },
+    "contexts/ecd39f3c-6a46-51da-b5b3-598899394175/openapi.json": {
+      "bytes": 106455,
+      "sha256": "81fe6617e35f1dfe4afa292589147f66aea17d7cd6ac2fe45511b2b007fa1f77"
+    },
+    "openapi.json": {
+      "bytes": 201855,
+      "sha256": "6dfdf4947878198d99611e628b085d72db47576a5a22269cee4ab72a2a856dc4"
+    }
+  },
+  "runtime": {
+    "dependencies": {
+      "ajv": "8.20.0"
+    }
+  }
+}

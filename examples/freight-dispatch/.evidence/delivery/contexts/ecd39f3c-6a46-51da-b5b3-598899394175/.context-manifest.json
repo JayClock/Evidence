@@ -1,0 +1,10 @@
+{
+  "contextId": "ecd39f3c-6a46-51da-b5b3-598899394175",
+  "files": {
+    "README.md": "6c77f607e4ddbb22c2d5aa57c6f9e9543d09a2f21bc7e2885bbae4e4099e0324",
+    "openapi.json": "81fe6617e35f1dfe4afa292589147f66aea17d7cd6ac2fe45511b2b007fa1f77"
+  },
+  "mode": "draft",
+  "modelId": "freight-dispatch",
+  "releaseAuthorized": false
+}
