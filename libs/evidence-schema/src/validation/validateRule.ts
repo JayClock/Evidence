@@ -1,0 +1,134 @@
+import type { RefinementCtx } from 'zod';
+import type { DomainModelDocument } from '../model/document.js';
+import { isContextEntity } from '../model/entity.js';
+import {
+  addIssue,
+  entityOf,
+  ownerContextOf,
+  type ModelIndex,
+  type Path,
+} from './modelIndex.js';
+
+import { ruleTriggerIssues } from './validateRuleTrigger.js';
+
+export const validateRules = (
+  document: DomainModelDocument,
+  index: ModelIndex,
+  ctx: RefinementCtx,
+): void => {
+  for (const [position, rule] of document.rules.entries()) {
+    const path = ['rules', position] as Path;
+    if (!isContextEntity(entityOf(index, rule.contextRef))) {
+      addIssue(
+        ctx,
+        'rule.contextRef.unresolved',
+        [...path, 'contextRef'],
+        `rule contextRef '${rule.contextRef}' must reference a Context.`,
+        rule.id,
+      );
+    }
+    for (const [variable, binding] of Object.entries(rule.bindings)) {
+      if (
+        typeof binding === 'object' &&
+        binding !== null &&
+        'ref' in binding &&
+        typeof binding.ref === 'string' &&
+        !index.entities.has(binding.ref)
+      ) {
+        addIssue(
+          ctx,
+          'rule.binding.unresolved',
+          [...path, 'bindings', variable],
+          `binding references unknown id '${binding.ref}'.`,
+          rule.id,
+        );
+      }
+    }
+    for (const issue of ruleTriggerIssues(rule, document.relationships, (id) =>
+      entityOf(index, id),
+    )) {
+      addIssue(
+        ctx,
+        issue.code,
+        [...path, 'trigger', issue.field],
+        issue.message,
+        rule.id,
+      );
+    }
+    if (rule.kind !== 'derivation' || rule.target === undefined) continue;
+    const entity = entityOf(index, rule.target.entityRef);
+    if (entity === undefined) {
+      addIssue(
+        ctx,
+        'rule.target.unresolved',
+        [...path, 'target'],
+        `unknown target entity '${rule.target.entityRef}'.`,
+        rule.id,
+      );
+      continue;
+    }
+    const attribute = entity.attributes?.find(
+      (item) => item.name === rule.target?.attribute,
+    );
+    if (attribute === undefined) {
+      addIssue(
+        ctx,
+        'rule.target.unresolved',
+        [...path, 'target'],
+        `target entity '${rule.target.entityRef}' has no attribute '${rule.target.attribute}'.`,
+        rule.id,
+      );
+    } else if (attribute.derivedByRuleRef !== rule.id) {
+      addIssue(
+        ctx,
+        'rule.derivation.mismatch',
+        [...path, 'target'],
+        `derivation Rule must be referenced by '${rule.target.entityRef}.${rule.target.attribute}'.`,
+        rule.id,
+      );
+    }
+  }
+};
+
+export const validateDerivedAttributes = (
+  index: ModelIndex,
+  ctx: RefinementCtx,
+): void => {
+  for (const [entityId, indexed] of index.entities) {
+    for (const [position, attribute] of (
+      indexed.value.attributes ?? []
+    ).entries()) {
+      if (attribute.derivedByRuleRef === undefined) continue;
+      const rule = index.rules.get(attribute.derivedByRuleRef);
+      const path = [
+        'entities',
+        indexed.position,
+        'attributes',
+        position,
+      ] as Path;
+      if (rule === undefined) continue;
+      if (
+        rule.kind !== 'derivation' ||
+        rule.target?.entityRef !== entityId ||
+        rule.target.attribute !== attribute.name
+      ) {
+        addIssue(
+          ctx,
+          'rule.derivation.mismatch',
+          path,
+          `derivedByRuleRef '${attribute.derivedByRuleRef}' must target this exact attribute.`,
+          entityId,
+        );
+      }
+      if (rule?.contextRef !== ownerContextOf(indexed.value)) {
+        addIssue(
+          ctx,
+          'rule.derivation.context',
+          path,
+          'derivation Rule must belong to the target Entity Context.',
+          entityId,
+        );
+      }
+    }
+  }
+};

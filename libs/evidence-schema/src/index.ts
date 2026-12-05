@@ -1,16 +1,5 @@
-export { isJsonValue } from './ast/json.js';
-export * from './ast/capability.js';
-export {
-  compactCanonicalJson,
-  prettyCanonicalJson,
-} from './ast/canonicalJson.js';
-
-export {
-  JsonPatchSchema,
-  ModelPatchRequestSchema,
-  type JsonPatchOperation,
-} from './ast/jsonPatch.js';
-
+// L0 Primitives
+export { vocabularyIds, vocabularyLabels } from './primitives/vocabulary.js';
 export {
   AttributeNameSchema,
   ATTRIBUTE_NAME_PATTERN,
@@ -22,13 +11,34 @@ export {
   isCelVariableName,
   isDomainId,
   isModelVersion,
-} from './ast/id.js';
+} from './primitives/identifiers.js';
+export {
+  VALUE_TYPES,
+  isValueType,
+  type ValueType,
+} from './primitives/valueTypes.js';
+export { HTTP_VALUE_SCHEMAS } from './primitives/httpValueSchemas.js';
+export { isJsonValue } from './primitives/json.js';
+export {
+  compactCanonicalJson,
+  prettyCanonicalJson,
+} from './primitives/canonicalJson.js';
+export {
+  JsonPatchSchema,
+  ModelPatchRequestSchema,
+  type JsonPatchOperation,
+} from './primitives/jsonPatch.js';
 
-export { VALUE_TYPES, isValueType, type ValueType } from './ast/values.js';
-export { HTTP_VALUE_SCHEMAS } from './ast/httpValues.js';
-
-export type { ClauseAnnotation, ClauseCategory } from './ast/clause.js';
-
+// L1 Model AST
+export {
+  DomainModelDocumentSyntaxSchema,
+  FM_SCHEMA_VERSION,
+  createEmptyDomainModel,
+  isDomainModelDocumentShape,
+  isDomainModelManifest,
+  type DomainModelDocument,
+  type DomainModelManifest,
+} from './model/document.js';
 export {
   CONTEXT_KINDS,
   CONTEXT_KIND_LABELS,
@@ -47,7 +57,6 @@ export {
   FulfillmentActionSchema,
   canonicalTimeAttributeName,
   canonicalTimeRoleForName,
-  evidenceStageOf,
   evidenceTimeRolesOf,
   timeAttributeOf,
   PARTICIPANT_KINDS,
@@ -82,25 +91,7 @@ export {
   type TimeRole,
   type ParticipantEntityAST,
   type RoleEntityAST,
-} from './ast/entity.js';
-
-export {
-  LIFECYCLE_STAGES,
-  isLifecycleStage,
-  lifecycleStageOf,
-  lifecycleStageOfContext,
-  lifecycleStageRank,
-  furthestLifecycleStage,
-  type LifecycleStage,
-} from './ast/lifecycle.js';
-
-export {
-  KEY_DATA_SOURCE_LABELS,
-  classifyKeyDataSource,
-  isKeyDataDecisionOwed,
-  type KeyDataSourceKind,
-} from './ast/keyData.js';
-
+} from './model/entity.js';
 export {
   CardinalityASTSchema,
   TERMINAL_REMEDY_LABELS,
@@ -111,26 +102,7 @@ export {
   type RelationshipFlowKind,
   type CardinalityAST,
   type RelationshipAST,
-} from './ast/relationship.js';
-
-export { ruleTriggerIssues } from './ast/semantics/ruleTrigger.js';
-export { validateAttributeSource } from './ast/semantics/attributeSourceSemantics.js';
-export {
-  isCreatableDomainParticipant,
-  isDomainParticipant,
-} from './ast/semantics/domainParticipant.js';
-export {
-  entityPlacementIssues,
-  isAllowedRoleContext,
-  type EntityPlacementIssue,
-} from './ast/semantics/entitySemantics.js';
-export {
-  isAllowedPlaysRoleEndpoints,
-  isAllowedReferenceEndpoints,
-  referenceConstraintIssues,
-  signingContextsOf,
-} from './ast/semantics/relationshipSemantics.js';
-
+} from './model/relationship.js';
 export {
   BOOLEAN_RULE_KINDS,
   RuleASTSchema,
@@ -150,32 +122,75 @@ export {
   ruleTargetsAttribute,
   type RuleAST,
   type RuleBinding,
-} from './ast/rule.js';
-
-export {
-  FulfillmentPairIntentSchema,
-  RoleifyConfirmationIntentSchema,
-  type FulfillmentPairIntent,
-  type RoleifyConfirmationIntent,
-} from './tools/operatorInputs.js';
-export * from './tools/evidenceGrowthInputs.js';
-
-export {
-  DomainModelDocumentSchema,
-  DomainModelDocumentSyntaxSchema,
-  FM_SCHEMA_VERSION,
-  createEmptyDomainModel,
-  isDomainModelDocumentShape,
-  isDomainModelManifest,
-  type DomainModelDocument,
-  type DomainModelManifest,
-} from './ast/document.js';
-
+} from './model/rule.js';
+export * from './model/story.js';
+export * from './model/capability.js';
+export type { ClauseAnnotation, ClauseCategory } from './model/clause.js';
 export type {
   IngestionSourceKind,
   ProvenanceSnippet,
-} from './ast/provenance.js';
+} from './model/provenance.js';
 
+// L2 Domain Queries
+export {
+  LIFECYCLE_STAGES,
+  evidenceStageOf,
+  isLifecycleStage,
+  lifecycleStageOf,
+  lifecycleStageOfContext,
+  lifecycleStageRank,
+  furthestLifecycleStage,
+  type LifecycleStage,
+} from './queries/lifecycle.js';
+export {
+  KEY_DATA_SOURCE_LABELS,
+  classifyKeyDataSource,
+  isKeyDataDecisionOwed,
+  type KeyDataSourceKind,
+} from './queries/keyDataSource.js';
+export { domainHierarchy } from './queries/domainHierarchy.js';
+export {
+  isCreatableDomainParticipant,
+  isDomainParticipant,
+} from './queries/domainParticipant.js';
+export {
+  storyLineageFixtures,
+  storyLineageSteps,
+  canonicalStepRef,
+} from './queries/storyLineage.js';
+export {
+  isStoryWorkObject,
+  listStoryWorkObjects,
+  type StoryWorkObjectEntity,
+  type StoryWorkObjectKind,
+} from './queries/storyWorkObject.js';
+
+// L3 Static Validation
+export {
+  DomainModelDocumentSchema,
+  assertValidDomainModel,
+  strictValidateDomainModel,
+} from './validation/strictValidate.js';
+export {
+  DomainModelValidationError,
+  type ValidationCode,
+  type ValidationResult,
+} from './validation/errors.js';
+export {
+  entityPlacementIssues,
+  isAllowedRoleContext,
+  type EntityPlacementIssue,
+} from './validation/validateEntity.js';
+export { validateAttributeSource } from './validation/validateAttributeSource.js';
+export {
+  isAllowedPlaysRoleEndpoints,
+  isAllowedReferenceEndpoints,
+  referenceConstraintIssues,
+  signingContextsOf,
+} from './validation/validateRelationship.js';
+export { ruleTriggerIssues } from './validation/validateRuleTrigger.js';
+
+// L4 External Contracts
 export {
   createEmptyIngestionDraft,
   draftEvidenceIsMoment,
@@ -189,32 +204,11 @@ export {
   type DraftRole,
   type DraftThing,
   type IngestionDraft,
-} from './ingestion/draft.js';
-
+} from './contracts/ingestionDraft.js';
 export {
-  DomainModelValidationError,
-  type ValidationCode,
-  type ValidationResult,
-} from './validation/errors.js';
-
-export {
-  assertValidDomainModel,
-  strictValidateDomainModel,
-} from './validation/strictValidate.js';
-
-export { vocabularyIds, vocabularyLabels } from './vocabulary.js';
-
-export * from './ast/story.js';
-export {
-  storyLineageFixtures,
-  storyLineageSteps,
-  canonicalStepRef,
-} from './ast/storyLineage.js';
-export {
-  isStoryWorkObject,
-  listStoryWorkObjects,
-  type StoryWorkObjectEntity,
-  type StoryWorkObjectKind,
-} from './ast/semantics/storyWorkObject.js';
-
-export { domainHierarchy } from './ast/domainHierarchy.js';
+  FulfillmentPairIntentSchema,
+  RoleifyConfirmationIntentSchema,
+  type FulfillmentPairIntent,
+  type RoleifyConfirmationIntent,
+} from './contracts/operatorToolInputs.js';
+export * from './contracts/evidenceGrowthToolInputs.js';

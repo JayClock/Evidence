@@ -1,0 +1,122 @@
+import {
+  isFulfillmentConfirmation,
+  isFulfillmentRequest,
+  type EntityAST,
+  type EvidenceEntityAST,
+} from '../model/entity.js';
+import type { RelationshipAST } from '../model/relationship.js';
+import { ownerContextOf } from './modelIndex.js';
+import type { RuleAST } from '../model/rule.js';
+
+type ResolveEntity = (id: string) => EntityAST | undefined;
+
+/** A result can be a downstream receipt or the external player of a request's evidence role. */
+function confirmsRequest(
+  subject: EntityAST,
+  request: EvidenceEntityAST,
+  edges: readonly RelationshipAST[],
+  resolve: ResolveEntity,
+): boolean {
+  const receipts = new Set([subject.id]);
+  for (const id of receipts) {
+    for (const edge of edges) {
+      if (edge.sourceRef !== id) continue;
+      const target = resolve(edge.targetRef);
+      if (
+        edge.kind === 'plays_role' &&
+        target?.category === 'role' &&
+        target.kind === 'evidence' &&
+        target.contextRef === request.contextRef &&
+        edges.some(
+          (ref) =>
+            ref.kind === 'references' &&
+            (ref.flowKind ?? 'primary') === 'primary' &&
+            ref.sourceRef === request.id &&
+            ref.targetRef === target.id,
+        )
+      )
+        return true;
+      if (
+        edge.kind !== 'references' ||
+        ownerContextOf(resolve(id)) !== request.contextRef ||
+        !target ||
+        ownerContextOf(target) !== request.contextRef
+      )
+        continue;
+      if (target.id === request.id) return true;
+      if (
+        (edge.flowKind ?? 'primary') === 'primary' &&
+        isFulfillmentConfirmation(target)
+      )
+        receipts.add(target.id);
+    }
+  }
+  return false;
+}
+
+interface TriggerIssue {
+  field: 'subjectRef' | 'requestRef';
+  code: 'rule.trigger.unresolved' | 'rule.trigger.invalidEvent';
+  message: string;
+}
+
+export function* ruleTriggerIssues(
+  rule: RuleAST,
+  edges: readonly RelationshipAST[],
+  resolve: ResolveEntity,
+): Iterable<TriggerIssue> {
+  const trigger = rule.trigger;
+  if (!trigger) return;
+  const { subjectRef, requestRef, event } = trigger;
+  const subject = resolve(subjectRef);
+  if (!subject)
+    yield {
+      field: 'subjectRef',
+      code: 'rule.trigger.unresolved',
+      message: `Unknown trigger subject '${subjectRef}'.`,
+    };
+  else if (
+    subject.category !== 'evidence' ||
+    (event === 'on_deadline' && !isFulfillmentRequest(subject)) ||
+    (requestRef !== undefined && !isFulfillmentConfirmation(subject))
+  )
+    yield {
+      field: 'subjectRef',
+      code: 'rule.trigger.invalidEvent',
+      message: `Invalid ${subject.kind} subject for ${rule.kind} ${event}.`,
+    };
+  else if (
+    subject.contextRef !== rule.contextRef &&
+    !edges.some(
+      (edge) =>
+        edge.kind === 'plays_role' &&
+        edge.sourceRef === subjectRef &&
+        ownerContextOf(resolve(edge.targetRef)) === rule.contextRef,
+    )
+  )
+    yield {
+      field: 'subjectRef',
+      code: 'rule.trigger.invalidEvent',
+      message:
+        'Trigger subject must belong to the rule context or play an evidence role there.',
+    };
+  if (requestRef === undefined) return;
+  const request = resolve(requestRef);
+  if (!request)
+    yield {
+      field: 'requestRef',
+      code: 'rule.trigger.unresolved',
+      message: `Unknown trigger request '${requestRef}'.`,
+    };
+  else if (
+    !isFulfillmentRequest(request) ||
+    request.contextRef !== rule.contextRef ||
+    (subject && !confirmsRequest(subject, request, edges, resolve))
+  )
+    yield {
+      field: 'requestRef',
+      code: 'rule.trigger.invalidEvent',
+      message:
+        'The subject must confirm this fulfillment request in the rule context.',
+    };
+}

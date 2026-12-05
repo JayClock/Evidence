@@ -1,13 +1,17 @@
 import {
-  DomainModelDocumentSchema,
+  DomainModelDocumentSyntaxSchema,
   type DomainModelDocument,
-} from '../ast/document.js';
+} from '../model/document.js';
 import {
   dedupeIssues,
   DomainModelValidationError,
   type ValidationResult,
 } from './errors.js';
 import { mapZodIssues } from './mapZodIssues.js';
+import { refineDomainModel } from './validateDocument.js';
+
+export const DomainModelDocumentSchema =
+  DomainModelDocumentSyntaxSchema.superRefine(refineDomainModel);
 
 /** Syntax comes from the AST schemas; graph semantics from their superRefine. */
 export function strictValidateDomainModel(input: unknown): ValidationResult {

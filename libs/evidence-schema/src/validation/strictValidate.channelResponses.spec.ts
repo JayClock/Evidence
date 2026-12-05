@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest';
+import { createEmptyDomainModel } from '../model/document.js';
+import type { RelationshipFlowKind } from '../model/relationship.js';
+import { DomainModelDocumentSchema } from './strictValidate.js';
+
+const channelModel = (
+  proposalContext?: string,
+  rfpContext?: string,
+  flowKind?: RelationshipFlowKind,
+) => {
+  const model = createEmptyDomainModel();
+  for (const [id, key, name, label] of [
+    ['3267f59a-addf-5fef-a647-8083660159dc', 'context.web', 'Online Sales', '线上销售'],
+    ['abf6b963-3a5b-5fc4-aff0-048a4113a407', 'context.store', 'Store Sales', '门店销售'],
+  ] as const) {
+    model.entities.push({
+      type: 'entity',
+      category: 'context',
+      kind: 'pre_contract',
+      id,
+      key,
+      name,
+      label,
+    });
+  }
+  model.entities.push(
+    {
+      type: 'entity',
+      category: 'evidence',
+      kind: 'rfp',
+      id: 'db749851-5da7-5600-a1b8-ba6e47068da8',
+      key: 'rfp.order',
+      name: 'Inquiry',
+      label: '询价',
+      contextRef: rfpContext,
+    },
+    {
+      type: 'entity',
+      category: 'evidence',
+      kind: 'proposal',
+      id: '6633057a-c0ed-59d5-ada0-bcabd2e9e8da',
+      key: 'proposal.order',
+      name: 'Quotation',
+      label: '报价',
+      contextRef: proposalContext,
+    },
+  );
+  model.relationships.push({
+    type: 'relationship',
+    kind: 'references',
+    id: 'relation.quote',
+    sourceRef: '6633057a-c0ed-59d5-ada0-bcabd2e9e8da',
+    targetRef: 'db749851-5da7-5600-a1b8-ba6e47068da8',
+    label: '回应询价',
+    flowKind,
+  });
+  return model;
+};
+
+describe('channel responses', () => {
+  it('accepts a quote answering an inquiry without a signed contract', () => {
+    const model = channelModel('3267f59a-addf-5fef-a647-8083660159dc', '3267f59a-addf-5fef-a647-8083660159dc');
+    expect(DomainModelDocumentSchema.parse(model).rules).toEqual([]);
+  });
+
+  it('allows both sides to remain unassigned during drafting', () => {
+    expect(DomainModelDocumentSchema.safeParse(channelModel()).success).toBe(
+      true,
+    );
+  });
+
+  it.each([undefined, 'abf6b963-3a5b-5fc4-aff0-048a4113a407'])(
+    'rejects a response with a different context (%s)',
+    (context) => {
+      expect(() =>
+        DomainModelDocumentSchema.parse(channelModel(context, '3267f59a-addf-5fef-a647-8083660159dc')),
+      ).toThrow('must share one Pre-contract Context');
+    },
+  );
+
+  it.each(['breach_compensation', 'escalation'] as const)(
+    'rejects treating a quote as %s',
+    (flowKind) => {
+      expect(() =>
+        DomainModelDocumentSchema.parse(
+          channelModel('3267f59a-addf-5fef-a647-8083660159dc', '3267f59a-addf-5fef-a647-8083660159dc', flowKind),
+        ),
+      ).toThrow('not a breach response');
+    },
+  );
+});

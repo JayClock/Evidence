@@ -1,0 +1,404 @@
+import type { RefinementCtx } from 'zod';
+import type { DomainModelDocument } from '../model/document.js';
+import { domainHierarchy } from '../queries/domainHierarchy.js';
+import {
+  entitySignature,
+  isContractContext,
+  isContractEntity,
+  isEvidenceMoment,
+  isFulfillmentConfirmation,
+  isFulfillmentRequest,
+  type EntityAST,
+} from '../model/entity.js';
+import type { RelationshipAST } from '../model/relationship.js';
+import {
+  addIssue,
+  entityOf,
+  entityPath,
+  ownerContextOf,
+  type ModelIndex,
+  type Path,
+} from './modelIndex.js';
+
+export function isAllowedPlaysRoleEndpoints(
+  source: EntityAST,
+  target: EntityAST,
+): boolean {
+  if (target.category !== 'role') return false;
+  switch (target.kind) {
+    case 'party':
+      return source.category === 'participant' && source.kind === 'party';
+    case 'context':
+      return isContractContext(source) && source.id !== target.contextRef;
+    case 'evidence':
+      return (
+        (isEvidenceMoment(source) &&
+          source.contextRef !== undefined &&
+          source.contextRef !== target.contextRef) ||
+        (source.category === 'role' &&
+          source.kind === 'context' &&
+          source.contextRef === target.contextRef)
+      );
+    case 'domain':
+    case 'third_party':
+      return false;
+  }
+}
+
+export function isAllowedReferenceEndpoints(
+  source: EntityAST,
+  target: EntityAST,
+): boolean {
+  if (source.category === 'evidence') {
+    return (
+      target.category === 'evidence' ||
+      (target.category === 'participant' && target.contextRef !== undefined) ||
+      (target.category === 'role' && target.kind !== 'party')
+    );
+  }
+  return (
+    source.category === 'participant' &&
+    source.kind === 'thing' &&
+    target.category === 'participant' &&
+    source.contextRef !== undefined &&
+    source.contextRef === target.contextRef
+  );
+}
+
+/** The two peer contexts linked by a Contract's reference to signing evidence. */
+export function signingContextsOf(
+  edge: RelationshipAST,
+  resolve: (id: string) => EntityAST | undefined,
+): { contractContextId: string; channelId: string } | undefined {
+  if (edge.kind !== 'references') return;
+  const contract = resolve(edge.sourceRef);
+  if (!isContractEntity(contract) || !contract.contextRef) return;
+  const basis = resolve(edge.targetRef);
+  if (
+    basis?.category !== 'evidence' ||
+    (basis.kind !== 'proposal' && basis.kind !== 'rfp') ||
+    !basis.contextRef
+  )
+    return;
+  const channel = resolve(basis.contextRef);
+  if (
+    channel?.category === 'context' &&
+    channel.kind === 'pre_contract' &&
+    isContractContext(resolve(contract.contextRef))
+  )
+    return { contractContextId: contract.contextRef, channelId: channel.id };
+  return undefined;
+}
+
+interface ReferenceIssue {
+  code:
+    | 'entity.proposal.anchorRef.conflictWithRfp'
+    | 'relationship.cardinality'
+    | 'relationship.references.endpoints'
+    | 'relationship.references.crossContext'
+    | 'relationship.fulfillment.sameResponsibleRole';
+  message: string;
+}
+
+/** Additional constraints on a reference between eligible endpoints. */
+export function* referenceConstraintIssues(
+  edge: RelationshipAST,
+  source: EntityAST,
+  target: EntityAST,
+  resolve: (id: string) => EntityAST | undefined,
+): Iterable<ReferenceIssue> {
+  const sourceContext = ownerContextOf(source);
+  const targetContext = ownerContextOf(target);
+  const answersRfp =
+    source.category === 'evidence' &&
+    source.kind === 'proposal' &&
+    entitySignature(target) === 'evidence.rfp';
+  if (answersRfp && source.anchorRef !== undefined) {
+    yield {
+      code: 'entity.proposal.anchorRef.conflictWithRfp',
+      message: 'A Proposal that answers an RFP cannot declare anchorRef.',
+    };
+  }
+  const confirmsRequest =
+    isFulfillmentConfirmation(source) && isFulfillmentRequest(target);
+  if (
+    confirmsRequest &&
+    source.responsibleRoleRef !== undefined &&
+    source.responsibleRoleRef === target.responsibleRoleRef
+  ) {
+    yield {
+      code: 'relationship.fulfillment.sameResponsibleRole',
+      message:
+        'A Fulfillment Confirmation and its Request must have different responsible Party Roles.',
+    };
+  }
+  if (target.category === 'participant') {
+    const owner =
+      targetContext === undefined ? undefined : resolve(targetContext);
+    if (owner?.category !== 'context' || owner.kind !== 'domain') {
+      yield {
+        code: 'relationship.references.endpoints',
+        message:
+          'A reference to a participant resource requires its ownership by a Domain Context.',
+      };
+    }
+  }
+  if (edge.terminalRemedyKind !== undefined) {
+    if (
+      !isFulfillmentRequest(target) ||
+      source.category !== 'evidence' ||
+      source.kind !== 'other_evidence' ||
+      (source.stage !== undefined && source.stage !== 'fulfillment')
+    ) {
+      yield {
+        code: 'relationship.references.endpoints',
+        message:
+          'A terminal remedy must link hand-off Evidence to the breached Fulfillment Request.',
+      };
+      return;
+    }
+    if (sourceContext !== targetContext) {
+      yield {
+        code: 'relationship.references.crossContext',
+        message:
+          'Terminal hand-off and breached request must share one Contract Context or both be unassigned.',
+      };
+    }
+    return;
+  }
+  if (answersRfp) {
+    if (sourceContext !== targetContext) {
+      yield {
+        code: 'relationship.references.crossContext',
+        message:
+          'Proposal and RFP must share one Pre-contract Context or both be unassigned.',
+      };
+    }
+    if (edge.flowKind !== undefined && edge.flowKind !== 'primary') {
+      yield {
+        code: 'relationship.references.endpoints',
+        message: 'A Proposal can answer an RFP, but is not a breach response.',
+      };
+    }
+    return;
+  }
+  if (
+    confirmsRequest ||
+    (edge.flowKind === 'breach_compensation' &&
+      isFulfillmentRequest(source) &&
+      isFulfillmentRequest(target))
+  ) {
+    if (sourceContext !== targetContext) {
+      yield {
+        code: 'relationship.references.crossContext',
+        message:
+          'Fulfillment members must share one Contract Context or both be unassigned.',
+      };
+    }
+    return;
+  }
+  if (target.category === 'role' && target.kind !== 'evidence') {
+    if (
+      edge.sourceCardinality !== undefined ||
+      edge.targetCardinality !== undefined
+    )
+      yield {
+        code: 'relationship.cardinality',
+        message: 'A reference to a boundary Role cannot declare cardinality.',
+      };
+    if (sourceContext !== targetContext)
+      yield {
+        code: 'relationship.references.crossContext',
+        message: 'Evidence must reference a boundary Role in its own Context.',
+      };
+    return;
+  }
+  if (
+    source.category === 'evidence' &&
+    (source.kind === 'proposal' || source.kind === 'rfp') &&
+    isContractEntity(target)
+  ) {
+    yield {
+      code: 'relationship.references.crossContext',
+      message: 'A Contract must reference its preceding Proposal or RFP.',
+    };
+    return;
+  }
+  if (targetContext === undefined) return;
+  if (
+    isContractEntity(source) &&
+    target.category === 'evidence' &&
+    (target.kind === 'proposal' || target.kind === 'rfp')
+  ) {
+    const preContractContext = resolve(targetContext);
+    if (
+      preContractContext?.category !== 'context' ||
+      preContractContext.kind !== 'pre_contract'
+    ) {
+      yield {
+        code: 'relationship.references.crossContext',
+        message:
+          'Contract references to a Proposal or RFP must target a Pre-contract Context.',
+      };
+    }
+    return;
+  }
+  if (
+    sourceContext !== undefined &&
+    sourceContext !== targetContext &&
+    source.category === 'evidence' &&
+    target.category !== 'participant' &&
+    !isFulfillmentConfirmation(target) &&
+    entitySignature(target) !== 'evidence.other_evidence'
+  ) {
+    yield {
+      code: 'relationship.references.crossContext',
+      message: 'unsupported cross-context references relationship.',
+    };
+  }
+}
+
+function validateDomainHierarchies(
+  document: DomainModelDocument,
+  index: ModelIndex,
+  ctx: RefinementCtx,
+): void {
+  for (const context of document.entities) {
+    if (context.category !== 'context' || context.kind !== 'domain') continue;
+    const { parents } = domainHierarchy(document, context);
+    const active = new Set<string>();
+    const visited = new Set<string>();
+    const cyclic = new Set<string>();
+    function visit(ref: string): void {
+      if (active.has(ref)) {
+        cyclic.add(ref);
+        return;
+      }
+      if (visited.has(ref)) return;
+      active.add(ref);
+      for (const parent of parents.get(ref) ?? []) visit(parent);
+      active.delete(ref);
+      visited.add(ref);
+    }
+    for (const [ref, candidates] of parents) {
+      if (candidates.size > 1)
+        addIssue(
+          ctx,
+          'entity.domainHierarchy.ambiguousParent',
+          entityPath(index, ref),
+          `Domain participant '${ref}' has multiple aggregate parents. Declare it in rootRefs to give it an independent URI.`,
+          ref,
+        );
+      visit(ref);
+    }
+    for (const ref of cyclic)
+      addIssue(
+        ctx,
+        'entity.domainHierarchy.cycle',
+        entityPath(index, ref),
+        `Domain participant '${ref}' is in an aggregate reference cycle.`,
+        ref,
+      );
+  }
+}
+
+export const validateRelationships = (
+  document: DomainModelDocument,
+  index: ModelIndex,
+  ctx: RefinementCtx,
+): void => {
+  const seenPlaysRole = new Set<string>();
+  const resolve = (id: string) => entityOf(index, id);
+  for (const [position, edge] of document.relationships.entries()) {
+    const path: Path = ['relationships', position];
+    const source = resolve(edge.sourceRef);
+    const target = resolve(edge.targetRef);
+    if (edge.kind === 'plays_role') {
+      const pair = `${edge.sourceRef}>${edge.targetRef}`;
+      if (seenPlaysRole.has(pair))
+        addIssue(
+          ctx,
+          'relationship.playsRole.duplicate',
+          path,
+          'This player already plays this Role.',
+          edge.id,
+        );
+      seenPlaysRole.add(pair);
+    }
+    if (source === undefined)
+      addIssue(
+        ctx,
+        'relationship.endpoint.unresolved',
+        [...path, 'sourceRef'],
+        `unknown sourceRef '${edge.sourceRef}'.`,
+        edge.id,
+      );
+    if (target === undefined)
+      addIssue(
+        ctx,
+        'relationship.endpoint.unresolved',
+        [...path, 'targetRef'],
+        `unknown targetRef '${edge.targetRef}'.`,
+        edge.id,
+      );
+    if (source === undefined || target === undefined) continue;
+    if (source.id === target.id) {
+      addIssue(
+        ctx,
+        'relationship.self',
+        path,
+        'self relationships are not allowed.',
+        edge.id,
+      );
+    } else if (isContractEntity(source) && isContractEntity(target)) {
+      addIssue(
+        ctx,
+        'relationship.contractPair',
+        path,
+        'Contract must not connect directly to Contract.',
+        edge.id,
+      );
+    } else if (edge.kind === 'plays_role') {
+      if (isAllowedPlaysRoleEndpoints(source, target)) continue;
+      if (
+        source.category === 'evidence' &&
+        !isEvidenceMoment(source) &&
+        entitySignature(target) === 'role.evidence'
+      ) {
+        addIssue(
+          ctx,
+          'relationship.playsRole.momentOnly',
+          path,
+          `Evidence playing '${target.label}' must be a moment; '${source.label}' is an interval.`,
+          edge.id,
+        );
+      } else {
+        addIssue(
+          ctx,
+          'relationship.playsRole.endpoints',
+          path,
+          `Invalid plays_role endpoints: ${entitySignature(source)} '${source.id}' and ${entitySignature(target)} '${target.id}'.`,
+          edge.id,
+        );
+      }
+    } else if (!isAllowedReferenceEndpoints(source, target)) {
+      addIssue(
+        ctx,
+        'relationship.references.endpoints',
+        path,
+        'Evidence can reference Evidence, a Domain participant or a non-party Role. Things can reference participants in the same Domain Context.',
+        edge.id,
+      );
+    } else {
+      for (const issue of referenceConstraintIssues(
+        edge,
+        source,
+        target,
+        resolve,
+      )) {
+        addIssue(ctx, issue.code, path, issue.message, edge.id);
+      }
+    }
+  }
+  validateDomainHierarchies(document, index, ctx);
+};
