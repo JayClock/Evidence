@@ -99,7 +99,9 @@ describe('RightInspector', () => {
           preview: { ...liveDeliveryPreview(), candidateRoutes: [write] },
           flowStepRoute: {
             storyId: 'procurement',
-            stepSequence: 2,
+            stepId: 'request',
+            causeRefs: [],
+            precedingSteps: [],
             entityRef,
             routeId: write.id,
             expectedStatus: 201,
@@ -112,6 +114,7 @@ describe('RightInspector', () => {
       screen.getByRole('region', { name: '完成本业务所需接口' }),
     );
     const fieldChip = api.getByRole('button', { name: 'started_at' });
+    expect(api.getByText('requestState: "open"')).toBeVisible();
     const fieldTrigger = screen.getByRole('button', {
       name: 'started_at 字段详情',
     });

@@ -52,23 +52,43 @@ export const EditorDetailsRail = ({
     modeling;
   const engineeringLens = canvasLens === 'engineering';
   const storyFlows = analysis?.storyFlows;
+  const playbackStep =
+    story.activeFlowId === selectedFlowId ? story.step : undefined;
   const flowStepRoute = useMemo<FlowStepRouteContext | null>(() => {
     if (!engineeringLens || selectedFlowId === null || activeFlowStep === null)
       return null;
     const flow = storyFlows?.find(({ storyId }) => storyId === selectedFlowId);
-    const step = flow?.steps.find(
-      ({ sequence }) => sequence === activeFlowStep,
-    );
+    if (!flow) return null;
+    const activeStep =
+      playbackStep?.sequence === activeFlowStep ? playbackStep : undefined;
+    const step = activeStep
+      ? flow.steps.find(
+          ({ storyId, stepId }) =>
+            storyId === activeStep.storyId && stepId === activeStep.stepId,
+        )
+      : flow.steps.filter(({ expectedStatus }) => expectedStatus < 400)[
+          activeFlowStep - 1
+        ];
     if (!step) return null;
     return {
-      storyId: selectedFlowId,
-      stepSequence: step.sequence,
+      storyId: step.storyId,
+      stepId: step.stepId,
+      causeRefs: activeStep?.basedOn ?? [],
+      precedingSteps: flow.steps.filter(
+        ({ sequence }) => sequence < step.sequence,
+      ),
       entityRef: step.workObjectRef,
       routeId: step.routeId,
       expectedStatus: step.expectedStatus,
-      domainSeedEntityRefs: flow?.domainSeedEntityRefs ?? [],
+      domainSeedEntityRefs: flow.domainSeedEntityRefs ?? [],
     };
-  }, [activeFlowStep, engineeringLens, selectedFlowId, storyFlows]);
+  }, [
+    activeFlowStep,
+    engineeringLens,
+    playbackStep,
+    selectedFlowId,
+    storyFlows,
+  ]);
   if (ledgerActive) return null;
   const showInspector =
     selectedFlowId === null ||

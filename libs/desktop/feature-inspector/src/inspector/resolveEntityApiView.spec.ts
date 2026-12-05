@@ -53,6 +53,7 @@ const stamped = field('received_at', { reason: 'service-time' });
 const agreement = candidateRoute(
   reviewRoute('agreement', 'read', {
     entityRef: agreementRef,
+    entityLabel: '采购协议',
     outputFields: [field('unit_price'), field('unused')],
     examples: sample({
       unit_price: 250,
@@ -67,6 +68,8 @@ const stock = candidateRoute(
 const write = candidateRoute(
   reviewRoute('delivery', 'request', {
     entityRef,
+    path: '/purchases/{contractId}/delivery',
+    parameterEntityRefs: { contractId: agreementRef, unusedId: entityRef },
     fields: [field('quantity'), field('note', { required: false })],
     derived: [amount],
     stamped: [stamped],
@@ -121,7 +124,9 @@ const compensation = {
 } as const;
 const step: FlowStepRouteContext = {
   storyId: 'purchase',
-  stepSequence: 2,
+  stepId: 'step',
+  causeRefs: [],
+  precedingSteps: [],
   entityRef,
   routeId: write.id,
   expectedStatus: 202,
@@ -219,9 +224,10 @@ describe('resolveEntityApiView', () => {
         outputs: [
           { name: 'amount', sampleValue: 500 },
           { name: 'received_at' },
+          { name: 'requestState', sampleValue: 'open' },
         ],
         requestExample: write.examples[0]?.requestBody,
-        responseExample: write.examples[0]?.responseBody,
+        responseExample: { ...write.examples[0]?.value, requestState: 'open' },
       },
       postHandoff: '202 响应头 Location + _links.self 指向状态轮询端点',
       postReads: [
@@ -236,6 +242,73 @@ describe('resolveEntityApiView', () => {
         },
       ],
       extraReads: [{ id: extra.id, selected: false }],
+    });
+  });
+
+  it('uses the exact write and result example and the nearest prior path example, including inherited steps', () => {
+    const current = { ...step, storyId: 'branch', stepId: 'retry' };
+    const revised = { storyId: 'purchase', stepId: 'revised' };
+    const original = { storyId: 'purchase', stepId: 'original' };
+    const pathExample = {
+      ...sample({ id: 'signed-revision', unit_price: 200 })[0]!,
+      ...revised,
+    };
+    const priorAgreement = {
+      ...agreement,
+      examples: [
+        { ...sample({ id: 'signed-original' })[0]!, ...original },
+        pathExample,
+      ],
+    };
+    const writeExample = {
+      ...sample({ amount: 800 }, { quantity: 4 })[0]!,
+      ...current,
+    };
+    const exactWrite = {
+      ...write,
+      examples: [...write.examples, writeExample],
+    };
+    const exactRead = {
+      ...read,
+      examples: [
+        ...read.examples,
+        { ...sample({ status: 'accepted' })[0]!, ...current },
+      ],
+    };
+    expect(
+      resolveEntityApiView({
+        ...options,
+        flowStepRoute: { ...current, precedingSteps: [original, revised] },
+        routes: [priorAgreement, exactWrite, exactRead],
+      }),
+    ).toMatchObject({
+      preReads: [{ sampleJson: pathExample.responseBody }],
+      write: {
+        requestExample: { quantity: 4 },
+        responseExample: { amount: 800, requestState: 'open' },
+        pathInputs: [
+          {
+            name: 'contractId',
+            entityRef: agreementRef,
+            entityLabel: '采购协议',
+            sampleValue: 'signed-revision',
+          },
+        ],
+      },
+      postReads: [{ sampleJson: { status: 'accepted' } }],
+    });
+    expect(
+      resolveEntityApiView({
+        ...options,
+        flowStepRoute: {
+          ...current,
+          precedingSteps: [original, revised],
+          causeRefs: ['purchase#original'],
+        },
+        routes: [priorAgreement, exactWrite, exactRead],
+      }),
+    ).toMatchObject({
+      write: { pathInputs: [{ sampleValue: 'signed-original' }] },
     });
   });
 
@@ -281,6 +354,13 @@ describe('resolveEntityApiView', () => {
         requestExample: undefined,
         responseExample: undefined,
         isAsyncAccepted: false,
+        pathInputs: [
+          {
+            name: 'contractId',
+            entityLabel: '采购协议',
+            sampleValue: undefined,
+          },
+        ],
       },
       postHandoff: '响应头 Location + _links.self 指向规范详情端点',
       postReads: [{ route: bareRead, sampleJson: undefined, affordances: [] }],

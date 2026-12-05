@@ -9,10 +9,16 @@ import {
   walkCelAst,
 } from '@evidence-poc/evidence-cel/ast';
 import type { DeliveryField } from '@evidence-poc/evidence-model-core';
+import { canonicalStepRef } from '@evidence-poc/evidence-schema';
 
-export interface FlowStepRouteContext {
+interface StoryExampleRef {
   readonly storyId: string;
-  readonly stepSequence: number;
+  readonly stepId: string;
+}
+
+export interface FlowStepRouteContext extends StoryExampleRef {
+  readonly causeRefs: readonly string[];
+  readonly precedingSteps: readonly StoryExampleRef[];
   readonly entityRef: string;
   readonly routeId: string | null;
   readonly expectedStatus: number;
@@ -30,6 +36,19 @@ export interface IoProcessLine {
   readonly field: IoFieldChip;
   readonly kind: 'derived' | 'stamped';
   readonly expression?: string;
+}
+
+interface IoPathParamChip {
+  readonly name: string;
+  readonly entityRef: string;
+  readonly entityLabel: string;
+  readonly sampleValue: unknown;
+}
+
+interface IoTransitionLine {
+  readonly ruleId: string;
+  readonly requestLabel: string;
+  readonly expression: string;
 }
 
 export interface PreReadItem {
@@ -72,8 +91,10 @@ export type EntityApiView =
         readonly isActiveStep: boolean;
         readonly expectedStatus: number;
         readonly isAsyncAccepted: boolean;
+        readonly pathInputs: readonly IoPathParamChip[];
         readonly inputs: readonly IoFieldChip[];
         readonly process: readonly IoProcessLine[];
+        readonly transitions: readonly IoTransitionLine[];
         readonly outputs: readonly IoFieldChip[];
         readonly requestExample?: Record<string, unknown>;
         readonly responseExample?: unknown;
@@ -134,6 +155,31 @@ const linkHref = (rel: string) => `_links[${JSON.stringify(rel)}].href`;
 const templatePath = (rel: string) =>
   `_templates[${JSON.stringify(rel.replace(/^ev:/, ''))}]`;
 
+const matchesStep = (example: StoryExampleRef, step: StoryExampleRef) =>
+  example.storyId === step.storyId && example.stepId === step.stepId;
+
+function readExample(
+  route: DeliveryCandidateRoute,
+  step: FlowStepRouteContext,
+) {
+  const successful = route.examples.filter(
+    ({ expectedStatus }) => expectedStatus >= 200 && expectedStatus < 300,
+  );
+  const exact = successful.find((example) => matchesStep(example, step));
+  if (exact) return exact;
+  const cause = successful.findLast(({ storyId, stepId }) =>
+    step.causeRefs.includes(canonicalStepRef(storyId, stepId)),
+  );
+  if (cause) return cause;
+  for (const prior of step.precedingSteps.toReversed()) {
+    const example = successful.find((candidate) =>
+      matchesStep(candidate, prior),
+    );
+    if (example) return example;
+  }
+  return successful.findLast(({ storyId }) => storyId === step.storyId);
+}
+
 export function resolveEntityApiView({
   entityRef,
   routes,
@@ -162,6 +208,18 @@ export function resolveEntityApiView({
     };
 
   const byId = new Map(routes.map((route) => [route.id, route]));
+  const details = new Map(
+    routes
+      .filter(
+        ({ method, path, itemPath, responseShape }) =>
+          method === 'GET' && path === itemPath && responseShape === 'item',
+      )
+      .map((route) => [route.entityRef, route]),
+  );
+  const labelOf = (ref: string) =>
+    details.get(ref)?.entityLabel ??
+    routes.find(({ entityRef }) => entityRef === ref)?.entityLabel ??
+    ref;
   const readById = (id: string) => {
     const route = byId.get(id);
     return route?.method === 'GET' ? route : undefined;
@@ -172,12 +230,7 @@ export function resolveEntityApiView({
       const target = readById(edge.toRouteId);
       if (target) return target;
     }
-    return routes.find(
-      (read) =>
-        read.entityRef === route.entityRef &&
-        read.method === 'GET' &&
-        read.responseShape === 'item',
-    );
+    return details.get(route.entityRef);
   };
 
   const upstream = new Map<
@@ -197,24 +250,20 @@ export function resolveEntityApiView({
     if (edge.toRouteId !== writeRoute.id || edge.fromRouteId === writeRoute.id)
       continue;
     const route = readById(edge.fromRouteId);
-    if (route) {
+    if (route?.responseShape === 'item') {
       addRead(route, edge.rel);
       entryRel ??= edge.rel;
     }
   }
   for (const seedRef of flowStepRoute.domainSeedEntityRefs) {
-    const route = routes.find(
-      (candidate) =>
-        candidate.entityRef === seedRef &&
-        candidate.method === 'GET' &&
-        candidate.path === candidate.itemPath,
-    );
+    const route = details.get(seedRef);
     if (route && seedRef !== entityRef) addRead(route);
   }
 
   const fieldsByEntity = upstreamFields(writeRoute);
   const preReads = [...upstream.values()].map(({ route, relations }) => {
-    const sampleJson = route.examples[0]?.responseBody;
+    const sampleJson = (readExample(route, flowStepRoute) ?? route.examples[0])
+      ?.responseBody;
     const fields = fieldsByEntity.get(route.entityRef);
     return {
       route,
@@ -240,24 +289,86 @@ export function resolveEntityApiView({
           gateRoles: writeRoute.allowedRoleLabels,
         };
 
-  const example = writeRoute.examples[0];
-  const requestExample = example?.requestBody;
-  const responseExample = example?.responseBody;
   const { expectedStatus } = flowStepRoute;
+  const example =
+    writeRoute.examples.find((candidate) =>
+      matchesStep(candidate, flowStepRoute),
+    ) ??
+    writeRoute.examples.find(
+      (candidate) => candidate.storyId === flowStepRoute.storyId,
+    ) ??
+    writeRoute.examples[0];
+  const requestExample = example?.requestBody;
   const isAsyncAccepted = expectedStatus === 202;
   const successful = expectedStatus >= 200 && expectedStatus < 300;
+  const opensRequest =
+    successful &&
+    (writeRoute.purpose === 'request' || writeRoute.purpose === 'compensate');
+  const exampleBody = example?.responseBody;
+  const responseExample =
+    opensRequest &&
+    example &&
+    example.expectedStatus >= 200 &&
+    example.expectedStatus < 300 &&
+    exampleBody &&
+    typeof exampleBody === 'object'
+      ? { ...exampleBody, requestState: 'open' }
+      : exampleBody;
+  const pathInputs = [...writeRoute.path.matchAll(/\{([^{}]+)\}/gu)].flatMap(
+    ([, name]) => {
+      if (name === undefined) return [];
+      const ref = writeRoute.parameterEntityRefs[name];
+      if (ref === undefined) return [];
+      const detail = details.get(ref);
+      return [
+        {
+          name,
+          entityRef: ref,
+          entityLabel: labelOf(ref),
+          sampleValue: detail
+            ? readExample(detail, flowStepRoute)?.value.id
+            : undefined,
+        },
+      ];
+    },
+  );
+  const requestRefs =
+    writeRoute.requestRefs ??
+    (writeRoute.requestRef ? [writeRoute.requestRef] : []);
+  const transitions =
+    successful && writeRoute.purpose === 'confirm'
+      ? writeRoute.rules.flatMap(({ id, kind, trigger, expression }) =>
+          kind === 'completion' &&
+          trigger?.event === 'on_emit' &&
+          trigger.subjectRef === writeRoute.entityRef &&
+          trigger.requestRef !== undefined &&
+          requestRefs.includes(trigger.requestRef)
+            ? [
+                {
+                  ruleId: id,
+                  requestLabel: labelOf(trigger.requestRef),
+                  expression,
+                },
+              ]
+            : [],
+        )
+      : [];
   const canonical = successful ? detailOf(writeRoute) : undefined;
+  const detailSample =
+    canonical &&
+    (readExample(canonical, flowStepRoute) ?? canonical.examples[0])
+      ?.responseBody;
   const postReads = canonical
     ? [
         {
           route: canonical,
           outputSummary: canonical.outputFields.map((field) =>
-            fieldChip(field, canonical.examples[0]?.responseBody),
+            fieldChip(field, detailSample),
           ),
           affordances: hypermedia.filter(
             (edge) => edge.fromRouteId === canonical.id && edge.rel !== 'self',
           ),
-          sampleJson: canonical.examples[0]?.responseBody,
+          sampleJson: detailSample,
         },
       ]
     : [];
@@ -271,6 +382,7 @@ export function resolveEntityApiView({
       isActiveStep: writeRoute.id === flowStepRoute.routeId,
       expectedStatus,
       isAsyncAccepted,
+      pathInputs,
       inputs: writeRoute.fields.map((field) =>
         fieldChip(field, requestExample),
       ),
@@ -285,10 +397,23 @@ export function resolveEntityApiView({
           field: fieldChip(field, example?.value),
         })),
       ],
+      transitions,
       outputs: successful
-        ? writeRoute.outputFields.map((field) =>
-            fieldChip(field, responseExample),
-          )
+        ? [
+            ...writeRoute.outputFields.map((field) =>
+              fieldChip(field, responseExample),
+            ),
+            ...(opensRequest
+              ? [
+                  {
+                    name: 'requestState',
+                    label: '履约请求状态',
+                    required: false,
+                    sampleValue: 'open',
+                  },
+                ]
+              : []),
+          ]
         : [],
       requestExample,
       responseExample,

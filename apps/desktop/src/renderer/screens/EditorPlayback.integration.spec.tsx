@@ -77,9 +77,7 @@ describe('Editor playback', () => {
     expect(
       container.querySelector('[data-region="right-inspector"]'),
     ).toBeNull();
-    fireEvent.doubleClick(
-      screen.getByRole('button', { name: /^交付请求（/ }),
-    );
+    fireEvent.doubleClick(screen.getByRole('button', { name: /^交付请求（/ }));
     expect(
       container.querySelector('[data-region="right-inspector"]'),
     ).toHaveTextContent('交付请求');
@@ -95,9 +93,9 @@ describe('Editor playback', () => {
     expect(screen.getByRole('region', { name: '对象摘要' })).toHaveTextContent(
       '交付请求',
     );
-    expect(screen.getByRole('region', { name: '当前步叙事' })).toHaveTextContent(
-      '交付请求',
-    );
+    expect(
+      screen.getByRole('region', { name: '当前步叙事' }),
+    ).toHaveTextContent('交付请求');
   });
 
   it('keeps the engineering overlay active and follows the current step in the shared inspector', async () => {
@@ -158,7 +156,26 @@ describe('Editor playback', () => {
     expect(routes.getAllByText('GET').length).toBeGreaterThanOrEqual(2);
     expect(routes.getByText('POST')).toBeVisible();
     expect(routes.getByText(/响应头 Location.*_links.self/)).toBeVisible();
-    fireEvent.click(routes.getByRole('button', { name: /契约详情/ }));
+    expect(routes.getByText('requestState: "open"')).toBeVisible();
+    expect(
+      routes.getByRole('button', { name: /contractId.*采购协议/ }),
+    ).toBeVisible();
+    expect(routes.getByText('ev:confirm-confirmation')).toBeVisible();
+    fireEvent.click(next);
+    const confirmationRoutes = within(
+      await within(reopened).findByRole('region', {
+        name: '完成本业务所需接口',
+      }),
+    );
+    expect(confirmationRoutes.getByText('闭合《交付请求》：')).toBeVisible();
+    expect(confirmationRoutes.getByText('open → completed')).toBeVisible();
+    expect(
+      confirmationRoutes.getByText(
+        'confirmation.confirmed_at <= request.expired_at',
+      ),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: '上一步' }));
+    fireEvent.click(within(reopened).getByRole('button', { name: /契约详情/ }));
     const hub = await screen.findByRole('dialog', { name: '交付与导出中枢' });
     fireEvent.keyDown(hub, { key: 'Escape' });
     await waitFor(() => expect(hub).not.toBeInTheDocument());

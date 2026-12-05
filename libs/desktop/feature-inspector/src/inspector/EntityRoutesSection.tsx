@@ -263,6 +263,43 @@ function FlowChain({
           </Badge>
         </div>
         <RouteLine route={write.route} />
+        {write.pathInputs.length > 0 && (
+          <IoSlot label="IN · 路径定位">
+            {write.pathInputs.map(
+              ({ name, entityRef, entityLabel, sampleValue }) => {
+                const content = (
+                  <>
+                    <code className="wrap-anywhere">
+                      {`{${name}}`}
+                      {sampleValue !== undefined &&
+                        `: ${JSON.stringify(sampleValue)}`}
+                    </code>
+                    <span className="wrap-anywhere">{entityLabel}</span>
+                  </>
+                );
+                return onSelectNode ? (
+                  <Button
+                    key={name}
+                    type="button"
+                    size="xs"
+                    className="h-auto min-h-6 min-w-6 max-w-full flex-wrap justify-start rounded-full text-left whitespace-normal"
+                    onClick={() => onSelectNode(entityRef)}
+                  >
+                    {content}
+                  </Button>
+                ) : (
+                  <Badge
+                    key={name}
+                    variant="outline"
+                    className="max-w-full flex-wrap whitespace-normal"
+                  >
+                    {content}
+                  </Badge>
+                );
+              },
+            )}
+          </IoSlot>
+        )}
         {json ? (
           <>
             <JsonExample label="Request Body" body={write.requestExample} />
@@ -293,8 +330,10 @@ function FlowChain({
               ))}
             </IoSlot>
             <IoSlot label="⚙ 服务端加工">
-              {write.process.length === 0 && (
-                <span className="text-muted-foreground">无派生或打点字段</span>
+              {write.process.length === 0 && write.transitions.length === 0 && (
+                <span className="text-muted-foreground">
+                  无派生、打点或状态跃迁
+                </span>
               )}
               {write.process.map(({ field, kind, expression }) => (
                 <div
@@ -312,6 +351,17 @@ function FlowChain({
                       {kind === 'stamped' ? '服务端打点' : '派生字段'}
                     </span>
                   )}
+                </div>
+              ))}
+              {write.transitions.map(({ ruleId, requestLabel, expression }) => (
+                <div
+                  key={ruleId}
+                  className="flex w-full flex-col gap-1 wrap-anywhere"
+                >
+                  <span>
+                    闭合《{requestLabel}》：<code>open → completed</code>
+                  </span>
+                  <code>{expression}</code>
                 </div>
               ))}
             </IoSlot>

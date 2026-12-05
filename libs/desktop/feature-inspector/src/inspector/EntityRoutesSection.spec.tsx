@@ -45,6 +45,14 @@ const flowChain = {
     isActiveStep: true,
     expectedStatus: 202,
     isAsyncAccepted: true,
+    pathInputs: [
+      {
+        name: 'contractId',
+        entityRef: agreement.entityRef,
+        entityLabel: '采购协议',
+        sampleValue: 'agreement-1',
+      },
+    ],
     inputs: [chip('quantity', 10)],
     process: [
       {
@@ -53,6 +61,7 @@ const flowChain = {
         expression: 'quote.unitPrice * request.quantity',
       },
     ],
+    transitions: [],
     outputs: [chip('amount', 120)],
     requestExample: { quantity: 10 },
     responseExample: { amount: 120, _links: { self: { href: '/status' } } },
@@ -140,6 +149,7 @@ describe('EntityRoutesSection', () => {
       'API 待刷新',
       'OUT · 被本步消费',
       'quote.unitPrice: 12',
+      'IN · 路径定位',
       'IN · 调用方提交（_templates 声明）',
       '⚙ 服务端加工',
       'OUT · 响应 202',
@@ -158,7 +168,11 @@ describe('EntityRoutesSection', () => {
     fireEvent.click(section.getByRole('button', { name: /quantity/ }));
     fireEvent.click(section.getByRole('button', { name: /amount/ }));
     expect(onFocusAttribute.mock.calls).toEqual([['quantity'], ['amount']]);
-    fireEvent.click(section.getByRole('button', { name: /采购协议/ }));
+    fireEvent.click(
+      section.getByRole('button', {
+        name: /contractId.*agreement-1.*采购协议/,
+      }),
+    );
     expect(onSelectNode).toHaveBeenCalledExactlyOnceWith(agreement.entityRef);
     fireEvent.click(section.getByRole('button', { name: /契约详情/ }));
     expect(onOpenDelivery).toHaveBeenCalledOnce();
