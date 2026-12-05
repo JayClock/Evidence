@@ -21,14 +21,15 @@ function gateStatus(
 
 export function OverviewInspectorPane({
   graph,
-  routes,
+  delivery,
   onPlayStory,
   gateReport,
   onOpenDelivery,
 }: Pick<
   RightInspectorProps,
-  'graph' | 'routes' | 'onPlayStory' | 'gateReport' | 'onOpenDelivery'
+  'graph' | 'delivery' | 'onPlayStory' | 'gateReport' | 'onOpenDelivery'
 >) {
+  const routes = delivery?.preview?.candidateRoutes;
   const { issues } = useMemo(() => inspectModelHealth(graph), [graph]);
   const contexts = graph.entities().filter(isContractContext);
   const stories = graph.document.stories.filter(isBusinessStory);

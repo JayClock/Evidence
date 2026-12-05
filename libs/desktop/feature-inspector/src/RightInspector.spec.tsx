@@ -12,6 +12,11 @@ import {
   createDesktopArchitectureFixture,
   createDesktopFixture,
 } from '@evidence-poc/desktop-testing';
+import {
+  candidateRoute,
+  liveDeliveryPreview,
+  reviewRoute,
+} from '@evidence-poc/desktop-testing/liveDelivery';
 
 const setup = (nodeId: string | null) => {
   const session = createModelSession({ document: createDesktopFixture() });
@@ -28,6 +33,104 @@ const setup = (nodeId: string | null) => {
 };
 
 describe('RightInspector', () => {
+  it('shows static API endpoints only through the engineering lens, with the field list nearby', () => {
+    const entityRef = '9f790b4d-f91f-59f1-afa0-5408679f49dd';
+    const { session } = setup(entityRef);
+    const preview = {
+      ...liveDeliveryPreview(),
+      candidateRoutes: [
+        candidateRoute(reviewRoute('request', 'request', { entityRef })),
+      ],
+    };
+    const props = {
+      graph: session.getGraph(),
+      selection: session.getSelection(),
+    };
+    const delivery = { preview, flowStepRoute: null, engineeringLens: false };
+    const { rerender } = render(
+      <RightInspector {...props} delivery={delivery} />,
+    );
+    expect(screen.queryByRole('region', { name: '对象投影接口' })).toBeNull();
+    expect(screen.getByRole('region', { name: '字段清单' })).toBeVisible();
+
+    rerender(
+      <RightInspector
+        {...props}
+        delivery={{ ...delivery, engineeringLens: true, stale: true }}
+      />,
+    );
+    const api = within(screen.getByRole('region', { name: '对象投影接口' }));
+    expect(api.getByText('/request')).toBeVisible();
+    expect(api.getByText('API 待刷新')).toBeVisible();
+    expect(screen.queryByRole('heading', { name: /核心提交/ })).toBeNull();
+    expect(screen.getByRole('region', { name: '字段清单' })).toBeVisible();
+
+    rerender(
+      <RightInspector
+        {...props}
+        delivery={{ ...delivery, engineeringLens: true, preview: null }}
+      />,
+    );
+    expect(screen.queryByRole('region', { name: '对象投影接口' })).toBeNull();
+    expect(screen.getByRole('region', { name: '字段清单' })).toBeVisible();
+  });
+
+  it('opens, highlights and focuses the matching field from the active step API', () => {
+    const entityRef = '9f790b4d-f91f-59f1-afa0-5408679f49dd';
+    const { session } = setup(entityRef);
+    const graph = session.getGraph();
+    const field = {
+      name: 'started_at',
+      label: '开始时间',
+      meaning: '提交时间',
+      required: true,
+      reason: 'service-time' as const,
+      valueType: 'timestamp',
+    };
+    const write = candidateRoute(
+      reviewRoute('request', 'request', { entityRef, stamped: [field] }),
+    );
+    render(
+      <RightInspector
+        graph={graph}
+        selection={session.getSelection()}
+        delivery={{
+          engineeringLens: true,
+          preview: { ...liveDeliveryPreview(), candidateRoutes: [write] },
+          flowStepRoute: {
+            storyId: 'procurement',
+            stepSequence: 2,
+            entityRef,
+            routeId: write.id,
+            expectedStatus: 201,
+            fixtureRouteIds: [],
+          },
+        }}
+      />,
+    );
+    const api = within(
+      screen.getByRole('region', { name: '完成本业务所需接口' }),
+    );
+    const fieldChip = api.getByRole('button', { name: 'started_at' });
+    const fieldTrigger = screen.getByRole('button', {
+      name: 'started_at 字段详情',
+    });
+    const scrollIntoView = vi.fn();
+    Object.defineProperty(fieldTrigger, 'scrollIntoView', {
+      value: scrollIntoView,
+    });
+    expect(fieldTrigger).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(fieldChip);
+    expect(fieldTrigger).toHaveAttribute('aria-expanded', 'true');
+    expect(fieldTrigger).toHaveFocus();
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    expect(fieldTrigger.closest('li')).toHaveAttribute('aria-current', 'true');
+    fireEvent.click(fieldTrigger);
+    expect(fieldTrigger).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(fieldChip);
+    expect(fieldTrigger).toHaveAttribute('aria-expanded', 'true');
+  });
+
   it('dispatches a relationship-focused intent for exposed cross-contract coupling', () => {
     const graph = createDomainGraph(createDesktopArchitectureFixture());
     const onDispatchIntent = vi.fn(async () => true);
@@ -273,7 +376,11 @@ describe('RightInspector', () => {
             isStageGateReady,
             breakingChangeCount,
           }}
-          routes={[]}
+          delivery={{
+            engineeringLens: false,
+            preview: liveDeliveryPreview(),
+            flowStepRoute: null,
+          }}
           onOpenDelivery={open}
         />,
       );

@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import type { LiveDeliveryPreview } from '@evidence-poc/desktop-contracts/delivery';
 import type { CanvasQuickMutatorActions } from '@evidence-poc/desktop-contracts/canvas';
 import { InspectorShell } from '../../components/layout/InspectorShell';
@@ -6,6 +7,7 @@ import { DropdownMenuItem } from '@evidence-poc/desktop-ui-kit';
 import {
   RightInspector,
   resolveInspectorHeaderMeta,
+  type FlowStepRouteContext,
 } from '@evidence-poc/desktop-feature-inspector';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
@@ -21,6 +23,7 @@ export const EditorDetailsRail = ({
   revealOnGraph,
   gateReport,
   analysis,
+  deliveryStale,
   selectionError,
   onPlayStory,
   quickMutate,
@@ -32,12 +35,14 @@ export const EditorDetailsRail = ({
   story: StoryPlaybackController;
   revealOnGraph: (nodeId: string) => void;
   analysis: LiveDeliveryPreview | null;
+  deliveryStale?: boolean;
   selectionError?: string | null;
   onPlayStory: (storyId?: string) => void;
   gateReport: SensorReport | null;
 }) => {
   const {
     selectedFlowId,
+    activeFlowStep,
     canvasLens,
     ledgerActive,
     rightRailCollapsed,
@@ -45,10 +50,32 @@ export const EditorDetailsRail = ({
   } = surfaces;
   const { ai, modelActionsBlocked, patchReview, dispatchIntent, threadOpen } =
     modeling;
+  const engineeringLens = canvasLens === 'engineering';
+  const storyFlows = analysis?.storyFlows;
+  const flowStepRoute = useMemo<FlowStepRouteContext | null>(() => {
+    if (!engineeringLens || selectedFlowId === null || activeFlowStep === null)
+      return null;
+    const flow = storyFlows?.find(({ storyId }) => storyId === selectedFlowId);
+    const step = flow?.steps.find(
+      ({ sequence }) => sequence === activeFlowStep,
+    );
+    if (!step) return null;
+    return {
+      storyId: selectedFlowId,
+      stepSequence: step.sequence,
+      entityRef: step.workObjectRef,
+      routeId: step.routeId,
+      expectedStatus: step.expectedStatus,
+      fixtureRouteIds:
+        flow?.fixtures?.flatMap(({ routeId }) =>
+          routeId === null ? [] : [routeId],
+        ) ?? [],
+    };
+  }, [activeFlowStep, engineeringLens, selectedFlowId, storyFlows]);
   if (ledgerActive) return null;
   const showInspector =
     selectedFlowId === null ||
-    canvasLens === 'engineering' ||
+    engineeringLens ||
     state.selection.kind !== 'none';
   if (!showInspector) {
     return (
@@ -104,7 +131,12 @@ export const EditorDetailsRail = ({
         </p>
       )}
       <RightInspector
-        routes={analysis?.candidateRoutes}
+        delivery={{
+          engineeringLens,
+          preview: analysis,
+          stale: deliveryStale,
+          flowStepRoute,
+        }}
         onOpenDelivery={surfaces.layout.openDelivery}
         onPlayStory={onPlayStory}
         graph={state.graph}

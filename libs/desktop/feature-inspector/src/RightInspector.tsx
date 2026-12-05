@@ -2,6 +2,7 @@ import type {
   CanvasAiIntent,
   CanvasQuickMutatorActions,
 } from '@evidence-poc/desktop-contracts/canvas';
+import type { LiveDeliveryPreview } from '@evidence-poc/desktop-contracts/delivery';
 import type {
   DomainGraph,
   ModelSelection,
@@ -11,11 +12,18 @@ import { RelationshipInspector } from './inspector/RelationshipInspector';
 import { EntityInspectorPane } from './inspector/EntityInspectorPane';
 import { OverviewInspectorPane } from './inspector/OverviewInspectorPane';
 import { paneClass } from './inspector/InspectorCard';
-
-import type { DeliveryCandidateRoute } from '@evidence-poc/desktop-contracts/delivery';
+import type { FlowStepRouteContext } from './inspector/resolveEntityApiView';
 
 export interface RightInspectorProps {
-  routes?: readonly DeliveryCandidateRoute[];
+  delivery?: {
+    engineeringLens: boolean;
+    preview: Pick<
+      LiveDeliveryPreview,
+      'candidateRoutes' | 'hypermedia' | 'hypermediaFormat'
+    > | null;
+    stale?: boolean;
+    flowStepRoute: FlowStepRouteContext | null;
+  };
   onOpenDelivery?: () => void;
   onPlayStory?: (storyId?: string) => void;
   gateReport?: {
@@ -33,7 +41,7 @@ export interface RightInspectorProps {
 
 /** Selection details and model overview inside the workbench’s right pane. */
 export const RightInspector = ({
-  routes,
+  delivery,
   onOpenDelivery,
   onPlayStory,
   gateReport = null,
@@ -75,6 +83,9 @@ export const RightInspector = ({
             quickMutate={quickMutate}
             onDispatchIntent={onDispatchIntent}
             selectedAttribute={selection.attributeName}
+            delivery={delivery}
+            onOpenDelivery={onOpenDelivery}
+            onSelectNode={onSelectNode}
           />
         </div>
       );
@@ -82,7 +93,7 @@ export const RightInspector = ({
   return (
     <OverviewInspectorPane
       graph={graph}
-      routes={routes}
+      delivery={delivery}
       gateReport={gateReport}
       onPlayStory={onPlayStory}
       onOpenDelivery={onOpenDelivery}

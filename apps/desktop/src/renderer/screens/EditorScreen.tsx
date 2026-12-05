@@ -317,6 +317,7 @@ const EditorWorkspace = ({
               >
                 <EditorDetailsRail
                   analysis={delivery.analysis}
+                  deliveryStale={delivery.stale}
                   selectionError={delivery.error}
                   onPlayStory={(storyId) =>
                     storyId

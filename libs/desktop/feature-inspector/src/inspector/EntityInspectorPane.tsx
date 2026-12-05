@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Badge, Card } from '@evidence-poc/desktop-ui-kit';
 import { whatIfRulesForStep } from '@evidence-poc/evidence-model-core';
 import { entityKindLabel, type EntityAST } from '@evidence-poc/evidence-schema';
@@ -10,6 +10,8 @@ import { InlineName } from './InlineName';
 import { InspectorCard } from './InspectorCard';
 import { InvariantRulesSection } from './InvariantRulesSection';
 import { FulfillmentPairSection } from './FulfillmentPairSection';
+import { EntityRoutesSection } from './EntityRoutesSection';
+import { resolveEntityApiView } from './resolveEntityApiView';
 
 export function EntityInspectorPane({
   entity,
@@ -17,10 +19,43 @@ export function EntityInspectorPane({
   quickMutate,
   onDispatchIntent,
   selectedAttribute,
-}: Pick<RightInspectorProps, 'graph' | 'quickMutate' | 'onDispatchIntent'> & {
+  delivery,
+  onOpenDelivery,
+  onSelectNode,
+}: Pick<
+  RightInspectorProps,
+  | 'graph'
+  | 'quickMutate'
+  | 'onDispatchIntent'
+  | 'delivery'
+  | 'onOpenDelivery'
+  | 'onSelectNode'
+> & {
   entity: EntityAST;
   selectedAttribute: string | null;
 }) {
+  const [attributeFocus, setAttributeFocus] = useState<{
+    name: string;
+    selectedAttribute: string | null;
+  } | null>(null);
+  if (attributeFocus && attributeFocus.selectedAttribute !== selectedAttribute)
+    setAttributeFocus(null);
+
+  const preview = delivery?.engineeringLens ? delivery.preview : null;
+  const flowStepRoute = delivery?.flowStepRoute ?? null;
+  const apiView = useMemo(
+    () =>
+      preview &&
+      resolveEntityApiView({
+        entityRef: entity.id,
+        routes: preview.candidateRoutes,
+        hypermedia: preview.hypermedia,
+        hypermediaFormat: preview.hypermediaFormat,
+        flowStepRoute,
+      }),
+    [entity.id, flowStepRoute, preview],
+  );
+
   const context =
     entity.category !== 'context' && entity.contextRef
       ? graph.getEntity(entity.contextRef)
@@ -66,10 +101,24 @@ export function EntityInspectorPane({
           )}
         </section>
       </Card>
+      {preview && apiView && (
+        <EntityRoutesSection
+          view={apiView}
+          hypermediaFormat={preview.hypermediaFormat}
+          routesStale={delivery?.stale}
+          onOpenDelivery={onOpenDelivery}
+          onSelectNode={onSelectNode}
+          onFocusAttribute={(name) => {
+            if (entity.attributes?.some((attribute) => attribute.name === name))
+              setAttributeFocus({ name, selectedAttribute });
+          }}
+        />
+      )}
       <AttributeDataGridCard
         entity={entity}
         graph={graph}
         selectedAttribute={selectedAttribute}
+        attributeFocus={apiView?.kind === 'flow_chain' ? attributeFocus : null}
         quickMutate={quickMutate}
         onDispatchIntent={onDispatchIntent}
       />
