@@ -1,3 +1,5 @@
+import type { EvidenceEntityAST } from '@evidence-poc/evidence-schema';
+
 /**
  * Turning business keys into URL segments.
  *
@@ -44,13 +46,17 @@ export const pluralSegmentOf = (entityKey: string): string => {
   return words.join('-');
 };
 
-/** Instance parameter names follow the business noun; contracts retain their common root key. */
+/** Instance parameter names follow the singular noun of the allocated resource. */
 export const itemParameterOf = (
   entityKey: string,
-  style: 'contract' | 'resource' = 'resource',
+  style: 'contract' | 'evidence' | 'domain',
 ): string => {
   if (style === 'contract') return 'contractId';
-  return (rawSegmentOf(entityKey).split('-').at(-1) ?? 'item') + 'Id';
+  const noun = rawSegmentOf(entityKey);
+  return (
+    (style === 'evidence' ? operationIdFor('', noun) : noun.split('-').at(-1)) +
+    'Id'
+  );
 };
 
 /** A deterministic suffix depends on the stable seed, never enumeration order or a counter. */
@@ -116,6 +122,46 @@ export const createEntitySegmentAllocator = (
     }),
     reserved,
   );
+
+const evidenceQualifiers: Record<EvidenceEntityAST['kind'], string> = {
+  rfp: 'rfp',
+  proposal: 'proposal',
+  contract: 'contract',
+  fulfillment_request: 'request',
+  fulfillment_confirmation: 'confirmation',
+  other_evidence: 'evidence',
+};
+
+/** Qualify colliding evidence names before applying deterministic disambiguation. */
+export function allocateResourceRoots(
+  roots: readonly {
+    id: string;
+    key: string;
+    evidenceKind?: EvidenceEntityAST['kind'];
+  }[],
+) {
+  const counts = new Map<string, number>();
+  for (const { key } of roots) {
+    const plural = pluralSegmentOf(key);
+    counts.set(plural, (counts.get(plural) ?? 0) + 1);
+  }
+  const nouns = new Map(
+    roots.map(({ id, key, evidenceKind }) => [
+      id,
+      evidenceKind !== undefined && counts.get(pluralSegmentOf(key))! > 1
+        ? `${rawSegmentOf(key)}-${evidenceQualifiers[evidenceKind]}`
+        : rawSegmentOf(key),
+    ]),
+  );
+  const segments = createSegmentAllocator(
+    roots.map(({ id, key }) => ({
+      id,
+      base: pluralSegmentOf(nouns.get(id)!),
+      seed: key,
+    })),
+  );
+  return { segments, nounOf: (id: string) => nouns.get(id)! };
+}
 
 /** `signContractProductProcurement` — an operation id OpenAPI can key on. */
 export const operationIdFor = (verb: string, businessName: string): string => {

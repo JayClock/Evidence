@@ -1,0 +1,66 @@
+import { expect, it } from 'vitest';
+import { createProcurementModel } from '../testing/modelFixture.js';
+import { buildRouteAddresses } from './routeAddressing.js';
+
+it('allocates independent payment details and keeps the creation cardinality', () => {
+  const document = createProcurementModel();
+  const routes = buildRouteAddresses(document);
+  const request = routes.find(({ purpose }) => purpose === 'request')!;
+  const confirmation = routes.find(({ purpose }) => purpose === 'confirm')!;
+  expect(request).toMatchObject({
+    shape: 'singleton',
+    path: '/procurements/{contractId}/payment',
+    itemPath: '/payment-requests/{paymentRequestId}',
+  });
+  expect(confirmation).toMatchObject({
+    shape: 'singleton',
+    path: '/procurements/{contractId}/payment/confirmation',
+    itemPath: '/payment-confirmations/{paymentConfirmationId}',
+  });
+  for (const write of [request, confirmation]) {
+    expect(routes).toContainEqual(
+      expect.objectContaining({
+        method: 'GET',
+        entityRef: write.entityRef,
+        shape: 'collection',
+        responseShape: 'item',
+        path: write.itemPath,
+        itemPath: write.itemPath,
+      }),
+    );
+    expect(
+      routes.some(
+        ({ method, path }) => method === 'GET' && path === write.path,
+      ),
+    ).toBe(false);
+  }
+});
+
+it('disambiguates remaining root collisions by business key independent of entity order', () => {
+  const document = createProcurementModel();
+  const confirmation = document.entities.find(
+    ({ key }) => key === 'confirmation.payment',
+  )!;
+  document.entities.push({
+    ...confirmation,
+    id: 'fc6ea92b-f1b5-4bf1-b032-255ce84d3cee',
+    key: 'confirmation.gateway.payment',
+  });
+  const details = () =>
+    buildRouteAddresses(document)
+      .filter(
+        ({ method, entityKey }) =>
+          method === 'GET' && entityKey.startsWith('confirmation.'),
+      )
+      .map(({ entityKey, path }) => [entityKey, path])
+      .sort();
+  const original = details();
+  expect(original).toHaveLength(2);
+  expect(original[0]![1]).not.toBe(original[1]![1]);
+  for (const [, path] of original)
+    expect(path).toMatch(
+      /^\/payment-confirmations-\w+\/\{paymentConfirmationId\}$/,
+    );
+  document.entities.reverse();
+  expect(details()).toEqual(original);
+});

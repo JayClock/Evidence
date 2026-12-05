@@ -807,8 +807,7 @@ describe('renameEntityMutator', () => {
       expectedStatus: 200,
       basedOn: [confirmed!.id],
       pathParameters: {
-        contractId: contract,
-        paymentId: confirmation,
+        paymentConfirmationId: confirmation,
         unresolvedId: confirmation,
       },
     });
@@ -823,7 +822,6 @@ describe('renameEntityMutator', () => {
       key: 'confirmation.payment-receipt',
     });
     expect(story.steps.at(-1)?.pathParameters).toEqual({
-      contractId: contract,
       paymentReceiptId: confirmation,
       unresolvedId: confirmation,
     });
