@@ -50,9 +50,8 @@ export function topFailureReasons(
         // The sensor assertion joins its individual check failures with '; '.
         for (const reason of result.reason.split('; ')) {
           const [check] = reason.split(':', 1);
-          const toolCheck = /^(firstTool|requiredTools|forbiddenTools)$/.test(
-            check,
-          );
+          const toolCheck =
+            /^(readBeforeWrite|requiredTools|forbiddenTools)$/.test(check);
           reasons.add(toolCheck ? reason : check);
         }
       } else {

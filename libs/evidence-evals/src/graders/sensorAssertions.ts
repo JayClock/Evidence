@@ -11,7 +11,7 @@ type ToolCall = Extract<
 >;
 type Identity = { entityId: string; label: string; name: string; key: string };
 export interface CaseChecks {
-  firstTool?: string;
+  readBeforeWrite?: string;
   requiredTools?: string[];
   forbiddenTools?: string[];
   noWriteToolsCalled?: boolean;
@@ -163,6 +163,7 @@ export function gradeSensors(
   } = metadata;
   const calls = events.filter((e) => e.sessionUpdate === 'tool_call');
   const writes = new Set(writeTools);
+  const isWrite = (call: ToolCall) => writes.has(call.name ?? call.title);
   const completed = (call: ToolCall, trace = events) =>
     trace.some(
       (e) =>
@@ -175,11 +176,23 @@ export function gradeSensors(
   );
   if (blocks.length)
     failures.push(`zeroSensorBlocks: ${blocks.map((i) => i.code).join(', ')}`);
-  if (
-    checks.firstTool &&
-    (calls[0]?.name !== checks.firstTool || !completed(calls[0]))
-  )
-    failures.push(`firstTool: ${checks.firstTool}`);
+  if (checks.readBeforeWrite) {
+    const firstWrite = events.findIndex(
+      (event) => event.sessionUpdate === 'tool_call' && isWrite(event),
+    );
+    const beforeWrite = events.slice(
+      0,
+      firstWrite < 0 ? undefined : firstWrite,
+    );
+    const readCompleted = beforeWrite.some(
+      (event) =>
+        event.sessionUpdate === 'tool_call' &&
+        (event.name ?? event.title) === checks.readBeforeWrite &&
+        completed(event, beforeWrite),
+    );
+    if (!readCompleted)
+      failures.push(`readBeforeWrite: ${checks.readBeforeWrite}`);
+  }
   for (const name of checks.requiredTools ?? [])
     if (!calls.some((c) => c.name === name && completed(c)))
       failures.push(`requiredTools: ${name}`);
@@ -190,9 +203,7 @@ export function gradeSensors(
     const trace = events.slice(turnEnds[turn - 1] ?? 0, end);
     const writeIds = new Set(
       trace.flatMap((e) =>
-        e.sessionUpdate === 'tool_call' && writes.has(e.name ?? e.title)
-          ? [e.toolCallId]
-          : [],
+        e.sessionUpdate === 'tool_call' && isWrite(e) ? [e.toolCallId] : [],
       ),
     );
     if (!writeIds.size) continue;

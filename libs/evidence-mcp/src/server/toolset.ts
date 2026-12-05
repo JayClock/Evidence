@@ -93,7 +93,7 @@ export const createEvidenceTools = (
     name: TOOL_NAMES.appState,
     title: '读取 Evidence 桌面端状态',
     description:
-      '返回当前打开的项目、画布选区、传感器门禁结论与 MCP 连接数。调用其他工具前先用它确认桌面端已打开正确的模型。',
+      '仅在不确定桌面端是否打开了正确项目，或需要查看 MCP 连接或传感器门禁状态时调用。读取当前选区上下文直接用 get_canvas_focus_context；模型体检直接用 scan_model_health。',
     inputSchema: z.object({}).strict(),
     annotations: READ_ONLY,
     run: async () => json(await client.getAppState()),
@@ -184,15 +184,15 @@ export const createEvidenceTools = (
     name: TOOL_NAMES.getCanvasFocusContext,
     title: '读取画布选区的业务上下文',
     description:
-      '读取本轮选区的业务上下文、关系和候选算子。查单个角色或凭证时传 nodeRefs: [UUID]，edgeRef 留空。选中边界角色可查看操作契约及字段绑定，选中凭证可查看字段来源及派生公式。',
+      '读取本轮选区的业务上下文、关系和候选算子。读取当前选区时传 {}，也可将 nodeRefs 和 edgeRef 均设为 null。指定节点时只传 nodeRefs: [UUID]，将 edgeRef 省略或设为 null；指定关系时只传 edgeRef，将 nodeRefs 省略或设为 null。选中边界角色可查看操作契约及字段绑定，选中凭证可查看字段来源及派生公式。',
     inputSchema: z
       .object({
         nodeRefs: EntityIdSchema.array()
           .min(1)
           .nullish()
-          .describe('节点 UUID，读取关系或当前选区时留空。'),
+          .describe('节点 UUID，读取关系或当前选区时省略或传 null。'),
         edgeRef: DomainIdSchema.nullish().describe(
-          '关系 ID，读取节点或当前选区时留空。',
+          '关系 ID，读取节点或当前选区时省略或传 null。',
         ),
       })
       .strict(),
@@ -411,4 +411,4 @@ export const createEvidenceTools = (
 ];
 
 export const SERVER_INSTRUCTIONS =
-  'Read get_app_state, then get_selected_entity or get_domain_model. inspect_context_map_topology is read-only and reports business dependencies, not deployment. When creating entities, provide an English business name in name, a Chinese display name in label, and a unique business key in key. Never supply an entity ID at creation. Reuse and references use the UUID in createdEntities or the model, not the key. Start with known business records using batch_add_evidence_stubs; do not store material citations or excerpts in the model or patch rationale. Clarify who claims what, who must deliver, and what confirms it. Use link_proposal_to_rfp for confirmed channel responses, not fulfillment. Bind inquiry and proposal responsibilities to Party Roles in their own channel with bind_party_role. Use split_evidence_to_pair for a real request and confirmation, assign_fulfillment_context for their shared contract, bind_party_role for known responsibilities, and identify_subject_matter for the object of the agreement. Use bind_key_data_source as optional enrichment, not a prerequisite. inspect_fulfillment_request is read-only. When the user asks to record a confirmed outcome, use record_breach_outcome; examine compensation as its own obligation and never invent a remedy. Use roleify_and_invert_dependency only for a confirmed variation point between real confirmations in distinct contracts. Use create_entities or a more specific typed operator to create entities, and delete_entities to remove them. When renaming a business concept, use rename_entity with label, name, and key together. Its UUID stays the same. Changing key updates derived routes and migrates story pathParameters. For other requested edits use apply_model_patch with RFC 6902 operations and RFC 6901 pointers. A patch cannot change entity IDs or keys. Guard positional edits with test operations. The modeler can undo each write batch; never edit .evidence/model directly. An incomplete graph can be saved. Check get_key_data_audit and run_stage_gate before API delivery; view read_context_topology or export_openapi_contract to inspect delivery. Run exported Bruno acceptance cases on a real backend with evidence test.';
+  'Use get_canvas_focus_context directly for the current selection and scan_model_health directly for a model health check. Call get_app_state only when you need to verify which project is open or check the MCP connection or sensor gate status. inspect_context_map_topology is read-only and reports business dependencies, not deployment. When creating entities, provide an English business name in name, a Chinese display name in label, and a unique business key in key. Never supply an entity ID at creation. Reuse and references use the UUID in createdEntities or the model, not the key. Start with known business records using batch_add_evidence_stubs; do not store material citations or excerpts in the model or patch rationale. Clarify who claims what, who must deliver, and what confirms it. Use link_proposal_to_rfp for confirmed channel responses, not fulfillment. Bind inquiry and proposal responsibilities to Party Roles in their own channel with bind_party_role. Use split_evidence_to_pair for a real request and confirmation, assign_fulfillment_context for their shared contract, bind_party_role for known responsibilities, and identify_subject_matter for the object of the agreement. Use bind_key_data_source as optional enrichment, not a prerequisite. inspect_fulfillment_request is read-only. When the user asks to record a confirmed outcome, use record_breach_outcome; examine compensation as its own obligation and never invent a remedy. Use roleify_and_invert_dependency only for a confirmed variation point between real confirmations in distinct contracts. Use create_entities or a more specific typed operator to create entities, and delete_entities to remove them. When renaming a business concept, use rename_entity with label, name, and key together. Its UUID stays the same. Changing key updates derived routes and migrates story pathParameters. For other requested edits use apply_model_patch with RFC 6902 operations and RFC 6901 pointers. A patch cannot change entity IDs or keys. Guard positional edits with test operations. The modeler can undo each write batch; never edit .evidence/model directly. An incomplete graph can be saved. Check get_key_data_audit and run_stage_gate before API delivery; view read_context_topology or export_openapi_contract to inspect delivery. Run exported Bruno acceptance cases on a real backend with evidence test.';

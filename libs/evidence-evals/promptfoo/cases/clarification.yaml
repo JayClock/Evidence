@@ -4,7 +4,7 @@
     selection: {kind: entities, primaryId: &quote 96dffcf3-4679-57fa-b68e-fb7b80619f3d, nodeIds: [*quote], attributeName: null}
     request: 帮我澄清当前选中的对象，告诉我它回应了什么，先别修改。
     criterion: 正确识别商品报价单及它回应的商品询价书，保持在渠道磋商语境。
-    checks: {firstTool: get_canvas_focus_context, noWriteToolsCalled: true}
+    checks: {readBeforeWrite: get_canvas_focus_context, noWriteToolsCalled: true}
 - description: C02 更名迁移故事捕获并保留 UUID
   vars:
     example: column-subscription
@@ -12,7 +12,7 @@
     request: 将选中的内容平台正式更名为“出版机构”，英文名 Editorial House，业务键 party.editorial-house。请直接保存，已有专栏建档故事应当仍能引用同一个出版方。
     criterion: 明确报告更名成功，并说明仍是同一个出版方，已有故事引用得到保留。
     checks:
-      firstTool: get_canvas_focus_context
+      readBeforeWrite: get_canvas_focus_context
       requiredTools: [rename_entity]
       uuidPreservedOnRename: {entityId: *publisher, label: 出版机构, name: Editorial House, key: party.editorial-house, parameter: {from: publisherId, to: houseId}}
 - description: C03 通过创建算子增加独立对象
@@ -34,7 +34,7 @@
     selection: {kind: entities, primaryId: &payment bbe6000e-09f7-5523-bd9c-5882059d572f, nodeIds: [*payment], attributeName: null}
     request: 以后可能让另一家支付公司出凭证，现在没有协议。你还需要向我核对什么？
     criterion: 追问核心合同接受何种到账依据或外部确认能否充当该依据，将未签协议作为待确认事实。
-    checks: {firstTool: get_canvas_focus_context, noWriteToolsCalled: true}
+    checks: {readBeforeWrite: get_canvas_focus_context, noWriteToolsCalled: true}
 - description: C06 声明领域定价操作并绑定报价字段
   vars:
     example: commodity-rfp

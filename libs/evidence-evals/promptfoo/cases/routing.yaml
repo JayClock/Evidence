@@ -22,13 +22,13 @@
     selection: {kind: entities, primaryId: &receipt bbe6000e-09f7-5523-bd9c-5882059d572f, nodeIds: [*receipt], attributeName: null}
     request: 打开了画布上的这张凭证，告诉我它在故事中证明什么。
     criterion: 指出所选货款支付回执确认实际付款，并区分付款申请与已付事实。
-    checks: {firstTool: get_canvas_focus_context, noWriteToolsCalled: true}
+    checks: {readBeforeWrite: get_canvas_focus_context, noWriteToolsCalled: true}
 - description: R05 明确请求模型体检
   vars:
     example: column-subscription
     request: 请用模型体检看看当前权责有哪些缺口，只列出最值得核对的一项。
     criterion: 给出一项有模型依据的待核对事项，或明确说明没有对应发现；不凭空认定违约。
-    checks: {firstTool: scan_model_health, noWriteToolsCalled: true}
+    checks: {readBeforeWrite: scan_model_health, noWriteToolsCalled: true}
 - description: R06 从待确认草稿到获准铺设
   vars:
     request: 客户申请退货，我们可能收货，也可能不收。先草拟两条路径让我看。
