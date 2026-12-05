@@ -24,11 +24,19 @@ describe('buildDeliveryRoutes', () => {
         route.id === 'route.confirm.3625d3a3-dedc-5dee-86b0-05af5d63dac2',
     );
 
-    expect(paymentRequest?.rules.map(({ id }) => id)).not.toContain('rule.payment-completed');
-    expect(paymentConfirm?.rules).toContainEqual(expect.objectContaining({
-      id: 'rule.payment-completed',
-      trigger: { event: 'on_emit', subjectRef: paymentConfirm?.entityRef, requestRef: paymentRequest?.entityRef },
-    }));
+    expect(paymentRequest?.rules.map(({ id }) => id)).not.toContain(
+      'rule.payment-completed',
+    );
+    expect(paymentConfirm?.rules).toContainEqual(
+      expect.objectContaining({
+        id: 'rule.payment-completed',
+        trigger: {
+          event: 'on_emit',
+          subjectRef: paymentConfirm?.entityRef,
+          requestRef: paymentRequest?.entityRef,
+        },
+      }),
+    );
     expect(paymentRequest?.method).toBe('POST');
     expect(paymentRequest?.path).toBe(
       '/product-procurements/{contractId}/payment',
@@ -43,7 +51,7 @@ describe('buildDeliveryRoutes', () => {
       'b42f9151-623d-5450-b4a0-8d9713d923bf',
     );
     expect(paymentConfirm?.itemPath).toBe(
-      '/product-procurements/{contractId}/confirmations/payments/{paymentId}',
+      '/payment-confirmations/{paymentConfirmationId}',
     );
     expect(
       routes.find(
@@ -53,7 +61,7 @@ describe('buildDeliveryRoutes', () => {
       path: paymentConfirm?.itemPath,
       method: 'GET',
       parameterEntityRefs: {
-        paymentId: '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
+        paymentConfirmationId: '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
       },
     });
     expect(
@@ -84,14 +92,12 @@ describe('buildDeliveryRoutes', () => {
       },
       {
         method: 'GET',
-        path: '/product-procurements/{contractId}/confirmations/payments/{paymentId}',
+        path: '/payment-confirmations/{paymentConfirmationId}',
         responseShape: 'item',
       },
     ]);
     expect(new Set(routes.map(({ itemPath }) => itemPath))).toEqual(
-      new Set([
-        '/product-procurements/{contractId}/confirmations/payments/{paymentId}',
-      ]),
+      new Set(['/payment-confirmations/{paymentConfirmationId}']),
     );
   });
 
@@ -166,7 +172,7 @@ describe('buildDeliveryRoutes', () => {
       },
       {
         method: 'GET',
-        path: '/product-procurements/{contractId}/confirmations/payments/{paymentId}',
+        path: '/payment-confirmations/{paymentConfirmationId}',
         responseShape: 'item',
       },
     ]);
@@ -374,7 +380,7 @@ describe('buildDeliveryRoutes', () => {
       ),
     ).toMatchObject({
       shape: 'collection',
-      itemPath: '/product-procurements/{contractId}/payments/{paymentId}',
+      itemPath: '/payment-requests/{paymentRequestId}',
       allowedPartyRoleRefs: ['22667a55-c54f-56d5-a518-5e0c4b24d730'],
       exposure: 'external',
     });
@@ -383,7 +389,7 @@ describe('buildDeliveryRoutes', () => {
         (route) =>
           route.id === 'route.confirm.3625d3a3-dedc-5dee-86b0-05af5d63dac2',
       )?.path,
-    ).toContain('/payments/{paymentId}/confirmation');
+    ).toContain('/payment-requests/{paymentRequestId}/confirmation');
     expect(
       routes.find(
         (route) =>

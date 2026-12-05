@@ -154,7 +154,11 @@ it('uses final overlay paths, keeps templates explicit, and never fabricates lin
     },
   });
   const empty = buildSelectedDelivery({ ...document, relationships: [] });
-  expect(empty.hypermedia.every((link) => link.rel === 'self')).toBe(true);
+  expect(
+    empty.hypermedia.every(
+      ({ rel }) => rel === 'self' || rel === 'ev:contract',
+    ),
+  ).toBe(true);
   for (const route of result.routes) {
     const { responses } = operationFor(result, route.id);
     for (const response of Object.values(responses))
@@ -221,7 +225,7 @@ it.each([false, true])(
       }
     }
     const confirm = 'route.confirm.3625d3a3-dedc-5dee-86b0-05af5d63dac2';
-    const path = '/product-procurements/{contractId}/receipts/{paymentId}';
+    const path = '/receipts/{paymentConfirmationId}';
     const { projection, diagnostics } = buildSelectedProjection({
       index: loadModelFromDocument(document).index!,
       design: {
@@ -354,9 +358,7 @@ it('tracks routine local results and keeps cross-contract socket relations stabl
           ? {
               available: true,
               parameters: {
-                contractId: 'wechat/1',
-                paymentId: 'paid/1',
-                wechatPaymentId: 'paid/1',
+                wechatPaymentConfirmationId: 'paid/1',
               },
             }
           : { available: 'unknown' },
@@ -364,7 +366,7 @@ it('tracks routine local results and keeps cross-contract socket relations stabl
     });
     expect(actual._links['ev:result']).toEqual([
       {
-        href: expect.stringMatching(/wechat%2F1.*paid%2F1$/),
+        href: '/wechat-payment-confirmations/paid%2F1',
         name: 'confirmation.wechat-payment',
       },
     ]);

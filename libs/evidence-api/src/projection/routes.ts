@@ -263,7 +263,9 @@ export const buildDeliveryRoutes = (
             : { status: reading ? 200 : 201, description: summary, entityRef },
           ...(reading
             ? [{ status: 404, description: '资源不存在' }]
-            : purpose === 'open' && !capabilities.length
+            : purpose === 'open' &&
+                shape === 'collection' &&
+                !capabilities.length
               ? []
               : [
                   { status: 409, description: '业务窗口已关闭或资源状态冲突' },

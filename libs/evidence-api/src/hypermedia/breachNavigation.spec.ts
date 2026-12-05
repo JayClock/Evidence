@@ -87,7 +87,7 @@ it('projects each confirmed branch once and records legal hand-off rather than f
   expect(refund.purpose).toBe('compensate');
   expect(refund.path).toContain('/compensations/');
   expect(refund.parameterEntityRefs).toHaveProperty(
-    'deliveryId',
+    'deliveryRequestId',
     '56f272c4-3923-57fe-a3a8-63d6189daea8',
   );
   expect(
@@ -120,6 +120,7 @@ it('projects each confirmed branch once and records legal hand-off rather than f
     purpose: 'escalate',
     contextRef: refund.contextRef,
     entityRef: ref('evidence.handoff'),
+    itemPath: '/handoffs/{handoffId}',
   });
   expect(escalation.path).toContain('/handoffs/');
   expect(escalation.path).not.toContain('/arbitration');

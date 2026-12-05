@@ -44,14 +44,15 @@ it.each([
   expect(snapshot.diagnostics).toEqual([]);
 
   const path = anchorPath + example.proposalSuffix;
-  const itemPath =
-    shape === 'collection' ? '/adaptation-proposals/{proposalId}' : path;
-  const signPath = itemPath + example.signingSuffix;
+  const itemPath = '/adaptation-proposals/{adaptationProposalId}';
+  const signPath =
+    (shape === 'singleton' ? path : itemPath) + example.signingSuffix;
   const post = snapshot.routes.find(
     (route) => route.path === path && route.method === 'POST',
   );
   expect(post).toMatchObject({
     itemPath,
+    shape,
     purpose: 'propose',
     contextRef: '5b24463f-34c0-5091-ad93-85a003dff382',
     allowedPartyRoleRefs: ['ba7b2212-79a0-59bb-a1a2-a92c2c2d880b'],
@@ -106,9 +107,17 @@ it.each([
     ].includes(entityRef),
   );
   expect(fulfillment.length).toBeGreaterThan(1);
-  for (const route of fulfillment) {
+  for (const route of fulfillment.filter(({ method }) => method === 'POST')) {
     expect(route.path.startsWith(`${contractPath}/`)).toBe(true);
   }
+  expect(
+    fulfillment
+      .filter(({ method }) => method === 'GET')
+      .map(({ path }) => path),
+  ).toEqual([
+    '/payment-confirmations/{paymentConfirmationId}',
+    '/payment-requests/{paymentRequestId}',
+  ]);
 
   const outputs = renderOutputs(snapshot);
   expect(JSON.parse(outputs['topology.json'])).toMatchObject({
@@ -151,14 +160,14 @@ it('allocates collection Proposal roots together while keeping their anchored en
       entityRef: proposalRef,
       path: '/novels/{novelId}/adaptation-proposals',
       itemPath: expect.stringMatching(
-        /^\/adaptation-proposals-\w+\/\{proposalId\}$/,
+        /^\/adaptation-proposal-proposals-\w+\/\{adaptationProposalProposalId\}$/,
       ),
     },
     {
       entityRef: topLevelRef,
-      path: expect.stringMatching(/^\/adaptation-proposals-\w+$/),
+      path: expect.stringMatching(/^\/adaptation-proposal-proposals-\w+$/),
       itemPath: expect.stringMatching(
-        /^\/adaptation-proposals-\w+\/\{proposalId\}$/,
+        /^\/adaptation-proposal-proposals-\w+\/\{adaptationProposalProposalId\}$/,
       ),
     },
   ]);
@@ -168,8 +177,10 @@ it('allocates collection Proposal roots together while keeping their anchored en
   expect(proposals()).toEqual([
     {
       entityRef: topLevelRef,
-      path: '/adaptation-proposals',
-      itemPath: '/adaptation-proposals/{proposalId}',
+      path: expect.stringMatching(/^\/adaptation-proposal-proposals-\w+$/),
+      itemPath: expect.stringMatching(
+        /^\/adaptation-proposal-proposals-\w+\/\{adaptationProposalProposalId\}$/,
+      ),
     },
   ]);
 });

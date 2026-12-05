@@ -88,6 +88,39 @@ describe('deployment overlay', () => {
       expect(manifest.outputs[file].sha256).toBe(digestBytes(files[file]!));
   });
 
+  it('can deploy a confirmation detail with its callback and leave the contract root in core', () => {
+    const callback = snapshot.routes.find(
+      ({ entityKey, method }) =>
+        entityKey === 'confirmation.payment' && method === 'POST',
+    )!;
+    const files = project(
+      overlay(
+        [
+          { id: 'core' },
+          {
+            id: 'callback',
+            includeRoutes: [callback.id, `route.read.${callback.entityRef}`],
+          },
+        ],
+        'core',
+      ),
+    );
+    const callbackPaths = files['deployments/callback/openapi.json'].paths;
+    const corePaths = files['deployments/core/openapi.json'].paths;
+    expect(callbackPaths).toEqual({
+      [callback.path]: expect.objectContaining({ post: expect.any(Object) }),
+      '/payment-confirmations/{paymentConfirmationId}': expect.objectContaining(
+        { get: expect.any(Object) },
+      ),
+    });
+    expect(corePaths['/product-procurements/{contractId}']).toHaveProperty(
+      'get',
+    );
+    expect(corePaths).not.toHaveProperty([
+      '/payment-confirmations/{paymentConfirmationId}',
+    ]);
+  });
+
   it.each([
     [
       overlay([{ id: 'only', includeRoutes: [signing.id] }]),

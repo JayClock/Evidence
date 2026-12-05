@@ -4,6 +4,7 @@ import {
   type DispatchCommand,
   type CapabilityRef,
   type FulfillmentRuntime,
+  type RouteAddress,
 } from '@evidence-poc/evidence-model-core';
 import {
   isTimestampText,
@@ -38,6 +39,18 @@ export interface DispatchHttpResponse {
   headers: Record<string, string>;
   body: Record<string, unknown>;
 }
+
+const addressSegments = (
+  route: Pick<RouteAddress, 'path' | 'parameterEntityRefs'>,
+) =>
+  route.path
+    .split('/')
+    .map((segment) =>
+      segment.startsWith('{')
+        ? '\0' + route.parameterEntityRefs[segment.slice(1, -1)]
+        : segment,
+    );
+
 export function createHttpDispatcher({
   document,
   routes,
@@ -51,10 +64,6 @@ export function createHttpDispatcher({
   runtime: FulfillmentRuntime;
   format?: HypermediaFormat;
 }) {
-  const singletons = buildRouteAddresses(document).filter(
-    (r) =>
-      r.method === 'GET' && r.shape === 'singleton' && r.path === r.itemPath,
-  );
   const domainContexts = new Set(
     document.entities
       .filter(
@@ -62,6 +71,19 @@ export function createHttpDispatcher({
       )
       .map(({ id }) => id),
   );
+  // The model retains causal entrances even when a deployment overrides their URLs.
+  const addresses = buildRouteAddresses(document);
+  const segmentsById = new Map(
+    addresses.map((r) => [r.id, addressSegments(r)]),
+  );
+  const singletons = addresses
+    .filter(
+      (r) =>
+        r.shape === 'singleton' &&
+        (r.method === 'POST' || domainContexts.has(r.contextRef)),
+    )
+    .map((parent) => ({ parent, prefix: segmentsById.get(parent.id)! }))
+    .sort((a, b) => a.prefix.length - b.prefix.length);
   const patterns = routes.map((route) => ({
     route,
     segments: route.path.split('/'),
@@ -138,9 +160,13 @@ export function createHttpDispatcher({
             .ancestors(f.instanceId)
             .some((a) => a.instanceId === p.instanceId),
       );
-    for (const parent of singletons
-      .filter((r) => route.path.startsWith(r.itemPath + '/'))
-      .sort((a, b) => a.itemPath.length - b.itemPath.length)) {
+    const address = segmentsById.get(route.id) ?? addressSegments(route);
+    for (const { parent, prefix } of singletons) {
+      if (
+        prefix.length >= address.length ||
+        !prefix.every((segment, i) => segment === address[i])
+      )
+        continue;
       if (parents.some((f) => f.entityRef === parent.entityRef)) continue;
       const matches = runtime
         .instances()
@@ -180,6 +206,7 @@ export function createHttpDispatcher({
       if (route.responseShape === 'collection') {
         const detail = routes.find(
           (r) =>
+            r.method === 'GET' &&
             r.entityRef === route.entityRef &&
             r.path === r.itemPath &&
             r.responseShape === 'item',

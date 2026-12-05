@@ -37,8 +37,9 @@ describe('context delivery', () => {
       );
     }
     expect(
-      aggregate.paths['/product-procurements/{contractId}/payment']?.get
-        ?.responses?.['200']?.content,
+      aggregate.paths['/payment-requests/{paymentRequestId}']?.get?.responses?.[
+        '200'
+      ]?.content,
     ).toHaveProperty(['application/prs.hal-forms+json']);
   });
 

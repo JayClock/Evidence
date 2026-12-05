@@ -220,7 +220,7 @@ it('anchors promotion but switches signing and all fulfillment operations to the
       expect.objectContaining({
         purpose: 'sign',
         path: '/ads/{adId}/promotion/proposal/order',
-        itemPath: '/orders/{orderId}',
+        itemPath: '/orders/{contractId}',
         contextRef: 'ac99d2a1-a0e9-5a55-a0e1-ee84206513e1',
         allowedPartyRoleRefs: [
           'b87f1b7f-ae7f-5789-a4b3-86e318c4b72b',
@@ -236,23 +236,39 @@ it('anchors promotion but switches signing and all fulfillment operations to the
     ].includes(entityRef),
   );
   expect(fulfillment.length).toBeGreaterThan(1);
-  for (const route of fulfillment)
-    expect(route.path).toMatch(/^\/orders\/\{orderId\}\//);
+  for (const route of fulfillment.filter(({ method }) => method === 'POST'))
+    expect(route.path).toMatch(/^\/orders\/\{contractId\}\//);
+  expect(
+    fulfillment
+      .filter(({ method }) => method === 'GET')
+      .map(({ path }) => path),
+  ).toEqual([
+    '/payment-confirmations/{paymentConfirmationId}',
+    '/payment-requests/{paymentRequestId}',
+  ]);
   const snapshot = buildSelectedDelivery(document);
   const promotionPath = '/ads/{adId}/promotion';
   const ownership = Object.fromEntries(
     snapshot.routes
-      .filter((route) => route.path === promotionPath)
+      .filter(
+        (route) =>
+          route.path === promotionPath ||
+          route.path === '/promotions/{promotionId}',
+      )
       .map((route) => [route.method.toLowerCase(), route]),
   );
   expect(ownership).toMatchObject({
     get: {
+      path: '/promotions/{promotionId}',
       allowedPartyRoleRefs: [
         'ca870648-c502-5b1e-acb9-2b0ddc2eea0f',
         'c3f9e7d5-2cab-50ff-a21c-1a809933b49c',
       ],
     },
     post: {
+      path: promotionPath,
+      itemPath: '/promotions/{promotionId}',
+      shape: 'singleton',
       allowedPartyRoleRefs: ['c3f9e7d5-2cab-50ff-a21c-1a809933b49c'],
     },
   });
@@ -285,4 +301,49 @@ it('anchors promotion but switches signing and all fulfillment operations to the
         .map(({ method }) => method),
     ),
   ).toEqual(new Set(['GET', 'POST']));
+});
+
+it('keeps the same contract and fulfillment details when a second channel signs the order', () => {
+  const document = model();
+  promotion(document, named('thing.content').id);
+  const owner = 'ac99d2a1-a0e9-5a55-a0e1-ee84206513e1';
+  const details = (routes: ReturnType<typeof buildDeliveryRoutes>) =>
+    routes
+      .filter(
+        (route) =>
+          route.contextRef === owner &&
+          route.method === 'GET' &&
+          route.responseShape === 'item',
+      )
+      .map(({ id, path, parameterEntityRefs }) => ({
+        id,
+        path,
+        parameterEntityRefs,
+      }));
+  const before = details(buildDeliveryRoutes(document));
+  const channel = named('context.offers');
+  const proposal = named('proposal.second');
+  document.entities.push(
+    {
+      ...channel,
+      category: 'context',
+      kind: 'pre_contract',
+      rootRefs: [proposal.id],
+    },
+    {
+      ...proposal,
+      category: 'evidence',
+      kind: 'proposal',
+      contextRef: channel.id,
+    },
+  );
+  link(document, '677e6d80-e43f-5f90-a616-f7cd63ddb3cb', proposal.id, 1);
+  expect(details(buildDeliveryRoutes(document, new Set([owner])))).toEqual(
+    before,
+  );
+  const snapshot = buildSelectedDelivery(document);
+  expect(details([...snapshot.routes])).toEqual(before);
+  expect(
+    snapshot.hypermedia.filter(({ rel }) => rel === 'ev:proposal'),
+  ).toHaveLength(2);
 });

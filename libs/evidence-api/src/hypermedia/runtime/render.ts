@@ -4,6 +4,7 @@ import type {
 } from '@evidence-poc/evidence-model-core';
 import type { DeliveryRoute } from '../../projection/routes.js';
 import {
+  isEvidenceOwnerLink,
   renderHypermedia,
   type HypermediaFormat,
   type HypermediaGraph,
@@ -55,33 +56,54 @@ export function renderRuntimeHypermedia(
       .map((a) => a.routeId),
   );
   const targets = new Map(routes.map((r) => [r.id, r]));
-  const links = graph.links
-    .filter((l) => l.sourceRouteId === route.id)
-    .flatMap((link) => {
-      const target = targets.get(link.targetRouteId);
-      if (!target) return [];
-      if (
-        link.rel === 'ev:result' ||
-        link.rel === 'ev:confirmations' ||
-        link.rel.startsWith('ev:child-')
-      ) {
-        const descendants = runtime
-          .instances()
-          .filter(
-            (child) =>
-              child.entityRef === target.entityRef &&
+  const outgoing = graph.links.filter(
+    (link) => link.sourceRouteId === route.id,
+  );
+  const links = outgoing.flatMap((link) => {
+    const target = targets.get(link.targetRouteId);
+    if (!target) return [];
+    if (isEvidenceOwnerLink(link)) {
+      const refs = new Set(
+        outgoing
+          .filter(({ rel }) => rel === link.rel)
+          .map(({ targetRouteId }) => targets.get(targetRouteId)?.entityRef),
+      );
+      const candidates = facts.filter(({ entityRef }) => refs.has(entityRef));
+      // Earlier revisions and renewals can also be in the lineage. Link to the closest owner.
+      const nearest = candidates.filter(
+        (candidate) =>
+          !candidates.some(
+            (other) =>
+              other !== candidate &&
               runtime
-                .ancestors(child.instanceId)
-                .some((p) => p.instanceId === instanceId),
-          );
-        return descendants.flatMap((child) => {
-          const href = boundPath(target.itemPath, target, lineage(child));
-          return href ? [{ ...link, href, templated: false }] : [];
-        });
-      }
-      const href = boundPath(link.href, target, facts);
+                .ancestors(other.instanceId)
+                .some(({ instanceId }) => instanceId === candidate.instanceId),
+          ),
+      );
+      const [owner] = nearest;
+      if (nearest.length !== 1 || owner!.entityRef !== target.entityRef)
+        return [];
+      const href = boundPath(link.href, target, [owner!]);
       return href ? [{ ...link, href, templated: false }] : [];
-    });
+    }
+    if (link.rel === 'ev:result' || link.rel.startsWith('ev:child-')) {
+      const descendants = runtime
+        .instances()
+        .filter(
+          (child) =>
+            child.entityRef === target.entityRef &&
+            runtime
+              .ancestors(child.instanceId)
+              .some((p) => p.instanceId === instanceId),
+        );
+      return descendants.flatMap((child) => {
+        const href = boundPath(target.itemPath, target, lineage(child));
+        return href ? [{ ...link, href, templated: false }] : [];
+      });
+    }
+    const href = boundPath(link.href, target, facts);
+    return href ? [{ ...link, href, templated: false }] : [];
+  });
   // Only one resource may occupy a scalar relation. Drafts with several results
   // still need to expose every concrete receipt.
   for (const link of links)

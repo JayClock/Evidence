@@ -35,9 +35,24 @@ describe('buildDeliveryTopology', () => {
     ]);
     expect(contexts.map((boundary) => boundary.routePrefixes)).toEqual([
       ['/products'],
-      ['/product-inquiries', '/product-procurements'],
-      ['/product-inquiries'],
-      ['/wechat-payments-6usx9m'],
+      [
+        '/delivery-confirmations',
+        '/delivery-requests',
+        '/invoice-confirmations',
+        '/invoice-requests',
+        '/payment-confirmations',
+        '/payment-requests',
+        '/product-inquiries',
+        '/product-procurements',
+      ],
+      ['/product-inquiries', '/product-quotations'],
+      [
+        '/wechat-charge-confirmations',
+        '/wechat-charge-requests',
+        '/wechat-payment-confirmations',
+        '/wechat-payment-contracts',
+        '/wechat-payment-requests',
+      ],
     ]);
     for (const boundary of contexts) {
       expect(boundary).not.toHaveProperty('lane');
@@ -162,9 +177,7 @@ it('keeps shared confirmation creation and reverse lookup with their owner', asy
     contract.paths['/product-procurements/{contractId}/confirmations/payments'],
   ).toHaveProperty('post');
   expect(
-    contract.paths[
-      '/product-procurements/{contractId}/confirmations/payments/{paymentId}'
-    ],
+    contract.paths['/payment-confirmations/{paymentConfirmationId}'],
   ).toHaveProperty('get');
   expect(
     contract.paths[

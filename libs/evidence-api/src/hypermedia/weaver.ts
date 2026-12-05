@@ -11,7 +11,10 @@ import {
   pluralSegmentOf,
   rawSegmentOf,
 } from '@evidence-poc/evidence-model-core';
-import { buildDeliveryRoutes, type DeliveryRoute } from '../projection/routes.js';
+import {
+  buildDeliveryRoutes,
+  type DeliveryRoute,
+} from '../projection/routes.js';
 import {
   type HalFormsProperty,
   type HypermediaLink,
@@ -57,7 +60,10 @@ export const weaveHypermedia = (
     forEntity(ref).filter(({ responseShape }) => responseShape === 'item');
   const detailOf = (ref: string) =>
     forEntity(ref).find(
-      (route) => route.method === 'GET' && route.path === route.itemPath,
+      (route) =>
+        route.method === 'GET' &&
+        route.path === route.itemPath &&
+        route.responseShape === 'item',
     );
   const addLink = (
     source: DeliveryRoute,
@@ -85,6 +91,15 @@ export const weaveHypermedia = (
     const target =
       route.responseShape === 'collection' ? route : detailOf(route.entityRef);
     if (target) addLink(route, target, 'self', 'single');
+    if (
+      route === target &&
+      route.responseShape === 'item' &&
+      route.contractRef &&
+      route.contractRef !== route.entityRef
+    ) {
+      const contract = detailOf(route.contractRef);
+      if (contract) addLink(route, contract, 'ev:contract', 'single');
+    }
     if (route.breachBranch) {
       const source = detailOf(route.breachBranch.breachedRequestRef);
       if (source) addAction(source, route);
@@ -208,6 +223,17 @@ export const weaveHypermedia = (
       continue;
     }
     if (prerequisite?.category !== 'evidence') continue;
+    const upstreamRel =
+      dependent.kind === 'proposal' && prerequisite.kind === 'rfp'
+        ? 'ev:rfp'
+        : dependent.kind === 'contract' && prerequisite.kind === 'proposal'
+          ? 'ev:proposal'
+          : undefined;
+    if (upstreamRel) {
+      const detail = detailOf(dependent.id);
+      const upstream = detailOf(prerequisite.id);
+      if (detail && upstream) addLink(detail, upstream, upstreamRel, 'single');
+    }
     const targets = forEntity(dependent.id).filter((route) => {
       if (route.method !== 'POST' || route.breachBranch) return false;
       if (dependent.kind === 'contract' && prerequisite.kind === 'proposal') {
@@ -218,7 +244,7 @@ export const weaveHypermedia = (
       }
       return !route.id.startsWith('route.sign-from-');
     });
-    for (const source of forEntity(prerequisite.id))
+    for (const source of itemsOf(prerequisite.id))
       for (const target of targets) addAction(source, target);
   }
   const singletonConfirmations = new Set(

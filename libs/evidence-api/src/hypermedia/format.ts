@@ -68,6 +68,10 @@ export interface HypermediaGraph {
   affordances: readonly HypermediaAffordance[];
 }
 
+export function isEvidenceOwnerLink({ rel }: HypermediaLink): boolean {
+  return rel === 'ev:contract' || rel === 'ev:rfp' || rel === 'ev:proposal';
+}
+
 export interface HalLinkObject {
   href: string;
   templated?: boolean;
@@ -98,15 +102,16 @@ export const halLinksFor = (
   const rendered = new Map<string, HalLinkObject | HalLinkObject[]>([
     ['curies', [{ ...EVIDENCE_CURIE }]],
   ]);
-  for (const {
-    sourceRouteId,
-    rel,
-    href,
-    cardinality,
-    templated,
-    name,
-  } of links) {
-    if (sourceRouteId !== routeId) continue;
+  const outgoing = links.filter((link) => link.sourceRouteId === routeId);
+  for (const edge of outgoing) {
+    const { rel, href, cardinality, templated, name } = edge;
+    // Static examples cannot choose the proposal of a contract with several entrances.
+    if (
+      templated &&
+      isEvidenceOwnerLink(edge) &&
+      outgoing.some((other) => other !== edge && other.rel === rel)
+    )
+      continue;
     const link = {
       href,
       ...(templated && { templated }),

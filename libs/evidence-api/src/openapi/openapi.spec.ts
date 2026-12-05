@@ -21,7 +21,10 @@ import { componentName } from '../shared/primitives.js';
 import { assertOpenApiContract } from './validateContract.js';
 import { createAcceptanceModel } from '../testing/acceptance.js';
 import { reviewExamplesOf } from './contractBuilder.js';
-import { EVIDENCE_CURIE, HYPERMEDIA_MEDIA_TYPES } from '../hypermedia/format.js';
+import {
+  EVIDENCE_CURIE,
+  HYPERMEDIA_MEDIA_TYPES,
+} from '../hypermedia/format.js';
 
 const addSample = (
   model: ReturnType<typeof procurementEvolution>[number],
@@ -480,7 +483,7 @@ it.each(['hal', 'hal-forms'] as const)(
     });
     if (format === 'hal') {
       expect(value._links['ev:confirm-payment']).toEqual({
-        href: '/agreements/{contractId}/payments/{paymentId}/confirmation',
+        href: '/payment-requests/{paymentRequestId}/confirmation',
         templated: true,
       });
       expect(value).not.toHaveProperty('_templates');
@@ -492,7 +495,7 @@ it.each(['hal', 'hal-forms'] as const)(
         'confirm-payment': {
           method: 'POST',
           contentType: 'application/json',
-          target: '/agreements/{contractId}/payments/{paymentId}/confirmation',
+          target: '/payment-requests/{paymentRequestId}/confirmation',
           properties: [
             { name: 'id', required: true },
             { name: 'note', required: false },

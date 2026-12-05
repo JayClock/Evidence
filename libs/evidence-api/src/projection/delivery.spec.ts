@@ -164,15 +164,30 @@ describe('buildDeliveryContract', () => {
       },
       {
         id: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
-        routePrefixes: ['/product-inquiries', '/product-procurements'],
+        routePrefixes: [
+          '/delivery-confirmations',
+          '/delivery-requests',
+          '/invoice-confirmations',
+          '/invoice-requests',
+          '/payment-confirmations',
+          '/payment-requests',
+          '/product-inquiries',
+          '/product-procurements',
+        ],
       },
       {
         id: '35c9520e-e827-5d80-9f42-d2a4e1ad217f',
-        routePrefixes: ['/product-inquiries'],
+        routePrefixes: ['/product-inquiries', '/product-quotations'],
       },
       {
         id: 'c5bedf93-d5a9-597b-83b4-dd0597ac2c92',
-        routePrefixes: ['/wechat-payments-6usx9m'],
+        routePrefixes: [
+          '/wechat-charge-confirmations',
+          '/wechat-charge-requests',
+          '/wechat-payment-confirmations',
+          '/wechat-payment-contracts',
+          '/wechat-payment-requests',
+        ],
       },
     ]);
   });

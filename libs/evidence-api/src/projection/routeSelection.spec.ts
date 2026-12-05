@@ -29,7 +29,12 @@ describe('route selection', () => {
         selected: true,
       });
       expect(minimum.candidateRoutes).toContainEqual({
-        route: expect.objectContaining({ method: 'GET', path: route.itemPath }),
+        route: expect.objectContaining({
+          method: 'GET',
+          path: route.itemPath,
+          itemPath: route.itemPath,
+          responseShape: 'item',
+        }),
         locked: true,
         selected: true,
       });
@@ -77,6 +82,12 @@ describe('route selection', () => {
     const pollId = `route.read.${request.id}`;
     const resultId = `route.read.${confirmation.entityRef}`;
     const candidates = buildDeliveryRoutes(asyncModel);
+    expect(candidates.find(({ id }) => id === pollId)?.path).toBe(
+      '/payment-requests/{paymentRequestId}',
+    );
+    expect(candidates.find(({ id }) => id === resultId)?.path).toBe(
+      '/payment-confirmations/{paymentConfirmationId}',
+    );
     const locked = computeLockedRouteIds(asyncModel, candidates);
     expect(locked.has(pollId)).toBe(true);
     expect(locked.has(resultId)).toBe(true);

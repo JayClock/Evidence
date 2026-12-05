@@ -49,7 +49,10 @@ it('binds inherited calls, a breached request capture and a repeated rejection t
             .id,
           basedOn: [],
           pathParameters: {
-            paymentId: { stepRef: 'payment#requested', jsonpath: '$.id' },
+            paymentRequestId: {
+              stepRef: 'payment#requested',
+              jsonpath: '$.id',
+            },
           },
         },
       ],
@@ -114,7 +117,7 @@ it('binds inherited calls, a breached request capture and a repeated rejection t
       },
     },
   });
-  expect(lateCall.source.pathParameters).not.toHaveProperty('paymentId');
+  expect(lateCall.source.pathParameters).not.toHaveProperty('paymentRequestId');
 });
 
 it('selects the proposal from the signing dependency and binds each call to its local roles', () => {
