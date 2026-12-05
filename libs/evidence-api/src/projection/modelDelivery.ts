@@ -204,11 +204,15 @@ const limitationsOf = (
     limitations.push(`${pair.request.key} 没有履约确认，未生成确认回调接口。`);
   }
 
-  const derived = routes.flatMap((route) => route.derived);
+  const derived = new Set(
+    routes.flatMap(({ entityKey, derived }) =>
+      derived.map(({ name }) => `${entityKey}.${name}`),
+    ),
+  );
 
-  if (derived.length > 0) {
+  if (derived.size > 0) {
     limitations.push(
-      `派生属性 ${derived.map((field) => field.name).join('、')} 需要服务端的规则运行时求值，本契约只声明其来源。`,
+      `派生属性 ${[...derived].join('、')} 需要服务端的规则运行时求值，本契约只声明其来源。`,
     );
   }
 

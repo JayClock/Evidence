@@ -38,7 +38,7 @@
     }
   ],
   "limitations": [
-    "派生属性 request_id、backlog_id、request_id、backlog_id、expired_at、expired_at、expired_at、expired_at 需要服务端的规则运行时求值，本契约只声明其来源。"
+    "派生属性 confirmation.backlog.request_id、confirmation.user-story.backlog_id、request.backlog.expired_at、request.sprint-review.expired_at 需要服务端的规则运行时求值，本契约只声明其来源。"
   ],
   "links": [],
   "modelId": "sprint-delivery",

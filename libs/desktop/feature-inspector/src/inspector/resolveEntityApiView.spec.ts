@@ -63,7 +63,14 @@ const agreement = candidateRoute(
   }),
 );
 const stock = candidateRoute(
-  reviewRoute('stock', 'read', { entityRef: 'thing.stock' }),
+  reviewRoute('stock', 'read', {
+    entityRef: 'thing.stock',
+    examples: sample({ id: 'stock-1' }).map((example) => ({
+      ...example,
+      storyId: 'parent-story',
+      stepId: 'inventory',
+    })),
+  }),
 );
 const write = candidateRoute(
   reviewRoute('delivery', 'request', {
@@ -130,7 +137,7 @@ const step: FlowStepRouteContext = {
   entityRef,
   routeId: write.id,
   expectedStatus: 202,
-  domainSeedEntityRefs: ['thing.stock', 'missing'],
+  domainSeedEntityRefs: [agreementRef, stock.entityRef, 'missing'],
 };
 const options = {
   entityRef,
@@ -194,7 +201,6 @@ describe('resolveEntityApiView', () => {
           consumedOutputs: [{ name: 'terms.unit_price', sampleValue: 250 }],
           sampleJson: agreement.examples[0]?.responseBody,
         },
-        { route: stock, entryPoints: [], consumedOutputs: [] },
       ],
       preHandoff: {
         rel: 'ev:delivery',
@@ -233,7 +239,11 @@ describe('resolveEntityApiView', () => {
       postReads: [
         {
           route: read,
-          outputSummary: [{ name: 'status', sampleValue: 'pending' }],
+          outputSummary: [
+            { name: 'status', sampleValue: 'pending' },
+            { name: 'requestState', sampleValue: 'open' },
+          ],
+          sampleJson: { status: 'pending', requestState: 'open' },
           affordances: [
             { rel: 'ev:confirm', method: 'POST' },
             { rel: 'ev:result', method: 'GET' },
@@ -242,6 +252,43 @@ describe('resolveEntityApiView', () => {
         },
       ],
       extraReads: [{ id: extra.id, selected: false }],
+    });
+  });
+
+  it.each(['path', 'derivation'] as const)(
+    'reads a seed used by the %s even without a hypermedia handoff',
+    (dependency) => {
+      expect(
+        resolveEntityApiView({
+          ...options,
+          hypermedia: [],
+          routes: [
+            agreement,
+            stock,
+            {
+              ...write,
+              parameterEntityRefs:
+                dependency === 'path' ? write.parameterEntityRefs : {},
+              derived: dependency === 'derivation' ? write.derived : [],
+            },
+            read,
+          ],
+        }),
+      ).toMatchObject({ preReads: [{ route: agreement, entryPoints: [] }] });
+    },
+  );
+
+  it('reads a seed referenced by a direct cause, including inherited fixtures', () => {
+    expect(
+      resolveEntityApiView({
+        ...options,
+        flowStepRoute: { ...step, causeRefs: ['parent-story#inventory'] },
+      }),
+    ).toMatchObject({
+      preReads: [
+        { route: agreement },
+        { route: stock, sampleJson: { id: 'stock-1' } },
+      ],
     });
   });
 
@@ -299,7 +346,7 @@ describe('resolveEntityApiView', () => {
           },
         ],
       },
-      postReads: [{ sampleJson: { status: 'accepted' } }],
+      postReads: [{ sampleJson: { status: 'accepted', requestState: 'open' } }],
     });
     expect(
       resolveEntityApiView({
@@ -325,10 +372,7 @@ describe('resolveEntityApiView', () => {
         routes: [alternate, ...options.routes],
       }),
     ).toMatchObject({
-      preReads: [
-        { entryPoints: ['_links["ev:delivery"].href'] },
-        { entryPoints: [] },
-      ],
+      preReads: [{ entryPoints: ['_links["ev:delivery"].href'] }],
       preHandoff: { halText: '↳ _links["ev:delivery"].href' },
       write: { route: write },
     });
@@ -344,7 +388,12 @@ describe('resolveEntityApiView', () => {
     expect(
       resolveEntityApiView({
         ...options,
-        flowStepRoute: { ...step, routeId: null, expectedStatus: 201 },
+        flowStepRoute: {
+          ...step,
+          routeId: null,
+          expectedStatus: 201,
+          domainSeedEntityRefs: [],
+        },
         routes: [agreement, bareWrite, bareRead],
         hypermedia: [],
       }),
@@ -368,6 +417,79 @@ describe('resolveEntityApiView', () => {
       },
       postHandoff: '响应头 Location + _links.self 指向规范详情端点',
       postReads: [{ route: bareRead, sampleJson: undefined, affordances: [] }],
+    });
+  });
+
+  it('shows completion and breach on emit only for requests confirmed by the step', () => {
+    const confirmationRef = 'confirmation.delivery';
+    const rule = {
+      id: 'completion',
+      kind: 'completion',
+      expression: 'confirmation.paid >= request.amount',
+      resultType: 'bool',
+      bindings: {
+        confirmation: { ref: confirmationRef },
+        request: { ref: entityRef },
+      },
+      trigger: {
+        event: 'on_emit',
+        subjectRef: confirmationRef,
+        requestRef: entityRef,
+      },
+    } as const;
+    const breach = {
+      ...rule,
+      id: 'underpayment',
+      kind: 'breach',
+      expression: 'confirmation.paid < request.amount',
+    } as const;
+    const confirmation = candidateRoute(
+      reviewRoute('confirmation', 'confirm', {
+        entityRef: confirmationRef,
+        requestRefs: [entityRef],
+        rules: [
+          rule,
+          breach,
+          {
+            ...breach,
+            id: 'timeout',
+            trigger: { event: 'on_deadline', subjectRef: entityRef },
+          },
+          {
+            ...breach,
+            id: 'unrelated',
+            trigger: { ...breach.trigger, requestRef: 'other' },
+          },
+        ],
+      }),
+    );
+    expect(
+      resolveEntityApiView({
+        ...options,
+        entityRef: confirmationRef,
+        routes: [...options.routes, confirmation],
+        flowStepRoute: {
+          ...step,
+          entityRef: confirmationRef,
+          routeId: confirmation.id,
+        },
+      }),
+    ).toMatchObject({
+      write: {
+        transitions: [
+          {
+            ruleId: rule.id,
+            expression: rule.expression,
+            nextState: 'completed',
+          },
+          {
+            ruleId: breach.id,
+            expression: breach.expression,
+            nextState: 'breached',
+          },
+        ],
+        outputs: [],
+      },
     });
   });
 

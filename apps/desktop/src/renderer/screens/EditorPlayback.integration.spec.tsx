@@ -101,8 +101,12 @@ describe('Editor playback', () => {
   });
 
   it('keeps the engineering overlay active and follows the current step in the shared inspector', async () => {
-    const api = readyProject(createDesktopStoryFixture({ withFixture: true }));
-    api.story.load = async () => storySnapshot();
+    const document = createDesktopStoryFixture({ withFixture: true });
+    const requestStep = document.stories[0]?.steps[1];
+    if (!requestStep) throw new Error('Expected a delivery request step');
+    requestStep.basedOn = [...(requestStep.basedOn ?? []), 'inventory'];
+    const api = readyProject(document);
+    api.story.load = async () => storySnapshot(resolveStoryTraces(document));
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
       async (input) => ({
         success: true,
@@ -228,9 +232,11 @@ describe('Editor playback', () => {
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
     const next = () => screen.getByRole('button', { name: '下一步' });
     await waitFor(() => expect(next()).toBeEnabled());
-    for (let index = 0; index < 5; index++) fireEvent.click(next());
     const routes = async () =>
       within(await screen.findByRole('region', { name: '完成本业务所需接口' }));
+    fireEvent.click(next());
+    expect((await routes()).getByText('/houses/{houseId}')).toBeVisible();
+    for (let index = 0; index < 4; index++) fireEvent.click(next());
     const expectStages = (section: ReturnType<typeof within>) => {
       for (const name of [/前置读取/, /核心提交/, /结果回查/])
         expect(section.getByRole('heading', { name })).toBeVisible();
@@ -243,12 +249,21 @@ describe('Editor playback', () => {
     const request = await routes();
     expectStages(request);
     expect(request.getByText('/renovations/{contractId}')).toBeVisible();
-    expect(request.getByText('requestState: "open"')).toBeVisible();
+    expect(request.queryByText('/houses/{houseId}')).not.toBeInTheDocument();
+    expect(request.getAllByText('requestState: "open"')).toHaveLength(2);
     expect(request.getByText('ev:confirm-start-work')).toBeVisible();
+    fireEvent.click(request.getByRole('radio', { name: 'JSON' }));
+    expect(
+      request.getByRole('region', { name: 'Response · 开工申请' }),
+    ).toHaveTextContent('"requestState": "open"');
+    fireEvent.click(request.getByRole('radio', { name: '结构' }));
 
     fireEvent.click(next());
     const confirmation = await routes();
     expectStages(confirmation);
+    expect(
+      confirmation.queryByText('/houses/{houseId}'),
+    ).not.toBeInTheDocument();
     expect(
       confirmation.getByText('/renovations/{contractId}/start-work'),
     ).toBeVisible();
@@ -263,6 +278,12 @@ describe('Editor playback', () => {
       ),
     ).toBeVisible();
     expect(confirmation.getByText('ev:request-handover')).toBeVisible();
+
+    fireEvent.click(next());
+    fireEvent.click(next());
+    const acceptance = await routes();
+    expect(acceptance.getByText('闭合《竣工交付申请》：')).toBeVisible();
+    expect(acceptance.queryByText('/houses/{houseId}')).not.toBeInTheDocument();
   });
 
   it('shares the canvas, callout, role highlights and right rail across overview, stepping, sandbox and inspection', async () => {

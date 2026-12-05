@@ -178,6 +178,35 @@ describe('EntityRoutesSection', () => {
     expect(onOpenDelivery).toHaveBeenCalledOnce();
   });
 
+  it('labels a breach rule as a transition to breached, not completed', () => {
+    render(
+      <EntityRoutesSection
+        view={{
+          ...flowChain,
+          write: {
+            ...flowChain.write,
+            route: candidateRoute(reviewRoute('confirm', 'confirm')),
+            transitions: [
+              {
+                ruleId: 'underpayment',
+                requestLabel: '交付请求',
+                expression: 'confirmation.paid < request.amount',
+                nextState: 'breached',
+              },
+            ],
+          },
+        }}
+        hypermediaFormat="hal"
+      />,
+    );
+    expect(screen.getByText('判定《交付请求》违约：')).toBeVisible();
+    expect(screen.getByText('open → breached')).toBeVisible();
+    expect(
+      screen.getByText('confirmation.paid < request.amount'),
+    ).toBeVisible();
+    expect(screen.queryByText('open → completed')).not.toBeInTheDocument();
+  });
+
   it('switches the same stages to the actual request and response JSON', () => {
     render(
       <EntityRoutesSection view={flowChain} hypermediaFormat="hal-forms" />,

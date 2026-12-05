@@ -353,17 +353,22 @@ function FlowChain({
                   )}
                 </div>
               ))}
-              {write.transitions.map(({ ruleId, requestLabel, expression }) => (
-                <div
-                  key={ruleId}
-                  className="flex w-full flex-col gap-1 wrap-anywhere"
-                >
-                  <span>
-                    闭合《{requestLabel}》：<code>open → completed</code>
-                  </span>
-                  <code>{expression}</code>
-                </div>
-              ))}
+              {write.transitions.map(
+                ({ ruleId, requestLabel, expression, nextState }) => (
+                  <div
+                    key={ruleId}
+                    className="flex w-full flex-col gap-1 wrap-anywhere"
+                  >
+                    <span>
+                      {nextState === 'breached'
+                        ? `判定《${requestLabel}》违约：`
+                        : `闭合《${requestLabel}》：`}
+                      <code>open → {nextState}</code>
+                    </span>
+                    <code>{expression}</code>
+                  </div>
+                ),
+              )}
             </IoSlot>
             <IoSlot label={`OUT · 响应 ${write.expectedStatus}`}>
               {postHandoff && (

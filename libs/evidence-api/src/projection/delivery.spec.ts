@@ -313,14 +313,14 @@ const openEndedModel = (): DomainModelDocument => ({
 });
 
 describe('buildDelivery', () => {
-  it('reports what the model cannot answer yet instead of guessing it', async () => {
+  it('reports unanswered questions and lists each qualified derived field once', () => {
     const bundle = buildSelectedDelivery(openEndedModel());
-    const report = bundle.limitations.join('\n');
-
     expect(bundle.schemaVersion).toBe('12.0');
     expect(bundle.modelId).toBe('open-ended');
-    expect(report).toContain('request.delivery 没有履约确认');
-    expect(report).toContain('派生属性 total_amount');
+    expect(bundle.limitations).toEqual([
+      'request.delivery 没有履约确认，未生成确认回调接口。',
+      '派生属性 contract.procurement.total_amount 需要服务端的规则运行时求值，本契约只声明其来源。',
+    ]);
   });
 
   it('has nothing to report when every pair is closed and nothing is derived', async () => {

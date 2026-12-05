@@ -1535,7 +1535,7 @@
     }
   ],
   "limitations": [
-    "派生属性 expired_at、expired_at、expired_at、expired_at、paid_minor、invoiced_minor、paid_minor、invoiced_minor、penalty_minor、payable_minor、expired_at、expired_at、expired_at、expired_at、penalty_minor、payable_minor、late_days、late_days、freight_minor、expired_at、expired_at、expired_at、expired_at、expired_at、expired_at、expired_at、expired_at、freight_minor 需要服务端的规则运行时求值，本契约只声明其来源。"
+    "派生属性 rfp.load-offer.expired_at、proposal.freight-quote.expired_at、confirmation.freight-payment.paid_minor、confirmation.invoice.invoiced_minor、contract.freight-settlement.penalty_minor、contract.freight-settlement.payable_minor、request.freight-payment.expired_at、request.invoice.expired_at、confirmation.unloading.late_days、contract.waybill.freight_minor、request.cargo-signoff.expired_at、request.dispatch.expired_at、request.loading.expired_at、request.unloading.expired_at 需要服务端的规则运行时求值，本契约只声明其来源。"
   ],
   "links": [
     {

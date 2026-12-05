@@ -49,6 +49,7 @@ interface IoTransitionLine {
   readonly ruleId: string;
   readonly requestLabel: string;
   readonly expression: string;
+  readonly nextState: 'completed' | 'breached';
 }
 
 export interface PreReadItem {
@@ -158,6 +159,23 @@ const templatePath = (rel: string) =>
 const matchesStep = (example: StoryExampleRef, step: StoryExampleRef) =>
   example.storyId === step.storyId && example.stepId === step.stepId;
 
+const matchesCause = (
+  { storyId, stepId }: StoryExampleRef,
+  step: FlowStepRouteContext,
+) => step.causeRefs.includes(canonicalStepRef(storyId, stepId));
+
+const openRequestState = {
+  name: 'requestState',
+  label: '履约请求状态',
+  required: false,
+  sampleValue: 'open',
+} satisfies IoFieldChip;
+
+const withOpenRequestState = (body: unknown) =>
+  body && typeof body === 'object'
+    ? { ...body, requestState: openRequestState.sampleValue }
+    : body;
+
 function readExample(
   route: DeliveryCandidateRoute,
   step: FlowStepRouteContext,
@@ -167,9 +185,7 @@ function readExample(
   );
   const exact = successful.find((example) => matchesStep(example, step));
   if (exact) return exact;
-  const cause = successful.findLast(({ storyId, stepId }) =>
-    step.causeRefs.includes(canonicalStepRef(storyId, stepId)),
-  );
+  const cause = successful.findLast((example) => matchesCause(example, step));
   if (cause) return cause;
   for (const prior of step.precedingSteps.toReversed()) {
     const example = successful.find((candidate) =>
@@ -255,12 +271,20 @@ export function resolveEntityApiView({
       entryRel ??= edge.rel;
     }
   }
+  const fieldsByEntity = upstreamFields(writeRoute);
+  const pathEntityRefs = new Set(Object.values(writeRoute.parameterEntityRefs));
+  // Seed facts carry their canonical story refs in the projected GET examples.
   for (const seedRef of flowStepRoute.domainSeedEntityRefs) {
     const route = details.get(seedRef);
-    if (route && seedRef !== entityRef) addRead(route);
+    if (
+      route &&
+      seedRef !== entityRef &&
+      (pathEntityRefs.has(seedRef) ||
+        fieldsByEntity.has(seedRef) ||
+        route.examples.some((example) => matchesCause(example, flowStepRoute)))
+    )
+      addRead(route);
   }
-
-  const fieldsByEntity = upstreamFields(writeRoute);
   const preReads = [...upstream.values()].map(({ route, relations }) => {
     const sampleJson = (readExample(route, flowStepRoute) ?? route.examples[0])
       ?.responseBody;
@@ -304,16 +328,17 @@ export function resolveEntityApiView({
   const opensRequest =
     successful &&
     (writeRoute.purpose === 'request' || writeRoute.purpose === 'compensate');
-  const exampleBody = example?.responseBody;
   const responseExample =
     opensRequest &&
     example &&
     example.expectedStatus >= 200 &&
-    example.expectedStatus < 300 &&
-    exampleBody &&
-    typeof exampleBody === 'object'
-      ? { ...exampleBody, requestState: 'open' }
-      : exampleBody;
+    example.expectedStatus < 300
+      ? withOpenRequestState(example.responseBody)
+      : example?.responseBody;
+  const outputChips = (fields: readonly DeliveryField[], body: unknown) => [
+    ...fields.map((field) => fieldChip(field, body)),
+    ...(opensRequest ? [openRequestState] : []),
+  ];
   const pathInputs = [...writeRoute.path.matchAll(/\{([^{}]+)\}/gu)].flatMap(
     ([, name]) => {
       if (name === undefined) return [];
@@ -337,34 +362,37 @@ export function resolveEntityApiView({
     (writeRoute.requestRef ? [writeRoute.requestRef] : []);
   const transitions =
     successful && writeRoute.purpose === 'confirm'
-      ? writeRoute.rules.flatMap(({ id, kind, trigger, expression }) =>
-          kind === 'completion' &&
-          trigger?.event === 'on_emit' &&
-          trigger.subjectRef === writeRoute.entityRef &&
-          trigger.requestRef !== undefined &&
-          requestRefs.includes(trigger.requestRef)
-            ? [
-                {
-                  ruleId: id,
-                  requestLabel: labelOf(trigger.requestRef),
-                  expression,
-                },
-              ]
-            : [],
+      ? writeRoute.rules.flatMap<IoTransitionLine>(
+          ({ id, kind, trigger, expression }) =>
+            (kind === 'completion' || kind === 'breach') &&
+            trigger?.event === 'on_emit' &&
+            trigger.subjectRef === writeRoute.entityRef &&
+            trigger.requestRef !== undefined &&
+            requestRefs.includes(trigger.requestRef)
+              ? [
+                  {
+                    ruleId: id,
+                    requestLabel: labelOf(trigger.requestRef),
+                    expression,
+                    nextState: kind === 'breach' ? 'breached' : 'completed',
+                  },
+                ]
+              : [],
         )
       : [];
   const canonical = successful ? detailOf(writeRoute) : undefined;
-  const detailSample =
+  const detailBody =
     canonical &&
     (readExample(canonical, flowStepRoute) ?? canonical.examples[0])
       ?.responseBody;
+  const detailSample = opensRequest
+    ? withOpenRequestState(detailBody)
+    : detailBody;
   const postReads = canonical
     ? [
         {
           route: canonical,
-          outputSummary: canonical.outputFields.map((field) =>
-            fieldChip(field, detailSample),
-          ),
+          outputSummary: outputChips(canonical.outputFields, detailSample),
           affordances: hypermedia.filter(
             (edge) => edge.fromRouteId === canonical.id && edge.rel !== 'self',
           ),
@@ -399,21 +427,7 @@ export function resolveEntityApiView({
       ],
       transitions,
       outputs: successful
-        ? [
-            ...writeRoute.outputFields.map((field) =>
-              fieldChip(field, responseExample),
-            ),
-            ...(opensRequest
-              ? [
-                  {
-                    name: 'requestState',
-                    label: '履约请求状态',
-                    required: false,
-                    sampleValue: 'open',
-                  },
-                ]
-              : []),
-          ]
+        ? outputChips(writeRoute.outputFields, responseExample)
         : [],
       requestExample,
       responseExample,

@@ -1008,7 +1008,7 @@
     }
   ],
   "limitations": [
-    "派生属性 annual_confirmation_id、quarter_confirmation_id、request_id、review_id、achievement_id、request_id、annual_confirmation_id、quarter_confirmation_id、request_id、review_id、achievement_id、request_id、expired_at、expired_at、expired_at、expired_at、expired_at、expired_at 需要服务端的规则运行时求值，本契约只声明其来源。"
+    "派生属性 confirmation.achievement.annual_confirmation_id、confirmation.achievement.quarter_confirmation_id、confirmation.annual-target.request_id、confirmation.quarter-lock.review_id、confirmation.quarter-review.achievement_id、confirmation.quarterly-target.request_id、request.annual-target.expired_at、request.quarter-review.expired_at、request.quarterly-target.expired_at 需要服务端的规则运行时求值，本契约只声明其来源。"
   ],
   "links": [],
   "mode": "draft",
