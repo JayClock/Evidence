@@ -9,7 +9,6 @@ import { BindingCardinalitySchema, ValueTypeSchema } from '../primitives/valueTy
 import {
   isVocabularyId,
   vocabularyIds,
-  vocabularyLabels,
 } from '../primitives/vocabulary.js';
 
 export const RULE_TRIGGER_EVENT_DEFINITIONS = {
@@ -50,7 +49,6 @@ export const RULE_KIND_DEFINITIONS = {
 
 export type RuleKind = keyof typeof RULE_KIND_DEFINITIONS;
 export const RULE_KINDS = vocabularyIds(RULE_KIND_DEFINITIONS);
-export const RULE_KIND_LABELS = vocabularyLabels(RULE_KIND_DEFINITIONS);
 export const RuleKindSchema = z.enum(
   RULE_KINDS as unknown as [RuleKind, ...RuleKind[]],
 );

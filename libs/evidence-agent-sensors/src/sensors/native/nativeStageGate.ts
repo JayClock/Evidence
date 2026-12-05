@@ -1,5 +1,3 @@
-import type { FmCheckReport } from '@evidence-poc/evidence-model-core';
-
 import type { StageGateReport } from '../sensorReport.js';
 
 /**
@@ -132,9 +130,3 @@ export const checkNativeStageGate = (
     errors: unique(errors),
   };
 };
-
-/** True when the report proves the scope it was produced for. */
-export const isGateReadyReport = (
-  report: FmCheckReport,
-  scopes: readonly string[],
-): boolean => filterFmCheckErrors(report, scopes).errors.length === 0;

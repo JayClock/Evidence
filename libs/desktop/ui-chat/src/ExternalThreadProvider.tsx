@@ -6,7 +6,6 @@ import {
   type ThreadMessageLike,
 } from '@assistant-ui/react';
 
-export type { ThreadSuggestion } from '@assistant-ui/react';
 export type ExternalThreadAdapter = ExternalStoreAdapter<ThreadMessageLike>;
 
 /** Bind a host-owned conversation and composer through the assistant-ui runtime. */

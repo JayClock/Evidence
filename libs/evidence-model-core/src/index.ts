@@ -1,37 +1,18 @@
 /** @public Compatibility surface for callers that import CEL through model-core. */
 export {
   analyzeCelExpression,
-  type CelAnalysis,
   type CelCandidate,
-  type CelDiagnostic,
-  type CelDiagnosticCode,
-  translateBusinessFormula,
-  replaceBusinessFormulaToken,
-  type BusinessFormula,
-  type BusinessFormulaToken,
   evaluateRuleOnExample,
   type ExampleRuleInputs,
   celValueToJson,
   compileCelExpression,
-  evaluateCelExpression,
-  type CompiledCel,
   aliasFor,
   bindingsForAliases,
   collectCelCandidates,
   derivationRuleOf,
-  timeoutExpressionFor,
   validateTypedValue,
 } from '@evidence-poc/evidence-cel';
-export {
-  isTimestampText,
-  jsonValuesEqual,
-  normalizeJsonValue,
-} from '@evidence-poc/evidence-schema';
-export {
-  evaluateScenario,
-  createInteractiveScenarioSession,
-  type ScenarioEvaluation,
-} from './scenario/scenarioStudio.js';
+export { evaluateScenario } from './scenario/scenarioStudio.js';
 export * from '@evidence-poc/evidence-ingestion';
 export {
   deriveContextMapGraph,
@@ -83,7 +64,6 @@ export type { ModelSelection, ModelSessionEvent } from './session/types.js';
 export {
   detectStoryDrift,
   type StoryDriftItem,
-  type StoryDriftReason,
 } from './diff/storyDrift.js';
 export { diffDomainModels, type ModelDiff } from './diff/modelDiff.js';
 
@@ -127,11 +107,7 @@ export {
   type StoryTreeNode,
   type FlowSegmentRole,
 } from './trace/storyTree.js';
-export type {
-  FlowFixtureTrace,
-  FlowScenarioTrace,
-  FlowStepTrace,
-} from './trace/types.js';
+export type { FlowScenarioTrace, FlowStepTrace } from './trace/types.js';
 export { formatBusinessQuantity } from './trace/businessQuantity.js';
 export { whatIfRulesForStep } from './trace/whatIfRules.js';
 export {
@@ -171,7 +147,6 @@ export { derivedTraceability } from './derive/derivedDocuments.js';
 
 export {
   buildRouteAddresses,
-  childShape,
   type RouteAddress,
   type DeliveryBreachBranch,
   type DeliveryRouteMethod,
@@ -186,14 +161,8 @@ export {
   createEntitySegmentAllocator,
   pluralSegmentOf,
   rawSegmentOf,
-  operationIdFor,
-  itemParameterOf,
 } from './delivery/segments.js';
-export {
-  fieldFor,
-  type DeliveryField,
-  type DeliveryFieldReason,
-} from './delivery/fieldOrigin.js';
+export { fieldFor, type DeliveryField } from './delivery/fieldOrigin.js';
 export * from './delivery/capabilities.js';
 export { createFulfillmentRuntime } from './runtime/fulfillmentRuntime.js';
 export type * from './runtime/types.js';

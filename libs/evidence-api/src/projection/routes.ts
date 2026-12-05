@@ -22,7 +22,6 @@ import { callbackRoles, callerRoles } from './addressing.js';
 export type {
   DeliveryCapabilityRequirement,
   DeliveryRouteMethod,
-  DeliveryRoutePurpose,
   DeliveryBreachBranch,
 } from '@evidence-poc/evidence-model-core';
 

@@ -1,5 +1,1 @@
-export {
-  runDiff,
-  type DiffCliOptions,
-  type CliResult,
-} from './diff/diffCommand.js';
+export { runDiff } from './diff/diffCommand.js';

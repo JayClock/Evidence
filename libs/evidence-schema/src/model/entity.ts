@@ -26,7 +26,6 @@ export const ENTITY_CATEGORY_DEFINITIONS = {
 
 export type EntityCategory = keyof typeof ENTITY_CATEGORY_DEFINITIONS;
 
-export const ENTITY_CATEGORIES = vocabularyIds(ENTITY_CATEGORY_DEFINITIONS);
 export const EvidenceStageSchema = z.enum([
   'rfp',
   'proposal',

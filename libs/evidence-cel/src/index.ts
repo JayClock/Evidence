@@ -12,12 +12,6 @@ export {
 // Values
 export { celValueToJson } from './values/codec.js';
 export { validateTypedValue } from './values/validate.js';
-/** @deprecated Import from '@evidence-poc/evidence-schema' directly. */
-export {
-  isTimestampText,
-  jsonValuesEqual,
-  normalizeJsonValue,
-} from '@evidence-poc/evidence-schema';
 
 // Analysis
 export { type CelCandidate } from './analysis/types.js';

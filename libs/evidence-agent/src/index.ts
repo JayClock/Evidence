@@ -10,14 +10,7 @@ export { describeStoryExpectation } from './story/storyExpectation.js';
 export type {
   BusinessStoryProjection,
   DocumentCardField,
-  DocumentCardFieldOrigin,
-  DocumentCardFieldEmphasis,
-  StoryDocumentCard,
   StoryScene,
-  StoryPartyRef,
-  StoryRoleRef,
-  StoryRole,
-  StoryFulfillmentRequest,
 } from './story/types.js';
 
 // ─── Agent session and prompts ───────────────────────────────────────────
@@ -65,7 +58,6 @@ export {
 
 export {
   createHarnessTelemetry,
-  type HarnessTelemetry,
   type TurnTrace,
   type FeedbackKind,
 } from './telemetry/otelHarnessTracer.js';

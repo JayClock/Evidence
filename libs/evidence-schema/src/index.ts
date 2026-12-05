@@ -1,5 +1,4 @@
 // L0 Primitives
-export { vocabularyIds, vocabularyLabels } from './primitives/vocabulary.js';
 export {
   AttributeNameSchema,
   ATTRIBUTE_NAME_PATTERN,
@@ -22,7 +21,6 @@ export {
   isJsonValue,
   isTimestampText,
   jsonValuesEqual,
-  normalizeJsonValue,
 } from './primitives/json.js';
 export {
   compactCanonicalJson,
@@ -46,8 +44,6 @@ export {
 } from './model/document.js';
 export {
   CONTEXT_KINDS,
-  CONTEXT_KIND_LABELS,
-  ENTITY_CATEGORIES,
   AttributeASTSchema,
   EntityASTSchema,
   EntityIdSchema,
@@ -65,10 +61,8 @@ export {
   evidenceTimeRolesOf,
   timeAttributeOf,
   PARTICIPANT_KINDS,
-  PARTICIPANT_KIND_LABELS,
   ParticipantEntitySchema,
   ROLE_KINDS,
-  ROLE_KIND_LABELS,
   entityKindLabel,
   entitySignature,
   findAttribute,
@@ -111,14 +105,7 @@ export {
 export {
   BOOLEAN_RULE_KINDS,
   RuleASTSchema,
-  RULE_TRIGGER_EVENT_DEFINITIONS,
-  RULE_TRIGGER_EVENTS,
-  RuleTriggerSchema,
-  RuleTriggerEventSchema,
-  type RuleTriggerEvent,
   type RuleTrigger,
-  RULE_KINDS,
-  RULE_KIND_LABELS,
   isBooleanRuleKind,
   decisionRequestRef,
   isDerivationRule,
@@ -142,10 +129,6 @@ export {
   evidenceStageOf,
   isLifecycleStage,
   lifecycleStageOf,
-  lifecycleStageOfContext,
-  lifecycleStageRank,
-  furthestLifecycleStage,
-  type LifecycleStage,
 } from './queries/lifecycle.js';
 export {
   KEY_DATA_SOURCE_LABELS,

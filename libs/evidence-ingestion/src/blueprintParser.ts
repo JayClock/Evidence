@@ -292,6 +292,3 @@ export const parseBlueprint = (
     issues: [...issues, ...assembled.issues.map((message) => ({ message }))],
   };
 };
-
-/** Reading a cell that holds several names, kept for callers that show it. */
-export const partyNamesOf = splitNames;

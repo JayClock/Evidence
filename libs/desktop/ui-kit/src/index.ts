@@ -29,7 +29,6 @@ export {
 export {
   Sheet,
   SheetBody,
-  SheetClose,
   SheetContent,
   SheetDescription,
   SheetHeader,
