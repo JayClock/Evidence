@@ -26,6 +26,8 @@ The `/projection` entry uses `evidence-api/delivery` and the universal model eng
 
 `evidence test` reads `evidence-acceptance.json` and runs up to four flows concurrently. `--concurrency` changes the flow limit. Each flow executes in order, stops on its first failure, and generates unique IDs for records it creates. Requests carry the story clock and acting role.
 
+Each flow records its domain seeds in `domainSeeds`. The runner binds URI variables from these seed values before making business requests and preloads the local contract stubs with the same data. A live target or externally mapped stub supplies its own domain data using the seeded IDs.
+
 The generated suite records the projection's `hypermediaFormat`. The default HAL mode expects `application/hal+json` and discovers commands through HAL relations. HAL-FORMS expects `application/prs.hal-forms+json` and follows each POST template's `target`. Both formats follow `Location` for created and accepted resources and use named `ev:result` links after asynchronous confirmation. JSON Schema 2020-12 drift fails by default. `--allow-drift` reports it without failing the schema check.
 
 `--scope <id>` selects one context or deployment unit's steps and their prerequisites. External prerequisites go to local HTTP stubs driven by the published context contracts and `projection.json`. `--stub-map` accepts an inline JSON object or the path to a JSON file mapping context UUIDs or published deployment unit IDs to provisioned HTTP stub base URLs. With no scope, use the same suite against the aggregate URL.

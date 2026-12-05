@@ -1,6 +1,6 @@
 # evidence-schema
 
-Typed contracts for the 履约建模法 model format (FM v9), shared by the desktop
+Typed contracts for the 履约建模法 model format (FM v10), shared by the desktop
 client, the model core and the MCP tools. Entity `id` is a lowercase UUID used
 for references. The model-wide unique `key` determines derived routes and file
 names. Use `rename_entity` to change it and migrate story path parameters in

@@ -23,6 +23,8 @@ Treating "the domain" as one catch-all bucket mixes commercial obligations with 
 
 A **business system** uses business logic to run operations and leverages domain logic to create value. Keeping them distinct prevents domain data structures from dictating contractual boundaries and preserves clean scaling/elasticity boundaries.
 
+A Domain Context sits outside the business clock and owns resource writes, state changes and permissions. Evidence projects internal read-only contracts for these resources. Business entrances can use `anchorRef` to compose a URI under a domain resource or `role.domain` to consume a capability. Story `fixtures` describe domain seed data available before the first business step.
+
 ---
 
 ## 2. Evidence Thinking & Immutability (CR, Not CRUD)

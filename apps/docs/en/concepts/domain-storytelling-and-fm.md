@@ -40,7 +40,7 @@ To keep stories readable for domain experts while compiling cleanly into black-b
 ### 1. Start at the First Cross-Role Evidence — Keep Setup in `fixtures`
 
 - Every story begins at the **first cross-role business document** (`rfp`, standalone `proposal`, or `contract`).
-- Pre-existing or registration-time domain resources (`party` / `thing` with `lifecycle: "creatable"`) belong **exclusively in `fixtures`**, never in `steps`. Story steps reference created resource IDs via `pathParameters` (`stepRef` + `jsonpath`).
+- Declare existing domain resources in `fixtures`. `pathParameters` can bind their IDs from the seed values. Steps begin with cross-role evidence such as an RFP, a standalone proposal or a contract.
 
 ### 2. One Step = Role + Pure Verb + Concrete Evidence + Business Clock
 

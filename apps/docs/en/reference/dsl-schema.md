@@ -1,6 +1,6 @@
-# DSL & JSON Schemas (FM v9)
+# DSL & JSON Schemas (FM v10)
 
-Evidence captures business agreements in a language-independent JSON AST (`schemaVersion: "9.0"`, `ruleLanguage: "CEL"`). Official JSON Schema Draft 2020-12 specifications live in `libs/evidence-schema/schemas/`:
+Evidence captures business agreements in a language-independent JSON AST (`schemaVersion: "10.0"`, `ruleLanguage: "CEL"`). Official JSON Schema Draft 2020-12 specifications live in `libs/evidence-schema/schemas/`:
 
 - [`model.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/model.schema.json)
 - [`entity.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/entity.schema.json)
@@ -15,7 +15,7 @@ Declares the model ID, name, version, rule language, and required verification e
 ```json
 {
   "type": "fm_model",
-  "schemaVersion": "9.0",
+  "schemaVersion": "10.0",
   "id": "commodity-rfp",
   "name": "商品询价与订单签约",
   "version": "1.0.0",
@@ -31,14 +31,14 @@ Every entity carries a permanent UUID `id`, a globally unique business `key` (us
 | `category`    | Allowed `kind` Values                                                                              | Notable Fields                                                                                                                                        |
 | ------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `context`     | `contract`, `pre_contract`, `domain`                                                               | Cannot carry `contextRef`                                                                                                                             |
-| `participant` | `party`, `thing`                                                                                   | `thing` requires `contextRef`; optional `lifecycle` (`readonly` / `creatable`)                                                                        |
+| `participant` | `party`, `thing` | `thing` requires `contextRef` |
 | `role`        | `party`, `domain`, `third_party`, `context`, `evidence`                                            | Requires `contextRef`; cannot carry `responsibleRoleRef` or `roleRefs`; `domain`/`third_party` may declare `capabilities`                             |
 | `evidence`    | `rfp`, `proposal`, `contract`, `fulfillment_request`, `fulfillment_confirmation`, `other_evidence` | `responsibleRoleRef`, `stage`, `fulfillmentAction` (request only), `asyncAcceptance`, `callbackRoleRefs` (confirmation only), `anchorRef`, `roleRefs` |
 
 ### Role Capabilities & Advanced Semantics
 
 - **Boundary Capabilities (`capabilities`)**: `role.domain` and `role.third_party` can declare operations with `name`, `label`, `description`, `inputs`, `outputs` (min 1), plus optional `errors` (`code`, `label`, `httpStatus: 409 | 422 | 502 | 503`, `retryable`) and `idempotency` (`none` / `natural-key` / `idempotency-key`).
-- **Domain Lifecycles & Anchored Entrances**: Domain participants default to `lifecycle: "readonly"`; `"creatable"` projects registration endpoints usable inside story `fixtures`. An `rfp` or standalone `proposal` (that does not answer an `rfp`) may set `anchorRef` to nest its entrance under a domain participant URI.
+- **Domain Resources and Anchored Entrances**: Domain participants project as internal read-only contracts. An `rfp` or standalone `proposal` may set `anchorRef` to nest its business entrance under a domain resource URI.
 - **Async Acceptance & Callbacks**: Only `fulfillment_request` may declare `asyncAcceptance: true` (`202 Accepted` with `ev:result` polling on GET); `fulfillment_confirmation` may set `callbackRoleRefs` to authorize a local `role.third_party` callback caller.
 
 ### Attribute Time Roles & Provenance Rules
@@ -73,6 +73,6 @@ Supported `kind` values: `derivation`, `precondition`, `invariant`, `eligibility
 ## 5. Domain Stories (`stories/*.json`)
 
 - **`kind`**: `primary`, `breach_branch` (requires `forkedFrom: { storyId, stepId }`, with optional `asOf`, `triggerRuleRef`, `reason`), or `negative`.
-- **`fixtures`**: Exclusively for pre-creating `creatable` domain setup resources; step and downstream fixture `pathParameters` reference prior IDs via `stepRef` (supporting `storyId#stepId` across forks) + JSONPath (`$...`).
+- **`fixtures`** declare read-only seeds for domain-owned parties and things. Use `dependsOn` for seed dependencies and `pathParameters` (`stepRef` + `jsonpath`) to read values from earlier seeds. Use `storyId#id` for cross-branch references.
 - **`steps`**: Each step holds `sequence`, `actorRef`, verb `activity`, concrete document `workObjectRef` (never split into abstract `role.evidence` steps), optional `targetActorRef`, business clock `asOf`, `basedOn`, `values`, and offline `narration`.
 - **Negative & Capability Error Assertions**: Supplying adversarial `inputs` or `expect.capabilityError` (`{ roleKey, operation, errorCode }`) requires `expectedStatus >= 400`. `capabilityError` must match an operation bound on the step's evidence, its declared error code, and HTTP status. `expect` also supports `$`-prefixed JSONPath assertions.

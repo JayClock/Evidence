@@ -37,7 +37,7 @@ may adjust routes and journeys but cannot invent model semantics or hide errors.
 
 See [API delivery](../../docs/api-projection-v6.md) for resource addresses, HAL,
 logical context ownership and compatibility checks. API snapshots and
-manifests use schema 11.0; FM sources use schema 9.0.
+manifests use schema 12.0 and FM sources use schema 10.0.
 
 ## Story facts in OpenAPI and Bruno
 

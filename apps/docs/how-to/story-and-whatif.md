@@ -10,7 +10,7 @@ import { withBase } from 'vitepress'
 
 在手写或让 AI 增删 `stories/*.json` 时，遵循四条与验收一致的纪律（完整原理见 [领域故事与履约建模法融合实践](../concepts/domain-storytelling-and-fm)）：
 
-- **从首份跨角色凭证起步，建档放进 `fixtures`**：故事步骤必须从 `rfp`、独立 `proposal` 或 `contract` 等跨角色凭证开始；需要预先建档的 `creatable` 领域对象（参与方/标的物）只放进 `fixtures`，再由步骤通过 `pathParameters`（`stepRef` + `jsonpath`）引用其返回 ID。
+- 用 `fixtures` 声明故事开始前已存在的领域资源。步骤可通过 `pathParameters`（`stepRef` 和 `jsonpath`）读取种子中的资源 ID。
 - **步内元素与 `narration`**：`activity` 只填简短纯动词，`workObjectRef` 只填具体凭证（不为 `plays_role` 拆分虚拟步骤）；每个新增或修订步骤都应附带 2–3 句基于本步 `values` 与 `basedOn` 的纯业务中文 `narration`，不出现 UUID 或字段名。
 - **负向与拒收步骤**：需要验证 422/409 或能力错误拦截时，在步骤写入 `inputs` 或 `expect.capabilityError` 并声明 `expectedStatus >= 400`，`narration` 写明「尝试……，预期不予受理」。
 

@@ -1,7 +1,7 @@
-# API delivery (FM v9, projection v11)
+# API delivery (FM v10, projection v12)
 
-FM source documents use schema version 9.0. API snapshots and their export
-manifests use 11.0. Generated HTTP acceptance suites use version 11.
+FM source documents use schema version 10.0. API snapshots and their export
+manifests use 12.0. Generated HTTP acceptance suites use version 12.
 The generated contract uses OpenAPI 3.1 with the business model's version in
 `info.version`. The aggregate and all slices contain zero `x-evidence-*` extensions.
 
@@ -19,7 +19,7 @@ Each operation belongs to its model Context UUID. Deployment choices preserve th
 | Repeated payment       | `…/{contractId}/payments`           | `…/{contractId}/payments/{paymentId}`               |
 | Payment confirmation   | `…/payment/confirmation`            | `…/{contractId}/confirmations/payments/{paymentId}` |
 | Read-only domain root  | —                                   | `/products/{productId}`                             |
-| Creatable domain child | `/publishers/{publisherId}/columns` | `/publishers/{publisherId}/columns/{columnId}`      |
+| Read-only domain child | —                                   | `/publishers/{publisherId}/columns/{columnId}`      |
 
 ### Persistent domain resources
 
@@ -34,13 +34,20 @@ through `ev:child-<segment>`.
 
 The child endpoint's `references` cardinality determines singleton versus
 collection, whichever direction the relationship points. Missing or contradictory
-cardinalities imply a collection. The default lifecycle is `readonly`. Set
-`lifecycle: "creatable"` to add `POST` registration with a `201 Location` and HAL
-`self` pointing at the detail GET. No update or delete operation is projected.
-An authored story binds a domain operation to its acting Party Role if a Party
-plays that role. Domain routes without such a binding have internal exposure.
-Use `pathParameters` or an unambiguous `basedOn` ID capture to compose registration
-and inquiry steps in an acceptance story.
+cardinalities imply a collection. The projection exposes only internal `GET`
+contracts for domain resources. The domain service owns resource writes, state
+changes and authorization. A global Party can identify the real subject when
+checking ownership across services. Business `role.party` grants apply inside
+their business Context. Draft issues in an independent domain contract can be
+reported separately while its consumers continue to publish.
+
+Story `fixtures` declare domain data already available when the business flow
+starts. The acceptance compiler stores them in `domainSeeds`. A local stub
+loads them before the HTTP requests begin. For the house `house-18`, for example,
+the first business request can go directly to `POST /houses/house-18/design-briefs`.
+Use `pathParameters` to bind the URI from a seed's `values` or from an earlier
+business response. A unique upstream seed or receipt with the modeled `id` can
+also supply the parameter.
 
 ### Pre-contract entrances and fulfillment
 
@@ -190,14 +197,19 @@ model in `.evidence/model/` for rules, roles and stories. The desktop's context
 boundary view and the MCP tool `read_context_topology` use the same context IDs.
 The separate MCP tool `parse_service_blueprint` parses a business blueprint table.
 
-### Migrating from projection v10
+### Migrating FM v9 workspaces to FM v10
 
-Regenerate the release, acceptance suite and managed workflows together with
-`evidence export`. Change consumers of `services/<serviceId>/` to
-`contexts/<contextId>/`, using the model entity UUID. Use `evidence diff <base>
-<target> --context <contextId>` for a published context. For a v10 to v11 upgrade,
-compare the two published aggregate `openapi.json` files directly. Standalone files
-are compared by `oasdiff`. Published workspace slices must identify the same scope.
+Update the model manifest to version 10.0. Remove `lifecycle` from participants
+and remove `actorRef` and `asOf` from story `fixtures`. Keep the seed values and
+any `dependsOn` or `pathParameters` bindings. Remove references to registration
+operations from route selections and deployment overlays. Select the internal
+read operations you want to publish for domain resources.
+
+Regenerate the release, acceptance suite and managed workflows with
+`evidence export`. Compare the prior and current aggregate `openapi.json` files
+with `evidence diff` to review the removed operations. A scoped comparison of
+published workspaces uses `--context <contextId>` and the same context UUID on
+both sides.
 
 ### Optional deployment overlay
 

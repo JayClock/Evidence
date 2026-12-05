@@ -10,7 +10,7 @@ Domain stories turn a static model into a step-by-step timeline. Inside the desk
 
 When authoring or refining `stories/*.json` (see [Domain Storytelling & Fulfillment Modeling in Practice](../concepts/domain-storytelling-and-fm)):
 
-- **Start from the first cross-role evidence; keep setup in `fixtures`**: Steps begin at an `rfp`, standalone `proposal`, or `contract`. Pre-created `creatable` domain resources belong exclusively in `fixtures` and are linked into steps via `pathParameters` (`stepRef` + `jsonpath`).
+- Declare existing domain resources in `fixtures`. `pathParameters` can bind their IDs from the seed values. Steps begin with cross-role evidence such as an RFP, a standalone proposal or a contract.
 - **Keep steps crisp and grounded**: `activity` is a concise verb, `workObjectRef` points to concrete evidence (never split `plays_role` into virtual steps), and `narration` uses 2–3 sentences of pure business prose grounded in `values` and `basedOn` without leaking UUIDs or JSON keys.
 - **Record negative probes in the flow**: When testing `422` / `409` or capability rejections, declare `inputs` or `expect.capabilityError` alongside `expectedStatus >= 400`, and write `narration` as an attempted submission expected to be rejected.
 

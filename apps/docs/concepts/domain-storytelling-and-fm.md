@@ -37,10 +37,10 @@ Evidence 把**领域故事法**与**履约建模法（Fulfillment Modeling，简
 
 为了让领域故事既让业务人员一眼看懂，又能直接编译为确定性的 API 验收套件，系统在 [story.schema.json](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/story.schema.json) 与代理规范中约定了五条约束：
 
-### 1. 从第一份跨角色凭证起步，不把建档写成步骤
+### 1. 从第一份跨角色凭证起步
 
 - 故事必须从**第一份跨角色业务凭证**开始（`rfp`、独立 `proposal` 或 `contract`）。
-- 验收前需要预先注册的持久化领域对象（`lifecycle: "creatable"` 的 `party` 或 `thing`）**只写入故事的 `fixtures`**，不占用 `steps` 序号；后续步骤通过 `pathParameters`（`stepRef` + `jsonpath`）引用其返回的业务 ID。
+- 用 `fixtures` 声明故事开始前已存在的领域资源。步骤可通过 `pathParameters`（`stepRef` 和 `jsonpath`）读取种子中的资源 ID。
 
 ### 2. 每一步固定为「角色 + 纯动词 + 具体凭证 + 业务时钟」
 
