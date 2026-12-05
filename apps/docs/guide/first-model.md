@@ -57,10 +57,10 @@ pnpm evidence export --workspace "$MODEL_DIR" --verify
 
 （若想先对照完整参考模型，可将 `MODEL_DIR` 设为 `examples/commodity-rfp`。）
 
-将生成的两份核心产物（而非冗长的自然语言 Spec）交给后端开发者或编码助手：
+将生成的两份核心产物（而非冗长的自然语言 Spec）交给前后端开发者或编码助手：
 
-- `.evidence/delivery/release/openapi.json`：OpenAPI 3.1 接口规格（约定外部资源边界与只读派生字段）；
-- `.evidence/acceptance/evidence-acceptance.json`：黑盒 HTTP 验收清单（作为独立于实现代码的外部考卷）。
+- `.evidence/delivery/release/openapi.json`：零私有扩展的 OpenAPI 3.1 接口规格（约定外部资源边界与只读派生字段，可直接对接 `openapi-typescript` / `orval` / Prism 等工具衍生前后端类型定义与 Mock 数据）；
+- `.evidence/acceptance/evidence-acceptance.json`：黑盒 HTTP 验收清单（作为独立于实现代码的外部考卷，通过 `evidence test` 驱动后端迭代修复）。
 
 你可以给编码助手下达明确提示：
 

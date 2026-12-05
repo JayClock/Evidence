@@ -18,42 +18,56 @@
 
 ---
 
-A buyer orders 12 units at 1,250 minor currency units each. Who is allowed to set the total? Who confirms delivery? If only 10 units arrive, can an invoice still be issued?
+Even with full-stack engineers fluent in both React and Java—or AI coding assistants writing code faster than ever—software delivery still stalls at two bottlenecks: **1) reaching consistent requirement definitions**, and **2) verifying whether the code actually implements them**. Take a CRM system: management asks for KPI dashboards, frontline sales ask which form fields capture their work, and engineers focus on database tables and CRUD. Everyone is talking, yet talking past one another.
 
-**Evidence Framework** applies **Fulfillment Modeling (履约建模法)** with a language-independent formal DSL to capture obligations, evidence trails, deadlines, and server-side derivation rules as a single source of truth. An AI assistant drafts models from business text, and humans review roles, receipts, and rules on a deterministic canvas with turn-level Keep/Revert control. The same model projects **OpenAPI 3.1 contracts** and **black-box HTTP acceptance suites** to keep any backend implementation honest.
+Reframe the problem around its core business agreement: a CRM is fundamentally a **KPI agreement** between management and sales. Daily client visits and contact logs are **evidence** proving progress toward those targets, and quarterly or annual reviews simply **reference** those receipts to compute results. Centered on **"Agreement → Evidence → Reference & Calculation"**, leadership, frontline staff, and engineering immediately share the same mental model (see the runnable [Performance Agreement example](examples/performance-agreement/README.md)).
+
+**Evidence Framework** is a modeling workbench that **intentionally does not write application code**. Constrained by an underlying **Schema core protocol (FM v10 + CEL)**, it structurally captures what core evidence records a system must keep, how records reference one another, and how server-side rules calculate results—yielding an unambiguous model. From that same model, it projects standard **OpenAPI 3.1 contracts** and **end-to-end HTTP acceptance suites** to keep any backend implementation honest.
 
 <div align="center">
   <img src="apps/docs/public/media/draft-review.jpg" alt="Evidence Desktop Workbench — AI Draft and Turn Review" width="90%" />
   <br />
-  <sub>Desktop Workbench: AI drafts via typed model operators on a deterministic canvas with turn-level Keep/Revert review (<a href="https://jayclock.github.io/Evidence/en/guide/first-model">watch walkthrough</a>)</sub>
+  <sub>Desktop Workbench: Schema-constrained data & reference modeling rendered on a deterministic React Flow canvas with conversational AI drafting and Keep/Revert review (<a href="https://jayclock.github.io/Evidence/en/guide/first-model">watch walkthrough</a>)</sub>
 </div>
 
 ---
 
+## Why "The Pencil for Backend Architecture"?
+
+Frontend design-to-code tools such as **Pencil** bridge visual design and pixel-accurate code through an underlying UI DSL. Evidence applies that same protocol-driven closed loop to business modeling and backend architecture:
+
+| Loop Stage                              | Frontend Design-to-Code (e.g., Pencil)                          | Evidence Framework (Business & Backend Architecture)                                                                                                                                               |
+| --------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1. Underlying Core Protocol**         | `.pen` UI DSL contract specification                            | **Core Schema protocol (FM v10)**: formally defines core evidence records, cross-record references, and CEL rules                                                                                  |
+| **2. Visual Overview & AI Co-Creation** | Canvas renders the DSL; AI edits the DSL indirectly             | **React Flow** renders a deterministic business map for fast human review; AI models and answers questions via conversation                                                                        |
+| **3. Downstream Engineering Contract**  | Generates frontend UI code from the DSL                         | Projects standard extension-free **OpenAPI 3.1** (ready for frontend/backend typegen & mocks; native support on the [Roadmap](ROADMAP.md))                                                         |
+| **4. Automated Verification Loop**      | Vision model compares screenshots against the design to iterate | Compiles a **black-box HTTP E2E verification pipeline** (`evidence test`, inspired by declarative HTTP pipelines like Hurl, plus optional Bruno collections) to iteratively verify implementations |
+
 ## Why Evidence?
 
-| Dimension                 | Traditional Hand-Coded CRUD                          | Natural-Language Spec + Unconstrained AI                               | Evidence Fulfillment Modeling                                                                                     |
-| ------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| **Abstraction**           | Entities coupled to an ORM or language; docs drift   | Relies on prose Specs that invite ambiguity and prompt drift           | **Language-independent primitives**: contexts, roles, contracts, requests, confirmations, and evidence            |
-| **Security & Derivation** | Checks scattered in services; easy to miss overrides | Relies on prompt reminders; still exposes totals or statuses as inputs | **Stripped API inputs + 422 cases**: derived fields stay `readOnly`, overrides rejected by contract               |
-| **Human-AI Loop**         | No shared visual contract                            | Maintaining bloated Markdown Specs while reviewing code line by line   | **Deterministic canvas + spatial pointer**: reviewable turns (`Cmd/Ctrl+Enter` keep, `Cmd/Ctrl+Backspace` revert) |
-| **Coding Acceptance**     | Coupled to self-written unit tests                   | Same agent reads prose Spec and writes self-justifying tests           | **Executable API as the external exam**: OpenAPI 3.1 + black-box HTTP suite + `oasdiff` & dual gates              |
+| Dimension                 | Traditional Hand-Coded CRUD                          | Natural-Language Spec + Unconstrained AI                               | Evidence Fulfillment Modeling                                                                                    |
+| ------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| **Abstraction**           | Entities coupled to an ORM or language; docs drift   | Relies on prose Specs that invite ambiguity and prompt drift           | **Language-independent primitives**: contexts, roles, contracts, requests, confirmations, and evidence           |
+| **Security & Derivation** | Checks scattered in services; easy to miss overrides | Relies on prompt reminders; still exposes totals or statuses as inputs | **Stripped API inputs + 422 cases**: derived fields stay `readOnly`, overrides rejected by contract              |
+| **Human-AI Loop**         | No shared visual contract                            | Maintaining bloated Markdown Specs while reviewing code line by line   | **React Flow overview + spatial pointer**: reviewable turns (`Cmd/Ctrl+Enter` keep, `Cmd/Ctrl+Backspace` revert) |
+| **Coding Acceptance**     | Coupled to self-written unit tests                   | Same agent reads prose Spec and writes self-justifying tests           | **Executable API as the external exam**: OpenAPI 3.1 + HTTP E2E acceptance + `oasdiff` & dual gates              |
 
 ## End-to-End Workflow
 
 ```mermaid
 flowchart LR
-  A[Business Text / Requirements] --> B[AI Drafts Fulfillment Model]
-  B --> C[Deterministic Canvas & Story Review]
-  C -->|Keep Turn| D[Static Checks & Story Simulation]
+  A[Business Agreements / Needs] --> B[AI Modeling & Schema Protocol]
+  B --> C[React Flow Map & Chat Review]
+  C -->|Keep Turn| D[Static Checks & Story Replay]
   C -->|Revert & Clarify| B
-  D --> E[Export OpenAPI 3.1 & HTTP Acceptance Suite]
-  E --> F[Implement Service in Any Stack]
-  E --> G[Black-Box HTTP Acceptance & oasdiff Gate]
+  D --> E[Export OpenAPI 3.1 & HTTP Suite]
+  E -->|Derive Types / Mocks| F[Implement Frontend & Backend]
+  E -->|Black-Box Exam| G[HTTP E2E Verification & oasdiff]
   F --> G
+  G -->|Failed Assertions Drive Fixes| F
 ```
 
-> **Prose belongs upstream during modeling, not as an ambiguous Coding Spec.** Instead of handing coding agents pages of natural-language prose to interpret and self-test, Evidence hands over an OpenAPI 3.1 contract and an executable black-box HTTP exam—leaving internal stack choices open while enforcing external behavior.
+> **Evidence locks down _what_ to record, _how_ records reference and compute, and _how_ to verify—without writing your application code.** Natural language stays upstream during modeling; downstream teams derive types and mocks from OpenAPI 3.1 and prove correctness against an independent black-box HTTP suite in any language stack.
 
 ## Core Capabilities
 
@@ -61,7 +75,7 @@ flowchart LR
 - **AI-Native Workbench & Typed Operators**: Connect built-in Pi (cloud models or keyless local OpenAI-compatible endpoints such as Ollama), local ACP CLIs (`claude-agent-acp`, `codex-acp`, `opencode acp`), or external MCP clients (Cursor / Claude Desktop via `--mcp-stdio`). All writes execute as atomic reviewable patches. [AI & MCP Setup](https://jayclock.github.io/Evidence/en/how-to/ai-and-mcp)
 - **Story Replay & What-If Breach Simulation**: Replay business stories offline with explicit business clocks and `narration`; trigger five local breach hypotheses (overdue non-delivery, late confirmation, quantity/amount shortfall, failed outcome, missing supporting evidence) to inspect frozen downstream steps and co-author remedies with AI. [Story & What-If](https://jayclock.github.io/Evidence/en/how-to/story-and-whatif)
 - **CEL Derivation & Capability Discipline**: Declare totals, deadlines, completion predicates, and boundary `capability-output` bindings; exported API schemas keep derived and capability outputs read-only and verify rejections (`422` / `409` / `capabilityError`) via explicit negative steps. [CEL & Capability Outputs](https://jayclock.github.io/Evidence/en/how-to/cel-derivation)
-- **OpenAPI 3.1 Projection & Dual-Gate Acceptance**: Generate aggregate, per-context, and deployment-unit OpenAPI 3.1 contracts (HAL / HAL-FORMS), run black-box HTTP acceptance (`regression` & `dod` gates, `--scope`, `--stub-map`), and detect breaking changes via pinned native `oasdiff`. [CI Gates](https://jayclock.github.io/Evidence/en/how-to/ci-gates)
+- **OpenAPI 3.1 Projection & Dual-Gate Acceptance**: Generate aggregate, per-context, and deployment-unit OpenAPI 3.1 contracts (HAL / HAL-FORMS, zero `x-evidence-*` extensions) ready for `openapi-typescript`, `orval`, or Prism mock/type workflows, compile a Hurl-style declarative HTTP verification suite executed via `evidence test` (`regression` & `dod` gates, `--scope`, `--stub-map`), and detect breaking changes via pinned native `oasdiff`. [CI Gates](https://jayclock.github.io/Evidence/en/how-to/ci-gates)
 - **Opt-In OTLP / Langfuse Observability & Promptfoo Evals**: Disabled by default; inspect `invoke_agent evidence-pi` turns and `execute_tool` spans, attribute implicit human review feedback, and import candidate traces into Promptfoo suites. [Observability](https://jayclock.github.io/Evidence/en/how-to/observability)
 
 ---
@@ -152,15 +166,15 @@ In `examples/freight-dispatch`, unloading receipts in the transport contract dri
 
 All seven workspaces live under [`examples/`](examples/README.en.md) with complete models, stories, OpenAPI 3.1 contracts, and HTTP acceptance suites verified by `pnpm examples:verify`:
 
-| Level                              | Example                                                           | Patterns Demonstrated                                                                                                             |
-| ---------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| **L1 · Starter**                   | [Commodity RFP & Order](examples/commodity-rfp/README.md)         | Dual signing entry points (quoted vs. direct), CEL total derivation, HTTP 422 override rejection                                  |
-| **L2 · Multi-Entry**               | [Home Renovation](examples/home-renovation/README.md)             | Multi-round design proposals and three signing paths converging into one fulfillment flow                                         |
-| **L2 · 1-to-Many**                 | [Sprint Delivery](examples/sprint-delivery/README.md)             | Single backlog confirmation linked to multiple user story confirmations with uniqueness rules                                     |
-| **L2 · Many-to-1**                 | [Performance Agreement](examples/performance-agreement/README.md) | Single achievement receipt crediting both quarterly & annual goals with prerequisite review gate (HTTP 409)                       |
-| **L3 · Evidence Role-Play**        | [Column Subscription](examples/column-subscription/README.md)     | Third-party transfer confirmation fulfilling subscription payment proof via `plays_role`                                          |
-| **L3 · Shared Subject & Roles**    | [Video VIP Membership](examples/video-vip-membership/README.md)   | Shared plan subject matter, `Party → role.party` & `Evidence → role.evidence` multi-period renewal, and cooling-off refund branch |
-| **L3 · Cross-Contract Settlement** | [Freight Dispatch](examples/freight-dispatch/README.md)           | Direct cross-contract unloading & sign-off references driving tiered late-delivery deductions                                     |
+| Level                              | Example                                                           | Patterns Demonstrated                                                                                                                                       |
+| ---------------------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **L1 · Starter**                   | [Commodity RFP & Order](examples/commodity-rfp/README.md)         | Dual signing entry points (quoted vs. direct), CEL total derivation, HTTP 422 override rejection                                                            |
+| **L2 · Multi-Entry**               | [Home Renovation](examples/home-renovation/README.md)             | Multi-round design proposals and three signing paths converging into one fulfillment flow                                                                   |
+| **L2 · 1-to-Many**                 | [Sprint Delivery](examples/sprint-delivery/README.md)             | Single backlog confirmation linked to multiple user story confirmations with uniqueness rules                                                               |
+| **L2 · Many-to-1**                 | [Performance Agreement](examples/performance-agreement/README.md) | Illustrates "KPI Agreement → Evidence → Cross-Period Reference": one receipt credits both quarterly & annual goals with prerequisite review gate (HTTP 409) |
+| **L3 · Evidence Role-Play**        | [Column Subscription](examples/column-subscription/README.md)     | Third-party transfer confirmation fulfilling subscription payment proof via `plays_role`                                                                    |
+| **L3 · Shared Subject & Roles**    | [Video VIP Membership](examples/video-vip-membership/README.md)   | Shared plan subject matter, `Party → role.party` & `Evidence → role.evidence` multi-period renewal, and cooling-off refund branch                           |
+| **L3 · Cross-Contract Settlement** | [Freight Dispatch](examples/freight-dispatch/README.md)           | Direct cross-contract unloading & sign-off references driving tiered late-delivery deductions                                                               |
 
 ---
 

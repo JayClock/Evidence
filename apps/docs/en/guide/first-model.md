@@ -57,10 +57,10 @@ pnpm evidence export --workspace "$MODEL_DIR" --verify
 
 (To compare against a complete reference model, set `MODEL_DIR=examples/commodity-rfp`.)
 
-Hand two projected deliverables (rather than a long natural-language spec) to your backend team or coding agent:
+Hand two projected deliverables (rather than a long natural-language spec) to your frontend/backend team or coding agent:
 
-- `.evidence/delivery/release/openapi.json` — the OpenAPI 3.1 contract locking external boundaries and `readOnly` derived fields;
-- `.evidence/acceptance/evidence-acceptance.json` — the black-box HTTP acceptance suite acting as an independent external exam.
+- `.evidence/delivery/release/openapi.json` — the extension-free OpenAPI 3.1 contract locking external boundaries and `readOnly` derived fields (ready for `openapi-typescript`, `orval`, or Prism to derive client/server types and mocks);
+- `.evidence/acceptance/evidence-acceptance.json` — the black-box HTTP acceptance suite acting as an independent external exam (`evidence test` drives iterative backend fixes).
 
 Prompt your coding agent clearly:
 

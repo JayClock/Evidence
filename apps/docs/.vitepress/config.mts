@@ -95,7 +95,7 @@ export default defineConfig({
                 text: '履约建模法与 plays_role',
                 link: '/concepts/fulfillment-101',
               },
-              { text: '画布哲学与人工审阅', link: '/concepts/philosophy' },
+              { text: '设计初衷与画布哲学', link: '/concepts/philosophy' },
               { text: '三道独立关卡', link: '/concepts/three-gates' },
             ],
           },
@@ -193,7 +193,7 @@ export default defineConfig({
                 link: '/en/concepts/fulfillment-101',
               },
               {
-                text: 'Canvas & Human Review Gate',
+                text: 'Why Evidence & Canvas Philosophy',
                 link: '/en/concepts/philosophy',
               },
               {

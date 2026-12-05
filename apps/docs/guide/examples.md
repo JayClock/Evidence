@@ -9,7 +9,7 @@
 | **L1 · 入门**               | `commodity-rfp`（商品询价与订单签约）                | 经报价签约与直接签约两条入口共用订单合同；CEL 核算总额；HTTP 422 拒收客户端覆盖总价；第三方占位凭证。                                                                                                                                                                                                               |
 | **L2 · 多入口**             | `home-renovation`（家庭装修服务）                    | 同一设计征询的多轮提案选择（保留第二轮提案编号）；定制、套餐与直接签署三条入口汇入统一开工履约链。                                                                                                                                                                                                                  |
 | **L2 · 一对多**             | `sprint-delivery`（研发敏捷迭代交付）                | 一次认领迭代清单后，逐条登记多个用户故事确认，完成规则按清单编号去重与迭代窗口汇总校验。                                                                                                                                                                                                                            |
-| **L2 · 多对一**             | `performance-agreement`（组织内部绩效协议）          | 单份交接成果同时核销年度与季度指标；锁账前缺少复核回执预期拦截并返回 HTTP 409。                                                                                                                                                                                                                                     |
+| **L2 · 多对一**             | `performance-agreement`（组织内部绩效协议）          | 体现「KPI 约定 → 凭证 → 跨期引用核算」核心思路：单份交接成果同时引用并核销年度与季度指标；锁账前缺少复核回执预期拦截并返回 HTTP 409。                                                                                                                                                                               |
 | **L3 · 凭证角色化**         | `column-subscription`（内容专栏订阅与第三方代付）    | 支付机构的划款回执通过 `plays_role` 扮演订阅协议中的「到账凭证」角色；24 小时付款窗口逾期触发 HTTP 409。                                                                                                                                                                                                            |
 | **L3 · 共享标的与角色扮演** | `video-vip-membership`（在线视频会员订阅与自动续费） | 会员服务与自动续费两份协议共享套餐标的物；同一「订阅用户」通过 `Party → role.party` 担任不同协议角色；《自动代扣确认》通过 `Evidence → role.evidence` 在不拆虚拟步骤的前提下扮演《充值确认》；通过 `role.domain`/`third_party` 声明权益计算器与支付通道 `capability-output`；含首期/次期续费与冷静期 422 退款分支。 |
 | **L3 · 跨协议结算**         | `freight-dispatch`（三方货运调度与托运履约）         | 结算合同直接引用托运合同的卸货与签收回执；对比提前 8 小时送达（85,000 分）与逾期 26 小时扣款（80,000 分）。                                                                                                                                                                                                         |
@@ -33,7 +33,7 @@ pnpm examples:verify
 ## 重点推荐学习路线
 
 1. **第 1 站：`commodity-rfp`** — 先看懂 `Context`、`Contract`、`Request` / `Confirmation` 成对结构、CEL 派生与 HTTP 422 负向验收。
-2. **第 2 站：`performance-agreement`** — 体会多对一核销与前置复核约束（`rule.review-before-lock` / HTTP 409）。
+2. **第 2 站：`performance-agreement`** — 最直观体现本框架「从 KPI 约定到凭证引用核算」的设计初衷（可对照 CRM 目标考核场景）：看懂多对一核销、跨周期引用归档与前置复核约束（`rule.review-before-lock` / HTTP 409）。
 3. **第 3 站：`video-vip-membership`** — 重点观察 `plays_role` 与能力输出（`capability-output`）的完整表现：
    ```sh
    pnpm evidence story --workspace examples/video-vip-membership --flow purchase-and-activate
