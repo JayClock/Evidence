@@ -432,15 +432,15 @@ export function createDomainGraph(document: DomainModelDocument): DomainGraph {
     },
     entitiesInContext: (contextId) => inContext.get(contextId) ?? [],
     evidenceStageOf: (entity) => {
+      const context = entity.contextRef
+        ? entityById.get(entity.contextRef)
+        : undefined;
+      if (!isContextEntity(context)) return evidenceStageOf(entity);
       if (
+        context.kind !== 'pre_contract' ||
         entity.kind !== 'other_evidence' ||
-        entity.stage !== undefined ||
-        !entity.contextRef
+        entity.stage !== undefined
       )
-        return evidenceStageOf(entity);
-      const context = entityById.get(entity.contextRef);
-      if (!isContextEntity(context)) return undefined;
-      if (context.kind !== 'pre_contract')
         return evidenceStageOf(entity, context);
 
       const referencedStages = adjacency.outgoing(entity.id).flatMap((edge) => {

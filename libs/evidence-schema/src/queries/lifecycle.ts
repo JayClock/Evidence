@@ -112,21 +112,21 @@ export const lifecycleStageOf = (entity: EntityAST): LifecycleStage | null =>
 /**
  * Stage a Context is drawn in.
  *
- * A contract Context is always the hinge. A domain Context is where the work of
- * delivery is computed, so it reads as fulfillment. A pre-contract Context takes
+ * A contract Context is always the hinge. Domain Contexts sit outside the
+ * business clock. A pre-contract Context takes
  * the furthest stage among its own evidence, which is what separates a pure
  * enquiry Context (`rfp`) from one that already holds a quote (`proposal`).
  */
 export const lifecycleStageOfContext = (
   context: ContextEntityAST,
   members: readonly EntityAST[] = [],
-): LifecycleStage => {
+): LifecycleStage | null => {
   if (context.kind === 'contract') {
     return 'contract';
   }
 
   if (context.kind === 'domain') {
-    return 'fulfillment';
+    return null;
   }
 
   let stage: LifecycleStage | null = null;
@@ -150,6 +150,7 @@ export function evidenceStageOf(
     readonly referencedStages?: readonly EvidenceStage[];
   },
 ): EvidenceStage | undefined {
+  if (context?.kind === 'domain') return undefined;
   if (entity.kind !== 'other_evidence')
     return EVIDENCE_KIND_DEFINITIONS[entity.kind].stage;
   if (entity.stage !== undefined || context === undefined) return entity.stage;
@@ -157,5 +158,5 @@ export function evidenceStageOf(
 
   if (options?.referencedStages?.includes('proposal')) return 'proposal';
   if (options?.referencedStages?.includes('rfp')) return 'rfp';
-  return lifecycleStageOfContext(context, options?.contextMembers);
+  return lifecycleStageOfContext(context, options?.contextMembers) ?? undefined;
 }

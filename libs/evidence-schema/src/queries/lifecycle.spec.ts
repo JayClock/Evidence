@@ -113,8 +113,10 @@ describe('lifecycleStageOfContext', () => {
     ).toBe('contract');
   });
 
-  it('reads a domain Context as fulfillment work', () => {
-    expect(lifecycleStageOfContext(context('domain'))).toBe('fulfillment');
+  it('leaves a domain Context outside the business clock', () => {
+    expect(
+      lifecycleStageOfContext(context('domain'), [evidence('proposal')]),
+    ).toBeNull();
   });
 
   it('takes the furthest stage among pre-contract members', () => {
@@ -190,8 +192,9 @@ describe('evidenceStageOf', () => {
     );
     expect(evidenceStageOf(attachment, contractContext)).toBe('fulfillment');
     expect(
-      evidenceStageOf(attachment, { ...contractContext, kind: 'domain' }),
-    ).toBe('fulfillment');
+      evidenceStageOf({ ...attachment, stage: 'proposal' }, context('domain')),
+    ).toBeUndefined();
+    expect(evidenceStageOf(contract, context('domain'))).toBeUndefined();
 
     const channel = { ...contractContext, kind: 'pre_contract' } as const;
     const contextMembers: EvidenceEntityAST[] = [
