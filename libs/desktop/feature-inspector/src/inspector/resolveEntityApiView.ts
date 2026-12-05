@@ -34,7 +34,7 @@ export interface IoFieldChip {
 
 export interface IoProcessLine {
   readonly field: IoFieldChip;
-  readonly kind: 'derived' | 'stamped';
+  readonly kind: 'derived' | 'stamped' | 'generated';
   readonly expression?: string;
 }
 
@@ -415,6 +415,10 @@ export function resolveEntityApiView({
         fieldChip(field, requestExample),
       ),
       process: [
+        ...writeRoute.serviceIds.map((field) => ({
+          kind: 'generated' as const,
+          field: fieldChip(field, example?.value),
+        })),
         ...writeRoute.derived.map((field) => ({
           kind: 'derived' as const,
           field: fieldChip(field, example?.value),

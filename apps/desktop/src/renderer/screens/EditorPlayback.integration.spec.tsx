@@ -258,6 +258,7 @@ describe('Editor playback', () => {
     };
     const request = await routes();
     expectStages(request);
+    expect(request.getByText('服务端生成')).toBeVisible();
     expect(request.getByText('/renovations/{contractId}')).toBeVisible();
     expect(
       request.getByText('/start-work-requests/{startWorkRequestId}'),
@@ -269,6 +270,9 @@ describe('Editor playback', () => {
     expect(
       request.getByRole('region', { name: 'Response · 开工申请' }),
     ).toHaveTextContent('"requestState": "open"');
+    expect(
+      request.getByRole('region', { name: 'Response · 开工申请' }),
+    ).toHaveTextContent('"id": "custom-design-start"');
     fireEvent.click(request.getByRole('radio', { name: '结构' }));
 
     fireEvent.click(next());

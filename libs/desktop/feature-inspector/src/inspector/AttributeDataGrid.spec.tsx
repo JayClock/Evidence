@@ -83,7 +83,7 @@ describe('AttributeDataGrid', () => {
     );
     expect(row.getByText('signed_at: timestamp')).toBeVisible();
     expect(row.getByText('只读')).toBeVisible();
-    expect(row.getByText('服务端派生')).toBeVisible();
+    expect(row.getByText('服务端打点')).toBeVisible();
     expect(
       screen.queryByRole('button', { name: /添加属性|删除属性/ }),
     ).toBeNull();

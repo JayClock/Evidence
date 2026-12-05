@@ -329,6 +329,7 @@ export function RouteContractInspector({
         ) : (
           <>
             <FieldTable title="调用方提交" fields={route.fields} />
+            <FieldTable title="服务端生成" fields={route.serviceIds} />
             <FieldTable title="服务端派生" fields={route.derived} />
             <FieldTable title="服务端打点" fields={route.stamped} />
           </>

@@ -45,6 +45,7 @@ const bundle = (): DeliveryBundle =>
         fields: [],
         derived: [],
         stamped: [],
+        serviceIds: [],
         responses: [],
       },
       {
@@ -73,6 +74,7 @@ const bundle = (): DeliveryBundle =>
         fields: [],
         derived: [],
         stamped: [],
+        serviceIds: [],
         responses: [],
       },
     ],

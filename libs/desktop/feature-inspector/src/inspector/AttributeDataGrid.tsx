@@ -24,6 +24,13 @@ const timeLabels: Record<TimeRole, string> = {
 };
 const columns = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2';
 type AttributeFocus = { readonly name: string };
+const originLabels = {
+  caller: '外部入参',
+  derived: '服务端派生',
+  'service-id': '服务端生成',
+  'service-time': '服务端打点',
+  'service-value': '服务端派生',
+} satisfies Record<ReturnType<typeof fieldFor>['reason'], string>;
 
 export function AttributeDataGridCard({
   entity,
@@ -76,9 +83,10 @@ export function AttributeDataGridCard({
             const field = fieldFor(attribute, graph, entity.id);
             const source = entry?.decisionOwed
               ? '待确认'
-              : field.reason === 'caller'
-                ? '外部入参'
-                : '服务端派生';
+              : field.reason === 'service-value' &&
+                  entity.category === 'participant'
+                ? '领域只读'
+                : originLabels[field.reason];
             const selected =
               attribute.name === (attributeFocus?.name ?? selectedAttribute);
             const focus =

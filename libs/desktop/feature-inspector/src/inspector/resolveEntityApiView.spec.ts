@@ -50,6 +50,7 @@ const amount = field('amount', {
   ruleExpression: amountExpression,
 });
 const stamped = field('received_at', { reason: 'service-time' });
+const identity = field('id', { reason: 'service-id', valueType: 'id' });
 const agreement = candidateRoute(
   reviewRoute('agreement', 'read', {
     entityRef: agreementRef,
@@ -84,6 +85,7 @@ const write = candidateRoute(
     fields: [field('quantity'), field('note', { required: false })],
     derived: [amount],
     stamped: [stamped],
+    serviceIds: [identity],
     rules: [
       {
         id: 'derive.amount',
@@ -93,9 +95,10 @@ const write = candidateRoute(
         bindings: { terms: { ref: agreementRef }, request: { ref: entityRef } },
       },
     ],
-    outputFields: [amount, stamped],
+    outputFields: [identity, amount, stamped],
     examples: sample(
       {
+        id: 'delivery-1',
         amount: 500,
         received_at: '2026-12-05T00:00:00Z',
         _links: { self: { href: '/deliveries/{deliveryId}', templated: true } },
@@ -231,6 +234,10 @@ describe('resolveEntityApiView', () => {
         ],
         process: [
           {
+            kind: 'generated',
+            field: { name: 'id', sampleValue: 'delivery-1' },
+          },
+          {
             kind: 'derived',
             expression: amount.ruleExpression,
             field: { name: 'amount', sampleValue: 500 },
@@ -241,6 +248,7 @@ describe('resolveEntityApiView', () => {
           },
         ],
         outputs: [
+          { name: 'id', sampleValue: 'delivery-1' },
           { name: 'amount', sampleValue: 500 },
           { name: 'received_at' },
           { name: 'requestState', sampleValue: 'open' },

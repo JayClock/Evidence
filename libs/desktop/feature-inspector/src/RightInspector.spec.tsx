@@ -33,6 +33,50 @@ const setup = (nodeId: string | null) => {
 };
 
 describe('RightInspector', () => {
+  it('shows identity, service timestamps and domain fields with their distinct origins', () => {
+    const document = createDesktopFixture();
+    const evidence = document.entities.find(
+      ({ kind }) => kind === 'fulfillment_request',
+    )!;
+    const domain = document.entities.find(({ kind }) => kind === 'thing')!;
+    const identity = {
+      name: 'id',
+      valueType: 'id',
+      label: '主键',
+      meaning: '实例标识',
+    } as const;
+    evidence.attributes = [...(evidence.attributes ?? []), identity];
+    domain.attributes = [
+      identity,
+      {
+        name: 'title',
+        valueType: 'string',
+        label: '标题',
+        meaning: '领域服务维护',
+      },
+    ];
+    const session = createModelSession({ document });
+    session.select(evidence.id);
+    const props = () => ({
+      graph: session.getGraph(),
+      selection: session.getSelection(),
+    });
+    const { rerender } = render(<RightInspector {...props()} />);
+    expect(
+      screen.getByRole('button', { name: 'id 字段详情' }),
+    ).toHaveTextContent('服务端生成');
+    expect(
+      screen.getByRole('button', { name: 'started_at 字段详情' }),
+    ).toHaveTextContent('服务端打点');
+    session.select(domain.id);
+    rerender(<RightInspector {...props()} />);
+    expect(
+      screen.getByRole('button', { name: 'title 字段详情' }),
+    ).toHaveTextContent('领域只读');
+    expect(
+      screen.getByRole('button', { name: 'title 字段详情' }),
+    ).toHaveTextContent('只读');
+  });
   it('shows static API endpoints only through the engineering lens, with the field list nearby', () => {
     const entityRef = '9f790b4d-f91f-59f1-afa0-5408679f49dd';
     const { session } = setup(entityRef);

@@ -332,7 +332,7 @@ function FlowChain({
             <IoSlot label="⚙ 服务端加工">
               {write.process.length === 0 && write.transitions.length === 0 && (
                 <span className="text-muted-foreground">
-                  无派生、打点或状态跃迁
+                  无生成、派生、打点或状态跃迁
                 </span>
               )}
               {write.process.map(({ field, kind, expression }) => (
@@ -348,7 +348,13 @@ function FlowChain({
                     <code className="wrap-anywhere">{expression}</code>
                   ) : (
                     <span className="text-muted-foreground">
-                      {kind === 'stamped' ? '服务端打点' : '派生字段'}
+                      {
+                        {
+                          stamped: '服务端打点',
+                          derived: '派生字段',
+                          generated: '服务端生成',
+                        }[kind]
+                      }
                     </span>
                   )}
                 </div>

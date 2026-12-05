@@ -7,6 +7,7 @@ it.each([
   ['caller', false, '可选'],
   ['derived', true, '只读'],
   ['service-time', false, '只读'],
+  ['service-id', true, '只读'],
   ['service-value', true, '只读'],
 ] as const)(
   'shows API access for %s (required=%s)',
