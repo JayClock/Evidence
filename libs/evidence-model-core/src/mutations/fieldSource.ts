@@ -39,6 +39,7 @@ export function bindKeyDataSourceMutator(
         source: decision.source,
       },
       entities,
+      draft.relationships,
     );
     if (issue !== null)
       fail('attribute.source', `${evidence.id}#${field.name}: ${issue.reason}`);

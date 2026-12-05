@@ -28,7 +28,12 @@ export const inspectAttributeSources = (
       // Syntax errors are reported by document validation, not lineage analysis.
       if (source === null || typeof source !== 'object') continue;
       const path = pathOf(entity.id, attribute.name);
-      const issue = validateAttributeSource(entity, attribute, entities);
+      const issue = validateAttributeSource(
+        entity,
+        attribute,
+        entities,
+        model.relationships,
+      );
       if (issue !== null) warn(path, entity.id, issue.reason);
       else if (isAttributeSourceReference(source)) {
         links.set(path, {

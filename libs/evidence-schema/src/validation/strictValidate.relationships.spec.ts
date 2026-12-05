@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { RelationshipASTSchema, type RelationshipAST } from '../index.js';
+import {
+  CapabilityOperationSchema,
+  RelationshipASTSchema,
+  type RelationshipAST,
+} from '../index.js';
 import {
   requireContext,
   requireEvidence,
@@ -42,6 +46,19 @@ const model = () => {
       type: 'entity',
       category: 'role',
       kind,
+      ...(kind !== 'context' && {
+        capabilities: [
+          CapabilityOperationSchema.parse({
+            name: 'assess',
+            label,
+            description: name,
+            inputs: [],
+            outputs: [
+              { name: 'result', label, meaning: name, valueType: 'string' },
+            ],
+          }),
+        ],
+      }),
       contextRef: procurement,
       id,
       key: `role.${kind.replace('_', '-')}`,
@@ -319,26 +336,23 @@ describe('references endpoints', () => {
   it.each([
     '95232770-9aee-515f-aaef-2b64df229d8a',
     'd1a05da0-3a76-5036-bd46-4532ecee98e7',
-  ])(
-    'allows two contracts to trace back to the same %s',
-    (target) => {
-      const document = model();
-      const reference = edge(
-        'references',
-        '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
-        target,
-      );
-      document.relationships.push(reference);
-      expect(validate(document).issues).toEqual([]);
-      document.relationships.push({
-        ...edge('references', '42d11755-4444-59b1-b58b-9d3dc0e957f1', target),
-        id: 'relation.second-contract',
-      });
-      expect(validate(document).issues).toEqual([]);
-      [reference.sourceRef, reference.targetRef] = [target, reference.sourceRef];
-      expectIssue(document, 'relationship.references.crossContext');
-    },
-  );
+  ])('allows two contracts to trace back to the same %s', (target) => {
+    const document = model();
+    const reference = edge(
+      'references',
+      '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
+      target,
+    );
+    document.relationships.push(reference);
+    expect(validate(document).issues).toEqual([]);
+    document.relationships.push({
+      ...edge('references', '42d11755-4444-59b1-b58b-9d3dc0e957f1', target),
+      id: 'relation.second-contract',
+    });
+    expect(validate(document).issues).toEqual([]);
+    [reference.sourceRef, reference.targetRef] = [target, reference.sourceRef];
+    expectIssue(document, 'relationship.references.crossContext');
+  });
 
   it.each([
     [

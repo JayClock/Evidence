@@ -1,3 +1,4 @@
+export * from './ast/capability.js';
 export {
   compactCanonicalJson,
   prettyCanonicalJson,
@@ -67,6 +68,7 @@ export {
   isParticipantEntity,
   isPartyRole,
   isRoleEntity,
+  isCapabilityRole,
   type AttributeAST,
   type AttributeSource,
   type ContextEntityAST,

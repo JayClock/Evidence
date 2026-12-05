@@ -133,6 +133,7 @@ const ENTITY_FIELDS = [
   'responsibleRoleRef',
   'fulfillmentAction',
   'callbackRoleRefs',
+  'capabilities',
   'asyncAcceptance',
   'roleRefs',
   'lifecycle',

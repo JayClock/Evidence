@@ -5,12 +5,14 @@ import {
   EVIDENCE_KIND_DEFINITIONS,
   EvidenceEntitySchema,
   isContextEntity,
+  isCapabilityRole,
   isContractEntity,
   type ContextEntityAST,
   type EntityAST,
   type RoleEntityAST,
 } from '../entity.js';
 import type { RelationshipAST } from '../relationship.js';
+import { validateAttributeSource } from './attributeSourceSemantics.js';
 import { validateAttributes } from './attributeSemantics.js';
 import { isDomainParticipant } from './domainParticipant.js';
 import { checkEvidencePlacement } from './evidenceSemantics.js';
@@ -210,6 +212,76 @@ export const validateEntities = (
     [...index.entities].map(([id, { value }]) => [id, value]),
   );
   for (const [position, entity] of document.entities.entries()) {
+    const capabilityPath = ['entities', position, 'capabilities'];
+    if (entity.category === 'role') {
+      if (entity.capabilities && !isCapabilityRole(entity))
+        addIssue(
+          ctx,
+          'role.capability.forbidden',
+          capabilityPath,
+          'Only domain and third-party roles can declare capabilities.',
+          entity.id,
+        );
+      if (
+        isCapabilityRole(entity) &&
+        !entity.capabilities?.length &&
+        document.relationships.some(
+          (edge) =>
+            edge.kind === 'references' &&
+            edge.targetRef === entity.id &&
+            entities.get(edge.sourceRef)?.category === 'evidence',
+        )
+      )
+        addIssue(
+          ctx,
+          'role.capability.required',
+          capabilityPath,
+          'Referenced boundary role requires an operation contract.',
+          entity.id,
+        );
+      const unique = (names: string[], path: (string | number)[]) => {
+        if (new Set(names).size !== names.length)
+          addIssue(
+            ctx,
+            'role.capability.duplicate',
+            path,
+            'Operation names, field names and error codes must be unique within their list.',
+            entity.id,
+          );
+      };
+      unique(
+        (entity.capabilities ?? []).map((op) => op.name),
+        capabilityPath,
+      );
+      for (const [i, op] of (entity.capabilities ?? []).entries()) {
+        for (const key of ['inputs', 'outputs'] as const)
+          unique(
+            op[key].map((f) => f.name),
+            [...capabilityPath, i, key],
+          );
+        unique(
+          op.errors.map((e) => e.code),
+          [...capabilityPath, i, 'errors'],
+        );
+      }
+    }
+    for (const [i, attr] of (entity.attributes ?? []).entries()) {
+      if (attr.source?.kind !== 'capability-output') continue;
+      const issue = validateAttributeSource(
+        entity,
+        attr,
+        entities,
+        document.relationships,
+      );
+      if (issue)
+        addIssue(
+          ctx,
+          issue.code ?? 'attribute.source',
+          ['entities', position, 'attributes', i, 'source'],
+          issue.reason,
+          entity.id,
+        );
+    }
     validateAttributes(entity, position, index, ctx);
     if (
       entity.category === 'evidence' &&

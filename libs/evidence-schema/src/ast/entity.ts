@@ -1,5 +1,10 @@
+import { CapabilityOperationSchema } from './capability.js';
 import { z } from 'zod';
-import { AttributeNameSchema, DOMAIN_ID_PATTERN, DomainIdSchema } from './id.js';
+import {
+  AttributeNameSchema,
+  DOMAIN_ID_PATTERN,
+  DomainIdSchema,
+} from './id.js';
 import { lifecycleStageOfContext } from './lifecycle.js';
 import { ProvenanceSnippetSchema } from './provenance.js';
 import { ValueTypeSchema } from './values.js';
@@ -103,6 +108,14 @@ const AttributeSourceReferenceSchema = z
 export const AttributeSourceSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.enum(['request-input', 'result-fact']) }).strict(),
   AttributeSourceReferenceSchema,
+  z
+    .object({
+      kind: z.literal('capability-output'),
+      roleRef: EntityIdSchema,
+      operation: AttributeNameSchema,
+      output: AttributeNameSchema,
+    })
+    .strict(),
 ]);
 export type AttributeSource = z.infer<typeof AttributeSourceSchema>;
 
@@ -195,6 +208,7 @@ export const ParticipantEntitySchema = EntityBaseSchema.extend({
 export const RoleEntitySchema = EntityBaseSchema.extend({
   category: z.literal('role'),
   kind: RoleKindSchema,
+  capabilities: z.array(CapabilityOperationSchema).min(1).optional(),
   contextRef: EntityIdSchema,
 }).strict();
 
@@ -388,5 +402,14 @@ export function findAttribute(
 ): AttributeAST | undefined {
   return entity?.attributes?.find(
     (attribute) => attribute.name === attributeName,
+  );
+}
+
+export function isCapabilityRole(
+  entity: EntityAST | undefined,
+): entity is RoleEntityAST & { kind: 'domain' | 'third_party' } {
+  return (
+    entity?.category === 'role' &&
+    (entity.kind === 'domain' || entity.kind === 'third_party')
   );
 }

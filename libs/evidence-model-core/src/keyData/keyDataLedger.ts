@@ -54,6 +54,7 @@ export interface KeyDataLedger {
 
 const emptyCounts = (): Record<KeyDataSourceKind, number> => ({
   derived: 0,
+  'capability-output': 0,
   'contract-term': 0,
   'domain-source': 0,
   'negotiation-source': 0,
@@ -119,7 +120,15 @@ export const buildKeyDataLedger = (
                   attribute: declared.attribute,
                 },
               ]
-            : [];
+            : declared?.kind === 'capability-output'
+              ? [
+                  {
+                    alias: declared.operation,
+                    ref: declared.roleRef,
+                    attribute: declared.output,
+                  },
+                ]
+              : [];
       counts[source] += 1;
 
       entries.push({

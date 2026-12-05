@@ -1,5 +1,6 @@
 import {
   findAttribute,
+  isCapabilityRole,
   isContractEntity,
   isEvidenceEntity,
   isFulfillmentRequest,
@@ -8,7 +9,11 @@ import {
 } from '../entity.js';
 import { isDomainParticipant } from './domainParticipant.js';
 
+import type { RelationshipAST } from '../relationship.js';
+import type { ValidationCode } from '../../validation/errors.js';
+
 export interface AttributeSourceIssue {
+  readonly code?: ValidationCode;
   readonly reason: string;
 }
 
@@ -20,9 +25,58 @@ export function validateAttributeSource(
     'name' | 'valueType' | 'derivedByRuleRef' | 'source'
   >,
   entities: ReadonlyMap<string, EntityAST>,
+  relationships: readonly RelationshipAST[] = [],
 ): AttributeSourceIssue | null {
   const { source, derivedByRuleRef, valueType } = attribute;
   if (source === undefined) return null;
+  if (source.kind === 'capability-output') {
+    if (derivedByRuleRef !== undefined)
+      return {
+        code: 'attribute.capabilitySource.conflict',
+        reason: 'A capability output cannot also be derived.',
+      };
+    const role = entities.get(source.roleRef);
+    if (!isCapabilityRole(role))
+      return {
+        code: 'attribute.capabilitySource.role',
+        reason:
+          'Capability source must reference a domain or third-party role.',
+      };
+    if (
+      entity.category !== 'evidence' ||
+      !(
+        entity.callbackRoleRefs?.includes(role.id) ||
+        relationships.some(
+          (edge) =>
+            edge.kind === 'references' &&
+            edge.sourceRef === entity.id &&
+            edge.targetRef === role.id,
+        )
+      )
+    )
+      return {
+        code: 'attribute.capabilitySource.unlinked',
+        reason: `Evidence must reference capability role '${role.key}'.`,
+      };
+    const operation = role.capabilities?.find(
+      (op) => op.name === source.operation,
+    );
+    const output = operation?.outputs.find(
+      (field) => field.name === source.output,
+    );
+    if (!output)
+      return {
+        code: 'attribute.capabilitySource.unresolved',
+        reason: `Unknown capability output '${role.key}.${source.operation}.${source.output}'.`,
+      };
+    if (output.valueType !== valueType)
+      return {
+        code: 'attribute.capabilitySource.type',
+        reason:
+          'Capability output and attribute must declare the same value type.',
+      };
+    return null;
+  }
   if (derivedByRuleRef !== undefined) {
     return { reason: 'A direct source conflicts with the derivation rule.' };
   }

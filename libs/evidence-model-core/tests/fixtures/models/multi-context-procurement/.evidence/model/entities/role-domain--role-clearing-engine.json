@@ -6,5 +6,24 @@
   "contextRef": "a61db0cc-296c-553a-8614-66972d4c340a",
   "name": "Penalty Assessor",
   "label": "违约金核算员",
-  "key": "role-clearing-engine"
+  "key": "role-clearing-engine",
+  "capabilities": [
+    {
+      "name": "assess_penalty",
+      "label": "核算违约金",
+      "description": "核算违约金",
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "penalty_minor",
+          "label": "违约金分值",
+          "meaning": "违约金分值",
+          "valueType": "int",
+          "required": true
+        }
+      ],
+      "errors": [],
+      "idempotency": "none"
+    }
+  ]
 }

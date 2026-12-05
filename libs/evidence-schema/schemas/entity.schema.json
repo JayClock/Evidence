@@ -34,6 +34,13 @@
       "uniqueItems": true
     },
     "contextRef": { "$ref": "#/$defs/entityId" },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/capabilityOperation"
+      },
+      "minItems": 1
+    },
     "rootRefs": {
       "type": "array",
       "items": { "$ref": "#/$defs/entityId" },
@@ -89,6 +96,26 @@
     "sourceSnippet": { "$ref": "#/$defs/provenance" }
   },
   "allOf": [
+    {
+      "if": {
+        "required": [
+          "capabilities"
+        ]
+      },
+      "then": {
+        "properties": {
+          "category": {
+            "const": "role"
+          },
+          "kind": {
+            "enum": [
+              "domain",
+              "third_party"
+            ]
+          }
+        }
+      }
+    },
     {
       "if": { "required": ["asyncAcceptance"] },
       "then": {
@@ -351,10 +378,144 @@
       },
       "additionalProperties": false
     },
+    "capabilityField": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/attribute/properties/name"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "meaning": {
+          "type": "string",
+          "minLength": 1
+        },
+        "valueType": {
+          "$ref": "#/$defs/attribute/properties/valueType"
+        },
+        "required": {
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "required": [
+        "name",
+        "label",
+        "meaning",
+        "valueType"
+      ]
+    },
+    "capabilityError": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "httpStatus": {
+          "enum": [
+            409,
+            422,
+            502,
+            503
+          ]
+        },
+        "retryable": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": [
+        "code",
+        "label",
+        "httpStatus"
+      ]
+    },
+    "capabilityOperation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/attribute/properties/name"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/capabilityField"
+          }
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/capabilityField"
+          },
+          "minItems": 1
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/capabilityError"
+          }
+        },
+        "idempotency": {
+          "enum": [
+            "none",
+            "natural-key",
+            "idempotency-key"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "label",
+        "description",
+        "inputs",
+        "outputs"
+      ]
+    },
     "attributeSource": {
       "type": "object",
       "required": ["kind"],
       "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "capability-output"
+            },
+            "roleRef": {
+              "$ref": "#/$defs/entityId"
+            },
+            "operation": {
+              "$ref": "#/$defs/attribute/properties/name"
+            },
+            "output": {
+              "$ref": "#/$defs/attribute/properties/name"
+            }
+          },
+          "required": [
+            "roleRef",
+            "operation",
+            "output"
+          ]
+        },
         {
           "properties": {
             "kind": { "enum": ["request-input", "result-fact"] }

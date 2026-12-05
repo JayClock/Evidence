@@ -27,6 +27,7 @@ export const KEY_DATA_SOURCE_DEFINITIONS = {
     label: '派生规则（Derived）',
     resolved: true,
   },
+  'capability-output': { label: '能力操作输出', resolved: true },
   'contract-term': {
     label: '合同参数（Contract Term）',
     resolved: true,
