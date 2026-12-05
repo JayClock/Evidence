@@ -351,6 +351,11 @@ it('groups bound fields, validates provider results before guards, and persists 
     [{ ok: false, errorCode: 'UNKNOWN' }, 502, 'capability.contractViolation'],
     [{ ok: false, errorCode: 'PRICE_EXPIRED' }, 409, 'capability.rejected'],
     [
+      { ok: false, errorCode: 'UNSUPPORTED_QUANTITY' },
+      422,
+      'capability.rejected',
+    ],
+    [
       { ok: true, outputs: { units: 0, reference: 'ref' } },
       422,
       'guard.rejected',

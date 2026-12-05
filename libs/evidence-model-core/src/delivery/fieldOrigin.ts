@@ -18,11 +18,12 @@ export interface DeliveryField {
   required: boolean;
   reason: DeliveryFieldReason;
   meaning: string;
-  /** Rule that produces the value, for a derived field. */
+  /** Operation and output that supply a service-owned field. */
   capability?: Omit<
     Extract<AttributeSource, { kind: 'capability-output' }>,
     'kind'
   >;
+  /** Rule that produces the value, for a derived field. */
   ruleRef?: string;
   ruleExpression?: string;
 }

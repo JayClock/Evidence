@@ -504,6 +504,12 @@ export function createCapabilityModel(): DomainModelDocument {
             retryable: false,
           },
           {
+            code: 'UNSUPPORTED_QUANTITY',
+            label: '该数量无法报价',
+            httpStatus: 422,
+            retryable: false,
+          },
+          {
             code: 'UNAVAILABLE',
             label: '暂时不可用',
             httpStatus: 503,

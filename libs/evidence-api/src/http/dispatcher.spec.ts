@@ -139,6 +139,21 @@ it('publishes the capability contract and preserves upstream failures on the wir
     dispatcher.handle({
       ...request,
       injectedCapabilityResults: {
+        'role.pricing.assess': { ok: false, errorCode: 'UNSUPPORTED_QUANTITY' },
+      },
+    }),
+  ).toMatchObject({
+    status: 422,
+    body: {
+      code: 'capability.rejected',
+      error: 'capability.rejected',
+      capabilityRef: { errorCode: 'UNSUPPORTED_QUANTITY', retryable: false },
+    },
+  });
+  expect(
+    dispatcher.handle({
+      ...request,
+      injectedCapabilityResults: {
         'role.pricing.assess': { ok: false, errorCode: 'UNAVAILABLE' },
       },
     }),
