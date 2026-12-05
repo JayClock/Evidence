@@ -266,7 +266,11 @@ describe('resolveEntityApiView', () => {
     };
     const exactWrite = {
       ...write,
-      examples: [...write.examples, writeExample],
+      examples: [
+        ...write.examples,
+        { ...write.examples[0]!, storyId: current.storyId, stepId: 'earlier' },
+        writeExample,
+      ],
     };
     const exactRead = {
       ...read,

@@ -7,7 +7,9 @@ import {
   within,
 } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import path from 'node:path';
 import { projectStoryFacts } from '@evidence-poc/evidence-agent';
+import { readModelDirectory } from '@evidence-poc/evidence-model-io';
 import {
   createDesktopStoryFixture,
   storySnapshot,
@@ -156,26 +158,7 @@ describe('Editor playback', () => {
     expect(routes.getAllByText('GET').length).toBeGreaterThanOrEqual(2);
     expect(routes.getByText('POST')).toBeVisible();
     expect(routes.getByText(/响应头 Location.*_links.self/)).toBeVisible();
-    expect(routes.getByText('requestState: "open"')).toBeVisible();
-    expect(
-      routes.getByRole('button', { name: /contractId.*采购协议/ }),
-    ).toBeVisible();
-    expect(routes.getByText('ev:confirm-confirmation')).toBeVisible();
-    fireEvent.click(next);
-    const confirmationRoutes = within(
-      await within(reopened).findByRole('region', {
-        name: '完成本业务所需接口',
-      }),
-    );
-    expect(confirmationRoutes.getByText('闭合《交付请求》：')).toBeVisible();
-    expect(confirmationRoutes.getByText('open → completed')).toBeVisible();
-    expect(
-      confirmationRoutes.getByText(
-        'confirmation.confirmed_at <= request.expired_at',
-      ),
-    ).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: '上一步' }));
-    fireEvent.click(within(reopened).getByRole('button', { name: /契约详情/ }));
+    fireEvent.click(routes.getByRole('button', { name: /契约详情/ }));
     const hub = await screen.findByRole('dialog', { name: '交付与导出中枢' });
     fireEvent.keyDown(hub, { key: 'Escape' });
     await waitFor(() => expect(hub).not.toBeInTheDocument());
@@ -217,6 +200,69 @@ describe('Editor playback', () => {
       '交付请求',
     );
     expect(api.calls.persistence).toHaveLength(0);
+  });
+
+  it('shows the start-work request and confirmation inputs and outcomes for the active renovation story', async () => {
+    const { document, issues } = await readModelDirectory(
+      path.resolve(
+        import.meta.dirname,
+        '../../../../../examples/home-renovation/.evidence/model',
+      ),
+    );
+    expect(issues).toEqual([]);
+    const api = readyProject(document);
+    api.story.load = async ({ preferredFlowId }) =>
+      storySnapshot(
+        resolveStoryTraces(document, undefined, 'business'),
+        preferredFlowId,
+      );
+    vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
+      async (input) => ({
+        success: true,
+        analysis: await livePreviewOf(input),
+      }),
+    );
+    render(<EditorScreen rootPath="/models/home-renovation" />);
+    await readyCanvas();
+    await selectCanvasFlow(/两轮定制设计后签约开工/);
+    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+    const next = () => screen.getByRole('button', { name: '下一步' });
+    await waitFor(() => expect(next()).toBeEnabled());
+    for (let index = 0; index < 5; index++) fireEvent.click(next());
+    const routes = async () =>
+      within(await screen.findByRole('region', { name: '完成本业务所需接口' }));
+    const expectStages = (section: ReturnType<typeof within>) => {
+      for (const name of [/前置读取/, /核心提交/, /结果回查/])
+        expect(section.getByRole('heading', { name })).toBeVisible();
+      expect(
+        section.getByRole('button', {
+          name: /contractId.*custom-design-sign.*装修服务合同/,
+        }),
+      ).toBeVisible();
+    };
+    const request = await routes();
+    expectStages(request);
+    expect(request.getByText('/renovations/{contractId}')).toBeVisible();
+    expect(request.getByText('requestState: "open"')).toBeVisible();
+    expect(request.getByText('ev:confirm-start-work')).toBeVisible();
+
+    fireEvent.click(next());
+    const confirmation = await routes();
+    expectStages(confirmation);
+    expect(
+      confirmation.getByText('/renovations/{contractId}/start-work'),
+    ).toBeVisible();
+    expect(confirmation.getByText('闭合《开工申请》：')).toBeVisible();
+    expect(confirmation.getByText('open → completed')).toBeVisible();
+    expect(
+      confirmation.getByText(/confirmation.confirmed_at >= request.started_at/),
+    ).toBeVisible();
+    expect(
+      confirmation.getByText(
+        '/renovations/{contractId}/confirmations/start-works/{startWorkId}',
+      ),
+    ).toBeVisible();
+    expect(confirmation.getByText('ev:request-handover')).toBeVisible();
   });
 
   it('shares the canvas, callout, role highlights and right rail across overview, stepping, sandbox and inspection', async () => {
