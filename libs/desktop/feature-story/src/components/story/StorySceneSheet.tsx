@@ -68,7 +68,13 @@ function ReceiptFields({
   );
 }
 
-export const StorySceneSheet = ({ scene }: { scene: StoryScene }) => {
+export const StorySceneSheet = ({
+  scene,
+  onInspectWorkObject,
+}: {
+  scene: StoryScene;
+  onInspectWorkObject?: () => void;
+}) => {
   const { activity, documentCard, timing, narrative } = scene;
   const { isBreach, submittedFields, systemFields, submittedBy } = documentCard;
   const hasSystemFields = systemFields.length > 0;
@@ -114,24 +120,38 @@ export const StorySceneSheet = ({ scene }: { scene: StoryScene }) => {
       >
         <article aria-label="业务单据">
           <header className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 border-b border-border px-3 py-2">
-            <h4 className="min-w-0 flex-[1_1_9rem] wrap-anywhere font-semibold">
-              《{documentCard.title}》
-              {activity.workObject.playedRoles.length > 0 && (
-                <span className="font-normal text-muted-foreground">
-                  （扮演
-                  {activity.workObject.playedRoles
-                    .map((role) => `《${role.roleLabel}》`)
-                    .join('、')}
-                  ）
-                </span>
+            <div className="flex min-w-0 flex-[1_1_9rem] flex-wrap items-center gap-x-2">
+              <h4 className="min-w-0 wrap-anywhere font-semibold">
+                《{documentCard.title}》
+                {activity.workObject.playedRoles.length > 0 && (
+                  <span className="font-normal text-muted-foreground">
+                    （扮演
+                    {activity.workObject.playedRoles
+                      .map((role) => `《${role.roleLabel}》`)
+                      .join('、')}
+                    ）
+                  </span>
+                )}
+                {documentCard.referenceCode && (
+                  <span className="font-normal text-muted-foreground tabular-nums">
+                    {' '}
+                    · {documentCard.referenceCode}
+                  </span>
+                )}
+              </h4>
+              {onInspectWorkObject && (
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  className="bg-muted text-[10px] text-secondary-foreground"
+                  aria-label={`查看《${documentCard.title}》模型定义`}
+                  onClick={onInspectWorkObject}
+                >
+                  模型定义 <span aria-hidden="true">↗</span>
+                </Button>
               )}
-              {documentCard.referenceCode && (
-                <span className="font-normal text-muted-foreground tabular-nums">
-                  {' '}
-                  · {documentCard.referenceCode}
-                </span>
-              )}
-            </h4>
+            </div>
             <Badge
               variant={isBreach ? 'warning' : 'success'}
               className="ml-auto max-w-full whitespace-normal wrap-anywhere"

@@ -19,8 +19,8 @@ interface ShortcutHandlers {
   fitCanvas?: () => void;
   /** Frames the selected object (Shift+2). */
   zoomToSelection?: () => void;
-  /** Exits story playback on Escape without clearing the selection. */
-  clearFlow?: () => void;
+  /** Backs out of flow inspection or playback on Escape. */
+  escapeFlow?: () => void;
   /** Collapses the inspector rail (Mod+I / Mod+\). */
   toggleRightRail?: () => void;
   /** Slides the problems panel in or out (Alt+X). */
@@ -172,7 +172,7 @@ export const useEditorShortcuts = (handlers: ShortcutHandlers): void => {
         const composer = target?.closest('[data-canvas-composer]');
         if (typing && !composer) return;
         event.preventDefault();
-        if (handlers.clearFlow) handlers.clearFlow();
+        if (handlers.escapeFlow) handlers.escapeFlow();
         else {
           composer
             ?.closest<HTMLElement>('[data-region="canvas-stage"]')

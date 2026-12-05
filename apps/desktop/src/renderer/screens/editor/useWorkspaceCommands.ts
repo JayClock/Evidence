@@ -30,6 +30,7 @@ export const useWorkspaceCommands = (
     selectedFlowId,
     activeFlowStep,
     clearFlow,
+    escapeFlow,
     toggleCanvasLens,
     toggleRightRail,
     allowModelAction,
@@ -155,7 +156,6 @@ export const useWorkspaceCommands = (
       closeCanvasAi: threadOpen ? closeCanvasAi : undefined,
       rerunSensors: () => void refreshSensors(),
       openDelivery: layout.openDelivery,
-      // The canvas handles Escape for an active flow. Preserve the inspected object.
       clearSelection: () => {
         if (!selectedFlowId && !surfaces.ledgerActive && !layout.isDeliveryOpen)
           state.session.clearSelection();
@@ -168,7 +168,7 @@ export const useWorkspaceCommands = (
       toggleRightRail,
       toggleProblems: layout.toggleProblemsPanel,
       toggleCanvasLens: surfaces.ledgerActive ? undefined : toggleCanvasLens,
-      ...(selectedFlowId && !surfaces.ledgerActive ? { clearFlow } : {}),
+      ...(selectedFlowId && !surfaces.ledgerActive ? { escapeFlow } : {}),
       ...(canKeepPatch ? { acceptPatch } : {}),
       ...(canRevertPatch ? { revertPatch } : {}),
     }),
@@ -193,7 +193,7 @@ export const useWorkspaceCommands = (
       surfaces.ledgerActive,
       selectedFlowId,
       toggleCanvasLens,
-      clearFlow,
+      escapeFlow,
     ],
   );
 

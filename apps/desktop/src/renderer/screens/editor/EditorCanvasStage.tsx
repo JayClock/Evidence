@@ -126,7 +126,10 @@ export const EditorCanvasStage = ({
   } = modeling;
   const { pause, activeWhatIfFocus } = playback.story;
   const whatIfFocus =
-    activeWhatIfFocus === dismissedWhatIfFocus ? null : activeWhatIfFocus;
+    state.selection.kind === 'none' &&
+    activeWhatIfFocus !== dismissedWhatIfFocus
+      ? activeWhatIfFocus
+      : null;
   const activeFocus = useMemo(
     () => whatIfFocus ?? focusOfSelection(state.selection) ?? canvasFocus,
     [state.selection, whatIfFocus],
@@ -387,10 +390,7 @@ export const EditorCanvasStage = ({
               onQuickMutate={quickMutate}
               onDispatchIntent={modelActionsBlocked ? undefined : ask}
               onViewLedger={() => surfaces.workspaceView.setSurface('ledger')}
-              onInspect={() => {
-                surfaces.expandRightRail();
-                surfaces.setStoryTab('inspector');
-              }}
+              onInspect={surfaces.expandRightRail}
               document={state.document}
               viewMode={viewMode}
               selection={state.selection}
@@ -403,6 +403,7 @@ export const EditorCanvasStage = ({
               onSelectFlowStep={playback.chooseStep}
               onPreviewFlowStep={surfaces.setPreviewFlowStep}
               onClearFlow={surfaces.clearFlow}
+              onEscapeFlow={surfaces.escapeFlow}
               focusRequest={focusRequest}
               zoomCommand={zoomCommand}
               viewportMemory={canvasMemory}

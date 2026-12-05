@@ -58,7 +58,6 @@ export const useCanvasNavigation = (
     setPreviewFlowStep,
     setContextCollapsed,
     workspaceView: { returnToGraph },
-    setStoryTab,
   } = surfaces;
   const focusedContractId = useMemo(() => {
     if (
@@ -239,9 +238,9 @@ export const useCanvasNavigation = (
   const focusNode = useCallback(
     (nodeId: string, aboveAiDock = false) => {
       revealOwners(nodeId);
-      if (selectedFlowId) setStoryTab('inspector');
       if (scope !== null && !scope.nodeIds.has(nodeId)) setSelectedScope(null);
       state.session.select(nodeId);
+      if (selectedFlowId !== null) expandRightRail();
       tokenRef.current += 1;
       setFocusRequest({ nodeId, token: tokenRef.current, aboveAiDock });
     },
@@ -249,7 +248,7 @@ export const useCanvasNavigation = (
       state.session,
       scope,
       selectedFlowId,
-      setStoryTab,
+      expandRightRail,
       revealOwners,
       setSelectedScope,
     ],
@@ -261,10 +260,19 @@ export const useCanvasNavigation = (
       revealOwners(edgeId);
       if (scope !== null && !scope.edgeIds.has(edgeId)) setSelectedScope(null);
       state.session.selectEdge(edgeId);
+      if (selectedFlowId !== null) expandRightRail();
       tokenRef.current += 1;
       setFocusRequest({ nodeId: edgeId, token: tokenRef.current, aboveAiDock });
     },
-    [revealOwners, scope, setSelectedScope, state.graph, state.session],
+    [
+      expandRightRail,
+      revealOwners,
+      scope,
+      selectedFlowId,
+      setSelectedScope,
+      state.graph,
+      state.session,
+    ],
   );
 
   const focusInquiry = useCallback(
@@ -281,6 +289,7 @@ export const useCanvasNavigation = (
       }
       const session = state.session;
       session.selectNodes(nodeIds);
+      if (selectedFlowId !== null) expandRightRail();
       if (scope && outsideScope(session.getSelection(), scope))
         setSelectedScope(null);
       nodeIds.forEach(revealOwners);
@@ -290,6 +299,8 @@ export const useCanvasNavigation = (
     [
       focusEdge,
       focusNode,
+      expandRightRail,
+      selectedFlowId,
       state.graph,
       state.session,
       scope,
@@ -330,17 +341,21 @@ export const useCanvasNavigation = (
       const target = resolveIssueTarget(issue);
       if (target === null) return;
       revealOwners(target.id);
-      if (selectedFlowId) setStoryTab('inspector');
       if (target.kind === 'node') {
         if (scope !== null && !scope.nodeIds.has(target.id))
           setSelectedScope(null);
         state.session.selectAttribute(target.id, target.attributeName);
-        if (target.attributeName !== null && !ledgerActive) expandRightRail();
+        if (
+          !ledgerActive &&
+          (selectedFlowId !== null || target.attributeName !== null)
+        )
+          expandRightRail();
       } else {
         setSelectedScope(null);
-        if (state.graph.getRelationship(target.id))
+        if (state.graph.getRelationship(target.id)) {
           state.session.selectEdge(target.id);
-        else if (ledgerActive) state.session.clearSelection();
+          if (selectedFlowId !== null && !ledgerActive) expandRightRail();
+        } else if (ledgerActive) state.session.clearSelection();
       }
       tokenRef.current += 1;
       setFocusRequest({ nodeId: target.id, token: tokenRef.current });
@@ -348,7 +363,6 @@ export const useCanvasNavigation = (
     },
     [
       selectedFlowId,
-      setStoryTab,
       expandRightRail,
       ledgerActive,
       resolveIssueTarget,

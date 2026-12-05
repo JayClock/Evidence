@@ -191,9 +191,7 @@ const EditorWorkspace = ({
     <DevOverlayProvider
       graph={state.graph}
       enabled={surfaces.canvasLens === 'engineering'}
-      suspended={
-        navigation.flowHighlight !== null || patchReview.review !== null
-      }
+      suspended={patchReview.review !== null}
       stale={delivery.stale}
       topology={delivery.analysis?.preview}
       routes={delivery.analysis?.reviewRoutes}

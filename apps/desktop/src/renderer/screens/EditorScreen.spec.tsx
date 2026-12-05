@@ -172,7 +172,8 @@ describe('EditorScreen', () => {
     expect(
       within(canvas).queryByRole('group', { name: '当前业务流' }),
     ).toBeNull();
-    expect(node).toHaveAttribute('aria-pressed', 'true');
+    expect(node).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('region', { name: '模型总览' })).toBeVisible();
     expect(api.calls.persistence).toHaveLength(0);
   });
 

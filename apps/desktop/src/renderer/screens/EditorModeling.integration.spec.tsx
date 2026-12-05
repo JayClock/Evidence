@@ -766,9 +766,9 @@ describe('Editor modeling and patch review', () => {
     expect(
       await story.findByRole('heading', { name: '如果这一步没按约定发生？' }),
     ).toHaveFocus();
-    expect(
-      story.getByRole('tab', { name: '剧情演进', selected: true }),
-    ).toBeVisible();
+    expect(story.getByRole('article', { name: '业务单据' })).toHaveTextContent(
+      '交付请求',
+    );
     expect(
       screen.getByRole('region', { name: '当前步叙事' }),
     ).toHaveTextContent('交付请求');

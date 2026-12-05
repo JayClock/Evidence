@@ -7,9 +7,12 @@ import {
 } from 'react';
 import type { ImperativePanelHandle } from 'react-resizable-panels';
 import type { CameraFollowMode } from '@evidence-poc/evidence-canvas-interaction';
-import type { ModelSession } from '@evidence-poc/evidence-model-core';
+import {
+  businessStorySteps,
+  resolveStorySteps,
+  type ModelSession,
+} from '@evidence-poc/evidence-model-core';
 import { toast } from '@evidence-poc/desktop-ui-kit';
-import type { StoryView } from '@evidence-poc/desktop-feature-story';
 import {
   type CanvasViewMode,
   type CanvasViewportMemory,
@@ -21,6 +24,24 @@ export type CanvasLens = 'business' | 'engineering';
 const lensStorageKey = 'evidence.canvas.lens';
 const canvasLensOf = (value: string | null): CanvasLens =>
   value === 'engineering' ? 'engineering' : 'business';
+
+const stepWorkObject = (
+  session: ModelSession,
+  flowId: string,
+  step: number,
+) => {
+  const document = session.getDocument();
+  try {
+    return (
+      businessStorySteps(resolveStorySteps(document, flowId), document.stories)[
+        step - 1
+      ]?.workObjectRef ?? null
+    );
+  } catch {
+    // A draft can remove the flow or its fork anchor between interactions.
+    return null;
+  }
+};
 
 export const useEditorSurfaces = (session: ModelSession) => {
   const canvasStageRef = useRef<HTMLDivElement>(null);
@@ -65,26 +86,45 @@ export const useEditorSurfaces = (session: ModelSession) => {
       return 'business';
     }
   });
-  useEffect(() => {
-    const syncLens = (event: StorageEvent) => {
-      if (event.key === lensStorageKey || event.key === null)
-        setCanvasLens(canvasLensOf(event.newValue));
-    };
-    window.addEventListener('storage', syncLens);
-    return () => window.removeEventListener('storage', syncLens);
-  }, []);
-  const toggleCanvasLens = useCallback(() => {
-    const next = canvasLens === 'business' ? 'engineering' : 'business';
-    setCanvasLens(next);
-    try {
-      localStorage.setItem(lensStorageKey, next);
-    } catch {
-      /* The canvas remains usable without local storage. */
-    }
-  }, [canvasLens]);
   const [selectedScope, setSelectedScope] = useState<string | null>(null);
   const [selectedFlowId, setSelectedFlowId] = useState<string | null>(null);
   const [activeFlowStep, setActiveFlowStep] = useState<number | null>(null);
+  const applyCanvasLens = useCallback(
+    (next: CanvasLens) => {
+      if (next === canvasLens) return;
+      setCanvasLens(next);
+      if (selectedFlowId === null) return;
+      if (next === 'business') session.clearSelection();
+      else if (
+        activeFlowStep !== null &&
+        session.getSelection().kind === 'none'
+      )
+        session.select(stepWorkObject(session, selectedFlowId, activeFlowStep));
+    },
+    [activeFlowStep, canvasLens, selectedFlowId, session],
+  );
+  useEffect(() => {
+    const syncLens = (event: StorageEvent) => {
+      if (event.key === lensStorageKey || event.key === null)
+        applyCanvasLens(canvasLensOf(event.newValue));
+    };
+    window.addEventListener('storage', syncLens);
+    return () => window.removeEventListener('storage', syncLens);
+  }, [applyCanvasLens]);
+  const setCanvasLensDirect = useCallback(
+    (next: CanvasLens) => {
+      applyCanvasLens(next);
+      try {
+        localStorage.setItem(lensStorageKey, next);
+      } catch {
+        /* The canvas remains usable without local storage. */
+      }
+    },
+    [applyCanvasLens],
+  );
+  const toggleCanvasLens = useCallback(() => {
+    setCanvasLensDirect(canvasLens === 'business' ? 'engineering' : 'business');
+  }, [canvasLens, setCanvasLensDirect]);
   const [previewFlowStep, setPreviewFlowStep] = useState<number | null>(null);
   const [collapsedContextIds, setCollapsedContextIds] = useState<
     ReadonlySet<string>
@@ -103,11 +143,20 @@ export const useEditorSurfaces = (session: ModelSession) => {
   const canvasMemory = useRef<CanvasViewportMemory['current']>(null);
   const workspaceView = useWorkspaceViewMode(allowModelAction);
   const ledgerActive = workspaceView.surface === 'ledger';
-  const [storyTab, setStoryTab] = useState<StoryView>('evolution');
   const [focusWhatIf, setFocusWhatIf] = useState(false);
   const clearWhatIfFocus = useCallback(() => setFocusWhatIf(false), []);
   const [cameraFollowMode, setCameraFollowMode] =
     useState<CameraFollowMode>('auto');
+  // Apply selection only at a flow transition so later inspection, clearing,
+  // and document reloads can leave their own selection in place.
+  const selectForFlowStep = useCallback(
+    (id: string, step: number | null) => {
+      if (canvasLens === 'engineering' && step !== null)
+        session.select(stepWorkObject(session, id, step));
+      else session.clearSelection();
+    },
+    [canvasLens, session],
+  );
   const selectFlow = useCallback(
     (id: string | null, step: number | null = null) => {
       setFocusWhatIf(false);
@@ -115,15 +164,24 @@ export const useEditorSurfaces = (session: ModelSession) => {
       setActiveFlowStep(step);
       setPreviewFlowStep(null);
       setCameraFollowMode('auto');
-      setStoryTab('evolution');
+      if (id !== null) selectForFlowStep(id, step);
     },
-    [],
+    [selectForFlowStep],
   );
-  const selectFlowStep = useCallback((step: number | null) => {
-    setActiveFlowStep(step);
-    setPreviewFlowStep(null);
-  }, []);
+  const selectFlowStep = useCallback(
+    (step: number | null) => {
+      setActiveFlowStep(step);
+      setPreviewFlowStep(null);
+      if (selectedFlowId !== null) selectForFlowStep(selectedFlowId, step);
+    },
+    [selectedFlowId, selectForFlowStep],
+  );
   const clearFlow = useCallback(() => selectFlow(null), [selectFlow]);
+  const escapeFlow = useCallback(() => {
+    if (canvasLens === 'business' && session.getSelection().kind !== 'none')
+      session.clearSelection();
+    else clearFlow();
+  }, [canvasLens, clearFlow, session]);
   const rightRail = useRef<ImperativePanelHandle>(null);
   const workspaceRef = useRef<HTMLDivElement>(null);
   const returnToCanvas = useCallback(() => {
@@ -143,9 +201,10 @@ export const useEditorSurfaces = (session: ModelSession) => {
   }, []);
   const openWhatIf = useCallback(() => {
     expandRightRail();
-    setStoryTab('evolution');
+    if (canvasLens === 'engineering') setCanvasLensDirect('business');
+    if (session.getSelection().kind !== 'none') session.clearSelection();
     setFocusWhatIf(true);
-  }, [expandRightRail]);
+  }, [canvasLens, expandRightRail, session, setCanvasLensDirect]);
   const toggleRightRail = useCallback(() => {
     if (!expandRightRail()) rightRail.current?.collapse();
   }, [expandRightRail]);
@@ -168,6 +227,7 @@ export const useEditorSurfaces = (session: ModelSession) => {
     selectedFlowId,
     selectFlow,
     clearFlow,
+    escapeFlow,
     activeFlowStep,
     selectFlowStep,
     previewFlowStep,
@@ -177,11 +237,9 @@ export const useEditorSurfaces = (session: ModelSession) => {
     canvasMemory,
     workspaceView,
     ledgerActive,
-    storyTab,
     openWhatIf,
     focusWhatIf,
     clearWhatIfFocus,
-    setStoryTab,
     cameraFollowMode,
     setCameraFollowMode,
     rightRail,

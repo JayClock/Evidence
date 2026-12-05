@@ -212,8 +212,6 @@ export const useEditorModeling = (
           session.selectNodes(focus.nodeIds);
       } else if (focus.kind === 'what_if') {
         if (!graph.getEntity(focus.entityId)) return false;
-        if (!matchesCanvasFocus(focus, session.getSelection()))
-          session.select(focus.entityId);
         setDismissedWhatIfFocus(null);
       } else if (focus.kind === 'relationship') {
         if (!graph.getRelationship(focus.edgeId)) return false;

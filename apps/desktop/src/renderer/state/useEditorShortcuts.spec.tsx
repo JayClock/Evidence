@@ -191,12 +191,12 @@ describe('useEditorShortcuts', () => {
     expect(handlers.redo).toHaveBeenCalledTimes(1);
   });
 
-  it('exits story playback on Escape without clearing the selection', () => {
-    const handlers = setup({ clearFlow: vi.fn(), clearSelection: vi.fn() });
+  it('delegates Escape to the active flow', () => {
+    const handlers = setup({ escapeFlow: vi.fn(), clearSelection: vi.fn() });
 
     fireEvent.keyDown(window, { key: 'Escape' });
 
-    expect(handlers.clearFlow).toHaveBeenCalledTimes(1);
+    expect(handlers.escapeFlow).toHaveBeenCalledTimes(1);
     expect(handlers.clearSelection).not.toHaveBeenCalled();
   });
 

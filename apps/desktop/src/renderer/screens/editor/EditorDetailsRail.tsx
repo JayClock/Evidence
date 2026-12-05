@@ -38,8 +38,7 @@ export const EditorDetailsRail = ({
 }) => {
   const {
     selectedFlowId,
-    storyTab,
-    setStoryTab,
+    canvasLens,
     ledgerActive,
     rightRailCollapsed,
     returnToCanvas,
@@ -47,9 +46,62 @@ export const EditorDetailsRail = ({
   const { ai, modelActionsBlocked, patchReview, dispatchIntent, threadOpen } =
     modeling;
   if (ledgerActive) return null;
+  const showInspector =
+    selectedFlowId === null ||
+    canvasLens === 'engineering' ||
+    state.selection.kind !== 'none';
+  if (!showInspector) {
+    return (
+      <StoryDrawer
+        aiConfigured={ai?.aiConfigured}
+        onConfigureAi={ai?.openSettings}
+        flowTitle={
+          state.document.stories.find((story) => story.id === selectedFlowId)
+            ?.title
+        }
+        focusWhatIf={surfaces.focusWhatIf}
+        onWhatIfFocused={surfaces.clearWhatIfFocus}
+        onInspectWorkObject={(nodeId) => {
+          state.session.select(nodeId);
+          surfaces.expandRightRail();
+        }}
+        collapsed={rightRailCollapsed}
+        onOpenBranchEntity={revealOnGraph}
+        onDiscussWhatIf={
+          modelActionsBlocked
+            ? undefined
+            : (focus) => {
+                void dispatchIntent({ focus });
+              }
+        }
+        playback={story}
+        reviewPending={patchReview.review !== null}
+        pendingPersistence={state.persistence.kind !== 'persisted'}
+        externalConflict={state.persistence.kind === 'conflict'}
+      />
+    );
+  }
   const header = resolveInspectorHeaderMeta(state.selection, state.graph);
-  const inspector = (
-    <>
+  return (
+    <InspectorShell
+      title={header.title}
+      moreActions={
+        quickMutate &&
+        header.deleteLabel && (
+          <DropdownMenuItem
+            className="text-destructive"
+            onSelect={() => quickMutate.deleteSelection(state.selection)}
+          >
+            {header.deleteLabel}
+          </DropdownMenuItem>
+        )
+      }
+      collapsed={rightRailCollapsed}
+      onReturnToCanvas={returnToCanvas}
+      returnOnEscape={
+        selectedFlowId === null && patchReview.review === null && !threadOpen
+      }
+    >
       {selectionError && (
         <p role="alert" className="p-2 text-xs text-destructive">
           {selectionError}
@@ -80,54 +132,6 @@ export const EditorDetailsRail = ({
         }
         onSelectNode={revealOnGraph}
       />
-    </>
-  );
-  return selectedFlowId !== null ? (
-    <StoryDrawer
-      aiConfigured={ai?.aiConfigured}
-      onConfigureAi={ai?.openSettings}
-      flowTitle={
-        state.document.stories.find((story) => story.id === selectedFlowId)
-          ?.title
-      }
-      view={storyTab}
-      onViewChange={setStoryTab}
-      focusWhatIf={surfaces.focusWhatIf}
-      onWhatIfFocused={surfaces.clearWhatIfFocus}
-      inspectorContent={inspector}
-      collapsed={rightRailCollapsed}
-      onOpenBranchEntity={revealOnGraph}
-      onDiscussWhatIf={
-        modelActionsBlocked
-          ? undefined
-          : (focus) => {
-              void dispatchIntent({ focus });
-            }
-      }
-      playback={story}
-      reviewPending={patchReview.review !== null}
-      pendingPersistence={state.persistence.kind !== 'persisted'}
-      externalConflict={state.persistence.kind === 'conflict'}
-    />
-  ) : (
-    <InspectorShell
-      title={header.title}
-      moreActions={
-        quickMutate &&
-        header.deleteLabel && (
-          <DropdownMenuItem
-            className="text-destructive"
-            onSelect={() => quickMutate.deleteSelection(state.selection)}
-          >
-            {header.deleteLabel}
-          </DropdownMenuItem>
-        )
-      }
-      collapsed={rightRailCollapsed}
-      onReturnToCanvas={returnToCanvas}
-      returnOnEscape={patchReview.review === null && !threadOpen}
-    >
-      {inspector}
     </InspectorShell>
   );
 };

@@ -1,6 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { useState } from 'react';
 import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
 import { projectStoryFacts } from '@evidence-poc/evidence-agent/browser';
 import {
@@ -16,7 +15,6 @@ import {
 } from '../../state/useStoryPlayback';
 import { createDesktopStoryFixture } from '@evidence-poc/desktop-testing/story';
 import { StoryDrawer } from './StoryDrawer';
-import type { StoryView } from './StoryDrawer';
 
 const setup = async ({
   empty = false,
@@ -86,10 +84,10 @@ const setup = async ({
     });
   }
   const onOpenBranchEntity = vi.fn();
+  const onInspectWorkObject = vi.fn();
   const onDiscussWhatIf = vi.fn();
   const onConfigureAi = vi.fn();
   const Harness = () => {
-    const [tab, setTab] = useState<StoryView>('evolution');
     const playback = useStoryPlayback({
       api: window.evidenceAPI.story,
       rootPath: '/models/test',
@@ -105,10 +103,8 @@ const setup = async ({
           {playback.isPlaying ? '暂停播放' : '自动播放'}
         </button>
         <StoryDrawer
-          view={tab}
-          onViewChange={setTab}
-          inspectorContent={<p>采购协议属性</p>}
           playback={drawerPlayback(playback)}
+          onInspectWorkObject={onInspectWorkObject}
           aiConfigured={aiConfigured}
           onConfigureAi={onConfigureAi}
           onOpenBranchEntity={onOpenBranchEntity}
@@ -126,12 +122,11 @@ const setup = async ({
   });
   return {
     flow,
+    onInspectWorkObject,
     onDiscussWhatIf,
     onConfigureAi,
   };
 };
-const selectTab = (name: '剧情演进' | '节点详情') =>
-  fireEvent.mouseDown(screen.getByRole('tab', { name }), { button: 0 });
 afterEach(() => {
   vi.useRealTimers();
 });
@@ -158,9 +153,9 @@ describe('StoryDrawer', () => {
       sourceRef: confirmation.entityId,
       targetRef: 'receipt-role',
     });
-    const { flow } = await setup({ model });
-    expect(screen.getByRole('tabpanel', { name: '剧情演进' })).toBeVisible();
-    expect(screen.getAllByRole('tab')).toHaveLength(2);
+    const { flow, onInspectWorkObject } = await setup({ model });
+    expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
+    expect(screen.queryByRole('tablist')).toBeNull();
     expect(
       screen.queryByRole('button', { name: '技术验证与规则求值' }),
     ).toBeNull();
@@ -203,12 +198,12 @@ describe('StoryDrawer', () => {
         { name: /扮演《验收凭据》/ },
       ),
     ).toBeVisible();
-    fireEvent.mouseDown(screen.getByRole('tab', { name: '节点详情' }), {
-      button: 0,
-    });
-    expect(
-      screen.getByRole('tabpanel', { name: '节点详情' }),
-    ).toHaveTextContent('采购协议属性');
+    fireEvent.click(
+      screen.getByRole('button', { name: '查看《交付确认》模型定义' }),
+    );
+    expect(onInspectWorkObject).toHaveBeenCalledExactlyOnceWith(
+      confirmation.entityId,
+    );
   });
 
   it('hides What-If on a step with no target and opens an existing fork directly at its first authored step', async () => {
@@ -233,19 +228,7 @@ describe('StoryDrawer', () => {
     );
   });
 
-  it('switches views with the arrow keys and keeps focus on the selected tab', async () => {
-    await setup();
-    const script = screen.getByRole('tab', { name: '剧情演进' });
-    act(() => script.focus());
-    fireEvent.keyDown(script, { key: 'ArrowRight' });
-    await act(async () => vi.advanceTimersByTimeAsync(0));
-    expect(
-      screen.getByRole('tab', { name: '节点详情', selected: true }),
-    ).toHaveFocus();
-    expect(screen.getByRole('tabpanel', { name: '节点详情' })).toBeVisible();
-  });
-
-  it('keeps the selected What-If trigger while inspecting a node and dispatches it to the shared conversation', async () => {
+  it('dispatches the selected What-If trigger to the shared conversation', async () => {
     const { onDiscussWhatIf } = await setup({ noRules: true });
     fireEvent.click(screen.getByRole('button', { name: /下一步/ }));
     const sandbox = within(
@@ -258,13 +241,6 @@ describe('StoryDrawer', () => {
     expect(late).toHaveAccessibleDescription(/之后才提交《交付确认》/);
     fireEvent.click(late);
     expect(late).toHaveAttribute('aria-pressed', 'true');
-    selectTab('节点详情');
-    expect(screen.getByRole('tabpanel', { name: '节点详情' })).toBeVisible();
-    selectTab('剧情演进');
-    expect(screen.getByRole('button', { name: /^超时后才/ })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
     const discuss = screen.getByRole('button', {
       name: '和 AI 一起续写异常分支',
     });
@@ -532,10 +508,7 @@ describe('StoryDrawer', () => {
       agreement.getByRole('button', { name: '放映「仲裁移交凭证」' }),
     );
     await act(async () => vi.advanceTimersByTimeAsync(STORY_REFRESH_DELAY));
-    expect(
-      screen.getByRole('tab', { name: '剧情演进', selected: true }),
-    ).toHaveFocus();
-    expect(screen.getByRole('tabpanel', { name: '剧情演进' })).toBeVisible();
+    expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
     expect(
       screen.getByRole('note', { name: '违约处置分支说明' }),
     ).toHaveTextContent('由第 2 步《交付请求》触发');
@@ -573,7 +546,7 @@ describe('StoryDrawer', () => {
 
   it('only offers scene actions once a story has steps', async () => {
     await setup({ empty: true });
-    expect(screen.getByRole('tab', { name: '节点详情' })).toBeVisible();
+    expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
     expect(screen.queryByRole('article', { name: '本幕叙事' })).toBeNull();
   });
 });

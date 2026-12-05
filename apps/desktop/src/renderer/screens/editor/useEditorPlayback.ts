@@ -20,6 +20,7 @@ export const useEditorPlayback = (
   const { project } = state;
   const {
     ledgerActive,
+    canvasLens,
     selectedFlowId,
     activeFlowStep,
     selectFlow: setFlow,
@@ -164,11 +165,14 @@ export const useEditorPlayback = (
   );
   const chooseStep = useCallback(
     (sequence: number | null) => {
-      if (sequence !== null && blockedScenes.has(sequence)) return;
+      if (sequence !== null && blockedScenes.has(sequence)) {
+        if (canvasLens === 'business') selectFlowStep(activeFlowStep);
+        return;
+      }
       pause();
       selectFlowStep(sequence);
     },
-    [blockedScenes, pause, selectFlowStep],
+    [activeFlowStep, blockedScenes, canvasLens, pause, selectFlowStep],
   );
   const anchor = story.forkedFrom;
   const parent =
