@@ -227,12 +227,14 @@ describe('shared model tool registry', () => {
       matchedIssueCount: 3,
       issues: [{ id: `vacant_responsibility:${id}`, targetNodeId: id }],
     });
-    expect(
-      (await scan.run({ issueId: `temporal_semantic_mismatch:${id}` })).value,
-    ).toMatchObject({
+    const recheck = await scan.run({
+      issueId: `temporal_semantic_mismatch:${id}`,
+    });
+    expect(recheck.value).toMatchObject({
       matchedIssueCount: 1,
       issues: [{ code: 'temporal_semantic_mismatch' }],
     });
+    expect(recheck.value).not.toHaveProperty('hint');
     session.dispatch({
       operator: 'delete_entities',
       input: { entityIds: [id] },
@@ -245,6 +247,30 @@ describe('shared model tool registry', () => {
       issues: [],
     });
     expect(applyModelPatch).not.toHaveBeenCalled();
+  });
+
+  it('treats null scan parameters like omitted parameters', async () => {
+    const { tool } = setup(createProcurementModel());
+    const scan = tool(names.scanModelHealth);
+    const { value } = await scan.run({});
+    expect(value).toMatchObject({
+      issues: expect.arrayContaining([expect.anything()]),
+    });
+    expect((await scan.run({ issueId: null, limit: null })).value).toEqual(value);
+  });
+
+  it('suggests a full scan when an issue ID does not match any existing finding', async () => {
+    const { tool } = setup(createProcurementModel());
+    const { text, value } = await tool(names.scanModelHealth).run({
+      issueId: 'all',
+    });
+    expect(value).toMatchObject({
+      totalIssueCount: expect.any(Number),
+      matchedIssueCount: 0,
+      issues: [],
+      hint: '未找到指定 issueId；如需查看全部发现项，请不传 issueId（或传 null）重新调用。',
+    });
+    expect(JSON.parse(text)).toEqual(value);
   });
 
   it('rejects malformed inputs before any host operation', async () => {

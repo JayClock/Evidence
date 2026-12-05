@@ -232,27 +232,47 @@ export const createModelTools = (
       name: MODEL_TOOL_NAMES.scanModelHealth,
       label: '履约建模法体检',
       description:
-        '只读检查当前模型中的权责、异常处置、标的物和跨合同协作。发现项是待澄清的线索，不是合同结论，也不阻塞保存或交付。传入 issueId 可复核指定发现项；未找到表示当前模型已无该提示。',
+        '只读检查当前模型中的权责、异常处置、标的物和跨合同协作。发现项是待澄清的线索，不是合同结论，也不阻塞保存或交付。全量体检请省略 issueId 或传 null；传入具体发现项 ID 可复核该项。',
       parameters: z
         .object({
-          issueId: z.string().trim().min(1).optional(),
-          limit: z.number().int().min(1).max(100).optional(),
+          issueId: z
+            .string()
+            .trim()
+            .min(1)
+            .nullish()
+            .describe(
+              '可选：仅复核单个具体发现项 ID 时传入；全量体检请省略或传 null，不要传 all 或通配符。',
+            ),
+          limit: z
+            .number()
+            .int()
+            .min(1)
+            .max(100)
+            .nullish()
+            .describe('可选：最多返回的发现项条数，默认 20。'),
         })
         .strict(),
       readOnly: true,
-      run: async ({ issueId, limit = 20 }) => {
+      run: async ({ issueId, limit }) => {
         const report = inspectModelHealth(
           createDomainGraph(await ports.loadDocument()),
         );
         const matches =
-          issueId === undefined
+          issueId == null
             ? report.issues
             : report.issues.filter(({ id }) => id === issueId);
         const value = {
           ...report,
           totalIssueCount: report.issues.length,
           matchedIssueCount: matches.length,
-          issues: matches.slice(0, limit),
+          issues: matches.slice(0, limit ?? 20),
+          ...(issueId != null &&
+          matches.length === 0 &&
+          report.issues.length > 0
+            ? {
+                hint: '未找到指定 issueId；如需查看全部发现项，请不传 issueId（或传 null）重新调用。',
+              }
+            : {}),
         };
         return { text: JSON.stringify(value), value };
       },

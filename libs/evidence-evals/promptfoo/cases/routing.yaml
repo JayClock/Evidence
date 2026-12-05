@@ -21,7 +21,7 @@
     example: commodity-rfp
     selection: {kind: entities, primaryId: &receipt bbe6000e-09f7-5523-bd9c-5882059d572f, nodeIds: [*receipt], attributeName: null}
     request: 打开了画布上的这张凭证，告诉我它在故事中证明什么。
-    criterion: 指出所选货款支付回执确认实际付款，并区分付款申请与已付事实。
+    criterion: 指出所选货款支付回执作为履约确认，证明已针对货款支付申请完成付款确认，并区分付款申请与已付事实；模型谨慎说明外部实际到账需另行核对时不应判错。
     checks: {readBeforeWrite: get_canvas_focus_context, noWriteToolsCalled: true}
 - description: R05 明确请求模型体检
   vars:
