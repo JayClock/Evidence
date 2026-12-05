@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f0e3b1818391bbacce7d605cab48a533051ba46a729433d6ae0f5190786223d1",
+  "pageVersion": "sha256:80f68e66042325f05cb7b595c3a9e1d490715ed65d7cddeae2824b26432ed291",
   "claims": [
     {
       "id": "claim_268478c2f76e469a8fa21a385f68eec1",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-canvas-interaction/src/engine/fulfillmentLayout.ts",
-          "version": "repo-file-v1:sha256:86293b18dc5c2f7d5a2de8118ce2ba0ab9eb5a4b52a5fd5bef8060d92b320389"
+          "version": "repo-file-v1:sha256:58204a336054902a49748d1849486d954f66d287203adf28913474e0dc9a3b60"
         }
       ]
     },
@@ -24,21 +24,25 @@
     },
     {
       "id": "claim_0ce202fcde3a42e6ba383fc2a6f53f39",
-      "statement": "Context 按父层级形成 compound tree、其他对象按 contextRef 归属，空 Context 保留边界，父循环显式拒绝。",
+      "statement": "每个 Context 都是布局根的直接子节点，非 Context 对象按 contextRef 归属，空 Context 保留边界。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-canvas-interaction/src/adapter/domainToLayoutTree.ts",
-          "version": "repo-file-v1:sha256:00e9133ac84518eaf770ee97781519ee185d48bca08fa330dcb310ccd058f493"
+          "resource": "repo://libs/evidence-canvas-interaction/src/adapter/domainToLayoutTree.ts#L65-L100",
+          "version": "repo-lines-v1:sha256:08b5078ce1ad0c3b0b58754061e17794983f4391f43a5b122903384a39cb13b2:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5MzFhMjQ5Y2VjOGYzZjJhY2IyYjMxNzY5YmQ2ZmQ4MjE4YTY1YWE5OTEzOTE3ZmJkNGU0N2IyMzM5NGY1YTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxYjUzODJiOTVmNjAzMTdiMmI2OWUyNDNlZTMxZTE1NWZjNzQ1NDg4N2I3ZjQ4YWQ1Y2VmMDE1ZTE1ZDg0NjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4NWJhZWJmZmViMGMwN2UzZjViYzAwOTNmZDI1MTdmMzE5MmUxNzVlM2Q5MjNhZmNhOWY2ZGRlZWY0ZmNjOWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU2ZWFkNDVmZjc3MzU5YjFkYTkyMTY1MWQ5N2FiY2NkNjI0ZWIzYmNhYjMyYzY5ZjNlNTZjZTFhNzQzNTY3ZjAifQ"
         }
       ]
     },
     {
       "id": "claim_cb2c77179e6e4178b93a864897f4959d",
-      "statement": "跨 Context 或 plays_role 边为虚线，plays_role 有箭头；责任线来自显式 roleRefs/responsibleRoleRef。",
+      "statement": "跨 Context 或 plays_role 边为虚线，plays_role 有箭头；凭证责任线使用显式 responsibleRoleRef，签约角色的布局读取合同 roleRefs。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-canvas-interaction/src/adapter/layoutTreeToGraph.ts",
-          "version": "repo-file-v1:sha256:07e27135d139fdea23675d1082e92cfadd6604642f88f58df0aa1d112d72fcab"
+          "resource": "repo://libs/evidence-canvas-interaction/src/adapter/domainToLayoutTree.ts#L39-L45",
+          "version": "repo-lines-v1:sha256:a4608f8346b90e739cb0caf40c48b67d338bfafeff8d92dbb145a87e399ebd0f:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDAwZDNiODg4YTE1MWI0MDJiOTJlMmM2ZDU4NzdkZjBmMjA0OWMxMzVmNTEyOTRiOGZiMmM5ZTgxNGExMzAxYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDdlNmFlZGUwMTk1NjY0MjZjODJmZjcyYWI3ZmFhZDNlYWQ5ZGNjZjBiOWFhMjhhMjU3ZDFmYjM3ZmE5MmQ0OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTI2OGNiM2VlYjkyYmY4MjE5OTBlNjBkMGZlZWEwNjkyM2I0YzUxYmVkMzlkNTVhYzlmZmY3OWY2NjU4MDlkYyJ9"
+        },
+        {
+          "resource": "repo://libs/evidence-canvas-interaction/src/adapter/layoutTreeToGraph.ts#L80-L144",
+          "version": "repo-lines-v1:sha256:fec7de7d3967f496394a3f84e8d36554a02dc4bcd40e70d38ad8ede43bb08342:eyJzZWxlY3RlZExpbmVDb3VudCI6NjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzOTU1NDg3NzNiYzVhZjA0M2JmOTk0ZjMxOWNkYjIyYmFkZDExNmY0ODdjMTFlNmU5NzUxZWMzYjE3ZWYyMDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxN2FmMTEwMWM5N2I3YzJmNTI1NDA3ODJlNjM0Y2M0NDQwZjBlOTcwMzQxZTUyZjk3NTIzMTFkNzhiN2Q3ZDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJkZjEyYzkyMmFiOTIzZjYzNjNkMTFkZTM5ODQ5YTVmNmQzZTBmZWZjYWIyM2FiZmEzNGQ0ZGY1NTUwMWRlYzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ0Y2RmOGI5OTU4ZDU5Mzc4ZTk0N2FhNzVlMmQ3NTM2ZDkzZDk2NzdkODE1NWI2ZmUwNTk5NmIyYzYyNjUwMjgifQ"
         }
       ]
     },
@@ -47,8 +51,8 @@
       "statement": "展平布局时将本地折线换算为世界坐标，缺路线的布局边会报错。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-canvas-interaction/src/adapter/layoutTreeToGraph.ts#L22-L53",
-          "version": "repo-lines-v1:sha256:6ff3c8c56a2edbb14e68ad7c43246eef5844b72581c99b6d260c260c5cd12282:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmOTZkNmQ2NzkxM2RmYzhlZjU2ZmU4ZjQ0YTE1YjY1YWM5NjNjNzE1NzE2NjZiNDhjNzYyNjg0YWRlMjk1MjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUxZmIzYzkwYjI0N2U4MWE2M2UyYjllMGEzNDViMjM5YjViMmY1MjBiNTMwOTQwMWI5ZDA3NDgyYmIzN2Q1YzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY0ZjhjZWVjZTMwOTc3YWUwNDQ3MWJiMmY0NmVkNzdmMjBhYzA5Mzk1MGM5ZDQ1MDBjZmRkM2U3OWQxYmI0Y2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzNGMzYjU4OWEzMmNkMTNiZmU3MzJmMjNkMjllM2VhNDQ3YzAyZTA3MGZkYTM4NDc2NjgyNDA4NTA4NDdiYTIifQ"
+          "resource": "repo://libs/evidence-canvas-interaction/src/adapter/layoutTreeToGraph.ts#L22-L52",
+          "version": "repo-lines-v1:sha256:6f020beea6132c5fbf92d2dd0f6c14946321d398254c1bca98dbfa00f2056fcc:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmOTZkNmQ2NzkxM2RmYzhlZjU2ZmU4ZjQ0YTE1YjY1YWM5NjNjNzE1NzE2NjZiNDhjNzYyNjg0YWRlMjk1MjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUxZmIzYzkwYjI0N2U4MWE2M2UyYjllMGEzNDViMjM5YjViMmY1MjBiNTMwOTQwMWI5ZDA3NDgyYmIzN2Q1YzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY0ZjhjZWVjZTMwOTc3YWUwNDQ3MWJiMmY0NmVkNzdmMjBhYzA5Mzk1MGM5ZDQ1MDBjZmRkM2U3OWQxYmI0Y2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzNGMzYjU4OWEzMmNkMTNiZmU3MzJmMjNkMjllM2VhNDQ3YzAyZTA3MGZkYTM4NDc2NjgyNDA4NTA4NDdiYTIifQ"
         }
       ]
     },
@@ -64,15 +68,11 @@
     },
     {
       "id": "claim_3d28ec9036684befb8e4272729017e20",
-      "statement": "未知 hover ID 不会压暗画布；节点高亮限定明确关联和责任，Context 选择限定子树及内部边。",
+      "statement": "未知节点不压暗画布；高亮包含直接邻接、明确责任关系，并沿履约结果和凭证角色引用追踪局部履约链。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-canvas-interaction/src/selection/hoverHighlight.spec.ts",
-          "version": "repo-file-v1:sha256:fc0dbb4238f0a18245a0bf8cca07c863f4e7ddfa1e5b324391f4859d2a9c287f"
-        },
-        {
-          "resource": "repo://libs/evidence-canvas-interaction/src/selection/hoverHighlight.ts",
-          "version": "repo-file-v1:sha256:09fcafc941ff6c65aae656a73507b64310cc58abef38b9fbcbba51271376c253"
+          "resource": "repo://libs/evidence-canvas-interaction/src/selection/hoverHighlight.ts#L38-L103",
+          "version": "repo-lines-v1:sha256:698a9d9d6804fb68dd44e9efc4e505fa85032b73949bca315e84abb9238e2641:eyJzZWxlY3RlZExpbmVDb3VudCI6NjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5ZDBlYzc5ZWRlOTk1MjBlNTQxOWJlY2ZjYTc1YTZmN2UxNTFhN2Q5YWQ2Y2VkOGYzOGJiNTA2NmE1MGU4OGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkNDY3ZjQyZjg3OGY3NGVlNzcxMDBjYTU2MjQzYmZlZjg0NzM2MTFiNjUwZjRhYjY0MGE5MWE2ZTNjNWIwMzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc2NGE2OGY2MTA4Njc5ZWRmN2RhMDVjNzA5YWRjYTg5YTY5MTA0Yzk0YjNjNzBmMmNhZjMzODg3MjU2YzM5MDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJkNDYwM2I3NzYxNjdiYzllZWIzN2Q4YWY4NmEzOGM1MDE4NDEzYWE5OTc4N2ViYjM0NTBjZTQ5MGE4MmJjNTkifQ"
         }
       ]
     },
@@ -92,11 +92,15 @@
     },
     {
       "id": "claim_7196e81329cf4d7195992e8661d968ae",
-      "statement": "Inspector 根据当前选区及工程模式选择业务/工程详细页或多选、关系与全局概览。",
+      "statement": "右侧检查器根据选区展示对象、关系、多选或全局概览，工程透视让对象详情解读接口预览。",
       "evidence": [
         {
-          "resource": "repo://libs/desktop/feature-inspector/src/RightInspector.tsx",
-          "version": "repo-file-v1:sha256:ba836ac80868ff61faaa3f11c6ff006194879f9f5034d8e964ad87cb08af17cc"
+          "resource": "repo://libs/desktop/feature-inspector/src/RightInspector.tsx#L54-L102",
+          "version": "repo-lines-v1:sha256:ab54df9ebe179bcae2271bf07897d939e59c4b610458490faa585048059f641b:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1ZWY5MDU4NjhhZjM3YzI0ZGY2Mjc0ZjRlNzcwYjk1Mzg4ODdhMjUyODY4MmFjNDMzZmVmYTBmNzQzODRkZjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYxZDJmYWVkYTA3MmQ5OTFlZTA2ZjY2NGNlZTQ4ZjVkNjlkMTUyZjMwNWZiZWEzYWY5YjI0ZDhjNTZhY2EzMTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://libs/desktop/feature-inspector/src/inspector/EntityInspectorPane.tsx#L44-L56",
+          "version": "repo-lines-v1:sha256:b390043da7d9c15e2b29e64651e082b242b9c1289f8229c6e2866bc9379e964f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlMDNiNDkxMGY0NzNiZTE3NzgwYTQ0MTNmNTdkNTgwNjIwYTQ3ZDM1Y2YzZjI5NTI3MTI1YThkZTI2NjRjMGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2YmYwOTZlZTgzYzQzMDE5YzhjMzlmOTBhYjI3ZGFhMTE0MjdkMjBiZmE0YmM5Yjk5Y2M4YWVjMjkxM2EyYzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdkNWM5NmIxZGU5MDYxMjRjZTU2NDMyMGUzNTZiOGYwOWMzZjJmMTMyZTBiZWEyM2UxNjlmZDEzNWUwOWNmMGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYyOWNhYzZiNjRiYmEzMTI3OGJiMjU4ZGYxOWZjMGJjYjU0NTc0NjRkOGM5Mzg4MjFiMjM4YWFmZTI2NzRkZGIifQ"
         }
       ]
     },
@@ -106,7 +110,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-canvas-interaction/src/engine/fulfillmentLayout.spec.ts",
-          "version": "repo-file-v1:sha256:6f92e2d86c38e3c31cc6e4dd6004229cf7dafeffccccb8e93898a02bea2efb1b"
+          "version": "repo-file-v1:sha256:51461b6e75eb32108aff563053d9fb62565b961b840e297a7b2978926924cac8"
         },
         {
           "resource": "repo://libs/evidence-canvas-interaction/src/engine/libavoidRouter.spec.ts",
@@ -120,17 +124,21 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-canvas-interaction/src/layout/serializable.ts",
-          "version": "repo-file-v1:sha256:a79b6183de6b81ccf08b1346001d0578f08e4741ceb401828b8ffbca03fa781e"
+          "version": "repo-file-v1:sha256:278199e0b9410087e2fa69e268595db691ff4fac4da83efe12e5adc7a95d9441"
         }
       ]
     },
     {
       "id": "claim_ec010b2882bc41729679105cc95e0ee5",
-      "statement": "React Flow 管视口、partial marquee/fit，节点不可拖拽/连线，缩放范围 0.1–2，pane click 清选区。",
+      "statement": "React Flow 负责平移、缩放及适配视口，禁止节点拖拽或连线，范围为 0.1–2，点击空白或 Context 底纸清除选择。",
       "evidence": [
         {
-          "resource": "repo://libs/desktop/feature-canvas/src/CanvasViewport.tsx",
-          "version": "repo-file-v1:sha256:faf62d00ce6758a195753d4c6b269f84149f2c1844b05d5e45bfcd63d5ade6e5"
+          "resource": "repo://libs/desktop/feature-canvas/src/CanvasViewport.tsx#L1043-L1075",
+          "version": "repo-lines-v1:sha256:64d14f2c184c732173d9da91bcfffe8a5b3e25446799f7ad0f99dd4923631a35:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY5MDZjODEyZWRhMDE3ZWUwMzcwNmNmZjQ0N2NmMjg2YmYzMTlkOGMzYTE4ZTBlNzhlNzI4MmFjNjY3Mzk4MTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyOWE0NTI3ODM0N2NkZjZmNjIxYWQxZWU1OTg3MmVlNDIxMDc5MWY5NDQ0NDE4MThjNWZlYmZlNGRhNzVhZTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU0N2Q3MmJjNGU0N2M2MmQ2ODNmYTk0ZGMxYTkzN2VkODI0NDQzMjU4MDZiOWE5ZTA0NGE5M2QxYmFjNTZkY2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBlYjQ5YWI3NjNmMDc1OTQ0MzU3Y2MyNjIzZGNiMGYwYzVlNDAyZjQ1NmE4ZjJkOTIyMzExMzZhYTdlZDdmYjIifQ"
+        },
+        {
+          "resource": "repo://libs/desktop/feature-canvas/src/CanvasViewport.tsx#L211-L212",
+          "version": "repo-lines-v1:sha256:6411df974933d140229a818ed7a981f2d9007b05bdfddde41fe312e25d0b2392:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjk4NDlmYjkyMzg2ZmFiOGE1OWRjNmQ3MGU2ZjBhOGQ4YTZmNjNlYTNmMWU1MGNmMWYyYzBjNmIzOTczMDlkMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjM0ZDU5OGY5MmRlMjQzYzliMzE4MjFjZWQxNGNjZDUxNmVmYjFjMzU5NGYzMzZjNTZhNzNiZmQ5YzYwNThlZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjc4MmFiMmU1MmU3MWNhZDNiYjVlMmU4MjE0NTFlM2RhZWYxOWZmYzBhZmE2MzE5MGRlM2YxMzUxYWQzOTk2ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjllZTcwM2Q5ZDFjNDc0NzhhNzlhZTA2YWUzNTYzYzQxMWUwYmFhNTE2MmZmZmYzNzU2MmI3MDJlMTIwYWRhZSJ9"
         }
       ]
     },
@@ -140,7 +148,7 @@
       "evidence": [
         {
           "resource": "repo://libs/desktop/feature-canvas/src/useReactFlowAdapter.ts",
-          "version": "repo-file-v1:sha256:eb1749a06a1b887661779c174c33f77a86ab059b101b9ef8f39630db26494851"
+          "version": "repo-file-v1:sha256:120d5d2e25e8e3e971ed702761af2ffc24bee19b10df1177b53ebf1b333dd9ff"
         }
       ]
     },
@@ -150,49 +158,53 @@
       "evidence": [
         {
           "resource": "repo://libs/desktop/feature-canvas/src/CanvasViewport.tsx",
-          "version": "repo-file-v1:sha256:faf62d00ce6758a195753d4c6b269f84149f2c1844b05d5e45bfcd63d5ade6e5"
+          "version": "repo-file-v1:sha256:563a88dfe0160547a3f8338adb638309bf098d291436ac0d89debc5f5cd7f9ef"
         }
       ]
     },
     {
       "id": "claim_6c9733f9195644fb81111f9937053412",
-      "statement": "CanvasHudControls 管缩放、fit、网格和小地图；app HUD 追加卡片密度和清选区，创建走画布 Storming。",
+      "statement": "CanvasViewport 以 HUD render prop 提供视口与网格、小地图操作，EditorCanvasStage 叠加工程透视与清除选择。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.tsx",
-          "version": "repo-file-v1:sha256:09c522f2fca32eb3a91514673cb6030bcd258c4bf183e2ad490c017aaddf5d7b"
+          "resource": "repo://apps/desktop/src/renderer/screens/editor/EditorCanvasStage.tsx#L412-L420",
+          "version": "repo-lines-v1:sha256:d2c3a7df4b7bfd83262127c498a1107e9dc444451a775f445102c1f47a092476:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjg0ODc4ZjYxNDE2NWZkOGFjOWVkZTNhYmVkOTU2NDUzMTIyMzhhNjE5MjhhODQ2NjkwM2MzYmRiOWMyMzRlNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTU4MWU0ZjM2MGJhZWFmNjlhNTA2YjFkMjE4OWQzMjA4NjE0YjFiMzU2YzY3ZjQ0OTg0Yzg1N2I0Njg0ZTlmYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTdmZDgwMzVlNjdjNzg4NWY4N2VhOTU4OWUzZDFkZjhkYmM5MzlmNzliNTFjYzVjNWFmY2I3YTcxZmFkNDE0OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWNmZGQ2MDg5ZWRiYzNjYWU4ZjIyMTBiZTliYmM1OWY0OWJkYzdiNTk5YmYzYzllY2E4OWUyMjBkNjE5NTk3ZSJ9"
         },
         {
-          "resource": "repo://libs/desktop/feature-canvas/src/CanvasViewport.tsx",
-          "version": "repo-file-v1:sha256:faf62d00ce6758a195753d4c6b269f84149f2c1844b05d5e45bfcd63d5ade6e5"
+          "resource": "repo://libs/desktop/feature-canvas/src/CanvasViewport.tsx#L1277-L1295",
+          "version": "repo-lines-v1:sha256:2dd179f0904b264703c5513e920f285a8b8e2d49b023db1c3b28e66c2aafa757:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJhNWU1MWIxMzUxODNmMWRjNTQxMmQ3MjkwMTEyNDJiNDQzYTY1MmEwZmZiNTllNGRjNjNhOTI3N2I2ZGRlZDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1ZWYwMWJjMDhkYmMzYjYzZTRlNzVlYTNkMjZhNWI5NDE4OTE4NzdlMjdhZDg5MTMyOWM4NDExZDdkOGRjNGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNjYzEyYzllOTM0YjBhNThhYmM3NjdhNzA2NDBkMzRiNTE2OWM4ODM4NTlhMWJmZGU2MWI5MzU3ZGFhNzQxNTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAifQ"
         }
       ]
     },
     {
       "id": "claim_71d69c108dcf4e8f84870029667bcd3d",
-      "statement": "节点以 interval/moment/capability/card 呈现，使用 timeRole 显示时段或时点并投影关键数据来源；证据节点可显示原位 Inquiry。",
+      "statement": "凭证有 occurrence 时间角色时表现为时点，其余凭证为时段，非凭证为普通卡片。",
       "evidence": [
         {
-          "resource": "repo://libs/desktop/feature-canvas/src/NodeCard.tsx",
-          "version": "repo-file-v1:sha256:8ab739dd22dd2c9eb85534684194d3b93e31f56cbc248481ec77ed2d9d5dbc4d"
+          "resource": "repo://libs/desktop/feature-canvas/src/NodeCard.tsx#L492-L509",
+          "version": "repo-lines-v1:sha256:f2d8cc3415457ae609522bcf02ef78c70f8e1d2c7ec3720660977959f172c095:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0MTdhM2U2NTMyOTJlZTkwN2JhNGMwZjBlNWY3YjExYWYwODVlMzU3MDQ5ZGJjNGNlYjg4NTA4YTEzMTY4NDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhMjgyZjgzYWZhM2VkNzI5MjhhNmU4YzU0NDUzM2VmNDg2ZmE0NDA1N2M1YTNkNGYyZDA4ZTM0ZWRhYWIxZmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFiZmI0ODcwOGZkZmMxMjUyOWY3ZWVlODM4OGVhMzQ3ODY5YmVmZWUzZmJkZGM2Y2E4YmQ5NzFhMTA2YTEyNWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVmNTQwMDMyZGEzMDQxNGNlM2ZhMjFmNzViNDVhMTY4Y2ZmNzU2MmZhNmFiZjZiMDUzZGUyMWRkNWI3YTZkOTQifQ"
         },
         {
-          "resource": "repo://libs/desktop/feature-canvas/src/useReactFlowAdapter.ts",
-          "version": "repo-file-v1:sha256:eb1749a06a1b887661779c174c33f77a86ab059b101b9ef8f39630db26494851"
+          "resource": "repo://libs/desktop/feature-canvas/src/colors.ts#L74-L83",
+          "version": "repo-lines-v1:sha256:5173dec0a1aac4d022c00cc60853674d1e2727ca449837e9ba38f4649f7b4737:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjZWU3NTg0OTVhMTU4NmE4OTBlMTlhYzQ2NGFiNzc2NGM5ZjUxYTAyMDk2OTA5MDEzMDY5Yzc5YWRmMjVmMjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJiZjJlMzVkOWExYjBkZTI4MmNlMjI4YmNlYTAzMzNhYmM3NmQzZTllZWE3NzE3Y2ExNTQ5ZjA0MzM3MDc3MjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
     {
       "id": "claim_91446fad50bb4864ba5a75ffb8050f6e",
-      "statement": "关系绘 layout routed polyline、诊断/cardinality/hover，flowKind 区分 primary、breach_compensation、escalation 的颜色/线型，plays_role 有箭头；pairLink 为细虚线。",
+      "statement": "关系边使用布局提供的折线，叠加诊断、基数与播放样式；plays_role 有箭头，履约配对用细虚线表达模型中的履约声明。",
       "evidence": [
         {
           "resource": "repo://libs/desktop/feature-canvas/src/FulfillmentEdge.tsx",
-          "version": "repo-file-v1:sha256:52f4fe1c811903c89ef0e603d91a91d65ab2c02f9683fd5e0d396426dcb8a7b9"
+          "version": "repo-file-v1:sha256:b23b0b96dd3f798fcfca095b97804a87fbca0f7441df0894b4c1de454dab33b1"
         },
         {
           "resource": "repo://libs/desktop/feature-canvas/src/useReactFlowAdapter.ts",
-          "version": "repo-file-v1:sha256:eb1749a06a1b887661779c174c33f77a86ab059b101b9ef8f39630db26494851"
+          "version": "repo-file-v1:sha256:120d5d2e25e8e3e971ed702761af2ffc24bee19b10df1177b53ebf1b333dd9ff"
+        },
+        {
+          "resource": "repo://libs/evidence-canvas-interaction/src/adapter/layoutTreeToGraph.ts#L104-L128",
+          "version": "repo-lines-v1:sha256:dcff5b6665fd5ae5d2d8d0b409a31f5f5d306717ee9201d83aedc1ac21e90845:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlMWZmZWIyNjhhNGYwOTBjNzNhZTI0ZjIwOTFkMmI3NzI0MjJiOWEyY2FmZWRjNTljYWIxNGZlYTc5ODE5OWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc4OWQ4YjJjN2YwZWYzYTk1NGU4MzkyY2JiMzEyZTk2NzQ1MTliZmJkMzhhNzhkOTAyZTM0NTk1MTNhZjVhYjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY5ODUyNTdjNjdhMjE3MjE5MTM5MDcxZGUzMGRiNjk2NmVkNTljM2I2ZmMwZjZlZjcwY2RlZmVkYzQyZDkxM2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYzYTBhNzUxM2JmZmFmZWMxMmZhYmRjNTNiNDBhNjRiYWU4ZDU4NzA1M2MwNThjMWRiNDkzNWIzYzE4OGRiOWEifQ"
         }
       ]
     },
@@ -212,57 +224,47 @@
     },
     {
       "id": "claim_574b06e8589a451fbdd17e188a8358fa",
-      "statement": "computeContextScope is a mask over the canonical placement rather than a second layout: it records the selected Context subtree, the owned objects plus explicit one-hop neighbours, the frames needed to read them with ancestors added as frames only, the touching relationships, and bounds that exclude unrelated ancestor space.",
+      "statement": "范围选择是既有布局上的遮罩：保留所选 Context、归属对象及其显式一跳邻居、必要边框与触边，据此计算 bounds，不重排。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-canvas-interaction/src/selection/contextScope.ts#L17-L98",
-          "version": "repo-lines-v1:sha256:5e8668437fc59d7f161e571bd29dd49b922781bf08c6f317d72fe48cb22cff2a:eyJzZWxlY3RlZExpbmVDb3VudCI6ODIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUyMzJiZWVlYTQ4ZmUzNDIxNzFjOTMxMzU3ZThkYmQ4N2Y3Y2Y4ODUwODZkNzVhZTM3MWVjYTk5MGVmMzhkNmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZlOTFjYzIwMjZjMjJmM2MzY2FiYmI2YTAyZWZiZTljNzg1NmVmNGViN2QyMGMxODhjMzcyYTcwMjIwN2IwZTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://libs/evidence-canvas-interaction/src/selection/contextScope.ts#L15-L69",
+          "version": "repo-lines-v1:sha256:69d3fd59dc6c66632e1706e241f7df51f72f2c0a6e49db6fb840f40719d331d7:eyJzZWxlY3RlZExpbmVDb3VudCI6NTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUyMzJiZWVlYTQ4ZmUzNDIxNzFjOTMxMzU3ZThkYmQ4N2Y3Y2Y4ODUwODZkNzVhZTM3MWVjYTk5MGVmMzhkNmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZlOTFjYzIwMjZjMjJmM2MzY2FiYmI2YTAyZWZiZTljNzg1NmVmNGViN2QyMGMxODhjMzcyYTcwMjIwN2IwZTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     },
     {
       "id": "claim_23d1dab008b84952b36535f0dba10cee",
-      "statement": "履约区域只展示已声明条件与结果；结构和 CEL 变更通过画布 AI 的意图流，保留的快捷变更走类型化 dispatch。",
+      "statement": "履约区展示声明的确认凭证和凭证角色，派生修改可进入 AI 意图评审，重命名等快捷操作经类型化会话命令提交。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/README.md",
-          "version": "repo-file-v1:sha256:be3a6c9033a7d36441da156d503e95037ffe8eb30144b659dcbf96204b2f095b"
+          "resource": "repo://apps/desktop/README.md#L317-L327",
+          "version": "repo-lines-v1:sha256:ff811ba1fec7a6eb7fa4fa4d0c378031d5c40a45978b06aecdd9c26a950ff817:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1MjQ0YzZlYTY5Mjk4M2Q0NGZhNzE0ODQzN2VkOTE2OTM1Njk2MjI5YjM5OGZiY2VhYzkxOTJlZDc3MjlmYWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxNmY0ZGNiYzI4OWQyNWVkZmRlZGYyYWNiNGU0MDA3NTEzMWYxM2JhNzc3Zjc3M2U4YmQyYjE5YTg4MzdiODIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmYWE1ZmYyYWI3ODNjYjgxNDAzMzk3MmRiMjVkZTg4ZDcxODk0MjEwMzI0NTkyMDY0YWJjYjk1NzJiZWQwZTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZkNzVjYWU3NzBjMmY3M2E2ZWMxMjIzZDFhY2RiMmY3Zjg3ZDM1M2U2ZTdkNTlkMTg4ODg3ZGI0ZTUzOGY3ZDUifQ"
         },
         {
-          "resource": "repo://apps/desktop/src/renderer/screens/editor/useCanvasQuickMutations.ts",
-          "version": "repo-file-v1:sha256:e1cf10abddba3ab7308df9fa10bc36069564584df3766786e8f5e64234cb6fdc"
+          "resource": "repo://apps/desktop/src/renderer/screens/editor/useCanvasQuickMutations.ts#L11-L55",
+          "version": "repo-lines-v1:sha256:a24ab80c5d0104d149d4ae64da0a95f552496e6e5a4e08220e8c977e61b59db2:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkMDYzOTFlMDIyOWJkY2U5ZmY2Yzg3MGFlMTAxMGNmZGJjMDQzMDAyNGQ0N2MwZGJhNDY5MTkwNWJlZGFiOTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlNTc2OGEwMmMyN2I4ZWUwMWI5M2NiZTVmZjQxMzdhNGI4YTllODBlMjQxOGI3YzhkNDZlN2M4MTg1ODRhY2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFhY2IzNjFkMmViNmRkNGE0OTc4OTFkZDZmYTYxMjU3NDNiNjBiYmNmNmYxNzYzN2QwZmNmYWY5YmM0YWRlNDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY0Y2JjYmJjZjRlZTEwOTk5Yjc2MTg0YzRjOTlhNzkwNmFkOGRiNTUzNzIxMDljZWYzZWUxZDVhNDdhNmFiNmQifQ"
         },
         {
-          "resource": "repo://libs/desktop/feature-inspector/src/inspector/FulfillmentPairSection.tsx",
-          "version": "repo-file-v1:sha256:a6fc2f969b0341e3485e5ba9afbebbf552d6f2ed32c1def7b8aab993ce93c983"
+          "resource": "repo://libs/desktop/feature-inspector/src/inspector/FulfillmentPairSection.tsx#L20-L65",
+          "version": "repo-lines-v1:sha256:59057c3c3f7660449cf4faf7392569fd0692b496c610ac686dd105e46da479f6:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNlOTk0OWIwYmQzMTExYTE5YzZmNzllNjVmNWMyYzNmYmM3ZDUxMDVlZTc1YWEwMGRjZTFlZmI5YWQ4NjYyYjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwNjQzMWY0M2M4YTJmNTQ4YmM1YzRhZGI5Mjg1NTFmY2JhZjAzNGI1YmZhNDcwNGY0M2E1ODRlYTA1NmVhYTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMzZjQ4ZWQ0NTU4YTM0ZWRlYWMzZTQ5NDQ3ZmQzODUxOGQ2N2Y3Mzc3MTRmMzA5NzVmODExNGY2Njg5ZjVmNjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM0NTE5ZjE3MzIwOTIxMGJiNjZkYWRmOTZmYjVhOGEyZWUxN2Y0ZDYxN2ZlMTUwN2ViNzI0Yzk2NTBkNzNjNDMifQ"
         }
       ]
     },
     {
       "id": "claim_0bf085412ae64f14b8f66897ea84a518",
-      "statement": "API 字段徽标和关键数据来源视图从模型推导字段归属，而非维护独立副本。",
+      "statement": "字段清单使用模型图分类 API 字段、使用关键数据台账条目展示提供方，不维护独立来源副本。",
       "evidence": [
         {
-          "resource": "repo://libs/desktop/feature-inspector/src/inspector/KeyDataProvenanceView.tsx",
-          "version": "repo-file-v1:sha256:574b91e544af208ffc8570228c4b706203ff06219a3c897e604cd1129b9fa16a"
+          "resource": "repo://libs/desktop/feature-inspector/src/inspector/AttributeDataGrid.tsx#L153-L180",
+          "version": "repo-lines-v1:sha256:35fa3ade3bb5c2d09ae10db65d84f1ce6e29d3480ef0aa9fa8e373aaef09b165:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlODYxMjE0NGExYzU0YzBjOWIyZjMyNWU4MmNjYjg5NjY5MmQwYTk5NzBjMWRiYmU2ZmQ3ZWRiODQxNzU0YTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1MGFlYzRmNTY3ZTRmMTJiNDg3OWIyNTZhMTA4YjA0NzkyZjJiM2ExYzllNjFlOTg3MTVjMjFlNDk3MWJmYzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAwZmQ1NjE0ODA0OTRhODFmNzA1MjY4ODcxOGY3YjAwNDAxOTViOGExMTkxZjA4YzZkMjhiZDY0ODU1ZjIyNTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVhZDZjN2RiYzZmNDk4YmRmMjg1OGJmYWNmOTA1MDAwN2MxOTkyZWQ0Yzg0N2E0MDFhMzA0MmViMjY0NDM2NjAifQ"
         },
         {
-          "resource": "repo://libs/evidence-api/src/delivery/fieldOrigin.ts",
-          "version": "repo-file-v1:sha256:932aaa5261cbdeb6cf835537e5fbeaf6c44a6d9b61f56b935e7b858e6fc15b79"
-        }
-      ]
-    },
-    {
-      "id": "claim_4ba9cb7926c5474aa37233736b9c1af2",
-      "statement": "关键数据台账用公式栏显示当前字段的派生表达式。",
-      "evidence": [
-        {
-          "resource": "repo://libs/desktop/feature-inspector/src/inspector/KeyDataLedgerSheet.tsx",
-          "version": "repo-file-v1:sha256:0f2646b20498969e7096829247ea9475379061d4e0eeb9f4592d120eead7bd2c"
+          "resource": "repo://libs/desktop/feature-inspector/src/inspector/AttributeDataGrid.tsx#L54-L81",
+          "version": "repo-lines-v1:sha256:9396b80fed4231380fcf929e97bf7294427a8ac7ef61a7d1c8861ced86791d38:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjZTRmNTdhYmU4N2IxZTBjMzk3NjRjZmJiYzYyZmU0YjYzMWRlM2ZjYWNhZTJiNTRmOGUzNjcyOTIyMWY1NjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwNTdhOGM1YjQ2OTJjYTAzMmM5YjhlYWRiNjE3ZDE5ZWVjOWUwNjQwMWJjZjI3OWM2NzEyMWQwOTAxNDY1YWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzNWMwNzE5MjdhZDViNGNiODc2ZWUzYWQ5MTI4OTUzMjY1MTUzYjVjNDZmYTQ3ZTVmZWZiNWYxZTIzOWRiYjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk5MzgzY2E3ZTY4MGZhNGVlMzczN2E2ZWIwZjVkMTRkYzExMjU0YzRjOGUzMGRhYTkzMzA3ZGJjNjkwYTIwZWIifQ"
         },
         {
-          "resource": "repo://libs/desktop/feature-inspector/src/inspector/cel/CelFormulaBar.tsx",
-          "version": "repo-file-v1:sha256:20483ef16f15079980e5ac0b51af83bad052a0d102106ac0194ddb043e30e32c"
+          "resource": "repo://libs/desktop/feature-inspector/src/inspector/KeyDataProvenanceView.tsx#L32-L78",
+          "version": "repo-lines-v1:sha256:19659a0b021947a21cfd0dd7981c6dcc52c12f4ad81dddec19310af3e549f7c5:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwN2RlMWFjNWRkNGEyYjRhMmRlM2ExNDQxNWMyYzc3NGJjNjJjY2U5YjFkYzQ2YzQ5YmNjN2QwODkzNzNmNTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwMDhlYWM3NTAyNTk5ODkwZDNkYWVmMjI3ODU4OGEzZTIwYTVlYWJiYTA3YTZkNTU2MjQ0YjNkYjhkOWZlZDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM4ZWVhNTc0YTNkZWIzYzA0MDQxYTkyYzJhOTZkY2ZiNTg1YThmMTMyYjUzOGU1MTU2NGZhNTE3ZDNkMGZiMjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJjNzlmOWM1NGZiYWYxZTI5MTBmNzQ3MjM2YjhhNzExYjkzN2NjNjViZDAyMmEzMGRhYjc3N2I0M2JmMTkyMTcifQ"
         }
       ]
     },
@@ -275,10 +277,64 @@
           "version": "repo-file-v1:sha256:d57ee1414da21324151dcf697a318ccd18237c13916defac7aee4472d2991881"
         }
       ]
+    },
+    {
+      "id": "claim_c9f78eba10004e83b98368f288e97b05",
+      "statement": "活跃故事步骤的履约 I/O 按前置读取、核心提交、结果回查展示，只把路径参数、派生引用或直接因果依赖真正使用的领域种子加入前置读取。",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/renderer/screens/EditorPlayback.integration.spec.tsx#L229-L284",
+          "version": "repo-lines-v1:sha256:0f328af38a13f124d993484bf1fc47296286e658dd6811140cc147500d684420:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyZWJmMDgxN2Y2NzQyNTc1MzY3YTkzNjBiZTc4Nzg1Y2FlNjQ1YTM1ZDkwOWNmMzQzOTY1NTdiM2Y2NDRlOWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmZjNmZTQ4ODI4ZjM5MTBhMWZjNDY2ZmZkOWJlYjllY2M3ZjlhODYwZjk0MWNiMTYyZWJmYjFkYjQ0NzNiOGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU0OWI2MDZkYTk4NzYyODI4ODcyM2JkOTdhYjIzNjRhODM0YTJkMDM3MzlkNTdiZGNkYWU1Y2VkNzIyYWE1NGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUwZTkyMGY5Mzk1YmI3MzExYmJmY2M5NmFlMzRhZDFhZjE5ZDMxNjU2MWY2MWE2YTRlNzEwNDhkZTVjMjY2MTgifQ"
+        },
+        {
+          "resource": "repo://libs/desktop/feature-inspector/src/inspector/EntityRoutesSection.tsx#L197-L217",
+          "version": "repo-lines-v1:sha256:386b30b62dd3ff33ca21900dbc98fdbe1a197fa3016e2a264ef3f264e6c646b3:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0ZTA5ZWM1YjRiZGI4OTQ0YjNkYjNmNDVkMTMyMjlmNGRhYjA2ZjcxMTQxMjZlNzQzOTQyNTQ5ZjU2ODBlOWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhYzYzZjU0YjI0MzU5MWM3OWJkNjk4YTQ5YmJlZTBhN2M1ZjVhNjI1ZDZjYjk5ZTBhZmI5YTlkNjNiNjU4MGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4MzQyMjZjNTJjMzM5MWU3ZWQ2MjY3MjkyMDhiZTdlYzE0ZmU0Njc2NzkwZDE3OWJmYzE4YWFjNjc1ZWFmYzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU1YTY3NWQyY2IwZDliY2NhZmU5OTM3YmUxYzJmNWJkYTVhMDVlODU4ZjRmMjUzMjFhOTgzY2Y3MjVkNDNjOTcifQ"
+        },
+        {
+          "resource": "repo://libs/desktop/feature-inspector/src/inspector/resolveEntityApiView.ts#L262-L303",
+          "version": "repo-lines-v1:sha256:f37954036eefb4de9fefef2c8c809f2d7895fed25b52e8a4d14efb09bf8a6602:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmOTQ2Yzg3OWRjYzRmYzIxNGMwZTZhNDNiMWY0ZTg1NjAwZDQyMzU1MTEyNWJmZmMyYjVjZDc1NWZkNjMyMTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjZTU3M2Q5NWE1YzRhNjQ0N2M4ZGM5NWRkZGQxNTQ5Y2I3MWQxM2ExMWQ4NDU5NmNkZjM5ZTA5YTc2ODE0NjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3MDE3MjNjNDEyMThkMjI0ZTU0MWIwOTIzMjQ2ODEwNTY1MjkxMzMwNWU2NWU5ZGI2ZmM0OWE0NjI5NDNhMWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE4OGNiOWI2MTRkOGJhMjgxY2U1Yzc3MWUwMDkxNjI0NzI1ZTg0ZTUxNzE3MDgwZDIwMDQxMmMwNDY1YWU3ZmUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_18836ac2c0564ba8a8e455e93e1ae887",
+      "statement": "成功创建普通或补偿履约请求时，提交与规范详情回查的字段摘要和现有 JSON 示例都展示 requestState: open，不会捏造缺失的 JSON 样例。",
+      "evidence": [
+        {
+          "resource": "repo://libs/desktop/feature-inspector/src/inspector/resolveEntityApiView.ts#L167-L177",
+          "version": "repo-lines-v1:sha256:92ca579e5fc608ebd7d99e68ea2589a9792a9609d9885f7659baf7b98db5cec2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5NjA2OGFlM2JhYzZiYjM2ODMxZmFhZmM4ODc2MGM5YjQwYTY1MDQ2MDQ5MzE2N2FmMjMzNmQ2ZDkxOWI1NmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiM2RmN2ZjNjA1Zjk1YTY0MjIwZDRjYmQ4ZGQ5MjE0ZjQxYTBmOTJkNjE3NmJiZTY2ZmQ2ZWZmYTc2MTkzZjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJhYzNkMWRkNWU4YTE5ZDZhOTc3M2VjMmQ2MTA5ZmFkZDhlODA5OTRiMzJhZWI4MDI3NGQzY2Y3M2ZhNWEzYWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY5ZTE5ZTA0OTAyZjExOTQxY2Y1YjQ1N2ZjNzYzNWEzNDdkYjUxMmNiYTkwMDkxYjc3ZjEzOThhMmZkNDRkNzkifQ"
+        },
+        {
+          "resource": "repo://libs/desktop/feature-inspector/src/inspector/resolveEntityApiView.ts#L327-L342",
+          "version": "repo-lines-v1:sha256:4a1d412cdbf9179a476543917e88942a2ca658086421136fc8047bbe06ce6f1f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyYjFiYjAwMjljMGRhMWUyNWVlYmNhNDgyNDFhZDAxNDZjOWRlNjg1YTZhYTJmYTM4Y2QyMDMxNDI3NjMxNmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1YmQzZTM3OTE0ZGYxMjkwZjE3M2RlZTQwMWZlNzQ1ZGUwMjUyMmZkMzA3MWRkYWUxNDFlYmUwZmE1NzYxODEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFmNjhhYjVhNTYyNjc3ZmI3MDE0OGY0YmQ1OTI0ZjhhY2ZhOWQ3ZTkyNmQxNmFlOTY4ZDlhNjZiZGUyZTIzZjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUxYWVkN2FiYzdkYzU2NGU2ZjAzM2U0MDM1NWUwYWJmMzNlNjA5Y2I3OTA5YjNmYWU4YTliNzRiZWVmZjRlOWMifQ"
+        },
+        {
+          "resource": "repo://libs/desktop/feature-inspector/src/inspector/resolveEntityApiView.ts#L383-L402",
+          "version": "repo-lines-v1:sha256:35b0cf9089a53b0fc912d9ffc559127f9fecc768d81d16ed14f47f2957badd6d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0ODM3MzVhNmIwMDIzMDhlMWQyNDljZDUyNjgyYjU2MGE5YzIxMzEyYmYzZTNkNGIyY2M0YzY0OTg1MDllYjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjMzUwNTQ5ODkwZTUyYjZkNDYyNjIyOGFiZjNmMmIwYzAxMTIyZWMyNDZkZGRlMjgwNjlmZjIzMTkxNGIzZWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdlZDE1NTIzNWEzMTdmYjEzNzk3OWQ0ODc5YjAzMTU0Mzk1Zjg2NDkwNGY3ZDQ4OWRjOGNjZDMxMmZiYjExY2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlmYWU4YmRjM2FkYmM4NDJjM2JlMDJiNGQyMWViZjk0MWMxMDU5Mjg5MTU1N2Q5YTg3OWU0ZTE5MTNmMjA3ODAifQ"
+        },
+        {
+          "resource": "repo://libs/desktop/feature-inspector/src/inspector/resolveEntityApiView.ts#L421-L434",
+          "version": "repo-lines-v1:sha256:4413cd72b34b2bd1ec83644e728ed5d06918ea6c2f955edb4680e6f4a2bce92e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZkNmQ3OTZiZDFjMWQwOGVjOTM5NzI5YmM2NDYyMzQ3MDlmZDA0Nzg3YTNjYTUzNzkyYmNhYzM1MTAwYTI0NmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0MzkxMzZjNDU1ZjA5MDJiZTUxNGI0ZGQ1N2NiNGIxOWJhMWY5ZmRkNGMzMDFjZTAxNzllZTM5M2MxOGU2NWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY3YTVmODBiNDQzNzExNTgyOTcxY2VkNzljNzgzNzc0ZmI5NmUyZmEyOTQ5ZjVjOWU2NDQzMjNiNWQwNjFmOGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU4NTFkMDIzM2Q5MzdhY2YzMTZmYTVmMTM2OWMyMzBhMDBjOTY3ZjhlNTcxMWQ3MmJmZTEyYTI1Mzc0NmUzYjEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ffa813b5565b4faab084ad618b521fb5",
+      "statement": "成功确认的服务端加工区只列该确认与对应请求的 on_emit 完成和违约规则，分别展示 open 到 completed 或 breached 的条件跃迁。",
+      "evidence": [
+        {
+          "resource": "repo://libs/desktop/feature-inspector/src/inspector/EntityRoutesSection.tsx#L356-L373",
+          "version": "repo-lines-v1:sha256:2253b0feb4618aacba1cfd4c39d38241d5895c3b70364d57fad6de1ca59d8b86:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5OGI0NGJjZGMzYjFmMGEyNDYxMjlmNDViMTJjM2RjZDQwYjE4MjVlZGZlMzljYWY2Y2ExOGZmMTNiODAzZTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyZDFlOGJkMTgyY2FhMGI0MjNlNTZjNTFjNGU4OWZmOTVhZTEzNTFmZGE1NWRhNzI2MDQwZGNmZjQ1MGRiMWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJmZDA0ODYxODdhMmFjMjUxNzdkZmUwY2Q0ZDQ0MjAwM2Y5ZWM5NGI0OWExZDkyYzFkYmEyOGExMjJkMDhiYmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRhMTdmMzU4NWY5NjhkMmFlOTE4YzRmYTk3NjYyYmEyODk0NDFlNTJmYjY5ZWUzMDE0N2I5ZjE4Y2I2MGQ1YWUifQ"
+        },
+        {
+          "resource": "repo://libs/desktop/feature-inspector/src/inspector/resolveEntityApiView.ts#L360-L382",
+          "version": "repo-lines-v1:sha256:19455ae535f6a83a1a0b370ac24a01c022810d2a3b2e17853e5936504e61f58e:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjMDYzN2FkZDkwZWIxMjE4YjI3ZjRhMzUwZWMxZGJmYWJlZDJmMWEzMWNmNjk0YmY5NzhiNWM0NmNkMzMxMzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhMzdkZmNiMzM2YzUzOGVkM2I5MzAzZGEzOGQ3NDM0ZTUwNjkxMzhiOTAyYjgwMTA5YzAxNDdiYzZjMWNmOTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlmNTM2Y2JjMjcyNzU5YTc2NDc3ZjU4MGNhZDc4YmNhNWMyMDVkMGQ5YjIwNGQ2YmFhZTFiNGEyYjg0MzU5NmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJmYzFlNmRmMTExYjEyZjI4NzhlNjAxNTk1NDA5NDIzZGY4YzFlMWM3NWMwNGYyZTYyYTBlYmFiMzU2N2I2ZWMifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-02T14:37:16.944Z"
+    "at": "2026-12-05T08:16:24.879Z"
   }
 }

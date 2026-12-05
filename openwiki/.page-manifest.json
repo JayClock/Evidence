@@ -58,11 +58,11 @@
       "completedRunId": "ab41ffd5-faaa-433e-a8f6-83ed1f8f54d3"
     },
     "/openwiki/desktop/canvas-and-inspector.md": {
-      "gitHead": "65a5500a51209adb16d5cc7249fd03f5415303dd",
-      "sourceFingerprint": "sha256:1a89b91b3c9185863de6b1443648a55757fffd3bcf36404b3a3b112b902c2dd4",
-      "pageVersion": "sha256:f0e3b1818391bbacce7d605cab48a533051ba46a729433d6ae0f5190786223d1",
+      "pageVersion": "sha256:80f68e66042325f05cb7b595c3a9e1d490715ed65d7cddeae2824b26432ed291",
       "completedBy": "pi",
-      "completedRunId": "ab41ffd5-faaa-433e-a8f6-83ed1f8f54d3"
+      "completedRunId": "7d2f428c-3afa-4090-92ed-303c2389315b",
+      "gitHead": "a3b64f16acfa0d40d22915a4fe924c3f88e36e5c",
+      "sourceFingerprint": "sha256:31423d637254aaa2f2efc0366ec793e4709c931fb33d93132b9a96a369b57b30"
     },
     "/openwiki/desktop/ingestion-and-patch-review.md": {
       "gitHead": "65a5500a51209adb16d5cc7249fd03f5415303dd",
@@ -128,11 +128,11 @@
       "completedRunId": "bd291859-0ed6-4ef0-ab75-e8237c3ad074"
     },
     "/openwiki/quickstart.md": {
+      "gitHead": "1206bd5183ba350043351552c4de97b867f18870",
+      "sourceFingerprint": "sha256:2d1c2337951d917fdfc2493ed97161c45f44d339ea889b20f7fd0769a64c76ff",
       "pageVersion": "sha256:a4be33a4b0b898bf0a0f4bc1c509f903fc9246d1cfbf004b2111d83892e1474a",
       "completedBy": "codex",
-      "completedRunId": "7fee4994-889e-4b8e-8237-6568483c16c6",
-      "gitHead": "1206bd5183ba350043351552c4de97b867f18870",
-      "sourceFingerprint": "sha256:2d1c2337951d917fdfc2493ed97161c45f44d339ea889b20f7fd0769a64c76ff"
+      "completedRunId": "7fee4994-889e-4b8e-8237-6568483c16c6"
     },
     "/openwiki/testing/agent-evaluations.md": {
       "gitHead": "29e316c397f8e0bf9fcaa270855eea0821be355d",
