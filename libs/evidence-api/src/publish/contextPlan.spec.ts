@@ -142,3 +142,46 @@ describe('context delivery', () => {
     ).toBe('ready');
   });
 });
+
+it('publishes anchored business routes when the domain contract is blocked', async () => {
+  const model = await fixture();
+  const channel = model.entities.find(({ id }) => id === sourcing)!;
+  const product = model.entities.find(({ key }) => key === 'thing.product')!;
+  const inquiry = model.entities.find(
+    (entity) =>
+      entity.category === 'evidence' &&
+      entity.kind === 'rfp' &&
+      entity.contextRef === channel.id,
+  );
+  const domain = model.entities.find(({ id }) => id === catalog);
+  if (inquiry?.category !== 'evidence' || domain?.category !== 'context')
+    throw new Error('Missing inquiry or domain');
+  inquiry.anchorRef = product.id;
+  domain.rootRefs = [product.id, '3be815af-fdec-41a3-b099-710c80ba6471'];
+  const plan = await planSelectedContexts(model);
+  expect(
+    plan.contexts.find(({ contextId }) => contextId === catalog),
+  ).toMatchObject({
+    status: 'blocked',
+    issues: expect.arrayContaining([
+      expect.objectContaining({ code: 'FM_INVALID' }),
+    ]),
+  });
+  expect(
+    plan.contexts.find(({ contextId }) => contextId === sourcing)?.status,
+  ).toBe('ready');
+  expect(
+    plan.contexts.find(({ contextId }) => contextId === procurement)?.status,
+  ).toBe('ready');
+  expect(plan.aggregate.paths['/products/{productId}']).toBeUndefined();
+  expect(
+    plan.aggregate.paths['/products/{productId}/product-inquiries']?.post,
+  ).toBeDefined();
+  expect(plan.warnings).toContainEqual(
+    expect.objectContaining({
+      code: 'API_DOMAIN_SUPPORT_UNAVAILABLE',
+      targetRef: sourcing,
+      relatedRefs: [catalog],
+    }),
+  );
+});

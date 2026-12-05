@@ -124,15 +124,25 @@ export async function planContextDelivery(
       itemByEntity.set(route.entityRef, route);
   }
   const dependencies = new Map<string, Set<string>>();
+  const domainReferences = new Map<string, Set<string>>();
   const requireContext = (consumer: string, provider: string) => {
     if (consumer === provider) return;
-    const required = dependencies.get(consumer) ?? new Set<string>();
+    const target = entities.get(provider);
+    const index =
+      target?.category === 'context' && target.kind === 'domain'
+        ? domainReferences
+        : dependencies;
+    const required = index.get(consumer) ?? new Set<string>();
     required.add(provider);
-    dependencies.set(consumer, required);
+    index.set(consumer, required);
   };
   const requireItem = (consumer: string, ref: string) => {
-    const item = itemByEntity.get(ref);
-    if (item) requireContext(consumer, item.contextRef);
+    const provider = entityOwner(ref);
+    if (
+      provider &&
+      (itemByEntity.has(ref) || entities.get(provider)?.kind === 'domain')
+    )
+      requireContext(consumer, provider);
   };
   for (const route of snapshot.routes) {
     for (const ref of new Set([
@@ -183,17 +193,15 @@ export async function planContextDelivery(
     )
       continue;
     useSocket(owner, edge.targetRef);
-    // A domain fact with an HTTP resource is an actual contract dependency.
-    const provider = itemByEntity.get(edge.targetRef);
-    if (provider && entities.get(provider.contextRef)?.kind === 'domain')
-      requireContext(owner, provider.contextRef);
+    const provider = entityOwner(edge.targetRef);
+    if (provider && entities.get(provider)?.kind === 'domain')
+      requireContext(owner, provider);
   }
   for (const rule of model.rules) {
     for (const binding of Object.values(rule.bindings)) {
       if (!('ref' in binding)) continue;
       useSocket(rule.contextRef, binding.ref);
-      const provider = itemByEntity.get(binding.ref);
-      if (provider) requireContext(rule.contextRef, provider.contextRef);
+      requireItem(rule.contextRef, binding.ref);
     }
   }
   const contextViews = contextContractsOf(snapshot);
@@ -271,9 +279,25 @@ export async function planContextDelivery(
             ...release,
             journeys: deriveJourneys(release.routes, release.affordances),
           },
-    warnings: snapshot.diagnostics.filter(
-      (issue) => issue.severity === 'warning',
-    ),
+    warnings: normalizeDiagnostics([
+      ...snapshot.diagnostics.filter((issue) => issue.severity === 'warning'),
+      ...[...ready].flatMap((id) => {
+        const unavailable = [...(domainReferences.get(id) ?? [])].filter(
+          (provider) => !ready.has(provider),
+        );
+        return unavailable.length
+          ? [
+              {
+                code: 'API_DOMAIN_SUPPORT_UNAVAILABLE',
+                severity: 'warning' as const,
+                targetRef: id,
+                relatedRefs: unavailable.sort(),
+                message: `领域只读支撑契约未发布：${unavailable.join('、')}`,
+              },
+            ]
+          : [];
+      }),
+    ]),
     contexts: contextIds.map((contextRef) => {
       const issues = normalizeDiagnostics(byContext.get(contextRef) ?? []);
       const contract = views.get(contextRef);
