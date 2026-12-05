@@ -230,7 +230,7 @@ export const EntityASTSchema = z.discriminatedUnion('category', [
 export const EntityCreationSchema = z.discriminatedUnion('category', [
   EvidenceEntitySchema.omit({ id: true }),
   ParticipantEntitySchema.omit({ id: true }),
-  RoleEntitySchema.omit({ id: true }),
+  RoleEntitySchema.omit({ id: true, capabilities: true }),
   ContextEntitySchema.omit({ id: true }),
 ]);
 export type EntityCreation = z.infer<typeof EntityCreationSchema>;

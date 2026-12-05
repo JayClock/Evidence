@@ -170,7 +170,10 @@ export function evaluateScenario(
       : {
           code: res.code,
           capabilityRef: 'capabilityRef' in res ? res.capabilityRef : undefined,
-          error: res.status === 422 ? 'INVALID_INPUT' : res.code,
+          error:
+            res.status === 422 && res.code !== 'capability.rejected'
+              ? 'INVALID_INPUT'
+              : res.code,
           failedRuleRef: res.failedRuleRef,
           message: res.message,
         };

@@ -65,7 +65,10 @@ export function createHttpDispatcher({
     headers: { 'content-type': 'application/json' },
     body: {
       code,
-      error: status === 422 ? 'INVALID_INPUT' : code,
+      error:
+        status === 422 && code !== 'capability.rejected'
+          ? 'INVALID_INPUT'
+          : code,
       ...(message && { message }),
       ...(capabilityRef && { capabilityRef }),
       ...(failedRuleRef && { failedRuleRef }),

@@ -8,6 +8,7 @@ import {
   createPaymentStory,
   createProcurementModel,
 } from '../testing/modelFixture.js';
+import type { CapabilityProvider } from './types.js';
 import { createFulfillmentRuntime } from './fulfillmentRuntime.js';
 const model = createProcurementModel();
 const [sign, request, receipt] = createPaymentStory().steps;
@@ -380,4 +381,43 @@ it('groups bound fields, validates provider results before guards, and persists 
       idempotencyKey: expect.any(String),
     }),
   );
+});
+
+it('validates required inputs before invoking, and retries a rejected operation with the same key', () => {
+  const document = createCapabilityModel();
+  const role = document.entities.find((e) => e.key === 'role.pricing');
+  if (role?.category !== 'role') throw new Error('Missing pricing contract');
+  const operation = role.capabilities![0]!;
+  operation.inputs.push({
+    ...operation.inputs[0]!,
+    name: 'price_date',
+    valueType: 'date',
+  });
+  const invoke = vi.fn<CapabilityProvider['invoke']>();
+  invoke
+    .mockReturnValueOnce({ ok: false, errorCode: 'UNAVAILABLE' })
+    .mockReturnValue({ ok: true, outputs: { units: 2, reference: 'price-a' } });
+  const adapters = { ...ports, capabilities: { invoke } };
+  const emit = { ...command, callerInputs: {} };
+  expect(
+    createFulfillmentRuntime(document, adapters).dispatch(emit),
+  ).toMatchObject({
+    status: 422,
+    code: 'input.invalid',
+  });
+  expect(invoke).not.toHaveBeenCalled();
+  const runtime = createFulfillmentRuntime(createCapabilityModel(), adapters);
+  expect(runtime.dispatch(emit)).toMatchObject({
+    status: 503,
+    capabilityRef: { retryable: true },
+  });
+  expect(runtime.dispatch(emit)).toMatchObject({ ok: true });
+  expect(invoke.mock.calls[1]![0].idempotencyKey).toEqual(
+    invoke.mock.calls[0]![0].idempotencyKey,
+  );
+  expect(runtime.dispatch(emit)).toMatchObject({
+    status: 409,
+    code: 'state.conflict',
+  });
+  expect(invoke).toHaveBeenCalledTimes(2);
 });

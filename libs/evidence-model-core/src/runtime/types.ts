@@ -5,6 +5,7 @@ export interface CapabilityInvocation {
   readonly roleRef: string;
   readonly roleKey: string;
   readonly operation: string;
+  /** Declared inputs use assembled fields, then causal parents nearest first. `as_of` reads the dispatch clock. */
   readonly inputs: Readonly<Record<string, unknown>>;
   readonly asOf: string;
   readonly idempotencyKey?: string;

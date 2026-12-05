@@ -114,6 +114,11 @@ export function invokeCapabilities(
       }
     }
     if (result?.ok === false) {
+      if (
+        typeof result.errorCode !== 'string' ||
+        (result.message !== undefined && typeof result.message !== 'string')
+      )
+        return violation('Invalid capability error response.');
       const error = contract.errors.find((e) => e.code === result.errorCode);
       if (!error)
         return violation(`Undeclared capability error '${result.errorCode}'.`);

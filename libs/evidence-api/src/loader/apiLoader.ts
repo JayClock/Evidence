@@ -79,7 +79,10 @@ export function readPublishedProjection(root: string): EvidenceApiSnapshot {
     throw new Error(
       `Invalid projection ${file}: ${issues.map((issue) => issue.message).join(', ')}`,
     );
-  return data as EvidenceApiSnapshot;
+  const snapshot = data as EvidenceApiSnapshot;
+  // Earlier v11 exports predate capability contracts. Their routes have no bindings.
+  for (const route of snapshot.routes) route.capabilities ??= [];
+  return snapshot;
 }
 
 const SEPARATORS = new Set(['.yaml', '.yml']);

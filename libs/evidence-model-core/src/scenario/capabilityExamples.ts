@@ -43,12 +43,15 @@ export function storyResponseAssertions(
     throw new Error(
       `Unknown capability rejection '${roleKey}.${operation}.${errorCode}'.`,
     );
-  return {
-    ...paths,
+  const rejection = {
     '$.code': 'capability.rejected',
     '$.capabilityRef.roleRef': contract.roleRef,
     '$.capabilityRef.operation': operation,
     '$.capabilityRef.errorCode': errorCode,
     '$.capabilityRef.retryable': error.retryable,
   };
+  for (const [path, value] of Object.entries(rejection))
+    if (Object.hasOwn(paths, path) && paths[path] !== value)
+      throw new Error(`Conflicting capability assertion '${path}'.`);
+  return { ...paths, ...rejection };
 }

@@ -5,6 +5,33 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
   "type": "object",
   "$defs": {
     "hypermediaFormat": { "enum": ["hal", "hal-forms"] },
+    "capabilityField": {
+      "type": "object",
+      "required": ["name", "label", "meaning", "valueType", "required"],
+      "properties": {
+        "name": {"type": "string"}, "label": {"type": "string"}, "meaning": {"type": "string"},
+        "valueType": {"type": "string"}, "required": {"type": "boolean"}
+      }
+    },
+    "capability": {
+      "type": "object",
+      "required": ["roleRef", "roleKey", "roleKind", "operation", "label", "description", "inputs", "outputs", "errors", "idempotency", "bindings"],
+      "properties": {
+        "roleRef": {"type": "string"}, "roleKey": {"type": "string"}, "roleKind": {"enum": ["domain", "third_party"]},
+        "operation": {"type": "string"}, "label": {"type": "string"}, "description": {"type": "string"},
+        "inputs": {"type": "array", "items": {"$ref": "#/$defs/capabilityField"}},
+        "outputs": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/capabilityField"}},
+        "errors": {"type": "array", "items": {
+          "type": "object", "required": ["code", "label", "httpStatus", "retryable"],
+          "properties": {"code": {"type": "string"}, "label": {"type": "string"}, "httpStatus": {"enum": [409,422,502,503]}, "retryable": {"type": "boolean"}}
+        }},
+        "idempotency": {"enum": ["none", "natural-key", "idempotency-key"]},
+        "bindings": {"type": "array", "minItems": 1, "items": {
+          "type": "object", "required": ["attribute", "output", "required"],
+          "properties": {"attribute": {"type": "string"}, "output": {"type": "string"}, "required": {"type": "boolean"}}
+        }}
+      }
+    },
     "breachBranch": {
       "type": "object",
       "required": ["kind", "relationshipRef", "breachedRequestRef"],
@@ -116,6 +143,7 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
           "derived": {
             "type": "array"
           },
+          "capabilities": {"type": "array", "items": {"$ref": "#/$defs/capability"}},
           "serviceValues": { "type": "array" },
           "operation": {
             "type": "object",

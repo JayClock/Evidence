@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   strictValidateDomainModel,
+  CapabilityOperationSchema,
   type RelationshipAST,
 } from '@evidence-poc/evidence-schema';
 
@@ -101,6 +102,19 @@ describe('createRelationshipMutator', () => {
         type: 'entity',
         category: 'role',
         kind,
+        ...((kind === 'domain' || kind === 'third_party') && {
+          capabilities: [
+            CapabilityOperationSchema.parse({
+              name: 'assess',
+              label,
+              description: name,
+              inputs: [],
+              outputs: [
+                { name: 'result', label, meaning: name, valueType: 'string' },
+              ],
+            }),
+          ],
+        }),
         id,
         key: `role.${kind.replace('_', '-')}`,
         name,

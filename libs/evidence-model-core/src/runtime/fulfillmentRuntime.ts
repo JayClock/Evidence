@@ -244,8 +244,7 @@ export function createFulfillmentRuntime(
       const missing = parentInstanceIds.find((id) => !instances.has(id));
       if (missing)
         return fail(422, 'input.invalid', `缺少前置用例 ${missing}。`);
-      const ancestors = lineage(parentInstanceIds);
-      const inputAncestors = lineage(parentInstanceIds, true);
+      const ancestors = lineage(parentInstanceIds, true);
       const values: Record<string, unknown> = {};
       for (const field of attributes) {
         if (field.reason === 'derived') {
@@ -269,7 +268,7 @@ export function createFulfillmentRuntime(
             : field.reason === 'service-time'
               ? asOf
               : isAttributeSourceReference(source)
-                ? inputAncestors.find((f) => f.entityRef === source.entityRef)
+                ? ancestors.find((f) => f.entityRef === source.entityRef)
                     ?.values[source.attribute]
                 : undefined;
         if (value === undefined) {
@@ -392,22 +391,33 @@ export function createFulfillmentRuntime(
           'state.conflict',
           'This action requires a breached request.',
         );
-      const id =
+      const knownId =
         command.injectedInstanceId ??
-        (typeof values.id === 'string'
-          ? values.id
-          : ports.idGenerator(entity.key, instances.size + 1));
-      if (!id || id === '.' || id === '..' || instances.has(id))
-        return fail(409, 'state.conflict', `Unavailable instance ID '${id}'.`);
+        (typeof values.id === 'string' ? values.id : undefined);
+      const checkId = (id: string) =>
+        !id || id === '.' || id === '..' || instances.has(id)
+          ? fail(409, 'state.conflict', `Unavailable instance ID '${id}'.`)
+          : undefined;
+      const conflict = knownId === undefined ? undefined : checkId(knownId);
+      if (conflict) return conflict;
       const capabilityFailure = invokeCapabilities(
         capabilityRequirements(graph, attributes),
         ports,
         command,
         values,
-        inputAncestors,
+        ancestors,
         asOf,
       );
       if (capabilityFailure) return capabilityFailure;
+      const id =
+        knownId ??
+        (typeof values.id === 'string'
+          ? values.id
+          : ports.idGenerator(entity.key, instances.size + 1));
+      if (knownId === undefined) {
+        const conflict = checkId(id);
+        if (conflict) return conflict;
+      }
       const candidate: FactInstance = {
         instanceId: id,
         entityRef,
@@ -420,7 +430,7 @@ export function createFulfillmentRuntime(
         ...(isFulfillmentRequest(entity) && { requestState: 'open' }),
       };
       const facts = [
-        ...ancestors.filter((f) => f.entityRef !== entityRef),
+        ...lineage(parentInstanceIds).filter((f) => f.entityRef !== entityRef),
         candidate,
       ];
       const triggered = graph

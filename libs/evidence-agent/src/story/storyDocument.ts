@@ -78,6 +78,18 @@ function fieldProvenance(
 ): Pick<DocumentCardField, 'origin' | 'isReference' | 'explanation'> {
   if (!entity || !attribute) return { origin: 'submitted' };
   const kind = classifyKeyDataSource(entity, attribute);
+  if (attribute.source?.kind === 'capability-output') {
+    const { roleRef, operation } = attribute.source;
+    const role = graph?.getEntity(roleRef);
+    const label =
+      role?.category === 'role' &&
+      role.capabilities?.find((op) => op.name === operation)?.label;
+    return {
+      origin: 'referenced',
+      explanation:
+        role && label ? `由${role.label}的「${label}」提供` : '由能力操作提供',
+    };
+  }
   if (kind === 'derived') {
     const rule =
       attribute.derivedByRuleRef && graph?.getRule(attribute.derivedByRuleRef);

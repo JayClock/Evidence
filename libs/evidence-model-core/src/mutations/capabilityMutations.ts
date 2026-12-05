@@ -1,3 +1,4 @@
+import { jsonValuesEqual } from '@evidence-poc/evidence-cel';
 import {
   isCapabilityRole,
   type CapabilityOperationAST,
@@ -26,7 +27,8 @@ export function defineRoleCapabilityMutator(
   const capabilities = (role.capabilities ??= []);
   const index = capabilities.findIndex((op) => op.name === operation.name);
   if (index < 0) capabilities.push(operation);
-  else capabilities[index] = operation;
+  else if (!jsonValuesEqual(capabilities[index], operation))
+    capabilities[index] = operation;
   return { createdIds: [] };
 }
 

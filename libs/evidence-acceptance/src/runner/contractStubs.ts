@@ -138,7 +138,7 @@ export async function loadStubContracts(
   );
 }
 
-/** The flow supplies explicit test clocks, service values and causal captures to real HTTP operations. */
+/** Each HTTP request replays its flow step's clock, capability results and causal captures. */
 export async function startContractStubs(
   contracts: StubContracts,
   flow: SuiteFlow,
