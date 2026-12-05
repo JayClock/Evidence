@@ -1,6 +1,552 @@
 {
   "components": {
-    "examples": {},
+    "examples": {
+      "route_read_confirmation_cargo-signoff_late-settlement_signed_1": {
+        "description": "托运方按《货物签收申请》核对封签 seal-381，向承运方签发《货主签收回执》。签收时间为8月4日 12:00（UTC）。",
+        "summary": "late-settlement#signed",
+        "value": {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}",
+              "templated": true
+            }
+          },
+          "confirmed_at": "2026-08-04T12:00:00Z",
+          "id": "late-settlement-signed",
+          "seal_id": "seal-381"
+        }
+      },
+      "route_read_confirmation_cargo-signoff_on-time-settlement_signed_2": {
+        "description": "托运方按《货物签收申请》核对封签 seal-381，向承运方签发《货主签收回执》。签收时间为8月3日 02:00（UTC）。",
+        "summary": "on-time-settlement#signed",
+        "value": {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}",
+              "templated": true
+            }
+          },
+          "confirmed_at": "2026-08-03T02:00:00Z",
+          "id": "on-time-settlement-signed",
+          "seal_id": "seal-381"
+        }
+      },
+      "route_read_confirmation_dispatch_on-time-settlement_matched_1": {
+        "description": "撮合服务商核对《撮合确认申请》，向托运方出具《平台撮合回执》。本次派车的流水号为 dispatch-381。",
+        "summary": "on-time-settlement#matched",
+        "value": {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/waybills/{contractId}/confirmations/dispatches/{dispatchId}",
+              "templated": true
+            }
+          },
+          "confirmed_at": "2026-08-01T12:00:00Z",
+          "dispatch_id": "dispatch-381",
+          "id": "on-time-settlement-matched"
+        }
+      },
+      "route_read_confirmation_freight-payment_late-settlement_paid_1": {
+        "description": "运费支付方按《运费支付申请》向结算开票方付款，并出具《运费支付回执》。回执确认本次实付800元。",
+        "summary": "late-settlement#paid",
+        "value": {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}",
+              "templated": true
+            }
+          },
+          "confirmed_at": "2026-08-04T14:00:00Z",
+          "id": "late-settlement-paid",
+          "paid_minor": 80000
+        }
+      },
+      "route_read_confirmation_freight-payment_on-time-settlement_paid_2": {
+        "description": "运费支付方按《运费支付申请》向结算开票方付款，并出具《运费支付回执》。回执确认本次实付850元。",
+        "summary": "on-time-settlement#paid",
+        "value": {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}",
+              "templated": true
+            }
+          },
+          "confirmed_at": "2026-08-03T04:00:00Z",
+          "id": "on-time-settlement-paid",
+          "paid_minor": 85000
+        }
+      },
+      "route_read_confirmation_invoice_late-settlement_issued_1": {
+        "description": "结算开票方按《运费开票申请》向运费支付方开具《运费发票》。发票号码为 INV-882，票面金额为800元。",
+        "summary": "late-settlement#issued",
+        "value": {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}",
+              "templated": true
+            }
+          },
+          "confirmed_at": "2026-08-04T16:00:00Z",
+          "id": "late-settlement-issued",
+          "invoice_number": "INV-882",
+          "invoiced_minor": 80000
+        }
+      },
+      "route_read_confirmation_invoice_on-time-settlement_issued_2": {
+        "description": "结算开票方按《运费开票申请》向运费支付方开具《运费发票》。发票号码为 INV-881，票面金额为850元。",
+        "summary": "on-time-settlement#issued",
+        "value": {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}",
+              "templated": true
+            }
+          },
+          "confirmed_at": "2026-08-03T06:00:00Z",
+          "id": "on-time-settlement-issued",
+          "invoice_number": "INV-881",
+          "invoiced_minor": 85000
+        }
+      },
+      "route_read_confirmation_loading_on-time-settlement_loaded_1": {
+        "description": "承运方按《装货申请》装货，向托运方出具《装货打卡凭证》。凭证记录了封签 seal-381 和装货时间8月1日 14:00（UTC）。",
+        "summary": "on-time-settlement#loaded",
+        "value": {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/waybills/{contractId}/confirmations/loadings/{loadingId}",
+              "templated": true
+            }
+          },
+          "confirmed_at": "2026-08-01T14:00:00Z",
+          "id": "on-time-settlement-loaded",
+          "seal_id": "seal-381"
+        }
+      },
+      "route_read_confirmation_unloading_late-settlement_arrived_1": {
+        "description": "承运方（承运司机）按《卸货送达申请》核对封签 seal-381，在8月4日 11:00（UTC）向托运方（托运货主）出具《卸货送达回执》。本次卸货比申请截止时间晚26小时，回执记为逾期2天。",
+        "summary": "late-settlement#arrived",
+        "value": {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}",
+              "templated": true
+            }
+          },
+          "confirmed_at": "2026-08-04T11:00:00Z",
+          "id": "late-settlement-arrived",
+          "late_days": 2,
+          "seal_id": "seal-381"
+        }
+      },
+      "route_read_confirmation_unloading_on-time-settlement_arrived_2": {
+        "description": "承运方按《卸货送达申请》核对封签 seal-381，在8月3日 01:00（UTC）向托运方出具《卸货送达回执》。实际卸货时间早于申请截止时间，回执记为逾期0天。",
+        "summary": "on-time-settlement#arrived",
+        "value": {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}",
+              "templated": true
+            }
+          },
+          "confirmed_at": "2026-08-03T01:00:00Z",
+          "id": "on-time-settlement-arrived",
+          "late_days": 0,
+          "seal_id": "seal-381"
+        }
+      },
+      "route_read_contract_freight-settlement_late-settlement_settle_1": {
+        "description": "运费支付方（托运货主）核对《货主签收回执》和《卸货送达回执》，向结算开票方（货运撮合平台）签发《运费结算单》。本票逾期2天，扣款50元，应付运费800元。",
+        "summary": "late-settlement#settle",
+        "value": {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/freight-settlements/{contractId}",
+              "templated": true
+            }
+          },
+          "id": "late-settlement-settle",
+          "payable_minor": 80000,
+          "penalty_minor": 5000,
+          "signed_at": "2026-08-04T13:00:00Z",
+          "signoff_id": "late-settlement-signed"
+        }
+      },
+      "route_read_contract_freight-settlement_on-time-settlement_settle_2": {
+        "description": "运费支付方（托运货主）核对《货主签收回执》和《卸货送达回执》，向结算开票方（货运撮合平台）签发《运费结算单》。本票按时送达，逾期扣款为0元，应付运费850元。",
+        "summary": "on-time-settlement#settle",
+        "value": {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/freight-settlements/{contractId}",
+              "templated": true
+            }
+          },
+          "id": "on-time-settlement-settle",
+          "payable_minor": 85000,
+          "penalty_minor": 0,
+          "signed_at": "2026-08-03T03:00:00Z",
+          "signoff_id": "on-time-settlement-signed"
+        }
+      },
+      "route_read_contract_waybill_on-time-settlement_waybill_1": {
+        "description": "托运方（托运货主）依《司机运费报价》向承运方（承运司机）签发《货物运单》，运费合计850元。运单约定8月3日 09:00（UTC）前送达，每逾期一天扣25元。",
+        "summary": "on-time-settlement#waybill",
+        "value": {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/waybills/{contractId}",
+              "templated": true
+            }
+          },
+          "base_minor": 80000,
+          "daily_penalty_minor": 2500,
+          "deliver_by": "2026-08-03T09:00:00Z",
+          "freight_minor": 85000,
+          "id": "on-time-settlement-waybill",
+          "signed_at": "2026-08-01T11:00:00Z",
+          "surcharge_minor": 5000
+        }
+      },
+      "route_read_proposal_freight-quote_on-time-settlement_quote_1": {
+        "description": "承运报价方就《货源询价单》向托运需求方报价，基础运费800元，装卸附加费50元。承诺送达时间为8月3日 09:00（UTC），这份《司机运费报价》有效至8月1日 22:00（UTC）。",
+        "summary": "on-time-settlement#quote",
+        "value": {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/load-offers/{offerId}/freight-quote",
+              "templated": true
+            }
+          },
+          "base_minor": 80000,
+          "deliver_by": "2026-08-03T09:00:00Z",
+          "expired_at": "2026-08-01T22:00:00Z",
+          "id": "on-time-settlement-quote",
+          "started_at": "2026-08-01T10:00:00Z",
+          "surcharge_minor": 5000
+        }
+      },
+      "route_read_request_cargo-signoff_late-settlement_ask-signoff_1": {
+        "description": "承运方凭《卸货送达回执》向托运方发出《货物签收申请》，请核对封签并签收。签收申请有效至8月5日 11:00（UTC）。",
+        "summary": "late-settlement#ask-signoff",
+        "value": {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/waybills/{contractId}/cargo-signoff",
+              "templated": true
+            }
+          },
+          "expired_at": "2026-08-05T11:00:00Z",
+          "id": "late-settlement-ask-signoff",
+          "started_at": "2026-08-04T11:00:00Z"
+        }
+      },
+      "route_read_request_cargo-signoff_on-time-settlement_ask-signoff_2": {
+        "description": "承运方凭《卸货送达回执》向托运方发出《货物签收申请》，请核对封签并签收。签收申请有效至8月4日 01:00（UTC）。",
+        "summary": "on-time-settlement#ask-signoff",
+        "value": {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/waybills/{contractId}/cargo-signoff",
+              "templated": true
+            }
+          },
+          "expired_at": "2026-08-04T01:00:00Z",
+          "id": "on-time-settlement-ask-signoff",
+          "started_at": "2026-08-03T01:00:00Z"
+        }
+      },
+      "route_read_request_dispatch_on-time-settlement_dispatch_1": {
+        "description": "托运方凭《货物运单》向承运方提交《撮合确认申请》，请核实司机接单情况。申请有效至8月2日 12:00（UTC）。",
+        "summary": "on-time-settlement#dispatch",
+        "value": {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/waybills/{contractId}/dispatch",
+              "templated": true
+            }
+          },
+          "expired_at": "2026-08-02T12:00:00Z",
+          "id": "on-time-settlement-dispatch",
+          "started_at": "2026-08-01T12:00:00Z"
+        }
+      },
+      "route_read_request_freight-payment_late-settlement_bill_1": {
+        "description": "结算开票方按《运费结算单》向运费支付方发出《运费支付申请》，请付800元。付款申请有效至8月5日 13:00（UTC）。",
+        "summary": "late-settlement#bill",
+        "value": {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/freight-settlements/{contractId}/freight-payment",
+              "templated": true
+            }
+          },
+          "expired_at": "2026-08-05T13:00:00Z",
+          "id": "late-settlement-bill",
+          "started_at": "2026-08-04T13:00:00Z"
+        }
+      },
+      "route_read_request_freight-payment_on-time-settlement_bill_2": {
+        "description": "结算开票方按《运费结算单》向运费支付方发出《运费支付申请》，请付850元。付款申请有效至8月4日 03:00（UTC）。",
+        "summary": "on-time-settlement#bill",
+        "value": {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/freight-settlements/{contractId}/freight-payment",
+              "templated": true
+            }
+          },
+          "expired_at": "2026-08-04T03:00:00Z",
+          "id": "on-time-settlement-bill",
+          "started_at": "2026-08-03T03:00:00Z"
+        }
+      },
+      "route_read_request_invoice_late-settlement_invoice_1": {
+        "description": "运费支付方凭《运费支付回执》向结算开票方提交《运费开票申请》，请按实付的800元开票。申请有效至8月6日 15:00（UTC）。",
+        "summary": "late-settlement#invoice",
+        "value": {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/freight-settlements/{contractId}/invoice",
+              "templated": true
+            }
+          },
+          "expired_at": "2026-08-06T15:00:00Z",
+          "id": "late-settlement-invoice",
+          "started_at": "2026-08-04T15:00:00Z"
+        }
+      },
+      "route_read_request_invoice_on-time-settlement_invoice_2": {
+        "description": "运费支付方凭《运费支付回执》向结算开票方提交《运费开票申请》，请按实付的850元开票。申请有效至8月5日 05:00（UTC）。",
+        "summary": "on-time-settlement#invoice",
+        "value": {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/freight-settlements/{contractId}/invoice",
+              "templated": true
+            }
+          },
+          "expired_at": "2026-08-05T05:00:00Z",
+          "id": "on-time-settlement-invoice",
+          "started_at": "2026-08-03T05:00:00Z"
+        }
+      },
+      "route_read_request_loading_on-time-settlement_load_1": {
+        "description": "托运方凭《平台撮合回执》向承运方发出《装货申请》，安排司机装货。申请截止时间为8月2日 13:00（UTC）。",
+        "summary": "on-time-settlement#load",
+        "value": {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/waybills/{contractId}/loading",
+              "templated": true
+            }
+          },
+          "expired_at": "2026-08-02T13:00:00Z",
+          "id": "on-time-settlement-load",
+          "started_at": "2026-08-01T13:00:00Z"
+        }
+      },
+      "route_read_request_unloading_on-time-settlement_unload_1": {
+        "description": "托运方凭《装货打卡凭证》向承运方提交《卸货送达申请》。这票货物须在8月3日 09:00（UTC）前送达卸货。",
+        "summary": "on-time-settlement#unload",
+        "value": {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/waybills/{contractId}/unloading",
+              "templated": true
+            }
+          },
+          "expired_at": "2026-08-03T09:00:00Z",
+          "id": "on-time-settlement-unload",
+          "started_at": "2026-08-01T15:00:00Z"
+        }
+      },
+      "route_read_rfp_load-offer_on-time-settlement_post-load_1": {
+        "description": "托运需求方（托运货主）向承运报价方（承运司机）发布《货源询价单》，询问宁波到杭州的运价。询价有效至8月2日 09:00（UTC）。",
+        "summary": "on-time-settlement#post-load",
+        "value": {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/load-offers/{offerId}",
+              "templated": true
+            }
+          },
+          "destination": "杭州",
+          "expired_at": "2026-08-02T09:00:00Z",
+          "id": "on-time-settlement-post-load",
+          "origin": "宁波",
+          "started_at": "2026-08-01T09:00:00Z"
+        }
+      }
+    },
     "schemas": {
       "HALLink": {
         "additionalProperties": false,
@@ -102,7 +648,7 @@
       },
       "confirmation_cargo-signoff": {
         "additionalProperties": false,
-        "description": "登记货主签收回执",
+        "description": "读取资源详情",
         "examples": [
           {
             "_links": {
@@ -170,7 +716,7 @@
       },
       "confirmation_dispatch": {
         "additionalProperties": false,
-        "description": "登记平台撮合回执",
+        "description": "读取资源详情",
         "examples": [
           {
             "_links": {
@@ -221,7 +767,7 @@
       },
       "confirmation_freight-payment": {
         "additionalProperties": false,
-        "description": "登记运费支付回执",
+        "description": "读取资源详情",
         "examples": [
           {
             "_links": {
@@ -300,7 +846,7 @@
       },
       "confirmation_invoice": {
         "additionalProperties": false,
-        "description": "登记运费发票",
+        "description": "读取资源详情",
         "examples": [
           {
             "_links": {
@@ -386,7 +932,7 @@
       },
       "confirmation_loading": {
         "additionalProperties": false,
-        "description": "登记装货打卡凭证",
+        "description": "读取资源详情",
         "examples": [
           {
             "_links": {
@@ -436,7 +982,7 @@
       },
       "confirmation_unloading": {
         "additionalProperties": false,
-        "description": "登记卸货送达回执",
+        "description": "读取资源详情",
         "examples": [
           {
             "_links": {
@@ -522,7 +1068,7 @@
       },
       "contract_freight-settlement": {
         "additionalProperties": false,
-        "description": "签署运费结算单，双方权责自此成立",
+        "description": "读取资源详情",
         "examples": [
           {
             "_links": {
@@ -626,7 +1172,7 @@
       },
       "contract_waybill": {
         "additionalProperties": false,
-        "description": "接受司机运费报价并签署货物运单",
+        "description": "读取资源详情",
         "examples": [
           {
             "_links": {
@@ -742,7 +1288,7 @@
       },
       "proposal_freight-quote": {
         "additionalProperties": false,
-        "description": "提交司机运费报价，回应货源询价单",
+        "description": "读取资源详情",
         "examples": [
           {
             "_links": {
@@ -833,7 +1379,7 @@
       },
       "request_cargo-signoff": {
         "additionalProperties": false,
-        "description": "发起货物签收申请，开启一个有截止时间的履约窗口",
+        "description": "读取资源详情",
         "examples": [
           {
             "_links": {
@@ -912,7 +1458,7 @@
       },
       "request_dispatch": {
         "additionalProperties": false,
-        "description": "发起撮合确认申请，开启一个有截止时间的履约窗口",
+        "description": "读取资源详情",
         "examples": [
           {
             "_links": {
@@ -973,7 +1519,7 @@
       },
       "request_freight-payment": {
         "additionalProperties": false,
-        "description": "发起运费支付申请，开启一个有截止时间的履约窗口",
+        "description": "读取资源详情",
         "examples": [
           {
             "_links": {
@@ -1052,7 +1598,7 @@
       },
       "request_invoice": {
         "additionalProperties": false,
-        "description": "发起运费开票申请，开启一个有截止时间的履约窗口",
+        "description": "读取资源详情",
         "examples": [
           {
             "_links": {
@@ -1131,7 +1677,7 @@
       },
       "request_loading": {
         "additionalProperties": false,
-        "description": "发起装货申请，开启一个有截止时间的履约窗口",
+        "description": "读取资源详情",
         "examples": [
           {
             "_links": {
@@ -1192,7 +1738,7 @@
       },
       "request_unloading": {
         "additionalProperties": false,
-        "description": "发起卸货送达申请，开启一个有截止时间的履约窗口",
+        "description": "读取资源详情",
         "examples": [
           {
             "_links": {
@@ -1253,7 +1799,7 @@
       },
       "rfp_load-offer": {
         "additionalProperties": false,
-        "description": "发起货源询价单，向对方征询方案",
+        "description": "读取资源详情",
         "examples": [
           {
             "_links": {
@@ -1471,7 +2017,417 @@
         ]
       }
     },
+    "/freight-settlements/{contractId}": {
+      "get": {
+        "operationId": "readContractFreightSettlement",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_contract_freight-settlement_late-settlement_settle_1": {
+                    "description": "运费支付方（托运货主）核对《货主签收回执》和《卸货送达回执》，向结算开票方（货运撮合平台）签发《运费结算单》。本票逾期2天，扣款50元，应付运费800元。",
+                    "summary": "late-settlement#settle",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-freight-payment": {
+                          "href": "/freight-settlements/{contractId}/freight-payment",
+                          "templated": true
+                        },
+                        "ev:request-invoice": {
+                          "href": "/freight-settlements/{contractId}/invoice",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/freight-settlements/{contractId}",
+                          "templated": true
+                        }
+                      },
+                      "id": "late-settlement-settle",
+                      "payable_minor": 80000,
+                      "penalty_minor": 5000,
+                      "signed_at": "2026-08-04T13:00:00Z",
+                      "signoff_id": "late-settlement-signed"
+                    }
+                  },
+                  "route_read_contract_freight-settlement_on-time-settlement_settle_2": {
+                    "description": "运费支付方（托运货主）核对《货主签收回执》和《卸货送达回执》，向结算开票方（货运撮合平台）签发《运费结算单》。本票按时送达，逾期扣款为0元，应付运费850元。",
+                    "summary": "on-time-settlement#settle",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-freight-payment": {
+                          "href": "/freight-settlements/{contractId}/freight-payment",
+                          "templated": true
+                        },
+                        "ev:request-invoice": {
+                          "href": "/freight-settlements/{contractId}/invoice",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/freight-settlements/{contractId}",
+                          "templated": true
+                        }
+                      },
+                      "id": "on-time-settlement-settle",
+                      "payable_minor": 85000,
+                      "penalty_minor": 0,
+                      "signed_at": "2026-08-03T03:00:00Z",
+                      "signoff_id": "on-time-settlement-signed"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/contract_freight-settlement"
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ]
+      }
+    },
+    "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}": {
+      "get": {
+        "operationId": "readConfirmationFreightPayment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "freightPaymentId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_confirmation_freight-payment_late-settlement_paid_1": {
+                    "description": "运费支付方按《运费支付申请》向结算开票方付款，并出具《运费支付回执》。回执确认本次实付800元。",
+                    "summary": "late-settlement#paid",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request": [
+                          {
+                            "href": "/freight-settlements/{contractId}/freight-payment",
+                            "name": "request.freight-payment",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-invoice": {
+                          "href": "/freight-settlements/{contractId}/invoice",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-04T14:00:00Z",
+                      "id": "late-settlement-paid",
+                      "paid_minor": 80000
+                    }
+                  },
+                  "route_read_confirmation_freight-payment_on-time-settlement_paid_2": {
+                    "description": "运费支付方按《运费支付申请》向结算开票方付款，并出具《运费支付回执》。回执确认本次实付850元。",
+                    "summary": "on-time-settlement#paid",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request": [
+                          {
+                            "href": "/freight-settlements/{contractId}/freight-payment",
+                            "name": "request.freight-payment",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-invoice": {
+                          "href": "/freight-settlements/{contractId}/invoice",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-03T04:00:00Z",
+                      "id": "on-time-settlement-paid",
+                      "paid_minor": 85000
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/confirmation_freight-payment"
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ]
+      }
+    },
+    "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}": {
+      "get": {
+        "operationId": "readConfirmationInvoice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "invoiceId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_confirmation_invoice_late-settlement_issued_1": {
+                    "description": "结算开票方按《运费开票申请》向运费支付方开具《运费发票》。发票号码为 INV-882，票面金额为800元。",
+                    "summary": "late-settlement#issued",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request": [
+                          {
+                            "href": "/freight-settlements/{contractId}/invoice",
+                            "name": "request.invoice",
+                            "templated": true
+                          }
+                        ],
+                        "self": {
+                          "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-04T16:00:00Z",
+                      "id": "late-settlement-issued",
+                      "invoice_number": "INV-882",
+                      "invoiced_minor": 80000
+                    }
+                  },
+                  "route_read_confirmation_invoice_on-time-settlement_issued_2": {
+                    "description": "结算开票方按《运费开票申请》向运费支付方开具《运费发票》。发票号码为 INV-881，票面金额为850元。",
+                    "summary": "on-time-settlement#issued",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request": [
+                          {
+                            "href": "/freight-settlements/{contractId}/invoice",
+                            "name": "request.invoice",
+                            "templated": true
+                          }
+                        ],
+                        "self": {
+                          "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-03T06:00:00Z",
+                      "id": "on-time-settlement-issued",
+                      "invoice_number": "INV-881",
+                      "invoiced_minor": 85000
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/confirmation_invoice"
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ]
+      }
+    },
     "/freight-settlements/{contractId}/freight-payment": {
+      "get": {
+        "operationId": "readRequestFreightPayment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_request_freight-payment_late-settlement_bill_1": {
+                    "description": "结算开票方按《运费结算单》向运费支付方发出《运费支付申请》，请付800元。付款申请有效至8月5日 13:00（UTC）。",
+                    "summary": "late-settlement#bill",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-freight-payment": {
+                          "href": "/freight-settlements/{contractId}/freight-payment/confirmation",
+                          "templated": true
+                        },
+                        "ev:result": {
+                          "href": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}",
+                          "name": "confirmation.freight-payment",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/freight-settlements/{contractId}/freight-payment",
+                          "templated": true
+                        }
+                      },
+                      "expired_at": "2026-08-05T13:00:00Z",
+                      "id": "late-settlement-bill",
+                      "started_at": "2026-08-04T13:00:00Z"
+                    }
+                  },
+                  "route_read_request_freight-payment_on-time-settlement_bill_2": {
+                    "description": "结算开票方按《运费结算单》向运费支付方发出《运费支付申请》，请付850元。付款申请有效至8月4日 03:00（UTC）。",
+                    "summary": "on-time-settlement#bill",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-freight-payment": {
+                          "href": "/freight-settlements/{contractId}/freight-payment/confirmation",
+                          "templated": true
+                        },
+                        "ev:result": {
+                          "href": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}",
+                          "name": "confirmation.freight-payment",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/freight-settlements/{contractId}/freight-payment",
+                          "templated": true
+                        }
+                      },
+                      "expired_at": "2026-08-04T03:00:00Z",
+                      "id": "on-time-settlement-bill",
+                      "started_at": "2026-08-03T03:00:00Z"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/request_freight-payment"
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ]
+      },
       "post": {
         "operationId": "requestRequestFreightPayment",
         "parameters": [
@@ -1690,6 +2646,13 @@
                             "templated": true
                           }
                         ],
+                        "ev:request": [
+                          {
+                            "href": "/freight-settlements/{contractId}/freight-payment",
+                            "name": "request.freight-payment",
+                            "templated": true
+                          }
+                        ],
                         "ev:request-invoice": {
                           "href": "/freight-settlements/{contractId}/invoice",
                           "templated": true
@@ -1713,6 +2676,13 @@
                           {
                             "href": "https://evidence.local/rels/{rel}",
                             "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request": [
+                          {
+                            "href": "/freight-settlements/{contractId}/freight-payment",
+                            "name": "request.freight-payment",
                             "templated": true
                           }
                         ],
@@ -1783,6 +2753,102 @@
       }
     },
     "/freight-settlements/{contractId}/invoice": {
+      "get": {
+        "operationId": "readRequestInvoice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_request_invoice_late-settlement_invoice_1": {
+                    "description": "运费支付方凭《运费支付回执》向结算开票方提交《运费开票申请》，请按实付的800元开票。申请有效至8月6日 15:00（UTC）。",
+                    "summary": "late-settlement#invoice",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-invoice": {
+                          "href": "/freight-settlements/{contractId}/invoice/confirmation",
+                          "templated": true
+                        },
+                        "ev:result": {
+                          "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}",
+                          "name": "confirmation.invoice",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/freight-settlements/{contractId}/invoice",
+                          "templated": true
+                        }
+                      },
+                      "expired_at": "2026-08-06T15:00:00Z",
+                      "id": "late-settlement-invoice",
+                      "started_at": "2026-08-04T15:00:00Z"
+                    }
+                  },
+                  "route_read_request_invoice_on-time-settlement_invoice_2": {
+                    "description": "运费支付方凭《运费支付回执》向结算开票方提交《运费开票申请》，请按实付的850元开票。申请有效至8月5日 05:00（UTC）。",
+                    "summary": "on-time-settlement#invoice",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-invoice": {
+                          "href": "/freight-settlements/{contractId}/invoice/confirmation",
+                          "templated": true
+                        },
+                        "ev:result": {
+                          "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}",
+                          "name": "confirmation.invoice",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/freight-settlements/{contractId}/invoice",
+                          "templated": true
+                        }
+                      },
+                      "expired_at": "2026-08-05T05:00:00Z",
+                      "id": "on-time-settlement-invoice",
+                      "started_at": "2026-08-03T05:00:00Z"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/request_invoice"
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ]
+      },
       "post": {
         "operationId": "requestRequestInvoice",
         "parameters": [
@@ -2008,6 +3074,13 @@
                             "templated": true
                           }
                         ],
+                        "ev:request": [
+                          {
+                            "href": "/freight-settlements/{contractId}/invoice",
+                            "name": "request.invoice",
+                            "templated": true
+                          }
+                        ],
                         "self": {
                           "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}",
                           "templated": true
@@ -2028,6 +3101,13 @@
                           {
                             "href": "https://evidence.local/rels/{rel}",
                             "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request": [
+                          {
+                            "href": "/freight-settlements/{contractId}/invoice",
+                            "name": "request.invoice",
                             "templated": true
                           }
                         ],
@@ -2197,7 +3277,134 @@
         ]
       }
     },
+    "/load-offers/{offerId}": {
+      "get": {
+        "operationId": "readRfpLoadOffer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "offerId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_rfp_load-offer_on-time-settlement_post-load_1": {
+                    "description": "托运需求方（托运货主）向承运报价方（承运司机）发布《货源询价单》，询问宁波到杭州的运价。询价有效至8月2日 09:00（UTC）。",
+                    "summary": "on-time-settlement#post-load",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:propose-freight-quote": {
+                          "href": "/load-offers/{offerId}/freight-quote",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/load-offers/{offerId}",
+                          "templated": true
+                        }
+                      },
+                      "destination": "杭州",
+                      "expired_at": "2026-08-02T09:00:00Z",
+                      "id": "on-time-settlement-post-load",
+                      "origin": "宁波",
+                      "started_at": "2026-08-01T09:00:00Z"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/rfp_load-offer"
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ]
+      }
+    },
     "/load-offers/{offerId}/freight-quote": {
+      "get": {
+        "operationId": "readProposalFreightQuote",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "offerId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_proposal_freight-quote_on-time-settlement_quote_1": {
+                    "description": "承运报价方就《货源询价单》向托运需求方报价，基础运费800元，装卸附加费50元。承诺送达时间为8月3日 09:00（UTC），这份《司机运费报价》有效至8月1日 22:00（UTC）。",
+                    "summary": "on-time-settlement#quote",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:sign-waybill": {
+                          "href": "/load-offers/{offerId}/freight-quote/waybills",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/load-offers/{offerId}/freight-quote",
+                          "templated": true
+                        }
+                      },
+                      "base_minor": 80000,
+                      "deliver_by": "2026-08-03T09:00:00Z",
+                      "expired_at": "2026-08-01T22:00:00Z",
+                      "id": "on-time-settlement-quote",
+                      "started_at": "2026-08-01T10:00:00Z",
+                      "surcharge_minor": 5000
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/proposal_freight-quote"
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ]
+      },
       "post": {
         "operationId": "proposeProposalFreightQuote",
         "parameters": [
@@ -2518,7 +3725,181 @@
         ]
       }
     },
+    "/waybills/{contractId}": {
+      "get": {
+        "operationId": "readContractWaybill",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_contract_waybill_on-time-settlement_waybill_1": {
+                    "description": "托运方（托运货主）依《司机运费报价》向承运方（承运司机）签发《货物运单》，运费合计850元。运单约定8月3日 09:00（UTC）前送达，每逾期一天扣25元。",
+                    "summary": "on-time-settlement#waybill",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-cargo-signoff": {
+                          "href": "/waybills/{contractId}/cargo-signoff",
+                          "templated": true
+                        },
+                        "ev:request-dispatch": {
+                          "href": "/waybills/{contractId}/dispatch",
+                          "templated": true
+                        },
+                        "ev:request-loading": {
+                          "href": "/waybills/{contractId}/loading",
+                          "templated": true
+                        },
+                        "ev:request-unloading": {
+                          "href": "/waybills/{contractId}/unloading",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}",
+                          "templated": true
+                        }
+                      },
+                      "base_minor": 80000,
+                      "daily_penalty_minor": 2500,
+                      "deliver_by": "2026-08-03T09:00:00Z",
+                      "freight_minor": 85000,
+                      "id": "on-time-settlement-waybill",
+                      "signed_at": "2026-08-01T11:00:00Z",
+                      "surcharge_minor": 5000
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/contract_waybill"
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ]
+      }
+    },
     "/waybills/{contractId}/cargo-signoff": {
+      "get": {
+        "operationId": "readRequestCargoSignoff",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_request_cargo-signoff_late-settlement_ask-signoff_1": {
+                    "description": "承运方凭《卸货送达回执》向托运方发出《货物签收申请》，请核对封签并签收。签收申请有效至8月5日 11:00（UTC）。",
+                    "summary": "late-settlement#ask-signoff",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-cargo-signoff": {
+                          "href": "/waybills/{contractId}/cargo-signoff/confirmation",
+                          "templated": true
+                        },
+                        "ev:result": {
+                          "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}",
+                          "name": "confirmation.cargo-signoff",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/cargo-signoff",
+                          "templated": true
+                        }
+                      },
+                      "expired_at": "2026-08-05T11:00:00Z",
+                      "id": "late-settlement-ask-signoff",
+                      "started_at": "2026-08-04T11:00:00Z"
+                    }
+                  },
+                  "route_read_request_cargo-signoff_on-time-settlement_ask-signoff_2": {
+                    "description": "承运方凭《卸货送达回执》向托运方发出《货物签收申请》，请核对封签并签收。签收申请有效至8月4日 01:00（UTC）。",
+                    "summary": "on-time-settlement#ask-signoff",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-cargo-signoff": {
+                          "href": "/waybills/{contractId}/cargo-signoff/confirmation",
+                          "templated": true
+                        },
+                        "ev:result": {
+                          "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}",
+                          "name": "confirmation.cargo-signoff",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/cargo-signoff",
+                          "templated": true
+                        }
+                      },
+                      "expired_at": "2026-08-04T01:00:00Z",
+                      "id": "on-time-settlement-ask-signoff",
+                      "started_at": "2026-08-03T01:00:00Z"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/request_cargo-signoff"
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ]
+      },
       "post": {
         "operationId": "requestRequestCargoSignoff",
         "parameters": [
@@ -2728,6 +4109,13 @@
                             "templated": true
                           }
                         ],
+                        "ev:request": [
+                          {
+                            "href": "/waybills/{contractId}/cargo-signoff",
+                            "name": "request.cargo-signoff",
+                            "templated": true
+                          }
+                        ],
                         "ev:sign-freight-settlement": {
                           "href": "/freight-settlements"
                         },
@@ -2750,6 +4138,13 @@
                           {
                             "href": "https://evidence.local/rels/{rel}",
                             "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request": [
+                          {
+                            "href": "/waybills/{contractId}/cargo-signoff",
+                            "name": "request.cargo-signoff",
                             "templated": true
                           }
                         ],
@@ -2797,7 +4192,452 @@
         ]
       }
     },
+    "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}": {
+      "get": {
+        "operationId": "readConfirmationCargoSignoff",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "cargoSignoffId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_confirmation_cargo-signoff_late-settlement_signed_1": {
+                    "description": "托运方按《货物签收申请》核对封签 seal-381，向承运方签发《货主签收回执》。签收时间为8月4日 12:00（UTC）。",
+                    "summary": "late-settlement#signed",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request": [
+                          {
+                            "href": "/waybills/{contractId}/cargo-signoff",
+                            "name": "request.cargo-signoff",
+                            "templated": true
+                          }
+                        ],
+                        "ev:sign-freight-settlement": {
+                          "href": "/freight-settlements"
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-04T12:00:00Z",
+                      "id": "late-settlement-signed",
+                      "seal_id": "seal-381"
+                    }
+                  },
+                  "route_read_confirmation_cargo-signoff_on-time-settlement_signed_2": {
+                    "description": "托运方按《货物签收申请》核对封签 seal-381，向承运方签发《货主签收回执》。签收时间为8月3日 02:00（UTC）。",
+                    "summary": "on-time-settlement#signed",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request": [
+                          {
+                            "href": "/waybills/{contractId}/cargo-signoff",
+                            "name": "request.cargo-signoff",
+                            "templated": true
+                          }
+                        ],
+                        "ev:sign-freight-settlement": {
+                          "href": "/freight-settlements"
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-03T02:00:00Z",
+                      "id": "on-time-settlement-signed",
+                      "seal_id": "seal-381"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/confirmation_cargo-signoff"
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ]
+      }
+    },
+    "/waybills/{contractId}/confirmations/dispatches/{dispatchId}": {
+      "get": {
+        "operationId": "readConfirmationDispatch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "dispatchId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_confirmation_dispatch_on-time-settlement_matched_1": {
+                    "description": "撮合服务商核对《撮合确认申请》，向托运方出具《平台撮合回执》。本次派车的流水号为 dispatch-381。",
+                    "summary": "on-time-settlement#matched",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request": [
+                          {
+                            "href": "/waybills/{contractId}/dispatch",
+                            "name": "request.dispatch",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-loading": {
+                          "href": "/waybills/{contractId}/loading",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/confirmations/dispatches/{dispatchId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-01T12:00:00Z",
+                      "dispatch_id": "dispatch-381",
+                      "id": "on-time-settlement-matched"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/confirmation_dispatch"
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ]
+      }
+    },
+    "/waybills/{contractId}/confirmations/loadings/{loadingId}": {
+      "get": {
+        "operationId": "readConfirmationLoading",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "loadingId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_confirmation_loading_on-time-settlement_loaded_1": {
+                    "description": "承运方按《装货申请》装货，向托运方出具《装货打卡凭证》。凭证记录了封签 seal-381 和装货时间8月1日 14:00（UTC）。",
+                    "summary": "on-time-settlement#loaded",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request": [
+                          {
+                            "href": "/waybills/{contractId}/loading",
+                            "name": "request.loading",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-unloading": {
+                          "href": "/waybills/{contractId}/unloading",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/confirmations/loadings/{loadingId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-01T14:00:00Z",
+                      "id": "on-time-settlement-loaded",
+                      "seal_id": "seal-381"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/confirmation_loading"
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ]
+      }
+    },
+    "/waybills/{contractId}/confirmations/unloadings/{unloadingId}": {
+      "get": {
+        "operationId": "readConfirmationUnloading",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "unloadingId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_confirmation_unloading_late-settlement_arrived_1": {
+                    "description": "承运方（承运司机）按《卸货送达申请》核对封签 seal-381，在8月4日 11:00（UTC）向托运方（托运货主）出具《卸货送达回执》。本次卸货比申请截止时间晚26小时，回执记为逾期2天。",
+                    "summary": "late-settlement#arrived",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request": [
+                          {
+                            "href": "/waybills/{contractId}/unloading",
+                            "name": "request.unloading",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-cargo-signoff": {
+                          "href": "/waybills/{contractId}/cargo-signoff",
+                          "templated": true
+                        },
+                        "ev:sign-freight-settlement": {
+                          "href": "/freight-settlements"
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-04T11:00:00Z",
+                      "id": "late-settlement-arrived",
+                      "late_days": 2,
+                      "seal_id": "seal-381"
+                    }
+                  },
+                  "route_read_confirmation_unloading_on-time-settlement_arrived_2": {
+                    "description": "承运方按《卸货送达申请》核对封签 seal-381，在8月3日 01:00（UTC）向托运方出具《卸货送达回执》。实际卸货时间早于申请截止时间，回执记为逾期0天。",
+                    "summary": "on-time-settlement#arrived",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request": [
+                          {
+                            "href": "/waybills/{contractId}/unloading",
+                            "name": "request.unloading",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-cargo-signoff": {
+                          "href": "/waybills/{contractId}/cargo-signoff",
+                          "templated": true
+                        },
+                        "ev:sign-freight-settlement": {
+                          "href": "/freight-settlements"
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-03T01:00:00Z",
+                      "id": "on-time-settlement-arrived",
+                      "late_days": 0,
+                      "seal_id": "seal-381"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/confirmation_unloading"
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ]
+      }
+    },
     "/waybills/{contractId}/dispatch": {
+      "get": {
+        "operationId": "readRequestDispatch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_request_dispatch_on-time-settlement_dispatch_1": {
+                    "description": "托运方凭《货物运单》向承运方提交《撮合确认申请》，请核实司机接单情况。申请有效至8月2日 12:00（UTC）。",
+                    "summary": "on-time-settlement#dispatch",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-dispatch": {
+                          "href": "/waybills/{contractId}/dispatch/confirmation",
+                          "templated": true
+                        },
+                        "ev:result": {
+                          "href": "/waybills/{contractId}/confirmations/dispatches/{dispatchId}",
+                          "name": "confirmation.dispatch",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/dispatch",
+                          "templated": true
+                        }
+                      },
+                      "expired_at": "2026-08-02T12:00:00Z",
+                      "id": "on-time-settlement-dispatch",
+                      "started_at": "2026-08-01T12:00:00Z"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/request_dispatch"
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ]
+      },
       "post": {
         "operationId": "requestRequestDispatch",
         "parameters": [
@@ -2960,6 +4800,13 @@
                             "templated": true
                           }
                         ],
+                        "ev:request": [
+                          {
+                            "href": "/waybills/{contractId}/dispatch",
+                            "name": "request.dispatch",
+                            "templated": true
+                          }
+                        ],
                         "ev:request-loading": {
                           "href": "/waybills/{contractId}/loading",
                           "templated": true
@@ -3070,6 +4917,71 @@
       }
     },
     "/waybills/{contractId}/loading": {
+      "get": {
+        "operationId": "readRequestLoading",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_request_loading_on-time-settlement_load_1": {
+                    "description": "托运方凭《平台撮合回执》向承运方发出《装货申请》，安排司机装货。申请截止时间为8月2日 13:00（UTC）。",
+                    "summary": "on-time-settlement#load",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-loading": {
+                          "href": "/waybills/{contractId}/loading/confirmation",
+                          "templated": true
+                        },
+                        "ev:result": {
+                          "href": "/waybills/{contractId}/confirmations/loadings/{loadingId}",
+                          "name": "confirmation.loading",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/loading",
+                          "templated": true
+                        }
+                      },
+                      "expired_at": "2026-08-02T13:00:00Z",
+                      "id": "on-time-settlement-load",
+                      "started_at": "2026-08-01T13:00:00Z"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/request_loading"
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ]
+      },
       "post": {
         "operationId": "requestRequestLoading",
         "parameters": [
@@ -3238,6 +5150,13 @@
                             "templated": true
                           }
                         ],
+                        "ev:request": [
+                          {
+                            "href": "/waybills/{contractId}/loading",
+                            "name": "request.loading",
+                            "templated": true
+                          }
+                        ],
                         "ev:request-unloading": {
                           "href": "/waybills/{contractId}/unloading",
                           "templated": true
@@ -3284,6 +5203,71 @@
       }
     },
     "/waybills/{contractId}/unloading": {
+      "get": {
+        "operationId": "readRequestUnloading",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contractId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_request_unloading_on-time-settlement_unload_1": {
+                    "description": "托运方凭《装货打卡凭证》向承运方提交《卸货送达申请》。这票货物须在8月3日 09:00（UTC）前送达卸货。",
+                    "summary": "on-time-settlement#unload",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-unloading": {
+                          "href": "/waybills/{contractId}/unloading/confirmation",
+                          "templated": true
+                        },
+                        "ev:result": {
+                          "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}",
+                          "name": "confirmation.unloading",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/waybills/{contractId}/unloading",
+                          "templated": true
+                        }
+                      },
+                      "expired_at": "2026-08-03T09:00:00Z",
+                      "id": "on-time-settlement-unload",
+                      "started_at": "2026-08-01T15:00:00Z"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/request_unloading"
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ]
+      },
       "post": {
         "operationId": "requestRequestUnloading",
         "parameters": [
@@ -3460,6 +5444,13 @@
                             "templated": true
                           }
                         ],
+                        "ev:request": [
+                          {
+                            "href": "/waybills/{contractId}/unloading",
+                            "name": "request.unloading",
+                            "templated": true
+                          }
+                        ],
                         "ev:request-cargo-signoff": {
                           "href": "/waybills/{contractId}/cargo-signoff",
                           "templated": true
@@ -3487,6 +5478,13 @@
                           {
                             "href": "https://evidence.local/rels/{rel}",
                             "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request": [
+                          {
+                            "href": "/waybills/{contractId}/unloading",
+                            "name": "request.unloading",
                             "templated": true
                           }
                         ],
@@ -3555,6 +5553,11 @@
       "description": "发起履约请求与登记确认凭证。",
       "name": "flow:fulfillment",
       "x-displayName": "正常履约"
+    },
+    {
+      "description": "读取凭证与领域资源详情、集合及关联台账。",
+      "name": "flow:queries",
+      "x-displayName": "台账与详情查询"
     }
   ],
   "x-tagGroups": [
@@ -3564,6 +5567,12 @@
         "flow:pre_contract",
         "flow:signing",
         "flow:fulfillment"
+      ]
+    },
+    {
+      "name": "查询与台账（Queries）",
+      "tags": [
+        "flow:queries"
       ]
     }
   ]

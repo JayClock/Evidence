@@ -153,7 +153,7 @@
                   }
                 }
               },
-              "description": "签署年度绩效承诺书，双方权责自此成立",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -372,7 +372,7 @@
                   }
                 }
               },
-              "description": "发起年度指标申请，开启一个有截止时间的履约窗口",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -593,7 +593,7 @@
                   }
                 }
               },
-              "description": "发起季度指标申请，开启一个有截止时间的履约窗口",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -826,7 +826,7 @@
                   }
                 }
               },
-              "description": "登记年度指标确认",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -1018,7 +1018,7 @@
                   }
                 }
               },
-              "description": "登记季度指标确认",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -1220,7 +1220,7 @@
                   }
                 }
               },
-              "description": "登记成果验收确认",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -1474,7 +1474,7 @@
                   }
                 }
               },
-              "description": "发起季度复核申请，开启一个有截止时间的履约窗口",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -1687,7 +1687,7 @@
                   }
                 }
               },
-              "description": "登记季度复核回执",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -1879,7 +1879,7 @@
                   }
                 }
               },
-              "description": "登记季度锁账回执",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {

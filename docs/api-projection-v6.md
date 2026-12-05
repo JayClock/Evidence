@@ -55,16 +55,18 @@ An RFP or a standalone proposal can use `anchorRef` to open under the detail URI
 of a Thing or Party resource in a Domain Context. The anchor detail advertises
 the entrance with an `open-<segment>` or `propose-<segment>` action. The entrance
 detail links back through `ev:subject` or `ev:party`. The `references` cardinality at the
-entrance determines whether the address is a singleton such as
-`/novels/{novelId}/adaptation-proposal` or a collection such as
-`/novels/{novelId}/adaptation-proposals`. When the Pre-contract Context declares
+entrance determines its shape. A singleton uses the anchored URI for both POST
+and GET, as with `/novels/{novelId}/adaptation-proposal`. A collection keeps the
+anchored creation POST, such as `/houses/{houseId}/design-briefs`, and gives each
+instance a top-level detail URI, such as `/design-briefs/{briefId}`. Both
+`201 Location` and HAL `self` point to that canonical URI. When the Pre-contract Context declares
 `rootRefs`, include the anchored entrance there to expose it. Open and
 multi-subject entrances use top-level collections by omitting `anchorRef`.
 
-A proposal that answers an RFP nests under that RFP through its `references`
-edge and must omit `anchorRef`. A contract that references a proposal gets a
-signing POST under the proposal's detail URI. The Contract Context owns that
-operation. For example, `/novels/{novelId}/adaptation-proposals/{proposalId}/contracts`
+A proposal that answers an RFP nests under the RFP's canonical detail URI
+through its `references` edge and must omit `anchorRef`. A contract that references a proposal gets a
+signing POST under the proposal's canonical detail URI. The Contract Context owns that
+operation. For example, `/adaptation-proposals/{proposalId}/contracts`
 returns `201` with `Location: /contracts/{contractId}` and the same HAL `self`
 URI. An anchored RFP can lead to `/ads/{adId}/promotion/proposal/order` with
 `Location: /orders/{orderId}`. Direct signing and all proposal entrances share
@@ -257,6 +259,12 @@ The main process debounces editor writes by 400 ms; edits that are still waiting
 to be written are not inputs to draft sync. The same public URI rules apply to
 monoliths and multiple deployment units.
 
+The export locks each bound story operation, its canonical detail GET and each
+story seed's domain detail GET. An asynchronous request also locks its polling
+GET and the canonical GETs reached through `ev:result`. Collection lists and
+operations outside the story flow remain optional. Domain support routes remain
+read-only and publish independently of the business contexts that reference them.
+
 - Draft output is fixed at `<projectRoot>/.evidence/delivery/`.
 - A business Context is the unit of validation and sync. Contract files contain
   the exact operations owned by that Context, not everything under a URI prefix.
@@ -282,7 +290,13 @@ pnpm evidence export --only-unblocked --verify
 pnpm evidence export --watch
 ```
 
-Desktop changes to the API checklist write `.evidence/delivery/selection.json` and regenerate the draft contracts immediately. All exports allocate the full candidate URI space before including story-bound operations, their required asynchronous polling/result reads, and explicitly selected optional route IDs. A missing selection file selects only the required operations. CLI `--only-unblocked` and `--watch` also refresh the release tree with the selected operations from ready contexts. Full export writes the aggregate and context contracts under `.evidence/delivery/release/`, the HTTP suite under `.evidence/acceptance/`, and managed workflows under `.github/workflows/`.
+Desktop changes to the API checklist write `.evidence/delivery/selection.json`
+and regenerate the draft contracts immediately. All exports allocate the full
+candidate URI space before applying the selection. A missing selection file
+exports the locked routes. CLI `--only-unblocked` and `--watch` also refresh the
+release tree with the selected operations from ready contexts. Full export writes
+the aggregate and context contracts under `.evidence/delivery/release/`, the HTTP
+suite under `.evidence/acceptance/`, and managed workflows under `.github/workflows/`.
 
 ## API overlays
 

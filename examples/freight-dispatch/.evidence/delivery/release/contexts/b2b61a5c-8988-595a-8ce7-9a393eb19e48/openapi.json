@@ -1,6 +1,56 @@
 {
   "components": {
-    "examples": {},
+    "examples": {
+      "route_read_proposal_freight-quote_on-time-settlement_quote_1": {
+        "description": "承运报价方就《货源询价单》向托运需求方报价，基础运费800元，装卸附加费50元。承诺送达时间为8月3日 09:00（UTC），这份《司机运费报价》有效至8月1日 22:00（UTC）。",
+        "summary": "on-time-settlement#quote",
+        "value": {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/load-offers/{offerId}/freight-quote",
+              "templated": true
+            }
+          },
+          "base_minor": 80000,
+          "deliver_by": "2026-08-03T09:00:00Z",
+          "expired_at": "2026-08-01T22:00:00Z",
+          "id": "on-time-settlement-quote",
+          "started_at": "2026-08-01T10:00:00Z",
+          "surcharge_minor": 5000
+        }
+      },
+      "route_read_rfp_load-offer_on-time-settlement_post-load_1": {
+        "description": "托运需求方（托运货主）向承运报价方（承运司机）发布《货源询价单》，询问宁波到杭州的运价。询价有效至8月2日 09:00（UTC）。",
+        "summary": "on-time-settlement#post-load",
+        "value": {
+          "_links": {
+            "curies": [
+              {
+                "href": "https://evidence.local/rels/{rel}",
+                "name": "ev",
+                "templated": true
+              }
+            ],
+            "self": {
+              "href": "/load-offers/{offerId}",
+              "templated": true
+            }
+          },
+          "destination": "杭州",
+          "expired_at": "2026-08-02T09:00:00Z",
+          "id": "on-time-settlement-post-load",
+          "origin": "宁波",
+          "started_at": "2026-08-01T09:00:00Z"
+        }
+      }
+    },
     "schemas": {
       "HALLink": {
         "additionalProperties": false,
@@ -102,7 +152,7 @@
       },
       "proposal_freight-quote": {
         "additionalProperties": false,
-        "description": "提交司机运费报价，回应货源询价单",
+        "description": "读取资源详情",
         "examples": [
           {
             "_links": {
@@ -193,7 +243,7 @@
       },
       "rfp_load-offer": {
         "additionalProperties": false,
-        "description": "发起货源询价单，向对方征询方案",
+        "description": "读取资源详情",
         "examples": [
           {
             "_links": {
@@ -367,7 +417,134 @@
         ]
       }
     },
+    "/load-offers/{offerId}": {
+      "get": {
+        "operationId": "readRfpLoadOffer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "offerId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_rfp_load-offer_on-time-settlement_post-load_1": {
+                    "description": "托运需求方（托运货主）向承运报价方（承运司机）发布《货源询价单》，询问宁波到杭州的运价。询价有效至8月2日 09:00（UTC）。",
+                    "summary": "on-time-settlement#post-load",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:propose-freight-quote": {
+                          "href": "/load-offers/{offerId}/freight-quote",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/load-offers/{offerId}",
+                          "templated": true
+                        }
+                      },
+                      "destination": "杭州",
+                      "expired_at": "2026-08-02T09:00:00Z",
+                      "id": "on-time-settlement-post-load",
+                      "origin": "宁波",
+                      "started_at": "2026-08-01T09:00:00Z"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/rfp_load-offer"
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ]
+      }
+    },
     "/load-offers/{offerId}/freight-quote": {
+      "get": {
+        "operationId": "readProposalFreightQuote",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "offerId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_proposal_freight-quote_on-time-settlement_quote_1": {
+                    "description": "承运报价方就《货源询价单》向托运需求方报价，基础运费800元，装卸附加费50元。承诺送达时间为8月3日 09:00（UTC），这份《司机运费报价》有效至8月1日 22:00（UTC）。",
+                    "summary": "on-time-settlement#quote",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:sign-waybill": {
+                          "href": "/load-offers/{offerId}/freight-quote/waybills",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/load-offers/{offerId}/freight-quote",
+                          "templated": true
+                        }
+                      },
+                      "base_minor": 80000,
+                      "deliver_by": "2026-08-03T09:00:00Z",
+                      "expired_at": "2026-08-01T22:00:00Z",
+                      "id": "on-time-settlement-quote",
+                      "started_at": "2026-08-01T10:00:00Z",
+                      "surcharge_minor": 5000
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/proposal_freight-quote"
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ]
+      },
       "post": {
         "operationId": "proposeProposalFreightQuote",
         "parameters": [
@@ -519,6 +696,11 @@
       "description": "发起征询与提交方案。",
       "name": "flow:pre_contract",
       "x-displayName": "签约前征询与提案"
+    },
+    {
+      "description": "读取凭证与领域资源详情、集合及关联台账。",
+      "name": "flow:queries",
+      "x-displayName": "台账与详情查询"
     }
   ],
   "x-tagGroups": [
@@ -526,6 +708,12 @@
       "name": "正常业务流（Primary Flow）",
       "tags": [
         "flow:pre_contract"
+      ]
+    },
+    {
+      "name": "查询与台账（Queries）",
+      "tags": [
+        "flow:queries"
       ]
     }
   ]

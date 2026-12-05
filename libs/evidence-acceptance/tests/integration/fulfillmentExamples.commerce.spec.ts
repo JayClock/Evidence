@@ -1,8 +1,13 @@
 import { expect, it } from 'vitest';
+import { fileURLToPath } from 'node:url';
 import { operationFor } from '@evidence-poc/evidence-api/testing';
+import { evaluateScenario } from '@evidence-poc/evidence-model-core';
 import { projectAcceptanceTests } from '../../src/compiler/projectSuite.js';
 import { executeFlow } from '../../src/runner/flowExecutor.js';
-import type { StubContracts } from '../../src/runner/stubs/loadStubContracts.js';
+import {
+  loadStubContracts,
+  type StubContracts,
+} from '../../src/runner/stubs/loadStubContracts.js';
 import { startContractStubs } from '../../src/runner/stubs/stubServer.js';
 import { loadExample, step } from '../support/fulfillmentExamples.js';
 
@@ -293,6 +298,21 @@ it('executes the first anchored business request with a static seed capture', as
       id: 'house-18',
       _links: { self: { href: '/houses/house-18' } },
     });
+    const created = await fetch(
+      stubs.address(brief!.contextRef, '/houses/house-18/design-briefs', ''),
+      {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'x-evidence-role': brief!.actingRoleRef,
+          'x-evidence-step': brief!.ref,
+        },
+        body: JSON.stringify(brief!.inputs),
+      },
+    );
+    expect(created.headers.get('location')).toBe(
+      '/design-briefs/custom-design-brief',
+    );
   } finally {
     await stubs.close();
   }
@@ -314,4 +334,46 @@ it('executes the first anchored business request with a static seed capture', as
     status: 201,
     url: 'http://localhost/houses/house-18/design-briefs',
   });
+});
+
+it('runs all renovation stories against the published HTTP contracts', async () => {
+  const { document, flows, snapshot } = await loadExample('home-renovation');
+  const workspace = fileURLToPath(
+    new URL('../../../../examples/home-renovation', import.meta.url),
+  );
+  const stubContracts = await loadStubContracts(
+    workspace,
+    [...new Set(snapshot.routes.map(({ contextRef }) => contextRef))],
+    document.manifest.id,
+    snapshot.hypermediaFormat,
+  );
+  for (const flow of flows) {
+    const scenario = evaluateScenario(document, flow.id);
+    for (const [stepId, ruleRef] of [
+      ['started', 'rule.start-work-completed'],
+      ['accepted', 'rule.handover-completed'],
+    ]) {
+      expect(
+        scenario.find(({ ref }) => ref === `${flow.id}#${stepId}`)?.rules,
+      ).toContainEqual(expect.objectContaining({ ruleRef, value: true }));
+    }
+    for (const step of flow.steps) {
+      if (step.route.purpose === 'request')
+        step.assertions['$.requestState'] = 'open';
+      if (step.ref === 'custom-design#brief')
+        step.assertions['$._links.self.href'] =
+          '/design-briefs/custom-design-brief';
+    }
+    const results = await executeFlow(flow, {
+      targetUrl: 'http://localhost',
+      scope: 'target',
+      timeoutMs: 5000,
+      concurrency: 1,
+      strictDrift: true,
+      hypermediaFormat: snapshot.hypermediaFormat,
+      stubMap: new Map(),
+      stubContracts,
+    });
+    expect(results.filter(({ passed }) => !passed)).toEqual([]);
+  }
 });

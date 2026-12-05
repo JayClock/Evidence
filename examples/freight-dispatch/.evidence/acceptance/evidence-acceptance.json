@@ -140,7 +140,7 @@
                   }
                 }
               },
-              "description": "发起货源询价单，向对方征询方案",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -349,7 +349,7 @@
                   }
                 }
               },
-              "description": "提交司机运费报价，回应货源询价单",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -592,7 +592,7 @@
                   }
                 }
               },
-              "description": "接受司机运费报价并签署货物运单",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -846,7 +846,7 @@
                   }
                 }
               },
-              "description": "发起撮合确认申请，开启一个有截止时间的履约窗口",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -1054,7 +1054,7 @@
                   }
                 }
               },
-              "description": "登记平台撮合回执",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -1244,7 +1244,7 @@
                   }
                 }
               },
-              "description": "发起装货申请，开启一个有截止时间的履约窗口",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -1445,7 +1445,7 @@
                   }
                 }
               },
-              "description": "登记装货打卡凭证",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -1634,7 +1634,7 @@
                   }
                 }
               },
-              "description": "发起卸货送达申请，开启一个有截止时间的履约窗口",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -1837,7 +1837,7 @@
                   }
                 }
               },
-              "description": "登记卸货送达回执",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -2061,7 +2061,7 @@
                   }
                 }
               },
-              "description": "发起货物签收申请，开启一个有截止时间的履约窗口",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -2280,7 +2280,7 @@
                   }
                 }
               },
-              "description": "登记货主签收回执",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -2492,7 +2492,7 @@
                   }
                 }
               },
-              "description": "签署运费结算单，双方权责自此成立",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -2735,7 +2735,7 @@
                   }
                 }
               },
-              "description": "发起运费支付申请，开启一个有截止时间的履约窗口",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -2986,7 +2986,7 @@
                   }
                 }
               },
-              "description": "登记运费支付回执",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -3203,7 +3203,7 @@
                   }
                 }
               },
-              "description": "发起运费开票申请，开启一个有截止时间的履约窗口",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -3423,7 +3423,7 @@
                   }
                 }
               },
-              "description": "登记运费发票",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -3686,7 +3686,7 @@
                   }
                 }
               },
-              "description": "发起货源询价单，向对方征询方案",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -3895,7 +3895,7 @@
                   }
                 }
               },
-              "description": "提交司机运费报价，回应货源询价单",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -4138,7 +4138,7 @@
                   }
                 }
               },
-              "description": "接受司机运费报价并签署货物运单",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -4392,7 +4392,7 @@
                   }
                 }
               },
-              "description": "发起撮合确认申请，开启一个有截止时间的履约窗口",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -4600,7 +4600,7 @@
                   }
                 }
               },
-              "description": "登记平台撮合回执",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -4790,7 +4790,7 @@
                   }
                 }
               },
-              "description": "发起装货申请，开启一个有截止时间的履约窗口",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -4991,7 +4991,7 @@
                   }
                 }
               },
-              "description": "登记装货打卡凭证",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -5180,7 +5180,7 @@
                   }
                 }
               },
-              "description": "发起卸货送达申请，开启一个有截止时间的履约窗口",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -5383,7 +5383,7 @@
                   }
                 }
               },
-              "description": "登记卸货送达回执",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -5607,7 +5607,7 @@
                   }
                 }
               },
-              "description": "发起货物签收申请，开启一个有截止时间的履约窗口",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -5826,7 +5826,7 @@
                   }
                 }
               },
-              "description": "登记货主签收回执",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -6038,7 +6038,7 @@
                   }
                 }
               },
-              "description": "签署运费结算单，双方权责自此成立",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -6281,7 +6281,7 @@
                   }
                 }
               },
-              "description": "发起运费支付申请，开启一个有截止时间的履约窗口",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -6532,7 +6532,7 @@
                   }
                 }
               },
-              "description": "登记运费支付回执",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -6749,7 +6749,7 @@
                   }
                 }
               },
-              "description": "发起运费开票申请，开启一个有截止时间的履约窗口",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {
@@ -6969,7 +6969,7 @@
                   }
                 }
               },
-              "description": "登记运费发票",
+              "description": "读取资源详情",
               "examples": [
                 {
                   "_links": {

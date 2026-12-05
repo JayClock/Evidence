@@ -101,6 +101,266 @@
           "name": "id",
           "prompt": "凭证编号",
           "required": true
+        },
+        {
+          "name": "quarter_id",
+          "prompt": "待核季度指标编号",
+          "required": true
+        },
+        {
+          "name": "achievement_id",
+          "prompt": "送审的成果凭证编号",
+          "required": true
+        }
+      ],
+      "rel": "ev:request-quarter-review",
+      "sourceRouteId": "route.read.9c9ffc88-9178-535c-8a57-455e218ad34b",
+      "target": "/performance-agreements/{contractId}/quarter-reviews",
+      "targetRouteId": "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+      "templateKey": "request-quarter-review",
+      "title": "发起季度复核申请，开启一个有截止时间的履约窗口"
+    },
+    {
+      "contentType": "application/json",
+      "properties": [
+        {
+          "name": "id",
+          "prompt": "凭证编号",
+          "required": true
+        },
+        {
+          "name": "outcome_id",
+          "prompt": "已验收的业务成果编号",
+          "required": true
+        },
+        {
+          "name": "request_ids",
+          "prompt": "关联履约请求",
+          "required": true
+        }
+      ],
+      "rel": "ev:confirm-achievement",
+      "sourceRouteId": "route.read.fed64d3b-b48c-5e9c-8b95-7383e0981360",
+      "target": "/performance-agreements/{contractId}/confirmations/achievements",
+      "targetRouteId": "route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b",
+      "templateKey": "confirm-achievement",
+      "title": "登记成果验收确认"
+    },
+    {
+      "contentType": "application/json",
+      "properties": [
+        {
+          "name": "id",
+          "prompt": "凭证编号",
+          "required": true
+        }
+      ],
+      "rel": "ev:confirm-quarter-lock",
+      "sourceRouteId": "route.read.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+      "target": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarter-lock",
+      "targetRouteId": "route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+      "templateKey": "confirm-quarter-lock",
+      "title": "登记季度锁账回执"
+    },
+    {
+      "contentType": "application/json",
+      "properties": [
+        {
+          "name": "id",
+          "prompt": "凭证编号",
+          "required": true
+        },
+        {
+          "name": "outcome_id",
+          "prompt": "已验收的业务成果编号",
+          "required": true
+        },
+        {
+          "name": "request_ids",
+          "prompt": "关联履约请求",
+          "required": true
+        }
+      ],
+      "rel": "ev:confirm-achievement",
+      "sourceRouteId": "route.read.60166131-ac92-54a2-a968-47d514c7fdd8",
+      "target": "/performance-agreements/{contractId}/confirmations/achievements",
+      "targetRouteId": "route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b",
+      "templateKey": "confirm-achievement",
+      "title": "登记成果验收确认"
+    },
+    {
+      "contentType": "application/json",
+      "properties": [
+        {
+          "name": "id",
+          "prompt": "凭证编号",
+          "required": true
+        },
+        {
+          "name": "required_count",
+          "prompt": "需验收的项目数",
+          "required": true,
+          "type": "number"
+        }
+      ],
+      "rel": "ev:request-annual-target",
+      "sourceRouteId": "route.read.67bea59c-949a-5a85-bdf3-ec99da750795",
+      "target": "/performance-agreements/{contractId}/annual-target",
+      "targetRouteId": "route.request.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+      "templateKey": "request-annual-target",
+      "title": "发起年度指标申请，开启一个有截止时间的履约窗口"
+    },
+    {
+      "contentType": "application/json",
+      "properties": [
+        {
+          "name": "id",
+          "prompt": "凭证编号",
+          "required": true
+        },
+        {
+          "name": "quarter_id",
+          "prompt": "待核季度指标编号",
+          "required": true
+        },
+        {
+          "name": "achievement_id",
+          "prompt": "送审的成果凭证编号",
+          "required": true
+        }
+      ],
+      "rel": "ev:request-quarter-review",
+      "sourceRouteId": "route.read.67bea59c-949a-5a85-bdf3-ec99da750795",
+      "target": "/performance-agreements/{contractId}/quarter-reviews",
+      "targetRouteId": "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+      "templateKey": "request-quarter-review",
+      "title": "发起季度复核申请，开启一个有截止时间的履约窗口"
+    },
+    {
+      "contentType": "application/json",
+      "properties": [
+        {
+          "name": "id",
+          "prompt": "凭证编号",
+          "required": true
+        },
+        {
+          "name": "quarter",
+          "prompt": "季度序号",
+          "required": true,
+          "type": "number"
+        },
+        {
+          "name": "required_count",
+          "prompt": "需验收的项目数",
+          "required": true,
+          "type": "number"
+        }
+      ],
+      "rel": "ev:request-quarterly-target",
+      "sourceRouteId": "route.read.67bea59c-949a-5a85-bdf3-ec99da750795",
+      "target": "/performance-agreements/{contractId}/quarterly-targets",
+      "targetRouteId": "route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "templateKey": "request-quarterly-target",
+      "title": "发起季度指标申请，开启一个有截止时间的履约窗口"
+    },
+    {
+      "contentType": "application/json",
+      "properties": [
+        {
+          "name": "id",
+          "prompt": "凭证编号",
+          "required": true
+        }
+      ],
+      "rel": "ev:confirm-annual-target",
+      "sourceRouteId": "route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+      "target": "/performance-agreements/{contractId}/annual-target/confirmation",
+      "targetRouteId": "route.confirm.fed64d3b-b48c-5e9c-8b95-7383e0981360",
+      "templateKey": "confirm-annual-target",
+      "title": "登记年度指标确认"
+    },
+    {
+      "contentType": "application/json",
+      "properties": [
+        {
+          "name": "id",
+          "prompt": "凭证编号",
+          "required": true
+        }
+      ],
+      "rel": "ev:confirm-quarter-review",
+      "sourceRouteId": "route.read.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+      "target": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}/confirmation",
+      "targetRouteId": "route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+      "templateKey": "confirm-quarter-review",
+      "title": "登记季度复核回执"
+    },
+    {
+      "contentType": "application/json",
+      "properties": [
+        {
+          "name": "id",
+          "prompt": "凭证编号",
+          "required": true
+        }
+      ],
+      "rel": "ev:confirm-quarter-lock",
+      "sourceRouteId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "target": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarter-lock",
+      "targetRouteId": "route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+      "templateKey": "confirm-quarter-lock",
+      "title": "登记季度锁账回执"
+    },
+    {
+      "contentType": "application/json",
+      "properties": [
+        {
+          "name": "id",
+          "prompt": "凭证编号",
+          "required": true
+        }
+      ],
+      "rel": "ev:confirm-quarterly-target",
+      "sourceRouteId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "target": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarterly-target",
+      "targetRouteId": "route.confirm.60166131-ac92-54a2-a968-47d514c7fdd8",
+      "templateKey": "confirm-quarterly-target",
+      "title": "登记季度指标确认"
+    },
+    {
+      "contentType": "application/json",
+      "properties": [
+        {
+          "name": "id",
+          "prompt": "凭证编号",
+          "required": true
+        },
+        {
+          "name": "quarter_id",
+          "prompt": "待核季度指标编号",
+          "required": true
+        },
+        {
+          "name": "achievement_id",
+          "prompt": "送审的成果凭证编号",
+          "required": true
+        }
+      ],
+      "rel": "ev:request-quarter-review",
+      "sourceRouteId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "target": "/performance-agreements/{contractId}/quarter-reviews",
+      "targetRouteId": "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+      "templateKey": "request-quarter-review",
+      "title": "发起季度复核申请，开启一个有截止时间的履约窗口"
+    },
+    {
+      "contentType": "application/json",
+      "properties": [
+        {
+          "name": "id",
+          "prompt": "凭证编号",
+          "required": true
         }
       ],
       "rel": "ev:confirm-annual-target",
@@ -292,6 +552,15 @@
         "route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
         "route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
         "route.confirm.fed64d3b-b48c-5e9c-8b95-7383e0981360",
+        "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "route.read.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "route.read.60166131-ac92-54a2-a968-47d514c7fdd8",
+        "route.read.67bea59c-949a-5a85-bdf3-ec99da750795",
+        "route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+        "route.read.9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "route.read.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+        "route.read.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+        "route.read.fed64d3b-b48c-5e9c-8b95-7383e0981360",
         "route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
         "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
         "route.request.6d76d7fb-564c-5308-98fe-ebb78073a92a",
@@ -304,7 +573,323 @@
   "digests": {
     "model": "sha256:f0093ac821cd8e158e9a755a87800bae845571c513db406bb0676bd2c9436e96"
   },
-  "hypermedia": [],
+  "hypermedia": [
+    {
+      "cardinality": "many",
+      "href": "/performance-agreements/{contractId}/annual-target",
+      "name": "request.annual-target",
+      "rel": "ev:request",
+      "sourceRouteId": "route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b",
+      "targetRouteId": "route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+      "templated": true
+    },
+    {
+      "cardinality": "many",
+      "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+      "name": "request.quarterly-target",
+      "rel": "ev:request",
+      "sourceRouteId": "route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b",
+      "targetRouteId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "templated": true
+    },
+    {
+      "cardinality": "single",
+      "href": "/performance-agreements/{contractId}/confirmations/achievements/{achievementId}",
+      "rel": "self",
+      "sourceRouteId": "route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b",
+      "targetRouteId": "route.read.9c9ffc88-9178-535c-8a57-455e218ad34b",
+      "templated": true
+    },
+    {
+      "cardinality": "many",
+      "href": "/performance-agreements/{contractId}/annual-target",
+      "name": "request.annual-target",
+      "rel": "ev:request",
+      "sourceRouteId": "route.confirm.fed64d3b-b48c-5e9c-8b95-7383e0981360",
+      "targetRouteId": "route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+      "templated": true
+    },
+    {
+      "cardinality": "single",
+      "href": "/performance-agreements/{contractId}/confirmations/annual-targets/{annualTargetId}",
+      "rel": "self",
+      "sourceRouteId": "route.confirm.fed64d3b-b48c-5e9c-8b95-7383e0981360",
+      "targetRouteId": "route.read.fed64d3b-b48c-5e9c-8b95-7383e0981360",
+      "templated": true
+    },
+    {
+      "cardinality": "many",
+      "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+      "name": "request.quarterly-target",
+      "rel": "ev:request",
+      "sourceRouteId": "route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+      "targetRouteId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "templated": true
+    },
+    {
+      "cardinality": "single",
+      "href": "/performance-agreements/{contractId}/confirmations/quarter-locks/{quarterLockId}",
+      "rel": "self",
+      "sourceRouteId": "route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+      "targetRouteId": "route.read.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+      "templated": true
+    },
+    {
+      "cardinality": "many",
+      "href": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}",
+      "name": "request.quarter-review",
+      "rel": "ev:request",
+      "sourceRouteId": "route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+      "targetRouteId": "route.read.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+      "templated": true
+    },
+    {
+      "cardinality": "single",
+      "href": "/performance-agreements/{contractId}/confirmations/quarter-reviews/{quarterReviewId}",
+      "rel": "self",
+      "sourceRouteId": "route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+      "targetRouteId": "route.read.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+      "templated": true
+    },
+    {
+      "cardinality": "many",
+      "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+      "name": "request.quarterly-target",
+      "rel": "ev:request",
+      "sourceRouteId": "route.confirm.60166131-ac92-54a2-a968-47d514c7fdd8",
+      "targetRouteId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "templated": true
+    },
+    {
+      "cardinality": "single",
+      "href": "/performance-agreements/{contractId}/confirmations/quarterly-targets/{quarterlyTargetId}",
+      "rel": "self",
+      "sourceRouteId": "route.confirm.60166131-ac92-54a2-a968-47d514c7fdd8",
+      "targetRouteId": "route.read.60166131-ac92-54a2-a968-47d514c7fdd8",
+      "templated": true
+    },
+    {
+      "cardinality": "many",
+      "href": "/performance-agreements/{contractId}/annual-target",
+      "name": "request.annual-target",
+      "rel": "ev:request",
+      "sourceRouteId": "route.read.9c9ffc88-9178-535c-8a57-455e218ad34b",
+      "targetRouteId": "route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+      "templated": true
+    },
+    {
+      "cardinality": "many",
+      "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+      "name": "request.quarterly-target",
+      "rel": "ev:request",
+      "sourceRouteId": "route.read.9c9ffc88-9178-535c-8a57-455e218ad34b",
+      "targetRouteId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "templated": true
+    },
+    {
+      "cardinality": "single",
+      "href": "/performance-agreements/{contractId}/confirmations/achievements/{achievementId}",
+      "rel": "self",
+      "sourceRouteId": "route.read.9c9ffc88-9178-535c-8a57-455e218ad34b",
+      "targetRouteId": "route.read.9c9ffc88-9178-535c-8a57-455e218ad34b",
+      "templated": true
+    },
+    {
+      "cardinality": "many",
+      "href": "/performance-agreements/{contractId}/annual-target",
+      "name": "request.annual-target",
+      "rel": "ev:request",
+      "sourceRouteId": "route.read.fed64d3b-b48c-5e9c-8b95-7383e0981360",
+      "targetRouteId": "route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+      "templated": true
+    },
+    {
+      "cardinality": "single",
+      "href": "/performance-agreements/{contractId}/confirmations/annual-targets/{annualTargetId}",
+      "rel": "self",
+      "sourceRouteId": "route.read.fed64d3b-b48c-5e9c-8b95-7383e0981360",
+      "targetRouteId": "route.read.fed64d3b-b48c-5e9c-8b95-7383e0981360",
+      "templated": true
+    },
+    {
+      "cardinality": "many",
+      "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+      "name": "request.quarterly-target",
+      "rel": "ev:request",
+      "sourceRouteId": "route.read.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+      "targetRouteId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "templated": true
+    },
+    {
+      "cardinality": "single",
+      "href": "/performance-agreements/{contractId}/confirmations/quarter-locks/{quarterLockId}",
+      "rel": "self",
+      "sourceRouteId": "route.read.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+      "targetRouteId": "route.read.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+      "templated": true
+    },
+    {
+      "cardinality": "many",
+      "href": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}",
+      "name": "request.quarter-review",
+      "rel": "ev:request",
+      "sourceRouteId": "route.read.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+      "targetRouteId": "route.read.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+      "templated": true
+    },
+    {
+      "cardinality": "single",
+      "href": "/performance-agreements/{contractId}/confirmations/quarter-reviews/{quarterReviewId}",
+      "rel": "self",
+      "sourceRouteId": "route.read.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+      "targetRouteId": "route.read.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+      "templated": true
+    },
+    {
+      "cardinality": "many",
+      "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+      "name": "request.quarterly-target",
+      "rel": "ev:request",
+      "sourceRouteId": "route.read.60166131-ac92-54a2-a968-47d514c7fdd8",
+      "targetRouteId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "templated": true
+    },
+    {
+      "cardinality": "single",
+      "href": "/performance-agreements/{contractId}/confirmations/quarterly-targets/{quarterlyTargetId}",
+      "rel": "self",
+      "sourceRouteId": "route.read.60166131-ac92-54a2-a968-47d514c7fdd8",
+      "targetRouteId": "route.read.60166131-ac92-54a2-a968-47d514c7fdd8",
+      "templated": true
+    },
+    {
+      "cardinality": "single",
+      "href": "/performance-agreements/{contractId}",
+      "rel": "self",
+      "sourceRouteId": "route.read.67bea59c-949a-5a85-bdf3-ec99da750795",
+      "targetRouteId": "route.read.67bea59c-949a-5a85-bdf3-ec99da750795",
+      "templated": true
+    },
+    {
+      "cardinality": "many",
+      "href": "/performance-agreements/{contractId}/confirmations/achievements/{achievementId}",
+      "name": "confirmation.achievement",
+      "rel": "ev:result",
+      "sourceRouteId": "route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+      "targetRouteId": "route.read.9c9ffc88-9178-535c-8a57-455e218ad34b",
+      "templated": true
+    },
+    {
+      "cardinality": "many",
+      "href": "/performance-agreements/{contractId}/confirmations/annual-targets/{annualTargetId}",
+      "name": "confirmation.annual-target",
+      "rel": "ev:result",
+      "sourceRouteId": "route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+      "targetRouteId": "route.read.fed64d3b-b48c-5e9c-8b95-7383e0981360",
+      "templated": true
+    },
+    {
+      "cardinality": "single",
+      "href": "/performance-agreements/{contractId}/annual-target",
+      "rel": "self",
+      "sourceRouteId": "route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+      "targetRouteId": "route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+      "templated": true
+    },
+    {
+      "cardinality": "many",
+      "href": "/performance-agreements/{contractId}/confirmations/quarter-locks/{quarterLockId}",
+      "name": "confirmation.quarter-lock",
+      "rel": "ev:result",
+      "sourceRouteId": "route.read.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+      "targetRouteId": "route.read.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+      "templated": true
+    },
+    {
+      "cardinality": "many",
+      "href": "/performance-agreements/{contractId}/confirmations/quarter-reviews/{quarterReviewId}",
+      "name": "confirmation.quarter-review",
+      "rel": "ev:result",
+      "sourceRouteId": "route.read.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+      "targetRouteId": "route.read.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+      "templated": true
+    },
+    {
+      "cardinality": "single",
+      "href": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}",
+      "rel": "self",
+      "sourceRouteId": "route.read.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+      "targetRouteId": "route.read.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+      "templated": true
+    },
+    {
+      "cardinality": "many",
+      "href": "/performance-agreements/{contractId}/confirmations/achievements/{achievementId}",
+      "name": "confirmation.achievement",
+      "rel": "ev:result",
+      "sourceRouteId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "targetRouteId": "route.read.9c9ffc88-9178-535c-8a57-455e218ad34b",
+      "templated": true
+    },
+    {
+      "cardinality": "many",
+      "href": "/performance-agreements/{contractId}/confirmations/quarter-locks/{quarterLockId}",
+      "name": "confirmation.quarter-lock",
+      "rel": "ev:result",
+      "sourceRouteId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "targetRouteId": "route.read.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+      "templated": true
+    },
+    {
+      "cardinality": "many",
+      "href": "/performance-agreements/{contractId}/confirmations/quarterly-targets/{quarterlyTargetId}",
+      "name": "confirmation.quarterly-target",
+      "rel": "ev:result",
+      "sourceRouteId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "targetRouteId": "route.read.60166131-ac92-54a2-a968-47d514c7fdd8",
+      "templated": true
+    },
+    {
+      "cardinality": "single",
+      "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+      "rel": "self",
+      "sourceRouteId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "targetRouteId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "templated": true
+    },
+    {
+      "cardinality": "single",
+      "href": "/performance-agreements/{contractId}/annual-target",
+      "rel": "self",
+      "sourceRouteId": "route.request.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+      "targetRouteId": "route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+      "templated": true
+    },
+    {
+      "cardinality": "single",
+      "href": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}",
+      "rel": "self",
+      "sourceRouteId": "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+      "targetRouteId": "route.read.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+      "templated": true
+    },
+    {
+      "cardinality": "single",
+      "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+      "rel": "self",
+      "sourceRouteId": "route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "targetRouteId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "templated": true
+    },
+    {
+      "cardinality": "single",
+      "href": "/performance-agreements/{contractId}",
+      "rel": "self",
+      "sourceRouteId": "route.sign.67bea59c-949a-5a85-bdf3-ec99da750795",
+      "targetRouteId": "route.read.67bea59c-949a-5a85-bdf3-ec99da750795",
+      "templated": true
+    }
+  ],
   "hypermediaFormat": "hal",
   "journeys": [
     {
@@ -423,7 +1008,7 @@
     }
   ],
   "limitations": [
-    "派生属性 annual_confirmation_id、quarter_confirmation_id、request_id、review_id、achievement_id、request_id、expired_at、expired_at、expired_at 需要服务端的规则运行时求值，本契约只声明其来源。"
+    "派生属性 annual_confirmation_id、quarter_confirmation_id、request_id、review_id、achievement_id、request_id、annual_confirmation_id、quarter_confirmation_id、request_id、review_id、achievement_id、request_id、expired_at、expired_at、expired_at、expired_at、expired_at、expired_at 需要服务端的规则运行时求值，本契约只声明其来源。"
   ],
   "links": [],
   "mode": "draft",
@@ -432,7 +1017,224 @@
   "modelVersion": "1.0.0",
   "openapi": {
     "components": {
-      "examples": {},
+      "examples": {
+        "route_read_confirmation_achievement_credit-quarter-and-year_achieved_1": {
+          "description": "运营核查方对照《季度指标确认》和《年度指标确认》，向业绩负责人出具一份《成果验收确认》。同一次仓库交接关联首季和年度两份指标申请。",
+          "summary": "credit-quarter-and-year#achieved",
+          "value": {
+            "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
+              "self": {
+                "href": "/performance-agreements/{contractId}/confirmations/achievements/{achievementId}",
+                "templated": true
+              }
+            },
+            "annual_confirmation_id": "credit-quarter-and-year-annual-confirmed",
+            "confirmed_at": "2026-03-25T09:00:00Z",
+            "id": "credit-quarter-and-year-achieved",
+            "outcome_id": "warehouse-handover",
+            "quarter_confirmation_id": "credit-quarter-and-year-quarter-confirmed",
+            "request_ids": [
+              "credit-quarter-and-year-quarter",
+              "credit-quarter-and-year-annual"
+            ]
+          }
+        },
+        "route_read_confirmation_annual-target_credit-quarter-and-year_annual-confirmed_1": {
+          "description": "运营核查方核对《年度指标申请》，向业绩负责人签发《年度指标确认》。确认单对应本年度验收1个项目的目标。",
+          "summary": "credit-quarter-and-year#annual-confirmed",
+          "value": {
+            "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
+              "self": {
+                "href": "/performance-agreements/{contractId}/confirmations/annual-targets/{annualTargetId}",
+                "templated": true
+              }
+            },
+            "confirmed_at": "2026-01-02T09:00:00Z",
+            "id": "credit-quarter-and-year-annual-confirmed",
+            "request_id": "credit-quarter-and-year-annual"
+          }
+        },
+        "route_read_confirmation_quarter-lock_credit-quarter-and-year_lock_1": {
+          "description": "运营核查方核对首季《季度指标申请》和《季度复核回执》，向业绩负责人签发《季度锁账回执》。本季账目已锁定，回执记载了所依据的复核记录。",
+          "summary": "credit-quarter-and-year#lock",
+          "value": {
+            "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
+              "self": {
+                "href": "/performance-agreements/{contractId}/confirmations/quarter-locks/{quarterLockId}",
+                "templated": true
+              }
+            },
+            "confirmed_at": "2026-03-30T09:00:00Z",
+            "id": "credit-quarter-and-year-lock",
+            "review_id": "credit-quarter-and-year-reviewed"
+          }
+        },
+        "route_read_confirmation_quarter-review_credit-quarter-and-year_reviewed_1": {
+          "description": "业绩负责人根据《季度复核申请》核对仓库交接成果，向运营核查方签发《季度复核回执》。回执指明本次复核对应的成果验收记录。",
+          "summary": "credit-quarter-and-year#reviewed",
+          "value": {
+            "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
+              "self": {
+                "href": "/performance-agreements/{contractId}/confirmations/quarter-reviews/{quarterReviewId}",
+                "templated": true
+              }
+            },
+            "achievement_id": "credit-quarter-and-year-achieved",
+            "confirmed_at": "2026-03-29T09:00:00Z",
+            "id": "credit-quarter-and-year-reviewed"
+          }
+        },
+        "route_read_confirmation_quarterly-target_credit-quarter-and-year_quarter-confirmed_1": {
+          "description": "运营核查方核对《季度指标申请》，向业绩负责人签发《季度指标确认》。本次签认的指标是第一季度验收1个项目。",
+          "summary": "credit-quarter-and-year#quarter-confirmed",
+          "value": {
+            "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
+              "self": {
+                "href": "/performance-agreements/{contractId}/confirmations/quarterly-targets/{quarterlyTargetId}",
+                "templated": true
+              }
+            },
+            "confirmed_at": "2026-01-02T09:00:00Z",
+            "id": "credit-quarter-and-year-quarter-confirmed",
+            "request_id": "credit-quarter-and-year-quarter"
+          }
+        },
+        "route_read_contract_performance-agreement_credit-quarter-and-year_agree_1": {
+          "description": "业绩负责人（业务部门）与运营核查方（运营核查组）签署《年度绩效承诺书》，约定2026年度的考核时间。季度考核分别截止于3月、6月、9月和12月的最后一天23:59（UTC），年度考核截止于12月31日23:59（UTC）。",
+          "summary": "credit-quarter-and-year#agree",
+          "value": {
+            "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
+              "self": {
+                "href": "/performance-agreements/{contractId}",
+                "templated": true
+              }
+            },
+            "annual_deadline": "2026-12-31T23:59:00Z",
+            "fiscal_year": 2026,
+            "id": "credit-quarter-and-year-agree",
+            "quarter_deadlines": [
+              "2026-03-31T23:59:00Z",
+              "2026-06-30T23:59:00Z",
+              "2026-09-30T23:59:00Z",
+              "2026-12-31T23:59:00Z"
+            ],
+            "signed_at": "2026-01-01T09:00:00Z"
+          }
+        },
+        "route_read_request_annual-target_credit-quarter-and-year_annual_1": {
+          "description": "业绩负责人凭《年度绩效承诺书》向运营核查方提交《年度指标申请》。本年度须验收1个项目，截止时间为12月31日 23:59（UTC）。",
+          "summary": "credit-quarter-and-year#annual",
+          "value": {
+            "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
+              "self": {
+                "href": "/performance-agreements/{contractId}/annual-target",
+                "templated": true
+              }
+            },
+            "expired_at": "2026-12-31T23:59:00Z",
+            "id": "credit-quarter-and-year-annual",
+            "required_count": 1,
+            "started_at": "2026-01-01T10:00:00Z"
+          }
+        },
+        "route_read_request_quarter-review_credit-quarter-and-year_review_1": {
+          "description": "运营核查方将《季度指标申请》和《成果验收确认》一并交给业绩负责人，提交《季度复核申请》。本次要核对仓库交接的首季归属，复核截止时间为3月31日 23:59（UTC）。",
+          "summary": "credit-quarter-and-year#review",
+          "value": {
+            "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
+              "self": {
+                "href": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}",
+                "templated": true
+              }
+            },
+            "achievement_id": "credit-quarter-and-year-achieved",
+            "expired_at": "2026-03-31T23:59:00Z",
+            "id": "credit-quarter-and-year-review",
+            "quarter_id": "credit-quarter-and-year-quarter",
+            "started_at": "2026-03-28T09:00:00Z"
+          }
+        },
+        "route_read_request_quarterly-target_credit-quarter-and-year_quarter_1": {
+          "description": "业绩负责人按《年度绩效承诺书》向运营核查方提交《季度指标申请》。第一季度须验收1个项目，截止时间为3月31日 23:59（UTC）。",
+          "summary": "credit-quarter-and-year#quarter",
+          "value": {
+            "_links": {
+              "curies": [
+                {
+                  "href": "https://evidence.local/rels/{rel}",
+                  "name": "ev",
+                  "templated": true
+                }
+              ],
+              "self": {
+                "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+                "templated": true
+              }
+            },
+            "expired_at": "2026-03-31T23:59:00Z",
+            "id": "credit-quarter-and-year-quarter",
+            "quarter": 1,
+            "required_count": 1,
+            "started_at": "2026-01-01T10:00:00Z"
+          }
+        }
+      },
       "schemas": {
         "HALLink": {
           "additionalProperties": false,
@@ -534,7 +1336,7 @@
         },
         "confirmation_achievement": {
           "additionalProperties": false,
-          "description": "登记成果验收确认",
+          "description": "读取资源详情",
           "examples": [
             {
               "_links": {
@@ -608,7 +1410,7 @@
         },
         "confirmation_annual-target": {
           "additionalProperties": false,
-          "description": "登记年度指标确认",
+          "description": "读取资源详情",
           "examples": [
             {
               "_links": {
@@ -659,7 +1461,7 @@
         },
         "confirmation_quarter-lock": {
           "additionalProperties": false,
-          "description": "登记季度锁账回执",
+          "description": "读取资源详情",
           "examples": [
             {
               "_links": {
@@ -710,7 +1512,7 @@
         },
         "confirmation_quarter-review": {
           "additionalProperties": false,
-          "description": "登记季度复核回执",
+          "description": "读取资源详情",
           "examples": [
             {
               "_links": {
@@ -761,7 +1563,7 @@
         },
         "confirmation_quarterly-target": {
           "additionalProperties": false,
-          "description": "登记季度指标确认",
+          "description": "读取资源详情",
           "examples": [
             {
               "_links": {
@@ -812,7 +1614,7 @@
         },
         "contract_performance-agreement": {
           "additionalProperties": false,
-          "description": "签署年度绩效承诺书，双方权责自此成立",
+          "description": "读取资源详情",
           "examples": [
             {
               "_links": {
@@ -891,7 +1693,7 @@
         },
         "request_annual-target": {
           "additionalProperties": false,
-          "description": "发起年度指标申请，开启一个有截止时间的履约窗口",
+          "description": "读取资源详情",
           "examples": [
             {
               "_links": {
@@ -968,7 +1770,7 @@
         },
         "request_quarter-review": {
           "additionalProperties": false,
-          "description": "发起季度复核申请，开启一个有截止时间的履约窗口",
+          "description": "读取资源详情",
           "examples": [
             {
               "_links": {
@@ -1041,7 +1843,7 @@
         },
         "request_quarterly-target": {
           "additionalProperties": false,
-          "description": "发起季度指标申请，开启一个有截止时间的履约窗口",
+          "description": "读取资源详情",
           "examples": [
             {
               "_links": {
@@ -1286,7 +2088,157 @@
           ]
         }
       },
+      "/performance-agreements/{contractId}": {
+        "get": {
+          "operationId": "readContractPerformanceAgreement",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "contractId",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/hal+json": {
+                  "examples": {
+                    "route_read_contract_performance-agreement_credit-quarter-and-year_agree_1": {
+                      "description": "业绩负责人（业务部门）与运营核查方（运营核查组）签署《年度绩效承诺书》，约定2026年度的考核时间。季度考核分别截止于3月、6月、9月和12月的最后一天23:59（UTC），年度考核截止于12月31日23:59（UTC）。",
+                      "summary": "credit-quarter-and-year#agree",
+                      "value": {
+                        "_links": {
+                          "curies": [
+                            {
+                              "href": "https://evidence.local/rels/{rel}",
+                              "name": "ev",
+                              "templated": true
+                            }
+                          ],
+                          "ev:request-annual-target": {
+                            "href": "/performance-agreements/{contractId}/annual-target",
+                            "templated": true
+                          },
+                          "ev:request-quarter-review": {
+                            "href": "/performance-agreements/{contractId}/quarter-reviews",
+                            "templated": true
+                          },
+                          "ev:request-quarterly-target": {
+                            "href": "/performance-agreements/{contractId}/quarterly-targets",
+                            "templated": true
+                          },
+                          "self": {
+                            "href": "/performance-agreements/{contractId}",
+                            "templated": true
+                          }
+                        },
+                        "annual_deadline": "2026-12-31T23:59:00Z",
+                        "fiscal_year": 2026,
+                        "id": "credit-quarter-and-year-agree",
+                        "quarter_deadlines": [
+                          "2026-03-31T23:59:00Z",
+                          "2026-06-30T23:59:00Z",
+                          "2026-09-30T23:59:00Z",
+                          "2026-12-31T23:59:00Z"
+                        ],
+                        "signed_at": "2026-01-01T09:00:00Z"
+                      }
+                    }
+                  },
+                  "schema": {
+                    "$ref": "#/components/schemas/contract_performance-agreement"
+                  }
+                }
+              },
+              "description": "读取资源详情"
+            },
+            "404": {
+              "description": "资源不存在"
+            }
+          },
+          "summary": "读取资源详情",
+          "tags": [
+            "flow:queries"
+          ]
+        }
+      },
       "/performance-agreements/{contractId}/annual-target": {
+        "get": {
+          "operationId": "readRequestAnnualTarget",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "contractId",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/hal+json": {
+                  "examples": {
+                    "route_read_request_annual-target_credit-quarter-and-year_annual_1": {
+                      "description": "业绩负责人凭《年度绩效承诺书》向运营核查方提交《年度指标申请》。本年度须验收1个项目，截止时间为12月31日 23:59（UTC）。",
+                      "summary": "credit-quarter-and-year#annual",
+                      "value": {
+                        "_links": {
+                          "curies": [
+                            {
+                              "href": "https://evidence.local/rels/{rel}",
+                              "name": "ev",
+                              "templated": true
+                            }
+                          ],
+                          "ev:confirm-annual-target": {
+                            "href": "/performance-agreements/{contractId}/annual-target/confirmation",
+                            "templated": true
+                          },
+                          "ev:result": [
+                            {
+                              "href": "/performance-agreements/{contractId}/confirmations/achievements/{achievementId}",
+                              "name": "confirmation.achievement",
+                              "templated": true
+                            },
+                            {
+                              "href": "/performance-agreements/{contractId}/confirmations/annual-targets/{annualTargetId}",
+                              "name": "confirmation.annual-target",
+                              "templated": true
+                            }
+                          ],
+                          "self": {
+                            "href": "/performance-agreements/{contractId}/annual-target",
+                            "templated": true
+                          }
+                        },
+                        "expired_at": "2026-12-31T23:59:00Z",
+                        "id": "credit-quarter-and-year-annual",
+                        "required_count": 1,
+                        "started_at": "2026-01-01T10:00:00Z"
+                      }
+                    }
+                  },
+                  "schema": {
+                    "$ref": "#/components/schemas/request_annual-target"
+                  }
+                }
+              },
+              "description": "读取资源详情"
+            },
+            "404": {
+              "description": "资源不存在"
+            }
+          },
+          "summary": "读取资源详情",
+          "tags": [
+            "flow:queries"
+          ]
+        },
         "post": {
           "operationId": "requestRequestAnnualTarget",
           "parameters": [
@@ -1470,6 +2422,13 @@
                             "href": "/performance-agreements/{contractId}/confirmations/achievements",
                             "templated": true
                           },
+                          "ev:request": [
+                            {
+                              "href": "/performance-agreements/{contractId}/annual-target",
+                              "name": "request.annual-target",
+                              "templated": true
+                            }
+                          ],
                           "self": {
                             "href": "/performance-agreements/{contractId}/confirmations/annual-targets/{annualTargetId}",
                             "templated": true
@@ -1591,6 +2550,18 @@
                               "templated": true
                             }
                           ],
+                          "ev:request": [
+                            {
+                              "href": "/performance-agreements/{contractId}/annual-target",
+                              "name": "request.annual-target",
+                              "templated": true
+                            },
+                            {
+                              "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+                              "name": "request.quarterly-target",
+                              "templated": true
+                            }
+                          ],
                           "ev:request-quarter-review": {
                             "href": "/performance-agreements/{contractId}/quarter-reviews",
                             "templated": true
@@ -1639,6 +2610,398 @@
           "summary": "登记成果验收确认",
           "tags": [
             "flow:fulfillment"
+          ]
+        }
+      },
+      "/performance-agreements/{contractId}/confirmations/achievements/{achievementId}": {
+        "get": {
+          "operationId": "readConfirmationAchievement",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "contractId",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "path",
+              "name": "achievementId",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/hal+json": {
+                  "examples": {
+                    "route_read_confirmation_achievement_credit-quarter-and-year_achieved_1": {
+                      "description": "运营核查方对照《季度指标确认》和《年度指标确认》，向业绩负责人出具一份《成果验收确认》。同一次仓库交接关联首季和年度两份指标申请。",
+                      "summary": "credit-quarter-and-year#achieved",
+                      "value": {
+                        "_links": {
+                          "curies": [
+                            {
+                              "href": "https://evidence.local/rels/{rel}",
+                              "name": "ev",
+                              "templated": true
+                            }
+                          ],
+                          "ev:request": [
+                            {
+                              "href": "/performance-agreements/{contractId}/annual-target",
+                              "name": "request.annual-target",
+                              "templated": true
+                            },
+                            {
+                              "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+                              "name": "request.quarterly-target",
+                              "templated": true
+                            }
+                          ],
+                          "ev:request-quarter-review": {
+                            "href": "/performance-agreements/{contractId}/quarter-reviews",
+                            "templated": true
+                          },
+                          "self": {
+                            "href": "/performance-agreements/{contractId}/confirmations/achievements/{achievementId}",
+                            "templated": true
+                          }
+                        },
+                        "annual_confirmation_id": "credit-quarter-and-year-annual-confirmed",
+                        "confirmed_at": "2026-03-25T09:00:00Z",
+                        "id": "credit-quarter-and-year-achieved",
+                        "outcome_id": "warehouse-handover",
+                        "quarter_confirmation_id": "credit-quarter-and-year-quarter-confirmed",
+                        "request_ids": [
+                          "credit-quarter-and-year-quarter",
+                          "credit-quarter-and-year-annual"
+                        ]
+                      }
+                    }
+                  },
+                  "schema": {
+                    "$ref": "#/components/schemas/confirmation_achievement"
+                  }
+                }
+              },
+              "description": "读取资源详情"
+            },
+            "404": {
+              "description": "资源不存在"
+            }
+          },
+          "summary": "读取资源详情",
+          "tags": [
+            "flow:queries"
+          ]
+        }
+      },
+      "/performance-agreements/{contractId}/confirmations/annual-targets/{annualTargetId}": {
+        "get": {
+          "operationId": "readConfirmationAnnualTarget",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "contractId",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "path",
+              "name": "annualTargetId",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/hal+json": {
+                  "examples": {
+                    "route_read_confirmation_annual-target_credit-quarter-and-year_annual-confirmed_1": {
+                      "description": "运营核查方核对《年度指标申请》，向业绩负责人签发《年度指标确认》。确认单对应本年度验收1个项目的目标。",
+                      "summary": "credit-quarter-and-year#annual-confirmed",
+                      "value": {
+                        "_links": {
+                          "curies": [
+                            {
+                              "href": "https://evidence.local/rels/{rel}",
+                              "name": "ev",
+                              "templated": true
+                            }
+                          ],
+                          "ev:confirm-achievement": {
+                            "href": "/performance-agreements/{contractId}/confirmations/achievements",
+                            "templated": true
+                          },
+                          "ev:request": [
+                            {
+                              "href": "/performance-agreements/{contractId}/annual-target",
+                              "name": "request.annual-target",
+                              "templated": true
+                            }
+                          ],
+                          "self": {
+                            "href": "/performance-agreements/{contractId}/confirmations/annual-targets/{annualTargetId}",
+                            "templated": true
+                          }
+                        },
+                        "confirmed_at": "2026-01-02T09:00:00Z",
+                        "id": "credit-quarter-and-year-annual-confirmed",
+                        "request_id": "credit-quarter-and-year-annual"
+                      }
+                    }
+                  },
+                  "schema": {
+                    "$ref": "#/components/schemas/confirmation_annual-target"
+                  }
+                }
+              },
+              "description": "读取资源详情"
+            },
+            "404": {
+              "description": "资源不存在"
+            }
+          },
+          "summary": "读取资源详情",
+          "tags": [
+            "flow:queries"
+          ]
+        }
+      },
+      "/performance-agreements/{contractId}/confirmations/quarter-locks/{quarterLockId}": {
+        "get": {
+          "operationId": "readConfirmationQuarterLock",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "contractId",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "path",
+              "name": "quarterLockId",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/hal+json": {
+                  "examples": {
+                    "route_read_confirmation_quarter-lock_credit-quarter-and-year_lock_1": {
+                      "description": "运营核查方核对首季《季度指标申请》和《季度复核回执》，向业绩负责人签发《季度锁账回执》。本季账目已锁定，回执记载了所依据的复核记录。",
+                      "summary": "credit-quarter-and-year#lock",
+                      "value": {
+                        "_links": {
+                          "curies": [
+                            {
+                              "href": "https://evidence.local/rels/{rel}",
+                              "name": "ev",
+                              "templated": true
+                            }
+                          ],
+                          "ev:request": [
+                            {
+                              "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+                              "name": "request.quarterly-target",
+                              "templated": true
+                            }
+                          ],
+                          "self": {
+                            "href": "/performance-agreements/{contractId}/confirmations/quarter-locks/{quarterLockId}",
+                            "templated": true
+                          }
+                        },
+                        "confirmed_at": "2026-03-30T09:00:00Z",
+                        "id": "credit-quarter-and-year-lock",
+                        "review_id": "credit-quarter-and-year-reviewed"
+                      }
+                    }
+                  },
+                  "schema": {
+                    "$ref": "#/components/schemas/confirmation_quarter-lock"
+                  }
+                }
+              },
+              "description": "读取资源详情"
+            },
+            "404": {
+              "description": "资源不存在"
+            }
+          },
+          "summary": "读取资源详情",
+          "tags": [
+            "flow:queries"
+          ]
+        }
+      },
+      "/performance-agreements/{contractId}/confirmations/quarter-reviews/{quarterReviewId}": {
+        "get": {
+          "operationId": "readConfirmationQuarterReview",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "contractId",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "path",
+              "name": "quarterReviewId",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/hal+json": {
+                  "examples": {
+                    "route_read_confirmation_quarter-review_credit-quarter-and-year_reviewed_1": {
+                      "description": "业绩负责人根据《季度复核申请》核对仓库交接成果，向运营核查方签发《季度复核回执》。回执指明本次复核对应的成果验收记录。",
+                      "summary": "credit-quarter-and-year#reviewed",
+                      "value": {
+                        "_links": {
+                          "curies": [
+                            {
+                              "href": "https://evidence.local/rels/{rel}",
+                              "name": "ev",
+                              "templated": true
+                            }
+                          ],
+                          "ev:confirm-quarter-lock": {
+                            "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarter-lock",
+                            "templated": true
+                          },
+                          "ev:request": [
+                            {
+                              "href": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}",
+                              "name": "request.quarter-review",
+                              "templated": true
+                            }
+                          ],
+                          "self": {
+                            "href": "/performance-agreements/{contractId}/confirmations/quarter-reviews/{quarterReviewId}",
+                            "templated": true
+                          }
+                        },
+                        "achievement_id": "credit-quarter-and-year-achieved",
+                        "confirmed_at": "2026-03-29T09:00:00Z",
+                        "id": "credit-quarter-and-year-reviewed"
+                      }
+                    }
+                  },
+                  "schema": {
+                    "$ref": "#/components/schemas/confirmation_quarter-review"
+                  }
+                }
+              },
+              "description": "读取资源详情"
+            },
+            "404": {
+              "description": "资源不存在"
+            }
+          },
+          "summary": "读取资源详情",
+          "tags": [
+            "flow:queries"
+          ]
+        }
+      },
+      "/performance-agreements/{contractId}/confirmations/quarterly-targets/{quarterlyTargetId}": {
+        "get": {
+          "operationId": "readConfirmationQuarterlyTarget",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "contractId",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "path",
+              "name": "quarterlyTargetId",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/hal+json": {
+                  "examples": {
+                    "route_read_confirmation_quarterly-target_credit-quarter-and-year_quarter-confirmed_1": {
+                      "description": "运营核查方核对《季度指标申请》，向业绩负责人签发《季度指标确认》。本次签认的指标是第一季度验收1个项目。",
+                      "summary": "credit-quarter-and-year#quarter-confirmed",
+                      "value": {
+                        "_links": {
+                          "curies": [
+                            {
+                              "href": "https://evidence.local/rels/{rel}",
+                              "name": "ev",
+                              "templated": true
+                            }
+                          ],
+                          "ev:confirm-achievement": {
+                            "href": "/performance-agreements/{contractId}/confirmations/achievements",
+                            "templated": true
+                          },
+                          "ev:request": [
+                            {
+                              "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+                              "name": "request.quarterly-target",
+                              "templated": true
+                            }
+                          ],
+                          "self": {
+                            "href": "/performance-agreements/{contractId}/confirmations/quarterly-targets/{quarterlyTargetId}",
+                            "templated": true
+                          }
+                        },
+                        "confirmed_at": "2026-01-02T09:00:00Z",
+                        "id": "credit-quarter-and-year-quarter-confirmed",
+                        "request_id": "credit-quarter-and-year-quarter"
+                      }
+                    }
+                  },
+                  "schema": {
+                    "$ref": "#/components/schemas/confirmation_quarterly-target"
+                  }
+                }
+              },
+              "description": "读取资源详情"
+            },
+            "404": {
+              "description": "资源不存在"
+            }
+          },
+          "summary": "读取资源详情",
+          "tags": [
+            "flow:queries"
           ]
         }
       },
@@ -1760,6 +3123,90 @@
           ]
         }
       },
+      "/performance-agreements/{contractId}/quarter-reviews/{reviewId}": {
+        "get": {
+          "operationId": "readRequestQuarterReview",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "contractId",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "path",
+              "name": "reviewId",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/hal+json": {
+                  "examples": {
+                    "route_read_request_quarter-review_credit-quarter-and-year_review_1": {
+                      "description": "运营核查方将《季度指标申请》和《成果验收确认》一并交给业绩负责人，提交《季度复核申请》。本次要核对仓库交接的首季归属，复核截止时间为3月31日 23:59（UTC）。",
+                      "summary": "credit-quarter-and-year#review",
+                      "value": {
+                        "_links": {
+                          "curies": [
+                            {
+                              "href": "https://evidence.local/rels/{rel}",
+                              "name": "ev",
+                              "templated": true
+                            }
+                          ],
+                          "ev:confirm-quarter-review": {
+                            "href": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}/confirmation",
+                            "templated": true
+                          },
+                          "ev:result": [
+                            {
+                              "href": "/performance-agreements/{contractId}/confirmations/quarter-locks/{quarterLockId}",
+                              "name": "confirmation.quarter-lock",
+                              "templated": true
+                            },
+                            {
+                              "href": "/performance-agreements/{contractId}/confirmations/quarter-reviews/{quarterReviewId}",
+                              "name": "confirmation.quarter-review",
+                              "templated": true
+                            }
+                          ],
+                          "self": {
+                            "href": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}",
+                            "templated": true
+                          }
+                        },
+                        "achievement_id": "credit-quarter-and-year-achieved",
+                        "expired_at": "2026-03-31T23:59:00Z",
+                        "id": "credit-quarter-and-year-review",
+                        "quarter_id": "credit-quarter-and-year-quarter",
+                        "started_at": "2026-03-28T09:00:00Z"
+                      }
+                    }
+                  },
+                  "schema": {
+                    "$ref": "#/components/schemas/request_quarter-review"
+                  }
+                }
+              },
+              "description": "读取资源详情"
+            },
+            "404": {
+              "description": "资源不存在"
+            }
+          },
+          "summary": "读取资源详情",
+          "tags": [
+            "flow:queries"
+          ]
+        }
+      },
       "/performance-agreements/{contractId}/quarter-reviews/{reviewId}/confirmation": {
         "post": {
           "operationId": "confirmConfirmationQuarterReview",
@@ -1831,6 +3278,13 @@
                             "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarter-lock",
                             "templated": true
                           },
+                          "ev:request": [
+                            {
+                              "href": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}",
+                              "name": "request.quarter-review",
+                              "templated": true
+                            }
+                          ],
                           "self": {
                             "href": "/performance-agreements/{contractId}/confirmations/quarter-reviews/{quarterReviewId}",
                             "templated": true
@@ -2018,6 +3472,103 @@
           ]
         }
       },
+      "/performance-agreements/{contractId}/quarterly-targets/{targetId}": {
+        "get": {
+          "operationId": "readRequestQuarterlyTarget",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "contractId",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "path",
+              "name": "targetId",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/hal+json": {
+                  "examples": {
+                    "route_read_request_quarterly-target_credit-quarter-and-year_quarter_1": {
+                      "description": "业绩负责人按《年度绩效承诺书》向运营核查方提交《季度指标申请》。第一季度须验收1个项目，截止时间为3月31日 23:59（UTC）。",
+                      "summary": "credit-quarter-and-year#quarter",
+                      "value": {
+                        "_links": {
+                          "curies": [
+                            {
+                              "href": "https://evidence.local/rels/{rel}",
+                              "name": "ev",
+                              "templated": true
+                            }
+                          ],
+                          "ev:confirm-quarter-lock": {
+                            "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarter-lock",
+                            "templated": true
+                          },
+                          "ev:confirm-quarterly-target": {
+                            "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarterly-target",
+                            "templated": true
+                          },
+                          "ev:request-quarter-review": {
+                            "href": "/performance-agreements/{contractId}/quarter-reviews",
+                            "templated": true
+                          },
+                          "ev:result": [
+                            {
+                              "href": "/performance-agreements/{contractId}/confirmations/achievements/{achievementId}",
+                              "name": "confirmation.achievement",
+                              "templated": true
+                            },
+                            {
+                              "href": "/performance-agreements/{contractId}/confirmations/quarter-locks/{quarterLockId}",
+                              "name": "confirmation.quarter-lock",
+                              "templated": true
+                            },
+                            {
+                              "href": "/performance-agreements/{contractId}/confirmations/quarterly-targets/{quarterlyTargetId}",
+                              "name": "confirmation.quarterly-target",
+                              "templated": true
+                            }
+                          ],
+                          "self": {
+                            "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+                            "templated": true
+                          }
+                        },
+                        "expired_at": "2026-03-31T23:59:00Z",
+                        "id": "credit-quarter-and-year-quarter",
+                        "quarter": 1,
+                        "required_count": 1,
+                        "started_at": "2026-01-01T10:00:00Z"
+                      }
+                    }
+                  },
+                  "schema": {
+                    "$ref": "#/components/schemas/request_quarterly-target"
+                  }
+                }
+              },
+              "description": "读取资源详情"
+            },
+            "404": {
+              "description": "资源不存在"
+            }
+          },
+          "summary": "读取资源详情",
+          "tags": [
+            "flow:queries"
+          ]
+        }
+      },
       "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarter-lock": {
         "post": {
           "operationId": "confirmConfirmationQuarterLock",
@@ -2089,6 +3640,13 @@
                             {
                               "href": "https://evidence.local/rels/{rel}",
                               "name": "ev",
+                              "templated": true
+                            }
+                          ],
+                          "ev:request": [
+                            {
+                              "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+                              "name": "request.quarterly-target",
                               "templated": true
                             }
                           ],
@@ -2219,6 +3777,13 @@
                             "href": "/performance-agreements/{contractId}/confirmations/achievements",
                             "templated": true
                           },
+                          "ev:request": [
+                            {
+                              "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+                              "name": "request.quarterly-target",
+                              "templated": true
+                            }
+                          ],
                           "self": {
                             "href": "/performance-agreements/{contractId}/confirmations/quarterly-targets/{quarterlyTargetId}",
                             "templated": true
@@ -2271,6 +3836,11 @@
         "description": "发起履约请求与登记确认凭证。",
         "name": "flow:fulfillment",
         "x-displayName": "正常履约"
+      },
+      {
+        "description": "读取凭证与领域资源详情、集合及关联台账。",
+        "name": "flow:queries",
+        "x-displayName": "台账与详情查询"
       }
     ],
     "x-tagGroups": [
@@ -2279,6 +3849,12 @@
         "tags": [
           "flow:signing",
           "flow:fulfillment"
+        ]
+      },
+      {
+        "name": "查询与台账（Queries）",
+        "tags": [
+          "flow:queries"
         ]
       }
     ]
@@ -3182,6 +4758,1412 @@
         }
       ],
       "summary": "登记季度指标确认"
+    },
+    {
+      "allowedPartyRoleRefs": [
+        "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+        "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+      ],
+      "capabilities": [],
+      "confirmationRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+      "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+      "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+      "derived": [
+        {
+          "label": "年度指标确认编号",
+          "meaning": "年度指标确认编号",
+          "name": "annual_confirmation_id",
+          "reason": "derived",
+          "required": true,
+          "ruleExpression": "confirmed.id",
+          "ruleRef": "rule.achievement-annual",
+          "valueType": "id"
+        },
+        {
+          "label": "季度指标确认编号",
+          "meaning": "季度指标确认编号",
+          "name": "quarter_confirmation_id",
+          "reason": "derived",
+          "required": true,
+          "ruleExpression": "confirmed.id",
+          "ruleRef": "rule.achievement-quarter",
+          "valueType": "id"
+        }
+      ],
+      "entityKey": "confirmation.achievement",
+      "entityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+      "examples": [
+        {
+          "description": "运营核查方对照《季度指标确认》和《年度指标确认》，向业绩负责人出具一份《成果验收确认》。同一次仓库交接关联首季和年度两份指标申请。",
+          "expectedStatus": 200,
+          "label": "credit-quarter-and-year#achieved",
+          "stepId": "achieved",
+          "storyId": "credit-quarter-and-year",
+          "storyKind": "primary",
+          "value": {
+            "annual_confirmation_id": "credit-quarter-and-year-annual-confirmed",
+            "confirmed_at": "2026-03-25T09:00:00Z",
+            "id": "credit-quarter-and-year-achieved",
+            "outcome_id": "warehouse-handover",
+            "quarter_confirmation_id": "credit-quarter-and-year-quarter-confirmed",
+            "request_ids": [
+              "credit-quarter-and-year-quarter",
+              "credit-quarter-and-year-annual"
+            ]
+          }
+        }
+      ],
+      "exposure": "external",
+      "fields": [],
+      "id": "route.read.9c9ffc88-9178-535c-8a57-455e218ad34b",
+      "itemPath": "/performance-agreements/{contractId}/confirmations/achievements/{achievementId}",
+      "method": "GET",
+      "namingId": "route.read.confirmation.achievement",
+      "operation": {
+        "breaches": [],
+        "completions": [
+          "rule.request.annual-target-completed"
+        ],
+        "derivations": [
+          "rule.achievement-annual",
+          "rule.achievement-quarter"
+        ],
+        "guards": [],
+        "invariants": []
+      },
+      "operationId": "readConfirmationAchievement",
+      "outputFields": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "caller",
+          "required": true,
+          "valueType": "id"
+        },
+        {
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "name": "confirmed_at",
+          "reason": "service-time",
+          "required": true,
+          "valueType": "timestamp"
+        },
+        {
+          "label": "已验收的业务成果编号",
+          "meaning": "已验收的业务成果编号",
+          "name": "outcome_id",
+          "reason": "caller",
+          "required": true,
+          "valueType": "id"
+        },
+        {
+          "label": "共同核销的指标申请编号",
+          "meaning": "共同核销的指标申请编号",
+          "name": "request_ids",
+          "reason": "caller",
+          "required": true,
+          "valueType": "list"
+        },
+        {
+          "label": "年度指标确认编号",
+          "meaning": "年度指标确认编号",
+          "name": "annual_confirmation_id",
+          "reason": "derived",
+          "required": true,
+          "ruleExpression": "confirmed.id",
+          "ruleRef": "rule.achievement-annual",
+          "valueType": "id"
+        },
+        {
+          "label": "季度指标确认编号",
+          "meaning": "季度指标确认编号",
+          "name": "quarter_confirmation_id",
+          "reason": "derived",
+          "required": true,
+          "ruleExpression": "confirmed.id",
+          "ruleRef": "rule.achievement-quarter",
+          "valueType": "id"
+        }
+      ],
+      "parameterEntityRefs": {
+        "achievementId": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "contractId": "67bea59c-949a-5a85-bdf3-ec99da750795"
+      },
+      "path": "/performance-agreements/{contractId}/confirmations/achievements/{achievementId}",
+      "purpose": "read",
+      "requestRef": null,
+      "responseShape": "item",
+      "responses": [
+        {
+          "description": "读取资源详情",
+          "entityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+          "status": 200
+        },
+        {
+          "description": "资源不存在",
+          "status": 404
+        }
+      ],
+      "rules": [
+        {
+          "bindings": {
+            "confirmed": {
+              "ref": "fed64d3b-b48c-5e9c-8b95-7383e0981360"
+            }
+          },
+          "expression": "confirmed.id",
+          "id": "rule.achievement-annual",
+          "kind": "derivation",
+          "resultType": "id",
+          "target": {
+            "attribute": "annual_confirmation_id",
+            "entityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b"
+          }
+        },
+        {
+          "bindings": {
+            "confirmed": {
+              "ref": "60166131-ac92-54a2-a968-47d514c7fdd8"
+            }
+          },
+          "expression": "confirmed.id",
+          "id": "rule.achievement-quarter",
+          "kind": "derivation",
+          "resultType": "id",
+          "target": {
+            "attribute": "quarter_confirmation_id",
+            "entityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b"
+          }
+        },
+        {
+          "bindings": {
+            "confirmed": {
+              "ref": "fed64d3b-b48c-5e9c-8b95-7383e0981360"
+            },
+            "goal": {
+              "ref": "6d76d7fb-564c-5308-98fe-ebb78073a92a"
+            },
+            "receipts": {
+              "cardinality": "many",
+              "ref": "9c9ffc88-9178-535c-8a57-455e218ad34b"
+            }
+          },
+          "expression": "confirmed.request_id == goal.id && confirmed.confirmed_at >= goal.started_at && cel.bind(credited, receipts.filter(r, goal.id in r.request_ids && r.annual_confirmation_id == confirmed.id && r.confirmed_at >= confirmed.confirmed_at && r.confirmed_at <= goal.expired_at), size(credited) >= goal.required_count && credited.all(r, credited.exists_one(other, other.outcome_id == r.outcome_id)))",
+          "id": "rule.request.annual-target-completed",
+          "kind": "completion",
+          "resultType": "bool",
+          "trigger": {
+            "event": "on_emit",
+            "requestRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
+            "subjectRef": "9c9ffc88-9178-535c-8a57-455e218ad34b"
+          }
+        }
+      ],
+      "serviceValues": [],
+      "shape": "collection",
+      "stamped": [
+        {
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "name": "confirmed_at",
+          "reason": "service-time",
+          "required": true,
+          "valueType": "timestamp"
+        }
+      ],
+      "summary": "读取资源详情"
+    },
+    {
+      "allowedPartyRoleRefs": [
+        "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+        "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+      ],
+      "capabilities": [],
+      "confirmationRef": "fed64d3b-b48c-5e9c-8b95-7383e0981360",
+      "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+      "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+      "derived": [
+        {
+          "label": "年度指标申请编号",
+          "meaning": "年度指标申请编号",
+          "name": "request_id",
+          "reason": "derived",
+          "required": true,
+          "ruleExpression": "goal.id",
+          "ruleRef": "rule.annual-request",
+          "valueType": "id"
+        }
+      ],
+      "entityKey": "confirmation.annual-target",
+      "entityRef": "fed64d3b-b48c-5e9c-8b95-7383e0981360",
+      "examples": [
+        {
+          "description": "运营核查方核对《年度指标申请》，向业绩负责人签发《年度指标确认》。确认单对应本年度验收1个项目的目标。",
+          "expectedStatus": 200,
+          "label": "credit-quarter-and-year#annual-confirmed",
+          "stepId": "annual-confirmed",
+          "storyId": "credit-quarter-and-year",
+          "storyKind": "primary",
+          "value": {
+            "confirmed_at": "2026-01-02T09:00:00Z",
+            "id": "credit-quarter-and-year-annual-confirmed",
+            "request_id": "credit-quarter-and-year-annual"
+          }
+        }
+      ],
+      "exposure": "external",
+      "fields": [],
+      "id": "route.read.fed64d3b-b48c-5e9c-8b95-7383e0981360",
+      "itemPath": "/performance-agreements/{contractId}/confirmations/annual-targets/{annualTargetId}",
+      "method": "GET",
+      "namingId": "route.read.confirmation.annual-target",
+      "operation": {
+        "breaches": [],
+        "completions": [],
+        "derivations": [
+          "rule.annual-request"
+        ],
+        "guards": [],
+        "invariants": []
+      },
+      "operationId": "readConfirmationAnnualTarget",
+      "outputFields": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "caller",
+          "required": true,
+          "valueType": "id"
+        },
+        {
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "name": "confirmed_at",
+          "reason": "service-time",
+          "required": true,
+          "valueType": "timestamp"
+        },
+        {
+          "label": "年度指标申请编号",
+          "meaning": "年度指标申请编号",
+          "name": "request_id",
+          "reason": "derived",
+          "required": true,
+          "ruleExpression": "goal.id",
+          "ruleRef": "rule.annual-request",
+          "valueType": "id"
+        }
+      ],
+      "parameterEntityRefs": {
+        "annualTargetId": "fed64d3b-b48c-5e9c-8b95-7383e0981360",
+        "contractId": "67bea59c-949a-5a85-bdf3-ec99da750795"
+      },
+      "path": "/performance-agreements/{contractId}/confirmations/annual-targets/{annualTargetId}",
+      "purpose": "read",
+      "requestRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
+      "responseShape": "item",
+      "responses": [
+        {
+          "description": "读取资源详情",
+          "entityRef": "fed64d3b-b48c-5e9c-8b95-7383e0981360",
+          "status": 200
+        },
+        {
+          "description": "资源不存在",
+          "status": 404
+        }
+      ],
+      "rules": [
+        {
+          "bindings": {
+            "goal": {
+              "ref": "6d76d7fb-564c-5308-98fe-ebb78073a92a"
+            }
+          },
+          "expression": "goal.id",
+          "id": "rule.annual-request",
+          "kind": "derivation",
+          "resultType": "id",
+          "target": {
+            "attribute": "request_id",
+            "entityRef": "fed64d3b-b48c-5e9c-8b95-7383e0981360"
+          }
+        }
+      ],
+      "serviceValues": [],
+      "shape": "collection",
+      "stamped": [
+        {
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "name": "confirmed_at",
+          "reason": "service-time",
+          "required": true,
+          "valueType": "timestamp"
+        }
+      ],
+      "summary": "读取资源详情"
+    },
+    {
+      "allowedPartyRoleRefs": [
+        "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+        "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+      ],
+      "capabilities": [],
+      "confirmationRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+      "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+      "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+      "derived": [
+        {
+          "label": "季度复核回执编号",
+          "meaning": "季度复核回执编号",
+          "name": "review_id",
+          "reason": "derived",
+          "required": true,
+          "ruleExpression": "reviewed.id",
+          "ruleRef": "rule.lock-review",
+          "valueType": "id"
+        }
+      ],
+      "entityKey": "confirmation.quarter-lock",
+      "entityRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+      "examples": [
+        {
+          "description": "运营核查方核对首季《季度指标申请》和《季度复核回执》，向业绩负责人签发《季度锁账回执》。本季账目已锁定，回执记载了所依据的复核记录。",
+          "expectedStatus": 200,
+          "label": "credit-quarter-and-year#lock",
+          "stepId": "lock",
+          "storyId": "credit-quarter-and-year",
+          "storyKind": "primary",
+          "value": {
+            "confirmed_at": "2026-03-30T09:00:00Z",
+            "id": "credit-quarter-and-year-lock",
+            "review_id": "credit-quarter-and-year-reviewed"
+          }
+        }
+      ],
+      "exposure": "external",
+      "fields": [],
+      "id": "route.read.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+      "itemPath": "/performance-agreements/{contractId}/confirmations/quarter-locks/{quarterLockId}",
+      "method": "GET",
+      "namingId": "route.read.confirmation.quarter-lock",
+      "operation": {
+        "breaches": [],
+        "completions": [
+          "rule.request.quarterly-target-completed"
+        ],
+        "derivations": [
+          "rule.lock-review"
+        ],
+        "guards": [
+          "rule.review-before-lock"
+        ],
+        "invariants": []
+      },
+      "operationId": "readConfirmationQuarterLock",
+      "outputFields": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "caller",
+          "required": true,
+          "valueType": "id"
+        },
+        {
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "name": "confirmed_at",
+          "reason": "service-time",
+          "required": true,
+          "valueType": "timestamp"
+        },
+        {
+          "label": "季度复核回执编号",
+          "meaning": "季度复核回执编号",
+          "name": "review_id",
+          "reason": "derived",
+          "required": true,
+          "ruleExpression": "reviewed.id",
+          "ruleRef": "rule.lock-review",
+          "valueType": "id"
+        }
+      ],
+      "parameterEntityRefs": {
+        "contractId": "67bea59c-949a-5a85-bdf3-ec99da750795",
+        "quarterLockId": "b1d8609e-b088-5f32-b71c-17d8cdb739bf"
+      },
+      "path": "/performance-agreements/{contractId}/confirmations/quarter-locks/{quarterLockId}",
+      "purpose": "read",
+      "requestRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "responseShape": "item",
+      "responses": [
+        {
+          "description": "读取资源详情",
+          "entityRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+          "status": 200
+        },
+        {
+          "description": "资源不存在",
+          "status": 404
+        }
+      ],
+      "rules": [
+        {
+          "bindings": {
+            "reviewed": {
+              "ref": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3"
+            }
+          },
+          "expression": "reviewed.id",
+          "id": "rule.lock-review",
+          "kind": "derivation",
+          "resultType": "id",
+          "target": {
+            "attribute": "review_id",
+            "entityRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf"
+          }
+        },
+        {
+          "bindings": {
+            "confirmed": {
+              "ref": "60166131-ac92-54a2-a968-47d514c7fdd8"
+            },
+            "goal": {
+              "ref": "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
+            },
+            "receipts": {
+              "cardinality": "many",
+              "ref": "9c9ffc88-9178-535c-8a57-455e218ad34b"
+            }
+          },
+          "expression": "confirmed.request_id == goal.id && confirmed.confirmed_at >= goal.started_at && cel.bind(credited, receipts.filter(r, goal.id in r.request_ids && r.quarter_confirmation_id == confirmed.id && r.confirmed_at >= confirmed.confirmed_at && r.confirmed_at <= goal.expired_at), size(credited) >= goal.required_count && credited.all(r, credited.exists_one(other, other.outcome_id == r.outcome_id)))",
+          "id": "rule.request.quarterly-target-completed",
+          "kind": "completion",
+          "resultType": "bool",
+          "trigger": {
+            "event": "on_emit",
+            "requestRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+            "subjectRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf"
+          }
+        },
+        {
+          "bindings": {
+            "achievement": {
+              "ref": "9c9ffc88-9178-535c-8a57-455e218ad34b"
+            },
+            "lock": {
+              "ref": "b1d8609e-b088-5f32-b71c-17d8cdb739bf"
+            },
+            "quarter": {
+              "ref": "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
+            },
+            "review": {
+              "ref": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd"
+            },
+            "reviewed": {
+              "ref": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3"
+            }
+          },
+          "expression": "review.quarter_id == quarter.id && reviewed.achievement_id == achievement.id && quarter.id in achievement.request_ids && lock.confirmed_at >= reviewed.confirmed_at",
+          "id": "rule.review-before-lock",
+          "kind": "precondition",
+          "resultType": "bool",
+          "trigger": {
+            "event": "before_emit",
+            "subjectRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf"
+          }
+        }
+      ],
+      "serviceValues": [],
+      "shape": "collection",
+      "stamped": [
+        {
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "name": "confirmed_at",
+          "reason": "service-time",
+          "required": true,
+          "valueType": "timestamp"
+        }
+      ],
+      "summary": "读取资源详情"
+    },
+    {
+      "allowedPartyRoleRefs": [
+        "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+        "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+      ],
+      "capabilities": [],
+      "confirmationRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+      "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+      "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+      "derived": [
+        {
+          "label": "已核验的成果凭证编号",
+          "meaning": "已核验的成果凭证编号",
+          "name": "achievement_id",
+          "reason": "derived",
+          "required": true,
+          "ruleExpression": "achievement.id",
+          "ruleRef": "rule.reviewed-achievement",
+          "valueType": "id"
+        }
+      ],
+      "entityKey": "confirmation.quarter-review",
+      "entityRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+      "examples": [
+        {
+          "description": "业绩负责人根据《季度复核申请》核对仓库交接成果，向运营核查方签发《季度复核回执》。回执指明本次复核对应的成果验收记录。",
+          "expectedStatus": 200,
+          "label": "credit-quarter-and-year#reviewed",
+          "stepId": "reviewed",
+          "storyId": "credit-quarter-and-year",
+          "storyKind": "primary",
+          "value": {
+            "achievement_id": "credit-quarter-and-year-achieved",
+            "confirmed_at": "2026-03-29T09:00:00Z",
+            "id": "credit-quarter-and-year-reviewed"
+          }
+        }
+      ],
+      "exposure": "external",
+      "fields": [],
+      "id": "route.read.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+      "itemPath": "/performance-agreements/{contractId}/confirmations/quarter-reviews/{quarterReviewId}",
+      "method": "GET",
+      "namingId": "route.read.confirmation.quarter-review",
+      "operation": {
+        "breaches": [],
+        "completions": [],
+        "derivations": [
+          "rule.reviewed-achievement"
+        ],
+        "guards": [],
+        "invariants": []
+      },
+      "operationId": "readConfirmationQuarterReview",
+      "outputFields": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "caller",
+          "required": true,
+          "valueType": "id"
+        },
+        {
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "name": "confirmed_at",
+          "reason": "service-time",
+          "required": true,
+          "valueType": "timestamp"
+        },
+        {
+          "label": "已核验的成果凭证编号",
+          "meaning": "已核验的成果凭证编号",
+          "name": "achievement_id",
+          "reason": "derived",
+          "required": true,
+          "ruleExpression": "achievement.id",
+          "ruleRef": "rule.reviewed-achievement",
+          "valueType": "id"
+        }
+      ],
+      "parameterEntityRefs": {
+        "contractId": "67bea59c-949a-5a85-bdf3-ec99da750795",
+        "quarterReviewId": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3"
+      },
+      "path": "/performance-agreements/{contractId}/confirmations/quarter-reviews/{quarterReviewId}",
+      "purpose": "read",
+      "requestRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+      "responseShape": "item",
+      "responses": [
+        {
+          "description": "读取资源详情",
+          "entityRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+          "status": 200
+        },
+        {
+          "description": "资源不存在",
+          "status": 404
+        }
+      ],
+      "rules": [
+        {
+          "bindings": {
+            "achievement": {
+              "ref": "9c9ffc88-9178-535c-8a57-455e218ad34b"
+            }
+          },
+          "expression": "achievement.id",
+          "id": "rule.reviewed-achievement",
+          "kind": "derivation",
+          "resultType": "id",
+          "target": {
+            "attribute": "achievement_id",
+            "entityRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3"
+          }
+        }
+      ],
+      "serviceValues": [],
+      "shape": "collection",
+      "stamped": [
+        {
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "name": "confirmed_at",
+          "reason": "service-time",
+          "required": true,
+          "valueType": "timestamp"
+        }
+      ],
+      "summary": "读取资源详情"
+    },
+    {
+      "allowedPartyRoleRefs": [
+        "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+        "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+      ],
+      "capabilities": [],
+      "confirmationRef": "60166131-ac92-54a2-a968-47d514c7fdd8",
+      "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+      "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+      "derived": [
+        {
+          "label": "季度指标申请编号",
+          "meaning": "季度指标申请编号",
+          "name": "request_id",
+          "reason": "derived",
+          "required": true,
+          "ruleExpression": "goal.id",
+          "ruleRef": "rule.quarter-request",
+          "valueType": "id"
+        }
+      ],
+      "entityKey": "confirmation.quarterly-target",
+      "entityRef": "60166131-ac92-54a2-a968-47d514c7fdd8",
+      "examples": [
+        {
+          "description": "运营核查方核对《季度指标申请》，向业绩负责人签发《季度指标确认》。本次签认的指标是第一季度验收1个项目。",
+          "expectedStatus": 200,
+          "label": "credit-quarter-and-year#quarter-confirmed",
+          "stepId": "quarter-confirmed",
+          "storyId": "credit-quarter-and-year",
+          "storyKind": "primary",
+          "value": {
+            "confirmed_at": "2026-01-02T09:00:00Z",
+            "id": "credit-quarter-and-year-quarter-confirmed",
+            "request_id": "credit-quarter-and-year-quarter"
+          }
+        }
+      ],
+      "exposure": "external",
+      "fields": [],
+      "id": "route.read.60166131-ac92-54a2-a968-47d514c7fdd8",
+      "itemPath": "/performance-agreements/{contractId}/confirmations/quarterly-targets/{quarterlyTargetId}",
+      "method": "GET",
+      "namingId": "route.read.confirmation.quarterly-target",
+      "operation": {
+        "breaches": [],
+        "completions": [],
+        "derivations": [
+          "rule.quarter-request"
+        ],
+        "guards": [],
+        "invariants": []
+      },
+      "operationId": "readConfirmationQuarterlyTarget",
+      "outputFields": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "caller",
+          "required": true,
+          "valueType": "id"
+        },
+        {
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "name": "confirmed_at",
+          "reason": "service-time",
+          "required": true,
+          "valueType": "timestamp"
+        },
+        {
+          "label": "季度指标申请编号",
+          "meaning": "季度指标申请编号",
+          "name": "request_id",
+          "reason": "derived",
+          "required": true,
+          "ruleExpression": "goal.id",
+          "ruleRef": "rule.quarter-request",
+          "valueType": "id"
+        }
+      ],
+      "parameterEntityRefs": {
+        "contractId": "67bea59c-949a-5a85-bdf3-ec99da750795",
+        "quarterlyTargetId": "60166131-ac92-54a2-a968-47d514c7fdd8"
+      },
+      "path": "/performance-agreements/{contractId}/confirmations/quarterly-targets/{quarterlyTargetId}",
+      "purpose": "read",
+      "requestRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "responseShape": "item",
+      "responses": [
+        {
+          "description": "读取资源详情",
+          "entityRef": "60166131-ac92-54a2-a968-47d514c7fdd8",
+          "status": 200
+        },
+        {
+          "description": "资源不存在",
+          "status": 404
+        }
+      ],
+      "rules": [
+        {
+          "bindings": {
+            "goal": {
+              "ref": "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
+            }
+          },
+          "expression": "goal.id",
+          "id": "rule.quarter-request",
+          "kind": "derivation",
+          "resultType": "id",
+          "target": {
+            "attribute": "request_id",
+            "entityRef": "60166131-ac92-54a2-a968-47d514c7fdd8"
+          }
+        }
+      ],
+      "serviceValues": [],
+      "shape": "collection",
+      "stamped": [
+        {
+          "label": "确认时间",
+          "meaning": "确认时间",
+          "name": "confirmed_at",
+          "reason": "service-time",
+          "required": true,
+          "valueType": "timestamp"
+        }
+      ],
+      "summary": "读取资源详情"
+    },
+    {
+      "allowedPartyRoleRefs": [
+        "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+        "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+      ],
+      "capabilities": [],
+      "confirmationRef": null,
+      "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+      "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+      "derived": [],
+      "entityKey": "contract.performance-agreement",
+      "entityRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+      "examples": [
+        {
+          "description": "业绩负责人（业务部门）与运营核查方（运营核查组）签署《年度绩效承诺书》，约定2026年度的考核时间。季度考核分别截止于3月、6月、9月和12月的最后一天23:59（UTC），年度考核截止于12月31日23:59（UTC）。",
+          "expectedStatus": 200,
+          "label": "credit-quarter-and-year#agree",
+          "stepId": "agree",
+          "storyId": "credit-quarter-and-year",
+          "storyKind": "primary",
+          "value": {
+            "annual_deadline": "2026-12-31T23:59:00Z",
+            "fiscal_year": 2026,
+            "id": "credit-quarter-and-year-agree",
+            "quarter_deadlines": [
+              "2026-03-31T23:59:00Z",
+              "2026-06-30T23:59:00Z",
+              "2026-09-30T23:59:00Z",
+              "2026-12-31T23:59:00Z"
+            ],
+            "signed_at": "2026-01-01T09:00:00Z"
+          }
+        }
+      ],
+      "exposure": "external",
+      "fields": [],
+      "id": "route.read.67bea59c-949a-5a85-bdf3-ec99da750795",
+      "itemPath": "/performance-agreements/{contractId}",
+      "method": "GET",
+      "namingId": "route.read.contract.performance-agreement",
+      "operation": {
+        "breaches": [],
+        "completions": [],
+        "derivations": [],
+        "guards": [],
+        "invariants": []
+      },
+      "operationId": "readContractPerformanceAgreement",
+      "outputFields": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "caller",
+          "required": true,
+          "valueType": "id"
+        },
+        {
+          "label": "签订时间",
+          "meaning": "签订时间",
+          "name": "signed_at",
+          "reason": "service-time",
+          "required": true,
+          "valueType": "timestamp"
+        },
+        {
+          "label": "考核年度",
+          "meaning": "考核年度",
+          "name": "fiscal_year",
+          "reason": "caller",
+          "required": true,
+          "valueType": "int"
+        },
+        {
+          "label": "年度截止时间",
+          "meaning": "年度截止时间",
+          "name": "annual_deadline",
+          "reason": "caller",
+          "required": true,
+          "valueType": "timestamp"
+        },
+        {
+          "label": "四个季度的考核截止时间",
+          "meaning": "按第一至第四季度顺序列出 UTC 截止时间",
+          "name": "quarter_deadlines",
+          "reason": "caller",
+          "required": true,
+          "valueType": "list"
+        }
+      ],
+      "parameterEntityRefs": {
+        "contractId": "67bea59c-949a-5a85-bdf3-ec99da750795"
+      },
+      "path": "/performance-agreements/{contractId}",
+      "purpose": "read",
+      "requestRef": null,
+      "responseShape": "item",
+      "responses": [
+        {
+          "description": "读取资源详情",
+          "entityRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+          "status": 200
+        },
+        {
+          "description": "资源不存在",
+          "status": 404
+        }
+      ],
+      "rules": [],
+      "serviceValues": [],
+      "shape": "collection",
+      "stamped": [
+        {
+          "label": "签订时间",
+          "meaning": "签订时间",
+          "name": "signed_at",
+          "reason": "service-time",
+          "required": true,
+          "valueType": "timestamp"
+        }
+      ],
+      "summary": "读取资源详情"
+    },
+    {
+      "allowedPartyRoleRefs": [
+        "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+        "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+      ],
+      "capabilities": [],
+      "confirmationRef": null,
+      "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+      "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+      "derived": [
+        {
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "name": "expired_at",
+          "reason": "derived",
+          "required": true,
+          "ruleExpression": "agreement.annual_deadline",
+          "ruleRef": "rule.annual-end",
+          "valueType": "timestamp"
+        }
+      ],
+      "entityKey": "request.annual-target",
+      "entityRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
+      "examples": [
+        {
+          "description": "业绩负责人凭《年度绩效承诺书》向运营核查方提交《年度指标申请》。本年度须验收1个项目，截止时间为12月31日 23:59（UTC）。",
+          "expectedStatus": 200,
+          "label": "credit-quarter-and-year#annual",
+          "stepId": "annual",
+          "storyId": "credit-quarter-and-year",
+          "storyKind": "primary",
+          "value": {
+            "expired_at": "2026-12-31T23:59:00Z",
+            "id": "credit-quarter-and-year-annual",
+            "required_count": 1,
+            "started_at": "2026-01-01T10:00:00Z"
+          }
+        }
+      ],
+      "exposure": "external",
+      "fields": [],
+      "id": "route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+      "itemPath": "/performance-agreements/{contractId}/annual-target",
+      "method": "GET",
+      "namingId": "route.read.request.annual-target",
+      "operation": {
+        "breaches": [],
+        "completions": [],
+        "derivations": [
+          "rule.annual-end"
+        ],
+        "guards": [],
+        "invariants": []
+      },
+      "operationId": "readRequestAnnualTarget",
+      "outputFields": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "caller",
+          "required": true,
+          "valueType": "id"
+        },
+        {
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "name": "started_at",
+          "reason": "service-time",
+          "required": true,
+          "valueType": "timestamp"
+        },
+        {
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "name": "expired_at",
+          "reason": "derived",
+          "required": true,
+          "ruleExpression": "agreement.annual_deadline",
+          "ruleRef": "rule.annual-end",
+          "valueType": "timestamp"
+        },
+        {
+          "label": "需验收的项目数",
+          "meaning": "需验收的项目数",
+          "name": "required_count",
+          "reason": "caller",
+          "required": true,
+          "valueType": "int"
+        }
+      ],
+      "parameterEntityRefs": {
+        "contractId": "67bea59c-949a-5a85-bdf3-ec99da750795"
+      },
+      "path": "/performance-agreements/{contractId}/annual-target",
+      "purpose": "read",
+      "requestRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
+      "responseShape": "item",
+      "responses": [
+        {
+          "description": "读取资源详情",
+          "entityRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
+          "status": 200
+        },
+        {
+          "description": "资源不存在",
+          "status": 404
+        }
+      ],
+      "rules": [
+        {
+          "bindings": {
+            "agreement": {
+              "ref": "67bea59c-949a-5a85-bdf3-ec99da750795"
+            }
+          },
+          "expression": "agreement.annual_deadline",
+          "id": "rule.annual-end",
+          "kind": "derivation",
+          "resultType": "timestamp",
+          "target": {
+            "attribute": "expired_at",
+            "entityRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a"
+          }
+        }
+      ],
+      "serviceValues": [],
+      "shape": "singleton",
+      "stamped": [
+        {
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "name": "started_at",
+          "reason": "service-time",
+          "required": true,
+          "valueType": "timestamp"
+        }
+      ],
+      "summary": "读取资源详情"
+    },
+    {
+      "allowedPartyRoleRefs": [
+        "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+        "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+      ],
+      "capabilities": [],
+      "confirmationRef": null,
+      "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+      "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+      "derived": [
+        {
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "name": "expired_at",
+          "reason": "derived",
+          "required": true,
+          "ruleExpression": "quarter.expired_at",
+          "ruleRef": "rule.review-deadline",
+          "valueType": "timestamp"
+        }
+      ],
+      "entityKey": "request.quarter-review",
+      "entityRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+      "examples": [
+        {
+          "description": "运营核查方将《季度指标申请》和《成果验收确认》一并交给业绩负责人，提交《季度复核申请》。本次要核对仓库交接的首季归属，复核截止时间为3月31日 23:59（UTC）。",
+          "expectedStatus": 200,
+          "label": "credit-quarter-and-year#review",
+          "stepId": "review",
+          "storyId": "credit-quarter-and-year",
+          "storyKind": "primary",
+          "value": {
+            "achievement_id": "credit-quarter-and-year-achieved",
+            "expired_at": "2026-03-31T23:59:00Z",
+            "id": "credit-quarter-and-year-review",
+            "quarter_id": "credit-quarter-and-year-quarter",
+            "started_at": "2026-03-28T09:00:00Z"
+          }
+        }
+      ],
+      "exposure": "external",
+      "fields": [],
+      "id": "route.read.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+      "itemPath": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}",
+      "method": "GET",
+      "namingId": "route.read.request.quarter-review",
+      "operation": {
+        "breaches": [],
+        "completions": [],
+        "derivations": [
+          "rule.review-deadline"
+        ],
+        "guards": [
+          "rule.review-quarter"
+        ],
+        "invariants": []
+      },
+      "operationId": "readRequestQuarterReview",
+      "outputFields": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "caller",
+          "required": true,
+          "valueType": "id"
+        },
+        {
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "name": "started_at",
+          "reason": "service-time",
+          "required": true,
+          "valueType": "timestamp"
+        },
+        {
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "name": "expired_at",
+          "reason": "derived",
+          "required": true,
+          "ruleExpression": "quarter.expired_at",
+          "ruleRef": "rule.review-deadline",
+          "valueType": "timestamp"
+        },
+        {
+          "label": "待核季度指标编号",
+          "meaning": "待核季度指标编号",
+          "name": "quarter_id",
+          "reason": "caller",
+          "required": true,
+          "valueType": "id"
+        },
+        {
+          "label": "送审的成果凭证编号",
+          "meaning": "送审的成果凭证编号",
+          "name": "achievement_id",
+          "reason": "caller",
+          "required": true,
+          "valueType": "id"
+        }
+      ],
+      "parameterEntityRefs": {
+        "contractId": "67bea59c-949a-5a85-bdf3-ec99da750795",
+        "reviewId": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd"
+      },
+      "path": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}",
+      "purpose": "read",
+      "requestRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+      "responseShape": "item",
+      "responses": [
+        {
+          "description": "读取资源详情",
+          "entityRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+          "status": 200
+        },
+        {
+          "description": "资源不存在",
+          "status": 404
+        }
+      ],
+      "rules": [
+        {
+          "bindings": {
+            "quarter": {
+              "ref": "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
+            }
+          },
+          "expression": "quarter.expired_at",
+          "id": "rule.review-deadline",
+          "kind": "derivation",
+          "resultType": "timestamp",
+          "target": {
+            "attribute": "expired_at",
+            "entityRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd"
+          }
+        },
+        {
+          "bindings": {
+            "achievement": {
+              "ref": "9c9ffc88-9178-535c-8a57-455e218ad34b"
+            },
+            "quarter": {
+              "ref": "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
+            },
+            "review": {
+              "ref": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd"
+            }
+          },
+          "expression": "review.quarter_id == quarter.id && review.achievement_id == achievement.id && quarter.id in achievement.request_ids",
+          "id": "rule.review-quarter",
+          "kind": "precondition",
+          "resultType": "bool",
+          "trigger": {
+            "event": "before_emit",
+            "subjectRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd"
+          }
+        }
+      ],
+      "serviceValues": [],
+      "shape": "collection",
+      "stamped": [
+        {
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "name": "started_at",
+          "reason": "service-time",
+          "required": true,
+          "valueType": "timestamp"
+        }
+      ],
+      "summary": "读取资源详情"
+    },
+    {
+      "allowedPartyRoleRefs": [
+        "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+        "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+      ],
+      "capabilities": [],
+      "confirmationRef": null,
+      "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+      "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+      "derived": [
+        {
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "name": "expired_at",
+          "reason": "derived",
+          "required": true,
+          "ruleExpression": "timestamp(agreement.quarter_deadlines[goal.quarter - 1])",
+          "ruleRef": "rule.quarter-end",
+          "valueType": "timestamp"
+        }
+      ],
+      "entityKey": "request.quarterly-target",
+      "entityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "examples": [
+        {
+          "description": "业绩负责人按《年度绩效承诺书》向运营核查方提交《季度指标申请》。第一季度须验收1个项目，截止时间为3月31日 23:59（UTC）。",
+          "expectedStatus": 200,
+          "label": "credit-quarter-and-year#quarter",
+          "stepId": "quarter",
+          "storyId": "credit-quarter-and-year",
+          "storyKind": "primary",
+          "value": {
+            "expired_at": "2026-03-31T23:59:00Z",
+            "id": "credit-quarter-and-year-quarter",
+            "quarter": 1,
+            "required_count": 1,
+            "started_at": "2026-01-01T10:00:00Z"
+          }
+        }
+      ],
+      "exposure": "external",
+      "fields": [],
+      "id": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "itemPath": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+      "method": "GET",
+      "namingId": "route.read.request.quarterly-target",
+      "operation": {
+        "breaches": [],
+        "completions": [],
+        "derivations": [
+          "rule.quarter-end"
+        ],
+        "guards": [
+          "rule.scheduled-quarter"
+        ],
+        "invariants": []
+      },
+      "operationId": "readRequestQuarterlyTarget",
+      "outputFields": [
+        {
+          "label": "凭证编号",
+          "meaning": "凭证编号",
+          "name": "id",
+          "reason": "caller",
+          "required": true,
+          "valueType": "id"
+        },
+        {
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "name": "started_at",
+          "reason": "service-time",
+          "required": true,
+          "valueType": "timestamp"
+        },
+        {
+          "label": "截止时间",
+          "meaning": "截止时间",
+          "name": "expired_at",
+          "reason": "derived",
+          "required": true,
+          "ruleExpression": "timestamp(agreement.quarter_deadlines[goal.quarter - 1])",
+          "ruleRef": "rule.quarter-end",
+          "valueType": "timestamp"
+        },
+        {
+          "label": "季度序号",
+          "meaning": "考核年度中的季度序号，取值一至四",
+          "name": "quarter",
+          "reason": "caller",
+          "required": true,
+          "valueType": "int"
+        },
+        {
+          "label": "需验收的项目数",
+          "meaning": "需验收的项目数",
+          "name": "required_count",
+          "reason": "caller",
+          "required": true,
+          "valueType": "int"
+        }
+      ],
+      "parameterEntityRefs": {
+        "contractId": "67bea59c-949a-5a85-bdf3-ec99da750795",
+        "targetId": "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
+      },
+      "path": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+      "purpose": "read",
+      "requestRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "responseShape": "item",
+      "responses": [
+        {
+          "description": "读取资源详情",
+          "entityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+          "status": 200
+        },
+        {
+          "description": "资源不存在",
+          "status": 404
+        }
+      ],
+      "rules": [
+        {
+          "bindings": {
+            "agreement": {
+              "ref": "67bea59c-949a-5a85-bdf3-ec99da750795"
+            },
+            "goal": {
+              "ref": "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
+            }
+          },
+          "expression": "timestamp(agreement.quarter_deadlines[goal.quarter - 1])",
+          "id": "rule.quarter-end",
+          "kind": "derivation",
+          "resultType": "timestamp",
+          "target": {
+            "attribute": "expired_at",
+            "entityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
+          }
+        },
+        {
+          "bindings": {
+            "agreement": {
+              "ref": "67bea59c-949a-5a85-bdf3-ec99da750795"
+            },
+            "goal": {
+              "ref": "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
+            }
+          },
+          "expression": "agreement.quarter_deadlines.size() == 4 && goal.quarter >= 1 && goal.quarter <= 4",
+          "id": "rule.scheduled-quarter",
+          "kind": "precondition",
+          "resultType": "bool",
+          "trigger": {
+            "event": "before_emit",
+            "subjectRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
+          }
+        }
+      ],
+      "serviceValues": [],
+      "shape": "collection",
+      "stamped": [
+        {
+          "label": "发起时间",
+          "meaning": "发起时间",
+          "name": "started_at",
+          "reason": "service-time",
+          "required": true,
+          "valueType": "timestamp"
+        }
+      ],
+      "summary": "读取资源详情"
     },
     {
       "allowedPartyRoleRefs": [
