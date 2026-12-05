@@ -6,6 +6,7 @@ import {
   type ModelSelection,
 } from '@evidence-poc/evidence-model-core';
 import {
+  isCapabilityRole,
   isEvidenceEntity,
   isParticipantEntity,
   type DomainModelDocument,
@@ -57,6 +58,25 @@ export function canvasFocus(
   }
   const entity = entities[0];
   const ref = entity?.id ?? null;
+  const evidences = document.entities.filter(isEvidenceEntity);
+  const capabilityBindings = [];
+  if (isCapabilityRole(entity)) {
+    for (const evidence of evidences) {
+      for (const { name, source } of evidence.attributes ?? []) {
+        if (
+          source?.kind === 'capability-output' &&
+          source.roleRef === entity.id
+        )
+          capabilityBindings.push({
+            evidenceRef: evidence.id,
+            evidenceLabel: evidence.label,
+            attribute: name,
+            operation: source.operation,
+            output: source.output,
+          });
+      }
+    }
+  }
 
   const context = {
     selection: selection,
@@ -70,6 +90,10 @@ export function canvasFocus(
             category: entity.category,
             kind: entity.kind,
             attributes: entity.attributes,
+            ...(isCapabilityRole(entity) && {
+              capabilities: entity.capabilities ?? [],
+              capabilityBindings,
+            }),
             ...('contextRef' in entity
               ? { contextRef: entity.contextRef }
               : {}),
@@ -86,7 +110,7 @@ export function canvasFocus(
         : buildKeyDataLedger(document).entries.filter(
             (entry) => entry.entityRef === ref,
           ),
-    evidences: document.entities.filter(isEvidenceEntity).map((evidence) => ({
+    evidences: evidences.map((evidence) => ({
       id: evidence.id,
       label: evidence.label,
       stage: graph.evidenceStageOf(evidence) ?? null,

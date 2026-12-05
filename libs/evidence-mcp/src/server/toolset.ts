@@ -184,7 +184,7 @@ export const createEvidenceTools = (
     name: TOOL_NAMES.getCanvasFocusContext,
     title: '读取画布选区的业务上下文',
     description:
-      '读取本轮选区，或指定 nodeRefs / edgeRef。返回业务上下文、关系、候选算子和异常推演情境。',
+      '读取本轮选区，或指定 nodeRefs / edgeRef。选中边界角色时返回能力契约及字段绑定；选中一张凭证时返回字段来源及派生公式。',
     inputSchema: z
       .object({
         nodeRefs: EntityIdSchema.array().min(1).optional(),

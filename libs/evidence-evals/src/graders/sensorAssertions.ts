@@ -29,6 +29,7 @@ export interface CaseChecks {
     roleKey: string;
     operation: string;
     output: string;
+    required?: boolean;
   };
   beforeEmitGuard?: { key: string; id: string };
   entityNotes?: { key: string; notes: string };
@@ -278,7 +279,7 @@ export function gradeSensors(
       failures.push('reference');
   }
   if (checks.capabilityOutput) {
-    const { entityKey, attribute, roleKey, operation, output } =
+    const { entityKey, attribute, roleKey, operation, output, required } =
       checks.capabilityOutput;
     const role = finalDocument.entities.find((e) => e.key === roleKey);
     const field = finalDocument.entities
@@ -291,9 +292,13 @@ export function gradeSensors(
         (op) =>
           op.name === operation &&
           op.outputs.some(
-            (o) => o.name === output && o.valueType === field?.valueType,
+            (o) =>
+              o.name === output &&
+              o.valueType === field?.valueType &&
+              (required === undefined || o.required === required),
           ),
       ) ||
+      (required !== undefined && field?.required !== required) ||
       source?.kind !== 'capability-output' ||
       source.roleRef !== role.id ||
       source.operation !== operation ||

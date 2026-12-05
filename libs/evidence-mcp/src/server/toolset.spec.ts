@@ -2,7 +2,10 @@ import {
   MODEL_OPERATORS,
   prepareCommittedTransaction,
 } from '@evidence-poc/evidence-model-core';
-import { createProcurementModel } from '@evidence-poc/evidence-model-core/testing';
+import {
+  createCapabilityModel,
+  createProcurementModel,
+} from '@evidence-poc/evidence-model-core/testing';
 import { createModelTools } from '@evidence-poc/evidence-tools';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -265,6 +268,27 @@ const toolOf = (name: string) => {
 };
 
 describe('createEvidenceTools', () => {
+  it('includes the selected capability role’s contract and all consuming fields', () => {
+    const document = createCapabilityModel();
+    const role = document.entities.find((e) => e.key === 'role.pricing')!;
+    expect(
+      canvasFocus(document, { kind: 'none' }, { nodeRefs: [role.id] }).value,
+    ).toMatchObject({
+      entity: {
+        capabilities: [
+          {
+            name: 'assess',
+            outputs: [{ name: 'units' }, { name: 'reference' }],
+          },
+        ],
+        capabilityBindings: [
+          { attribute: 'quantity', operation: 'assess', output: 'units' },
+          { attribute: 'assessment', operation: 'assess', output: 'reference' },
+        ],
+      },
+    });
+  });
+
   it('reports channel responses and undecided stages for supporting evidence in canvas focus', async () => {
     const { client, tool } = toolOf(TOOL_NAMES.getCanvasFocusContext);
     const document = createEmptyDomainModel();
