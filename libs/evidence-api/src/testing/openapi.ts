@@ -1,4 +1,4 @@
-import type { DeliveryContract } from '../../src/delivery/modelDelivery.js';
+import type { DeliveryContract } from '../projection/modelDelivery.js';
 import type { Operation } from './contract.js';
 
 /** Checks semantic constraints that the OpenAPI document meta-schema cannot prove. */

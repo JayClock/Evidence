@@ -16,12 +16,12 @@ import { buildSelectedDelivery } from '../testing/selectedRoutes.js';
 import {
   buildDeliveryContract,
   itemResponseSchemaOf,
-} from '../delivery/modelDelivery.js';
-import { componentName } from '../delivery/schemaName.js';
+} from '../projection/modelDelivery.js';
+import { componentName } from '../shared/primitives.js';
 import { assertOpenApiContract } from './validateContract.js';
 import { createAcceptanceModel } from '../testing/acceptance.js';
 import { reviewExamplesOf } from './contractBuilder.js';
-import { EVIDENCE_CURIE, HYPERMEDIA_MEDIA_TYPES } from '../http/hypermedia.js';
+import { EVIDENCE_CURIE, HYPERMEDIA_MEDIA_TYPES } from '../hypermedia/format.js';
 
 const addSample = (
   model: ReturnType<typeof procurementEvolution>[number],

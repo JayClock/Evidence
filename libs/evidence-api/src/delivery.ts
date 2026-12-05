@@ -5,20 +5,20 @@
  * loader, runner or filesystem adapters. Keep the package root's Node-only
  * exports out of browser bundles.
  */
-export { resolveEffectiveRoutes } from './delivery/routeSelection.js';
-export { buildDeliveryRoutes } from './delivery/routes.js';
-export { fieldFor } from './delivery/fieldOrigin.js';
-export type { DeliveryField } from './delivery/routes.js';
+export { resolveEffectiveRoutes } from './projection/routeSelection.js';
+export { buildDeliveryRoutes } from './projection/routes.js';
+export { fieldFor } from '@evidence-poc/evidence-model-core';
+export type { DeliveryField } from './projection/routes.js';
 
 export {
   buildDeliveryContract,
   itemResponseSchemaOf,
-} from './delivery/modelDelivery.js';
-export { compareText } from './order.js';
+} from './projection/modelDelivery.js';
+export { compareText } from './shared/primitives.js';
 export type {
   DeliveryRoute,
   DeliveryCapabilityRequirement,
-} from './delivery/routes.js';
+} from './projection/routes.js';
 
 export {
   bindStoryFlowsToRoutes,
@@ -26,9 +26,9 @@ export {
   type BoundStoryFlow,
   type BoundStoryStep,
   type RouteStoryRef,
-} from './delivery/storyBinding.js';
-export { parseResponsePath } from './http/responsePath.js';
-export { weaveHypermedia } from './http/hateoasWeaver.js';
+} from './projection/storyBinding.js';
+export { parseResponsePath } from '@evidence-poc/evidence-model-core';
+export { weaveHypermedia } from './hypermedia/weaver.js';
 export {
   EVIDENCE_CURIE,
   hypermediaFormatOf,
@@ -37,5 +37,5 @@ export {
   type HypermediaAffordance,
   type HypermediaLink,
   type HypermediaGraph,
-} from './http/hypermedia.js';
+} from './hypermedia/format.js';
 export type { DeliveryContract } from './openapi/contractBuilder.js';

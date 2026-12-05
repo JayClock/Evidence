@@ -1,7 +1,7 @@
 export {
   resolveEffectiveRoutes,
   type CandidateRouteEntry,
-} from './delivery/routeSelection.js';
+} from './projection/routeSelection.js';
 export type { ApiSelectionDocument } from '@evidence-poc/evidence-model-io';
 export {
   hypermediaFormatOf,
@@ -9,22 +9,22 @@ export {
   HYPERMEDIA_MEDIA_TYPES,
   EVIDENCE_CURIE,
   type HypermediaFormat,
-} from './http/hypermedia.js';
+} from './hypermedia/format.js';
 export {
   resolveRuntimeHypermedia,
   type LinkDecision,
-} from './http/runtimeLinks.js';
+} from './hypermedia/runtime/links.js';
 
 export {
   ContextDeliveryBlockedError,
   planContextDelivery,
   type ContextDeliveryPlan,
-} from './delivery/contextDelivery.js';
+} from './publish/contextPlan.js';
 export {
   verifyContextDelivery,
   writeContextDelivery,
   type ContextSyncResult,
-} from './delivery/contextDeliveryOutput.js';
+} from './publish/contextSync.js';
 export type { EvidenceApiSnapshot } from './types.js';
 
 export {
@@ -35,7 +35,7 @@ export {
   type DiagnosticSeverity,
 } from './diagnostics.js';
 
-export { canonicalJson } from './canonicalJson.js';
+export { prettyCanonicalJson as canonicalJson } from '@evidence-poc/evidence-schema';
 
 export {
   loadDesign,
@@ -46,30 +46,31 @@ export {
   type JourneyOverlay,
   type DesignDocument,
   type LoadDesignResult,
-} from './loader/apiLoader.js';
+} from './model/designOverlay.js';
 
 export {
   digestBytes,
   loadModel,
   loadModelFromDocument,
-} from './adapter/modelAdapter.js';
+} from './model/modelIndex.js';
 
 export {
   inspectSummary,
   type InspectSummary,
   type InspectEntry,
-} from './inspect.js';
-export { allowedCallerRoleRefs } from './delivery/addressing.js';
+} from './model/modelInspect.js';
+export { allowedCallerRoleRefs } from './projection/addressing.js';
 
-export { renderOutputs, writeOutput } from './renderer/outputRenderer.js';
+export { renderOutputs } from './publish/manifestRenderer.js';
+export { writeOutput } from './publish/atomicWriter.js';
 
 export {
   buildProjection,
   type BuildProjectionInput,
   type BuildProjectionResult,
-} from './projector.js';
+} from './projection/projector.js';
 
-export { fieldFor } from './delivery/fieldOrigin.js';
+export { fieldFor } from '@evidence-poc/evidence-model-core';
 export {
   buildDeliveryRoutes,
   type DeliveryBreachBranch,
@@ -78,13 +79,13 @@ export {
   type DeliveryCapabilityRequirement,
   type DeliveryRoutePurpose,
   type DeliveryRouteResponse,
-} from './delivery/routes.js';
+} from './projection/routes.js';
 
 export {
   deliveryFilesOf,
   releaseFilesOf,
   type DeploymentInput,
-} from './delivery/files.js';
+} from './publish/releaseFiles.js';
 
 export {
   buildDeliveryTopology,
@@ -92,19 +93,19 @@ export {
   type ContextBoundary,
   type ContextBoundaryKind,
   type DeliveryTopology,
-} from './delivery/topology.js';
+} from './projection/topology.js';
 
 export {
-  buildDelivery,
   buildDeliveryContract,
-  type DeliveryBundle,
   type DeliveryContract,
-} from './delivery/delivery.js';
+} from './projection/modelDelivery.js';
+export { buildDelivery } from './projection/projector.js';
+export type { EvidenceApiSnapshot as DeliveryBundle } from './types.js';
 
 export {
   contextContractsOf,
   validateDeliveryExamples,
-} from './delivery/modelDelivery.js';
+} from './projection/modelDelivery.js';
 export { assertOpenApiContract } from './openapi/validateContract.js';
 export { reviewExamplesOf } from './openapi/contractBuilder.js';
 
@@ -112,17 +113,17 @@ export {
   bindStoryFlowsToRoutes,
   type BoundStoryFlow,
   type BoundStoryStep,
-} from './delivery/storyBinding.js';
+} from './projection/storyBinding.js';
 
 export {
   deploymentFilesOf,
   parseDeploymentOverlay,
   readDeploymentOverlay,
   type DeploymentOverlay,
-} from './delivery/deploymentOverlay.js';
+} from './publish/deploymentOverlay.js';
 export {
   createHttpDispatcher,
   type DispatchHttpRequest,
   type DispatchHttpResponse,
-} from './http/dispatcher.js';
-export { renderRuntimeHypermedia } from './http/runtimeHypermedia.js';
+} from './hypermedia/runtime/dispatcher.js';
+export { renderRuntimeHypermedia } from './hypermedia/runtime/render.js';

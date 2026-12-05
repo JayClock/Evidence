@@ -1,8 +1,8 @@
 import type { OpenAPIRegistry } from '@asteasolutions/zod-to-openapi';
-import type { DeliveryField, DeliveryRoute } from '../delivery/routes.js';
-import { SHARED_REQUEST_IDS } from '../delivery/routes.js';
-import { componentName } from '../delivery/schemaName.js';
-import { halSelf, type HypermediaFormat } from '../http/hypermedia.js';
+import type { DeliveryField, DeliveryRoute } from '../projection/routes.js';
+import { SHARED_REQUEST_IDS } from '../projection/routes.js';
+import { componentName } from '../shared/primitives.js';
+import { halSelf, type HypermediaFormat } from '../hypermedia/format.js';
 import { valueSchemaFor, z } from './zodSchemas.js';
 
 // Uppercase names cannot collide with components derived from FM business keys.

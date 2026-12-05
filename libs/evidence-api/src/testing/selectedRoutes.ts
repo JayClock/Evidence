@@ -3,9 +3,9 @@ import {
   buildDelivery,
   buildProjection,
   type BuildProjectionInput,
-} from '../projector.js';
-import { buildDeliveryRoutes } from '../delivery/routes.js';
-import type { HypermediaFormat } from '../http/hypermedia.js';
+} from '../projection/projector.js';
+import { buildDeliveryRoutes } from '../projection/routes.js';
+import type { HypermediaFormat } from '../hypermedia/format.js';
 
 /** Explicit opt-in for tests of the contract of every model-generated candidate. */
 export const selectAllRoutes = (model: DomainModelDocument) => ({

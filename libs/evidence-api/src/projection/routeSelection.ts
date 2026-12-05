@@ -1,0 +1,71 @@
+import type { ApiSelectionDocument } from '@evidence-poc/evidence-model-io';
+import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import type { Diagnostic } from '../diagnostics.js';
+import { weaveHypermedia } from '../hypermedia/weaver.js';
+import type { DeliveryRoute } from './routes.js';
+import { bindStoryFlowsToRoutes } from './storyBinding.js';
+
+export interface CandidateRouteEntry {
+  route: DeliveryRoute;
+  locked: boolean;
+  selected: boolean;
+}
+
+export function computeLockedRouteIds(
+  model: DomainModelDocument,
+  routes: readonly DeliveryRoute[],
+): ReadonlySet<string> {
+  const locked = new Set<string>();
+  for (const flow of bindStoryFlowsToRoutes(model, routes)) {
+    for (const { route } of [...flow.fixtures, ...flow.steps])
+      if (route) locked.add(route.id);
+  }
+  // The route builder emits 202 only for asynchronous request/compensation entries.
+  const polls = new Set(
+    routes
+      .filter(
+        (route) =>
+          locked.has(route.id) &&
+          route.responses.some(({ status }) => status === 202),
+      )
+      .map((route) => `route.read.${route.entityRef}`),
+  );
+  if (polls.size) {
+    for (const id of polls) locked.add(id);
+    for (const link of weaveHypermedia(model, routes, routes).links)
+      if (link.rel === 'ev:result' && polls.has(link.sourceRouteId))
+        locked.add(link.targetRouteId);
+  }
+  return locked;
+}
+
+export function resolveEffectiveRoutes(
+  model: DomainModelDocument,
+  routes: readonly DeliveryRoute[],
+  selection?: ApiSelectionDocument,
+) {
+  const lockedIds = computeLockedRouteIds(model, routes);
+  const optionalIds = new Set(selection?.selectedOptionalRouteIds);
+  const knownIds = new Set(routes.map((route) => route.id));
+  const candidateRoutes = routes.map((route): CandidateRouteEntry => {
+    const locked = lockedIds.has(route.id);
+    const selected = locked || optionalIds.has(route.id);
+    return { route, locked, selected };
+  });
+  const diagnostics: Diagnostic[] = [...optionalIds]
+    .filter((id) => !knownIds.has(id))
+    .sort()
+    .map((id) => ({
+      code: 'API_SELECTION_STALE_ROUTE',
+      severity: 'warning',
+      targetRef: id,
+      message: `候选接口已移除，请清理 selection.json 中的 ${id}`,
+    }));
+  return {
+    candidateRoutes,
+    effectiveRoutes: candidateRoutes
+      .filter((entry) => entry.selected)
+      .map((entry) => entry.route),
+    diagnostics,
+  };
+}

@@ -1,4 +1,4 @@
-import type { ModelDelivery } from './delivery/modelDelivery.js';
+import type { ModelDelivery } from './projection/modelDelivery.js';
 import type { Diagnostic } from './diagnostics.js';
 
 /** Possible navigation; execution still requires runtime authorization and business checks. */

@@ -7,7 +7,7 @@ import {
   readModelRootBytes,
 } from '@evidence-poc/evidence-model-io';
 
-import { loadModel, type ModelIndex } from '../../src/adapter/modelAdapter.js';
+import { loadModel, type ModelIndex } from '../model/modelIndex.js';
 
 /** Model fixtures shared by snapshot, adapter and contract tests. */
 

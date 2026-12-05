@@ -1,5 +1,5 @@
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
-import type { DeliveryRoute } from '../delivery/routes.js';
+import type { DeliveryRoute } from '../projection/routes.js';
 
 const catalog = [
   {

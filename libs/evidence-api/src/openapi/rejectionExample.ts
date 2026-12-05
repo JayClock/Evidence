@@ -1,4 +1,4 @@
-import { parseResponsePath } from '../http/responsePath.js';
+import { parseResponsePath } from '@evidence-poc/evidence-model-core';
 
 interface AssertedField {
   path: (string | number)[];

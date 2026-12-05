@@ -21,21 +21,21 @@ import type {
   DeliveryExample,
   DeliveryRoute,
   DeliveryRouteMethod,
-} from '../delivery/routes.js';
-import { componentName } from '../delivery/schemaName.js';
+} from '../projection/routes.js';
+import { componentName } from '../shared/primitives.js';
 import {
   buildOpenApiTagMetadata,
   type OpenApiTagGroup,
   type OpenApiTagObject,
 } from './tagGroups.js';
-import { weaveHypermedia } from '../http/hateoasWeaver.js';
+import { weaveHypermedia } from '../hypermedia/weaver.js';
 import {
   halSelf,
   HYPERMEDIA_MEDIA_TYPES,
   renderHypermedia,
   type HypermediaFormat,
   type HypermediaGraph,
-} from '../http/hypermedia.js';
+} from '../hypermedia/format.js';
 import {
   collectionRelOf,
   registerSchemas,

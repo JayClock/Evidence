@@ -1,5 +1,5 @@
 import { methodOf, type DeliveryContract } from '../openapi/contractBuilder.js';
-import type { EvidenceApiSnapshot } from '../../src/types.js';
+import type { EvidenceApiSnapshot } from '../types.js';
 
 export interface Schema {
   $ref?: string;
