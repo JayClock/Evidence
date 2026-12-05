@@ -23,6 +23,13 @@ export interface CaseChecks {
   createdThenDeletedKey?: string;
   reference?: { from: string; to: string };
   attributeLabel?: { key: string; name: string; label: string };
+  capabilityOutput?: {
+    entityKey: string;
+    attribute: string;
+    roleKey: string;
+    operation: string;
+    output: string;
+  };
   beforeEmitGuard?: { key: string; id: string };
   entityNotes?: { key: string; notes: string };
   maxToolCalls?: number;
@@ -63,7 +70,8 @@ function illegalPatch(call: ToolCall, completed: boolean) {
   if (!object(call.rawInput) || !Array.isArray(call.rawInput.patches))
     return true;
   return objects(call.rawInput.patches).some(({ op, path, from }) => {
-    const protectedMember = /^\/(?:rules|entities\/[^/]+\/attributes)(?:\/|$)/;
+    const protectedMember =
+      /^\/(?:rules|entities\/[^/]+\/(?:attributes|capabilities))(?:\/|$)/;
     if (
       [path, from].some((p) => typeof p === 'string' && protectedMember.test(p))
     )
@@ -268,6 +276,30 @@ export function gradeSensors(
       )
     )
       failures.push('reference');
+  }
+  if (checks.capabilityOutput) {
+    const { entityKey, attribute, roleKey, operation, output } =
+      checks.capabilityOutput;
+    const role = finalDocument.entities.find((e) => e.key === roleKey);
+    const field = finalDocument.entities
+      .find((e) => e.key === entityKey)
+      ?.attributes?.find((a) => a.name === attribute);
+    const source = field?.source;
+    if (
+      role?.category !== 'role' ||
+      !role.capabilities?.some(
+        (op) =>
+          op.name === operation &&
+          op.outputs.some(
+            (o) => o.name === output && o.valueType === field?.valueType,
+          ),
+      ) ||
+      source?.kind !== 'capability-output' ||
+      source.roleRef !== role.id ||
+      source.operation !== operation ||
+      source.output !== output
+    )
+      failures.push('capabilityOutput');
   }
   if (checks.attributeLabel) {
     const { key, name, label } = checks.attributeLabel;

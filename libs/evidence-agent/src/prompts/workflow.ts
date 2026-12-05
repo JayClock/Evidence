@@ -27,7 +27,7 @@ export const CLARIFICATION_PROMPT = `# 节点澄清
 2. 对可能的履约，先问「谁有权要求谁交付什么，什么凭证能确认完成」。只在两端都已得到业务确认时用 split_evidence_to_pair，新建或复用真实请求，保留原凭证 ID；辅助证明不必升格为确认。确认时限或时点有助于区分主张与完成，可以当轮追问，未知不补造。
 3. 在线索足够时确认权责两端的合同归属、责任角色与标的物。用 assign_fulfillment_context 给整组履约确定归属，用 bind_party_role 绑定合同内角色与已知参与方，用 identify_subject_matter 关联领域上下文中的标的物。不用不存在的上下文或参与方 ID 来填缺口。标的物不是当事人。
 4. 已知履约可进入业务流放映核对和推演。角色化只在发现真实的跨合同协作和变化点时提出。问核心合同接受的结果是什么、哪些外部确认能满足它。两张确认和业务约定都明确后才用 roleify_and_invert_dependency，不为抽象提前创建支撑合同。
-5. 按需补充金额、数量、时标与业务字段来源。只有了解真正传递的字段才用 bind_key_data_source；申请额与实际到账额不默认相同。已确认属于领域的计算用 CEL 派生规则表达，明确输入与目标字段；需要变化点时引用 role.domain。用户直接问数据时可以直接回答，不以先走完前面各项为条件。`;
+5. 按需补充金额、数量、时标与业务字段来源。只有了解真正传递的字段才用 bind_key_data_source；申请额与实际到账额不默认相同。已知算术公式用 CEL。定价策略、工作日历、套餐权益或外部网关由 role.domain / role.third_party 提供时，先用 define_role_capability 定义操作，再关联凭证，用 bind_key_data_source 的 direct 决策将 capability-output 绑定到结果字段。用户直接问数据时可以直接回答，不以先走完前面各项为条件。`;
 
 export const WHAT_IF_PROMPT = `# 异常探问
 

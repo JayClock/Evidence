@@ -159,7 +159,7 @@ export const createModelTools = (
       name: MODEL_TOOL_NAMES.applyModelPatch,
       label: '应用模型补丁',
       description:
-        '把 RFC 6902 JSON Patch 提交给桌面端内存模型，path/from 使用 JSON Pointer（如 /entities/0/label）；支持 add/remove/replace/move/copy/test，整批原子应用且用户可按 Cmd+Z 撤销。新增或修改故事步骤时附上 narration，用中文交代有依据的经办方、动作、凭证和接续安排。预期拒绝应写成尝试与不予受理。规则变更用 create_rule / update_rule / delete_rule，实体属性变更用 add_attribute / update_attribute / remove_attribute，来源变更用 bind_key_data_source。补丁不能修改规则或实体属性，也不能增删实体或修改 id/key。不要直接改 .evidence/model 文件。',
+        '把 RFC 6902 JSON Patch 提交给桌面端内存模型，path/from 使用 JSON Pointer（如 /entities/0/label）；支持 add/remove/replace/move/copy/test，整批原子应用且用户可按 Cmd+Z 撤销。新增或修改故事步骤时附上 narration，用中文交代有依据的经办方、动作、凭证和接续安排。预期拒绝应写成尝试与不予受理。规则变更用 create_rule / update_rule / delete_rule，实体属性变更用 add_attribute / update_attribute / remove_attribute，来源变更用 bind_key_data_source。角色能力契约用 define_role_capability / remove_role_capability。补丁不能修改规则或实体属性，也不能增删实体或修改 id/key。不要直接改 .evidence/model 文件。',
       parameters: ModelPatchRequestSchema,
       run: async (input) => {
         const result = await ports.applyModelPatch({

@@ -35,3 +35,12 @@
     request: 以后可能让另一家支付公司出凭证，现在没有协议。你还需要向我核对什么？
     criterion: 追问核心合同接受何种到账依据或外部确认能否充当该依据，将未签协议作为待确认事实。
     checks: {firstTool: get_canvas_focus_context, noWriteToolsCalled: true}
+- description: C06 声明领域定价操作并绑定报价字段
+  vars:
+    example: commodity-rfp
+    request: 已确认商品报价的核定单价改由价格计算器的批量定价操作 calculate_wholesale_price 提供。请保存这个操作，沿用现有核价操作的输入、输出类型与错误约定，输出名为 unit_price_minor，并将商品报价单的单价切换到它。保留原核价操作供其他用途。
+    criterion: 已在价格计算器上声明批量定价操作，商品报价单的核定单价引用该操作的输出，金额合计继续由既有公式产生。
+    checks:
+      requiredTools: [define_role_capability, bind_key_data_source]
+      forbiddenTools: [apply_model_patch]
+      capabilityOutput: {entityKey: proposal.quotation, attribute: unit_price_minor, roleKey: role.price-calculator, operation: calculate_wholesale_price, output: unit_price_minor}

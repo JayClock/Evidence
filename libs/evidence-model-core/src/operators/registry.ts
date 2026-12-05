@@ -9,6 +9,7 @@ import {
   BindKeyDataSourceInputSchema,
   BindPartyRoleInputSchema,
   CardinalityASTSchema,
+  CapabilityOperationSchema,
   DomainIdSchema,
   EntityIdSchema,
   EntityKeySchema,
@@ -55,6 +56,10 @@ import {
   recordBreachOutcomeMutator,
   splitEvidenceToPairMutator,
 } from '../mutations/evidenceGrowth.js';
+import {
+  defineRoleCapabilityMutator,
+  removeRoleCapabilityMutator,
+} from '../mutations/capabilityMutations.js';
 import { bindKeyDataSourceMutator } from '../mutations/fieldSource.js';
 import {
   expandContextRoleOperator,
@@ -367,6 +372,32 @@ const definitions = [
     summarize: ({ contextRef }) => `绑定参与方角色 · ${contextRef}`,
   }),
   defineModelOperator({
+    name: 'define_role_capability',
+    label: '定义角色能力',
+    description:
+      '按操作名创建或更新领域或第三方角色的输入、输出、错误码及幂等约定。',
+    channel: 'dual',
+    inputSchema: z
+      .object({ roleRef: EntityIdSchema, operation: CapabilityOperationSchema })
+      .strict(),
+    apply: defineRoleCapabilityMutator,
+  }),
+  defineModelOperator({
+    name: 'remove_role_capability',
+    label: '删除角色能力',
+    description:
+      '按操作名删除能力契约。cascade 同时解除字段来源；删除最后一个操作时一并移除凭证对角色的引用边。',
+    channel: 'dual',
+    inputSchema: z
+      .object({
+        roleRef: EntityIdSchema,
+        operation: AttributeNameSchema,
+        cascade: z.boolean().optional(),
+      })
+      .strict(),
+    apply: removeRoleCapabilityMutator,
+  }),
+  defineModelOperator({
     name: 'bind_boundary_role',
     label: '绑定边界角色',
     description: '让凭证引用同一上下文内的领域、第三方或上下文角色。',
@@ -421,7 +452,7 @@ const definitions = [
     name: 'bind_key_data_source',
     label: '确定字段来源',
     description:
-      '补充已确认的字段来源，包括本身产出、申请输入、合同参数、领域属性、前序凭证或 CEL 规则。来源未知时可清除当前决定。',
+      '补充已确认的字段来源，包括本身产出、申请输入、合同参数、领域属性、前序凭证、能力操作输出或 CEL 规则。来源未知时可清除当前决定。',
     channel: 'dual',
     inputSchema: BindKeyDataSourceInputSchema,
     apply: bindKeyDataSourceMutator,

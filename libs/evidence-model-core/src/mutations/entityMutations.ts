@@ -102,6 +102,12 @@ export function renameEntityMutator(
         story.fixtures?.some((fixture) => fixture.pathParameters),
     );
     const before = hasCaptures ? buildRouteAddresses(draft) : undefined;
+    if (entity.category === 'role')
+      for (const story of draft.stories)
+        for (const step of story.steps) {
+          const error = step.expect?.capabilityError;
+          if (error?.roleKey === entity.key) error.roleKey = key;
+        }
     entity.key = key;
     if (before)
       migrateStoryPathParameters(draft, before, buildRouteAddresses(draft));
@@ -248,7 +254,10 @@ export const entityReferences = (
     if (entity.id === entityId) continue;
     for (const attribute of entity.attributes ?? []) {
       const source = attribute.source;
-      if (isAttributeSourceReference(source) && source.entityRef === entityId) {
+      if (
+        (isAttributeSourceReference(source) && source.entityRef === entityId) ||
+        (source?.kind === 'capability-output' && source.roleRef === entityId)
+      ) {
         references.push({
           id: entity.id,
           description: `source of '${entity.id}#${attribute.name}'`,

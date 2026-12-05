@@ -86,6 +86,8 @@ const ModelOperatorPatchRequestSchema = ModelPatchRequestSchema.extend({
 
 const protectedRules =
   '通用补丁不能增删或修改规则，请使用 create_rule / update_rule / delete_rule 算子。';
+const protectedCapabilities =
+  '角色能力契约请使用 define_role_capability / remove_role_capability 算子。';
 const protectedAttributes =
   '通用补丁不能增删或修改实体属性，请使用 add_attribute / update_attribute / remove_attribute 或 bind_key_data_source 算子。';
 
@@ -93,6 +95,8 @@ function assertRawPatchBoundary(patches: readonly JsonPatchOperation[]): void {
   for (const patch of patches) {
     const pointers = 'from' in patch ? [patch.path, patch.from] : [patch.path];
     for (const pointer of pointers) {
+      if (/^\/entities\/[^/]+\/capabilities(?:\/|$)/.test(pointer))
+        throw new Error(protectedCapabilities);
       if (/^\/rules(?:\/|$)/.test(pointer)) throw new Error(protectedRules);
       if (/^\/entities\/[^/]+\/attributes(?:\/|$)/.test(pointer))
         throw new Error(protectedAttributes);
@@ -122,6 +126,13 @@ function assertRawPatchResult(
     if (!original || original.key !== entity.key)
       throw new Error(identityError);
     entitiesById.delete(entity.id);
+    if (
+      !jsonValuesEqual(
+        original.category === 'role' ? original.capabilities : undefined,
+        entity.category === 'role' ? entity.capabilities : undefined,
+      )
+    )
+      throw new Error(protectedCapabilities);
     const { attributes } = original;
     if (
       attributes !== entity.attributes &&

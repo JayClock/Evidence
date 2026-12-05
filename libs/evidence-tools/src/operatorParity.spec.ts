@@ -33,9 +33,38 @@ const refund = {
     confirmation: { name: 'Refund Receipt', label: '退款回执' },
   },
 } as const;
+const capabilityRoleRef = '07e396a4-d3ef-49f3-b625-a46a12ec5950';
+const assessment = {
+  name: 'assess',
+  label: '核定',
+  description: '核定数量',
+  inputs: [],
+  outputs: [
+    {
+      name: 'quantity',
+      label: '数量',
+      meaning: '核定数量',
+      valueType: 'int' as const,
+      required: true,
+    },
+  ],
+  errors: [],
+  idempotency: 'none' as const,
+};
 const model = () => {
   const document = createProcurementModel();
   document.entities.push(
+    {
+      type: 'entity',
+      id: capabilityRoleRef,
+      key: 'role.assessor',
+      category: 'role',
+      kind: 'domain',
+      name: 'Assessor',
+      label: '核算角色',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      capabilities: [assessment],
+    },
     {
       type: 'entity',
       category: 'context',
@@ -323,6 +352,17 @@ const cases = {
       contextRef: '24beecf4-e24d-5406-ad02-f2ba6cfb70b4',
       partyRole: { mode: 'reuse', ref: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4' },
     },
+  },
+  define_role_capability: {
+    valid: {
+      roleRef: capabilityRoleRef,
+      operation: { ...assessment, name: 'reassess' },
+    },
+    invalid: { roleRef: missingEntity, operation: assessment },
+  },
+  remove_role_capability: {
+    valid: { roleRef: capabilityRoleRef, operation: 'assess' },
+    invalid: { roleRef: capabilityRoleRef, operation: 'missing' },
   },
   bind_boundary_role: {
     valid: {
