@@ -1,15 +1,16 @@
 import { scopeRouting, type ScopeRouting } from './deploymentScope.js';
 import path from 'node:path';
-import { readAcceptanceSuite } from '../renderer/acceptanceSuite.js';
+import { readAcceptanceSuite } from '../suite/io.js';
 import {
   selectAcceptanceFlows,
   type SuiteSelection,
-} from './suiteSelection.js';
+} from '../suite/selection.js';
 import type { DriftIssue } from './driftInspector.js';
-import { runHttpFlows, sliceFlow } from './httpRunner.js';
-import { loadStubContracts } from './contractStubs.js';
+import { runHttpFlows } from './concurrency.js';
+import { sliceFlow } from './flowIsolation.js';
+import { loadStubContracts } from './stubs/loadStubContracts.js';
 import { webUrl } from './httpNavigation.js';
-export type { AcceptanceGate } from './suiteSelection.js';
+export type { AcceptanceGate } from '../suite/selection.js';
 export type { DriftIssue } from './driftInspector.js';
 
 export interface AcceptanceRunOptions extends SuiteSelection {

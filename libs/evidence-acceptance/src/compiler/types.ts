@@ -1,0 +1,86 @@
+import type { CapabilityCallResult } from '@evidence-poc/evidence-model-core';
+import type {
+  DeliveryRoute,
+  HypermediaFormat,
+} from '@evidence-poc/evidence-api/delivery';
+
+export type StepNavigation =
+  | { kind: 'entry'; path: string }
+  | { kind: 'follow-location'; fromStepRef: string }
+  | {
+      kind: 'follow-hal';
+      fromStepRef: string;
+      rel: string;
+      name?: string;
+      optional?: true;
+    }
+  | {
+      kind: 'follow-template';
+      fromStepRef: string;
+      key: string;
+      optional?: true;
+    };
+
+export interface HypermediaRequirements {
+  requiredLinkRels: readonly string[];
+  requiredTemplateKeys?: readonly string[];
+}
+
+export interface AsyncPollResult {
+  readonly name: string;
+  readonly afterStepRef: string;
+  readonly parameters: Record<string, string>;
+  readonly readerRoleRef: string;
+}
+
+export interface AsyncPollSpec extends Readonly<HypermediaRequirements> {
+  readonly maxAttempts: number;
+  readonly intervalMs: number;
+  readonly results: readonly AsyncPollResult[];
+}
+
+export interface AcceptanceStep extends HypermediaRequirements {
+  ref: string;
+  contextRef: string;
+
+  route: DeliveryRoute;
+  navigation: StepNavigation;
+  dependencies: readonly string[];
+  asOf: string;
+  actingRoleRef: string;
+  status: number;
+  /** Created and accepted resources publish a canonical Location. */
+  requiresLocation?: true;
+  asyncPoll?: AsyncPollSpec;
+  inputs: Record<string, unknown>;
+  assertions: Record<string, unknown>;
+  capabilityResults?: Record<string, CapabilityCallResult>;
+  responseSchema?: Record<string, unknown>;
+  /** Path placeholder -> captured variable name. */
+  parameters: Record<string, string>;
+  /** Captured variable -> JSONPath in this response. */
+  captures: Record<string, string>;
+}
+
+export interface AcceptanceFlow {
+  id: string;
+  tags?: string[];
+  steps: AcceptanceStep[];
+}
+
+export interface AcceptanceProjection {
+  modelId: string;
+  hypermediaFormat: HypermediaFormat;
+  flows: AcceptanceFlow[];
+}
+
+/** The runner only needs the HTTP method and path, not the delivery graph. */
+export type SuiteStep = Omit<AcceptanceStep, 'route'> & {
+  route: Pick<DeliveryRoute, 'method' | 'path'>;
+};
+
+export type SuiteFlow = Omit<AcceptanceFlow, 'steps'> & { steps: SuiteStep[] };
+
+export type SuiteProjection = Omit<AcceptanceProjection, 'flows'> & {
+  flows: SuiteFlow[];
+};

@@ -21,10 +21,10 @@
       "default": "./dist/commands.js"
     },
     "./runner": {
-      "@evidence-poc/source": "./src/runner/acceptanceRunner.ts",
-      "types": "./dist/runner/acceptanceRunner.d.ts",
-      "import": "./dist/runner/acceptanceRunner.js",
-      "default": "./dist/runner/acceptanceRunner.js"
+      "@evidence-poc/source": "./src/runner/index.ts",
+      "types": "./dist/runner/index.d.ts",
+      "import": "./dist/runner/index.js",
+      "default": "./dist/runner/index.js"
     },
     "./projection": {
       "@evidence-poc/source": "./src/projection.ts",

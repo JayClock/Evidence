@@ -6,7 +6,7 @@ import {
   workspacePaths,
 } from '@evidence-poc/evidence-model-io';
 import { z } from 'zod';
-import type { SuiteStep } from '../delivery/scenarioProjector.js';
+import type { SuiteStep } from '../compiler/types.js';
 
 const topology = z.object({
   schemaVersion: z.literal('1.0'),

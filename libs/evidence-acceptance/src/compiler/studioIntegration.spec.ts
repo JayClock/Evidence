@@ -5,9 +5,9 @@ import {
   resolveStoryTraces,
 } from '@evidence-poc/evidence-model-core';
 import { createAcceptanceModel } from '@evidence-poc/evidence-api/testing';
-import { projectAcceptanceTests } from './scenarioProjector.js';
-import { renderBruno } from '../renderer/brunoRenderer.js';
-import { renderAcceptanceSuite } from '../renderer/acceptanceSuite.js';
+import { projectAcceptanceTests } from './projectSuite.js';
+import { renderBruno } from '../renderers/bruno/brunoRenderer.js';
+import { renderAcceptanceSuite } from '../renderers/suiteRenderer.js';
 
 describe('scenario studio to standard acceptance', () => {
   it('round trips forked stories through traces and Bruno export', () => {

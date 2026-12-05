@@ -1,7 +1,6 @@
-import {
-  assertValidDomainModel,
-  type DomainModelDocument,
-  type RuleAST,
+import type {
+  DomainModelDocument,
+  RuleAST,
 } from '@evidence-poc/evidence-schema';
 import {
   createFulfillmentRuntime,
@@ -9,103 +8,24 @@ import {
   deriveExampleValues,
   exampleCapabilityResults,
   storyResponseAssertions,
-  type CapabilityCallResult,
 } from '@evidence-poc/evidence-model-core';
 import {
-  bindStoryFlowsToRoutes,
   type BoundStoryFlow,
   type BoundStoryStep,
-  buildDeliveryContract,
-  buildDeliveryRoutes,
-  resolveEffectiveRoutes,
   compareText,
-  hypermediaFormatOf,
   itemResponseSchemaOf,
   type DeliveryContract,
   type DeliveryRoute,
-  type HypermediaAffordance,
   type HypermediaFormat,
   type HypermediaGraph,
-  type HypermediaLink,
-  weaveHypermedia,
 } from '@evidence-poc/evidence-api/delivery';
+import { requirementsOf } from './hypermediaRequirements.js';
+import type {
+  AcceptanceFlow,
+  AcceptanceStep,
+  AsyncPollResult,
+} from './types.js';
 
-export type StepNavigation =
-  | { kind: 'entry'; path: string }
-  | { kind: 'follow-location'; fromStepRef: string }
-  | {
-      kind: 'follow-hal';
-      fromStepRef: string;
-      rel: string;
-      name?: string;
-      optional?: true;
-    }
-  | {
-      kind: 'follow-template';
-      fromStepRef: string;
-      key: string;
-      optional?: true;
-    };
-
-interface HypermediaRequirements {
-  requiredLinkRels: readonly string[];
-  requiredTemplateKeys?: readonly string[];
-}
-
-export interface AsyncPollResult {
-  readonly name: string;
-  readonly afterStepRef: string;
-  readonly parameters: Record<string, string>;
-  readonly readerRoleRef: string;
-}
-
-export interface AsyncPollSpec extends Readonly<HypermediaRequirements> {
-  readonly maxAttempts: number;
-  readonly intervalMs: number;
-  readonly results: readonly AsyncPollResult[];
-}
-
-export interface AcceptanceStep extends HypermediaRequirements {
-  ref: string;
-  contextRef: string;
-
-  route: DeliveryRoute;
-  navigation: StepNavigation;
-  dependencies: readonly string[];
-  asOf: string;
-  actingRoleRef: string;
-  status: number;
-  /** Created and accepted resources publish a canonical Location. */
-  requiresLocation?: true;
-  asyncPoll?: AsyncPollSpec;
-  inputs: Record<string, unknown>;
-  assertions: Record<string, unknown>;
-  capabilityResults?: Record<string, CapabilityCallResult>;
-  responseSchema?: Record<string, unknown>;
-  /** Path placeholder -> captured variable name. */
-  parameters: Record<string, string>;
-  /** Captured variable -> JSONPath in this response. */
-  captures: Record<string, string>;
-}
-export interface AcceptanceFlow {
-  id: string;
-  tags?: string[];
-  steps: AcceptanceStep[];
-}
-export interface AcceptanceProjection {
-  modelId: string;
-  hypermediaFormat: HypermediaFormat;
-  flows: AcceptanceFlow[];
-}
-
-/** The runner only needs the HTTP method and path, not the delivery graph. */
-export type SuiteStep = Omit<AcceptanceStep, 'route'> & {
-  route: Pick<DeliveryRoute, 'method' | 'path'>;
-};
-export type SuiteFlow = Omit<AcceptanceFlow, 'steps'> & { steps: SuiteStep[] };
-export type SuiteProjection = Omit<AcceptanceProjection, 'flows'> & {
-  flows: SuiteFlow[];
-};
 interface Case {
   ref: string;
   source: Pick<
@@ -116,50 +36,16 @@ interface Case {
   route: DeliveryRoute;
   dependencies: string[];
 }
-const fail = (ref: string, message: string): never => {
+
+export const compilerFail = (ref: string, message: string): never => {
   throw new Error(`ACCEPTANCE_INVALID: ${ref}: ${message}`);
 };
+
 const fieldPath = (name: string): string => `$[${JSON.stringify(name)}]`;
+
 const hasRepresentation = (status: number): boolean =>
   [200, 201, 202].includes(status);
 
-function requirementsOf(
-  { links, affordances }: HypermediaGraph,
-  format: HypermediaFormat,
-): HypermediaRequirements {
-  const requiredLinkRels = [
-    'self',
-    'curies',
-    ...new Set(
-      links
-        .filter(({ rel }) => rel === 'ev:subject' || rel === 'ev:party')
-        .map(({ rel }) => rel),
-    ),
-  ];
-  const actions = affordances.filter(({ breachBranch }) => !breachBranch);
-  if (format === 'hal')
-    return {
-      requiredLinkRels: [...requiredLinkRels, ...actions.map(({ rel }) => rel)],
-    };
-  return {
-    requiredLinkRels,
-    ...(actions.length > 0 && {
-      requiredTemplateKeys: actions.map(({ templateKey }) => templateKey),
-    }),
-  };
-}
-
-function bySource<T extends HypermediaLink | HypermediaAffordance>(
-  edges: readonly T[],
-) {
-  const groups = new Map<string, T[]>();
-  for (const edge of edges) {
-    const group = groups.get(edge.sourceRouteId) ?? [];
-    group.push(edge);
-    groups.set(edge.sourceRouteId, group);
-  }
-  return groups;
-}
 const stable = (value: unknown): string =>
   JSON.stringify(value, (_key, item: unknown) =>
     item !== null && typeof item === 'object' && !Array.isArray(item)
@@ -169,77 +55,7 @@ const stable = (value: unknown): string =>
       : item,
   );
 
-/** Compile each selected story with its inherited steps and its own response captures. */
-export function projectAcceptanceTests(
-  model: DomainModelDocument,
-  routes: readonly DeliveryRoute[] = resolveEffectiveRoutes(
-    model,
-    buildDeliveryRoutes(model),
-  ).effectiveRoutes,
-  storyId?: string,
-  contract: DeliveryContract = buildDeliveryContract(model, routes),
-): AcceptanceProjection {
-  assertValidDomainModel(model);
-  const format = hypermediaFormatOf(contract);
-  const hypermedia = weaveHypermedia(model, routes);
-  const links = bySource(hypermedia.links);
-  const affordances = bySource(hypermedia.affordances);
-  const navigationOf = (id: string): HypermediaGraph => ({
-    links: links.get(id) ?? [],
-    affordances: affordances.get(id) ?? [],
-  });
-  const readRoutes = new Map(
-    routes
-      .filter(
-        (route) => route.method === 'GET' && route.path === route.itemPath,
-      )
-      .map((route) => [route.entityRef, route]),
-  );
-  if (!model.stories.length) fail(model.manifest.id, 'no domain stories');
-  const bound = bindStoryFlowsToRoutes(model, routes);
-  // Resolve gaps against every candidate so an invalid actor or branch keeps its modeling diagnostic.
-  if (
-    bound.some((flow) =>
-      [...flow.fixtures, ...flow.steps].some((step) => !step.route),
-    )
-  ) {
-    const full = bindStoryFlowsToRoutes(model, buildDeliveryRoutes(model));
-    const reasons = new Map(
-      full.flatMap((flow) =>
-        [...flow.fixtures, ...flow.steps].map(
-          (step) => [step.ref, step.bindingError] as const,
-        ),
-      ),
-    );
-    for (const flow of bound)
-      for (const step of [...flow.fixtures, ...flow.steps]) {
-        const reason = reasons.get(step.ref);
-        if (!step.route && reason) step.bindingError = reason;
-      }
-  }
-  const selected =
-    storyId === undefined
-      ? bound
-      : bound.filter((flow) => flow.storyId === storyId);
-  if (!selected.length) fail(storyId!, 'unknown story');
-  const tags = new Map(model.stories.map((story) => [story.id, story.tags]));
-  const flows = selected
-    .sort((a, b) => compareText(a.storyId, b.storyId))
-    .map((flow) =>
-      projectStory(
-        model,
-        flow,
-        tags.get(flow.storyId),
-        contract,
-        navigationOf,
-        readRoutes,
-        format,
-      ),
-    );
-  return { modelId: model.manifest.id, hypermediaFormat: format, flows };
-}
-
-function projectStory(
+export function projectStory(
   model: DomainModelDocument,
   story: BoundStoryFlow,
   tags: readonly string[] | undefined,
@@ -253,7 +69,10 @@ function projectStory(
     const { ref, route, bindingError, source, asOf, expectedStatus, actorRef } =
       fixture;
     if (!route || !actorRef || !asOf)
-      return fail(ref, bindingError ?? 'no fixture caller or business clock');
+      return compilerFail(
+        ref,
+        bindingError ?? 'no fixture caller or business clock',
+      );
     cases.set(ref, {
       ref,
       route,
@@ -281,7 +100,7 @@ function projectStory(
     bindingError,
     expectedStatus,
   } of story.steps) {
-    if (!route) return fail(ref, bindingError!);
+    if (!route) return compilerFail(ref, bindingError!);
     const dependencies = [
       ...new Set([
         ...source.basedOn,
@@ -335,11 +154,12 @@ function projectStory(
   for (const item of cases.values()) {
     const { ref, route, source: test, status, dependencies } = item;
     if (!route.responses.some((response) => response.status === status))
-      fail(ref, `status ${status} is not declared by ${route.id}`);
+      compilerFail(ref, `status ${status} is not declared by ${route.id}`);
     const positive = status < 400;
     const fields = new Set(route.outputFields.map((field) => field.name));
     for (const name of Object.keys(test.values))
-      if (!fields.has(name)) fail(ref, `unknown example attribute '${name}'`);
+      if (!fields.has(name))
+        compilerFail(ref, `unknown example attribute '${name}'`);
     const values = structuredClone(test.values);
     const upstream = ancestors(item);
     const rules: RuleAST[] = route.derived.map((field) => {
@@ -350,7 +170,7 @@ function projectStory(
         rule.target?.entityRef !== route.entityRef ||
         rule.target.attribute !== field.name
       )
-        fail(ref, `missing derivation for '${field.name}'`);
+        compilerFail(ref, `missing derivation for '${field.name}'`);
       return rule!;
     });
     if (positive) {
@@ -369,14 +189,14 @@ function projectStory(
         values,
         [],
       );
-      if (error) fail(ref, `cannot evaluate derivations: ${error.error}`);
+      if (error) compilerFail(ref, `cannot evaluate derivations: ${error.error}`);
       for (const rule of rules) {
         const name = rule.target!.attribute;
         if (
           Object.hasOwn(test.values, name) &&
           stable(test.values[name]) !== stable(values[name])
         )
-          fail(
+          compilerFail(
             ref,
             `expected '${name}' disagrees with ${rule.id}: ${stable(values[name])}`,
           );
@@ -395,7 +215,7 @@ function projectStory(
     if (positive)
       for (const field of route.fields)
         if (field.required && !Object.hasOwn(inputs, field.name))
-          fail(ref, `missing required input '${field.name}'`);
+          compilerFail(ref, `missing required input '${field.name}'`);
     const assertions: Record<string, unknown> = positive
       ? Object.fromEntries(
           Object.entries(values).map(([name, value]) => [
@@ -411,7 +231,7 @@ function projectStory(
         Object.hasOwn(assertions, path) &&
         stable(assertions[path]) !== stable(value)
       )
-        fail(ref, `conflicting assertion '${path}'`);
+        compilerFail(ref, `conflicting assertion '${path}'`);
       assertions[path] = value;
     }
     runtime.advanceClock(test.asOf);
@@ -444,7 +264,10 @@ function projectStory(
           call.capabilityRef?.errorCode !==
             test.expect.capabilityError.errorCode)
       )
-        fail(ref, 'Runtime did not produce the expected capability rejection');
+        compilerFail(
+          ref,
+          'Runtime did not produce the expected capability rejection',
+        );
       if (call.ok) instanceId = call.instance.instanceId;
     }
     const possible = navigationOf(route.id);
@@ -515,7 +338,10 @@ function projectStory(
       }
       const producer = steps.get(source.stepRef);
       if (producer === undefined)
-        fail(ref, `capture source '${source.stepRef}' is not an earlier step`);
+        compilerFail(
+          ref,
+          `capture source '${source.stepRef}' is not an earlier step`,
+        );
       step.parameters[name] = capture(producer!, source.jsonpath);
       sources.set(name, source.stepRef);
     }
@@ -587,7 +413,7 @@ function projectStory(
     if (step.navigation.kind === 'entry') {
       const unbound = names.find((name) => !sources.has(name));
       if (unbound)
-        fail(
+        compilerFail(
           ref,
           `path parameter '${unbound}' needs an explicit stepRef/jsonpath source`,
         );
@@ -599,7 +425,7 @@ function projectStory(
   for (const [index, step] of flow.steps.entries()) {
     if (step.status !== 202) continue;
     const read = readRoutes.get(step.route.entityRef);
-    if (!read) fail(step.ref, 'accepted request needs a detail route');
+    if (!read) compilerFail(step.ref, 'accepted request needs a detail route');
     const detailNavigation = navigationOf(read!.id);
     const results = detailNavigation.links
       .filter(({ rel }) => rel === 'ev:result')
@@ -622,7 +448,7 @@ function projectStory(
             detail.allowedPartyRoleRefs.includes(role),
           ) ?? detail.allowedPartyRoleRefs[0];
         if (!reader)
-          return fail(
+          return compilerFail(
             step.ref,
             `result '${name}' has no authorized party reader`,
           );

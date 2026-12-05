@@ -3,7 +3,7 @@ import { parse } from 'yaml';
 import { buildDeliveryTopology } from '@evidence-poc/evidence-api';
 import { createAcceptanceModel } from '@evidence-poc/evidence-api/testing';
 import { workflowMarker } from '@evidence-poc/evidence-model-io';
-import { renderGithubWorkflows } from './githubRenderer.js';
+import { renderGithubWorkflows } from './githubWorkflows.js';
 
 describe('generated GitHub workflows', () => {
   it('renders topology-owned contracts in a deterministic PR-only context matrix', () => {

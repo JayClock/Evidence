@@ -4,7 +4,7 @@ import { expect, it } from 'vitest';
 import { createAcceptanceModel } from '@evidence-poc/evidence-api/testing';
 import { buildDelivery } from '@evidence-poc/evidence-api';
 import { readModelDirectory } from '@evidence-poc/evidence-model-io';
-import { projectAcceptanceTests } from '../delivery/scenarioProjector.js';
+import { projectAcceptanceTests } from '../../compiler/projectSuite.js';
 import { renderBruno } from './brunoRenderer.js';
 
 // Bruno's official parser currently ships no TypeScript declarations.
@@ -184,7 +184,7 @@ it.each([
   'renders all %s acceptance requests as native Bru syntax',
   async (example) => {
     const path = new URL(
-      `../../../../examples/${example}/.evidence/model`,
+      `../../../../../examples/${example}/.evidence/model`,
       import.meta.url,
     );
     const { document, issues } = await readModelDirectory(fileURLToPath(path));

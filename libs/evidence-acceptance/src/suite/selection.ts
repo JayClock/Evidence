@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import type {
   SuiteFlow,
   SuiteProjection,
-} from '../delivery/scenarioProjector.js';
+} from '../compiler/types.js';
 
 export type AcceptanceGate = 'regression' | 'dod';
 interface FlowFilters {

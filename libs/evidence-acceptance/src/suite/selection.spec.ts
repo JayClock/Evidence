@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { createAcceptanceModel } from '@evidence-poc/evidence-api/testing';
-import { projectAcceptanceTests } from '../delivery/scenarioProjector.js';
-import { fingerprintFlow, selectAcceptanceFlows } from './suiteSelection.js';
+import { projectAcceptanceTests } from '../compiler/projectSuite.js';
+import { fingerprintFlow, selectAcceptanceFlows } from './selection.js';
 
 const fixture = () => projectAcceptanceTests(createAcceptanceModel());
 

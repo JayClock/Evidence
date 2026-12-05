@@ -8,8 +8,8 @@ import {
 import { hasErrors } from '@evidence-poc/evidence-api';
 import { assertOpenApiContract } from '@evidence-poc/evidence-api';
 import { releaseFilesOf } from '@evidence-poc/evidence-api';
-import { projectAcceptanceTests } from './delivery/scenarioProjector.js';
-import { renderAcceptanceSuite } from './renderer/acceptanceSuite.js';
+import { projectAcceptanceTests } from '../compiler/projectSuite.js';
+import { renderAcceptanceSuite } from '../renderers/suiteRenderer.js';
 
 async function validatedDelivery(
   model: DomainModelDocument,

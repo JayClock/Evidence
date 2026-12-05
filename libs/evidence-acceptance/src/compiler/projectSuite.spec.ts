@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { executeOperator } from '@evidence-poc/evidence-model-core';
-import { projectAcceptanceTests } from './scenarioProjector.js';
+import { projectAcceptanceTests } from './projectSuite.js';
 import { buildDeliveryRoutes } from '@evidence-poc/evidence-api/delivery';
-import { brunoRequestPath, renderBruno } from '../renderer/brunoRenderer.js';
+import { brunoRequestPath, renderBruno } from '../renderers/bruno/brunoRenderer.js';
 import {
   createAcceptanceModel,
   EXAMPLE_AS_OF,

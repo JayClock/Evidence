@@ -13,9 +13,9 @@ import {
   buildDeliveryRoutes,
   resolveEffectiveRoutes,
 } from '@evidence-poc/evidence-api';
-import { projectAcceptanceTests } from './delivery/scenarioProjector.js';
+import { projectAcceptanceTests } from '../compiler/projectSuite.js';
 import { assertOpenApiContract } from '@evidence-poc/evidence-api';
-import { renderAcceptanceSuite } from './renderer/acceptanceSuite.js';
+import { renderAcceptanceSuite } from '../renderers/suiteRenderer.js';
 import { writeOutput } from '@evidence-poc/evidence-api';
 
 /** Compile the workspace’s domain stories and publish the generated collection. */

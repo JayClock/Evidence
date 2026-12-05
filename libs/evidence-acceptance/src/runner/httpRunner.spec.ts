@@ -18,15 +18,13 @@ import { initializeWorkspace } from '@evidence-poc/evidence-model-io';
 import type {
   SuiteProjection,
   SuiteStep,
-} from '../delivery/scenarioProjector.js';
-import {
-  readAcceptanceSuite,
-  renderAcceptanceSuite,
-} from '../renderer/acceptanceSuite.js';
-import { renderDeliverables } from '../renderDeliverables.js';
-import { runAcceptanceSuite, validateAsOf } from './acceptanceRunner.js';
-import { loadStubContracts } from './contractStubs.js';
-import { runHttpFlows } from './httpRunner.js';
+} from '../compiler/types.js';
+import { readAcceptanceSuite } from '../suite/io.js';
+import { renderAcceptanceSuite } from '../renderers/suiteRenderer.js';
+import { renderDeliverables } from '../pipelines/renderDeliverables.js';
+import { runAcceptanceSuite, validateAsOf } from './index.js';
+import { loadStubContracts } from './stubs/loadStubContracts.js';
+import { runHttpFlows } from './concurrency.js';
 
 const hal = { self: { href: '/receipts' } };
 

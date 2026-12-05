@@ -1,20 +1,24 @@
+// compiler
+export * from './projection.js';
+
+// suite
+export { readAcceptanceSuite } from './suite/io.js';
+
+// renderers
+export { renderBruno } from './renderers/bruno/brunoRenderer.js';
+export { renderGithubWorkflows } from './renderers/githubWorkflows.js';
+export { renderAcceptanceSuite } from './renderers/suiteRenderer.js';
+
+// runner
 export {
   createDriftInspector,
   inspectPayloadDrift,
   type DriftIssue,
   type DriftReport,
 } from './runner/driftInspector.js';
-export {
-  compileAcceptanceBaseline,
-  renderDeliverables,
-} from './renderDeliverables.js';
-export * from './projection.js';
-export { renderBruno } from './renderer/brunoRenderer.js';
-export { renderGithubWorkflows } from './renderer/githubRenderer.js';
-export {
-  readAcceptanceSuite,
-  renderAcceptanceSuite,
-} from './renderer/acceptanceSuite.js';
+export { runAcceptanceSuite, validateAsOf } from './runner/index.js';
+
+// diff
 export {
   compareContracts,
   compareOpenApiContracts,
@@ -28,6 +32,15 @@ export {
   type OasdiffComparison,
   type OasdiffOptions,
 } from './diff/oasdiffRunner.js';
-export { runDiff, type DiffCliOptions, type CliResult } from './commands.js';
-export { exportAcceptanceTests } from './exportTests.js';
-export { runAcceptanceSuite, validateAsOf } from './runner/acceptanceRunner.js';
+export {
+  runDiff,
+  type DiffCliOptions,
+  type CliResult,
+} from './diff/diffCommand.js';
+
+// pipelines
+export { exportAcceptanceTests } from './pipelines/exportTests.js';
+export {
+  compileAcceptanceBaseline,
+  renderDeliverables,
+} from './pipelines/renderDeliverables.js';

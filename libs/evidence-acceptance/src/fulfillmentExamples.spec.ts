@@ -17,12 +17,13 @@ import {
   readModelDirectory,
   readDeliverySelection,
 } from '@evidence-poc/evidence-model-io';
+import { projectAcceptanceTests } from './compiler/projectSuite.js';
+import type { AcceptanceFlow } from './compiler/types.js';
 import {
-  projectAcceptanceTests,
-  type AcceptanceFlow,
-} from './delivery/scenarioProjector.js';
-import { brunoRequestPath, renderBruno } from './renderer/brunoRenderer.js';
-import { readAcceptanceSuite } from './renderer/acceptanceSuite.js';
+  brunoRequestPath,
+  renderBruno,
+} from './renderers/bruno/brunoRenderer.js';
+import { readAcceptanceSuite } from './suite/io.js';
 
 it.each([
   'column-subscription',

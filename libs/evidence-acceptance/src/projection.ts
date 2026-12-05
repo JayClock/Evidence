@@ -1,9 +1,9 @@
 /** Browser-safe acceptance compilation: no I/O, HTTP runner or native diff. */
-export {
-  projectAcceptanceTests,
-  type AcceptanceProjection,
-  type AcceptanceFlow,
-  type AcceptanceStep,
-  type AsyncPollSpec,
-  type StepNavigation,
-} from './delivery/scenarioProjector.js';
+export { projectAcceptanceTests } from './compiler/projectSuite.js';
+export type {
+  AcceptanceProjection,
+  AcceptanceFlow,
+  AcceptanceStep,
+  AsyncPollSpec,
+  StepNavigation,
+} from './compiler/types.js';

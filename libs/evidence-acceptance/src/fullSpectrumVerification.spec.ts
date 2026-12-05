@@ -9,7 +9,7 @@ import {
 import { evaluateRuleOnExample } from '@evidence-poc/evidence-cel';
 import { computeFulfillmentLayout } from '@evidence-poc/evidence-canvas-interaction';
 import { strictValidateDomainModel } from '@evidence-poc/evidence-schema';
-import { renderDeliverables } from './renderDeliverables.js';
+import { renderDeliverables } from './pipelines/renderDeliverables.js';
 import { fullSpectrumModel } from '../tests/support/fullSpectrumModel.js';
 
 describe('full-spectrum model lifecycle acceptance', () => {

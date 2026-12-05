@@ -8,7 +8,7 @@ import {
 import { API_FIXTURES } from '@evidence-poc/evidence-api/testing';
 import { renderOutputs } from '@evidence-poc/evidence-api';
 import { buildSelectedDelivery } from '@evidence-poc/evidence-api/testing';
-import { runDiff } from '../commands.js';
+import { runDiff } from './diffCommand.js';
 
 it('compares model directories as JSON or Markdown without touching inputs', async () => {
   const directory = mkdtempSync(path.join(tmpdir(), 'api-diff-'));

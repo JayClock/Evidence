@@ -1,12 +1,10 @@
-import { lstat, readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { z } from 'zod';
 import { parseResponsePath } from '@evidence-poc/evidence-api/delivery';
-import type { SuiteProjection } from '../delivery/scenarioProjector.js';
-import { canonical } from '../runner/suiteSelection.js';
-import { renderBruno } from './brunoRenderer.js';
+import type { SuiteProjection } from '../compiler/types.js';
 
 export const suiteManifest = 'evidence-acceptance.json';
+export const suiteVersion = 11;
+
 const data = z.custom<Record<string, unknown>>(
   (value) =>
     value !== null && typeof value === 'object' && !Array.isArray(value),
@@ -46,7 +44,6 @@ const hypermediaRequirements = {
   requiredLinkRels: z.array(name),
   requiredTemplateKeys: z.array(name).optional(),
 };
-const suiteVersion = 11;
 const manifest = z.object({
   version: z.literal(suiteVersion),
   projection: z.object({
@@ -110,7 +107,7 @@ const manifest = z.object({
   }),
 });
 
-function parseSuite(text: string): SuiteProjection {
+export function parseSuite(text: string): SuiteProjection {
   const { projection } = manifest.parse(JSON.parse(text));
   for (const { steps } of projection.flows) {
     const seen = new Set<string>();
@@ -174,51 +171,4 @@ function parseSuite(text: string): SuiteProjection {
     }
   }
   return projection;
-}
-
-export function renderAcceptanceSuite(
-  projection: SuiteProjection,
-  { bruno = true }: { readonly bruno?: boolean } = {},
-): Record<string, string> {
-  const snapshot = {
-    version: suiteVersion,
-    projection: {
-      modelId: projection.modelId,
-      hypermediaFormat: projection.hypermediaFormat,
-      flows: projection.flows.map((flow) => ({
-        ...flow,
-        steps: flow.steps.map(({ route: { method, path }, ...step }) => ({
-          ...step,
-          route: { method, path },
-        })),
-      })),
-    },
-  };
-  // Round-trip the canonical representation so native bytes and the metadata
-  // always agree, including the order of keys in rendered request bodies.
-  const text = canonical(snapshot);
-  const parsed = parseSuite(text);
-  return {
-    ...(bruno && renderBruno(parsed)),
-    [suiteManifest]: `${JSON.stringify(JSON.parse(text), null, 2)}\n`,
-  };
-}
-
-/** Load the executable manifest independently of any optional debugging files. */
-export async function readAcceptanceSuite(
-  directory: string,
-): Promise<SuiteProjection> {
-  try {
-    if (!(await lstat(directory)).isDirectory())
-      throw new Error('Expected a generated acceptance suite directory');
-    const file = path.join(directory, suiteManifest);
-    if (!(await lstat(file)).isFile())
-      throw new Error(`Expected a regular ${suiteManifest} file`);
-    return parseSuite(await readFile(file, 'utf8'));
-  } catch (error) {
-    throw new Error(
-      `Invalid generated acceptance suite: ${directory}. Run evidence export --tests. ${error instanceof Error ? error.message : String(error)}`,
-      { cause: error },
-    );
-  }
 }
