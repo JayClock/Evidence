@@ -247,7 +247,12 @@
         "add8c65a-297f-5e90-9c89-b9ee9a2df439"
       ],
       "routePrefixes": [
-        "/sprint-plans"
+        "/backlog-confirmations",
+        "/backlog-requests",
+        "/sprint-plans",
+        "/sprint-review-confirmations",
+        "/sprint-review-requests",
+        "/user-stories"
       ],
       "routes": [
         "route.confirm.4bd11717-b411-5def-9ecf-edaeb99ebafe",
@@ -273,7 +278,7 @@
   "hypermedia": [
     {
       "cardinality": "many",
-      "href": "/sprint-plans/{contractId}/backlog",
+      "href": "/backlog-requests/{backlogRequestId}",
       "name": "request.backlog",
       "rel": "ev:request",
       "sourceRouteId": "route.confirm.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
@@ -282,7 +287,7 @@
     },
     {
       "cardinality": "single",
-      "href": "/sprint-plans/{contractId}/confirmations/backlogs/{backlogId}",
+      "href": "/backlog-confirmations/{backlogConfirmationId}",
       "rel": "self",
       "sourceRouteId": "route.confirm.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
       "targetRouteId": "route.read.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
@@ -290,7 +295,7 @@
     },
     {
       "cardinality": "many",
-      "href": "/sprint-plans/{contractId}/sprint-review",
+      "href": "/sprint-review-requests/{sprintReviewRequestId}",
       "name": "request.sprint-review",
       "rel": "ev:request",
       "sourceRouteId": "route.confirm.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
@@ -299,7 +304,7 @@
     },
     {
       "cardinality": "single",
-      "href": "/sprint-plans/{contractId}/confirmations/sprint-reviews/{sprintReviewId}",
+      "href": "/sprint-review-confirmations/{sprintReviewConfirmationId}",
       "rel": "self",
       "sourceRouteId": "route.confirm.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
       "targetRouteId": "route.read.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
@@ -307,7 +312,7 @@
     },
     {
       "cardinality": "many",
-      "href": "/sprint-plans/{contractId}/backlog",
+      "href": "/backlog-requests/{backlogRequestId}",
       "name": "request.backlog",
       "rel": "ev:request",
       "sourceRouteId": "route.confirm.4bd11717-b411-5def-9ecf-edaeb99ebafe",
@@ -316,15 +321,23 @@
     },
     {
       "cardinality": "single",
-      "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
+      "href": "/user-stories/{userStoryId}",
       "rel": "self",
       "sourceRouteId": "route.confirm.4bd11717-b411-5def-9ecf-edaeb99ebafe",
       "targetRouteId": "route.read.4bd11717-b411-5def-9ecf-edaeb99ebafe",
       "templated": true
     },
     {
+      "cardinality": "single",
+      "href": "/sprint-plans/{contractId}",
+      "rel": "ev:contract",
+      "sourceRouteId": "route.read.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+      "targetRouteId": "route.read.add8c65a-297f-5e90-9c89-b9ee9a2df439",
+      "templated": true
+    },
+    {
       "cardinality": "many",
-      "href": "/sprint-plans/{contractId}/backlog",
+      "href": "/backlog-requests/{backlogRequestId}",
       "name": "request.backlog",
       "rel": "ev:request",
       "sourceRouteId": "route.read.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
@@ -333,15 +346,23 @@
     },
     {
       "cardinality": "single",
-      "href": "/sprint-plans/{contractId}/confirmations/backlogs/{backlogId}",
+      "href": "/backlog-confirmations/{backlogConfirmationId}",
       "rel": "self",
       "sourceRouteId": "route.read.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
       "targetRouteId": "route.read.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
       "templated": true
     },
     {
+      "cardinality": "single",
+      "href": "/sprint-plans/{contractId}",
+      "rel": "ev:contract",
+      "sourceRouteId": "route.read.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+      "targetRouteId": "route.read.add8c65a-297f-5e90-9c89-b9ee9a2df439",
+      "templated": true
+    },
+    {
       "cardinality": "many",
-      "href": "/sprint-plans/{contractId}/sprint-review",
+      "href": "/sprint-review-requests/{sprintReviewRequestId}",
       "name": "request.sprint-review",
       "rel": "ev:request",
       "sourceRouteId": "route.read.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
@@ -350,15 +371,23 @@
     },
     {
       "cardinality": "single",
-      "href": "/sprint-plans/{contractId}/confirmations/sprint-reviews/{sprintReviewId}",
+      "href": "/sprint-review-confirmations/{sprintReviewConfirmationId}",
       "rel": "self",
       "sourceRouteId": "route.read.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
       "targetRouteId": "route.read.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
       "templated": true
     },
     {
+      "cardinality": "single",
+      "href": "/sprint-plans/{contractId}",
+      "rel": "ev:contract",
+      "sourceRouteId": "route.read.4bd11717-b411-5def-9ecf-edaeb99ebafe",
+      "targetRouteId": "route.read.add8c65a-297f-5e90-9c89-b9ee9a2df439",
+      "templated": true
+    },
+    {
       "cardinality": "many",
-      "href": "/sprint-plans/{contractId}/backlog",
+      "href": "/backlog-requests/{backlogRequestId}",
       "name": "request.backlog",
       "rel": "ev:request",
       "sourceRouteId": "route.read.4bd11717-b411-5def-9ecf-edaeb99ebafe",
@@ -367,7 +396,7 @@
     },
     {
       "cardinality": "single",
-      "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
+      "href": "/user-stories/{userStoryId}",
       "rel": "self",
       "sourceRouteId": "route.read.4bd11717-b411-5def-9ecf-edaeb99ebafe",
       "targetRouteId": "route.read.4bd11717-b411-5def-9ecf-edaeb99ebafe",
@@ -382,8 +411,16 @@
       "templated": true
     },
     {
+      "cardinality": "single",
+      "href": "/sprint-plans/{contractId}",
+      "rel": "ev:contract",
+      "sourceRouteId": "route.read.87334273-f3cc-5d16-98ea-a9010014d457",
+      "targetRouteId": "route.read.add8c65a-297f-5e90-9c89-b9ee9a2df439",
+      "templated": true
+    },
+    {
       "cardinality": "many",
-      "href": "/sprint-plans/{contractId}/confirmations/backlogs/{backlogId}",
+      "href": "/backlog-confirmations/{backlogConfirmationId}",
       "name": "confirmation.backlog",
       "rel": "ev:result",
       "sourceRouteId": "route.read.87334273-f3cc-5d16-98ea-a9010014d457",
@@ -392,7 +429,7 @@
     },
     {
       "cardinality": "many",
-      "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
+      "href": "/user-stories/{userStoryId}",
       "name": "confirmation.user-story",
       "rel": "ev:result",
       "sourceRouteId": "route.read.87334273-f3cc-5d16-98ea-a9010014d457",
@@ -401,7 +438,7 @@
     },
     {
       "cardinality": "single",
-      "href": "/sprint-plans/{contractId}/backlog",
+      "href": "/backlog-requests/{backlogRequestId}",
       "rel": "self",
       "sourceRouteId": "route.read.87334273-f3cc-5d16-98ea-a9010014d457",
       "targetRouteId": "route.read.87334273-f3cc-5d16-98ea-a9010014d457",
@@ -409,7 +446,15 @@
     },
     {
       "cardinality": "single",
-      "href": "/sprint-plans/{contractId}/confirmations/sprint-reviews/{sprintReviewId}",
+      "href": "/sprint-plans/{contractId}",
+      "rel": "ev:contract",
+      "sourceRouteId": "route.read.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+      "targetRouteId": "route.read.add8c65a-297f-5e90-9c89-b9ee9a2df439",
+      "templated": true
+    },
+    {
+      "cardinality": "single",
+      "href": "/sprint-review-confirmations/{sprintReviewConfirmationId}",
       "name": "confirmation.sprint-review",
       "rel": "ev:result",
       "sourceRouteId": "route.read.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
@@ -418,7 +463,7 @@
     },
     {
       "cardinality": "single",
-      "href": "/sprint-plans/{contractId}/sprint-review",
+      "href": "/sprint-review-requests/{sprintReviewRequestId}",
       "rel": "self",
       "sourceRouteId": "route.read.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
       "targetRouteId": "route.read.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
@@ -426,7 +471,7 @@
     },
     {
       "cardinality": "single",
-      "href": "/sprint-plans/{contractId}/backlog",
+      "href": "/backlog-requests/{backlogRequestId}",
       "rel": "self",
       "sourceRouteId": "route.request.87334273-f3cc-5d16-98ea-a9010014d457",
       "targetRouteId": "route.read.87334273-f3cc-5d16-98ea-a9010014d457",
@@ -434,7 +479,7 @@
     },
     {
       "cardinality": "single",
-      "href": "/sprint-plans/{contractId}/sprint-review",
+      "href": "/sprint-review-requests/{sprintReviewRequestId}",
       "rel": "self",
       "sourceRouteId": "route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
       "targetRouteId": "route.read.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
@@ -553,7 +598,7 @@
                 }
               ],
               "self": {
-                "href": "/sprint-plans/{contractId}/confirmations/backlogs/{backlogId}",
+                "href": "/backlog-confirmations/{backlogConfirmationId}",
                 "templated": true
               }
             },
@@ -575,7 +620,7 @@
                 }
               ],
               "self": {
-                "href": "/sprint-plans/{contractId}/confirmations/sprint-reviews/{sprintReviewId}",
+                "href": "/sprint-review-confirmations/{sprintReviewConfirmationId}",
                 "templated": true
               }
             },
@@ -597,7 +642,7 @@
                 }
               ],
               "self": {
-                "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
+                "href": "/user-stories/{userStoryId}",
                 "templated": true
               }
             },
@@ -620,7 +665,7 @@
                 }
               ],
               "self": {
-                "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
+                "href": "/user-stories/{userStoryId}",
                 "templated": true
               }
             },
@@ -665,7 +710,7 @@
                 }
               ],
               "self": {
-                "href": "/sprint-plans/{contractId}/backlog",
+                "href": "/backlog-requests/{backlogRequestId}",
                 "templated": true
               }
             },
@@ -688,7 +733,7 @@
                 }
               ],
               "self": {
-                "href": "/sprint-plans/{contractId}/sprint-review",
+                "href": "/sprint-review-requests/{sprintReviewRequestId}",
                 "templated": true
               }
             },
@@ -811,7 +856,7 @@
                   }
                 ],
                 "self": {
-                  "href": "/sprint-plans/{contractId}/confirmations/backlogs/{backlogId}",
+                  "href": "/backlog-confirmations/{backlogConfirmationId}",
                   "templated": true
                 }
               },
@@ -862,7 +907,7 @@
                   }
                 ],
                 "self": {
-                  "href": "/sprint-plans/{contractId}/confirmations/sprint-reviews/{sprintReviewId}",
+                  "href": "/sprint-review-confirmations/{sprintReviewConfirmationId}",
                   "templated": true
                 }
               },
@@ -922,7 +967,7 @@
                   }
                 ],
                 "self": {
-                  "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
+                  "href": "/user-stories/{userStoryId}",
                   "templated": true
                 }
               },
@@ -941,7 +986,7 @@
                   }
                 ],
                 "self": {
-                  "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
+                  "href": "/user-stories/{userStoryId}",
                   "templated": true
                 }
               },
@@ -1048,7 +1093,7 @@
                   }
                 ],
                 "self": {
-                  "href": "/sprint-plans/{contractId}/backlog",
+                  "href": "/backlog-requests/{backlogRequestId}",
                   "templated": true
                 }
               },
@@ -1125,7 +1170,7 @@
                   }
                 ],
                 "self": {
-                  "href": "/sprint-plans/{contractId}/sprint-review",
+                  "href": "/sprint-review-requests/{sprintReviewRequestId}",
                   "templated": true
                 }
               },
@@ -1181,6 +1226,158 @@
     },
     "openapi": "3.1.0",
     "paths": {
+      "/backlog-confirmations/{backlogConfirmationId}": {
+        "get": {
+          "operationId": "readConfirmationBacklog",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "backlogConfirmationId",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/hal+json": {
+                  "examples": {
+                    "route_read_confirmation_backlog_complete-sprint-stories_committed_1": {
+                      "description": "研发团队向产品负责人签发《代办清单确认》，认领《代办清单申请》中列出的工作。团队本轮承接两个用户故事。",
+                      "summary": "complete-sprint-stories#committed",
+                      "value": {
+                        "_links": {
+                          "curies": [
+                            {
+                              "href": "https://evidence.local/rels/{rel}",
+                              "name": "ev",
+                              "templated": true
+                            }
+                          ],
+                          "ev:confirm-user-story": {
+                            "href": "/sprint-plans/{contractId}/user-stories",
+                            "templated": true
+                          },
+                          "ev:contract": {
+                            "href": "/sprint-plans/{contractId}",
+                            "templated": true
+                          },
+                          "ev:request": [
+                            {
+                              "href": "/backlog-requests/{backlogRequestId}",
+                              "name": "request.backlog",
+                              "templated": true
+                            }
+                          ],
+                          "self": {
+                            "href": "/backlog-confirmations/{backlogConfirmationId}",
+                            "templated": true
+                          }
+                        },
+                        "confirmed_at": "2026-05-04T11:00:00Z",
+                        "id": "complete-sprint-stories-committed",
+                        "request_id": "complete-sprint-stories-backlog"
+                      }
+                    }
+                  },
+                  "schema": {
+                    "$ref": "#/components/schemas/confirmation_backlog"
+                  }
+                }
+              },
+              "description": "读取资源详情"
+            },
+            "404": {
+              "description": "资源不存在"
+            }
+          },
+          "summary": "读取资源详情",
+          "tags": [
+            "flow:queries"
+          ]
+        }
+      },
+      "/backlog-requests/{backlogRequestId}": {
+        "get": {
+          "operationId": "readRequestBacklog",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "backlogRequestId",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/hal+json": {
+                  "examples": {
+                    "route_read_request_backlog_complete-sprint-stories_backlog_1": {
+                      "description": "产品负责人按《迭代计划》向研发团队提交《代办清单申请》。本轮要求交付两个用户故事，截止时间为5月18日 10:00（UTC）。",
+                      "summary": "complete-sprint-stories#backlog",
+                      "value": {
+                        "_links": {
+                          "curies": [
+                            {
+                              "href": "https://evidence.local/rels/{rel}",
+                              "name": "ev",
+                              "templated": true
+                            }
+                          ],
+                          "ev:confirm-backlog": {
+                            "href": "/sprint-plans/{contractId}/backlog/confirmation",
+                            "templated": true
+                          },
+                          "ev:contract": {
+                            "href": "/sprint-plans/{contractId}",
+                            "templated": true
+                          },
+                          "ev:result": [
+                            {
+                              "href": "/backlog-confirmations/{backlogConfirmationId}",
+                              "name": "confirmation.backlog",
+                              "templated": true
+                            },
+                            {
+                              "href": "/user-stories/{userStoryId}",
+                              "name": "confirmation.user-story",
+                              "templated": true
+                            }
+                          ],
+                          "self": {
+                            "href": "/backlog-requests/{backlogRequestId}",
+                            "templated": true
+                          }
+                        },
+                        "expired_at": "2026-05-18T10:00:00Z",
+                        "id": "complete-sprint-stories-backlog",
+                        "required_count": 2,
+                        "started_at": "2026-05-04T10:00:00Z"
+                      }
+                    }
+                  },
+                  "schema": {
+                    "$ref": "#/components/schemas/request_backlog"
+                  }
+                }
+              },
+              "description": "读取资源详情"
+            },
+            "404": {
+              "description": "资源不存在"
+            }
+          },
+          "summary": "读取资源详情",
+          "tags": [
+            "flow:queries"
+          ]
+        }
+      },
       "/sprint-plans": {
         "post": {
           "operationId": "signContractSprintPlan",
@@ -1353,79 +1550,6 @@
         }
       },
       "/sprint-plans/{contractId}/backlog": {
-        "get": {
-          "operationId": "readRequestBacklog",
-          "parameters": [
-            {
-              "in": "path",
-              "name": "contractId",
-              "required": true,
-              "schema": {
-                "type": "string"
-              }
-            }
-          ],
-          "responses": {
-            "200": {
-              "content": {
-                "application/hal+json": {
-                  "examples": {
-                    "route_read_request_backlog_complete-sprint-stories_backlog_1": {
-                      "description": "产品负责人按《迭代计划》向研发团队提交《代办清单申请》。本轮要求交付两个用户故事，截止时间为5月18日 10:00（UTC）。",
-                      "summary": "complete-sprint-stories#backlog",
-                      "value": {
-                        "_links": {
-                          "curies": [
-                            {
-                              "href": "https://evidence.local/rels/{rel}",
-                              "name": "ev",
-                              "templated": true
-                            }
-                          ],
-                          "ev:confirm-backlog": {
-                            "href": "/sprint-plans/{contractId}/backlog/confirmation",
-                            "templated": true
-                          },
-                          "ev:result": [
-                            {
-                              "href": "/sprint-plans/{contractId}/confirmations/backlogs/{backlogId}",
-                              "name": "confirmation.backlog",
-                              "templated": true
-                            },
-                            {
-                              "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
-                              "name": "confirmation.user-story",
-                              "templated": true
-                            }
-                          ],
-                          "self": {
-                            "href": "/sprint-plans/{contractId}/backlog",
-                            "templated": true
-                          }
-                        },
-                        "expired_at": "2026-05-18T10:00:00Z",
-                        "id": "complete-sprint-stories-backlog",
-                        "required_count": 2,
-                        "started_at": "2026-05-04T10:00:00Z"
-                      }
-                    }
-                  },
-                  "schema": {
-                    "$ref": "#/components/schemas/request_backlog"
-                  }
-                }
-              },
-              "description": "读取资源详情"
-            },
-            "404": {
-              "description": "资源不存在"
-            }
-          },
-          "summary": "读取资源详情",
-          "tags": [
-            "flow:queries"
-          ]
-        },
         "post": {
           "operationId": "requestRequestBacklog",
           "parameters": [
@@ -1505,7 +1629,7 @@
                             "templated": true
                           },
                           "self": {
-                            "href": "/sprint-plans/{contractId}/backlog",
+                            "href": "/backlog-requests/{backlogRequestId}",
                             "templated": true
                           }
                         },
@@ -1611,13 +1735,13 @@
                           },
                           "ev:request": [
                             {
-                              "href": "/sprint-plans/{contractId}/backlog",
+                              "href": "/backlog-requests/{backlogRequestId}",
                               "name": "request.backlog",
                               "templated": true
                             }
                           ],
                           "self": {
-                            "href": "/sprint-plans/{contractId}/confirmations/backlogs/{backlogId}",
+                            "href": "/backlog-confirmations/{backlogConfirmationId}",
                             "templated": true
                           }
                         },
@@ -1657,334 +1781,7 @@
           ]
         }
       },
-      "/sprint-plans/{contractId}/confirmations/backlogs/{backlogId}": {
-        "get": {
-          "operationId": "readConfirmationBacklog",
-          "parameters": [
-            {
-              "in": "path",
-              "name": "contractId",
-              "required": true,
-              "schema": {
-                "type": "string"
-              }
-            },
-            {
-              "in": "path",
-              "name": "backlogId",
-              "required": true,
-              "schema": {
-                "type": "string"
-              }
-            }
-          ],
-          "responses": {
-            "200": {
-              "content": {
-                "application/hal+json": {
-                  "examples": {
-                    "route_read_confirmation_backlog_complete-sprint-stories_committed_1": {
-                      "description": "研发团队向产品负责人签发《代办清单确认》，认领《代办清单申请》中列出的工作。团队本轮承接两个用户故事。",
-                      "summary": "complete-sprint-stories#committed",
-                      "value": {
-                        "_links": {
-                          "curies": [
-                            {
-                              "href": "https://evidence.local/rels/{rel}",
-                              "name": "ev",
-                              "templated": true
-                            }
-                          ],
-                          "ev:confirm-user-story": {
-                            "href": "/sprint-plans/{contractId}/user-stories",
-                            "templated": true
-                          },
-                          "ev:request": [
-                            {
-                              "href": "/sprint-plans/{contractId}/backlog",
-                              "name": "request.backlog",
-                              "templated": true
-                            }
-                          ],
-                          "self": {
-                            "href": "/sprint-plans/{contractId}/confirmations/backlogs/{backlogId}",
-                            "templated": true
-                          }
-                        },
-                        "confirmed_at": "2026-05-04T11:00:00Z",
-                        "id": "complete-sprint-stories-committed",
-                        "request_id": "complete-sprint-stories-backlog"
-                      }
-                    }
-                  },
-                  "schema": {
-                    "$ref": "#/components/schemas/confirmation_backlog"
-                  }
-                }
-              },
-              "description": "读取资源详情"
-            },
-            "404": {
-              "description": "资源不存在"
-            }
-          },
-          "summary": "读取资源详情",
-          "tags": [
-            "flow:queries"
-          ]
-        }
-      },
-      "/sprint-plans/{contractId}/confirmations/sprint-reviews/{sprintReviewId}": {
-        "get": {
-          "operationId": "readConfirmationSprintReview",
-          "parameters": [
-            {
-              "in": "path",
-              "name": "contractId",
-              "required": true,
-              "schema": {
-                "type": "string"
-              }
-            },
-            {
-              "in": "path",
-              "name": "sprintReviewId",
-              "required": true,
-              "schema": {
-                "type": "string"
-              }
-            }
-          ],
-          "responses": {
-            "200": {
-              "content": {
-                "application/hal+json": {
-                  "examples": {
-                    "route_read_confirmation_sprint-review_complete-sprint-stories_accepted_1": {
-                      "description": "产品负责人按《验收评审申请》核对送审的用户故事，向研发团队出具《验收评审确认》。本次通过验收的故事共两个。",
-                      "summary": "complete-sprint-stories#accepted",
-                      "value": {
-                        "_links": {
-                          "curies": [
-                            {
-                              "href": "https://evidence.local/rels/{rel}",
-                              "name": "ev",
-                              "templated": true
-                            }
-                          ],
-                          "ev:request": [
-                            {
-                              "href": "/sprint-plans/{contractId}/sprint-review",
-                              "name": "request.sprint-review",
-                              "templated": true
-                            }
-                          ],
-                          "self": {
-                            "href": "/sprint-plans/{contractId}/confirmations/sprint-reviews/{sprintReviewId}",
-                            "templated": true
-                          }
-                        },
-                        "accepted_count": 2,
-                        "confirmed_at": "2026-05-14T11:00:00Z",
-                        "id": "complete-sprint-stories-accepted"
-                      }
-                    }
-                  },
-                  "schema": {
-                    "$ref": "#/components/schemas/confirmation_sprint-review"
-                  }
-                }
-              },
-              "description": "读取资源详情"
-            },
-            "404": {
-              "description": "资源不存在"
-            }
-          },
-          "summary": "读取资源详情",
-          "tags": [
-            "flow:queries"
-          ]
-        }
-      },
-      "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}": {
-        "get": {
-          "operationId": "readConfirmationUserStory",
-          "parameters": [
-            {
-              "in": "path",
-              "name": "contractId",
-              "required": true,
-              "schema": {
-                "type": "string"
-              }
-            },
-            {
-              "in": "path",
-              "name": "userStoryId",
-              "required": true,
-              "schema": {
-                "type": "string"
-              }
-            }
-          ],
-          "responses": {
-            "200": {
-              "content": {
-                "application/hal+json": {
-                  "examples": {
-                    "route_read_confirmation_user-story_complete-sprint-stories_save_2": {
-                      "description": "研发团队向产品负责人登记《用户故事确认》，确认 SAVE-08 已完成。这条完成记录引用了团队认领的《代办清单确认》。",
-                      "summary": "complete-sprint-stories#save",
-                      "value": {
-                        "_links": {
-                          "curies": [
-                            {
-                              "href": "https://evidence.local/rels/{rel}",
-                              "name": "ev",
-                              "templated": true
-                            }
-                          ],
-                          "ev:request": [
-                            {
-                              "href": "/sprint-plans/{contractId}/backlog",
-                              "name": "request.backlog",
-                              "templated": true
-                            }
-                          ],
-                          "ev:request-sprint-review": {
-                            "href": "/sprint-plans/{contractId}/sprint-review",
-                            "templated": true
-                          },
-                          "self": {
-                            "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
-                            "templated": true
-                          }
-                        },
-                        "backlog_id": "complete-sprint-stories-committed",
-                        "confirmed_at": "2026-05-13T12:00:00Z",
-                        "id": "complete-sprint-stories-save",
-                        "story_key": "SAVE-08"
-                      }
-                    },
-                    "route_read_confirmation_user-story_complete-sprint-stories_search_1": {
-                      "description": "研发团队向产品负责人登记《用户故事确认》，确认 SEARCH-12 已完成。这条完成记录归在团队已认领的《代办清单确认》下。",
-                      "summary": "complete-sprint-stories#search",
-                      "value": {
-                        "_links": {
-                          "curies": [
-                            {
-                              "href": "https://evidence.local/rels/{rel}",
-                              "name": "ev",
-                              "templated": true
-                            }
-                          ],
-                          "ev:request": [
-                            {
-                              "href": "/sprint-plans/{contractId}/backlog",
-                              "name": "request.backlog",
-                              "templated": true
-                            }
-                          ],
-                          "ev:request-sprint-review": {
-                            "href": "/sprint-plans/{contractId}/sprint-review",
-                            "templated": true
-                          },
-                          "self": {
-                            "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
-                            "templated": true
-                          }
-                        },
-                        "backlog_id": "complete-sprint-stories-committed",
-                        "confirmed_at": "2026-05-09T12:00:00Z",
-                        "id": "complete-sprint-stories-search",
-                        "story_key": "SEARCH-12"
-                      }
-                    }
-                  },
-                  "schema": {
-                    "$ref": "#/components/schemas/confirmation_user-story"
-                  }
-                }
-              },
-              "description": "读取资源详情"
-            },
-            "404": {
-              "description": "资源不存在"
-            }
-          },
-          "summary": "读取资源详情",
-          "tags": [
-            "flow:queries"
-          ]
-        }
-      },
       "/sprint-plans/{contractId}/sprint-review": {
-        "get": {
-          "operationId": "readRequestSprintReview",
-          "parameters": [
-            {
-              "in": "path",
-              "name": "contractId",
-              "required": true,
-              "schema": {
-                "type": "string"
-              }
-            }
-          ],
-          "responses": {
-            "200": {
-              "content": {
-                "application/hal+json": {
-                  "examples": {
-                    "route_read_request_sprint-review_complete-sprint-stories_review_1": {
-                      "description": "研发团队凭 SEARCH-12 和 SAVE-08 的两份《用户故事确认》，向产品负责人提交《验收评审申请》。本次评审涵盖这两个故事，申请有效至5月15日 10:00（UTC）。",
-                      "summary": "complete-sprint-stories#review",
-                      "value": {
-                        "_links": {
-                          "curies": [
-                            {
-                              "href": "https://evidence.local/rels/{rel}",
-                              "name": "ev",
-                              "templated": true
-                            }
-                          ],
-                          "ev:confirm-sprint-review": {
-                            "href": "/sprint-plans/{contractId}/sprint-review/confirmation",
-                            "templated": true
-                          },
-                          "ev:result": {
-                            "href": "/sprint-plans/{contractId}/confirmations/sprint-reviews/{sprintReviewId}",
-                            "name": "confirmation.sprint-review",
-                            "templated": true
-                          },
-                          "self": {
-                            "href": "/sprint-plans/{contractId}/sprint-review",
-                            "templated": true
-                          }
-                        },
-                        "expired_at": "2026-05-15T10:00:00Z",
-                        "id": "complete-sprint-stories-review",
-                        "started_at": "2026-05-14T10:00:00Z"
-                      }
-                    }
-                  },
-                  "schema": {
-                    "$ref": "#/components/schemas/request_sprint-review"
-                  }
-                }
-              },
-              "description": "读取资源详情"
-            },
-            "404": {
-              "description": "资源不存在"
-            }
-          },
-          "summary": "读取资源详情",
-          "tags": [
-            "flow:queries"
-          ]
-        },
         "post": {
           "operationId": "requestRequestSprintReview",
           "parameters": [
@@ -2048,7 +1845,7 @@
                             "templated": true
                           },
                           "self": {
-                            "href": "/sprint-plans/{contractId}/sprint-review",
+                            "href": "/sprint-review-requests/{sprintReviewRequestId}",
                             "templated": true
                           }
                         },
@@ -2165,13 +1962,13 @@
                           ],
                           "ev:request": [
                             {
-                              "href": "/sprint-plans/{contractId}/sprint-review",
+                              "href": "/sprint-review-requests/{sprintReviewRequestId}",
                               "name": "request.sprint-review",
                               "templated": true
                             }
                           ],
                           "self": {
-                            "href": "/sprint-plans/{contractId}/confirmations/sprint-reviews/{sprintReviewId}",
+                            "href": "/sprint-review-confirmations/{sprintReviewConfirmationId}",
                             "templated": true
                           }
                         },
@@ -2286,7 +2083,7 @@
                           ],
                           "ev:request": [
                             {
-                              "href": "/sprint-plans/{contractId}/backlog",
+                              "href": "/backlog-requests/{backlogRequestId}",
                               "name": "request.backlog",
                               "templated": true
                             }
@@ -2296,7 +2093,7 @@
                             "templated": true
                           },
                           "self": {
-                            "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
+                            "href": "/user-stories/{userStoryId}",
                             "templated": true
                           }
                         },
@@ -2320,7 +2117,7 @@
                           ],
                           "ev:request": [
                             {
-                              "href": "/sprint-plans/{contractId}/backlog",
+                              "href": "/backlog-requests/{backlogRequestId}",
                               "name": "request.backlog",
                               "templated": true
                             }
@@ -2330,7 +2127,7 @@
                             "templated": true
                           },
                           "self": {
-                            "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
+                            "href": "/user-stories/{userStoryId}",
                             "templated": true
                           }
                         },
@@ -2368,6 +2165,258 @@
           "summary": "登记用户故事确认",
           "tags": [
             "flow:fulfillment"
+          ]
+        }
+      },
+      "/sprint-review-confirmations/{sprintReviewConfirmationId}": {
+        "get": {
+          "operationId": "readConfirmationSprintReview",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "sprintReviewConfirmationId",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/hal+json": {
+                  "examples": {
+                    "route_read_confirmation_sprint-review_complete-sprint-stories_accepted_1": {
+                      "description": "产品负责人按《验收评审申请》核对送审的用户故事，向研发团队出具《验收评审确认》。本次通过验收的故事共两个。",
+                      "summary": "complete-sprint-stories#accepted",
+                      "value": {
+                        "_links": {
+                          "curies": [
+                            {
+                              "href": "https://evidence.local/rels/{rel}",
+                              "name": "ev",
+                              "templated": true
+                            }
+                          ],
+                          "ev:contract": {
+                            "href": "/sprint-plans/{contractId}",
+                            "templated": true
+                          },
+                          "ev:request": [
+                            {
+                              "href": "/sprint-review-requests/{sprintReviewRequestId}",
+                              "name": "request.sprint-review",
+                              "templated": true
+                            }
+                          ],
+                          "self": {
+                            "href": "/sprint-review-confirmations/{sprintReviewConfirmationId}",
+                            "templated": true
+                          }
+                        },
+                        "accepted_count": 2,
+                        "confirmed_at": "2026-05-14T11:00:00Z",
+                        "id": "complete-sprint-stories-accepted"
+                      }
+                    }
+                  },
+                  "schema": {
+                    "$ref": "#/components/schemas/confirmation_sprint-review"
+                  }
+                }
+              },
+              "description": "读取资源详情"
+            },
+            "404": {
+              "description": "资源不存在"
+            }
+          },
+          "summary": "读取资源详情",
+          "tags": [
+            "flow:queries"
+          ]
+        }
+      },
+      "/sprint-review-requests/{sprintReviewRequestId}": {
+        "get": {
+          "operationId": "readRequestSprintReview",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "sprintReviewRequestId",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/hal+json": {
+                  "examples": {
+                    "route_read_request_sprint-review_complete-sprint-stories_review_1": {
+                      "description": "研发团队凭 SEARCH-12 和 SAVE-08 的两份《用户故事确认》，向产品负责人提交《验收评审申请》。本次评审涵盖这两个故事，申请有效至5月15日 10:00（UTC）。",
+                      "summary": "complete-sprint-stories#review",
+                      "value": {
+                        "_links": {
+                          "curies": [
+                            {
+                              "href": "https://evidence.local/rels/{rel}",
+                              "name": "ev",
+                              "templated": true
+                            }
+                          ],
+                          "ev:confirm-sprint-review": {
+                            "href": "/sprint-plans/{contractId}/sprint-review/confirmation",
+                            "templated": true
+                          },
+                          "ev:contract": {
+                            "href": "/sprint-plans/{contractId}",
+                            "templated": true
+                          },
+                          "ev:result": {
+                            "href": "/sprint-review-confirmations/{sprintReviewConfirmationId}",
+                            "name": "confirmation.sprint-review",
+                            "templated": true
+                          },
+                          "self": {
+                            "href": "/sprint-review-requests/{sprintReviewRequestId}",
+                            "templated": true
+                          }
+                        },
+                        "expired_at": "2026-05-15T10:00:00Z",
+                        "id": "complete-sprint-stories-review",
+                        "started_at": "2026-05-14T10:00:00Z"
+                      }
+                    }
+                  },
+                  "schema": {
+                    "$ref": "#/components/schemas/request_sprint-review"
+                  }
+                }
+              },
+              "description": "读取资源详情"
+            },
+            "404": {
+              "description": "资源不存在"
+            }
+          },
+          "summary": "读取资源详情",
+          "tags": [
+            "flow:queries"
+          ]
+        }
+      },
+      "/user-stories/{userStoryId}": {
+        "get": {
+          "operationId": "readConfirmationUserStory",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "userStoryId",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/hal+json": {
+                  "examples": {
+                    "route_read_confirmation_user-story_complete-sprint-stories_save_2": {
+                      "description": "研发团队向产品负责人登记《用户故事确认》，确认 SAVE-08 已完成。这条完成记录引用了团队认领的《代办清单确认》。",
+                      "summary": "complete-sprint-stories#save",
+                      "value": {
+                        "_links": {
+                          "curies": [
+                            {
+                              "href": "https://evidence.local/rels/{rel}",
+                              "name": "ev",
+                              "templated": true
+                            }
+                          ],
+                          "ev:contract": {
+                            "href": "/sprint-plans/{contractId}",
+                            "templated": true
+                          },
+                          "ev:request": [
+                            {
+                              "href": "/backlog-requests/{backlogRequestId}",
+                              "name": "request.backlog",
+                              "templated": true
+                            }
+                          ],
+                          "ev:request-sprint-review": {
+                            "href": "/sprint-plans/{contractId}/sprint-review",
+                            "templated": true
+                          },
+                          "self": {
+                            "href": "/user-stories/{userStoryId}",
+                            "templated": true
+                          }
+                        },
+                        "backlog_id": "complete-sprint-stories-committed",
+                        "confirmed_at": "2026-05-13T12:00:00Z",
+                        "id": "complete-sprint-stories-save",
+                        "story_key": "SAVE-08"
+                      }
+                    },
+                    "route_read_confirmation_user-story_complete-sprint-stories_search_1": {
+                      "description": "研发团队向产品负责人登记《用户故事确认》，确认 SEARCH-12 已完成。这条完成记录归在团队已认领的《代办清单确认》下。",
+                      "summary": "complete-sprint-stories#search",
+                      "value": {
+                        "_links": {
+                          "curies": [
+                            {
+                              "href": "https://evidence.local/rels/{rel}",
+                              "name": "ev",
+                              "templated": true
+                            }
+                          ],
+                          "ev:contract": {
+                            "href": "/sprint-plans/{contractId}",
+                            "templated": true
+                          },
+                          "ev:request": [
+                            {
+                              "href": "/backlog-requests/{backlogRequestId}",
+                              "name": "request.backlog",
+                              "templated": true
+                            }
+                          ],
+                          "ev:request-sprint-review": {
+                            "href": "/sprint-plans/{contractId}/sprint-review",
+                            "templated": true
+                          },
+                          "self": {
+                            "href": "/user-stories/{userStoryId}",
+                            "templated": true
+                          }
+                        },
+                        "backlog_id": "complete-sprint-stories-committed",
+                        "confirmed_at": "2026-05-09T12:00:00Z",
+                        "id": "complete-sprint-stories-search",
+                        "story_key": "SEARCH-12"
+                      }
+                    }
+                  },
+                  "schema": {
+                    "$ref": "#/components/schemas/confirmation_user-story"
+                  }
+                }
+              },
+              "description": "读取资源详情"
+            },
+            "404": {
+              "description": "资源不存在"
+            }
+          },
+          "summary": "读取资源详情",
+          "tags": [
+            "flow:queries"
           ]
         }
       }
@@ -2455,7 +2504,7 @@
         }
       ],
       "id": "route.confirm.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
-      "itemPath": "/sprint-plans/{contractId}/confirmations/backlogs/{backlogId}",
+      "itemPath": "/backlog-confirmations/{backlogConfirmationId}",
       "method": "POST",
       "namingId": "route.confirm.confirmation.backlog",
       "operation": {
@@ -2497,7 +2546,7 @@
         }
       ],
       "parameterEntityRefs": {
-        "backlogId": "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+        "backlogConfirmationId": "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
         "contractId": "add8c65a-297f-5e90-9c89-b9ee9a2df439"
       },
       "path": "/sprint-plans/{contractId}/backlog/confirmation",
@@ -2537,7 +2586,7 @@
         }
       ],
       "serviceValues": [],
-      "shape": "collection",
+      "shape": "singleton",
       "stamped": [
         {
           "label": "确认时间",
@@ -2596,7 +2645,7 @@
         }
       ],
       "id": "route.confirm.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
-      "itemPath": "/sprint-plans/{contractId}/confirmations/sprint-reviews/{sprintReviewId}",
+      "itemPath": "/sprint-review-confirmations/{sprintReviewConfirmationId}",
       "method": "POST",
       "namingId": "route.confirm.confirmation.sprint-review",
       "operation": {
@@ -2635,7 +2684,7 @@
       ],
       "parameterEntityRefs": {
         "contractId": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
-        "sprintReviewId": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f"
+        "sprintReviewConfirmationId": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f"
       },
       "path": "/sprint-plans/{contractId}/sprint-review/confirmation",
       "purpose": "confirm",
@@ -2658,7 +2707,7 @@
       ],
       "rules": [],
       "serviceValues": [],
-      "shape": "collection",
+      "shape": "singleton",
       "stamped": [
         {
           "label": "确认时间",
@@ -2743,7 +2792,7 @@
         }
       ],
       "id": "route.confirm.4bd11717-b411-5def-9ecf-edaeb99ebafe",
-      "itemPath": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
+      "itemPath": "/user-stories/{userStoryId}",
       "method": "POST",
       "namingId": "route.confirm.confirmation.user-story",
       "operation": {
@@ -2912,7 +2961,7 @@
       "exposure": "external",
       "fields": [],
       "id": "route.read.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
-      "itemPath": "/sprint-plans/{contractId}/confirmations/backlogs/{backlogId}",
+      "itemPath": "/backlog-confirmations/{backlogConfirmationId}",
       "method": "GET",
       "namingId": "route.read.confirmation.backlog",
       "operation": {
@@ -2954,10 +3003,9 @@
         }
       ],
       "parameterEntityRefs": {
-        "backlogId": "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
-        "contractId": "add8c65a-297f-5e90-9c89-b9ee9a2df439"
+        "backlogConfirmationId": "6532d0a5-1f5c-5ff1-b883-99ae4fccd044"
       },
-      "path": "/sprint-plans/{contractId}/confirmations/backlogs/{backlogId}",
+      "path": "/backlog-confirmations/{backlogConfirmationId}",
       "purpose": "read",
       "requestRef": "87334273-f3cc-5d16-98ea-a9010014d457",
       "responseShape": "item",
@@ -3033,7 +3081,7 @@
       "exposure": "external",
       "fields": [],
       "id": "route.read.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
-      "itemPath": "/sprint-plans/{contractId}/confirmations/sprint-reviews/{sprintReviewId}",
+      "itemPath": "/sprint-review-confirmations/{sprintReviewConfirmationId}",
       "method": "GET",
       "namingId": "route.read.confirmation.sprint-review",
       "operation": {
@@ -3071,10 +3119,9 @@
         }
       ],
       "parameterEntityRefs": {
-        "contractId": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
-        "sprintReviewId": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f"
+        "sprintReviewConfirmationId": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f"
       },
-      "path": "/sprint-plans/{contractId}/confirmations/sprint-reviews/{sprintReviewId}",
+      "path": "/sprint-review-confirmations/{sprintReviewConfirmationId}",
       "purpose": "read",
       "requestRef": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
       "responseShape": "item",
@@ -3160,7 +3207,7 @@
       "exposure": "external",
       "fields": [],
       "id": "route.read.4bd11717-b411-5def-9ecf-edaeb99ebafe",
-      "itemPath": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
+      "itemPath": "/user-stories/{userStoryId}",
       "method": "GET",
       "namingId": "route.read.confirmation.user-story",
       "operation": {
@@ -3212,10 +3259,9 @@
         }
       ],
       "parameterEntityRefs": {
-        "contractId": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
         "userStoryId": "4bd11717-b411-5def-9ecf-edaeb99ebafe"
       },
-      "path": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
+      "path": "/user-stories/{userStoryId}",
       "purpose": "read",
       "requestRef": "87334273-f3cc-5d16-98ea-a9010014d457",
       "responseShape": "item",
@@ -3426,7 +3472,7 @@
       "exposure": "external",
       "fields": [],
       "id": "route.read.87334273-f3cc-5d16-98ea-a9010014d457",
-      "itemPath": "/sprint-plans/{contractId}/backlog",
+      "itemPath": "/backlog-requests/{backlogRequestId}",
       "method": "GET",
       "namingId": "route.read.request.backlog",
       "operation": {
@@ -3476,9 +3522,9 @@
         }
       ],
       "parameterEntityRefs": {
-        "contractId": "add8c65a-297f-5e90-9c89-b9ee9a2df439"
+        "backlogRequestId": "87334273-f3cc-5d16-98ea-a9010014d457"
       },
-      "path": "/sprint-plans/{contractId}/backlog",
+      "path": "/backlog-requests/{backlogRequestId}",
       "purpose": "read",
       "requestRef": "87334273-f3cc-5d16-98ea-a9010014d457",
       "responseShape": "item",
@@ -3511,7 +3557,7 @@
         }
       ],
       "serviceValues": [],
-      "shape": "singleton",
+      "shape": "collection",
       "stamped": [
         {
           "label": "发起时间",
@@ -3565,7 +3611,7 @@
       "exposure": "external",
       "fields": [],
       "id": "route.read.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
-      "itemPath": "/sprint-plans/{contractId}/sprint-review",
+      "itemPath": "/sprint-review-requests/{sprintReviewRequestId}",
       "method": "GET",
       "namingId": "route.read.request.sprint-review",
       "operation": {
@@ -3607,9 +3653,9 @@
         }
       ],
       "parameterEntityRefs": {
-        "contractId": "add8c65a-297f-5e90-9c89-b9ee9a2df439"
+        "sprintReviewRequestId": "b62ac868-edc7-5dd9-a788-711fdf29b5b6"
       },
-      "path": "/sprint-plans/{contractId}/sprint-review",
+      "path": "/sprint-review-requests/{sprintReviewRequestId}",
       "purpose": "read",
       "requestRef": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
       "responseShape": "item",
@@ -3642,7 +3688,7 @@
         }
       ],
       "serviceValues": [],
-      "shape": "singleton",
+      "shape": "collection",
       "stamped": [
         {
           "label": "发起时间",
@@ -3713,7 +3759,7 @@
         }
       ],
       "id": "route.request.87334273-f3cc-5d16-98ea-a9010014d457",
-      "itemPath": "/sprint-plans/{contractId}/backlog",
+      "itemPath": "/backlog-requests/{backlogRequestId}",
       "method": "POST",
       "namingId": "route.request.request.backlog",
       "operation": {
@@ -3763,6 +3809,7 @@
         }
       ],
       "parameterEntityRefs": {
+        "backlogRequestId": "87334273-f3cc-5d16-98ea-a9010014d457",
         "contractId": "add8c65a-297f-5e90-9c89-b9ee9a2df439"
       },
       "path": "/sprint-plans/{contractId}/backlog",
@@ -3864,7 +3911,7 @@
         }
       ],
       "id": "route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
-      "itemPath": "/sprint-plans/{contractId}/sprint-review",
+      "itemPath": "/sprint-review-requests/{sprintReviewRequestId}",
       "method": "POST",
       "namingId": "route.request.request.sprint-review",
       "operation": {
@@ -3906,7 +3953,8 @@
         }
       ],
       "parameterEntityRefs": {
-        "contractId": "add8c65a-297f-5e90-9c89-b9ee9a2df439"
+        "contractId": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
+        "sprintReviewRequestId": "b62ac868-edc7-5dd9-a788-711fdf29b5b6"
       },
       "path": "/sprint-plans/{contractId}/sprint-review",
       "purpose": "request",

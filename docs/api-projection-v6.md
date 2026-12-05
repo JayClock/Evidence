@@ -7,19 +7,28 @@ The generated contract uses OpenAPI 3.1 with the business model's version in
 
 ## Business resource addresses
 
-Public paths start at the aggregate's business noun, derived from its business key. Entity UUIDs remain internal references.
-Each operation belongs to its model Context UUID. Deployment choices preserve the public URI.
+Each addressable evidence fact has a canonical top-level detail URI derived
+from its own business key. A POST follows the business relationship that authorizes
+creation and returns the new fact's URI in `Location` and `_links.self`. Domain
+participants retain the hierarchy of their owning aggregate. Entity UUIDs remain
+internal references. Each operation belongs to its model Context UUID, and
+deployment choices preserve its public URI.
 
-| Resource               | Creation                            | Primary GET                                         |
-| ---------------------- | ----------------------------------- | --------------------------------------------------- |
-| Open inquiry           | `/product-inquiries`                | `/product-inquiries/{inquiryId}`                    |
-| Anchored inquiry       | `/ads/{adId}/promotion`             | same path for a singleton                           |
-| Contract               | `/product-procurements`             | `/product-procurements/{contractId}`                |
-| Singleton payment      | `…/{contractId}/payment`            | same path                                           |
-| Repeated payment       | `…/{contractId}/payments`           | `…/{contractId}/payments/{paymentId}`               |
-| Payment confirmation   | `…/payment/confirmation`            | `…/{contractId}/confirmations/payments/{paymentId}` |
-| Read-only domain root  | —                                   | `/products/{productId}`                             |
-| Read-only domain child | —                                   | `/publishers/{publisherId}/columns/{columnId}`      |
+| Resource                        | Creation                                                    | Canonical GET                                    |
+| ------------------------------- | ----------------------------------------------------------- | ------------------------------------------------ |
+| Open inquiry                    | `/product-inquiries`                                        | `/product-inquiries/{inquiryId}`                 |
+| Anchored inquiry (singleton)    | `/ads/{adId}/promotion`                                     | `/promotions/{promotionId}`                      |
+| Anchored inquiry (collection)   | `/houses/{houseId}/design-briefs`                           | `/design-briefs/{briefId}`                       |
+| Responding proposal             | `/design-briefs/{briefId}/designs`                          | `/designs/{designId}`                            |
+| Contract from a proposal        | `/designs/{designId}/renovations`                           | `/renovations/{contractId}`                      |
+| Contract from a singleton chain | `/ads/{adId}/promotion/proposal/order`                      | `/orders/{contractId}`                           |
+| Singleton fulfillment request   | `/product-procurements/{contractId}/payment`                | `/payment-requests/{paymentRequestId}`           |
+| Repeated fulfillment request    | `/product-procurements/{contractId}/payments`               | `/payment-requests/{paymentRequestId}`           |
+| Exclusive payment confirmation  | `/payment-requests/{paymentRequestId}/confirmation`         | `/payment-confirmations/{paymentConfirmationId}` |
+| Shared payment confirmation     | `/product-procurements/{contractId}/confirmations/payments` | `/payment-confirmations/{paymentConfirmationId}` |
+| Escalation hand-off             | `…/{requestId}/handoffs/arbitration-notice`                 | `/arbitration-notices/{arbitrationNoticeId}`     |
+| Read-only domain root           | —                                                           | `/products/{productId}`                          |
+| Read-only domain child          | —                                                           | `/publishers/{publisherId}/columns/{columnId}`   |
 
 ### Persistent domain resources
 
@@ -52,42 +61,40 @@ also supply the parameter.
 ### Pre-contract entrances and fulfillment
 
 An RFP or a standalone proposal can use `anchorRef` to open under the detail URI
-of a Thing or Party resource in a Domain Context. The anchor detail advertises
-the entrance with an `open-<segment>` or `propose-<segment>` action. The entrance
-detail links back through `ev:subject` or `ev:party`. The `references` cardinality at the
-entrance determines its shape. A singleton uses the anchored URI for both POST
-and GET, as with `/novels/{novelId}/adaptation-proposal`. A collection keeps the
-anchored creation POST, such as `/houses/{houseId}/design-briefs`, and gives each
-instance a top-level detail URI, such as `/design-briefs/{briefId}`. Both
-`201 Location` and HAL `self` point to that canonical URI. When the Pre-contract Context declares
-`rootRefs`, include the anchored entrance there to expose it. Open and
-multi-subject entrances use top-level collections by omitting `anchorRef`.
+of a Thing or Party in a Domain Context. The anchor detail advertises the entrance
+with an `open-<segment>` or `propose-<segment>` action. The evidence detail links
+back through `ev:subject` or `ev:party`. When the Pre-contract Context declares
+`rootRefs`, include the anchored entrance there to expose it. Open and multi-subject
+entrances use top-level collections by omitting `anchorRef`.
 
-A proposal that answers an RFP nests under the RFP's canonical detail URI
-through its `references` edge and must omit `anchorRef`. A contract that references a proposal gets a
-signing POST under the proposal's canonical detail URI. The Contract Context owns that
-operation. For example, `/adaptation-proposals/{proposalId}/contracts`
-returns `201` with `Location: /contracts/{contractId}` and the same HAL `self`
-URI. An anchored RFP can lead to `/ads/{adId}/promotion/proposal/order` with
-`Location: /orders/{orderId}`. Direct signing and all proposal entrances share
-the contract's primary URI.
+The `references` cardinality determines the creation shape. A singleton POST
+returns `409` with `state.conflict` when the fact already exists for its parent.
+Downstream POSTs continue under the singleton entrance, as in
+`/ads/{adId}/promotion/proposal/order`. For a collection, downstream POSTs use the
+individual upstream evidence's canonical URI. For example, a proposal under
+`/design-briefs/{briefId}/designs` is signed at `/designs/{designId}/renovations`.
+A proposal that answers an RFP identifies it through `references` and omits
+`anchorRef`. The Contract Context owns signing from a proposal, and its direct
+and proposal-based signing operations share the same canonical contract URI.
 
-Fulfillment operations use the contract item URI as their root. Confirmation
-creation depends on the relationship topology:
+Fulfillment requests are created under the contract item. Confirmation creation
+uses the modeled relationship topology.
 
-- **Exclusive singleton:** POST at the request item's `/confirmation` action.
-- **Exclusive collection:** POST to the confirmation collection under the request
-  item, or under the contract item when the request is itself a singleton. A GET
-  on the same collection is a ledger view, not the authority for each item.
-- **Shared:** one POST at the contract's `/confirmations/<confirmation-plural>`
-  collection accepts a `request_ids` array of request instance IDs. Each request
-  item exposes a reverse collection GET at
-  `…/{request-item}/{confirmation-plural}`; it does not expose another POST.
+- **Exclusive singleton.** POST to `/confirmation` under a singleton request's
+  creation entrance or a repeated request's canonical detail.
+- **Exclusive collection.** POST to the confirmation collection under the
+  canonical request detail. When the request is a singleton, POST to the
+  confirmation collection under the contract item. The contextual collection GET
+  serves as a ledger.
+- **Shared.** POST to the contract's `/confirmations/<confirmation-plural>`
+  collection with a `request_ids` array of request instance IDs. Each request has
+  a contextual reverse collection GET for its associated confirmations.
 
-Each contract's confirmation items have primary GETs at
-`…/{contract-id}/confirmations/{confirmation-plural}/{confirmation-id}`. Clients
-should follow the `201 Location`
-header or HAL `self` instead of constructing a detail URI from the write entrance.
+A confirmation detail always uses its own top-level resource address. The same
+rule applies to hand-off facts recorded under a breached request. Contextual
+ledgers link their embedded items to the canonical details. Previously exported
+nested evidence details must be regenerated with their consumers, path captures,
+and overlays updated to use the canonical routes.
 
 Primary references can lead through a chain of confirmations within one Contract
 Context. A direct request reference determines the confirmation's write entrance.
@@ -100,11 +107,17 @@ Independent `other_evidence` with a modeled `id` value type gets a top-level
 read-only collection and primary GET. Other supporting evidence is not assumed to
 have a globally addressable identity.
 
-Names are allocated globally among public roots and locally among child siblings.
-Same-name roots receive deterministic identity suffixes. Allocation does not depend
-on enumeration order, scoped export, Context names or unrelated roles. Creating a
-new root that actually collides with an existing business name is a contract
-change and should be checked with `evidence diff`.
+Names are allocated globally among resource roots and locally among child siblings.
+Evidence root segments start with the plural of their own business noun. Collisions
+receive semantic qualifiers such as `-requests` and `-confirmations`. Names that
+still collide receive deterministic suffixes based on each full business key.
+Choose distinct business keys when the API needs distinct readable names.
+Allocation is stable across enumeration order, scoped export, and the addition of
+noncolliding channels. Instance parameters follow the allocated business noun and
+its semantic qualifier. Contracts use `contractId`, and unqualified inquiries
+retain the parameter named for the final word of their business noun. A new root
+that actually collides with an existing business name changes the contract and
+should be checked with `evidence diff`.
 
 ## Hypermedia formats
 
@@ -127,6 +140,12 @@ Error example bodies use `application/json`.
 
 Both formats declare the `ev` CURIE in `_links.curies` using
 `https://evidence.local/rels/{rel}`. `self` is the standard single canonical link.
+The scalar `ev:contract` on fulfillment and hand-off details links to the owning
+contract. `ev:rfp` on a responding proposal links to its inquiry, and `ev:proposal`
+on a contract links to the proposal used for signing when present. The service
+binds these links to the actual causal instances. For a contract with multiple
+possible proposal entrances, static HAL examples omit `ev:proposal` until the
+signing source is known.
 `ev:subject`, `ev:party`, `ev:related`, `ev:request` and `ev:confirmations` are
 arrays. The target entity ref appears in `name`. Request detail GETs trace local
 and cross-contract confirmations with `ev:result`. A modeled single local result
@@ -219,7 +238,8 @@ both sides.
 Save `.evidence/deployment.overlay.json` in the workspace, or pass
 `evidence export --deployment-overlay <path>`. An explicit file takes precedence.
 This example assigns the inquiry context and a single payment confirmation from
-`examples/commodity-rfp` to separate units. All other operations belong to `core`.
+`examples/commodity-rfp` to separate units. The unit owns both the callback POST
+and the independent payment confirmation GET. All other operations belong to `core`.
 
 ```json
 {
@@ -228,7 +248,10 @@ This example assigns the inquiry context and a single payment confirmation from
   "units": [
     { "id": "core" },
     { "id": "inquiry", "includeContexts": ["ea3e7c8c-c206-54ff-9e24-23a1437d3789"] },
-    { "id": "payment-callback", "includeRoutes": ["route.confirm.bbe6000e-09f7-5523-bd9c-5882059d572f"] }
+    {
+      "id": "payment-callback",
+      "includeRoutes": ["route.confirm.bbe6000e-09f7-5523-bd9c-5882059d572f", "route.read.bbe6000e-09f7-5523-bd9c-5882059d572f"]
+    }
   ]
 }
 ```

@@ -21,7 +21,15 @@
         "67bea59c-949a-5a85-bdf3-ec99da750795"
       ],
       "routePrefixes": [
-        "/performance-agreements"
+        "/achievements",
+        "/annual-target-confirmations",
+        "/annual-target-requests",
+        "/performance-agreements",
+        "/quarter-locks",
+        "/quarter-review-confirmations",
+        "/quarter-review-requests",
+        "/quarterly-target-confirmations",
+        "/quarterly-target-requests"
       ],
       "routes": [
         "route.confirm.60166131-ac92-54a2-a968-47d514c7fdd8",

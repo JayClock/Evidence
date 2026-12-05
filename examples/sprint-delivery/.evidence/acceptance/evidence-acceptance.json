@@ -340,7 +340,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/sprint-plans/{contractId}/backlog",
+                      "href": "/backlog-requests/{backlogRequestId}",
                       "templated": true
                     }
                   },
@@ -557,7 +557,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/sprint-plans/{contractId}/confirmations/backlogs/{backlogId}",
+                      "href": "/backlog-confirmations/{backlogConfirmationId}",
                       "templated": true
                     }
                   },
@@ -749,7 +749,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
+                      "href": "/user-stories/{userStoryId}",
                       "templated": true
                     }
                   },
@@ -768,7 +768,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
+                      "href": "/user-stories/{userStoryId}",
                       "templated": true
                     }
                   },
@@ -966,7 +966,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
+                      "href": "/user-stories/{userStoryId}",
                       "templated": true
                     }
                   },
@@ -985,7 +985,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/sprint-plans/{contractId}/confirmations/user-stories/{userStoryId}",
+                      "href": "/user-stories/{userStoryId}",
                       "templated": true
                     }
                   },
@@ -1181,7 +1181,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/sprint-plans/{contractId}/sprint-review",
+                      "href": "/sprint-review-requests/{sprintReviewRequestId}",
                       "templated": true
                     }
                   },
@@ -1382,7 +1382,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/sprint-plans/{contractId}/confirmations/sprint-reviews/{sprintReviewId}",
+                      "href": "/sprint-review-confirmations/{sprintReviewConfirmationId}",
                       "templated": true
                     }
                   },

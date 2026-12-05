@@ -361,7 +361,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/load-offers/{offerId}/freight-quote",
+                      "href": "/freight-quotes/{freightQuoteId}",
                       "templated": true
                     }
                   },
@@ -858,7 +858,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/waybills/{contractId}/dispatch",
+                      "href": "/dispatch-requests/{dispatchRequestId}",
                       "templated": true
                     }
                   },
@@ -1066,7 +1066,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/waybills/{contractId}/confirmations/dispatches/{dispatchId}",
+                      "href": "/dispatch-confirmations/{dispatchConfirmationId}",
                       "templated": true
                     }
                   },
@@ -1256,7 +1256,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/waybills/{contractId}/loading",
+                      "href": "/loading-requests/{loadingRequestId}",
                       "templated": true
                     }
                   },
@@ -1457,7 +1457,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/waybills/{contractId}/confirmations/loadings/{loadingId}",
+                      "href": "/loading-confirmations/{loadingConfirmationId}",
                       "templated": true
                     }
                   },
@@ -1646,7 +1646,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/waybills/{contractId}/unloading",
+                      "href": "/unloading-requests/{unloadingRequestId}",
                       "templated": true
                     }
                   },
@@ -1849,7 +1849,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}",
+                      "href": "/unloading-confirmations/{unloadingConfirmationId}",
                       "templated": true
                     }
                   },
@@ -1868,7 +1868,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}",
+                      "href": "/unloading-confirmations/{unloadingConfirmationId}",
                       "templated": true
                     }
                   },
@@ -2073,7 +2073,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/waybills/{contractId}/cargo-signoff",
+                      "href": "/cargo-signoff-requests/{cargoSignoffRequestId}",
                       "templated": true
                     }
                   },
@@ -2091,7 +2091,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/waybills/{contractId}/cargo-signoff",
+                      "href": "/cargo-signoff-requests/{cargoSignoffRequestId}",
                       "templated": true
                     }
                   },
@@ -2292,7 +2292,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}",
+                      "href": "/cargo-signoff-confirmations/{cargoSignoffConfirmationId}",
                       "templated": true
                     }
                   },
@@ -2310,7 +2310,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}",
+                      "href": "/cargo-signoff-confirmations/{cargoSignoffConfirmationId}",
                       "templated": true
                     }
                   },
@@ -2747,7 +2747,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/freight-settlements/{contractId}/freight-payment",
+                      "href": "/freight-payment-requests/{freightPaymentRequestId}",
                       "templated": true
                     }
                   },
@@ -2765,7 +2765,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/freight-settlements/{contractId}/freight-payment",
+                      "href": "/freight-payment-requests/{freightPaymentRequestId}",
                       "templated": true
                     }
                   },
@@ -2998,7 +2998,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}",
+                      "href": "/freight-payment-confirmations/{freightPaymentConfirmationId}",
                       "templated": true
                     }
                   },
@@ -3016,7 +3016,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}",
+                      "href": "/freight-payment-confirmations/{freightPaymentConfirmationId}",
                       "templated": true
                     }
                   },
@@ -3215,7 +3215,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/freight-settlements/{contractId}/invoice",
+                      "href": "/invoice-requests/{invoiceRequestId}",
                       "templated": true
                     }
                   },
@@ -3233,7 +3233,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/freight-settlements/{contractId}/invoice",
+                      "href": "/invoice-requests/{invoiceRequestId}",
                       "templated": true
                     }
                   },
@@ -3435,7 +3435,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}",
+                      "href": "/invoice-confirmations/{invoiceConfirmationId}",
                       "templated": true
                     }
                   },
@@ -3454,7 +3454,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}",
+                      "href": "/invoice-confirmations/{invoiceConfirmationId}",
                       "templated": true
                     }
                   },
@@ -3907,7 +3907,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/load-offers/{offerId}/freight-quote",
+                      "href": "/freight-quotes/{freightQuoteId}",
                       "templated": true
                     }
                   },
@@ -4404,7 +4404,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/waybills/{contractId}/dispatch",
+                      "href": "/dispatch-requests/{dispatchRequestId}",
                       "templated": true
                     }
                   },
@@ -4612,7 +4612,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/waybills/{contractId}/confirmations/dispatches/{dispatchId}",
+                      "href": "/dispatch-confirmations/{dispatchConfirmationId}",
                       "templated": true
                     }
                   },
@@ -4802,7 +4802,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/waybills/{contractId}/loading",
+                      "href": "/loading-requests/{loadingRequestId}",
                       "templated": true
                     }
                   },
@@ -5003,7 +5003,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/waybills/{contractId}/confirmations/loadings/{loadingId}",
+                      "href": "/loading-confirmations/{loadingConfirmationId}",
                       "templated": true
                     }
                   },
@@ -5192,7 +5192,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/waybills/{contractId}/unloading",
+                      "href": "/unloading-requests/{unloadingRequestId}",
                       "templated": true
                     }
                   },
@@ -5395,7 +5395,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}",
+                      "href": "/unloading-confirmations/{unloadingConfirmationId}",
                       "templated": true
                     }
                   },
@@ -5414,7 +5414,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}",
+                      "href": "/unloading-confirmations/{unloadingConfirmationId}",
                       "templated": true
                     }
                   },
@@ -5619,7 +5619,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/waybills/{contractId}/cargo-signoff",
+                      "href": "/cargo-signoff-requests/{cargoSignoffRequestId}",
                       "templated": true
                     }
                   },
@@ -5637,7 +5637,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/waybills/{contractId}/cargo-signoff",
+                      "href": "/cargo-signoff-requests/{cargoSignoffRequestId}",
                       "templated": true
                     }
                   },
@@ -5838,7 +5838,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}",
+                      "href": "/cargo-signoff-confirmations/{cargoSignoffConfirmationId}",
                       "templated": true
                     }
                   },
@@ -5856,7 +5856,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}",
+                      "href": "/cargo-signoff-confirmations/{cargoSignoffConfirmationId}",
                       "templated": true
                     }
                   },
@@ -6293,7 +6293,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/freight-settlements/{contractId}/freight-payment",
+                      "href": "/freight-payment-requests/{freightPaymentRequestId}",
                       "templated": true
                     }
                   },
@@ -6311,7 +6311,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/freight-settlements/{contractId}/freight-payment",
+                      "href": "/freight-payment-requests/{freightPaymentRequestId}",
                       "templated": true
                     }
                   },
@@ -6544,7 +6544,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}",
+                      "href": "/freight-payment-confirmations/{freightPaymentConfirmationId}",
                       "templated": true
                     }
                   },
@@ -6562,7 +6562,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}",
+                      "href": "/freight-payment-confirmations/{freightPaymentConfirmationId}",
                       "templated": true
                     }
                   },
@@ -6761,7 +6761,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/freight-settlements/{contractId}/invoice",
+                      "href": "/invoice-requests/{invoiceRequestId}",
                       "templated": true
                     }
                   },
@@ -6779,7 +6779,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/freight-settlements/{contractId}/invoice",
+                      "href": "/invoice-requests/{invoiceRequestId}",
                       "templated": true
                     }
                   },
@@ -6981,7 +6981,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}",
+                      "href": "/invoice-confirmations/{invoiceConfirmationId}",
                       "templated": true
                     }
                   },
@@ -7000,7 +7000,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}",
+                      "href": "/invoice-confirmations/{invoiceConfirmationId}",
                       "templated": true
                     }
                   },

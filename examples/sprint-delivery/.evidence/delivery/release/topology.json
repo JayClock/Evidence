@@ -18,7 +18,12 @@
         "add8c65a-297f-5e90-9c89-b9ee9a2df439"
       ],
       "routePrefixes": [
-        "/sprint-plans"
+        "/backlog-confirmations",
+        "/backlog-requests",
+        "/sprint-plans",
+        "/sprint-review-confirmations",
+        "/sprint-review-requests",
+        "/user-stories"
       ],
       "routes": [
         "route.confirm.4bd11717-b411-5def-9ecf-edaeb99ebafe",

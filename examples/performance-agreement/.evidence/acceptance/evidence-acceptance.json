@@ -384,7 +384,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/performance-agreements/{contractId}/annual-target",
+                      "href": "/annual-target-requests/{annualTargetRequestId}",
                       "templated": true
                     }
                   },
@@ -605,7 +605,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/performance-agreements/{contractId}/quarterly-targets/{targetId}",
+                      "href": "/quarterly-target-requests/{quarterlyTargetRequestId}",
                       "templated": true
                     }
                   },
@@ -838,7 +838,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/performance-agreements/{contractId}/confirmations/annual-targets/{annualTargetId}",
+                      "href": "/annual-target-confirmations/{annualTargetConfirmationId}",
                       "templated": true
                     }
                   },
@@ -904,8 +904,7 @@
               "rel": "ev:confirm-quarterly-target"
             },
             "parameters": {
-              "contractId": "capture_1_0",
-              "targetId": "capture_3_0"
+              "quarterlyTargetRequestId": "capture_3_0"
             },
             "ref": "credit-quarter-and-year#quarter-confirmed",
             "requiredLinkRels": [
@@ -1030,7 +1029,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/performance-agreements/{contractId}/confirmations/quarterly-targets/{quarterlyTargetId}",
+                      "href": "/quarterly-target-confirmations/{quarterlyTargetConfirmationId}",
                       "templated": true
                     }
                   },
@@ -1069,7 +1068,7 @@
             },
             "route": {
               "method": "POST",
-              "path": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarterly-target"
+              "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarterly-target"
             },
             "status": 201
           },
@@ -1232,7 +1231,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/performance-agreements/{contractId}/confirmations/achievements/{achievementId}",
+                      "href": "/achievements/{achievementId}",
                       "templated": true
                     }
                   },
@@ -1321,14 +1320,13 @@
               "rel": "ev:confirm-quarter-lock"
             },
             "parameters": {
-              "contractId": "capture_1_0",
-              "targetId": "capture_3_0"
+              "quarterlyTargetRequestId": "capture_3_0"
             },
             "ref": "credit-quarter-and-year#unreviewed-lock",
             "requiredLinkRels": [],
             "route": {
               "method": "POST",
-              "path": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarter-lock"
+              "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock"
             },
             "status": 409
           },
@@ -1486,7 +1484,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}",
+                      "href": "/quarter-review-requests/{quarterReviewRequestId}",
                       "templated": true
                     }
                   },
@@ -1574,8 +1572,7 @@
               "rel": "ev:confirm-quarter-review"
             },
             "parameters": {
-              "contractId": "capture_1_0",
-              "reviewId": "capture_8_0"
+              "quarterReviewRequestId": "capture_8_0"
             },
             "ref": "credit-quarter-and-year#reviewed",
             "requiredLinkRels": [
@@ -1699,7 +1696,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/performance-agreements/{contractId}/confirmations/quarter-reviews/{quarterReviewId}",
+                      "href": "/quarter-review-confirmations/{quarterReviewConfirmationId}",
                       "templated": true
                     }
                   },
@@ -1738,7 +1735,7 @@
             },
             "route": {
               "method": "POST",
-              "path": "/performance-agreements/{contractId}/quarter-reviews/{reviewId}/confirmation"
+              "path": "/quarter-review-requests/{quarterReviewRequestId}/confirmation"
             },
             "status": 201
           },
@@ -1766,8 +1763,7 @@
               "rel": "ev:confirm-quarter-lock"
             },
             "parameters": {
-              "contractId": "capture_1_0",
-              "targetId": "capture_3_0"
+              "quarterlyTargetRequestId": "capture_3_0"
             },
             "ref": "credit-quarter-and-year#lock",
             "requiredLinkRels": [
@@ -1891,7 +1887,7 @@
                       }
                     ],
                     "self": {
-                      "href": "/performance-agreements/{contractId}/confirmations/quarter-locks/{quarterLockId}",
+                      "href": "/quarter-locks/{quarterLockId}",
                       "templated": true
                     }
                   },
@@ -1930,7 +1926,7 @@
             },
             "route": {
               "method": "POST",
-              "path": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/confirmation/quarter-lock"
+              "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock"
             },
             "status": 201
           }

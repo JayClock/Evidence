@@ -14,7 +14,7 @@
               }
             ],
             "self": {
-              "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}",
+              "href": "/cargo-signoff-confirmations/{cargoSignoffConfirmationId}",
               "templated": true
             }
           },
@@ -36,7 +36,7 @@
               }
             ],
             "self": {
-              "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}",
+              "href": "/cargo-signoff-confirmations/{cargoSignoffConfirmationId}",
               "templated": true
             }
           },
@@ -58,7 +58,7 @@
               }
             ],
             "self": {
-              "href": "/waybills/{contractId}/confirmations/dispatches/{dispatchId}",
+              "href": "/dispatch-confirmations/{dispatchConfirmationId}",
               "templated": true
             }
           },
@@ -80,7 +80,7 @@
               }
             ],
             "self": {
-              "href": "/waybills/{contractId}/confirmations/loadings/{loadingId}",
+              "href": "/loading-confirmations/{loadingConfirmationId}",
               "templated": true
             }
           },
@@ -102,7 +102,7 @@
               }
             ],
             "self": {
-              "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}",
+              "href": "/unloading-confirmations/{unloadingConfirmationId}",
               "templated": true
             }
           },
@@ -125,7 +125,7 @@
               }
             ],
             "self": {
-              "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}",
+              "href": "/unloading-confirmations/{unloadingConfirmationId}",
               "templated": true
             }
           },
@@ -174,7 +174,7 @@
               }
             ],
             "self": {
-              "href": "/waybills/{contractId}/cargo-signoff",
+              "href": "/cargo-signoff-requests/{cargoSignoffRequestId}",
               "templated": true
             }
           },
@@ -196,7 +196,7 @@
               }
             ],
             "self": {
-              "href": "/waybills/{contractId}/cargo-signoff",
+              "href": "/cargo-signoff-requests/{cargoSignoffRequestId}",
               "templated": true
             }
           },
@@ -218,7 +218,7 @@
               }
             ],
             "self": {
-              "href": "/waybills/{contractId}/dispatch",
+              "href": "/dispatch-requests/{dispatchRequestId}",
               "templated": true
             }
           },
@@ -240,7 +240,7 @@
               }
             ],
             "self": {
-              "href": "/waybills/{contractId}/loading",
+              "href": "/loading-requests/{loadingRequestId}",
               "templated": true
             }
           },
@@ -262,7 +262,7 @@
               }
             ],
             "self": {
-              "href": "/waybills/{contractId}/unloading",
+              "href": "/unloading-requests/{unloadingRequestId}",
               "templated": true
             }
           },
@@ -385,7 +385,7 @@
                 }
               ],
               "self": {
-                "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}",
+                "href": "/cargo-signoff-confirmations/{cargoSignoffConfirmationId}",
                 "templated": true
               }
             },
@@ -403,7 +403,7 @@
                 }
               ],
               "self": {
-                "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}",
+                "href": "/cargo-signoff-confirmations/{cargoSignoffConfirmationId}",
                 "templated": true
               }
             },
@@ -453,7 +453,7 @@
                 }
               ],
               "self": {
-                "href": "/waybills/{contractId}/confirmations/dispatches/{dispatchId}",
+                "href": "/dispatch-confirmations/{dispatchConfirmationId}",
                 "templated": true
               }
             },
@@ -504,7 +504,7 @@
                 }
               ],
               "self": {
-                "href": "/waybills/{contractId}/confirmations/loadings/{loadingId}",
+                "href": "/loading-confirmations/{loadingConfirmationId}",
                 "templated": true
               }
             },
@@ -554,7 +554,7 @@
                 }
               ],
               "self": {
-                "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}",
+                "href": "/unloading-confirmations/{unloadingConfirmationId}",
                 "templated": true
               }
             },
@@ -573,7 +573,7 @@
                 }
               ],
               "self": {
-                "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}",
+                "href": "/unloading-confirmations/{unloadingConfirmationId}",
                 "templated": true
               }
             },
@@ -756,7 +756,7 @@
                 }
               ],
               "self": {
-                "href": "/waybills/{contractId}/cargo-signoff",
+                "href": "/cargo-signoff-requests/{cargoSignoffRequestId}",
                 "templated": true
               }
             },
@@ -774,7 +774,7 @@
                 }
               ],
               "self": {
-                "href": "/waybills/{contractId}/cargo-signoff",
+                "href": "/cargo-signoff-requests/{cargoSignoffRequestId}",
                 "templated": true
               }
             },
@@ -835,7 +835,7 @@
                 }
               ],
               "self": {
-                "href": "/waybills/{contractId}/dispatch",
+                "href": "/dispatch-requests/{dispatchRequestId}",
                 "templated": true
               }
             },
@@ -896,7 +896,7 @@
                 }
               ],
               "self": {
-                "href": "/waybills/{contractId}/loading",
+                "href": "/loading-requests/{loadingRequestId}",
                 "templated": true
               }
             },
@@ -957,7 +957,7 @@
                 }
               ],
               "self": {
-                "href": "/waybills/{contractId}/unloading",
+                "href": "/unloading-requests/{unloadingRequestId}",
                 "templated": true
               }
             },
@@ -1013,6 +1013,364 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/cargo-signoff-confirmations/{cargoSignoffConfirmationId}": {
+      "get": {
+        "operationId": "readConfirmationCargoSignoff",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cargoSignoffConfirmationId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_confirmation_cargo-signoff_late-settlement_signed_1": {
+                    "description": "托运方按《货物签收申请》核对封签 seal-381，向承运方签发《货主签收回执》。签收时间为8月4日 12:00（UTC）。",
+                    "summary": "late-settlement#signed",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:contract": {
+                          "href": "/waybills/{contractId}",
+                          "templated": true
+                        },
+                        "ev:request": [
+                          {
+                            "href": "/cargo-signoff-requests/{cargoSignoffRequestId}",
+                            "name": "request.cargo-signoff",
+                            "templated": true
+                          }
+                        ],
+                        "ev:sign-freight-settlement": {
+                          "href": "/freight-settlements"
+                        },
+                        "self": {
+                          "href": "/cargo-signoff-confirmations/{cargoSignoffConfirmationId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-04T12:00:00Z",
+                      "id": "late-settlement-signed",
+                      "seal_id": "seal-381"
+                    }
+                  },
+                  "route_read_confirmation_cargo-signoff_on-time-settlement_signed_2": {
+                    "description": "托运方按《货物签收申请》核对封签 seal-381，向承运方签发《货主签收回执》。签收时间为8月3日 02:00（UTC）。",
+                    "summary": "on-time-settlement#signed",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:contract": {
+                          "href": "/waybills/{contractId}",
+                          "templated": true
+                        },
+                        "ev:request": [
+                          {
+                            "href": "/cargo-signoff-requests/{cargoSignoffRequestId}",
+                            "name": "request.cargo-signoff",
+                            "templated": true
+                          }
+                        ],
+                        "ev:sign-freight-settlement": {
+                          "href": "/freight-settlements"
+                        },
+                        "self": {
+                          "href": "/cargo-signoff-confirmations/{cargoSignoffConfirmationId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-03T02:00:00Z",
+                      "id": "on-time-settlement-signed",
+                      "seal_id": "seal-381"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/confirmation_cargo-signoff"
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ]
+      }
+    },
+    "/cargo-signoff-requests/{cargoSignoffRequestId}": {
+      "get": {
+        "operationId": "readRequestCargoSignoff",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cargoSignoffRequestId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_request_cargo-signoff_late-settlement_ask-signoff_1": {
+                    "description": "承运方凭《卸货送达回执》向托运方发出《货物签收申请》，请核对封签并签收。签收申请有效至8月5日 11:00（UTC）。",
+                    "summary": "late-settlement#ask-signoff",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-cargo-signoff": {
+                          "href": "/waybills/{contractId}/cargo-signoff/confirmation",
+                          "templated": true
+                        },
+                        "ev:contract": {
+                          "href": "/waybills/{contractId}",
+                          "templated": true
+                        },
+                        "ev:result": {
+                          "href": "/cargo-signoff-confirmations/{cargoSignoffConfirmationId}",
+                          "name": "confirmation.cargo-signoff",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/cargo-signoff-requests/{cargoSignoffRequestId}",
+                          "templated": true
+                        }
+                      },
+                      "expired_at": "2026-08-05T11:00:00Z",
+                      "id": "late-settlement-ask-signoff",
+                      "started_at": "2026-08-04T11:00:00Z"
+                    }
+                  },
+                  "route_read_request_cargo-signoff_on-time-settlement_ask-signoff_2": {
+                    "description": "承运方凭《卸货送达回执》向托运方发出《货物签收申请》，请核对封签并签收。签收申请有效至8月4日 01:00（UTC）。",
+                    "summary": "on-time-settlement#ask-signoff",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-cargo-signoff": {
+                          "href": "/waybills/{contractId}/cargo-signoff/confirmation",
+                          "templated": true
+                        },
+                        "ev:contract": {
+                          "href": "/waybills/{contractId}",
+                          "templated": true
+                        },
+                        "ev:result": {
+                          "href": "/cargo-signoff-confirmations/{cargoSignoffConfirmationId}",
+                          "name": "confirmation.cargo-signoff",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/cargo-signoff-requests/{cargoSignoffRequestId}",
+                          "templated": true
+                        }
+                      },
+                      "expired_at": "2026-08-04T01:00:00Z",
+                      "id": "on-time-settlement-ask-signoff",
+                      "started_at": "2026-08-03T01:00:00Z"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/request_cargo-signoff"
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ]
+      }
+    },
+    "/dispatch-confirmations/{dispatchConfirmationId}": {
+      "get": {
+        "operationId": "readConfirmationDispatch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dispatchConfirmationId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_confirmation_dispatch_on-time-settlement_matched_1": {
+                    "description": "撮合服务商核对《撮合确认申请》，向托运方出具《平台撮合回执》。本次派车的流水号为 dispatch-381。",
+                    "summary": "on-time-settlement#matched",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:contract": {
+                          "href": "/waybills/{contractId}",
+                          "templated": true
+                        },
+                        "ev:request": [
+                          {
+                            "href": "/dispatch-requests/{dispatchRequestId}",
+                            "name": "request.dispatch",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-loading": {
+                          "href": "/waybills/{contractId}/loading",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/dispatch-confirmations/{dispatchConfirmationId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-01T12:00:00Z",
+                      "dispatch_id": "dispatch-381",
+                      "id": "on-time-settlement-matched"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/confirmation_dispatch"
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ]
+      }
+    },
+    "/dispatch-requests/{dispatchRequestId}": {
+      "get": {
+        "operationId": "readRequestDispatch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dispatchRequestId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_request_dispatch_on-time-settlement_dispatch_1": {
+                    "description": "托运方凭《货物运单》向承运方提交《撮合确认申请》，请核实司机接单情况。申请有效至8月2日 12:00（UTC）。",
+                    "summary": "on-time-settlement#dispatch",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-dispatch": {
+                          "href": "/waybills/{contractId}/dispatch/confirmation",
+                          "templated": true
+                        },
+                        "ev:contract": {
+                          "href": "/waybills/{contractId}",
+                          "templated": true
+                        },
+                        "ev:result": {
+                          "href": "/dispatch-confirmations/{dispatchConfirmationId}",
+                          "name": "confirmation.dispatch",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/dispatch-requests/{dispatchRequestId}",
+                          "templated": true
+                        }
+                      },
+                      "expired_at": "2026-08-02T12:00:00Z",
+                      "id": "on-time-settlement-dispatch",
+                      "started_at": "2026-08-01T12:00:00Z"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/request_dispatch"
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ]
+      }
+    },
     "/load-offers/{offerId}/freight-quote/waybills": {
       "post": {
         "operationId": "sign-from-proposal.freight-quoteContractWaybill",
@@ -1188,6 +1546,339 @@
         ]
       }
     },
+    "/loading-confirmations/{loadingConfirmationId}": {
+      "get": {
+        "operationId": "readConfirmationLoading",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "loadingConfirmationId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_confirmation_loading_on-time-settlement_loaded_1": {
+                    "description": "承运方按《装货申请》装货，向托运方出具《装货打卡凭证》。凭证记录了封签 seal-381 和装货时间8月1日 14:00（UTC）。",
+                    "summary": "on-time-settlement#loaded",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:contract": {
+                          "href": "/waybills/{contractId}",
+                          "templated": true
+                        },
+                        "ev:request": [
+                          {
+                            "href": "/loading-requests/{loadingRequestId}",
+                            "name": "request.loading",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-unloading": {
+                          "href": "/waybills/{contractId}/unloading",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/loading-confirmations/{loadingConfirmationId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-01T14:00:00Z",
+                      "id": "on-time-settlement-loaded",
+                      "seal_id": "seal-381"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/confirmation_loading"
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ]
+      }
+    },
+    "/loading-requests/{loadingRequestId}": {
+      "get": {
+        "operationId": "readRequestLoading",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "loadingRequestId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_request_loading_on-time-settlement_load_1": {
+                    "description": "托运方凭《平台撮合回执》向承运方发出《装货申请》，安排司机装货。申请截止时间为8月2日 13:00（UTC）。",
+                    "summary": "on-time-settlement#load",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-loading": {
+                          "href": "/waybills/{contractId}/loading/confirmation",
+                          "templated": true
+                        },
+                        "ev:contract": {
+                          "href": "/waybills/{contractId}",
+                          "templated": true
+                        },
+                        "ev:result": {
+                          "href": "/loading-confirmations/{loadingConfirmationId}",
+                          "name": "confirmation.loading",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/loading-requests/{loadingRequestId}",
+                          "templated": true
+                        }
+                      },
+                      "expired_at": "2026-08-02T13:00:00Z",
+                      "id": "on-time-settlement-load",
+                      "started_at": "2026-08-01T13:00:00Z"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/request_loading"
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ]
+      }
+    },
+    "/unloading-confirmations/{unloadingConfirmationId}": {
+      "get": {
+        "operationId": "readConfirmationUnloading",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "unloadingConfirmationId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_confirmation_unloading_late-settlement_arrived_1": {
+                    "description": "承运方（承运司机）按《卸货送达申请》核对封签 seal-381，在8月4日 11:00（UTC）向托运方（托运货主）出具《卸货送达回执》。本次卸货比申请截止时间晚26小时，回执记为逾期2天。",
+                    "summary": "late-settlement#arrived",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:contract": {
+                          "href": "/waybills/{contractId}",
+                          "templated": true
+                        },
+                        "ev:request": [
+                          {
+                            "href": "/unloading-requests/{unloadingRequestId}",
+                            "name": "request.unloading",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-cargo-signoff": {
+                          "href": "/waybills/{contractId}/cargo-signoff",
+                          "templated": true
+                        },
+                        "ev:sign-freight-settlement": {
+                          "href": "/freight-settlements"
+                        },
+                        "self": {
+                          "href": "/unloading-confirmations/{unloadingConfirmationId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-04T11:00:00Z",
+                      "id": "late-settlement-arrived",
+                      "late_days": 2,
+                      "seal_id": "seal-381"
+                    }
+                  },
+                  "route_read_confirmation_unloading_on-time-settlement_arrived_2": {
+                    "description": "承运方按《卸货送达申请》核对封签 seal-381，在8月3日 01:00（UTC）向托运方出具《卸货送达回执》。实际卸货时间早于申请截止时间，回执记为逾期0天。",
+                    "summary": "on-time-settlement#arrived",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:contract": {
+                          "href": "/waybills/{contractId}",
+                          "templated": true
+                        },
+                        "ev:request": [
+                          {
+                            "href": "/unloading-requests/{unloadingRequestId}",
+                            "name": "request.unloading",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-cargo-signoff": {
+                          "href": "/waybills/{contractId}/cargo-signoff",
+                          "templated": true
+                        },
+                        "ev:sign-freight-settlement": {
+                          "href": "/freight-settlements"
+                        },
+                        "self": {
+                          "href": "/unloading-confirmations/{unloadingConfirmationId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-03T01:00:00Z",
+                      "id": "on-time-settlement-arrived",
+                      "late_days": 0,
+                      "seal_id": "seal-381"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/confirmation_unloading"
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ]
+      }
+    },
+    "/unloading-requests/{unloadingRequestId}": {
+      "get": {
+        "operationId": "readRequestUnloading",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "unloadingRequestId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_request_unloading_on-time-settlement_unload_1": {
+                    "description": "托运方凭《装货打卡凭证》向承运方提交《卸货送达申请》。这票货物须在8月3日 09:00（UTC）前送达卸货。",
+                    "summary": "on-time-settlement#unload",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-unloading": {
+                          "href": "/waybills/{contractId}/unloading/confirmation",
+                          "templated": true
+                        },
+                        "ev:contract": {
+                          "href": "/waybills/{contractId}",
+                          "templated": true
+                        },
+                        "ev:result": {
+                          "href": "/unloading-confirmations/{unloadingConfirmationId}",
+                          "name": "confirmation.unloading",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/unloading-requests/{unloadingRequestId}",
+                          "templated": true
+                        }
+                      },
+                      "expired_at": "2026-08-03T09:00:00Z",
+                      "id": "on-time-settlement-unload",
+                      "started_at": "2026-08-01T15:00:00Z"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/request_unloading"
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ]
+      }
+    },
     "/waybills/{contractId}": {
       "get": {
         "operationId": "readContractWaybill",
@@ -1218,6 +1909,10 @@
                             "templated": true
                           }
                         ],
+                        "ev:proposal": {
+                          "href": "/freight-quotes/{freightQuoteId}",
+                          "templated": true
+                        },
                         "ev:request-cargo-signoff": {
                           "href": "/waybills/{contractId}/cargo-signoff",
                           "templated": true
@@ -1267,102 +1962,6 @@
       }
     },
     "/waybills/{contractId}/cargo-signoff": {
-      "get": {
-        "operationId": "readRequestCargoSignoff",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "contractId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/hal+json": {
-                "examples": {
-                  "route_read_request_cargo-signoff_late-settlement_ask-signoff_1": {
-                    "description": "承运方凭《卸货送达回执》向托运方发出《货物签收申请》，请核对封签并签收。签收申请有效至8月5日 11:00（UTC）。",
-                    "summary": "late-settlement#ask-signoff",
-                    "value": {
-                      "_links": {
-                        "curies": [
-                          {
-                            "href": "https://evidence.local/rels/{rel}",
-                            "name": "ev",
-                            "templated": true
-                          }
-                        ],
-                        "ev:confirm-cargo-signoff": {
-                          "href": "/waybills/{contractId}/cargo-signoff/confirmation",
-                          "templated": true
-                        },
-                        "ev:result": {
-                          "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}",
-                          "name": "confirmation.cargo-signoff",
-                          "templated": true
-                        },
-                        "self": {
-                          "href": "/waybills/{contractId}/cargo-signoff",
-                          "templated": true
-                        }
-                      },
-                      "expired_at": "2026-08-05T11:00:00Z",
-                      "id": "late-settlement-ask-signoff",
-                      "started_at": "2026-08-04T11:00:00Z"
-                    }
-                  },
-                  "route_read_request_cargo-signoff_on-time-settlement_ask-signoff_2": {
-                    "description": "承运方凭《卸货送达回执》向托运方发出《货物签收申请》，请核对封签并签收。签收申请有效至8月4日 01:00（UTC）。",
-                    "summary": "on-time-settlement#ask-signoff",
-                    "value": {
-                      "_links": {
-                        "curies": [
-                          {
-                            "href": "https://evidence.local/rels/{rel}",
-                            "name": "ev",
-                            "templated": true
-                          }
-                        ],
-                        "ev:confirm-cargo-signoff": {
-                          "href": "/waybills/{contractId}/cargo-signoff/confirmation",
-                          "templated": true
-                        },
-                        "ev:result": {
-                          "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}",
-                          "name": "confirmation.cargo-signoff",
-                          "templated": true
-                        },
-                        "self": {
-                          "href": "/waybills/{contractId}/cargo-signoff",
-                          "templated": true
-                        }
-                      },
-                      "expired_at": "2026-08-04T01:00:00Z",
-                      "id": "on-time-settlement-ask-signoff",
-                      "started_at": "2026-08-03T01:00:00Z"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/request_cargo-signoff"
-                }
-              }
-            },
-            "description": "读取资源详情"
-          },
-          "404": {
-            "description": "资源不存在"
-          }
-        },
-        "summary": "读取资源详情",
-        "tags": [
-          "flow:queries"
-        ]
-      },
       "post": {
         "operationId": "requestRequestCargoSignoff",
         "parameters": [
@@ -1433,7 +2032,7 @@
                           "templated": true
                         },
                         "self": {
-                          "href": "/waybills/{contractId}/cargo-signoff",
+                          "href": "/cargo-signoff-requests/{cargoSignoffRequestId}",
                           "templated": true
                         }
                       },
@@ -1459,7 +2058,7 @@
                           "templated": true
                         },
                         "self": {
-                          "href": "/waybills/{contractId}/cargo-signoff",
+                          "href": "/cargo-signoff-requests/{cargoSignoffRequestId}",
                           "templated": true
                         }
                       },
@@ -1574,7 +2173,7 @@
                         ],
                         "ev:request": [
                           {
-                            "href": "/waybills/{contractId}/cargo-signoff",
+                            "href": "/cargo-signoff-requests/{cargoSignoffRequestId}",
                             "name": "request.cargo-signoff",
                             "templated": true
                           }
@@ -1583,7 +2182,7 @@
                           "href": "/freight-settlements"
                         },
                         "self": {
-                          "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}",
+                          "href": "/cargo-signoff-confirmations/{cargoSignoffConfirmationId}",
                           "templated": true
                         }
                       },
@@ -1606,7 +2205,7 @@
                         ],
                         "ev:request": [
                           {
-                            "href": "/waybills/{contractId}/cargo-signoff",
+                            "href": "/cargo-signoff-requests/{cargoSignoffRequestId}",
                             "name": "request.cargo-signoff",
                             "templated": true
                           }
@@ -1615,7 +2214,7 @@
                           "href": "/freight-settlements"
                         },
                         "self": {
-                          "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}",
+                          "href": "/cargo-signoff-confirmations/{cargoSignoffConfirmationId}",
                           "templated": true
                         }
                       },
@@ -1655,452 +2254,7 @@
         ]
       }
     },
-    "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}": {
-      "get": {
-        "operationId": "readConfirmationCargoSignoff",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "contractId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "cargoSignoffId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/hal+json": {
-                "examples": {
-                  "route_read_confirmation_cargo-signoff_late-settlement_signed_1": {
-                    "description": "托运方按《货物签收申请》核对封签 seal-381，向承运方签发《货主签收回执》。签收时间为8月4日 12:00（UTC）。",
-                    "summary": "late-settlement#signed",
-                    "value": {
-                      "_links": {
-                        "curies": [
-                          {
-                            "href": "https://evidence.local/rels/{rel}",
-                            "name": "ev",
-                            "templated": true
-                          }
-                        ],
-                        "ev:request": [
-                          {
-                            "href": "/waybills/{contractId}/cargo-signoff",
-                            "name": "request.cargo-signoff",
-                            "templated": true
-                          }
-                        ],
-                        "ev:sign-freight-settlement": {
-                          "href": "/freight-settlements"
-                        },
-                        "self": {
-                          "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}",
-                          "templated": true
-                        }
-                      },
-                      "confirmed_at": "2026-08-04T12:00:00Z",
-                      "id": "late-settlement-signed",
-                      "seal_id": "seal-381"
-                    }
-                  },
-                  "route_read_confirmation_cargo-signoff_on-time-settlement_signed_2": {
-                    "description": "托运方按《货物签收申请》核对封签 seal-381，向承运方签发《货主签收回执》。签收时间为8月3日 02:00（UTC）。",
-                    "summary": "on-time-settlement#signed",
-                    "value": {
-                      "_links": {
-                        "curies": [
-                          {
-                            "href": "https://evidence.local/rels/{rel}",
-                            "name": "ev",
-                            "templated": true
-                          }
-                        ],
-                        "ev:request": [
-                          {
-                            "href": "/waybills/{contractId}/cargo-signoff",
-                            "name": "request.cargo-signoff",
-                            "templated": true
-                          }
-                        ],
-                        "ev:sign-freight-settlement": {
-                          "href": "/freight-settlements"
-                        },
-                        "self": {
-                          "href": "/waybills/{contractId}/confirmations/cargo-signoffs/{cargoSignoffId}",
-                          "templated": true
-                        }
-                      },
-                      "confirmed_at": "2026-08-03T02:00:00Z",
-                      "id": "on-time-settlement-signed",
-                      "seal_id": "seal-381"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/confirmation_cargo-signoff"
-                }
-              }
-            },
-            "description": "读取资源详情"
-          },
-          "404": {
-            "description": "资源不存在"
-          }
-        },
-        "summary": "读取资源详情",
-        "tags": [
-          "flow:queries"
-        ]
-      }
-    },
-    "/waybills/{contractId}/confirmations/dispatches/{dispatchId}": {
-      "get": {
-        "operationId": "readConfirmationDispatch",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "contractId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "dispatchId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/hal+json": {
-                "examples": {
-                  "route_read_confirmation_dispatch_on-time-settlement_matched_1": {
-                    "description": "撮合服务商核对《撮合确认申请》，向托运方出具《平台撮合回执》。本次派车的流水号为 dispatch-381。",
-                    "summary": "on-time-settlement#matched",
-                    "value": {
-                      "_links": {
-                        "curies": [
-                          {
-                            "href": "https://evidence.local/rels/{rel}",
-                            "name": "ev",
-                            "templated": true
-                          }
-                        ],
-                        "ev:request": [
-                          {
-                            "href": "/waybills/{contractId}/dispatch",
-                            "name": "request.dispatch",
-                            "templated": true
-                          }
-                        ],
-                        "ev:request-loading": {
-                          "href": "/waybills/{contractId}/loading",
-                          "templated": true
-                        },
-                        "self": {
-                          "href": "/waybills/{contractId}/confirmations/dispatches/{dispatchId}",
-                          "templated": true
-                        }
-                      },
-                      "confirmed_at": "2026-08-01T12:00:00Z",
-                      "dispatch_id": "dispatch-381",
-                      "id": "on-time-settlement-matched"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/confirmation_dispatch"
-                }
-              }
-            },
-            "description": "读取资源详情"
-          },
-          "404": {
-            "description": "资源不存在"
-          }
-        },
-        "summary": "读取资源详情",
-        "tags": [
-          "flow:queries"
-        ]
-      }
-    },
-    "/waybills/{contractId}/confirmations/loadings/{loadingId}": {
-      "get": {
-        "operationId": "readConfirmationLoading",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "contractId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "loadingId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/hal+json": {
-                "examples": {
-                  "route_read_confirmation_loading_on-time-settlement_loaded_1": {
-                    "description": "承运方按《装货申请》装货，向托运方出具《装货打卡凭证》。凭证记录了封签 seal-381 和装货时间8月1日 14:00（UTC）。",
-                    "summary": "on-time-settlement#loaded",
-                    "value": {
-                      "_links": {
-                        "curies": [
-                          {
-                            "href": "https://evidence.local/rels/{rel}",
-                            "name": "ev",
-                            "templated": true
-                          }
-                        ],
-                        "ev:request": [
-                          {
-                            "href": "/waybills/{contractId}/loading",
-                            "name": "request.loading",
-                            "templated": true
-                          }
-                        ],
-                        "ev:request-unloading": {
-                          "href": "/waybills/{contractId}/unloading",
-                          "templated": true
-                        },
-                        "self": {
-                          "href": "/waybills/{contractId}/confirmations/loadings/{loadingId}",
-                          "templated": true
-                        }
-                      },
-                      "confirmed_at": "2026-08-01T14:00:00Z",
-                      "id": "on-time-settlement-loaded",
-                      "seal_id": "seal-381"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/confirmation_loading"
-                }
-              }
-            },
-            "description": "读取资源详情"
-          },
-          "404": {
-            "description": "资源不存在"
-          }
-        },
-        "summary": "读取资源详情",
-        "tags": [
-          "flow:queries"
-        ]
-      }
-    },
-    "/waybills/{contractId}/confirmations/unloadings/{unloadingId}": {
-      "get": {
-        "operationId": "readConfirmationUnloading",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "contractId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "unloadingId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/hal+json": {
-                "examples": {
-                  "route_read_confirmation_unloading_late-settlement_arrived_1": {
-                    "description": "承运方（承运司机）按《卸货送达申请》核对封签 seal-381，在8月4日 11:00（UTC）向托运方（托运货主）出具《卸货送达回执》。本次卸货比申请截止时间晚26小时，回执记为逾期2天。",
-                    "summary": "late-settlement#arrived",
-                    "value": {
-                      "_links": {
-                        "curies": [
-                          {
-                            "href": "https://evidence.local/rels/{rel}",
-                            "name": "ev",
-                            "templated": true
-                          }
-                        ],
-                        "ev:request": [
-                          {
-                            "href": "/waybills/{contractId}/unloading",
-                            "name": "request.unloading",
-                            "templated": true
-                          }
-                        ],
-                        "ev:request-cargo-signoff": {
-                          "href": "/waybills/{contractId}/cargo-signoff",
-                          "templated": true
-                        },
-                        "ev:sign-freight-settlement": {
-                          "href": "/freight-settlements"
-                        },
-                        "self": {
-                          "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}",
-                          "templated": true
-                        }
-                      },
-                      "confirmed_at": "2026-08-04T11:00:00Z",
-                      "id": "late-settlement-arrived",
-                      "late_days": 2,
-                      "seal_id": "seal-381"
-                    }
-                  },
-                  "route_read_confirmation_unloading_on-time-settlement_arrived_2": {
-                    "description": "承运方按《卸货送达申请》核对封签 seal-381，在8月3日 01:00（UTC）向托运方出具《卸货送达回执》。实际卸货时间早于申请截止时间，回执记为逾期0天。",
-                    "summary": "on-time-settlement#arrived",
-                    "value": {
-                      "_links": {
-                        "curies": [
-                          {
-                            "href": "https://evidence.local/rels/{rel}",
-                            "name": "ev",
-                            "templated": true
-                          }
-                        ],
-                        "ev:request": [
-                          {
-                            "href": "/waybills/{contractId}/unloading",
-                            "name": "request.unloading",
-                            "templated": true
-                          }
-                        ],
-                        "ev:request-cargo-signoff": {
-                          "href": "/waybills/{contractId}/cargo-signoff",
-                          "templated": true
-                        },
-                        "ev:sign-freight-settlement": {
-                          "href": "/freight-settlements"
-                        },
-                        "self": {
-                          "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}",
-                          "templated": true
-                        }
-                      },
-                      "confirmed_at": "2026-08-03T01:00:00Z",
-                      "id": "on-time-settlement-arrived",
-                      "late_days": 0,
-                      "seal_id": "seal-381"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/confirmation_unloading"
-                }
-              }
-            },
-            "description": "读取资源详情"
-          },
-          "404": {
-            "description": "资源不存在"
-          }
-        },
-        "summary": "读取资源详情",
-        "tags": [
-          "flow:queries"
-        ]
-      }
-    },
     "/waybills/{contractId}/dispatch": {
-      "get": {
-        "operationId": "readRequestDispatch",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "contractId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/hal+json": {
-                "examples": {
-                  "route_read_request_dispatch_on-time-settlement_dispatch_1": {
-                    "description": "托运方凭《货物运单》向承运方提交《撮合确认申请》，请核实司机接单情况。申请有效至8月2日 12:00（UTC）。",
-                    "summary": "on-time-settlement#dispatch",
-                    "value": {
-                      "_links": {
-                        "curies": [
-                          {
-                            "href": "https://evidence.local/rels/{rel}",
-                            "name": "ev",
-                            "templated": true
-                          }
-                        ],
-                        "ev:confirm-dispatch": {
-                          "href": "/waybills/{contractId}/dispatch/confirmation",
-                          "templated": true
-                        },
-                        "ev:result": {
-                          "href": "/waybills/{contractId}/confirmations/dispatches/{dispatchId}",
-                          "name": "confirmation.dispatch",
-                          "templated": true
-                        },
-                        "self": {
-                          "href": "/waybills/{contractId}/dispatch",
-                          "templated": true
-                        }
-                      },
-                      "expired_at": "2026-08-02T12:00:00Z",
-                      "id": "on-time-settlement-dispatch",
-                      "started_at": "2026-08-01T12:00:00Z"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/request_dispatch"
-                }
-              }
-            },
-            "description": "读取资源详情"
-          },
-          "404": {
-            "description": "资源不存在"
-          }
-        },
-        "summary": "读取资源详情",
-        "tags": [
-          "flow:queries"
-        ]
-      },
       "post": {
         "operationId": "requestRequestDispatch",
         "parameters": [
@@ -2164,7 +2318,7 @@
                           "templated": true
                         },
                         "self": {
-                          "href": "/waybills/{contractId}/dispatch",
+                          "href": "/dispatch-requests/{dispatchRequestId}",
                           "templated": true
                         }
                       },
@@ -2265,7 +2419,7 @@
                         ],
                         "ev:request": [
                           {
-                            "href": "/waybills/{contractId}/dispatch",
+                            "href": "/dispatch-requests/{dispatchRequestId}",
                             "name": "request.dispatch",
                             "templated": true
                           }
@@ -2275,7 +2429,7 @@
                           "templated": true
                         },
                         "self": {
-                          "href": "/waybills/{contractId}/confirmations/dispatches/{dispatchId}",
+                          "href": "/dispatch-confirmations/{dispatchConfirmationId}",
                           "templated": true
                         }
                       },
@@ -2380,71 +2534,6 @@
       }
     },
     "/waybills/{contractId}/loading": {
-      "get": {
-        "operationId": "readRequestLoading",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "contractId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/hal+json": {
-                "examples": {
-                  "route_read_request_loading_on-time-settlement_load_1": {
-                    "description": "托运方凭《平台撮合回执》向承运方发出《装货申请》，安排司机装货。申请截止时间为8月2日 13:00（UTC）。",
-                    "summary": "on-time-settlement#load",
-                    "value": {
-                      "_links": {
-                        "curies": [
-                          {
-                            "href": "https://evidence.local/rels/{rel}",
-                            "name": "ev",
-                            "templated": true
-                          }
-                        ],
-                        "ev:confirm-loading": {
-                          "href": "/waybills/{contractId}/loading/confirmation",
-                          "templated": true
-                        },
-                        "ev:result": {
-                          "href": "/waybills/{contractId}/confirmations/loadings/{loadingId}",
-                          "name": "confirmation.loading",
-                          "templated": true
-                        },
-                        "self": {
-                          "href": "/waybills/{contractId}/loading",
-                          "templated": true
-                        }
-                      },
-                      "expired_at": "2026-08-02T13:00:00Z",
-                      "id": "on-time-settlement-load",
-                      "started_at": "2026-08-01T13:00:00Z"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/request_loading"
-                }
-              }
-            },
-            "description": "读取资源详情"
-          },
-          "404": {
-            "description": "资源不存在"
-          }
-        },
-        "summary": "读取资源详情",
-        "tags": [
-          "flow:queries"
-        ]
-      },
       "post": {
         "operationId": "requestRequestLoading",
         "parameters": [
@@ -2508,7 +2597,7 @@
                           "templated": true
                         },
                         "self": {
-                          "href": "/waybills/{contractId}/loading",
+                          "href": "/loading-requests/{loadingRequestId}",
                           "templated": true
                         }
                       },
@@ -2615,7 +2704,7 @@
                         ],
                         "ev:request": [
                           {
-                            "href": "/waybills/{contractId}/loading",
+                            "href": "/loading-requests/{loadingRequestId}",
                             "name": "request.loading",
                             "templated": true
                           }
@@ -2625,7 +2714,7 @@
                           "templated": true
                         },
                         "self": {
-                          "href": "/waybills/{contractId}/confirmations/loadings/{loadingId}",
+                          "href": "/loading-confirmations/{loadingConfirmationId}",
                           "templated": true
                         }
                       },
@@ -2666,71 +2755,6 @@
       }
     },
     "/waybills/{contractId}/unloading": {
-      "get": {
-        "operationId": "readRequestUnloading",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "contractId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/hal+json": {
-                "examples": {
-                  "route_read_request_unloading_on-time-settlement_unload_1": {
-                    "description": "托运方凭《装货打卡凭证》向承运方提交《卸货送达申请》。这票货物须在8月3日 09:00（UTC）前送达卸货。",
-                    "summary": "on-time-settlement#unload",
-                    "value": {
-                      "_links": {
-                        "curies": [
-                          {
-                            "href": "https://evidence.local/rels/{rel}",
-                            "name": "ev",
-                            "templated": true
-                          }
-                        ],
-                        "ev:confirm-unloading": {
-                          "href": "/waybills/{contractId}/unloading/confirmation",
-                          "templated": true
-                        },
-                        "ev:result": {
-                          "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}",
-                          "name": "confirmation.unloading",
-                          "templated": true
-                        },
-                        "self": {
-                          "href": "/waybills/{contractId}/unloading",
-                          "templated": true
-                        }
-                      },
-                      "expired_at": "2026-08-03T09:00:00Z",
-                      "id": "on-time-settlement-unload",
-                      "started_at": "2026-08-01T15:00:00Z"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/request_unloading"
-                }
-              }
-            },
-            "description": "读取资源详情"
-          },
-          "404": {
-            "description": "资源不存在"
-          }
-        },
-        "summary": "读取资源详情",
-        "tags": [
-          "flow:queries"
-        ]
-      },
       "post": {
         "operationId": "requestRequestUnloading",
         "parameters": [
@@ -2794,7 +2818,7 @@
                           "templated": true
                         },
                         "self": {
-                          "href": "/waybills/{contractId}/unloading",
+                          "href": "/unloading-requests/{unloadingRequestId}",
                           "templated": true
                         }
                       },
@@ -2909,7 +2933,7 @@
                         ],
                         "ev:request": [
                           {
-                            "href": "/waybills/{contractId}/unloading",
+                            "href": "/unloading-requests/{unloadingRequestId}",
                             "name": "request.unloading",
                             "templated": true
                           }
@@ -2922,7 +2946,7 @@
                           "href": "/freight-settlements"
                         },
                         "self": {
-                          "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}",
+                          "href": "/unloading-confirmations/{unloadingConfirmationId}",
                           "templated": true
                         }
                       },
@@ -2946,7 +2970,7 @@
                         ],
                         "ev:request": [
                           {
-                            "href": "/waybills/{contractId}/unloading",
+                            "href": "/unloading-requests/{unloadingRequestId}",
                             "name": "request.unloading",
                             "templated": true
                           }
@@ -2959,7 +2983,7 @@
                           "href": "/freight-settlements"
                         },
                         "self": {
-                          "href": "/waybills/{contractId}/confirmations/unloadings/{unloadingId}",
+                          "href": "/unloading-confirmations/{unloadingConfirmationId}",
                           "templated": true
                         }
                       },

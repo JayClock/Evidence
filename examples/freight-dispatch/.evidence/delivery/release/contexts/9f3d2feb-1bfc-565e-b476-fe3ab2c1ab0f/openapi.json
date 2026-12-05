@@ -14,7 +14,7 @@
               }
             ],
             "self": {
-              "href": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}",
+              "href": "/freight-payment-confirmations/{freightPaymentConfirmationId}",
               "templated": true
             }
           },
@@ -36,7 +36,7 @@
               }
             ],
             "self": {
-              "href": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}",
+              "href": "/freight-payment-confirmations/{freightPaymentConfirmationId}",
               "templated": true
             }
           },
@@ -58,7 +58,7 @@
               }
             ],
             "self": {
-              "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}",
+              "href": "/invoice-confirmations/{invoiceConfirmationId}",
               "templated": true
             }
           },
@@ -81,7 +81,7 @@
               }
             ],
             "self": {
-              "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}",
+              "href": "/invoice-confirmations/{invoiceConfirmationId}",
               "templated": true
             }
           },
@@ -152,7 +152,7 @@
               }
             ],
             "self": {
-              "href": "/freight-settlements/{contractId}/freight-payment",
+              "href": "/freight-payment-requests/{freightPaymentRequestId}",
               "templated": true
             }
           },
@@ -174,7 +174,7 @@
               }
             ],
             "self": {
-              "href": "/freight-settlements/{contractId}/freight-payment",
+              "href": "/freight-payment-requests/{freightPaymentRequestId}",
               "templated": true
             }
           },
@@ -196,7 +196,7 @@
               }
             ],
             "self": {
-              "href": "/freight-settlements/{contractId}/invoice",
+              "href": "/invoice-requests/{invoiceRequestId}",
               "templated": true
             }
           },
@@ -218,7 +218,7 @@
               }
             ],
             "self": {
-              "href": "/freight-settlements/{contractId}/invoice",
+              "href": "/invoice-requests/{invoiceRequestId}",
               "templated": true
             }
           },
@@ -341,7 +341,7 @@
                 }
               ],
               "self": {
-                "href": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}",
+                "href": "/freight-payment-confirmations/{freightPaymentConfirmationId}",
                 "templated": true
               }
             },
@@ -359,7 +359,7 @@
                 }
               ],
               "self": {
-                "href": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}",
+                "href": "/freight-payment-confirmations/{freightPaymentConfirmationId}",
                 "templated": true
               }
             },
@@ -420,7 +420,7 @@
                 }
               ],
               "self": {
-                "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}",
+                "href": "/invoice-confirmations/{invoiceConfirmationId}",
                 "templated": true
               }
             },
@@ -439,7 +439,7 @@
                 }
               ],
               "self": {
-                "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}",
+                "href": "/invoice-confirmations/{invoiceConfirmationId}",
                 "templated": true
               }
             },
@@ -610,7 +610,7 @@
                 }
               ],
               "self": {
-                "href": "/freight-settlements/{contractId}/freight-payment",
+                "href": "/freight-payment-requests/{freightPaymentRequestId}",
                 "templated": true
               }
             },
@@ -628,7 +628,7 @@
                 }
               ],
               "self": {
-                "href": "/freight-settlements/{contractId}/freight-payment",
+                "href": "/freight-payment-requests/{freightPaymentRequestId}",
                 "templated": true
               }
             },
@@ -689,7 +689,7 @@
                 }
               ],
               "self": {
-                "href": "/freight-settlements/{contractId}/invoice",
+                "href": "/invoice-requests/{invoiceRequestId}",
                 "templated": true
               }
             },
@@ -707,7 +707,7 @@
                 }
               ],
               "self": {
-                "href": "/freight-settlements/{contractId}/invoice",
+                "href": "/invoice-requests/{invoiceRequestId}",
                 "templated": true
               }
             },
@@ -763,6 +763,222 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/freight-payment-confirmations/{freightPaymentConfirmationId}": {
+      "get": {
+        "operationId": "readConfirmationFreightPayment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "freightPaymentConfirmationId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_confirmation_freight-payment_late-settlement_paid_1": {
+                    "description": "运费支付方按《运费支付申请》向结算开票方付款，并出具《运费支付回执》。回执确认本次实付800元。",
+                    "summary": "late-settlement#paid",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:contract": {
+                          "href": "/freight-settlements/{contractId}",
+                          "templated": true
+                        },
+                        "ev:request": [
+                          {
+                            "href": "/freight-payment-requests/{freightPaymentRequestId}",
+                            "name": "request.freight-payment",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-invoice": {
+                          "href": "/freight-settlements/{contractId}/invoice",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/freight-payment-confirmations/{freightPaymentConfirmationId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-04T14:00:00Z",
+                      "id": "late-settlement-paid",
+                      "paid_minor": 80000
+                    }
+                  },
+                  "route_read_confirmation_freight-payment_on-time-settlement_paid_2": {
+                    "description": "运费支付方按《运费支付申请》向结算开票方付款，并出具《运费支付回执》。回执确认本次实付850元。",
+                    "summary": "on-time-settlement#paid",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:contract": {
+                          "href": "/freight-settlements/{contractId}",
+                          "templated": true
+                        },
+                        "ev:request": [
+                          {
+                            "href": "/freight-payment-requests/{freightPaymentRequestId}",
+                            "name": "request.freight-payment",
+                            "templated": true
+                          }
+                        ],
+                        "ev:request-invoice": {
+                          "href": "/freight-settlements/{contractId}/invoice",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/freight-payment-confirmations/{freightPaymentConfirmationId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-03T04:00:00Z",
+                      "id": "on-time-settlement-paid",
+                      "paid_minor": 85000
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/confirmation_freight-payment"
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ]
+      }
+    },
+    "/freight-payment-requests/{freightPaymentRequestId}": {
+      "get": {
+        "operationId": "readRequestFreightPayment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "freightPaymentRequestId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_request_freight-payment_late-settlement_bill_1": {
+                    "description": "结算开票方按《运费结算单》向运费支付方发出《运费支付申请》，请付800元。付款申请有效至8月5日 13:00（UTC）。",
+                    "summary": "late-settlement#bill",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-freight-payment": {
+                          "href": "/freight-settlements/{contractId}/freight-payment/confirmation",
+                          "templated": true
+                        },
+                        "ev:contract": {
+                          "href": "/freight-settlements/{contractId}",
+                          "templated": true
+                        },
+                        "ev:result": {
+                          "href": "/freight-payment-confirmations/{freightPaymentConfirmationId}",
+                          "name": "confirmation.freight-payment",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/freight-payment-requests/{freightPaymentRequestId}",
+                          "templated": true
+                        }
+                      },
+                      "expired_at": "2026-08-05T13:00:00Z",
+                      "id": "late-settlement-bill",
+                      "started_at": "2026-08-04T13:00:00Z"
+                    }
+                  },
+                  "route_read_request_freight-payment_on-time-settlement_bill_2": {
+                    "description": "结算开票方按《运费结算单》向运费支付方发出《运费支付申请》，请付850元。付款申请有效至8月4日 03:00（UTC）。",
+                    "summary": "on-time-settlement#bill",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-freight-payment": {
+                          "href": "/freight-settlements/{contractId}/freight-payment/confirmation",
+                          "templated": true
+                        },
+                        "ev:contract": {
+                          "href": "/freight-settlements/{contractId}",
+                          "templated": true
+                        },
+                        "ev:result": {
+                          "href": "/freight-payment-confirmations/{freightPaymentConfirmationId}",
+                          "name": "confirmation.freight-payment",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/freight-payment-requests/{freightPaymentRequestId}",
+                          "templated": true
+                        }
+                      },
+                      "expired_at": "2026-08-04T03:00:00Z",
+                      "id": "on-time-settlement-bill",
+                      "started_at": "2026-08-03T03:00:00Z"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/request_freight-payment"
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ]
+      }
+    },
     "/freight-settlements": {
       "post": {
         "operationId": "signContractFreightSettlement",
@@ -1010,317 +1226,7 @@
         ]
       }
     },
-    "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}": {
-      "get": {
-        "operationId": "readConfirmationFreightPayment",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "contractId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "freightPaymentId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/hal+json": {
-                "examples": {
-                  "route_read_confirmation_freight-payment_late-settlement_paid_1": {
-                    "description": "运费支付方按《运费支付申请》向结算开票方付款，并出具《运费支付回执》。回执确认本次实付800元。",
-                    "summary": "late-settlement#paid",
-                    "value": {
-                      "_links": {
-                        "curies": [
-                          {
-                            "href": "https://evidence.local/rels/{rel}",
-                            "name": "ev",
-                            "templated": true
-                          }
-                        ],
-                        "ev:request": [
-                          {
-                            "href": "/freight-settlements/{contractId}/freight-payment",
-                            "name": "request.freight-payment",
-                            "templated": true
-                          }
-                        ],
-                        "ev:request-invoice": {
-                          "href": "/freight-settlements/{contractId}/invoice",
-                          "templated": true
-                        },
-                        "self": {
-                          "href": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}",
-                          "templated": true
-                        }
-                      },
-                      "confirmed_at": "2026-08-04T14:00:00Z",
-                      "id": "late-settlement-paid",
-                      "paid_minor": 80000
-                    }
-                  },
-                  "route_read_confirmation_freight-payment_on-time-settlement_paid_2": {
-                    "description": "运费支付方按《运费支付申请》向结算开票方付款，并出具《运费支付回执》。回执确认本次实付850元。",
-                    "summary": "on-time-settlement#paid",
-                    "value": {
-                      "_links": {
-                        "curies": [
-                          {
-                            "href": "https://evidence.local/rels/{rel}",
-                            "name": "ev",
-                            "templated": true
-                          }
-                        ],
-                        "ev:request": [
-                          {
-                            "href": "/freight-settlements/{contractId}/freight-payment",
-                            "name": "request.freight-payment",
-                            "templated": true
-                          }
-                        ],
-                        "ev:request-invoice": {
-                          "href": "/freight-settlements/{contractId}/invoice",
-                          "templated": true
-                        },
-                        "self": {
-                          "href": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}",
-                          "templated": true
-                        }
-                      },
-                      "confirmed_at": "2026-08-03T04:00:00Z",
-                      "id": "on-time-settlement-paid",
-                      "paid_minor": 85000
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/confirmation_freight-payment"
-                }
-              }
-            },
-            "description": "读取资源详情"
-          },
-          "404": {
-            "description": "资源不存在"
-          }
-        },
-        "summary": "读取资源详情",
-        "tags": [
-          "flow:queries"
-        ]
-      }
-    },
-    "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}": {
-      "get": {
-        "operationId": "readConfirmationInvoice",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "contractId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "invoiceId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/hal+json": {
-                "examples": {
-                  "route_read_confirmation_invoice_late-settlement_issued_1": {
-                    "description": "结算开票方按《运费开票申请》向运费支付方开具《运费发票》。发票号码为 INV-882，票面金额为800元。",
-                    "summary": "late-settlement#issued",
-                    "value": {
-                      "_links": {
-                        "curies": [
-                          {
-                            "href": "https://evidence.local/rels/{rel}",
-                            "name": "ev",
-                            "templated": true
-                          }
-                        ],
-                        "ev:request": [
-                          {
-                            "href": "/freight-settlements/{contractId}/invoice",
-                            "name": "request.invoice",
-                            "templated": true
-                          }
-                        ],
-                        "self": {
-                          "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}",
-                          "templated": true
-                        }
-                      },
-                      "confirmed_at": "2026-08-04T16:00:00Z",
-                      "id": "late-settlement-issued",
-                      "invoice_number": "INV-882",
-                      "invoiced_minor": 80000
-                    }
-                  },
-                  "route_read_confirmation_invoice_on-time-settlement_issued_2": {
-                    "description": "结算开票方按《运费开票申请》向运费支付方开具《运费发票》。发票号码为 INV-881，票面金额为850元。",
-                    "summary": "on-time-settlement#issued",
-                    "value": {
-                      "_links": {
-                        "curies": [
-                          {
-                            "href": "https://evidence.local/rels/{rel}",
-                            "name": "ev",
-                            "templated": true
-                          }
-                        ],
-                        "ev:request": [
-                          {
-                            "href": "/freight-settlements/{contractId}/invoice",
-                            "name": "request.invoice",
-                            "templated": true
-                          }
-                        ],
-                        "self": {
-                          "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}",
-                          "templated": true
-                        }
-                      },
-                      "confirmed_at": "2026-08-03T06:00:00Z",
-                      "id": "on-time-settlement-issued",
-                      "invoice_number": "INV-881",
-                      "invoiced_minor": 85000
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/confirmation_invoice"
-                }
-              }
-            },
-            "description": "读取资源详情"
-          },
-          "404": {
-            "description": "资源不存在"
-          }
-        },
-        "summary": "读取资源详情",
-        "tags": [
-          "flow:queries"
-        ]
-      }
-    },
     "/freight-settlements/{contractId}/freight-payment": {
-      "get": {
-        "operationId": "readRequestFreightPayment",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "contractId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/hal+json": {
-                "examples": {
-                  "route_read_request_freight-payment_late-settlement_bill_1": {
-                    "description": "结算开票方按《运费结算单》向运费支付方发出《运费支付申请》，请付800元。付款申请有效至8月5日 13:00（UTC）。",
-                    "summary": "late-settlement#bill",
-                    "value": {
-                      "_links": {
-                        "curies": [
-                          {
-                            "href": "https://evidence.local/rels/{rel}",
-                            "name": "ev",
-                            "templated": true
-                          }
-                        ],
-                        "ev:confirm-freight-payment": {
-                          "href": "/freight-settlements/{contractId}/freight-payment/confirmation",
-                          "templated": true
-                        },
-                        "ev:result": {
-                          "href": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}",
-                          "name": "confirmation.freight-payment",
-                          "templated": true
-                        },
-                        "self": {
-                          "href": "/freight-settlements/{contractId}/freight-payment",
-                          "templated": true
-                        }
-                      },
-                      "expired_at": "2026-08-05T13:00:00Z",
-                      "id": "late-settlement-bill",
-                      "started_at": "2026-08-04T13:00:00Z"
-                    }
-                  },
-                  "route_read_request_freight-payment_on-time-settlement_bill_2": {
-                    "description": "结算开票方按《运费结算单》向运费支付方发出《运费支付申请》，请付850元。付款申请有效至8月4日 03:00（UTC）。",
-                    "summary": "on-time-settlement#bill",
-                    "value": {
-                      "_links": {
-                        "curies": [
-                          {
-                            "href": "https://evidence.local/rels/{rel}",
-                            "name": "ev",
-                            "templated": true
-                          }
-                        ],
-                        "ev:confirm-freight-payment": {
-                          "href": "/freight-settlements/{contractId}/freight-payment/confirmation",
-                          "templated": true
-                        },
-                        "ev:result": {
-                          "href": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}",
-                          "name": "confirmation.freight-payment",
-                          "templated": true
-                        },
-                        "self": {
-                          "href": "/freight-settlements/{contractId}/freight-payment",
-                          "templated": true
-                        }
-                      },
-                      "expired_at": "2026-08-04T03:00:00Z",
-                      "id": "on-time-settlement-bill",
-                      "started_at": "2026-08-03T03:00:00Z"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/request_freight-payment"
-                }
-              }
-            },
-            "description": "读取资源详情"
-          },
-          "404": {
-            "description": "资源不存在"
-          }
-        },
-        "summary": "读取资源详情",
-        "tags": [
-          "flow:queries"
-        ]
-      },
       "post": {
         "operationId": "requestRequestFreightPayment",
         "parameters": [
@@ -1391,7 +1297,7 @@
                           "templated": true
                         },
                         "self": {
-                          "href": "/freight-settlements/{contractId}/freight-payment",
+                          "href": "/freight-payment-requests/{freightPaymentRequestId}",
                           "templated": true
                         }
                       },
@@ -1417,7 +1323,7 @@
                           "templated": true
                         },
                         "self": {
-                          "href": "/freight-settlements/{contractId}/freight-payment",
+                          "href": "/freight-payment-requests/{freightPaymentRequestId}",
                           "templated": true
                         }
                       },
@@ -1541,7 +1447,7 @@
                         ],
                         "ev:request": [
                           {
-                            "href": "/freight-settlements/{contractId}/freight-payment",
+                            "href": "/freight-payment-requests/{freightPaymentRequestId}",
                             "name": "request.freight-payment",
                             "templated": true
                           }
@@ -1551,7 +1457,7 @@
                           "templated": true
                         },
                         "self": {
-                          "href": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}",
+                          "href": "/freight-payment-confirmations/{freightPaymentConfirmationId}",
                           "templated": true
                         }
                       },
@@ -1574,7 +1480,7 @@
                         ],
                         "ev:request": [
                           {
-                            "href": "/freight-settlements/{contractId}/freight-payment",
+                            "href": "/freight-payment-requests/{freightPaymentRequestId}",
                             "name": "request.freight-payment",
                             "templated": true
                           }
@@ -1584,7 +1490,7 @@
                           "templated": true
                         },
                         "self": {
-                          "href": "/freight-settlements/{contractId}/confirmations/freight-payments/{freightPaymentId}",
+                          "href": "/freight-payment-confirmations/{freightPaymentConfirmationId}",
                           "templated": true
                         }
                       },
@@ -1646,102 +1552,6 @@
       }
     },
     "/freight-settlements/{contractId}/invoice": {
-      "get": {
-        "operationId": "readRequestInvoice",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "contractId",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/hal+json": {
-                "examples": {
-                  "route_read_request_invoice_late-settlement_invoice_1": {
-                    "description": "运费支付方凭《运费支付回执》向结算开票方提交《运费开票申请》，请按实付的800元开票。申请有效至8月6日 15:00（UTC）。",
-                    "summary": "late-settlement#invoice",
-                    "value": {
-                      "_links": {
-                        "curies": [
-                          {
-                            "href": "https://evidence.local/rels/{rel}",
-                            "name": "ev",
-                            "templated": true
-                          }
-                        ],
-                        "ev:confirm-invoice": {
-                          "href": "/freight-settlements/{contractId}/invoice/confirmation",
-                          "templated": true
-                        },
-                        "ev:result": {
-                          "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}",
-                          "name": "confirmation.invoice",
-                          "templated": true
-                        },
-                        "self": {
-                          "href": "/freight-settlements/{contractId}/invoice",
-                          "templated": true
-                        }
-                      },
-                      "expired_at": "2026-08-06T15:00:00Z",
-                      "id": "late-settlement-invoice",
-                      "started_at": "2026-08-04T15:00:00Z"
-                    }
-                  },
-                  "route_read_request_invoice_on-time-settlement_invoice_2": {
-                    "description": "运费支付方凭《运费支付回执》向结算开票方提交《运费开票申请》，请按实付的850元开票。申请有效至8月5日 05:00（UTC）。",
-                    "summary": "on-time-settlement#invoice",
-                    "value": {
-                      "_links": {
-                        "curies": [
-                          {
-                            "href": "https://evidence.local/rels/{rel}",
-                            "name": "ev",
-                            "templated": true
-                          }
-                        ],
-                        "ev:confirm-invoice": {
-                          "href": "/freight-settlements/{contractId}/invoice/confirmation",
-                          "templated": true
-                        },
-                        "ev:result": {
-                          "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}",
-                          "name": "confirmation.invoice",
-                          "templated": true
-                        },
-                        "self": {
-                          "href": "/freight-settlements/{contractId}/invoice",
-                          "templated": true
-                        }
-                      },
-                      "expired_at": "2026-08-05T05:00:00Z",
-                      "id": "on-time-settlement-invoice",
-                      "started_at": "2026-08-03T05:00:00Z"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/request_invoice"
-                }
-              }
-            },
-            "description": "读取资源详情"
-          },
-          "404": {
-            "description": "资源不存在"
-          }
-        },
-        "summary": "读取资源详情",
-        "tags": [
-          "flow:queries"
-        ]
-      },
       "post": {
         "operationId": "requestRequestInvoice",
         "parameters": [
@@ -1812,7 +1622,7 @@
                           "templated": true
                         },
                         "self": {
-                          "href": "/freight-settlements/{contractId}/invoice",
+                          "href": "/invoice-requests/{invoiceRequestId}",
                           "templated": true
                         }
                       },
@@ -1838,7 +1648,7 @@
                           "templated": true
                         },
                         "self": {
-                          "href": "/freight-settlements/{contractId}/invoice",
+                          "href": "/invoice-requests/{invoiceRequestId}",
                           "templated": true
                         }
                       },
@@ -1969,13 +1779,13 @@
                         ],
                         "ev:request": [
                           {
-                            "href": "/freight-settlements/{contractId}/invoice",
+                            "href": "/invoice-requests/{invoiceRequestId}",
                             "name": "request.invoice",
                             "templated": true
                           }
                         ],
                         "self": {
-                          "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}",
+                          "href": "/invoice-confirmations/{invoiceConfirmationId}",
                           "templated": true
                         }
                       },
@@ -1999,13 +1809,13 @@
                         ],
                         "ev:request": [
                           {
-                            "href": "/freight-settlements/{contractId}/invoice",
+                            "href": "/invoice-requests/{invoiceRequestId}",
                             "name": "request.invoice",
                             "templated": true
                           }
                         ],
                         "self": {
-                          "href": "/freight-settlements/{contractId}/confirmations/invoices/{invoiceId}",
+                          "href": "/invoice-confirmations/{invoiceConfirmationId}",
                           "templated": true
                         }
                       },
@@ -2064,6 +1874,216 @@
         "summary": "登记运费发票",
         "tags": [
           "flow:fulfillment"
+        ]
+      }
+    },
+    "/invoice-confirmations/{invoiceConfirmationId}": {
+      "get": {
+        "operationId": "readConfirmationInvoice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invoiceConfirmationId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_confirmation_invoice_late-settlement_issued_1": {
+                    "description": "结算开票方按《运费开票申请》向运费支付方开具《运费发票》。发票号码为 INV-882，票面金额为800元。",
+                    "summary": "late-settlement#issued",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:contract": {
+                          "href": "/freight-settlements/{contractId}",
+                          "templated": true
+                        },
+                        "ev:request": [
+                          {
+                            "href": "/invoice-requests/{invoiceRequestId}",
+                            "name": "request.invoice",
+                            "templated": true
+                          }
+                        ],
+                        "self": {
+                          "href": "/invoice-confirmations/{invoiceConfirmationId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-04T16:00:00Z",
+                      "id": "late-settlement-issued",
+                      "invoice_number": "INV-882",
+                      "invoiced_minor": 80000
+                    }
+                  },
+                  "route_read_confirmation_invoice_on-time-settlement_issued_2": {
+                    "description": "结算开票方按《运费开票申请》向运费支付方开具《运费发票》。发票号码为 INV-881，票面金额为850元。",
+                    "summary": "on-time-settlement#issued",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:contract": {
+                          "href": "/freight-settlements/{contractId}",
+                          "templated": true
+                        },
+                        "ev:request": [
+                          {
+                            "href": "/invoice-requests/{invoiceRequestId}",
+                            "name": "request.invoice",
+                            "templated": true
+                          }
+                        ],
+                        "self": {
+                          "href": "/invoice-confirmations/{invoiceConfirmationId}",
+                          "templated": true
+                        }
+                      },
+                      "confirmed_at": "2026-08-03T06:00:00Z",
+                      "id": "on-time-settlement-issued",
+                      "invoice_number": "INV-881",
+                      "invoiced_minor": 85000
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/confirmation_invoice"
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
+        ]
+      }
+    },
+    "/invoice-requests/{invoiceRequestId}": {
+      "get": {
+        "operationId": "readRequestInvoice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invoiceRequestId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/hal+json": {
+                "examples": {
+                  "route_read_request_invoice_late-settlement_invoice_1": {
+                    "description": "运费支付方凭《运费支付回执》向结算开票方提交《运费开票申请》，请按实付的800元开票。申请有效至8月6日 15:00（UTC）。",
+                    "summary": "late-settlement#invoice",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-invoice": {
+                          "href": "/freight-settlements/{contractId}/invoice/confirmation",
+                          "templated": true
+                        },
+                        "ev:contract": {
+                          "href": "/freight-settlements/{contractId}",
+                          "templated": true
+                        },
+                        "ev:result": {
+                          "href": "/invoice-confirmations/{invoiceConfirmationId}",
+                          "name": "confirmation.invoice",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/invoice-requests/{invoiceRequestId}",
+                          "templated": true
+                        }
+                      },
+                      "expired_at": "2026-08-06T15:00:00Z",
+                      "id": "late-settlement-invoice",
+                      "started_at": "2026-08-04T15:00:00Z"
+                    }
+                  },
+                  "route_read_request_invoice_on-time-settlement_invoice_2": {
+                    "description": "运费支付方凭《运费支付回执》向结算开票方提交《运费开票申请》，请按实付的850元开票。申请有效至8月5日 05:00（UTC）。",
+                    "summary": "on-time-settlement#invoice",
+                    "value": {
+                      "_links": {
+                        "curies": [
+                          {
+                            "href": "https://evidence.local/rels/{rel}",
+                            "name": "ev",
+                            "templated": true
+                          }
+                        ],
+                        "ev:confirm-invoice": {
+                          "href": "/freight-settlements/{contractId}/invoice/confirmation",
+                          "templated": true
+                        },
+                        "ev:contract": {
+                          "href": "/freight-settlements/{contractId}",
+                          "templated": true
+                        },
+                        "ev:result": {
+                          "href": "/invoice-confirmations/{invoiceConfirmationId}",
+                          "name": "confirmation.invoice",
+                          "templated": true
+                        },
+                        "self": {
+                          "href": "/invoice-requests/{invoiceRequestId}",
+                          "templated": true
+                        }
+                      },
+                      "expired_at": "2026-08-05T05:00:00Z",
+                      "id": "on-time-settlement-invoice",
+                      "started_at": "2026-08-03T05:00:00Z"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/request_invoice"
+                }
+              }
+            },
+            "description": "读取资源详情"
+          },
+          "404": {
+            "description": "资源不存在"
+          }
+        },
+        "summary": "读取资源详情",
+        "tags": [
+          "flow:queries"
         ]
       }
     }
