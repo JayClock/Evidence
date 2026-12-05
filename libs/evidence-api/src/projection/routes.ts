@@ -14,6 +14,7 @@ import {
   storyResponseAssertions,
   type DeliveryCapabilityRequirement,
   createDomainGraph,
+  storyStepInstanceId,
   type DomainGraph,
   type RouteAddress,
 } from '@evidence-poc/evidence-model-core';
@@ -61,6 +62,7 @@ export interface DeliveryRoute extends Omit<RouteAddress, 'accepted'> {
   fields: readonly DeliveryField[];
   derived: readonly DeliveryField[];
   stamped: readonly DeliveryField[];
+  serviceIds: readonly DeliveryField[];
   serviceValues: readonly DeliveryField[];
   capabilities: readonly DeliveryCapabilityRequirement[];
   operation: Readonly<
@@ -130,7 +132,15 @@ function examplesOf(
         expectedStatus: step.expectedStatus,
         label: step.ref,
         description: narration,
-        value: step.source.values,
+        value:
+          step.expectedStatus < 400 &&
+          step.route?.method === 'POST' &&
+          step.route.serviceIds.length
+            ? {
+                ...step.source.values,
+                id: storyStepInstanceId(step.ref, step.source.values),
+              }
+            : step.source.values,
         ...(inputs && { inputs }),
         ...(step.expectedStatus >= 400 &&
           expect && {
@@ -162,6 +172,7 @@ const fieldsOf = (
   fields: DeliveryField[];
   derived: DeliveryField[];
   stamped: DeliveryField[];
+  serviceIds: DeliveryField[];
   serviceValues: DeliveryField[];
 } => {
   const classified = graph
@@ -172,9 +183,12 @@ const fieldsOf = (
     serviceValues: classified.filter(
       (field) => field.reason === 'service-value',
     ),
-    fields: classified.filter((field) => field.reason === 'caller'),
+    fields: classified.filter(
+      ({ reason, name }) => reason === 'caller' && name !== 'id',
+    ),
     derived: classified.filter((field) => field.reason === 'derived'),
     stamped: classified.filter((field) => field.reason === 'service-time'),
+    serviceIds: classified.filter((field) => field.reason === 'service-id'),
   };
 };
 
@@ -266,7 +280,7 @@ export const buildDeliveryRoutes = (
             : purpose === 'open' &&
                 shape === 'collection' &&
                 !capabilities.length
-              ? []
+              ? [{ status: 422, description: '输入内容或业务角色不成立' }]
               : [
                   { status: 409, description: '业务窗口已关闭或资源状态冲突' },
                   { status: 422, description: '输入内容或业务角色不成立' },

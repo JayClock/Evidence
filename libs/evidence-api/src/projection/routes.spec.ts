@@ -185,6 +185,7 @@ describe('buildDeliveryRoutes', () => {
     expect(sign?.fields.map((field) => field.name)).toContain('quantity');
     expect(sign?.stamped.map((field) => field.name)).toEqual(['signed_at']);
     expect(sign?.fields.map((field) => field.name)).not.toContain('signed_at');
+    expect(sign?.fields.map((field) => field.name)).not.toContain('id');
   });
 
   it.each([false, true])(

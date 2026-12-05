@@ -105,6 +105,7 @@
           "fields",
           "derived",
           "stamped",
+          "serviceIds",
           "responses",
           "shape",
           "itemPath",
@@ -148,6 +149,7 @@
           },
           "capabilities": {"type": "array", "items": {"$ref": "#/$defs/capability"}},
           "serviceValues": { "type": "array" },
+          "serviceIds": { "type": "array" },
           "operation": {
             "type": "object",
             "required": ["guards", "derivations", "invariants", "completions", "breaches"],

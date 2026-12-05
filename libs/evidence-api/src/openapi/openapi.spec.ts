@@ -186,7 +186,11 @@ describe('OpenAPI consumer contract', () => {
         expect(Object.keys(input.properties!).sort()).toEqual(
           route.fields.map((field) => field.name).sort(),
         );
-        for (const field of [...route.derived, ...route.stamped]) {
+        for (const field of [
+          ...route.derived,
+          ...route.stamped,
+          ...route.serviceIds,
+        ]) {
           expect(input.properties).not.toHaveProperty(field.name);
           const output = resolveSchema(
             snapshot.openapi,
@@ -496,10 +500,7 @@ it.each(['hal', 'hal-forms'] as const)(
           method: 'POST',
           contentType: 'application/json',
           target: '/payment-requests/{paymentRequestId}/confirmation',
-          properties: [
-            { name: 'id', required: true },
-            { name: 'note', required: false },
-          ],
+          properties: [{ name: 'note', required: false }],
         },
       });
     }

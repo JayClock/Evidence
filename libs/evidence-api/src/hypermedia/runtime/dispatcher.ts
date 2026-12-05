@@ -127,6 +127,17 @@ export function createHttpDispatcher({
     const allowed = allowedCallerRoleRefs(route);
     if (allowed.length && (!role || !allowed.includes(role)))
       return fail(403, 'role.forbidden');
+    if (
+      route.method === 'POST' &&
+      request.body &&
+      typeof request.body === 'object' &&
+      Object.hasOwn(request.body, 'id')
+    )
+      return fail(
+        422,
+        'input.forbiddenField',
+        "Field 'id' is not a caller field.",
+      );
     const asOf = request.asOf ?? runtime.clock();
     if (!isTimestampText(asOf))
       return fail(422, 'input.invalid', 'Invalid business clock');

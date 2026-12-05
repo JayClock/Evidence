@@ -18,6 +18,50 @@ import { buildSelectedProjection } from '../../testing/selectedRoutes.js';
 import { weaveHypermedia } from '../weaver.js';
 import { createHttpDispatcher } from './dispatcher.js';
 
+it('rejects caller identity and returns the generated ID through body, Location and detail', () => {
+  const document = createProcurementModel();
+  const contract = document.entities.find(
+    ({ kind, category }) => category === 'evidence' && kind === 'contract',
+  )!;
+  contract.attributes!.push({
+    name: 'id',
+    valueType: 'id',
+    label: '主键',
+    meaning: '凭证标识',
+  });
+  const routes = buildDeliveryRoutes(document);
+  const sign = routes.find(({ purpose }) => purpose === 'sign')!;
+  const [step] = createPaymentStory().steps;
+  const runtime = createFulfillmentRuntime(document, {
+    clock: () => step!.asOf,
+    idGenerator: () => 'server-contract',
+  });
+  const { handle } = createHttpDispatcher({
+    document,
+    runtime,
+    routes,
+    hypermedia: weaveHypermedia(document, routes),
+  });
+  const headers = { 'x-evidence-role': step!.actorRef };
+  const post = (body: object) =>
+    handle({ method: 'POST', path: sign.path, headers, body });
+  expect(post({ quantity: 2, id: 'hack' })).toMatchObject({
+    status: 422,
+    body: { code: 'input.forbiddenField' },
+  });
+  expect(runtime.instances()).toEqual([]);
+  const location = '/procurements/server-contract';
+  expect(post({ quantity: 2 })).toMatchObject({
+    status: 201,
+    headers: { Location: location },
+    body: { id: 'server-contract', _links: { self: { href: location } } },
+  });
+  expect(handle({ method: 'GET', path: location, headers })).toMatchObject({
+    status: 200,
+    body: { id: 'server-contract' },
+  });
+});
+
 it.each([false, true])(
   'binds canonical locations and serves state-specific actions after creation (async: %s)',
   (asynchronous) => {

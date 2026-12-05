@@ -106,6 +106,7 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
           "fields",
           "derived",
           "stamped",
+          "serviceIds",
           "responses",
           "shape",
           "itemPath",
@@ -149,6 +150,7 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
           },
           "capabilities": {"type": "array", "items": {"$ref": "#/$defs/capability"}},
           "serviceValues": { "type": "array" },
+          "serviceIds": { "type": "array" },
           "operation": {
             "type": "object",
             "required": ["guards", "derivations", "invariants", "completions", "breaches"],
