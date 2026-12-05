@@ -79,6 +79,42 @@ it('rejects unauthorized actors, injected fields, guards and invariant failures 
     },
   });
 });
+
+it('generates receipt identity before guards and derivations and rejects caller IDs', () => {
+  const document = createProcurementModel();
+  const entity = document.entities.find(({ id }) => id === command.entityRef)!;
+  entity.attributes!.push({
+    name: 'id',
+    label: '主键',
+    meaning: '合同实例标识',
+    valueType: 'id',
+  });
+  document.rules.push(rule('precondition', 'c.id == "server-contract"'));
+  const derived = document.rules.find(
+    ({ id }) => id === 'rule.contract-total',
+  )!;
+  derived.expression = `contract.id == 'server-contract' ? (${derived.expression}) : 0`;
+  const idGenerator = vi.fn(() => 'server-contract');
+  const runtime = createFulfillmentRuntime(document, { ...ports, idGenerator });
+  const create = { ...command, injectedInstanceId: undefined };
+  expect(
+    runtime.dispatch({ ...create, callerInputs: { quantity: 2, id: 'hack' } }),
+  ).toMatchObject({ status: 422, code: 'input.forbiddenField' });
+  expect(idGenerator).not.toHaveBeenCalled();
+  expect(runtime.instances()).toEqual([]);
+  expect(runtime.dispatch(create)).toMatchObject({
+    status: 201,
+    instance: {
+      instanceId: 'server-contract',
+      values: { id: 'server-contract', total_minor_units: 200 },
+    },
+  });
+  expect(runtime.dispatch(create)).toMatchObject({
+    status: 409,
+    code: 'state.conflict',
+  });
+  expect(runtime.instances()).toHaveLength(1);
+});
 it('isolates forks, processes deadline and receipt events, and exports replayable causal references', () => {
   const deadline: RuleAST = {
     ...model.rules[0]!,

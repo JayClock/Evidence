@@ -20,6 +20,46 @@ import {
 } from '../mutations/storyMutations.js';
 import { evaluateScenario } from './scenarioStudio.js';
 
+it('maps authored evidence IDs across a read step and its causal descendants', () => {
+  const model = createProcurementModel();
+  const story = createPaymentStory();
+  const [sign, request, receipt] = story.steps;
+  for (const step of story.steps) {
+    model.entities
+      .find(({ id }) => id === step.workObjectRef)!
+      .attributes!.push({
+        name: 'id',
+        label: '主键',
+        meaning: '实例标识',
+        valueType: 'id',
+        required: true,
+      });
+    step.values.id = `sample-${step.id}`;
+  }
+  story.steps.splice(1, 0, {
+    ...sign!,
+    id: 'read',
+    sequence: 2,
+    expectedStatus: 200,
+    basedOn: [sign!.id],
+  });
+  request!.sequence = 3;
+  request!.basedOn = ['read'];
+  delete request!.values.expired_at;
+  receipt!.sequence = 4;
+  model.stories.push(story);
+  const evaluated = evaluateScenario(model, story.id);
+  expect(evaluated.map(({ status, gaps }) => ({ status, gaps }))).toEqual(
+    [201, 200, 201, 201].map((status) => ({ status, gaps: [] })),
+  );
+  expect(evaluated.map(({ values }) => values.id)).toEqual([
+    sign!.values.id,
+    sign!.values.id,
+    request!.values.id,
+    receipt!.values.id,
+  ]);
+});
+
 it('evaluates inherited facts, late confirmation, and missing or inconsistent oracle inputs', () => {
   const model = createProcurementModel(),
     story = createPaymentStory();

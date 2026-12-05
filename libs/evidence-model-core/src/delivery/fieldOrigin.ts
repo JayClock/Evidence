@@ -8,6 +8,7 @@ export type DeliveryFieldReason =
   | 'caller'
   | 'derived'
   | 'service-time'
+  | 'service-id'
   | 'service-value';
 
 /** One attribute as the contract describes it. */
@@ -68,10 +69,15 @@ export const fieldFor = (
     };
   }
   if (
+    attribute.name === 'id' &&
+    attribute.valueType === 'id' &&
+    attribute.source === undefined
+  )
+    return { ...field, reason: 'service-id', required: true };
+  if (
     attribute.source?.kind === 'domain-source' ||
     (graph.getEntity(entityRef)?.category === 'participant' &&
-      attribute.source !== undefined &&
-      attribute.source.kind !== 'request-input')
+      attribute.source?.kind !== 'request-input')
   )
     return { ...field, reason: 'service-value' };
   return attribute.timeRole !== undefined

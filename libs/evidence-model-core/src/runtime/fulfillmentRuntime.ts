@@ -232,7 +232,10 @@ export function createFulfillmentRuntime(
         return fail(422, 'input.invalid', 'Invalid business clock.');
       const attributes = fields(entityRef);
       for (const key of Object.keys(callerInputs))
-        if (attributes.find((f) => f.name === key)?.reason !== 'caller')
+        if (
+          key === 'id' ||
+          attributes.find((f) => f.name === key)?.reason !== 'caller'
+        )
           return fail(
             422,
             'input.forbiddenField',
@@ -242,6 +245,11 @@ export function createFulfillmentRuntime(
       if (missing)
         return fail(422, 'input.invalid', `缺少前置用例 ${missing}。`);
       const ancestors = lineage(parentInstanceIds, true);
+      const id =
+        command.injectedInstanceId ??
+        ports.idGenerator(entity.key, emittedCount + 1);
+      if (!id || id === '.' || id === '..' || instances.has(id))
+        return fail(409, 'state.conflict', `Unavailable instance ID '${id}'.`);
       const values: Record<string, unknown> = {};
       for (const field of attributes) {
         if (field.reason === 'derived') {
@@ -262,12 +270,14 @@ export function createFulfillmentRuntime(
         const value =
           field.reason === 'caller'
             ? callerInputs[field.name]
-            : field.reason === 'service-time'
-              ? asOf
-              : isAttributeSourceReference(source)
-                ? ancestors.find((f) => f.entityRef === source.entityRef)
-                    ?.values[source.attribute]
-                : undefined;
+            : field.reason === 'service-id'
+              ? id
+              : field.reason === 'service-time'
+                ? asOf
+                : isAttributeSourceReference(source)
+                  ? ancestors.find((f) => f.entityRef === source.entityRef)
+                      ?.values[source.attribute]
+                  : undefined;
         if (value === undefined) {
           if (field.required)
             return fail(
@@ -386,15 +396,6 @@ export function createFulfillmentRuntime(
           'state.conflict',
           'This action requires a breached request.',
         );
-      const knownId =
-        command.injectedInstanceId ??
-        (typeof values.id === 'string' ? values.id : undefined);
-      const checkId = (id: string) =>
-        !id || id === '.' || id === '..' || instances.has(id)
-          ? fail(409, 'state.conflict', `Unavailable instance ID '${id}'.`)
-          : undefined;
-      const conflict = knownId === undefined ? undefined : checkId(knownId);
-      if (conflict) return conflict;
       const capabilityFailure = invokeCapabilities(
         capabilityRequirements(graph, attributes),
         ports,
@@ -404,15 +405,6 @@ export function createFulfillmentRuntime(
         asOf,
       );
       if (capabilityFailure) return capabilityFailure;
-      const id =
-        knownId ??
-        (typeof values.id === 'string'
-          ? values.id
-          : ports.idGenerator(entity.key, emittedCount + 1));
-      if (knownId === undefined) {
-        const conflict = checkId(id);
-        if (conflict) return conflict;
-      }
       const candidate: EvidenceFactInstance = {
         instanceId: id,
         entityRef,

@@ -12,6 +12,7 @@ import {
   createInteractiveScenarioSession,
   exampleInputs,
 } from '../scenario/scenarioStudio.js';
+import { storyStepInstanceId } from '../scenario/storyStepInstanceId.js';
 import { fieldFor } from '../delivery/fieldOrigin.js';
 import type { DomainGraph } from '../model/graph.js';
 import type { FlowScenarioTrace, FlowStepTrace } from './types.js';
@@ -162,18 +163,25 @@ export function createWhatIfScenario(
   const inputsOf = (entityId: string) =>
     graph
       .attributesOf(entityId)
-      .filter((attr) => fieldFor(attr, graph, entityId).reason === 'caller');
+      .filter(
+        (attr) =>
+          attr.name !== 'id' &&
+          fieldFor(attr, graph, entityId).reason === 'caller',
+      );
   const baseRuntime = createInteractiveScenarioSession(
     graph.document,
     current.asOf,
   );
+  const emitted = new Map<string, string>();
+  const instanceOf = (ref: string) => emitted.get(ref) ?? ref;
   for (const fixture of upstreamFixtures) {
-    baseRuntime.seedDomainFact({
+    const fact = baseRuntime.seedDomainFact({
       entityRef: fixture.entityId,
-      instanceId: fixture.ref,
-      parentRefs: fixture.dependsOn,
+      instanceId: storyStepInstanceId(fixture.ref, fixture.values),
+      parentRefs: fixture.dependsOn.map(instanceOf),
       values: fixture.values,
     });
+    emitted.set(fixture.ref, fact.instanceId);
   }
   const commandFor = (
     step: FlowStepTrace,
@@ -182,14 +190,35 @@ export function createWhatIfScenario(
     entityRef: step.entityId,
     asOf: step.asOf,
     actingRoleRef: step.actorRef,
-    parentInstanceIds: step.basedOn,
-    injectedInstanceId: stepRef(step),
+    parentInstanceIds: step.basedOn.map(instanceOf),
+    injectedInstanceId: storyStepInstanceId(stepRef(step), values),
     ...exampleInputs(graph, step.entityId, values),
   });
   for (const step of upstream) {
     baseRuntime.advanceClock(step.asOf);
+    if (step.expectedStatus === 200) {
+      const candidates = new Set(
+        step.basedOn.flatMap((ref) => {
+          const id = instanceOf(ref);
+          return [baseRuntime.get(id), ...baseRuntime.ancestors(id)]
+            .filter((fact) => fact?.entityRef === step.entityId)
+            .map((fact) => fact!.instanceId);
+        }),
+      );
+      const expectedId = storyStepInstanceId(stepRef(step), step.values);
+      const id = candidates.has(expectedId)
+        ? expectedId
+        : candidates.size === 1
+          ? [...candidates][0]
+          : undefined;
+      if (id === undefined)
+        throw new Error(`${stepRef(step)}: 找不到唯一的前置实例。`);
+      emitted.set(stepRef(step), id);
+      continue;
+    }
     const result = baseRuntime.dispatch(commandFor(step));
     if (!result.ok) throw new Error(`${stepRef(step)}: ${result.message}`);
+    emitted.set(stepRef(step), result.instance.instanceId);
   }
   // Complete explicitly proposed field trials with declared caller inputs from a
   // matching story receipt. Never import future receipts into the causal snapshot.
@@ -276,6 +305,7 @@ export function createWhatIfScenario(
       commandFor(current, { ...current.values, ...hypothesis.values }),
     );
     if (!result.ok) throw new Error(`${ref}: ${result.message}`);
+    const instanceId = result.instance.instanceId;
     const attempts = [];
     const downstreamRefs: string[] = [];
     for (const item of [...expectedItems].sort(
@@ -293,24 +323,28 @@ export function createWhatIfScenario(
       if (entity?.category !== 'evidence') continue;
       const issuedAt = confirmedAt ?? asOf;
       runtime.advanceClock(issuedAt);
-      const emitted = runtime.dispatch({
+      const outcome = runtime.dispatch({
         entityRef: entity.id,
         asOf: issuedAt,
         actingRoleRef: entity.responsibleRoleRef ?? current.actorRef,
-        parentInstanceIds: [ref, ...downstreamRefs],
+        parentInstanceIds: [instanceId, ...downstreamRefs],
         ...exampleInputs(graph, entity.id, overrides ?? {}),
       });
-      attempts.push(emitted);
-      if (emitted.ok) downstreamRefs.push(emitted.instance.instanceId);
+      attempts.push(outcome);
+      if (outcome.ok) downstreamRefs.push(outcome.instance.instanceId);
     }
     runtime.advanceClock(asOf);
     const valuesOf = (step: FlowStepTrace) =>
-      runtime.get(stepRef(step))!.values;
-    const inputsOfRule = (rule: RuleAST) => runtime.ruleInputs(ref, rule, asOf);
+      runtime.get(
+        stepRef(step) === ref ? instanceId : instanceOf(stepRef(step)),
+      )!.values;
+    const inputsOfRule = (rule: RuleAST) =>
+      runtime.ruleInputs(instanceId, rule, asOf);
     const bindingsOf = (rule: RuleAST) => inputsOfRule(rule).bindings;
     const decide = (rule: RuleAST) => {
       const observed =
-        graph.getRule(rule.id) === rule && runtime.lastDecision(ref, rule.id);
+        graph.getRule(rule.id) === rule &&
+        runtime.lastDecision(instanceId, rule.id);
       if (observed && observed.error) throw new Error(observed.error);
       const value = observed
         ? observed.value
@@ -338,7 +372,7 @@ export function createWhatIfScenario(
     ): WhatIfCompletionGap | undefined => {
       if (
         !pair ||
-        runtime.get(ref)?.requestState !== 'open' ||
+        runtime.get(instanceId)?.requestState !== 'open' ||
         outcomes.some(({ kind, result }) => kind === 'breach' && result)
       )
         return;
@@ -359,7 +393,7 @@ export function createWhatIfScenario(
       valuesOf,
       factsOf: valuesOf,
       attempts,
-      requestState: runtime.get(ref)?.requestState,
+      requestState: runtime.get(instanceId)?.requestState,
       bindingsOf,
       decide,
       requestDeadline,

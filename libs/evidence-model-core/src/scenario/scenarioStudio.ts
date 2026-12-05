@@ -14,6 +14,7 @@ import {
   storyResponseAssertions,
 } from './capabilityExamples.js';
 import { createFulfillmentRuntime } from '../runtime/fulfillmentRuntime.js';
+import { storyStepInstanceId } from './storyStepInstanceId.js';
 import type {
   DynamicAffordance,
   RuleExecutionOutcome,
@@ -53,7 +54,12 @@ export function exampleInputs(
   return {
     callerInputs: Object.fromEntries(
       fields
-        .filter((f) => f.reason === 'caller' && Object.hasOwn(values, f.name))
+        .filter(
+          (f) =>
+            f.reason === 'caller' &&
+            f.name !== 'id' &&
+            Object.hasOwn(values, f.name),
+        )
         .map((f) => [f.name, values[f.name]]),
     ),
     injectedCapabilityResults: exampleCapabilityResults(
@@ -84,29 +90,33 @@ export function evaluateScenario(
   const graph = createDomainGraph(model),
     entities = new Map(model.entities.map((e) => [e.id, e]));
   const runtime = createInteractiveScenarioSession(model, steps[0]!.asOf);
+  const emitted = new Map<string, string>();
+  const instanceOf = (ref: string) => emitted.get(ref) ?? ref;
   const fixtureGaps: string[] = [];
   for (const fixture of resolveStoryFixtures(model, flowId)) {
     if (!isDomainParticipant(graph.getEntity(fixture.workObjectRef), entities))
       throw new Error(`Unknown fixture work object at '${fixture.ref}'`);
     try {
-      runtime.seedDomainFact({
+      const fixtureFact = runtime.seedDomainFact({
         entityRef: fixture.workObjectRef,
-        instanceId: fixture.ref,
-        parentRefs: parents(fixture.dependsOn, fixture.pathParameters),
+        instanceId: storyStepInstanceId(fixture.ref, fixture.values),
+        parentRefs: parents(fixture.dependsOn, fixture.pathParameters).map(
+          instanceOf,
+        ),
         values: fixture.values,
       });
+      emitted.set(fixture.ref, fixtureFact.instanceId);
     } catch (error) {
       fixtureGaps.push(
         `领域前提 ${fixture.ref}：${error instanceof Error ? error.message : String(error)}`,
       );
     }
   }
-  const readSources = new Map<string, string>();
   return steps.map((step, index) => {
     if (!isStoryWorkObject(graph.getEntity(step.workObjectRef)))
       throw new Error(`Unknown work object at '${step.ref}'`);
     const parentInstanceIds = parents(step.basedOn, step.pathParameters).map(
-      (ref) => readSources.get(ref) ?? ref,
+      instanceOf,
     );
     runtime.advanceClock(step.asOf);
     const isRead = step.expectedStatus === 200;
@@ -118,8 +128,14 @@ export function evaluateScenario(
             .map((f) => [f!.instanceId, f!]),
         )
       : undefined;
-    const existing = sources?.size === 1 ? [...sources.values()][0] : undefined;
-    if (existing) readSources.set(step.ref, existing.instanceId);
+    const capture = Object.values(step.pathParameters ?? {}).find(
+      ({ stepRef }) => sources?.has(instanceOf(stepRef)),
+    );
+    const existing = capture
+      ? sources?.get(instanceOf(capture.stepRef))
+      : sources?.size === 1
+        ? [...sources.values()][0]
+        : undefined;
     const res = isRead
       ? existing
         ? {
@@ -140,11 +156,12 @@ export function evaluateScenario(
           entityRef: step.workObjectRef,
           actingRoleRef: step.actorRef,
           asOf: step.asOf,
-          injectedInstanceId: step.ref,
+          injectedInstanceId: storyStepInstanceId(step.ref, step.values),
           parentInstanceIds,
           ...exampleInputs(graph, step.workObjectRef, step.values, step.expect),
           ...(step.inputs && { callerInputs: step.inputs }),
         });
+    if (res.ok) emitted.set(step.ref, res.instance.instanceId);
     const gaps = index === 0 ? [...fixtureGaps] : [];
     const expected = step.expectedStatus ?? (res.ok ? res.status : 201);
     if (expected !== res.status)

@@ -60,6 +60,60 @@ const step: FlowStepTrace = {
 
 const trace = { steps: [step], fixtures: [] };
 
+it('replays an authored evidence ID through a preceding read in What-If', () => {
+  const model = createProcurementModel();
+  const contract = model.entities.find(
+    ({ kind, category }) => category === 'evidence' && kind === 'contract',
+  )!;
+  const identity = {
+    name: 'id',
+    label: '主键',
+    meaning: '凭证标识',
+    valueType: 'id',
+  } as const;
+  contract.attributes!.push(identity);
+  model.entities
+    .find(({ id }) => id === step.entityId)!
+    .attributes!.push(identity);
+  const sign: FlowStepTrace = {
+    ...step,
+    entityId: contract.id,
+    entityKind: 'contract',
+    entityLabel: contract.label,
+    actorRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+    stepId: 'sign',
+    values: { id: 'authored-contract', quantity: 2 },
+  };
+  const read: FlowStepTrace = {
+    ...sign,
+    stepId: 'read',
+    sequence: 2,
+    expectedStatus: 200,
+    basedOn: ['payment#sign'],
+  };
+  const current: FlowStepTrace = {
+    ...step,
+    sequence: 3,
+    basedOn: ['payment#read'],
+    values: { ...step.values, id: 'authored-payment' },
+  };
+  const scenario = createWhatIfScenario(
+    createDomainGraph(model),
+    { fixtures: [], steps: [sign, read, current] },
+    current,
+    [],
+  );
+  const result = scenario.apply();
+  expect(result.valuesOf(read)).toMatchObject({ id: 'authored-contract' });
+  expect(result.valuesOf(current)).toMatchObject({
+    id: 'authored-payment',
+    expired_at: expect.any(String),
+  });
+  expect(() => scenario.apply({ values: { id: 'hack' } })).toThrow(
+    /cannot override.*'id'/,
+  );
+});
+
 describe('fixture dependencies in What-If scenarios', () => {
   const product: FlowFixtureTrace = {
     storyId: 'catalogue',
