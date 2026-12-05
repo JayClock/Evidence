@@ -51,6 +51,8 @@ export interface AcceptanceStep extends HypermediaRequirements {
   status: number;
   /** Created and accepted resources publish a canonical Location. */
   requiresLocation?: true;
+  /** Story identity to bind to the server-generated response ID at execution time. */
+  generatedId?: string;
   asyncPoll?: AsyncPollSpec;
   inputs: Record<string, unknown>;
   assertions: Record<string, unknown>;

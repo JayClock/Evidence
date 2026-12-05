@@ -29,6 +29,7 @@ import {
 import type { AssertionResult, StepExecutionResult } from './index.js';
 import type { StubContracts } from './stubs/loadStubContracts.js';
 import { startContractStubs } from './stubs/stubServer.js';
+import { bindEvidenceIds } from '../suite/evidenceIds.js';
 
 export interface HttpRunOptions {
   targetUrl: string;
@@ -71,6 +72,7 @@ export async function executeFlow(
     ...[...options.stubMap.values()].map((url) => new URL(url)),
   ].sort((a, b) => b.pathname.length - a.pathname.length);
   const responses = new Map<string, HttpResponse>();
+  const evidenceIds = new Map<string, string>();
   const captures = new Map(
     flow.domainSeeds.flatMap(({ values, captures }) =>
       Object.entries(captures).map(
@@ -97,6 +99,7 @@ export async function executeFlow(
     options.stubContracts,
     flow,
     options.destination,
+    evidenceIds,
   );
   function variables(parameters: Record<string, string>) {
     return new Map([
@@ -191,7 +194,9 @@ export async function executeFlow(
         'x-evidence-asof': options.asOf ?? clock,
         ...(method === 'POST' && { 'content-type': 'application/json' }),
       },
-      ...(method === 'POST' && { body: JSON.stringify(step.inputs) }),
+      ...(method === 'POST' && {
+        body: JSON.stringify(bindEvidenceIds(step.inputs, evidenceIds)),
+      }),
       redirect: 'manual',
       signal: AbortSignal.timeout(options.timeoutMs),
     });
@@ -354,6 +359,12 @@ export async function executeFlow(
         schemaRef: request.ref,
         prefix: 'poll.',
       });
+      if (request.generatedId !== undefined)
+        check(
+          'poll.jsonpath.$["id"]',
+          evidenceIds.get(request.generatedId),
+          field(response.body, 'id'),
+        );
       if (!canContinue()) return;
       if (!resultCheck) {
         for (const { name } of pollSpec.results)
@@ -389,7 +400,9 @@ export async function executeFlow(
         schemaRef: confirmation.ref,
         prefix: `result.ev:result[${resultName}].`,
       });
-      for (const [path, expected] of Object.entries(confirmation.assertions))
+      for (const [path, expected] of Object.entries(
+        bindEvidenceIds(confirmation.assertions, evidenceIds),
+      ))
         check(
           `result.ev:result[${resultName}].jsonpath.${path}`,
           expected,
@@ -419,7 +432,33 @@ export async function executeFlow(
           url = response.url.href;
           status = response.status;
           validate(response, check, drift, { ...step, schemaRef: step.ref });
-          for (const [path, expected] of Object.entries(step.assertions))
+          if (step.generatedId !== undefined && canContinue()) {
+            const id = field(response.body, 'id');
+            const location = locationOf(response);
+            const self = halLink(response.body, 'self');
+            const validId =
+              typeof id === 'string' &&
+              id.length > 0 &&
+              id !== '.' &&
+              id !== '..';
+            const matchesLocation =
+              validId &&
+              id === decodeURIComponent(location.pathname.split('/').at(-1)!);
+            const matchesSelf =
+              self !== undefined &&
+              !self.templated &&
+              webUrl(self.href, response.url.href).href === location.href;
+            check(
+              'identity matches Location and self',
+              true,
+              matchesLocation && matchesSelf,
+            );
+            if (matchesLocation && matchesSelf)
+              evidenceIds.set(step.generatedId, id);
+          }
+          for (const [path, expected] of Object.entries(
+            bindEvidenceIds(step.assertions, evidenceIds),
+          ))
             check(
               `jsonpath.${path}`,
               expected,

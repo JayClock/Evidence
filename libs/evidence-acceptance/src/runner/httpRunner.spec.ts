@@ -15,10 +15,7 @@ import {
   EXAMPLE_AS_OF,
 } from '@evidence-poc/evidence-api/testing';
 import { initializeWorkspace } from '@evidence-poc/evidence-model-io';
-import type {
-  SuiteProjection,
-  SuiteStep,
-} from '../compiler/types.js';
+import type { SuiteProjection, SuiteStep } from '../compiler/types.js';
 import { readAcceptanceSuite } from '../suite/io.js';
 import { renderAcceptanceSuite } from '../renderers/suiteRenderer.js';
 import { renderDeliverables } from '../pipelines/renderDeliverables.js';
@@ -317,7 +314,7 @@ describe('clock validation', () => {
   ])('rejects %s', (value) => expect(() => validateAsOf(value)).toThrow());
 });
 
-it('bounds parallel flows, preserves causal order and isolates every run with wire IDs', async () => {
+it('bounds parallel flows and tracks each server-generated ID across repeated runs', async () => {
   const active = new Set<string>();
   const created: string[] = [];
   let peak = 0;
@@ -330,7 +327,8 @@ it('bounds parallel flows, preserves causal order and isolates every run with wi
       steps: [
         request({
           status: 201,
-          inputs: { id: 'shared' },
+          inputs: {},
+          generatedId: 'shared',
           assertions: { '$.id': 'shared' },
           captures: { receipt: '$.id' },
         }),
@@ -339,6 +337,15 @@ it('bounds parallel flows, preserves causal order and isolates every run with wi
           route: { method: 'GET', path: '/receipts/{id}' },
           navigation: { kind: 'follow-location', fromStepRef: 'receipt' },
           assertions: { '$.id': 'shared' },
+        }),
+        request({
+          ref: 'confirm',
+          route: { method: 'POST', path: '/confirmations' },
+          navigation: { kind: 'entry', path: '/confirmations' },
+          dependencies: ['receipt', 'read'],
+          status: 200,
+          inputs: { receipt_id: 'shared' },
+          assertions: { '$.receipt_id': 'shared' },
         }),
       ],
     })),
@@ -350,14 +357,23 @@ it('bounds parallel flows, preserves causal order and isolates every run with wi
       if (req.method === 'POST') {
         const chunks = [];
         for await (const chunk of req) chunks.push(chunk);
-        const { id } = JSON.parse(Buffer.concat(chunks).toString());
+        const body = JSON.parse(Buffer.concat(chunks).toString());
+        if (req.url === '/confirmations') {
+          if (!created.includes(body.receipt_id)) {
+            res.writeHead(422).end();
+            return;
+          }
+          res.end(JSON.stringify({ ...body, _links: hal }));
+          return;
+        }
         if (
           req.headers['x-evidence-isolation'] !== undefined ||
-          created.includes(id)
+          Object.hasOwn(body, 'id')
         ) {
           res.writeHead(409).end();
           return;
         }
+        const id = `receipt-${created.length + 1}`;
         created.push(id);
         active.add(id);
         peak = Math.max(peak, active.size);
@@ -389,9 +405,6 @@ it('bounds parallel flows, preserves causal order and isolates every run with wi
       expect(second.passed, JSON.stringify(second)).toBe(true);
       expect(peak).toBe(2);
       expect(new Set(created).size).toBe(12);
-      expect(
-        created.every((id) => id !== 'shared' && id.endsWith('-shared')),
-      ).toBe(true);
     },
   );
 });

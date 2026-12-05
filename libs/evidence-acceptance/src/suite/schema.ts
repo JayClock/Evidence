@@ -80,6 +80,7 @@ const manifest = z.object({
                 actingRoleRef: z.string().min(1),
                 status: z.number().int().min(100).max(599),
                 requiresLocation: z.literal(true).optional(),
+                generatedId: name.optional(),
                 ...hypermediaRequirements,
                 asyncPoll: z
                   .object({
@@ -166,6 +167,11 @@ export function parseSuite(text: string): SuiteProjection {
         throw new Error(`Invalid capture binding in ${step.ref}`);
       if ((step.status === 202) !== Boolean(asyncPoll))
         throw new Error(`Invalid polling specification in ${step.ref}`);
+      if (
+        step.generatedId !== undefined &&
+        (step.route.method !== 'POST' || ![201, 202].includes(step.status))
+      )
+        throw new Error(`Invalid generated identity in ${step.ref}`);
       if (
         (navigation.kind === 'follow-template' &&
           (step.route.method !== 'POST' ||

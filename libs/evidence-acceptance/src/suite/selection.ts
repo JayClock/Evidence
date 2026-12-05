@@ -146,6 +146,7 @@ export function fingerprintFlow(flow: SuiteFlow): string {
       actingRoleRef: step.actingRoleRef,
       status: step.status,
       requiresLocation: step.requiresLocation,
+      generatedId: step.generatedId,
       requiredLinkRels: [...step.requiredLinkRels].sort(),
       requiredTemplateKeys: [...(step.requiredTemplateKeys ?? [])].sort(),
       asyncPoll: asyncPoll && {

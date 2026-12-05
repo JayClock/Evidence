@@ -1,8 +1,33 @@
 import { parseResponsePath } from '@evidence-poc/evidence-api/delivery';
 import type { StepNavigation } from '../../compiler/types.js';
-import { unsupported } from './literals.js';
+import { literal, unsupported } from './literals.js';
 
 export type LinkedNavigation = Exclude<StepNavigation, { kind: 'entry' }>;
+
+/** A generated receipt ID can also appear in later inputs or expected results. */
+export function boundValueExpression(
+  value: unknown,
+  ids: ReadonlyMap<string, string>,
+  ref: string,
+): string | undefined {
+  if (typeof value === 'string') return ids.get(value);
+  if (value === null || typeof value !== 'object') return;
+  const entries = Object.entries(value);
+  const expressions = entries.map(([, item]) =>
+    boundValueExpression(item, ids, ref),
+  );
+  if (!expressions.some((expression) => expression !== undefined)) return;
+  const bound = entries.map(([key, item], index) => {
+    const expression =
+      expressions[index] ?? `JSON.parse(${JSON.stringify(literal(item, ref))})`;
+    return Array.isArray(value)
+      ? expression
+      : `[${JSON.stringify(key)}, ${expression}]`;
+  });
+  return Array.isArray(value)
+    ? `[${bound.join(', ')}]`
+    : `Object.fromEntries([${bound.join(', ')}])`;
+}
 
 function responseSegments(path: string, ref: string): (string | number)[] {
   try {

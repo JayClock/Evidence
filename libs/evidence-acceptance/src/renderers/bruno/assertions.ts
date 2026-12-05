@@ -1,9 +1,13 @@
 import { EVIDENCE_CURIE } from '@evidence-poc/evidence-api/delivery';
 import type { SuiteStep } from '../../compiler/types.js';
-import { responseExpression } from './expressions.js';
+import { boundValueExpression, responseExpression } from './expressions.js';
 import { block, entries, literal } from './literals.js';
 
-export function checks(step: SuiteStep, mediaType: string): string[] {
+export function checks(
+  step: SuiteStep,
+  mediaType: string,
+  ids: ReadonlyMap<string, string>,
+): string[] {
   const assertions = [`res.status: eq ${step.status}`];
   const asserted = new Set<string>();
   const tests: string[] = [];
@@ -18,6 +22,17 @@ export function checks(step: SuiteStep, mediaType: string): string[] {
     tests.push(
       `test("${step.status} requires a non-empty Location header", function () {`,
       '  expect(res.getHeader("location")).to.be.a("string").and.match(/\\S/);',
+      '});',
+    );
+  }
+  if (step.generatedId !== undefined) {
+    tests.push(
+      'test("Generated ID matches Location and self", function () {',
+      '  const id = res.body?.id;',
+      '  expect(id).to.be.a("string").and.not.empty;',
+      '  const resourceId = href => decodeURIComponent(href.split(/[?#]/)[0].split("/").pop());',
+      '  expect(resourceId(res.getHeader("location"))).to.equal(id);',
+      '  expect(resourceId(res.body._links.self.href)).to.equal(id);',
       '});',
     );
   }
@@ -42,7 +57,17 @@ export function checks(step: SuiteStep, mediaType: string): string[] {
     );
   }
   for (const [path, expected] of entries(step.assertions)) {
+    if (step.generatedId === expected && path === '$["id"]') continue;
     const expression = responseExpression(path, step.ref);
+    const bound = boundValueExpression(expected, ids, step.ref);
+    if (bound !== undefined) {
+      tests.push(
+        `test(${JSON.stringify(path)}, function () {`,
+        `  expect(${expression}).to.deep.equal(${bound});`,
+        '});',
+      );
+      continue;
+    }
     const json = literal(expected, step.ref);
     // Bru parses assert keys up to the first colon and interpolates/trim strings on
     // the RHS. Use native Chai tests for any value that isn't unambiguous there.

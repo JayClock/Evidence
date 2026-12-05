@@ -24,11 +24,11 @@ it('records multiple distinct user stories under one backlog without publishing 
       requestRef: '87334273-f3cc-5d16-98ea-a9010014d457',
     });
     expect(item.inputs).not.toHaveProperty('backlog_id');
-    expect(item.assertions['$["backlog_id"]']).toBe(backlog.inputs.id);
+    expect(item.assertions['$["backlog_id"]']).toBe(backlog.generatedId);
   }
   const stories = items.map(({ inputs, asOf }) => ({
     ...inputs,
-    backlog_id: backlog.inputs.id,
+    backlog_id: backlog.generatedId,
     confirmed_at: asOf,
   }));
   const completed = (receipts: typeof stories) =>
@@ -37,12 +37,14 @@ it('records multiple distinct user stories under one backlog without publishing 
       {
         request: {
           ...request.inputs,
+          id: request.generatedId,
           started_at: request.asOf,
           expired_at: request.assertions['$["expired_at"]'],
         },
         backlog: {
           ...backlog.inputs,
-          request_id: request.inputs.id,
+          id: backlog.generatedId,
+          request_id: request.generatedId,
           confirmed_at: backlog.asOf,
         },
         stories: receipts,
@@ -100,7 +102,7 @@ it('seeds the publishing aggregate before crediting the originating transfer rec
   );
   expect(posting.route.contextRef).toBe('3cfa87d0-ea5c-5e09-8f99-f72ccd3f5bc6');
   expect(posting.assertions).toMatchObject({
-    '$["receipt_id"]': transfer.inputs.id,
+    '$["receipt_id"]': transfer.generatedId,
     '$["paid_minor"]': 3900,
   });
   expect(posting.inputs).not.toHaveProperty('paid_minor');
@@ -193,7 +195,7 @@ it('branches after membership activation and refunds only the original payment d
   ).toBe(false);
   const join = step(purchase, `${purchase.id}#join`);
   expect(step(purchase, `${purchase.id}#terms`).inputs).toMatchObject({
-    membership_id: join.inputs.id,
+    membership_id: join.generatedId,
     plan_code: join.inputs.plan_code,
   });
   const payment = step(fork, 'purchase-and-activate#paid');
@@ -208,7 +210,7 @@ it('branches after membership activation and refunds only the original payment d
       '42eeb3c9-671f-57ec-8d84-75873a4801bb',
     );
     expect(receipt.actingRoleRef).toBe('acd5f879-abfa-5b3e-a716-fd82f0f42158');
-    expect(receipt.assertions['$["recharge_id"]']).toBe(bill.inputs.id);
+    expect(receipt.assertions['$["recharge_id"]']).toBe(bill.generatedId);
     const posted = (recharge_id: unknown) =>
       evaluate(
         'rule.fee-completed',
@@ -221,6 +223,7 @@ it('branches after membership activation and refunds only the original payment d
           },
           bill: {
             ...bill.inputs,
+            id: bill.generatedId,
             started_at: bill.asOf,
             expired_at: bill.assertions['$["expired_at"]'],
           },
@@ -228,7 +231,7 @@ it('branches after membership activation and refunds only the original payment d
         },
         receipt.asOf,
       );
-    expect(posted(bill.inputs.id)).toBe(true);
+    expect(posted(bill.generatedId)).toBe(true);
     expect(posted('another-bill')).toBe(false);
   }
   expect(activation.assertions['$["active_until"]']).toBe(
@@ -242,18 +245,18 @@ it('branches after membership activation and refunds only the original payment d
   const authorization = step(purchase, `${purchase.id}#enabled`);
   const closure = step(fork, `${fork.id}#stopped`);
   expect(closure.assertions['$["authorization_id"]']).toBe(
-    authorization.inputs.id,
+    authorization.generatedId,
   );
   const authorized = (closures: unknown[]) =>
     evaluate(
       'rule.debit-authorized',
       {
         debit: {
-          authorization_id: authorization.inputs.id,
+          authorization_id: authorization.generatedId,
           started_at: nextPayment.asOf,
         },
         authorization: {
-          id: authorization.inputs.id,
+          id: authorization.generatedId,
           confirmed_at: authorization.asOf,
         },
         closures,
@@ -263,7 +266,10 @@ it('branches after membership activation and refunds only the original payment d
   expect(authorized([])).toBe(true);
   expect(
     authorized([
-      { authorization_id: authorization.inputs.id, confirmed_at: closure.asOf },
+      {
+        authorization_id: authorization.generatedId,
+        confirmed_at: closure.asOf,
+      },
     ]),
   ).toBe(false);
   expect(step(fork, 'cooling-off-refund#excess-refund')).toMatchObject({
@@ -277,7 +283,7 @@ it('branches after membership activation and refunds only the original payment d
   const eligible = (
     amount: number,
     started_at: string,
-    rechargeId = firstBill.inputs.id,
+    rechargeId = firstBill.generatedId,
   ) =>
     evaluate(
       'rule.refund-eligible',
@@ -291,7 +297,7 @@ it('branches after membership activation and refunds only the original payment d
         payment: {
           paid_minor: 3000,
           confirmed_at: payment.asOf,
-          recharge_id: firstBill.inputs.id,
+          recharge_id: firstBill.generatedId,
         },
       },
       started_at,
@@ -315,8 +321,8 @@ it('aggregates distinct outcomes per target and locks the quarter with its own r
   const quarter = step(journey, 'credit-quarter-and-year#quarter');
   const annual = step(journey, 'credit-quarter-and-year#annual');
   expect(receipt.inputs.request_ids).toEqual([
-    quarter.inputs.id,
-    annual.inputs.id,
+    quarter.generatedId,
+    annual.generatedId,
   ]);
   const routes = snapshot.routes.filter(
     ({ entityRef }) => entityRef === receipt.route.entityRef,
@@ -358,16 +364,16 @@ it('aggregates distinct outcomes per target and locks the quarter with its own r
   const fact = {
     ...receipt.inputs,
     confirmed_at: receipt.asOf,
-    quarter_confirmation_id: confirmedQuarter.inputs.id,
-    annual_confirmation_id: confirmedYear.inputs.id,
+    quarter_confirmation_id: confirmedQuarter.generatedId,
+    annual_confirmation_id: confirmedYear.generatedId,
   };
   for (const [target, ack, field] of [
     [quarter, confirmedQuarter, 'quarter_confirmation_id'],
     [annual, confirmedYear, 'annual_confirmation_id'],
   ] as const) {
     expect(ack.route.requestRef).toBe(target.route.entityRef);
-    expect(ack.assertions['$["request_id"]']).toBe(target.inputs.id);
-    expect(receipt.assertions[`$["${field}"]`]).toBe(ack.inputs.id);
+    expect(ack.assertions['$["request_id"]']).toBe(target.generatedId);
+    expect(receipt.assertions[`$["${field}"]`]).toBe(ack.generatedId);
     expect(receipt.inputs).not.toHaveProperty(field);
     expect(routes).not.toContainEqual(
       expect.objectContaining({
@@ -377,6 +383,7 @@ it('aggregates distinct outcomes per target and locks the quarter with its own r
     );
     const goal = {
       ...target.inputs,
+      id: target.generatedId,
       required_count: 2,
       started_at: target.asOf,
       expired_at: target.assertions['$["expired_at"]'],
@@ -387,8 +394,8 @@ it('aggregates distinct outcomes per target and locks the quarter with its own r
         {
           goal,
           confirmed: {
-            id: ack.inputs.id,
-            request_id: target.inputs.id,
+            id: ack.generatedId,
+            request_id: target.generatedId,
             confirmed_at: ack.asOf,
           },
           receipts: [fact, { ...fact, ...other }],
@@ -414,7 +421,7 @@ it('aggregates distinct outcomes per target and locks the quarter with its own r
     },
   });
   expect(journey.steps.at(-1)?.assertions['$["review_id"]']).toBe(
-    step(journey, 'credit-quarter-and-year#reviewed').inputs.id,
+    step(journey, 'credit-quarter-and-year#reviewed').generatedId,
   );
 });
 

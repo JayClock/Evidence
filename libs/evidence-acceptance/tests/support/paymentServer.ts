@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { createServer, type RequestListener } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import {
@@ -138,17 +139,22 @@ export async function withPaymentServer<T>(
       return;
     }
     const body = await payload(req);
+    if (Object.hasOwn(body, 'id')) {
+      reply(422, { code: 'input.forbiddenField', error: 'INVALID_INPUT' });
+      return;
+    }
+    const id = `r${randomUUID()}`;
     const clock = String(req.headers['x-evidence-asof']);
     const expiry = new Date(Date.parse(clock) + 86400000)
       .toISOString()
       .replace('.000Z', 'Z');
     const [, collection, resource, action, child] = url.split('/');
     if (collection === 'inquiries' && !resource) {
-      inquiries.add(body.id);
-      const href = `/inquiries/${body.id}`;
+      inquiries.add(id);
+      const href = `/inquiries/${id}`;
       created(
         href,
-        { ...body, started_at: clock, expired_at: expiry },
+        { ...body, id, started_at: clock, expired_at: expiry },
         {
           'propose-quotation': `${href}/quotations`,
         },
@@ -159,10 +165,10 @@ export async function withPaymentServer<T>(
       inquiries.has(resource!) &&
       !child
     ) {
-      const href = `/quotations/${body.id}`;
+      const href = `/quotations/${id}`;
       created(
         href,
-        { ...body, started_at: clock, expired_at: expiry },
+        { ...body, id, started_at: clock, expired_at: expiry },
         {
           'sign-agreement': `${procurementUrl}${href}/agreements`,
         },
@@ -171,15 +177,15 @@ export async function withPaymentServer<T>(
       (collection === 'agreements' && !resource) ||
       (collection === 'quotations' && action === 'agreements' && !child)
     ) {
-      agreements.add(body.id);
+      agreements.add(id);
       created(
-        '/agreements/' + body.id,
+        '/agreements/' + id,
         {
-          id: body.id,
+          id,
           signed_at: fault === 'clock' ? '2000-01-01T00:00:00Z' : clock,
           ...(fault === 'extra-field' && { extra: true }),
         },
-        { 'request-payment': `/agreements/${body.id}/payments` },
+        { 'request-payment': `/agreements/${id}/payments` },
       );
     } else if (
       collection === 'agreements' &&
@@ -187,8 +193,8 @@ export async function withPaymentServer<T>(
       action === 'payments' &&
       !child
     ) {
-      const href = `/payment-requests/${body.id}`;
-      const value = { ...body, started_at: clock, expired_at: expiry };
+      const href = `/payment-requests/${id}`;
+      const value = { ...body, id, started_at: clock, expired_at: expiry };
       payments.set(href, {
         value,
         contract: `/agreements/${resource}`,
@@ -212,11 +218,11 @@ export async function withPaymentServer<T>(
       }
       const payment = payments.get(`/payment-requests/${resource}`)!;
       const value = {
-        id: body.id,
+        id,
         confirmed_at: clock,
         total_amount: payment.total + (fault === 'amount' ? 1 : 0),
       };
-      const href = `/payment-confirmations/${body.id}`;
+      const href = `/payment-confirmations/${id}`;
       payment.result = href;
       results.set(href, value);
       created(href, value);

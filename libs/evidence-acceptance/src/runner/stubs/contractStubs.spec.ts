@@ -90,14 +90,26 @@ it('handles unscripted HTTP commands in causal order and rechecks guards, roles 
       const create = routes.find(
         (r) => r.purpose === 'sign' && !r.path.includes('{'),
       )!.path;
-      const open = routes
-        .find((r) => r.purpose === 'request')!
-        .path.replace(/\{[^{}]+\}/gu, 'agreement');
-      const input = { id: 'probe', quantity: 2, unit_price: 7 };
-      expect((await call(open, request!.actorRef, input)).status).toBe(404);
+      const entrance = routes.find((r) => r.purpose === 'request')!.path;
+      const input = { quantity: 2, unit_price: 7 };
       expect(
-        (await call(create, contract!.actorRef, { id: 'agreement' })).status,
-      ).toBe(201);
+        (
+          await call(
+            entrance.replace('{contractId}', 'missing'),
+            request!.actorRef,
+            input,
+          )
+        ).status,
+      ).toBe(404);
+      expect(
+        await (await call(create, contract!.actorRef, { id: 'hack' })).json(),
+      ).toMatchObject({ code: 'input.forbiddenField' });
+      const signed = await call(create, contract!.actorRef, {});
+      expect(signed.status).toBe(201);
+      const id = field(await signed.json(), 'id');
+      if (typeof id !== 'string')
+        throw new Error('Missing generated contract ID');
+      const open = entrance.replace('{contractId}', id);
       expect((await call(open, contract!.actorRef, input)).status).toBe(403);
       expect(
         await (
@@ -114,14 +126,11 @@ it('handles unscripted HTTP commands in causal order and rechecks guards, roles 
       expect(
         (
           await call(target, receipt!.actorRef, {
-            id: 'received',
             total_amount: 999,
           })
         ).status,
       ).toBe(422);
-      const confirmed = await call(target, receipt!.actorRef, {
-        id: 'received',
-      });
+      const confirmed = await call(target, receipt!.actorRef, {});
       expect(await confirmed.json()).toMatchObject({ total_amount: 14 });
       const closed = await read();
       expect(closed).toMatchObject({ requestState: 'completed' });

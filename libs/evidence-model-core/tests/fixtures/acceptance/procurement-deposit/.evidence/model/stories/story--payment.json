@@ -55,7 +55,6 @@
       },
       "expectedStatus": 422,
       "inputs": {
-        "id": "rejected-001",
         "total_amount": 1
       },
       "expect": {

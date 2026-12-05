@@ -5,6 +5,7 @@ import { checks } from './assertions.js';
 import {
   addressExpression,
   addressKey,
+  boundValueExpression,
   readAddress,
   responseExpression,
   type LinkedNavigation,
@@ -77,6 +78,7 @@ export function renderBruno(
     );
     // Bru runtime variables are collection-wide; every flow owns a unique namespace.
     const variables = new Map<string, string>();
+    const evidenceIds = new Map<string, string>();
     const seedValues = new Map<string, unknown>(
       flow.domainSeeds.flatMap(({ values, captures }) =>
         entries(captures).map(
@@ -147,6 +149,8 @@ export function renderBruno(
             )
           : '';
       const script: string[] = [];
+      const body = boundValueExpression(step.inputs, evidenceIds, step.ref);
+      if (body !== undefined) script.push(`req.setBody(${body});`);
       if (navigation.kind !== 'entry') {
         const rel =
           navigation.kind === 'follow-location'
@@ -219,6 +223,16 @@ export function renderBruno(
         for (const { navigation, variable } of linkCaptures.values())
           captures.push(`${variable}: ${addressExpression(navigation)}`);
       }
+      const assertionIds = new Map(evidenceIds);
+      if (step.generatedId !== undefined) {
+        const variable = `identity_${flowIndex + 1}_${stepIndex + 1}`;
+        captures.push(`${variable}: res.body?.id`);
+        evidenceIds.set(
+          step.generatedId,
+          `bru.getVar(${JSON.stringify(variable)})`,
+        );
+        assertionIds.set(step.generatedId, 'res.body?.id');
+      }
       files[brunoRequestPath(flowIndex, stepIndex, step.ref)] = file(
         block('meta', [
           `name: ${singleLine(step.ref, 'step name', step.ref)}`,
@@ -243,7 +257,7 @@ export function renderBruno(
             ]),
         ...(script.length ? [block('script:pre-request', script)] : []),
         ...(captures.length ? [block('vars:post-response', captures)] : []),
-        ...checks(step, mediaType),
+        ...checks(step, mediaType, assertionIds),
         block('settings', [
           'followRedirects: false',
           `timeout: ${options.timeoutMs ?? 5000}`,

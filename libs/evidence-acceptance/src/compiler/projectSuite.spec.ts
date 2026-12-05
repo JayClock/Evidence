@@ -53,6 +53,14 @@ describe('native story acceptance projection', () => {
     expect(steps[2]!.assertions['$["total_amount"]']).toBe(500);
     expect(steps[2]!.inputs).not.toHaveProperty('total_amount');
     expect(steps[2]!.inputs).not.toHaveProperty('confirmed_at');
+    expect(steps[2]!.inputs).toEqual({});
+    expect(steps[2]).toMatchObject({
+      generatedId: 'confirmation-001',
+      assertions: { '$["id"]': 'confirmation-001' },
+    });
+    expect(steps.every(({ inputs }) => !Object.hasOwn(inputs, 'id'))).toBe(
+      true,
+    );
     expect(Object.values(steps[1]!.captures)).toContain('$.id');
     expect(steps[2]!.parameters.paymentRequestId).toBeDefined();
     expect(model).toEqual(before);

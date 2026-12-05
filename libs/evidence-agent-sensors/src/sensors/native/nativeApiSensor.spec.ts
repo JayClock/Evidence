@@ -6,7 +6,10 @@ import { checkNativeApiSensor } from './nativeApiSensor.js';
 import { runNativeSensors } from './nativeSensors.js';
 import { finalizeSensorReport } from '../sensorReport.js';
 
-import { selectAllRoutes } from '@evidence-poc/evidence-api/testing';
+import {
+  createAcceptanceModel,
+  selectAllRoutes,
+} from '@evidence-poc/evidence-api/testing';
 const model = async () =>
   (
     await readModelRoot(
@@ -20,6 +23,19 @@ const model = async () =>
   ).document;
 
 describe('API sensor', () => {
+  it('reports a generated ID in the snapshot without marking it as request input', async () => {
+    const currentDocument = createAcceptanceModel();
+    const { snapshot } = await checkNativeApiSensor({ currentDocument });
+    const route = snapshot.routes.find(({ purpose }) => purpose === 'confirm')!;
+    expect(route.fields.map(({ name }) => name)).not.toContain('id');
+    expect(route.serviceIds).toEqual([
+      expect.objectContaining({
+        name: 'id',
+        reason: 'service-id',
+        required: true,
+      }),
+    ]);
+  });
   it('carries derived-to-input drift from unsaved models through draft and release diagnostics', async () => {
     const baseDocument = await model();
     baseDocument.entities

@@ -79,8 +79,8 @@ it('signs the same renovation contract from a revised design, a standalone packa
     )?.[0],
   );
   expect(selected.inputs).toMatchObject({
-    design_brief_id: step(custom, 'custom-design#brief').inputs.id,
-    selected_offer_id: proposals[1]!.inputs.id,
+    design_brief_id: step(custom, 'custom-design#brief').generatedId,
+    selected_offer_id: proposals[1]!.generatedId,
   });
   expect(document.relationships).toContainEqual(
     expect.objectContaining({
@@ -237,7 +237,7 @@ it('carries actual unloading time through signoff, settlement and invoicing in b
     );
     const settle = step(journey, `${id}#settle`);
     expect(settle.inputs.signoff_id).toBe(
-      step(journey, `${id}#signed`).inputs.id,
+      step(journey, `${id}#signed`).generatedId,
     );
     expect(settle.assertions).toMatchObject({
       '$["penalty_minor"]': 85000 - net,

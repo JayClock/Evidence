@@ -11,12 +11,14 @@ import type { SuiteFlow, SuiteStep } from '../../compiler/types.js';
 import { domainSeedResourceId } from '../../pathValues.js';
 import { field, webUrl } from '../httpNavigation.js';
 import type { StubContracts } from './loadStubContracts.js';
+import { bindEvidenceIds } from '../../suite/evidenceIds.js';
 
 /** Each HTTP request replays its flow step's clock, capability results and causal captures. */
 export async function startContractStubs(
   contracts: StubContracts,
   flow: SuiteFlow,
   destination: (step: SuiteStep) => string = (step) => step.contextRef,
+  evidenceIds: ReadonlyMap<string, string> = new Map(),
 ) {
   const source = contracts.values().next().value;
   const fixtures = new AsyncLocalStorage<
@@ -112,7 +114,10 @@ export async function startContractStubs(
                 step.route.method === req.method &&
                 step.route.path === route.path &&
                 step.actingRoleRef === role &&
-                jsonValuesEqual(step.inputs, body),
+                jsonValuesEqual(
+                  bindEvidenceIds(step.inputs, evidenceIds),
+                  body,
+                ),
             );
             const step =
               candidates.find(
@@ -132,21 +137,19 @@ export async function startContractStubs(
                   ? 'input.forbiddenField'
                   : 'input.invalid',
               });
-            const response = fixtures.run(step?.capabilityResults ?? {}, () =>
-              dispatcher.handle({
-                method: route.method,
-                path,
-                asOf,
-                headers: { 'x-evidence-role': role },
-                body,
-                parentInstanceIds: step ? parents(step) : [],
-                injectedInstanceId:
-                  typeof field(body, 'id') === 'string'
-                    ? String(field(body, 'id'))
-                    : typeof expectedId === 'string'
-                      ? expectedId
-                      : undefined,
-              }),
+            const response = fixtures.run(
+              bindEvidenceIds(step?.capabilityResults ?? {}, evidenceIds),
+              () =>
+                dispatcher.handle({
+                  method: route.method,
+                  path,
+                  asOf,
+                  headers: { 'x-evidence-role': role },
+                  body,
+                  parentInstanceIds: step ? parents(step) : [],
+                  injectedInstanceId:
+                    typeof expectedId === 'string' ? expectedId : undefined,
+                }),
             );
             if (step && response.status < 300 && response.headers.Location) {
               const created = runtime.instances().at(-1);
@@ -185,13 +188,13 @@ export async function startContractStubs(
       const id =
         typeof field(value, 'id') === 'string'
           ? String(field(value, 'id'))
-          : step.ref;
+          : decodeURIComponent(pathname.split('/').at(-1)!);
       const result = runtime.dispatch({
         entityRef: route.entityRef,
         parentInstanceIds: parents(step),
         actingRoleRef: step.actingRoleRef,
         asOf: step.asOf,
-        callerInputs: step.inputs,
+        callerInputs: bindEvidenceIds(step.inputs, evidenceIds),
         injectedInstanceId: id,
         injectedCapabilityResults: exampleCapabilityResults(
           route.capabilities,

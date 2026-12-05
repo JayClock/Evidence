@@ -7,6 +7,7 @@ import {
   createDomainGraph,
   deriveExampleValues,
   exampleCapabilityResults,
+  storyStepInstanceId,
   storyResponseAssertions,
 } from '@evidence-poc/evidence-model-core';
 import {
@@ -205,6 +206,12 @@ export function projectStory(
       if (!fields.has(name))
         compilerFail(ref, `unknown example attribute '${name}'`);
     const values = structuredClone(test.values);
+    const instanceIdForWrite = storyStepInstanceId(ref, test.values);
+    const generatedId =
+      positive && route.method === 'POST' && route.serviceIds.length
+        ? instanceIdForWrite
+        : undefined;
+    if (generatedId !== undefined) values.id = generatedId;
     const upstreamRefs = ancestors(dependencies);
     const upstream = upstreamRefs.flatMap((ref) => cases.get(ref) ?? []);
     const rules: RuleAST[] = route.derived.map((field) => {
@@ -296,7 +303,7 @@ export function projectStory(
         callerInputs: inputs,
         asOf: test.asOf,
         parentInstanceIds,
-        injectedInstanceId: ref,
+        injectedInstanceId: instanceIdForWrite,
         injectedCapabilityResults: capabilityResults,
       });
       if (
@@ -345,6 +352,7 @@ export function projectStory(
       actingRoleRef: test.actorRef,
       status,
       ...((status === 201 || status === 202) && { requiresLocation: true }),
+      ...(generatedId !== undefined && { generatedId }),
       ...(hasRepresentation(status)
         ? requirementsOf(navigation, format)
         : { requiredLinkRels: [] }),
