@@ -20,11 +20,13 @@ export {
   collectCelCandidates,
   derivationRuleOf,
   timeoutExpressionFor,
+  validateTypedValue,
+} from '@evidence-poc/evidence-cel';
+export {
   isTimestampText,
   jsonValuesEqual,
   normalizeJsonValue,
-  validateTypedValue,
-} from '@evidence-poc/evidence-cel';
+} from '@evidence-poc/evidence-schema';
 export {
   evaluateScenario,
   createInteractiveScenarioSession,

@@ -2,13 +2,13 @@ import {
   analyzeCelExpression,
   bindingsForAliases,
   collectCelCandidates,
-  jsonValuesEqual,
 } from '@evidence-poc/evidence-cel';
 import { uniqueId } from '@evidence-poc/evidence-ingestion';
 import {
   findAttribute,
   isCapabilityRole,
   isEvidenceEntity,
+  jsonValuesEqual,
   validateAttributeSource,
   type BindKeyDataSourceInput,
   type DomainModelDocument,

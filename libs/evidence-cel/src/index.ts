@@ -29,10 +29,11 @@ export {
   collectCelCandidates,
   derivationRuleOf,
 } from './celCandidates.js';
+export { validateTypedValue } from './typedValues.js';
+/** @deprecated Import from '@evidence-poc/evidence-schema' directly. */
 export {
   isTimestampText,
   jsonValuesEqual,
   normalizeJsonValue,
-  validateTypedValue,
-} from './typedValues.js';
+} from '@evidence-poc/evidence-schema';
 export { completionExpressionFor } from './fulfillmentTime.js';

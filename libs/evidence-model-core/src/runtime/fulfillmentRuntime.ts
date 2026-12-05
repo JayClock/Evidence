@@ -1,12 +1,10 @@
-import {
-  isTimestampText,
-  validateTypedValue,
-} from '@evidence-poc/evidence-cel';
+import { validateTypedValue } from '@evidence-poc/evidence-cel';
 import {
   domainHierarchy,
   isAttributeSourceReference,
   isCreatableDomainParticipant,
   isFulfillmentRequest,
+  isTimestampText,
   timeAttributeOf,
   type DomainModelDocument,
   type EntityAST,

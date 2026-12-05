@@ -1,6 +1,6 @@
-import { jsonValuesEqual } from '@evidence-poc/evidence-cel';
 import {
   canonicalStepRef,
+  jsonValuesEqual,
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
 import {

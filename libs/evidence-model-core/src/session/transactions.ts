@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { jsonValuesEqual } from '@evidence-poc/evidence-cel';
 import {
+  jsonValuesEqual,
   ModelPatchRequestSchema,
   type DomainModelDocument,
   type JsonPatchOperation,

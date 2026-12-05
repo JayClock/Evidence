@@ -1,6 +1,7 @@
-import type {
-  DomainModelDocument,
-  RuleAST,
+import {
+  isTimestampText,
+  type DomainModelDocument,
+  type RuleAST,
 } from '@evidence-poc/evidence-schema';
 import { EvaluationError } from '@marcbachmann/cel-js';
 import { resolveCelReference, walkCelAst } from './celAst.js';
@@ -10,7 +11,7 @@ import {
   type CompiledCel,
 } from './celEvaluator.js';
 import { UnsignedInt, parse } from '@marcbachmann/cel-js/evaluator';
-import { isTimestampText, validateTypedValue } from './typedValues.js';
+import { validateTypedValue } from './typedValues.js';
 
 const parseDuration = parse('duration(value)');
 

@@ -16,10 +16,12 @@ import {
 } from '@evidence-poc/evidence-api';
 import {
   createFulfillmentRuntime,
-  jsonValuesEqual,
   exampleCapabilityResults,
 } from '@evidence-poc/evidence-model-core';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import {
+  jsonValuesEqual,
+  type DomainModelDocument,
+} from '@evidence-poc/evidence-schema';
 import {
   checkWorkspacePath,
   contextContractPath,

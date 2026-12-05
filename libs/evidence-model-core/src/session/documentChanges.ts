@@ -1,5 +1,7 @@
-import { jsonValuesEqual } from '@evidence-poc/evidence-cel';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import {
+  jsonValuesEqual,
+  type DomainModelDocument,
+} from '@evidence-poc/evidence-schema';
 
 import type { EntityIdentity } from '../mutations/entityMutations.js';
 

@@ -1,12 +1,14 @@
 import {
-  isTimestampText,
   buildRouteAddresses,
   type FactInstance,
   type DispatchCommand,
   type CapabilityRef,
   type FulfillmentRuntime,
 } from '@evidence-poc/evidence-model-core';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import {
+  isTimestampText,
+  type DomainModelDocument,
+} from '@evidence-poc/evidence-schema';
 import { allowedCallerRoleRefs } from '../delivery/addressing.js';
 import { SHARED_REQUEST_IDS, type DeliveryRoute } from '../delivery/routes.js';
 import {

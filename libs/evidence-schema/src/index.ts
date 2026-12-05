@@ -18,7 +18,12 @@ export {
   type ValueType,
 } from './primitives/valueTypes.js';
 export { HTTP_VALUE_SCHEMAS } from './primitives/httpValueSchemas.js';
-export { isJsonValue } from './primitives/json.js';
+export {
+  isJsonValue,
+  isTimestampText,
+  jsonValuesEqual,
+  normalizeJsonValue,
+} from './primitives/json.js';
 export {
   compactCanonicalJson,
   prettyCanonicalJson,

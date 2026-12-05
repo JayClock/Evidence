@@ -1,11 +1,11 @@
 import {
   isFulfillmentConfirmation,
+  isTimestampText,
   timeAttributeOf,
   type RuleAST,
 } from '@evidence-poc/evidence-schema';
 import {
   evaluateRuleOnExample,
-  isTimestampText,
   validateTypedValue,
 } from '@evidence-poc/evidence-cel';
 import {

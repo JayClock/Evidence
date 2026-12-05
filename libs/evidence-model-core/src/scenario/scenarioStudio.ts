@@ -1,10 +1,10 @@
 import {
   isCreatableDomainParticipant,
   isStoryWorkObject,
+  jsonValuesEqual,
   type DomainModelDocument,
   type StoryStepAST,
 } from '@evidence-poc/evidence-schema';
-import { jsonValuesEqual } from '@evidence-poc/evidence-cel';
 import { createDomainGraph, type DomainGraph } from '../model/graph.js';
 import { parseResponsePath } from './responsePath.js';
 import { fieldFor } from '../delivery/fieldOrigin.js';

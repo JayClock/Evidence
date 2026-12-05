@@ -1,6 +1,6 @@
-import { jsonValuesEqual } from '@evidence-poc/evidence-cel';
 import {
   isCapabilityRole,
+  jsonValuesEqual,
   type CapabilityOperationAST,
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
