@@ -452,7 +452,7 @@ const definitions = [
     name: 'bind_key_data_source',
     label: '确定字段来源',
     description:
-      '补充已确认的字段来源，包括本身产出、申请输入、合同参数、领域属性、前序凭证、能力操作输出或 CEL 规则。来源未知时可清除当前决定。',
+      '登记关键数据及来源。绑定能力输出时使用 direct 决策及 capability-output 来源；新字段设置 decision.createFromOutput=true，自动继承输出的名称含义、类型及必填性。也支持申请输入、结果事实、合同参数、领域属性、前序凭证、CEL 规则及清除来源。',
     channel: 'dual',
     inputSchema: BindKeyDataSourceInputSchema,
     apply: bindKeyDataSourceMutator,

@@ -184,11 +184,16 @@ export const createEvidenceTools = (
     name: TOOL_NAMES.getCanvasFocusContext,
     title: '读取画布选区的业务上下文',
     description:
-      '读取本轮选区，或指定 nodeRefs / edgeRef。选中边界角色时返回能力契约及字段绑定；选中一张凭证时返回字段来源及派生公式。',
+      '读取本轮选区的业务上下文、关系和候选算子。查单个角色或凭证时传 nodeRefs: [UUID]，edgeRef 留空。选中边界角色可查看操作契约及字段绑定，选中凭证可查看字段来源及派生公式。',
     inputSchema: z
       .object({
-        nodeRefs: EntityIdSchema.array().min(1).optional(),
-        edgeRef: DomainIdSchema.optional(),
+        nodeRefs: EntityIdSchema.array()
+          .min(1)
+          .nullish()
+          .describe('节点 UUID，读取关系或当前选区时留空。'),
+        edgeRef: DomainIdSchema.nullish().describe(
+          '关系 ID，读取节点或当前选区时留空。',
+        ),
       })
       .strict(),
     annotations: READ_ONLY,
@@ -202,7 +207,10 @@ export const createEvidenceTools = (
       return canvasFocus(
         document,
         selection ?? { kind: 'none' },
-        input,
+        {
+          nodeRefs: input.nodeRefs ?? undefined,
+          edgeRef: input.edgeRef ?? undefined,
+        },
         whatIf,
       );
     },

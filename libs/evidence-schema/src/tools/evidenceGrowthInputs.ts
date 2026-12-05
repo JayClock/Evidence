@@ -187,7 +187,16 @@ export const BindKeyDataSourceInputSchema = z
     decision: z.discriminatedUnion('kind', [
       z.object({ kind: z.literal('unknown') }).strict(),
       z
-        .object({ kind: z.literal('direct'), source: AttributeSourceSchema })
+        .object({
+          kind: z.literal('direct'),
+          source: AttributeSourceSchema,
+          createFromOutput: z
+            .boolean()
+            .optional()
+            .describe(
+              '能力输出绑定到新字段时设为 true，按输出定义建立字段并登记关键数据。',
+            ),
+        })
         .strict(),
       z
         .object({

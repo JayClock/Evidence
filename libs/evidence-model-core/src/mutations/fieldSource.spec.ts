@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { AttributeSource } from '@evidence-poc/evidence-schema';
 import { buildKeyDataLedger } from '../keyData/keyDataLedger.js';
 import { createModelSession } from '../session/createModelSession.js';
-import { createProcurementModel } from '../testing/modelFixture.js';
+import {
+  createCapabilityModel,
+  createProcurementModel,
+} from '../testing/modelFixture.js';
 import { analyzeTraceability } from '../validation/traceability.js';
 import { bindKeyDataSourceMutator } from './fieldSource.js';
 
@@ -36,6 +39,55 @@ const publisherPrice = {
 } as const;
 
 describe('bind_key_data_source', () => {
+  it('creates an optional field from a declared output and rolls back its binding with one undo', () => {
+    const model = createCapabilityModel();
+    const role = model.entities.find((e) => e.key === 'role.pricing');
+    if (role?.category !== 'role') throw new Error('Missing pricing role');
+    const operation = role.capabilities![0]!;
+    operation.outputs.push({
+      ...operation.outputs[0]!,
+      name: 'fee',
+      required: false,
+    });
+    const evidenceRef = model.entities.find(
+      (e) => e.category === 'evidence' && e.kind === 'contract',
+    )!.id;
+    const source = {
+      kind: 'capability-output',
+      roleRef: role.id,
+      operation: operation.name,
+      output: 'fee',
+    } as const;
+    const session = createModelSession({ document: model });
+    const bind = (output: string) =>
+      session.dispatch({
+        operator: 'bind_key_data_source',
+        input: {
+          evidenceRef,
+          attribute: 'fee_minor',
+          decision: {
+            kind: 'direct',
+            source: { ...source, output },
+            createFromOutput: true,
+          },
+        },
+      });
+    expect(() => bind('missing')).toThrow();
+    expect(session.getDocument()).toEqual(model);
+    bind('fee');
+    expect(
+      session.getGraph().attribute(evidenceRef, 'fee_minor'),
+    ).toMatchObject({
+      valueType: 'int',
+      required: false,
+      keyData: true,
+      source,
+    });
+    bind('fee');
+    expect(session.undo()).toBe(true);
+    expect(session.getDocument()).toEqual(model);
+  });
+
   it.each([
     [{ kind: 'request-input' }, 'Fulfillment Request'],
     [{ kind: 'result-fact' }, 'Fulfillment Confirmation'],

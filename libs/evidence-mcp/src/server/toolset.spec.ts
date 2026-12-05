@@ -346,7 +346,7 @@ describe('createEvidenceTools', () => {
       summary: { contracts: 0, fulfillments: 0, entities: 5, rules: 0 },
     });
     const focus = async (id: string) =>
-      JSON.parse((await tool.run({ nodeRefs: [id] })).text);
+      JSON.parse((await tool.run({ nodeRefs: [id], edgeRef: null })).text);
     const unresolved = await focus(draft.id);
     expect(unresolved.evidences).toEqual(
       expect.arrayContaining([

@@ -6,6 +6,8 @@ import {
 } from '@evidence-poc/evidence-cel';
 import { uniqueId } from '@evidence-poc/evidence-ingestion';
 import {
+  findAttribute,
+  isCapabilityRole,
   isEvidenceEntity,
   validateAttributeSource,
   type BindKeyDataSourceInput,
@@ -14,6 +16,7 @@ import {
 import { createDomainGraph } from '../model/graph.js';
 import { analyzeTraceability } from '../validation/traceability.js';
 import { bindDerivedRuleMutator } from './derivationMutations.js';
+import { addAttributeMutator } from './attributeMutations.js';
 import { requireEntity, requireAttribute, fail, modelIds } from './guards.js';
 import { deleteRuleMutator, updateRuleMutator } from './ruleMutations.js';
 import type { OperatorResult } from './operators.js';
@@ -23,9 +26,24 @@ export function bindKeyDataSourceMutator(
   { evidenceRef, attribute, decision }: BindKeyDataSourceInput,
 ): OperatorResult {
   const evidence = requireEntity(draft, evidenceRef);
-  const field = requireAttribute(evidence, attribute);
   if (!isEvidenceEntity(evidence))
     throw new Error('请选择凭证上的关键数据项。');
+  const existing = findAttribute(evidence, attribute);
+  let field = existing;
+  if (decision.kind === 'direct' && decision.createFromOutput && !field) {
+    const { source } = decision;
+    if (source.kind !== 'capability-output')
+      return fail('attribute.source', '只有能力输出能提供新字段的契约。');
+    const role = requireEntity(draft, source.roleRef);
+    const output =
+      isCapabilityRole(role) &&
+      role.capabilities
+        ?.find((op) => op.name === source.operation)
+        ?.outputs.find((o) => o.name === source.output);
+    if (!output) return fail('attribute.source', '找不到指定的能力操作输出。');
+    field = { ...output, name: attribute };
+  }
+  field ??= requireAttribute(evidence, attribute);
   if (decision.kind === 'direct') {
     const entities = new Map(
       draft.entities.map((entity) => [entity.id, entity]),
@@ -43,6 +61,7 @@ export function bindKeyDataSourceMutator(
     );
     if (issue !== null)
       fail('attribute.source', `${evidence.id}#${field.name}: ${issue.reason}`);
+    if (!existing) addAttributeMutator(draft, evidenceRef, field);
   }
 
   if (decision.kind === 'unknown' || decision.kind === 'direct') {

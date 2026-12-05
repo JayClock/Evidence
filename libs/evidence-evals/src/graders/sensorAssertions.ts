@@ -299,6 +299,7 @@ export function gradeSensors(
           ),
       ) ||
       (required !== undefined && field?.required !== required) ||
+      field?.keyData !== true ||
       source?.kind !== 'capability-output' ||
       source.roleRef !== role.id ||
       source.operation !== operation ||

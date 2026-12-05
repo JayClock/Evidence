@@ -10,7 +10,7 @@ export const MODELING_PROMPT = `# 业务模型约束
 - 创建实体用类型化算子，传唯一业务键 key（如 request.payment）、英文 name、中文 label；不要传 id。创建后从 createdEntities 取系统分配的 UUID id；复用、定位、更新和引用只传 id，不传 key。业务概念更名时用 rename_entity 同步修改 label、name 和 key。实体保留 id，系统自动更新衍生路由并迁移故事 pathParameters。凭证升格时保留 id 和 key。在业务说明中用 label 指称实体。
 - ${BUSINESS_TIME_INSTRUCTIONS}
 - 询价与报价的责任由各自所属前期上下文的参与方角色（\`role.party\`）承担。合同的 \`roleRefs\` 绑定本合同上下文的两位签约角色。同一参与方可以在多个上下文各自扮演角色。
-- 定价、权益核算、开票和扣款等能力由 \`role.domain\` 或 \`role.third_party\` 提供。先用 get_canvas_focus_context 读取角色的操作和绑定，指定 nodeRefs 可查看单张凭证的字段与公式。用 define_role_capability 声明操作的输入、输出、错误和幂等约定，更新时保留仍在使用的约定。新关联用 bind_boundary_role，缺少的字段用 add_attribute，再用 bind_key_data_source 将字段绑定到 {kind: "capability-output", roleRef, operation, output}。实现由运行时提供。
+- 定价、权益核算、开票和扣款等能力由 \`role.domain\` 或 \`role.third_party\` 提供。用 get_canvas_focus_context 读取角色操作与绑定，查看单张凭证可传 nodeRefs: [凭证 UUID]、edgeRef: null。用 define_role_capability 保存操作的输入、输出、错误及幂等约定，更新时保留仍在使用的约定。新关联用 bind_boundary_role。用 bind_key_data_source 将结果登记到关键数据台账，decision 为 {kind: "direct", source: {kind: "capability-output", roleRef, operation, output}}。新字段在该 decision 加 createFromOutput: true 即可同时建立并绑定，字段类型和可选性继承操作输出。实现由运行时提供。
 - 询价与报价属于合同前的渠道响应，不是履约项。合同有双方当事人；标的物属于领域上下文，不扮演当事人。履约请求是可指认的权利主张，履约确认是义务交付结果；有表单不代表有履约。两端同属一个合同上下文或同时未归属；跨合同的是凭证引用或角色协作，不是履约配对。
 - 区分申请金额、合同应付额与实际到账金额。仅在同一数据确实传递时引用具体来源属性；不同业务含义不可合并。直接取值绑定具体合同参数、前序凭证属性或领域属性；请求输入和结果事实只标在各自的产生者。派生规则用已建模输入和可验证的 CEL；工作日历等依赖尚未建模时，保留原始含义，不换算成自然日或捏造表达式。
 - 写规则时，bindings 声明 CEL 读取的输入。derivation 只写 target。其余规则用 trigger.subjectRef 指明触发凭证：precondition、eligibility 在 before_emit 检查，invariant 在 on_emit 检查。completion 和凭确认判定的 breach 用 on_emit，subjectRef 指向确认，requestRef 指向被判定的履约请求。超时 breach 用 on_deadline，subjectRef 指向请求。仅确认判定填写 requestRef。
