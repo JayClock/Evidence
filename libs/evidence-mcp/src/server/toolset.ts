@@ -75,7 +75,7 @@ export const TOOL_NAMES = {
 } as const;
 
 const json = (value: unknown): EvidenceToolResult => ({
-  text: JSON.stringify(value, null, 2),
+  text: JSON.stringify(value),
   value,
 });
 
@@ -130,7 +130,7 @@ export const createEvidenceTools = (
     name: TOOL_NAMES.selectedEntity,
     title: '读取画布选中的业务对象',
     description:
-      '返回当前选中对象的完整定义、所属上下文、进出关系、派生规则与成对履约结构，用于“所选即所聊”的追问。',
+      '返回选中对象的完整定义、所属上下文、进出关系、派生规则与成对履约结构。边界角色还会返回消费其输出的凭证 UUID、字段与操作名，可直接用于来源绑定。',
     inputSchema: z.object({}).strict(),
     annotations: READ_ONLY,
     run: async () => json(await client.getSelectedEntity()),

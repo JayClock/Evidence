@@ -166,12 +166,16 @@ const definitions = [
   defineModelOperator({
     name: 'add_attribute',
     label: '添加字段',
-    description: '为指定对象添加字段，可指定插入位置。',
+    description:
+      '为指定对象添加普通字段，可指定插入位置。新建能力输出字段请使用 bind_key_data_source 的 createFromOutput。',
     channel: 'dual',
     inputSchema: z
       .object({
         entityId: EntityIdSchema,
-        attribute: AttributeASTSchema,
+        attribute: AttributeASTSchema.refine(
+          (a) => a.source?.kind !== 'capability-output',
+          '能力输出字段请用 bind_key_data_source，设置 decision.createFromOutput=true。',
+        ),
         index: insertionIndex,
       })
       .strict(),
@@ -375,7 +379,7 @@ const definitions = [
     name: 'define_role_capability',
     label: '定义角色能力',
     description:
-      '按操作名创建或更新领域或第三方角色的输入、输出、错误码及幂等约定。',
+      '按操作名创建或更新领域或第三方角色的输入、输出、错误码及幂等约定。操作输出由 bind_key_data_source 绑定，新增凭证字段时设 decision.createFromOutput=true。',
     channel: 'dual',
     inputSchema: z
       .object({ roleRef: EntityIdSchema, operation: CapabilityOperationSchema })

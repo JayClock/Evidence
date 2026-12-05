@@ -59,6 +59,19 @@ describe('bind_key_data_source', () => {
       output: 'fee',
     } as const;
     const session = createModelSession({ document: model });
+    expect(() =>
+      session.dispatch({
+        operator: 'add_attribute',
+        input: {
+          entityId: evidenceRef,
+          attribute: {
+            ...operation.outputs.at(-1)!,
+            name: 'fee_minor',
+            source,
+          },
+        },
+      }),
+    ).toThrow(/bind_key_data_source/);
     const bind = (output: string) =>
       session.dispatch({
         operator: 'bind_key_data_source',

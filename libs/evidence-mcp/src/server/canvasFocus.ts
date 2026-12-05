@@ -1,5 +1,6 @@
 import {
   buildKeyDataLedger,
+  capabilityBindingsOf,
   createDomainGraph,
   selectedEdgeIdOf,
   selectedNodeIdsOf,
@@ -59,24 +60,6 @@ export function canvasFocus(
   const entity = entities[0];
   const ref = entity?.id ?? null;
   const evidences = document.entities.filter(isEvidenceEntity);
-  const capabilityBindings = [];
-  if (isCapabilityRole(entity)) {
-    for (const evidence of evidences) {
-      for (const { name, source } of evidence.attributes ?? []) {
-        if (
-          source?.kind === 'capability-output' &&
-          source.roleRef === entity.id
-        )
-          capabilityBindings.push({
-            evidenceRef: evidence.id,
-            evidenceLabel: evidence.label,
-            attribute: name,
-            operation: source.operation,
-            output: source.output,
-          });
-      }
-    }
-  }
 
   const context = {
     selection: selection,
@@ -92,7 +75,7 @@ export function canvasFocus(
             attributes: entity.attributes,
             ...(isCapabilityRole(entity) && {
               capabilities: entity.capabilities ?? [],
-              capabilityBindings,
+              capabilityBindings: capabilityBindingsOf(graph, entity.id),
             }),
             ...('contextRef' in entity
               ? { contextRef: entity.contextRef }

@@ -1,4 +1,5 @@
 import {
+  isCapabilityRole,
   isContextEntity,
   isContractContext,
   isEvidenceEntity,
@@ -152,6 +153,24 @@ export function selectionOperators(
   return candidates;
 }
 
+/** Consumers of a role's outputs, including attributes whose names differ from the output. */
+export function capabilityBindingsOf(graph: DomainGraph, roleRef: string) {
+  const bindings = [];
+  for (const evidence of graph.entities().filter(isEvidenceEntity)) {
+    for (const { name, source } of evidence.attributes ?? []) {
+      if (source?.kind === 'capability-output' && source.roleRef === roleRef)
+        bindings.push({
+          evidenceRef: evidence.id,
+          evidenceLabel: evidence.label,
+          attribute: name,
+          operation: source.operation,
+          output: source.output,
+        });
+    }
+  }
+  return bindings;
+}
+
 /** The current entity, including its surrounding business relationships. */
 export const selectedEntityDetails = (
   graph: DomainGraph,
@@ -171,6 +190,9 @@ export const selectedEntityDetails = (
 
   return {
     entity,
+    ...(isCapabilityRole(entity) && {
+      capabilityBindings: capabilityBindingsOf(graph, entity.id),
+    }),
     attributeName,
     context:
       contextRef === undefined ? null : (graph.getEntity(contextRef) ?? null),
