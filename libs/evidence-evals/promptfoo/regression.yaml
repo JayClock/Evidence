@@ -2,6 +2,7 @@ description: Evidence modeling regression
 prompts: [file://request.txt]
 providers: [file://../dist/promptfoo/evidenceProvider.js]
 sharing: false
+extensions: [file://../dist/promptfoo/matrixReport.js:afterAll]
 evaluateOptions:
   repeat: 3
   maxConcurrency: 2

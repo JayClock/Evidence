@@ -20,6 +20,7 @@ providers:
     label: omit-workflow
     config: { omitPromptSections: [workflow] }
 sharing: false
+extensions: [file://../dist/promptfoo/matrixReport.js:afterAll]
 evaluateOptions:
   maxConcurrency: 2
 defaultTest: file://defaults.yaml

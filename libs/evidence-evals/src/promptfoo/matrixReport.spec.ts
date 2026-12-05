@@ -1,5 +1,6 @@
+import type { GradingResult } from 'promptfoo';
 import { expect, it } from 'vitest';
-import { threeRunRates } from './matrixReport.js';
+import { threeRunRates, topFailureReasons } from './matrixReport.js';
 
 it('counts cases passing any or all three independent trials', () => {
   const trials = [
@@ -24,4 +25,65 @@ it('counts cases passing any or all three independent trials', () => {
       'pass^3': null,
     });
   }
+});
+
+it('groups failed checks by trial and keeps rubric verdicts separate from grader errors', () => {
+  const failed = { pass: false, score: 0, reason: 'Test failed' };
+  const sensor = (reason: string): GradingResult => ({
+    ...failed,
+    reason,
+    assertion: { type: 'javascript', metric: 'Model and trajectory' },
+  });
+  const rubric = (reason: string): GradingResult => ({
+    ...failed,
+    reason,
+    assertion: { type: 'llm-rubric', metric: 'Business response' },
+  });
+  const trial = (...componentResults: GradingResult[]) => ({
+    success: false,
+    gradingResult: { ...failed, componentResults },
+  });
+  expect(
+    topFailureReasons([
+      trial(
+        sensor(
+          'maxTotalTokens: 201000; firstTool: get_canvas_focus_context; noWriteToolsCalled: turn 1; noWriteToolsCalled: turn 2',
+        ),
+        rubric('Missing a recommendation'),
+      ),
+      trial(
+        sensor('firstTool: get_canvas_focus_context; maxTotalTokens: 212000'),
+        rubric('Wrong conclusion'),
+      ),
+      trial({
+        ...rubric('No grader response'),
+        metadata: { graderError: true },
+      }),
+      trial(sensor('firstTool: scan_model_health'), {
+        ...rubric('Passed'),
+        pass: true,
+      }),
+      { ...trial(sensor('Ignored successful trial')), success: true },
+      { success: false },
+    ]),
+  ).toEqual([
+    { reason: 'Business response', failedTrials: 2 },
+    { reason: 'firstTool: get_canvas_focus_context', failedTrials: 2 },
+    { reason: 'maxTotalTokens', failedTrials: 2 },
+    { reason: 'firstTool: scan_model_health', failedTrials: 1 },
+    { reason: 'Grader error', failedTrials: 1 },
+    { reason: 'noWriteToolsCalled', failedTrials: 1 },
+  ]);
+});
+
+it('limits the ranking to ten reasons with ties sorted by reason', () => {
+  const trials = 'LKJIHGFEDCBA'.split('').map((reason) => ({
+    success: false,
+    gradingResult: { pass: false, score: 0, reason },
+  }));
+  expect(topFailureReasons([...trials, trials[0]])).toEqual([
+    { reason: 'L', failedTrials: 2 },
+    ...'ABCDEFGHI'.split('').map((reason) => ({ reason, failedTrials: 1 })),
+  ]);
+  expect(topFailureReasons([])).toEqual([]);
 });

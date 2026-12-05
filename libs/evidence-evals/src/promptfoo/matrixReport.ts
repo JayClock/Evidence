@@ -35,7 +35,40 @@ export function threeRunRates(trials: readonly Trial[]) {
   };
 }
 
-/** @public Promptfoo afterAll hook for the upgrade matrix. */
+export function topFailureReasons(
+  trials: readonly Pick<EvaluateResult, 'success' | 'gradingResult'>[],
+) {
+  const counts = new Map<string, number>();
+  for (const { success, gradingResult } of trials) {
+    if (success || !gradingResult) continue;
+    const reasons = new Set<string>();
+    for (const result of gradingResult.componentResults ?? [gradingResult]) {
+      if (result.pass) continue;
+      if (result.metadata?.graderError) {
+        reasons.add('Grader error');
+      } else if (result.assertion?.type === 'javascript') {
+        // The sensor assertion joins its individual check failures with '; '.
+        for (const reason of result.reason.split('; ')) {
+          const [check] = reason.split(':', 1);
+          const toolCheck = /^(firstTool|requiredTools|forbiddenTools)$/.test(
+            check,
+          );
+          reasons.add(toolCheck ? reason : check);
+        }
+      } else {
+        reasons.add(result.assertion?.metric ?? result.reason);
+      }
+    }
+    for (const reason of reasons)
+      counts.set(reason, (counts.get(reason) ?? 0) + 1);
+  }
+  return [...counts]
+    .sort(([a, aCount], [b, bCount]) => bCount - aCount || a.localeCompare(b))
+    .slice(0, 10)
+    .map(([reason, failedTrials]) => ({ reason, failedTrials }));
+}
+
+/** @public Promptfoo afterAll hook shared by all evaluation suites. */
 export async function afterAll({
   evalId,
   prompts,
@@ -65,12 +98,17 @@ export async function afterAll({
       modelCostUsd: metrics?.cost,
     };
   });
+  const failureReasons = topFailureReasons(results);
   const directory = path.resolve('dist/evals');
   await mkdir(directory, { recursive: true });
   const filename = `${evalId.replaceAll(':', '-')}-models-summary.json`;
   await writeFile(
     path.join(directory, filename),
-    JSON.stringify({ evalId, columns }, null, 2) + '\n',
+    JSON.stringify({ evalId, columns, failureReasons }, null, 2) + '\n',
   );
   console.table(columns);
+  if (failureReasons.length) {
+    console.log('Top 10 assertion failure reasons (failed trials):');
+    console.table(failureReasons);
+  }
 }
