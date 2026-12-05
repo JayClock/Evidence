@@ -593,10 +593,18 @@ describe('EditorScreen', () => {
     const routes = within(
       await screen.findByRole('region', { name: '对象投影接口' }),
     );
-    expect(routes.getByText('POST')).toBeVisible();
+    const table = within(routes.getByRole('table'));
     expect(
-      routes.getByText(/另有 \d+ 条查询接口/).closest('details'),
-    ).not.toHaveAttribute('open');
+      table.getByRole('columnheader', { name: '角色 / 导出' }),
+    ).toBeVisible();
+    expect(
+      table.getByRole('row', {
+        name: /POST.*\/contracts\/\{contractId\}\/requests/,
+      }),
+    ).toBeVisible();
+    expect(table.getAllByRole('row', { name: /GET/ }).length).toBeGreaterThan(
+      0,
+    );
     expect(
       screen.queryByRole('region', { name: '完成本业务所需接口' }),
     ).toBeNull();

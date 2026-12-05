@@ -28,13 +28,92 @@ interface EntityRoutesSectionProps {
   onOpenDelivery?: () => void;
 }
 
-function RouteLine({
-  route,
-  compact = false,
+const tableFrame = 'overflow-hidden rounded-md border border-border bg-surface';
+const tableLayout = 'w-full table-fixed border-collapse text-xs';
+const cell = 'px-2 py-1.5 align-top wrap-anywhere';
+
+function TableHead({ labels }: { labels: readonly string[] }) {
+  return (
+    <thead className="bg-background text-muted-foreground">
+      <tr>
+        {labels.map((label) => (
+          <th
+            key={label}
+            scope="col"
+            className={cn(cell, 'text-left font-medium')}
+          >
+            {label}
+          </th>
+        ))}
+      </tr>
+    </thead>
+  );
+}
+
+function routeOrder(route: DeliveryCandidateRoute) {
+  if (route.method === 'POST') return 2;
+  return route.responseShape === 'collection' ? 0 : 1;
+}
+
+function EndpointTable({
+  routes,
 }: {
-  route: DeliveryCandidateRoute;
-  compact?: boolean;
+  routes: readonly DeliveryCandidateRoute[];
 }) {
+  return (
+    <div className={tableFrame}>
+      <table className={tableLayout}>
+        <colgroup>
+          <col className="w-[18%]" />
+          <col className="w-[56%]" />
+          <col className="w-[26%]" />
+        </colgroup>
+        <TableHead labels={['方式', '路径', '角色 / 导出']} />
+        <tbody>
+          {routes
+            .toSorted((left, right) => routeOrder(left) - routeOrder(right))
+            .map((route) => (
+              <tr
+                key={route.id}
+                className={cn(
+                  'border-t border-border',
+                  !route.selected && 'text-muted-foreground',
+                )}
+              >
+                <td className={cell}>
+                  <Badge variant={route.method === 'POST' ? 'info' : 'outline'}>
+                    {route.method}
+                  </Badge>
+                </td>
+                <td className={cell}>
+                  <code>{route.path}</code>
+                </td>
+                <td className={cell}>
+                  <div className="flex flex-col items-start gap-0.5">
+                    <span>
+                      {route.method === 'POST'
+                        ? '创建 · 写入'
+                        : route.responseShape === 'collection'
+                          ? '主查询 · 列表'
+                          : '详情 · 单条'}
+                    </span>
+                    {route.allowedRoleLabels.length > 0 && (
+                      <span className="text-muted-foreground">
+                        {route.allowedRoleLabels.join('、')}
+                      </span>
+                    )}
+                    {!route.selected && <Badge variant="outline">未导出</Badge>}
+                  </div>
+                </td>
+              </tr>
+            ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function RouteLine({ route }: { route: DeliveryCandidateRoute }) {
   return (
     <div
       className={cn(
@@ -45,15 +124,7 @@ function RouteLine({
       <Badge variant={route.method === 'POST' ? 'info' : 'outline'}>
         {route.method}
       </Badge>
-      <code
-        className={cn(
-          'min-w-0 flex-1 py-0.5',
-          compact ? 'truncate' : 'wrap-anywhere',
-        )}
-        title={compact ? route.path : undefined}
-      >
-        {route.path}
-      </code>
+      <code className="min-w-0 flex-1 py-0.5 wrap-anywhere">{route.path}</code>
       {!route.selected && <Badge variant="outline">未导出</Badge>}
     </div>
   );
@@ -61,24 +132,16 @@ function RouteLine({
 
 function AdditionalReads({
   routes,
-  label,
 }: {
   routes: readonly DeliveryCandidateRoute[];
-  label: string;
 }) {
   if (routes.length === 0) return null;
   return (
     <details>
       <summary className="min-h-6 cursor-pointer rounded py-0.5 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
-        另有 {routes.length} 条{label}
+        另有 {routes.length} 条可选查询端点
       </summary>
-      <ul className="flex flex-col gap-1 ps-2">
-        {routes.map((route) => (
-          <li key={route.id}>
-            <RouteLine route={route} />
-          </li>
-        ))}
-      </ul>
+      <EndpointTable routes={routes} />
     </details>
   );
 }
@@ -499,15 +562,10 @@ export function EntityRoutesSection({
               onSelectNode={onSelectNode}
               onFocusAttribute={onFocusAttribute}
             />
-            <AdditionalReads routes={view.extraReads} label="可选查询端点" />
+            <AdditionalReads routes={view.extraReads} />
           </>
         ) : (
-          <>
-            <div className="rounded bg-surface px-1.5 py-1">
-              <RouteLine route={view.primary} compact />
-            </div>
-            <AdditionalReads routes={view.secondaryReads} label="查询接口" />
-          </>
+          <EndpointTable routes={[view.primary, ...view.secondaryReads]} />
         )}
       </section>
     </Card>

@@ -14,7 +14,10 @@ const request = candidateRoute(reviewRoute('request', 'request'));
 const detail = candidateRoute(
   reviewRoute('status', 'read', { entityLabel: '交付请求' }),
 );
-const list = candidateRoute(reviewRoute('list', 'read'), false);
+const list = candidateRoute(
+  reviewRoute('list', 'read', { responseShape: 'collection' }),
+  false,
+);
 const chip = (name: string, sampleValue: unknown): IoFieldChip => ({
   name,
   label: name,
@@ -104,24 +107,29 @@ describe('EntityRoutesSection', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('shows the primary endpoint and a collapsed query list in the static view', () => {
+  it('shows the static endpoints in one table, with queries first', () => {
     render(
       <EntityRoutesSection
-        view={{ kind: 'static', primary: request, secondaryReads: [list] }}
+        view={{
+          kind: 'static',
+          primary: request,
+          secondaryReads: [detail, list],
+        }}
         hypermediaFormat="hal"
       />,
     );
     const section = within(
       screen.getByRole('region', { name: '对象投影接口' }),
     );
-    expect(section.getByText('POST')).toBeVisible();
-    expect(section.getByText('/request')).toBeVisible();
+    const table = within(section.getByRole('table'));
     expect(
-      section.getByText('另有 1 条查询接口').closest('details'),
-    ).not.toHaveAttribute('open');
-    expect(
-      section.queryByRole('heading', { name: /前置读取|核心提交|结果回查/ }),
-    ).toBeNull();
+      table.getAllByRole('columnheader').map((header) => header.textContent),
+    ).toEqual(['方式', '路径', '角色 / 导出']);
+    const rows = table.getAllByRole('row');
+    expect(rows[1]).toHaveTextContent('GET/list主查询 · 列表采购方未导出');
+    expect(rows[2]).toHaveTextContent('GET/status详情 · 单条');
+    expect(rows[3]).toHaveTextContent('POST/request创建 · 写入');
+    expect(section.queryByRole('radiogroup')).toBeNull();
   });
 
   it('shows the HATEOAS pipeline, conditional transitions, and stale preview', () => {
