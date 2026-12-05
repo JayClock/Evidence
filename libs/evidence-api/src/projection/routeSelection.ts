@@ -16,21 +16,31 @@ export function computeLockedRouteIds(
   routes: readonly DeliveryRoute[],
 ): ReadonlySet<string> {
   const locked = new Set<string>();
-  for (const flow of bindStoryFlowsToRoutes(model, routes)) {
-    for (const { route } of flow.steps) if (route) locked.add(route.id);
-  }
-  // The route builder emits 202 only for asynchronous request/compensation entries.
-  const polls = new Set(
+  const detailByEntity = new Map(
     routes
       .filter(
-        (route) =>
-          locked.has(route.id) &&
-          route.responses.some(({ status }) => status === 202),
+        ({ method, path, itemPath, responseShape }) =>
+          method === 'GET' && path === itemPath && responseShape === 'item',
       )
-      .map((route) => `route.read.${route.entityRef}`),
+      .map(({ entityRef, id }) => [entityRef, id]),
   );
+  const polls = new Set<string>();
+  for (const flow of bindStoryFlowsToRoutes(model, routes)) {
+    for (const { workObjectRef } of flow.fixtures) {
+      const detailId = detailByEntity.get(workObjectRef);
+      if (detailId) locked.add(detailId);
+    }
+    for (const { route } of flow.steps) {
+      if (!route) continue;
+      locked.add(route.id);
+      const detailId = detailByEntity.get(route.entityRef);
+      if (!detailId) continue;
+      locked.add(detailId);
+      if (route.responses.some(({ status }) => status === 202))
+        polls.add(detailId);
+    }
+  }
   if (polls.size) {
-    for (const id of polls) locked.add(id);
     for (const link of weaveHypermedia(model, routes, routes).links)
       if (link.rel === 'ev:result' && polls.has(link.sourceRouteId))
         locked.add(link.targetRouteId);

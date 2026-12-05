@@ -384,7 +384,7 @@ describe('live delivery IPC', () => {
             ]),
           }),
         ]),
-        hypermedia: expect.not.arrayContaining([
+        hypermedia: expect.arrayContaining([
           expect.objectContaining({
             fromRouteId: 'route.read.71b1c7b5-ecf9-58b5-bad3-6e3593bb3f7d',
             toRouteId: id,
@@ -419,7 +419,7 @@ describe('live delivery IPC', () => {
 });
 
 it('persists optional IDs with the draft contracts and compares deselection with the published API', async () => {
-  const { cp, mkdtemp, readFile, realpath, rm } = await import(
+  const { cp, copyFile, mkdtemp, readFile, realpath, rm } = await import(
     'node:fs/promises'
   );
   const { tmpdir } = await import('node:os');
@@ -438,12 +438,18 @@ it('persists optional IDs with the draft contracts and compares deselection with
     const preview = await invoke(value);
     if (!preview.success) throw new Error(preview.error);
     expect(preview.analysis.candidateRoutes).toHaveLength(27);
-    expect(preview.analysis.reviewRoutes).toHaveLength(11);
+    const lockedRoutes = preview.analysis.reviewRoutes.filter(({ id }) =>
+      preview.analysis.candidateRoutes.some(
+        (route) => route.id === id && route.locked,
+      ),
+    );
+    expect(lockedRoutes).toHaveLength(19);
     const internal = preview.analysis.candidateRoutes.find(
       (route) => route.path === '/skus' && !route.locked,
     )!;
     const locked = preview.analysis.candidateRoutes.find(
-      (route) => route.locked,
+      (route) =>
+        route.path === '/commodity-orders/{contractId}' && route.locked,
     )!;
     const write = (selectedOptionalRouteIds: string[], project = rootPath) =>
       handlers.get(EVIDENCE_IPC_CHANNELS.updateDeliverySelection)!(
@@ -471,6 +477,10 @@ it('persists optional IDs with the draft contracts and compares deselection with
     expect(
       JSON.parse(await readFile(contract, 'utf8')).paths['/skus'].get,
     ).toBeDefined();
+    await copyFile(
+      path.join(draft, 'openapi.json'),
+      path.join(draft, 'release/openapi.json'),
+    );
     const stale = await handlers.get(
       EVIDENCE_IPC_CHANNELS.updateDeliverySelection,
     )!(
@@ -487,10 +497,10 @@ it('persists optional IDs with the draft contracts and compares deselection with
     ).toEqual(selected.analysis.selection);
     const minimum = await write([]);
     if (!minimum.success) throw new Error(minimum.error);
-    expect(minimum.analysis.reviewRoutes).toHaveLength(10);
+    expect(minimum.analysis.reviewRoutes).toEqual(lockedRoutes);
     expect(minimum.analysis.diff?.changes).toContainEqual(
       expect.objectContaining({
-        path: '/commodity-orders/{contractId}',
+        path: '/skus',
         level: expect.any(Number),
       }),
     );

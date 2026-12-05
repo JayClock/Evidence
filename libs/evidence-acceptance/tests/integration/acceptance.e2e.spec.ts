@@ -366,7 +366,7 @@ it.each(['hal', 'hal-forms'] as const)(
   },
 );
 
-it('runs both commodity stories over HTTP using only the ten required write operations', async () => {
+it('runs both commodity stories over HTTP using the required writes and canonical reads', async () => {
   const { loadStubContracts } = await import(
     '../../src/runner/stubs/loadStubContracts.js'
   );
@@ -386,11 +386,15 @@ it('runs both commodity stories over HTTP using only the ten required write oper
       tests: true,
       bruno: false,
     });
-  expect(endpointCount).toBe(10);
+  expect(endpointCount).toBe(19);
   const openapi = releaseFiles['openapi.json'];
-  expect(Object.values(JSON.parse(openapi!).paths)).toEqual(
-    Array.from({ length: 10 }, () => ({ post: expect.any(Object) })),
+  const paths = Object.entries<{ get?: unknown; post?: unknown }>(
+    JSON.parse(openapi!).paths,
   );
+  expect(paths.filter(([, operations]) => operations.post)).toHaveLength(10);
+  const reads = paths.filter(([, operations]) => operations.get);
+  expect(reads).toHaveLength(9);
+  expect(reads.some(([path]) => !path.includes('{'))).toBe(false);
   mkdirSync(workspace.delivery, { recursive: true });
   writeOutput(workspace.release, releaseFiles);
   writeOutput(workspace.acceptance, files);

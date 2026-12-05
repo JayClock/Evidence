@@ -3,6 +3,8 @@ import type { HypermediaFormat } from '../hypermedia/format.js';
 import { describe, expect, it } from 'vitest';
 import { fullLifecycleIndex } from '../testing/fixtures.js';
 import { planContextDelivery } from './contextPlan.js';
+import { buildDeliveryRoutes } from '../projection/routes.js';
+import { computeLockedRouteIds } from '../projection/routeSelection.js';
 
 async function planSelectedContexts(
   model: Parameters<typeof planContextDelivery>[0],
@@ -154,9 +156,54 @@ it('publishes anchored business routes when the domain contract is blocked', asy
       entity.contextRef === channel.id,
   );
   const domain = model.entities.find(({ id }) => id === catalog);
-  if (inquiry?.category !== 'evidence' || domain?.category !== 'context')
+  if (
+    inquiry?.category !== 'evidence' ||
+    domain?.category !== 'context' ||
+    product.category !== 'participant'
+  )
     throw new Error('Missing inquiry or domain');
   inquiry.anchorRef = product.id;
+  product.attributes?.push({
+    name: 'id',
+    label: '商品实例',
+    valueType: 'id',
+    required: true,
+    keyData: true,
+    meaning: '商品实例标识',
+  });
+  model.stories.push({
+    type: 'story',
+    kind: 'primary',
+    id: 'catalog-seed',
+    title: '已知商品',
+    fixtures: [
+      {
+        id: 'product',
+        workObjectRef: product.id,
+        values: { id: 'product-1', product_code: 'P-1', name: '样品' },
+      },
+    ],
+    steps: [
+      {
+        id: 'inquiry',
+        sequence: 1,
+        workObjectRef: inquiry.id,
+        actorRef: inquiry.responsibleRoleRef!,
+        activity: '询价',
+        basedOn: ['product'],
+        asOf: '2026-04-01T08:00:00Z',
+        values: {
+          quantity: 1,
+          started_at: '2026-04-01T08:00:00Z',
+          expired_at: '2026-04-02T08:00:00Z',
+        },
+      },
+    ],
+  });
+  const productRead = `route.read.${product.id}`;
+  expect(
+    computeLockedRouteIds(model, buildDeliveryRoutes(model)).has(productRead),
+  ).toBe(true);
   domain.rootRefs = [product.id, '3be815af-fdec-41a3-b099-710c80ba6471'];
   const plan = await planSelectedContexts(model);
   expect(

@@ -12,15 +12,44 @@ const model = createAcceptanceModel();
 const routes = buildDeliveryRoutes(model);
 
 describe('route selection', () => {
-  it('locks story commands and keeps optional addresses stable across selection changes', () => {
+  it('locks story commands and their canonical reads while keeping lists optional', () => {
     const minimum = resolveEffectiveRoutes(model, routes);
+    const commands = minimum.effectiveRoutes.filter(
+      ({ method }) => method === 'POST',
+    );
+    expect(commands.map(({ purpose }) => purpose).sort()).toEqual([
+      'confirm',
+      'request',
+      'sign',
+    ]);
+    for (const route of commands) {
+      expect(minimum.candidateRoutes).toContainEqual({
+        route,
+        locked: true,
+        selected: true,
+      });
+      expect(minimum.candidateRoutes).toContainEqual({
+        route: expect.objectContaining({ method: 'GET', path: route.itemPath }),
+        locked: true,
+        selected: true,
+      });
+    }
     expect(
-      minimum.effectiveRoutes.map((route) => route.purpose).sort(),
-    ).toEqual(['confirm', 'request', 'sign']);
+      minimum.candidateRoutes.filter(
+        ({ route }) => route.responseShape === 'collection',
+      ),
+    ).not.toContainEqual(expect.objectContaining({ locked: true }));
+    const [formerlyOptional] = minimum.effectiveRoutes.filter(
+      ({ method }) => method === 'GET',
+    );
     const optional = minimum.candidateRoutes.find((entry) => !entry.locked)!;
     const selected = buildDelivery(model, undefined, {
       schemaVersion: '1.0',
-      selectedOptionalRouteIds: [optional.route.id, 'retired'],
+      selectedOptionalRouteIds: [
+        formerlyOptional!.id,
+        optional.route.id,
+        'retired',
+      ],
     });
     expect(selected.routes).toEqual(
       routes.filter(
@@ -29,32 +58,35 @@ describe('route selection', () => {
           minimum.effectiveRoutes.includes(route),
       ),
     );
-    expect(selected.diagnostics).toContainEqual(
+    expect(selected.diagnostics).toEqual([
       expect.objectContaining({
         code: 'API_SELECTION_STALE_ROUTE',
         severity: 'warning',
         targetRef: 'retired',
       }),
-    );
+    ]);
   });
-  it('locks polling and canonical result reads only for an asynchronous story request', () => {
+  it('locks the result of an asynchronous story request even when its confirmation is not in the story', () => {
     const asyncModel = structuredClone(model);
+    asyncModel.stories[0]!.steps.pop();
     const request = asyncModel.entities.find(
       (entity) => entity.kind === 'fulfillment_request',
     )!;
     if (request.category === 'evidence') request.asyncAcceptance = true;
-    const locked = computeLockedRouteIds(
-      asyncModel,
-      buildDeliveryRoutes(asyncModel),
-    );
     const confirmation = routes.find((route) => route.purpose === 'confirm')!;
-    expect(locked).toEqual(
-      new Set([
-        ...computeLockedRouteIds(model, routes),
-        `route.read.${request.id}`,
-        `route.read.${confirmation.entityRef}`,
-      ]),
-    );
+    const pollId = `route.read.${request.id}`;
+    const resultId = `route.read.${confirmation.entityRef}`;
+    const candidates = buildDeliveryRoutes(asyncModel);
+    const locked = computeLockedRouteIds(asyncModel, candidates);
+    expect(locked.has(pollId)).toBe(true);
+    expect(locked.has(resultId)).toBe(true);
+    expect(locked.has(confirmation.id)).toBe(false);
+    const syncModel = { ...asyncModel, entities: model.entities };
+    expect(
+      computeLockedRouteIds(syncModel, buildDeliveryRoutes(syncModel)).has(
+        resultId,
+      ),
+    ).toBe(false);
   });
   it('keeps canonical self in representations and removes unpublished navigation targets', () => {
     const snapshot = buildDelivery(model);
@@ -63,9 +95,27 @@ describe('route selection', () => {
       expect(ids.has(edge.sourceRouteId) && ids.has(edge.targetRouteId)).toBe(
         true,
       );
-      expect(edge.rel).not.toBe('self');
     }
     const sign = snapshot.routes.find((route) => route.purpose === 'sign')!;
+    const signDetail = snapshot.routes.find(
+      ({ method, path }) => method === 'GET' && path === sign.itemPath,
+    )!;
+    expect(snapshot.hypermedia).toContainEqual(
+      expect.objectContaining({
+        sourceRouteId: sign.id,
+        targetRouteId: signDetail.id,
+        rel: 'self',
+      }),
+    );
+    const request = snapshot.routes.find(
+      ({ purpose }) => purpose === 'request',
+    )!;
+    expect(snapshot.affordances).toContainEqual(
+      expect.objectContaining({
+        sourceRouteId: signDetail.id,
+        targetRouteId: request.id,
+      }),
+    );
     expect(
       Object.values(
         snapshot.openapi.paths[sign.path]?.post?.responses?.['201']?.content?.[

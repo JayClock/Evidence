@@ -337,7 +337,7 @@ it('diffs each workspace selection independently and detects stale exported byte
   const selection = {
     schemaVersion: '1.0',
     selectedOptionalRouteIds: [
-      'route.read.52edbfe4-97ec-5df6-ad1b-7e418d90d52b',
+      'route.list.52edbfe4-97ec-5df6-ad1b-7e418d90d52b',
     ],
   };
   mkdirSync(original.delivery, { recursive: true });
