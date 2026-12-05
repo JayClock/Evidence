@@ -1,10 +1,10 @@
-import { modelDailyDeadlines } from '../tests/support/dailyDeadlines.js';
-import { withPaymentServer } from '../tests/support/paymentServer.js';
+import { modelDailyDeadlines } from '../support/dailyDeadlines.js';
+import { withPaymentServer } from '../support/paymentServer.js';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { runAcceptanceSuite } from './runner/index.js';
+import { runAcceptanceSuite } from '../../src/runner/index.js';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -14,12 +14,12 @@ import {
 } from '@evidence-poc/evidence-model-io';
 import { executeOperator } from '@evidence-poc/evidence-model-core';
 import { writeOutput } from '@evidence-poc/evidence-api';
-import { renderDeliverables } from './pipelines/renderDeliverables.js';
-import { exportAcceptanceTests } from './pipelines/exportTests.js';
+import { renderDeliverables } from '../../src/pipelines/renderDeliverables.js';
+import { exportAcceptanceTests } from '../../src/pipelines/exportTests.js';
 
 const model = fileURLToPath(
   new URL(
-    '../../evidence-model-core/tests/fixtures/acceptance/procurement/.evidence/model',
+    '../../../evidence-model-core/tests/fixtures/acceptance/procurement/.evidence/model',
     import.meta.url,
   ),
 );
@@ -151,7 +151,7 @@ describe(
     });
     it('keeps the distributed story JSON Schema aligned with authored steps', async () => {
       const schemaPath = new URL(
-        '../../evidence-schema/schemas/story.schema.json',
+        '../../../evidence-schema/schemas/story.schema.json',
         import.meta.url,
       );
       const schema = JSON.parse(readFileSync(schemaPath, 'utf8'));
@@ -368,12 +368,15 @@ it.each(['hal', 'hal-forms'] as const)(
 
 it('runs both commodity stories over HTTP using only the ten required write operations', async () => {
   const { loadStubContracts } = await import(
-    './runner/stubs/loadStubContracts.js'
+    '../../src/runner/stubs/loadStubContracts.js'
   );
-  const { runHttpFlows } = await import('./runner/concurrency.js');
-  const { readAcceptanceSuite } = await import('./suite/io.js');
+  const { runHttpFlows } = await import('../../src/runner/concurrency.js');
+  const { readAcceptanceSuite } = await import('../../src/suite/io.js');
   const example = fileURLToPath(
-    new URL('../../../examples/commodity-rfp/.evidence/model', import.meta.url),
+    new URL(
+      '../../../../examples/commodity-rfp/.evidence/model',
+      import.meta.url,
+    ),
   );
   const { document } = await readModelDirectory(example);
   const workspace = await initializeWorkspace(root, document);

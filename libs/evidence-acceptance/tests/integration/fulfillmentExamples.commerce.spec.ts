@@ -1,0 +1,235 @@
+import { expect, it } from 'vitest';
+import { operationFor } from '@evidence-poc/evidence-api/testing';
+import { projectAcceptanceTests } from '../../src/compiler/projectSuite.js';
+import { loadExample, step } from '../support/fulfillmentExamples.js';
+
+it('signs the same renovation contract from a revised design, a standalone package or a direct agreement', async () => {
+  const { document, flow } = await loadExample('home-renovation');
+  const custom = flow('custom-design');
+  const house = step(custom, 'custom-design#register-house');
+  const brief = step(custom, 'custom-design#brief');
+  expect(house.route).toMatchObject({ purpose: 'register', path: '/houses' });
+  expect(house.captures[brief.parameters.houseId!]).toBe('$.id');
+  const parent = document.stories.find(({ id }) => id === 'custom-design')!;
+  const authoredBrief = parent.steps[0]!;
+  const branch = projectAcceptanceTests(
+    {
+      ...document,
+      stories: [
+        ...document.stories,
+        {
+          type: 'story',
+          id: 'alternative-design',
+          title: '另一版设计',
+          kind: 'breach_branch',
+          forkedFrom: { storyId: parent.id, stepId: authoredBrief.id },
+          steps: [
+            {
+              ...parent.steps[1]!,
+              sequence: 1,
+              basedOn: ['custom-design#brief'],
+            },
+          ],
+        },
+      ],
+    },
+    undefined,
+    'alternative-design',
+  ).flows[0]!;
+  expect(branch.steps[0]).toMatchObject({
+    ref: house.ref,
+    inputs: house.inputs,
+  });
+  expect(branch.steps[0]!.captures[branch.steps[1]!.parameters.houseId!]).toBe(
+    '$.id',
+  );
+  const proposals = custom.steps.filter(
+    ({ route }) => route.entityRef === '60761307-7ffd-5309-b368-86b574eaf818',
+  );
+  expect(proposals.map(({ inputs }) => inputs.revision)).toEqual([1, 2]);
+  expect(proposals[0]!.parameters.briefId).toBe(
+    proposals[1]!.parameters.briefId,
+  );
+  const selected = step(custom, 'custom-design#sign');
+  expect(selected.parameters.designId).toBe(
+    Object.entries(proposals[1]!.captures).find(
+      ([, path]) => path === '$.id',
+    )?.[0],
+  );
+  expect(selected.inputs).toMatchObject({
+    design_brief_id: step(custom, 'custom-design#brief').inputs.id,
+    selected_offer_id: proposals[1]!.inputs.id,
+  });
+  expect(document.relationships).toContainEqual(
+    expect.objectContaining({
+      sourceRef: 'e6be410d-cc32-5ea6-9173-bde42eec7935',
+      targetRef: 'cac2a808-316a-5b13-a943-8b414b06b0f9',
+    }),
+  );
+  for (const [id, path] of [
+    [
+      'custom-design',
+      '/houses/{houseId}/design-briefs/{briefId}/designs/{designId}/renovations',
+    ],
+    ['standard-package', '/packages/{packageId}/renovations'],
+    ['direct-signing', '/renovations'],
+  ] as const) {
+    const journey = flow(id);
+    const sign = step(journey, `${id}#sign`);
+    expect(sign.route).toMatchObject({
+      path,
+      itemPath: '/renovations/{renovationId}',
+    });
+    expect(step(journey, `${id}#started`).assertions['$["crew_code"]']).toBe(
+      'crew-07',
+    );
+    expect(journey.steps.at(-1)?.assertions['$["accepted_scope"]']).toBe(
+      sign.inputs.work_scope,
+    );
+  }
+});
+
+it('signs commodity orders directly and from a quotation while keeping the total server-derived', async () => {
+  const { document, snapshot, flow } = await loadExample('commodity-rfp');
+  for (const [kind, sourceRef, targetRef] of [
+    [
+      'references',
+      '96dffcf3-4679-57fa-b68e-fb7b80619f3d',
+      '01627e19-0787-5fac-bfa8-13a251d8c045',
+    ],
+    [
+      'references',
+      'bbe6000e-09f7-5523-bd9c-5882059d572f',
+      'a9bf96aa-e093-5739-9b85-a667a2946092',
+    ],
+    [
+      'plays_role',
+      '36e49d3e-6388-5e75-81b7-79a716a9d589',
+      'a9bf96aa-e093-5739-9b85-a667a2946092',
+    ],
+    [
+      'references',
+      '097a0739-31bf-554a-8d62-8b3013fdd667',
+      '281dcc88-8da1-5e5d-a4e1-ab5145229dd1',
+    ],
+    [
+      'references',
+      '571aa01c-46b4-5710-8171-3fc0b9dce2c3',
+      '942e3e12-91ff-5c99-8a5d-9e7ca9e33d77',
+    ],
+  ]) {
+    expect(document.relationships).toContainEqual(
+      expect.objectContaining({ kind, sourceRef, targetRef }),
+    );
+  }
+  expect(
+    snapshot.openapi.paths['/dispatch-notes/{noteId}']?.get,
+  ).toBeUndefined();
+  expect(
+    snapshot.openapi.paths['/electronic-invoices/{invoiceId}']?.get,
+  ).toBeUndefined();
+  expect(
+    snapshot.openapi.paths['/commodity-orders/{contractId}']?.get,
+  ).toBeDefined();
+  for (const [id, path, total] of [
+    ['direct-order', '/commodity-orders', 4500],
+    [
+      'order-from-quotation',
+      '/inquiries/{inquiryId}/quotation/commodity-orders',
+      15000,
+    ],
+  ] as const) {
+    const order = flow(id);
+    const sign = step(order, `${id}#sign`);
+    expect(sign.route.path).toBe(path);
+    expect(sign.route.itemPath).toBe('/commodity-orders/{contractId}');
+    expect(sign.assertions['$["total_amount_minor"]']).toBe(total);
+    const input = operationFor(snapshot, sign.route.id).requestBody!.content[
+      'application/json'
+    ]!.schema;
+    expect(input.properties).not.toHaveProperty('total_amount_minor');
+    expect(step(order, `${id}#reject-price-override`)).toMatchObject({
+      status: 422,
+      inputs: { total_amount_minor: 1 },
+    });
+    expect(step(order, `${id}#pay`).assertions['$["payment_proof_id"]']).toBe(
+      `${id}-payment-trace`,
+    );
+    expect(step(order, `${id}#deliver`).assertions).toMatchObject({
+      '$["delivered_quantity"]': sign.inputs.quantity,
+      '$["dispatch_note_id"]': `${id}-dispatch-note`,
+    });
+    const issued = step(order, `${id}#issued`);
+    expect(issued.actingRoleRef).toBe('942e3e12-91ff-5c99-8a5d-9e7ca9e33d77');
+    expect(issued.inputs).not.toHaveProperty('invoiced_minor');
+    expect(issued.assertions).toMatchObject({
+      '$["invoice_number"]': `${id}-invoice`,
+      '$["invoiced_minor"]': total,
+    });
+  }
+  const quoted = flow('order-from-quotation');
+  expect(
+    step(quoted, 'order-from-quotation#quote').assertions[
+      '$["quoted_total_minor"]'
+    ],
+  ).toBe(15000);
+  expect(
+    step(quoted, 'order-from-quotation#inquire').assertions['$["expired_at"]'],
+  ).toBe('2026-07-05T09:00:00Z');
+  expect(
+    step(quoted, 'order-from-quotation#quote').assertions['$["expired_at"]'],
+  ).toBe('2026-07-04T11:00:00Z');
+});
+
+it('carries actual unloading time through signoff, settlement and invoicing in both freight stories', async () => {
+  const { document, flow, evaluate } = await loadExample('freight-dispatch');
+  expect(
+    document.entities.filter((entity) => entity.category === 'participant'),
+  ).toHaveLength(3);
+  expect(
+    document.stories.find(({ id }) => id === 'late-settlement')?.forkedFrom,
+  ).toMatchObject({
+    storyId: 'on-time-settlement',
+    stepId: 'unload',
+    triggerRuleRef: 'rule.late-arrival',
+  });
+  for (const [id, days, net] of [
+    ['on-time-settlement', 0, 85000],
+    ['late-settlement', 2, 80000],
+  ] as const) {
+    const journey = flow(id);
+    expect(step(journey, 'on-time-settlement#matched').actingRoleRef).toBe(
+      'aef1158a-db1d-5eee-baea-614152695b54',
+    );
+    expect(step(journey, `${id}#arrived`).assertions['$["late_days"]']).toBe(
+      days,
+    );
+    const settle = step(journey, `${id}#settle`);
+    expect(settle.inputs.signoff_id).toBe(
+      step(journey, `${id}#signed`).inputs.id,
+    );
+    expect(settle.assertions).toMatchObject({
+      '$["penalty_minor"]': 85000 - net,
+      '$["payable_minor"]': net,
+    });
+    expect(step(journey, `${id}#paid`).assertions['$["paid_minor"]']).toBe(net);
+    expect(
+      step(journey, `${id}#issued`).assertions['$["invoiced_minor"]'],
+    ).toBe(net);
+    expect(
+      journey.steps
+        .filter(({ status }) => status >= 400)
+        .map(({ status }) => status),
+    ).toEqual([422, 409]);
+  }
+  expect(
+    evaluate(
+      'rule.late-deduction',
+      {
+        arrival: { late_days: 40 },
+        bill: { daily_penalty_minor: 2500, freight_minor: 85000 },
+      },
+      '2026-09-15T09:00:00Z',
+    ),
+  ).toBe(85000);
+});

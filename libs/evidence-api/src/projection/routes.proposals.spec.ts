@@ -1,0 +1,157 @@
+import { halLinksFor } from '../hypermedia/weaver.js';
+import { renderOutputs } from '../publish/manifestRenderer.js';
+import { buildSelectedDelivery } from '../testing/selectedRoutes.js';
+import {
+  adaptation,
+  byId,
+  identities,
+  named,
+  proposalRef,
+} from '../../tests/support/domainRoutesFixtures.js';
+import { buildDeliveryRoutes } from './routes.js';
+
+it.each([
+  {
+    shape: 'singleton',
+    max: 1,
+    anchorRef: identities['thing.novel'],
+    anchorPath: '/novels/{novelId}',
+    reverseRel: 'ev:subject',
+    proposalSuffix: '/adaptation-proposal',
+    detailSuffix: '',
+    signingSuffix: '/contract',
+  },
+  {
+    shape: 'collection',
+    max: 'many',
+    anchorRef: identities['thing.novel'],
+    anchorPath: '/novels/{novelId}',
+    reverseRel: 'ev:subject',
+    proposalSuffix: '/adaptation-proposals',
+    detailSuffix: '/{proposalId}',
+    signingSuffix: '/contracts',
+  },
+  {
+    shape: 'collection',
+    max: undefined,
+    anchorRef: 'db942500-8b0d-588a-ab91-4faa999c3afe',
+    anchorPath: '/authors/{authorId}',
+    reverseRel: 'ev:party',
+    proposalSuffix: '/adaptation-proposals',
+    detailSuffix: '/{proposalId}',
+    signingSuffix: '/contracts',
+  },
+] as const)('projects a $shape Proposal anchored to $anchorRef', (example) => {
+  const { shape, max, anchorRef, anchorPath, reverseRel } = example;
+  const snapshot = buildSelectedDelivery(adaptation(anchorRef, max));
+  expect(snapshot.diagnostics).toEqual([]);
+
+  const path = anchorPath + example.proposalSuffix;
+  const itemPath = path + example.detailSuffix;
+  const signPath = itemPath + example.signingSuffix;
+  const post = snapshot.routes.find(
+    (route) => route.path === path && route.method === 'POST',
+  );
+  expect(post).toMatchObject({
+    purpose: 'propose',
+    contextRef: '5b24463f-34c0-5091-ad93-85a003dff382',
+    allowedPartyRoleRefs: ['ba7b2212-79a0-59bb-a1a2-a92c2c2d880b'],
+  });
+  expect(
+    snapshot.routes.find(
+      (route) => route.path === itemPath && route.method === 'GET',
+    ),
+  ).toMatchObject({
+    allowedPartyRoleRefs: ['ba7b2212-79a0-59bb-a1a2-a92c2c2d880b'],
+  });
+  expect(
+    snapshot.routes.find(({ id }) => id === `route.list.${proposalRef}`)?.path,
+  ).toBe(shape === 'collection' ? path : undefined);
+  const links = (id: string) =>
+    halLinksFor(snapshot.hypermedia, snapshot.affordances, `route.read.${id}`);
+  expect(links(anchorRef)).toMatchObject({
+    'ev:propose-adaptation-proposal': { href: path },
+  });
+  expect(links(proposalRef)).toMatchObject({
+    [reverseRel]: [{ href: anchorPath, name: byId.get(anchorRef) }],
+    'ev:sign-contract': { href: signPath },
+  });
+
+  const contractPath = '/contracts/{contractId}';
+  const sign = snapshot.openapi.paths[signPath]?.post;
+  expect(
+    snapshot.routes.find(
+      (route) => route.path === signPath && route.method === 'POST',
+    ),
+  ).toMatchObject({
+    purpose: 'sign',
+    contextRef: '93604415-a0cd-5604-a482-ded24f02fd93',
+  });
+  expect(sign).toMatchObject({
+    responses: {
+      '201': {
+        headers: { Location: { schema: { format: 'uri-reference' } } },
+        content: {
+          'application/hal+json': {
+            schema: expect.any(Object),
+          },
+        },
+      },
+    },
+  });
+  expect(snapshot.openapi.paths[contractPath]?.get).toBeDefined();
+  const fulfillment = snapshot.routes.filter(({ entityRef }) =>
+    [
+      '186b3e07-8be8-5cea-ad93-f899c416d066',
+      '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+    ].includes(entityRef),
+  );
+  expect(fulfillment.length).toBeGreaterThan(1);
+  for (const route of fulfillment) {
+    expect(route.path.startsWith(`${contractPath}/`)).toBe(true);
+  }
+
+  const outputs = renderOutputs(snapshot);
+  expect(JSON.parse(outputs['topology.json'])).toMatchObject({
+    links: expect.arrayContaining([
+      expect.objectContaining({
+        kind: 'subject',
+        viaRef: anchorRef,
+        from: '5b24463f-34c0-5091-ad93-85a003dff382',
+        to: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
+      }),
+    ]),
+  });
+  const contractService = JSON.parse(
+    outputs['contexts/93604415-a0cd-5604-a482-ded24f02fd93/openapi.json'],
+  );
+  expect(contractService.paths[signPath]?.post).toEqual(sign);
+});
+
+it('allocates declared anchored Proposals outside the top-level namespace', () => {
+  const document = adaptation(identities['thing.novel']!);
+  const channel = document.entities.find(
+    ({ id }) => id === '5b24463f-34c0-5091-ad93-85a003dff382',
+  );
+  if (channel?.category !== 'context') throw new Error('missing channel');
+  const topLevelKey = 'proposal.standard.adaptation-proposal';
+  const topLevelRef = identities[topLevelKey]!;
+  document.entities.push({
+    ...named(topLevelKey),
+    category: 'evidence',
+    kind: 'proposal',
+    contextRef: channel.id,
+  });
+  channel.rootRefs = [proposalRef, topLevelRef];
+  const proposals = () =>
+    buildDeliveryRoutes(document, new Set([channel.id]))
+      .filter(({ purpose }) => purpose === 'propose')
+      .map(({ entityRef, path }) => [entityRef, path]);
+  expect(proposals()).toEqual([
+    [proposalRef, '/novels/{novelId}/adaptation-proposals'],
+    [topLevelRef, '/adaptation-proposals'],
+  ]);
+
+  channel.rootRefs = [topLevelRef];
+  expect(proposals()).toEqual([[topLevelRef, '/adaptation-proposals']]);
+});

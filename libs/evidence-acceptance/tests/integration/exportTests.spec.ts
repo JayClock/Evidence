@@ -10,8 +10,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { writeModelDirectory } from '@evidence-poc/evidence-model-io';
-import { exportAcceptanceTests } from './pipelines/exportTests.js';
-import { suiteManifest } from './suite/schema.js';
+import { exportAcceptanceTests } from '../../src/pipelines/exportTests.js';
+import { suiteManifest } from '../../src/suite/schema.js';
 import { createAcceptanceModel } from '@evidence-poc/evidence-api/testing';
 
 let root: string, modelDirectory: string, out: string;

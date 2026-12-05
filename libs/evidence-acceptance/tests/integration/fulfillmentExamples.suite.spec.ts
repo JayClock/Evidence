@@ -1,0 +1,141 @@
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import { expect, it } from 'vitest';
+import {
+  buildDeterministicWhatIfTriggers,
+  createDomainGraph,
+  createModelSession,
+  createWhatIfScenario,
+  evaluateScenario,
+  evaluateWhatIfTrigger,
+  resolveStoryTraces,
+} from '@evidence-poc/evidence-model-core';
+import { projectAcceptanceTests } from '../../src/compiler/projectSuite.js';
+import { readAcceptanceSuite } from '../../src/suite/io.js';
+import { loadExample, step } from '../support/fulfillmentExamples.js';
+
+it.each([
+  'column-subscription',
+  'commodity-rfp',
+  'freight-dispatch',
+  'home-renovation',
+  'performance-agreement',
+  'sprint-delivery',
+  'video-vip-membership',
+])(
+  'projects immutable evidence and ships a deployment-independent v11 suite for %s',
+  async (name) => {
+    const { document, snapshot, flows } = await loadExample(name);
+    const graph = createDomainGraph(document);
+    for (const story of document.stories) {
+      const gaps = evaluateScenario(document, story.id).flatMap((step) =>
+        step.gaps.map((gap) => `${step.ref}: ${gap}`),
+      );
+      expect(gaps).toEqual([]);
+    }
+    for (const flow of resolveStoryTraces(document, undefined, 'business')) {
+      for (const step of flow.steps.filter(
+        (s) => s.entityKind === 'fulfillment_request',
+      )) {
+        expect(
+          createWhatIfScenario(graph, flow, step).apply().requestState,
+        ).toBe('open');
+        for (const trigger of buildDeterministicWhatIfTriggers(
+          graph,
+          flow,
+          step,
+        ))
+          expect(
+            evaluateWhatIfTrigger(graph, flow, step, trigger).breached,
+          ).toBe(true);
+      }
+    }
+    const published = await readAcceptanceSuite(
+      fileURLToPath(
+        new URL(
+          `../../../../examples/${name}/.evidence/acceptance`,
+          import.meta.url,
+        ),
+      ),
+    );
+    expect(published.hypermediaFormat).toBe('hal');
+    expect(published.flows).toEqual(
+      flows.map((flow) => ({
+        ...flow,
+        steps: flow.steps.map(({ route, ...step }) => ({
+          ...step,
+          route: { method: route.method, path: route.path },
+        })),
+      })),
+    );
+    for (const { steps } of published.flows) {
+      for (const step of steps) {
+        expect(
+          snapshot.contexts.find(({ id }) => id === step.contextRef)?.id,
+        ).toBe(step.contextRef);
+        if (step.navigation.kind === 'entry')
+          expect(path.isAbsolute(step.navigation.path)).toBe(true);
+      }
+    }
+    const entities = new Map(
+      document.entities.map((entity) => [entity.id, entity]),
+    );
+    for (const route of snapshot.routes)
+      expect(entities.get(route.entityRef)?.category).not.toBe('role');
+    const publishedIds = new Set(snapshot.routes.map((route) => route.id));
+    for (const flow of flows)
+      for (const step of flow.steps)
+        expect(publishedIds.has(step.route.id)).toBe(true);
+  },
+);
+
+it('compiles the same authored captures through parent parameter collisions and anchored contract renames', async () => {
+  const { document } = await loadExample('home-renovation');
+  const custom = document.stories.find(({ id }) => id === 'custom-design')!;
+  const [brief, proposal, , sign, start] = custom.steps;
+  const house = brief!.pathParameters!.houseId!;
+  const briefId = { stepRef: brief!.id, jsonpath: '$.id' };
+  proposal!.pathParameters = { houseId: house, briefId };
+  start!.pathParameters = {
+    renovationId: { stepRef: sign!.id, jsonpath: '$.id' },
+  };
+  const session = createModelSession({ document });
+  const rename = (entityId: string, key: string) =>
+    session.dispatch({ operator: 'rename_entity', input: { entityId, key } })
+      .document;
+  const rootId = custom.fixtures![0]!.workObjectRef;
+  for (const [key, parentParam, childParam] of [
+    ['thing.brief', 'briefId', 'itemRfpDesignBriefId'],
+    ['thing.household', 'householdId', 'briefId'],
+  ] as const) {
+    const renamed = rename(rootId, key);
+    const story = renamed.stories.find(({ id }) => id === custom.id)!;
+    expect(story.steps[1]!.pathParameters).toEqual({
+      [parentParam]: house,
+      [childParam]: briefId,
+    });
+    const projected = projectAcceptanceTests(renamed).flows.find(
+      ({ id }) => id === custom.id,
+    )!;
+    const offer = step(projected, `${custom.id}#${proposal!.id}`);
+    expect(offer.route.path).toContain(
+      `{${parentParam}}/design-briefs/{${childParam}}`,
+    );
+    expect(
+      step(projected, `${custom.id}#${brief!.id}`).captures[
+        offer.parameters[childParam]!
+      ],
+    ).toBe('$.id');
+  }
+  const renamed = rename(sign!.workObjectRef, 'contract.remodel');
+  expect(
+    renamed.stories.find(({ id }) => id === custom.id)!.steps[4]!
+      .pathParameters,
+  ).toEqual({ remodelId: { stepRef: sign!.id, jsonpath: '$.id' } });
+  const projected = projectAcceptanceTests(renamed).flows.find(
+    ({ id }) => id === custom.id,
+  )!;
+  expect(step(projected, `${custom.id}#${start!.id}`).route.path).toContain(
+    '/remodels/{remodelId}/',
+  );
+});

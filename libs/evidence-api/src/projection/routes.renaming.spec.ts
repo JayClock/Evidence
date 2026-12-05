@@ -1,0 +1,134 @@
+import { createModelSession } from '@evidence-poc/evidence-model-core';
+import {
+  identities,
+  model,
+  promotion,
+} from '../../tests/support/domainRoutesFixtures.js';
+import { buildDeliveryRoutes } from './routes.js';
+import { resolveEffectiveRoutes } from './routeSelection.js';
+import { bindStoryFlowsToRoutes } from './storyBinding.js';
+
+it('renames a domain party and keeps authored captures, inherited bindings and selected route IDs together', () => {
+  const document = model();
+  const subscriber = document.entities.find(
+    ({ key }) => key === 'party.author',
+  )!;
+  Object.assign(subscriber, {
+    key: 'party.subscriber',
+    name: 'Subscriber',
+    label: '订阅者',
+  });
+  promotion(document, subscriber.id);
+  const capture = { stepRef: 'register', jsonpath: '$.account_number' };
+  const asOf = '2026-01-01T00:00:00Z';
+  const actorRef = identities['role.promoter']!;
+  const brief = {
+    id: 'brief',
+    sequence: 1,
+    activity: '征询',
+    workObjectRef: identities['rfp.promotion']!,
+    asOf,
+    actorRef,
+    basedOn: ['register'],
+    values: {},
+    pathParameters: { subscriberId: capture },
+  };
+  document.stories = [
+    {
+      type: 'story',
+      id: 'main',
+      kind: 'primary',
+      title: '签约',
+      fixtures: [
+        {
+          id: 'register',
+          workObjectRef: subscriber.id,
+          asOf,
+          actorRef,
+          values: {},
+        },
+        {
+          id: 'column',
+          workObjectRef: identities['thing.column']!,
+          asOf,
+          actorRef,
+          values: {},
+          pathParameters: { subscriberId: capture },
+        },
+      ],
+      steps: [brief],
+    },
+    {
+      type: 'story',
+      id: 'late',
+      kind: 'breach_branch',
+      title: '再次征询',
+      forkedFrom: { storyId: 'main', stepId: brief.id },
+      steps: [
+        {
+          ...brief,
+          id: 'retry',
+          basedOn: ['main#brief'],
+          pathParameters: {
+            subscriberId: { ...capture, stepRef: 'main#register' },
+          },
+        },
+      ],
+    },
+  ];
+  const session = createModelSession({ document });
+  const before = buildDeliveryRoutes(document);
+  const register = before.find(
+    (route) =>
+      route.entityRef === subscriber.id && route.purpose === 'register',
+  )!;
+  const list = before.find(
+    (route) =>
+      route.entityRef === subscriber.id &&
+      route.collectionRel === 'ev:subscribers',
+  )!;
+  expect(register.path).toBe('/subscribers');
+  expect(before.find(({ purpose }) => purpose === 'open')?.path).toBe(
+    '/subscribers/{subscriberId}/promotion',
+  );
+  const { document: renamed } = session.dispatch({
+    operator: 'rename_entity',
+    input: {
+      entityId: subscriber.id,
+      label: '用户',
+      name: 'User',
+      key: 'party.user',
+    },
+  });
+  const routes = buildDeliveryRoutes(renamed);
+  expect(routes.find(({ id }) => id === register.id)).toMatchObject({
+    path: '/users',
+    operationId: 'registerPartyUser',
+  });
+  expect(routes.find(({ purpose }) => purpose === 'open')?.path).toBe(
+    '/users/{userId}/promotion',
+  );
+  const selected = resolveEffectiveRoutes(renamed, routes, {
+    schemaVersion: '1.0',
+    selectedOptionalRouteIds: [list.id],
+  });
+  expect(selected.diagnostics).toEqual([]);
+  expect(
+    selected.effectiveRoutes.find(({ id }) => id === list.id)?.collectionRel,
+  ).toBe('ev:users');
+  const [main, branch] = renamed.stories;
+  expect(main!.fixtures![1]!.pathParameters).toEqual({ userId: capture });
+  expect(main!.steps[0]!.pathParameters).toEqual({ userId: capture });
+  expect(branch!.steps[0]!.pathParameters).toEqual({
+    userId: { ...capture, stepRef: 'main#register' },
+  });
+  const flows = bindStoryFlowsToRoutes(renamed, routes);
+  expect(flows[1]!.fixtures.every(({ inherited }) => inherited)).toBe(true);
+  for (const flow of flows)
+    for (const call of [...flow.fixtures, ...flow.steps])
+      expect(call.route, call.bindingError).not.toBeNull();
+  expect(session.undo()).toBe(true);
+  expect(session.getDocument()).toEqual(document);
+  expect(session.redo()).toBe(true);
+  expect(session.getDocument()).toEqual(renamed);
+});
