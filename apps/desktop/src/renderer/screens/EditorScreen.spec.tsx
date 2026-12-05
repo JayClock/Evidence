@@ -579,6 +579,33 @@ describe('EditorScreen', () => {
     expect(api.calls.persistence).toHaveLength(0);
   });
 
+  it('shows only the compact entity endpoints in engineering view outside a business flow', async () => {
+    const api = readyProject(createDesktopStoryFixture());
+    vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
+      async (input) => ({
+        success: true,
+        analysis: await livePreviewOf(input),
+      }),
+    );
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+    fireEvent.click(
+      screen.getByRole('button', { name: '交付请求（履约请求）' }),
+    );
+    const routes = within(
+      await screen.findByRole('region', { name: '对象投影接口' }),
+    );
+    expect(routes.getByText('POST')).toBeVisible();
+    expect(
+      routes.getByText(/另有 \d+ 条查询接口/).closest('details'),
+    ).not.toHaveAttribute('open');
+    expect(
+      screen.queryByRole('region', { name: '完成本业务所需接口' }),
+    ).toBeNull();
+    expect(screen.getByRole('region', { name: '字段清单' })).toBeVisible();
+  });
+
   it('explains a missing project path instead of rendering an empty canvas', async () => {
     installDesktopApi();
 

@@ -25,6 +25,7 @@ import {
   projectSummary,
 } from '@evidence-poc/desktop-testing/desktopApi';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
+import { livePreviewOf } from '../../main/deliveryProjection';
 import {
   commandPatch,
   readyCanvas,
@@ -100,8 +101,14 @@ describe('Editor playback', () => {
   });
 
   it('keeps the engineering overlay active and follows the current step in the shared inspector', async () => {
-    const api = readyProject(createDesktopStoryFixture());
+    const api = readyProject(createDesktopStoryFixture({ withFixture: true }));
     api.story.load = async () => storySnapshot();
+    vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
+      async (input) => ({
+        success: true,
+        analysis: await livePreviewOf(input),
+      }),
+    );
     const { container } = render(
       <EditorScreen rootPath="/models/procurement" />,
     );
@@ -140,8 +147,47 @@ describe('Editor playback', () => {
     expect(
       within(reopened).getByRole('region', { name: '对象摘要' }),
     ).toHaveTextContent('交付请求');
+    const routes = within(
+      await within(reopened).findByRole('region', {
+        name: '完成本业务所需接口',
+      }),
+    );
+    expect(routes.getByRole('heading', { name: /前置读取/ })).toBeVisible();
+    expect(routes.getByRole('heading', { name: /核心提交/ })).toBeVisible();
+    expect(routes.getByRole('heading', { name: /结果回查/ })).toBeVisible();
+    expect(routes.getAllByText('GET').length).toBeGreaterThanOrEqual(2);
+    expect(routes.getByText('POST')).toBeVisible();
+    expect(routes.getByText(/响应头 Location.*_links.self/)).toBeVisible();
+    fireEvent.click(routes.getByRole('button', { name: /契约详情/ }));
+    const hub = await screen.findByRole('dialog', { name: '交付与导出中枢' });
+    fireEvent.keyDown(hub, { key: 'Escape' });
+    await waitFor(() => expect(hub).not.toBeInTheDocument());
+    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+    expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
+    expect(
+      screen.queryByRole('region', { name: '完成本业务所需接口' }),
+    ).toBeNull();
+    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+    const requestRoutes = within(
+      screen.getByRole('region', {
+        name: '完成本业务所需接口',
+      }),
+    );
+    fireEvent.click(requestRoutes.getByRole('button', { name: '库存 ↗' }));
+    expect(screen.getByRole('region', { name: '对象摘要' })).toHaveTextContent(
+      '库存',
+    );
+    expect(screen.getByRole('region', { name: '对象投影接口' })).toBeVisible();
+    expect(
+      screen.queryByRole('region', { name: '完成本业务所需接口' }),
+    ).toBeNull();
+    expect(
+      screen.getByRole('region', { name: '当前步叙事' }),
+    ).toHaveTextContent('交付请求');
     fireEvent.click(container.querySelector('.react-flow__pane')!);
-    expect(reopened).toHaveAccessibleName('模型总览');
+    expect(
+      container.querySelector('[data-region="right-inspector"]'),
+    ).toHaveAccessibleName('模型总览');
     await waitFor(() =>
       expect(screen.getByRole('button', { name: '推演此步' })).toBeEnabled(),
     );

@@ -82,9 +82,14 @@ the local installer, version preview and GitHub release commands.
   playback. Returning to the canvas restores the selected step.
 - The canvas toolbar controls zoom, fit and **工程透视**. Toggle the lens there or
   press **Shift+D** on the canvas to see context boundaries, route hints and
-  endpoint cardinalities. During playback, the inspector follows the current step.
-  Toggle back to return to the current scene. The canvas remembers the lens across
-  windows and restarts.
+  endpoint cardinalities. Outside a business flow, the selected object's inspector
+  shows its projected endpoints in a compact list. During playback, the inspector
+  follows the current step and shows its HAL or HAL-FORMS call chain from the
+  prerequisite `GET` through the core `POST` to the result `GET`. Switch between
+  **结构** and **JSON** to inspect field handoffs or view the primary example bodies.
+  Select an input or server-processed field to open it in **字段清单**, or use
+  **契约详情** to open the delivery hub. Toggle the lens back to return to the
+  current scene. The canvas remembers the lens across windows and restarts.
   **更多画布工具** contains canvas texture and selection controls.
 - In the business view of a flow, double-click or Alt+click a step node, press
   **Alt+Enter** while it has focus, or use its context menu to open the same
