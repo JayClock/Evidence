@@ -54,8 +54,11 @@ const agreement = candidateRoute(
   reviewRoute('agreement', 'read', {
     entityRef: agreementRef,
     entityLabel: '采购协议',
+    path: '/purchases/{contractId}',
+    itemPath: '/purchases/{contractId}',
     outputFields: [field('unit_price'), field('unused')],
     examples: sample({
+      id: 'purchase-1',
       unit_price: 250,
       unused: 90,
       _templates: { delivery: { target: '/deliver' } },
@@ -76,7 +79,8 @@ const write = candidateRoute(
   reviewRoute('delivery', 'request', {
     entityRef,
     path: '/purchases/{contractId}/delivery',
-    parameterEntityRefs: { contractId: agreementRef, unusedId: entityRef },
+    itemPath: '/deliveries/{deliveryId}',
+    parameterEntityRefs: { contractId: agreementRef, deliveryId: entityRef },
     fields: [field('quantity'), field('note', { required: false })],
     derived: [amount],
     stamped: [stamped],
@@ -94,7 +98,7 @@ const write = candidateRoute(
       {
         amount: 500,
         received_at: '2026-12-05T00:00:00Z',
-        _links: { self: { href: '/status' } },
+        _links: { self: { href: '/deliveries/{deliveryId}', templated: true } },
       },
       { quantity: 2 },
     ),
@@ -103,6 +107,8 @@ const write = candidateRoute(
 const read = candidateRoute(
   reviewRoute('status', 'read', {
     entityRef,
+    path: '/deliveries/{deliveryId}',
+    itemPath: '/deliveries/{deliveryId}',
     outputFields: [field('status')],
     examples: sample({ status: 'pending' }),
   }),
@@ -212,6 +218,13 @@ describe('resolveEntityApiView', () => {
         isActiveStep: true,
         expectedStatus: 202,
         isAsyncAccepted: true,
+        pathInputs: [
+          {
+            name: 'contractId',
+            entityRef: agreementRef,
+            sampleValue: 'purchase-1',
+          },
+        ],
         inputs: [
           { name: 'quantity', required: true, sampleValue: 2 },
           { name: 'note', required: false },
@@ -394,7 +407,7 @@ describe('resolveEntityApiView', () => {
           expectedStatus: 201,
           domainSeedEntityRefs: [],
         },
-        routes: [agreement, bareWrite, bareRead],
+        routes: [{ ...agreement, examples: [] }, bareWrite, bareRead],
         hypermedia: [],
       }),
     ).toMatchObject({

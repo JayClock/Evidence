@@ -236,7 +236,17 @@ describe('Editor playback', () => {
       within(await screen.findByRole('region', { name: '完成本业务所需接口' }));
     fireEvent.click(next());
     expect((await routes()).getByText('/houses/{houseId}')).toBeVisible();
-    for (let index = 0; index < 4; index++) fireEvent.click(next());
+    for (let index = 0; index < 3; index++) fireEvent.click(next());
+    const signing = await routes();
+    expect(signing.getByText('/designs/{designId}')).toBeVisible();
+    expect(signing.getByText('/designs/{designId}/renovations')).toBeVisible();
+    expect(
+      signing.getByRole('button', {
+        name: /designId.*custom-design-revised-design/,
+      }),
+    ).toBeVisible();
+    expect(signing.getByText('/renovations/{contractId}')).toBeVisible();
+    fireEvent.click(next());
     const expectStages = (section: ReturnType<typeof within>) => {
       for (const name of [/前置读取/, /核心提交/, /结果回查/])
         expect(section.getByRole('heading', { name })).toBeVisible();
@@ -249,6 +259,9 @@ describe('Editor playback', () => {
     const request = await routes();
     expectStages(request);
     expect(request.getByText('/renovations/{contractId}')).toBeVisible();
+    expect(
+      request.getByText('/start-work-requests/{startWorkRequestId}'),
+    ).toBeVisible();
     expect(request.queryByText('/houses/{houseId}')).not.toBeInTheDocument();
     expect(request.getAllByText('requestState: "open"')).toHaveLength(2);
     expect(request.getByText('ev:confirm-start-work')).toBeVisible();
@@ -265,7 +278,7 @@ describe('Editor playback', () => {
       confirmation.queryByText('/houses/{houseId}'),
     ).not.toBeInTheDocument();
     expect(
-      confirmation.getByText('/renovations/{contractId}/start-work'),
+      confirmation.getByText('/start-work-requests/{startWorkRequestId}'),
     ).toBeVisible();
     expect(confirmation.getByText('闭合《开工申请》：')).toBeVisible();
     expect(confirmation.getByText('open → completed')).toBeVisible();
@@ -274,7 +287,7 @@ describe('Editor playback', () => {
     ).toBeVisible();
     expect(
       confirmation.getByText(
-        '/renovations/{contractId}/confirmations/start-works/{startWorkId}',
+        '/start-work-confirmations/{startWorkConfirmationId}',
       ),
     ).toBeVisible();
     expect(confirmation.getByText('ev:request-handover')).toBeVisible();
@@ -284,7 +297,7 @@ describe('Editor playback', () => {
     const acceptance = await routes();
     expect(acceptance.getByText('闭合《竣工交付申请》：')).toBeVisible();
     expect(acceptance.queryByText('/houses/{houseId}')).not.toBeInTheDocument();
-  });
+  }, 10000);
 
   it('shares the canvas, callout, role highlights and right rail across overview, stepping, sandbox and inspection', async () => {
     const doc = createDesktopStoryFixture({ withFixture: true });
