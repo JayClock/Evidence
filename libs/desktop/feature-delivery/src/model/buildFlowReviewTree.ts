@@ -85,7 +85,6 @@ export interface FlowReviewTree {
   readonly byRouteId: ReadonlyMap<string, FlowReviewNode>;
   readonly stats: {
     domainResourceCount: number;
-    domainWriteCount: number;
     contractWriteCount: number;
     primaryWriteCount: number;
     breachBranchCount: number;
@@ -221,9 +220,7 @@ function buildDomainContext(
     } = resource;
     const routes = routesByEntity.get(entityRef) ?? [];
     const main =
-      routes.find((route) => route.purpose === 'register') ??
-      routes.find((route) => route.responseShape === 'item') ??
-      routes[0];
+      routes.find((route) => route.responseShape === 'item') ?? routes[0];
     if (!main) return [];
     const reads = routes.filter((route) => route.id !== main.id);
     const breadcrumb = [...parents, entityLabel];
@@ -534,9 +531,6 @@ export function buildFlowReviewTree(input: ReviewInput): FlowReviewTree {
     byRouteId,
     stats: {
       domainResourceCount: domainNodeByEntityRef.size,
-      domainWriteCount: [...domainNodeByRouteId.keys()].filter(
-        (id) => byRouteId.get(id)?.route.method === 'POST',
-      ).length,
       contractWriteCount: contractWrites.length,
       primaryWriteCount: contractWrites.filter((n) => n.flowLane === 'primary')
         .length,

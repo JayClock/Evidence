@@ -2,6 +2,7 @@
   "projection": {
     "flows": [
       {
+        "domainSeeds": [],
         "id": "complete-sprint-stories",
         "steps": [
           {
@@ -1439,5 +1440,5 @@
     "hypermediaFormat": "hal",
     "modelId": "sprint-delivery"
   },
-  "version": 11
+  "version": 12
 }

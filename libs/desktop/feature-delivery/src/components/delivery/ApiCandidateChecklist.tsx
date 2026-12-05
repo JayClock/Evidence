@@ -50,10 +50,7 @@ export function ApiCandidateChecklist({
   const storyRefs = useMemo(() => {
     const refs = new Map<string, Map<string, string>>();
     for (const flow of analysis.storyFlows)
-      for (const { routeId, ref } of [
-        ...(flow.fixtures ?? []),
-        ...flow.steps,
-      ]) {
+      for (const { routeId, ref } of flow.steps) {
         if (!routeId) continue;
         const group = refs.get(routeId) ?? new Map<string, string>();
         if (!group.has(ref)) group.set(ref, flow.storyId);

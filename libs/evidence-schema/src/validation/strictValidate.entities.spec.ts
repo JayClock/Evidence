@@ -103,7 +103,7 @@ describe('entity fields and ownership', () => {
     [
       'c24c6de2-36a0-59cd-9dc1-a4871d5c3eec',
       { lifecycle: 'creatable' },
-      'entity.participant.lifecycleWithoutContext',
+      'entity.unknownField',
     ],
     [
       '95232770-9aee-515f-aaef-2b64df229d8a',
@@ -126,10 +126,9 @@ describe('entity fields and ownership', () => {
     ['05d382d1-d743-5da3-8985-3f8277790a2c', { fulfillmentAction: '支付采购款' }],
     ['25cc1ca8-aa76-5b05-9b4f-cc85b10747f4', { roleRefs: ['9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634'] }],
     ['f1ce3090-1166-55d6-ab37-36bcecda11bd', { rootRefs: undefined }],
-    ['eb9e26ab-ae49-573c-881a-61725c6e7b07', { lifecycle: 'creatable' }],
     [
       'c24c6de2-36a0-59cd-9dc1-a4871d5c3eec',
-      { contextRef: 'f1ce3090-1166-55d6-ab37-36bcecda11bd', lifecycle: 'creatable' },
+      { contextRef: 'f1ce3090-1166-55d6-ab37-36bcecda11bd' },
     ],
     ['95232770-9aee-515f-aaef-2b64df229d8a', { anchorRef: 'eb9e26ab-ae49-573c-881a-61725c6e7b07' }],
   ] as const)('accepts %s with %j', (id, fields) => {

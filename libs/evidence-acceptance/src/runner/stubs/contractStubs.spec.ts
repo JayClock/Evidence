@@ -69,7 +69,7 @@ it('handles unscripted HTTP commands in causal order and rechecks guards, roles 
         document.manifest.id,
         'hal-forms',
       ),
-      { id: 'probe', steps: [] },
+      { id: 'probe', domainSeeds: [], steps: [] },
     );
     try {
       const call = (

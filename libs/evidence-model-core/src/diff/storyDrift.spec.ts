@@ -141,8 +141,6 @@ describe('detectStoryDrift', () => {
         contextRef: channelId,
       };
       for (const model of [before, after]) {
-        const anchor = model.entities.find((e) => e.id === product.id)!;
-        if (anchor.category === 'participant') anchor.lifecycle = 'creatable';
         model.entities.push(
           {
             type: 'entity',

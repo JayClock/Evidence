@@ -106,7 +106,13 @@ export function reviewRoute(
     stamped: [],
     serviceValues: [],
     capabilities: [],
-    operation:{guards:[],derivations:[],invariants:[],completions:[],breaches:[]},
+    operation: {
+      guards: [],
+      derivations: [],
+      invariants: [],
+      completions: [],
+      breaches: [],
+    },
     outputFields: [],
     responses: [],
     examples: [],
@@ -447,7 +453,7 @@ export function columnSubscriptionReviewPreview(): LiveDeliveryPreview {
       ...base.reviewRoutes,
       ...(
         [
-          ['publisher', 'register', 'party.publisher', '发布者', '/publishers'],
+          ['publisher', 'read', 'party.publisher', '发布者', '/publishers'],
           [
             'publisher-detail',
             'read',
@@ -457,7 +463,7 @@ export function columnSubscriptionReviewPreview(): LiveDeliveryPreview {
           ],
           [
             'column',
-            'register',
+            'read',
             'thing.column',
             '专栏',
             '/publishers/{publisherId}/columns',
@@ -483,6 +489,8 @@ export function columnSubscriptionReviewPreview(): LiveDeliveryPreview {
           entityRef,
           entityLabel,
           path,
+          responseShape:
+            id === 'publisher' || id === 'column' ? 'collection' : 'item',
           contextRef: contextId,
           contractRef: null,
         }),
@@ -504,11 +512,6 @@ export function homeRenovationReviewPreview(): LiveDeliveryPreview {
     contractRef: null,
   };
   const houseRoutes = [
-    reviewRoute('house', 'register', {
-      ...house,
-      path: '/houses',
-      summary: '建档房屋',
-    }),
     reviewRoute('houses', 'read', {
       ...house,
       path: '/houses',
@@ -540,7 +543,6 @@ export function homeRenovationReviewPreview(): LiveDeliveryPreview {
     },
   );
   const routes = [
-    houseRoutes[0]!,
     reviewRoute('design-brief', 'open', {
       entityRef: 'rfp.design-brief',
       entityLabel: '设计需求',
@@ -618,7 +620,7 @@ export function homeRenovationReviewPreview(): LiveDeliveryPreview {
         })),
       },
     ],
-    reviewRoutes: [...routes, ...houseRoutes.slice(1), estimate],
+    reviewRoutes: [...routes, ...houseRoutes, estimate],
     preview: {
       ...base.preview,
       contexts: [
@@ -626,7 +628,7 @@ export function homeRenovationReviewPreview(): LiveDeliveryPreview {
           id: house.contextRef,
           name: '房屋资料服务',
           kind: 'domain',
-          notes: '房屋建档与查询',
+          notes: '房屋只读支撑契约',
           supplies: [],
           consumes: [],
           routes: houseRoutes.map(({ id }) => id),

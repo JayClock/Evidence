@@ -17,8 +17,7 @@ export function computeLockedRouteIds(
 ): ReadonlySet<string> {
   const locked = new Set<string>();
   for (const flow of bindStoryFlowsToRoutes(model, routes)) {
-    for (const { route } of [...flow.fixtures, ...flow.steps])
-      if (route) locked.add(route.id);
+    for (const { route } of flow.steps) if (route) locked.add(route.id);
   }
   // The route builder emits 202 only for asynchronous request/compensation entries.
   const polls = new Set(

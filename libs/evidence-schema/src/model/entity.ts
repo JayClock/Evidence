@@ -193,15 +193,11 @@ export const EvidenceEntitySchema = EntityBaseSchema.extend({
   ),
 }).strict();
 
-export const ParticipantLifecycleSchema = z.enum(['readonly', 'creatable']);
-export type ParticipantLifecycle = z.infer<typeof ParticipantLifecycleSchema>;
-
 /** Things require a Domain Context; a Party without one is global. */
 export const ParticipantEntitySchema = EntityBaseSchema.extend({
   category: z.literal('participant'),
   kind: ParticipantKindSchema,
   contextRef: EntityIdSchema.optional(),
-  lifecycle: ParticipantLifecycleSchema.optional(),
 }).strict();
 
 export const RoleEntitySchema = EntityBaseSchema.extend({

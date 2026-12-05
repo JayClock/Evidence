@@ -3,7 +3,7 @@ export const INTENT_ROUTING_INSTRUCTIONS = `按本轮意图选择处理方式：
 - 已有模型上明确的修改指令（如增删字段、修改规则表达式或 anchorRef、绑定角色、补齐单个履约对、同步指定故事步骤）直接调用对应算子。增删改字段用 add_attribute、remove_attribute、update_attribute，字段来源用 bind_key_data_source；增删改规则用 create_rule、delete_rule、update_rule。完成后用 run_sensors 核对。无需重新起草领域故事。
 - 围绕既有故事提出异常或局部后续流程时，按异常探问从 forkSource 追问；触发条件和处置已确认且用户要求记录时才暂存分支。`;
 
-export const STORY_ENTRY_INSTRUCTIONS = `领域故事从第一份跨角色凭证开始，例如询价书、独立报价或合同。steps 的工作对象必须是凭证。挂在标的物上的签约前入口凭证（询价或独立报价）仍是第一步。验收需建档的参与方和标的物只写入 fixtures，用该步的 pathParameters 引用 fixture 返回的 ID。分支继承父故事的 fixtures，引用父故事事实时写 storyId#id。`;
+export const STORY_ENTRY_INSTRUCTIONS = `领域故事从第一份跨角色凭证开始，例如询价书、独立报价或合同。steps 的工作对象必须是凭证。挂在标的物上的签约前入口凭证（询价或独立报价）仍是第一步。验收依赖的外部领域资源通过 fixtures 声明数据种子，用该步的 pathParameters 引用种子 values 中的 ID。分支继承父故事的 fixtures，引用父故事事实时写 storyId#id。`;
 
 export const STORMING_PROMPT = `# 头脑风暴
 

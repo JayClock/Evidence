@@ -43,15 +43,11 @@ it('renames a domain party and keeps authored captures, inherited bindings and s
         {
           id: 'register',
           workObjectRef: subscriber.id,
-          asOf,
-          actorRef,
           values: {},
         },
         {
           id: 'column',
           workObjectRef: identities['thing.column']!,
-          asOf,
-          actorRef,
           values: {},
           pathParameters: { subscriberId: capture },
         },
@@ -78,16 +74,15 @@ it('renames a domain party and keeps authored captures, inherited bindings and s
   ];
   const session = createModelSession({ document });
   const before = buildDeliveryRoutes(document);
-  const register = before.find(
-    (route) =>
-      route.entityRef === subscriber.id && route.purpose === 'register',
+  const detail = before.find(
+    (route) => route.id === `route.read.${subscriber.id}`,
   )!;
   const list = before.find(
     (route) =>
       route.entityRef === subscriber.id &&
       route.collectionRel === 'ev:subscribers',
   )!;
-  expect(register.path).toBe('/subscribers');
+  expect(detail.path).toBe('/subscribers/{subscriberId}');
   expect(before.find(({ purpose }) => purpose === 'open')?.path).toBe(
     '/subscribers/{subscriberId}/promotion',
   );
@@ -101,9 +96,9 @@ it('renames a domain party and keeps authored captures, inherited bindings and s
     },
   });
   const routes = buildDeliveryRoutes(renamed);
-  expect(routes.find(({ id }) => id === register.id)).toMatchObject({
-    path: '/users',
-    operationId: 'registerPartyUser',
+  expect(routes.find(({ id }) => id === detail.id)).toMatchObject({
+    path: '/users/{userId}',
+    operationId: 'readPartyUser',
   });
   expect(routes.find(({ purpose }) => purpose === 'open')?.path).toBe(
     '/users/{userId}/promotion',
@@ -125,7 +120,7 @@ it('renames a domain party and keeps authored captures, inherited bindings and s
   const flows = bindStoryFlowsToRoutes(renamed, routes);
   expect(flows[1]!.fixtures.every(({ inherited }) => inherited)).toBe(true);
   for (const flow of flows)
-    for (const call of [...flow.fixtures, ...flow.steps])
+    for (const call of flow.steps)
       expect(call.route, call.bindingError).not.toBeNull();
   expect(session.undo()).toBe(true);
   expect(session.getDocument()).toEqual(document);

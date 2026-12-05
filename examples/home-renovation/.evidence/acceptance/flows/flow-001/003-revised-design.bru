@@ -1,7 +1,7 @@
 meta {
   name: custom-design#revised-design
   type: http
-  seq: 4
+  seq: 3
 }
 
 post {
@@ -26,21 +26,22 @@ body:json {
 }
 
 script:pre-request {
-  const value = bru.getVar("address_1_2_1");
+  const value = bru.getVar("address_1_1_1");
   const link = (Array.isArray(value) ? value : [value]).find(entry => typeof entry?.href === "string");
   const templated = link?.templated === true;
   let href = link?.href;
   if (value == null) href = bru.getEnvVar("host").replace(/\/$/, "") + "/houses/{houseId}/design-briefs/{briefId}/designs";
   if (typeof href !== "string" || !href) throw new Error("Missing ev:propose-design target");
   if (templated || value == null) {
-    const parameters = {"briefId":"capture_1_2_1","houseId":"capture_1_1_1"};
+    const parameters = {"briefId":"capture_1_1_1"};
     href = href.replace(/\{([^{}]+)\}/g, (_, name) => {
-      const value = bru.getVar(Object.hasOwn(parameters, name) ? parameters[name] : name);
+    const seeds = {"houseId":"house-18"};
+      const value = Object.hasOwn(seeds, name) ? seeds[name] : bru.getVar(Object.hasOwn(parameters, name) ? parameters[name] : name);
       if (value == null || value === "" || value === "." || value === "..") throw new Error(`Unbound URI variable ${name}`);
       return encodeURIComponent(value);
     });
   }
-  const base = bru.getVar("address_1_2");
+  const base = bru.getVar("address_1_1");
   const [, origin, basePath = "/"] = /^(https?:\/\/[^/\s?#]+)([^?#]*)/i.exec(base) ?? [];
   if (!origin) throw new Error("Missing upstream request URL");
   if (/^https?:\/\//i.test(href)) req.setUrl(href);
@@ -52,9 +53,9 @@ script:pre-request {
 }
 
 vars:post-response {
-  capture_1_4_1: res.body?.id
-  address_1_4: req.getUrl()
-  address_1_4_1: res.body?._links?.["ev:sign-renovation"]
+  capture_1_3_1: res.body?.id
+  address_1_3: req.getUrl()
+  address_1_3_1: res.body?._links?.["ev:sign-renovation"]
 }
 
 assert {

@@ -28,6 +28,7 @@ export function projectAcceptanceTests(
 ): AcceptanceProjection {
   assertValidDomainModel(model);
   const format = hypermediaFormatOf(contract);
+  const candidates = buildDeliveryRoutes(model);
   const navigationOf = createHypermediaNavigation(model, routes);
   const readRoutes = new Map(
     routes
@@ -36,28 +37,31 @@ export function projectAcceptanceTests(
       )
       .map((route) => [route.entityRef, route]),
   );
-  if (!model.stories.length) compilerFail(model.manifest.id, 'no domain stories');
+  if (!model.stories.length)
+    compilerFail(model.manifest.id, 'no domain stories');
   const bound = bindStoryFlowsToRoutes(model, routes);
   // Resolve gaps against every candidate so an invalid actor or branch keeps its modeling diagnostic.
-  if (
-    bound.some((flow) =>
-      [...flow.fixtures, ...flow.steps].some((step) => !step.route),
-    )
-  ) {
-    const full = bindStoryFlowsToRoutes(model, buildDeliveryRoutes(model));
+  if (bound.some((flow) => flow.steps.some((step) => !step.route))) {
+    const full = bindStoryFlowsToRoutes(model, candidates);
     const reasons = new Map(
       full.flatMap((flow) =>
-        [...flow.fixtures, ...flow.steps].map(
-          (step) => [step.ref, step.bindingError] as const,
-        ),
+        flow.steps.map((step) => [step.ref, step.bindingError] as const),
       ),
     );
     for (const flow of bound)
-      for (const step of [...flow.fixtures, ...flow.steps]) {
+      for (const step of flow.steps) {
         const reason = reasons.get(step.ref);
         if (!step.route && reason) step.bindingError = reason;
       }
   }
+  const seedRoutes = new Map(
+    candidates
+      .filter((route) => route.id === `route.read.${route.entityRef}`)
+      .map((route) => [
+        route.entityRef,
+        readRoutes.get(route.entityRef) ?? route,
+      ]),
+  );
   const selected =
     storyId === undefined
       ? bound
@@ -74,6 +78,7 @@ export function projectAcceptanceTests(
         contract,
         navigationOf,
         readRoutes,
+        seedRoutes,
         format,
       ),
     );

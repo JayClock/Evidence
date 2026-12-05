@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://jayclock.dev/fm/v9/entity.schema.json",
+  "$id": "https://jayclock.dev/fm/v10/entity.schema.json",
   "title": "Business model entity",
   "type": "object",
   "required": ["type", "id", "key", "category", "name", "label"],
@@ -58,7 +58,6 @@
       "minItems": 1,
       "uniqueItems": true
     },
-    "lifecycle": { "enum": ["readonly", "creatable"] },
     "anchorRef": {
       "$ref": "#/$defs/entityId",
       "description": "Domain participant hosting an RFP or a standalone Proposal that does not answer an RFP."
@@ -266,15 +265,6 @@
         "required": ["category", "kind"]
       },
       "then": { "required": ["contextRef"] }
-    },
-    {
-      "if": { "required": ["lifecycle"] },
-      "then": {
-        "properties": {
-          "category": { "const": "participant" }
-        },
-        "required": ["contextRef"]
-      }
     },
     {
       "if": { "required": ["anchorRef"] },

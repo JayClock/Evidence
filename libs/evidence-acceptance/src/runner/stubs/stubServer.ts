@@ -8,6 +8,7 @@ import {
 } from '@evidence-poc/evidence-model-core';
 import { jsonValuesEqual } from '@evidence-poc/evidence-schema';
 import type { SuiteFlow, SuiteStep } from '../../compiler/types.js';
+import { domainSeedResourceId } from '../../pathValues.js';
 import { field, webUrl } from '../httpNavigation.js';
 import type { StubContracts } from './loadStubContracts.js';
 
@@ -51,6 +52,18 @@ export async function startContractStubs(
       },
     });
   const ids = new Map<string, string>();
+  if (runtime) {
+    for (const seed of flow.domainSeeds) {
+      const instanceId = domainSeedResourceId(seed.ref, seed.values);
+      runtime.seedDomainFact({
+        instanceId,
+        entityRef: seed.entityRef,
+        parentRefs: seed.dependsOn.map((ref) => ids.get(ref)!),
+        values: seed.values,
+      });
+      ids.set(seed.ref, instanceId);
+    }
+  }
   const parents = (step: SuiteStep) =>
     step.dependencies.flatMap((ref) => ids.get(ref) ?? []);
   const server =

@@ -61,9 +61,6 @@ const agreement = candidateRoute(
     }),
   }),
 );
-const stockRegister = candidateRoute(
-  reviewRoute('register-stock', 'register', { entityRef: 'thing.stock' }),
-);
 const stock = candidateRoute(
   reviewRoute('stock', 'read', { entityRef: 'thing.stock' }),
 );
@@ -128,17 +125,16 @@ const step: FlowStepRouteContext = {
   entityRef,
   routeId: write.id,
   expectedStatus: 202,
-  fixtureRouteIds: [stockRegister.id, agreement.id, stock.id, 'missing'],
+  domainSeedEntityRefs: ['thing.stock', 'missing'],
 };
 const options = {
   entityRef,
   flowStepRoute: step,
-  routes: [agreement, stockRegister, stock, extra, write, read],
+  routes: [agreement, stock, extra, write, read],
   hypermediaFormat: 'hal-forms' as const,
   hypermedia: [
     edge('agreement', 'delivery', 'ev:delivery', 'POST'),
     edge('delivery', 'delivery', 'ev:ignore', 'POST'),
-    edge('register-stock', 'stock', 'self'),
     edge('delivery', 'status', 'self'),
     edge('status', 'status', 'self'),
     edge('status', 'confirmation', 'ev:confirm', 'POST'),
@@ -278,7 +274,7 @@ describe('resolveEntityApiView', () => {
     ).toMatchObject({
       kind: 'flow_chain',
       preHandoff: null,
-      preReads: [{ consumedOutputs: [] }],
+      preReads: [],
       write: {
         route: bareWrite,
         isActiveStep: false,

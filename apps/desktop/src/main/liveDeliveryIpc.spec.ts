@@ -134,7 +134,8 @@ describe('live delivery IPC', () => {
         candidateRoutes: expect.arrayContaining([
           expect.objectContaining({
             entityRef: '1cf8db91-ce91-5b3e-9972-f491fb8b9e31',
-            purpose: 'register',
+            purpose: 'read',
+            method: 'GET',
             contextRef: '6e1f3e1e-7d22-5574-8628-0357373a9129',
             path: '/publishers/{publisherId}/columns/{columnId}/chapters',
           }),

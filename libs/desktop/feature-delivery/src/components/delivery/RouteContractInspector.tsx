@@ -22,12 +22,9 @@ import type {
 
 function purposeOf(node: FlowReviewNode, domain: boolean) {
   const { route, flowLane } = node;
-  if (domain)
-    return route.purpose === 'register' ? '领域资源建档' : '领域资源查询';
+  if (domain) return '领域资源只读契约';
   if (flowLane !== 'primary') return RELATIONSHIP_FLOW_LABELS[flowLane];
   switch (route.purpose) {
-    case 'register':
-      return '领域资源建档';
     case 'open':
     case 'propose':
       return '签约前征询与提案';

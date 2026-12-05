@@ -140,13 +140,6 @@ function collectPlacementIssues(
           );
         }
       }
-      if (entity.lifecycle !== undefined && !inDomain) {
-        report(
-          'entity.participant.lifecycleWithoutContext',
-          ['lifecycle'],
-          'Only participants in a Domain Context may declare a lifecycle.',
-        );
-      }
       break;
     }
     case 'evidence':

@@ -142,63 +142,63 @@ it('isolates forks, processes deadline and receipt events, and exports replayabl
   assertValidDomainModel({ ...document, stories: [draft] });
 });
 
-it('reads participant service-owned fields from the modeled domain parent', () => {
+it('seeds domain facts outside the clock and reads their attributes in business dispatch', () => {
   const document = createProcurementModel();
-  const product = document.entities.find((e) => e.key === 'thing.product');
-  if (product?.category !== 'participant') throw new Error('Missing product');
-  product.lifecycle = 'creatable';
-  const child = {
-    ...product,
-    id: 'variant',
-    key: 'thing.variant',
-    attributes: [
-      {
-        name: 'code',
-        label: '商品编码',
-        meaning: '继承商品编码',
-        valueType: 'string' as const,
-        required: true,
-        source: {
-          kind: 'domain-source' as const,
-          entityRef: product.id,
-          attribute: 'product_code',
-        },
-      },
-    ],
-  };
-  document.entities.push(child);
-  document.relationships.push({
-    type: 'relationship',
-    kind: 'references',
-    id: 'variant-product',
-    label: '所属商品',
-    sourceRef: child.id,
-    targetRef: product.id,
+  const product = document.entities.find((e) => e.key === 'thing.product')!;
+  const sign = createPaymentStory().steps[0]!;
+  const contract = document.entities.find((e) => e.id === sign.workObjectRef)!;
+  contract.attributes!.push({
+    name: 'catalogue_code',
+    label: '商品编码',
+    meaning: '引用商品的编码',
+    valueType: 'string',
+    required: true,
+    source: {
+      kind: 'domain-source',
+      entityRef: product.id,
+      attribute: 'product_code',
+    },
   });
   const runtime = createFulfillmentRuntime(document, ports);
-  const emit = {
-    entityRef: child.id,
-    callerInputs: {},
-    parentInstanceIds: ['product'],
-  };
-  expect(runtime.dispatch({ ...emit, parentInstanceIds: [] })).toMatchObject({
-    status: 422,
-  });
   expect(
     runtime.dispatch({
       entityRef: product.id,
-      callerInputs: { product_code: 'catalogue-code' },
+      callerInputs: {},
       parentInstanceIds: [],
-      injectedInstanceId: 'product',
-    }).ok,
-  ).toBe(true);
-  expect(
-    runtime.dispatch({ ...emit, callerInputs: { code: 'override' } }),
-  ).toMatchObject({ code: 'input.forbiddenField' });
-  expect(runtime.dispatch(emit)).toMatchObject({
-    ok: true,
-    instance: { values: { code: 'catalogue-code' } },
+    }),
+  ).toMatchObject({ status: 422, code: 'input.invalid' });
+  runtime.advanceClock('2027-01-01T00:00:00Z');
+  const values = { product_code: 'catalogue-code' };
+  runtime.seedDomainFact({
+    instanceId: 'product',
+    entityRef: product.id,
+    values,
+    parentRefs: [],
   });
+  values.product_code = 'changed';
+  expect(runtime.get('product')).not.toHaveProperty('emittedAt');
+  expect(runtime.clock()).toBe('2027-01-01T00:00:00Z');
+  const fork = runtime.fork();
+  expect(
+    fork.dispatch({
+      entityRef: contract.id,
+      actingRoleRef: sign.actorRef,
+      asOf: sign.asOf,
+      callerInputs: { quantity: 2 },
+      parentInstanceIds: ['product'],
+    }),
+  ).toMatchObject({
+    ok: true,
+    instance: { values: { catalogue_code: 'catalogue-code' } },
+  });
+  expect(fork.exportStoryDraft('测试').fixtures).toEqual([
+    {
+      id: 'seed-1',
+      workObjectRef: product.id,
+      values: { product_code: 'catalogue-code' },
+      dependsOn: [],
+    },
+  ]);
 });
 
 it('opens the modeled remedy only at breach and closes a request through a foreign evidence role', () => {

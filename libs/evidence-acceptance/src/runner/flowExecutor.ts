@@ -71,7 +71,13 @@ export async function executeFlow(
     ...[...options.stubMap.values()].map((url) => new URL(url)),
   ].sort((a, b) => b.pathname.length - a.pathname.length);
   const responses = new Map<string, HttpResponse>();
-  const captures = new Map<string, unknown>();
+  const captures = new Map(
+    flow.domainSeeds.flatMap(({ values, captures }) =>
+      Object.entries(captures).map(
+        ([name, path]) => [name, responseValue(values, path)] as const,
+      ),
+    ),
+  );
   const inspectors = new Map<string, (body: unknown) => DriftReport>();
   for (const step of flow.steps)
     if (step.responseSchema)

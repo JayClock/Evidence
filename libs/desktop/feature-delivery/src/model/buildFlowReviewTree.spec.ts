@@ -56,7 +56,6 @@ describe('business flow review tree', () => {
     expect(tree.domainNodeByRouteId.size).toBe(6);
     expect(tree.stats).toMatchObject({
       domainResourceCount: 4,
-      domainWriteCount: 2,
       contractWriteCount: 9,
     });
     expect(domain.roots.map(({ entityRef }) => entityRef)).toEqual([
@@ -66,8 +65,8 @@ describe('business flow review tree', () => {
     const [publisher, topic] = domain.roots;
     const column = publisher!.children[0]!;
     const chapter = column.children[0]!;
-    expect(column.primaryRoute.route.id).toBe('column');
-    expect(ids(column.attachedReads)).toEqual(['column-detail']);
+    expect(column.primaryRoute.route.id).toBe('column-detail');
+    expect(ids(column.attachedReads)).toEqual(['column']);
     expect(tree.domainNodeByRouteId.get('column-detail')).toBe(column);
     expect(chapter).toMatchObject({
       breadcrumb: ['发布者', '专栏', '章节'],
@@ -109,7 +108,7 @@ describe('business flow review tree', () => {
       const result = filterFlowSpine(tree, filter, null);
       expect(result.matches).toEqual(new Set(['chapter']));
       expect(result.visible).toEqual(
-        new Set(['publisher', 'column', 'chapter']),
+        new Set(['publisher-detail', 'column-detail', 'chapter']),
       );
       expect(result.firstId).toBe('chapter');
     }
@@ -137,7 +136,6 @@ describe('business flow review tree', () => {
     expect(tree.byRouteId.size).toBe(input.reviewRoutes.length);
     expect(tree.stats).toEqual({
       domainResourceCount: 0,
-      domainWriteCount: 0,
       contractWriteCount: 9,
       primaryWriteCount: 6,
       breachBranchCount: 2,

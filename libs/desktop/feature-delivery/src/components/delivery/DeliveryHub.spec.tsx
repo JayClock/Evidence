@@ -123,10 +123,7 @@ describe('DeliveryHub', () => {
     expect(
       screen.getByRole('button', { name: /提交房屋装修报价/ }),
     ).toHaveTextContent('锚定 · 房屋');
-    fireEvent.click(screen.getByText('3 条接口'));
-    expect(screen.getByRole('button', { name: /建档房屋/ })).toHaveTextContent(
-      '建档',
-    );
+    fireEvent.click(screen.getByText('2 条接口'));
     const route = screen.getByRole('button', {
       name: /GET \/houses\/\{houseId\}/,
     });

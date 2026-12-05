@@ -91,7 +91,7 @@ export function model(): DomainModelDocument {
       category: 'participant',
       kind: 'party',
       contextRef: 'cd8f4493-dcc5-5824-a60d-3d2bce78b5c3',
-      lifecycle: 'creatable',
+
       attributes: [
         {
           name: 'display_name',
@@ -114,7 +114,6 @@ export function model(): DomainModelDocument {
       category: 'participant',
       kind: 'thing',
       contextRef: 'cd8f4493-dcc5-5824-a60d-3d2bce78b5c3',
-      lifecycle: 'creatable',
     },
     {
       ...named('thing.content'),

@@ -25,8 +25,7 @@ export type DeliveryRoutePurpose =
   | 'open'
   | 'propose'
   | 'compensate'
-  | 'escalate'
-  | 'register';
+  | 'escalate';
 
 /** The edge is a decision branch, not an executable condition or transport. */
 export type DeliveryBreachBranch = {
@@ -393,8 +392,6 @@ export const buildRouteAddresses = (
       const participant = graph.getEntity(id);
       if (participant?.category !== 'participant') continue;
       reads(id, context.id, parent);
-      if (participant.lifecycle === 'creatable')
-        add(id, context.id, parent, 'register', '建档' + participant.label);
       const anchored = (anchoredEntries.get(id) ?? []).map(({ id }) => id);
       const children = childRefs.get(id) ?? [];
       const shapes = new Map(
@@ -846,5 +843,8 @@ export const buildRouteAddresses = (
         ),
       );
   }
-  return routes;
+  return routes.filter(
+    (route) =>
+      route.method === 'GET' || !domainContextRefs.has(route.contextRef),
+  );
 };

@@ -61,13 +61,13 @@ describe('evidence modeling instructions', () => {
     );
   });
 
-  it('keeps registrations in fixtures for both forms of anchored entrance', () => {
+  it('declares domain seeds in fixtures for both forms of anchored entrance', () => {
     expect(STORMING_PROMPT).toContain('steps 的工作对象必须是凭证');
     expect(STORMING_PROMPT).toContain(
       '签约前入口凭证（询价或独立报价）仍是第一步',
     );
     expect(STORMING_PROMPT).toMatch(
-      /参与方和标的物只写入 fixtures[^。]*pathParameters 引用 fixture 返回的 ID/,
+      /外部领域资源通过 fixtures 声明数据种子[^。]*pathParameters 引用种子 values 中的 ID/,
     );
   });
 

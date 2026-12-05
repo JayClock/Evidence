@@ -3,7 +3,7 @@ import { parseResponsePath } from '@evidence-poc/evidence-api/delivery';
 import type { SuiteProjection } from '../compiler/types.js';
 
 export const suiteManifest = 'evidence-acceptance.json';
-export const suiteVersion = 11;
+export const suiteVersion = 12;
 
 const data = z.custom<Record<string, unknown>>(
   (value) =>
@@ -54,6 +54,16 @@ const manifest = z.object({
         z.object({
           id: z.string().min(1),
           tags: z.array(z.string()).optional(),
+          domainSeeds: z.array(
+            z.object({
+              ref: name,
+              entityRef: name,
+              path: entryPath.refine((path) => !/[{}]/.test(path)).nullable(),
+              dependsOn: z.array(name),
+              values: data,
+              captures: bindings,
+            }),
+          ),
           steps: z
             .array(
               z.object({
@@ -109,9 +119,23 @@ const manifest = z.object({
 
 export function parseSuite(text: string): SuiteProjection {
   const { projection } = manifest.parse(JSON.parse(text));
-  for (const { steps } of projection.flows) {
+  for (const { steps, domainSeeds } of projection.flows) {
     const seen = new Set<string>();
     const captures = new Map<string, number>();
+    for (const { ref, dependsOn, captures: bindings } of domainSeeds) {
+      if (
+        seen.has(ref) ||
+        dependsOn.some((dependency) => !seen.has(dependency))
+      )
+        throw new Error(`Invalid domain seed reference in ${ref}`);
+      seen.add(ref);
+      for (const [capture, path] of Object.entries(bindings)) {
+        if (captures.has(capture))
+          throw new Error(`Duplicate capture in ${ref}: ${capture}`);
+        parseResponsePath(path);
+        captures.set(capture, -1);
+      }
+    }
     const indexes = new Map(steps.map(({ ref }, index) => [ref, index]));
     for (const [index, step] of steps.entries()) {
       for (const capture of Object.keys(step.captures)) {
@@ -133,6 +157,8 @@ export function parseSuite(text: string): SuiteProjection {
         navigation.kind === 'entry'
           ? step.dependencies
           : [...step.dependencies, navigation.fromStepRef];
+      if (navigation.kind !== 'entry' && !indexes.has(navigation.fromStepRef))
+        throw new Error(`Invalid navigation source in ${step.ref}`);
       if (seen.has(step.ref) || dependencies.some((ref) => !seen.has(ref)))
         throw new Error(`Invalid step reference in ${step.ref}`);
       seen.add(step.ref);

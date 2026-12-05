@@ -17,7 +17,6 @@ const modes: Record<string, string> = {
   reference: '模型引用',
 };
 const purposes: Record<DeliveryReviewRoute['purpose'], string> = {
-  register: '建档',
   read: '查询',
   open: '征询',
   propose: '提案',

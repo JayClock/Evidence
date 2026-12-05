@@ -1,6 +1,6 @@
 import {
   canonicalStepRef,
-  isCreatableDomainParticipant,
+  isDomainParticipant,
   isStoryWorkObject,
   storyLineageFixtures,
   storyLineageSteps,
@@ -158,7 +158,7 @@ export function resolveStoryTraces(
     const fixtures = resolveStoryFixtures(model, flowId).map(
       (fixture): FlowFixtureTrace => {
         const entity = entities.get(fixture.workObjectRef);
-        if (!isCreatableDomainParticipant(entity, entities))
+        if (!isDomainParticipant(entity, entities))
           throw new Error(
             `Unknown fixture work object '${fixture.workObjectRef}' at '${fixture.ref}'`,
           );
@@ -177,8 +177,6 @@ export function resolveStoryTraces(
               ),
             ]),
           ],
-          actorRef: fixture.actorRef,
-          asOf: fixture.asOf,
           values: fixture.values,
         };
       },
@@ -247,11 +245,10 @@ export function resolveStoryTraces(
       steps,
       traceDigest: digestOf({
         fixtures: fixtures.map(
-          ({ storyId, fixtureId, entityId, asOf, dependsOn, values }) => [
+          ({ storyId, fixtureId, entityId, dependsOn, values }) => [
             storyId,
             fixtureId,
             entityId,
-            asOf,
             dependsOn,
             values,
           ],

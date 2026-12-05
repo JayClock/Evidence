@@ -1,8 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://evidence.local/api-snapshot/v11/api-projection.schema.json",
+  "$id": "https://evidence.local/api-snapshot/v12/api-projection.schema.json",
   "type": "object",
   "$defs": {
+    "routePurpose": { "enum": ["sign", "read", "request", "confirm", "open", "propose", "compensate", "escalate"] },
     "hypermediaFormat": { "enum": ["hal", "hal-forms"] },
     "capabilityField": {
       "type": "object",
@@ -68,7 +69,7 @@
   ],
   "properties": {
     "schemaVersion": {
-      "const": "11.0"
+      "const": "12.0"
     },
     "apiId": {
       "type": "string",
@@ -97,6 +98,8 @@
           "namingId",
           "entityKey",
           "method",
+          "purpose",
+          "capabilities",
           "path",
           "entityRef",
           "fields",
@@ -122,6 +125,7 @@
           "operationId": {
             "type": "string"
           },
+          "purpose": { "$ref": "#/$defs/routePurpose" },
           "method": {
             "enum": [
               "GET",
@@ -378,9 +382,7 @@
           "path": {
             "type": "string"
           },
-          "purpose": {
-            "type": "string"
-          },
+          "purpose": { "$ref": "#/$defs/routePurpose" },
           "nextPossibleSteps": {
             "type": "array",
             "items": {

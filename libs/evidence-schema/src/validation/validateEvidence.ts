@@ -24,7 +24,7 @@ const expectedContextKind = {
 const supportingStages: Record<ContextKind, readonly EvidenceStage[]> = {
   pre_contract: ['rfp', 'proposal'],
   contract: ['contract', 'fulfillment'],
-  domain: ['fulfillment'],
+  domain: [],
 };
 
 const checkEvidenceResponsibility = (

@@ -1,5 +1,8 @@
 import { bindStoryFlowsToRoutes, type BoundStoryFlow } from './storyBinding.js';
-import { fieldFor, type DeliveryField } from '@evidence-poc/evidence-model-core';
+import {
+  fieldFor,
+  type DeliveryField,
+} from '@evidence-poc/evidence-model-core';
 import type {
   DomainModelDocument,
   RuleAST,
@@ -107,13 +110,24 @@ function examplesOf(
   const byStory = new Map(flows.map((flow) => [flow.storyId, flow]));
   for (const story of stories) {
     const flow = byStory.get(story.id)!;
-    for (const step of [...flow.fixtures, ...flow.steps]) {
+    for (const seed of flow.fixtures) {
+      if (seed.inherited) continue;
+      append(byEntity, seed.workObjectRef, {
+        storyId: seed.storyId,
+        storyKind: flow.kind,
+        stepId: seed.id,
+        expectedStatus: 200,
+        label: seed.ref,
+        value: seed.values,
+      });
+    }
+    for (const step of flow.steps) {
       if (step.inherited) continue;
-      const { narration, inputs, expect } = 'stepId' in step ? step.source : {};
+      const { narration, inputs, expect } = step.source;
       const example: DeliveryExample = {
         storyId: step.storyId,
         storyKind: flow.kind,
-        stepId: 'stepId' in step ? step.stepId : step.fixtureId,
+        stepId: step.stepId,
         expectedStatus: step.expectedStatus,
         label: step.ref,
         description: narration,

@@ -51,7 +51,7 @@ function storyDiagnostics(model: DomainModelDocument) {
         : field.startsWith('pathParameters.')
           ? 'missing_anchor_parameter'
           : 'rule_or_schema_invalid';
-    const subject = fixtureId ? `建档前提 ${fixtureId} 的` : '';
+    const subject = fixtureId ? `领域前提 ${fixtureId} 的` : '';
     const detail =
       reason === 'dangling_work_object'
         ? '工作对象引用无效'
@@ -201,7 +201,7 @@ function scanChangedAnchors(
           story,
           step.id,
           'missing_anchor_parameter',
-          `无法解析锚点 ${anchor} 的入口路径，请核对 anchorRef 和建档前提。`,
+          `无法解析锚点 ${anchor} 的入口路径，请核对 anchorRef 和领域前提。`,
         );
         continue;
       }
@@ -231,7 +231,7 @@ function scanChangedAnchors(
             story,
             step.id,
             'missing_anchor_parameter',
-            `路径参数 ${name} 需要引用 ${ref} 的建档 fixture 返回的 ID。`,
+            `路径参数 ${name} 需要引用 ${ref} 的领域种子 ID。`,
           );
       }
     }

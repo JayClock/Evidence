@@ -103,7 +103,7 @@ describe('RightInspector', () => {
             entityRef,
             routeId: write.id,
             expectedStatus: 201,
-            fixtureRouteIds: [],
+            domainSeedEntityRefs: [],
           },
         }}
       />,

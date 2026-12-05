@@ -58,10 +58,10 @@ it('nests three domain levels, exposes read-only roots and shows their aggregate
   );
   const domain = within(spine.getByRole('region', { name: '专栏出版' }));
   const publisher = domain
-    .getByRole('button', { name: /^发布者/ })
+    .getByRole('button', { name: /^发布者.*独立根/ })
     .closest('li')!;
   const column = within(publisher)
-    .getByRole('button', { name: /^专栏/ })
+    .getByRole('button', { name: /^专栏.*只读支撑契约/ })
     .closest('li')!;
   const chapter = within(column).getByRole('button', { name: /^章节/ });
   const topic = domain.getByRole('button', { name: /^专题/ });
@@ -72,10 +72,10 @@ it('nests three domain levels, exposes read-only roots and shows their aggregate
     screen.getByRole('checkbox', { name: '显示 GET 查询' }),
   ).not.toBeChecked();
   expect(
-    within(column).queryByRole('button', { name: /GET.*\{columnId\}$/ }),
-  ).toBeNull();
+    within(column).getByRole('button', { name: /GET.*\/columns$/ }),
+  ).toBeVisible();
   fireEvent.click(chapter);
-  expect(inspector().getByText('领域资源查询')).toBeVisible();
+  expect(inspector().getByText('领域资源只读契约')).toBeVisible();
   expect(
     inspector().getByRole('navigation', { name: '聚合路径' }),
   ).toHaveTextContent('发布者 / 专栏 / 章节');
@@ -107,11 +107,11 @@ it('isolates interface filters and jumps from the anchored RFP to the canonical 
   expect(
     screen.getByRole('radio', { name: '全部', checked: true }),
   ).toBeVisible();
-  expect(spine.getByRole('button', { name: /读取房屋详情/ })).toHaveAttribute(
+  expect(spine.getByRole('button', { name: /GET \/houses\/\{houseId\}/ })).toHaveAttribute(
     'aria-current',
     'true',
   );
-  expect(inspector().getByText('领域资源查询')).toBeVisible();
+  expect(inspector().getByText('领域资源只读契约')).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: '定制装修' }));
   expect(screen.queryByRole('radio', { name: '契约与履约' })).toBeNull();
   const story = within(
@@ -120,11 +120,10 @@ it('isolates interface filters and jumps from the anchored RFP to the canonical 
   expect(
     story.getAllByRole('button').map((button) => button.textContent),
   ).toEqual([
-    expect.stringContaining('#1建档房屋'),
-    expect.stringContaining('#2发起设计需求'),
-    expect.stringContaining('#3提交方案'),
-    expect.stringContaining('#4签订装修合同'),
-    expect.stringContaining('#5发起装修交付'),
+    expect.stringContaining('#1发起设计需求'),
+    expect.stringContaining('#2提交方案'),
+    expect.stringContaining('#3签订装修合同'),
+    expect.stringContaining('#4发起装修交付'),
   ]);
 });
 
@@ -139,7 +138,7 @@ it('shows a standalone Proposal anchor and jumps to its domain detail', () => {
     inspector().getByRole('button', { name: '查看领域对象详情' }),
   );
   expect(inspector().getByText('GET /houses/{houseId}')).toBeVisible();
-  expect(spine.getByRole('button', { name: /读取房屋详情/ })).toHaveAttribute(
+  expect(spine.getByRole('button', { name: /GET \/houses\/\{houseId\}/ })).toHaveAttribute(
     'aria-current',
     'true',
   );

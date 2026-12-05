@@ -213,7 +213,9 @@ export const compileIngestionDraft = (
         writableContext.delete(context.id);
         drop(
           context.id,
-          `${context.kind === 'domain' ? '领域' : context.kind === 'pre_contract' ? '合约前' : '合约'}上下文「${context.label}」没有可追溯的根凭证，已跳过。`,
+          context.kind === 'domain'
+            ? `领域上下文「${context.label}」缺少领域聚合根（rootRefs），已跳过。`
+            : `${context.kind === 'pre_contract' ? '合约前' : '合约'}上下文「${context.label}」没有可追溯的根凭证，已跳过。`,
         );
       }
     }
@@ -435,9 +437,6 @@ export const compileIngestionDraft = (
       name: draftEntityName(keyOf(participant.id), participant.name),
       label: participant.label,
       ...(contextRef === undefined ? {} : { contextRef }),
-      ...(contextRef === undefined || participant.lifecycle === undefined
-        ? {}
-        : { lifecycle: participant.lifecycle }),
       ...(participant.provenance === undefined
         ? {}
         : { sourceSnippet: participant.provenance }),
@@ -469,7 +468,6 @@ export const compileIngestionDraft = (
       name: draftEntityName(keyOf(thing.id), thing.name),
       label: thing.label,
       contextRef,
-      ...(thing.lifecycle === undefined ? {} : { lifecycle: thing.lifecycle }),
       ...(thing.meaning === undefined
         ? {}
         : {
@@ -756,7 +754,11 @@ export const compileIngestionDraft = (
       type: 'rule',
       id: ruleId,
       kind: 'completion',
-      trigger: { event: 'on_emit', subjectRef: confirmationRef, requestRef: requestRef },
+      trigger: {
+        event: 'on_emit',
+        subjectRef: confirmationRef,
+        requestRef: requestRef,
+      },
       label: `${requestLabel}完成判断`,
       description: `${confirmationLabel}在请求有效期内形成时，${requestLabel}履约完成。`,
       contextRef,

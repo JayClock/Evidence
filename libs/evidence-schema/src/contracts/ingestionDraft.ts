@@ -1,6 +1,5 @@
 import type {
   ContextKind,
-  ParticipantLifecycle,
   EvidenceKind,
   RoleKind,
   TimeRole,
@@ -59,7 +58,6 @@ export interface DraftParticipant {
   /** A Thing requires a Domain Context; a Party may be global. */
   kind: 'party' | 'thing';
   contextRef?: string;
-  lifecycle?: ParticipantLifecycle;
   provenance?: ProvenanceSnippet;
 }
 
@@ -81,7 +79,6 @@ export interface DraftThing {
   meaning?: string;
   /** Domain context the thing belongs to; defaults to a generated one. */
   contextRef?: string;
-  lifecycle?: ParticipantLifecycle;
   provenance?: ProvenanceSnippet;
 }
 

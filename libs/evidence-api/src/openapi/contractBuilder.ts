@@ -308,7 +308,7 @@ export const generateDeliveryContract = (
     title: document.manifest.name,
     version: document.manifest.version,
     description: [
-      '由履约模型直接投影的契约：业务上下文路径对应只可创建和读取的凭证，领域上下文路径对应持久化主体与标的物聚合资源。',
+      '由履约模型直接投影的契约：业务上下文路径对应只可创建和读取的凭证，领域上下文为持久化主体与标的物聚合提供服务间只读支撑契约，其写生命周期由领域服务独立管理。',
       '派生值由服务端计算，业务时间由服务端打点，调用方不能提交或回填。',
     ].join('\n'),
   };

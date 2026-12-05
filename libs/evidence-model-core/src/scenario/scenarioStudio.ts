@@ -1,5 +1,5 @@
 import {
-  isCreatableDomainParticipant,
+  isDomainParticipant,
   isStoryWorkObject,
   jsonValuesEqual,
   type DomainModelDocument,
@@ -86,22 +86,20 @@ export function evaluateScenario(
   const runtime = createInteractiveScenarioSession(model, steps[0]!.asOf);
   const fixtureGaps: string[] = [];
   for (const fixture of resolveStoryFixtures(model, flowId)) {
-    if (
-      !isCreatableDomainParticipant(
-        graph.getEntity(fixture.workObjectRef),
-        entities,
-      )
-    )
+    if (!isDomainParticipant(graph.getEntity(fixture.workObjectRef), entities))
       throw new Error(`Unknown fixture work object at '${fixture.ref}'`);
-    const res = runtime.dispatch({
-      entityRef: fixture.workObjectRef,
-      ...exampleInputs(graph, fixture.workObjectRef, fixture.values),
-      parentInstanceIds: parents(fixture.dependsOn, fixture.pathParameters),
-      asOf: fixture.asOf ?? steps[0]!.asOf,
-      actingRoleRef: fixture.actorRef ?? steps[0]!.actorRef,
-      injectedInstanceId: fixture.ref,
-    });
-    if (!res.ok) fixtureGaps.push(`领域前提 ${fixture.ref}：${res.message}`);
+    try {
+      runtime.seedDomainFact({
+        entityRef: fixture.workObjectRef,
+        instanceId: fixture.ref,
+        parentRefs: parents(fixture.dependsOn, fixture.pathParameters),
+        values: fixture.values,
+      });
+    } catch (error) {
+      fixtureGaps.push(
+        `领域前提 ${fixture.ref}：${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
   }
   const readSources = new Map<string, string>();
   return steps.map((step, index) => {

@@ -366,7 +366,7 @@ export function createProcurementModel(): DomainModelDocument {
   return {
     manifest: {
       type: 'fm_model',
-      schemaVersion: '9.0',
+      schemaVersion: '10.0',
       id: 'procurement-core',
       name: '采购履约核心模型',
       version: '1.0.0',

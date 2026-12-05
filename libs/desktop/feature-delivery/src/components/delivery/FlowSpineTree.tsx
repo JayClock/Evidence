@@ -147,11 +147,7 @@ function RouteCard({
             <Badge variant="participant">
               {resource.entityKind === 'party' ? '主体' : '标的物'}
             </Badge>
-            <Badge
-              variant={route.purpose === 'register' ? 'success' : 'outline'}
-            >
-              {route.purpose === 'register' ? '可建档' : '只读'}
-            </Badge>
+            <Badge variant="outline">只读支撑契约</Badge>
             {resource.breadcrumb.length === 1 ? (
               <Badge variant="outline">独立根</Badge>
             ) : null}

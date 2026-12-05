@@ -22,31 +22,17 @@ export function indexStoryRoutes<T extends StoryRoute>(
       .filter(({ category }) => category === 'evidence')
       .map(({ id }) => id),
   );
-  const registrations = new Map<string, T[]>();
   const commands = new Map<string, T[]>();
   const details = new Map<string, T[]>();
   for (const route of routes) {
-    const byEntity =
-      route.purpose === 'register'
-        ? registrations
-        : route.method === 'POST'
-          ? commands
-          : details;
-    if (byEntity !== registrations && !evidence.has(route.entityRef)) continue;
+    if (!evidence.has(route.entityRef)) continue;
+    const byEntity = route.method === 'POST' ? commands : details;
     if (byEntity === details && route.path !== route.itemPath) continue;
     const group = byEntity.get(route.entityRef) ?? [];
     group.push(route);
     byEntity.set(route.entityRef, group);
   }
-  return { registrations, commands, details };
-}
-
-export function selectFixtureRoute<T>(
-  workObjectRef: string,
-  registrations: ReadonlyMap<string, readonly T[]>,
-): T | undefined {
-  const candidates = registrations.get(workObjectRef);
-  return candidates?.length === 1 ? candidates[0] : undefined;
+  return { commands, details };
 }
 
 export function selectStepRoute<T extends StoryRoute>(

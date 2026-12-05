@@ -68,9 +68,10 @@ export const fieldFor = (
     };
   }
   if (
-    graph.getEntity(entityRef)?.category === 'participant' &&
-    attribute.source !== undefined &&
-    attribute.source.kind !== 'request-input'
+    attribute.source?.kind === 'domain-source' ||
+    (graph.getEntity(entityRef)?.category === 'participant' &&
+      attribute.source !== undefined &&
+      attribute.source.kind !== 'request-input')
   )
     return { ...field, reason: 'service-value' };
   return attribute.timeRole !== undefined

@@ -173,7 +173,7 @@ export const validateDeliveryExamples = (
 
 /** The whole delivery, as one document a caller can write to disk. */
 export interface ModelDelivery {
-  schemaVersion: '11.0';
+  schemaVersion: '12.0';
   modelId: string;
   modelName: string;
   modelVersion: string;
@@ -235,7 +235,7 @@ export const buildModelDelivery = (
   );
 
   return {
-    schemaVersion: '11.0',
+    schemaVersion: '12.0',
     modelId: document.manifest.id,
     modelName: document.manifest.name,
     modelVersion: document.manifest.version,

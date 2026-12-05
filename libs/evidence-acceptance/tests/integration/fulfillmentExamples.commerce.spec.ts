@@ -1,15 +1,31 @@
 import { expect, it } from 'vitest';
 import { operationFor } from '@evidence-poc/evidence-api/testing';
 import { projectAcceptanceTests } from '../../src/compiler/projectSuite.js';
+import { executeFlow } from '../../src/runner/flowExecutor.js';
+import type { StubContracts } from '../../src/runner/stubs/loadStubContracts.js';
+import { startContractStubs } from '../../src/runner/stubs/stubServer.js';
 import { loadExample, step } from '../support/fulfillmentExamples.js';
 
 it('signs the same renovation contract from a revised design, a standalone package or a direct agreement', async () => {
-  const { document, flow } = await loadExample('home-renovation');
+  const { document, snapshot, flow } = await loadExample('home-renovation');
   const custom = flow('custom-design');
-  const house = step(custom, 'custom-design#register-house');
+  const [house] = custom.domainSeeds;
   const brief = step(custom, 'custom-design#brief');
-  expect(house.route).toMatchObject({ purpose: 'register', path: '/houses' });
-  expect(house.captures[brief.parameters.houseId!]).toBe('$.id');
+  expect(house).toMatchObject({
+    ref: 'custom-design#register-house',
+    path: '/houses/house-18',
+    values: { id: 'house-18' },
+  });
+  expect(custom.steps[0]).toBe(brief);
+  expect(house!.captures[brief.parameters.houseId!]).toBe('$.id');
+  expect(
+    snapshot.routes.find(({ path }) => path === '/houses/{houseId}'),
+  ).toMatchObject({
+    method: 'GET',
+    exposure: 'internal',
+    allowedPartyRoleRefs: [],
+  });
+  expect(snapshot.openapi.paths['/houses']?.post).toBeUndefined();
   const parent = document.stories.find(({ id }) => id === 'custom-design')!;
   const authoredBrief = parent.steps[0]!;
   const branch = projectAcceptanceTests(
@@ -36,13 +52,8 @@ it('signs the same renovation contract from a revised design, a standalone packa
     undefined,
     'alternative-design',
   ).flows[0]!;
-  expect(branch.steps[0]).toMatchObject({
-    ref: house.ref,
-    inputs: house.inputs,
-  });
-  expect(branch.steps[0]!.captures[branch.steps[1]!.parameters.houseId!]).toBe(
-    '$.id',
-  );
+  expect(branch.domainSeeds).toEqual(custom.domainSeeds);
+  expect(branch.steps[0]!.ref).toBe(brief.ref);
   const proposals = custom.steps.filter(
     ({ route }) => route.entityRef === '60761307-7ffd-5309-b368-86b574eaf818',
   );
@@ -232,4 +243,65 @@ it('carries actual unloading time through signoff, settlement and invoicing in b
       '2026-09-15T09:00:00Z',
     ),
   ).toBe(85000);
+});
+
+it('executes the first anchored business request with a static seed capture', async () => {
+  const { document, snapshot, flow } = await loadExample('home-renovation');
+  const custom = flow('custom-design');
+  const [house] = custom.domainSeeds;
+  const domainRead = snapshot.routes.find(
+    ({ id }) => id === `route.read.${house!.entityRef}`,
+  )!;
+  const [brief] = custom.steps;
+  const contracts: StubContracts = new Map([
+    [
+      domainRead.contextRef,
+      {
+        model: document,
+        projection: snapshot,
+        operations: [{ route: domainRead, pattern: /^\/houses\/[^/]+$/ }],
+      },
+    ],
+    [
+      brief!.contextRef,
+      {
+        model: document,
+        projection: snapshot,
+        operations: [
+          { route: brief!.route, pattern: /^\/houses\/[^/]+\/design-briefs$/ },
+        ],
+      },
+    ],
+  ]);
+  const stubs = await startContractStubs(contracts, custom);
+  try {
+    const response = await fetch(
+      stubs.address(domainRead.contextRef, house!.path!, ''),
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      id: 'house-18',
+      _links: { self: { href: '/houses/house-18' } },
+    });
+  } finally {
+    await stubs.close();
+  }
+  const [result] = await executeFlow(
+    { ...custom, steps: [brief!] },
+    {
+      targetUrl: 'http://localhost',
+      scope: 'target',
+      timeoutMs: 5000,
+      concurrency: 1,
+      strictDrift: true,
+      hypermediaFormat: 'hal',
+      stubMap: new Map(),
+      stubContracts: contracts,
+    },
+  );
+  expect(result).toMatchObject({
+    passed: true,
+    status: 201,
+    url: 'http://localhost/houses/house-18/design-briefs',
+  });
 });

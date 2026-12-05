@@ -23,7 +23,7 @@ it.each([
   'sprint-delivery',
   'video-vip-membership',
 ])(
-  'projects immutable evidence and ships a deployment-independent v11 suite for %s',
+  'projects immutable evidence and ships a deployment-independent v12 suite for %s',
   async (name) => {
     const { document, snapshot, flows } = await loadExample(name);
     const graph = createDomainGraph(document);

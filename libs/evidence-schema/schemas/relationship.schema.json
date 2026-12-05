@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://jayclock.dev/fm/v9/relationship.schema.json",
+  "$id": "https://jayclock.dev/fm/v10/relationship.schema.json",
   "title": "履约建模法关系",
   "type": "object",
   "required": ["type", "id", "kind", "sourceRef", "targetRef", "label"],

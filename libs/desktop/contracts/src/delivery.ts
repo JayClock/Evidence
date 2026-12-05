@@ -95,7 +95,7 @@ export interface DeliveryStoryStepBinding
 
 export interface DeliveryStoryFlow
   extends Omit<BoundStoryFlow, 'steps' | 'fixtures'> {
-  readonly fixtures?: readonly { ref: string; routeId: string | null }[];
+  readonly domainSeedEntityRefs?: readonly string[];
   readonly steps: readonly DeliveryStoryStepBinding[];
 }
 

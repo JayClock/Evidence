@@ -1,11 +1,11 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://jayclock.dev/fm/v9/traceability.schema.json",
+  "$id": "https://jayclock.dev/fm/v10/traceability.schema.json",
   "title": "履约建模法字段追溯报告",
   "type": "object",
   "required": ["schemaVersion", "modelId", "nodes", "edges", "constraints"],
   "properties": {
-    "schemaVersion": { "const": "9.0" },
+    "schemaVersion": { "const": "10.0" },
     "modelId": { "$ref": "#/$defs/id" },
     "nodes": {
       "type": "array",

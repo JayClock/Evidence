@@ -66,10 +66,7 @@ export const EditorDetailsRail = ({
       entityRef: step.workObjectRef,
       routeId: step.routeId,
       expectedStatus: step.expectedStatus,
-      fixtureRouteIds:
-        flow?.fixtures?.flatMap(({ routeId }) =>
-          routeId === null ? [] : [routeId],
-        ) ?? [],
+      domainSeedEntityRefs: flow?.domainSeedEntityRefs ?? [],
     };
   }, [activeFlowStep, engineeringLens, selectedFlowId, storyFlows]);
   if (ledgerActive) return null;

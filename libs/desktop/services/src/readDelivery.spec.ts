@@ -17,7 +17,7 @@ describe('live delivery inputs', () => {
     const snapshot = JSON.parse(
       files.find((item) => item.path === 'projection.json')!.content,
     );
-    expect(snapshot.schemaVersion).toBe('11.0');
+    expect(snapshot.schemaVersion).toBe('12.0');
     expect(snapshot.mode).toBe('draft');
     expect(snapshot.digests.model).toMatch(/^sha256:[a-f0-9]{64}$/);
     expect(snapshot.digests.checkReport).toBeUndefined();

@@ -1,8 +1,5 @@
 import { createHash } from 'node:crypto';
-import type {
-  SuiteFlow,
-  SuiteProjection,
-} from '../compiler/types.js';
+import type { SuiteFlow, SuiteProjection } from '../compiler/types.js';
 
 export type AcceptanceGate = 'regression' | 'dod';
 interface FlowFilters {
@@ -94,6 +91,24 @@ export function validationSchema(value: unknown): unknown {
 export function fingerprintFlow(flow: SuiteFlow): string {
   const captures = new Map<string, { producer: number; path: string }>();
   const indexes = new Map(flow.steps.map(({ ref }, index) => [ref, index]));
+  const seedIndexes = new Map(
+    flow.domainSeeds.map(({ ref }, index) => [
+      ref,
+      index - flow.domainSeeds.length,
+    ]),
+  );
+  const domainSeeds = flow.domainSeeds.map(
+    ({ ref, entityRef, path, values, dependsOn, captures: seedCaptures }) => {
+      for (const [variable, path] of Object.entries(seedCaptures))
+        captures.set(variable, { producer: seedIndexes.get(ref)!, path });
+      return {
+        entityRef,
+        path,
+        values,
+        dependsOn: dependsOn.map((ref) => seedIndexes.get(ref)).sort(),
+      };
+    },
+  );
   for (const [producer, step] of flow.steps.entries())
     for (const [variable, path] of Object.entries(step.captures))
       captures.set(variable, { producer, path });
@@ -124,7 +139,9 @@ export function fingerprintFlow(flow: SuiteFlow): string {
               ...navigation,
               fromStepRef: indexes.get(navigation.fromStepRef),
             },
-      dependencies: step.dependencies.map((ref) => indexes.get(ref)).sort(),
+      dependencies: step.dependencies
+        .map((ref) => indexes.get(ref) ?? seedIndexes.get(ref))
+        .sort(),
       asOf: step.asOf,
       actingRoleRef: step.actingRoleRef,
       status: step.status,
@@ -151,7 +168,9 @@ export function fingerprintFlow(flow: SuiteFlow): string {
       responseSchema: validationSchema(step.responseSchema),
     };
   });
-  return createHash('sha256').update(canonical(steps)).digest('hex');
+  return createHash('sha256')
+    .update(canonical({ domainSeeds, steps }))
+    .digest('hex');
 }
 
 function matches(name: string, pattern: string): boolean {

@@ -110,7 +110,7 @@ describe('domain story validation', () => {
       model,
       'eb9e26ab-ae49-573c-881a-61725c6e7b07',
     );
-    product.lifecycle = 'creatable';
+
     const fixture = {
       id: 'product',
       workObjectRef: product.id,
@@ -160,6 +160,8 @@ describe('domain story validation', () => {
       { workObjectRef: step.workObjectRef },
       { values: { product_code: 9 } },
       { dependsOn: ['pay'] },
+      { actorRef: step.actorRef },
+      { asOf: step.asOf },
       { id: 'pay' },
     ]) {
       expect(

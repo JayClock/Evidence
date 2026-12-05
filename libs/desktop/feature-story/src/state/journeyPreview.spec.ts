@@ -26,14 +26,18 @@ const preview = (flowId: string, entityId: string) => {
 };
 
 describe('journey step preview', () => {
-  it('binds the latest inventory and all established inventories at the playback clock', () => {
+  it('binds the latest inventory and all established inventories from domain seeds', () => {
     const document = createDesktopStoryFixture({ withFixture: true });
     const story = document.stories[0]!;
     const inventory = story.fixtures![0]!;
     story.fixtures!.push(
       { ...inventory, id: 'delivery', values: { name: '交付库存' } },
-      { ...inventory, id: 'future', asOf: '2026-11-12T08:00:00Z' },
-      { ...inventory, id: 'reserved', dependsOn: ['future'] },
+      {
+        ...inventory,
+        id: 'reserved',
+        dependsOn: ['delivery'],
+        values: { name: '预留库存' },
+      },
     );
     const rule = document.rules[0]!;
     rule.bindings = {
@@ -41,7 +45,7 @@ describe('journey step preview', () => {
       inventories: { ref: inventory.workObjectRef, cardinality: 'many' },
     };
     rule.expression =
-      'latest.name == "交付库存" && size(inventories) == 2 && inventories[0].name == "设备库存"';
+      'latest.name == "预留库存" && size(inventories) == 3 && inventories[0].name == "设备库存"';
     const [flow] = resolveStoryTraces(document);
     const result = previewJourneyStep(document, flow!, flow!.steps[0]!);
     expect(result.rules).toContainEqual(

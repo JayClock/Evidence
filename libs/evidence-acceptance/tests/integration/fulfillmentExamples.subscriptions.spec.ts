@@ -1,9 +1,6 @@
 import { expect, it } from 'vitest';
 import { operationFor } from '@evidence-poc/evidence-api/testing';
-import {
-  brunoRequestPath,
-  renderBruno,
-} from '../../src/renderers/bruno/brunoRenderer.js';
+import { startContractStubs } from '../../src/runner/stubs/stubServer.js';
 import { loadExample, step } from '../support/fulfillmentExamples.js';
 
 it('records multiple distinct user stories under one backlog without publishing its collection read', async () => {
@@ -59,7 +56,7 @@ it('records multiple distinct user stories under one backlog without publishing 
   ).toBe(false);
 });
 
-it('registers the publishing aggregate before crediting the originating transfer receipt', async () => {
+it('seeds the publishing aggregate before crediting the originating transfer receipt', async () => {
   const { document, snapshot, flow, evaluate } = await loadExample(
     'column-subscription',
   );
@@ -78,32 +75,24 @@ it('registers the publishing aggregate before crediting the originating transfer
     ]),
   );
   const paid = flow('subscribe-and-open');
-  const [publisher, column, chapter] = paid.steps;
-  for (const fixture of [publisher!, column!, chapter!]) {
-    expect(fixture.route.purpose).toBe('register');
-    expect(
-      snapshot.routes.find(({ id }) => id === fixture.route.id)?.examples,
-    ).toEqual([
-      expect.objectContaining({ label: fixture.ref, value: fixture.inputs }),
+  const [publisher, column, chapter] = paid.domainSeeds;
+  expect(paid.domainSeeds.map(({ path }) => path)).toEqual([
+    '/publishers/publisher-main',
+    '/publishers/publisher-main/columns/column-history',
+    '/publishers/publisher-main/columns/column-history/chapters/chapter-history-01',
+  ]);
+  expect(column!.dependsOn).toEqual([publisher!.ref]);
+  expect(chapter!.dependsOn).toEqual([column!.ref]);
+  for (const seed of paid.domainSeeds) {
+    const read = snapshot.routes.find(
+      ({ id }) => id === `route.read.${seed.entityRef}`,
+    );
+    expect(read).toMatchObject({ method: 'GET', exposure: 'internal' });
+    expect(read?.examples).toEqual([
+      expect.objectContaining({ label: seed.ref, value: seed.values }),
     ]);
   }
-  expect(chapter?.route.path).toBe(
-    '/publishers/{publisherId}/columns/{columnId}/chapters',
-  );
-  expect(publisher?.captures[column!.parameters.publisherId!]).toBe('$.id');
-  expect(publisher?.captures[chapter!.parameters.publisherId!]).toBe('$.id');
-  expect(column?.captures[chapter!.parameters.columnId!]).toBe('$.id');
-  const bruno = renderBruno({
-    modelId: 'column-subscription',
-    hypermediaFormat: 'hal',
-    flows: [paid],
-  });
-  expect(bruno[brunoRequestPath(0, 2, chapter!.ref)]).toContain(
-    '/publishers/{{capture_1_1_1}}/columns/{{capture_1_2_1}}/chapters',
-  );
-  expect(bruno[brunoRequestPath(0, 2, chapter!.ref)]).toContain(
-    '201 requires a non-empty Location header',
-  );
+  expect(paid.steps[0]!.ref).toBe('subscribe-and-open#subscribe');
   const transfer = step(paid, 'subscribe-and-open#transfer');
   const posting = step(paid, 'subscribe-and-open#post');
   expect(transfer.route.contextRef).toBe(
@@ -419,4 +408,42 @@ it('aggregates distinct outcomes per target and locks the quarter with its own r
   expect(journey.steps.at(-1)?.assertions['$["review_id"]']).toBe(
     step(journey, 'credit-quarter-and-year#reviewed').inputs.id,
   );
+});
+
+it('preloads nested domain details into each local HTTP stub', async () => {
+  const { document, snapshot, flow } = await loadExample('column-subscription');
+  const paid = flow('subscribe-and-open');
+  const chapter = paid.domainSeeds.at(-1)!;
+  const route = snapshot.routes.find(
+    ({ id }) => id === `route.read.${chapter.entityRef}`,
+  )!;
+  const context = {
+    model: document,
+    projection: snapshot,
+    operations: [
+      {
+        route,
+        pattern: /^\/publishers\/[^/]+\/columns\/[^/]+\/chapters\/[^/]+$/,
+      },
+    ],
+  };
+  const stubs = await startContractStubs(
+    new Map([[route.contextRef, context]]),
+    paid,
+  );
+  try {
+    const address = (path: string) => stubs.address(route.contextRef, path, '');
+    const response = await fetch(address(chapter.path!));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      id: chapter.values.id,
+      _links: { self: { href: chapter.path } },
+    });
+    expect(
+      (await fetch(address(chapter.path!.replace('publisher-main', 'other'))))
+        .status,
+    ).toBe(404);
+  } finally {
+    await stubs.close();
+  }
 });

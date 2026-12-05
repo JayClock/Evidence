@@ -62,9 +62,21 @@ export interface AcceptanceStep extends HypermediaRequirements {
   captures: Record<string, string>;
 }
 
+export interface DomainSeed {
+  readonly ref: string;
+  readonly entityRef: string;
+  /** Concrete detail URI when the domain model exposes one. */
+  readonly path: string | null;
+  readonly dependsOn: readonly string[];
+  readonly values: Record<string, unknown>;
+  /** Captured variable -> JSONPath in the seeded representation. */
+  readonly captures: Record<string, string>;
+}
+
 export interface AcceptanceFlow {
   id: string;
   tags?: string[];
+  domainSeeds: readonly DomainSeed[];
   steps: AcceptanceStep[];
 }
 

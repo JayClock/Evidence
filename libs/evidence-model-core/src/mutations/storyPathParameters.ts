@@ -6,7 +6,6 @@ import type {
 import type { RouteAddress } from '../delivery/routeAddressing.js';
 import {
   indexStoryRoutes,
-  selectFixtureRoute,
   selectStepRoute,
 } from '../delivery/storyRouteSelection.js';
 import {
@@ -41,13 +40,18 @@ export function migrateStoryPathParameters(
   after: RouteAddress[],
 ) {
   const byId = new Map(after.map((route) => [route.id, route]));
+  const domainDetails = new Map(
+    before
+      .filter((route) => route.id === `route.read.${route.entityRef}`)
+      .map((route) => [route.entityRef, route]),
+  );
   const changes = new Map(
     before.map((route) => [
       route.id,
       parameterChanges(route, byId.get(route.id)!),
     ]),
   );
-  const { registrations, commands, details } = indexStoryRoutes(draft, before);
+  const { commands, details } = indexStoryRoutes(draft, before);
   function migrate(
     source: { pathParameters?: Captures },
     routes: readonly RouteAddress[],
@@ -102,7 +106,7 @@ export function migrateStoryPathParameters(
     const preceding = new Map<string, string>();
     for (const fixture of resolveStoryFixtures(model, story.id)) {
       const local = !fixture.inherited && fixtures.get(fixture.id);
-      const route = selectFixtureRoute(fixture.workObjectRef, registrations);
+      const route = domainDetails.get(fixture.workObjectRef);
       if (local && route) migrate(local, [route]);
       preceding.set(fixture.ref, fixture.workObjectRef);
     }

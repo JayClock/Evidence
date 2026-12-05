@@ -1,7 +1,7 @@
 {
   "manifest": {
     "type": "fm_model",
-    "schemaVersion": "9.0",
+    "schemaVersion": "10.0",
     "id": "service-blueprint",
     "name": "服务蓝图起点",
     "version": "0.1.0",

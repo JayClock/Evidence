@@ -1,16 +1,5 @@
-import { parseResponsePath } from '@evidence-poc/evidence-api/delivery';
-
-export function field(value: unknown, key: string | number): unknown {
-  return value !== null &&
-    typeof value === 'object' &&
-    Object.hasOwn(value, key)
-    ? (value as Record<string, unknown>)[key]
-    : undefined;
-}
-
-export function responseValue(body: unknown, path: string): unknown {
-  return parseResponsePath(path).reduce(field, body);
-}
+import { expandPath, field } from '../pathValues.js';
+export { expandPath, field, responseValue } from '../pathValues.js';
 
 export interface HalLink {
   href: string;
@@ -56,23 +45,6 @@ export function halTemplate(
   )
     return { target, contentType };
   return undefined;
-}
-
-export function expandPath(
-  template: string,
-  variables: ReadonlyMap<string, unknown>,
-): string {
-  return template.replace(/\{([^{}]+)\}/g, (_, name: string) => {
-    const value = variables.get(name);
-    if (
-      (typeof value !== 'string' && typeof value !== 'number') ||
-      !String(value) ||
-      value === '.' ||
-      value === '..'
-    )
-      throw new Error(`Missing or invalid URI variable '${name}'`);
-    return encodeURIComponent(value);
-  });
 }
 
 export function webUrl(href: string, base?: string): URL {

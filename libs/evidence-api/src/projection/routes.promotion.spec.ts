@@ -11,7 +11,7 @@ import {
 import { buildDeliveryRoutes } from './routes.js';
 import { buildDeliveryTopology } from './topology.js';
 
-it('projects explicit roots, nested collections and singletons, and registration exposure', () => {
+it('projects explicit roots, nested collections and singletons, and internal read-only exposure', () => {
   const document = model();
   promotion(document, '54446aa0-876a-51c1-ac08-0d31321876fc');
   document.entities.push({
@@ -19,7 +19,6 @@ it('projects explicit roots, nested collections and singletons, and registration
     category: 'participant',
     kind: 'thing',
     contextRef: 'cd8f4493-dcc5-5824-a60d-3d2bce78b5c3',
-    lifecycle: 'creatable',
   });
   link(
     document,
@@ -51,7 +50,6 @@ it('projects explicit roots, nested collections and singletons, and registration
     },
     {
       id: 'register-license',
-      actorRef: 'c6ae2ccd-a2e5-5341-af93-fbe1e4d272c6',
       workObjectRef: 'b652d146-bc45-567b-a323-462717e6a9f8',
     },
   ];
@@ -77,28 +75,24 @@ it('projects explicit roots, nested collections and singletons, and registration
   expect(strictValidateDomainModel(document).issues).toEqual([]);
   const routes = buildDeliveryRoutes(document);
   const byId = (id: string) => routes.find((route) => route.id === id);
-  expect(
-    byId('route.register.db942500-8b0d-588a-ab91-4faa999c3afe'),
-  ).toMatchObject({
-    method: 'POST',
-    path: '/authors',
-    itemPath: '/authors/{authorId}',
-    allowedPartyRoleRefs: ['b87f1b7f-ae7f-5789-a4b3-86e318c4b72b'],
-    exposure: 'external',
-  });
-  expect(
-    byId('route.register.82aae343-c8ab-5187-a945-0ef6d01f597f'),
-  ).toMatchObject({
-    path: '/authors/{authorId}/columns',
-    exposure: 'internal',
-  });
-  expect(
-    byId('route.register.b652d146-bc45-567b-a323-462717e6a9f8'),
-  ).toMatchObject({
-    path: '/authors/{authorId}/columns/{columnId}/license',
-    exposure: 'internal',
-    allowedPartyRoleRefs: [],
-  });
+  const domainRoutes = routes.filter(
+    ({ contextRef }) => contextRef === 'cd8f4493-dcc5-5824-a60d-3d2bce78b5c3',
+  );
+  expect(domainRoutes.length).toBeGreaterThan(0);
+  for (const route of domainRoutes) {
+    expect(route).toMatchObject({
+      method: 'GET',
+      purpose: 'read',
+      exposure: 'internal',
+      allowedPartyRoleRefs: [],
+    });
+  }
+  expect(byId('route.read.db942500-8b0d-588a-ab91-4faa999c3afe')?.path).toBe(
+    '/authors/{authorId}',
+  );
+  expect(byId('route.read.b652d146-bc45-567b-a323-462717e6a9f8')?.path).toBe(
+    '/authors/{authorId}/columns/{columnId}/license',
+  );
   expect(byId('route.read.54446aa0-876a-51c1-ac08-0d31321876fc')).toMatchObject(
     {
       path: contentPath,
@@ -112,9 +106,6 @@ it('projects explicit roots, nested collections and singletons, and registration
   expect(byId('route.read.f9f77edc-a057-52f9-a57e-f172bd0d7167')?.path).toBe(
     '/tags/{tagId}',
   );
-  expect(
-    byId('route.register.54446aa0-876a-51c1-ac08-0d31321876fc'),
-  ).toBeUndefined();
   expect(byId('route.open.c05b959e-488e-5234-afa3-a2929dce1a40')?.path).toBe(
     `${contentPath}/promotion`,
   );
@@ -136,7 +127,7 @@ it('projects explicit roots, nested collections and singletons, and registration
     ],
     kind: 'domain',
     routes: expect.arrayContaining([
-      'route.register.db942500-8b0d-588a-ab91-4faa999c3afe',
+      'route.read.db942500-8b0d-588a-ab91-4faa999c3afe',
       'route.read.54446aa0-876a-51c1-ac08-0d31321876fc',
     ]),
   });
@@ -186,34 +177,15 @@ it('projects explicit roots, nested collections and singletons, and registration
   expect(links('677e6d80-e43f-5f90-a616-f7cd63ddb3cb')).toMatchObject({
     'ev:party': [{ href: '/authors/{authorId}', name: 'party.author' }],
   });
+  expect(snapshot.openapi.paths['/authors']?.post).toBeUndefined();
   expect(
-    snapshot.openapi.paths['/authors']?.post?.responses?.['201'],
+    snapshot.openapi.paths['/authors/{authorId}']?.get?.responses?.['200'],
   ).toMatchObject({
-    headers: { Location: { schema: { format: 'uri-reference' } } },
-    content: {
-      'application/hal+json': {
-        schema: expect.any(Object),
-      },
-    },
+    content: { 'application/hal+json': { schema: expect.any(Object) } },
   });
-  const registration = snapshot.openapi.paths['/authors']?.post;
-  expect(registration?.requestBody).toMatchObject({
-    content: {
-      'application/json': {
-        schema: {
-          additionalProperties: false,
-          properties: { display_name: { type: 'string' } },
-        },
-      },
-    },
-  });
-  expect(registration?.requestBody).not.toHaveProperty([
-    'content',
-    'application/json',
-    'schema',
-    'properties',
-    'account_number',
-  ]);
+  expect((snapshot.openapi.tags ?? []).map(({ name }) => name)).not.toContain(
+    'flow:registration',
+  );
 });
 
 it('anchors promotion but switches signing and all fulfillment operations to the order root', () => {

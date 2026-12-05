@@ -249,7 +249,7 @@ describe('inspectSummary', () => {
     );
     const summary = inspectSummary(index as NonNullable<typeof index>);
 
-    expect(summary.schemaVersion).toBe('9.0');
+    expect(summary.schemaVersion).toBe('10.0');
     expect(new Set(summary.contexts)).toEqual(
       new Set([
         'f1ce3090-1166-55d6-ab37-36bcecda11bd',

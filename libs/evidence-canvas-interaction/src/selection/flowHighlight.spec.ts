@@ -152,7 +152,7 @@ describe('computeFlowHighlight', () => {
       key: 'thing.house',
       category: 'participant',
       kind: 'thing',
-      lifecycle: 'creatable',
+
       name: 'House',
       label: '房屋',
     });

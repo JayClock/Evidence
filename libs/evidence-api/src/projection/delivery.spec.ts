@@ -182,7 +182,7 @@ describe('buildDeliveryContract', () => {
 const openEndedModel = (): DomainModelDocument => ({
   manifest: {
     type: 'fm_model',
-    schemaVersion: '9.0',
+    schemaVersion: '10.0',
     id: 'open-ended',
     name: '未闭合模型',
     version: '1.0.0',
@@ -317,7 +317,7 @@ describe('buildDelivery', () => {
     const bundle = buildSelectedDelivery(openEndedModel());
     const report = bundle.limitations.join('\n');
 
-    expect(bundle.schemaVersion).toBe('11.0');
+    expect(bundle.schemaVersion).toBe('12.0');
     expect(bundle.modelId).toBe('open-ended');
     expect(report).toContain('request.delivery 没有履约确认');
     expect(report).toContain('派生属性 total_amount');

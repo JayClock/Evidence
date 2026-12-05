@@ -36,7 +36,6 @@ const participant = {
   category: 'participant',
   kind: 'party',
   contextRef: '2b85e248-de95-55af-a8c3-3353b61253a7',
-  lifecycle: 'creatable',
 } as const;
 const eligible: StoryWorkObjectEntity[] = [
   ...EVIDENCE_KINDS.map(
@@ -53,12 +52,10 @@ const ineligibleParticipants: ParticipantEntityAST[] = [
   {
     ...participant,
     id: 'b3e02424-2207-5963-a09f-f06804a649d6',
-    lifecycle: 'readonly',
   },
   {
     ...participant,
     id: 'ff082b19-d70f-58b3-ab89-dda2953131db',
-    lifecycle: undefined,
   },
   {
     ...participant,

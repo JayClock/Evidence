@@ -59,41 +59,31 @@ function indexAncestors({ steps, fixtures }: WhatIfTraceInput) {
     if (cached) return cached;
     const found = new Set<FlowStepTrace>();
     const visiting = new Set<string>();
-    const fixtureClocks = new Map<string, number>();
-    // An undated fixture becomes available once all its prerequisites are available.
-    const fixtureClock = (ref: string): number => {
-      const known = fixtureClocks.get(ref);
-      if (known !== undefined) return known;
+    const foundFixtures = new Set<string>();
+    const visitFixture = (ref: string): void => {
+      if (foundFixtures.has(ref)) return;
       const fixture = fixturesByRef.get(ref);
       if (!fixture) throw new Error(`Missing dependency '${ref}'.`);
       if (visiting.has(ref))
         throw new Error(`Cyclic fixture dependency '${ref}'.`);
       visiting.add(ref);
-      const clock =
-        fixture.asOf === undefined ? undefined : Date.parse(fixture.asOf);
-      let latest = -Infinity;
-      for (const dependency of fixture.dependsOn) {
-        latest = Math.max(latest, fixtureClock(dependency));
-        if (clock !== undefined && latest > clock)
-          throw new Error(`Dependency '${dependency}' must precede '${ref}'.`);
-      }
+      fixture.dependsOn.forEach(visitFixture);
       visiting.delete(ref);
-      fixtureClocks.set(ref, clock ?? latest);
-      return clock ?? latest;
+      foundFixtures.add(ref);
     };
     const visit = (consumer: FlowStepTrace): void => {
       for (const ref of consumer.basedOn) {
         const source = stepsByRef.get(ref);
-        if (
-          source
-            ? source.sequence >= consumer.sequence
-            : fixtureClock(ref) > Date.parse(consumer.asOf)
-        ) {
+        if (!source) {
+          visitFixture(ref);
+          continue;
+        }
+        if (source.sequence >= consumer.sequence) {
           throw new Error(
             `Dependency '${ref}' must precede '${stepRef(consumer)}'.`,
           );
         }
-        if (source && !found.has(source)) {
+        if (!found.has(source)) {
           found.add(source);
           visit(source);
         }
@@ -102,7 +92,7 @@ function indexAncestors({ steps, fixtures }: WhatIfTraceInput) {
     visit(step);
     const history = {
       steps: [...found].sort((a, b) => a.sequence - b.sequence),
-      fixtures: fixtures.filter(({ ref }) => fixtureClocks.has(ref)),
+      fixtures: fixtures.filter(({ ref }) => foundFixtures.has(ref)),
     };
     histories.set(step, history);
     return history;
@@ -178,18 +168,12 @@ export function createWhatIfScenario(
     current.asOf,
   );
   for (const fixture of upstreamFixtures) {
-    const result = baseRuntime.dispatch({
+    baseRuntime.seedDomainFact({
       entityRef: fixture.entityId,
-      asOf:
-        fixture.asOf ??
-        upstream.find((step) => step.basedOn.includes(fixture.ref))?.asOf ??
-        current.asOf,
-      actingRoleRef: fixture.actorRef ?? current.actorRef,
-      parentInstanceIds: fixture.dependsOn,
-      injectedInstanceId: fixture.ref,
-      ...exampleInputs(graph, fixture.entityId, fixture.values),
+      instanceId: fixture.ref,
+      parentRefs: fixture.dependsOn,
+      values: fixture.values,
     });
-    if (!result.ok) throw new Error(`${fixture.ref}: ${result.message}`);
   }
   const commandFor = (
     step: FlowStepTrace,
@@ -281,13 +265,7 @@ export function createWhatIfScenario(
       throw new Error(
         'Hypothetical confirmation must have a valid timestamp at or before the sandbox clock.',
       );
-    if (
-      [...upstream, ...upstreamFixtures].some(
-        (source) =>
-          source.asOf !== undefined &&
-          Date.parse(source.asOf) > Date.parse(asOf),
-      )
-    ) {
+    if (upstream.some((source) => Date.parse(source.asOf) > Date.parse(asOf))) {
       throw new Error('Hypothesis clock precedes its dependency facts.');
     }
 

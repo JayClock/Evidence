@@ -1,4 +1,5 @@
 import { HYPERMEDIA_MEDIA_TYPES } from '@evidence-poc/evidence-api/delivery';
+import { responseValue } from '../../pathValues.js';
 import type { SuiteProjection } from '../../compiler/types.js';
 import { checks } from './assertions.js';
 import {
@@ -76,6 +77,13 @@ export function renderBruno(
     );
     // Bru runtime variables are collection-wide; every flow owns a unique namespace.
     const variables = new Map<string, string>();
+    const seedValues = new Map<string, unknown>(
+      flow.domainSeeds.flatMap(({ values, captures }) =>
+        entries(captures).map(
+          ([name, path]) => [name, responseValue(values, path)] as const,
+        ),
+      ),
+    );
     const addressOf = new Map(
       flow.steps.map(({ ref }, index) => [
         ref,
@@ -125,6 +133,8 @@ export function renderBruno(
               /\{([^{}]+)\}/g,
               (_match, parameter: string) => {
                 const capture = step.parameters[parameter];
+                if (capture !== undefined && seedValues.has(capture))
+                  return encodeURIComponent(String(seedValues.get(capture)));
                 const variable =
                   capture === undefined ? undefined : variables.get(capture);
                 if (!variable)
@@ -156,6 +166,12 @@ export function renderBruno(
             variables.get(capture),
           ]),
         );
+        const seededParameters = Object.fromEntries(
+          entries(step.parameters)
+            .filter(([, capture]) => seedValues.has(capture))
+            .map(([name, capture]) => [name, seedValues.get(capture)]),
+        );
+        assertLiteralData(seededParameters, '{{', step.ref);
         script.push(
           ...readAddress(navigation, variable!),
           ...('optional' in navigation && navigation.optional
@@ -169,7 +185,14 @@ export function renderBruno(
             : 'if (templated) {',
           `  const parameters = ${JSON.stringify(parameters)};`,
           '  href = href.replace(/\\{([^{}]+)\\}/g, (_, name) => {',
-          '    const value = bru.getVar(Object.hasOwn(parameters, name) ? parameters[name] : name);',
+          ...(Object.keys(seededParameters).length
+            ? [
+                `  const seeds = ${literal(seededParameters, step.ref)};`,
+                '    const value = Object.hasOwn(seeds, name) ? seeds[name] : bru.getVar(Object.hasOwn(parameters, name) ? parameters[name] : name);',
+              ]
+            : [
+                '    const value = bru.getVar(Object.hasOwn(parameters, name) ? parameters[name] : name);',
+              ]),
           '    if (value == null || value === "" || value === "." || value === "..") throw new Error(`Unbound URI variable ${name}`);',
           '    return encodeURIComponent(value);',
           '  });',

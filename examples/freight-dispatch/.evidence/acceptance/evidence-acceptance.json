@@ -2,6 +2,7 @@
   "projection": {
     "flows": [
       {
+        "domainSeeds": [],
         "id": "late-settlement",
         "steps": [
           {
@@ -3547,6 +3548,7 @@
         ]
       },
       {
+        "domainSeeds": [],
         "id": "on-time-settlement",
         "steps": [
           {
@@ -7095,5 +7097,5 @@
     "hypermediaFormat": "hal",
     "modelId": "freight-dispatch"
   },
-  "version": 11
+  "version": 12
 }

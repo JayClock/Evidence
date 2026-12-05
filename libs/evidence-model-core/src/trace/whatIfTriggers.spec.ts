@@ -16,8 +16,6 @@ import { createWhatIfScenario } from './whatIfScenario.js';
 // to a trial are optional, and the service owns the modeled cutoff policy.
 function createProcurementModel() {
   const model = procurementFixture();
-  const product = model.entities.find((e) => e.key === 'thing.product')!;
-  if (product.category === 'participant') product.lifecycle = 'creatable';
   const request = model.entities.find((e) => e.key === 'request.payment')!;
   model.relationships = model.relationships.filter(
     (e) => e.id !== 'relation.request-references-contract',
@@ -71,7 +69,6 @@ describe('fixture dependencies in What-If scenarios', () => {
     entityId: 'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
     entityLabel: '商品',
     dependsOn: [],
-    asOf: step.asOf,
     values: { product_code: 'SKU-1' },
   };
   const variant: FlowFixtureTrace = {
@@ -81,7 +78,6 @@ describe('fixture dependencies in What-If scenarios', () => {
     ref: 'payment#variant',
     inherited: false,
     dependsOn: [product.ref],
-    asOf: undefined,
     values: { product_code: 'SKU-2' },
   };
   const current = { ...step, basedOn: [variant.ref] };
@@ -168,22 +164,14 @@ describe('fixture dependencies in What-If scenarios', () => {
     ).toThrow('Cyclic fixture dependency');
   });
 
-  it('checks fixture clocks at each consumer and when rewinding the hypothesis', () => {
-    const create = (fixtures: FlowFixtureTrace[]) =>
-      createWhatIfScenario(graph, { steps: [current], fixtures }, current);
-    const early = '2026-12-01T00:00:00Z';
-    const late = '2027-01-01T00:00:00Z';
-    expect(() => create([{ ...product, asOf: late }, variant])).toThrow(
-      `must precede 'payment#pay'`,
+  it('keeps domain seeds available when rewinding the business clock', () => {
+    const scenario = createWhatIfScenario(
+      graph,
+      { steps: [current], fixtures: [product, variant] },
+      current,
     );
-    expect(() => create([product, { ...variant, asOf: early }])).toThrow(
-      `must precede '${variant.ref}'`,
-    );
-    const scenario = create([product, variant]);
-    expect(() => scenario.apply({ asOf: early })).toThrow(
-      'Hypothesis clock precedes its dependency facts.',
-    );
-    expect(scenario.apply({ asOf: product.asOf }).asOf).toBe(product.asOf);
+    const asOf = '2000-01-01T00:00:00Z';
+    expect(scenario.apply({ asOf }).asOf).toBe(asOf);
   });
 
   it.each([

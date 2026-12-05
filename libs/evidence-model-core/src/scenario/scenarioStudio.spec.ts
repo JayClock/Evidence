@@ -80,7 +80,7 @@ it.each(['basedOn', 'pathParameters'] as const)(
     const product = model.entities
       .filter(isParticipantEntity)
       .find(({ id }) => id === 'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337')!;
-    product.lifecycle = 'creatable';
+
     product.attributes!.push({
       name: 'unit_price_minor_units',
       label: '商品单价',
@@ -166,7 +166,8 @@ it.each(['basedOn', 'pathParameters'] as const)(
     const registeredProduct = copied.entities
       .filter(isParticipantEntity)
       .find(({ id }) => id === product.id)!;
-    registeredProduct.lifecycle = 'readonly';
+
+    delete registeredProduct.contextRef;
     expect(() => evaluateScenario(copied, 'branch')).toThrow(
       "Unknown fixture work object at 'payment#register'",
     );

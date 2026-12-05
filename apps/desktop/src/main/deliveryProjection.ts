@@ -252,10 +252,9 @@ export const livePreviewOf = async (
     storyFlows: bindStoryFlowsToRoutes(input.document, candidateRoutes).map(
       ({ fixtures, steps, ...flow }) => ({
         ...flow,
-        fixtures: fixtures.map(({ ref, route }) => ({
-          ref,
-          routeId: route?.id ?? null,
-        })),
+        domainSeedEntityRefs: [
+          ...new Set(fixtures.map(({ workObjectRef }) => workObjectRef)),
+        ],
         steps: steps.map(({ route, source: _source, ...step }) => ({
           ...step,
           routeId: route?.id ?? null,

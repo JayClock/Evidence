@@ -179,7 +179,6 @@ export {
 } from './delivery/routeAddressing.js';
 export {
   indexStoryRoutes,
-  selectFixtureRoute,
   selectStepRoute,
 } from './delivery/storyRouteSelection.js';
 export {

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://jayclock.dev/fm/v9/compiled-model.schema.json",
+  "$id": "https://jayclock.dev/fm/v10/compiled-model.schema.json",
   "title": "履约建模法编译文档",
   "type": "object",
   "required": [
@@ -12,7 +12,7 @@
     "stories"
   ],
   "properties": {
-    "schemaVersion": { "const": "9.0" },
+    "schemaVersion": { "const": "10.0" },
     "model": { "$ref": "model.schema.json" },
     "entities": {
       "type": "array",

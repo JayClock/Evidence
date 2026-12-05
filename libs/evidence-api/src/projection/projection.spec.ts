@@ -60,13 +60,25 @@ describe('model-driven snapshots', () => {
       index: loadModelFromDocument(document).index!,
     }).projection;
     expect(memory).toEqual(projected);
-    expect(memory.schemaVersion).toBe('11.0');
+    expect(memory.schemaVersion).toBe('12.0');
     expect(memory.mode).toBe('draft');
     expect(memory.routes.length).toBeGreaterThan(0);
     expect(memory.journeys.length).toBeGreaterThan(0);
     expect(memory.diagnostics).toEqual([]);
     expect(memory.digests.checkReport).toBeUndefined();
     expect(validateProjection(memory)).toEqual([]);
+    expect(
+      validateProjection({ ...memory, schemaVersion: '11.0' }),
+    ).not.toEqual([]);
+    expect(
+      validateProjection({
+        ...memory,
+        routes: [
+          { ...memory.routes[0], purpose: 'register' },
+          ...memory.routes.slice(1),
+        ],
+      }),
+    ).not.toEqual([]);
     const outputs = renderOutputs(memory);
     expect(JSON.parse(outputs['openapi.json']!)).toEqual(memory.openapi);
     const manifest = JSON.parse(outputs['manifest.json']!);

@@ -10,7 +10,10 @@ import {
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
 import { allowedCallerRoleRefs } from '../../projection/addressing.js';
-import { SHARED_REQUEST_IDS, type DeliveryRoute } from '../../projection/routes.js';
+import {
+  SHARED_REQUEST_IDS,
+  type DeliveryRoute,
+} from '../../projection/routes.js';
 import {
   HYPERMEDIA_MEDIA_TYPES,
   halSelf,
@@ -51,6 +54,13 @@ export function createHttpDispatcher({
   const singletons = buildRouteAddresses(document).filter(
     (r) =>
       r.method === 'GET' && r.shape === 'singleton' && r.path === r.itemPath,
+  );
+  const domainContexts = new Set(
+    document.entities
+      .filter(
+        (entity) => entity.category === 'context' && entity.kind === 'domain',
+      )
+      .map(({ id }) => id),
   );
   const patterns = routes.map((route) => ({
     route,
@@ -98,7 +108,7 @@ export function createHttpDispatcher({
     const asOf = request.asOf ?? runtime.clock();
     if (!isTimestampText(asOf))
       return fail(422, 'input.invalid', 'Invalid business clock');
-    runtime.advanceClock(asOf);
+    if (!domainContexts.has(route.contextRef)) runtime.advanceClock(asOf);
     const parents: FactInstance[] = [];
     for (const [i, part] of match.segments.entries()) {
       if (!part.startsWith('{')) continue;

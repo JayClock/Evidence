@@ -491,31 +491,18 @@ describe('compiling a draft', () => {
     ).toBe(true);
   });
 
-  it('preserves an explicit domain resource lifecycle', () => {
-    const parsed = parseBlueprint(BLUEPRINT, { modelName: '采购履约' });
-
-    if (!parsed.success) {
-      throw new Error(parsed.error);
-    }
-
-    const thing = parsed.draft.things[0];
-
-    if (thing === undefined) {
-      throw new Error('蓝图应当读出一个标的物。');
-    }
-
-    thing.lifecycle = 'creatable';
-
+  it('reports a missing domain aggregate root in the draft', () => {
+    const { parsed } = compileBlueprint();
+    const domain = parsed.draft.contexts.find(({ kind }) => kind === 'domain')!;
+    delete domain.rootRefs;
     const compiled = compileIngestionDraft(parsed.draft, {
       modelId: 'procurement',
     });
-    const written = compiled.document.entities.find(
-      (entity) => entity.id === compiled.writtenIds[thing.id],
-    );
-
-    expect(written?.category).toBe('participant');
-    expect(written).toMatchObject({ kind: 'thing', lifecycle: 'creatable' });
-    expect(strictValidateDomainModel(compiled.document).valid).toBe(true);
+    expect(compiled.droppedIds).toContain(domain.id);
+    expect(compiled.issues).toContainEqual({
+      draftId: domain.id,
+      message: `领域上下文「${domain.label}」缺少领域聚合根（rootRefs），已跳过。`,
+    });
   });
 
   it('records the id every draft element ended up with', () => {
@@ -546,6 +533,14 @@ describe('laying out a compiled model', () => {
       ({ kind }) => kind === 'pre_contract',
     )!.id;
     expect(column()).toBe(LAYOUT_COLUMNS.preContract);
+    attachment.contextRef = document.entities.find(
+      ({ kind }) => kind === 'domain',
+    )!.id;
+    const domain = layoutDomainModel(document)[attachment.id];
+    expect(domain).toMatchObject({
+      x: LAYOUT_COLUMNS.domain,
+      y: LAYOUT_ROWS.domain,
+    });
   });
 
   it('puts the contract above the roles and parties that annotate it', () => {

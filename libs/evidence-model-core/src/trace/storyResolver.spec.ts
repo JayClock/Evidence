@@ -70,14 +70,13 @@ it('includes inherited fixtures in the trace and its digest while numbering only
     label: '目录条目',
     category: 'participant',
     kind: 'thing',
-    lifecycle: 'creatable',
+
     contextRef: '2da449be-a588-5bae-a003-e992e75c00de',
   });
   const story = createPaymentStory();
   const fixture = {
     id: 'register',
     workObjectRef,
-    asOf: story.steps[0].asOf,
     values: {},
   };
   createStory(model, { ...story, fixtures: [fixture] });
@@ -118,7 +117,6 @@ it('includes inherited fixtures in the trace and its digest while numbering only
       entityId: workObjectRef,
       entityLabel: '目录条目',
       dependsOn: [],
-      asOf: fixture.asOf,
       values: {},
     },
     {
@@ -144,7 +142,7 @@ it('includes inherited fixtures in the trace and its digest while numbering only
   expect(trace.fixtures[0].values).toEqual({});
 });
 
-it('rejects a creatable Domain participant in an unvalidated story', () => {
+it('rejects a Domain participant in an unvalidated story', () => {
   const model = createProcurementModel();
   const story = createPaymentStory();
   model.entities.push({
@@ -155,7 +153,7 @@ it('rejects a creatable Domain participant in an unvalidated story', () => {
     label: '目录条目',
     category: 'participant',
     kind: 'thing',
-    lifecycle: 'creatable',
+
     contextRef: '2da449be-a588-5bae-a003-e992e75c00de',
   });
   model.stories.push({

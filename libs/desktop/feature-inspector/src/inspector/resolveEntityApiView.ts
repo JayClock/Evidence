@@ -16,7 +16,7 @@ export interface FlowStepRouteContext {
   readonly entityRef: string;
   readonly routeId: string | null;
   readonly expectedStatus: number;
-  readonly fixtureRouteIds: readonly string[];
+  readonly domainSeedEntityRefs: readonly string[];
 }
 
 export interface IoFieldChip {
@@ -202,10 +202,14 @@ export function resolveEntityApiView({
       entryRel ??= edge.rel;
     }
   }
-  for (const id of flowStepRoute.fixtureRouteIds) {
-    const fixture = byId.get(id);
-    const route = fixture?.method === 'POST' ? detailOf(fixture) : fixture;
-    if (route && route.entityRef !== entityRef) addRead(route);
+  for (const seedRef of flowStepRoute.domainSeedEntityRefs) {
+    const route = routes.find(
+      (candidate) =>
+        candidate.entityRef === seedRef &&
+        candidate.method === 'GET' &&
+        candidate.path === candidate.itemPath,
+    );
+    if (route && seedRef !== entityRef) addRead(route);
   }
 
   const fieldsByEntity = upstreamFields(writeRoute);

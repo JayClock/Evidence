@@ -2,12 +2,12 @@ import { validateTypedValue } from '@evidence-poc/evidence-cel';
 import {
   domainHierarchy,
   isAttributeSourceReference,
-  isCreatableDomainParticipant,
+  isDomainParticipant,
   isFulfillmentRequest,
   isTimestampText,
   timeAttributeOf,
   type DomainModelDocument,
-  type EntityAST,
+  type EvidenceEntityAST,
   type RuleAST,
 } from '@evidence-poc/evidence-schema';
 import { capabilityRequirements } from '../delivery/capabilities.js';
@@ -20,6 +20,7 @@ import { storyDraft, type DispatchRecord } from './storyDraft.js';
 import type {
   DispatchCommand,
   DispatchResult,
+  EvidenceFactInstance,
   FactInstance,
   FulfillmentRuntime,
   RequestTransition,
@@ -48,10 +49,8 @@ export function createFulfillmentRuntime(
     graph
       .attributesOf(entityRef)
       .map((attribute) => fieldFor(attribute, graph, entityRef));
-  const allowed = (entity: EntityAST, role?: string) => {
-    if (entity.category === 'participant')
-      return !role || graph.getEntity(role)?.category === 'role';
-    if (entity.category !== 'evidence' || !role) return false;
+  const allowed = (entity: EvidenceEntityAST, role?: string) => {
+    if (!role) return false;
     if (entity.callbackRoleRefs?.includes(role)) return true;
     if (entity.responsibleRoleRef) return entity.responsibleRoleRef === role;
     const actor = graph.getEntity(role);
@@ -100,6 +99,9 @@ export function createFulfillmentRuntime(
     observed: Map<string, RuleExecutionOutcome>,
     advanced?: string,
   ): FulfillmentRuntime {
+    let emittedCount = [...instances.values()].filter(
+      (fact) => fact.emittedAt !== undefined,
+    ).length;
     function lineage(
       ids: readonly string[],
       nearestFirst = false,
@@ -135,7 +137,7 @@ export function createFulfillmentRuntime(
       request: FactInstance,
       rule: RuleAST,
       clock: string,
-      candidate?: FactInstance,
+      candidate?: EvidenceFactInstance,
     ) {
       const family = new Map(
         lineage([request.instanceId, ...(candidate?.parentRefs ?? [])]).map(
@@ -168,7 +170,7 @@ export function createFulfillmentRuntime(
       rules: readonly RuleAST[],
       asOf: string,
       outcomes: RuleExecutionOutcome[],
-      candidate?: FactInstance,
+      candidate?: EvidenceFactInstance,
     ): RequestTransition[] {
       const hits = rules.filter((rule) => {
         const outcome = executeRule(graph, rule, () =>
@@ -190,11 +192,14 @@ export function createFulfillmentRuntime(
         : [];
     }
     function transition(changes: RequestTransition[]) {
-      for (const change of changes)
+      for (const change of changes) {
+        const request = instances.get(change.requestInstanceId);
+        if (request?.emittedAt === undefined) continue;
         instances.set(change.requestInstanceId, {
-          ...instances.get(change.requestInstanceId)!,
+          ...request,
           requestState: change.nextState,
         });
+      }
     }
     const clock = () => advanced ?? ports.clock();
     function run(command: DispatchCommand, asOf: string): DispatchResult {
@@ -215,13 +220,7 @@ export function createFulfillmentRuntime(
         ruleOutcomes: outcomes,
       });
       const entity = graph.getEntity(entityRef);
-      if (
-        !entity ||
-        !(
-          entity.category === 'evidence' ||
-          isCreatableDomainParticipant(entity, entities)
-        )
-      )
+      if (entity?.category !== 'evidence')
         return fail(
           422,
           'input.invalid',
@@ -283,12 +282,11 @@ export function createFulfillmentRuntime(
           return fail(422, 'input.invalid', `【${field.label}】：${problem}`);
         values[field.name] = structuredClone(value);
       }
-      for (const parent of domainParents.get(entityRef) ?? [])
-        if (!ancestors.some((fact) => fact.entityRef === parent))
-          return fail(422, 'input.invalid', 'Missing domain parent.');
       if (
         ancestors.some(
-          (parent) => Date.parse(parent.emittedAt) > Date.parse(asOf),
+          (parent) =>
+            parent.emittedAt !== undefined &&
+            Date.parse(parent.emittedAt) > Date.parse(asOf),
         )
       )
         return fail(
@@ -352,7 +350,6 @@ export function createFulfillmentRuntime(
       if (owners.some((f) => f.requestState !== 'open'))
         return fail(409, 'state.conflict', 'Request is already closed.');
       if (
-        entity.category === 'evidence' &&
         entity.anchorRef &&
         !ancestors.some((f) => f.entityRef === entity.anchorRef)
       )
@@ -411,12 +408,12 @@ export function createFulfillmentRuntime(
         knownId ??
         (typeof values.id === 'string'
           ? values.id
-          : ports.idGenerator(entity.key, instances.size + 1));
+          : ports.idGenerator(entity.key, emittedCount + 1));
       if (knownId === undefined) {
         const conflict = checkId(id);
         if (conflict) return conflict;
       }
-      const candidate: FactInstance = {
+      const candidate: EvidenceFactInstance = {
         instanceId: id,
         entityRef,
         entityKey: entity.key,
@@ -479,11 +476,11 @@ export function createFulfillmentRuntime(
         ),
       );
       instances.set(id, candidate);
+      emittedCount++;
       transition(transitionedRequests);
       return {
         ok: true,
-        status:
-          entity.category === 'evidence' && entity.asyncAcceptance ? 202 : 201,
+        status: entity.asyncAcceptance ? 202 : 201,
         instance: candidate,
         affordances: runtime.affordancesOf(id, actingRoleRef, asOf),
         ruleOutcomes: outcomes,
@@ -496,6 +493,57 @@ export function createFulfillmentRuntime(
       instances: () => structuredClone([...instances.values()]),
       ancestors: (id) =>
         structuredClone(lineage(instances.get(id)?.parentRefs ?? [])),
+      seedDomainFact(seed) {
+        const { instanceId, entityRef, parentRefs, values } = seed;
+        const entity = entities.get(entityRef);
+        if (!isDomainParticipant(entity, entities))
+          throw new Error(`Unknown domain participant '${entityRef}'.`);
+        if (
+          !instanceId ||
+          instanceId === '.' ||
+          instanceId === '..' ||
+          instances.has(instanceId)
+        )
+          throw new Error(`Unavailable instance ID '${instanceId}'.`);
+        for (const id of parentRefs) {
+          const parent = instances.get(id);
+          if (!parent || parent.emittedAt !== undefined)
+            throw new Error(`Missing domain parent '${id}'.`);
+        }
+        const ancestors = lineage(parentRefs, true);
+        for (const parent of domainParents.get(entityRef) ?? [])
+          if (!ancestors.some((fact) => fact.entityRef === parent))
+            throw new Error(`Missing domain parent '${parent}'.`);
+        const attributes = graph.attributesOf(entityRef);
+        for (const name of Object.keys(values))
+          if (!attributes.some((field) => field.name === name))
+            throw new Error(`Unknown seed attribute '${name}'.`);
+        for (const field of attributes) {
+          const value = Object.hasOwn(values, field.name)
+            ? values[field.name]
+            : undefined;
+          if (value === undefined) {
+            if (field.required)
+              throw new Error(`尚未输入【${entity.label}.${field.label}】。`);
+            continue;
+          }
+          const problem = validateTypedValue(
+            value,
+            field.valueType ?? 'dynamic',
+          );
+          if (problem) throw new Error(`【${field.label}】：${problem}`);
+        }
+        const fact = {
+          instanceId,
+          entityRef,
+          values: structuredClone(values),
+          entityKey: entity.key,
+          contextRef: entity.contextRef,
+          parentRefs: [...new Set(parentRefs)],
+        };
+        instances.set(instanceId, fact);
+        return structuredClone(fact);
+      },
       dispatch(command) {
         const asOf = command.asOf ?? clock();
         const result = run(command, asOf);
@@ -544,23 +592,23 @@ export function createFulfillmentRuntime(
         }
         const ancestors = lineage([instanceId]);
         return routes.flatMap((route) => {
-          const entity = graph.getEntity(route.entityRef)!;
+          const entity = graph.getEntity(route.entityRef);
+          if (entity?.category !== 'evidence') return [];
           const branch = route.breachBranch;
           const relevant = branch
             ? branch.breachedRequestRef === fact.entityRef
-            : entity.category === 'evidence' &&
-              (entity.anchorRef === fact.entityRef ||
-                graph
-                  .outgoing(entity.id)
-                  .some(
-                    (e) =>
-                      e.kind === 'references' &&
-                      (e.flowKind ?? 'primary') === 'primary' &&
-                      e.targetRef === fact.entityRef,
-                  ) ||
-                ownerPairs(entity.id).some(
-                  (p) => p.request.id === fact.entityRef,
-                ));
+            : entity.anchorRef === fact.entityRef ||
+              graph
+                .outgoing(entity.id)
+                .some(
+                  (e) =>
+                    e.kind === 'references' &&
+                    (e.flowKind ?? 'primary') === 'primary' &&
+                    e.targetRef === fact.entityRef,
+                ) ||
+              ownerPairs(entity.id).some(
+                (p) => p.request.id === fact.entityRef,
+              );
           if (!relevant) return [];
           if (
             route.purpose === 'sign' &&
@@ -630,7 +678,15 @@ export function createFulfillmentRuntime(
           new Map(observed),
           advanced,
         ),
-      exportStoryDraft: (title) => storyDraft(graph, history, title),
+      exportStoryDraft: (title) =>
+        storyDraft(
+          graph,
+          [...instances.values()].filter(
+            (fact) => fact.emittedAt === undefined,
+          ),
+          history,
+          title,
+        ),
     };
     return runtime;
   }

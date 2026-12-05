@@ -1,6 +1,6 @@
 import {
   isContractContext,
-  isCreatableDomainParticipant,
+  isDomainParticipant,
   isStoryWorkObject,
   type DomainModelDocument,
   type EntityAST,
@@ -65,11 +65,11 @@ export function assertEntityEdits(
       const ref = fixture.workObjectRef;
       if (
         affected.has(ref) &&
-        !isCreatableDomainParticipant(entityMap.get(ref), entityMap)
+        !isDomainParticipant(entityMap.get(ref), entityMap)
       )
         fail(
           'entity.referenced',
-          `entity '${ref}' must remain a creatable Domain participant for story fixture '${story.id}#${fixture.id}'.`,
+          `entity '${ref}' must remain a participant owned by a Domain Context for story fixture '${story.id}#${fixture.id}'.`,
         );
     }
     for (const step of story.steps) {

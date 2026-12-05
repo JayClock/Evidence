@@ -529,39 +529,32 @@ describe('structural entity edits', () => {
     expect(strictValidateDomainModel(document).issues).toEqual([]);
   });
 
-  it.each([
-    ['thing', { lifecycle: 'readonly' }],
-    ['party', { lifecycle: undefined, contextRef: undefined }],
-  ] satisfies [ParticipantEntityAST['kind'], Partial<ParticipantEntityAST>][])(
-    'keeps a %s creatable while a story uses it as a fixture',
-    (kind, patch) => {
-      const document = base();
-      const id = '01000013-0000-5000-8000-000000000000';
-      createEntityMutator(document, {
-        ...newThing(),
-        id,
-        key: `${kind}.service`,
-        kind,
-        lifecycle: 'creatable',
-      });
-      document.stories.push({
-        type: 'story',
-        id: 'service',
-        title: '创建服务',
-        kind: 'primary',
-        fixtures: [{ id: 'create', workObjectRef: id, values: {} }],
-        steps: createPaymentStory().steps,
-      });
-      expect(strictValidateDomainModel(document).issues).toEqual([]);
-      const before = structuredClone(document);
-      const error = expectCode(
-        () => updateEntityMutator(document, id, patch),
-        'entity.referenced',
-      );
-      expect(error.message).toContain('service#create');
-      expect(document).toEqual(before);
-    },
-  );
+  it('keeps a party in its Domain Context while a story uses it as a seed', () => {
+    const document = base();
+    const id = '01000013-0000-5000-8000-000000000000';
+    createEntityMutator(document, {
+      ...newThing(),
+      id,
+      key: 'party.service',
+      kind: 'party',
+    });
+    document.stories.push({
+      type: 'story',
+      id: 'service',
+      title: '创建服务',
+      kind: 'primary',
+      fixtures: [{ id: 'create', workObjectRef: id, values: {} }],
+      steps: createPaymentStory().steps,
+    });
+    expect(strictValidateDomainModel(document).issues).toEqual([]);
+    const before = structuredClone(document);
+    const error = expectCode(
+      () => updateEntityMutator(document, id, { contextRef: undefined }),
+      'entity.referenced',
+    );
+    expect(error.message).toContain('service#create');
+    expect(document).toEqual(before);
+  });
 });
 
 describe('deleteEntityMutator', () => {

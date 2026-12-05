@@ -19,11 +19,17 @@ import {
   type HypermediaFormat,
   type HypermediaGraph,
 } from '@evidence-poc/evidence-api/delivery';
+import {
+  domainSeedResourceId,
+  expandPath,
+  responseValue,
+} from '../pathValues.js';
 import { requirementsOf } from './hypermediaRequirements.js';
 import type {
   AcceptanceFlow,
   AcceptanceStep,
   AsyncPollResult,
+  DomainSeed,
 } from './types.js';
 
 interface Case {
@@ -62,37 +68,10 @@ export function projectStory(
   contract: DeliveryContract,
   navigationOf: (routeId: string) => HypermediaGraph,
   readRoutes: ReadonlyMap<string, DeliveryRoute>,
+  seedRoutes: ReadonlyMap<string, DeliveryRoute>,
   format: HypermediaFormat,
 ): AcceptanceFlow {
   const cases = new Map<string, Case>();
-  for (const fixture of story.fixtures) {
-    const { ref, route, bindingError, source, asOf, expectedStatus, actorRef } =
-      fixture;
-    if (!route || !actorRef || !asOf)
-      return compilerFail(
-        ref,
-        bindingError ?? 'no fixture caller or business clock',
-      );
-    cases.set(ref, {
-      ref,
-      route,
-      source: {
-        values: source.values,
-        pathParameters: source.pathParameters,
-        asOf,
-        actorRef,
-      },
-      status: expectedStatus,
-      dependencies: [
-        ...new Set([
-          ...source.dependsOn,
-          ...Object.values(source.pathParameters ?? {}).map(
-            ({ stepRef }) => stepRef,
-          ),
-        ]),
-      ],
-    });
-  }
   for (const {
     source,
     ref,
@@ -120,28 +99,40 @@ export function projectStory(
   const graph = createDomainGraph(model);
   const facts = new Map<string, Record<string, unknown>>();
   const steps = new Map<string, AcceptanceStep>();
+  const seeds = new Map<string, DomainSeed>();
   const flow: AcceptanceFlow = {
     id: story.storyId,
     ...(tags && { tags: [...tags].sort(compareText) }),
+    domainSeeds: [],
     steps: [],
   };
-  const ancestors = (item: Case): Case[] => {
-    const found = new Map<string, Case>();
+  const ancestors = (dependencies: readonly string[]): string[] => {
+    const found = new Set<string>();
     const walk = (ref: string): void => {
-      const source = cases.get(ref)!;
       if (found.has(ref)) return;
-      found.set(ref, source);
-      source.dependencies.forEach(walk);
+      found.add(ref);
+      const source = cases.get(ref)?.dependencies ?? seeds.get(ref)?.dependsOn;
+      if (!source) return compilerFail(ref, 'missing causal dependency');
+      source.forEach(walk);
     };
-    item.dependencies.forEach(walk);
-    return [...found.values()];
+    dependencies.forEach(walk);
+    return [...found];
   };
-  const capture = (source: AcceptanceStep, path: string): string => {
+  const entityOf = (ref: string) =>
+    cases.get(ref)?.route.entityRef ?? seeds.get(ref)?.entityRef;
+  const capture = (
+    source: AcceptanceStep | DomainSeed,
+    path: string,
+  ): string => {
     const match = Object.entries(source.captures).find(
       ([, value]) => value === path,
     );
     if (match) return match[0];
-    const variable = `capture_${flow.steps.indexOf(source) + 1}_${Object.keys(source.captures).length}`;
+    const prefix =
+      'route' in source
+        ? `capture_${flow.steps.indexOf(source) + 1}`
+        : `seed_${source.ref}`;
+    const variable = `${prefix}_${Object.keys(source.captures).length}`;
     source.captures[variable] = path;
     return variable;
   };
@@ -150,6 +141,59 @@ export function projectStory(
     idGenerator: (key, n) => `${key}-${n}`,
   });
   const emitted = new Map<string, string>();
+  for (const source of story.fixtures) {
+    const { ref, workObjectRef: entityRef, values } = source;
+    const route = seedRoutes.get(entityRef);
+    const bindings = Object.entries(source.pathParameters ?? {});
+    const dependsOn = [
+      ...new Set([
+        ...source.dependsOn,
+        ...bindings.map(([, binding]) => binding.stepRef),
+      ]),
+    ];
+    try {
+      const upstream = ancestors(dependsOn);
+      const parameters = new Map<string, unknown>();
+      for (const [name, binding] of bindings) {
+        if (!route?.path.includes(`{${name}}`))
+          throw new Error(`unknown path parameter '${name}'`);
+        const seed = seeds.get(binding.stepRef);
+        if (!seed || seed.entityRef !== route.parameterEntityRefs[name])
+          throw new Error(
+            `path parameter '${name}' needs a seed of the addressed resource`,
+          );
+        parameters.set(name, responseValue(seed.values, binding.jsonpath));
+      }
+      for (const [, name] of route?.path.matchAll(/\{([^{}]+)\}/g) ?? []) {
+        if (parameters.has(name!)) continue;
+        const owner = route?.parameterEntityRefs[name!];
+        const matching = upstream.filter((prior) => entityOf(prior) === owner);
+        if (owner === entityRef)
+          parameters.set(name!, domainSeedResourceId(ref, values));
+        else if (matching.length === 1) {
+          const parent = seeds.get(matching[0]!)!;
+          parameters.set(
+            name!,
+            domainSeedResourceId(parent.ref, parent.values),
+          );
+        }
+      }
+      const path = route ? expandPath(route.path, parameters) : null;
+      const instanceId = domainSeedResourceId(ref, values);
+      runtime.seedDomainFact({
+        instanceId,
+        entityRef,
+        parentRefs: dependsOn.map((dependency) => emitted.get(dependency)!),
+        values,
+      });
+      emitted.set(ref, instanceId);
+      facts.set(ref, values);
+      seeds.set(ref, { ref, entityRef, path, dependsOn, values, captures: {} });
+    } catch (error) {
+      compilerFail(ref, error instanceof Error ? error.message : String(error));
+    }
+  }
+  flow.domainSeeds = [...seeds.values()];
   const available = new Map<string, HypermediaGraph>();
   for (const item of cases.values()) {
     const { ref, route, source: test, status, dependencies } = item;
@@ -161,7 +205,8 @@ export function projectStory(
       if (!fields.has(name))
         compilerFail(ref, `unknown example attribute '${name}'`);
     const values = structuredClone(test.values);
-    const upstream = ancestors(item);
+    const upstreamRefs = ancestors(dependencies);
+    const upstream = upstreamRefs.flatMap((ref) => cases.get(ref) ?? []);
     const rules: RuleAST[] = route.derived.map((field) => {
       const rule = model.rules.find((rule) => rule.id === field.ruleRef);
       if (
@@ -176,12 +221,9 @@ export function projectStory(
     if (positive) {
       // Clear asserted derived values first: the oracle may not read its own expected answer.
       for (const field of route.derived) delete values[field.name];
-      const causalFacts = upstream
-        .filter((source) => source.route.entityRef !== route.entityRef)
-        .map((source) => ({
-          entityRef: source.route.entityRef,
-          values: facts.get(source.ref)!,
-        }));
+      const causalFacts = upstreamRefs
+        .filter((ref) => entityOf(ref) !== route.entityRef)
+        .map((ref) => ({ entityRef: entityOf(ref)!, values: facts.get(ref)! }));
       const error = deriveExampleValues(
         graph,
         { entityRef: route.entityRef, emittedAt: test.asOf },
@@ -189,7 +231,8 @@ export function projectStory(
         values,
         [],
       );
-      if (error) compilerFail(ref, `cannot evaluate derivations: ${error.error}`);
+      if (error)
+        compilerFail(ref, `cannot evaluate derivations: ${error.error}`);
       for (const rule of rules) {
         const name = rule.target!.attribute;
         if (
@@ -324,23 +367,41 @@ export function projectStory(
       let source = test.pathParameters?.[name];
       if (source === undefined) {
         const entityRef = route.parameterEntityRefs[name];
-        const candidates = upstream.filter(
-          (source) => source.route.entityRef === entityRef,
+        const candidates = upstreamRefs.filter(
+          (ref) => entityOf(ref) === entityRef,
         );
+        if (candidates.length !== 1) continue;
+        const [candidate] = candidates;
         if (
-          candidates.length !== 1 ||
-          !candidates[0]!.route.outputFields.some(
-            (field) => field.name === 'id',
+          !(
+            seeds.get(candidate!)?.values.id !== undefined ||
+            cases
+              .get(candidate!)
+              ?.route.outputFields.some(({ name }) => name === 'id')
           )
         )
           continue;
-        source = { stepRef: candidates[0]!.ref, jsonpath: '$.id' };
+        source = { stepRef: candidate!, jsonpath: '$.id' };
       }
-      const producer = steps.get(source.stepRef);
+      const seed = seeds.get(source.stepRef);
+      if (seed) {
+        try {
+          expandPath(
+            `{${name}}`,
+            new Map([[name, responseValue(seed.values, source.jsonpath)]]),
+          );
+        } catch (error) {
+          compilerFail(
+            ref,
+            `invalid domain seed capture '${source.stepRef}${source.jsonpath}': ${String(error)}`,
+          );
+        }
+      }
+      const producer = seed ?? steps.get(source.stepRef);
       if (producer === undefined)
         compilerFail(
           ref,
-          `capture source '${source.stepRef}' is not an earlier step`,
+          `capture source '${source.stepRef}' is not a domain seed or an earlier step`,
         );
       step.parameters[name] = capture(producer!, source.jsonpath);
       sources.set(name, source.stepRef);
@@ -437,8 +498,8 @@ export function projectStory(
               hasRepresentation(candidate.status) &&
               candidate.route.purpose === 'confirm' &&
               readRoutes.get(candidate.route.entityRef)?.id === targetRouteId &&
-              ancestors(cases.get(candidate.ref)!).some(
-                ({ ref }) => ref === step.ref,
+              ancestors(cases.get(candidate.ref)!.dependencies).includes(
+                step.ref,
               ),
           );
         if (!confirmation || name === undefined) return [];
@@ -452,7 +513,7 @@ export function projectStory(
             step.ref,
             `result '${name}' has no authorized party reader`,
           );
-        const upstream = ancestors(cases.get(confirmation.ref)!);
+        const upstream = ancestors(cases.get(confirmation.ref)!.dependencies);
         const parameters: Record<string, string> = {};
         for (const [, name] of detail.path.matchAll(/\{([^{}]+)\}/g)) {
           const ref = detail.parameterEntityRefs[name!];
@@ -462,10 +523,11 @@ export function projectStory(
             parameters[name!] = confirmation.parameters[name!]!;
           else {
             const candidates = upstream.filter(
-              (source) => source.route.entityRef === ref,
+              (source) => entityOf(source) === ref,
             );
             const source =
-              candidates.length === 1 && steps.get(candidates[0]!.ref);
+              candidates.length === 1 &&
+              (seeds.get(candidates[0]!) ?? steps.get(candidates[0]!));
             if (source) parameters[name!] = capture(source, '$.id');
           }
         }

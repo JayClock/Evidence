@@ -1,7 +1,6 @@
 import {
   groupStoryTree,
   indexStoryRoutes,
-  selectFixtureRoute,
   selectStepRoute,
   resolveStoryFixtures,
   resolveStorySteps,
@@ -16,7 +15,7 @@ import type {
   StoryForkAnchor,
   StoryKind,
 } from '@evidence-poc/evidence-schema';
-import { allowedCallerRoleRefs, firstAuthoredStep } from './addressing.js';
+import { allowedCallerRoleRefs } from './addressing.js';
 import type { DeliveryRoute } from './routes.js';
 
 export interface BoundStoryStep {
@@ -39,74 +38,24 @@ export interface BoundStoryStep {
   source: ResolvedStoryStep;
 }
 
-export interface BoundStoryFixture {
-  ref: string;
-  fixtureId: string;
-  storyId: string;
-  workObjectRef: string;
-  inherited: boolean;
-  role: FlowSegmentRole;
-  expectedStatus: number;
-  route: DeliveryRoute | null;
-  bindingError?: string;
-  actorRef?: string;
-  asOf?: string;
-  source: ResolvedStoryFixture;
-}
-
 export interface BoundStoryFlow {
   storyId: string;
   title: string;
   kind: StoryKind;
   forkedFrom?: StoryForkAnchor;
   forkSequence?: number;
-  fixtures: readonly BoundStoryFixture[];
+  fixtures: readonly ResolvedStoryFixture[];
   steps: readonly BoundStoryStep[];
 }
 
 function checkPathParameters(
-  source: ResolvedStoryStep | ResolvedStoryFixture,
+  source: ResolvedStoryStep,
   route: DeliveryRoute,
 ): string | undefined {
   for (const name of Object.keys(source.pathParameters ?? {}))
     if (!route.path.includes(`{${name}}`))
       return `unknown path parameter '${name}'`;
   return undefined;
-}
-
-function bindFixture(
-  fixture: ResolvedStoryFixture,
-  route: DeliveryRoute | undefined,
-  preceding: ReadonlyMap<string, string>,
-  actorRef: string | undefined,
-): Pick<BoundStoryFixture, 'route' | 'bindingError' | 'actorRef'> {
-  const missing = [
-    ...fixture.dependsOn,
-    ...Object.values(fixture.pathParameters ?? {}).map(
-      ({ stepRef }) => stepRef,
-    ),
-  ].find((ref) => !preceding.has(ref));
-  if (missing)
-    return {
-      route: null,
-      bindingError: `requires preceding fixture '${missing}'`,
-    };
-  if (!route)
-    return {
-      route: null,
-      bindingError: 'requires exactly one modeled register route',
-    };
-  const bindingError = checkPathParameters(fixture, route);
-  if (bindingError) return { route: null, bindingError };
-  const roles = allowedCallerRoleRefs(route);
-  if (!actorRef)
-    return { route: null, bindingError: `no role can call ${route.id}` };
-  if (!roles.includes(actorRef))
-    return {
-      route: null,
-      bindingError: `role '${actorRef}' cannot call ${route.id}`,
-    };
-  return { route, actorRef };
 }
 
 function bindStep(
@@ -152,10 +101,7 @@ export function bindStoryFlowsToRoutes(
   routes: readonly DeliveryRoute[],
 ): BoundStoryFlow[] {
   const labels = new Map(model.entities.map(({ id, label }) => [id, label]));
-  const firstSteps = new Map(
-    model.stories.map((story) => [story.id, firstAuthoredStep(story)]),
-  );
-  const { registrations, commands, details } = indexStoryRoutes(model, routes);
+  const { commands, details } = indexStoryRoutes(model, routes);
   const flows: BoundStoryFlow[] = [];
   function visit({ story, forkSequence, children }: StoryTreeNode) {
     let resolved: ResolvedStoryStep[];
@@ -174,40 +120,9 @@ export function bindStoryFlowsToRoutes(
       resolved = resolveStorySteps(local, story.id);
       resolvedFixtures = resolveStoryFixtures(local, story.id);
     }
-    const preceding = new Map<string, string>();
-    const fixtures = resolvedFixtures.map((source): BoundStoryFixture => {
-      const { id, ref, storyId, workObjectRef, inherited } = source;
-      const firstStep = firstSteps.get(storyId);
-      const asOf = source.asOf ?? firstStep?.asOf;
-      const binding =
-        lineageError || !asOf
-          ? {
-              route: null,
-              bindingError: lineageError ?? 'requires a business clock',
-            }
-          : bindFixture(
-              source,
-              selectFixtureRoute(workObjectRef, registrations),
-              preceding,
-              source.actorRef ?? firstStep?.actorRef,
-            );
-      if (binding.route) preceding.set(ref, workObjectRef);
-      return {
-        ref,
-        fixtureId: id,
-        storyId,
-        workObjectRef,
-        inherited,
-        source,
-        role: storyStepRole(story.kind, source),
-        asOf,
-        expectedStatus:
-          binding.route?.responses.find(
-            ({ status }) => status >= 200 && status < 300,
-          )?.status ?? 201,
-        ...binding,
-      };
-    });
+    const preceding = new Map(
+      resolvedFixtures.map(({ ref, workObjectRef }) => [ref, workObjectRef]),
+    );
     const steps = resolved.map((source): BoundStoryStep => {
       const {
         sequence,
@@ -257,7 +172,7 @@ export function bindStoryFlowsToRoutes(
       kind: story.kind,
       forkedFrom: story.forkedFrom,
       forkSequence,
-      fixtures,
+      fixtures: resolvedFixtures,
       steps,
     });
     children.forEach(visit);

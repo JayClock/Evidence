@@ -154,10 +154,7 @@ export {
   type KeyDataSourceKind,
 } from './queries/keyDataSource.js';
 export { domainHierarchy } from './queries/domainHierarchy.js';
-export {
-  isCreatableDomainParticipant,
-  isDomainParticipant,
-} from './queries/domainParticipant.js';
+export { isDomainParticipant } from './queries/domainParticipant.js';
 export {
   storyLineageFixtures,
   storyLineageSteps,

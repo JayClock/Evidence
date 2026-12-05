@@ -1,9 +1,10 @@
 /** Embedded contract; keep its bytes synchronized with schemas/api-projection.schema.json. */
 export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://evidence.local/api-snapshot/v11/api-projection.schema.json",
+  "$id": "https://evidence.local/api-snapshot/v12/api-projection.schema.json",
   "type": "object",
   "$defs": {
+    "routePurpose": { "enum": ["sign", "read", "request", "confirm", "open", "propose", "compensate", "escalate"] },
     "hypermediaFormat": { "enum": ["hal", "hal-forms"] },
     "capabilityField": {
       "type": "object",
@@ -69,7 +70,7 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
   ],
   "properties": {
     "schemaVersion": {
-      "const": "11.0"
+      "const": "12.0"
     },
     "apiId": {
       "type": "string",
@@ -98,6 +99,8 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
           "namingId",
           "entityKey",
           "method",
+          "purpose",
+          "capabilities",
           "path",
           "entityRef",
           "fields",
@@ -123,6 +126,7 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
           "operationId": {
             "type": "string"
           },
+          "purpose": { "$ref": "#/$defs/routePurpose" },
           "method": {
             "enum": [
               "GET",
@@ -379,9 +383,7 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
           "path": {
             "type": "string"
           },
-          "purpose": {
-            "type": "string"
-          },
+          "purpose": { "$ref": "#/$defs/routePurpose" },
           "nextPossibleSteps": {
             "type": "array",
             "items": {

@@ -136,7 +136,6 @@ const ENTITY_FIELDS = [
   'capabilities',
   'asyncAcceptance',
   'roleRefs',
-  'lifecycle',
   'anchorRef',
   'rootRefs',
 ] as const;

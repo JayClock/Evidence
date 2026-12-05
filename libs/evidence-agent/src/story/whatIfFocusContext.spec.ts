@@ -32,7 +32,7 @@ describe('What-If focus context', () => {
     )!;
     if (product.category !== 'participant')
       throw new Error('Expected a product');
-    product.lifecycle = 'creatable';
+
     const story = model.stories[0]!;
     story.fixtures = [
       {
@@ -65,7 +65,9 @@ describe('What-If focus context', () => {
     'reconstructs %s without a decision rule',
     (category) => {
       const document = fixture();
-      document.rules = document.rules.filter(rule=>rule.kind==='derivation');
+      document.rules = document.rules.filter(
+        (rule) => rule.kind === 'derivation',
+      );
       document.entities.push(
         {
           type: 'entity',

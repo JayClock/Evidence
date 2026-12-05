@@ -4,6 +4,7 @@ export type {
   AcceptanceProjection,
   AcceptanceFlow,
   AcceptanceStep,
+  DomainSeed,
   AsyncPollSpec,
   StepNavigation,
 } from './compiler/types.js';

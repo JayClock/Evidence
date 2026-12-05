@@ -33,17 +33,29 @@ export interface RuntimePorts {
   readonly capabilities?: CapabilityProvider | CapabilityRegistry;
 }
 export type RequestLifecycleState = 'open' | 'completed' | 'breached';
-export interface FactInstance {
+export interface DomainFactSeed {
   readonly instanceId: string;
   readonly entityRef: string;
-  readonly entityKey: string;
-  readonly contextRef?: string;
-  readonly actingRoleRef?: string;
-  readonly emittedAt: string;
   readonly parentRefs: readonly string[];
   readonly values: Readonly<Record<string, unknown>>;
+}
+
+interface FactIdentity extends DomainFactSeed {
+  readonly entityKey: string;
+  readonly contextRef?: string;
+}
+export interface DomainFactInstance extends FactIdentity {
+  readonly emittedAt?: never;
+  readonly actingRoleRef?: never;
+  readonly requestState?: never;
+}
+export interface EvidenceFactInstance extends FactIdentity {
+  readonly actingRoleRef?: string;
+  readonly emittedAt: string;
   readonly requestState?: RequestLifecycleState;
 }
+export type FactInstance = DomainFactInstance | EvidenceFactInstance;
+
 export interface DispatchCommand {
   readonly entityRef: string;
   readonly actingRoleRef?: string;
@@ -77,7 +89,7 @@ export type DispatchResult =
   | {
       ok: true;
       status: 201 | 202;
-      instance: FactInstance;
+      instance: EvidenceFactInstance;
       affordances: DynamicAffordance[];
       ruleOutcomes: RuleExecutionOutcome[];
       transitionedRequests: RequestTransition[];
@@ -102,6 +114,8 @@ export type DispatchResult =
       ruleOutcomes: RuleExecutionOutcome[];
     };
 export interface FulfillmentRuntime {
+  /** Load a read-only domain fact and its already seeded parents. */
+  seedDomainFact(seed: DomainFactSeed): DomainFactInstance;
   dispatch(command: DispatchCommand): DispatchResult;
   advanceClock(asOf: string): RequestTransition[];
   clock(): string;

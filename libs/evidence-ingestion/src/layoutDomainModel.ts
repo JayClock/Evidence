@@ -83,6 +83,10 @@ export const layoutDomainModel = (
     const context = entity.contextRef
       ? contexts.get(entity.contextRef)
       : undefined;
+    if (context?.kind === 'domain') {
+      place(entity.id, 'domain');
+      continue;
+    }
     const stage = evidenceStageOf(entity, context);
     if (stage === 'rfp' || stage === 'proposal') {
       place(entity.id, 'preContract');
@@ -105,7 +109,11 @@ export const layoutDomainModel = (
 
   for (const entity of document.entities) {
     if (entity.category === 'participant' && entity.kind === 'party') {
-      place(entity.id, 'contract');
+      const owner = entity.contextRef && contexts.get(entity.contextRef);
+      place(
+        entity.id,
+        owner && owner.kind === 'domain' ? 'domain' : 'contract',
+      );
     }
   }
 

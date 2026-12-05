@@ -1,6 +1,6 @@
 {
   "type": "fm_model",
-  "schemaVersion": "9.0",
+  "schemaVersion": "10.0",
   "id": "multi-context-procurement",
   "name": "工业智能制造装备跨境采购与托管清结算全生命周期履约模型",
   "version": "1.0.0",

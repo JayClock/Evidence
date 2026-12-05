@@ -2,7 +2,7 @@ import { z, type RefinementCtx } from 'zod';
 import type { DomainModelDocument } from '../model/document.js';
 import type { EntityAST } from '../model/entity.js';
 import { HTTP_VALUE_SCHEMAS } from '../primitives/httpValueSchemas.js';
-import { isCreatableDomainParticipant } from '../queries/domainParticipant.js';
+import { isDomainParticipant } from '../queries/domainParticipant.js';
 import { isStoryWorkObject } from '../queries/storyWorkObject.js';
 import {
   StoryTimestampSchema,
@@ -110,29 +110,20 @@ export function validateStories(
           );
       };
       const entity = entities.get(fixture.workObjectRef);
-      if (!isCreatableDomainParticipant(entity, entities))
+      if (!isDomainParticipant(entity, entities))
         issue(
           'story.reference',
           ['workObjectRef'],
-          `expected a creatable Domain participant at '${fixture.workObjectRef}'`,
+          `expected a participant owned by a Domain Context at '${fixture.workObjectRef}'`,
         );
       else validateValues(entity, fixture.values, issue);
-      if (
-        fixture.actorRef &&
-        entities.get(fixture.actorRef)?.category !== 'role'
-      )
-        issue(
-          'story.reference',
-          ['actorRef'],
-          `expected a role at '${fixture.actorRef}'`,
-        );
       const check = (ref: string, location: (string | number)[]) => {
         const source = preceding.get(canonicalStepRef(storyId, ref));
-        if (!source || !isEarlier(source, fixture))
+        if (!source)
           issue(
             'story.dependency',
             location,
-            `'${ref}' must reference a preceding fixture at or before this business clock`,
+            `'${ref}' must reference a preceding fixture`,
           );
       };
       fixture.dependsOn?.forEach((ref, i) => check(ref, ['dependsOn', i]));
@@ -187,8 +178,9 @@ export function validateStories(
           const source = preceding.get(canonicalStepRef(storyId, ref));
           if (
             !source ||
-            ('sequence' in source && (source.expectedStatus ?? 200) >= 400) ||
-            !isEarlier(source, step)
+            ('sequence' in source &&
+              ((source.expectedStatus ?? 200) >= 400 ||
+                !isEarlier(source, step)))
           )
             issue(
               'story.dependency',

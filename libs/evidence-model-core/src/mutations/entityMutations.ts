@@ -180,7 +180,6 @@ export const createContractMutator = (
 const STRUCTURAL_ENTITY_FIELDS = [
   'kind',
   'contextRef',
-  'lifecycle',
   'anchorRef',
   'responsibleRoleRef',
   'roleRefs',
@@ -326,7 +325,7 @@ export const entityReferences = (
   }
   for (const story of document.stories) {
     for (const fixture of story.fixtures ?? []) {
-      if ([fixture.actorRef, fixture.workObjectRef].includes(entityId))
+      if (fixture.workObjectRef === entityId)
         references.push({
           id: story.id,
           description: `story fixture '${story.id}#${fixture.id}'`,

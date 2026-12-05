@@ -14,7 +14,6 @@ export type EntityPlacementCode =
   | 'entity.roleRefs.foreign'
   | 'entity.evidenceContext.kind'
   | 'entity.participantParty.contextKind'
-  | 'entity.participant.lifecycleWithoutContext'
   | 'entity.preContract.anchorRef.kind'
   | 'entity.proposal.anchorRef.conflictWithRfp';
 

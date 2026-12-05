@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://jayclock.dev/fm/v9/rule.schema.json",
+  "$id": "https://jayclock.dev/fm/v10/rule.schema.json",
   "title": "履约建模法 CEL 规则",
   "type": "object",
   "required": [

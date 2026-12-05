@@ -59,7 +59,6 @@ export const createDesktopStoryFixture = ({ withFixture = false } = {}) => {
     (entity) => entity.key === 'thing.inventory',
   );
   if (withFixture && inventory?.category === 'participant') {
-    inventory.lifecycle = 'creatable';
     inventory.attributes = [
       {
         name: 'name',

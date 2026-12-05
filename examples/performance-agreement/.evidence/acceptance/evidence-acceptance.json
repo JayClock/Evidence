@@ -2,6 +2,7 @@
   "projection": {
     "flows": [
       {
+        "domainSeeds": [],
         "id": "credit-quarter-and-year",
         "steps": [
           {
@@ -1939,5 +1940,5 @@
     "hypermediaFormat": "hal",
     "modelId": "performance-agreement"
   },
-  "version": 11
+  "version": 12
 }

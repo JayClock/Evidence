@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://jayclock.dev/fm/v9/story.schema.json",
+  "$id": "https://jayclock.dev/fm/v10/story.schema.json",
   "title": "Domain Story",
   "type": "object",
   "required": ["type", "id", "title", "kind", "steps"],
@@ -124,13 +124,7 @@
           },
           "uniqueItems": true
         },
-        "pathParameters": { "$ref": "#/$defs/pathParameters" },
-        "actorRef": { "$ref": "#/$defs/entityId" },
-        "asOf": {
-          "type": "string",
-          "format": "date-time",
-          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
-        }
+        "pathParameters": { "$ref": "#/$defs/pathParameters" }
       },
       "additionalProperties": false
     },

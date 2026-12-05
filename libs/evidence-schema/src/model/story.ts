@@ -1,7 +1,10 @@
 import { z } from 'zod';
 import { EntityIdSchema } from './entity.js';
 import { CapabilityErrorCodeSchema } from './capability.js';
-import { AttributeNameSchema, DomainIdSchema } from '../primitives/identifiers.js';
+import {
+  AttributeNameSchema,
+  DomainIdSchema,
+} from '../primitives/identifiers.js';
 import { JsonObjectSchema } from '../primitives/json.js';
 import { vocabularyIds } from '../primitives/vocabulary.js';
 
@@ -70,7 +73,7 @@ export const StoryForkAnchorSchema = z
   .strict();
 export type StoryForkAnchor = z.infer<typeof StoryForkAnchorSchema>;
 
-/** A Domain resource registered before the story's evidence is rehearsed. */
+/** A read-only domain data seed available before the business story begins. */
 export const StoryFixtureASTSchema = z
   .object({
     id: StoryStepIdSchema,
@@ -78,8 +81,6 @@ export const StoryFixtureASTSchema = z
     values: JsonObjectSchema,
     dependsOn: storyDependencies.optional(),
     pathParameters: storyPathParameters.optional(),
-    actorRef: EntityIdSchema.optional(),
-    asOf: StoryTimestampSchema.optional(),
   })
   .strict();
 export type StoryFixtureAST = z.infer<typeof StoryFixtureASTSchema>;

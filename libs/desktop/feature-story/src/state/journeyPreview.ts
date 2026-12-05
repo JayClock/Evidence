@@ -27,10 +27,8 @@ export const previewJourneyStep = (
   const prefix = flow.steps.filter(
     (s) => s.sequence <= step.sequence && (s.expectedStatus ?? 200) < 400,
   );
-  const clock = Date.parse(step.asOf);
   const established = new Set<string>();
-  const fixtures = flow.fixtures.filter(({ ref, dependsOn, asOf }) => {
-    if (asOf !== undefined && Date.parse(asOf) > clock) return false;
+  const fixtures = flow.fixtures.filter(({ ref, dependsOn }) => {
     if (!dependsOn.every((dependency) => established.has(dependency)))
       return false;
     established.add(ref);

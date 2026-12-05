@@ -1,6 +1,6 @@
 {
   "type": "fm_model",
-  "schemaVersion": "9.0",
+  "schemaVersion": "10.0",
   "id": "performance-agreement",
   "name": "组织内部绩效协议",
   "description": "季度和年度指标分别签认，同一成果按两份确认归集，季度凭独立复核回执锁账。",

@@ -36,7 +36,7 @@ const createCommand = {
   input: { entities: [party('party.a'), party('party.b')] },
 } satisfies OperatorCommand;
 
-describe('FM v9 entity identities', () => {
+describe('FM entity identities', () => {
   it('keeps UUID and business-key grammars separate and rejects duplicate ids or keys', () => {
     const document = model();
     expect(DomainModelDocumentSchema.safeParse(document).success).toBe(true);
