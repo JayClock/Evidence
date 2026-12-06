@@ -8,6 +8,7 @@ import {
   EXAMPLE_AS_OF,
 } from '@evidence-poc/evidence-api/testing';
 import { initializeWorkspace } from '@evidence-poc/evidence-model-io';
+import type { SuiteFlow } from '../../compiler/types.js';
 import { renderDeliverables } from '../../pipelines/renderDeliverables.js';
 import { loadStubContracts } from './loadStubContracts.js';
 import { startContractStubs } from './stubServer.js';
@@ -73,7 +74,7 @@ it('handles unscripted HTTP commands in causal order and rechecks guards, roles 
       origin: 'authored',
       domainSeeds: [],
       steps: [],
-    } as const;
+    } satisfies SuiteFlow;
     const stubs = await startContractStubs(contracts, flow);
     try {
       const call = (
