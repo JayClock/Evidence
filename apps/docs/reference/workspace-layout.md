@@ -18,10 +18,10 @@ my-business-project/
 │   ├── delivery/
 │   │   ├── selection.json              # [可选] 显式选择的发布路由
 │   │   ├── openapi.json / contexts/    # 桌面自动刷新的上下文草稿与阻塞状态
-│   │   └── release/                    # 显式导出的发布契约与拓扑（Git 必提交）
+│   │   └── release/                    # 生成的发布契约与拓扑（Git 必提交）
 │   ├── acceptance/
 │   │   ├── evidence-acceptance.json    # 编译后的 HTTP 黑盒验收清单（Git 必提交）
-│   │   └── bruno/                      # 可选 Bruno 调试集合（--no-bruno 可省略）
+│   │   └── bruno.json / *.bru          # 可选 Bruno 调试集合
 │   ├── stories/                        # evidence story --export 生成的故事报告
 │   ├── derived/                        # compile / lineage 生成的快照与溯源图
 │   ├── reports/                        # test --write-reports 写出的测试报告
@@ -31,10 +31,41 @@ my-business-project/
     └── evidence-acceptance.yml         # 受管部署后 HTTP 黑盒验收工作流
 ```
 
+## 共享设置
+
+在桌面端打开工作区后，按 `Cmd/Ctrl+,` 进入「项目与交付」。保存后会把完整设置写入 `.evidence/config.json`，请将这个文件随模型提交。CLI 与 GitHub Actions 从同一文件读取默认值。下面是一个采用内置默认值的配置。
+
+```json
+{
+  "version": 1,
+  "delivery": {
+    "hypermediaFormat": "hal",
+    "bruno": true,
+    "githubWorkflows": true,
+    "deploymentOverlay": false
+  },
+  "acceptance": {
+    "timeoutMs": 5000,
+    "concurrency": 4,
+    "allowDrift": false,
+    "allowPending": false
+  }
+}
+```
+
+`timeoutMs` 必须为 500–120000 的整数，`concurrency` 必须为 1–32 的整数。`allowPending` 仅作用于 `dod` 门禁。`hypermediaFormat` 支持 `hal` 和 `hal-forms`。更改格式会改变响应媒体类型，保存后请核对客户端和下游契约。
+
+部署单元开关启用时，需要提供有效的 `.evidence/deployment.overlay.json`。可在设置的「部署单元切分」页编辑默认单元、上下文和路由映射。接口勾选仍在「交付中心」，记录于 `.evidence/delivery/selection.json`。
+
+CLI 显式参数优先于共享设置。旧文件 `{"version":1}` 仍可使用，缺省的超媒体格式从现有发布契约读取，缺省部署开关沿用映射文件探测。桌面端对缺省的 Bruno 与工作流开关沿用产物探测，CLI 默认生成工作流，并在校验旧验收目录时识别是否已生成 Bruno。`evidence init --no-github` 会写入工作流关闭设置。
+
+关闭 Bruno 或 GitHub Actions 工作流会停止该类文件的同步与校验，已有文件可按需从 Git 手动移除。GitHub 会继续识别已提交的工作流。桌面端保存显式的超媒体或部署设置后，会从已落盘的模型同步发布契约和验收产物。API 草稿阻断时保留上一版发布契约与验收套件。
+
 ## Git 提交与忽略边界
 
 | 路径                                                                     | 职责与提交建议                                                                              |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `.evidence/config.json` | 桌面端、CLI 与 CI 共同读取的交付和验收设置，随模型提交。 |
 | `.evidence/model/`                                                       | 业务真相源，每次模型修改后随 PR 一并提交与评审。                                            |
 | `.evidence/deployment.overlay.json`、`.evidence/delivery/selection.json` | 影响部署单元与路由选择的配置，需随模型提交以保证导出可复现。                                |
 | `.evidence/delivery/release/`、`.evidence/acceptance/`                   | 供后端实现、CI 核对与 `oasdiff` 基线对比的正式交付物；提交前用 `export --verify` 核对一致。 |

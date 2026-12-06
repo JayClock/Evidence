@@ -103,12 +103,17 @@ the local installer, version preview and GitHub release commands.
   **返回画布** restores keyboard focus to the selection. **Cmd/Ctrl+Shift+R** reruns model checks.
   Automatic checks run after edits reach disk.
 
-## AI configuration
+## Settings
 
-Open **AI 模型与服务配置** from the AI badge, **Cmd/Ctrl+,**, or the command
-palette. The engine and thinking level appear beside the canvas input.
+Open **设置** from the gear in the header or press **Cmd/Ctrl+,**. With a project open, **项目与交付** edits the shared `.evidence/config.json` and the optional deployment overlay. The footer previews the pending JSON before saving. Saving schedules a refresh of the release contracts, acceptance suite, and enabled workflows from the latest saved model. The Delivery Hub still owns optional API route selection. See the [workspace settings reference](../docs/en/reference/workspace-layout.md#shared-settings).
 
-- **模型服务** manages provider API keys, custom endpoints, models and thinking
+**本机与应用** is also available on the dashboard. **工作台与通用** stores the default canvas lens and automatic-update preference in `userData/preferences.json`. Canvas lens changes take effect across open windows. Automatic-update changes apply after restart on supported packaged builds. `EVIDENCE_DISABLE_AUTO_UPDATE` takes precedence when present.
+
+### AI configuration
+
+The AI badge opens **AI 模型服务** directly. The engine and thinking level appear beside the canvas input.
+
+- **AI 模型服务** manages provider API keys, custom endpoints, models and thinking
   levels. Evidence keeps its Pi configuration in `userData/pi-agent` and uses
   Electron `safeStorage` for saved keys. If the system keyring is unavailable,
   keys stay in memory until the app exits. Supported provider environment
@@ -232,8 +237,7 @@ a library's `/browser` entry whenever a Node-only adapter exists.
 - Unfinished CEL in a structurally valid model can be written. Failed diagnostics
   or blocked API/acceptance projections do not roll back that model. Blocked
   context files and the previous Bruno collection are not marked current.
-  Only draft APIs and generated acceptance files are updated; no API release
-  or HTTP tests run automatically.
+  Workspaces with an explicit hypermedia or deployment setting also refresh their release contracts after a successful projection. Run `evidence test` against a deployed service to execute HTTP acceptance.
 - The renderer sees only the typed `window.evidenceAPI`; it has no `fs`, Node,
   or raw Electron IPC access.
 

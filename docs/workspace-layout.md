@@ -133,8 +133,10 @@ Tags drive `@nx/enforce-module-boundaries` in `eslint.config.mjs`:
 
 - `desktop-contracts` owns desktop IPC channels and DTOs. Its runtime consists
   of constants; dependencies on Node libraries are type-only. It is not a new
-  general-purpose RPC protocol. Feature hooks take narrow API ports as arguments;
-  only the application shell reads `window.evidenceAPI`.
+  general-purpose RPC protocol. Feature hooks take narrow API ports as arguments.
+  The application shell reads `window.evidenceAPI`. `settings` exposes workspace
+  settings and local preferences. The main process validates sender ownership before
+  reading or writing project files and schedules projection through live persistence.
 - The desktop features own canvas, inspector, story, delivery, agent, ingestion,
   ledger and diagnostics views with their colocated tests. The editor
   coordinates the active project, shared selection, playback and panel layout.

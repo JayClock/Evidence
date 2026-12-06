@@ -21,7 +21,7 @@ my-business-project/
 │   │   └── release/                    # Released contracts & topology (commit to Git)
 │   ├── acceptance/
 │   │   ├── evidence-acceptance.json    # Compiled HTTP acceptance manifest (commit to Git)
-│   │   └── bruno/                      # Optional Bruno collection (omit via --no-bruno)
+│   │   └── bruno.json / *.bru          # Optional Bruno collection
 │   ├── stories/                        # Rendered story reports from `story --export`
 │   ├── derived/                        # Snapshots & lineage from `compile` / `lineage`
 │   ├── reports/                        # Test reports written by `test --write-reports`
@@ -31,10 +31,41 @@ my-business-project/
     └── evidence-acceptance.yml         # Managed post-deploy HTTP acceptance workflow
 ```
 
+## Shared settings
+
+With a workspace open in the desktop app, press `Cmd/Ctrl+,` and choose **项目与交付** (Project and Delivery). Saving writes all fields to `.evidence/config.json`. Commit this file with the model so the desktop, CLI, and GitHub Actions share its defaults. This example shows the built-in values.
+
+```json
+{
+  "version": 1,
+  "delivery": {
+    "hypermediaFormat": "hal",
+    "bruno": true,
+    "githubWorkflows": true,
+    "deploymentOverlay": false
+  },
+  "acceptance": {
+    "timeoutMs": 5000,
+    "concurrency": 4,
+    "allowDrift": false,
+    "allowPending": false
+  }
+}
+```
+
+`timeoutMs` accepts integers from 500 to 120000 and `concurrency` accepts integers from 1 to 32. `allowPending` applies only to the `dod` gate. `hypermediaFormat` accepts `hal` and `hal-forms`. Switching formats changes the response media type, so review clients and downstream contracts when you save it.
+
+Enabling deployment units requires a valid `.evidence/deployment.overlay.json`. Edit the default unit, context mappings, and route mappings under **部署单元切分** (Deployment Units). Use the Delivery Hub to select optional API routes. Their selection lives in `.evidence/delivery/selection.json`.
+
+Explicit CLI flags override shared settings. The legacy file `{"version":1}` is still supported. Omitted format and overlay settings fall back to the existing published contract and overlay file. The desktop detects existing Bruno and workflow outputs for omitted switches. The CLI generates workflows by default and detects Bruno when verifying a legacy acceptance directory. `evidence init --no-github` records the workflow opt-out.
+
+Turning off Bruno or GitHub workflows stops updating and verifying those files. You can remove the existing files from Git manually. GitHub continues to recognize any committed workflow. With an explicit hypermedia or deployment setting, the desktop refreshes the release contracts and acceptance suite from the saved model. Blocked API drafts preserve the last release contracts and acceptance suite.
+
 ## What to Commit vs. Ignore
 
 | Path                                                                     | Role & Git Policy                                                                                                                |
 | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `.evidence/config.json` | Delivery and acceptance settings shared by the desktop, CLI, and CI. Commit with the model. |
 | `.evidence/model/`                                                       | Single source of truth. Always review and commit with business changes.                                                          |
 | `.evidence/deployment.overlay.json`, `.evidence/delivery/selection.json` | Controls deployment partitioning and optional routes; commit alongside the model for reproducible exports.                       |
 | `.evidence/delivery/release/`, `.evidence/acceptance/`                   | Released contracts and acceptance suites for implementers and CI diffing. Verify parity via `export --verify` before committing. |

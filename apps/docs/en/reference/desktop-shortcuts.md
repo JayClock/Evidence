@@ -13,7 +13,7 @@ In the tables below, `Cmd/Ctrl` refers to `Command (⌘)` on macOS and `Control 
 | `Cmd/Ctrl+3` | Open Business Flows         | Browse stories, acceptance coverage, play simulations, and launch What-If hypotheses.                                                       |
 | `Alt+D`      | Open Delivery Center        | Review projected OpenAPI endpoints, story-by-story flow bindings, context boundaries, negative examples, and stage gates.                   |
 | `Shift+D`    | Toggle Engineering Lens     | Overlay context boundaries, stability tiers (core skeleton / domain policy / volatile edge), unisolated link navigation, and cardinalities. |
-| `Cmd/Ctrl+,` | AI Model & Service Settings | Configure built-in Pi (including local Ollama), local ACP CLIs, and thinking levels.                                                        |
+| `Cmd/Ctrl+,` | Open settings | Configure shared delivery and acceptance in an open workspace. The dashboard opens AI, CLI assistant, and local preferences. |
 | `Cmd/Ctrl+K` | Command Palette             | Search workbench actions or jump directly to any business entity.                                                                           |
 
 ## AI Collaboration, Review & Persistence

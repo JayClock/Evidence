@@ -4,7 +4,7 @@ Evidence supports three assistant workflows: **built-in Pi** inside the desktop 
 
 ## Option 1: Built-in Pi (Cloud Providers & Local Ollama)
 
-1. Click the AI status badge in the desktop header or press `Cmd/Ctrl+,` to open **AI Model & Service Configuration**, then select **Model Services**.
+1. Click the AI badge in the desktop header to open **AI 模型服务** (AI Model Service) in Settings. You can also press `Cmd/Ctrl+,` and choose the tab.
 2. **Cloud Providers**: Choose a provider, model, and supported thinking level. Enter an API key or rely on the corresponding provider environment variable.
 3. **Local Ollama / OpenAI-Compatible Endpoints**:
    - Start Ollama locally and pull a model that supports tool calling.

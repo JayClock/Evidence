@@ -147,7 +147,7 @@ export function createCli(context: CommandContext = defaultContext()): CAC {
         'Options:',
         ...options.map(
           (option) =>
-            `  ${option.rawName}  ${option.description}${option.config.default === undefined ? '' : ` (default: ${option.negated ? !option.config.default : option.config.default})`}`,
+            `  ${option.rawName}  ${option.description}${command?.config.ignoreOptionDefaultValue || option.config.default === undefined ? '' : ` (default: ${option.negated ? !option.config.default : option.config.default})`}`,
         ),
       ].join('\n'),
     );

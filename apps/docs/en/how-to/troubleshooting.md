@@ -35,8 +35,8 @@ Workspace libraries resolve from TypeScript `src/` via the `@evidence-poc/source
 Common causes:
 
 1. **Model changed without re-exporting**: Run `pnpm evidence export --workspace <dir>` and review the Git diff.
-2. **Hypermedia mismatch**: Deliverables were exported with `--hypermedia hal-forms` while `--verify` used the default `hal` (or vice versa). Match the flags used during export.
-3. **Workflow flags mismatch**: Align `--no-github` / `--github-only` with how the workspace was exported.
+2. **Hypermedia mismatch**. Check `delivery.hypermediaFormat` in `.evidence/config.json`. If you supplied `--hypermedia` during export, use the same flag when verifying.
+3. **Workflow settings mismatch**. Check `delivery.githubWorkflows`. If you supplied `--no-github` or `--github-only` during export, use the same flag when verifying.
 
 ### 5. `pnpm examples:verify` reports `Stale story report`
 
