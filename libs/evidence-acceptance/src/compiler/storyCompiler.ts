@@ -103,6 +103,7 @@ export function projectStory(
   const seeds = new Map<string, DomainSeed>();
   const flow: AcceptanceFlow = {
     id: story.storyId,
+    origin: 'authored',
     ...(tags && { tags: [...tags].sort(compareText) }),
     domainSeeds: [],
     steps: [],

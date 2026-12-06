@@ -75,8 +75,25 @@ export interface DomainSeed {
   readonly captures: Record<string, string>;
 }
 
+export const negativeDerivationRules = [
+  'auth.forbidden_role',
+  'input.missing_required',
+  'input.forbidden_field',
+  'state.duplicate_singleton',
+  'state.breach_not_open',
+] as const;
+
+export interface DerivedFlowMeta {
+  rule: (typeof negativeDerivationRules)[number];
+  sourceFlowId: string;
+  sourceStepRef: string;
+  distinguishingKey: string;
+}
+
 export interface AcceptanceFlow {
   id: string;
+  origin: 'authored' | 'derived';
+  derivation?: DerivedFlowMeta;
   tags?: string[];
   domainSeeds: readonly DomainSeed[];
   steps: AcceptanceStep[];

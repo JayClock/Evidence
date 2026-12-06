@@ -115,7 +115,7 @@ it('exports and verifies HAL-FORMS contracts, acceptance and the generated workf
     ).toHaveProperty(['application/prs.hal-forms+json']);
   }
   expect(suite).toMatchObject({
-    version: 12,
+    version: 13,
     projection: { hypermediaFormat: 'hal-forms' },
   });
   expect(suite.projection.flows[0].steps[1].navigation).toMatchObject({

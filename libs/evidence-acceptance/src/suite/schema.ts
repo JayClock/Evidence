@@ -1,9 +1,12 @@
 import { z } from 'zod';
 import { parseResponsePath } from '@evidence-poc/evidence-api/delivery';
-import type { SuiteProjection } from '../compiler/types.js';
+import {
+  negativeDerivationRules,
+  type SuiteProjection,
+} from '../compiler/types.js';
 
 export const suiteManifest = 'evidence-acceptance.json';
-export const suiteVersion = 12;
+export const suiteVersion = 13;
 
 const data = z.custom<Record<string, unknown>>(
   (value) =>
@@ -53,6 +56,15 @@ const manifest = z.object({
       .array(
         z.object({
           id: z.string().min(1),
+          origin: z.enum(['authored', 'derived']),
+          derivation: z
+            .object({
+              rule: z.enum(negativeDerivationRules),
+              sourceFlowId: name,
+              sourceStepRef: name,
+              distinguishingKey: name,
+            })
+            .optional(),
           tags: z.array(z.string()).optional(),
           domainSeeds: z.array(
             z.object({

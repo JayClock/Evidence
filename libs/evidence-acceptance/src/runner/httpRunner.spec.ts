@@ -60,7 +60,7 @@ async function fixture(
     ? {
         modelId: 'smoke',
         hypermediaFormat: 'hal',
-        flows: [{ id: 'flow', domainSeeds: [], steps }],
+        flows: [{ id: 'flow', origin: 'authored', domainSeeds: [], steps }],
       }
     : steps;
   const server = createServer(handler);
@@ -324,6 +324,7 @@ it('bounds parallel flows and tracks each server-generated ID across repeated ru
     flows: Array.from({ length: 6 }, (_, index) => ({
       domainSeeds: [],
       id: `flow-${index}`,
+      origin: 'authored',
       steps: [
         request({
           status: 201,
@@ -462,7 +463,7 @@ it.each(['hal', 'hal-forms'] as const)(
       {
         modelId: 'smoke',
         hypermediaFormat: format,
-        flows: [{ id: 'flow', domainSeeds: [], steps }],
+        flows: [{ id: 'flow', origin: 'authored', domainSeeds: [], steps }],
       },
       (req, res) => {
         const url = req.url!;

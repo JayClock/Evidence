@@ -170,7 +170,7 @@ export function fingerprintFlow(flow: SuiteFlow): string {
     };
   });
   return createHash('sha256')
-    .update(canonical({ domainSeeds, steps }))
+    .update(canonical({ origin: flow.origin, domainSeeds, steps }))
     .digest('hex');
 }
 
@@ -243,7 +243,11 @@ export function selectAcceptanceFlows(
   const entries = (projection: SuiteProjection) =>
     projection.flows.map((flow) => ({
       name: flow.id,
-      tags: () => [`flow:${flow.id}`, ...(flow.tags ?? [])],
+      tags: () => [
+        `flow:${flow.id}`,
+        `origin:${flow.origin}`,
+        ...(flow.tags ?? []),
+      ],
       fingerprint: () =>
         `${projection.hypermediaFormat}:${fingerprintFlow(flow)}`,
       value: flow,

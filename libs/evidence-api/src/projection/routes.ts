@@ -285,6 +285,9 @@ export const buildDeliveryRoutes = (
                   { status: 409, description: '业务窗口已关闭或资源状态冲突' },
                   { status: 422, description: '输入内容或业务角色不成立' },
                 ]),
+          ...(!reading
+            ? [{ status: 403, description: '调用方业务角色无权执行此操作' }]
+            : []),
           ...(capabilities.length
             ? [
                 { status: 502, description: '能力提供方返回不符合契约的结果' },
