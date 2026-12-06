@@ -5,7 +5,7 @@ import {
   AttributeNameSchema,
   DomainIdSchema,
 } from '../primitives/identifiers.js';
-import { JsonObjectSchema } from '../primitives/json.js';
+import { JsonObjectSchema, TimestampSchema } from '../primitives/json.js';
 import { vocabularyIds } from '../primitives/vocabulary.js';
 
 const nonEmptyText = z.string().regex(/\S/u, 'must be a non-empty string');
@@ -19,18 +19,6 @@ const uniqueTexts = z
     'must contain unique non-empty strings',
   );
 
-export const StoryTimestampSchema = z
-  .string()
-  .datetime({ offset: true, message: 'invalid business clock' })
-  .regex(
-    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/,
-    'asOf must be an RFC 3339 timestamp with an explicit offset',
-  )
-  .refine(
-    (value) => !Number.isNaN(Date.parse(value)),
-    'invalid business clock',
-  );
-
 /** Local fact ID or canonical `storyId#id` across the fork parent chain. */
 export const StoryStepIdSchema = z.string().regex(/^[a-z0-9][a-z0-9._-]*$/u);
 export const StoryStepRefSchema = z
@@ -41,6 +29,7 @@ const storyDependencies = z
   .array(StoryStepRefSchema)
   .refine((refs) => new Set(refs).size === refs.length, 'duplicate dependency');
 const storyPathParameters = z.record(
+  z.string(),
   z
     .object({
       stepRef: StoryStepRefSchema,
@@ -66,7 +55,7 @@ export const StoryForkAnchorSchema = z
   .object({
     storyId: DomainIdSchema,
     stepId: StoryStepIdSchema,
-    asOf: StoryTimestampSchema.optional(),
+    asOf: TimestampSchema.optional(),
     triggerRuleRef: DomainIdSchema.optional(),
     reason: nonEmptyText.optional(),
   })
@@ -85,19 +74,18 @@ export const StoryFixtureASTSchema = z
   .strict();
 export type StoryFixtureAST = z.infer<typeof StoryFixtureASTSchema>;
 
-const StoryExpectationSchema = JsonObjectSchema.and(
-  z
+export const StoryExpectationFieldsSchema = z.looseObject({
+  capabilityError: z
     .object({
-      capabilityError: z
-        .object({
-          roleKey: DomainIdSchema,
-          operation: AttributeNameSchema,
-          errorCode: CapabilityErrorCodeSchema,
-        })
-        .strict()
-        .optional(),
+      roleKey: DomainIdSchema,
+      operation: AttributeNameSchema,
+      errorCode: CapabilityErrorCodeSchema,
     })
-    .passthrough(),
+    .strict()
+    .optional(),
+});
+const StoryExpectationSchema = JsonObjectSchema.and(
+  StoryExpectationFieldsSchema,
 ).refine(
   (value) =>
     Object.keys(value).every(
@@ -117,7 +105,7 @@ export const StoryStepASTSchema = z
     ),
     workObjectRef: EntityIdSchema,
     targetActorRef: EntityIdSchema.optional(),
-    asOf: StoryTimestampSchema,
+    asOf: TimestampSchema,
     basedOn: storyDependencies.default([]),
     values: JsonObjectSchema,
     narration: StoryNarrationSchema.optional(),
@@ -147,7 +135,7 @@ export const StoryStepASTSchema = z
   });
 export type StoryStepAST = z.infer<typeof StoryStepASTSchema>;
 
-export const DomainStoryASTSchema = z
+export const DomainStoryASTSyntaxSchema = z
   .object({
     type: z.literal('story'),
     id: DomainIdSchema,
@@ -160,8 +148,10 @@ export const DomainStoryASTSchema = z
     steps: z.array(StoryStepASTSchema).min(1),
     notes: nonEmptyText.optional(),
   })
-  .strict()
-  .superRefine((story, ctx) => {
+  .strict();
+
+export const DomainStoryASTSchema = DomainStoryASTSyntaxSchema.superRefine(
+  (story, ctx) => {
     if (story.kind === 'breach_branch' && story.forkedFrom === undefined) {
       ctx.addIssue({
         code: 'custom',
@@ -197,5 +187,6 @@ export const DomainStoryASTSchema = z
       }
       seenIds.add(step.id);
     }
-  });
+  },
+);
 export type DomainStoryAST = z.infer<typeof DomainStoryASTSchema>;

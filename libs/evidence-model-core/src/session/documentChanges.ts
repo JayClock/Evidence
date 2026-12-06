@@ -1,5 +1,5 @@
 import {
-  jsonValuesEqual,
+  equalJsonData,
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
 
@@ -27,7 +27,7 @@ export function documentChanges(
   for (const id of new Set([...previous.keys(), ...next.keys()])) {
     const left = previous.get(id);
     const right = next.get(id);
-    if (left === right || jsonValuesEqual(left, right)) continue;
+    if (equalJsonData(left, right)) continue;
     affectedIds.add(id);
     if (!left) createdIds.push(id);
     for (const item of [left, right]) {

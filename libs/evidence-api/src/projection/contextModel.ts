@@ -69,7 +69,7 @@ export function contextModelOf(input: DomainModelDocument) {
   const malformed = (
     item: unknown,
     location: string,
-    issues: readonly { path: readonly (string | number)[]; message: string }[],
+    issues: readonly { path: readonly PropertyKey[]; message: string }[],
     owners: readonly (string | undefined)[],
   ) => {
     const targets = [...new Set(owners)].flatMap((id) => {
@@ -81,7 +81,7 @@ export function contextModelOf(input: DomainModelDocument) {
         `FM_INVALID: cannot attribute ${location}: ${issues.map(({ message }) => message).join('; ')}`,
       );
     for (const { path, message } of issues) {
-      const pathSuffix = path.length ? `.${path.join('.')}` : '';
+      const pathSuffix = path.length ? `.${path.map(String).join('.')}` : '';
       const diagnostic = errorDiagnostic(
         'FM_INVALID',
         message,

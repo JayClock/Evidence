@@ -1,8 +1,4 @@
-import {
-  isTimestampText,
-  jsonValuesEqual,
-  normalizeJsonValue,
-} from './json.js';
+import { equalJsonData, isTimestampText, normalizeJsonValue } from './json.js';
 
 describe('JSON and timestamp primitives', () => {
   describe('isTimestampText', () => {
@@ -20,6 +16,9 @@ describe('JSON and timestamp primitives', () => {
       '2026-01-15T12:30:00',
       '2026-01-15',
       '2026-13-01T00:00:00Z',
+      '2026-02-29T00:00:00Z',
+      '2026-01-15T12:30Z',
+      '2026-01-15T12:30:00+24:00',
       'not-a-timestamp',
       '',
       null,
@@ -65,33 +64,19 @@ describe('JSON and timestamp primitives', () => {
     });
   });
 
-  describe('jsonValuesEqual', () => {
-    it('compares objects regardless of key insertion order', () => {
-      expect(
-        jsonValuesEqual(
-          { a: 1, b: { x: true, y: 'ok' } },
-          { b: { y: 'ok', x: true }, a: 1 },
-        ),
-      ).toBe(true);
-    });
-
-    it('treats arrays as order-sensitive', () => {
-      expect(jsonValuesEqual([1, 2], [1, 2])).toBe(true);
-      expect(jsonValuesEqual([1, 2], [2, 1])).toBe(false);
-      expect(jsonValuesEqual([1], [1, 2])).toBe(false);
-    });
-
-    it('handles nested structures, primitives, null, and undefined boundaries', () => {
-      expect(
-        jsonValuesEqual(
-          { items: [{ id: 'a', tags: ['x', 'y'] }], meta: null },
-          { meta: null, items: [{ tags: ['x', 'y'], id: 'a' }] },
-        ),
-      ).toBe(true);
-      expect(jsonValuesEqual(null, undefined)).toBe(false);
-      expect(jsonValuesEqual(null, {})).toBe(false);
-      expect(jsonValuesEqual([], {})).toBe(false);
-      expect(jsonValuesEqual({ a: 1 }, { a: 1, b: undefined })).toBe(false);
-    });
+  it('compares JSON keys as data, preserving array order', () => {
+    const wrapped = { __wrapped__: true, value: ['a', 'b'] };
+    expect(
+      equalJsonData(
+        { nested: wrapped },
+        {
+          nested: { value: ['a', 'b'], __wrapped__: true },
+        },
+      ),
+    ).toBe(true);
+    expect(
+      equalJsonData(wrapped, { __wrapped__: true, value: ['b', 'a'] }),
+    ).toBe(false);
+    expect(equalJsonData(wrapped, { value: ['a', 'b'] })).toBe(false);
   });
 });

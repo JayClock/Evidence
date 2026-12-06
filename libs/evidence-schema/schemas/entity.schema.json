@@ -1,574 +1,2013 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://jayclock.dev/fm/v10/entity.schema.json",
-  "title": "Business model entity",
-  "type": "object",
-  "required": ["type", "id", "key", "category", "name", "label"],
-  "properties": {
-    "type": { "const": "entity" },
-    "id": { "$ref": "#/$defs/entityId" },
-    "key": {
-      "$ref": "#/$defs/id",
-      "description": "Model-wide unique business key used for derived routes and file names. Change it through rename_entity."
-    },
-    "category": {
-      "enum": ["evidence", "participant", "role", "context"]
-    },
-    "kind": { "type": "string", "minLength": 1 },
-    "stage": { "enum": ["rfp", "proposal", "contract", "fulfillment"] },
-    "name": {
-      "type": "string",
-      "minLength": 1,
-      "pattern": "\\S",
-      "description": "English business name of the entity."
-    },
-    "label": {
-      "type": "string",
-      "minLength": 1,
-      "pattern": "\\S",
-      "description": "Chinese business display name of the entity."
-    },
-    "aliases": {
-      "type": "array",
-      "items": { "type": "string", "minLength": 1 },
-      "uniqueItems": true
-    },
-    "contextRef": { "$ref": "#/$defs/entityId" },
-    "capabilities": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/capabilityOperation"
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "entity"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36,
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "key": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$",
+          "description": "Model-wide unique business key used for derived routes and file names. Change it through rename_entity."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "English business name of the entity.",
+          "pattern": "\\S"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Chinese business display name of the entity.",
+          "pattern": "\\S"
+        },
+        "aliases": {
+          "uniqueItems": true,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "attributes": {
+          "uniqueItems": true,
+          "allOf": [
+            {
+              "contains": {
+                "required": [
+                  "timeRole"
+                ],
+                "properties": {
+                  "timeRole": {
+                    "const": "start"
+                  }
+                }
+              },
+              "minContains": 0,
+              "maxContains": 1
+            },
+            {
+              "contains": {
+                "required": [
+                  "timeRole"
+                ],
+                "properties": {
+                  "timeRole": {
+                    "const": "deadline"
+                  }
+                }
+              },
+              "minContains": 0,
+              "maxContains": 1
+            },
+            {
+              "contains": {
+                "required": [
+                  "timeRole"
+                ],
+                "properties": {
+                  "timeRole": {
+                    "const": "occurrence"
+                  }
+                }
+              },
+              "minContains": 0,
+              "maxContains": 1
+            }
+          ],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "meaning": {
+                "type": "string",
+                "minLength": 1
+              },
+              "valueType": {
+                "type": "string",
+                "enum": [
+                  "bool",
+                  "int",
+                  "uint",
+                  "double",
+                  "decimal",
+                  "string",
+                  "bytes",
+                  "timestamp",
+                  "duration",
+                  "date",
+                  "money",
+                  "enum",
+                  "id",
+                  "list",
+                  "map",
+                  "dynamic"
+                ]
+              },
+              "timeRole": {
+                "type": "string",
+                "enum": [
+                  "start",
+                  "deadline",
+                  "occurrence"
+                ]
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "keyData": {
+                "type": "boolean"
+              },
+              "derivedByRuleRef": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"
+              },
+              "source": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "request-input",
+                          "result-fact"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "contract-term",
+                          "domain-source",
+                          "preceding-evidence"
+                        ]
+                      },
+                      "entityRef": {
+                        "type": "string",
+                        "minLength": 36,
+                        "maxLength": 36,
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                      },
+                      "attribute": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "entityRef",
+                      "attribute"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "capability-output"
+                      },
+                      "roleRef": {
+                        "type": "string",
+                        "minLength": 36,
+                        "maxLength": 36,
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                      },
+                      "operation": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+                      },
+                      "output": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "roleRef",
+                      "operation",
+                      "output"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "notes": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "name",
+              "label",
+              "meaning"
+            ],
+            "additionalProperties": false,
+            "not": {
+              "required": [
+                "derivedByRuleRef",
+                "source"
+              ]
+            },
+            "if": {
+              "required": [
+                "timeRole"
+              ]
+            },
+            "then": {
+              "required": [
+                "valueType",
+                "required",
+                "keyData"
+              ],
+              "properties": {
+                "valueType": {
+                  "const": "timestamp"
+                },
+                "required": {
+                  "const": true
+                },
+                "keyData": {
+                  "const": true
+                }
+              }
+            }
+          }
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceSnippet": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string",
+              "minLength": 1
+            },
+            "locator": {
+              "type": "string",
+              "minLength": 1
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "contract",
+                "prd",
+                "interview",
+                "blueprint",
+                "unknown"
+              ]
+            },
+            "clauseIndex": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "charStart": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "charEnd": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": false,
+          "description": "Sentence an ingested element was read from, so a reviewer can re-read the clause instead of trusting the extraction."
+        },
+        "category": {
+          "type": "string",
+          "const": "evidence"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "rfp",
+            "proposal",
+            "contract",
+            "fulfillment_request",
+            "fulfillment_confirmation",
+            "other_evidence"
+          ]
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "rfp",
+            "proposal",
+            "contract",
+            "fulfillment"
+          ]
+        },
+        "contextRef": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36,
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "responsibleRoleRef": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36,
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "description": "Party Role in the same Context as this evidence."
+        },
+        "fulfillmentAction": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "callbackRoleRefs": {
+          "uniqueItems": true,
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 36,
+            "maxLength": 36,
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          }
+        },
+        "asyncAcceptance": {
+          "type": "boolean",
+          "const": true
+        },
+        "roleRefs": {
+          "uniqueItems": true,
+          "maxItems": 2,
+          "description": "Contextual Party Roles named by the Contract.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 36,
+            "maxLength": 36,
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          }
+        },
+        "anchorRef": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36,
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+          "description": "Domain participant hosting an RFP or a standalone Proposal that does not answer an RFP."
+        }
       },
-      "minItems": 1
-    },
-    "rootRefs": {
-      "type": "array",
-      "items": { "$ref": "#/$defs/entityId" },
-      "uniqueItems": true
-    },
-    "responsibleRoleRef": {
-      "$ref": "#/$defs/entityId",
-      "description": "Party Role in the same Context as this evidence."
-    },
-    "fulfillmentAction": { "type": "string", "pattern": "\\S" },
-    "asyncAcceptance": { "const": true },
-    "callbackRoleRefs": {
-      "type": "array",
-      "items": { "$ref": "#/$defs/entityId" },
-      "minItems": 1,
-      "uniqueItems": true
-    },
-    "anchorRef": {
-      "$ref": "#/$defs/entityId",
-      "description": "Domain participant hosting an RFP or a standalone Proposal that does not answer an RFP."
-    },
-    "roleRefs": {
-      "description": "Contextual Party Roles named by the Contract.",
-      "type": "array",
-      "maxItems": 2,
-      "items": { "$ref": "#/$defs/entityId" },
-      "uniqueItems": true
-    },
-    "attributes": {
-      "type": "array",
-      "items": { "$ref": "#/$defs/attribute" },
-      "uniqueItems": true,
+      "required": [
+        "type",
+        "id",
+        "key",
+        "name",
+        "label",
+        "category",
+        "kind"
+      ],
+      "additionalProperties": false,
       "allOf": [
         {
-          "contains": { "$ref": "#/$defs/start" },
-          "minContains": 0,
-          "maxContains": 1
-        },
-        {
-          "contains": { "$ref": "#/$defs/deadline" },
-          "minContains": 0,
-          "maxContains": 1
-        },
-        {
-          "contains": { "$ref": "#/$defs/occurrence" },
-          "minContains": 0,
-          "maxContains": 1
-        }
-      ]
-    },
-    "notes": { "type": "string", "minLength": 1 },
-    "sourceSnippet": { "$ref": "#/$defs/provenance" }
-  },
-  "allOf": [
-    {
-      "if": {
-        "required": [
-          "capabilities"
-        ]
-      },
-      "then": {
-        "properties": {
-          "category": {
-            "const": "role"
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "rfp"
+              }
+            }
           },
-          "kind": {
-            "enum": [
-              "domain",
-              "third_party"
-            ]
+          "then": {
+            "properties": {
+              "attributes": {
+                "items": {
+                  "if": {
+                    "properties": {
+                      "name": {
+                        "const": "started_at"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "timeRole"
+                    ],
+                    "properties": {
+                      "timeRole": {
+                        "const": "start"
+                      }
+                    }
+                  },
+                  "else": {
+                    "if": {
+                      "properties": {
+                        "name": {
+                          "const": "expired_at"
+                        }
+                      }
+                    },
+                    "then": {
+                      "required": [
+                        "timeRole"
+                      ],
+                      "properties": {
+                        "timeRole": {
+                          "const": "deadline"
+                        }
+                      }
+                    },
+                    "else": {
+                      "properties": {
+                        "timeRole": false
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
-        }
-      }
-    },
-    {
-      "if": { "required": ["asyncAcceptance"] },
-      "then": {
-        "properties": {
-          "category": { "const": "evidence" },
-          "kind": { "const": "fulfillment_request" }
         },
-        "required": ["category", "kind"]
-      }
-    },
-    {
-      "if": { "required": ["fulfillmentAction"] },
-      "then": {
-        "properties": {
-          "category": { "const": "evidence" },
-          "kind": { "const": "fulfillment_request" }
-        },
-        "required": ["category", "kind"]
-      }
-    },
-    {
-      "if": { "required": ["callbackRoleRefs"] },
-      "then": {
-        "properties": {
-          "category": { "const": "evidence" },
-          "kind": { "const": "fulfillment_confirmation" }
-        },
-        "required": ["category", "kind"]
-      }
-    },
-    {
-      "if": {
-        "properties": { "category": { "const": "evidence" } },
-        "required": ["category"]
-      },
-      "then": {
-        "properties": {
-          "kind": {
-            "enum": [
-              "rfp",
-              "proposal",
-              "contract",
-              "fulfillment_request",
-              "fulfillment_confirmation",
-              "other_evidence"
-            ]
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "proposal"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "attributes": {
+                "items": {
+                  "if": {
+                    "properties": {
+                      "name": {
+                        "const": "started_at"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "timeRole"
+                    ],
+                    "properties": {
+                      "timeRole": {
+                        "const": "start"
+                      }
+                    }
+                  },
+                  "else": {
+                    "if": {
+                      "properties": {
+                        "name": {
+                          "const": "expired_at"
+                        }
+                      }
+                    },
+                    "then": {
+                      "required": [
+                        "timeRole"
+                      ],
+                      "properties": {
+                        "timeRole": {
+                          "const": "deadline"
+                        }
+                      }
+                    },
+                    "else": {
+                      "properties": {
+                        "timeRole": false
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "category": { "const": "evidence" },
-          "kind": { "enum": ["rfp", "proposal", "fulfillment_request"] }
         },
-        "required": ["category", "kind"]
-      },
-      "then": {
-        "properties": {
-          "attributes": {
-            "items": {
-              "if": { "properties": { "name": { "const": "started_at" } } },
-              "then": { "$ref": "#/$defs/start" },
-              "else": {
-                "if": { "properties": { "name": { "const": "expired_at" } } },
-                "then": { "$ref": "#/$defs/deadline" },
-                "else": { "$ref": "#/$defs/withoutTimeRole" }
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "fulfillment_request"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "attributes": {
+                "items": {
+                  "if": {
+                    "properties": {
+                      "name": {
+                        "const": "started_at"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "timeRole"
+                    ],
+                    "properties": {
+                      "timeRole": {
+                        "const": "start"
+                      }
+                    }
+                  },
+                  "else": {
+                    "if": {
+                      "properties": {
+                        "name": {
+                          "const": "expired_at"
+                        }
+                      }
+                    },
+                    "then": {
+                      "required": [
+                        "timeRole"
+                      ],
+                      "properties": {
+                        "timeRole": {
+                          "const": "deadline"
+                        }
+                      }
+                    },
+                    "else": {
+                      "properties": {
+                        "timeRole": false
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "contract"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "attributes": {
+                "items": {
+                  "if": {
+                    "properties": {
+                      "name": {
+                        "const": "signed_at"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "timeRole"
+                    ],
+                    "properties": {
+                      "timeRole": {
+                        "const": "occurrence"
+                      }
+                    }
+                  },
+                  "else": {
+                    "properties": {
+                      "timeRole": false
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "fulfillment_confirmation"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "attributes": {
+                "items": {
+                  "if": {
+                    "properties": {
+                      "name": {
+                        "const": "confirmed_at"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "timeRole"
+                    ],
+                    "properties": {
+                      "timeRole": {
+                        "const": "occurrence"
+                      }
+                    }
+                  },
+                  "else": {
+                    "properties": {
+                      "timeRole": false
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "other_evidence"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "attributes": {
+                "items": {
+                  "if": {
+                    "properties": {
+                      "name": {
+                        "const": "created_at"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "timeRole"
+                    ],
+                    "properties": {
+                      "timeRole": {
+                        "const": "occurrence"
+                      }
+                    }
+                  },
+                  "else": {
+                    "properties": {
+                      "timeRole": false
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "anchorRef"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "rfp",
+                  "proposal"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "anyOf": [
+              {
+                "required": [
+                  "asyncAcceptance"
+                ]
+              },
+              {
+                "required": [
+                  "fulfillmentAction"
+                ]
+              }
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "fulfillment_request"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "callbackRoleRefs"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "fulfillment_confirmation"
               }
             }
           }
         }
-      }
+      ]
     },
     {
-      "if": {
-        "properties": {
-          "category": { "const": "evidence" },
-          "kind": { "const": "contract" }
-        },
-        "required": ["category", "kind"]
-      },
-      "then": {
-        "properties": {
-          "attributes": {
-            "items": {
-              "if": { "properties": { "name": { "const": "signed_at" } } },
-              "then": { "$ref": "#/$defs/occurrence" },
-              "else": { "$ref": "#/$defs/withoutTimeRole" }
-            }
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "category": { "const": "evidence" },
-          "kind": { "const": "fulfillment_confirmation" }
-        },
-        "required": ["category", "kind"]
-      },
-      "then": {
-        "properties": {
-          "attributes": {
-            "items": {
-              "if": { "properties": { "name": { "const": "confirmed_at" } } },
-              "then": { "$ref": "#/$defs/occurrence" },
-              "else": { "$ref": "#/$defs/withoutTimeRole" }
-            }
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "category": { "const": "evidence" },
-          "kind": { "const": "other_evidence" }
-        },
-        "required": ["category", "kind"]
-      },
-      "then": {
-        "properties": {
-          "attributes": {
-            "items": {
-              "if": { "properties": { "name": { "const": "created_at" } } },
-              "then": { "$ref": "#/$defs/occurrence" },
-              "else": { "$ref": "#/$defs/withoutTimeRole" }
-            }
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": { "category": { "const": "participant" } },
-        "required": ["category"]
-      },
-      "then": {
-        "properties": { "kind": { "enum": ["party", "thing"] } },
-        "required": ["contextRef"]
-      }
-    },
-    {
-      "if": { "required": ["anchorRef"] },
-      "then": {
-        "properties": {
-          "category": { "const": "evidence" },
-          "kind": { "enum": ["rfp", "proposal"] }
-        },
-        "required": ["kind"]
-      }
-    },
-    {
-      "if": {
-        "properties": { "category": { "const": "role" } },
-        "required": ["category"]
-      },
-      "then": {
-        "properties": {
-          "kind": {
-            "enum": ["party", "domain", "third_party", "context", "evidence"]
-          }
-        },
-        "required": ["contextRef"],
-        "not": {
-          "anyOf": [
-            { "required": ["responsibleRoleRef"] },
-            { "required": ["roleRefs"] }
-          ]
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": { "category": { "const": "context" } },
-        "required": ["category"]
-      },
-      "then": {
-        "properties": {
-          "kind": { "enum": ["contract", "pre_contract", "domain"] },
-          "contextRef": false
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "category": { "enum": ["context", "evidence", "participant", "role"] }
-        },
-        "required": ["category"]
-      },
-      "then": { "required": ["kind"] }
-    },
-    {
-      "if": {
-        "properties": { "category": { "not": { "const": "evidence" } } },
-        "required": ["category"]
-      },
-      "then": {
-        "properties": {
-          "stage": false,
-          "attributes": { "items": { "$ref": "#/$defs/withoutTimeRole" } }
-        }
-      }
-    }
-  ],
-  "additionalProperties": false,
-  "$defs": {
-    "entityId": {
-      "type": "string",
-      "minLength": 36,
-      "maxLength": 36,
-      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
-    },
-    "id": { "type": "string", "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$" },
-    "withoutTimeRole": { "properties": { "timeRole": false } },
-    "start": {
-      "required": ["timeRole"],
-      "properties": { "timeRole": { "const": "start" } }
-    },
-    "deadline": {
-      "required": ["timeRole"],
-      "properties": { "timeRole": { "const": "deadline" } }
-    },
-    "occurrence": {
-      "required": ["timeRole"],
-      "properties": { "timeRole": { "const": "occurrence" } }
-    },
-    "provenance": {
-      "description": "Sentence an ingested element was read from, so a reviewer can re-read the clause instead of trusting the extraction.",
       "type": "object",
-      "required": ["text"],
       "properties": {
-        "text": { "type": "string", "minLength": 1 },
-        "locator": { "type": "string", "minLength": 1 },
-        "clauseIndex": { "type": "integer", "minimum": 1 },
-        "charStart": { "type": "integer", "minimum": 0 },
-        "charEnd": { "type": "integer", "minimum": 1 },
-        "source": {
-          "enum": ["contract", "prd", "interview", "blueprint", "unknown"]
-        }
-      },
-      "additionalProperties": false
-    },
-    "capabilityField": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
+        "type": {
+          "type": "string",
+          "const": "entity"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36,
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "key": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$",
+          "description": "Model-wide unique business key used for derived routes and file names. Change it through rename_entity."
+        },
         "name": {
-          "$ref": "#/$defs/attribute/properties/name"
+          "type": "string",
+          "minLength": 1,
+          "description": "English business name of the entity.",
+          "pattern": "\\S"
         },
         "label": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "Chinese business display name of the entity.",
+          "pattern": "\\S"
         },
-        "meaning": {
-          "type": "string",
-          "minLength": 1
-        },
-        "valueType": {
-          "$ref": "#/$defs/attribute/properties/valueType"
-        },
-        "required": {
-          "type": "boolean",
-          "default": true
-        }
-      },
-      "required": [
-        "name",
-        "label",
-        "meaning",
-        "valueType"
-      ]
-    },
-    "capabilityError": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "code": {
-          "type": "string",
-          "pattern": "^[A-Z][A-Z0-9_]*$"
-        },
-        "label": {
-          "type": "string",
-          "minLength": 1
-        },
-        "httpStatus": {
-          "enum": [
-            409,
-            422,
-            502,
-            503
-          ]
-        },
-        "retryable": {
-          "type": "boolean",
-          "default": false
-        }
-      },
-      "required": [
-        "code",
-        "label",
-        "httpStatus"
-      ]
-    },
-    "capabilityOperation": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "name": {
-          "$ref": "#/$defs/attribute/properties/name"
-        },
-        "label": {
-          "type": "string",
-          "minLength": 1
-        },
-        "description": {
-          "type": "string",
-          "minLength": 1
-        },
-        "inputs": {
+        "aliases": {
+          "uniqueItems": true,
           "type": "array",
           "items": {
-            "$ref": "#/$defs/capabilityField"
+            "type": "string",
+            "minLength": 1
           }
         },
-        "outputs": {
+        "attributes": {
+          "uniqueItems": true,
+          "allOf": [
+            {
+              "contains": {
+                "required": [
+                  "timeRole"
+                ],
+                "properties": {
+                  "timeRole": {
+                    "const": "start"
+                  }
+                }
+              },
+              "minContains": 0,
+              "maxContains": 1
+            },
+            {
+              "contains": {
+                "required": [
+                  "timeRole"
+                ],
+                "properties": {
+                  "timeRole": {
+                    "const": "deadline"
+                  }
+                }
+              },
+              "minContains": 0,
+              "maxContains": 1
+            },
+            {
+              "contains": {
+                "required": [
+                  "timeRole"
+                ],
+                "properties": {
+                  "timeRole": {
+                    "const": "occurrence"
+                  }
+                }
+              },
+              "minContains": 0,
+              "maxContains": 1
+            }
+          ],
           "type": "array",
           "items": {
-            "$ref": "#/$defs/capabilityField"
-          },
-          "minItems": 1
-        },
-        "errors": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/capabilityError"
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "meaning": {
+                "type": "string",
+                "minLength": 1
+              },
+              "valueType": {
+                "type": "string",
+                "enum": [
+                  "bool",
+                  "int",
+                  "uint",
+                  "double",
+                  "decimal",
+                  "string",
+                  "bytes",
+                  "timestamp",
+                  "duration",
+                  "date",
+                  "money",
+                  "enum",
+                  "id",
+                  "list",
+                  "map",
+                  "dynamic"
+                ]
+              },
+              "timeRole": {
+                "type": "string",
+                "enum": [
+                  "start",
+                  "deadline",
+                  "occurrence"
+                ]
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "keyData": {
+                "type": "boolean"
+              },
+              "derivedByRuleRef": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"
+              },
+              "source": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "request-input",
+                          "result-fact"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "contract-term",
+                          "domain-source",
+                          "preceding-evidence"
+                        ]
+                      },
+                      "entityRef": {
+                        "type": "string",
+                        "minLength": 36,
+                        "maxLength": 36,
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                      },
+                      "attribute": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "entityRef",
+                      "attribute"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "capability-output"
+                      },
+                      "roleRef": {
+                        "type": "string",
+                        "minLength": 36,
+                        "maxLength": 36,
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                      },
+                      "operation": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+                      },
+                      "output": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "roleRef",
+                      "operation",
+                      "output"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "notes": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "name",
+              "label",
+              "meaning"
+            ],
+            "additionalProperties": false,
+            "not": {
+              "required": [
+                "derivedByRuleRef",
+                "source"
+              ]
+            },
+            "if": {
+              "required": [
+                "timeRole"
+              ]
+            },
+            "then": {
+              "required": [
+                "valueType",
+                "required",
+                "keyData"
+              ],
+              "properties": {
+                "valueType": {
+                  "const": "timestamp"
+                },
+                "required": {
+                  "const": true
+                },
+                "keyData": {
+                  "const": true
+                }
+              }
+            }
           }
         },
-        "idempotency": {
-          "enum": [
-            "none",
-            "natural-key",
-            "idempotency-key"
-          ]
-        }
-      },
-      "required": [
-        "name",
-        "label",
-        "description",
-        "inputs",
-        "outputs"
-      ]
-    },
-    "attributeSource": {
-      "type": "object",
-      "required": ["kind"],
-      "oneOf": [
-        {
+        "notes": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceSnippet": {
           "type": "object",
-          "additionalProperties": false,
           "properties": {
-            "kind": {
-              "const": "capability-output"
+            "text": {
+              "type": "string",
+              "minLength": 1
             },
-            "roleRef": {
-              "$ref": "#/$defs/entityId"
+            "locator": {
+              "type": "string",
+              "minLength": 1
             },
-            "operation": {
-              "$ref": "#/$defs/attribute/properties/name"
+            "source": {
+              "type": "string",
+              "enum": [
+                "contract",
+                "prd",
+                "interview",
+                "blueprint",
+                "unknown"
+              ]
             },
-            "output": {
-              "$ref": "#/$defs/attribute/properties/name"
+            "clauseIndex": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "charStart": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "charEnd": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
             }
           },
           "required": [
-            "roleRef",
-            "operation",
-            "output"
+            "text"
+          ],
+          "additionalProperties": false,
+          "description": "Sentence an ingested element was read from, so a reviewer can re-read the clause instead of trusting the extraction."
+        },
+        "category": {
+          "type": "string",
+          "const": "participant"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "party",
+            "thing"
           ]
         },
+        "contextRef": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36,
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "key",
+        "name",
+        "label",
+        "category",
+        "kind",
+        "contextRef"
+      ],
+      "additionalProperties": false,
+      "allOf": [
         {
           "properties": {
-            "kind": { "enum": ["request-input", "result-fact"] }
-          },
-          "additionalProperties": false
-        },
-        {
-          "required": ["entityRef", "attribute"],
-          "properties": {
-            "kind": {
-              "enum": ["contract-term", "domain-source", "preceding-evidence"]
-            },
-            "entityRef": { "$ref": "#/$defs/entityId" },
-            "attribute": {
-              "type": "string",
-              "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+            "attributes": {
+              "items": {
+                "properties": {
+                  "timeRole": false
+                }
+              }
             }
-          },
-          "additionalProperties": false
+          }
         }
       ]
     },
-    "attribute": {
+    {
       "type": "object",
-      "required": ["name", "label", "meaning"],
-      "not": { "required": ["derivedByRuleRef", "source"] },
-      "if": { "required": ["timeRole"] },
-      "then": {
-        "required": ["valueType", "required", "keyData"],
-        "properties": {
-          "valueType": { "const": "timestamp" },
-          "required": { "const": true },
-          "keyData": { "const": true }
-        }
-      },
       "properties": {
+        "type": {
+          "type": "string",
+          "const": "entity"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36,
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "key": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$",
+          "description": "Model-wide unique business key used for derived routes and file names. Change it through rename_entity."
+        },
         "name": {
           "type": "string",
-          "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+          "minLength": 1,
+          "description": "English business name of the entity.",
+          "pattern": "\\S"
         },
-        "label": { "type": "string", "minLength": 1 },
-        "valueType": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Chinese business display name of the entity.",
+          "pattern": "\\S"
+        },
+        "aliases": {
+          "uniqueItems": true,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "attributes": {
+          "uniqueItems": true,
+          "allOf": [
+            {
+              "contains": {
+                "required": [
+                  "timeRole"
+                ],
+                "properties": {
+                  "timeRole": {
+                    "const": "start"
+                  }
+                }
+              },
+              "minContains": 0,
+              "maxContains": 1
+            },
+            {
+              "contains": {
+                "required": [
+                  "timeRole"
+                ],
+                "properties": {
+                  "timeRole": {
+                    "const": "deadline"
+                  }
+                }
+              },
+              "minContains": 0,
+              "maxContains": 1
+            },
+            {
+              "contains": {
+                "required": [
+                  "timeRole"
+                ],
+                "properties": {
+                  "timeRole": {
+                    "const": "occurrence"
+                  }
+                }
+              },
+              "minContains": 0,
+              "maxContains": 1
+            }
+          ],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "meaning": {
+                "type": "string",
+                "minLength": 1
+              },
+              "valueType": {
+                "type": "string",
+                "enum": [
+                  "bool",
+                  "int",
+                  "uint",
+                  "double",
+                  "decimal",
+                  "string",
+                  "bytes",
+                  "timestamp",
+                  "duration",
+                  "date",
+                  "money",
+                  "enum",
+                  "id",
+                  "list",
+                  "map",
+                  "dynamic"
+                ]
+              },
+              "timeRole": {
+                "type": "string",
+                "enum": [
+                  "start",
+                  "deadline",
+                  "occurrence"
+                ]
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "keyData": {
+                "type": "boolean"
+              },
+              "derivedByRuleRef": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"
+              },
+              "source": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "request-input",
+                          "result-fact"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "contract-term",
+                          "domain-source",
+                          "preceding-evidence"
+                        ]
+                      },
+                      "entityRef": {
+                        "type": "string",
+                        "minLength": 36,
+                        "maxLength": 36,
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                      },
+                      "attribute": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "entityRef",
+                      "attribute"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "capability-output"
+                      },
+                      "roleRef": {
+                        "type": "string",
+                        "minLength": 36,
+                        "maxLength": 36,
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                      },
+                      "operation": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+                      },
+                      "output": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "roleRef",
+                      "operation",
+                      "output"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "notes": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "name",
+              "label",
+              "meaning"
+            ],
+            "additionalProperties": false,
+            "not": {
+              "required": [
+                "derivedByRuleRef",
+                "source"
+              ]
+            },
+            "if": {
+              "required": [
+                "timeRole"
+              ]
+            },
+            "then": {
+              "required": [
+                "valueType",
+                "required",
+                "keyData"
+              ],
+              "properties": {
+                "valueType": {
+                  "const": "timestamp"
+                },
+                "required": {
+                  "const": true
+                },
+                "keyData": {
+                  "const": true
+                }
+              }
+            }
+          }
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceSnippet": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string",
+              "minLength": 1
+            },
+            "locator": {
+              "type": "string",
+              "minLength": 1
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "contract",
+                "prd",
+                "interview",
+                "blueprint",
+                "unknown"
+              ]
+            },
+            "clauseIndex": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "charStart": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "charEnd": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": false,
+          "description": "Sentence an ingested element was read from, so a reviewer can re-read the clause instead of trusting the extraction."
+        },
+        "category": {
+          "type": "string",
+          "const": "role"
+        },
+        "kind": {
+          "type": "string",
           "enum": [
-            "bool",
-            "int",
-            "uint",
-            "double",
-            "decimal",
-            "string",
-            "bytes",
-            "timestamp",
-            "duration",
-            "date",
-            "money",
-            "enum",
-            "id",
-            "list",
-            "map",
-            "dynamic"
+            "party",
+            "domain",
+            "third_party",
+            "context",
+            "evidence"
           ]
         },
-        "timeRole": { "enum": ["start", "deadline", "occurrence"] },
-        "required": { "type": "boolean" },
-        "keyData": { "type": "boolean" },
-        "meaning": { "type": "string", "minLength": 1 },
-        "derivedByRuleRef": { "$ref": "#/$defs/id" },
-        "source": { "$ref": "#/$defs/attributeSource" },
-        "notes": { "type": "string", "minLength": 1 }
+        "capabilities": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1
+              },
+              "inputs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "valueType": {
+                      "type": "string",
+                      "enum": [
+                        "bool",
+                        "int",
+                        "uint",
+                        "double",
+                        "decimal",
+                        "string",
+                        "bytes",
+                        "timestamp",
+                        "duration",
+                        "date",
+                        "money",
+                        "enum",
+                        "id",
+                        "list",
+                        "map",
+                        "dynamic"
+                      ]
+                    },
+                    "required": {
+                      "default": true,
+                      "type": "boolean"
+                    },
+                    "meaning": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "label",
+                    "valueType",
+                    "meaning"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "outputs": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "valueType": {
+                      "type": "string",
+                      "enum": [
+                        "bool",
+                        "int",
+                        "uint",
+                        "double",
+                        "decimal",
+                        "string",
+                        "bytes",
+                        "timestamp",
+                        "duration",
+                        "date",
+                        "money",
+                        "enum",
+                        "id",
+                        "list",
+                        "map",
+                        "dynamic"
+                      ]
+                    },
+                    "required": {
+                      "default": true,
+                      "type": "boolean"
+                    },
+                    "meaning": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "label",
+                    "valueType",
+                    "meaning"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "errors": {
+                "default": [],
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "pattern": "^[A-Z][A-Z0-9_]*$"
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "httpStatus": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "const": 409
+                        },
+                        {
+                          "type": "number",
+                          "const": 422
+                        },
+                        {
+                          "type": "number",
+                          "const": 502
+                        },
+                        {
+                          "type": "number",
+                          "const": 503
+                        }
+                      ]
+                    },
+                    "retryable": {
+                      "default": false,
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "label",
+                    "httpStatus"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "idempotency": {
+                "default": "none",
+                "type": "string",
+                "enum": [
+                  "none",
+                  "natural-key",
+                  "idempotency-key"
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "label",
+              "description",
+              "inputs",
+              "outputs"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "contextRef": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36,
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        }
       },
-      "additionalProperties": false
+      "required": [
+        "type",
+        "id",
+        "key",
+        "name",
+        "label",
+        "category",
+        "kind",
+        "contextRef"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "capabilities"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "enum": [
+                  "domain",
+                  "third_party"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "properties": {
+            "attributes": {
+              "items": {
+                "properties": {
+                  "timeRole": false
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "entity"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36,
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "key": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$",
+          "description": "Model-wide unique business key used for derived routes and file names. Change it through rename_entity."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "English business name of the entity.",
+          "pattern": "\\S"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Chinese business display name of the entity.",
+          "pattern": "\\S"
+        },
+        "aliases": {
+          "uniqueItems": true,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "attributes": {
+          "uniqueItems": true,
+          "allOf": [
+            {
+              "contains": {
+                "required": [
+                  "timeRole"
+                ],
+                "properties": {
+                  "timeRole": {
+                    "const": "start"
+                  }
+                }
+              },
+              "minContains": 0,
+              "maxContains": 1
+            },
+            {
+              "contains": {
+                "required": [
+                  "timeRole"
+                ],
+                "properties": {
+                  "timeRole": {
+                    "const": "deadline"
+                  }
+                }
+              },
+              "minContains": 0,
+              "maxContains": 1
+            },
+            {
+              "contains": {
+                "required": [
+                  "timeRole"
+                ],
+                "properties": {
+                  "timeRole": {
+                    "const": "occurrence"
+                  }
+                }
+              },
+              "minContains": 0,
+              "maxContains": 1
+            }
+          ],
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "meaning": {
+                "type": "string",
+                "minLength": 1
+              },
+              "valueType": {
+                "type": "string",
+                "enum": [
+                  "bool",
+                  "int",
+                  "uint",
+                  "double",
+                  "decimal",
+                  "string",
+                  "bytes",
+                  "timestamp",
+                  "duration",
+                  "date",
+                  "money",
+                  "enum",
+                  "id",
+                  "list",
+                  "map",
+                  "dynamic"
+                ]
+              },
+              "timeRole": {
+                "type": "string",
+                "enum": [
+                  "start",
+                  "deadline",
+                  "occurrence"
+                ]
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "keyData": {
+                "type": "boolean"
+              },
+              "derivedByRuleRef": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"
+              },
+              "source": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "request-input",
+                          "result-fact"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "contract-term",
+                          "domain-source",
+                          "preceding-evidence"
+                        ]
+                      },
+                      "entityRef": {
+                        "type": "string",
+                        "minLength": 36,
+                        "maxLength": 36,
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                      },
+                      "attribute": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "entityRef",
+                      "attribute"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "capability-output"
+                      },
+                      "roleRef": {
+                        "type": "string",
+                        "minLength": 36,
+                        "maxLength": 36,
+                        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                      },
+                      "operation": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+                      },
+                      "output": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "roleRef",
+                      "operation",
+                      "output"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "notes": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "name",
+              "label",
+              "meaning"
+            ],
+            "additionalProperties": false,
+            "not": {
+              "required": [
+                "derivedByRuleRef",
+                "source"
+              ]
+            },
+            "if": {
+              "required": [
+                "timeRole"
+              ]
+            },
+            "then": {
+              "required": [
+                "valueType",
+                "required",
+                "keyData"
+              ],
+              "properties": {
+                "valueType": {
+                  "const": "timestamp"
+                },
+                "required": {
+                  "const": true
+                },
+                "keyData": {
+                  "const": true
+                }
+              }
+            }
+          }
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceSnippet": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string",
+              "minLength": 1
+            },
+            "locator": {
+              "type": "string",
+              "minLength": 1
+            },
+            "source": {
+              "type": "string",
+              "enum": [
+                "contract",
+                "prd",
+                "interview",
+                "blueprint",
+                "unknown"
+              ]
+            },
+            "clauseIndex": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "charStart": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "charEnd": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "additionalProperties": false,
+          "description": "Sentence an ingested element was read from, so a reviewer can re-read the clause instead of trusting the extraction."
+        },
+        "category": {
+          "type": "string",
+          "const": "context"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "contract",
+            "pre_contract",
+            "domain"
+          ]
+        },
+        "rootRefs": {
+          "uniqueItems": true,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 36,
+            "maxLength": 36,
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          }
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "key",
+        "name",
+        "label",
+        "category",
+        "kind"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "properties": {
+            "attributes": {
+              "items": {
+                "properties": {
+                  "timeRole": false
+                }
+              }
+            }
+          }
+        }
+      ]
     }
-  }
+  ],
+  "title": "Business model entity",
+  "$comment": "Generated by pnpm schemas:generate. Do not edit by hand."
 }

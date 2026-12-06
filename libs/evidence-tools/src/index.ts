@@ -64,13 +64,13 @@ export interface ModelTool {
   name: (typeof MODEL_TOOL_NAMES)[keyof typeof MODEL_TOOL_NAMES];
   label: string;
   description: string;
-  parameters: z.AnyZodObject;
+  parameters: z.ZodObject;
   annotations: typeof MODEL_WRITE_ANNOTATIONS | typeof MODEL_READ_ANNOTATIONS;
   /** Validates before touching any host port, including in-process callers. */
   run: (input: unknown) => Promise<ModelToolResult>;
 }
 
-const define = <Schema extends z.AnyZodObject>(
+const define = <Schema extends z.ZodObject>(
   definition: Omit<ModelTool, 'run' | 'parameters' | 'annotations'> & {
     parameters: Schema;
     readOnly?: boolean;

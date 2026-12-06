@@ -57,7 +57,7 @@ export const CardinalityASTSchema = z
   .superRefine((value, ctx) => {
     if (value.max !== 'many' && value.min > value.max) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message: 'cardinality min must not exceed max',
         params: { validationCode: 'relationship.cardinality' },
       });

@@ -57,7 +57,7 @@
     }
   },
   "dependencies": {
-    "@asteasolutions/zod-to-openapi": "7.3.4",
+    "@asteasolutions/zod-to-openapi": "8.5.0",
     "@evidence-poc/evidence-cel": "workspace:*",
     "@evidence-poc/evidence-model-core": "workspace:*",
     "@evidence-poc/evidence-model-io": "workspace:*",
@@ -66,7 +66,7 @@
     "ajv": "^8.20.0",
     "openapi3-ts": "4.4.0",
     "tslib": "^2.3.0",
-    "zod": "3.25.76"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "openapi-typescript": "7.13.0",

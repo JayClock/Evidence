@@ -3,7 +3,7 @@ import {
   EVIDENCE_TIME_ATTRIBUTES,
   RecordBreachOutcomeInputSchema,
   SplitEvidenceToPairInputSchema,
-  StoryTimestampSchema,
+  TimestampSchema,
   isContractEntity,
   isEvidenceEntity,
   isFulfillmentConfirmation,
@@ -352,7 +352,7 @@ export const recordBreachOutcomeMutator = (
     if (outcome.kind === 'compensation_pair') {
       const { start, deadline } = EVIDENCE_TIME_ATTRIBUTES.fulfillment_request;
       if (Object.hasOwn(values, start)) {
-        const startedAt = StoryTimestampSchema.safeParse(values[start]);
+        const startedAt = TimestampSchema.safeParse(values[start]);
         if (!startedAt.success || Date.parse(startedAt.data) !== branchTime)
           throw new Error(
             '补偿请求的发起时间 started_at 必须与分支首步的业务时点一致。',

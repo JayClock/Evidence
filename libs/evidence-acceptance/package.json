@@ -94,7 +94,7 @@
     "ajv": "^8.20.0",
     "ajv-formats": "3.0.1",
     "tslib": "^2.3.0",
-    "zod": "3.25.76"
+    "zod": "4.6.7"
   },
   "description": "从 API 契约生成验收脚本、执行 HTTP 门禁并检测契约兼容性",
   "devDependencies": {

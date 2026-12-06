@@ -62,7 +62,9 @@ export function entityPlacementIssues(
     if (!parsed.success)
       return parsed.error.issues.map(({ path, message }) => ({
         code: 'entity.shape',
-        path,
+        path: path.map((part) =>
+          typeof part === 'symbol' ? String(part) : part,
+        ),
         message,
       }));
   }

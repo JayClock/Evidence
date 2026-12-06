@@ -1,3 +1,4 @@
+import isEqualWith from 'lodash-es/isEqualWith.js';
 import { z } from 'zod';
 
 /** JSON facts can arrive over IPC without having passed through JSON.parse.
@@ -26,26 +27,49 @@ export const isJsonValue = (
   return valid;
 };
 
-export const JsonObjectSchema = z.custom<Record<string, unknown>>(
-  (value) =>
-    value !== null &&
-    typeof value === 'object' &&
-    !Array.isArray(value) &&
-    isJsonValue(value),
-  'must be a JSON object containing only finite, acyclic JSON values',
-);
+export const JsonObjectSchema = z
+  .unknown()
+  .refine(
+    (value): value is Record<string, unknown> =>
+      value !== null &&
+      typeof value === 'object' &&
+      !Array.isArray(value) &&
+      isJsonValue(value),
+    'must be a JSON object containing only finite, acyclic JSON values',
+  )
+  .meta({ type: 'object' });
 
-const ISO_TIMESTAMP_PATTERN =
-  /^\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[Zz]|[+-]\d{2}:\d{2})$/;
+// Zod permits a timestamp with only hour and minute; FM requires seconds.
+export const TimestampSchema = z.iso
+  .datetime({ offset: true })
+  .regex(/T\d{2}:\d{2}:\d{2}/, 'timestamp must include seconds');
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+const hasWrapperMarker = (value: unknown) =>
+  isRecord(value) && Object.hasOwn(value, '__wrapped__');
+const sortedEntries = (value: Record<string, unknown>) =>
+  Object.keys(value)
+    .sort()
+    .map((key) => [key, value[key]]);
+
+/** Deep equality for JSON data. A user-supplied key is never a Lodash wrapper. */
+export const equalJsonData = (left: unknown, right: unknown): boolean =>
+  isEqualWith(left, right, (a: unknown, b: unknown) => {
+    if (!hasWrapperMarker(a) && !hasWrapperMarker(b)) return undefined;
+    // Lodash would otherwise interpret the marker as its own and call value().
+    return (
+      isRecord(a) &&
+      isRecord(b) &&
+      equalJsonData(sortedEntries(a), sortedEntries(b))
+    );
+  });
+
 /** True when `value` is an RFC 3339 timestamp with an explicit offset. */
 export const isTimestampText = (value: unknown): value is string =>
   typeof value === 'string' &&
-  ISO_TIMESTAMP_PATTERN.test(value) &&
-  !Number.isNaN(Date.parse(value));
+  TimestampSchema.safeParse(value.toUpperCase()).success;
 
 const toUtcSeconds = (text: string): string | null => {
   if (!isTimestampText(text)) {
@@ -83,36 +107,4 @@ export const normalizeJsonValue = (value: unknown): unknown => {
   }
 
   return value;
-};
-
-/**
- * Structural equality over normalized JSON, independent of key order.
- *
- * Two derivations of the same object can print their keys in different orders;
- * comparing their text would call them different values.
- */
-export const jsonValuesEqual = (left: unknown, right: unknown): boolean => {
-  if (Array.isArray(left) || Array.isArray(right)) {
-    return (
-      Array.isArray(left) &&
-      Array.isArray(right) &&
-      left.length === right.length &&
-      left.every((item, index) => jsonValuesEqual(item, right[index]))
-    );
-  }
-
-  if (isRecord(left) && isRecord(right)) {
-    const leftKeys = Object.keys(left).sort();
-    const rightKeys = Object.keys(right).sort();
-
-    return (
-      leftKeys.length === rightKeys.length &&
-      leftKeys.every(
-        (key, index) =>
-          key === rightKeys[index] && jsonValuesEqual(left[key], right[key]),
-      )
-    );
-  }
-
-  return left === right;
 };

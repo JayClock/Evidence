@@ -8,10 +8,10 @@ import {
   findAttribute,
   isCapabilityRole,
   isEvidenceEntity,
-  jsonValuesEqual,
   validateAttributeSource,
   type BindKeyDataSourceInput,
   type DomainModelDocument,
+  equalJsonData,
 } from '@evidence-poc/evidence-schema';
 import { createDomainGraph } from '../model/graph.js';
 import { analyzeTraceability } from '../validation/traceability.js';
@@ -69,7 +69,7 @@ export function bindKeyDataSourceMutator(
       deleteRuleMutator(draft, field.derivedByRuleRef, { cascade: true });
     field.keyData = true;
     if (decision.kind === 'direct') {
-      if (!jsonValuesEqual(field.source, decision.source))
+      if (!equalJsonData(field.source, decision.source))
         field.source = decision.source;
     } else delete field.source;
     return { createdIds: [] };

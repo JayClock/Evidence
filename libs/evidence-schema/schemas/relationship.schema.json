@@ -1,99 +1,165 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://jayclock.dev/fm/v10/relationship.schema.json",
-  "title": "履约建模法关系",
   "type": "object",
-  "required": ["type", "id", "kind", "sourceRef", "targetRef", "label"],
   "properties": {
     "type": {
+      "type": "string",
       "const": "relationship"
     },
     "id": {
-      "$ref": "#/$defs/id"
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"
     },
     "kind": {
-      "enum": ["plays_role", "references"]
+      "type": "string",
+      "enum": [
+        "plays_role",
+        "references"
+      ]
     },
     "flowKind": {
-      "enum": ["primary", "breach_compensation", "escalation"]
+      "type": "string",
+      "enum": [
+        "primary",
+        "breach_compensation",
+        "escalation"
+      ]
     },
     "terminalRemedyKind": {
-      "enum": ["lawsuit", "arbitration", "contract_termination"]
+      "type": "string",
+      "enum": [
+        "lawsuit",
+        "arbitration",
+        "contract_termination"
+      ]
     },
     "sourceRef": {
-      "$ref": "#/$defs/entityId"
+      "type": "string",
+      "minLength": 36,
+      "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
     },
     "targetRef": {
-      "$ref": "#/$defs/entityId"
-    },
-    "sourceCardinality": {
-      "$ref": "#/$defs/cardinality"
-    },
-    "targetCardinality": {
-      "$ref": "#/$defs/cardinality"
+      "type": "string",
+      "minLength": 36,
+      "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
     },
     "label": {
       "type": "string",
       "minLength": 1
+    },
+    "sourceCardinality": {
+      "type": "object",
+      "properties": {
+        "min": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "max": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "string",
+              "const": "many"
+            }
+          ]
+        }
+      },
+      "required": [
+        "min",
+        "max"
+      ],
+      "additionalProperties": false
+    },
+    "targetCardinality": {
+      "type": "object",
+      "properties": {
+        "min": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "max": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "string",
+              "const": "many"
+            }
+          ]
+        }
+      },
+      "required": [
+        "min",
+        "max"
+      ],
+      "additionalProperties": false
     },
     "notes": {
       "type": "string",
       "minLength": 1
     }
   },
+  "required": [
+    "type",
+    "id",
+    "kind",
+    "sourceRef",
+    "targetRef",
+    "label"
+  ],
   "additionalProperties": false,
   "allOf": [
     {
-      "if": { "properties": { "kind": { "const": "plays_role" } } },
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "plays_role"
+          }
+        }
+      },
       "then": {
         "properties": {
           "sourceCardinality": false,
           "targetCardinality": false,
-          "flowKind": { "const": "primary" }
+          "flowKind": {
+            "const": "primary"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "terminalRemedyKind"
+        ]
+      },
+      "then": {
+        "required": [
+          "flowKind"
+        ],
+        "properties": {
+          "kind": {
+            "const": "references"
+          },
+          "flowKind": {
+            "const": "escalation"
+          }
         }
       }
     }
   ],
-  "if": { "required": ["terminalRemedyKind"] },
-  "then": {
-    "required": ["flowKind"],
-    "properties": {
-      "kind": { "const": "references" },
-      "flowKind": { "const": "escalation" }
-    }
-  },
-  "$defs": {
-    "entityId": {
-      "type": "string",
-      "minLength": 36,
-      "maxLength": 36,
-      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
-    },
-    "cardinality": {
-      "type": "object",
-      "required": ["min", "max"],
-      "properties": {
-        "min": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "max": {
-          "oneOf": [
-            {
-              "type": "integer",
-              "minimum": 1
-            },
-            {
-              "const": "many"
-            }
-          ]
-        }
-      },
-      "additionalProperties": false
-    },
-    "id": {
-      "type": "string",
-      "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"
-    }
-  }
+  "title": "履约建模法关系",
+  "$comment": "Generated by pnpm schemas:generate. Do not edit by hand."
 }

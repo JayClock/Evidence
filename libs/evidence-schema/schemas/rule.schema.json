@@ -1,23 +1,18 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://jayclock.dev/fm/v10/rule.schema.json",
-  "title": "履约建模法 CEL 规则",
   "type": "object",
-  "required": [
-    "type",
-    "id",
-    "kind",
-    "label",
-    "description",
-    "contextRef",
-    "bindings",
-    "expression",
-    "resultType"
-  ],
   "properties": {
-    "type": { "const": "rule" },
-    "id": { "$ref": "#/$defs/id" },
+    "type": {
+      "type": "string",
+      "const": "rule"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"
+    },
     "kind": {
+      "type": "string",
       "enum": [
         "derivation",
         "precondition",
@@ -27,93 +22,89 @@
         "breach"
       ]
     },
-    "label": { "type": "string", "minLength": 1 },
-    "description": {
-      "description": "Business-language explanation. Refer to entities by their Chinese display label and concrete entity ID, for example 付款请求[request.payment].",
+    "label": {
       "type": "string",
       "minLength": 1
     },
-    "contextRef": { "$ref": "#/$defs/entityId" },
-    "bindings": {
-      "type": "object",
-      "propertyNames": { "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
-      "additionalProperties": { "$ref": "#/$defs/binding" }
+    "description": {
+      "type": "string",
+      "minLength": 1
     },
-    "expression": { "type": "string", "minLength": 1 },
-    "resultType": { "$ref": "#/$defs/valueType" },
-    "target": {
-      "type": "object",
-      "required": ["entityRef", "attribute"],
-      "properties": {
-        "entityRef": { "$ref": "#/$defs/entityId" },
-        "attribute": {
-          "type": "string",
-          "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
-        }
-      },
-      "additionalProperties": false
-    },
-    "trigger": {
-      "type": "object",
-      "required": ["event", "subjectRef"],
-      "properties": {
-        "event": { "enum": ["before_emit", "on_emit", "on_deadline"] },
-        "subjectRef": { "$ref": "#/$defs/entityId" },
-        "requestRef": { "$ref": "#/$defs/entityId" }
-      },
-      "additionalProperties": false
-    },
-    "notes": { "type": "string", "minLength": 1 }
-  },
-  "allOf": [
-    {
-      "if": {
-        "properties": { "kind": { "const": "derivation" } },
-        "required": ["kind"]
-      },
-      "then": { "required": ["target"], "not": { "required": ["trigger"] } },
-      "else": {
-        "required": ["trigger"],
-        "not": { "required": ["target"] },
-        "properties": { "resultType": { "const": "bool" } }
-      }
-    },
-    {
-      "if": { "properties": { "kind": { "enum": ["precondition", "eligibility"] } } },
-      "then": { "properties": { "trigger": { "properties": { "event": { "const": "before_emit" } } } } }
-    },
-    {
-      "if": { "properties": { "kind": { "enum": ["invariant", "completion"] } } },
-      "then": { "properties": { "trigger": { "properties": { "event": { "const": "on_emit" } } } } }
-    },
-    {
-      "if": { "properties": { "kind": { "const": "breach" } } },
-      "then": { "properties": { "trigger": { "properties": { "event": { "enum": ["on_emit", "on_deadline"] } } } } }
-    },
-    {
-      "if": {
-        "properties": {
-          "kind": { "enum": ["completion", "breach"] },
-          "trigger": { "properties": { "event": { "const": "on_emit" } } }
-        }
-      },
-      "then": { "properties": { "trigger": { "required": ["requestRef"] } } },
-      "else": { "properties": { "trigger": { "not": { "required": ["requestRef"] } } } }
-    }
-  ],
-  "additionalProperties": false,
-  "$defs": {
-    "entityId": {
+    "contextRef": {
       "type": "string",
       "minLength": 36,
       "maxLength": 36,
       "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
     },
-    "id": {
-      "type": "string",
-      "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"
+    "bindings": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+      },
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "ref": {
+                "type": "string",
+                "minLength": 36,
+                "maxLength": 36,
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              "cardinality": {
+                "type": "string",
+                "enum": [
+                  "one",
+                  "many"
+                ]
+              }
+            },
+            "required": [
+              "ref"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "bool",
+                  "int",
+                  "uint",
+                  "double",
+                  "decimal",
+                  "string",
+                  "bytes",
+                  "timestamp",
+                  "duration",
+                  "date",
+                  "money",
+                  "enum",
+                  "id",
+                  "list",
+                  "map",
+                  "dynamic"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
     },
-    "valueType": {
+    "expression": {
+      "type": "string",
+      "minLength": 1
+    },
+    "resultType": {
+      "type": "string",
       "enum": [
         "bool",
         "int",
@@ -133,26 +124,259 @@
         "dynamic"
       ]
     },
-    "binding": {
+    "target": {
       "type": "object",
-      "oneOf": [
-        {
-          "required": ["ref"],
-          "properties": {
-            "ref": { "$ref": "#/$defs/entityId" },
-            "cardinality": {
-              "description": "Whether the CEL binding is one modeled instance or a collection of instances.",
-              "enum": ["one", "many"]
+      "properties": {
+        "entityRef": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36,
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "attribute": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+        }
+      },
+      "required": [
+        "entityRef",
+        "attribute"
+      ],
+      "additionalProperties": false
+    },
+    "trigger": {
+      "type": "object",
+      "properties": {
+        "event": {
+          "type": "string",
+          "enum": [
+            "before_emit",
+            "on_emit",
+            "on_deadline"
+          ]
+        },
+        "subjectRef": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36,
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "requestRef": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36,
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        }
+      },
+      "required": [
+        "event",
+        "subjectRef"
+      ],
+      "additionalProperties": false
+    },
+    "notes": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "type",
+    "id",
+    "kind",
+    "label",
+    "description",
+    "contextRef",
+    "bindings",
+    "expression",
+    "resultType"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "derivation"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "target"
+        ],
+        "properties": {
+          "trigger": false
+        }
+      },
+      "else": {
+        "required": [
+          "trigger"
+        ],
+        "properties": {
+          "target": false,
+          "resultType": {
+            "const": "bool"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "precondition"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "trigger": {
+            "properties": {
+              "event": {
+                "enum": [
+                  "before_emit"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "eligibility"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "trigger": {
+            "properties": {
+              "event": {
+                "enum": [
+                  "before_emit"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "invariant"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "trigger": {
+            "properties": {
+              "event": {
+                "enum": [
+                  "on_emit"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "completion"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "trigger": {
+            "properties": {
+              "event": {
+                "enum": [
+                  "on_emit"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "breach"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "trigger": {
+            "properties": {
+              "event": {
+                "enum": [
+                  "on_emit",
+                  "on_deadline"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "anyOf": [
+          {
+            "properties": {
+              "kind": {
+                "const": "completion"
+              }
             }
           },
-          "additionalProperties": false
-        },
-        {
-          "required": ["type"],
-          "properties": { "type": { "$ref": "#/$defs/valueType" } },
-          "additionalProperties": false
+          {
+            "properties": {
+              "kind": {
+                "const": "breach"
+              },
+              "trigger": {
+                "properties": {
+                  "event": {
+                    "const": "on_emit"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "then": {
+        "properties": {
+          "trigger": {
+            "required": [
+              "requestRef"
+            ]
+          }
         }
-      ]
+      },
+      "else": {
+        "properties": {
+          "trigger": {
+            "properties": {
+              "requestRef": false
+            }
+          }
+        }
+      }
     }
-  }
+  ],
+  "title": "履约建模法规则",
+  "$comment": "Generated by pnpm schemas:generate. Do not edit by hand."
 }

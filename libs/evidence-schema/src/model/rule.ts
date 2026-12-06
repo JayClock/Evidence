@@ -53,7 +53,7 @@ export const RuleKindSchema = z.enum(
   RULE_KINDS as unknown as [RuleKind, ...RuleKind[]],
 );
 
-const allowedTriggerEvents: Record<
+export const RULE_TRIGGER_EVENTS_BY_KIND: Record<
   Exclude<RuleKind, 'derivation'>,
   RuleTriggerEvent[]
 > = {
@@ -85,7 +85,7 @@ export const RuleTargetSchema = z
     attribute: AttributeNameSchema,
   })
   .strict();
-export const RuleASTSchema = z
+export const RuleASTSyntaxSchema = z
   .object({
     type: z.literal('rule'),
     id: DomainIdSchema,
@@ -93,98 +93,88 @@ export const RuleASTSchema = z
     label: z.string().min(1),
     description: z.string().min(1),
     contextRef: EntityIdSchema,
-    bindings: z.record(RuleBindingSchema),
+    bindings: z.record(CelVariableNameSchema, RuleBindingSchema),
     expression: z.string().min(1),
     resultType: ValueTypeSchema,
     target: RuleTargetSchema.optional(),
     trigger: RuleTriggerSchema.optional(),
     notes: z.string().min(1).optional(),
   })
-  .strict()
-  .superRefine((rule, ctx) => {
-    const { kind, trigger } = rule;
-    if (kind === 'derivation') {
-      if (trigger !== undefined)
-        ctx.addIssue({
-          code: 'custom',
-          path: ['trigger'],
-          message: 'A derivation is triggered by its target.',
-          params: { validationCode: 'rule.trigger.forbidden' },
-        });
-    } else if (!trigger) {
+  .strict();
+
+export const RuleASTSchema = RuleASTSyntaxSchema.superRefine((rule, ctx) => {
+  const { kind, trigger } = rule;
+  if (kind === 'derivation') {
+    if (trigger !== undefined)
       ctx.addIssue({
         code: 'custom',
         path: ['trigger'],
-        message: 'Decision rules require a trigger.',
-        params: { validationCode: 'rule.trigger.required' },
+        message: 'A derivation is triggered by its target.',
+        params: { validationCode: 'rule.trigger.forbidden' },
       });
-    } else {
-      if (!allowedTriggerEvents[kind].includes(trigger.event))
-        ctx.addIssue({
-          code: 'custom',
-          path: ['trigger', 'event'],
-          message: `${kind} requires ${allowedTriggerEvents[kind].join(' or ')}.`,
-          params: { validationCode: 'rule.trigger.invalidEvent' },
-        });
-      const needsRequest =
-        kind === 'completion' ||
-        (kind === 'breach' && trigger.event === 'on_emit');
-      if (needsRequest !== (trigger.requestRef !== undefined))
-        ctx.addIssue({
-          code: 'custom',
-          path: ['trigger', 'requestRef'],
-          message: needsRequest
-            ? 'Specify the request decided by this confirmation.'
-            : 'This trigger cannot declare a requestRef.',
-          params: {
-            validationCode: needsRequest
-              ? 'rule.trigger.requestRequired'
-              : 'rule.trigger.requestForbidden',
-          },
-        });
-    }
-    for (const variable of Object.keys(rule.bindings)) {
-      if (!CelVariableNameSchema.safeParse(variable).success) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          path: ['bindings', variable],
-          message: `binding alias '${variable}' must be a CEL identifier`,
-          params: { validationCode: 'rule.shape' },
-        });
-      }
-    }
-
-    if (rule.kind === 'derivation' && rule.target === undefined) {
+  } else if (!trigger) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['trigger'],
+      message: 'Decision rules require a trigger.',
+      params: { validationCode: 'rule.trigger.required' },
+    });
+  } else {
+    const events = RULE_TRIGGER_EVENTS_BY_KIND[kind];
+    if (!events.includes(trigger.event))
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['target'],
-        message:
-          'a derivation Rule must declare the target attribute it writes',
-        params: { validationCode: 'rule.target.required' },
+        code: 'custom',
+        path: ['trigger', 'event'],
+        message: `${kind} requires ${events.join(' or ')}.`,
+        params: { validationCode: 'rule.trigger.invalidEvent' },
       });
-    }
-
-    if (rule.kind !== 'derivation' && rule.target !== undefined) {
+    const needsRequest =
+      kind === 'completion' ||
+      (kind === 'breach' && trigger.event === 'on_emit');
+    if (needsRequest !== (trigger.requestRef !== undefined))
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['target'],
-        message: 'only a derivation Rule may define target',
-        params: { validationCode: 'rule.target.forbidden' },
+        code: 'custom',
+        path: ['trigger', 'requestRef'],
+        message: needsRequest
+          ? 'Specify the request decided by this confirmation.'
+          : 'This trigger cannot declare a requestRef.',
+        params: {
+          validationCode: needsRequest
+            ? 'rule.trigger.requestRequired'
+            : 'rule.trigger.requestForbidden',
+        },
       });
-    }
+  }
+  if (rule.kind === 'derivation' && rule.target === undefined) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['target'],
+      message: 'a derivation Rule must declare the target attribute it writes',
+      params: { validationCode: 'rule.target.required' },
+    });
+  }
 
-    if (
-      RULE_KIND_DEFINITIONS[rule.kind].booleanResult &&
-      rule.resultType !== 'bool'
-    ) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['resultType'],
-        message: `${rule.kind} Rule resultType must be bool`,
-        params: { validationCode: 'rule.resultType' },
-      });
-    }
-  });
+  if (rule.kind !== 'derivation' && rule.target !== undefined) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['target'],
+      message: 'only a derivation Rule may define target',
+      params: { validationCode: 'rule.target.forbidden' },
+    });
+  }
+
+  if (
+    RULE_KIND_DEFINITIONS[rule.kind].booleanResult &&
+    rule.resultType !== 'bool'
+  ) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['resultType'],
+      message: `${rule.kind} Rule resultType must be bool`,
+      params: { validationCode: 'rule.resultType' },
+    });
+  }
+});
 export type RuleAST = z.infer<typeof RuleASTSchema>;
 
 /** Request whose outcome this rule decides, independent of the values it reads. */

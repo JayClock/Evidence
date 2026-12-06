@@ -1,7 +1,7 @@
 import {
   canonicalStepRef,
-  jsonValuesEqual,
   type DomainModelDocument,
+  equalJsonData,
 } from '@evidence-poc/evidence-schema';
 import {
   evaluateScenario,
@@ -49,7 +49,7 @@ export function derivationDiagnostics(model: DomainModelDocument) {
           !result.error &&
           expected.every(
             (value) =>
-              value === undefined || jsonValuesEqual(value, result.value),
+              value === undefined || equalJsonData(value, result.value),
           )
         )
           return [];

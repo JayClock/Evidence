@@ -1,11 +1,11 @@
-import type { ZodIssue } from 'zod';
+import type { $ZodIssue } from 'zod/v4/core';
 import {
   createIssue,
   type ValidationCode,
   type ValidationIssue,
 } from './errors.js';
 
-type Path = (string | number)[];
+type Path = PropertyKey[];
 const record = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -16,13 +16,13 @@ const formatPath = (path: Path): string =>
       typeof part === 'number'
         ? `${result}[${part}]`
         : result
-          ? `${result}.${part}`
-          : part,
+          ? `${result}.${String(part)}`
+          : String(part),
     '',
   ) || '$';
 
 const structuralCode = (
-  issue: ZodIssue,
+  issue: $ZodIssue,
   path: Path,
   owner: Record<string, unknown> | undefined,
 ): ValidationCode => {
@@ -54,7 +54,7 @@ const structuralCode = (
     if (field === 'label') return 'label.missing';
     if (field === 'contextRef') {
       if (owner?.category === 'context') return 'entity.contextRef.forbidden';
-      return issue.code === 'invalid_type' && issue.received === 'undefined'
+      return issue.code === 'invalid_type' && owner?.contextRef === undefined
         ? 'entity.contextRef.missing'
         : 'entity.contextRef.unresolved';
     }
@@ -97,7 +97,7 @@ const structuralCode = (
 
 /** Keep the business diagnostic contract separate from Zod's versioned issue codes. */
 export const mapZodIssues = (
-  issues: readonly ZodIssue[],
+  issues: readonly $ZodIssue[],
   input: unknown,
 ): ValidationIssue[] =>
   issues.flatMap((issue) => {

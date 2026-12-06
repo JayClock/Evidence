@@ -117,11 +117,7 @@ const credentialSchema = z
   .object({ providerId, apiKey: key.nullable() })
   .strict();
 
-function parse<T>(
-  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
-  input: unknown,
-  error: string,
-) {
+function parse<T>(schema: z.ZodType<T>, input: unknown, error: string) {
   const parsed = schema.safeParse(input);
   if (!parsed.success) throw new Error(error);
   return parsed.data;

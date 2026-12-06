@@ -37,7 +37,7 @@ export interface CredentialCipher {
 
 export class AiCredentialStore {
   private memory: Record<string, string> = {};
-  private readonly schema = z.record(z.string());
+  private readonly schema = z.record(z.string(), z.string());
 
   constructor(
     private readonly file: string,

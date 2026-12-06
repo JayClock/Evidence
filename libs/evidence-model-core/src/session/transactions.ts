@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import {
-  jsonValuesEqual,
   ModelPatchRequestSchema,
   type DomainModelDocument,
   type JsonPatchOperation,
+  equalJsonData,
 } from '@evidence-poc/evidence-schema';
 import {
   MODEL_OPERATORS,
@@ -116,10 +116,7 @@ function assertRawPatchResult(
   if (after.entities.length !== before.entities.length)
     throw new Error(identityError);
   // A replacement at the root, collection or entity still has to preserve protected members.
-  if (
-    before.rules !== after.rules &&
-    !jsonValuesEqual(before.rules, after.rules)
-  )
+  if (before.rules !== after.rules && !equalJsonData(before.rules, after.rules))
     throw new Error(protectedRules);
   for (const entity of after.entities) {
     const original = entitiesById.get(entity.id);
@@ -127,7 +124,7 @@ function assertRawPatchResult(
       throw new Error(identityError);
     entitiesById.delete(entity.id);
     if (
-      !jsonValuesEqual(
+      !equalJsonData(
         original.category === 'role' ? original.capabilities : undefined,
         entity.category === 'role' ? entity.capabilities : undefined,
       )
@@ -136,7 +133,7 @@ function assertRawPatchResult(
     const { attributes } = original;
     if (
       attributes !== entity.attributes &&
-      !jsonValuesEqual(attributes, entity.attributes)
+      !equalJsonData(attributes, entity.attributes)
     )
       throw new Error(protectedAttributes);
   }
@@ -174,7 +171,7 @@ export function prepareCommittedTransaction(
       throw new Error(
         '模型算子需要类型化入参与完整的基线文档，不能提交原始修改。',
       );
-    if (!jsonValuesEqual(document, patches[0].value))
+    if (!equalJsonData(document, patches[0].value))
       throw new Error('模型算子的基线已过期，请重新读取模型后重试。');
     // executeOperator validates the input with this operator's strict schema and
     // validates the whole draft before allowing the transaction to commit.

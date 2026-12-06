@@ -4,11 +4,7 @@ import type { EntityAST } from '../model/entity.js';
 import { HTTP_VALUE_SCHEMAS } from '../primitives/httpValueSchemas.js';
 import { isDomainParticipant } from '../queries/domainParticipant.js';
 import { isStoryWorkObject } from '../queries/storyWorkObject.js';
-import {
-  StoryTimestampSchema,
-  type StoryFixtureAST,
-  type StoryStepAST,
-} from '../model/story.js';
+import { type StoryFixtureAST, type StoryStepAST } from '../model/story.js';
 import {
   canonicalStepRef,
   storyLineageFixtures,
@@ -16,12 +12,13 @@ import {
   type OwnedStoryFixture,
   type OwnedStoryStep,
 } from '../queries/storyLineage.js';
+import { TimestampSchema } from '../primitives/json.js';
 import type { ValidationCode } from './errors.js';
 
 const storyValueSchemas = {
   ...HTTP_VALUE_SCHEMAS,
-  date: z.string().date(),
-  timestamp: StoryTimestampSchema,
+  date: z.iso.date(),
+  timestamp: TimestampSchema,
 };
 
 type Report = (

@@ -23,7 +23,7 @@ export const toJsonPatches = (
       path:
         patch.path.length === 0
           ? ''
-          : `/${patch.path.map((part) => String(part).replaceAll('~', '~0').replaceAll('/', '~1')).join('/')}`,
+          : `/${patch.path.map((part) => jsonPatch.escapePathComponent(String(part))).join('/')}`,
     })),
   );
 
@@ -38,7 +38,7 @@ const assertLocation = (
   const parts = pointer
     .slice(1)
     .split('/')
-    .map((part) => part.replaceAll('~1', '/').replaceAll('~0', '~'));
+    .map(jsonPatch.unescapePathComponent);
   let node = root;
   for (const [index, part] of parts.entries()) {
     const last = index === parts.length - 1;

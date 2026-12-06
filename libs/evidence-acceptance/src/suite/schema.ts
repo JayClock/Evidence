@@ -128,7 +128,7 @@ const manifest = z.object({
                   method: z.enum(['GET', 'POST']),
                   path: entryPath,
                 }),
-                asOf: z.string().datetime({ offset: true }),
+                asOf: z.iso.datetime({ offset: true }),
                 actingRoleRef: z.string().min(1),
                 status: z.number().int().min(100).max(599),
                 requiresLocation: z.literal(true).optional(),
@@ -146,6 +146,7 @@ const manifest = z.object({
                 assertions: data,
                 capabilityResults: z
                   .record(
+                    z.string(),
                     z.discriminatedUnion('ok', [
                       z.object({ ok: z.literal(true), outputs: data }).strict(),
                       z

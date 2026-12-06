@@ -1,30 +1,35 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://jayclock.dev/fm/v10/story.schema.json",
-  "title": "Domain Story",
   "type": "object",
-  "required": ["type", "id", "title", "kind", "steps"],
   "properties": {
     "type": {
+      "type": "string",
       "const": "story"
     },
     "id": {
-      "$ref": "#/$defs/id"
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"
     },
     "title": {
       "type": "string",
       "pattern": "\\S"
     },
     "kind": {
-      "enum": ["primary", "breach_branch", "negative"]
+      "type": "string",
+      "enum": [
+        "primary",
+        "breach_branch",
+        "negative"
+      ]
     },
     "tags": {
+      "uniqueItems": true,
       "type": "array",
       "items": {
         "type": "string",
         "pattern": "\\S"
-      },
-      "uniqueItems": true
+      }
     },
     "description": {
       "type": "string",
@@ -32,10 +37,10 @@
     },
     "forkedFrom": {
       "type": "object",
-      "required": ["storyId", "stepId"],
       "properties": {
         "storyId": {
-          "$ref": "#/$defs/id"
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"
         },
         "stepId": {
           "type": "string",
@@ -43,25 +48,270 @@
         },
         "asOf": {
           "type": "string",
-          "format": "date-time",
-          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+          "allOf": [
+            {
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+            },
+            {
+              "pattern": "T\\d{2}:\\d{2}:\\d{2}"
+            }
+          ]
         },
         "triggerRuleRef": {
-          "$ref": "#/$defs/id"
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"
         },
         "reason": {
           "type": "string",
           "pattern": "\\S"
         }
       },
+      "required": [
+        "storyId",
+        "stepId"
+      ],
       "additionalProperties": false
     },
-    "fixtures": { "type": "array", "items": { "$ref": "#/$defs/fixture" } },
-    "steps": {
+    "fixtures": {
       "type": "array",
-      "minItems": 1,
       "items": {
-        "$ref": "#/$defs/step"
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]*$"
+          },
+          "workObjectRef": {
+            "type": "string",
+            "minLength": 36,
+            "maxLength": 36,
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "values": {
+            "type": "object"
+          },
+          "dependsOn": {
+            "uniqueItems": true,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]*(?:#[a-z0-9][a-z0-9._-]*)?$"
+            }
+          },
+          "pathParameters": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "stepRef": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9._-]*(?:#[a-z0-9][a-z0-9._-]*)?$"
+                },
+                "jsonpath": {
+                  "type": "string",
+                  "format": "starts_with",
+                  "pattern": "^\\$.*"
+                }
+              },
+              "required": [
+                "stepRef",
+                "jsonpath"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "workObjectRef",
+          "values"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "steps": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9._-]*$"
+          },
+          "sequence": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "actorRef": {
+            "type": "string",
+            "minLength": 36,
+            "maxLength": 36,
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "activity": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "简短中文动词，如“发出”“签发”“出具”“签署”。只写动作本身，不含参与方或单据名称。"
+          },
+          "workObjectRef": {
+            "type": "string",
+            "minLength": 36,
+            "maxLength": 36,
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "targetActorRef": {
+            "type": "string",
+            "minLength": 36,
+            "maxLength": 36,
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "asOf": {
+            "type": "string",
+            "allOf": [
+              {
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "pattern": "T\\d{2}:\\d{2}:\\d{2}"
+              }
+            ]
+          },
+          "basedOn": {
+            "default": [],
+            "uniqueItems": true,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9._-]*(?:#[a-z0-9][a-z0-9._-]*)?$"
+            }
+          },
+          "values": {
+            "type": "object"
+          },
+          "narration": {
+            "type": "string",
+            "pattern": "\\S",
+            "description": "仅基于本步事实（经办方、动作、单据、接收方、时点、values）与 basedOn 直接引用的前置单据，用 2–3 句中文记录此刻的业务动作与关键数值。预期拒绝的情形写明尝试与预期不予受理。"
+          },
+          "expectedStatus": {
+            "type": "integer",
+            "minimum": 200,
+            "maximum": 599
+          },
+          "inputs": {
+            "type": "object"
+          },
+          "pathParameters": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "stepRef": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9._-]*(?:#[a-z0-9][a-z0-9._-]*)?$"
+                },
+                "jsonpath": {
+                  "type": "string",
+                  "format": "starts_with",
+                  "pattern": "^\\$.*"
+                }
+              },
+              "required": [
+                "stepRef",
+                "jsonpath"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "expect": {
+            "allOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "capabilityError": {
+                    "type": "object",
+                    "properties": {
+                      "roleKey": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"
+                      },
+                      "operation": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+                      },
+                      "errorCode": {
+                        "type": "string",
+                        "pattern": "^[A-Z][A-Z0-9_]*$"
+                      }
+                    },
+                    "required": [
+                      "roleKey",
+                      "operation",
+                      "errorCode"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "additionalProperties": false,
+                "patternProperties": {
+                  "^\\$": {}
+                }
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "sequence",
+          "actorRef",
+          "activity",
+          "workObjectRef",
+          "asOf",
+          "values"
+        ],
+        "additionalProperties": false,
+        "if": {
+          "anyOf": [
+            {
+              "required": [
+                "inputs"
+              ]
+            },
+            {
+              "required": [
+                "expect"
+              ],
+              "properties": {
+                "expect": {
+                  "required": [
+                    "capabilityError"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "then": {
+          "required": [
+            "expectedStatus"
+          ],
+          "properties": {
+            "expectedStatus": {
+              "minimum": 400
+            }
+          }
+        }
       }
     },
     "notes": {
@@ -69,6 +319,13 @@
       "pattern": "\\S"
     }
   },
+  "required": [
+    "type",
+    "id",
+    "title",
+    "kind",
+    "steps"
+  ],
   "additionalProperties": false,
   "if": {
     "properties": {
@@ -78,153 +335,10 @@
     }
   },
   "then": {
-    "required": ["forkedFrom"]
+    "required": [
+      "forkedFrom"
+    ]
   },
-  "$defs": {
-    "entityId": {
-      "type": "string",
-      "minLength": 36,
-      "maxLength": 36,
-      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
-    },
-    "id": {
-      "type": "string",
-      "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"
-    },
-    "pathParameters": {
-      "type": "object",
-      "additionalProperties": {
-        "type": "object",
-        "required": ["stepRef", "jsonpath"],
-        "properties": {
-          "stepRef": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9._-]*(?:#[a-z0-9][a-z0-9._-]*)?$"
-          },
-          "jsonpath": {
-            "type": "string",
-            "pattern": "^\\$"
-          }
-        },
-        "additionalProperties": false
-      }
-    },
-    "fixture": {
-      "type": "object",
-      "required": ["id", "workObjectRef", "values"],
-      "properties": {
-        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$" },
-        "workObjectRef": { "$ref": "#/$defs/entityId" },
-        "values": { "type": "object" },
-        "dependsOn": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9._-]*(?:#[a-z0-9][a-z0-9._-]*)?$"
-          },
-          "uniqueItems": true
-        },
-        "pathParameters": { "$ref": "#/$defs/pathParameters" }
-      },
-      "additionalProperties": false
-    },
-    "step": {
-      "type": "object",
-      "required": [
-        "id",
-        "sequence",
-        "actorRef",
-        "activity",
-        "workObjectRef",
-        "asOf",
-        "values"
-      ],
-      "properties": {
-        "id": {
-          "type": "string",
-          "pattern": "^[a-z0-9][a-z0-9._-]*$"
-        },
-        "sequence": {
-          "type": "integer",
-          "minimum": 1
-        },
-        "actorRef": {
-          "$ref": "#/$defs/entityId"
-        },
-        "activity": {
-          "description": "简短中文动词，如“发出”“签发”“出具”“签署”。只写动作本身，不含参与方或单据名称。",
-          "type": "string",
-          "pattern": "\\S"
-        },
-        "workObjectRef": {
-          "$ref": "#/$defs/entityId"
-        },
-        "targetActorRef": {
-          "$ref": "#/$defs/entityId"
-        },
-        "asOf": {
-          "type": "string",
-          "format": "date-time",
-          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
-        },
-        "basedOn": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "pattern": "^[a-z0-9][a-z0-9._-]*(?:#[a-z0-9][a-z0-9._-]*)?$"
-          },
-          "uniqueItems": true,
-          "default": []
-        },
-        "values": {
-          "type": "object"
-        },
-        "narration": {
-          "type": "string",
-          "pattern": "\\S",
-          "description": "仅基于本步事实（经办方、动作、单据、接收方、时点、values）与 basedOn 直接引用的前置单据，用 2–3 句中文记录此刻的业务动作与关键数值。预期拒绝的情形写明尝试与预期不予受理。"
-        },
-        "expectedStatus": {
-          "type": "integer",
-          "minimum": 200,
-          "maximum": 599
-        },
-        "inputs": {
-          "type": "object"
-        },
-        "pathParameters": { "$ref": "#/$defs/pathParameters" },
-        "expect": {
-          "type": "object",
-          "properties": {
-            "capabilityError": {
-              "type": "object", "additionalProperties": false,
-              "required": ["roleKey", "operation", "errorCode"],
-              "properties": {
-                "roleKey": {"type":"string","pattern":"^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"},
-                "operation": {"type":"string","pattern":"^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"},
-                "errorCode": {"type":"string","pattern":"^[A-Z][A-Z0-9_]*$"}
-              }
-            }
-          },
-          "patternProperties": {"^\\$": {}}, "additionalProperties": false
-        }
-      },
-      "allOf": [
-        {
-          "if": {
-            "anyOf": [{"required": ["inputs"]}, {"required":["expect"], "properties":{"expect":{"required":["capabilityError"]}}}]
-          },
-          "then": {
-            "required": ["expectedStatus"],
-            "properties": {
-              "expectedStatus": {
-                "minimum": 400
-              }
-            }
-          }
-        }
-      ],
-      "additionalProperties": false
-    }
-  }
+  "title": "Domain Story",
+  "$comment": "Generated by pnpm schemas:generate. Do not edit by hand."
 }

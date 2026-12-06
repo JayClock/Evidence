@@ -13,27 +13,26 @@ export const hypermediaSchemaNames = [
 ] as const;
 export const errorResponseName = 'ErrorResponse';
 
-export const errorResponse = z
-  .object({
-    code: z.string().min(1),
-    message: z.string().optional(),
-    error: z.string().optional(),
-    failedRuleRef: z.string().optional(),
-    capabilityRef: z
-      .object({
-        roleRef: z.string(),
-        operation: z.string(),
-        errorCode: z.string().optional(),
-        retryable: z.boolean().optional(),
-      })
-      .strict()
-      .optional(),
-  })
-  .passthrough();
+// Check known fields without forbidding error extensions in the wire contract.
+export const errorResponse = z.object({
+  code: z.string().min(1),
+  message: z.string().optional(),
+  error: z.string().optional(),
+  failedRuleRef: z.string().optional(),
+  capabilityRef: z
+    .object({
+      roleRef: z.string(),
+      operation: z.string(),
+      errorCode: z.string().optional(),
+      retryable: z.boolean().optional(),
+    })
+    .strict()
+    .optional(),
+});
 
 type Shape = Record<string, z.ZodType<unknown>>;
 const fieldSchema = (field: DeliveryField) =>
-  valueSchemaFor(field.valueType).openapi({
+  valueSchemaFor(field.valueType, {
     description: field.meaning,
     ...(field.reason !== 'caller' && { readOnly: true }),
   });
@@ -72,15 +71,14 @@ const halFormsTemplate = z
 export const requestSchema = (route: DeliveryRoute) => {
   const shape: Shape = Object.fromEntries(
     route.fields.map((field) => {
-      const base =
+      const schema =
         route.requestRefs !== undefined && field.name === SHARED_REQUEST_IDS
           ? z
               .array(z.string().min(1))
               .min(1)
               .refine((ids) => new Set(ids).size === ids.length)
-              .openapi({ uniqueItems: true })
-          : valueSchemaFor(field.valueType);
-      const schema = base.openapi({ description: field.meaning });
+              .meta({ uniqueItems: true, description: field.meaning })
+          : valueSchemaFor(field.valueType, { description: field.meaning });
       return [field.name, field.required ? schema : schema.optional()];
     }),
   );
@@ -141,7 +139,7 @@ export const registerSchemas = (
     _links: links,
     ...(format === 'hal-forms' && {
       _templates: registry
-        .register('HALFormsTemplates', z.record(halFormsTemplate))
+        .register('HALFormsTemplates', z.record(z.string(), halFormsTemplate))
         .optional(),
     }),
   };
@@ -164,14 +162,14 @@ export const registerSchemas = (
       shape.requestState = z
         .enum(['open', 'completed', 'breached'])
         .optional()
-        .openapi({ readOnly: true });
+        .meta({ readOnly: true });
     const examples = (resourceExamples.get(ref) ?? route.examples).filter(
       (e) => e.expectedStatus < 400,
     );
     const item = z
       .object({ ...shape, ...hypermediaShape })
       .strict()
-      .openapi({
+      .meta({
         description: route.summary,
         ...(examples.length === 0
           ? {}

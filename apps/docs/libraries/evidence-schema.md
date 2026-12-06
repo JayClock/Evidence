@@ -144,7 +144,7 @@ FM v10 的静态校验直接编码了履约建模法的业务不变量。下面 
 ### 3.5 外部协作契约与正式 JSON Schema
 
 - **摄取与算子契约**：`createEmptyIngestionDraft`、`isIngestionDraftShape`、`normalizeDraftEvidenceKind`、`FulfillmentPairIntentSchema`、`RoleifyConfirmationIntentSchema` 及演进工具输入契约（`evidenceGrowthToolInputs`）。
-- **随包发布的 7 份 JSON Schema**（`libs/evidence-schema/schemas/`）：`model.schema.json`、`entity.schema.json`、`relationship.schema.json`、`rule.schema.json`、`story.schema.json`、`compiled-model.schema.json`、`traceability.schema.json`。
+- **随包发布的 7 份 JSON Schema**（`libs/evidence-schema/schemas/`）：`model.schema.json`、`entity.schema.json`、`relationship.schema.json`、`rule.schema.json`、`story.schema.json`、`compiled-model.schema.json`、`traceability.schema.json`。发布文件由 Zod v4 的 `z.toJSONSchema()` 生成，不手工编辑；修改契约后运行 `pnpm schemas:generate` 并提交生成文件。跨文档引用等图语义仍由 `strictValidateDomainModel()` 检查。
 
 ## 4. 高频 `ValidationCode` 排查表
 

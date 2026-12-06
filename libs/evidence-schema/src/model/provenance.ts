@@ -49,7 +49,7 @@ export const ProvenanceSnippetSchema = z
           snippet.charEnd - snippet.charStart !== snippet.text.length))
     ) {
       context.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: 'custom',
         message:
           'Source span must be a complete UTF-16 range matching the snippet length',
       });
@@ -88,7 +88,7 @@ export const ContractSourceDocumentSchema = z
         document.text.slice(clause.charStart, clause.charEnd) !== clause.text
       ) {
         context.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           path: ['clauses', index],
           message:
             'Clause span must exactly match the original source text in source order',

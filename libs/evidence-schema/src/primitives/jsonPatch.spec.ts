@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { JsonPatchItemSchema, ModelPatchRequestSchema } from './jsonPatch.js';
+import {
+  JsonPatchItemSchema,
+  JsonPatchSchema,
+  ModelPatchRequestSchema,
+} from './jsonPatch.js';
 
 describe('JSON Patch tool/IPC contract', () => {
   it.each([
@@ -44,11 +48,13 @@ describe('JSON Patch tool/IPC contract', () => {
     const cycle: Record<string, unknown> = {};
     cycle.self = cycle;
     expect(
-      JsonPatchItemSchema.safeParse({
-        op: 'add',
-        path: '/readme',
-        value: cycle,
-      }).success,
+      JsonPatchSchema.safeParse([
+        {
+          op: 'add',
+          path: '/readme',
+          value: cycle,
+        },
+      ]).success,
     ).toBe(false);
     const shared = { name: 'shared' };
     expect(
@@ -58,6 +64,20 @@ describe('JSON Patch tool/IPC contract', () => {
         value: [shared, shared],
       }).success,
     ).toBe(true);
+  });
+
+  it('validates RFC 6902 values and accepts escaped pointer components', () => {
+    expect(
+      JsonPatchSchema.safeParse([
+        { op: 'copy', from: '/a~1b~0c', path: '/~01' },
+        { op: 'add', path: '/items/-', value: [null] },
+      ]).success,
+    ).toBe(true);
+    expect(
+      JsonPatchSchema.safeParse([
+        { op: 'add', path: '/items/-', value: Array(1) },
+      ]).success,
+    ).toBe(false);
   });
 
   it('requires rationale and a non-empty standard batch and rejects extra fields', () => {

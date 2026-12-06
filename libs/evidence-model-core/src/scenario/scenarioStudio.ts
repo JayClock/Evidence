@@ -1,9 +1,9 @@
 import {
   isDomainParticipant,
   isStoryWorkObject,
-  jsonValuesEqual,
   type DomainModelDocument,
   type StoryStepAST,
+  equalJsonData,
 } from '@evidence-poc/evidence-schema';
 import { createDomainGraph, type DomainGraph } from '../model/graph.js';
 import { parseResponsePath } from './responsePath.js';
@@ -171,7 +171,7 @@ export function evaluateScenario(
     const values = res.ok ? res.instance.values : {};
     if (res.ok)
       for (const [name, value] of Object.entries(step.values))
-        if (!jsonValuesEqual(values[name], value))
+        if (!equalJsonData(values[name], value))
           gaps.push(
             `【${graph.attribute(step.workObjectRef, name)?.label ?? name}】计算值与填写的预期值不一致。`,
           );
@@ -210,7 +210,7 @@ export function evaluateScenario(
             : undefined,
         payload,
       );
-      if (!jsonValuesEqual(actual, assertion))
+      if (!equalJsonData(actual, assertion))
         gaps.push(`${path} 与填写的预期值不一致。`);
     }
     const source = res.ok ? res.instance.instanceId : parentInstanceIds.at(-1);

@@ -1,8 +1,8 @@
 import {
   isCapabilityRole,
-  jsonValuesEqual,
   type CapabilityOperationAST,
   type DomainModelDocument,
+  equalJsonData,
 } from '@evidence-poc/evidence-schema';
 import { fail, requireEntity } from './guards.js';
 
@@ -27,7 +27,7 @@ export function defineRoleCapabilityMutator(
   const capabilities = (role.capabilities ??= []);
   const index = capabilities.findIndex((op) => op.name === operation.name);
   if (index < 0) capabilities.push(operation);
-  else if (!jsonValuesEqual(capabilities[index], operation))
+  else if (!equalJsonData(capabilities[index], operation))
     capabilities[index] = operation;
   return { createdIds: [] };
 }

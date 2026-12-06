@@ -20,6 +20,7 @@
     "desktop:package": "nx package desktop",
     "desktop:make": "nx make desktop",
     "test:desktop": "nx test desktop",
+    "schemas:generate": "nx build evidence-schema && node libs/evidence-schema/tools/generate-schemas.mjs",
     "evidence:inspect": "node apps/cli/dist/cli.js inspect",
     "examples:verify": "node tools/check-domain-naming.mjs && node tools/check-fulfillment-actions.mjs && node tools/verify-fulfillment-examples.mjs",
     "examples:fuzz": "node tools/verify-example-contracts.mjs",

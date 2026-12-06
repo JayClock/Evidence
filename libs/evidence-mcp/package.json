@@ -38,6 +38,6 @@
     "@evidence-poc/evidence-tools": "workspace:*",
     "@modelcontextprotocol/sdk": "1.32.2",
     "tslib": "^2.3.0",
-    "zod": "3.25.76"
+    "zod": "4.6.7"
   }
 }

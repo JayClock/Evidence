@@ -4,6 +4,7 @@ import {
   AttributeASTSchema,
   AttributeNameSchema,
   RuleASTSchema,
+  RuleASTSyntaxSchema,
   AssignFulfillmentContextInputSchema,
   BatchAddEvidenceInputSchema,
   BindKeyDataSourceInputSchema,
@@ -15,9 +16,10 @@ import {
   EntityKeySchema,
   EntityCreationSchema,
   DomainStoryASTSchema,
+  DomainStoryASTSyntaxSchema,
   IdentifySubjectMatterInputSchema,
   LinkProposalToRfpInputSchema,
-  RecordBreachOutcomeInputSchema,
+  RecordBreachOutcomeInputSyntaxSchema,
   RoleifyConfirmationIntentSchema,
   SplitEvidenceToPairInputSchema,
   StoryForkAnchorSchema,
@@ -89,7 +91,7 @@ export type OperatorSource = 'ui' | 'agent' | 'mcp';
 
 export interface ModelOperatorDefinition<
   TName extends string = string,
-  TSchema extends z.ZodTypeAny = z.ZodTypeAny,
+  TSchema extends z.ZodType = z.ZodType,
   TResult extends OperatorResult = OperatorResult,
   TChannel extends OperatorChannelScope = OperatorChannelScope,
 > {
@@ -107,7 +109,7 @@ export interface ModelOperatorDefinition<
 
 function defineModelOperator<
   TName extends string,
-  TSchema extends z.AnyZodObject,
+  TSchema extends z.ZodObject,
   TResult extends OperatorResult,
   TChannel extends OperatorChannelScope,
 >(definition: ModelOperatorDefinition<TName, TSchema, TResult, TChannel>) {
@@ -123,9 +125,13 @@ const attributeInput = z
   .object({ entityId: EntityIdSchema, attributeName: AttributeNameSchema })
   .strict();
 const ruleIdInput = z.object({ ruleId: DomainIdSchema }).strict();
-const rulePatch = RuleASTSchema.innerType()
-  .omit({ id: true, type: true, kind: true, contextRef: true, target: true })
-  .partial();
+const rulePatch = RuleASTSyntaxSchema.omit({
+  id: true,
+  type: true,
+  kind: true,
+  contextRef: true,
+  target: true,
+}).partial();
 
 const definitions = [
   defineModelOperator({
@@ -470,7 +476,7 @@ const definitions = [
       '为已确认的触发条件记录补偿履约对或争议移交边界。原请求也可以是补偿请求。只提交有业务依据的规则。',
     channel: 'dual',
     // MCP publishes an object schema. The mutator parses the refined contract.
-    inputSchema: RecordBreachOutcomeInputSchema.innerType(),
+    inputSchema: RecordBreachOutcomeInputSyntaxSchema,
     apply: recordBreachOutcomeMutator,
     summarize: ({ outcome, condition }) =>
       `${outcome.kind === 'compensation_pair' ? '约定履约补救' : '启动终极救济'} · ${condition}`,
@@ -588,12 +594,13 @@ const definitions = [
     description:
       '从父故事分叉违约处置（breach_branch，默认）或负向拒绝（negative）。继承父故事的 fixtures 和截至锚点凭证的步骤，新增种子写入 fixtures，分支凭证写入 steps。',
     channel: 'ai-only',
-    inputSchema: DomainStoryASTSchema.innerType()
-      .omit({ type: true, kind: true })
-      .extend({
-        kind: z.enum(['breach_branch', 'negative']).optional(),
-        forkedFrom: StoryForkAnchorSchema,
-      }),
+    inputSchema: DomainStoryASTSyntaxSchema.omit({
+      type: true,
+      kind: true,
+    }).extend({
+      kind: z.enum(['breach_branch', 'negative']).optional(),
+      forkedFrom: StoryForkAnchorSchema,
+    }),
     apply: (draft, input) => {
       forkStory(draft, input);
       return { createdIds: [input.id] };

@@ -7,7 +7,7 @@ import {
 import type { SchemaObject } from 'openapi3-ts/oas31';
 import { z } from 'zod';
 
-// Initialize Zod 3's extension here before applying metadata in this package.
+// Initialize the OpenAPI extension before applying metadata in this package.
 extendZodWithOpenApi(z);
 export { z };
 
@@ -18,10 +18,14 @@ const transportKeywords: Partial<Record<ValueType, SchemaObject>> = {
   map: { additionalProperties: true },
 };
 
-export const valueSchemaFor = (valueType: string): z.ZodType<unknown> => {
+export const valueSchemaFor = (
+  valueType: string,
+  metadata?: SchemaObject,
+): z.ZodType<unknown> => {
   // Invalid draft models can still be projected for diagnostics.
   const type = isValueType(valueType) ? valueType : 'string';
-  const schema: z.ZodType<unknown> = HTTP_VALUE_SCHEMAS[type];
-  const keywords = transportKeywords[type];
-  return keywords === undefined ? schema : schema.openapi(keywords);
+  return HTTP_VALUE_SCHEMAS[type].meta({
+    ...transportKeywords[type],
+    ...metadata,
+  });
 };

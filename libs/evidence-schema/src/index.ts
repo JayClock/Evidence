@@ -18,9 +18,10 @@ export {
 } from './primitives/valueTypes.js';
 export { HTTP_VALUE_SCHEMAS } from './primitives/httpValueSchemas.js';
 export {
+  equalJsonData,
   isJsonValue,
   isTimestampText,
-  jsonValuesEqual,
+  TimestampSchema,
 } from './primitives/json.js';
 export {
   compactCanonicalJson,
@@ -105,6 +106,7 @@ export {
 export {
   BOOLEAN_RULE_KINDS,
   RuleASTSchema,
+  RuleASTSyntaxSchema,
   type RuleTrigger,
   isBooleanRuleKind,
   decisionRequestRef,

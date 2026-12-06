@@ -39,14 +39,14 @@ export interface EvidenceTool {
   name: string;
   title: string;
   description: string;
-  inputSchema: z.AnyZodObject;
+  inputSchema: z.ZodObject;
   annotations: ToolAnnotations;
   run(
     input: Record<string, never> | Record<string, unknown>,
   ): Promise<EvidenceToolResult>;
 }
 
-const defineTool = <Schema extends z.AnyZodObject>(
+const defineTool = <Schema extends z.ZodObject>(
   tool: Omit<EvidenceTool, 'inputSchema' | 'run'> & {
     inputSchema: Schema;
     run(input: z.infer<Schema>): Promise<EvidenceToolResult>;

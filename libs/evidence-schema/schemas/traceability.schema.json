@@ -1,103 +1,206 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://jayclock.dev/fm/v10/traceability.schema.json",
-  "title": "履约建模法字段追溯报告",
   "type": "object",
-  "required": ["schemaVersion", "modelId", "nodes", "edges", "constraints"],
   "properties": {
-    "schemaVersion": { "const": "10.0" },
-    "modelId": { "$ref": "#/$defs/id" },
-    "nodes": {
-      "type": "array",
-      "items": { "$ref": "#/$defs/node" }
-    },
-    "edges": {
-      "type": "array",
-      "items": { "$ref": "#/$defs/edge" }
-    },
-    "constraints": {
-      "type": "array",
-      "items": { "$ref": "#/$defs/constraint" }
-    }
-  },
-  "additionalProperties": false,
-  "$defs": {
-    "entityId": {
+    "schemaVersion": {
       "type": "string",
-      "minLength": 36,
-      "maxLength": 36,
-      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+      "const": "10.0"
     },
-    "id": {
+    "modelId": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"
     },
-    "attributePath": {
-      "type": "string",
-      "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*#[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
-    },
-    "node": {
-      "type": "object",
-      "required": ["path", "entityRef", "attribute", "keyData", "origin"],
-      "properties": {
-        "path": { "$ref": "#/$defs/attributePath" },
-        "entityRef": { "$ref": "#/$defs/entityId" },
-        "attribute": {
-          "type": "string",
-          "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
-        },
-        "valueType": { "type": "string", "minLength": 1 },
-        "keyData": { "type": "boolean" },
-        "origin": { "enum": ["asserted", "derived"] },
-        "derivedByRuleRef": { "$ref": "#/$defs/id" }
-      },
-      "allOf": [
-        {
-          "if": {
-            "properties": { "origin": { "const": "derived" } },
-            "required": ["origin"]
+    "nodes": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*#[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+              },
+              "entityRef": {
+                "type": "string",
+                "minLength": 36,
+                "maxLength": 36,
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              "attribute": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+              },
+              "valueType": {
+                "type": "string",
+                "minLength": 1
+              },
+              "keyData": {
+                "type": "boolean"
+              },
+              "origin": {
+                "type": "string",
+                "const": "asserted"
+              }
+            },
+            "required": [
+              "path",
+              "entityRef",
+              "attribute",
+              "keyData",
+              "origin"
+            ],
+            "additionalProperties": false
           },
-          "then": { "required": ["derivedByRuleRef"] },
-          "else": { "not": { "required": ["derivedByRuleRef"] } }
-        }
-      ],
-      "additionalProperties": false
+          {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*#[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+              },
+              "entityRef": {
+                "type": "string",
+                "minLength": 36,
+                "maxLength": 36,
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              "attribute": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+              },
+              "valueType": {
+                "type": "string",
+                "minLength": 1
+              },
+              "keyData": {
+                "type": "boolean"
+              },
+              "origin": {
+                "type": "string",
+                "const": "derived"
+              },
+              "derivedByRuleRef": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"
+              }
+            },
+            "required": [
+              "path",
+              "entityRef",
+              "attribute",
+              "keyData",
+              "origin",
+              "derivedByRuleRef"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
     },
-    "edge": {
-      "type": "object",
-      "required": ["source", "target"],
-      "oneOf": [{ "required": ["ruleRef"] }, { "required": ["sourceKind"] }],
-      "properties": {
-        "source": { "$ref": "#/$defs/attributePath" },
-        "target": { "$ref": "#/$defs/attributePath" },
-        "sourceKind": {
-          "enum": ["contract-term", "domain-source", "preceding-evidence"]
-        },
-        "ruleRef": { "$ref": "#/$defs/id" }
-      },
-      "additionalProperties": false
+    "edges": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*#[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+              },
+              "target": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*#[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+              },
+              "ruleRef": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"
+              }
+            },
+            "required": [
+              "source",
+              "target",
+              "ruleRef"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*#[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+              },
+              "target": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*#[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+              },
+              "sourceKind": {
+                "type": "string",
+                "enum": [
+                  "contract-term",
+                  "domain-source",
+                  "preceding-evidence"
+                ]
+              }
+            },
+            "required": [
+              "source",
+              "target",
+              "sourceKind"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      }
     },
-    "constraint": {
-      "type": "object",
-      "required": ["ruleRef", "kind", "attributeRefs"],
-      "properties": {
-        "ruleRef": { "$ref": "#/$defs/id" },
-        "kind": {
-          "enum": [
-            "precondition",
-            "invariant",
-            "eligibility",
-            "completion",
-            "breach"
-          ]
+    "constraints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "ruleRef": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "precondition",
+              "eligibility",
+              "invariant",
+              "completion",
+              "breach"
+            ]
+          },
+          "attributeRefs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*#[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+            },
+            "uniqueItems": true
+          }
         },
-        "attributeRefs": {
-          "type": "array",
-          "items": { "$ref": "#/$defs/attributePath" },
-          "uniqueItems": true
-        }
-      },
-      "additionalProperties": false
+        "required": [
+          "ruleRef",
+          "kind",
+          "attributeRefs"
+        ],
+        "additionalProperties": false
+      }
     }
-  }
+  },
+  "required": [
+    "schemaVersion",
+    "modelId",
+    "nodes",
+    "edges",
+    "constraints"
+  ],
+  "additionalProperties": false,
+  "title": "履约建模法字段追溯报告",
+  "$comment": "Generated by pnpm schemas:generate. Do not edit by hand."
 }

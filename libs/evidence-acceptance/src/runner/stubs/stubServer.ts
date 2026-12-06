@@ -9,7 +9,7 @@ import {
   createFulfillmentRuntime,
   exampleCapabilityResults,
 } from '@evidence-poc/evidence-model-core';
-import { jsonValuesEqual } from '@evidence-poc/evidence-schema';
+import { equalJsonData } from '@evidence-poc/evidence-schema';
 import type { SuiteFlow, SuiteStep } from '../../compiler/types.js';
 import { domainSeedResourceId } from '../../pathValues.js';
 import { field, webUrl } from '../httpNavigation.js';
@@ -146,10 +146,7 @@ export async function startContractStubs(
                 step.route.method === req.method &&
                 step.route.path === route.path &&
                 step.actingRoleRef === role &&
-                jsonValuesEqual(
-                  bindEvidenceIds(step.inputs, evidenceIds),
-                  body,
-                ),
+                equalJsonData(bindEvidenceIds(step.inputs, evidenceIds), body),
             );
             const step =
               candidates.find(

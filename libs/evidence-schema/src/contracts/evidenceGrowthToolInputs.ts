@@ -13,13 +13,9 @@ import {
   AttributeNameSchema,
   DomainIdSchema,
 } from '../primitives/identifiers.js';
-import { JsonObjectSchema } from '../primitives/json.js';
+import { JsonObjectSchema, TimestampSchema } from '../primitives/json.js';
 import { TerminalRemedyKindSchema } from '../model/relationship.js';
-import {
-  StoryForkAnchorSchema,
-  StoryNarrationSchema,
-  StoryTimestampSchema,
-} from '../model/story.js';
+import { StoryForkAnchorSchema, StoryNarrationSchema } from '../model/story.js';
 import { RuleBindingSchema, RuleTriggerSchema } from '../model/rule.js';
 import { ValueTypeSchema } from '../primitives/valueTypes.js';
 
@@ -71,7 +67,7 @@ const rule = namedRule
   .extend({
     description: condition,
     expression: condition,
-    bindings: z.record(RuleBindingSchema),
+    bindings: z.record(z.string(), RuleBindingSchema),
   })
   .strict();
 
@@ -215,7 +211,7 @@ export const BindKeyDataSourceInputSchema = z
   })
   .strict();
 
-export const RecordBreachOutcomeInputSchema = z
+export const RecordBreachOutcomeInputSyntaxSchema = z
   .object({
     requestRef: EntityIdSchema.describe('原履约请求，也可以是既有补偿请求。'),
     condition: condition.describe('经业务确认的违约触发条件。'),
@@ -257,37 +253,41 @@ export const RecordBreachOutcomeInputSchema = z
     ]),
     breachRule: rule.extend({ trigger: RuleTriggerSchema }).optional(),
   })
-  .strict()
-  .superRefine(({ forkSource, outcome }, ctx) => {
-    if (
-      !forkSource ||
-      outcome.kind !== 'compensation_pair' ||
-      outcome.request.deadlineMeaning === undefined
-    )
-      return;
-    const { deadline } = EVIDENCE_TIME_ATTRIBUTES.fulfillment_request;
-    const expiredAt = StoryTimestampSchema.safeParse(
-      forkSource.values?.[deadline],
-    );
-    const path = ['forkSource', 'values', deadline];
-    if (!expiredAt.success) {
-      ctx.addIssue({
-        code: 'custom',
-        path,
-        message:
-          '请在 expired_at 填写经业务确认的履约截止时间（含时区的 RFC 3339 时间戳）。',
-      });
-    } else if (
-      forkSource.asOf &&
-      Date.parse(expiredAt.data) < Date.parse(forkSource.asOf)
-    ) {
-      ctx.addIssue({
-        code: 'custom',
-        path,
-        message: '履约截止时间 expired_at 不能早于违约分支首步的业务时点。',
-      });
-    }
-  });
+  .strict();
+
+export const RecordBreachOutcomeInputSchema =
+  RecordBreachOutcomeInputSyntaxSchema.superRefine(
+    ({ forkSource, outcome }, ctx) => {
+      if (
+        !forkSource ||
+        outcome.kind !== 'compensation_pair' ||
+        outcome.request.deadlineMeaning === undefined
+      )
+        return;
+      const { deadline } = EVIDENCE_TIME_ATTRIBUTES.fulfillment_request;
+      const expiredAt = TimestampSchema.safeParse(
+        forkSource.values?.[deadline],
+      );
+      const path = ['forkSource', 'values', deadline];
+      if (!expiredAt.success) {
+        ctx.addIssue({
+          code: 'custom',
+          path,
+          message:
+            '请在 expired_at 填写经业务确认的履约截止时间（含时区的 RFC 3339 时间戳）。',
+        });
+      } else if (
+        forkSource.asOf &&
+        Date.parse(expiredAt.data) < Date.parse(forkSource.asOf)
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path,
+          message: '履约截止时间 expired_at 不能早于违约分支首步的业务时点。',
+        });
+      }
+    },
+  );
 
 export const AssignFulfillmentContextInputSchema = z
   .object({
