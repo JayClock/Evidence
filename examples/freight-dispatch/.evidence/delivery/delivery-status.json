@@ -2,6 +2,21 @@
   "aggregateDigest": "0847c390868895ed30a08f06a8b349bcb9f14d7689159b4344af68008e407e4e",
   "contexts": [
     {
+      "contextId": "43ec4caf-34c8-5975-871e-19be2c2d5788",
+      "issues": [],
+      "status": "empty"
+    },
+    {
+      "contextId": "64b75f4b-1884-59ab-ba74-7d3881f438f9",
+      "issues": [],
+      "status": "empty"
+    },
+    {
+      "contextId": "87f91851-6897-5d43-b4a9-d658f6e2e7f9",
+      "issues": [],
+      "status": "empty"
+    },
+    {
       "contextId": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
       "issues": [],
       "status": "synced"
@@ -18,7 +33,7 @@
     }
   ],
   "mode": "draft",
-  "modelDigest": "sha256:848e52d806298d06e3f76c3ce3ccf982f94b67757ebbdfff1e3a390a14c9ea3d",
+  "modelDigest": "sha256:2b20d4a08fd987623b4718504b4b553a8d3fd9a43f7962fa605afd551ecf144b",
   "modelId": "freight-dispatch",
   "releaseAuthorized": false,
   "schemaVersion": 1,

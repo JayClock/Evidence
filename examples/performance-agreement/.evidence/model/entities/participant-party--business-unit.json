@@ -5,5 +5,22 @@
   "kind": "party",
   "name": "Business Unit",
   "label": "业务部门",
-  "key": "party.business-unit"
+  "key": "party.business-unit",
+  "contextRef": "9c97bf93-415b-569e-8bc7-82a8019811a1",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "业务部门编号",
+      "meaning": "唯一标识业务部门的编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "display_name",
+      "label": "业务部门名称",
+      "meaning": "业务部门对业务人员展示的名称",
+      "valueType": "string",
+      "required": true
+    }
+  ]
 }

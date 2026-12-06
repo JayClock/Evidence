@@ -5,5 +5,22 @@
   "kind": "party",
   "name": "Cargo Owner",
   "label": "托运货主",
-  "key": "party.cargo-owner"
+  "key": "party.cargo-owner",
+  "contextRef": "43ec4caf-34c8-5975-871e-19be2c2d5788",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "托运货主编号",
+      "meaning": "唯一标识托运货主的编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "display_name",
+      "label": "托运货主名称",
+      "meaning": "托运货主对业务人员展示的名称",
+      "valueType": "string",
+      "required": true
+    }
+  ]
 }

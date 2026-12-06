@@ -1,0 +1,13 @@
+{
+  "type": "entity",
+  "id": "5563f47b-d6b3-5e85-8a1b-2b89146f068b",
+  "category": "context",
+  "kind": "domain",
+  "name": "Product Development Team",
+  "label": "产品研发团队",
+  "rootRefs": [
+    "9ade5088-9ac8-5ff7-8bbc-239a8f1b382e",
+    "75acc90e-b82f-54cd-aec2-8f1afcc1f393"
+  ],
+  "key": "context.organization"
+}

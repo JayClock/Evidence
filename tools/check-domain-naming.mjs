@@ -8,12 +8,12 @@ const examples = join(root, 'examples');
 const entityPath = '.evidence/model/entities';
 const counts = new Map([
   ['column-subscription', 62],
-  ['commodity-rfp', 26],
-  ['home-renovation', 21],
-  ['sprint-delivery', 11],
-  ['video-vip-membership', 28],
-  ['freight-dispatch', 29],
-  ['performance-agreement', 14],
+  ['commodity-rfp', 27],
+  ['home-renovation', 23],
+  ['sprint-delivery', 12],
+  ['video-vip-membership', 30],
+  ['freight-dispatch', 32],
+  ['performance-agreement', 15],
 ]);
 const englishSuffix = /[（(][^()（）]*[A-Za-z][^()（）]*[)）]$/u;
 const block = (message) => {

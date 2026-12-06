@@ -5,5 +5,22 @@
   "kind": "party",
   "name": "Freight Platform",
   "label": "货运撮合平台",
-  "key": "party.freight-platform"
+  "key": "party.freight-platform",
+  "contextRef": "64b75f4b-1884-59ab-ba74-7d3881f438f9",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "货运撮合平台编号",
+      "meaning": "唯一标识货运撮合平台的编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "display_name",
+      "label": "货运撮合平台名称",
+      "meaning": "货运撮合平台对业务人员展示的名称",
+      "valueType": "string",
+      "required": true
+    }
+  ]
 }

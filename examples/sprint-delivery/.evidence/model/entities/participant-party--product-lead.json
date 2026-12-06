@@ -5,5 +5,22 @@
   "kind": "party",
   "name": "Product Manager",
   "label": "产品经理",
-  "key": "party.product-lead"
+  "key": "party.product-lead",
+  "contextRef": "5563f47b-d6b3-5e85-8a1b-2b89146f068b",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "产品经理编号",
+      "meaning": "唯一标识产品经理的编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "display_name",
+      "label": "产品经理名称",
+      "meaning": "产品经理对业务人员展示的名称",
+      "valueType": "string",
+      "required": true
+    }
+  ]
 }

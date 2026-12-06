@@ -5,5 +5,22 @@
   "kind": "party",
   "name": "Operations Review Team",
   "label": "运营核查组",
-  "key": "party.operations"
+  "key": "party.operations",
+  "contextRef": "9c97bf93-415b-569e-8bc7-82a8019811a1",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "运营核查组编号",
+      "meaning": "唯一标识运营核查组的编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "display_name",
+      "label": "运营核查组名称",
+      "meaning": "运营核查组对业务人员展示的名称",
+      "valueType": "string",
+      "required": true
+    }
+  ]
 }

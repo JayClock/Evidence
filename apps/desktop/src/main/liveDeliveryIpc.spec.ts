@@ -108,8 +108,8 @@ describe('live delivery IPC', () => {
     expect(result).toMatchObject({
       success: true,
       analysis: {
-        domainContexts: [
-          {
+        domainContexts: expect.arrayContaining([
+          expect.objectContaining({
             contextId: '6e1f3e1e-7d22-5574-8628-0357373a9129',
             resources: expect.arrayContaining([
               expect.objectContaining({
@@ -135,8 +135,8 @@ describe('live delivery IPC', () => {
                 relatedEntityRefs: ['d1dfec0f-1d89-57cd-9799-61bd6e13c9e0'],
               }),
             ]),
-          },
-        ],
+          }),
+        ]),
         candidateRoutes: expect.arrayContaining([
           expect.objectContaining({
             entityRef: '1cf8db91-ce91-5b3e-9972-f491fb8b9e31',
@@ -169,8 +169,8 @@ describe('live delivery IPC', () => {
     expect(result).toMatchObject({
       success: true,
       analysis: {
-        domainContexts: [
-          {
+        domainContexts: expect.arrayContaining([
+          expect.objectContaining({
             contextId: 'ae9b898f-3ce9-5244-824f-c7964bb23a20',
             resources: expect.arrayContaining([
               expect.objectContaining({
@@ -178,8 +178,8 @@ describe('live delivery IPC', () => {
                 parentEntityRef: null,
               }),
             ]),
-          },
-        ],
+          }),
+        ]),
         contractFlows: expect.arrayContaining([
           expect.objectContaining({
             contextId: 'fc2f0a19-d344-5226-a893-fb0f0bf1bb36',
@@ -443,7 +443,21 @@ it('persists optional IDs with the draft contracts and compares deselection with
     registerDeliveryIpc((_sender, project) => project === rootPath);
     const preview = await invoke(value);
     if (!preview.success) throw new Error(preview.error);
-    expect(preview.analysis.candidateRoutes).toHaveLength(27);
+    expect(preview.analysis.candidateRoutes).toHaveLength(31);
+    expect(preview.analysis.candidateRoutes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          path: '/purchasers/{purchaserId}',
+          method: 'GET',
+          locked: false,
+        }),
+        expect.objectContaining({
+          path: '/vendors/{vendorId}',
+          method: 'GET',
+          locked: false,
+        }),
+      ]),
+    );
     const lockedRoutes = preview.analysis.reviewRoutes.filter(({ id }) =>
       preview.analysis.candidateRoutes.some(
         (route) => route.id === id && route.locked,

@@ -5,5 +5,22 @@
   "kind": "party",
   "name": "Engineering Group",
   "label": "工程小组",
-  "key": "party.engineers"
+  "key": "party.engineers",
+  "contextRef": "5563f47b-d6b3-5e85-8a1b-2b89146f068b",
+  "attributes": [
+    {
+      "name": "id",
+      "label": "工程小组编号",
+      "meaning": "唯一标识工程小组的编号",
+      "valueType": "id",
+      "required": true
+    },
+    {
+      "name": "display_name",
+      "label": "工程小组名称",
+      "meaning": "工程小组对业务人员展示的名称",
+      "valueType": "string",
+      "required": true
+    }
+  ]
 }

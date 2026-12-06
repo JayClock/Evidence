@@ -1,0 +1,12 @@
+{
+  "type": "entity",
+  "id": "64b75f4b-1884-59ab-ba74-7d3881f438f9",
+  "category": "context",
+  "kind": "domain",
+  "name": "Freight Marketplace",
+  "label": "货运撮合",
+  "rootRefs": [
+    "031522fa-9fa6-58c0-a53e-9fe3f68925a7"
+  ],
+  "key": "context.freight-marketplace"
+}
