@@ -15,7 +15,11 @@ import {
   EXAMPLE_AS_OF,
 } from '@evidence-poc/evidence-api/testing';
 import { initializeWorkspace } from '@evidence-poc/evidence-model-io';
-import type { SuiteProjection, SuiteStep } from '../compiler/types.js';
+import {
+  acceptanceTiers,
+  type SuiteProjection,
+  type SuiteStep,
+} from '../compiler/types.js';
 import { readAcceptanceSuite } from '../suite/io.js';
 import { renderAcceptanceSuite } from '../renderers/suiteRenderer.js';
 import { renderDeliverables } from '../pipelines/renderDeliverables.js';
@@ -23,6 +27,10 @@ import { runAcceptanceSuite, validateAsOf } from './index.js';
 import { loadStubContracts } from './stubs/loadStubContracts.js';
 import { runHttpFlows } from './concurrency.js';
 
+const stages = acceptanceTiers.map((tier) => ({
+  tier,
+  bailOnFailure: tier === 'smoke',
+}));
 const hal = { self: { href: '/receipts' } };
 
 function request(overrides: Partial<SuiteStep> = {}): SuiteStep {
@@ -59,8 +67,18 @@ async function fixture(
   const projection: SuiteProjection = Array.isArray(steps)
     ? {
         modelId: 'smoke',
+        stages,
         hypermediaFormat: 'hal',
-        flows: [{ id: 'flow', origin: 'authored', domainSeeds: [], steps }],
+        flows: [
+          {
+            id: 'flow',
+            origin: 'authored',
+            tier: 'happy',
+            storyKind: 'primary',
+            domainSeeds: [],
+            steps,
+          },
+        ],
       }
     : steps;
   const server = createServer(handler);
@@ -320,11 +338,14 @@ it('bounds parallel flows and tracks each server-generated ID across repeated ru
   let peak = 0;
   const projection: SuiteProjection = {
     modelId: 'smoke',
+    stages,
     hypermediaFormat: 'hal',
     flows: Array.from({ length: 6 }, (_, index) => ({
       domainSeeds: [],
       id: `flow-${index}`,
       origin: 'authored',
+      tier: 'happy',
+      storyKind: 'primary',
       steps: [
         request({
           status: 201,
@@ -462,8 +483,18 @@ it.each(['hal', 'hal-forms'] as const)(
     await fixture(
       {
         modelId: 'smoke',
+        stages,
         hypermediaFormat: format,
-        flows: [{ id: 'flow', origin: 'authored', domainSeeds: [], steps }],
+        flows: [
+          {
+            id: 'flow',
+            origin: 'authored',
+            tier: 'happy',
+            storyKind: 'primary',
+            domainSeeds: [],
+            steps,
+          },
+        ],
       },
       (req, res) => {
         const url = req.url!;

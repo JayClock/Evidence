@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { executeOperator } from '@evidence-poc/evidence-model-core';
 import { projectAcceptanceTests } from './projectSuite.js';
+import { parseSuite, suiteVersion } from '../suite/schema.js';
+import { renderAcceptanceSuite } from '../renderers/suiteRenderer.js';
 import { buildDeliveryRoutes } from '@evidence-poc/evidence-api/delivery';
 import {
   brunoRequestPath,
@@ -38,6 +40,63 @@ describe('native story acceptance projection', () => {
     expect(projection.flows[0]?.tags).toEqual(['dod', 'payment']);
     expect(renderBruno(projection)['flows/flow-001/folder.bru']).toContain(
       'tags: [\n    dod\n    payment',
+    );
+  });
+  it('elects the cheapest synchronous root and keeps same-tier forks behind their parents', () => {
+    const model = createAcceptanceModel();
+    const primary = model.stories[0]!;
+    model.stories.push(
+      { ...primary, id: 'sign-only', steps: [primary.steps[0]!] },
+      {
+        ...primary,
+        id: 'a-fork',
+        forkedFrom: { storyId: primary.id, stepId: 'requested' },
+        steps: [{ ...primary.steps[2]!, basedOn: ['payment#requested'] }],
+      },
+    );
+    const project = () =>
+      projectAcceptanceTests(model, undefined, undefined, undefined, {
+        includeDerivedNegative: false,
+      });
+    const projection = project();
+    expect(
+      projection.flows.map(({ id, tier, parentFlowId }) => [
+        id,
+        tier,
+        parentFlowId,
+      ]),
+    ).toEqual([
+      ['sign-only', 'smoke', undefined],
+      ['payment', 'happy', undefined],
+      ['a-fork', 'happy', 'payment'],
+    ]);
+    model.stories.reverse();
+    expect(renderAcceptanceSuite(project(), { bruno: false })).toEqual(
+      renderAcceptanceSuite(projection, { bruno: false }),
+    );
+    const parse = (flows: typeof projection.flows) =>
+      parseSuite(
+        JSON.stringify({
+          version: suiteVersion,
+          projection: { ...projection, flows },
+        }),
+      );
+    const [smoke, parent, child] = projection.flows;
+    expect(parse(projection.flows).stages[0]).toEqual({
+      tier: 'smoke',
+      bailOnFailure: true,
+    });
+    expect(() => parse([parent!, smoke!])).toThrow(
+      'Invalid acceptance tier order',
+    );
+    expect(() => parse([smoke!, child!, parent!])).toThrow(
+      "Parent flow 'payment' must precede 'a-fork'",
+    );
+    expect(() => parse([smoke!, child!])).toThrow(
+      "Parent flow 'payment' must precede 'a-fork'",
+    );
+    expect(() => parse([smoke!, smoke!])).toThrow(
+      'Duplicate acceptance flow ID',
     );
   });
   it('orders causality, derives assertions and captures modeled IDs without mutating inputs', () => {

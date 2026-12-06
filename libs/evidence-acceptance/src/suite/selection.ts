@@ -1,14 +1,20 @@
 import { createHash } from 'node:crypto';
-import type { SuiteFlow, SuiteProjection } from '../compiler/types.js';
+import {
+  acceptanceTiers,
+  type AcceptanceTier,
+  type DerivedRule,
+  type SuiteFlow,
+  type SuiteProjection,
+} from '../compiler/types.js';
 
 export type AcceptanceGate = 'regression' | 'dod';
-interface FlowFilters {
+export interface SuiteSelection {
   readonly gate?: AcceptanceGate;
   /** Flow ID substring, or * / ? glob. Always selects whole flows. */
   readonly filter?: string;
   readonly tags?: readonly string[];
-}
-export interface SuiteSelection extends FlowFilters {
+  readonly tiers?: readonly AcceptanceTier[];
+  readonly rules?: readonly DerivedRule[];
   readonly baseline?: SuiteProjection;
 }
 
@@ -189,74 +195,73 @@ function matches(name: string, pattern: string): boolean {
   return new RegExp(`^${expression}$`).test(name);
 }
 
-export interface SelectableFlow<T> {
-  readonly name: string;
-  readonly tags: () => readonly string[];
-  readonly fingerprint: () => string;
-  readonly value: T;
+function indexFlows(projection: SuiteProjection): Map<string, SuiteFlow> {
+  const indexed = new Map<string, SuiteFlow>();
+  for (const flow of projection.flows) {
+    if (indexed.has(flow.id))
+      throw new Error(`Ambiguous duplicate flow ID: ${flow.id}`);
+    indexed.set(flow.id, flow);
+  }
+  return indexed;
 }
 
-/** Select whole flows before rendering to a runner-specific format. */
-function selectFlows<T>(
-  current: readonly SelectableFlow<T>[],
-  baseline: readonly SelectableFlow<T>[] | undefined,
-  options: FlowFilters,
-): T[] {
-  const { gate, filter } = options;
-  const byName = (flows: readonly SelectableFlow<T>[]) => {
-    const result = new Map<string, SelectableFlow<T>>();
-    for (const flow of flows) {
-      if (result.has(flow.name))
-        throw new Error(`Ambiguous duplicate flow name: ${flow.name}`);
-      result.set(flow.name, flow);
-    }
-    return result;
-  };
-  byName(current);
-  const previous = baseline && byName(baseline);
-  const source = gate === 'regression' && baseline ? baseline : current;
-  const selected = source.filter((flow) => {
-    const tags = flow.tags();
-    if (filter !== undefined && !matches(flow.name, filter)) return false;
-    if (options.tags?.some((tag) => !tags.includes(tag))) return false;
-    if (!gate) return true;
-    if (!previous) return tags.includes(gate);
-    if (gate === 'regression') return true;
-    const prior = previous.get(flow.name);
-    return !prior || flow.fingerprint() !== prior.fingerprint();
-  });
-  if (
-    selected.length === 0 &&
-    !(gate === 'dod' && baseline && !filter && !options.tags?.length)
-  )
-    throw new Error(
-      'No acceptance flows selected; check baseline, --filter or --tag (gates without baseline require explicit gate tags)',
-    );
-  return selected.map(({ value }) => value);
-}
-
+/** Select whole flows before execution; their inherited steps are already inlined. */
 export function selectAcceptanceFlows(
   current: SuiteProjection,
   options: SuiteSelection,
 ): SuiteProjection {
-  const { baseline, gate } = options;
-  const entries = (projection: SuiteProjection) =>
-    projection.flows.map((flow) => ({
-      name: flow.id,
-      tags: () => [
-        `flow:${flow.id}`,
-        `origin:${flow.origin}`,
-        ...(flow.tags ?? []),
-      ],
-      fingerprint: () =>
-        `${projection.hypermediaFormat}:${fingerprintFlow(flow)}`,
-      value: flow,
-    }));
-  const flows = selectFlows(
-    entries(current),
-    baseline && entries(baseline),
-    options,
-  );
+  const { baseline, gate, filter, tags, tiers, rules } = options;
   const source = gate === 'regression' && baseline ? baseline : current;
+  indexFlows(current);
+  const previous = baseline && indexFlows(baseline);
+  const changed = new Set<string>();
+  const selected = source.flows.filter((flow) => {
+    if (filter !== undefined && !matches(flow.id, filter)) return false;
+    if (tags?.some((tag) => !flow.tags?.includes(tag))) return false;
+    if (tiers?.length && !tiers.includes(flow.tier)) return false;
+    if (
+      rules?.length &&
+      (!flow.derivation || !rules.includes(flow.derivation.rule))
+    )
+      return false;
+    if (!gate || (gate === 'regression' && previous)) return true;
+    if (gate === 'dod' && previous) {
+      const prior = previous.get(flow.id);
+      if (
+        !prior ||
+        source.hypermediaFormat !== baseline?.hypermediaFormat ||
+        fingerprintFlow(flow) !== fingerprintFlow(prior)
+      ) {
+        changed.add(flow.id);
+        return true;
+      }
+    }
+    return flow.tags?.includes(gate) ?? false;
+  });
+  if (
+    !selected.length &&
+    (filter ||
+      tags?.length ||
+      rules?.length ||
+      (!(gate === 'dod' && baseline) && (gate || !tiers?.length)))
+  )
+    throw new Error(
+      'No acceptance flows selected; check baseline, --filter, --tag, --tier or --rule (gates without baseline require explicit gate tags)',
+    );
+
+  if (!changed.size) return { ...source, flows: structuredClone(selected) };
+  const flows = [];
+  for (const tier of acceptanceTiers) {
+    const stage = selected.filter((flow) => flow.tier === tier);
+    const priority = new Set(changed);
+    // Keep selected ancestors ahead of their promoted descendants in this tier.
+    for (const flow of [...stage].reverse())
+      if (priority.has(flow.id) && flow.parentFlowId)
+        priority.add(flow.parentFlowId);
+    flows.push(
+      ...stage.filter((flow) => priority.has(flow.id)),
+      ...stage.filter((flow) => !priority.has(flow.id)),
+    );
+  }
   return { ...source, flows: structuredClone(flows) };
 }

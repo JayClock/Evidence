@@ -19,7 +19,7 @@ import { bindEvidenceIds } from '../../suite/evidenceIds.js';
 /** Each HTTP request replays its flow step's clock, capability results and causal captures. */
 export async function startContractStubs(
   contracts: StubContracts,
-  flow: SuiteFlow,
+  flow: Pick<SuiteFlow, 'domainSeeds' | 'steps'>,
   destination: (step: SuiteStep) => string = (step) => step.contextRef,
   evidenceIds: ReadonlyMap<string, string> = new Map(),
   options: { defaultTestRole?: boolean; mountAggregate?: boolean } = {},

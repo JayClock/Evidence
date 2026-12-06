@@ -1,4 +1,5 @@
 import type { CapabilityCallResult } from '@evidence-poc/evidence-model-core';
+import type { StoryKind } from '@evidence-poc/evidence-schema';
 import type {
   DeliveryRoute,
   HypermediaFormat,
@@ -83,8 +84,25 @@ export const negativeDerivationRules = [
   'state.breach_not_open',
 ] as const;
 
+export type DerivedRule = (typeof negativeDerivationRules)[number];
+
+export const acceptanceTiers = [
+  'smoke',
+  'happy',
+  'authored_negative',
+  'derived_negative',
+] as const;
+
+export type AcceptanceTier = (typeof acceptanceTiers)[number];
+
+export interface StagePolicy {
+  readonly tier: AcceptanceTier;
+  readonly bailOnFailure: boolean;
+  readonly maxConcurrency?: number;
+}
+
 export interface DerivedFlowMeta {
-  rule: (typeof negativeDerivationRules)[number];
+  rule: DerivedRule;
   sourceFlowId: string;
   sourceStepRef: string;
   distinguishingKey: string;
@@ -93,6 +111,9 @@ export interface DerivedFlowMeta {
 export interface AcceptanceFlow {
   id: string;
   origin: 'authored' | 'derived';
+  storyKind: StoryKind;
+  tier: AcceptanceTier;
+  parentFlowId?: string;
   derivation?: DerivedFlowMeta;
   tags?: string[];
   domainSeeds: readonly DomainSeed[];
@@ -102,6 +123,7 @@ export interface AcceptanceFlow {
 export interface AcceptanceProjection {
   modelId: string;
   hypermediaFormat: HypermediaFormat;
+  stages: readonly StagePolicy[];
   flows: AcceptanceFlow[];
 }
 

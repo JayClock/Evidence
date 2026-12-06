@@ -15,7 +15,63 @@ import {
 import { createHypermediaNavigation } from './hypermediaRequirements.js';
 import { deriveNegativeFlows } from './deriveNegativeFlows.js';
 import { compilerFail, projectStory } from './storyCompiler.js';
-import type { AcceptanceProjection } from './types.js';
+import {
+  acceptanceTiers,
+  negativeDerivationRules,
+  type AcceptanceFlow,
+  type AcceptanceProjection,
+} from './types.js';
+
+function selectSmokeFlows(flows: readonly AcceptanceFlow[]) {
+  const byContext = new Map<string, AcceptanceFlow>();
+  for (const flow of flows) {
+    if (
+      flow.origin !== 'authored' ||
+      flow.storyKind !== 'primary' ||
+      flow.parentFlowId
+    )
+      continue;
+    const context = flow.steps[0]!.contextRef;
+    const selected = byContext.get(context);
+    if (!selected || compareCost(flow, selected) < 0)
+      byContext.set(context, flow);
+  }
+  return byContext.values();
+}
+
+const asyncCost = (flow: AcceptanceFlow) =>
+  Number(flow.steps.some(({ asyncPoll }) => asyncPoll !== undefined));
+
+const compareCost = (a: AcceptanceFlow, b: AcceptanceFlow) =>
+  asyncCost(a) - asyncCost(b) ||
+  a.steps.length - b.steps.length ||
+  compareText(a.id, b.id);
+
+const tierRank = (flow: AcceptanceFlow) => acceptanceTiers.indexOf(flow.tier);
+const rulePriority = (flow: AcceptanceFlow) =>
+  flow.derivation ? negativeDerivationRules.indexOf(flow.derivation.rule) : -1;
+
+function computeDagDepth(flows: readonly AcceptanceFlow[]) {
+  const byId = new Map(flows.map((flow) => [flow.id, flow]));
+  const depths = new Map<string, number>();
+  function depth(flow: AcceptanceFlow): number {
+    const known = depths.get(flow.id);
+    if (known !== undefined) return known;
+    // A single-story preview can omit its parent. Full exports include all parents.
+    const parent =
+      flow.parentFlowId === undefined ? undefined : byId.get(flow.parentFlowId);
+    if (parent && tierRank(parent) > tierRank(flow))
+      compilerFail(
+        flow.id,
+        `parent flow '${parent.id}' belongs to a later acceptance tier`,
+      );
+    const result = parent === undefined ? 0 : depth(parent) + 1;
+    depths.set(flow.id, result);
+    return result;
+  }
+  flows.forEach(depth);
+  return depths;
+}
 
 /** Compile each selected story with its inherited steps and its own response captures. */
 export function projectAcceptanceTests(
@@ -86,8 +142,27 @@ export function projectAcceptanceTests(
         format,
       ),
     );
+  for (const flow of selectSmokeFlows(flows)) flow.tier = 'smoke';
   if (includeDerivedNegative)
     flows.push(...deriveNegativeFlows(model, flows, routes));
-  flows.sort((a, b) => compareText(a.id, b.id));
-  return { modelId: model.manifest.id, hypermediaFormat: format, flows };
+  const depths = computeDagDepth(flows);
+  const asyncCosts = new Map(flows.map((flow) => [flow.id, asyncCost(flow)]));
+  flows.sort(
+    (a, b) =>
+      tierRank(a) - tierRank(b) ||
+      depths.get(a.id)! - depths.get(b.id)! ||
+      asyncCosts.get(a.id)! - asyncCosts.get(b.id)! ||
+      a.steps.length - b.steps.length ||
+      rulePriority(a) - rulePriority(b) ||
+      compareText(a.id, b.id),
+  );
+  return {
+    modelId: model.manifest.id,
+    hypermediaFormat: format,
+    stages: acceptanceTiers.map((tier) => ({
+      tier,
+      bailOnFailure: tier === 'smoke',
+    })),
+    flows,
+  };
 }

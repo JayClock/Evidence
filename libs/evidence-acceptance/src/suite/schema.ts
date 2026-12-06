@@ -1,12 +1,14 @@
 import { z } from 'zod';
 import { parseResponsePath } from '@evidence-poc/evidence-api/delivery';
+import { StoryKindSchema } from '@evidence-poc/evidence-schema';
 import {
+  acceptanceTiers,
   negativeDerivationRules,
   type SuiteProjection,
 } from '../compiler/types.js';
 
 export const suiteManifest = 'evidence-acceptance.json';
-export const suiteVersion = 13;
+export const suiteVersion = 14;
 
 const data = z.custom<Record<string, unknown>>(
   (value) =>
@@ -52,11 +54,28 @@ const manifest = z.object({
   projection: z.object({
     modelId: z.string().min(1),
     hypermediaFormat: z.enum(['hal', 'hal-forms']),
+    stages: z
+      .array(
+        z.object({
+          tier: z.enum(acceptanceTiers),
+          bailOnFailure: z.boolean(),
+          maxConcurrency: z.number().int().positive().safe().optional(),
+        }),
+      )
+      .length(acceptanceTiers.length)
+      .refine(
+        (stages) =>
+          stages.every(({ tier }, index) => tier === acceptanceTiers[index]),
+        'Expected one stage policy per acceptance tier in canonical order',
+      ),
     flows: z
       .array(
         z.object({
           id: z.string().min(1),
           origin: z.enum(['authored', 'derived']),
+          storyKind: StoryKindSchema,
+          tier: z.enum(acceptanceTiers),
+          parentFlowId: name.optional(),
           derivation: z
             .object({
               rule: z.enum(negativeDerivationRules),
@@ -132,7 +151,24 @@ const manifest = z.object({
 
 export function parseSuite(text: string): SuiteProjection {
   const { projection } = manifest.parse(JSON.parse(text));
-  for (const { steps, domainSeeds } of projection.flows) {
+  const seenFlows = new Set<string>();
+  let previousTier = -1;
+  for (const {
+    id,
+    tier,
+    parentFlowId,
+    steps,
+    domainSeeds,
+  } of projection.flows) {
+    const rank = acceptanceTiers.indexOf(tier);
+    if (rank < previousTier)
+      throw new Error(`Invalid acceptance tier order in ${id}`);
+    if (seenFlows.has(id))
+      throw new Error(`Duplicate acceptance flow ID: ${id}`);
+    if (parentFlowId !== undefined && !seenFlows.has(parentFlowId))
+      throw new Error(`Parent flow '${parentFlowId}' must precede '${id}'`);
+    seenFlows.add(id);
+    previousTier = rank;
     const seen = new Set<string>();
     const captures = new Map<string, number>();
     for (const { ref, dependsOn, captures: bindings } of domainSeeds) {

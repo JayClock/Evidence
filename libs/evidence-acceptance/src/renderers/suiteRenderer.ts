@@ -12,6 +12,7 @@ export function renderAcceptanceSuite(
     projection: {
       modelId: projection.modelId,
       hypermediaFormat: projection.hypermediaFormat,
+      stages: projection.stages,
       flows: projection.flows.map((flow) => ({
         ...flow,
         steps: flow.steps.map(({ route: { method, path }, ...step }) => ({

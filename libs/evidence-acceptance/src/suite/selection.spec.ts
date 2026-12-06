@@ -54,7 +54,7 @@ it('applies substring/glob, all tags and tag-only gates without dropping upstrea
   expect(
     selectAcceptanceFlows(projection, {
       filter: 'deposit-n?w',
-      tags: ['payment', 'flow:deposit-new'],
+      tags: ['payment'],
     }).flows,
   ).toEqual([flow]);
   expect(
@@ -67,8 +67,49 @@ it('applies substring/glob, all tags and tag-only gates without dropping upstrea
     selectAcceptanceFlows(projection, { tags: ['unknown'] }),
   ).toThrow('No acceptance flows');
   expect(() =>
+    selectAcceptanceFlows(projection, { tags: ['flow:deposit-new'] }),
+  ).toThrow('No acceptance flows');
+  expect(() =>
     selectAcceptanceFlows({ ...projection, flows: [flow, flow] }, {}),
   ).toThrow('duplicate flow');
+});
+
+it('filters by tier and exact derivation rule without selecting the parent', () => {
+  const projection = projectAcceptanceTests(createAcceptanceModel());
+  const selected = selectAcceptanceFlows(projection, {
+    tiers: ['derived_negative'],
+    rules: ['auth.forbidden_role'],
+  }).flows;
+  expect(selected.length).toBeGreaterThan(0);
+  expect(selected).toEqual(
+    projection.flows.filter(
+      ({ derivation }) => derivation?.rule === 'auth.forbidden_role',
+    ),
+  );
+});
+
+it('promotes changed DoD flows within their tier while retaining selected ancestors', () => {
+  const baseline = fixture();
+  const source = baseline.flows[0]!;
+  baseline.flows.push(
+    { ...source, id: 'tagged', tier: 'happy', tags: ['dod'] },
+    { ...source, id: 'parent', tier: 'happy', tags: ['dod'] },
+    {
+      ...structuredClone(source),
+      id: 'child',
+      tier: 'happy',
+      parentFlowId: 'parent',
+    },
+    { ...source, id: 'unchanged', tier: 'happy' },
+  );
+  source.tags = ['dod'];
+  const current = structuredClone(baseline);
+  current.flows[3]!.steps[0]!.inputs = { changed: true };
+  expect(
+    selectAcceptanceFlows(current, { baseline, gate: 'dod' }).flows.map(
+      ({ id }) => id,
+    ),
+  ).toEqual([source.id, 'parent', 'child', 'tagged']);
 });
 
 it('ignores mapping ordinals and documentation, but detects a changed capture producer or path', () => {

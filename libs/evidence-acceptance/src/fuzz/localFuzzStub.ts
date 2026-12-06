@@ -18,7 +18,7 @@ export async function startLocalFuzzStub(workspaceRoot: string) {
   );
   const stub = await startContractStubs(
     contracts,
-    { id: 'contract-fuzz', origin: 'authored', domainSeeds: [], steps: [] },
+    { domainSeeds: [], steps: [] },
     undefined,
     undefined,
     { defaultTestRole: true, mountAggregate: true },

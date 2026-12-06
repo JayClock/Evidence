@@ -1,6 +1,10 @@
 /** Browser-safe acceptance compilation: no I/O, HTTP runner or native diff. */
 export { projectAcceptanceTests } from './compiler/projectSuite.js';
+export { acceptanceTiers } from './compiler/types.js';
 export type {
+  AcceptanceTier,
+  DerivedRule,
+  StagePolicy,
   AcceptanceProjection,
   AcceptanceFlow,
   DerivedFlowMeta,

@@ -1,7 +1,10 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
-import { renderAcceptanceSuite } from '@evidence-poc/evidence-acceptance';
+import {
+  acceptanceTiers,
+  renderAcceptanceSuite,
+} from '@evidence-poc/evidence-acceptance';
 import { writeOutput } from '@evidence-poc/evidence-api';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
@@ -25,10 +28,16 @@ beforeEach(async () => {
     renderAcceptanceSuite({
       modelId: 'smoke',
       hypermediaFormat: 'hal',
+      stages: acceptanceTiers.map((tier) => ({
+        tier,
+        bailOnFailure: tier === 'smoke',
+      })),
       flows: [
         {
           id: 'flow',
           origin: 'authored',
+          tier: 'smoke',
+          storyKind: 'primary',
           tags: ['dod', 'payment'],
           domainSeeds: [],
           steps: [

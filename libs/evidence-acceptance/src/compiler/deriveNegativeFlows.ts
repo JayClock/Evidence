@@ -251,14 +251,11 @@ export function deriveNegativeFlows(
         derived.push({
           id,
           origin: 'derived',
+          storyKind: flow.storyKind,
+          tier: 'derived_negative',
+          parentFlowId: flow.id,
           derivation,
-          tags: [
-            ...new Set([
-              ...(flow.tags ?? []),
-              'origin:derived',
-              `negative:${rule.split('.')[0]}`,
-            ]),
-          ].sort(compareText),
+          ...(flow.tags && { tags: [...flow.tags] }),
           domainSeeds,
           steps: [...prefix, negative],
         });
@@ -384,5 +381,5 @@ export function deriveNegativeFlows(
       }
     }
   }
-  return derived.sort((a, b) => compareText(a.id, b.id));
+  return derived;
 }

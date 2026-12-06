@@ -104,7 +104,10 @@ export function projectStory(
   const flow: AcceptanceFlow = {
     id: story.storyId,
     origin: 'authored',
-    ...(tags && { tags: [...tags].sort(compareText) }),
+    storyKind: story.kind,
+    tier: story.kind === 'negative' ? 'authored_negative' : 'happy',
+    ...(story.forkedFrom && { parentFlowId: story.forkedFrom.storyId }),
+    ...(tags && { tags: [...tags] }),
     domainSeeds: [],
     steps: [],
   };

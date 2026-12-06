@@ -31,7 +31,7 @@ it('derives each structural rejection with a causal prefix, stable identity and 
   );
   expect(document).toEqual(before);
   const flows = selectAcceptanceFlows(projection, {
-    tags: ['origin:derived'],
+    tiers: ['derived_negative'],
   }).flows;
   expect(new Set(flows.map((flow) => flow.derivation?.rule))).toEqual(
     new Set([
@@ -43,13 +43,15 @@ it('derives each structural rejection with a causal prefix, stable identity and 
     ]),
   );
   expect(new Set(flows.map(({ id }) => id)).size).toBe(flows.length);
-  expect(projection.flows.map(({ id }) => id)).toEqual(
-    projection.flows.map(({ id }) => id).sort(),
-  );
   for (const flow of flows) {
     const meta = flow.derivation!;
     const parent = projection.flows.find(({ id }) => id === meta.sourceFlowId)!;
     const final = flow.steps.at(-1)!;
+    expect(flow).toMatchObject({
+      parentFlowId: parent.id,
+      storyKind: parent.storyKind,
+    });
+    expect(flow.tags).toEqual(parent.tags);
     expect(flow.id).toContain(`${parent.id}__neg__`);
     expect(flow.domainSeeds.map(({ ref }) => ref)).toEqual(
       parent.domainSeeds.map(({ ref }) => ref),
@@ -76,7 +78,7 @@ it('derives each structural rejection with a causal prefix, stable identity and 
     projection.flows.length,
   );
   expect(() =>
-    parseSuite(files[suiteManifest]!.replace('"version": 13', '"version": 12')),
+    parseSuite(files[suiteManifest]!.replace('"version": 14', '"version": 13')),
   ).toThrow();
   expect(files['derived/folder.bru']).toBeDefined();
   expect(
