@@ -159,7 +159,8 @@ describe('Editor playback', () => {
     expect(routes.getByRole('heading', { name: /前置读取/ })).toBeVisible();
     expect(routes.getByRole('heading', { name: /核心提交/ })).toBeVisible();
     expect(routes.getByRole('heading', { name: /结果回查/ })).toBeVisible();
-    expect(routes.getByText('GET')).toBeVisible();
+    expect(await routes.findByText('/inventories/{inventoryId}')).toBeVisible();
+    expect(routes.getByText('/requests/{requestId}')).toBeVisible();
     expect(routes.getByText('POST')).toBeVisible();
     expect(routes.getByText(/响应头 Location.*_links.self/)).toBeVisible();
     fireEvent.click(routes.getByRole('button', { name: '路由连通性' }));
