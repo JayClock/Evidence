@@ -32,6 +32,29 @@ describe('entity fields and ownership', () => {
     expect(validateJson(entity)).toBe(false);
   });
   it.each([
+    'c24c6de2-36a0-59cd-9dc1-a4871d5c3eec',
+    'eb9e26ab-ae49-573c-881a-61725c6e7b07',
+  ])('requires a Domain Context reference on participant %s in both schemas', (id) => {
+    const document = baseDocument();
+    const entity = requireParticipant(document, id);
+    const { contextRef, ...unplaced } = entity;
+    expect(ParticipantEntitySchema.safeParse(unplaced).success).toBe(false);
+    expect(validateJson(unplaced)).toBe(false);
+    expectIssue(
+      {
+        ...document,
+        entities: document.entities.map((item) =>
+          item.id === id ? unplaced : item,
+        ),
+      },
+      'entity.contextRef.missing',
+    );
+    expect(
+      ParticipantEntitySchema.safeParse({ ...unplaced, contextRef }).success,
+    ).toBe(true);
+  });
+
+  it.each([
     'b42f9151-623d-5450-b4a0-8d9713d923bf',
     '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634',
     'eb9e26ab-ae49-573c-881a-61725c6e7b07',
@@ -86,6 +109,11 @@ describe('entity fields and ownership', () => {
       'entity.participantParty.contextKind',
     ],
     [
+      'c24c6de2-36a0-59cd-9dc1-a4871d5c3eec',
+      { contextRef: '35c9520e-e827-5d80-9f42-d2a4e1ad217f' },
+      'entity.participantParty.contextKind',
+    ],
+    [
       'eb9e26ab-ae49-573c-881a-61725c6e7b07',
       { contextRef: 'b42f9151-623d-5450-b4a0-8d9713d923bf' },
       'entity.evidenceContext.kind',
@@ -107,7 +135,7 @@ describe('entity fields and ownership', () => {
     ],
     [
       '95232770-9aee-515f-aaef-2b64df229d8a',
-      { anchorRef: 'c24c6de2-36a0-59cd-9dc1-a4871d5c3eec' },
+      { anchorRef: '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634' },
       'entity.preContract.anchorRef.kind',
     ],
     [

@@ -79,6 +79,7 @@ describe('compiling a draft', () => {
       name: '',
       label: '付款经办人',
       kind: 'party',
+      contextRef: 'context.domain',
     });
     const { document, writtenIds, createdEntities } = compileIngestionDraft(
       parsed.draft,
@@ -98,6 +99,33 @@ describe('compiling a draft', () => {
       name: expect.any(String),
       label: '付款经办人',
     });
+  });
+
+  it.each([
+    undefined,
+    'context.missing',
+    'context.contract',
+    'context.pre-contract',
+  ])('drops a party whose draft owner is %s', (contextRef) => {
+    const { parsed } = compileBlueprint();
+    const party = parsed.draft.participants[0]!;
+    Object.assign(party, { contextRef });
+    const owner = parsed.draft.contexts.find(
+      (context) => context.kind === 'domain',
+    )!;
+    owner.rootRefs = owner.rootRefs?.filter((ref) => ref !== party.id);
+
+    const result = compileIngestionDraft(parsed.draft, {
+      modelId: 'procurement',
+    });
+
+    expect(result.writtenIds[party.id]).toBeUndefined();
+    expect(result.droppedIds).toContain(party.id);
+    expect(result.issues).toContainEqual({
+      draftId: party.id,
+      message: `参与方「${party.label}」没有可落地的领域上下文，已跳过。`,
+    });
+    expect(strictValidateDomainModel(result.document).issues).toEqual([]);
   });
 
   it('reports an undeclared action instead of copying the document or activity label', () => {
@@ -312,12 +340,11 @@ describe('compiling a draft', () => {
     // survive is a role or evidence pointing at a dropped context.
     expect(
       compiled.document.entities.filter(
-        (entity) => entity.category !== 'participant',
+        (entity) =>
+          entity.category === 'evidence' || entity.category === 'role',
       ),
     ).toEqual([]);
-    expect(
-      validation.issues.filter((issue) => issue.path.startsWith('entities.')),
-    ).toEqual([]);
+    expect(validation.issues).toEqual([]);
     expect(compiled.droppedIds.length).toBeGreaterThan(0);
     expect(compiled.issues.map((issue) => issue.message).join(' ')).toContain(
       '没有可追溯的根凭证',

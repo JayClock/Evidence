@@ -284,7 +284,7 @@ describe('inspectSummary', () => {
       label: '甲方采购员',
       kind: 'party',
       category: 'participant',
-      contextRef: null,
+      contextRef: 'f1ce3090-1166-55d6-ab37-36bcecda11bd',
     });
     // Roles print without a category: the list is already only roles.
     expect(summary.roles[0]).not.toHaveProperty('category');

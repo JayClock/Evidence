@@ -94,7 +94,8 @@
       "kind": "party",
       "name": "Purchasing Agent",
       "label": "买方采购员",
-      "key": "party.buyer-agent"
+      "key": "party.buyer-agent",
+      "contextRef": "559d91f5-dec8-5485-92b2-79918543cb81"
     },
     {
       "type": "entity",
@@ -103,7 +104,8 @@
       "kind": "party",
       "name": "Sales Representative",
       "label": "卖方销售",
-      "key": "party.seller-sales"
+      "key": "party.seller-sales",
+      "contextRef": "559d91f5-dec8-5485-92b2-79918543cb81"
     },
     {
       "type": "entity",
@@ -508,6 +510,19 @@
         }
       ],
       "key": "thing.product"
+    },
+    {
+      "type": "entity",
+      "id": "559d91f5-dec8-5485-92b2-79918543cb81",
+      "key": "context.organization",
+      "category": "context",
+      "kind": "domain",
+      "name": "Trading Organizations",
+      "label": "采购与供应组织",
+      "rootRefs": [
+        "b44c3a6e-df0f-57b2-a455-2f0ca87c55df",
+        "0e51f437-6848-5628-b727-0501eec0f1df"
+      ]
     }
   ],
   "relationships": [

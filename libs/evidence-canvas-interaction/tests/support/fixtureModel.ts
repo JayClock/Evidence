@@ -69,6 +69,7 @@ const party = (id: string, name: string, label: string): EntityAST => ({
   key: fixtureKey(id),
   category: 'participant',
   kind: 'party',
+  contextRef: 'f1ce3090-1166-55d6-ab37-36bcecda11bd',
   name,
   label,
 });

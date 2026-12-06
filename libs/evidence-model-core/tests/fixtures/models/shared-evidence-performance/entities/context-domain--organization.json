@@ -1,0 +1,13 @@
+{
+  "type": "entity",
+  "id": "88f5f5a3-6434-5319-be5e-7986a9725a26",
+  "key": "context.organization",
+  "category": "context",
+  "kind": "domain",
+  "name": "Business Organizations",
+  "label": "业务主体",
+  "rootRefs": [
+    "353a9f1a-dd00-5409-bebd-53ed48d01457",
+    "af7e0fee-befa-5711-a3d1-939fcb0d272b"
+  ]
+}

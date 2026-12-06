@@ -3,9 +3,13 @@ import type {
   IngestionSourceKind,
 } from '@evidence-poc/evidence-schema';
 
-import { assembleDraftFromRows, type DraftRow } from './draftAssembly.js';
+import {
+  assembleDraftFromRows,
+  type DraftOwnershipOptions,
+  type DraftRow,
+} from './draftAssembly.js';
 
-export interface TextExtractionOptions {
+export interface TextExtractionOptions extends DraftOwnershipOptions {
   modelName?: string;
   source?: IngestionSourceKind;
   /** Context labels, for a caller that names them differently. */
@@ -324,19 +328,11 @@ export const draftFromBusinessText = (
   }
 
   const assembled = assembleDraftFromRows(rows, {
+    ...options,
     modelName: options.modelName ?? '文本导入的履约模型',
     source: options.source ?? 'unknown',
     description:
       '由业务自然语言导入：先找合约，再分成对的履约，违约读成新的履约。',
-    ...(options.contractContextLabel === undefined
-      ? {}
-      : { contractContextLabel: options.contractContextLabel }),
-    ...(options.preContractContextLabel === undefined
-      ? {}
-      : { preContractContextLabel: options.preContractContextLabel }),
-    ...(options.domainContextLabel === undefined
-      ? {}
-      : { domainContextLabel: options.domainContextLabel }),
   });
 
   return { draft: assembled.draft, issues: [...issues, ...assembled.issues] };

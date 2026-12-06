@@ -112,6 +112,7 @@ describe('detectStoryDrift', () => {
       type: 'entity',
       id: '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634',
       key: 'party.new',
+      contextRef: '2da449be-a588-5bae-a003-e992e75c00de',
       name: 'New Party',
       label: '新参与方',
       category: 'participant',

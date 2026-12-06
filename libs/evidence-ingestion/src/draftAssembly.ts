@@ -35,7 +35,17 @@ export interface DraftRow {
   thing?: string;
 }
 
-export interface AssembleOptions {
+export interface DraftOwnershipOptions {
+  partyDomainContextLabel?: string;
+  /** Map contextual labels to a shared player, or let the reader infer it. */
+  resolvePlayer?: (
+    partyLabel: string,
+  ) =>
+    | Pick<DraftParticipant, 'id' | 'name' | 'label' | 'contextRef'>
+    | undefined;
+}
+
+export interface AssembleOptions extends DraftOwnershipOptions {
   modelName: string;
   source: IngestionSourceKind;
   description?: string;
@@ -54,14 +64,14 @@ const BREACH_KEYWORDS = ['违约', '退款', '退货', '补偿', '赔付', '罚�
 
 /** Job words a party name carries but the side of the contract does not. */
 const ROLE_WORDS =
-  /代表|专员|经理|主管|财务|采购员|销售|库管|顾问|负责人|人员|员|岗|部门/g;
+  /(?:代表|专员|经理|主管|财务|采购员|销售|库管|顾问|负责人|人员|岗|部门)+$/u;
 
 /** Bits of a party name that reveal which side of the contract it is on. */
 const FIRST_SIDE = /甲方|买方|采购|需求|客户|读者|发包|委托|订阅方/;
 const SECOND_SIDE = /乙方|卖方|供应|销售|平台|承运|承包|受托|服务方/;
 
 const stripRoleWord = (label: string): string =>
-  label.replaceAll(ROLE_WORDS, '').trim();
+  label.trim().replace(ROLE_WORDS, '').trim();
 
 /** Reads the evidence kind out of the document's own name when no type is given. */
 export const inferEvidenceKind = (label: string): EvidenceKind => {
@@ -91,6 +101,9 @@ export const inferContractSide = (
   partyLabel: string,
   sideLabels: readonly string[],
 ): number | undefined => {
+  const exact = sideLabels.indexOf(partyLabel);
+  if (exact >= 0) return exact;
+
   const stripped = stripRoleWord(partyLabel);
 
   const byName = sideLabels.findIndex((sideLabel) => {
@@ -142,18 +155,9 @@ const snippetOf = (
 });
 
 /**
- * Turns business steps into a draft, and is the one place the method's three
- * structural readings are made.
- *
- * - inquiries and proposals belong to a channel with its own Party Roles;
- * - a confirmation is paired with the request it answers, in order;
- * - the contract keeps exactly two Party Roles, and every other party plays one
- *   of them. That last reading is what lets 甲方财务 and 乙方财务 sign different
- *   documents without inventing roles the contract cannot bind.
- *
- * A gap is reported, never repaired: an unpaired confirmation, an unconfirmed
- * request and a party whose side is unclear all become issues for the review
- * panel.
+ * Read each context's Party Roles, resolve the parties that play them across
+ * contexts, and register each player and thing in its owning Domain Context.
+ * Pair each confirmation with the request it answers in the same context.
  */
 export const assembleDraftFromRows = (
   rows: readonly DraftRow[],
@@ -208,7 +212,6 @@ export const assembleDraftFromRows = (
 
   const takenEvidenceIds = new Set<string>();
   const takenRoleIds = new Set<string>();
-  const takenPartyIds = new Set<string>();
   const takenThingIds = new Set<string>();
 
   const sides: DraftRole[] = sideLabels.map((label) => {
@@ -226,46 +229,14 @@ export const assembleDraftFromRows = (
       contextRef: contractContext.id,
     };
   });
-  const partyByLabel = new Map<string, DraftParticipant>();
   const channelRoles = new Map<string, DraftRole>();
   const thingByLabel = new Map<string, DraftThing>();
-  const played = new Set<string>();
-
-  const partyFor = (partyLabel: string): DraftParticipant => {
-    const existing = partyByLabel.get(partyLabel);
-
-    if (existing !== undefined) {
-      return existing;
-    }
-
-    const id = uniqueId('party', partyLabel, takenPartyIds);
-    const participant: DraftParticipant = {
-      id,
-      name: draftEntityName(id),
-      label: partyLabel,
-      kind: 'party',
-    };
-    partyByLabel.set(partyLabel, participant);
-    draft.participants.push(participant);
-
-    return participant;
-  };
+  const playerBindings = new Map<string, Set<DraftRole>>();
 
   const bindPlayer = (partyLabel: string, role: DraftRole): DraftRole => {
-    const participant = partyFor(partyLabel);
-    const relationshipId = `relation.${participant.id}-plays-${role.id}`;
-
-    if (!played.has(relationshipId)) {
-      played.add(relationshipId);
-      draft.relationships.push({
-        id: relationshipId,
-        kind: 'plays_role',
-        sourceRef: participant.id,
-        targetRef: role.id,
-        label: `${partyLabel}扮演${role.label}的角色`,
-      });
-    }
-
+    const roles = playerBindings.get(partyLabel) ?? new Set<DraftRole>();
+    roles.add(role);
+    playerBindings.set(partyLabel, roles);
     return role;
   };
 
@@ -492,15 +463,111 @@ export const assembleDraftFromRows = (
     draft.contexts.push(preContractContext);
   }
 
-  if (draft.things.length > 0) {
-    domainContext.rootRefs = draft.things.map((thing) => thing.id);
-    draft.contexts.push(domainContext);
-  }
-
   if (contractEvidences.length > 0) {
     draft.contexts.unshift(contractContext);
     draft.roles.unshift(...sides);
   }
+
+  const partyDomain: DraftContext =
+    options.partyDomainContextLabel === undefined
+      ? domainContext
+      : {
+          id: 'context.party-domain',
+          name: 'Business Participants',
+          label: options.partyDomainContextLabel,
+          kind: 'domain',
+        };
+  const domains = new Map(
+    [domainContext, partyDomain].map((owner) => [owner.id, owner]),
+  );
+  const playersById = new Map<string, DraftParticipant>();
+  const inferredPlayers = new Map<string, DraftParticipant>();
+  const resolvedByLabel = new Map(
+    [...playerBindings.keys()].map((label) => [
+      label,
+      options.resolvePlayer?.(label),
+    ]),
+  );
+  const takenPartyIds = new Set(
+    [...resolvedByLabel.values()].flatMap((player) =>
+      player ? [player.id] : [],
+    ),
+  );
+  const played = new Set<string>();
+  for (const [partyLabel, roles] of playerBindings) {
+    const resolved = resolvedByLabel.get(partyLabel);
+    const label = stripRoleWord(partyLabel) || partyLabel;
+    let participant =
+      resolved === undefined
+        ? inferredPlayers.get(label)
+        : playersById.get(resolved.id);
+    if (participant === undefined) {
+      if (resolved === undefined) {
+        const id = uniqueId('party', label, takenPartyIds);
+        participant = {
+          id,
+          name: draftEntityName(id),
+          label,
+          kind: 'party',
+          contextRef: partyDomain.id,
+        };
+        inferredPlayers.set(label, participant);
+      } else {
+        if (
+          !resolved.contextRef.trim() ||
+          resolved.contextRef === contractContext.id ||
+          resolved.contextRef === preContractContext.id
+        ) {
+          issues.push(
+            `参与方「${resolved.label}」没有可落地的领域上下文，已跳过。`,
+          );
+          continue;
+        }
+        participant = { ...resolved, kind: 'party' };
+        if (!domains.has(participant.contextRef)) {
+          domains.set(participant.contextRef, {
+            id: participant.contextRef,
+            name: draftEntityName(participant.contextRef),
+            label: participant.label,
+            kind: 'domain',
+          });
+        }
+      }
+      playersById.set(participant.id, participant);
+      draft.participants.push(participant);
+    } else if (
+      resolved !== undefined &&
+      participant.contextRef !== resolved.contextRef
+    ) {
+      issues.push(
+        `参与方「${resolved.label}」的领域上下文不一致，已跳过「${partyLabel}」的角色绑定。`,
+      );
+      continue;
+    }
+    for (const role of roles) {
+      const relationshipId = `relation.${participant.id}-plays-${role.id}`;
+      if (played.has(relationshipId)) continue;
+      played.add(relationshipId);
+      draft.relationships.push({
+        id: relationshipId,
+        kind: 'plays_role',
+        sourceRef: participant.id,
+        targetRef: role.id,
+        label: `${participant.label}扮演${role.label}的角色`,
+      });
+    }
+  }
+
+  for (const participant of draft.participants) {
+    const owner = domains.get(participant.contextRef)!;
+    (owner.rootRefs ??= []).push(participant.id);
+  }
+  if (draft.things.length > 0) {
+    (domainContext.rootRefs ??= []).push(...draft.things.map(({ id }) => id));
+  }
+  draft.contexts.push(
+    ...[...domains.values()].filter((owner) => owner.rootRefs?.length),
+  );
 
   for (const pair of draft.fulfillmentPairs) {
     if (contractId !== undefined) {

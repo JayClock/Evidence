@@ -129,6 +129,7 @@ describe('expandContextRoleOperator', () => {
       kind: 'party',
       id: 'b1a389a4-7ee9-55e5-a173-a9d69ec7ba68',
       key: 'context.wallet.party-b',
+      contextRef: '2da449be-a588-5bae-a003-e992e75c00de',
       name: 'Existing',
       label: '既有经办人',
     });

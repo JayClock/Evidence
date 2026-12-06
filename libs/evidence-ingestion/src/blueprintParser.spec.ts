@@ -45,6 +45,80 @@ describe('reading the service-blueprint variant', () => {
     );
   });
 
+  it('reuses parties across contexts and registers them as domain roots', () => {
+    const result = parseBlueprint(BLUEPRINT, {
+      partyDomainContextLabel: '采购主体',
+    });
+    if (!result.success) throw new Error(result.error);
+    const { participants, contexts, roles, relationships, things } =
+      result.draft;
+    expect(participants.map(({ label }) => label)).toEqual(['甲方', '乙方']);
+    expect(contexts).toContainEqual(
+      expect.objectContaining({
+        id: 'context.party-domain',
+        label: '采购主体',
+        rootRefs: participants.map(({ id }) => id),
+      }),
+    );
+    expect(
+      participants.every(
+        ({ contextRef }) => contextRef === 'context.party-domain',
+      ),
+    ).toBe(true);
+    expect(contexts).toContainEqual(
+      expect.objectContaining({
+        id: 'context.domain',
+        rootRefs: things.map(({ id }) => id),
+      }),
+    );
+    for (const party of participants) {
+      const played = relationships.filter(
+        ({ sourceRef, kind }) =>
+          sourceRef === party.id && kind === 'plays_role',
+      );
+      expect(played).toHaveLength(2);
+      expect(
+        new Set(
+          roles
+            .filter(({ id }) =>
+              played.some(({ targetRef }) => targetRef === id),
+            )
+            .map(({ contextRef }) => contextRef),
+        ),
+      ).toEqual(new Set(['context.contract', 'context.pre-contract']));
+    }
+  });
+
+  it('uses explicit player identities and their domain contexts', () => {
+    const user = {
+      id: 'party.customer',
+      name: 'Customer',
+      label: '客户',
+      contextRef: 'context.customer-accounts',
+    };
+    const result = parseBlueprint(BLUEPRINT, {
+      resolvePlayer: (label) => (label.startsWith('甲方') ? user : undefined),
+    });
+    if (!result.success) throw new Error(result.error);
+    expect(result.draft.participants).toContainEqual({
+      ...user,
+      kind: 'party',
+    });
+    expect(result.draft.contexts).toContainEqual(
+      expect.objectContaining({
+        id: user.contextRef,
+        kind: 'domain',
+        rootRefs: [user.id],
+      }),
+    );
+    expect(
+      result.draft.relationships.filter(
+        ({ sourceRef }) => sourceRef === user.id,
+      ),
+    ).toHaveLength(2);
+    expect(result.draft.participants).toHaveLength(2);
+  });
+
   it('pairs a confirmation with the request it answers', () => {
     const result = parseBlueprint(BLUEPRINT);
 

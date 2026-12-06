@@ -85,6 +85,7 @@ describe('lifecycleStageOf', () => {
         type: 'entity',
         id: 'bab41fd4-d764-53a0-a8a0-5c0daca7879c',
         key: 'participant.buyer',
+        contextRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
         category: 'participant',
         kind: 'party',
         name: 'Buyer',

@@ -138,15 +138,11 @@ export const compileIngestionDraft = (
   const writableContext = new Set(contextsById.keys());
   const rolesById = new Map(draft.roles.map((role) => [role.id, role]));
   const writableRole = new Set(draft.roles.map((role) => role.id));
-  const writableDomainParticipant = new Set([
-    ...draft.things.map((thing) => thing.id),
-    ...draft.participants
-      .filter(
-        (participant) =>
-          participant.contextRef !== undefined || participant.kind === 'thing',
-      )
-      .map((participant) => participant.id),
-  ]);
+  const domainParticipants = [...draft.things, ...draft.participants];
+  const domainParticipantOwners = new Map(
+    domainParticipants.map(({ id, contextRef }) => [id, contextRef]),
+  );
+  const writableDomainParticipant = new Set(domainParticipantOwners.keys());
   const writableEvidence = new Set(
     draft.evidences.map((evidence) => evidence.id),
   );
@@ -195,13 +191,14 @@ export const compileIngestionDraft = (
       roots.length > 0 &&
       roots.every((rootRef) =>
         context.kind === 'domain'
-          ? writableDomainParticipant.has(rootRef)
+          ? writableDomainParticipant.has(rootRef) &&
+            domainParticipantOwners.get(rootRef) === context.id
           : writableEvidence.has(rootRef),
       )
     );
   };
 
-  for (let pass = 0; pass < 8; pass += 1) {
+  for (;;) {
     const before = dropped.size;
 
     for (const context of draft.contexts) {
@@ -264,7 +261,7 @@ export const compileIngestionDraft = (
         writableDomainParticipant.delete(participant.id);
         drop(
           participant.id,
-          `标的物「${participant.label}」没有可落地的领域上下文，已跳过。`,
+          `${participant.kind === 'party' ? '参与方' : '标的物'}「${participant.label}」没有可落地的领域上下文，已跳过。`,
         );
       }
     }
@@ -412,17 +409,11 @@ export const compileIngestionDraft = (
 
   for (const participant of draft.participants) {
     const id = idOf(participant.id);
-    const contextRef =
-      participant.contextRef === undefined
-        ? undefined
-        : idOf(participant.contextRef);
-
-    if (id === undefined) {
-      continue;
-    }
+    const contextRef = idOf(participant.contextRef);
 
     if (
-      (participant.kind === 'thing' || participant.contextRef !== undefined) &&
+      id === undefined ||
+      contextRef === undefined ||
       !writableDomainParticipant.has(participant.id)
     ) {
       continue;
@@ -436,7 +427,7 @@ export const compileIngestionDraft = (
       kind: participant.kind,
       name: draftEntityName(keyOf(participant.id), participant.name),
       label: participant.label,
-      ...(contextRef === undefined ? {} : { contextRef }),
+      contextRef,
       ...(participant.provenance === undefined
         ? {}
         : { sourceSnippet: participant.provenance }),

@@ -9,7 +9,7 @@ import {
 import { analyzeTraceability } from '../validation/traceability.js';
 import { bindKeyDataSourceMutator } from './fieldSource.js';
 
-const withPublisher = (contextRef?: string) => {
+const withPublisher = (contextRef = 'e0d0675e-06b3-5915-af89-0107287723fe') => {
   const document = createProcurementModel();
   document.entities.push({
     type: 'entity',

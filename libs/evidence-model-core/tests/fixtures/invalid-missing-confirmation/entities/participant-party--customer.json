@@ -5,5 +5,6 @@
   "kind": "party",
   "name": "Customer",
   "label": "客户",
-  "key": "party.customer"
+  "key": "party.customer",
+  "contextRef": "c9b10ed5-47eb-5045-bdf7-2c93e0a08f48"
 }

@@ -206,15 +206,6 @@ it.each([
       },
       {
         type: 'entity',
-        category: 'participant',
-        kind: 'party',
-        id: '38780897-1c9a-5748-a26c-abc0745a6d3e',
-        key: 'party.reader',
-        name: 'Reader',
-        label: '读者',
-      },
-      {
-        type: 'entity',
         category: 'evidence',
         kind,
         id: evidenceRef,

@@ -130,8 +130,8 @@ describe('reading a large model’s reply', () => {
 {
   "modelName": "云服务采购",
   "source": "contract",
-  "contexts": [{ "id": "context.contract", "name": "Procurement", "label": "采购协议上下文", "kind": "contract", "rootRefs": ["contract.cloud"] }],
-  "participants": [{ "id": "party.buyer", "name": "Purchaser", "label": "甲方采购方", "kind": "party" }],
+  "contexts": [{ "id": "context.contract", "name": "Procurement", "label": "采购协议上下文", "kind": "contract", "rootRefs": ["contract.cloud"] }, { "id": "context.organization", "name": "Organizations", "label": "采购主体", "kind": "domain", "rootRefs": ["party.buyer"] }],
+  "participants": [{ "id": "party.buyer", "name": "Purchaser", "label": "甲方采购方", "kind": "party", "contextRef": "context.organization" }],
   "roles": [{ "id": "role.buyer", "name": "Buyer", "label": "买方", "kind": "party", "contextRef": "context.contract" }],
   "things": [],
   "evidences": [

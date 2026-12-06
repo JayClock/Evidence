@@ -14,7 +14,6 @@ import {
 import type { RelationshipAST } from '../model/relationship.js';
 import { validateAttributeSource } from './validateAttributeSource.js';
 import { validateAttributes } from './validateAttribute.js';
-import { isDomainParticipant } from '../queries/domainParticipant.js';
 import { checkEvidencePlacement } from './validateEvidence.js';
 import {
   addIssue,
@@ -89,8 +88,7 @@ function collectPlacementIssues(
       : entities.get(entity.contextRef);
   const context = isContextEntity(owner) ? owner : undefined;
   const needsContext =
-    entity.category === 'role' ||
-    (entity.category === 'participant' && entity.kind === 'thing');
+    entity.category === 'role' || entity.category === 'participant';
   if (entity.contextRef === undefined) {
     if (needsContext) {
       report(
@@ -124,13 +122,12 @@ function collectPlacementIssues(
       }
       break;
     case 'participant': {
-      const inDomain = isDomainParticipant(entity, entities);
-      if (context !== undefined && !inDomain) {
+      if (context !== undefined && context.kind !== 'domain') {
         if (entity.kind === 'party') {
           report(
             'entity.participantParty.contextKind',
             ['contextRef'],
-            'A Participant Party with contextRef must belong to a Domain Context.',
+            'Participant Party must belong to a Domain Context.',
           );
         } else {
           report(

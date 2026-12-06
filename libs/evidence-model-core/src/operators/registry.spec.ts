@@ -111,6 +111,7 @@ describe('atomic model operator registry', () => {
         kind: 'party',
         id: '29e1e428-6f27-528b-aae3-1a265da04a74',
         key: 'context.role-transport.party-a',
+        contextRef: '2da449be-a588-5bae-a003-e992e75c00de',
         name: 'Existing object',
         label: '既有对象',
       },

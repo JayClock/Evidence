@@ -330,23 +330,36 @@ it('links a document number only to an unambiguous preceding business document',
 it('keeps calculated and carried-over values with their modeled provenance', () => {
   const model = modelFixture();
   const supplierId = 'supplier-profile';
-  model.entities.push({
-    type: 'entity',
-    id: supplierId,
-    key: 'supplier.profile',
-    name: 'Supplier Profile',
-    label: '供应商档案',
-    category: 'participant',
-    kind: 'party',
-    attributes: [
-      {
-        name: 'region',
-        label: '供应区域',
-        meaning: '供应商所在区域',
-        valueType: 'string',
-      },
-    ],
-  });
+  model.entities.push(
+    {
+      type: 'entity',
+      id: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
+      key: 'context.suppliers',
+      category: 'context',
+      kind: 'domain',
+      name: 'Suppliers',
+      label: '供货企业',
+      rootRefs: [supplierId],
+    },
+    {
+      type: 'entity',
+      id: supplierId,
+      key: 'supplier.profile',
+      name: 'Supplier Profile',
+      label: '供应商档案',
+      category: 'participant',
+      kind: 'party',
+      contextRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
+      attributes: [
+        {
+          name: 'region',
+          label: '供应区域',
+          meaning: '供应商所在区域',
+          valueType: 'string',
+        },
+      ],
+    },
+  );
   const entity = model.entities.find(isFulfillmentRequest)!;
   entity.attributes![0]!.derivedByRuleRef = 'rule.total';
   model.rules.push({

@@ -254,17 +254,10 @@
         "properties": { "category": { "const": "participant" } },
         "required": ["category"]
       },
-      "then": { "properties": { "kind": { "enum": ["party", "thing"] } } }
-    },
-    {
-      "if": {
-        "properties": {
-          "category": { "const": "participant" },
-          "kind": { "const": "thing" }
-        },
-        "required": ["category", "kind"]
-      },
-      "then": { "required": ["contextRef"] }
+      "then": {
+        "properties": { "kind": { "enum": ["party", "thing"] } },
+        "required": ["contextRef"]
+      }
     },
     {
       "if": { "required": ["anchorRef"] },

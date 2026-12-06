@@ -9,6 +9,7 @@ import {
   promotion,
 } from '../../tests/support/domainRoutesFixtures.js';
 import { buildDeliveryRoutes } from './routes.js';
+import { resolveEffectiveRoutes } from './routeSelection.js';
 import { buildDeliveryTopology } from './topology.js';
 
 it('projects explicit roots, nested collections and singletons, and internal read-only exposure', () => {
@@ -123,6 +124,7 @@ it('projects explicit roots, nested collections and singletons, and internal rea
   ).toMatchObject({
     rootRefs: [
       'db942500-8b0d-588a-ab91-4faa999c3afe',
+      named('party.sponsor').id,
       'f9f77edc-a057-52f9-a57e-f172bd0d7167',
     ],
     kind: 'domain',
@@ -284,12 +286,25 @@ it('anchors promotion but switches signing and all fulfillment operations to the
     },
   });
   expect(
-    routes.filter(
-      ({ entityRef }) =>
-        namesById.get(entityRef)?.startsWith('role.') ||
-        entityRef === 'f43514dc-53f7-55c4-a176-d4ebe3320458',
+    routes.filter(({ entityRef }) =>
+      namesById.get(entityRef)?.startsWith('role.'),
     ),
   ).toEqual([]);
+  expect(
+    routes.filter(({ entityRef }) => entityRef === named('party.sponsor').id),
+  ).toEqual([
+    expect.objectContaining({ method: 'GET', path: '/sponsors' }),
+    expect.objectContaining({ method: 'GET', path: '/sponsors/{sponsorId}' }),
+  ]);
+  const selection = resolveEffectiveRoutes(document, routes);
+  expect(
+    selection.candidateRoutes.filter(
+      ({ route }) => route.entityRef === named('party.sponsor').id,
+    ),
+  ).toEqual([
+    expect.objectContaining({ locked: false, selected: false }),
+    expect.objectContaining({ locked: false, selected: false }),
+  ]);
   expect(
     new Set(
       routes

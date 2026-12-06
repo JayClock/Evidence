@@ -110,18 +110,13 @@ describe('fulfillment topology', () => {
           (c) => c.worldBox.y > Math.max(rectBottom(main), rectBottom(bank)),
         ),
       ).toBe(true);
-      const top = node('53399625-f37d-5aaf-a4fe-01ff55635f6c');
-      const bottom = node('5c25be2a-e787-564d-98e0-cbc6ad654b6a');
-      expect(rectBottom(top)).toBeLessThan(main.y);
-      expect(bottom.y).toBeGreaterThan(rectBottom(main));
-      expect(rectCenter(bottom).x).toBe(
-        rectCenter(node('cc200709-d1f7-567e-b2c6-1f37e64be6fe')).x,
-      );
-      expect(rectCenter(top).x).toBe(
-        (rectCenter(node('b56e5141-d902-5a05-a3f8-c809ad9b0c88')).x +
-          rectCenter(node('2acaf861-6307-539c-983a-3c7704345c3a')).x) /
-          2,
-      );
+      const catalog = context('bf0d3c5d-1f1b-539e-b0e9-6a54e9983fc5');
+      for (const id of [
+        '53399625-f37d-5aaf-a4fe-01ff55635f6c',
+        '5c25be2a-e787-564d-98e0-cbc6ad654b6a',
+      ]) {
+        expect(rectContainsRect(catalog, node(id))).toBe(true);
+      }
       for (const [id, side] of [
         ['96254122-7a47-55f3-988a-ea59058a9ef8', 'right'],
         ['2948f16a-e867-5918-8953-f33479fd795e', 'left'],

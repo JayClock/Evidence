@@ -123,6 +123,7 @@ describe('business card summaries', () => {
       type: 'entity',
       id: '4bc01c2e-8eb0-5d0d-a1ba-2cba03019aa0',
       key: 'participant.supplier-agent',
+      contextRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
       category: 'participant',
       kind: 'party',
       name: 'Supplier Agent',

@@ -15,7 +15,7 @@ describe('canonical model digest', () => {
   it('pins a complete model digest and ignores object key order', () => {
     const model = createProcurementModel();
     expect(digestOf(model)).toBe(
-      'sha256:1f54d831082179662027365fb1e2afbddfa556f5d3e27309379a6c69519b282b',
+      'sha256:1daa205f2affaa1f09931cd970f049d5118c0c9b58c1491338eab54aa38c57b1',
     );
     expect(digestOf({ z: model, a: 1 })).toBe(digestOf({ a: 1, z: model }));
   });

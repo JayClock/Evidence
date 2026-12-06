@@ -192,11 +192,11 @@ export const EvidenceEntitySchema = EntityBaseSchema.extend({
   ),
 }).strict();
 
-/** Things require a Domain Context; a Party without one is global. */
+/** Every Participant (Party or Thing) belongs to a Domain Context. */
 export const ParticipantEntitySchema = EntityBaseSchema.extend({
   category: z.literal('participant'),
   kind: ParticipantKindSchema,
-  contextRef: EntityIdSchema.optional(),
+  contextRef: EntityIdSchema,
 }).strict();
 
 export const RoleEntitySchema = EntityBaseSchema.extend({

@@ -59,11 +59,6 @@ const ineligibleParticipants: ParticipantEntityAST[] = [
   },
   {
     ...participant,
-    id: '466e7046-a121-5b42-a803-9d67b4baa339',
-    contextRef: undefined,
-  },
-  {
-    ...participant,
     id: 'cc81f5df-e73f-5757-a838-b530bfea21f4',
     contextRef: '498d5625-03bb-50fd-a2b8-e24eceada4a0',
   },

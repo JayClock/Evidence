@@ -104,6 +104,8 @@ describe('useMcpBridge', () => {
     expect(result.document.entities.map((entity) => entity.id)).toEqual([
       'c972e527-0f1b-5bbd-a650-05566aeecf0b',
       '5afa0590-beb3-53e9-a423-4578e2f61936',
+      'bab41fd4-d764-53a0-a8a0-5c0daca7879c',
+      '0ed8853d-b4f8-5770-ae29-f472dc7e7ef6',
     ]);
   });
 

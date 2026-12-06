@@ -84,6 +84,7 @@ export const createDesktopFixture = (): DomainModelDocument => ({
       kind: 'party',
       name: 'Buyer Org',
       label: '采购方企业',
+      contextRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
     },
     {
       type: 'entity',
@@ -93,6 +94,7 @@ export const createDesktopFixture = (): DomainModelDocument => ({
       kind: 'party',
       name: 'Supplier Org',
       label: '供应方企业',
+      contextRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
     },
     {
       type: 'entity',

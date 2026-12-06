@@ -55,9 +55,9 @@ export interface DraftParticipant {
   id: string;
   name: string;
   label: string;
-  /** A Thing requires a Domain Context; a Party may be global. */
   kind: 'party' | 'thing';
-  contextRef?: string;
+  /** Domain Context that owns this participant. */
+  contextRef: string;
   provenance?: ProvenanceSnippet;
 }
 
@@ -77,7 +77,7 @@ export interface DraftThing {
   name: string;
   label: string;
   meaning?: string;
-  /** Domain context the thing belongs to; defaults to a generated one. */
+  /** Domain Context that owns this thing, checked during compilation. */
   contextRef?: string;
   provenance?: ProvenanceSnippet;
 }

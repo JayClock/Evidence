@@ -94,7 +94,8 @@
       "kind": "party",
       "name": "Subscriber",
       "label": "订阅用户",
-      "key": "party.reader"
+      "key": "party.reader",
+      "contextRef": "4046a6f9-bbff-5ee7-b38c-e1fdce5ab945"
     },
     {
       "type": "entity",
@@ -103,7 +104,8 @@
       "kind": "party",
       "name": "Column Editor",
       "label": "专栏编辑",
-      "key": "party.publisher-editor"
+      "key": "party.publisher-editor",
+      "contextRef": "347bc208-df62-522e-a7a7-c6bb811d2e41"
     },
     {
       "type": "entity",
@@ -363,7 +365,8 @@
       "kind": "party",
       "name": "Payment Operations Specialist",
       "label": "支付服务商运营",
-      "key": "party.payment-provider-operator"
+      "key": "party.payment-provider-operator",
+      "contextRef": "3f215726-a723-55a8-b5e9-9036873f100e"
     },
     {
       "type": "entity",
@@ -474,6 +477,42 @@
         }
       ],
       "key": "thing.column"
+    },
+    {
+      "type": "entity",
+      "id": "4046a6f9-bbff-5ee7-b38c-e1fdce5ab945",
+      "key": "context.account",
+      "category": "context",
+      "kind": "domain",
+      "name": "User Accounts",
+      "label": "用户账号",
+      "rootRefs": [
+        "489b91be-e5a6-5897-b371-0d7e5928c612"
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "347bc208-df62-522e-a7a7-c6bb811d2e41",
+      "key": "context.publishing",
+      "category": "context",
+      "kind": "domain",
+      "name": "Content Publishing",
+      "label": "内容出版",
+      "rootRefs": [
+        "99cb9de4-859a-54a7-a26c-97b1bffbd2f6"
+      ]
+    },
+    {
+      "type": "entity",
+      "id": "3f215726-a723-55a8-b5e9-9036873f100e",
+      "key": "context.payment-provider",
+      "category": "context",
+      "kind": "domain",
+      "name": "Payment Provider",
+      "label": "支付服务商",
+      "rootRefs": [
+        "1fb45448-c3a1-55d4-8c9f-a956f0cf5146"
+      ]
     }
   ],
   "relationships": [

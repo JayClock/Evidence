@@ -30,7 +30,7 @@ const evidence = (kind: EvidenceEntityAST['kind']): EvidenceEntityAST => ({
 const participant = (
   id: string,
   kind: ParticipantEntityAST['kind'],
-  contextRef?: string,
+  contextRef: string,
 ): ParticipantEntityAST => ({
   ...named,
   id,
@@ -46,7 +46,7 @@ const confirmation = evidence('fulfillment_confirmation');
 const other = evidence('other_evidence');
 const publisher = participant('13dc0364-ba36-50cb-a3cc-8a207f944d61', 'party', 'c972e527-0f1b-5bbd-a650-05566aeecf0b');
 const thing = participant('thing.offer', 'thing', 'c972e527-0f1b-5bbd-a650-05566aeecf0b');
-const globalParty = participant('party.agent', 'party');
+const nonDomainParty = participant('party.agent', 'party', '05310dfc-5ec1-5b30-a90f-da60ce735658');
 const nonDomainThing = participant('thing.orphan', 'thing', '05310dfc-5ec1-5b30-a90f-da60ce735658');
 const items: EntityAST[] = [
   contract,
@@ -55,7 +55,7 @@ const items: EntityAST[] = [
   other,
   publisher,
   thing,
-  globalParty,
+  nonDomainParty,
   nonDomainThing,
   { ...named, id: 'c972e527-0f1b-5bbd-a650-05566aeecf0b', key: 'context.domain', category: 'context', kind: 'domain' },
   { ...named, id: '05310dfc-5ec1-5b30-a90f-da60ce735658', key: 'context.contract', category: 'context', kind: 'contract' },
@@ -95,7 +95,7 @@ it.each([
   ],
   [
     confirmation,
-    reference('domain-source', globalParty),
+    reference('domain-source', nonDomainParty),
     'not a valid domain-source provider',
   ],
   [

@@ -23,6 +23,7 @@ const participant = (
   type: 'entity',
   key,
   category: 'participant',
+  contextRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
   kind: 'party',
   name,
   label,

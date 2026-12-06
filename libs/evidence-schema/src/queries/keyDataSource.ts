@@ -96,9 +96,7 @@ export const isKeyDataResolved = (kind: KeyDataSourceKind): boolean =>
  * inspector, the ledger and the sensors agree.
  */
 export const classifyKeyDataSource = (
-  entity: Pick<EntityAST, 'category' | 'kind'> & {
-    readonly contextRef?: string;
-  },
+  entity: Pick<EntityAST, 'category' | 'kind'>,
   attribute: Pick<
     AttributeAST,
     'name' | 'derivedByRuleRef' | 'source' | 'timeRole'
@@ -114,11 +112,7 @@ export const classifyKeyDataSource = (
     return 'contract-term';
   }
 
-  // A placed participant (or any Thing) in a valid AST has a Domain owner.
-  if (
-    entity.category === 'participant' &&
-    (entity.kind === 'thing' || entity.contextRef !== undefined)
-  ) {
+  if (entity.category === 'participant') {
     return 'domain-source';
   }
 

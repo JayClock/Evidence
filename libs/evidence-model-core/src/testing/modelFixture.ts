@@ -67,6 +67,7 @@ const party = (
   key,
   category: 'participant',
   kind: 'party',
+  contextRef: '2da449be-a588-5bae-a003-e992e75c00de',
   name,
   label,
 });

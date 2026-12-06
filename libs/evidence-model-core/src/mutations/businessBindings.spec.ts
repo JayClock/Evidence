@@ -113,6 +113,7 @@ const fixture = (): EntityAST[] => [
     kind: 'party',
     id: '6d883862-990a-5d25-a119-dd0e9f740605',
     key: 'party.buyer',
+    contextRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
     name: 'Purchaser',
     label: '采购商',
   },

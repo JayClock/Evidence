@@ -5,5 +5,6 @@
   "kind": "party",
   "name": "Sales Representative",
   "label": "乙方销售",
-  "key": "party.seller-sales"
+  "key": "party.seller-sales",
+  "contextRef": "f1ce3090-1166-55d6-ab37-36bcecda11bd"
 }

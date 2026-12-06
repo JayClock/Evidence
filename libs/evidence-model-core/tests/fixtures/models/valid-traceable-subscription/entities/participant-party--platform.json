@@ -5,5 +5,6 @@
   "kind": "party",
   "name": "Content Platform Operator",
   "label": "内容平台运营方",
-  "key": "party.platform"
+  "key": "party.platform",
+  "contextRef": "e1a5b7f7-6f7a-5fd6-b3e6-87641c3a971a"
 }

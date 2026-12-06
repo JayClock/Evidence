@@ -341,6 +341,7 @@ describe('shared model tool registry', () => {
         kind: 'party',
         id: '6d883862-990a-5d25-a119-dd0e9f740605',
         key: 'party.buyer',
+        contextRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
         name: 'Buyer',
         label: '买家',
       },
@@ -602,15 +603,28 @@ describe('shared model tool registry', () => {
 
   it('does not write a partially invalid batch or overwrite a stale host snapshot', async () => {
     const document = createEmptyDomainModel();
-    document.entities.push({
-      type: 'entity',
-      category: 'participant',
-      kind: 'party',
-      id: 'ff3ebc1f-7233-5868-af8b-e3a4276e9569',
-      key: 'party.existing',
-      name: 'Existing Participant',
-      label: '既有参与方',
-    });
+    document.entities.push(
+      {
+        type: 'entity',
+        category: 'context',
+        kind: 'domain',
+        id: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
+        key: 'context.organization',
+        name: 'Business Organizations',
+        label: '业务主体',
+        rootRefs: ['ff3ebc1f-7233-5868-af8b-e3a4276e9569'],
+      },
+      {
+        type: 'entity',
+        category: 'participant',
+        kind: 'party',
+        id: 'ff3ebc1f-7233-5868-af8b-e3a4276e9569',
+        key: 'party.existing',
+        contextRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
+        name: 'Existing Participant',
+        label: '既有参与方',
+      },
+    );
     const { tool, session, applyModelPatch } = setup(document);
     const refused = await tool('batch_add_evidence_stubs').run({
       evidences: [payment, payment],
@@ -633,6 +647,7 @@ describe('shared model tool registry', () => {
     });
     expect(rejected.isError).toBe(true);
     expect(session.getDocument().entities.map(({ label }) => label)).toEqual([
+      '业务主体',
       '手工修改',
     ]);
   });

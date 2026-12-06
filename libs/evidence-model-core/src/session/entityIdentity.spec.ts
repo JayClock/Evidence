@@ -18,6 +18,7 @@ import { modelSourcePaths } from '../adapters/modelSourceFiles.js';
 const existing = '01234567-89ab-5123-89ab-cdef01234567';
 const first = '12345678-0000-4000-8000-000000000000';
 const second = '23456789-0000-4000-8000-000000000000';
+const organization = '62a1309c-adf6-514f-aa2d-63d850d2eb36';
 const party = (key: string) => ({
   type: 'entity' as const,
   category: 'participant' as const,
@@ -25,10 +26,23 @@ const party = (key: string) => ({
   key,
   name: 'Customer',
   label: '客户',
+  contextRef: organization,
 });
 const model = () => ({
   ...createEmptyDomainModel(),
-  entities: [{ ...party('party.customer'), id: existing }],
+  entities: [
+    { ...party('party.customer'), id: existing },
+    {
+      type: 'entity' as const,
+      category: 'context' as const,
+      kind: 'domain' as const,
+      id: organization,
+      key: 'context.organization',
+      name: 'Business Organizations',
+      label: '业务主体',
+      rootRefs: [existing],
+    },
+  ],
 });
 
 const createCommand = {
@@ -235,7 +249,10 @@ describe('raw patch protection for rules and attributes', () => {
         path: '',
         value: {
           ...document,
-          entities: [{ ...document.entities[0], attributes: [] }],
+          entities: [
+            { ...document.entities[0], attributes: [] },
+            ...document.entities.slice(1),
+          ],
         },
       },
       'update_attribute',

@@ -94,7 +94,8 @@
       "kind": "party",
       "name": "Client Contact",
       "label": "客户对接人",
-      "key": "party.client-contact"
+      "key": "party.client-contact",
+      "contextRef": "c05bfe17-4492-5aca-98fd-a5d528102150"
     },
     {
       "type": "entity",
@@ -103,7 +104,8 @@
       "kind": "party",
       "name": "Service Lead",
       "label": "服务负责人",
-      "key": "party.provider-owner"
+      "key": "party.provider-owner",
+      "contextRef": "c05bfe17-4492-5aca-98fd-a5d528102150"
     },
     {
       "type": "entity",
@@ -322,6 +324,19 @@
         }
       ],
       "key": "thing.service"
+    },
+    {
+      "type": "entity",
+      "id": "c05bfe17-4492-5aca-98fd-a5d528102150",
+      "key": "context.service-organizations",
+      "category": "context",
+      "kind": "domain",
+      "name": "Service Organizations",
+      "label": "服务合作主体",
+      "rootRefs": [
+        "5a19e172-06f2-510e-b495-aae682987338",
+        "934be3fe-a486-550c-a039-38c6bac1338d"
+      ]
     }
   ],
   "relationships": [

@@ -146,16 +146,28 @@ describe('computeFlowHighlight', () => {
   it('highlights an anchored resource and inherited fixtures without numbering them', () => {
     const doc = model();
     const anchorRef = 'house';
-    doc.entities.push({
-      type: 'entity',
-      id: anchorRef,
-      key: 'thing.house',
-      category: 'participant',
-      kind: 'thing',
-
-      name: 'House',
-      label: '房屋',
-    });
+    doc.entities.push(
+      {
+        type: 'entity',
+        category: 'context',
+        kind: 'domain',
+        id: 'cdb856d3-0ada-4a70-8cf9-0602520d35e2',
+        key: 'context.property',
+        name: 'Property Registry',
+        label: '房屋资料',
+        rootRefs: [anchorRef],
+      },
+      {
+        type: 'entity',
+        id: anchorRef,
+        contextRef: 'cdb856d3-0ada-4a70-8cf9-0602520d35e2',
+        key: 'thing.house',
+        category: 'participant',
+        kind: 'thing',
+        name: 'House',
+        label: '房屋',
+      },
+    );
     const request = doc.entities.find((entity) => entity.id === 'request');
     assert(request?.category === 'evidence');
     request.kind = 'rfp';
@@ -534,10 +546,20 @@ describe('applySimulationToFlowHighlight', () => {
     doc.entities.push(
       {
         type: 'entity',
+        category: 'context',
+        kind: 'domain',
+        id: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
+        key: 'context.organization',
+        name: 'Trading Organizations',
+        label: '交易主体',
+      },
+      {
+        type: 'entity',
         category: 'participant',
         kind: 'party',
         id: 'b5cccfe9-f19e-5916-aaf8-2c447f2b717c',
         key: 'firm',
+        contextRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
         name: 'Company',
         label: '公司',
       },
@@ -564,6 +586,7 @@ describe('applySimulationToFlowHighlight', () => {
       kind: 'party',
       id: 'supplier',
       key: 'party.supplier',
+      contextRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
       name: 'Supplier',
       label: '供货公司',
     });

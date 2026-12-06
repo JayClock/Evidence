@@ -5,6 +5,7 @@ import {
 
 import {
   assembleDraftFromRows,
+  type DraftOwnershipOptions,
   type DraftRow,
 } from './draftAssembly.js';
 
@@ -61,7 +62,7 @@ export interface BlueprintIssue {
   message: string;
 }
 
-export interface BlueprintParseOptions {
+export interface BlueprintParseOptions extends DraftOwnershipOptions {
   modelName?: string;
   contractContextLabel?: string;
   preContractContextLabel?: string;
@@ -271,19 +272,11 @@ export const parseBlueprint = (
   }
 
   const assembled = assembleDraftFromRows(rows, {
+    ...options,
     modelName: options.modelName ?? '服务蓝图履约模型',
     source: 'blueprint',
     description:
       '由服务蓝图变种导入：阶段与活动落成凭证，合约前后的边界按合同行切分。',
-    ...(options.contractContextLabel === undefined
-      ? {}
-      : { contractContextLabel: options.contractContextLabel }),
-    ...(options.preContractContextLabel === undefined
-      ? {}
-      : { preContractContextLabel: options.preContractContextLabel }),
-    ...(options.domainContextLabel === undefined
-      ? {}
-      : { domainContextLabel: options.domainContextLabel }),
   });
 
   return {

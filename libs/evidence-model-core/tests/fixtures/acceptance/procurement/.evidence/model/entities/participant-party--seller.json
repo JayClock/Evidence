@@ -5,5 +5,6 @@
   "kind": "party",
   "name": "Seller",
   "label": "卖方",
-  "key": "party.seller"
+  "key": "party.seller",
+  "contextRef": "7808f7bd-8a4a-5ac0-9766-2bf88ac12935"
 }

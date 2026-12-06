@@ -5,5 +5,6 @@
   "kind": "party",
   "name": "Purchasing Agent",
   "label": "甲方采购员",
-  "key": "party.buyer-agent"
+  "key": "party.buyer-agent",
+  "contextRef": "f1ce3090-1166-55d6-ab37-36bcecda11bd"
 }

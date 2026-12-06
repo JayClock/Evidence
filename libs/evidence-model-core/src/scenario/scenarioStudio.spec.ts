@@ -207,7 +207,7 @@ it.each(['basedOn', 'pathParameters'] as const)(
       .filter(isParticipantEntity)
       .find(({ id }) => id === product.id)!;
 
-    delete registeredProduct.contextRef;
+    registeredProduct.contextRef = 'b95b73ab-2230-4aa5-83e8-48b7070fb50d';
     expect(() => evaluateScenario(copied, 'branch')).toThrow(
       "Unknown fixture work object at 'payment#register'",
     );

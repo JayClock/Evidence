@@ -96,6 +96,7 @@ describe('phase 3 control loop', () => {
     const auditor: EntityCreation = {
       type: 'entity',
       key: 'party.auditor',
+      contextRef: 'f1ce3090-1166-55d6-ab37-36bcecda11bd',
       category: 'participant',
       kind: 'party',
       name: 'Auditor',

@@ -64,8 +64,8 @@ describe('entity ledger projection', () => {
     expect(rows).toContainEqual(
       expect.objectContaining({
         category: 'participant',
-        contextId: null,
-        contextLabel: null,
+        contextId: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
+        contextLabel: '商品目录',
       }),
     );
     expect(countLedgerCategories(rows)).toEqual({

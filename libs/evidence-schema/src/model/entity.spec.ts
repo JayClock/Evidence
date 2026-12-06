@@ -93,6 +93,7 @@ const buyerAgent: ParticipantEntityAST = {
   kind: 'party',
   name: 'Purchasing Agent',
   label: '买方采购员',
+  contextRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
 };
 
 describe('entity signatures', () => {

@@ -249,6 +249,7 @@ describe('履约建模法 health advisories', () => {
       kind: 'party',
       id: 'b01ec539-89bb-5fc7-ad16-39f9d13cd446',
       key: 'party.owner',
+      contextRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
       name: 'Owner',
       label: '主体',
     };
@@ -265,6 +266,7 @@ describe('履约建模法 health advisories', () => {
     const entities = [
       contractContext,
       owner,
+      context(party.contextRef, 'domain', [party.id]),
       party,
       contract,
       request,

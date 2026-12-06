@@ -31,7 +31,6 @@ const entities = new Map<string, EntityAST>([
 it.each([
   ['party', 'c972e527-0f1b-5bbd-a650-05566aeecf0b', true],
   ['thing', 'c972e527-0f1b-5bbd-a650-05566aeecf0b', true],
-  ['party', undefined, false],
   ['party', 'ff25865e-e1a6-5c54-a4cc-c05b7753a3de', false],
   ['thing', 'context.missing', false],
 ] as const)(

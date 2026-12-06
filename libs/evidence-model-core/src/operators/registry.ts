@@ -210,7 +210,7 @@ const definitions = [
     name: 'create_entities',
     label: '创建业务对象',
     description:
-      '批量创建业务对象。提供唯一业务键 key，不提供 id。引用只使用已存在对象的 ID。',
+      '批量创建业务对象。提供唯一业务键 key，不提供 id。引用只使用已存在对象的 ID。创建参与方或标的物时，contextRef 必须是所属领域上下文的 ID，缺少所属领域时请先创建。',
     channel: 'dual',
     inputSchema: z
       .object({ entities: z.array(EntityCreationSchema).min(1) })

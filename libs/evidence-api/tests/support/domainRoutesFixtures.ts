@@ -16,7 +16,7 @@ export const identities: Record<string, string> = {
   'contract.contract': '261518d9-9491-57f6-a3ca-768fea4efcc3',
   'contract.order': '677e6d80-e43f-5f90-a616-f7cd63ddb3cb',
   domain: 'cd8f4493-dcc5-5824-a60d-3d2bce78b5c3',
-  'party.anonymous': 'f43514dc-53f7-55c4-a176-d4ebe3320458',
+  'party.sponsor': 'f43514dc-53f7-55c4-a176-d4ebe3320458',
   'party.author': 'db942500-8b0d-588a-ab91-4faa999c3afe',
   'party.producer': '7646390d-2331-5b17-a2b6-842d141a49ef',
   'proposal.adapt': '3330cb4e-0087-5830-ac95-946cdf73c4df',
@@ -84,6 +84,7 @@ export function model(): DomainModelDocument {
       rootRefs: [
         'db942500-8b0d-588a-ab91-4faa999c3afe',
         'f9f77edc-a057-52f9-a57e-f172bd0d7167',
+        'f43514dc-53f7-55c4-a176-d4ebe3320458',
       ],
     },
     {
@@ -108,7 +109,12 @@ export function model(): DomainModelDocument {
         },
       ],
     },
-    { ...named('party.anonymous'), category: 'participant', kind: 'party' },
+    {
+      ...named('party.sponsor'),
+      category: 'participant',
+      kind: 'party',
+      contextRef: 'cd8f4493-dcc5-5824-a60d-3d2bce78b5c3',
+    },
     {
       ...named('thing.column'),
       category: 'participant',
@@ -314,7 +320,12 @@ export const proposalRef = 'ce87f324-19f5-5cc3-a9a7-ecb41e8abfbe';
 export function adaptation(anchorRef: string, max?: 1 | 'many') {
   const document = createEmptyDomainModel();
   document.entities.push(
-    { ...named('context.catalog'), category: 'context', kind: 'domain' },
+    {
+      ...named('context.catalog'),
+      category: 'context',
+      kind: 'domain',
+      rootRefs: [anchorRef],
+    },
     {
       ...named(byId.get(anchorRef)!),
       category: 'participant',
@@ -345,6 +356,7 @@ export function adaptation(anchorRef: string, max?: 1 | 'many') {
     },
     {
       ...named('party.producer'),
+      contextRef: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
       category: 'participant',
       kind: 'party',
     },

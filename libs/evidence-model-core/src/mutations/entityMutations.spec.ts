@@ -529,7 +529,7 @@ describe('structural entity edits', () => {
     expect(strictValidateDomainModel(document).issues).toEqual([]);
   });
 
-  it('keeps a party in its Domain Context while a story uses it as a seed', () => {
+  it('rejects clearing a party’s Domain Context while a story uses it as a seed', () => {
     const document = base();
     const id = '01000013-0000-5000-8000-000000000000';
     createEntityMutator(document, {
@@ -548,11 +548,10 @@ describe('structural entity edits', () => {
     });
     expect(strictValidateDomainModel(document).issues).toEqual([]);
     const before = structuredClone(document);
-    const error = expectCode(
+    expectCode(
       () => updateEntityMutator(document, id, { contextRef: undefined }),
-      'entity.referenced',
+      'entity.contextRef.missing',
     );
-    expect(error.message).toContain('service#create');
     expect(document).toEqual(before);
   });
 });
