@@ -17,7 +17,6 @@ WASM URL. After initialization, `computeFulfillmentLayout` remains synchronous.
 
 | Module       | Responsibility                                                                  |
 | ------------ | ------------------------------------------------------------------------------- |
-| `ruler/`     | 1-2-5 step ladder and grid-aligned major/minor ticks for both axes.             |
 | `engine/`    | Turns a `DomainGraph` into placed Contexts, fulfillment pairs, nodes and edges. |
 | `selection/` | Fulfillment chain and neighbourhood highlights, plus Context scoping.           |
 

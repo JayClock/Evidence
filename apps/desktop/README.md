@@ -182,7 +182,7 @@ Renderer behavior is shared through Nx libraries:
 | ---------------------------------------- | ---------------------------------------------------------------------------- |
 | documents, undo, commands                | `@evidence-poc/evidence-model-core` (universal)                              |
 | IPC DTOs and channel constants           | `@evidence-poc/desktop-contracts`                                            |
-| layout, viewport, rulers                 | `@evidence-poc/evidence-canvas-interaction`                                  |
+| layout, viewport                         | `@evidence-poc/evidence-canvas-interaction`                                  |
 | canvas and inspector UI                  | `@evidence-poc/desktop-feature-canvas`, `desktop-feature-inspector`          |
 | story, delivery, modeling agent UI/hooks | `desktop-feature-story`, `desktop-feature-delivery`, `desktop-feature-agent` |
 | document import, domain ledger, model diagnostics | `desktop-feature-ingestion`, `desktop-feature-ledger`, `desktop-feature-diagnostics` |

@@ -27,7 +27,7 @@ describe('intersectRects', () => {
 });
 
 describe('insetRect', () => {
-  it('drops the ruler band and never goes below one pixel', () => {
+  it('excludes the viewport inset and never goes below one pixel', () => {
     expect(
       insetRect({ x: 0, y: 0, width: 200, height: 120 }, { top: 24, left: 24 }),
     ).toEqual({ x: 24, y: 24, width: 176, height: 96 });
@@ -43,7 +43,7 @@ describe('resolveCaptureRect', () => {
 
   it('clips the whole stage to the visible canvas', () => {
     expect(
-      resolveCaptureRect({ target: null, stage, viewport, rulerThickness: 24 }),
+      resolveCaptureRect({ target: null, stage, viewport, viewportInset: 24 }),
     ).toEqual({ x: 24, y: 72, width: 776, height: 576 });
   });
 
@@ -54,7 +54,7 @@ describe('resolveCaptureRect', () => {
         target,
         stage,
         viewport,
-        rulerThickness: 24,
+        viewportInset: 24,
       }),
     ).toEqual({ x: 100, y: 100, width: 320, height: 120 });
   });
@@ -65,14 +65,14 @@ describe('resolveCaptureRect', () => {
         target: { x: -4000, y: 100, width: 100, height: 100 },
         stage,
         viewport,
-        rulerThickness: 24,
+        viewportInset: 24,
       }),
     ).toBeNull();
   });
 
   it('returns null without a stage', () => {
     expect(
-      resolveCaptureRect({ target: null, stage: null, viewport, rulerThickness: 24 }),
+      resolveCaptureRect({ target: null, stage: null, viewport, viewportInset: 24 }),
     ).toBeNull();
   });
 });

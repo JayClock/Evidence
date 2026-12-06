@@ -1,4 +1,4 @@
-/** Shared planar geometry for viewport, ruler and layout modules. */
+/** Shared planar geometry for viewport and layout modules. */
 export interface Point {
   x: number;
   y: number;

@@ -13,11 +13,6 @@ export {
   type Point,
   type Rect,
 } from './geometry.js';
-export {
-  DEFAULT_MINOR_DIVISIONS,
-  getRulerTicks,
-  pickRulerStep,
-} from './ruler/math.js';
 export { computeFulfillmentLayout } from './engine/fulfillmentLayout.js';
 export { initCanvasRoutingRuntime } from './engine/routerRuntime.js';
 export {

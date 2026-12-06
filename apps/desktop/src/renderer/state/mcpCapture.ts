@@ -27,7 +27,7 @@ export const intersectRects = (
   return { x: clamp(x), y: clamp(y), width: clamp(width), height: clamp(height) };
 };
 
-/** Drops the ruler band, so a screenshot never shows editor chrome. */
+/** Excludes the viewport insets from the screenshot. */
 export const insetRect = (
   rect: CaptureRect,
   inset: { top: number; left: number },
@@ -42,22 +42,21 @@ export const insetRect = (
  * Chooses the pixels to capture.
  *
  * A node target is clipped to the visible canvas (a node may be larger than the
- * window); without a target the whole visible stage is captured. Rulers and the
- * zoom control are excluded because the screenshot is a design-side reference,
- * not a picture of the editor.
+ * window); without a target the whole visible stage is captured. The viewport inset
+ * excludes editor chrome from the screenshot.
  */
 export const resolveCaptureRect = ({
   target,
   stage,
   viewport,
-  rulerThickness,
+  viewportInset,
 }: {
   target: CaptureRect | null;
   stage: CaptureRect | null;
   viewport: CaptureRect;
-  rulerThickness: number;
+  viewportInset: number;
 }): CaptureRect | null => {
-  const visible = insetRect(viewport, { top: rulerThickness, left: rulerThickness });
+  const visible = insetRect(viewport, { top: viewportInset, left: viewportInset });
   const content = target ?? stage;
 
   if (content === null) {

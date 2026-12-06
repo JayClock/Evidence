@@ -17,12 +17,7 @@ import type {
 
 import { resolveCaptureRect, type CaptureRect } from './mcpCapture';
 
-/**
- * How far the stage canvas is inset from its container.
- *
- * The rulers that used to own 24px are gone; the canvas now fills the stage, so
- * a capture rectangle is the viewport rectangle.
- */
+/** The canvas fills its stage, so the capture needs no viewport inset. */
 const VIEWPORT_INSET = 0;
 
 export interface McpBridgeContext {
@@ -142,7 +137,7 @@ const captureRect = ({
     target,
     stage: rectOf(document.querySelector('[data-region="canvas-stage"]')),
     viewport,
-    rulerThickness: VIEWPORT_INSET,
+    viewportInset: VIEWPORT_INSET,
   });
 };
 
