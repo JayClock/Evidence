@@ -205,7 +205,22 @@
       "supplies": []
     }
   ],
-  "diagnostics": [],
+  "diagnostics": [
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.87334273-f3cc-5d16-98ea-a9010014d457",
+      "message": "角色「产品负责人」虽有权执行 /sprint-plans/{contractId}/backlog，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "87334273-f3cc-5d16-98ea-a9010014d457"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+      "message": "角色「研发团队」虽有权执行 /sprint-plans/{contractId}/sprint-review，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "b62ac868-edc7-5dd9-a788-711fdf29b5b6"
+    }
+  ],
   "digests": {
     "model": "sha256:89a71a113da678c6c81c8f95cf559822e31fc08e6fd56cd1cb5a9de3b4bcdda3"
   },
@@ -516,6 +531,1020 @@
   "modelId": "sprint-delivery",
   "modelName": "研发敏捷迭代交付",
   "modelVersion": "1.0.0",
+  "network": {
+    "breachDeclarations": [],
+    "clusters": [
+      {
+        "contextRef": "5563f47b-d6b3-5e85-8a1b-2b89146f068b",
+        "nodeIds": [
+          "route.list.9ade5088-9ac8-5ff7-8bbc-239a8f1b382e",
+          "route.list.75acc90e-b82f-54cd-aec2-8f1afcc1f393",
+          "route.read.9ade5088-9ac8-5ff7-8bbc-239a8f1b382e",
+          "route.read.75acc90e-b82f-54cd-aec2-8f1afcc1f393"
+        ]
+      },
+      {
+        "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+        "nodeIds": [
+          "route.confirm.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+          "route.confirm.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+          "route.confirm.4bd11717-b411-5def-9ecf-edaeb99ebafe",
+          "route.list.4bd11717-b411-5def-9ecf-edaeb99ebafe",
+          "route.list.add8c65a-297f-5e90-9c89-b9ee9a2df439",
+          "route.read.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+          "route.read.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+          "route.read.4bd11717-b411-5def-9ecf-edaeb99ebafe",
+          "route.read.add8c65a-297f-5e90-9c89-b9ee9a2df439",
+          "route.read.87334273-f3cc-5d16-98ea-a9010014d457",
+          "route.read.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+          "route.request.87334273-f3cc-5d16-98ea-a9010014d457",
+          "route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+          "route.sign.add8c65a-297f-5e90-9c89-b9ee9a2df439"
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.confirm.6532d0a5-1f5c-5ff1-b883-99ae4fccd044\",\"ev:request\",\"route.read.87334273-f3cc-5d16-98ea-a9010014d457\"]",
+        "layer": "navigation",
+        "rel": "ev:request",
+        "sourceEntityRef": "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+        "sourceId": "route.confirm.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+        "targetEntityRef": "87334273-f3cc-5d16-98ea-a9010014d457",
+        "targetId": "route.read.87334273-f3cc-5d16-98ea-a9010014d457"
+      },
+      {
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.confirm.6532d0a5-1f5c-5ff1-b883-99ae4fccd044\",\"self\",\"route.read.6532d0a5-1f5c-5ff1-b883-99ae4fccd044\"]",
+        "layer": "navigation",
+        "rel": "self",
+        "sourceEntityRef": "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+        "sourceId": "route.confirm.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+        "targetEntityRef": "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+        "targetId": "route.read.6532d0a5-1f5c-5ff1-b883-99ae4fccd044"
+      },
+      {
+        "allowedRoleRefs": [
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.confirm.5e4ad518-150f-5d1b-a9d7-4b40b596b95f\",\"ev:request\",\"route.read.b62ac868-edc7-5dd9-a788-711fdf29b5b6\"]",
+        "layer": "navigation",
+        "rel": "ev:request",
+        "sourceEntityRef": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+        "sourceId": "route.confirm.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+        "targetEntityRef": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+        "targetId": "route.read.b62ac868-edc7-5dd9-a788-711fdf29b5b6"
+      },
+      {
+        "allowedRoleRefs": [
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.confirm.5e4ad518-150f-5d1b-a9d7-4b40b596b95f\",\"self\",\"route.read.5e4ad518-150f-5d1b-a9d7-4b40b596b95f\"]",
+        "layer": "navigation",
+        "rel": "self",
+        "sourceEntityRef": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+        "sourceId": "route.confirm.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+        "targetEntityRef": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+        "targetId": "route.read.5e4ad518-150f-5d1b-a9d7-4b40b596b95f"
+      },
+      {
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.confirm.4bd11717-b411-5def-9ecf-edaeb99ebafe\",\"ev:request\",\"route.read.87334273-f3cc-5d16-98ea-a9010014d457\"]",
+        "layer": "navigation",
+        "rel": "ev:request",
+        "sourceEntityRef": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "sourceId": "route.confirm.4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "targetEntityRef": "87334273-f3cc-5d16-98ea-a9010014d457",
+        "targetId": "route.read.87334273-f3cc-5d16-98ea-a9010014d457"
+      },
+      {
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.confirm.4bd11717-b411-5def-9ecf-edaeb99ebafe\",\"self\",\"route.read.4bd11717-b411-5def-9ecf-edaeb99ebafe\"]",
+        "layer": "navigation",
+        "rel": "self",
+        "sourceEntityRef": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "sourceId": "route.confirm.4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "targetEntityRef": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "targetId": "route.read.4bd11717-b411-5def-9ecf-edaeb99ebafe"
+      },
+      {
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.6532d0a5-1f5c-5ff1-b883-99ae4fccd044\",\"ev:contract\",\"route.read.add8c65a-297f-5e90-9c89-b9ee9a2df439\"]",
+        "layer": "navigation",
+        "rel": "ev:contract",
+        "sourceEntityRef": "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+        "sourceId": "route.read.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+        "targetEntityRef": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
+        "targetId": "route.read.add8c65a-297f-5e90-9c89-b9ee9a2df439"
+      },
+      {
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.6532d0a5-1f5c-5ff1-b883-99ae4fccd044\",\"ev:request\",\"route.read.87334273-f3cc-5d16-98ea-a9010014d457\"]",
+        "layer": "navigation",
+        "rel": "ev:request",
+        "sourceEntityRef": "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+        "sourceId": "route.read.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+        "targetEntityRef": "87334273-f3cc-5d16-98ea-a9010014d457",
+        "targetId": "route.read.87334273-f3cc-5d16-98ea-a9010014d457"
+      },
+      {
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.5e4ad518-150f-5d1b-a9d7-4b40b596b95f\",\"ev:contract\",\"route.read.add8c65a-297f-5e90-9c89-b9ee9a2df439\"]",
+        "layer": "navigation",
+        "rel": "ev:contract",
+        "sourceEntityRef": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+        "sourceId": "route.read.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+        "targetEntityRef": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
+        "targetId": "route.read.add8c65a-297f-5e90-9c89-b9ee9a2df439"
+      },
+      {
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.5e4ad518-150f-5d1b-a9d7-4b40b596b95f\",\"ev:request\",\"route.read.b62ac868-edc7-5dd9-a788-711fdf29b5b6\"]",
+        "layer": "navigation",
+        "rel": "ev:request",
+        "sourceEntityRef": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+        "sourceId": "route.read.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+        "targetEntityRef": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+        "targetId": "route.read.b62ac868-edc7-5dd9-a788-711fdf29b5b6"
+      },
+      {
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.4bd11717-b411-5def-9ecf-edaeb99ebafe\",\"ev:contract\",\"route.read.add8c65a-297f-5e90-9c89-b9ee9a2df439\"]",
+        "layer": "navigation",
+        "rel": "ev:contract",
+        "sourceEntityRef": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "sourceId": "route.read.4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "targetEntityRef": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
+        "targetId": "route.read.add8c65a-297f-5e90-9c89-b9ee9a2df439"
+      },
+      {
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.4bd11717-b411-5def-9ecf-edaeb99ebafe\",\"ev:request\",\"route.read.87334273-f3cc-5d16-98ea-a9010014d457\"]",
+        "layer": "navigation",
+        "rel": "ev:request",
+        "sourceEntityRef": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "sourceId": "route.read.4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "targetEntityRef": "87334273-f3cc-5d16-98ea-a9010014d457",
+        "targetId": "route.read.87334273-f3cc-5d16-98ea-a9010014d457"
+      },
+      {
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.87334273-f3cc-5d16-98ea-a9010014d457\",\"ev:contract\",\"route.read.add8c65a-297f-5e90-9c89-b9ee9a2df439\"]",
+        "layer": "navigation",
+        "rel": "ev:contract",
+        "sourceEntityRef": "87334273-f3cc-5d16-98ea-a9010014d457",
+        "sourceId": "route.read.87334273-f3cc-5d16-98ea-a9010014d457",
+        "targetEntityRef": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
+        "targetId": "route.read.add8c65a-297f-5e90-9c89-b9ee9a2df439"
+      },
+      {
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.87334273-f3cc-5d16-98ea-a9010014d457\",\"ev:result\",\"route.read.6532d0a5-1f5c-5ff1-b883-99ae4fccd044\"]",
+        "layer": "navigation",
+        "rel": "ev:result",
+        "sourceEntityRef": "87334273-f3cc-5d16-98ea-a9010014d457",
+        "sourceId": "route.read.87334273-f3cc-5d16-98ea-a9010014d457",
+        "targetEntityRef": "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+        "targetId": "route.read.6532d0a5-1f5c-5ff1-b883-99ae4fccd044"
+      },
+      {
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.87334273-f3cc-5d16-98ea-a9010014d457\",\"ev:result\",\"route.read.4bd11717-b411-5def-9ecf-edaeb99ebafe\"]",
+        "layer": "navigation",
+        "rel": "ev:result",
+        "sourceEntityRef": "87334273-f3cc-5d16-98ea-a9010014d457",
+        "sourceId": "route.read.87334273-f3cc-5d16-98ea-a9010014d457",
+        "targetEntityRef": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "targetId": "route.read.4bd11717-b411-5def-9ecf-edaeb99ebafe"
+      },
+      {
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.b62ac868-edc7-5dd9-a788-711fdf29b5b6\",\"ev:contract\",\"route.read.add8c65a-297f-5e90-9c89-b9ee9a2df439\"]",
+        "layer": "navigation",
+        "rel": "ev:contract",
+        "sourceEntityRef": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+        "sourceId": "route.read.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+        "targetEntityRef": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
+        "targetId": "route.read.add8c65a-297f-5e90-9c89-b9ee9a2df439"
+      },
+      {
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.b62ac868-edc7-5dd9-a788-711fdf29b5b6\",\"ev:result\",\"route.read.5e4ad518-150f-5d1b-a9d7-4b40b596b95f\"]",
+        "layer": "navigation",
+        "rel": "ev:result",
+        "sourceEntityRef": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+        "sourceId": "route.read.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+        "targetEntityRef": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+        "targetId": "route.read.5e4ad518-150f-5d1b-a9d7-4b40b596b95f"
+      },
+      {
+        "allowedRoleRefs": [
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.request.87334273-f3cc-5d16-98ea-a9010014d457\",\"self\",\"route.read.87334273-f3cc-5d16-98ea-a9010014d457\"]",
+        "layer": "navigation",
+        "rel": "self",
+        "sourceEntityRef": "87334273-f3cc-5d16-98ea-a9010014d457",
+        "sourceId": "route.request.87334273-f3cc-5d16-98ea-a9010014d457",
+        "targetEntityRef": "87334273-f3cc-5d16-98ea-a9010014d457",
+        "targetId": "route.read.87334273-f3cc-5d16-98ea-a9010014d457"
+      },
+      {
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6\",\"self\",\"route.read.b62ac868-edc7-5dd9-a788-711fdf29b5b6\"]",
+        "layer": "navigation",
+        "rel": "self",
+        "sourceEntityRef": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+        "sourceId": "route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+        "targetEntityRef": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+        "targetId": "route.read.b62ac868-edc7-5dd9-a788-711fdf29b5b6"
+      },
+      {
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.sign.add8c65a-297f-5e90-9c89-b9ee9a2df439\",\"self\",\"route.read.add8c65a-297f-5e90-9c89-b9ee9a2df439\"]",
+        "layer": "navigation",
+        "rel": "self",
+        "sourceEntityRef": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
+        "sourceId": "route.sign.add8c65a-297f-5e90-9c89-b9ee9a2df439",
+        "targetEntityRef": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
+        "targetId": "route.read.add8c65a-297f-5e90-9c89-b9ee9a2df439"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [
+            {
+              "name": "story_key",
+              "prompt": "用户故事编号",
+              "required": true
+            }
+          ],
+          "rel": "ev:confirm-user-story",
+          "sourceRouteId": "route.confirm.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+          "target": "/sprint-plans/{contractId}/user-stories",
+          "targetRouteId": "route.confirm.4bd11717-b411-5def-9ecf-edaeb99ebafe",
+          "templateKey": "confirm-user-story",
+          "title": "登记用户故事确认"
+        },
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.confirm.6532d0a5-1f5c-5ff1-b883-99ae4fccd044\",\"ev:confirm-user-story\",\"route.confirm.4bd11717-b411-5def-9ecf-edaeb99ebafe\"]",
+        "layer": "transition",
+        "rel": "ev:confirm-user-story",
+        "sourceEntityRef": "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+        "sourceId": "route.confirm.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+        "targetEntityRef": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "targetId": "route.confirm.4bd11717-b411-5def-9ecf-edaeb99ebafe"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [],
+          "rel": "ev:request-sprint-review",
+          "sourceRouteId": "route.confirm.4bd11717-b411-5def-9ecf-edaeb99ebafe",
+          "target": "/sprint-plans/{contractId}/sprint-review",
+          "targetRouteId": "route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+          "templateKey": "request-sprint-review",
+          "title": "发起验收评审申请，开启一个有截止时间的履约窗口"
+        },
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.confirm.4bd11717-b411-5def-9ecf-edaeb99ebafe\",\"ev:request-sprint-review\",\"route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6\"]",
+        "layer": "transition",
+        "rel": "ev:request-sprint-review",
+        "sourceEntityRef": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "sourceId": "route.confirm.4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "targetEntityRef": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+        "targetId": "route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [
+            {
+              "name": "story_key",
+              "prompt": "用户故事编号",
+              "required": true
+            }
+          ],
+          "rel": "ev:confirm-user-story",
+          "sourceRouteId": "route.read.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+          "target": "/sprint-plans/{contractId}/user-stories",
+          "targetRouteId": "route.confirm.4bd11717-b411-5def-9ecf-edaeb99ebafe",
+          "templateKey": "confirm-user-story",
+          "title": "登记用户故事确认"
+        },
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.6532d0a5-1f5c-5ff1-b883-99ae4fccd044\",\"ev:confirm-user-story\",\"route.confirm.4bd11717-b411-5def-9ecf-edaeb99ebafe\"]",
+        "layer": "transition",
+        "rel": "ev:confirm-user-story",
+        "sourceEntityRef": "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+        "sourceId": "route.read.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+        "targetEntityRef": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "targetId": "route.confirm.4bd11717-b411-5def-9ecf-edaeb99ebafe"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [],
+          "rel": "ev:request-sprint-review",
+          "sourceRouteId": "route.read.4bd11717-b411-5def-9ecf-edaeb99ebafe",
+          "target": "/sprint-plans/{contractId}/sprint-review",
+          "targetRouteId": "route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+          "templateKey": "request-sprint-review",
+          "title": "发起验收评审申请，开启一个有截止时间的履约窗口"
+        },
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.4bd11717-b411-5def-9ecf-edaeb99ebafe\",\"ev:request-sprint-review\",\"route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6\"]",
+        "layer": "transition",
+        "rel": "ev:request-sprint-review",
+        "sourceEntityRef": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "sourceId": "route.read.4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "targetEntityRef": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+        "targetId": "route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [
+            {
+              "name": "required_count",
+              "prompt": "约定完成的故事数",
+              "required": true,
+              "type": "number"
+            }
+          ],
+          "rel": "ev:request-backlog",
+          "sourceRouteId": "route.read.add8c65a-297f-5e90-9c89-b9ee9a2df439",
+          "target": "/sprint-plans/{contractId}/backlog",
+          "targetRouteId": "route.request.87334273-f3cc-5d16-98ea-a9010014d457",
+          "templateKey": "request-backlog",
+          "title": "发起代办清单申请，开启一个有截止时间的履约窗口"
+        },
+        "allowedRoleRefs": [
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.add8c65a-297f-5e90-9c89-b9ee9a2df439\",\"ev:request-backlog\",\"route.request.87334273-f3cc-5d16-98ea-a9010014d457\"]",
+        "layer": "transition",
+        "rel": "ev:request-backlog",
+        "sourceEntityRef": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
+        "sourceId": "route.read.add8c65a-297f-5e90-9c89-b9ee9a2df439",
+        "targetEntityRef": "87334273-f3cc-5d16-98ea-a9010014d457",
+        "targetId": "route.request.87334273-f3cc-5d16-98ea-a9010014d457"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [],
+          "rel": "ev:request-sprint-review",
+          "sourceRouteId": "route.read.add8c65a-297f-5e90-9c89-b9ee9a2df439",
+          "target": "/sprint-plans/{contractId}/sprint-review",
+          "targetRouteId": "route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+          "templateKey": "request-sprint-review",
+          "title": "发起验收评审申请，开启一个有截止时间的履约窗口"
+        },
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.add8c65a-297f-5e90-9c89-b9ee9a2df439\",\"ev:request-sprint-review\",\"route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6\"]",
+        "layer": "transition",
+        "rel": "ev:request-sprint-review",
+        "sourceEntityRef": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
+        "sourceId": "route.read.add8c65a-297f-5e90-9c89-b9ee9a2df439",
+        "targetEntityRef": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+        "targetId": "route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [],
+          "rel": "ev:confirm-backlog",
+          "sourceRouteId": "route.read.87334273-f3cc-5d16-98ea-a9010014d457",
+          "target": "/sprint-plans/{contractId}/backlog/confirmation",
+          "targetRouteId": "route.confirm.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+          "templateKey": "confirm-backlog",
+          "title": "登记代办清单确认"
+        },
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.87334273-f3cc-5d16-98ea-a9010014d457\",\"ev:confirm-backlog\",\"route.confirm.6532d0a5-1f5c-5ff1-b883-99ae4fccd044\"]",
+        "layer": "transition",
+        "rel": "ev:confirm-backlog",
+        "sourceEntityRef": "87334273-f3cc-5d16-98ea-a9010014d457",
+        "sourceId": "route.read.87334273-f3cc-5d16-98ea-a9010014d457",
+        "targetEntityRef": "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+        "targetId": "route.confirm.6532d0a5-1f5c-5ff1-b883-99ae4fccd044"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [
+            {
+              "name": "accepted_count",
+              "prompt": "验收通过的故事数",
+              "required": true,
+              "type": "number"
+            }
+          ],
+          "rel": "ev:confirm-sprint-review",
+          "sourceRouteId": "route.read.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+          "target": "/sprint-plans/{contractId}/sprint-review/confirmation",
+          "targetRouteId": "route.confirm.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+          "templateKey": "confirm-sprint-review",
+          "title": "登记验收评审确认"
+        },
+        "allowedRoleRefs": [
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.b62ac868-edc7-5dd9-a788-711fdf29b5b6\",\"ev:confirm-sprint-review\",\"route.confirm.5e4ad518-150f-5d1b-a9d7-4b40b596b95f\"]",
+        "layer": "transition",
+        "rel": "ev:confirm-sprint-review",
+        "sourceEntityRef": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+        "sourceId": "route.read.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+        "targetEntityRef": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+        "targetId": "route.confirm.5e4ad518-150f-5d1b-a9d7-4b40b596b95f"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [],
+          "rel": "ev:confirm-backlog",
+          "sourceRouteId": "route.request.87334273-f3cc-5d16-98ea-a9010014d457",
+          "target": "/sprint-plans/{contractId}/backlog/confirmation",
+          "targetRouteId": "route.confirm.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+          "templateKey": "confirm-backlog",
+          "title": "登记代办清单确认"
+        },
+        "allowedRoleRefs": [],
+        "brokenByOverlay": false,
+        "id": "[\"route.request.87334273-f3cc-5d16-98ea-a9010014d457\",\"ev:confirm-backlog\",\"route.confirm.6532d0a5-1f5c-5ff1-b883-99ae4fccd044\"]",
+        "layer": "transition",
+        "rel": "ev:confirm-backlog",
+        "sourceEntityRef": "87334273-f3cc-5d16-98ea-a9010014d457",
+        "sourceId": "route.request.87334273-f3cc-5d16-98ea-a9010014d457",
+        "targetEntityRef": "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+        "targetId": "route.confirm.6532d0a5-1f5c-5ff1-b883-99ae4fccd044"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [
+            {
+              "name": "accepted_count",
+              "prompt": "验收通过的故事数",
+              "required": true,
+              "type": "number"
+            }
+          ],
+          "rel": "ev:confirm-sprint-review",
+          "sourceRouteId": "route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+          "target": "/sprint-plans/{contractId}/sprint-review/confirmation",
+          "targetRouteId": "route.confirm.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+          "templateKey": "confirm-sprint-review",
+          "title": "登记验收评审确认"
+        },
+        "allowedRoleRefs": [],
+        "brokenByOverlay": false,
+        "id": "[\"route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6\",\"ev:confirm-sprint-review\",\"route.confirm.5e4ad518-150f-5d1b-a9d7-4b40b596b95f\"]",
+        "layer": "transition",
+        "rel": "ev:confirm-sprint-review",
+        "sourceEntityRef": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+        "sourceId": "route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+        "targetEntityRef": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+        "targetId": "route.confirm.5e4ad518-150f-5d1b-a9d7-4b40b596b95f"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [
+            {
+              "name": "required_count",
+              "prompt": "约定完成的故事数",
+              "required": true,
+              "type": "number"
+            }
+          ],
+          "rel": "ev:request-backlog",
+          "sourceRouteId": "route.sign.add8c65a-297f-5e90-9c89-b9ee9a2df439",
+          "target": "/sprint-plans/{contractId}/backlog",
+          "targetRouteId": "route.request.87334273-f3cc-5d16-98ea-a9010014d457",
+          "templateKey": "request-backlog",
+          "title": "发起代办清单申请，开启一个有截止时间的履约窗口"
+        },
+        "allowedRoleRefs": [
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.sign.add8c65a-297f-5e90-9c89-b9ee9a2df439\",\"ev:request-backlog\",\"route.request.87334273-f3cc-5d16-98ea-a9010014d457\"]",
+        "layer": "transition",
+        "rel": "ev:request-backlog",
+        "sourceEntityRef": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
+        "sourceId": "route.sign.add8c65a-297f-5e90-9c89-b9ee9a2df439",
+        "targetEntityRef": "87334273-f3cc-5d16-98ea-a9010014d457",
+        "targetId": "route.request.87334273-f3cc-5d16-98ea-a9010014d457"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [],
+          "rel": "ev:request-sprint-review",
+          "sourceRouteId": "route.sign.add8c65a-297f-5e90-9c89-b9ee9a2df439",
+          "target": "/sprint-plans/{contractId}/sprint-review",
+          "targetRouteId": "route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+          "templateKey": "request-sprint-review",
+          "title": "发起验收评审申请，开启一个有截止时间的履约窗口"
+        },
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.sign.add8c65a-297f-5e90-9c89-b9ee9a2df439\",\"ev:request-sprint-review\",\"route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6\"]",
+        "layer": "transition",
+        "rel": "ev:request-sprint-review",
+        "sourceEntityRef": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
+        "sourceId": "route.sign.add8c65a-297f-5e90-9c89-b9ee9a2df439",
+        "targetEntityRef": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+        "targetId": "route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6"
+      }
+    ],
+    "entrypoints": [
+      "route.sign.add8c65a-297f-5e90-9c89-b9ee9a2df439"
+    ],
+    "nodes": [
+      {
+        "allowedRoleRefs": [],
+        "contextRef": "5563f47b-d6b3-5e85-8a1b-2b89146f068b",
+        "entityRef": "9ade5088-9ac8-5ff7-8bbc-239a8f1b382e",
+        "exposure": "internal",
+        "id": "route.list.9ade5088-9ac8-5ff7-8bbc-239a8f1b382e",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "工程小组",
+        "method": "GET",
+        "path": "/engineerses",
+        "pruned": true,
+        "purpose": "read",
+        "reachable": false
+      },
+      {
+        "allowedRoleRefs": [],
+        "contextRef": "5563f47b-d6b3-5e85-8a1b-2b89146f068b",
+        "entityRef": "75acc90e-b82f-54cd-aec2-8f1afcc1f393",
+        "exposure": "internal",
+        "id": "route.list.75acc90e-b82f-54cd-aec2-8f1afcc1f393",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "产品经理",
+        "method": "GET",
+        "path": "/product-leads",
+        "pruned": true,
+        "purpose": "read",
+        "reachable": false
+      },
+      {
+        "allowedRoleRefs": [],
+        "contextRef": "5563f47b-d6b3-5e85-8a1b-2b89146f068b",
+        "entityRef": "9ade5088-9ac8-5ff7-8bbc-239a8f1b382e",
+        "exposure": "internal",
+        "id": "route.read.9ade5088-9ac8-5ff7-8bbc-239a8f1b382e",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "工程小组",
+        "method": "GET",
+        "path": "/engineerses/{engineersId}",
+        "pruned": true,
+        "purpose": "read",
+        "reachable": false
+      },
+      {
+        "allowedRoleRefs": [],
+        "contextRef": "5563f47b-d6b3-5e85-8a1b-2b89146f068b",
+        "entityRef": "75acc90e-b82f-54cd-aec2-8f1afcc1f393",
+        "exposure": "internal",
+        "id": "route.read.75acc90e-b82f-54cd-aec2-8f1afcc1f393",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "产品经理",
+        "method": "GET",
+        "path": "/product-leads/{leadId}",
+        "pruned": true,
+        "purpose": "read",
+        "reachable": false
+      },
+      {
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5"
+        ],
+        "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+        "entityRef": "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+        "exposure": "external",
+        "id": "route.confirm.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "代办清单确认",
+        "method": "POST",
+        "path": "/sprint-plans/{contractId}/backlog/confirmation",
+        "pruned": false,
+        "purpose": "confirm",
+        "reachable": true
+      },
+      {
+        "allowedRoleRefs": [
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+        ],
+        "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+        "entityRef": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+        "exposure": "external",
+        "id": "route.confirm.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "验收评审确认",
+        "method": "POST",
+        "path": "/sprint-plans/{contractId}/sprint-review/confirmation",
+        "pruned": false,
+        "purpose": "confirm",
+        "reachable": true
+      },
+      {
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5"
+        ],
+        "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+        "entityRef": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "exposure": "external",
+        "id": "route.confirm.4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "用户故事确认",
+        "method": "POST",
+        "path": "/sprint-plans/{contractId}/user-stories",
+        "pruned": false,
+        "purpose": "confirm",
+        "reachable": true
+      },
+      {
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+        ],
+        "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+        "entityRef": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "exposure": "external",
+        "id": "route.list.4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "用户故事确认",
+        "method": "GET",
+        "path": "/sprint-plans/{contractId}/user-stories",
+        "pruned": true,
+        "purpose": "read",
+        "reachable": false
+      },
+      {
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+        ],
+        "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+        "entityRef": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
+        "exposure": "external",
+        "id": "route.list.add8c65a-297f-5e90-9c89-b9ee9a2df439",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "迭代计划",
+        "method": "GET",
+        "path": "/sprint-plans",
+        "pruned": true,
+        "purpose": "read",
+        "reachable": false
+      },
+      {
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+        ],
+        "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+        "entityRef": "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+        "exposure": "external",
+        "id": "route.read.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "代办清单确认",
+        "method": "GET",
+        "path": "/backlog-confirmations/{backlogConfirmationId}",
+        "pruned": false,
+        "purpose": "read",
+        "reachable": true
+      },
+      {
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+        ],
+        "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+        "entityRef": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+        "exposure": "external",
+        "id": "route.read.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "验收评审确认",
+        "method": "GET",
+        "path": "/sprint-review-confirmations/{sprintReviewConfirmationId}",
+        "pruned": false,
+        "purpose": "read",
+        "reachable": true
+      },
+      {
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+        ],
+        "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+        "entityRef": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "exposure": "external",
+        "id": "route.read.4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "用户故事确认",
+        "method": "GET",
+        "path": "/user-stories/{userStoryId}",
+        "pruned": false,
+        "purpose": "read",
+        "reachable": true
+      },
+      {
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+        ],
+        "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+        "entityRef": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
+        "exposure": "external",
+        "id": "route.read.add8c65a-297f-5e90-9c89-b9ee9a2df439",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "迭代计划",
+        "method": "GET",
+        "path": "/sprint-plans/{contractId}",
+        "pruned": false,
+        "purpose": "read",
+        "reachable": true
+      },
+      {
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+        ],
+        "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+        "entityRef": "87334273-f3cc-5d16-98ea-a9010014d457",
+        "exposure": "external",
+        "id": "route.read.87334273-f3cc-5d16-98ea-a9010014d457",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "代办清单申请",
+        "method": "GET",
+        "path": "/backlog-requests/{backlogRequestId}",
+        "pruned": false,
+        "purpose": "read",
+        "reachable": true
+      },
+      {
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+        ],
+        "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+        "entityRef": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+        "exposure": "external",
+        "id": "route.read.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "验收评审申请",
+        "method": "GET",
+        "path": "/sprint-review-requests/{sprintReviewRequestId}",
+        "pruned": false,
+        "purpose": "read",
+        "reachable": true
+      },
+      {
+        "allowedRoleRefs": [
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+        ],
+        "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+        "entityRef": "87334273-f3cc-5d16-98ea-a9010014d457",
+        "exposure": "external",
+        "id": "route.request.87334273-f3cc-5d16-98ea-a9010014d457",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "代办清单申请",
+        "method": "POST",
+        "path": "/sprint-plans/{contractId}/backlog",
+        "pruned": false,
+        "purpose": "request",
+        "reachable": true
+      },
+      {
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5"
+        ],
+        "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+        "entityRef": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+        "exposure": "external",
+        "id": "route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "验收评审申请",
+        "method": "POST",
+        "path": "/sprint-plans/{contractId}/sprint-review",
+        "pruned": false,
+        "purpose": "request",
+        "reachable": true
+      },
+      {
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+        ],
+        "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+        "entityRef": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
+        "exposure": "external",
+        "id": "route.sign.add8c65a-297f-5e90-9c89-b9ee9a2df439",
+        "isEntrypoint": true,
+        "kind": "route",
+        "label": "迭代计划",
+        "method": "POST",
+        "path": "/sprint-plans",
+        "pruned": false,
+        "purpose": "sign",
+        "reachable": true
+      }
+    ],
+    "prunedEdges": [
+      {
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.87334273-f3cc-5d16-98ea-a9010014d457\",\"ev:confirmations\",\"route.list.4bd11717-b411-5def-9ecf-edaeb99ebafe\"]",
+        "layer": "navigation",
+        "rel": "ev:confirmations",
+        "sourceEntityRef": "87334273-f3cc-5d16-98ea-a9010014d457",
+        "sourceId": "route.read.87334273-f3cc-5d16-98ea-a9010014d457",
+        "targetEntityRef": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "targetId": "route.list.4bd11717-b411-5def-9ecf-edaeb99ebafe"
+      },
+      {
+        "allowedRoleRefs": [
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.request.87334273-f3cc-5d16-98ea-a9010014d457\",\"ev:confirmations\",\"route.list.4bd11717-b411-5def-9ecf-edaeb99ebafe\"]",
+        "layer": "navigation",
+        "rel": "ev:confirmations",
+        "sourceEntityRef": "87334273-f3cc-5d16-98ea-a9010014d457",
+        "sourceId": "route.request.87334273-f3cc-5d16-98ea-a9010014d457",
+        "targetEntityRef": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "targetId": "route.list.4bd11717-b411-5def-9ecf-edaeb99ebafe"
+      },
+      {
+        "allowedRoleRefs": [],
+        "brokenByOverlay": false,
+        "id": "[\"route.list.9ade5088-9ac8-5ff7-8bbc-239a8f1b382e\",\"ev:engineerses\",\"route.read.9ade5088-9ac8-5ff7-8bbc-239a8f1b382e\"]",
+        "layer": "navigation",
+        "rel": "ev:engineerses",
+        "sourceEntityRef": "9ade5088-9ac8-5ff7-8bbc-239a8f1b382e",
+        "sourceId": "route.list.9ade5088-9ac8-5ff7-8bbc-239a8f1b382e",
+        "targetEntityRef": "9ade5088-9ac8-5ff7-8bbc-239a8f1b382e",
+        "targetId": "route.read.9ade5088-9ac8-5ff7-8bbc-239a8f1b382e"
+      },
+      {
+        "allowedRoleRefs": [],
+        "brokenByOverlay": false,
+        "id": "[\"route.list.75acc90e-b82f-54cd-aec2-8f1afcc1f393\",\"ev:product-leads\",\"route.read.75acc90e-b82f-54cd-aec2-8f1afcc1f393\"]",
+        "layer": "navigation",
+        "rel": "ev:product-leads",
+        "sourceEntityRef": "75acc90e-b82f-54cd-aec2-8f1afcc1f393",
+        "sourceId": "route.list.75acc90e-b82f-54cd-aec2-8f1afcc1f393",
+        "targetEntityRef": "75acc90e-b82f-54cd-aec2-8f1afcc1f393",
+        "targetId": "route.read.75acc90e-b82f-54cd-aec2-8f1afcc1f393"
+      },
+      {
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.list.4bd11717-b411-5def-9ecf-edaeb99ebafe\",\"ev:user-stories\",\"route.read.4bd11717-b411-5def-9ecf-edaeb99ebafe\"]",
+        "layer": "navigation",
+        "rel": "ev:user-stories",
+        "sourceEntityRef": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "sourceId": "route.list.4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "targetEntityRef": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "targetId": "route.read.4bd11717-b411-5def-9ecf-edaeb99ebafe"
+      },
+      {
+        "allowedRoleRefs": [
+          "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+          "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.list.add8c65a-297f-5e90-9c89-b9ee9a2df439\",\"ev:sprint-plans\",\"route.read.add8c65a-297f-5e90-9c89-b9ee9a2df439\"]",
+        "layer": "navigation",
+        "rel": "ev:sprint-plans",
+        "sourceEntityRef": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
+        "sourceId": "route.list.add8c65a-297f-5e90-9c89-b9ee9a2df439",
+        "targetEntityRef": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
+        "targetId": "route.read.add8c65a-297f-5e90-9c89-b9ee9a2df439"
+      }
+    ],
+    "roleLabels": {
+      "6d80047d-f18e-5648-8a0e-ed97af2a7ca5": "研发团队",
+      "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db": "产品负责人"
+    }
+  },
   "openapi": {
     "components": {
       "examples": {
@@ -4598,5 +5627,5 @@
       "summary": "签署迭代计划，双方权责自此成立"
     }
   ],
-  "schemaVersion": "12.0"
+  "schemaVersion": "13.0"
 }

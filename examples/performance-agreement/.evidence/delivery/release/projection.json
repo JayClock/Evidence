@@ -447,7 +447,36 @@
       "supplies": []
     }
   ],
-  "diagnostics": [],
+  "diagnostics": [
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "message": "角色「业绩负责人」虽有权执行 /performance-agreements/{contractId}/quarterly-targets，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+      "message": "角色「运营核查方」虽有权执行 /performance-agreements/{contractId}/quarter-reviews，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+      "message": "角色「业绩负责人」虽有权执行 /performance-agreements/{contractId}/annual-target，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+      "message": "角色「业绩负责人」虽有权执行 /quarter-review-requests/{quarterReviewRequestId}/confirmation，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3"
+    }
+  ],
   "digests": {
     "model": "sha256:3129d78aec7ba148a3b77afe50a321afc7bbd9ed8adeca14659e42a7e485ee37"
   },
@@ -957,6 +986,1853 @@
   "modelId": "performance-agreement",
   "modelName": "组织内部绩效协议",
   "modelVersion": "1.0.0",
+  "network": {
+    "breachDeclarations": [],
+    "clusters": [
+      {
+        "contextRef": "9c97bf93-415b-569e-8bc7-82a8019811a1",
+        "nodeIds": [
+          "route.list.82bf08dd-46c2-573d-9b9d-6b91e6529b8d",
+          "route.list.7dedfa5b-7f6a-5f59-a42c-60bb10ff776c",
+          "route.read.82bf08dd-46c2-573d-9b9d-6b91e6529b8d",
+          "route.read.7dedfa5b-7f6a-5f59-a42c-60bb10ff776c"
+        ]
+      },
+      {
+        "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+        "nodeIds": [
+          "route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b",
+          "route.confirm.fed64d3b-b48c-5e9c-8b95-7383e0981360",
+          "route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+          "route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+          "route.confirm.60166131-ac92-54a2-a968-47d514c7fdd8",
+          "route.ledger.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+          "route.ledger.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+          "route.list-from-6d76d7fb-564c-5308-98fe-ebb78073a92a.9c9ffc88-9178-535c-8a57-455e218ad34b",
+          "route.list-from-1b3d9a74-e6a5-5817-bc97-ea16691e706b.9c9ffc88-9178-535c-8a57-455e218ad34b",
+          "route.list.67bea59c-949a-5a85-bdf3-ec99da750795",
+          "route.read.9c9ffc88-9178-535c-8a57-455e218ad34b",
+          "route.read.fed64d3b-b48c-5e9c-8b95-7383e0981360",
+          "route.read.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+          "route.read.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+          "route.read.60166131-ac92-54a2-a968-47d514c7fdd8",
+          "route.read.67bea59c-949a-5a85-bdf3-ec99da750795",
+          "route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+          "route.read.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+          "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+          "route.request.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+          "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+          "route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+          "route.sign.67bea59c-949a-5a85-bdf3-ec99da750795"
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "allowedRoleRefs": [
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b\",\"ev:request\",\"route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a\"]",
+        "layer": "navigation",
+        "rel": "ev:request",
+        "sourceEntityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "sourceId": "route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "targetEntityRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
+        "targetId": "route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a"
+      },
+      {
+        "allowedRoleRefs": [
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b\",\"ev:request\",\"route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b\"]",
+        "layer": "navigation",
+        "rel": "ev:request",
+        "sourceEntityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "sourceId": "route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "targetEntityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "targetId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b"
+      },
+      {
+        "allowedRoleRefs": [
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b\",\"self\",\"route.read.9c9ffc88-9178-535c-8a57-455e218ad34b\"]",
+        "layer": "navigation",
+        "rel": "self",
+        "sourceEntityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "sourceId": "route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "targetEntityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "targetId": "route.read.9c9ffc88-9178-535c-8a57-455e218ad34b"
+      },
+      {
+        "allowedRoleRefs": [
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.confirm.fed64d3b-b48c-5e9c-8b95-7383e0981360\",\"ev:request\",\"route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a\"]",
+        "layer": "navigation",
+        "rel": "ev:request",
+        "sourceEntityRef": "fed64d3b-b48c-5e9c-8b95-7383e0981360",
+        "sourceId": "route.confirm.fed64d3b-b48c-5e9c-8b95-7383e0981360",
+        "targetEntityRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
+        "targetId": "route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a"
+      },
+      {
+        "allowedRoleRefs": [
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.confirm.fed64d3b-b48c-5e9c-8b95-7383e0981360\",\"self\",\"route.read.fed64d3b-b48c-5e9c-8b95-7383e0981360\"]",
+        "layer": "navigation",
+        "rel": "self",
+        "sourceEntityRef": "fed64d3b-b48c-5e9c-8b95-7383e0981360",
+        "sourceId": "route.confirm.fed64d3b-b48c-5e9c-8b95-7383e0981360",
+        "targetEntityRef": "fed64d3b-b48c-5e9c-8b95-7383e0981360",
+        "targetId": "route.read.fed64d3b-b48c-5e9c-8b95-7383e0981360"
+      },
+      {
+        "allowedRoleRefs": [
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf\",\"ev:request\",\"route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b\"]",
+        "layer": "navigation",
+        "rel": "ev:request",
+        "sourceEntityRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+        "sourceId": "route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+        "targetEntityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "targetId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b"
+      },
+      {
+        "allowedRoleRefs": [
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf\",\"self\",\"route.read.b1d8609e-b088-5f32-b71c-17d8cdb739bf\"]",
+        "layer": "navigation",
+        "rel": "self",
+        "sourceEntityRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+        "sourceId": "route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+        "targetEntityRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+        "targetId": "route.read.b1d8609e-b088-5f32-b71c-17d8cdb739bf"
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3\",\"ev:request\",\"route.read.29d20be9-ac57-5da7-a5e7-c76a4b1879fd\"]",
+        "layer": "navigation",
+        "rel": "ev:request",
+        "sourceEntityRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+        "sourceId": "route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+        "targetEntityRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "targetId": "route.read.29d20be9-ac57-5da7-a5e7-c76a4b1879fd"
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3\",\"self\",\"route.read.b0d1975e-f7b6-5b37-8029-887fda4d2ea3\"]",
+        "layer": "navigation",
+        "rel": "self",
+        "sourceEntityRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+        "sourceId": "route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+        "targetEntityRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+        "targetId": "route.read.b0d1975e-f7b6-5b37-8029-887fda4d2ea3"
+      },
+      {
+        "allowedRoleRefs": [
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.confirm.60166131-ac92-54a2-a968-47d514c7fdd8\",\"ev:request\",\"route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b\"]",
+        "layer": "navigation",
+        "rel": "ev:request",
+        "sourceEntityRef": "60166131-ac92-54a2-a968-47d514c7fdd8",
+        "sourceId": "route.confirm.60166131-ac92-54a2-a968-47d514c7fdd8",
+        "targetEntityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "targetId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b"
+      },
+      {
+        "allowedRoleRefs": [
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.confirm.60166131-ac92-54a2-a968-47d514c7fdd8\",\"self\",\"route.read.60166131-ac92-54a2-a968-47d514c7fdd8\"]",
+        "layer": "navigation",
+        "rel": "self",
+        "sourceEntityRef": "60166131-ac92-54a2-a968-47d514c7fdd8",
+        "sourceId": "route.confirm.60166131-ac92-54a2-a968-47d514c7fdd8",
+        "targetEntityRef": "60166131-ac92-54a2-a968-47d514c7fdd8",
+        "targetId": "route.read.60166131-ac92-54a2-a968-47d514c7fdd8"
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.9c9ffc88-9178-535c-8a57-455e218ad34b\",\"ev:contract\",\"route.read.67bea59c-949a-5a85-bdf3-ec99da750795\"]",
+        "layer": "navigation",
+        "rel": "ev:contract",
+        "sourceEntityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "sourceId": "route.read.9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "targetEntityRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+        "targetId": "route.read.67bea59c-949a-5a85-bdf3-ec99da750795"
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.9c9ffc88-9178-535c-8a57-455e218ad34b\",\"ev:request\",\"route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a\"]",
+        "layer": "navigation",
+        "rel": "ev:request",
+        "sourceEntityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "sourceId": "route.read.9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "targetEntityRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
+        "targetId": "route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a"
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.9c9ffc88-9178-535c-8a57-455e218ad34b\",\"ev:request\",\"route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b\"]",
+        "layer": "navigation",
+        "rel": "ev:request",
+        "sourceEntityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "sourceId": "route.read.9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "targetEntityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "targetId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b"
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.fed64d3b-b48c-5e9c-8b95-7383e0981360\",\"ev:contract\",\"route.read.67bea59c-949a-5a85-bdf3-ec99da750795\"]",
+        "layer": "navigation",
+        "rel": "ev:contract",
+        "sourceEntityRef": "fed64d3b-b48c-5e9c-8b95-7383e0981360",
+        "sourceId": "route.read.fed64d3b-b48c-5e9c-8b95-7383e0981360",
+        "targetEntityRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+        "targetId": "route.read.67bea59c-949a-5a85-bdf3-ec99da750795"
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.fed64d3b-b48c-5e9c-8b95-7383e0981360\",\"ev:request\",\"route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a\"]",
+        "layer": "navigation",
+        "rel": "ev:request",
+        "sourceEntityRef": "fed64d3b-b48c-5e9c-8b95-7383e0981360",
+        "sourceId": "route.read.fed64d3b-b48c-5e9c-8b95-7383e0981360",
+        "targetEntityRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
+        "targetId": "route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a"
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.b1d8609e-b088-5f32-b71c-17d8cdb739bf\",\"ev:contract\",\"route.read.67bea59c-949a-5a85-bdf3-ec99da750795\"]",
+        "layer": "navigation",
+        "rel": "ev:contract",
+        "sourceEntityRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+        "sourceId": "route.read.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+        "targetEntityRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+        "targetId": "route.read.67bea59c-949a-5a85-bdf3-ec99da750795"
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.b1d8609e-b088-5f32-b71c-17d8cdb739bf\",\"ev:request\",\"route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b\"]",
+        "layer": "navigation",
+        "rel": "ev:request",
+        "sourceEntityRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+        "sourceId": "route.read.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+        "targetEntityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "targetId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b"
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.b0d1975e-f7b6-5b37-8029-887fda4d2ea3\",\"ev:contract\",\"route.read.67bea59c-949a-5a85-bdf3-ec99da750795\"]",
+        "layer": "navigation",
+        "rel": "ev:contract",
+        "sourceEntityRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+        "sourceId": "route.read.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+        "targetEntityRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+        "targetId": "route.read.67bea59c-949a-5a85-bdf3-ec99da750795"
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.b0d1975e-f7b6-5b37-8029-887fda4d2ea3\",\"ev:request\",\"route.read.29d20be9-ac57-5da7-a5e7-c76a4b1879fd\"]",
+        "layer": "navigation",
+        "rel": "ev:request",
+        "sourceEntityRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+        "sourceId": "route.read.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+        "targetEntityRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "targetId": "route.read.29d20be9-ac57-5da7-a5e7-c76a4b1879fd"
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.60166131-ac92-54a2-a968-47d514c7fdd8\",\"ev:contract\",\"route.read.67bea59c-949a-5a85-bdf3-ec99da750795\"]",
+        "layer": "navigation",
+        "rel": "ev:contract",
+        "sourceEntityRef": "60166131-ac92-54a2-a968-47d514c7fdd8",
+        "sourceId": "route.read.60166131-ac92-54a2-a968-47d514c7fdd8",
+        "targetEntityRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+        "targetId": "route.read.67bea59c-949a-5a85-bdf3-ec99da750795"
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.60166131-ac92-54a2-a968-47d514c7fdd8\",\"ev:request\",\"route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b\"]",
+        "layer": "navigation",
+        "rel": "ev:request",
+        "sourceEntityRef": "60166131-ac92-54a2-a968-47d514c7fdd8",
+        "sourceId": "route.read.60166131-ac92-54a2-a968-47d514c7fdd8",
+        "targetEntityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "targetId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b"
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a\",\"ev:contract\",\"route.read.67bea59c-949a-5a85-bdf3-ec99da750795\"]",
+        "layer": "navigation",
+        "rel": "ev:contract",
+        "sourceEntityRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
+        "sourceId": "route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+        "targetEntityRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+        "targetId": "route.read.67bea59c-949a-5a85-bdf3-ec99da750795"
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a\",\"ev:result\",\"route.read.9c9ffc88-9178-535c-8a57-455e218ad34b\"]",
+        "layer": "navigation",
+        "rel": "ev:result",
+        "sourceEntityRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
+        "sourceId": "route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+        "targetEntityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "targetId": "route.read.9c9ffc88-9178-535c-8a57-455e218ad34b"
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a\",\"ev:result\",\"route.read.fed64d3b-b48c-5e9c-8b95-7383e0981360\"]",
+        "layer": "navigation",
+        "rel": "ev:result",
+        "sourceEntityRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
+        "sourceId": "route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+        "targetEntityRef": "fed64d3b-b48c-5e9c-8b95-7383e0981360",
+        "targetId": "route.read.fed64d3b-b48c-5e9c-8b95-7383e0981360"
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.29d20be9-ac57-5da7-a5e7-c76a4b1879fd\",\"ev:contract\",\"route.read.67bea59c-949a-5a85-bdf3-ec99da750795\"]",
+        "layer": "navigation",
+        "rel": "ev:contract",
+        "sourceEntityRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "sourceId": "route.read.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "targetEntityRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+        "targetId": "route.read.67bea59c-949a-5a85-bdf3-ec99da750795"
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.29d20be9-ac57-5da7-a5e7-c76a4b1879fd\",\"ev:result\",\"route.read.b1d8609e-b088-5f32-b71c-17d8cdb739bf\"]",
+        "layer": "navigation",
+        "rel": "ev:result",
+        "sourceEntityRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "sourceId": "route.read.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "targetEntityRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+        "targetId": "route.read.b1d8609e-b088-5f32-b71c-17d8cdb739bf"
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.29d20be9-ac57-5da7-a5e7-c76a4b1879fd\",\"ev:result\",\"route.read.b0d1975e-f7b6-5b37-8029-887fda4d2ea3\"]",
+        "layer": "navigation",
+        "rel": "ev:result",
+        "sourceEntityRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "sourceId": "route.read.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "targetEntityRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+        "targetId": "route.read.b0d1975e-f7b6-5b37-8029-887fda4d2ea3"
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b\",\"ev:contract\",\"route.read.67bea59c-949a-5a85-bdf3-ec99da750795\"]",
+        "layer": "navigation",
+        "rel": "ev:contract",
+        "sourceEntityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "sourceId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "targetEntityRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+        "targetId": "route.read.67bea59c-949a-5a85-bdf3-ec99da750795"
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b\",\"ev:result\",\"route.read.9c9ffc88-9178-535c-8a57-455e218ad34b\"]",
+        "layer": "navigation",
+        "rel": "ev:result",
+        "sourceEntityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "sourceId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "targetEntityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "targetId": "route.read.9c9ffc88-9178-535c-8a57-455e218ad34b"
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b\",\"ev:result\",\"route.read.b1d8609e-b088-5f32-b71c-17d8cdb739bf\"]",
+        "layer": "navigation",
+        "rel": "ev:result",
+        "sourceEntityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "sourceId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "targetEntityRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+        "targetId": "route.read.b1d8609e-b088-5f32-b71c-17d8cdb739bf"
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b\",\"ev:result\",\"route.read.60166131-ac92-54a2-a968-47d514c7fdd8\"]",
+        "layer": "navigation",
+        "rel": "ev:result",
+        "sourceEntityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "sourceId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "targetEntityRef": "60166131-ac92-54a2-a968-47d514c7fdd8",
+        "targetId": "route.read.60166131-ac92-54a2-a968-47d514c7fdd8"
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.request.6d76d7fb-564c-5308-98fe-ebb78073a92a\",\"self\",\"route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a\"]",
+        "layer": "navigation",
+        "rel": "self",
+        "sourceEntityRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
+        "sourceId": "route.request.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+        "targetEntityRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
+        "targetId": "route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a"
+      },
+      {
+        "allowedRoleRefs": [
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd\",\"self\",\"route.read.29d20be9-ac57-5da7-a5e7-c76a4b1879fd\"]",
+        "layer": "navigation",
+        "rel": "self",
+        "sourceEntityRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "sourceId": "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "targetEntityRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "targetId": "route.read.29d20be9-ac57-5da7-a5e7-c76a4b1879fd"
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b\",\"self\",\"route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b\"]",
+        "layer": "navigation",
+        "rel": "self",
+        "sourceEntityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "sourceId": "route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "targetEntityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "targetId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b"
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.sign.67bea59c-949a-5a85-bdf3-ec99da750795\",\"self\",\"route.read.67bea59c-949a-5a85-bdf3-ec99da750795\"]",
+        "layer": "navigation",
+        "rel": "self",
+        "sourceEntityRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+        "sourceId": "route.sign.67bea59c-949a-5a85-bdf3-ec99da750795",
+        "targetEntityRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+        "targetId": "route.read.67bea59c-949a-5a85-bdf3-ec99da750795"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [
+            {
+              "name": "quarter_id",
+              "prompt": "待核季度指标编号",
+              "required": true
+            },
+            {
+              "name": "achievement_id",
+              "prompt": "送审的成果凭证编号",
+              "required": true
+            }
+          ],
+          "rel": "ev:request-quarter-review",
+          "sourceRouteId": "route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b",
+          "target": "/performance-agreements/{contractId}/quarter-reviews",
+          "targetRouteId": "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+          "templateKey": "request-quarter-review",
+          "title": "发起季度复核申请，开启一个有截止时间的履约窗口"
+        },
+        "allowedRoleRefs": [
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b\",\"ev:request-quarter-review\",\"route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd\"]",
+        "layer": "transition",
+        "rel": "ev:request-quarter-review",
+        "sourceEntityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "sourceId": "route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "targetEntityRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "targetId": "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [
+            {
+              "name": "outcome_id",
+              "prompt": "已验收的业务成果编号",
+              "required": true
+            },
+            {
+              "name": "request_ids",
+              "prompt": "关联履约请求",
+              "required": true
+            }
+          ],
+          "rel": "ev:confirm-achievement",
+          "sourceRouteId": "route.confirm.fed64d3b-b48c-5e9c-8b95-7383e0981360",
+          "target": "/performance-agreements/{contractId}/confirmations/achievements",
+          "targetRouteId": "route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b",
+          "templateKey": "confirm-achievement",
+          "title": "登记成果验收确认"
+        },
+        "allowedRoleRefs": [
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.confirm.fed64d3b-b48c-5e9c-8b95-7383e0981360\",\"ev:confirm-achievement\",\"route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b\"]",
+        "layer": "transition",
+        "rel": "ev:confirm-achievement",
+        "sourceEntityRef": "fed64d3b-b48c-5e9c-8b95-7383e0981360",
+        "sourceId": "route.confirm.fed64d3b-b48c-5e9c-8b95-7383e0981360",
+        "targetEntityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "targetId": "route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [],
+          "rel": "ev:confirm-quarter-lock",
+          "sourceRouteId": "route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+          "target": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock",
+          "targetRouteId": "route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+          "templateKey": "confirm-quarter-lock",
+          "title": "登记季度锁账回执"
+        },
+        "allowedRoleRefs": [],
+        "brokenByOverlay": false,
+        "id": "[\"route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3\",\"ev:confirm-quarter-lock\",\"route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf\"]",
+        "layer": "transition",
+        "rel": "ev:confirm-quarter-lock",
+        "sourceEntityRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+        "sourceId": "route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+        "targetEntityRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+        "targetId": "route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [
+            {
+              "name": "outcome_id",
+              "prompt": "已验收的业务成果编号",
+              "required": true
+            },
+            {
+              "name": "request_ids",
+              "prompt": "关联履约请求",
+              "required": true
+            }
+          ],
+          "rel": "ev:confirm-achievement",
+          "sourceRouteId": "route.confirm.60166131-ac92-54a2-a968-47d514c7fdd8",
+          "target": "/performance-agreements/{contractId}/confirmations/achievements",
+          "targetRouteId": "route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b",
+          "templateKey": "confirm-achievement",
+          "title": "登记成果验收确认"
+        },
+        "allowedRoleRefs": [
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.confirm.60166131-ac92-54a2-a968-47d514c7fdd8\",\"ev:confirm-achievement\",\"route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b\"]",
+        "layer": "transition",
+        "rel": "ev:confirm-achievement",
+        "sourceEntityRef": "60166131-ac92-54a2-a968-47d514c7fdd8",
+        "sourceId": "route.confirm.60166131-ac92-54a2-a968-47d514c7fdd8",
+        "targetEntityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "targetId": "route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [
+            {
+              "name": "quarter_id",
+              "prompt": "待核季度指标编号",
+              "required": true
+            },
+            {
+              "name": "achievement_id",
+              "prompt": "送审的成果凭证编号",
+              "required": true
+            }
+          ],
+          "rel": "ev:request-quarter-review",
+          "sourceRouteId": "route.read.9c9ffc88-9178-535c-8a57-455e218ad34b",
+          "target": "/performance-agreements/{contractId}/quarter-reviews",
+          "targetRouteId": "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+          "templateKey": "request-quarter-review",
+          "title": "发起季度复核申请，开启一个有截止时间的履约窗口"
+        },
+        "allowedRoleRefs": [
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.9c9ffc88-9178-535c-8a57-455e218ad34b\",\"ev:request-quarter-review\",\"route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd\"]",
+        "layer": "transition",
+        "rel": "ev:request-quarter-review",
+        "sourceEntityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "sourceId": "route.read.9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "targetEntityRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "targetId": "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [
+            {
+              "name": "outcome_id",
+              "prompt": "已验收的业务成果编号",
+              "required": true
+            },
+            {
+              "name": "request_ids",
+              "prompt": "关联履约请求",
+              "required": true
+            }
+          ],
+          "rel": "ev:confirm-achievement",
+          "sourceRouteId": "route.read.fed64d3b-b48c-5e9c-8b95-7383e0981360",
+          "target": "/performance-agreements/{contractId}/confirmations/achievements",
+          "targetRouteId": "route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b",
+          "templateKey": "confirm-achievement",
+          "title": "登记成果验收确认"
+        },
+        "allowedRoleRefs": [
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.fed64d3b-b48c-5e9c-8b95-7383e0981360\",\"ev:confirm-achievement\",\"route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b\"]",
+        "layer": "transition",
+        "rel": "ev:confirm-achievement",
+        "sourceEntityRef": "fed64d3b-b48c-5e9c-8b95-7383e0981360",
+        "sourceId": "route.read.fed64d3b-b48c-5e9c-8b95-7383e0981360",
+        "targetEntityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "targetId": "route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [],
+          "rel": "ev:confirm-quarter-lock",
+          "sourceRouteId": "route.read.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+          "target": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock",
+          "targetRouteId": "route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+          "templateKey": "confirm-quarter-lock",
+          "title": "登记季度锁账回执"
+        },
+        "allowedRoleRefs": [
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.b0d1975e-f7b6-5b37-8029-887fda4d2ea3\",\"ev:confirm-quarter-lock\",\"route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf\"]",
+        "layer": "transition",
+        "rel": "ev:confirm-quarter-lock",
+        "sourceEntityRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+        "sourceId": "route.read.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+        "targetEntityRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+        "targetId": "route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [
+            {
+              "name": "outcome_id",
+              "prompt": "已验收的业务成果编号",
+              "required": true
+            },
+            {
+              "name": "request_ids",
+              "prompt": "关联履约请求",
+              "required": true
+            }
+          ],
+          "rel": "ev:confirm-achievement",
+          "sourceRouteId": "route.read.60166131-ac92-54a2-a968-47d514c7fdd8",
+          "target": "/performance-agreements/{contractId}/confirmations/achievements",
+          "targetRouteId": "route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b",
+          "templateKey": "confirm-achievement",
+          "title": "登记成果验收确认"
+        },
+        "allowedRoleRefs": [
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.60166131-ac92-54a2-a968-47d514c7fdd8\",\"ev:confirm-achievement\",\"route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b\"]",
+        "layer": "transition",
+        "rel": "ev:confirm-achievement",
+        "sourceEntityRef": "60166131-ac92-54a2-a968-47d514c7fdd8",
+        "sourceId": "route.read.60166131-ac92-54a2-a968-47d514c7fdd8",
+        "targetEntityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "targetId": "route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [
+            {
+              "name": "required_count",
+              "prompt": "需验收的项目数",
+              "required": true,
+              "type": "number"
+            }
+          ],
+          "rel": "ev:request-annual-target",
+          "sourceRouteId": "route.read.67bea59c-949a-5a85-bdf3-ec99da750795",
+          "target": "/performance-agreements/{contractId}/annual-target",
+          "targetRouteId": "route.request.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+          "templateKey": "request-annual-target",
+          "title": "发起年度指标申请，开启一个有截止时间的履约窗口"
+        },
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.67bea59c-949a-5a85-bdf3-ec99da750795\",\"ev:request-annual-target\",\"route.request.6d76d7fb-564c-5308-98fe-ebb78073a92a\"]",
+        "layer": "transition",
+        "rel": "ev:request-annual-target",
+        "sourceEntityRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+        "sourceId": "route.read.67bea59c-949a-5a85-bdf3-ec99da750795",
+        "targetEntityRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
+        "targetId": "route.request.6d76d7fb-564c-5308-98fe-ebb78073a92a"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [
+            {
+              "name": "quarter_id",
+              "prompt": "待核季度指标编号",
+              "required": true
+            },
+            {
+              "name": "achievement_id",
+              "prompt": "送审的成果凭证编号",
+              "required": true
+            }
+          ],
+          "rel": "ev:request-quarter-review",
+          "sourceRouteId": "route.read.67bea59c-949a-5a85-bdf3-ec99da750795",
+          "target": "/performance-agreements/{contractId}/quarter-reviews",
+          "targetRouteId": "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+          "templateKey": "request-quarter-review",
+          "title": "发起季度复核申请，开启一个有截止时间的履约窗口"
+        },
+        "allowedRoleRefs": [
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.67bea59c-949a-5a85-bdf3-ec99da750795\",\"ev:request-quarter-review\",\"route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd\"]",
+        "layer": "transition",
+        "rel": "ev:request-quarter-review",
+        "sourceEntityRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+        "sourceId": "route.read.67bea59c-949a-5a85-bdf3-ec99da750795",
+        "targetEntityRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "targetId": "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [
+            {
+              "name": "quarter",
+              "prompt": "季度序号",
+              "required": true,
+              "type": "number"
+            },
+            {
+              "name": "required_count",
+              "prompt": "需验收的项目数",
+              "required": true,
+              "type": "number"
+            }
+          ],
+          "rel": "ev:request-quarterly-target",
+          "sourceRouteId": "route.read.67bea59c-949a-5a85-bdf3-ec99da750795",
+          "target": "/performance-agreements/{contractId}/quarterly-targets",
+          "targetRouteId": "route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+          "templateKey": "request-quarterly-target",
+          "title": "发起季度指标申请，开启一个有截止时间的履约窗口"
+        },
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.67bea59c-949a-5a85-bdf3-ec99da750795\",\"ev:request-quarterly-target\",\"route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b\"]",
+        "layer": "transition",
+        "rel": "ev:request-quarterly-target",
+        "sourceEntityRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+        "sourceId": "route.read.67bea59c-949a-5a85-bdf3-ec99da750795",
+        "targetEntityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "targetId": "route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [],
+          "rel": "ev:confirm-annual-target",
+          "sourceRouteId": "route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+          "target": "/performance-agreements/{contractId}/annual-target/confirmation",
+          "targetRouteId": "route.confirm.fed64d3b-b48c-5e9c-8b95-7383e0981360",
+          "templateKey": "confirm-annual-target",
+          "title": "登记年度指标确认"
+        },
+        "allowedRoleRefs": [
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a\",\"ev:confirm-annual-target\",\"route.confirm.fed64d3b-b48c-5e9c-8b95-7383e0981360\"]",
+        "layer": "transition",
+        "rel": "ev:confirm-annual-target",
+        "sourceEntityRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
+        "sourceId": "route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+        "targetEntityRef": "fed64d3b-b48c-5e9c-8b95-7383e0981360",
+        "targetId": "route.confirm.fed64d3b-b48c-5e9c-8b95-7383e0981360"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [],
+          "rel": "ev:confirm-quarter-review",
+          "sourceRouteId": "route.read.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+          "target": "/quarter-review-requests/{quarterReviewRequestId}/confirmation",
+          "targetRouteId": "route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+          "templateKey": "confirm-quarter-review",
+          "title": "登记季度复核回执"
+        },
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.29d20be9-ac57-5da7-a5e7-c76a4b1879fd\",\"ev:confirm-quarter-review\",\"route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3\"]",
+        "layer": "transition",
+        "rel": "ev:confirm-quarter-review",
+        "sourceEntityRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "sourceId": "route.read.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "targetEntityRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+        "targetId": "route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [],
+          "rel": "ev:confirm-quarter-lock",
+          "sourceRouteId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+          "target": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock",
+          "targetRouteId": "route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+          "templateKey": "confirm-quarter-lock",
+          "title": "登记季度锁账回执"
+        },
+        "allowedRoleRefs": [
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b\",\"ev:confirm-quarter-lock\",\"route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf\"]",
+        "layer": "transition",
+        "rel": "ev:confirm-quarter-lock",
+        "sourceEntityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "sourceId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "targetEntityRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+        "targetId": "route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [],
+          "rel": "ev:confirm-quarterly-target",
+          "sourceRouteId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+          "target": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarterly-target",
+          "targetRouteId": "route.confirm.60166131-ac92-54a2-a968-47d514c7fdd8",
+          "templateKey": "confirm-quarterly-target",
+          "title": "登记季度指标确认"
+        },
+        "allowedRoleRefs": [
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b\",\"ev:confirm-quarterly-target\",\"route.confirm.60166131-ac92-54a2-a968-47d514c7fdd8\"]",
+        "layer": "transition",
+        "rel": "ev:confirm-quarterly-target",
+        "sourceEntityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "sourceId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "targetEntityRef": "60166131-ac92-54a2-a968-47d514c7fdd8",
+        "targetId": "route.confirm.60166131-ac92-54a2-a968-47d514c7fdd8"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [
+            {
+              "name": "quarter_id",
+              "prompt": "待核季度指标编号",
+              "required": true
+            },
+            {
+              "name": "achievement_id",
+              "prompt": "送审的成果凭证编号",
+              "required": true
+            }
+          ],
+          "rel": "ev:request-quarter-review",
+          "sourceRouteId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+          "target": "/performance-agreements/{contractId}/quarter-reviews",
+          "targetRouteId": "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+          "templateKey": "request-quarter-review",
+          "title": "发起季度复核申请，开启一个有截止时间的履约窗口"
+        },
+        "allowedRoleRefs": [
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b\",\"ev:request-quarter-review\",\"route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd\"]",
+        "layer": "transition",
+        "rel": "ev:request-quarter-review",
+        "sourceEntityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "sourceId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "targetEntityRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "targetId": "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [],
+          "rel": "ev:confirm-annual-target",
+          "sourceRouteId": "route.request.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+          "target": "/performance-agreements/{contractId}/annual-target/confirmation",
+          "targetRouteId": "route.confirm.fed64d3b-b48c-5e9c-8b95-7383e0981360",
+          "templateKey": "confirm-annual-target",
+          "title": "登记年度指标确认"
+        },
+        "allowedRoleRefs": [],
+        "brokenByOverlay": false,
+        "id": "[\"route.request.6d76d7fb-564c-5308-98fe-ebb78073a92a\",\"ev:confirm-annual-target\",\"route.confirm.fed64d3b-b48c-5e9c-8b95-7383e0981360\"]",
+        "layer": "transition",
+        "rel": "ev:confirm-annual-target",
+        "sourceEntityRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
+        "sourceId": "route.request.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+        "targetEntityRef": "fed64d3b-b48c-5e9c-8b95-7383e0981360",
+        "targetId": "route.confirm.fed64d3b-b48c-5e9c-8b95-7383e0981360"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [],
+          "rel": "ev:confirm-quarter-review",
+          "sourceRouteId": "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+          "target": "/quarter-review-requests/{quarterReviewRequestId}/confirmation",
+          "targetRouteId": "route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+          "templateKey": "confirm-quarter-review",
+          "title": "登记季度复核回执"
+        },
+        "allowedRoleRefs": [],
+        "brokenByOverlay": false,
+        "id": "[\"route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd\",\"ev:confirm-quarter-review\",\"route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3\"]",
+        "layer": "transition",
+        "rel": "ev:confirm-quarter-review",
+        "sourceEntityRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "sourceId": "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "targetEntityRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+        "targetId": "route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [],
+          "rel": "ev:confirm-quarter-lock",
+          "sourceRouteId": "route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+          "target": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock",
+          "targetRouteId": "route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+          "templateKey": "confirm-quarter-lock",
+          "title": "登记季度锁账回执"
+        },
+        "allowedRoleRefs": [],
+        "brokenByOverlay": false,
+        "id": "[\"route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b\",\"ev:confirm-quarter-lock\",\"route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf\"]",
+        "layer": "transition",
+        "rel": "ev:confirm-quarter-lock",
+        "sourceEntityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "sourceId": "route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "targetEntityRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+        "targetId": "route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [],
+          "rel": "ev:confirm-quarterly-target",
+          "sourceRouteId": "route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+          "target": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarterly-target",
+          "targetRouteId": "route.confirm.60166131-ac92-54a2-a968-47d514c7fdd8",
+          "templateKey": "confirm-quarterly-target",
+          "title": "登记季度指标确认"
+        },
+        "allowedRoleRefs": [],
+        "brokenByOverlay": false,
+        "id": "[\"route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b\",\"ev:confirm-quarterly-target\",\"route.confirm.60166131-ac92-54a2-a968-47d514c7fdd8\"]",
+        "layer": "transition",
+        "rel": "ev:confirm-quarterly-target",
+        "sourceEntityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "sourceId": "route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "targetEntityRef": "60166131-ac92-54a2-a968-47d514c7fdd8",
+        "targetId": "route.confirm.60166131-ac92-54a2-a968-47d514c7fdd8"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [
+            {
+              "name": "quarter_id",
+              "prompt": "待核季度指标编号",
+              "required": true
+            },
+            {
+              "name": "achievement_id",
+              "prompt": "送审的成果凭证编号",
+              "required": true
+            }
+          ],
+          "rel": "ev:request-quarter-review",
+          "sourceRouteId": "route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+          "target": "/performance-agreements/{contractId}/quarter-reviews",
+          "targetRouteId": "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+          "templateKey": "request-quarter-review",
+          "title": "发起季度复核申请，开启一个有截止时间的履约窗口"
+        },
+        "allowedRoleRefs": [],
+        "brokenByOverlay": false,
+        "id": "[\"route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b\",\"ev:request-quarter-review\",\"route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd\"]",
+        "layer": "transition",
+        "rel": "ev:request-quarter-review",
+        "sourceEntityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "sourceId": "route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "targetEntityRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "targetId": "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [
+            {
+              "name": "required_count",
+              "prompt": "需验收的项目数",
+              "required": true,
+              "type": "number"
+            }
+          ],
+          "rel": "ev:request-annual-target",
+          "sourceRouteId": "route.sign.67bea59c-949a-5a85-bdf3-ec99da750795",
+          "target": "/performance-agreements/{contractId}/annual-target",
+          "targetRouteId": "route.request.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+          "templateKey": "request-annual-target",
+          "title": "发起年度指标申请，开启一个有截止时间的履约窗口"
+        },
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.sign.67bea59c-949a-5a85-bdf3-ec99da750795\",\"ev:request-annual-target\",\"route.request.6d76d7fb-564c-5308-98fe-ebb78073a92a\"]",
+        "layer": "transition",
+        "rel": "ev:request-annual-target",
+        "sourceEntityRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+        "sourceId": "route.sign.67bea59c-949a-5a85-bdf3-ec99da750795",
+        "targetEntityRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
+        "targetId": "route.request.6d76d7fb-564c-5308-98fe-ebb78073a92a"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [
+            {
+              "name": "quarter_id",
+              "prompt": "待核季度指标编号",
+              "required": true
+            },
+            {
+              "name": "achievement_id",
+              "prompt": "送审的成果凭证编号",
+              "required": true
+            }
+          ],
+          "rel": "ev:request-quarter-review",
+          "sourceRouteId": "route.sign.67bea59c-949a-5a85-bdf3-ec99da750795",
+          "target": "/performance-agreements/{contractId}/quarter-reviews",
+          "targetRouteId": "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+          "templateKey": "request-quarter-review",
+          "title": "发起季度复核申请，开启一个有截止时间的履约窗口"
+        },
+        "allowedRoleRefs": [
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.sign.67bea59c-949a-5a85-bdf3-ec99da750795\",\"ev:request-quarter-review\",\"route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd\"]",
+        "layer": "transition",
+        "rel": "ev:request-quarter-review",
+        "sourceEntityRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+        "sourceId": "route.sign.67bea59c-949a-5a85-bdf3-ec99da750795",
+        "targetEntityRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "targetId": "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd"
+      },
+      {
+        "affordance": {
+          "contentType": "application/json",
+          "properties": [
+            {
+              "name": "quarter",
+              "prompt": "季度序号",
+              "required": true,
+              "type": "number"
+            },
+            {
+              "name": "required_count",
+              "prompt": "需验收的项目数",
+              "required": true,
+              "type": "number"
+            }
+          ],
+          "rel": "ev:request-quarterly-target",
+          "sourceRouteId": "route.sign.67bea59c-949a-5a85-bdf3-ec99da750795",
+          "target": "/performance-agreements/{contractId}/quarterly-targets",
+          "targetRouteId": "route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+          "templateKey": "request-quarterly-target",
+          "title": "发起季度指标申请，开启一个有截止时间的履约窗口"
+        },
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.sign.67bea59c-949a-5a85-bdf3-ec99da750795\",\"ev:request-quarterly-target\",\"route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b\"]",
+        "layer": "transition",
+        "rel": "ev:request-quarterly-target",
+        "sourceEntityRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+        "sourceId": "route.sign.67bea59c-949a-5a85-bdf3-ec99da750795",
+        "targetEntityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "targetId": "route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b"
+      }
+    ],
+    "entrypoints": [
+      "route.sign.67bea59c-949a-5a85-bdf3-ec99da750795"
+    ],
+    "nodes": [
+      {
+        "allowedRoleRefs": [],
+        "contextRef": "9c97bf93-415b-569e-8bc7-82a8019811a1",
+        "entityRef": "82bf08dd-46c2-573d-9b9d-6b91e6529b8d",
+        "exposure": "internal",
+        "id": "route.list.82bf08dd-46c2-573d-9b9d-6b91e6529b8d",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "业务部门",
+        "method": "GET",
+        "path": "/business-units",
+        "pruned": true,
+        "purpose": "read",
+        "reachable": false
+      },
+      {
+        "allowedRoleRefs": [],
+        "contextRef": "9c97bf93-415b-569e-8bc7-82a8019811a1",
+        "entityRef": "7dedfa5b-7f6a-5f59-a42c-60bb10ff776c",
+        "exposure": "internal",
+        "id": "route.list.7dedfa5b-7f6a-5f59-a42c-60bb10ff776c",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "运营核查组",
+        "method": "GET",
+        "path": "/operationses",
+        "pruned": true,
+        "purpose": "read",
+        "reachable": false
+      },
+      {
+        "allowedRoleRefs": [],
+        "contextRef": "9c97bf93-415b-569e-8bc7-82a8019811a1",
+        "entityRef": "82bf08dd-46c2-573d-9b9d-6b91e6529b8d",
+        "exposure": "internal",
+        "id": "route.read.82bf08dd-46c2-573d-9b9d-6b91e6529b8d",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "业务部门",
+        "method": "GET",
+        "path": "/business-units/{unitId}",
+        "pruned": true,
+        "purpose": "read",
+        "reachable": false
+      },
+      {
+        "allowedRoleRefs": [],
+        "contextRef": "9c97bf93-415b-569e-8bc7-82a8019811a1",
+        "entityRef": "7dedfa5b-7f6a-5f59-a42c-60bb10ff776c",
+        "exposure": "internal",
+        "id": "route.read.7dedfa5b-7f6a-5f59-a42c-60bb10ff776c",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "运营核查组",
+        "method": "GET",
+        "path": "/operationses/{operationsId}",
+        "pruned": true,
+        "purpose": "read",
+        "reachable": false
+      },
+      {
+        "allowedRoleRefs": [
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+        "entityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "exposure": "external",
+        "id": "route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "成果验收确认",
+        "method": "POST",
+        "path": "/performance-agreements/{contractId}/confirmations/achievements",
+        "pruned": false,
+        "purpose": "confirm",
+        "reachable": true
+      },
+      {
+        "allowedRoleRefs": [
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+        "entityRef": "fed64d3b-b48c-5e9c-8b95-7383e0981360",
+        "exposure": "external",
+        "id": "route.confirm.fed64d3b-b48c-5e9c-8b95-7383e0981360",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "年度指标确认",
+        "method": "POST",
+        "path": "/performance-agreements/{contractId}/annual-target/confirmation",
+        "pruned": false,
+        "purpose": "confirm",
+        "reachable": true
+      },
+      {
+        "allowedRoleRefs": [
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+        "entityRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+        "exposure": "external",
+        "id": "route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "季度锁账回执",
+        "method": "POST",
+        "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock",
+        "pruned": false,
+        "purpose": "confirm",
+        "reachable": true
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef"
+        ],
+        "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+        "entityRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+        "exposure": "external",
+        "id": "route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "季度复核回执",
+        "method": "POST",
+        "path": "/quarter-review-requests/{quarterReviewRequestId}/confirmation",
+        "pruned": false,
+        "purpose": "confirm",
+        "reachable": true
+      },
+      {
+        "allowedRoleRefs": [
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+        "entityRef": "60166131-ac92-54a2-a968-47d514c7fdd8",
+        "exposure": "external",
+        "id": "route.confirm.60166131-ac92-54a2-a968-47d514c7fdd8",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "季度指标确认",
+        "method": "POST",
+        "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarterly-target",
+        "pruned": false,
+        "purpose": "confirm",
+        "reachable": true
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+        "entityRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "exposure": "external",
+        "id": "route.ledger.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "季度复核申请",
+        "method": "GET",
+        "path": "/performance-agreements/{contractId}/quarter-reviews",
+        "pruned": true,
+        "purpose": "read",
+        "reachable": false
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+        "entityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "exposure": "external",
+        "id": "route.ledger.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "季度指标申请",
+        "method": "GET",
+        "path": "/performance-agreements/{contractId}/quarterly-targets",
+        "pruned": true,
+        "purpose": "read",
+        "reachable": false
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+        "entityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "exposure": "external",
+        "id": "route.list-from-6d76d7fb-564c-5308-98fe-ebb78073a92a.9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "成果验收确认",
+        "method": "GET",
+        "path": "/performance-agreements/{contractId}/annual-target/achievements",
+        "pruned": true,
+        "purpose": "read",
+        "reachable": false
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+        "entityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "exposure": "external",
+        "id": "route.list-from-1b3d9a74-e6a5-5817-bc97-ea16691e706b.9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "成果验收确认",
+        "method": "GET",
+        "path": "/performance-agreements/{contractId}/quarterly-targets/{targetId}/achievements",
+        "pruned": true,
+        "purpose": "read",
+        "reachable": false
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+        "entityRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+        "exposure": "external",
+        "id": "route.list.67bea59c-949a-5a85-bdf3-ec99da750795",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "年度绩效承诺书",
+        "method": "GET",
+        "path": "/performance-agreements",
+        "pruned": true,
+        "purpose": "read",
+        "reachable": false
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+        "entityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "exposure": "external",
+        "id": "route.read.9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "成果验收确认",
+        "method": "GET",
+        "path": "/achievements/{achievementId}",
+        "pruned": false,
+        "purpose": "read",
+        "reachable": true
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+        "entityRef": "fed64d3b-b48c-5e9c-8b95-7383e0981360",
+        "exposure": "external",
+        "id": "route.read.fed64d3b-b48c-5e9c-8b95-7383e0981360",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "年度指标确认",
+        "method": "GET",
+        "path": "/annual-target-confirmations/{annualTargetConfirmationId}",
+        "pruned": false,
+        "purpose": "read",
+        "reachable": true
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+        "entityRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+        "exposure": "external",
+        "id": "route.read.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "季度锁账回执",
+        "method": "GET",
+        "path": "/quarter-locks/{quarterLockId}",
+        "pruned": false,
+        "purpose": "read",
+        "reachable": true
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+        "entityRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+        "exposure": "external",
+        "id": "route.read.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "季度复核回执",
+        "method": "GET",
+        "path": "/quarter-review-confirmations/{quarterReviewConfirmationId}",
+        "pruned": false,
+        "purpose": "read",
+        "reachable": true
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+        "entityRef": "60166131-ac92-54a2-a968-47d514c7fdd8",
+        "exposure": "external",
+        "id": "route.read.60166131-ac92-54a2-a968-47d514c7fdd8",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "季度指标确认",
+        "method": "GET",
+        "path": "/quarterly-target-confirmations/{quarterlyTargetConfirmationId}",
+        "pruned": false,
+        "purpose": "read",
+        "reachable": true
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+        "entityRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+        "exposure": "external",
+        "id": "route.read.67bea59c-949a-5a85-bdf3-ec99da750795",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "年度绩效承诺书",
+        "method": "GET",
+        "path": "/performance-agreements/{contractId}",
+        "pruned": false,
+        "purpose": "read",
+        "reachable": true
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+        "entityRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
+        "exposure": "external",
+        "id": "route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "年度指标申请",
+        "method": "GET",
+        "path": "/annual-target-requests/{annualTargetRequestId}",
+        "pruned": false,
+        "purpose": "read",
+        "reachable": true
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+        "entityRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "exposure": "external",
+        "id": "route.read.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "季度复核申请",
+        "method": "GET",
+        "path": "/quarter-review-requests/{quarterReviewRequestId}",
+        "pruned": false,
+        "purpose": "read",
+        "reachable": true
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+        "entityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "exposure": "external",
+        "id": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "季度指标申请",
+        "method": "GET",
+        "path": "/quarterly-target-requests/{quarterlyTargetRequestId}",
+        "pruned": false,
+        "purpose": "read",
+        "reachable": true
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef"
+        ],
+        "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+        "entityRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
+        "exposure": "external",
+        "id": "route.request.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "年度指标申请",
+        "method": "POST",
+        "path": "/performance-agreements/{contractId}/annual-target",
+        "pruned": false,
+        "purpose": "request",
+        "reachable": true
+      },
+      {
+        "allowedRoleRefs": [
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+        "entityRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "exposure": "external",
+        "id": "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "季度复核申请",
+        "method": "POST",
+        "path": "/performance-agreements/{contractId}/quarter-reviews",
+        "pruned": false,
+        "purpose": "request",
+        "reachable": true
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef"
+        ],
+        "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+        "entityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "exposure": "external",
+        "id": "route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "isEntrypoint": false,
+        "kind": "route",
+        "label": "季度指标申请",
+        "method": "POST",
+        "path": "/performance-agreements/{contractId}/quarterly-targets",
+        "pruned": false,
+        "purpose": "request",
+        "reachable": true
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+        "entityRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+        "exposure": "external",
+        "id": "route.sign.67bea59c-949a-5a85-bdf3-ec99da750795",
+        "isEntrypoint": true,
+        "kind": "route",
+        "label": "年度绩效承诺书",
+        "method": "POST",
+        "path": "/performance-agreements",
+        "pruned": false,
+        "purpose": "sign",
+        "reachable": true
+      }
+    ],
+    "prunedEdges": [
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a\",\"ev:confirmations\",\"route.list-from-6d76d7fb-564c-5308-98fe-ebb78073a92a.9c9ffc88-9178-535c-8a57-455e218ad34b\"]",
+        "layer": "navigation",
+        "rel": "ev:confirmations",
+        "sourceEntityRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
+        "sourceId": "route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+        "targetEntityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "targetId": "route.list-from-6d76d7fb-564c-5308-98fe-ebb78073a92a.9c9ffc88-9178-535c-8a57-455e218ad34b"
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b\",\"ev:confirmations\",\"route.list-from-1b3d9a74-e6a5-5817-bc97-ea16691e706b.9c9ffc88-9178-535c-8a57-455e218ad34b\"]",
+        "layer": "navigation",
+        "rel": "ev:confirmations",
+        "sourceEntityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "sourceId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "targetEntityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "targetId": "route.list-from-1b3d9a74-e6a5-5817-bc97-ea16691e706b.9c9ffc88-9178-535c-8a57-455e218ad34b"
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.request.6d76d7fb-564c-5308-98fe-ebb78073a92a\",\"ev:confirmations\",\"route.list-from-6d76d7fb-564c-5308-98fe-ebb78073a92a.9c9ffc88-9178-535c-8a57-455e218ad34b\"]",
+        "layer": "navigation",
+        "rel": "ev:confirmations",
+        "sourceEntityRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
+        "sourceId": "route.request.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+        "targetEntityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "targetId": "route.list-from-6d76d7fb-564c-5308-98fe-ebb78073a92a.9c9ffc88-9178-535c-8a57-455e218ad34b"
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b\",\"ev:confirmations\",\"route.list-from-1b3d9a74-e6a5-5817-bc97-ea16691e706b.9c9ffc88-9178-535c-8a57-455e218ad34b\"]",
+        "layer": "navigation",
+        "rel": "ev:confirmations",
+        "sourceEntityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "sourceId": "route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "targetEntityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "targetId": "route.list-from-1b3d9a74-e6a5-5817-bc97-ea16691e706b.9c9ffc88-9178-535c-8a57-455e218ad34b"
+      },
+      {
+        "allowedRoleRefs": [],
+        "brokenByOverlay": false,
+        "id": "[\"route.list.82bf08dd-46c2-573d-9b9d-6b91e6529b8d\",\"ev:business-units\",\"route.read.82bf08dd-46c2-573d-9b9d-6b91e6529b8d\"]",
+        "layer": "navigation",
+        "rel": "ev:business-units",
+        "sourceEntityRef": "82bf08dd-46c2-573d-9b9d-6b91e6529b8d",
+        "sourceId": "route.list.82bf08dd-46c2-573d-9b9d-6b91e6529b8d",
+        "targetEntityRef": "82bf08dd-46c2-573d-9b9d-6b91e6529b8d",
+        "targetId": "route.read.82bf08dd-46c2-573d-9b9d-6b91e6529b8d"
+      },
+      {
+        "allowedRoleRefs": [],
+        "brokenByOverlay": false,
+        "id": "[\"route.list.7dedfa5b-7f6a-5f59-a42c-60bb10ff776c\",\"ev:operationses\",\"route.read.7dedfa5b-7f6a-5f59-a42c-60bb10ff776c\"]",
+        "layer": "navigation",
+        "rel": "ev:operationses",
+        "sourceEntityRef": "7dedfa5b-7f6a-5f59-a42c-60bb10ff776c",
+        "sourceId": "route.list.7dedfa5b-7f6a-5f59-a42c-60bb10ff776c",
+        "targetEntityRef": "7dedfa5b-7f6a-5f59-a42c-60bb10ff776c",
+        "targetId": "route.read.7dedfa5b-7f6a-5f59-a42c-60bb10ff776c"
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.ledger.29d20be9-ac57-5da7-a5e7-c76a4b1879fd\",\"ev:quarter-reviews\",\"route.read.29d20be9-ac57-5da7-a5e7-c76a4b1879fd\"]",
+        "layer": "navigation",
+        "rel": "ev:quarter-reviews",
+        "sourceEntityRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "sourceId": "route.ledger.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "targetEntityRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "targetId": "route.read.29d20be9-ac57-5da7-a5e7-c76a4b1879fd"
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.ledger.1b3d9a74-e6a5-5817-bc97-ea16691e706b\",\"ev:quarterly-targets\",\"route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b\"]",
+        "layer": "navigation",
+        "rel": "ev:quarterly-targets",
+        "sourceEntityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "sourceId": "route.ledger.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "targetEntityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "targetId": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b"
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.list-from-6d76d7fb-564c-5308-98fe-ebb78073a92a.9c9ffc88-9178-535c-8a57-455e218ad34b\",\"ev:achievements\",\"route.read.9c9ffc88-9178-535c-8a57-455e218ad34b\"]",
+        "layer": "navigation",
+        "rel": "ev:achievements",
+        "sourceEntityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "sourceId": "route.list-from-6d76d7fb-564c-5308-98fe-ebb78073a92a.9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "targetEntityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "targetId": "route.read.9c9ffc88-9178-535c-8a57-455e218ad34b"
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.list-from-1b3d9a74-e6a5-5817-bc97-ea16691e706b.9c9ffc88-9178-535c-8a57-455e218ad34b\",\"ev:achievements\",\"route.read.9c9ffc88-9178-535c-8a57-455e218ad34b\"]",
+        "layer": "navigation",
+        "rel": "ev:achievements",
+        "sourceEntityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "sourceId": "route.list-from-1b3d9a74-e6a5-5817-bc97-ea16691e706b.9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "targetEntityRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "targetId": "route.read.9c9ffc88-9178-535c-8a57-455e218ad34b"
+      },
+      {
+        "allowedRoleRefs": [
+          "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+        ],
+        "brokenByOverlay": false,
+        "id": "[\"route.list.67bea59c-949a-5a85-bdf3-ec99da750795\",\"ev:performance-agreements\",\"route.read.67bea59c-949a-5a85-bdf3-ec99da750795\"]",
+        "layer": "navigation",
+        "rel": "ev:performance-agreements",
+        "sourceEntityRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+        "sourceId": "route.list.67bea59c-949a-5a85-bdf3-ec99da750795",
+        "targetEntityRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+        "targetId": "route.read.67bea59c-949a-5a85-bdf3-ec99da750795"
+      }
+    ],
+    "roleLabels": {
+      "f3d051e1-89c9-5d27-929c-aa59a7d6b877": "运营核查方",
+      "f5cc0474-23e9-582d-92ba-5c00167d61ef": "业绩负责人"
+    }
+  },
   "openapi": {
     "components": {
       "examples": {
@@ -7545,5 +9421,5 @@
       "summary": "签署年度绩效承诺书，双方权责自此成立"
     }
   ],
-  "schemaVersion": "12.0"
+  "schemaVersion": "13.0"
 }

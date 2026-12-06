@@ -61,5 +61,5 @@
   "modelId": "performance-agreement",
   "modelName": "组织内部绩效协议",
   "modelVersion": "1.0.0",
-  "schemaVersion": "12.0"
+  "schemaVersion": "13.0"
 }

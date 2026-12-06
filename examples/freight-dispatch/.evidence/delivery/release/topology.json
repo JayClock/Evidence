@@ -134,5 +134,5 @@
   "modelId": "freight-dispatch",
   "modelName": "三方货运调度与托运履约",
   "modelVersion": "1.0.0",
-  "schemaVersion": "12.0"
+  "schemaVersion": "13.0"
 }
