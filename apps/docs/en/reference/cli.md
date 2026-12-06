@@ -81,16 +81,18 @@ pnpm evidence export --workspace examples/commodity-rfp
 pnpm evidence export --workspace examples/commodity-rfp --verify
 ```
 
-| Flag                                         | Effect                                                                                                             |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `--verify`                                   | Read-only byte comparison against committed deliverables; exits `1` on missing, stale, or modified files.          |
-| `--openapi` / `--tests`                      | Export only OpenAPI contracts or only the HTTP acceptance suite (default exports both).                            |
-| `--deployment-overlay <path>`                | Load a JSON deployment overlay partitioning released operations across deployment units (requires OpenAPI output). |
-| `--hypermedia <format>`                      | Choose `hal` or `hal-forms` to override the shared setting.                                                        |
-| `--bruno` / `--no-bruno`                     | Enable or skip Bruno generation and verification. Skipping preserves existing collection files.                    |
-| `--github` / `--no-github` / `--github-only` | Enable or skip managed workflows. Use `--github-only` to generate or verify workflows alone.                       |
-| `--only-unblocked`                           | Sync unblocked business-context OpenAPI drafts and matching released contracts (supports `--verify`).              |
-| `--watch`                                    | Continuously sync context drafts when source files save (cannot combine with `--verify` or `--tests`).             |
+| Flag                                         | Effect                                                                                                                      |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `--verify`                                   | Read-only byte comparison against committed deliverables; exits `1` on missing, stale, or modified files.                   |
+| `--openapi` / `--tests`                      | Export only OpenAPI contracts or only the HTTP acceptance suite (default exports both).                                     |
+| `--deployment-overlay <path>`                | Load a JSON deployment overlay partitioning released operations across deployment units (requires OpenAPI output).          |
+| `--hypermedia <format>`                      | Choose `hal` or `hal-forms` to override the shared setting.                                                                 |
+| `--bruno` / `--no-bruno`                     | Enable or skip generation and verification of the Bruno collection and development plan. Skipping preserves existing files. |
+| `--github` / `--no-github` / `--github-only` | Enable or skip managed workflows. Use `--github-only` to generate or verify workflows alone.                                |
+| `--only-unblocked`                           | Sync unblocked business-context OpenAPI drafts and matching released contracts (supports `--verify`).                       |
+| `--watch`                                    | Continuously sync context drafts when source files save (cannot combine with `--verify` or `--tests`).                      |
+
+With Bruno enabled, start at `.evidence/acceptance/PLAN.md` and follow the queue in `plan/index.json` one task at a time. Open `plan/triage.json` only when a check fails. For older collections, `export --verify` reports the missing plan files; run `evidence export` to refresh the collection.
 
 ---
 

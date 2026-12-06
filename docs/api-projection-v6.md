@@ -6,8 +6,18 @@ acceptance suites use version 14. The manifest records the execution tier and
 parent for each flow. Select authored flows with
 `--tier smoke --tier happy --tier authored_negative` and derived flows with
 `--tier derived_negative`. The Bruno collection places derived requests under
-`30-derived-neg/` (Derived negative). Re-run `evidence export` to refresh an
-existing collection; the previous directory is not retained.
+`30-derived-neg/` (Derived negative).
+
+Bruno exports also include `.evidence/acceptance/PLAN.md` and `plan/`. Start
+with the guide and open `plan/index.json` once, then read one queued task at
+a time from `plan/tasks/`. The task describes the endpoint slice and gives
+project-root-relative Bruno commands. Open `plan/triage.json` only when a
+check fails. The plan and collection are generated from the same model.
+
+Re-run `evidence export` with Bruno enabled to update older collections:
+`evidence export --verify` now reports missing plan files. `--no-bruno`
+leaves any existing collection and plan in place and excludes both from
+verification.
 The generated contract uses OpenAPI 3.1 with the business model's version in
 `info.version`. The aggregate and all slices contain zero `x-evidence-*` extensions.
 
