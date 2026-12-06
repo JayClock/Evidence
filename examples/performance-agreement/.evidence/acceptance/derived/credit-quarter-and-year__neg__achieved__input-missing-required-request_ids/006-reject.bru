@@ -1,0 +1,34 @@
+meta {
+  name: credit-quarter-and-year__neg__achieved__input-missing-required-request_ids#reject
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{host}}/performance-agreements/{{capture_5_1_1}}/confirmations/achievements
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: f3d051e1-89c9-5d27-929c-aa59a7d6b877
+  x-evidence-asof: {{asOf_4}}
+}
+
+body:json {
+  {
+    "outcome_id": "warehouse-handover"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.invalid"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

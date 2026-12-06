@@ -11,6 +11,8 @@ import {
   resolveStoryTraces,
 } from '@evidence-poc/evidence-model-core';
 import { projectAcceptanceTests } from '../../src/compiler/projectSuite.js';
+import { runHttpFlows } from '../../src/runner/concurrency.js';
+import { loadStubContracts } from '../../src/runner/stubs/loadStubContracts.js';
 import { readAcceptanceSuite } from '../../src/suite/io.js';
 import { loadExample, step } from '../support/fulfillmentExamples.js';
 
@@ -23,7 +25,7 @@ it.each([
   'sprint-delivery',
   'video-vip-membership',
 ])(
-  'projects immutable evidence and ships a deployment-independent v12 suite for %s',
+  'projects immutable evidence and ships a deployment-independent v13 suite for %s',
   async (name) => {
     const { document, snapshot, flows } = await loadExample(name);
     const graph = createDomainGraph(document);
@@ -77,6 +79,43 @@ it.each([
           expect(path.isAbsolute(step.navigation.path)).toBe(true);
       }
     }
+    const contracts = await loadStubContracts(
+      fileURLToPath(new URL(`../../../../examples/${name}`, import.meta.url)),
+      [...new Set(snapshot.routes.map(({ contextRef }) => contextRef))],
+      document.manifest.id,
+      published.hypermediaFormat,
+    );
+    const results = await runHttpFlows(published.flows, {
+      targetUrl: 'http://127.0.0.1:1',
+      scope: 'all-stubs',
+      timeoutMs: 5000,
+      concurrency: 4,
+      strictDrift: true,
+      hypermediaFormat: published.hypermediaFormat,
+      stubMap: new Map(),
+      stubContracts: contracts,
+    });
+    expect(
+      results
+        .filter(({ passed }) => !passed)
+        .map(
+          ({
+            flow,
+            name,
+            status,
+            expectedStatus,
+            assertions,
+            failureDetails,
+          }) => ({
+            flow,
+            name,
+            status,
+            expectedStatus,
+            failed: assertions.filter(({ passed }) => !passed),
+            failureDetails,
+          }),
+        ),
+    ).toEqual([]);
     const entities = new Map(
       document.entities.map((entity) => [entity.id, entity]),
     );
@@ -87,6 +126,7 @@ it.each([
       for (const step of flow.steps)
         expect(publishedIds.has(step.route.id)).toBe(true);
   },
+  60_000,
 );
 
 it('keeps canonical evidence captures stable when the domain anchor and contract are renamed', async () => {

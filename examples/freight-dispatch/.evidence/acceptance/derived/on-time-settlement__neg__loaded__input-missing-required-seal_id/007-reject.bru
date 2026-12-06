@@ -1,0 +1,32 @@
+meta {
+  name: on-time-settlement__neg__loaded__input-missing-required-seal_id#reject
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{host}}/waybills/{{capture_69_3_1}}/loading/confirmation
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: 27b2d78f-4da4-5893-b0d8-49f6d5aa7794
+  x-evidence-asof: {{asOf_6}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.invalid"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

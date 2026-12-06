@@ -1,0 +1,41 @@
+meta {
+  name: credit-quarter-and-year__neg__agree__auth-forbidden-role#reject
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{host}}/performance-agreements
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: role.unauthorized
+  x-evidence-asof: {{asOf}}
+}
+
+body:json {
+  {
+    "annual_deadline": "2026-12-31T23:59:00Z",
+    "fiscal_year": 2026,
+    "quarter_deadlines": [
+      "2026-03-31T23:59:00Z",
+      "2026-06-30T23:59:00Z",
+      "2026-09-30T23:59:00Z",
+      "2026-12-31T23:59:00Z"
+    ]
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body?.code: eq "role.forbidden"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

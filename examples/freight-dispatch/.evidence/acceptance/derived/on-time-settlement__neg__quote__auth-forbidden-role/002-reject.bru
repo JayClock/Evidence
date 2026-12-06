@@ -1,0 +1,36 @@
+meta {
+  name: on-time-settlement__neg__quote__auth-forbidden-role#reject
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{host}}/load-offers/{{capture_78_1_1}}/freight-quote
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: 9bfdd829-3221-5ac9-9792-868e13a5c3c5
+  x-evidence-asof: {{asOf_2}}
+}
+
+body:json {
+  {
+    "base_minor": 80000,
+    "deliver_by": "2026-08-03T09:00:00Z",
+    "surcharge_minor": 5000
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body?.code: eq "role.forbidden"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

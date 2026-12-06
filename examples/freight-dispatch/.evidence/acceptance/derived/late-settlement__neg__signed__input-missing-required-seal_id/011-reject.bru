@@ -1,0 +1,32 @@
+meta {
+  name: late-settlement__neg__signed__input-missing-required-seal_id#reject
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{host}}/waybills/{{capture_49_3_1}}/cargo-signoff/confirmation
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: 1adcf302-bead-54f7-93cf-98115bcce8a3
+  x-evidence-asof: {{asOf_9}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.invalid"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

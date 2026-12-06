@@ -1,0 +1,32 @@
+meta {
+  name: complete-sprint-stories__neg__save__input-missing-required-story_key#reject
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{host}}/sprint-plans/{{capture_21_1_1}}/user-stories
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: 6d80047d-f18e-5648-8a0e-ed97af2a7ca5
+  x-evidence-asof: {{asOf_5}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.invalid"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

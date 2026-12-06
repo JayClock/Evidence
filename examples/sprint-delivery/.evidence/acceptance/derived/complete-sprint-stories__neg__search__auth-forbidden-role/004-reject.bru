@@ -1,0 +1,34 @@
+meta {
+  name: complete-sprint-stories__neg__search__auth-forbidden-role#reject
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{host}}/sprint-plans/{{capture_22_1_1}}/user-stories
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: 72f5ec6e-678d-5ec2-b2a5-74d1260cf7db
+  x-evidence-asof: {{asOf_4}}
+}
+
+body:json {
+  {
+    "story_key": "SEARCH-12"
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body?.code: eq "role.forbidden"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}
