@@ -7,7 +7,10 @@ import {
   MODEL_OPERATORS,
   ModelMutationError,
 } from '@evidence-poc/evidence-model-core';
-import { createProcurementModel } from '@evidence-poc/evidence-model-core/testing';
+import {
+  createCapabilityModel,
+  createProcurementModel,
+} from '@evidence-poc/evidence-model-core/testing';
 import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
 import {
   createModelTools,
@@ -257,6 +260,25 @@ describe('shared model tool registry', () => {
       issues: expect.arrayContaining([expect.anything()]),
     });
     expect((await scan.run({ issueId: null, limit: null })).value).toEqual(value);
+  });
+
+  it('rechecks a negative coverage notice by its health finding ID', async () => {
+    const model = createCapabilityModel();
+    const role = model.entities.find(({ key }) => key === 'role.pricing')!;
+    const { tool } = setup(model);
+    const issueId = `negative_capability_uncovered:${role.id}:assess:PRICE_EXPIRED`;
+    const { value } = await tool(names.scanModelHealth).run({ issueId });
+    expect(value).toMatchObject({
+      matchedIssueCount: 1,
+      issues: [
+        {
+          id: issueId,
+          severity: 'notice',
+          targetNodeId: role.id,
+          question: expect.any(String),
+        },
+      ],
+    });
   });
 
   it('suggests a full scan when an issue ID does not match any existing finding', async () => {

@@ -10,6 +10,10 @@ import {
   type RelationshipAST,
 } from '@evidence-poc/evidence-schema';
 import type { DomainGraph } from './graph.js';
+import {
+  negativeCoverageGaps,
+  type NegativeCoverageGap,
+} from './negativeCoverage.js';
 
 export const HEALTH_DIMENSIONS = {
   fulfillment: '履约与异常处置',
@@ -100,7 +104,7 @@ const RULES = {
 
 export interface ModelHealthIssue {
   readonly id: string;
-  readonly code: keyof typeof RULES;
+  readonly code: keyof typeof RULES | NegativeCoverageGap['code'];
   readonly dimension: Dimension;
   readonly severity: Severity;
   readonly title: string;
@@ -138,7 +142,7 @@ export const inspectModelHealth = (graph: DomainGraph): ModelHealthReport => {
   };
   const issues: ModelHealthIssue[] = [];
   const check = (
-    code: ModelHealthIssue['code'],
+    code: keyof typeof RULES,
     entity: EntityAST,
     missing: boolean,
     options: {
@@ -340,6 +344,31 @@ export const inspectModelHealth = (graph: DomainGraph): ModelHealthReport => {
         );
       }
     }
+  }
+
+  // Coverage notices guide authoring without changing the health score.
+  const coverage = negativeCoverageGaps(graph);
+  dimensions.fulfillment.issueCount += coverage.length;
+  for (const {
+    id,
+    code,
+    title,
+    message,
+    suggestion,
+    targetNodeId,
+  } of coverage) {
+    issues.push({
+      id,
+      code,
+      dimension: 'fulfillment',
+      severity: 'notice',
+      title,
+      message,
+      question: suggestion,
+      targetNodeId,
+      relatedNodeIds: [],
+      inquiry: { nodeId: targetNodeId, kind: 'trace' },
+    });
   }
 
   const score = (total: number, missed: number) =>

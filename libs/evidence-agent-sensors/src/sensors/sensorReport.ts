@@ -6,6 +6,7 @@ export type SensorSource =
   | 'audit_api'
   | 'check_fm'
   | 'audit_key_data'
+  | 'audit_negative_coverage'
   | 'stage_gate';
 
 export interface SensorIssue {

@@ -31,6 +31,7 @@ export {
   inspectModelHealth,
   type ModelHealthIssue,
 } from './model/modelHealth.js';
+export { negativeCoverageGaps } from './model/negativeCoverage.js';
 
 export * from './model/selectionContext.js';
 export { deriveRenamedEntityKey } from './mutations/entityMutations.js';

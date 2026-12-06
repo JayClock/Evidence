@@ -178,6 +178,47 @@ describe('checkNativeStageGate', () => {
 });
 
 describe('runNativeSensors', () => {
+  it.each(['draft', 'release'] as const)(
+    'includes non-blocking coverage notices in %s mode',
+    async (apiMode) => {
+      const { model: document } = await loadModelSources(golden);
+      const subjectRef = document.entities.find(
+        ({ category, kind }) => category === 'evidence' && kind === 'contract',
+      )!.id;
+      document.rules.push({
+        ...document.rules[0]!,
+        id: 'rule.signing-guard',
+        kind: 'precondition',
+        bindings: {},
+        expression: 'true',
+        trigger: { event: 'before_emit', subjectRef },
+      });
+      const { report } = await runNativeSensors({
+        modelRoot: golden,
+        document,
+        apiMode,
+      });
+      expect(
+        report,
+        JSON.stringify(
+          report.issues.filter(({ severity }) => severity === 'block'),
+        ),
+      ).toMatchObject({
+        passed: true,
+        canPreviewApi: true,
+        blockCount: 0,
+      });
+      expect(report.issues).toContainEqual(
+        expect.objectContaining({
+          source: 'audit_negative_coverage',
+          severity: 'info',
+          code: 'NEGATIVE_GUARD_UNCOVERED',
+          targetNodeId: subjectRef,
+        }),
+      );
+    },
+  );
+
   it('preserves authored story and step IDs and the invalid field in the agent report', async () => {
     const document = createProcurementModel();
     const story = createPaymentStory();

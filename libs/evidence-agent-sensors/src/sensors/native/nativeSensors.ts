@@ -15,6 +15,7 @@ import {
   runNativeFmCheck,
 } from './modelSources.js';
 import { runNativeKeyDataAudit } from './nativeKeyDataAudit.js';
+import { runNativeNegativeCoverage } from './nativeNegativeCoverage.js';
 
 /**
  * The native sensor set, in one pass over one model read.
@@ -66,6 +67,10 @@ export const runNativeSensors = async (
     ...(keyData === undefined ? {} : { keyData }),
     ...(input.now === undefined ? {} : { now: input.now }),
   });
+  const issues = [
+    ...baseReport.issues,
+    ...runNativeNegativeCoverage(sources.model),
+  ];
 
   input.signal?.throwIfAborted();
   let report = baseReport;
@@ -80,7 +85,7 @@ export const runNativeSensors = async (
     });
     report = finalizeSensorReport({
       ...baseReport,
-      issues: [...baseReport.issues, ...api.issues],
+      issues: [...issues, ...api.issues],
       apiSummary: api.summary,
       ...(input.now === undefined ? {} : { now: input.now }),
     });
@@ -88,7 +93,7 @@ export const runNativeSensors = async (
     report = finalizeSensorReport({
       ...baseReport,
       issues: [
-        ...baseReport.issues,
+        ...issues,
         {
           issueId: 'audit_api:SENSOR_UNAVAILABLE',
           source: 'audit_api',

@@ -232,7 +232,7 @@ export const createModelTools = (
       name: MODEL_TOOL_NAMES.scanModelHealth,
       label: '履约建模法体检',
       description:
-        '只读检查当前模型中的权责、异常处置、标的物和跨合同协作。发现项是待澄清的线索，不是合同结论，也不阻塞保存或交付。全量体检请省略 issueId 或传 null；传入具体发现项 ID 可复核该项。',
+        '只读检查当前模型中的权责、异常处置、负向故事覆盖、标的物和跨合同协作。发现项是待澄清的线索，不是合同结论，也不阻塞保存或交付。全量体检请省略 issueId 或传 null；传入具体发现项 ID 可复核该项。',
       parameters: z
         .object({
           issueId: z
