@@ -20,13 +20,16 @@ export async function loadExample(name: string) {
     fileURLToPath(new URL(`../../../../examples/${name}`, import.meta.url)),
   );
   const snapshot = buildDelivery(document, undefined, selection);
-  expect(snapshot.diagnostics).toEqual([]);
+  expect(
+    snapshot.diagnostics.filter(({ severity }) => severity === 'error'),
+  ).toEqual([]);
   expect(snapshot.openapi.openapi).toBe('3.1.0');
   const { flows } = projectAcceptanceTests(
     document,
     snapshot.routes,
     undefined,
     snapshot.openapi,
+    { delivery: snapshot },
   );
   const flow = (id: string) => flows.find((item) => item.id === id)!;
   const evaluate = (

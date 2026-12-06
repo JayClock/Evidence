@@ -4,14 +4,19 @@ import {
 } from '@evidence-poc/evidence-schema';
 import {
   bindStoryFlowsToRoutes,
+  buildApiNetwork,
   buildDeliveryContract,
   buildDeliveryRoutes,
   compareText,
   hypermediaFormatOf,
   resolveEffectiveRoutes,
+  weaveHypermedia,
+  type ApiNetwork,
+  type HypermediaLink,
   type DeliveryContract,
   type DeliveryRoute,
 } from '@evidence-poc/evidence-api/delivery';
+import { networkCoverageOf } from './networkCoverage.js';
 import { createHypermediaNavigation } from './hypermediaRequirements.js';
 import { deriveNegativeFlows } from './deriveNegativeFlows.js';
 import { compilerFail, projectStory } from './storyCompiler.js';
@@ -84,12 +89,28 @@ export function projectAcceptanceTests(
   contract: DeliveryContract = buildDeliveryContract(model, routes),
   {
     includeDerivedNegative = storyId === undefined,
-  }: { includeDerivedNegative?: boolean } = {},
+    delivery,
+  }: {
+    includeDerivedNegative?: boolean;
+    delivery?: { network: ApiNetwork; hypermedia: readonly HypermediaLink[] };
+  } = {},
 ): AcceptanceProjection {
   assertValidDomainModel(model);
   const format = hypermediaFormatOf(contract);
   const candidates = buildDeliveryRoutes(model);
-  const navigationOf = createHypermediaNavigation(model, routes);
+  const projection =
+    delivery ??
+    (() => {
+      const graph = weaveHypermedia(model, routes, candidates);
+      return {
+        network: buildApiNetwork(model, routes, routes, graph),
+        hypermedia: graph.links,
+      };
+    })();
+  const navigationOf = createHypermediaNavigation(
+    projection.hypermedia,
+    projection.network,
+  );
   const readRoutes = new Map(
     routes
       .filter(
@@ -164,5 +185,6 @@ export function projectAcceptanceTests(
       bailOnFailure: tier === 'smoke',
     })),
     flows,
+    networkCoverage: networkCoverageOf(projection.network, flows),
   };
 }

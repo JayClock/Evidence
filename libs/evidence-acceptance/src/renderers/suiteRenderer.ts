@@ -13,6 +13,9 @@ export function renderAcceptanceSuite(
       modelId: projection.modelId,
       hypermediaFormat: projection.hypermediaFormat,
       stages: projection.stages,
+      ...(projection.networkCoverage && {
+        networkCoverage: projection.networkCoverage,
+      }),
       flows: projection.flows.map((flow) => ({
         ...flow,
         steps: flow.steps.map(({ route: { method, path }, ...step }) => ({

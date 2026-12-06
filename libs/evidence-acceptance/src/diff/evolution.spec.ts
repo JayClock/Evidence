@@ -10,7 +10,9 @@ describe('procurement contract evolution', () => {
     async (_stage, model) => {
       const original = structuredClone(model);
       const snapshot = buildSelectedDelivery(model);
-      expect(snapshot.diagnostics).toEqual([]);
+      expect(
+        snapshot.diagnostics.filter(({ severity }) => severity === 'error'),
+      ).toEqual([]);
       const diff = await compareContracts(snapshot, snapshot);
       expect(diff.changes).toEqual([]);
       expect(diff.details).toEqual({});

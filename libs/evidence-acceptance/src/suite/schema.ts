@@ -49,11 +49,32 @@ const hypermediaRequirements = {
   requiredLinkRels: z.array(name),
   requiredTemplateKeys: z.array(name).optional(),
 };
+const networkLayerCoverage = z
+  .object({
+    total: z.number().int().nonnegative(),
+    covered: z.number().int().nonnegative(),
+    ratio: z.number().min(0).max(1),
+    uncovered: z.array(
+      z.object({ id: name, sourceId: name, targetId: name, rel: name }),
+    ),
+  })
+  .refine(
+    ({ total, covered, ratio, uncovered }) =>
+      total === covered + uncovered.length &&
+      ratio === (total ? covered / total : 1),
+    'Inconsistent network coverage counts',
+  );
 const manifest = z.object({
   version: z.literal(suiteVersion),
   projection: z.object({
     modelId: z.string().min(1),
     hypermediaFormat: z.enum(['hal', 'hal-forms']),
+    networkCoverage: z
+      .object({
+        transition: networkLayerCoverage,
+        breach: networkLayerCoverage,
+      })
+      .optional(),
     stages: z
       .array(
         z.object({

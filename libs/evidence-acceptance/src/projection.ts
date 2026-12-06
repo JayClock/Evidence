@@ -6,6 +6,7 @@ export type {
   DerivedRule,
   StagePolicy,
   AcceptanceProjection,
+  NetworkCoverage,
   AcceptanceFlow,
   DerivedFlowMeta,
   AcceptanceStep,

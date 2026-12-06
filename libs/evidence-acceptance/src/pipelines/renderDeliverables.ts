@@ -33,12 +33,14 @@ export async function compileAcceptanceBaseline(
   hypermediaFormat?: HypermediaFormat,
   selection?: ApiSelectionDocument,
 ) {
-  const { routes, openapi } = await validatedDelivery(
+  const delivery = await validatedDelivery(model, hypermediaFormat, selection);
+  return projectAcceptanceTests(
     model,
-    hypermediaFormat,
-    selection,
+    delivery.routes,
+    undefined,
+    delivery.openapi,
+    { delivery },
   );
-  return projectAcceptanceTests(model, routes, undefined, openapi);
 }
 
 /** Compile everything before the caller atomically publishes a single output tree. */
@@ -76,6 +78,7 @@ export async function renderDeliverables(
         delivery.routes,
         undefined,
         delivery.openapi,
+        { delivery },
       )
     : undefined;
   if (projection)

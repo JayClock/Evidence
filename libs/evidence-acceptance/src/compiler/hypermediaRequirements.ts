@@ -1,11 +1,9 @@
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import {
-  type DeliveryRoute,
-  type HypermediaAffordance,
+  indexApiNetwork,
+  type ApiNetwork,
   type HypermediaFormat,
   type HypermediaGraph,
   type HypermediaLink,
-  weaveHypermedia,
 } from '@evidence-poc/evidence-api/delivery';
 import type { HypermediaRequirements } from './types.js';
 
@@ -35,27 +33,21 @@ export function requirementsOf(
   };
 }
 
-function bySource<T extends HypermediaLink | HypermediaAffordance>(
-  edges: readonly T[],
-) {
-  const groups = new Map<string, T[]>();
-  for (const edge of edges) {
-    const group = groups.get(edge.sourceRouteId) ?? [];
-    group.push(edge);
-    groups.set(edge.sourceRouteId, group);
-  }
-  return groups;
-}
-
 export function createHypermediaNavigation(
-  model: DomainModelDocument,
-  routes: readonly DeliveryRoute[],
+  links: readonly HypermediaLink[],
+  network: ApiNetwork,
 ): (routeId: string) => HypermediaGraph {
-  const hypermedia = weaveHypermedia(model, routes);
-  const links = bySource(hypermedia.links);
-  const affordances = bySource(hypermedia.affordances);
+  const bySource = new Map<string, HypermediaLink[]>();
+  for (const link of links) {
+    const group = bySource.get(link.sourceRouteId);
+    if (group) group.push(link);
+    else bySource.set(link.sourceRouteId, [link]);
+  }
+  const { outgoing } = indexApiNetwork(network);
   return (id: string): HypermediaGraph => ({
-    links: links.get(id) ?? [],
-    affordances: affordances.get(id) ?? [],
+    links: bySource.get(id) ?? [],
+    affordances: (outgoing.get(id) ?? []).flatMap(
+      ({ affordance }) => affordance ?? [],
+    ),
   });
 }

@@ -120,11 +120,29 @@ export interface AcceptanceFlow {
   steps: AcceptanceStep[];
 }
 
+interface NetworkLayerCoverage {
+  readonly total: number;
+  readonly covered: number;
+  readonly ratio: number;
+  readonly uncovered: readonly {
+    id: string;
+    sourceId: string;
+    targetId: string;
+    rel: string;
+  }[];
+}
+
+export interface NetworkCoverage {
+  readonly transition: NetworkLayerCoverage;
+  readonly breach: NetworkLayerCoverage;
+}
+
 export interface AcceptanceProjection {
   modelId: string;
   hypermediaFormat: HypermediaFormat;
   stages: readonly StagePolicy[];
   flows: AcceptanceFlow[];
+  networkCoverage: NetworkCoverage;
 }
 
 /** The runner only needs the HTTP method and path, not the delivery graph. */
@@ -134,6 +152,10 @@ export type SuiteStep = Omit<AcceptanceStep, 'route'> & {
 
 export type SuiteFlow = Omit<AcceptanceFlow, 'steps'> & { steps: SuiteStep[] };
 
-export type SuiteProjection = Omit<AcceptanceProjection, 'flows'> & {
+export type SuiteProjection = Omit<
+  AcceptanceProjection,
+  'flows' | 'networkCoverage'
+> & {
+  networkCoverage?: NetworkCoverage;
   flows: SuiteFlow[];
 };

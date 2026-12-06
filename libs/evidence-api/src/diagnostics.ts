@@ -94,6 +94,15 @@ export const diagnosticToJson = (
 export const hasErrors = (diagnostics: readonly Diagnostic[]): boolean =>
   diagnostics.some((diagnostic) => diagnostic.severity === 'error');
 
+/** Contract comparison can proceed when the only errors concern navigation. */
+export const hasContractErrors = (
+  diagnostics: readonly Diagnostic[],
+): boolean =>
+  diagnostics.some(
+    ({ severity, code }) =>
+      severity === 'error' && code !== 'API_OVERLAY_BROKEN_CHAIN',
+  );
+
 /** True when any question is still open. */
 export const hasGaps = (diagnostics: readonly Diagnostic[]): boolean =>
   diagnostics.some((diagnostic) => diagnostic.severity === 'gap');

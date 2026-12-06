@@ -41,6 +41,7 @@ export {
 export type { DeliveryContract } from './openapi/contractBuilder.js';
 
 export {
+  buildApiNetwork,
   indexApiNetwork,
   type ApiNetwork,
   type ApiNetworkNode,

@@ -1,6 +1,6 @@
 import {
   assertOpenApiContract,
-  hasErrors,
+  hasContractErrors,
   HYPERMEDIA_MEDIA_TYPES,
   type EvidenceApiSnapshot,
 } from '@evidence-poc/evidence-api';
@@ -27,7 +27,7 @@ export const compareContracts = async (
   if (base.modelId !== target.modelId)
     throw new Error('API_MODEL_MISMATCH: 不能比较不同模型');
   const diagnostics = [...base.diagnostics, ...target.diagnostics];
-  if (hasErrors(diagnostics))
+  if (hasContractErrors(diagnostics))
     throw new Error(
       diagnostics.map((item) => `${item.code}: ${item.message}`).join('\n'),
     );

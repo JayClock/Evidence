@@ -1,4 +1,8 @@
 import type {
+  ApiNetwork,
+  HypermediaLink,
+} from '@evidence-poc/evidence-api/delivery';
+import type {
   DeliveryFuzzReadiness,
   DerivedNegativeDefenseItem,
   LiveDeliveryPreview,
@@ -28,6 +32,7 @@ function negativeDefensesOf(
   document: DomainModelDocument,
   routes: readonly DeliveryRoute[],
   openapi: DeliveryContract,
+  delivery?: { network: ApiNetwork; hypermedia: readonly HypermediaLink[] },
 ): LiveDeliveryPreview['preview']['negativeDefenses'] {
   if (
     !document.stories.length ||
@@ -45,6 +50,7 @@ function negativeDefensesOf(
       openapi,
       {
         includeDerivedNegative: true,
+        delivery,
       },
     );
     for (const { id, origin, derivation, steps } of flows) {
@@ -116,9 +122,10 @@ export function negativeDeliveryPreviewOf(
   document: DomainModelDocument,
   routes: readonly DeliveryRoute[],
   openapi: DeliveryContract,
+  delivery?: { network: ApiNetwork; hypermedia: readonly HypermediaLink[] },
 ): Pick<LiveDeliveryPreview['preview'], 'negativeDefenses' | 'fuzzReadiness'> {
   return {
-    negativeDefenses: negativeDefensesOf(document, routes, openapi),
+    negativeDefenses: negativeDefensesOf(document, routes, openapi, delivery),
     fuzzReadiness: fuzzReadinessOf(openapi),
   };
 }
