@@ -89,6 +89,8 @@ it('shows only authored stories in the story bar and previews derived checks by 
   );
   expect(details.getByText('访客')).toBeVisible();
   expect(details.getByText('2 步')).toBeVisible();
+  fireEvent.click(details.getByText('查看前置步骤'));
+  expect(details.getByText('POST /agreement')).toBeVisible();
   expect(details.getByLabelText('请求体')).toHaveTextContent('"days": 3');
   expect(details.getByLabelText('预期 ErrorResponse')).toHaveTextContent(
     'role.forbidden',

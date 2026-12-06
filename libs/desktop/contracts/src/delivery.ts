@@ -104,7 +104,12 @@ export interface DerivedNegativeDefenseItem {
   readonly status: 403 | 422 | 409;
   readonly title: string;
   readonly actingRoleLabel: string;
-  readonly reusedStepCount: number;
+  readonly reusedSteps: readonly {
+    readonly ref: string;
+    readonly summary: string;
+    readonly method: DeliveryRoute['method'];
+    readonly path: string;
+  }[];
   readonly requestBody: Readonly<Record<string, unknown>>;
   readonly responseBody: { readonly code: string };
 }

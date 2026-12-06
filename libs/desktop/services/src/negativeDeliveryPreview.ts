@@ -65,7 +65,14 @@ function negativeDefensesOf(
         status,
         title: defenseTitle[derivation.rule](derivation.distinguishingKey),
         actingRoleLabel: labels.get(actingRoleRef) ?? '未授权角色',
-        reusedStepCount: steps.length - 1,
+        reusedSteps: steps
+          .slice(0, -1)
+          .map(({ ref, route: { summary, method, path } }) => ({
+            ref,
+            summary,
+            method,
+            path,
+          })),
         requestBody: inputs,
         responseBody: { code },
       });

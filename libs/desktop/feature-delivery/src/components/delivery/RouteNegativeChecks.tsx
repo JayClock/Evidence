@@ -53,10 +53,27 @@ export function NegativeCaseEvidence({
         {item.origin === 'derived' ? (
           <>
             <dt>复用前置步骤</dt>
-            <dd>{item.reusedStepCount} 步</dd>
+            <dd>{item.reusedSteps.length} 步</dd>
           </>
         ) : null}
       </dl>
+      {item.origin === 'derived' && item.reusedSteps.length > 0 ? (
+        <details className="rounded-md border border-border px-2 py-1.5">
+          <summary className="cursor-pointer font-medium focus-visible:outline-2 focus-visible:outline-ring">
+            查看前置步骤
+          </summary>
+          <ol className="mt-1.5 flex list-decimal flex-col gap-1 ps-5">
+            {item.reusedSteps.map(({ ref, summary, method, path }) => (
+              <li key={ref}>
+                {summary}{' '}
+                <code className="text-muted-foreground">
+                  {method} {path}
+                </code>
+              </li>
+            ))}
+          </ol>
+        </details>
+      ) : null}
       {item.requestBody !== undefined ? (
         <ExampleBody label="请求体" body={item.requestBody} stale={stale} />
       ) : null}

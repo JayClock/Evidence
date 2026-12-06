@@ -82,7 +82,20 @@ export const forbiddenRoleDefense = {
   status: 403,
   title: '无权角色尝试调用',
   actingRoleLabel: '访客',
-  reusedStepCount: 2,
+  reusedSteps: [
+    {
+      ref: 'purchase#sign',
+      summary: '签署采购合同',
+      method: 'POST',
+      path: '/agreement',
+    },
+    {
+      ref: 'purchase#ship',
+      summary: '发起发货',
+      method: 'POST',
+      path: '/ship',
+    },
+  ],
   requestBody: { days: 3 },
   responseBody: { code: 'role.forbidden' },
 } satisfies DerivedNegativeDefenseItem;
