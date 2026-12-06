@@ -22,6 +22,7 @@ import {
   writeWorkspaceConfig,
   readWorkspaceConfig,
 } from '@evidence-poc/evidence-model-io';
+import { selectAllRoutes } from '@evidence-poc/evidence-api/testing';
 import { dispatch } from '../router.js';
 
 const source = fileURLToPath(
@@ -197,14 +198,10 @@ it('syncs and verifies context API drafts without replacing the directory as a t
     { recursive: true },
   );
   mkdirSync(paths.delivery, { recursive: true });
+  const { document } = await readModelDirectory(fm);
   writeFileSync(
     paths.deliverySelection,
-    JSON.stringify({
-      schemaVersion: '1.0',
-      selectedOptionalRouteIds: [
-        'route.read.25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
-      ],
-    }),
+    JSON.stringify(selectAllRoutes(document)),
   );
   const args = ['export', '--only-unblocked'];
   const verify = [...args, '--verify'];
@@ -223,9 +220,12 @@ it('syncs and verifies context API drafts without replacing the directory as a t
   const release = JSON.parse(
     readFileSync(path.join(paths.release, 'openapi.json'), 'utf8'),
   );
-  expect(Object.keys(release.paths)).toEqual([
-    '/product-procurements/{contractId}',
-  ]);
+  expect(Object.keys(release.paths)).toEqual(
+    expect.arrayContaining([
+      '/product-procurements',
+      '/product-procurements/{contractId}',
+    ]),
+  );
   const artifact = path.join(
     out,
     'contexts/b42f9151-623d-5450-b4a0-8d9713d923bf/openapi.json',

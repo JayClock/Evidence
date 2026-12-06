@@ -14,6 +14,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { selectAllRoutes } from '@evidence-poc/evidence-api/testing';
+import { readModelDirectory } from '@evidence-poc/evidence-model-io';
 
 const repo = fileURLToPath(new URL('../../../', import.meta.url));
 const cli = path.join(repo, 'apps/cli/dist/cli.js');
@@ -73,7 +75,8 @@ it('watches a saved model and repairs a partial aggregate without touching block
       selectionFile,
       JSON.stringify({ schemaVersion: '1.0', selectedOptionalRouteIds: ids }),
     );
-  select(['route.read.25cc1ca8-aa76-5b05-9b4f-cc85b10747f4']);
+  const { document } = await readModelDirectory(source);
+  select(selectAllRoutes(document).selectedOptionalRouteIds);
   const rulesDir = path.join(source, 'rules');
   const rulePath = readdirSync(rulesDir)
     .map((file) => path.join(rulesDir, file))
