@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:eb6114c82342cc153becbc35fbcc92f295c98d4d7cdc807275544070853ea9ea",
+  "pageVersion": "sha256:46df0ba331ac8e22e1b93823d707d127bbcd0b8b0ac81734cc28f952d7a872fc",
   "claims": [
     {
       "id": "claim_fe4254228849474d93ef6b6f97e17914",
@@ -8,31 +8,31 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.tsx",
-          "version": "repo-file-v1:sha256:09c522f2fca32eb3a91514673cb6030bcd258c4bf183e2ad490c017aaddf5d7b"
+          "version": "repo-file-v1:sha256:a81f3dfb7411cb58a05d704440961398cc412defcdc2ae9ccb1bc651f1a5c723"
         }
       ]
     },
     {
       "id": "claim_5df9886436df48dda695b88b300f9219",
-      "statement": "导轨包含问题、业务流、对象目录；总台账在页眉，AI 在画布。",
+      "statement": "活动导轨包含问题合规检查与业务流两项；总台账在页眉，AI 对话在画布内。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/components/layout/ActivityRail.tsx",
-          "version": "repo-file-v1:sha256:bb05ec83d12bfaf1a35c21d7f49a01e8b255cdebdc82a1850930b611be565f08"
+          "resource": "repo://apps/desktop/src/renderer/components/layout/ActivityRail.tsx#L30-L37",
+          "version": "repo-lines-v1:sha256:1abe2a87e18ee9dffa4355dbbdf335151bfff1336282380c09a5b35cb5257b25:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGQ1Y2QyZmI0ZjNkZjg4NDUxNTI1NWIzOTUyM2YyZjhiNTQ3MmJlZWE5ZjU2NmZmY2EyMDRkYjgwMjU2MTA0MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjQ2YTgxMjQ2ZmNhZTI0YTkzMGRlMTE2MWRhOWQ3MzZlOTczYTZhOTY4YzRiY2RjM2Q1MzE1ZWNlMTk4ZjczZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWVkZGM0ODExZjRjMTNmODM5OTQyMmMxZmIxODM2M2VmMWU1NGZjNWNiZDg1Mjc3YjQ3ZjdhZjY3OTgxNzlmOCJ9"
         },
         {
-          "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.tsx",
-          "version": "repo-file-v1:sha256:09c522f2fca32eb3a91514673cb6030bcd258c4bf183e2ad490c017aaddf5d7b"
+          "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.tsx#L270-L315",
+          "version": "repo-lines-v1:sha256:23946f7935670804a38f333449f83ad6aba7edcd06200bac8d5e746509ead048:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlNmEyODE2ODU3NTU3NTkxZTkyY2UwMDZjOTU5OGNkZTdmOGZlNmNkODgyYTNkYjBlMmZhOWEyOTA4MjBmZmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3ZjNmMTc0OGUzN2ZlNmJlY2JiYzdhOWIwMDA2NmQzNzJiMzNjNDg2Nzk0NWNjODQ0ZGFhN2EzZDY2YzFhZWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ5ZGEyMzlmNTMzYjk1NGE4M2Q0MGQyN2NiMzBmNDBlMGY5MjNkMjdiZWFjY2IzZjFhODYyZjQ5MzZiMTE5ZGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQwNGFkNDJmZTgyOTYyODFkNTcwYzliYTQ4MDhjMzc5NDY2ZWVkNjkzMjA3YjE0NjgzMGY2ZTZlZWIyMTRhMGEifQ"
         }
       ]
     },
     {
       "id": "claim_bf34cd44b44944d6b6c41bba1b7b5bdb",
-      "statement": "布局控制器管理问题面板、业务流与对象目录，诊断需工程模式。",
+      "statement": "布局控制器统一管理问题面板、业务流抽屉与交付对话框的开关及活动问题 ID。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/state/useWorkspaceLayoutState.ts",
-          "version": "repo-file-v1:sha256:6d741fb5fad520d108e9346e7b6cd5988e96aa9e005aa0b078d0093c81d0517d"
+          "resource": "repo://apps/desktop/src/renderer/state/useWorkspaceLayoutState.ts#L60-L115",
+          "version": "repo-lines-v1:sha256:a6a6a5f0e2bb9da78220993a59720c00d0215aa28a3ee1b34a3f2b1f3a56f80a:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmMDc1YTkzNjA5ZjgyNmQwNzFlZGJmMjhiYzlmMTQ1OWE1MDhlZGM2N2M3NzY1YzJmZjA4MDU2Mzc0NjhjMzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA0MmFlNDEyN2EzZDQ4NzNkZjRlYTQyMTI1YzZmYzU0NDVlZTA3Y2ZlNGViMTNhZmJlN2U2YWNjOGFiODdlMjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYzYzQ5Zjg2MGQ3MjU0ZTM5ODJlYTMxMjlhNTg0MDAwNTllMTI5YjM1MWU4NWQyZmY0YjMwOGM0NmJjZTE2YmYifQ"
         }
       ]
     },
@@ -42,21 +42,21 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.tsx",
-          "version": "repo-file-v1:sha256:09c522f2fca32eb3a91514673cb6030bcd258c4bf183e2ad490c017aaddf5d7b"
+          "version": "repo-file-v1:sha256:a81f3dfb7411cb58a05d704440961398cc412defcdc2ae9ccb1bc651f1a5c723"
         },
         {
           "resource": "repo://apps/desktop/src/renderer/state/useWorkspaceLayoutState.ts",
-          "version": "repo-file-v1:sha256:6d741fb5fad520d108e9346e7b6cd5988e96aa9e005aa0b078d0093c81d0517d"
+          "version": "repo-file-v1:sha256:4cd72a5239a1fd466bc437e8be59b2ed1f7af7e7459fa3a35cf611c4e3cfb5d7"
         }
       ]
     },
     {
       "id": "claim_a54fca44918a4474acb53d7cee66da6b",
-      "statement": "中央视图在画布和总台账间切换；画布播放保留当前流程与步骤。",
+      "statement": "中央视图在画布和总台账间切换；总台账暂停播放，返回画布保留当前流程与步骤。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/README.md#L25-L70",
-          "version": "repo-lines-v1:sha256:0ea00c4514d27474031148cb7ae829e2d3f5dcf4836962380bce6e396822d8cf:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxNWRhYzNjNTJhMDUxOTRjYTU0MjA5ZmRmMmMxYjcyMWVmZGZlNTVkNDExMjZhZDhiZmEzMmYwZjUwZTU0N2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ2YzZjNzJkMjU0NTcwZWJjMGRmYjBmNWQ5MzUyYmY1NDZhOWI1NWY4NTNkODg4MWEwMTExMjZiMGIzODYwOGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmY2ZlYTE1YWM5ZWVmM2M0MGExN2UyNmVhNDlhODYwYTE3ODM3YjM4ODZiZDViYmZlMjkyMTg4ZDA2NDdjMjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQyYTEzYTNmMzFmNmE0YTMxZDFiNjhkNTRmY2E2ODJjYjkwOGY1ZmZmYTE2ODVmOTc4OTQzZWE4YmE3YjkxZmIifQ"
+          "resource": "repo://apps/desktop/README.md#L30-L86",
+          "version": "repo-lines-v1:sha256:b4fe7495ebe1399ee005687084556b260fccae7c0476880bbedc9fa8d2e081c9:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0YTVhNjAxYzhmMGRjODFiYjQ3Y2IwZWYxMzhmYTkxNTQ5ZDM1NzY5MTBmOTMxMGY1MzllYjc4N2RmY2UxYTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRlNzY0Njg3ZDRjNjY2MjA0NmY4MmRmM2U4MDcxNTgzMDUwYzJkNGIxYWMwYjY2ZjlhZmNiZGNiZjllNDYwNmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM5MmMyMDBmYzgyMTg0NDI1ZGEzMjcwMzVkNWUwOGY0YmZkZGZkMjkyM2IyODIxNjQxMTFlMTBiYjE0MGFlZDAifQ"
         },
         {
           "resource": "repo://apps/desktop/src/renderer/state/useWorkspaceViewMode.ts",
@@ -70,39 +70,39 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.tsx",
-          "version": "repo-file-v1:sha256:09c522f2fca32eb3a91514673cb6030bcd258c4bf183e2ad490c017aaddf5d7b"
+          "version": "repo-file-v1:sha256:a81f3dfb7411cb58a05d704440961398cc412defcdc2ae9ccb1bc651f1a5c723"
         }
       ]
     },
     {
       "id": "claim_aaa80f100cdc4ca6848c8b0e01f74ac6",
-      "statement": "RAIL_TAB_CHORDS 定义导轨 Mod+2/3/4；命令注册表保存命令键帽。",
+      "statement": "RAIL_TAB_CHORDS 定义导轨快捷键 Mod+2（模型合规检查）与 Mod+3（业务流）；命令注册表维护工作台命令与键帽。",
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/state/commandRegistry.ts",
-          "version": "repo-file-v1:sha256:1d43100c1ef708426480cdfd393a577651d6eefa04d025935cb47aab7d5e8dc9"
+          "version": "repo-file-v1:sha256:a8e82f85468c66da0c8117da5aaf1429dbd0bd7dc66635949b0a936c53c85cdd"
         },
         {
-          "resource": "repo://apps/desktop/src/renderer/state/useWorkspaceLayoutState.ts#L28-L34",
-          "version": "repo-lines-v1:sha256:267924569c72baf9b7ef586def39275c29d5bdb1eeea6144fa2295582dbb70b8:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWExZDFhNjMzOTAyMjljNzk4MzQ3ZTgzYTA0MDU0NDFjOTQwMDAzNTI4NGFkMTY4YzFiZjZjZGYxZDcwYTM3MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmRhNjhjZjIxYWZhNDIwZjgzYmE5MDRlN2ZjMzM0NDA1Zjg0ZmQ0NWI0ZjVlNTk5YTIzNTRjNjllNjA5ZGZjMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTMyMmI3NzdmNzgwMTBlY2IxZDVmNjM1ZWU3YmNhMDliZmNlZTdkNWVmYWU1ZWRmMDdlODNkNzMxYmM4NjQxYiJ9"
+          "resource": "repo://apps/desktop/src/renderer/state/useWorkspaceLayoutState.ts#L28-L32",
+          "version": "repo-lines-v1:sha256:1f075fd91f8135025ad6180bb54a3535ad11c1bba3198c3044cce98cc700b5cc:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzhiZTU4YWQ0MGUxMjAzY2E1OTI5MmZmYTdiZmUwYmM1NDFhYTk5OTU2M2IzYzE1NWRmODM3N2Y2NzE5ZDlkNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjBkYTJiYzY0MWUwMzQ0YTg2NWJiMDVlOGZiNGJhMjEzODU1MDZjNmQ3MGRkMGFmMzk2ZWNlM2ZhZjY2NmUwZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWRmMmExMTJmNzQzZWVjMGFjYzNkZTI0MWYwMTJmMzNhMmQ1ZmJiYzFjZmQ1ZGI4ZjkwNmFlY2I0YzQwMzg4MSJ9"
         }
       ]
     },
     {
       "id": "claim_f3b61d523e1748d0b87a3da94fade9b8",
-      "statement": "总台账使用 Mod+1，导轨使用 Mod+2/3/4；已处理事件不重复派发。",
+      "statement": "总台账使用 Mod+1，导轨使用 Mod+2/Mod+3；已调用 defaultPrevented 的事件不重复派发。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/README.md#L25-L40",
-          "version": "repo-lines-v1:sha256:d080e09ef4c82fa24386ca3c53f81229f3b6a1e82b51ff0a4dc8c58b7dcf9ec4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxNWRhYzNjNTJhMDUxOTRjYTU0MjA5ZmRmMmMxYjcyMWVmZGZlNTVkNDExMjZhZDhiZmEzMmYwZjUwZTU0N2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3NDdlYzM3NmFlZjEzMzMzOTg5YjMxM2QwOTQ1MGRkZTdmODEyYzE2YTg1YmVhMmI0OGVkM2E2YTIzMWFmZDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmY2ZlYTE1YWM5ZWVmM2M0MGExN2UyNmVhNDlhODYwYTE3ODM3YjM4ODZiZDViYmZlMjkyMTg4ZDA2NDdjMjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJlNDBhMTkzNTY1ODliZWJmODg4Yzg4ZmExZjI3M2VhMjEwNzg1YWZlZGFmZTNmMmFkNmNmYzY1NWEwMDkyYzIifQ"
+          "resource": "repo://apps/desktop/README.md#L30-L42",
+          "version": "repo-lines-v1:sha256:c615636824ad827a33c6f43c0360a8b4f4ad7689147259345c4d65ade63e0ae9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImViYTlhNTk1MTQxNzZlMWQ2NmM3ZmNiZDAyZWI0Y2E3NzhmODI5ZmI2ZGQ2ZTcyNjlhOTA2M2VlNmU0M2JjNjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRlNzY0Njg3ZDRjNjY2MjA0NmY4MmRmM2U4MDcxNTgzMDUwYzJkNGIxYWMwYjY2ZjlhZmNiZGNiZjllNDYwNmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY0YjI2NmNiODBiYzg4NTg1OTdmYzhjODViOGE5MzAzNDQ4MTRlNDYzMTJhODlkNGQ2ZWZkY2U1YmM4OGUzNzkifQ"
         },
         {
-          "resource": "repo://apps/desktop/src/renderer/state/useEditorShortcuts.ts",
-          "version": "repo-file-v1:sha256:0be3b3a0511474a255f8e4f3c70e1e343badc3d703f29dc7b3887f6ac7a4472b"
+          "resource": "repo://apps/desktop/src/renderer/state/useEditorShortcuts.ts#L55-L70",
+          "version": "repo-lines-v1:sha256:43ce4fd39df95f83d1d326f110540e7897e31f3a386da5f6c01c9eeb2e4c51d2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3MTZiMWNkZTg1YThmN2Q2NmEwZTk5N2IxOGRjNTA2NTg0NmY0OGYzNmMzYjQxNDdjYWY1ZmQzMjE3MmJhYjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAyYjQwNWJhMWE0ZGQyMmNiZDc3OTBjMDczNzJlNDI3YThhMzk0OTJiZmU3NDIyMGQ4MWFiYTIxOWQ3MTZmNGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU4OWQxMjNmNzQ1OTUxZDA5NWM3NTFmZTBhN2UwZjViODc1MTVlNWVlMTA5NmE0NWVlYzc5Njc1YjdjOTViMDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU5ZTFjNDEyNmI2MDBlODZkNmE0ZDRlMTE3NzMxODlhNjQxMzQ5ZTY1NjlkYjEyMWVjOWI1YzZkMDFjOTkwYjMifQ"
         },
         {
-          "resource": "repo://apps/desktop/src/renderer/state/useWorkspaceLayoutState.ts",
-          "version": "repo-file-v1:sha256:6d741fb5fad520d108e9346e7b6cd5988e96aa9e005aa0b078d0093c81d0517d"
+          "resource": "repo://apps/desktop/src/renderer/state/useWorkspaceLayoutState.ts#L110-L155",
+          "version": "repo-lines-v1:sha256:a9947085e0b1b3c5f195b2ef1d25ffc35d4c6e2c918c813d32d68d7ec654b1da:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0NWY3NzA2NzQ3NDFkZjkzMGY1NDUwNTE2YjA0YmFmZGQ1ZGE3M2RkZTFkNGNmMWJiMmQ2NGY4Y2ZmNTEzNDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5NWZhMGYxMTE3YjVlYTQwNDM0MTQwZGRlMWEzNDBjNzIwZGRiZjMyNjIxMmUxOTE4MzhkNGIxNTZkMzE2YmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhlZDUwZmQyYTQ3NzE1NzdiZmQ1ZDBhNTA1NjRlZDcxNTNmYWM5ZTQ0YzFhYzUyNTIzM2Y4ZmEwZTA2NTAxYmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI1Njc3NGE0NzQyOTU1YjNmM2YyMDNlNDBlYzJkMTgxMjdmM2E3ZWMzN2VjNTEyY2VlZjcwNTZkMmI3ZGRkZDYifQ"
         }
       ]
     },
@@ -112,39 +112,43 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/state/useEditorShortcuts.spec.tsx",
-          "version": "repo-file-v1:sha256:5c16d364bbdffbf05172088226529f3619d402a7668145f29a0c2cdab2570833"
+          "version": "repo-file-v1:sha256:39bb3c1910bae457ad5b0bea45cced27d5f567a1767f0301f3f4df8ddf3ff2ed"
         },
         {
           "resource": "repo://apps/desktop/src/renderer/state/useEditorShortcuts.ts",
-          "version": "repo-file-v1:sha256:0be3b3a0511474a255f8e4f3c70e1e343badc3d703f29dc7b3887f6ac7a4472b"
+          "version": "repo-file-v1:sha256:7bc6902cc0f34beaccd2750d89fa1192206af1a929f486d25a1b6f8629cf291f"
         }
       ]
     },
     {
       "id": "claim_d6dbff505bc4446f93a0490e4d3e2712",
-      "statement": "Esc 关闭活动 AI 表面；待审轮保留/撤回分别用 Mod+Enter/Backspace，权限请求优先。",
+      "statement": "Esc 关闭活动 AI 表面；待审轮在未锁定/无权限请求阻断时于捕获期用 Mod+Enter 保留或 Mod+Backspace 撤回，权限请求优先。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/README.md#L54-L66",
-          "version": "repo-lines-v1:sha256:d5c1614c0c1f9365260ee80c0e61987649760a0943dad7dd11cac97333a4db3d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIzN2FhMWUyNTI3MWNhOTNkMzBkOTMyMmUzNmZmM2IzMzQ4NjkyZDQxYzFiZDJmOTE2NzJjMTc5YzQzYThkMmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmMTI0ZTViZWY0MjkxYjhlYmU4ZmM0NjAzNzNiNGNlZjk5NWQ0NDc5MTk5MDMyNjJiN2FhZmY0MDNmZTlkOTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJiMjFkZDRhNmFkNGE3OTM3NTAwYWFjNzE4ZGNjNjY1NmQyYjdiYTE1YjI3MGI2ZjQzNjY3ZGIwYjEwZTBhYTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMwYjQxMTU0OGZmMmU1Y2EwMzUwNGNjYzQ3NjJjZTczODkyYjA4ODhlYWEyZDcwNDg3Y2YxMmZkYThiNTMxNDMifQ"
+          "resource": "repo://apps/desktop/README.md#L76-L85",
+          "version": "repo-lines-v1:sha256:287d5c225ff36fc014f39eb67048905188e76df5f98f098c699ab80a76b84205:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxOTU5ZjJlMTllYTgwYzkwOGQxYmRhMDM5Yjc0MjBlMTRlMGUzYzg1NzgwMmMxNzkzODc2ZTY5NjI1ZjA5OTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyYjIxNTBiM2FmM2M4ODc2MTU1Yzc3N2ZiZWRjODhiMjBmNzhjNDUwYzMwODg0MTE2MjczZjBlZTE1ZWRjYjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEwYTU1OWI1OWVlODE3MDIyNWE4NDAyNTQwZmNjMmY1MGJiNWVkNmRkZWJhZDdmOGFiY2YzODdlMThmYmQ5ZWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZkOTZkZDA1NTg5MmUwMzMzMDE3ZDQ2NGU5YzQ3ZTc5NGFkNzA2NmQzNDFiOGVkMmYxMDI5YzA5OGRiMmUyMzEifQ"
         },
         {
-          "resource": "repo://apps/desktop/src/renderer/screens/editor/useEditorModeling.ts#L111-L132",
-          "version": "repo-lines-v1:sha256:263a57a7f177672a7758211472d3eebba5292142d57d4ed00abea57055c18161:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljOTAyZWYxMWEwYjAwZGI3NzQ5ZWZjNGJiMDQ5ZTkzOTIyYjFiMWJjMzg4ODQ4ZTI0ZGNiZjE4ZjVkZjZiOTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY3YjI1MDgxMmMxOTQwNzExMjJmMTU0MDUyY2E5MzQ1NDM5Y2Q3MWQzNGE0MTU5ZmE5MmI2MzZmOTEwYjZiYmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdhY2M4OWZlMmQ3YWE2ZDkxZDA1MjBmOTVmYjA4NTgxYTFlYjUzYjM3YzJiZmU2MzZkNzBiMTc3MDU5MWNhYzIifQ"
+          "resource": "repo://apps/desktop/src/renderer/screens/editor/useEditorModeling.ts#L124-L132",
+          "version": "repo-lines-v1:sha256:9bc3bc48d401cac1f75ece18f78d7c39a10295760276e289005dc562a8105ea0:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjc1MGYxYmJjZmMwMTg1YTYyNjM5MDBiNWZlMGFhN2U2ZTdiZGY0YzMxMGVkNDhkYWMwMGU2MDg3Mjg5OGIzOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2RkOGIxMTEzOTFjMDcxMjg3MzFlOWQ0Yzg4MjM1OWEwNTE4MDIxZGMyYWM3MDg4ZmQ3OWU1ZDQ3MDY5ZTI4MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzZiZjAzNjUwMGNhMDg1ZWQ2NjFiM2Y0ZGY3YzgxN2QyZTMxMGYxZTY5NzM2NTI5NDFhNjFlZWIyNzljMDk0NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTgyYzFhODc4ZmNhYmNmNDQ2NWZiNmUzNTg0OWU1ZDU4Nzk0MDVkZjBiM2FiYjU0YTgxODc0NjdmZmM4YjkwMSJ9"
         },
         {
-          "resource": "repo://apps/desktop/src/renderer/state/useEditorShortcuts.ts",
-          "version": "repo-file-v1:sha256:0be3b3a0511474a255f8e4f3c70e1e343badc3d703f29dc7b3887f6ac7a4472b"
+          "resource": "repo://apps/desktop/src/renderer/screens/editor/useEditorModeling.ts#L330-L355",
+          "version": "repo-lines-v1:sha256:8e55ca9a8573030204ce499f62660318c90e32cb02cb16eb134ad3d81cc407d9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjMDY3NjhjMWUwYjc5YTcwOGZiZmYwODc3NjA3Y2RiOTUzNTBmZTU1YjMyNzYyYzM5MjU1ZjA1MzNiYmNhOGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFjYmJiOGU0OThhOGYyNDE1MGUyNGYyNmQ0MGM3NWQzMTI0MmNkYmQ3ODVlYmFjZjAwMDA3NGE0ZjdlZDhiZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI1ZWZhYjlkODkyNzQxYjAyNTIwOTNmNTEwOWIwODdmN2NiNTM2NzU0NDlkMGQzYjNlZjM3MmQ4YTNiYWZjZTgifQ"
+        },
+        {
+          "resource": "repo://apps/desktop/src/renderer/state/useEditorShortcuts.ts#L168-L270",
+          "version": "repo-lines-v1:sha256:b886a1c1e72788106a69fd1e08de15afc03393424b1d891f3bc119a1ad05a68c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIxYTRiMThjYWRmM2JhNThkYjY2OTE0MDMxYmM1YzFmNmQwZTIxNDFjMDdjYzhmYTNiOTJjZTRmMGY2NzkwNDI2IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0NTlhM2RlYWZmZDJlZjg5ZGY5NDBmMDU3MWY2ZGRlMmNiNDgwN2U4NjhlYzBmODY5MzE3ZDQzOWY3NDQwNDJiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIyNDFhMzg2NDI3YzgzMzViZmQzMTQ4YjM4MWEzYWJmOWUwMDBlM2E3OGNhOGIxMGMyOTNiYmVkOGYyNTEwMGYxIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MSwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJhYTFkMWE2MzM5MDIyOWM3OTgzNDdlODNhMDQwNTQ0MWM5NDAwMDM1Mjg0YWQxNjhjMWJmNmNkZjFkNzBhMzcwIn0"
         }
       ]
     },
     {
       "id": "claim_a63f96e260324419bfbbe1de451a7a5b",
-      "statement": "没有活动 AI 表面时 Esc 清流程或选区；字段输入拥有自己的 Esc。",
+      "statement": "没有活动 AI 表面且非对话框阻止时 Esc 退出流程推演或清选区并聚焦舞台；字段输入拥有自己的 Esc。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/state/useEditorShortcuts.ts#L164-L186",
-          "version": "repo-lines-v1:sha256:0e45f6a67c813c21b74a3f42cdfe57041a944dd749e26ec589d1eb82c3d05933:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhMGZjZThlYWRkN2JiNGU0NDA4NDM1ZWEyNDc2OWRhYTBmNWJiNTYxM2ZmZjZhY2ZhNDhhOWY2NDJhYTdmMTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAyYjQwNWJhMWE0ZGQyMmNiZDc3OTBjMDczNzJlNDI3YThhMzk0OTJiZmU3NDIyMGQ4MWFiYTIxOWQ3MTZmNGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAxMzQxZDBjNTg4MmU5MWE2NmM2MGNiODYwMjBiMjQ3ZjBhZmMzMzZjZGY3NmMwYWUxOGJjZDIwYWM4ZmUxZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVmMWVmYjc2OGUzNDNjZDI4OTQwZDg3YzRiNDc2OGMwMzczZTYzYjA5NzcxZGYzM2E2YzE4YjkzOTE2YjBlN2QifQ"
+          "resource": "repo://apps/desktop/src/renderer/state/useEditorShortcuts.ts#L168-L189",
+          "version": "repo-lines-v1:sha256:d272e4bb5027d2a0414f943a8bb5a993c2f5116280907d54f4c0cb5fd545f600:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhNGIxOGNhZGYzYmE1OGRiNjY5MTQwMzFiYzVjMWY2ZDBlMjE0MWMwN2NjOGZhM2I5MmNlNGYwZjY3OTA0MjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3MTA2YzkyNDcyOTljMDBlMGQwNTAyODA1Mjg1MWY0YTI0NTE4NmI5NzNlYjk4OTAzZjZkYjBiM2M1OTEzYmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI0MWEzODY0MjdjODMzNWJmZDMxNDhiMzgxYTNhYmY5ZTAwMGUzYTc4Y2E4YjEwYzI5M2JiZWQ4ZjI1MTAwZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ3ZDBjMDEwZWM2MDJiNzkyN2VlZTQ0NjFiNjkzMTAzNDVmZmQ0NjRiOWNhY2JhZTA1NDA3MTc2MTk1Y2NhMmQifQ"
         }
       ]
     },
@@ -154,11 +158,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.spec.tsx",
-          "version": "repo-file-v1:sha256:70aed92f225e8f9ac7b64b820577825d77f8675b42b2fb3a96a740c1e4f92b45"
+          "version": "repo-file-v1:sha256:41b93905564631ef83883873f7365daa1078de5ef2d37921b6cfae9e51eb8747"
         },
         {
           "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.tsx",
-          "version": "repo-file-v1:sha256:09c522f2fca32eb3a91514673cb6030bcd258c4bf183e2ad490c017aaddf5d7b"
+          "version": "repo-file-v1:sha256:a81f3dfb7411cb58a05d704440961398cc412defcdc2ae9ccb1bc651f1a5c723"
         }
       ]
     },
@@ -167,22 +171,22 @@
       "statement": "问题定位可以选择实体属性，或定位 Context 和关系。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/screens/editor/useCanvasNavigation.ts#L298-L348",
-          "version": "repo-lines-v1:sha256:bebb16b3e8187e1f36ace3992b72bc917d9b923a1136b67c8665472465cc4e47:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyYTJjYjI1YTEyMmI0NDIyMWE2MjM0ZWM2NjBhN2I1ZmI3ZjliZGU3YjNiOWUyYjNjNTU5YTBkOTZmYWM3MzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyYmYzZjZkYzY0ZTAyMzg0OGJhYTIyNDRjYTFlZTc5YjI2OWMxYzYwNjM1ODQxNDQ2MmFkMDViMTdlNDA3NDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ2MDNhNmIzNzIwYWIxODcwZDg2YjhiZWU0MThlMjkwYjI5MmViZjg5YjczMDU0NjkxMGRjMDU0N2JhMzFkOWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJiY2FjMjU1YzJkYmJiNmJkYWQ3YTVlZGU3ODgwNTQwNzM2ZDZkYjE2YjBlYTkwZmFiYzgyYmZiZmU2YWI0NDUifQ"
+          "resource": "repo://apps/desktop/src/renderer/screens/editor/useCanvasNavigation.ts#L312-L370",
+          "version": "repo-lines-v1:sha256:09df43a158db5010a017ddc3238d2f3ca4b9db1e5a094c44029e418a3916117b:eyJzZWxlY3RlZExpbmVDb3VudCI6NTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1OTRhNDNlZjJhZWE5NWU3NjQ0ZGQ1NGViZDE3YmVhYWRhOWMxN2EzNmIwOGY1MDhmMjg5YzhiZDU4ODI5ZWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkxYmI3ZjAzMjk2ZGU2MDE2NTMwOWRkNDJhMDc2YTM1NWNkZTM2OTczOTgzNjQxZDA4ZTJmZmViZTkyZGNhYzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI4MmRkMmUxOTA5ZjJmNGU4OWUxYWQ5YTZkZWE4N2QxODNmMGZlYjQwNDg3MDViZTJlZGM4NjZlZWYxZDNmNDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY3YjUwODM5OGI4YmE3ZTY5MTEyZmY4ZjY0MjhjZTkxODY1ZjQ5ZTAyOGExOGJiZmY3ZmIwM2NjYTMwYjA4NmMifQ"
         }
       ]
     },
     {
       "id": "claim_1293ea70857245f99cb59a987829ab47",
-      "statement": "画布工具栏处理缩放、适配与画布纹理；画布 AI 会话是建模入口。",
+      "statement": "画布工具栏处理缩放、适配、工程透视切换与画布纹理；画布 AI 会话是建模入口。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/README.md#L53-L77",
-          "version": "repo-lines-v1:sha256:3fab7efe7d872eef1386845bf12757a67a72721c690dfc26b80f88f26cdcbc81:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0YzM5YTZjNzNmMWQ2NTk3Y2UzNzJiODQ1NzZlYjU3YzZhYjBiMGU4MzQ4YmU3ZDM0Mjg3ODZmZTZmNjNhZDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjczMTI1YWQ0MTA1MGQzZDA1NWY3NGQ4NWFlNTUwZDI1Y2EwZGMwMjM1MzkwNGY2OGY2ZjU2MmE2YzZjNjZmMTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY3ZTY3MTcyMTBlZDRjM2E1ODkxNzExMmY4YTg5NmYwZWY3YTFmOGYwNWY2ZDRlM2MxODQ4MzcyNGY5Mjk4NTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYzNjhmMDQzMzkzZjQyYjcyYmY3ZGUwMjk4NDRkYWRiYmIxNDZlMGUyN2ZiYmIzYWQwNjgyNjU5NjA0YmQ1MDMifQ"
+          "resource": "repo://apps/desktop/README.md#L76-L104",
+          "version": "repo-lines-v1:sha256:511ad100460d2127513249e1499f6943e0f8b949e9227f25f16ea457716a5f8d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxOTU5ZjJlMTllYTgwYzkwOGQxYmRhMDM5Yjc0MjBlMTRlMGUzYzg1NzgwMmMxNzkzODc2ZTY5NjI1ZjA5OTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4ZjY4YjI4M2Y5MjMzMDVhNTEyMWNhYjU5MmI4OGFmN2QzZGM1NjljNWFhNTQzYzY0NTU2ZmQ5MTBjYjAzNzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEwYTU1OWI1OWVlODE3MDIyNWE4NDAyNTQwZmNjMmY1MGJiNWVkNmRkZWJhZDdmOGFiY2YzODdlMThmYmQ5ZWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYzMzcxMGEyZDQyNWVhN2MwMjNiMzgxN2Y5YzE4YWRlMTA2NjAwMTg0MGQ1Nzc1MmJjNzZmODE0NjM2ZjU4YzEifQ"
         },
         {
           "resource": "repo://apps/desktop/src/renderer/components/canvas/CanvasFloatingHud.tsx",
-          "version": "repo-file-v1:sha256:8dbd7f5bc9eead7c28b4fadb55fbe8b6ee6162562589936e2c6c4e3cc1273fd6"
+          "version": "repo-file-v1:sha256:85ba01b3accbfede4804b20cc3ddbf04ef6d1154225ac5d5fddbdcc99e4efdc6"
         }
       ]
     },
@@ -192,17 +196,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.tsx",
-          "version": "repo-file-v1:sha256:09c522f2fca32eb3a91514673cb6030bcd258c4bf183e2ad490c017aaddf5d7b"
-        }
-      ]
-    },
-    {
-      "id": "claim_bce700a23f49465390d84e657295fd7e",
-      "statement": "检查器字段台账在有实体时可以 Alt+L 打开，由检查器绑定而非工作区快捷键处理。",
-      "evidence": [
-        {
-          "resource": "repo://libs/desktop/feature-inspector/src/RightInspector.tsx",
-          "version": "repo-file-v1:sha256:ba836ac80868ff61faaa3f11c6ff006194879f9f5034d8e964ad87cb08af17cc"
+          "version": "repo-file-v1:sha256:a81f3dfb7411cb58a05d704440961398cc412defcdc2ae9ccb1bc651f1a5c723"
         }
       ]
     },
@@ -212,31 +206,63 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.tsx",
-          "version": "repo-file-v1:sha256:09c522f2fca32eb3a91514673cb6030bcd258c4bf183e2ad490c017aaddf5d7b"
+          "version": "repo-file-v1:sha256:a81f3dfb7411cb58a05d704440961398cc412defcdc2ae9ccb1bc651f1a5c723"
         },
         {
           "resource": "repo://libs/desktop/feature-story/src/state/useStoryPlayback.ts",
-          "version": "repo-file-v1:sha256:d325930582d99a9d4bef700352f5a9db6482d2bae1542627716a34a80f193cb2"
+          "version": "repo-file-v1:sha256:69cfe2eb8c94a51bf1f7cdac7a6d4f406a475771a9c28d39f3e13af19923227d"
         }
       ]
     },
     {
       "id": "claim_18d514e762bc4775ad4808bf78ddd2a1",
-      "statement": "总台账投影当前会话，支持过滤与查询；工程模式的 CSV 导出当前结果。",
+      "statement": "总台账投影当前会话，支持按类型与状态过滤和查询；技术列显示与 CSV 导出当前查询结果。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/README.md#L25-L36",
-          "version": "repo-lines-v1:sha256:0bb5f6d1369ffe638ab5bb675584b099d7b7f31e9a962fb2e9a9e66f7479a209:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxNWRhYzNjNTJhMDUxOTRjYTU0MjA5ZmRmMmMxYjcyMWVmZGZlNTVkNDExMjZhZDhiZmEzMmYwZjUwZTU0N2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyYzVmMGM5ZjVmZDA5NzRjMDA2OGY0NDIyYTUxODZlMjU4NDY5YWMzMjdiZjlmZDg0ZWE1MjhjYWM0MmRiMzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmY2ZlYTE1YWM5ZWVmM2M0MGExN2UyNmVhNDlhODYwYTE3ODM3YjM4ODZiZDViYmZlMjkyMTg4ZDA2NDdjMjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFmNWViOGIwYzY0YjFjNGM1Zjk1NDNiYjc4ZmE4YTQ1NjYwYTc1MTJmY2NjOGRkOTI3OTY0YjFjOGE3NmFjYTQifQ"
+          "resource": "repo://apps/desktop/README.md#L30-L42",
+          "version": "repo-lines-v1:sha256:c615636824ad827a33c6f43c0360a8b4f4ad7689147259345c4d65ade63e0ae9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImViYTlhNTk1MTQxNzZlMWQ2NmM3ZmNiZDAyZWI0Y2E3NzhmODI5ZmI2ZGQ2ZTcyNjlhOTA2M2VlNmU0M2JjNjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRlNzY0Njg3ZDRjNjY2MjA0NmY4MmRmM2U4MDcxNTgzMDUwYzJkNGIxYWMwYjY2ZjlhZmNiZGNiZjllNDYwNmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY0YjI2NmNiODBiYzg4NTg1OTdmYzhjODViOGE5MzAzNDQ4MTRlNDYzMTJhODlkNGQ2ZWZkY2U1YmM4OGUzNzkifQ"
         },
         {
           "resource": "repo://libs/desktop/feature-ledger/src/useEntityLedger.ts",
-          "version": "repo-file-v1:sha256:cddf32e22ccb399d94617c6b48d2a4b0d4ac40b8a0ba9abad688bd16a76d085b"
+          "version": "repo-file-v1:sha256:ae80139afbd7a9d378ded4b9d5c13d3502326a8f6f7c196c6d19510a5c4b3571"
+        }
+      ]
+    },
+    {
+      "id": "claim_a0b290cb075841bbacf93bf770a33775",
+      "statement": "交付中心通过 DeliveryStatusBar 与 FlowReviewWorkspace 展示 API 网络可达统计与断链/不可达定位、会话增量破坏性变更、业务反例与自动派生防御统计及专门的「自动派生校验」评审视图，并检测 ErrorResponse 与 POST 400 声明后输出可复制的模糊测试命令。",
+      "evidence": [
+        {
+          "resource": "repo://libs/desktop/feature-delivery/src/components/delivery/DeliveryStatusBar.tsx#L120-L321",
+          "version": "repo-lines-v1:sha256:eb842c758d805f31eb41bf7c978a3bd3f907cc81d62627f25eb3f9cfcf89ae3a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAyLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJjMzQ5ZTA0MDIzNTIzYmY1N2M2ZTBmZmQ5Mzc5MjYyNmJlMmRhMmFiMWQ5YmFmZTVkZjNmYzc5NTg5ODJiYzBhIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI1MjZhNDNmOTY2NDU5NzViMjA3ZmVhNWU2M2FiZGE0NmEyNzVhZGY4NzEzMjVkMDE4YmE1YmZjY2EyYzkwZjE5IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+        },
+        {
+          "resource": "repo://libs/desktop/feature-delivery/src/components/delivery/FlowReviewWorkspace.tsx#L240-L369",
+          "version": "repo-lines-v1:sha256:c5dc8853c8bb5c07fb917b3861d7d9b2eddaa85f25ef1210f5bd9d3ed5fc4df9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIzNzk3ZGEzNzEyNzhiODUxNmY0YWFlN2JkZjkxNmMyMWFiMWVkYmFiMDM5ZmM5NzZlNGM5YjFjNTNiNzc3YTQ5IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJkNjgyNjdhMzViY2FlYzFkYTRhZGIzNmZlMWYxN2Q0YzYwOTJlMzE5YmVkYjY0MWM5ZTgwMDIzMjQzZDA0ZTc1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_0b3c43c1bd2044e59ca2793aa0a31014",
+      "statement": "SettingsModal（Cmd/Ctrl+,）统一承载工作区设置（交付与契约、部署单元切分、验收与门禁）与本机应用设置（AI 模型服务、本地 CLI 助手、工作台与通用偏好），保存工作区配置会触发交付产物重投影，本机画布透镜偏好跨窗口同步生效。",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/README.md#L106-L115",
+          "version": "repo-lines-v1:sha256:2743670c6f55ec604dc4dac6ec7eaccfd467fffdbae404ad1649a981a9a5c433:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhNmIyY2QxZTA2OWJjYmRlMjMyYzZkNzEzMzhjNThjMTE3MTZlYWI4N2FiZGE4Y2I1N2Q3NTg5MmRiMDgwODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM0MGExMmNiNTgxYTExNWUwNTIzMWM3YjZkODVhY2VjNTU5ZDJlNjdjNGQwOGIxYTYzN2FkMDQ4NzI2MDgxOGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxNTk1ZGQ1ZGE5YjgxZmNlNGJmYjM1MTI1NTUyMWEwM2Q0YmFlZDZhMWFiNTk4MjdlZjhmMjVjZGI2NjkyY2QifQ"
+        },
+        {
+          "resource": "repo://apps/desktop/src/renderer/components/settings/SettingsModal.tsx#L52-L90",
+          "version": "repo-lines-v1:sha256:04d6ee9434b2aa9ce6f475783293be72f2453c48f01bb77bd1195f2dfcb750d4:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEwYjBjZDliNGI5NTc4OGFmNThlNmVkMzM3OTdlZmFlNzdkMjI2NDMzOTg3OWI1NDk3M2FhNzI5YjAxNDdmNWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4NWJkNmEzYTNhMDNiNTJhZTAxYzc0NDA2NmY4MGY3NWU3OTU1ZTViYjZkNDQ4YWNlYzczYjk3NzZmMzNhNTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMyOTQ2ZTVlZDE4MDIzM2Q1ZmUzY2FiNGVkMWJhMDA3Y2ZmYTcwODRmNWEwODFiOTczOTBmN2MxZTE0YWNhYjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc5YTdlMDI3Yjk3NjZkZjJkZWJlMjA1YzBmM2QyYzEyNzFiZTJjNTEyM2VlNWNiYmE5MDMzMDliMjNhNzNkOGUifQ"
+        },
+        {
+          "resource": "repo://libs/desktop/contracts/src/settings.ts#L1-L80",
+          "version": "repo-lines-v1:sha256:f98ce899aa7d9699729cda84ba3fb6c95f3317b63730095a19712ff3deb8f6ef:eyJzZWxlY3RlZExpbmVDb3VudCI6ODAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwY2UxZWQzNjczOWRlZmE5MGU5NmFlMjQ5NzIyZTI2ODdkNGU4Zjk0YTIxOWJhY2RjNmFkM2YwNjk0YjkyNDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-02T14:10:14.441Z"
+    "at": "2026-12-06T09:02:30.306Z"
   }
 }

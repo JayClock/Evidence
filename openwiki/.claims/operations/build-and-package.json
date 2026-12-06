@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ec4c138f61b9194cea4ef329c6248a89799e8838c23e13ebd9cbf09f80039b01",
+  "pageVersion": "sha256:f02bd02c30b943f7f5cf9448d1f787eccce19e76a6d03f2931f4a847959f4d09",
   "claims": [
     {
       "id": "claim_567a05d269c14d5e97a102d43a9b3bcf",
       "statement": "Node/pnpm 为唯一框架工具链；验收用原生 HTTP，API 比较和相应测试单独准备 pin 的 oasdiff。",
       "evidence": [
         {
-          "resource": "repo://ENVIRONMENT.md#L1-L25",
-          "version": "repo-lines-v1:sha256:c3ce49a920dee2e37980aafa37278c416525c279e429d8e83cd4cc82f6c6b48b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0YTM0YjQ4MjUwODI1MDhjM2YzYmRhNzM1MmZjMTBjYTBiNzRmMjk3ZWE3MjgzNWUyYWU5YjI2ZTY0NDkwYjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyMWMxY2I3YWM5Y2M5ODRiZTgxODVkMmVlYWZlNzZkOGFkOGRiNTY5NjVkMDk0YWRkZWZiYjlhZmIzNThkNDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxYjc5ZDAyMjBlN2FiNDJjYzk0NDdhZmY0MTM5NDRmZjg2MWEyM2Y1NDJjNDJjNmRiZDgzN2I2YTEyYjdiOWEifQ"
+          "resource": "repo://ENVIRONMENT.md#L1-L16",
+          "version": "repo-lines-v1:sha256:f6e50f3dda88837e5066fc2d63a6378e2bd1a9e49baf276f08d9001311a44a7d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0YTM0YjQ4MjUwODI1MDhjM2YzYmRhNzM1MmZjMTBjYTBiNzRmMjk3ZWE3MjgzNWUyYWU5YjI2ZTY0NDkwYjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlZjhkZDY5MjYyNTBmYzg5ODliYTUyODk5OTRhN2JiMGE1MjZiYWU4Yjc0OGQyYjQ5YzFhMzRkYjMzZThhMTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxYjc5ZDAyMjBlN2FiNDJjYzk0NDdhZmY0MTM5NDRmZjg2MWEyM2Y1NDJjNDJjNmRiZDgzN2I2YTEyYjdiOWEifQ"
         },
         {
-          "resource": "repo://ENVIRONMENT.md#L65-L90",
-          "version": "repo-lines-v1:sha256:f80e5be50213e91018821f3b4dfa88674ae929e6535c5cb6db028dc7c68688bf:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3YzA2YzU2MWQ1YzMyNzM0MzY4NTI2OGE0NmIzMzkxZjM5OThlZWU4OTBkMmJlNTFmMGQyMWNjNGE1M2FlNmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNzYzMGI2OGVkMGU0YmIyN2JmMmYyZjQ4NjM4ZTk2NTYzMjU0OTllM2M4MGJmNjU0ZTgyYWU4YTBkMTM1ZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJlODE4Y2RkZmQzMzUzZDJkMGI3MTU2ODgwNTUzOTMzNGMyNWE0YTg2NDdjYTU5NDk0ZWFhNGMxN2JlNjU3ZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBiNWMzZDVlODVjOWIyOWU2OGE0NWJjOWEyMGU5N2U5YWZlNTk0MWU4MWJkYTZkNGJkNzIyODEyZjhhYzg2NGQifQ"
+          "resource": "repo://ENVIRONMENT.md#L56-L81",
+          "version": "repo-lines-v1:sha256:4c7bfa9e43917d6d05444d7b357f22a0be1880f535ff54b2f59908a0f5de8819:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3YzA2YzU2MWQ1YzMyNzM0MzY4NTI2OGE0NmIzMzkxZjM5OThlZWU4OTBkMmJlNTFmMGQyMWNjNGE1M2FlNmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNzYzMGI2OGVkMGU0YmIyN2JmMmYyZjQ4NjM4ZTk2NTYzMjU0OTllM2M4MGJmNjU0ZTgyYWU4YTBkMTM1ZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJlODE4Y2RkZmQzMzUzZDJkMGI3MTU2ODgwNTUzOTMzNGMyNWE0YTg2NDdjYTU5NDk0ZWFhNGMxN2JlNjU3ZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBiNWMzZDVlODVjOWIyOWU2OGE0NWJjOWEyMGU5N2U5YWZlNTk0MWU4MWJkYTZkNGJkNzIyODEyZjhhYzg2NGQifQ"
         }
       ]
     },
@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://pnpm-workspace.yaml",
-          "version": "repo-file-v1:sha256:5c94e8a224a9610ae31ef12b985576a1b5ea95d5bbc04657dc022be91b26f5f0"
+          "version": "repo-file-v1:sha256:a8d1e46b5becc604c14ef3b0293e65249b058ab657f985f0eca684d27dbd50da"
         }
       ]
     },
@@ -32,7 +32,7 @@
       "evidence": [
         {
           "resource": "repo://nx.json",
-          "version": "repo-file-v1:sha256:ae45f790404894fd91cd4be145325cb2ec0870c09f5753a05e7b8c64d76c2e25"
+          "version": "repo-file-v1:sha256:c4683d78f052a49cf0d03be7e7177f4b261f35574d9b485875eef2a65bbf1bb1"
         }
       ]
     },
@@ -64,7 +64,7 @@
         },
         {
           "resource": "repo://nx.json",
-          "version": "repo-file-v1:sha256:ae45f790404894fd91cd4be145325cb2ec0870c09f5753a05e7b8c64d76c2e25"
+          "version": "repo-file-v1:sha256:c4683d78f052a49cf0d03be7e7177f4b261f35574d9b485875eef2a65bbf1bb1"
         }
       ]
     },
@@ -74,27 +74,31 @@
       "evidence": [
         {
           "resource": "repo://eslint.config.mjs",
-          "version": "repo-file-v1:sha256:c5b9ab25bc23b0380a99f478ffb73910fc474bf5cf8cc7b4e8042d1f4d4a38d6"
+          "version": "repo-file-v1:sha256:dd9368596856ed13b0290b8eb7074c47a01bb12952e14cdb9336863fbcc6a2e5"
         }
       ]
     },
     {
       "id": "claim_336f26abf8494289ae4f9195ad46f878",
-      "statement": "desktop build 直接运行 electron-forge package，package 为依 build 的 noop alias，make 依 build；start 与双 tsc typecheck 手写，无 prepare-resources。",
+      "statement": "desktop project.json 定义 prepare-oasdiff、build、package、make、verify-packaged 与串行双 tsc typecheck 等目标；forge-run.mjs 在打包前先调用 oasdiff setup 将对应平台可执行文件暂存到 resources 并设置 FORGE_OASDIFF_DIR。",
       "evidence": [
         {
           "resource": "repo://apps/desktop/project.json",
-          "version": "repo-file-v1:sha256:bf1f2f80021837d3b21e8af8072f606610d0f56054e903bf0ef7d71ef02bdfa7"
+          "version": "repo-file-v1:sha256:c33ace36868345e9831837bd266e20b2874b2792d0d92b9fcf5e5530746aeaf8"
+        },
+        {
+          "resource": "repo://apps/desktop/scripts/forge-run.mjs",
+          "version": "repo-file-v1:sha256:64df90ef594feea9f17da6da5efc2870ea938ffa8b32f0d26d02894f74e5ecf3"
         }
       ]
     },
     {
       "id": "claim_66e690a6fe8143baaf7529a4b3aea689",
-      "statement": "Forge 使用 asar、main/headless/preload/renderer 入口和 Squirrel/ZIP/RPM/DEB；APPLE_ID 启用 macOS 签名和 notarize。",
+      "statement": "Forge 使用 asar、main/headless/preload/main_window 入口与 Squirrel/ZIP/DMG/RPM/DEB；存在 APPLE_ID 与签名身份时启用 macOS 签名和 notarize，postMake 使用 stageMakeResults 归档产物。",
       "evidence": [
         {
           "resource": "repo://apps/desktop/forge.config.mjs",
-          "version": "repo-file-v1:sha256:8d37cc85f475f0a2b594da113cb9246ac2294a5538aa01327ccc0e074581ede7"
+          "version": "repo-file-v1:sha256:5e2a3a541279267598974132d2659f68b747c2c12fb2155b191dc3cf37d4c6d8"
         }
       ]
     },
@@ -114,11 +118,11 @@
     },
     {
       "id": "claim_0e1b7fd9c34d400db2def9f076d9394c",
-      "statement": "The release workflow builds a four-way matrix (macOS arm64/x64, Windows x64, Linux x64), installs rpm/fakeroot/dpkg on Linux, runs desktop:make per architecture, collects zip/exe/nupkg/RELEASES/deb/rpm artifacts and publishes a GitHub Release.",
+      "statement": "release-desktop 工作流按 verify -> prepare-release -> 四平台矩阵（darwin-arm64/x64、win32-x64、linux-x64）打包并运行 verify-packaged 冒烟测试，再进入 finalize-release 生成校验和发布 GitHub Release。",
       "evidence": [
         {
           "resource": "repo://.github/workflows/release-desktop.yml",
-          "version": "repo-file-v1:sha256:d642723f27a2bd061bf68443fb691ffeb2402effdcadc663ca9328657dfdd1c4"
+          "version": "repo-file-v1:sha256:16f02c7c04cb65f7d27a27db91928081bc94d6f99b1606c43292afb0320b3652"
         }
       ]
     },
@@ -128,11 +132,11 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:20ceae52718af78507df7417d004c1e1a2678cdd774041716ec9d66b1daca99e"
+          "version": "repo-file-v1:sha256:3ae9499983980c7f8abbddf687e7689042e38ad063e3ac4ff10985ee113706e0"
         },
         {
           "resource": "repo://pnpm-workspace.yaml",
-          "version": "repo-file-v1:sha256:5c94e8a224a9610ae31ef12b985576a1b5ea95d5bbc04657dc022be91b26f5f0"
+          "version": "repo-file-v1:sha256:a8d1e46b5becc604c14ef3b0293e65249b058ab657f985f0eca684d27dbd50da"
         }
       ]
     },
@@ -146,7 +150,7 @@
         },
         {
           "resource": "repo://docs/workspace-layout.md",
-          "version": "repo-file-v1:sha256:2ce050ac505b32e8c12365e978a72bb5fb2a8e351b2c95ded84dc668b8555d04"
+          "version": "repo-file-v1:sha256:160c8b4390dc1f313c890121b22ef117b5ac8d8c1ea23b91c497d11c1a067b0b"
         }
       ]
     },
@@ -160,11 +164,11 @@
         },
         {
           "resource": "repo://eslint.config.mjs",
-          "version": "repo-file-v1:sha256:c5b9ab25bc23b0380a99f478ffb73910fc474bf5cf8cc7b4e8042d1f4d4a38d6"
+          "version": "repo-file-v1:sha256:dd9368596856ed13b0290b8eb7074c47a01bb12952e14cdb9336863fbcc6a2e5"
         },
         {
           "resource": "repo://libs/evidence-agent/package.json",
-          "version": "repo-file-v1:sha256:4cb552e72376b78309458b0c4ea265f3fd1650567297ccc20e24cdd309839c6d"
+          "version": "repo-file-v1:sha256:190aa23532d10501a42defe47f8d4d88484ac57c0de430385efdfb51060dc26f"
         }
       ]
     },
@@ -174,7 +178,7 @@
       "evidence": [
         {
           "resource": "repo://docs/workspace-layout.md",
-          "version": "repo-file-v1:sha256:2ce050ac505b32e8c12365e978a72bb5fb2a8e351b2c95ded84dc668b8555d04"
+          "version": "repo-file-v1:sha256:160c8b4390dc1f313c890121b22ef117b5ac8d8c1ea23b91c497d11c1a067b0b"
         },
         {
           "resource": "repo://libs/evidence-api/eslint.config.mjs",
@@ -188,27 +192,31 @@
       "evidence": [
         {
           "resource": "repo://nx.json",
-          "version": "repo-file-v1:sha256:ae45f790404894fd91cd4be145325cb2ec0870c09f5753a05e7b8c64d76c2e25"
+          "version": "repo-file-v1:sha256:c4683d78f052a49cf0d03be7e7177f4b261f35574d9b485875eef2a65bbf1bb1"
         }
       ]
     },
     {
       "id": "claim_dc97bb5e0738443d89ea04a6dfe4db95",
-      "statement": "desktop build 直接 Forge package，不等待 lib build，因为 Vite source condition 读取 src；make 输出 out/make，package 为 build alias。",
+      "statement": "desktop build 通过 forge-run.mjs package 执行 Vite+Forge 打包（输入追踪 tools/oasdiff/setup.mjs 与平台/架构运行时，Vite source condition 读取 src 而不等待 lib build）；make 与 verify-packaged 完成安装包产出与冒烟验证。",
       "evidence": [
         {
           "resource": "repo://apps/desktop/project.json",
-          "version": "repo-file-v1:sha256:bf1f2f80021837d3b21e8af8072f606610d0f56054e903bf0ef7d71ef02bdfa7"
+          "version": "repo-file-v1:sha256:c33ace36868345e9831837bd266e20b2874b2792d0d92b9fcf5e5530746aeaf8"
+        },
+        {
+          "resource": "repo://apps/desktop/scripts/forge-run.mjs",
+          "version": "repo-file-v1:sha256:64df90ef594feea9f17da6da5efc2870ea938ffa8b32f0d26d02894f74e5ecf3"
         }
       ]
     },
     {
       "id": "claim_7fe3832f553e4c3e92c53a1d0bb10889",
-      "statement": "Forge postPackage 校验 asar 中应用/无窗口入口、starter 模板与 libavoid WASM 内容。",
+      "statement": "Forge postPackage 钩子核验 resources/oasdiff 二进制与 LICENSE，以及 app.asar 内 main/headless/preload/main_window 入口、starter-models 与 libavoid WASM 精确字节。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/forge.config.mjs#L35-L75",
-          "version": "repo-lines-v1:sha256:2f8faf0b9d377facc3343178480fe833f0375192204eb2b066b5b272215da24a:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5OTdhM2M0MTUwMTAyYTdkYTk4ZDg0NmQyNTQ3YzQzNDZiMTFhMjMyNzkxY2IzYTY2Njk5OGZlZjA3M2U4YmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1YjU1ZTY5N2ViNDY1NGNlODFlYTE1OWE5Y2E2MjI0YjhlOWVlNjg4NGVkYTJjY2Q3MDk1NzE5NjU3NzIwYWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIzYmFmODk0MWNhYTBkZGMxYzMxMzMwYWNiYTk2ZWRmZGM5MjBjZDE5MjU1MDhkZjYwYmM1MDBmMjQ1YWVmMmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY2ZDdhMjg4YWI0ZjE5MzE4ZmY4MmZmNzE1NzQ1YjY1MmM5ZWRhMTY5NDdlNmVmOGVmZDZhNGZmNDU1MTc0OTcifQ"
+          "resource": "repo://apps/desktop/forge.config.mjs#L74-L143",
+          "version": "repo-lines-v1:sha256:3a4f66c3d81dcdbe098c6e50cc323308371f7b92c53bc0e71af6e88afeb91a56:eyJzZWxlY3RlZExpbmVDb3VudCI6NzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4ZmI4ZjdmMTk3MzVhZjI4ODNmODJiOWJjYzEyZmNjM2I4NTU5M2EyMjlhNjY2ZjU5YTk5YjcyNGY5YjFjMzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1MzQ0ZjU1NGVjZGQzZmFlMDVkOGQ1MThjYjNlM2E1OWNmYTA1ZTJmZjgwY2JhYjVlYWJhMzVjZTY5NWQzZWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVkMGY3NWRkZDBjYmU4ZTU3ODUzNGU5M2I2YzUzZTM0YWE0MjE5OWU2MTk2ODI2N2VhZTg5NTE4NjY0OTZiMzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFjZDBhOGM0ZTkyYTc4MzIwNTBjZTljZDllMDM1YTM5OTZmMjQ3NGNmZTYyNzgzOWM1ZDkxMWU1ZGU3ZWRjMmYifQ"
         }
       ]
     },
@@ -236,7 +244,7 @@
         },
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:20ceae52718af78507df7417d004c1e1a2678cdd774041716ec9d66b1daca99e"
+          "version": "repo-file-v1:sha256:3ae9499983980c7f8abbddf687e7689042e38ad063e3ac4ff10985ee113706e0"
         }
       ]
     },
@@ -250,7 +258,7 @@
         },
         {
           "resource": "repo://tools/eslint/browser-platform.mjs",
-          "version": "repo-file-v1:sha256:e222f999d418d87a58fe07457e42b4ca666c204abe39c54a51cda2467a53f9fb"
+          "version": "repo-file-v1:sha256:326ed520c7541de92521f2af2b92b269c6b45166dcc775759f13e5c531144a03"
         }
       ]
     },
@@ -270,27 +278,27 @@
       "evidence": [
         {
           "resource": "repo://tools/workspace-rules/boundary-drill.mjs",
-          "version": "repo-file-v1:sha256:f54d6dee7a38f3b18074c51c7a37c7af29e386d6912a897bd2fe646b72445d98"
+          "version": "repo-file-v1:sha256:1c598ba3ac98eb0eabf5ceef3026a5be558a222cc85429fcb4423280890a5c8f"
         }
       ]
     },
     {
       "id": "claim_f81a981b7cd042da8cdb894cc1fe3f61",
-      "statement": "CI 使用 Node 22 冻结依赖安装，在独立 job 执行架构边界、lint/typecheck、显式 oasdiff setup 后的测试、示例校验和桌面打包。",
+      "statement": "CI 包含 static-quality（boundaries:drill、c4:check && c4:test、lint/typecheck）、unit-tests（api:setup + 全量测试）、examples-matrix、desktop-build 与 contract-fuzz（Python 3.12 + fuzz:setup + examples:fuzz）。",
       "evidence": [
         {
           "resource": "repo://.github/workflows/ci.yml",
-          "version": "repo-file-v1:sha256:fd56298b5c7290a2ad6caec74d17c22a1fddaa17e1a2d59dbef40fa081845bd0"
+          "version": "repo-file-v1:sha256:3fcc4328aba79a23dcd289935df0852356f586846250da202383628b14de12d5"
         }
       ]
     },
     {
       "id": "claim_afb850a86a3849c387ef28586b66106d",
-      "statement": "The release workflow builds a four-way matrix (macOS arm64, macOS x64, Windows x64, Linux x64), installs rpm/fakeroot/dpkg on Linux, runs nx run desktop:make with an arch argument, collects .zip, .exe, .nupkg, RELEASES, .deb and .rpm from apps/desktop/out/make, and publishes a GitHub Release; Apple secrets are optional, so macOS artifacts are unsigned without them.",
+      "statement": "release-desktop 在 Linux 下使用 xvfb-run 运行 desktop:verify-packaged，收集 apps/desktop/out/release/<target>/ 下的安装包并通过 finalize-release 产出校验和；签名凭据可选，缺失时产物未签名。",
       "evidence": [
         {
           "resource": "repo://.github/workflows/release-desktop.yml",
-          "version": "repo-file-v1:sha256:d642723f27a2bd061bf68443fb691ffeb2402effdcadc663ca9328657dfdd1c4"
+          "version": "repo-file-v1:sha256:16f02c7c04cb65f7d27a27db91928081bc94d6f99b1606c43292afb0320b3652"
         }
       ]
     },
@@ -304,13 +312,49 @@
         },
         {
           "resource": "repo://AGENTS.md",
-          "version": "repo-file-v1:sha256:88f839da8deaf8d4ca90da8211e12c9198ee57c819ddcbc0735f9484e9224b45"
+          "version": "repo-file-v1:sha256:5caf596afea419091cfd19d59d1e9f47f53702a3f65a0bce1bd87ca458dc1efb"
+        }
+      ]
+    },
+    {
+      "id": "claim_2e7fb998077046adbc8a68ea91774c3a",
+      "statement": "pnpm fuzz:setup 从 schemathesis-version.json 读取固定版本，优先复用 uv 或 Python 3.11+ venv 在 node_modules/.cache/evidence/schemathesis 隔离安装 Schemathesis 并校验版本，供 evidence fuzz 与 contract-fuzz CI 使用。",
+      "evidence": [
+        {
+          "resource": "repo://package.json",
+          "version": "repo-file-v1:sha256:3ae9499983980c7f8abbddf687e7689042e38ad063e3ac4ff10985ee113706e0"
+        },
+        {
+          "resource": "repo://tools/setup-fuzz.mjs",
+          "version": "repo-file-v1:sha256:2fe82bdc2843a24d5fba7abdcbd090ac5cd4eb22f0ace5920ecf5e9fc1a6e362"
+        }
+      ]
+    },
+    {
+      "id": "claim_4e0a3053156442609fd57308622c90fc",
+      "statement": "pnpm c4:sync 校验 LikeC4 并生成 14 张中英 SVG 与 c4-snapshot.json；pnpm c4:check 与 c4:test 验证视图与 Nx 标签/边界无漂移；docs.yml 执行 c4:check、examples 与 commodity-rfp 验收后构建双语 VitePress 站点并发布 GitHub Pages。",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/docs.yml",
+          "version": "repo-file-v1:sha256:f262a624113278f038736ab2f6b3b8aba6c09d319285a8b272049db8d9c923e5"
+        },
+        {
+          "resource": "repo://package.json",
+          "version": "repo-file-v1:sha256:3ae9499983980c7f8abbddf687e7689042e38ad063e3ac4ff10985ee113706e0"
+        },
+        {
+          "resource": "repo://tools/architecture/check-c4-drift.mjs",
+          "version": "repo-file-v1:sha256:b793b27ea0ebe634f769c53634247777ecf35ba486ff1b7a6aceb9d7fac63a66"
+        },
+        {
+          "resource": "repo://tools/architecture/sync-architecture.mjs",
+          "version": "repo-file-v1:sha256:b33813c41c1e62bfe0a311a642fe81fc47cb48f89ca13ab4745631d62852c4a9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-02T14:10:14.441Z"
+    "at": "2026-12-06T09:02:30.306Z"
   }
 }

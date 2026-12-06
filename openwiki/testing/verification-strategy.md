@@ -1,11 +1,11 @@
 ---
 type: testing
 title: 测试边界与验证策略
-description: 按Zod契约、Immer事务、native CEL、业务泳道、Node I/O、桌面IPC与真实HTTP验收选择最窄测试，以及fixture、工具准备和CI双门禁的边界。
-tags: [testing, vitest, fixtures, digests, injection, desktop, cli, acceptance]
+description: 按 Zod 契约、Immer 事务、Native CEL、业务泳道、API/派生负向流与 Tier 验收、Schemathesis Fuzz、桌面 IPC 及 Living C4 漂移选择最窄验证边界。
+tags: [testing, vitest, fixtures, digests, negative-flows, fuzz, c4, desktop, cli, acceptance]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T14:10:14.441Z
+    at: 2026-12-06T09:02:30.306Z
 sources:
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
@@ -25,18 +25,24 @@ sources:
     resource: repo://libs/desktop/testing/src/desktopApi.ts
   - id: openwiki-source-6d71eb468fb1263201f30ef6
     resource: repo://libs/evidence-acceptance/README.md
-  - id: openwiki-source-87c8cacafc41063592c13c80
-    resource: repo://libs/evidence-acceptance/src/acceptance.e2e.spec.ts
+  - id: openwiki-source-af759cc68c4e7baab8cfa392
+    resource: repo://libs/evidence-acceptance/src/compiler/deriveNegativeFlows.ts
+  - id: openwiki-source-4b0050aca03b8341ead0fd50
+    resource: repo://libs/evidence-acceptance/src/compiler/networkCoverage.ts
+  - id: openwiki-source-5d3483c11d859cb7096b91d9
+    resource: repo://libs/evidence-acceptance/src/fuzz/schemathesisRunner.spec.ts
+  - id: openwiki-source-308b551091d63e8e127045ab
+    resource: repo://libs/evidence-acceptance/src/runner/httpRunner.spec.ts
   - id: openwiki-source-a544df30c6a201129f85e07a
     resource: repo://libs/evidence-agent/src/client/acpAgentSession.spec.ts
   - id: openwiki-source-31bd0b97170aacf9a462374e
     resource: repo://libs/evidence-agent/src/harness/piAcpHarnessAgent.spec.ts
   - id: openwiki-source-062416ee8e7e3d6d3b09aaad
     resource: repo://libs/evidence-api/package.json
-  - id: openwiki-source-48c413ac4f0282e1b0126f20
-    resource: repo://libs/evidence-api/src/delivery/routes.spec.ts
   - id: openwiki-source-561a740200649f731d1630c1
     resource: repo://libs/evidence-api/src/openapi/openapi.spec.ts
+  - id: openwiki-source-708e179174bc4ebaab4551a5
+    resource: repo://libs/evidence-api/src/projection/routes.spec.ts
   - id: openwiki-source-2050d152180fc886e9fc0d4f
     resource: repo://libs/evidence-api/src/testing/fixtures.ts
   - id: openwiki-source-65aecc4d0c320b921968555c
@@ -49,57 +55,68 @@ sources:
     resource: repo://libs/evidence-model-io/src/workspace.spec.ts
   - id: openwiki-source-6ba748254f38112b13d529da
     resource: repo://nx.json
+  - id: openwiki-source-7bc79a2fc50d74e54fb7a2bf
+    resource: repo://tools/architecture/check-c4-drift.test.mjs
+  - id: openwiki-source-f27af77e8be19bdb58ccc529
+    resource: repo://tools/verify-example-contracts.mjs
+  - id: openwiki-source-7c69eb298e88106dc73939dd
+    resource: repo://tools/verify-fulfillment-examples.mjs
   - id: openwiki-source-d8dbf281c85f8a886745ac24
     resource: repo://tools/workspace-rules/boundary-drill.mjs
   - id: openwiki-source-b58f839a189d87a7e1f37d39
     resource: repo://vitest.config.mts
-generated: { by: "pi", at: "2026-12-02T14:10:14.441Z" }
+generated: { by: "pi", at: "2026-12-06T09:02:30.306Z" }
 ---
 
 # 测试边界与验证策略
 
-优先验证改变的行为，不因文档更新一律跑全仓。源码/tests是权威；“读过测试”不等于“已执行通过”。本页是测试地图，不是永久最新CI绿灯证明。
+验证遵循“**改动哪个边界，就跑对应最窄测试**”原则：源码与 specs 是唯一权威，仅阅读测试代码不等于已执行通过，本页仅作为仓库测试分层地图而非永久绿灯证明。
 
-## 工具与运行项目
+---
 
-Node22/pnpm12.16.1，install --frozen-lockfile后若涉及API compatibility先api:setup。Vitest root发现workspace config，CLI和核心库是node，desktop单jsdom项目包含 renderer/main/tests，features 的 tests 已移到各自库；Nx从Vitest推test与per-file目标、默认^build。cli target还依build，真实spawn测dist不能跳过构建。source condition须配置一致，model-core/cli已显式source+node。
+## 1. 工具栈与按包测试入口
+
+工程使用 **Node 22 + pnpm 12.16.1 + Nx 23.2.0**；Vitest 分别在各包内独立配置（`cli`、`evidence-schema`、`evidence-model-core`、`evidence-acceptance` 等使用 `node` 环境，`desktop` 以单 `jsdom` 项目覆盖 `renderer`/`main`/`tests`），`nx test` 默认依赖 `^build`（且 CLI 测试在拉起子进程前依赖先构建 `dist/cli.js`）。涉及 OpenAPI `diff` / 演化测试须先执行 `pnpm api:setup`，涉及契约 Fuzz 执行 `pnpm fuzz:setup`。
 
 ```bash
 pnpm exec vitest run --config libs/evidence-model-core/vitest.config.mts src/session/jsonPatches.spec.ts
-pnpm exec nx test cli
+pnpm exec nx test evidence-acceptance
 pnpm exec nx test desktop
+pnpm c4:check && pnpm c4:test
 pnpm exec nx run-many -t typecheck lint --all
 ```
 
-直接Vitest筛选路径须相对当前config root或传可匹配的repository路径；不确定name先读各config，不猜旧scoped project名。
+---
 
-## 按边界选最窄验证
+## 2. 按职责分层的验证矩阵
 
-| 行为 | 代表测试 | 保护什么 |
+| 边界层 | 代表测试文件 | 核心保护契约 |
 | --- | --- | --- |
-| FM语法/语义 | schema strictValidate/zodPipeline/story | strict unions/refinements、稳定code/path/objectId、未知字段拒绝、无输入突变 |
-| 模型编辑 | core mutations/*、session/createModelSession/jsonPatches | guarded red lines、原子失败/no-op、forward/inverse历史、结果snapshot、selection与RFC6901/6902安全 |
-| CEL/lineage/oracle | celEvaluator/celAnalysis/transientSandbox、traceability/fmCheck | native scoped AST、macro shadowing、精确int64/uint64、显式asOf、typed/JSON边界、静态v6不冒充执行 |
-| headless布局 | canvas fulfillmentLayout、libavoidRouter、layoutTreeToGraph | Context、阶段、折线坐标与配对关系 |
-| 画布/Inspector | feature-canvas adapter/CanvasViewport、Inspector/CEL specs | local/world一致、早期handles、scope/diagnostics/token、单批undo、原生CEL诊断 |
-| 文件与发现 | model-io workspace/adapters、desktop projectStore/modelWatcher | 工作区发现与不覆盖保护、源选择、幂等写入、原子替换与重建 |
-| 桥与竞态 | Agent/MCP/runtime/useGraphLayout/useDeliveryHub |同步revision、旧reply丢弃、主进程提交与 renderer 重放顺序、超时、磁盘产物候选与修订核对、过期review不撤后续工作 |
-| API与兼容性 | projection/openapi/outputRenderer、oasdiffRunner/breakingScenarios |最终contract/overlay、schema/consumer types、稳定bytes/manifest、原生工具版本/错误闭合 |
-| HTTP验收 | `brunoRenderer.spec`、`acceptance.e2e`、`runner/suiteSelection`、`cli governance.e2e` | 原生 Node HTTP 对真实 SUT 执行，Bruno renderer 单独检查调试产物；检查捕获、派生断言、双门禁、漂移、退出码与报告 |
-| 放映、来源、AI | storyResolver/story/whatIf/journeyPreview、EditorScreen、aiConfig/agentIpc | 声明的流程与前缀隔离、选中对象的来源片段、共享 Pi 配置、凭据不经 renderer 及模型切换 |
+| **FM 语法与语义** | `libs/evidence-schema/src/validation/strictValidate.*.spec.ts`、`mapZodIssues.spec.ts` | strict 分支联合类型（FM v10 参与方归属、`capabilities`、终局救济、`negative` 故事）、稳定诊断码、未知键拒绝且不修改输入 |
+| **模型编辑与会话** | `libs/evidence-model-core/src/mutations/*.spec.ts`、`session/createModelSession`、`jsonPatches.spec.ts` | 受控算子红线、Immer 草稿隔离与原子回滚、正反 RFC 6902 补丁及 RFC 6901 防原型污染 |
+| **CEL / 血缘 / Oracle** | `libs/evidence-cel/src/engine/evaluator.spec.ts`、`exampleEvaluator.spec.ts`、`validation/traceability.spec.ts`、`fmCheck.spec.ts` | 原生词法作用域宏变量、64 位精确 `bigint` / 十进制串边界、显式 `asOf` 与纯 JSON 边界、`FM Check v6` 静态报告 |
+| **无头布局与画布** | `evidence-canvas` 泳道/折线路由测试、`feature-canvas` & `feature-inspector` 组件 specs | Context 分带与阶段顺序、`libavoid` 折线、世界/局部坐标一致、单批 Undo 与原生 CEL 诊断 |
+| **文件树与桌面生命周期** | `evidence-model-io` `workspace.spec.ts`、`desktop` `projectIpc.spec.ts`、`tests/integration.spec.ts`、`tests/phase-3-loop.spec.ts` | 不接管不完整工作区、防覆盖与外部变更冲突、双次保存零 churn、主进程 ACP 提交与真实 `ModelSession` 重放撤销 |
+| **API 投影与网络** | `libs/evidence-api/src/projection/routes.spec.ts`、`openapi/openapi.spec.ts`、`projection/topology.spec.ts` | 业务根 URI、HAL / HAL-FORMS 媒体类型、部署叠加（Overlay）、Schema/消费者类型推导及 `oasdiff` 契约演化；`boundaries:drill` 证明 API 不反向依赖 Acceptance |
+| **Acceptance v14（负向派生与网络覆盖）** | `evidence-acceptance/src/compiler/deriveNegativeFlows.spec.ts`、`networkCoverage.spec.ts`、`runner/httpRunner.spec.ts`、`diff/oasdiffRunner.spec.ts` | `deriveNegativeFlows` 自动补全 `auth.forbidden_role` / `input.missing_required` / `input.forbidden_field` / `state.duplicate_singleton` / `state.breach_not_open` 五类 403/422/409 用例（分叉运行时防虚假冲突）；`networkCoverageOf` 校验手写 Story 对 API 网络边的覆盖；Tier 编排与祖先失败剪枝、原生 HTTP 执行与 DoD 门禁 |
+| **契约 Fuzz 与教学样例** | `evidence-acceptance/src/fuzz/schemathesisRunner.spec.ts`、`tools/verify-fulfillment-examples.mjs`、`tools/verify-example-contracts.mjs` | 7 个教学样例静态校验 + `export --verify` 一致性，及 `startLocalFuzzStub` + `evidence fuzz`（`Schemathesis`）回环扫描 |
+| **Living C4 架构防漂移** | `tools/architecture/check-c4-drift.test.mjs` | 验证 `evaluateArchitectureDrift` / `runDriftCheck` 对 `.c4`、`i18n.zh-CN.json`、14 张 SVG 摘要与 Nx 项目标签/边界依赖的漂移识别与 `renderViewSvg` |
 
-## 注入昂贵依赖，不伪造被测合同
+---
 
-ACP 客户端测试用子进程 fixture，Pi Harness 测试用 MCP 子进程；桌面注入 sessionFactory/sensors/transport，测试无需模型凭据；AI runtime 与产物流水线依赖注入避免真实 OS 弹窗与模型调用。installDesktopApi是renderer channel log+Agent/MCP模拟器，UI不启动Electron。时钟/文件/engine可注入保证可复现。
+## 3. 测试注入与黄金 Fixture 纪律
 
-并非一切都mock：bridge spec开真实Unix socket验证0600/超时/复用；oasdiff integration执行固定binary；HTTP e2e启动独立backend。模拟其他层只为隔离当前层，不能拿假的runner宣称真实HTTP已绿。
+- **隔离昂贵外部依赖，不伪造被测契约**：ACP / Pi Harness 测试通过受控本地子进程跑通真实传输；桌面组合测试注入 `sessionFactory`、`sensors` 与 `transport`，Renderer 通过 `installDesktopApi` 隔离 Electron IPC；同时 Socket 测试仍绑定真实 `0600` Unix Domain Socket，`oasdiffRunner` 运行真实下载的 `oasdiff` 二进制，`httpRunner.spec.ts` 启动真实 HTTP 服务器在临时端口接收请求。
+- **黄金模型与不可变摘要契约**：
+  - `libs/evidence-api/tests/fixtures.ts` 通过 `workspace:*` 的 `@evidence-poc/evidence-api/testing` 子入口向 `evidence-acceptance` 暴露共享 builder（先经过真实 FM 静态管线而非复制私有模型）。
+  - `libs/evidence-model-core/tests/fixtures/` 保存标准验证夹具（如 `valid-traceable-subscription`、`invalid-missing-confirmation`）；`modelDigest` 与 `timelineSummary.sha256` 等确定性摘要属于报告契约，变更规范序列化格式必须同步核对并声明原因。
+- **CI 分作业门禁（`.github/workflows/ci.yml`）**：按 `static-quality`（`boundaries:drill`、`c4:check && c4:test`、`lint,typecheck`）、`unit-tests`（`api:setup` 后全量单元测试）、`examples-matrix`（7 个教学样例）、`desktop-build` 与 `contract-fuzz`（Python 3.12 + `fuzz:setup` + `examples:fuzz`）拆份并行执行。
 
-## Fixture与摘要
+---
 
-model-core valid-traceable-subscription现在是静态责任模型，两条派生链、一个key-data待决；invalid-missing-confirmation一致但不完整。HTTP 验收测试使用本地 Node fixture 的临时端口，保护真实请求、结果链接、状态、数据与故障结论。CI 另用 examples:verify 对教学样例做产物一致性校验。
+## 4. 相关页面
 
-## 相关页面
-
-- [静态门禁、CEL 与样例求值](../model/checks-and-simulation.md)
 - [构建、打包与维护](../operations/build-and-package.md)
-- [统一 CLI 与双门禁验收工作流](../workflows/cli-governance.md)
+- [Promptfoo 评测与轨迹回流](./agent-evaluations.md)
+- [CLI 交付工作流与质量门禁](../workflows/cli-governance.md)
+- [静态门禁、CEL 与样例求值](../model/checks-and-simulation.md)

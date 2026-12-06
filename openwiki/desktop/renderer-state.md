@@ -1,11 +1,11 @@
 ---
 type: architecture
 title: 渲染会话、布局与实时同步
-description: 一个编辑窗口如何保持单一 ModelSession、同步几何、递增的实时镜像和持久化版本，以及如何隔离写入、交付与诊断的竞态。
+description: 单个编辑窗口如何维护单一 ModelSession、同步折叠上下文几何、递增实时镜像与持久化版本、归因补丁反馈信号，并隔离写入、交付与诊断的并发竞态。
 tags: [desktop, renderer, state, model-session, ipc, mcp, react]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T14:37:16.944Z
+    at: 2026-12-06T09:02:30.306Z
 sources:
   - id: openwiki-source-55138c775f581f8c989ca7dc
     resource: repo://apps/desktop/src/main/agentRuntime.ts
@@ -51,27 +51,27 @@ sources:
     resource: repo://libs/desktop/testing/src/desktopApi.ts
   - id: openwiki-source-b4abb2821db0f045818014a1
     resource: repo://libs/evidence-model-core/src/session/createModelSession.ts
-generated: { by: "pi", at: "2026-12-02T14:10:14.441Z" }
+generated: { by: "pi", at: "2026-12-06T09:02:30.306Z" }
 ---
 
 # 渲染会话、布局与实时同步
 
-EditorWorkspace 持有一份 ModelSession，业务图与编辑历史不因切换视图而分叉。useEditorSession 在 layout effect 订阅会话与持久化状态；useGraphLayout 以 graph/viewMode 缓存同步布局，失败给空几何和错误。React Flow 只负责呈现与视口，选择和回放不重新计算几何。
+`EditorWorkspace`（`EditorScreen.tsx`）为每个打开的工作区创建唯一的 `ModelSession`（初始文档为打开时的 `initialDocument`），业务图与撤销/重做历史在切换画布、总台账、Story 放映与交付中心时不分叉。`useEditorSession` 在 layout effect 订阅会话变更与持久化状态；`useGraphLayout` / `placeGraph` 按 `graph`、`viewMode` 与折叠上下文集合（`collapsedContextIds`）计算同步布局几何并在异常时回退为空几何与错误信息。React Flow 仅管理视口与渲染，纯选区或回放操作不重算几何。
 
 ## 写入、持久化与基线
 
-本地模型变更加入主进程的持久化队列。入队使用 persistenceId 与本地写入 revision，暂存或撤回审查不会入队。冲突不覆盖文件；明确重载时锁会话，请求 discard-pending，内容相同则不替换文档，待审或正在改动不能重载。打开时的 initialDocument 仍是实时桥和交付比较基线，保存不是接受基线。
+本地文档变更（排除 `reload`、`stage` 与 `revert-review`）递增 `persistenceRevision` 并携带 `persistenceId` 进入主进程 `enqueuePersistence` 队列，暂存（`stage`）与审查撤回不直接触发落盘。检测到磁盘外部冲突时绝不覆盖文件；显式触发 `reloadFromDisk` 时先锁会话并请求 `discard-pending`（若存在正在编辑或待审轮次则阻止重载）。编辑器始终把最初打开的 `initialDocument` 作为实时桥（`baseDocument`）与交付预览比较的会话基线，保存磁盘不等于自动批准基线变更。
 
-## 实时桥、工具与审查
+## 实时桥、工具、反馈归因与审查
 
-useLiveModelBridge 为编辑器分配 editorId；首次挂载与本地文档变更发布递增快照，纯选区和重放不发布。提示前等待当前镜像；主进程拒绝错项目，忽略旧 revision，新版本清最新报告。镜像 revision、持久化 revision 与交付请求代号分别由各消费者维护。
+`useLiveModelBridge` 为编辑窗口分配 `editorId`：首次挂载与每次非 `stage` 的本地文档变更都会向主进程发布递增快照，纯选区变化和已提交事务重放不会重复上传。`trackPatchFeedback` 同时跟踪与 agent 轮次绑定的事务，识别并随下次 `notifyModelChanged` 回传 `reject_patch`、`undo_ai_write` 与精确字段级的 `overwrite_ai_write` 反馈信号。`withWriteLock` 等待当前镜像发布成功后才允许发起 `prompt` 或 `commitMcpPatch`；主进程 `agentRuntime` 拒绝非当前项目的镜像、忽略不大于当前 `revision` 的旧快照、保留首个 `baseDocument`，并在文档更新后清除过期的 `latestReport`。
 
-已提交事务通过广播与提示回执到达：按 owner 过滤、按 revision 去重并依序重放 applyCommittedTransaction；有缺口或基线不符则报错。按轮写入 pending review；保留并入历史，撤回还原前快照。普通 MCP 查询从会话取当前图，渲染端只协助读/截图或转交写入票据，主进程负责 commit。截图矩形为 viewport/stage/target 交集，无可见区域返回 null；主进程在 capture 前后切换模式。
+主进程通过 `commitMcpPatch` 与 `requestSessionPatch` 按 `revision` 与活动轮次守卫原子提交补丁（仅净变更递增 `revision` 并广播事务，严格诊断不回滚已提交事务）。`useLiveModelBridge` 合并广播推送与请求回执，按 `editorId` 与严格连续的 `baseRevision`/`revision` 排序去重并重放 `applyCommittedTransaction` 至当前待审轮（`stage`）；若出现序号缺口或基线错配立即置 `fault` 报错。待审轮在当前文档仍匹配 `after` 时可由 `usePatchReview` 保留入历史或还原至 `before`。普通 MCP 截图截取可见视口与舞台/目标节点的交集矩形（整数像素、`VIEWPORT_INSET = 0`、无布局返回 `null`），主进程捕获前后 `finally` 恢复编辑器外观。
 
-## 交付、诊断与对话
+## 交付、诊断与工作台表面控制器
 
-交付预览 150 ms 防抖，拒绝旧代或版本不匹配的响应；待审阶段使用轮前快照，预览始终只读。诊断优先匹配实时 revision 的显式检查，否则取与保存版本绑定的流水线报告；加载、失败或无有效结果不画诊断。镜像上的运行时报告不会覆盖较新修订。
+`useDeliveryHub` 对交付预览防抖 150ms 并携带请求代号（`generation`），拒绝过期响应与修订不匹配结果（还支持 `settingsRevision` 变更刷新与勾选保存锁），待审阶段始终使用轮前快照 `before` 且只读预览不写盘。`useEditorDiagnostics` 优先采用匹配实时 revision 的手动传感报告，否则使用匹配保存版本的产物流水线报告，不以旧镜像结果覆盖更新修订。
 
-useAgentConversation 追踪线程摘要、事件与授权；根路径切换清理状态，结束时合并回执遗漏事件。story feature 提供故事、播放和求值数据，编辑器协调流程选区、What-If 与镜头。台账和画布共享选择，定位可以切回画布并清掉阻挡目标的范围。工程模式下才开放台账、问题与交付等工程动作；命令可用性和键帽由命令注册表提供。视图不是模型写入。
+`useAgentConversation` 跟踪会话事件与工具审批并在切换项目根时重置对话、在结束时合并回执。`useEditorPlayback` 与 `useStoryPlayback` 协调场景播放、What-If 焦点与拒签分支预览。`useWorkspaceLayoutState` 统一管理流程抽屉（`⌘+3`）、诊断面板（`⌘+2`）与交付模态，工程动作受 Dev Mode（工程透视）约束；`useCanvasNavigation` 与 `useWorkspaceViewMode` 共享跨表面选区，从台账定位可自动切回画布并清除遮挡 Scope；`commandRegistry` 按当前表面权限与 handler 实时生成命令与快捷键；`libs/desktop/testing/src/desktopApi.ts` 的 `installDesktopApi` 为渲染端提供无 Electron/真实模型运行的脚本化测试替身。
 
-相关：[桌面宿主](./app-shell.md) · [画布与检查器](./canvas-and-inspector.md) · [模型会话](../model/commands-and-session.md)
+相关：[桌面宿主与项目生命周期](./app-shell.md) · [业务泳道画布与属性检查器](./canvas-and-inspector.md) · [受控模型变更、会话与历史](../model/commands-and-session.md) · [建模轮次、工具分组与反馈归属](../agents/turn-observability.md)

@@ -1,3 +1,3 @@
 # 文件
 
-- [统一 CLI 与双门禁验收工作流](cli-governance.md) - 如何通过 CLI 将模型和 Story 导出为 HAL/HAL-FORMS、OpenAPI 和原生 HTTP 验收套件，并使用 Regression、DoD 与服务契约门禁。
+- [统一 CLI 与分层验收工作流](cli-governance.md) - 解析统一 evidence CLI（含 check/export/test/fuzz/diff/story）在 Acceptance v14 下的 Tier 屏障执行、派生负向流、Schemathesis Fuzz 与生成式 GitHub 工作流门禁。

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:c6ad2952673aa1064f07307d4b5bf8a7e6fe1a7464e4e6cf47929ae29ec6e6b4",
+  "pageVersion": "sha256:a56b509324753a225e9123a6dc12048c8f6b39892776a6e6675bc5830119695b",
   "claims": [
     {
       "id": "claim_71a034064f924c369c99bf50d91bde55",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/preload/index.ts",
-          "version": "repo-file-v1:sha256:0a2db9945f65d4ae662643e4a6c9ee091f365ab64f3f53968763614528312219"
+          "version": "repo-file-v1:sha256:5ebbf75ebffbdac660c2873b72248deee9313b4bfe44f7b72f402da0356b65c7"
         },
         {
           "resource": "repo://libs/desktop/feature-ingestion/src/IngestDraftModal.tsx#L75-L123",
@@ -22,7 +22,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-ingestion/src/compileDraft.ts",
-          "version": "repo-file-v1:sha256:806c72f11877572ea641b44135d1e7cfdd0d02711539ea40579c165e69fa844a"
+          "version": "repo-file-v1:sha256:e4e95110fcd319c7c83af8c812934f01b6cd6845d3a7a3df0d7e830a722c2cd3"
         },
         {
           "resource": "repo://libs/evidence-ingestion/src/draftSupport.ts",
@@ -32,15 +32,15 @@
     },
     {
       "id": "claim_63f3d9d4c63a48cd878f435fe5b53179",
-      "statement": "初始原文在新窗口一次性交付；画布在就绪后起草，已有对象则保留草稿待人核对。",
+      "statement": "初始原文在新窗口一次性交付；画布在就绪且模型为空时起草，已有对象则保留原文待人核对。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/windows.ts#L62-L116",
-          "version": "repo-lines-v1:sha256:8f74a80ee591228816d29d494258c4db8df279a99067862532da7f4bb42c03ab:eyJzZWxlY3RlZExpbmVDb3VudCI6NTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkNzgxMjg1ZTNiNzdjYmJkOTcyZWM5ZjZlYWVlMTI0NTk4MTAzZWQwNGRjZjY1N2MyZjk1NmRjNDJkNjgzN2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkNzg1ZGIzMTlhZDQ3Njk0MTMwMjY1NmY0N2EzNzFkNWM3MThlNzI2NzUzZDBkYjIxN2EyZDY2ODg5NmI5ZTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcyYWU0YjhlYzQ0ZmU0Y2I1YjdmNWFlN2I3ZTc4YzQ3NjNlNjA5ZGY0NDY4N2Y0YWUyMWZjZWM0OTFmNTBiYWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEyNmRjY2YwMWY3NGRlODAxYTllYjMyZmUxMWY3MGQ5Y2E3YmZkOTA0Mzg3NzBjNjg0Nzc5MzdiNjhkMWY1NjIifQ"
+          "resource": "repo://apps/desktop/src/main/windows.ts#L60-L120",
+          "version": "repo-lines-v1:sha256:9002384fa82ca0c0467f8a39bb78c662b42548c18e5294f6a149f0826a6c89c7:eyJzZWxlY3RlZExpbmVDb3VudCI6NjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI2NGJjY2FiZDZkNzNmMTFhNWM0MjllM2MyMTdjNjY4NjBiNmJlZDIxOGFkNGRlY2IxZGI1OWMyOTU0ZWJiYWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjOTVhMWQwYzQzNGRjMWE3NGUwNTA3ZGZiMDU5MmFlN2NmMmNkNjk2MjBmNTkyMGQ0NTEwZDk5N2E4ZjVlZDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdiOTM3OGE2YTFjNjJjNmQwODNlN2RiZjA5ZDVkM2RhM2YxNjcwMzIzMGM2ZmFlMWUwMmVhNzE4NTJmNzdhNjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVmZTU0NzJjNDkxOWRkNjE0ZjU3OTAxNWViNWFmYzQ0ZWNlMDI1Y2MxMThmYzk1YzI3ODI5NDg2MzBjNDAwODMifQ"
         },
         {
-          "resource": "repo://apps/desktop/src/renderer/screens/editor/useEditorModeling.ts#L278-L310",
-          "version": "repo-lines-v1:sha256:1213ed426d48874805c01a2af4f54131fd9d4b99ab5b1b240fec8ebc763d48a8:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNiODJkZjcwZTg5ZTYxNTAwNzlmYWJkZjJhMmQzNTkxNTQ3NDZhZjg5NDVhYTRhMWRjYjg1ZjNkYjliZjk0ZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYwZWY2MTQ1ZTYxZjkyMWMxZjkwOTI4M2ZiODc3YTM4YzljNWMxMDVlYWVkMjY4NTQ4N2FjYzk1NmIwZGJhNzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIwNGJkZThmMDEwNTZkODU4N2RlOGNlNWExNzEyNjZiNjJiNjhmZjc2ZTdlNmU2OTdlZjNlYWY4NDk5YjY4NzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkxNGY3NjBkMjVlZTk2ZjFmODAzNmVmODRkZTBmYjA1NGUzNmE5ZmJjNGU2NjM2NDA3ZDg5ZDk0NzE0NDkwNGIifQ"
+          "resource": "repo://apps/desktop/src/renderer/screens/editor/useEditorModeling.ts#L300-L315",
+          "version": "repo-lines-v1:sha256:5103d9433e40ac8b03a377a0e6c47aa911762bfe840aebf4df971bb423f9cd24:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlZjY5MDA3YTdlNzVjY2RiMmMxOWVmYTlkOTVjNDNiZjc4N2YzM2EyYjljODI2NWM0YTVjZTY0MmZlNmRiZWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU5YTRjY2RhMDQ1YTUxYmIzZDEzZWU4ZGRmMDI5NzhhMWJkNTllOTFjMjdmMTY3ZjBhNjQxYTY5Mjc3Y2MwNmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk5YWU1OGNlODhjNGEzMTI1NDRlNDEzYWQ3YWNlODgxMjIyY2JiNGU2OTMzYmFlNzM3NzE4YzU2NTdiYjhjM2UifQ"
         }
       ]
     },
@@ -50,11 +50,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/state/useLiveModelBridge.ts",
-          "version": "repo-file-v1:sha256:e49cb883cc1ae68da29d4452f25d4828d2b11bfaf0c09105fc0ac557715a724a"
+          "version": "repo-file-v1:sha256:e56de7d125a59e3c17f52b76b75268bbca7e3aed38663a95b48da39bed17d24b"
         },
         {
           "resource": "repo://libs/desktop/feature-agent/src/state/usePatchReview.ts",
-          "version": "repo-file-v1:sha256:2461bd2496d3e5f8a903c96de3a4188b7078ebcaaeb17cc12fd7e28c0ac6d734"
+          "version": "repo-file-v1:sha256:108e441b0782956de2f53f161b6bb62d2fa2fb02edfdb161f3ff1e0283ea5df0"
         }
       ]
     },
@@ -64,10 +64,10 @@
       "evidence": [
         {
           "resource": "repo://libs/desktop/feature-agent/src/state/usePatchReview.ts",
-          "version": "repo-file-v1:sha256:2461bd2496d3e5f8a903c96de3a4188b7078ebcaaeb17cc12fd7e28c0ac6d734"
+          "version": "repo-file-v1:sha256:108e441b0782956de2f53f161b6bb62d2fa2fb02edfdb161f3ff1e0283ea5df0"
         },
         {
-          "resource": "repo://libs/evidence-model-core/src/session/createModelSession.ts#L261-L302",
+          "resource": "repo://libs/evidence-model-core/src/session/createModelSession.ts#L263-L304",
           "version": "repo-lines-v1:sha256:bfb9024cab54bfd9ff700baa6f49ab55fc4f5a9d8d15a8c48efa4a995595fd55:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmM2EzM2QzY2U2M2ZiODhmYWEyNDI2ZDU3ZWQzM2E4MDE3MTk0NjMzZjExOTM3YTQ2NjlmNjA4NmYzZjgzNmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzM2ZkY2IxM2M0YzE3ODJlYTIwOTIwNjkyY2U0YjJiZGU0M2M0OThjODdkNjY2M2Y5MmQ4NzA3ZWFkOTc1ZjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEzOTNlYWM0MDRjOGYwM2Y2OTJmMjQyZmU5OGVmZjU1N2JkZjkxZTgzMTQ4ZjE4ZjM2ZTU1YmVjMzlmNTFlMTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM2OTZhYjgxMzJjMTY2NzQ0MWI4MzU0MTU5ZTk1ODk0YjZjNTY5ZTM0NzAzYWUwN2JiNWZlMmVmYWE5NmMzYTcifQ"
         }
       ]
@@ -78,11 +78,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/screens/EditorScreen.spec.tsx",
-          "version": "repo-file-v1:sha256:70aed92f225e8f9ac7b64b820577825d77f8675b42b2fb3a96a740c1e4f92b45"
+          "version": "repo-file-v1:sha256:41b93905564631ef83883873f7365daa1078de5ef2d37921b6cfae9e51eb8747"
         },
         {
           "resource": "repo://libs/desktop/feature-agent/src/state/usePatchReview.spec.tsx",
-          "version": "repo-file-v1:sha256:c2e837a7ff6e2a02a6d5ced7d8459c911dcaa64aeab8398076f749e8bcd38d59"
+          "version": "repo-file-v1:sha256:c9a85195f5788d297210cdd98c24ea4e032291454d412c5a097ac366134bbb8b"
         },
         {
           "resource": "repo://libs/desktop/feature-ingestion/src/IngestDraftModal.spec.tsx",
@@ -96,10 +96,10 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/state/useLiveModelBridge.ts",
-          "version": "repo-file-v1:sha256:e49cb883cc1ae68da29d4452f25d4828d2b11bfaf0c09105fc0ac557715a724a"
+          "version": "repo-file-v1:sha256:e56de7d125a59e3c17f52b76b75268bbca7e3aed38663a95b48da39bed17d24b"
         },
         {
-          "resource": "repo://libs/evidence-model-core/src/session/createModelSession.ts#L261-L273",
+          "resource": "repo://libs/evidence-model-core/src/session/createModelSession.ts#L263-L275",
           "version": "repo-lines-v1:sha256:dd01831f36e6817bb76ed55b2d72d4731170487e71c58a466d2a6f7a365719b3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmM2EzM2QzY2U2M2ZiODhmYWEyNDI2ZDU3ZWQzM2E4MDE3MTk0NjMzZjExOTM3YTQ2NjlmNjA4NmYzZjgzNmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhZmQyNGY5YTAxMDhlZWQ1NmFlOGZhZmZlYjdlZDY1ZjhhOTZjZWYwMzU5N2YxMDc0MDFlYjgxY2U3YjNiOGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEzOTNlYWM0MDRjOGYwM2Y2OTJmMjQyZmU5OGVmZjU1N2JkZjkxZTgzMTQ4ZjE4ZjM2ZTU1YmVjMzlmNTFlMTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE0ZjNjOTAwODQ4ZjZlMjg0Nzk5MzBlMWFlNjJmZmQ3NTUwNjA1ZWZlN2NjNzNmMjkwMTg5MjZlMzVlMDYwZjQifQ"
         }
       ]
@@ -109,26 +109,26 @@
       "statement": "撤回审查恢复轮前文档，不是先做普通 undo；普通历史不处理仍 pending 的轮。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-model-core/src/session/createModelSession.ts#L218-L234",
+          "resource": "repo://libs/evidence-model-core/src/session/createModelSession.ts#L220-L236",
           "version": "repo-lines-v1:sha256:7b9630844d78a51434c918da3cded95eb435eac555c708cd33d49ade10d8f019:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwOTQ4MzBmN2M2YWMwZGQyYzFjZDYwZWJlY2EyYTJiNmY5YmMzNGUzZmQ0NzUxNTMzOGZkYmM0YjQ0OWEzM2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkOWQyMjE1MjViMjc5MWM5NmY1M2ZhZjMwYTVkOTM5NGE5ZWJjNzNkNTI4NzBjYTEzODk5NThkMTA2MTU4Y2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZhYzk1MmQyZDg2NTI3NzNjMGMwMzg0YTgwNDZjODBmZTVmZDczZWY4NjYzNGQ0M2Y1ZDM4MDhmNTE0YWZiNjIifQ"
         },
         {
-          "resource": "repo://libs/evidence-model-core/src/session/createModelSession.ts#L272-L305",
+          "resource": "repo://libs/evidence-model-core/src/session/createModelSession.ts#L274-L307",
           "version": "repo-lines-v1:sha256:366f1eda2db5ea7845fade5c32b630ac7f787dfb719e58618838424f087e5106:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjZjI5MTJmMzhlZmUxYWM0ZmNkMWU5NmE0YzMwNmQzNzA1YjJjZjU3NmU2NzBhOTBhNTMyOGMzZTU3ZDFhYTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxYWMyODc3OTM0MjEyMDA0ZDNlOGU2MjAzZTdlYTcxMWUzY2UxNDJlMDRhNDBkNGYwZDJkYThlNDBiMDY2ZjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU1NDczY2E1NTI0OWI4NzgzYjRmMzJmZGY3MjI3MzVmMDVmY2Y2NzA5NDE1NWEyYTk3YmFkN2VlMTQzOTE1NTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZhMzAzMjM1YTNlNzcxMThjYzY0NGZkNmZkMmNiMzIwZjczNWFhMWFlMzlmZGYxMjAzNzg3ODA4ZmFkMDIwNzYifQ"
         }
       ]
     },
     {
       "id": "claim_f0985afd2f9b4bfbbcacb9003b89377d",
-      "statement": "存在权限请求时禁用建模审查快捷键；未运行且存在未锁定的待审轮时可保留或撤回。",
+      "statement": "存在权限请求或会话锁定/运行中时禁用建模审查快捷键；未运行且存在未锁定的待审轮时可保留或撤回。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/screens/editor/useEditorModeling.ts#L111-L132",
-          "version": "repo-lines-v1:sha256:263a57a7f177672a7758211472d3eebba5292142d57d4ed00abea57055c18161:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljOTAyZWYxMWEwYjAwZGI3NzQ5ZWZjNGJiMDQ5ZTkzOTIyYjFiMWJjMzg4ODQ4ZTI0ZGNiZjE4ZjVkZjZiOTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY3YjI1MDgxMmMxOTQwNzExMjJmMTU0MDUyY2E5MzQ1NDM5Y2Q3MWQzNGE0MTU5ZmE5MmI2MzZmOTEwYjZiYmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdhY2M4OWZlMmQ3YWE2ZDkxZDA1MjBmOTVmYjA4NTgxYTFlYjUzYjM3YzJiZmU2MzZkNzBiMTc3MDU5MWNhYzIifQ"
+          "resource": "repo://apps/desktop/src/renderer/screens/editor/useEditorModeling.ts#L124-L132",
+          "version": "repo-lines-v1:sha256:9bc3bc48d401cac1f75ece18f78d7c39a10295760276e289005dc562a8105ea0:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjc1MGYxYmJjZmMwMTg1YTYyNjM5MDBiNWZlMGFhN2U2ZTdiZGY0YzMxMGVkNDhkYWMwMGU2MDg3Mjg5OGIzOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2RkOGIxMTEzOTFjMDcxMjg3MzFlOWQ0Yzg4MjM1OWEwNTE4MDIxZGMyYWM3MDg4ZmQ3OWU1ZDQ3MDY5ZTI4MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzZiZjAzNjUwMGNhMDg1ZWQ2NjFiM2Y0ZGY3YzgxN2QyZTMxMGYxZTY5NzM2NTI5NDFhNjFlZWIyNzljMDk0NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTgyYzFhODc4ZmNhYmNmNDQ2NWZiNmUzNTg0OWU1ZDU4Nzk0MDVkZjBiM2FiYjU0YTgxODc0NjdmZmM4YjkwMSJ9"
         },
         {
-          "resource": "repo://apps/desktop/src/renderer/screens/editor/useEditorModeling.ts#L316-L353",
-          "version": "repo-lines-v1:sha256:44c58927c9168d362111c092e3ad6098b161b9512a7766809ac591f83c8f1421:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3ZTkzYTBkNmMzNzE1NGM2OGExMjJiYjkyM2I1NGY2NmVlNWNiODM0NDliOWViNGIyZDQxMjg4MGJiY2NjMjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNmYjg3ZmI3YTdmZDBmNzJiOGFiOGZlZjg3MDIyYWNjMDJiOTU4ZDllZDczZWJmYzZiNDkzYWVhYWFlZDNkMTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFhOTlmNmJjODY1ZGU5MTVlNGQ3OThiMjVhNjJiNWFmYmQxMzJlNzE3NmY5MzYxZmYxOGJlZmZlNjhmMTMxMzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM0YTc2MDI3ZDY4ZTM2ZDRiYTczYmE0ZTJkNzRjNTczMjJjMTQwMWZjZTg0NzNhOWJjMWUxZWEyNmI3ZmQ2NjAifQ"
+          "resource": "repo://apps/desktop/src/renderer/screens/editor/useEditorModeling.ts#L330-L355",
+          "version": "repo-lines-v1:sha256:8e55ca9a8573030204ce499f62660318c90e32cb02cb16eb134ad3d81cc407d9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjMDY3NjhjMWUwYjc5YTcwOGZiZmYwODc3NjA3Y2RiOTUzNTBmZTU1YjMyNzYyYzM5MjU1ZjA1MzNiYmNhOGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFjYmJiOGU0OThhOGYyNDE1MGUyNGYyNmQ0MGM3NWQzMTI0MmNkYmQ3ODVlYmFjZjAwMDA3NGE0ZjdlZDhiZWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI1ZWZhYjlkODkyNzQxYjAyNTIwOTNmNTEwOWIwODdmN2NiNTM2NzU0NDlkMGQzYjNlZjM3MmQ4YTNiYWZjZTgifQ"
         }
       ]
     },
@@ -141,10 +141,30 @@
           "version": "repo-file-v1:sha256:557614fc164fadbfc2a0c7837fd3bd59dc26891ef28270dbc1426f5d69f75a48"
         }
       ]
+    },
+    {
+      "id": "claim_144cd5b4ad83452f8eccbf23483f8b17",
+      "statement": "usePatchReview 在比较轮前与轮后快照时调用 describeBusinessChanges 与 detectStoryDrift，在线程审阅中一并呈现业务变更摘要与故事漂移（storyDrifts）。",
+      "evidence": [
+        {
+          "resource": "repo://libs/desktop/feature-agent/src/state/usePatchReview.ts#L140-L185",
+          "version": "repo-lines-v1:sha256:3cd0ec6fbb815398070da5b90d5eaad893d2ed6a63841c69b6358c03627cd24b:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4MzgyNjc3NDQ2YzQ1NGRhMmU5NmUyZWQ2YmY2Y2U0ODVkOTZjMjk5NjlhMjg1MjEyNTFkZmFiODZmODhhYWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE3NzZhNDg4ZmNmNjY1YzgwN2I5MDE3YzExNDY5NDQ3MDdkZTU4YmQzN2ZmM2IwMjZmYjBkNjJhZTEzNTM5ODciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImViNzUxNWExMDczZTNhMThlMjMwMWQ2NzYyMTY3ZDZiMTY3MzM2MDA3Yzg1MjMyNGFiZGQ4YzdhMTAwMjI5OGUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_9c9a12b1c2a14947b6dbe319fc37838b",
+      "statement": "blueprintParser 按 stage、activity、fulfillmentAction、evidence、kind、party、thing、system 等表头别名解析服务蓝图表格为 IngestionDraft 草案。",
+      "evidence": [
+        {
+          "resource": "repo://libs/evidence-ingestion/src/blueprintParser.ts#L20-L80",
+          "version": "repo-lines-v1:sha256:159bf8998e811c65211cec7e9e50e31e93b7eadb21bf4d2bf0c62a780e0cd26f:eyJzZWxlY3RlZExpbmVDb3VudCI6NjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc4MTlkN2JhMjY2NGZhYjU0ZGRkMTJiYmY2NjBjOWViYTYyYmMxY2ExYTUwY2MyNTBkMGYyNWVlNWQ4ZTQwOGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY2OTZkZjA4NDQyYmNlNTQ2ZDRjN2VhOGRjOGE1MGI3M2RmZDAzYzdkOWQ1Y2ZiYTZiNjYxMGIyYjVhZmRiYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjljZTRlNjYxYzNiNjEzZTAyY2Y5OGVjN2FmZDlmMmY0NzhiZGFmNTk0ZTg0MjIzYjlkN2EyODA2OGJjMDE5YzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ1ZmYzYWQyNTU1Njk4OWVmNzVlYmQ3ZDBhZTI2MWY5MjA0M2Y3YmYzMTM5YTY3ODg4ZjQwMjgyMzQxOWU5OTQifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-02T14:37:16.944Z"
+    "at": "2026-12-06T09:02:30.306Z"
   }
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:73938e680c3755af11123f7b6ae06b815e250d6ad93bb599babc0b70d18b3ee2",
+  "pageVersion": "sha256:d4b55aaf369256365a6a7a1939708b24ada0f8b975e12cf46784225dc279651c",
   "claims": [
     {
       "id": "claim_8f09d2f9e00849f7b31f776628bec281",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://docs/workspace-layout.md",
-          "version": "repo-file-v1:sha256:57b987a60dab571747f8867394952545aae61576266dd581fefccf77eb73fcaa"
+          "version": "repo-file-v1:sha256:160c8b4390dc1f313c890121b22ef117b5ac8d8c1ea23b91c497d11c1a067b0b"
         },
         {
           "resource": "repo://libs/evidence-evals/promptfoo/defaults.yaml",
@@ -18,15 +18,27 @@
     },
     {
       "id": "claim_ade4666f75a14e3c93d01901dee23aaf",
-      "statement": "回归、能力、删节指令对照与模型三轮矩阵分别衡量稳定性、探索能力、提示贡献与模型升级风险。",
+      "statement": "regression（21 案例×3 轮）、capability（4 案例）、ablation（25 案例×6 变体）与 matrix（25 案例+3 注入对照×3 轮）分别衡量稳定性、探索能力、提示消融与模型升级风险。",
       "evidence": [
         {
           "resource": "repo://libs/evidence-evals/README.md",
-          "version": "repo-file-v1:sha256:b6a2193afa72164f4d4633761c7b788cb8f15811b89e3c0a2cc9a92f86f81549"
+          "version": "repo-file-v1:sha256:4f9de0161ad36931c900321469a1eccf2d8bce6bb5b29e3b1fa427219294f318"
+        },
+        {
+          "resource": "repo://libs/evidence-evals/promptfoo/ablation.yaml",
+          "version": "repo-file-v1:sha256:e2b51282de97690433effdd37d6d3b1fd3afbde889391027c9ae0ec40282787b"
+        },
+        {
+          "resource": "repo://libs/evidence-evals/promptfoo/capability.yaml",
+          "version": "repo-file-v1:sha256:4964ad226011abde9eb9a08369bccdf33438341ac46d1743ca62f69aeb2cb243"
         },
         {
           "resource": "repo://libs/evidence-evals/promptfoo/models.yaml",
           "version": "repo-file-v1:sha256:e95e4d51fe6375efc96f67c3d591b396eea8f7689ee16041291969289e0e698b"
+        },
+        {
+          "resource": "repo://libs/evidence-evals/promptfoo/regression.yaml",
+          "version": "repo-file-v1:sha256:09e37f3c63796df561281202c830dc94567b4259a2b1b0026832069aa7d45663"
         }
       ]
     },
@@ -36,7 +48,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-evals/src/promptfoo/matrixReport.ts",
-          "version": "repo-file-v1:sha256:48efb50262178f156fdc32f91e991e1c135f51a6c5ab86f7105a45b652160c5a"
+          "version": "repo-file-v1:sha256:6c36e7b4468cc29ce6940650f511fe579d2f7f7b13bf613559a2041ce3415f81"
         }
       ]
     },
@@ -49,10 +61,24 @@
           "version": "repo-file-v1:sha256:9893de7ccbad56853fc24e706c144ad4f92347f6156feb02ea18a9ba5b4a7747"
         }
       ]
+    },
+    {
+      "id": "claim_984dd736265a4e99918e5c7031098857",
+      "statement": "createInMemoryMcpClient 在内存中挂载同源 MCP 工具、buildDelivery 与传感器引擎；importFromLangfuse 从 Langfuse 拉取轨迹并经脱敏与硬链接防覆盖写入 cases/imported 草稿。",
+      "evidence": [
+        {
+          "resource": "repo://libs/evidence-evals/src/harness/inMemoryMcpClient.ts",
+          "version": "repo-file-v1:sha256:906a801918bb3c12b2c8d23882e6b327433ba823a5b18797ac8ace6770d1cb0d"
+        },
+        {
+          "resource": "repo://libs/evidence-evals/src/sync/importFromLangfuse.ts",
+          "version": "repo-file-v1:sha256:9893de7ccbad56853fc24e706c144ad4f92347f6156feb02ea18a9ba5b4a7747"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-04T09:55:34.768Z"
+    "at": "2026-12-06T09:02:30.306Z"
   }
 }

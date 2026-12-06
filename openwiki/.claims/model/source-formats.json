@@ -1,28 +1,28 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:bcf5c24e311b5a804beadad84a5181b829682a7e61c8fe667e304a08ba3046b1",
+  "pageVersion": "sha256:28f25ac9b7ed7506efc0fd481c406aad88bebcc313198efc7dc152ac5b0787f0",
   "claims": [
     {
       "id": "claim_bda93da0553b4aee8e3362edf44058c2",
-      "statement": ".evidence/model 中的 manifest 与四个受管源树保存实体、关系、规则和故事。",
+      "statement": ".evidence/model 中的 manifest 与四个受管源树保存实体、关系、规则和故事；workspacePaths 同时映射 delivery、acceptance、derived、reports、stories 与受管工作流。",
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/adapters/modelSourceFiles.ts#L14-L23",
-          "version": "repo-lines-v1:sha256:4902333a2c2c3f1d02bd12a28106fd1627e8479c28ffc10b5ee6cba9775ba178:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2MDlhNWM5MjRjMTVjZTQwNmM1Y2U0ZTU3ZTU5Mjc4ODU5Yjc5NzU1MDdiYjgzMDdmNTc5MTFkMzdmOTlhMzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRkYTkyMjg3ODhiYTZhMDA4MmM2NmI1ZWJmMmQyYmE3YWU3OGE1YjlkNzk0ZWVhMWVjNjQ2NTc2ZDgzYjY5YjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdhMzUxZDMwZTEzZjNhMjYwZDUwMmRmN2NkNWI0NjVlMzVlNjJkZTFkZmZmODljZDIxNDY1ZDVjYmU1MGQ5NDUifQ"
+          "version": "repo-lines-v1:sha256:4dfcfe9b682a8e83322bd228c06a32923f7f564bd33053f32413efcbffd071fe:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViNTA4MDFhOWZjOGM4NzY2ZDUzYTFkZDRmMTM2ZTRiOTdmZDFlNmRhYTZhZmEwODlmMmY2NTc5NjliOTBlNWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJmN2Y3YThiNWYyZTU5MWZmNDQwMWFkNzhhN2RiYTMwODQxOWQ3ZGUzM2YzMjQ4Yzk2YTZhOGE2NmRhNGMyODIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE0YTZjMmQyZjk0MTA3ZmVmMmFhNzU2Y2YyZjFmMWNlNTU0ODU1ZjViNTUzNjgxMTkwYmRmYjQ1ODg0MzJjOTcifQ"
         },
         {
-          "resource": "repo://libs/evidence-model-io/src/workspace.ts#L9-L45",
-          "version": "repo-lines-v1:sha256:4459e1025367aeac584f5567e3c12b7c727820491bd24af97555f3751c6a1503:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4MDM2MDRkYTI4ZGZkYTE3MTI1YmMzYzg0MGY3NTNiOWIzM2RiNWVhODEyYWJiMTJkNmViOTgyMzgyNTA5YjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjljYTQxNDlhZTY3Y2Y0OWY4NWI1Njc5YjFhYmZkYWIwMzY0YzUwZDFlMjNhNjYzNWRiMmYxYzg5ZDA3ZDQwMzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY5ODdkZTE3N2NjNDkzNzAyY2E4MzY4NmU2NzRkZWQ3MTExYmVlYjUyOThlNTA4ZTA3ZTVhZWNhN2NhNWIzYzMifQ"
+          "resource": "repo://libs/evidence-model-io/src/workspace.ts#L14-L53",
+          "version": "repo-lines-v1:sha256:0031f6787e1ee61adb26d7ab9aefa673334f44efcd76a483b3013364204aa86f:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4MDM2MDRkYTI4ZGZkYTE3MTI1YmMzYzg0MGY3NTNiOWIzM2RiNWVhODEyYWJiMTJkNmViOTgyMzgyNTA5YjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkYWI4MjhhNTFiYTQ5Nzk1NjVjOGM2MmI0ODJiNGZiMjU2OTY0ZjBiNzE3MWY0NWI4YWY0MTU3NTZmMzQ0NzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5MGJlMDY3ZmRmOWNiZThjZWZjZTU4YmNkZjA1ZTVjNmRmOWU0MGZhNDFhMzVlNThlZTRjMGY3YjllOTUyNzkifQ"
         }
       ]
     },
     {
       "id": "claim_61c86a3dcaac40d4a91415d1e264c34b",
-      "statement": "文件名按对象 ID 生成 category-kind--、relation--、rule-- 或 story-- 前缀；冲突加后缀。",
+      "statement": "文件名按对象 ID 生成 category-kind--、relation--、rule-- 或 story-- 前缀；冲突追加递增后缀消歧。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-model-core/src/adapters/modelSourceFiles.ts#L86-L127",
-          "version": "repo-lines-v1:sha256:fe683c2192752943db399870969778889e45cd43b94c6dc388d6f5580100e954:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQwZWVkOTMwZmEyNjAwYzA2M2YwZTE5OTg1NDMyYWEzOWFlODNmMjU1MTQyNTlhYTVmOTZiMmIzZGUxNWQ0OTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkyOTEwYThhM2E2NGU1MTBiMDZlMTdiNzZiZTI2OWI1NzVkZDdiZGU5ZmMzYTZkYzJkYWEzY2M1ZDBhYzI4YTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIzM2FiMzA1N2U3MzE2NGU2Yjg2NWY4MTYwMDlmMTFkYWRkZjcxMTE0OTRmNGZjNTJlODM0ZDQ2NGUxNTg0MmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwMjVlNDZlOTE0NTFlODdiYmRjMmViMDY5ZDFkZThmMTU1ODA3NGJjZDFhNzc3YWI1ODkyNDg5MWFlNDVmZjgifQ"
+          "resource": "repo://libs/evidence-model-core/src/adapters/modelSourceFiles.ts#L90-L152",
+          "version": "repo-lines-v1:sha256:2ff61008674742bea8701c7d28ca56cba0913ff964a5ad4e08745623531b9fc7:eyJzZWxlY3RlZExpbmVDb3VudCI6NjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYwYjQzY2E4NjkzMjU0ZTRmN2U2YzkyNDZjNDYwYTYzMTFmMGE5MjdlMWEwYWQ1OWE4NWE4OTA0NDk0ZTMwNjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ2M2ZlOWU1MTliNzAzYThhMDY4N2E0MjY0ZjMzMzExNzRiODVjMzU5NDg5ZWMwMjhkNDY5ZmY2MzE2OTU0MDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBmZTgzM2YyY2E0OTk1M2EyMTQ0MDc3MDZkYjRhYmZiYjI4YmViZDIwNGJhYWQ5NDUxNDQ0MmY5N2MzZjQxYTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIzOTNlOTY5MTE4ZTVmNTlmYmI0ZmFhODI0MTE5NDMyMWM4YTZjNWFhZmI3NWZlODk1YzcwNzYzZTJkMWFkOWIifQ"
         }
       ]
     },
@@ -31,7 +31,7 @@
       "statement": "序列化使用两空格与末尾换行；manifest 在前，各组实体、关系、规则、故事按路径稳定排序。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-model-core/src/adapters/modelSourceFiles.ts#L151-L216",
+          "resource": "repo://libs/evidence-model-core/src/adapters/modelSourceFiles.ts#L158-L223",
           "version": "repo-lines-v1:sha256:f80c64273438a6264caeca3b983fffec0abf869f1f71af86cca25cf4508c0323:eyJzZWxlY3RlZExpbmVDb3VudCI6NjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkMWE1MzNmZGExMDNjYTM2NzBmNThhOWQ4OWFkNTBhOTBiN2E1MTJkN2UzNTQxNzE1MGExM2FlNzUxNDY3NWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVhMzYyMTkxYTFhYzY1MzU4NWY5NDZkYWExNzRkZTk1MGI2ODAwNWJjM2JhNzllM2UzOGExYWExMDM5Njk5ZmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk5YmJhMmNjYmU2NzlkMWMzMTUzYTA1MzcxNmEyM2YxMzY2MmFlNDhhYzc3MDc0ODVhYTRmODg2ZTY2OTIxMTIifQ"
         }
       ]
@@ -42,7 +42,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/adapters/modelSourceFiles.ts",
-          "version": "repo-file-v1:sha256:6d5939c39f8ac028aeb2b7bd70a48caae126279214b31062aff6d5685cc92f0b"
+          "version": "repo-file-v1:sha256:66c0f1e80c8e19ff1936976993103edeb3753bcba6b4c6facb43d8ce5386f9b6"
         }
       ]
     },
@@ -109,7 +109,7 @@
       "statement": "目录读取清单和四类受管源树并调用 parseModelSourceFiles。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-model-core/src/adapters/modelSourceFiles.ts#L14-L23",
+          "resource": "repo://libs/evidence-model-core/src/adapters/modelSourceFiles.ts#L16-L25",
           "version": "repo-lines-v1:sha256:4902333a2c2c3f1d02bd12a28106fd1627e8479c28ffc10b5ee6cba9775ba178:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2MDlhNWM5MjRjMTVjZTQwNmM1Y2U0ZTU3ZTU5Mjc4ODU5Yjc5NzU1MDdiYjgzMDdmNTc5MTFkMzdmOTlhMzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRkYTkyMjg3ODhiYTZhMDA4MmM2NmI1ZWJmMmQyYmE3YWU3OGE1YjlkNzk0ZWVhMWVjNjQ2NTc2ZDgzYjY5YjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdhMzUxZDMwZTEzZjNhMjYwZDUwMmRmN2NkNWI0NjVlMzVlNjJkZTFkZmZmODljZDIxNDY1ZDVjYmU1MGQ5NDUifQ"
         },
         {
@@ -128,7 +128,7 @@
         },
         {
           "resource": "repo://libs/evidence-model-core/src/validation/fmCheck.ts",
-          "version": "repo-file-v1:sha256:43c9c104db4031cfb17fe9d11e8472876300c607039a7bc7ea027800f44e9654"
+          "version": "repo-file-v1:sha256:0de685e639de32f30cce2b65fe2662f48f2faa8b7923c844979f2422d69c40cf"
         }
       ]
     },
@@ -138,7 +138,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/main/projectIpc.ts",
-          "version": "repo-file-v1:sha256:183f86aaff12a8135bfd6fee0bba01c10251386550290caa95c442080745bf2c"
+          "version": "repo-file-v1:sha256:c09dd5255fe2e53eb18b96dc712146a3741b678e5b80555a4302953e5c2d87a3"
         },
         {
           "resource": "repo://apps/desktop/src/main/projectStore.ts",
@@ -156,7 +156,7 @@
         },
         {
           "resource": "repo://libs/evidence-model-io/src/workspace.ts",
-          "version": "repo-file-v1:sha256:002f2bd61668d11494b2ddf01a44e50e1e1d6164dc79aca55f406adc4d1368d4"
+          "version": "repo-file-v1:sha256:ce3a0efa6f4af7705917151d83dd767f05b3b729603d8b1b2d24aa6d632b85e3"
         }
       ]
     },
@@ -184,7 +184,7 @@
         },
         {
           "resource": "repo://apps/desktop/src/main/projectIpc.ts",
-          "version": "repo-file-v1:sha256:183f86aaff12a8135bfd6fee0bba01c10251386550290caa95c442080745bf2c"
+          "version": "repo-file-v1:sha256:c09dd5255fe2e53eb18b96dc712146a3741b678e5b80555a4302953e5c2d87a3"
         }
       ]
     },
@@ -194,7 +194,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/src/commands/check.ts",
-          "version": "repo-file-v1:sha256:2db338ded3d58254e8ffbb1bdd6cad82c75919427ac73376cfe2cc6c31517c6a"
+          "version": "repo-file-v1:sha256:f2b0c73848be9e123b4b5046d833a163bf52352132f1540d1f658434223ac72d"
         },
         {
           "resource": "repo://apps/cli/src/commands/model.ts",
@@ -214,15 +214,15 @@
     },
     {
       "id": "claim_f4686ff415e84b4cbe1df974fa5853b7",
-      "statement": "manifest 必须为 8.0，不匹配报告 model.schema-version。",
+      "statement": "manifest schemaVersion 必须为 '10.0'，不匹配报告 MODEL_VERSION_ISSUE_CODE（'model.schema-version'）。",
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/adapters/modelSourceFiles.ts",
-          "version": "repo-file-v1:sha256:6d5939c39f8ac028aeb2b7bd70a48caae126279214b31062aff6d5685cc92f0b"
+          "version": "repo-file-v1:sha256:66c0f1e80c8e19ff1936976993103edeb3753bcba6b4c6facb43d8ce5386f9b6"
         },
         {
-          "resource": "repo://libs/evidence-schema/src/ast/document.ts#L11-L26",
-          "version": "repo-lines-v1:sha256:26115e9182a8d6692443ba9a5c35291dd426542b873bc69c575222f9c493cc89:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM2ZGJkYWI2YmY2MzlmOTIyZGE5Y2VmNjRiNTYyNTNhM2E3MzZiMTZiNjE1ZjdlMjc5ZTZkMzNlYmUzODhlYzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyMzUyNTg5YzM0ZDNjNjA2ODU5MzFiNmVjYzRkNTA5OTFhN2M1NmM4ZmJhMjg5NDExNDY1NzY5MDI3MmNhYzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxMmQ4Y2QwY2QzNWMyNTdiYmMwNTVlYmYyZmE3OThlNmNiYTJiMDg5Yjc2MTBlZmQzMzA0ODYzNGZmYmM4MjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNlZTM1OWYyNmJlNDE2ZGIzMmZjMGUxNGM3ZTg5MDM1NDdiMWZkZWNlODNiYjMxZDE5NWE1ODE0MWMxY2MxOGYifQ"
+          "resource": "repo://libs/evidence-schema/src/model/document.ts",
+          "version": "repo-file-v1:sha256:f6cc2c4aa0e1afd216bc7d6229692fd4ebd09cc80fd0fa40864603f73679201e"
         }
       ]
     },
@@ -236,7 +236,7 @@
         },
         {
           "resource": "repo://libs/evidence-model-io/src/workspace.ts",
-          "version": "repo-file-v1:sha256:002f2bd61668d11494b2ddf01a44e50e1e1d6164dc79aca55f406adc4d1368d4"
+          "version": "repo-file-v1:sha256:ce3a0efa6f4af7705917151d83dd767f05b3b729603d8b1b2d24aa6d632b85e3"
         }
       ]
     },
@@ -249,10 +249,28 @@
           "version": "repo-file-v1:sha256:4359bcc56b904e373e69d7eb925b259f6049af3b2ea0fc27dbdce6716ac79b28"
         }
       ]
+    },
+    {
+      "id": "claim_9f7ee552fb9045bbaaccbc129243fb04",
+      "statement": "workspaceConfig 严格校验 .evidence/config.json（delivery 与 acceptance 上下限）及 delivery/selection.json；modelRoot 扫描忽略 generated/ 与点目录并拒绝非法路径类型。",
+      "evidence": [
+        {
+          "resource": "repo://libs/evidence-model-io/src/adapters/modelRoot.ts",
+          "version": "repo-file-v1:sha256:4359bcc56b904e373e69d7eb925b259f6049af3b2ea0fc27dbdce6716ac79b28"
+        },
+        {
+          "resource": "repo://libs/evidence-model-io/src/workspace.ts",
+          "version": "repo-file-v1:sha256:ce3a0efa6f4af7705917151d83dd767f05b3b729603d8b1b2d24aa6d632b85e3"
+        },
+        {
+          "resource": "repo://libs/evidence-model-io/src/workspaceConfig.ts",
+          "version": "repo-file-v1:sha256:c4b9ca72c75f178eeb94785ca52d660f529d8f9d2a5da6f32b4975f7b2cab5d3"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-02T14:10:14.441Z"
+    "at": "2026-12-06T09:02:30.306Z"
   }
 }

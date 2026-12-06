@@ -1,14 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7a7ad60100216aaef659bdf886dbd63cf65e61d8a1eedc64fc1f8ead14b773c5",
+  "pageVersion": "sha256:a40c4924980d2272a47b8c7c15148db4f4a0a33b61eca8e7dac4816b48faff8b",
   "claims": [
     {
       "id": "claim_c08824c2d15442f09d8d2d854923d444",
       "statement": "内置 ACP Harness 按需加载 Pi SDK，以 SessionManager 创建或重开工作区的会话，恢复时重放历史。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-agent/src/harness/piAcpHarnessAgent.ts#L95-L190",
-          "version": "repo-lines-v1:sha256:d4c2059525a538bb9c22690a857fd04b1ac07616b12b33d5006fd6c3cee0d546:eyJzZWxlY3RlZExpbmVDb3VudCI6OTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNjJmNjBkODU5MGE1NzljZjQ2ZjhkNjczNzhjNGM1NzJiOTYyY2VjY2RiOTBjN2E1ZjdiNDJiOTYwNzgyYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwMDQ3YTc3YjI0M2RiOTcwZjI2NGM3ZjAwYzc1N2Q2NWU1ZDY0OTU2YzhkNzBmNjdjOWY3ZWFkZWVmMzMyZDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJkMzQzMDQ1NGZiMmFhMGJkMWU3ZjkwNmRiMTFlNTcwYzIzYzkwODdhM2JlZDAyZDAzMTU0OTczNWI1Zjg5ZmUifQ"
+          "resource": "repo://libs/evidence-agent/src/harness/piAcpHarnessAgent.ts#L444-L488",
+          "version": "repo-lines-v1:sha256:9a7fc3f0f93b809aa3433c434dbb822345b87448cb45df4ae897bdd45a5e0b8f:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYyYjBjYTNkMjQ2ZGM5MWU1NTdiNjliOWY0MzQ3MGNlNGFmNTdjM2RhOTFlZmZhMDFjM2Y3NWI3ZmZkZTliY2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://libs/evidence-agent/src/harness/piAcpHarnessAgent.ts#L99-L198",
+          "version": "repo-lines-v1:sha256:1146ae79bfa2e56043894671ec8ea070f3dcede65ad8a746066c52cc8989cc35:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJiZjVhMjYwMmM3YjhmMzA2YzU2MGQ1MjE2NDIyOTc4MWU3MzgxZDFhZmQzNDY0ZDAzMzVmMGRjMDBkZGFhOWMwIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI3OGJmMTU1MWQ1MTViMDU4NWQ2Mjg4MzYwZDU1YWUzMDAxYTRmYjA5NWRmZTZhYThmMTE0Y2RkMmUxNTE3ZWMxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI3Zjk5MzFjZWRmYzU0MjMyYTgwODM1OTI5NmFmZDAyYTQ1MjdlNmNkODNjMzQ2ZTFmYzY2YjNkOWE5ZTZlODc3IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIyZTFiYTA1MjM3YWU3NGMwNzFmODQ1MmRiYTZiN2NjNGYwOGY3N2MyYjhiZjM0YjQ3Y2EwZDM5ODBhZDMzNjY5In0"
         }
       ]
     },
@@ -17,16 +21,16 @@
       "statement": "桌面首次提示连接 ACP 并复用会话；切换配置或取消时清理旧客户端，包括还在打开的客户端。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/agentRuntime.spec.ts#L92-L131",
-          "version": "repo-lines-v1:sha256:71fcc92a32128de4045daf5eff380bfcd05fa0cbc33a0d7d1d124ac36d9198a8:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0NDg3MjNjZWZkZGIyN2I0ZGVlMjYzZDg2ZjM4YzAxOTE5NjVkMGU1MWJjMDU1MmE3ODkwOWQ2ZGM0ZWVhNmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgxNjBjZTIyZTlmMmNhYTkwODAzZDJiZjBjOTMwYmNlMGFlNjFiZWNhODY1N2U0OTQyOGFiM2JkNTk1NTU4N2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBmMTIzZGY5ZjBlN2MzZTg3NThhYjIxYWE2NDZjZTlmM2JiMGY5ZDA1NDEwYjlhMTllODdhYTQzNzUwNTFkZWYifQ"
+          "resource": "repo://apps/desktop/src/main/agentRuntime.spec.ts#L181-L221",
+          "version": "repo-lines-v1:sha256:cdd94de92a14a18a4a04db7c142df35ca92a21754043b84a32175996f3f6bf9f:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0NDg3MjNjZWZkZGIyN2I0ZGVlMjYzZDg2ZjM4YzAxOTE5NjVkMGU1MWJjMDU1MmE3ODkwOWQ2ZGM0ZWVhNmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhM2U0NmY5NDI3NmI2ZjZmNGVkMWYwMmFmNzhiZWY2YTJlZTFjNDM5ZGQ1NTg0Yjk3Mzk0ODMxMzIxNGQyYjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZhY2MyMWU1Yjg5OWRhOTI4NTNmNjE0NTg5MmJkZGQyMzgwZjU3NzJkYmU4MjhlZmY2ZTEyMDJiZmY1Y2I1N2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA3Zjc0NzQzZDdlYTFkZGVjM2JjNGJhNzJlMzQxYjJiYzkzOTg5MjljOTM1ZjRmNWI5NWJlY2ExOTc2ZTBjNzQifQ"
         },
         {
-          "resource": "repo://apps/desktop/src/main/agentRuntime.spec.ts#L240-L283",
+          "resource": "repo://apps/desktop/src/main/agentRuntime.spec.ts#L333-L376",
           "version": "repo-lines-v1:sha256:c6d7a379978cae7304f8a48b68c9c2c87fda017e4173e9d61e7e1e71fea55084:eyJzZWxlY3RlZExpbmVDb3VudCI6NDQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzMmUyZTc1MGZmOGFkNGQ3M2NjYmY1OTE3YTIzZDJhZWU4YzA0ZWIzMGVlODljYjEyYmNmNzdjZjQzOGUxNGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFmNGQ1NTYwYjNkZDY0OThhMjhhNmYwZmY3YzFjNWRhNjIyNWU3OGRlZTZkN2ExNDRlOTE2MWQ5ZTlkYWU4NTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU3ZmYzYzg1MmJkZGNkYjIwMTIyYTk5ODNlODIwOWU2NDI2YzNmOWRlNzBkZDMyY2ZjMTI5NDdhNGFkYjNmNmYifQ"
         },
         {
-          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L419-L535",
-          "version": "repo-lines-v1:sha256:e6956c08d1765f82efa7477442fb71c85ebf7605d08b308ba41a0c9c0d8b9fc1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTE3LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIyZjU4ZjZhOGM3YzVlM2U0NmUwYmViYzY4MjhiNzVjN2Q1NzVlMDgzZDczZTU5ZTA0MzFhZWFjYjE0MzkxMzNiIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0Zjc1YmUxNDhkNTdlYzI5ZDEzM2YzY2VjNGNkZTI0NWJhYmM1NDczZWZmNWJjZDdiYTkzMzYxYWVjN2ZmYTg1IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIxMmFmNDg1MWIzNGI5M2YzNGM0OTNkMTRhN2RjMDcxYWU4M2ZlODEwMTFmZWYzMGNmNGQzNjJiMDMzMTQ5NTE5IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJhM2FhZDE4ZTQ5YTRkZDZjZmEyMTBlNTYwYTI3MTA1MmQwY2U2ZjUyMmU5MGU2NTZiZTcwNzlmYWM4MThlZjY2In0"
+          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L475-L601",
+          "version": "repo-lines-v1:sha256:12f529f3f80a96e11e990eea47b865d1941b8a4dcaac8bcba093a9d87f0ec806:eyJzZWxlY3RlZExpbmVDb3VudCI6MTI3LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJmM2MyMGJmYjY2NGNlNjczMmFhODJmMWE4ODg3NDk2NmUwYzkyZWIwNmZhMjNlNGFiNTE4YjRmYjM0NjhkMmJhIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MmEyY2IyNWExMjJiNDQyMjFhNjIzNGVjNjYwYTdiNWZiN2Y5YmRlN2IzYjllMmIzYzU1OWEwZDk2ZmFjNzM5IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJhOWRiZWRiNDA5MzBkOWE5NTEwMTgyNzRlMzNiZTdhZjVmMWVhNWNjOTMxOTc3YmZiODA0N2YxYzczYjBlNGE3IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJjMGZkNGI5MGQ3NmU3N2NiODM2YjU3NmQ4ZWUxMjVkYThiNWU4MWM4ODg3YTRlYzA1ZDViZmNhNTg2ODFhZTg0In0"
         }
       ]
     },
@@ -35,7 +39,7 @@
       "statement": "内置 Harness 替换 Pi system prompt 并关闭 skills、扩展、提示模板、主题和上下文的自动加载。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-agent/src/harness/piAcpHarnessAgent.ts#L139-L162",
+          "resource": "repo://libs/evidence-agent/src/harness/piAcpHarnessAgent.ts#L154-L177",
           "version": "repo-lines-v1:sha256:b0f24b2226e0eba42751790b21d44a0529427751ab03c6abde0326eb498f85a8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4ZDBkZWIxMDYyOTUyYWM1ZjdlMjRiOGE3YmQ3YTQzNTI1MjIzYTg3ZDBjM2RkOGEzZTEwZjQzYjIxNWM4YWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4ZjJmMGE5MDNhZDFjM2FlYzY5NmMyODM2MGEzZjgzOGY2YmQ5NzMzMTU1OWJkNzJjOGI2YzA3ZTYzNjJjY2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM1YzI2MWU0YWJjMjgwOGJhNTUxNmI0Mzg0YTc0YmU0Y2FhNWM4NDI2ZjVkOTBiM2NiNGU0ODZiNDRiMmY3YWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZmYjcwNDMwNDhhMTdlYmQwZGNkNTdmZWJkZDA2NTk5YmIwNjkzOGI0Yzc0MDgyMmYzMmMyYWZmNzJmMWU3OGQifQ"
         }
       ]
@@ -49,7 +53,7 @@
           "version": "repo-file-v1:sha256:9def7b71a8a63f23a06b5c31e90358c128a526e0e1a9726d8173d41dc0583006"
         },
         {
-          "resource": "repo://libs/desktop/feature-agent/src/state/useAgentConversation.ts#L115-L125",
+          "resource": "repo://libs/desktop/feature-agent/src/state/useAgentConversation.ts#L142-L152",
           "version": "repo-lines-v1:sha256:d24e20656ac914a1f711f00b2dda901a2c860c5ef3d525751295fdc7b87a5867:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiMzdmNTM5OGFkOTNkMmM4OTkxNzhhNjM5ZTliYTM0ZWFhYWNlYjlkMDgxMzU3MWJlODMyMDQyZjA5NGIxZTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlOTNhOWVlNGRkZjVhNTA2OTNkYjc5ZTExODAwNGY1OWVmM2ZiNWQ3ZTZmM2MxMDYyMmQwYjQ3NmNjOGRmMDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ2ZjIxNDM5M2I0MWQ4YzNlZDAyNDE1NThlY2RjYzU4ZDA1ZWQxOTA1MDEyMTZmMWY3ZDQ3OTZkNTE4NzQxOWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJhYzIwZTYzMjdjNzgzMTU4YjVmNDNiN2UwZjU3ZGMxNDdlMTQ5MWIwZDc5ZjBmMDY0MWI4ZDYxZmY4NDkyMzgifQ"
         },
         {
@@ -63,12 +67,12 @@
       "statement": "内置 Pi 只选择由 ACP 客户端声明的 MCP 工具，不注册另一套写工具。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-agent/src/harness/mcpToPiTools.ts",
-          "version": "repo-file-v1:sha256:a6d932ce416dab2bce751465741fe85875b86cbf95e9a90ab7caa3f79ac8b45d"
+          "resource": "repo://libs/evidence-agent/src/harness/mcpToPiTools.ts#L1-L154",
+          "version": "repo-lines-v1:sha256:49f17f870934f1867d886b35ffa04a8b6f1bd922bb5278c8cc6fcca6b7e8d442:eyJzZWxlY3RlZExpbmVDb3VudCI6MTU0LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJlOTlhMjQ1ZGQ2YTQzOGJjYWViMDEyZWQ5MTBhYTdmNTg1YmIxZmY3NTcxMDk3ODJlYWYyOWY4MmFjNDc4YThiIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         },
         {
-          "resource": "repo://libs/evidence-agent/src/harness/piAcpHarnessAgent.ts#L131-L164",
-          "version": "repo-lines-v1:sha256:3dc42a2639a6b4534f4682e41ac5ed078833e0c20f5a802eba2e6ea1cde0773d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlmNWE2MjZhMDU4YmZkNzNkYmZhMjQ0MjY3ODM5MzAxYmYxOTZkOWI4MDNkNjc0ZmNlODExNTQ1YjliNTkxN2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljMmI3NjQ3YTFjYmE3NjY5YWQzODhhOGQ0MTQzN2JiMmU1MTgxZmZhNWRkODY4Yzc5OTM0ODM1ZGZmMjJlMzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNkOGUxNDhiY2RkNjcyMzNkZTUyNmYwNTdmNGQ1MjBlY2EzZjg3YjI1ODg2MDE3MjQ4MjYyNjU2ZjAyNDJkYjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzN2E2YzQ2NThjZWEzNjNiNzA5ODE0ZDNiOTc4MGNmZmQ1MGRlNDFhY2ZiZjRkNmVkZGU4OWQ5YzE3MzNlNDcifQ"
+          "resource": "repo://libs/evidence-agent/src/harness/piAcpHarnessAgent.ts#L140-L176",
+          "version": "repo-lines-v1:sha256:df53421121ba7a32819e0f58bfe04a0625c1fc7181485d1457af6589a3df48ab:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0Mzg5YTEyOTY5ZTU3NDk1YjJmNjBjMDdmNjBiNGZjYzExYTBkZjY0NjljODI1ZmNiYzMxYmFjMTg2ZWM5NjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyZDE4M2NjOWM4YjcxMDQwMjcwODIwZGZjYmJkZjExNWEyZmRlZTYxZjhmMWEwYzE2NWJhOGEzNzQ4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdlY2FjMmJhYjJhZjRjYzhmNjBmMWJlMjZhNDMxMjQyZGNmMjVlODI3ODdiMWI1MmJlYmM0M2FiMDc0OGQ1YzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhhMmEyOTMwZWM0YTg4MDFhMjA5MDhhNDQ3YjY4ZDZmMzAyM2JiYTc4MTcxZDc1NzIwM2EyZmFiYjAxZWM1YWMifQ"
         }
       ]
     },
@@ -77,16 +81,16 @@
       "statement": "MCP 的共享工具校验入参，由宿主提交 guarded JSON Patch，拒绝不产生事务。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L167-L253",
-          "version": "repo-lines-v1:sha256:c2269993b6a2f967b7e4dafd7ba36179e7d760d31831ec6b7f8f2ca3fc71ba1f:eyJzZWxlY3RlZExpbmVDb3VudCI6ODcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4NWVmNGRkN2Y1NjI4OWYwYjc4ZTAyZWExMDU5M2FkNzU4MzNiYzQ0ZjkwMjExZGVkNjliZGNjOTRlMDI2ODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0OTcyNTQ0NWYwMmE1MjAxN2ViZjU1ZWZmMWFlMjg3YTk0MWI3NjQwNmYwZjc4YjZiMjJlOTc2YmQwMTMxNjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3OWM5NDdjMjhhNjU2YTJlZGVjOWY5YjIwYTQzYWZlODNlNjkwMGRlMjcyOGVmMzJiN2RiMDQ2MjAwOGQxNTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVmY2I0NzdlZGI2OGNhY2Q0ZGVkY2UwNThiZjNhYTk3ZTM3M2Y3ZWJiMWYyZmVjNWM2MmU0NTY5YzQ5NTIyYzgifQ"
+          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L200-L353",
+          "version": "repo-lines-v1:sha256:d9227b69c951e7cfbf0b2f0ba0997c4f13d35ceb254f209838760829e1fa0e86:eyJzZWxlY3RlZExpbmVDb3VudCI6MTU0LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIyZTM3ZjNmNWQ1YjRiM2FlZGNhZTdlNGJjMTI2OWM5NTJkOWU0NDJiMjljZWFjNDgyYTczN2NiNjVlZDNkM2NhIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI3YWY5MTcyOGY5M2RlYWM1MDA5ZWY5YzVhZDZiZDhmZTUzNWIyMzBiYTlhMjJmOGI0OWQ2MGMzYWJkNmIxNjZkIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJjYTY3NDE2ZDJiMzE5NzdhOGE0YWE0ZTRjYWEzNzFkZDZiMWUxOTFhYmQ1NjMxOGVlMDYyMzU1MDEyNjc3Yzc4In0"
         },
         {
           "resource": "repo://libs/evidence-mcp/src/server/toolset.ts",
-          "version": "repo-file-v1:sha256:11c15b806d282dc51b4d5aefe5f47937871d1490c806565a97e1a3e00ea4919b"
+          "version": "repo-file-v1:sha256:8288f847993f005b94158a776867c412851ff87dbb9e9768f1fb557b04cc5436"
         },
         {
           "resource": "repo://libs/evidence-tools/src/index.ts",
-          "version": "repo-file-v1:sha256:d5141e62c012e2e1b16c6f2847f3bbe75c8ba0d8a42362cd19be9795f0a7ff99"
+          "version": "repo-file-v1:sha256:3851bed511324a3665d4a7bd3e07201d0b25d5eb0ab48fd9c0cc3c551042e13e"
         }
       ]
     },
@@ -96,11 +100,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/main/agentIpcHandlers.ts",
-          "version": "repo-file-v1:sha256:4b92d36feb4fb3dd22aa90e09ea6c13e57d9aa9c5d7b7c9ff2248a5453d9f3ab"
+          "version": "repo-file-v1:sha256:7c4cd16879db8cb9cc56ff9306cc3425b36575a1ecb0eb5a04836121ee785942"
         },
         {
           "resource": "repo://apps/desktop/src/main/agentRuntime.ts",
-          "version": "repo-file-v1:sha256:017ea0942f898ad211f2628ba44df2ceae18c15f84dddc67950709aeb23f032d"
+          "version": "repo-file-v1:sha256:2737728b6446fd5e68baa1876862969ed216182a884457675e0e31af5774fbed"
         }
       ]
     },
@@ -109,11 +113,11 @@
       "statement": "规范化项目仅有一个写流 owner，销毁窗口释放 runtime；桌面按项目隔离会话目录。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/agentIpcHandlers.ts#L51-L112",
+          "resource": "repo://apps/desktop/src/main/agentIpcHandlers.ts#L52-L113",
           "version": "repo-lines-v1:sha256:632291e3b71d922f62dcd99025a87fe837b5e2c0be7148397efa7d75846088ba:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNlOTRiMDgzMTIzNWM2NWY2MWYzNjlmOTQ0YzkyZDAyOGU2NGYwOTE1OGExYWMxNWM1YTRjNDYyOGZmMTkyY2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxOTIyNTlhYjNlMTE0YjQxZDAwOWM3MDJkMmQ3Njg1YTI0MWM4M2Q1YjJjMzhmNmM2NWMzZmUzNjFiOTEwZTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM0MTMxYjRiNzI1Zjk4NDE4OTM3ZDQ2ODgzZjUyYzExMjVkNWRkZDI3MGZhZmUzNTc1OWZjZWJmZjAwYzIzYTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVlOWVhNWQwYzVhMDk2YWI3NzhhZTkxMGU4YjBkNzQ0M2YzYTkxYWE4MzQxMTBjYzJiMjI4OGM3NGJkM2ZiOGQifQ"
         },
         {
-          "resource": "repo://apps/desktop/src/main/main.ts#L115-L132",
+          "resource": "repo://apps/desktop/src/main/main.ts#L100-L117",
           "version": "repo-lines-v1:sha256:ce33eca72b93aaed717cdbdc4b9626a7f56f091b4eb9649f423d7eb05a27b4e7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhMDAwYzY0NzEyODZiZGJiNDMxMDc4YmIyMWRhOTkwZDk1NDY4ZGJkZWEzNjQyM2RiZDg2ZDUyOTY1ZWNjNWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYwMjE0ODExNTY5YTVjMmQxMjJhMGQzNjQzMWI0MDU0MTQ1ODg4YWYyNjM5Yjg0OGY5ZTA5NjNiZmM4ZDU0N2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIzMWVmZWE2NmRjMzZiZmVlM2FhMmU0YTNiYjk0NDJiMjZmNDE0Zjk1MjNjMjA2ZDA3OTg4N2NmODI3MjdhZmMifQ"
         }
       ]
@@ -134,39 +138,39 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-agent/src/browser.ts",
-          "version": "repo-file-v1:sha256:b968b334cfff0de96df215124c1cea0ceb8f2969c0e42f20e9c53e7b066582c9"
+          "version": "repo-file-v1:sha256:e8f612f2886c9e74e0a3ace9ae34cf7b987dbd0264a3ae2220bb070f134125aa"
         },
         {
           "resource": "repo://libs/evidence-agent/src/index.ts",
-          "version": "repo-file-v1:sha256:a3ad8b4a1fb6c7ebbfc33155b97ee5ddfc239a95946c8e3d8f71bc84133e8e76"
+          "version": "repo-file-v1:sha256:886a8ced40a25c3cbae0b4b132c33bdf8373d4444566de947a4911ca6c7c4886"
         }
       ]
     },
     {
       "id": "claim_d72e07677ea6457b877140782664c851",
-      "statement": "模型镜像拒绝其他项目、忽略旧 revision、保留首个基线；新版本使旧传感器结果失效。",
+      "statement": "模型镜像拒绝其他项目、忽略旧 revision、保留首个基线；新版本或并发淘汰使旧传感器结果不发布。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L310-L335",
-          "version": "repo-lines-v1:sha256:52f6be35015639d15887d67923f56664d9e42e60ff9de910436fd7e2d408983f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxNmQzZWJlZWMxY2ZjZDdkZGNlYjRjMTA1NTRkZDg3NWYwZWU4NDZiZTdjNWRlZDliNDc4MDQ5YTQ4NmJjYzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyYTJjYjI1YTEyMmI0NDIyMWE2MjM0ZWM2NjBhN2I1ZmI3ZjliZGU3YjNiOWUyYjNjNTU5YTBkOTZmYWM3MzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNhMGI5MDNhY2JlMmExNmI0YmU4MDYxYTZlMzc5NjdmZThkNWYwNzkzNTc1NGRlMWNlZTkwNGFiMmI1ZmI0ZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRkNjljZDIwZjBlZDM3YzgzM2IzNjkyODhiOGM1ZDQwNzBlMGQxZDA0ZDI2MDJjOWM1MDgyNmVmYjYyNzVmZjgifQ"
+          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L355-L384",
+          "version": "repo-lines-v1:sha256:3889b4301835681367105c8e9384696ee180e8f65bb938f857b7bd11b238f90b:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyYjg5MjIzYjVhMzZjZGNkNTU1YjE0NWE2Yzk0Njk2NDYzMjFhODYwZGNkY2NmYjA1ZGM1ZDNjZDdmMWU0ZTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0OTJhZDc1ZWQzZWQxZjg5MzVmNjE2YmQ3N2M5MjEzODhkYWQ2N2NhYjU5MzIxMmJiYTQ4YzRhYzdjZjhlYWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZmMTk5MTY0MDU3MDE5MzAwOTA3Zjk3Yzk1MjQzZWMxM2NmNzMzYjIzNzQ4MmRkMmI1NTE5NjNhNGJhOWNjYzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhmMDkxNTA1OGE2NWZjYmM3MzJlYjA1NzZlMmI5YjY5NjBhODNjMTg1ZTc1NjBiNWUzOTdmYTM2NjVkYTdiNDcifQ"
         },
         {
-          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L636-L656",
-          "version": "repo-lines-v1:sha256:da197aa3d99cb33cda635a3584003cb7d308600fb662fd217883c7fb23161ac9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlOWVjYWQyODJkOTI1Mjg1YzE2OThlNDZlMDA4OTVlNjcyNmVjNDEwNjUzNjVlOWJhODU0MzEwMTkzMmIxNGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjZmI5MGJjNzkzZWQ2MDViMTgyZGIxYTQyNDk5MjlhNDEzODMyYzEyNGUxOWZkYjM1NDI5MjRlOTIzMGNkYTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZjMTVkZDU4NWQ4NWRkYmQ2NTQzNmQzYTQxYTU4MzM3YzEwOTlmZDIxZDU4ZjEzMmI1NWVjMjI2ZDE1ZDliNjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVjMDY2Y2JkMTU0Y2RkYjg2MTM0ZjM1N2VkNGQ5OWM3NDE0MjVkZjVjMTE2Y2QzN2FkNzBmODMwNGIyMzcxNGYifQ"
+          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L709-L728",
+          "version": "repo-lines-v1:sha256:b7b5f94069ba02d68ef676f0a699552f4460008e0f76e33a88b1b9d8b6eb15cd:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg4MDA1ZDU3MTA2YTM2MmViMDAwZGFmM2RhNDY3NGM4MmI1MThmZjVhMmUyZjY3ZWU4ZTc1N2EzMzNjMmFmNjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5MWYxNDZjMDIxOTYxMThhMmU0N2NiZWI2NDk4MTFjN2Y1ZmZiZjUxZTE3MGZmYmYzMWExYjA3MTZjMzcyMWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmOTVmZDVhY2JiMzJhMTA0ZWNkNWIwYTdhNWVmYTU3YzliMmVjMWU1MGYzZTMyMTUxM2U3ZGFiODE4MjEyNzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgzZjgyNDA1Mjc3M2FlODJkNzA2NmUzOGQxZjc4YjY1MDA1Mzc4M2E4Mjg3MmRkY2MzN2Y2ZTYzYzZkNzUyYzEifQ"
         }
       ]
     },
     {
       "id": "claim_7e0636194b294a168abf14b7ffd9e8d7",
-      "statement": "全局与对象访谈在提示时固定 focus，What-If 以实时故事模型构造提示。",
+      "statement": "全局与对象访谈在提示时固定 focus，What-If 以实时故事模型构造 buildWhatIfFocusContext 提示上下文。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L546-L581",
-          "version": "repo-lines-v1:sha256:e55d59239168ee58e4bbdf3c959f2c13c1dc909ad25a43b450b55bf8b39c5c42:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyNDFkNTE1YmZjNTcxYzgzMTI3NzgzZmJlN2I5MGYwNTdiNTQ4YmUxN2I3MGMxMGEzNmJjN2Q3ODA0ZTMwNmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJmOTNiYmE1NzczMDIzODY3OWEyZTk4YjlkNGM5MjI2ZTQyOTAwOTc3ZTRmNzRkZTEzM2NkMThkOTZmZGFiZmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdkY2FjM2Y2MGZkZGU2Y2ZkYzhjOTVhMWY2MDk2YzU0NTk1YTE5NmJlZGNmODdhOWFjZGYxZWExNDYwODVmMzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRjYjJkZWUwZmEyNWYwYmY0NjI2NjZkMDdjN2NiZDBjOTM1MDI1ZWU4ZGQ4MWYyMzE1ZjRmZDFlYWJiYWRkNGMifQ"
+          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L615-L695",
+          "version": "repo-lines-v1:sha256:919d34fb7c8027f25b11bb92f968807bb3c96016fb0eee81776d9e2a73380933:eyJzZWxlY3RlZExpbmVDb3VudCI6ODEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3M2U2MzI4ZjkxZDI3YmUzZWQ4YjIxZDc1OTcyMjRiYjI3Mzc3MWZhYmE3ZjAyN2Q4YmM2MzlmNGE4YWYxNzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5ZmFiOTkwMjRlYzA0MDk1YjkyNDg4N2I0ODYxYTliNWE1MjIzOWZiMWM3NmU5NDE4MjY3MWUxMDk3OTZlZDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZhNzk0ODIwMmFjODQwMGFlZWRhYmNhNDJiNWZhN2NmYTIyZTFhZDRhMTc3MTRiZDMzMjYwMTNiMWVkZTY0NjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJlYmViOWJmNzdhYjA1MDI5ZDdkZGJmNjNiNTBhNmY5Yzk2MTc1YzE0NDg3ODZlODAzMjU4ZjE4ZTc4ZGJjYmQifQ"
         },
         {
           "resource": "repo://apps/desktop/src/renderer/screens/editor/useEditorModeling.ts",
-          "version": "repo-file-v1:sha256:ed52c981d1375688ae148329fa92dd2e797231c15281e44361c50ef1dc1d03af"
+          "version": "repo-file-v1:sha256:5e72d2e7e7d505ae134355170e6eeac4b592cf9ca49391d36f4b7d0ce8d215f4"
         }
       ]
     },
@@ -176,11 +180,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/screens/editor/useEditorModeling.ts",
-          "version": "repo-file-v1:sha256:ed52c981d1375688ae148329fa92dd2e797231c15281e44361c50ef1dc1d03af"
+          "version": "repo-file-v1:sha256:5e72d2e7e7d505ae134355170e6eeac4b592cf9ca49391d36f4b7d0ce8d215f4"
         },
         {
           "resource": "repo://libs/desktop/feature-agent/src/state/usePatchReview.ts",
-          "version": "repo-file-v1:sha256:2461bd2496d3e5f8a903c96de3a4188b7078ebcaaeb17cc12fd7e28c0ac6d734"
+          "version": "repo-file-v1:sha256:108e441b0782956de2f53f161b6bb62d2fa2fb02edfdb161f3ff1e0283ea5df0"
         }
       ]
     },
@@ -189,26 +193,26 @@
       "statement": "内置 Pi 禁用内置工具，只连接宿主注入的 MCP 工具。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L427-L446",
-          "version": "repo-lines-v1:sha256:642f48956815f80d781112bb326da2922fb96d495bf1ec3222948a5a338c13bb:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3YzJmNjI0Y2U2MjhiMWZlN2E5ZWJiM2IwMWVkYjI1NjNiNjY2Njk5NGEwNGE4M2E3NjRhNjcwODc0ZTI3ZDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxN2FmMTEwMWM5N2I3YzJmNTI1NDA3ODJlNjM0Y2M0NDQwZjBlOTcwMzQxZTUyZjk3NTIzMTFkNzhiN2Q3ZDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJjMTYyZGEwMWUwYWY5NjA2NjgxZDU0M2Q1OGFmZjJkYjk2MDkxOTJmYjY4OTVjZDU0ZmM1OTRmNTZiNjhlYmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk4MmMyOTQ2OTUzZjg0ZmQ5YTY4NjUwZTdkMDEzZDJlY2EwNjBmNTMxOTgxNGQ2Mjk4NzQ5Mjk1MTU3NjZmZjAifQ"
+          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L480-L535",
+          "version": "repo-lines-v1:sha256:84bb16b262cd5fbd37b8f38ace7d477f6f3f876e8fa8f60ef3baf7c425cc4182:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMyY2Q4OGMwN2ZjOTExZDZlZmExMzFhODk3NjAxYjJhNzlhMDc5NzM3YWY2NmUxYzNiMDBiNDVlNDE3ODhiNzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNmYzQxNmE0OGRlNTA1YzY2NjY4ZDcwOGQ1Y2NjZGQ3ZmYwNDMwYjY5YjAxMmUyNjk5Y2JmMWQ4MWU0NmI3NGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUxZTM3MjVkYTAwMmI0NmVkOGI0ZGU4ODAwM2FkOTcxMGRjYWYxOGQ1N2M0NzAxZGMzYmVmZjBiMmM1Y2IxM2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgwM2MzMDA4MDE4OTA3MzkwNDk4ZTY1YWMwNGI4MzkyZDQ3MGQzOWVjOTcwYzgwN2I1OTdlNjUxOTY4ZTI2ZGMifQ"
         },
         {
-          "resource": "repo://libs/evidence-agent/src/harness/piAcpHarnessAgent.ts#L131-L164",
-          "version": "repo-lines-v1:sha256:3dc42a2639a6b4534f4682e41ac5ed078833e0c20f5a802eba2e6ea1cde0773d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlmNWE2MjZhMDU4YmZkNzNkYmZhMjQ0MjY3ODM5MzAxYmYxOTZkOWI4MDNkNjc0ZmNlODExNTQ1YjliNTkxN2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljMmI3NjQ3YTFjYmE3NjY5YWQzODhhOGQ0MTQzN2JiMmU1MTgxZmZhNWRkODY4Yzc5OTM0ODM1ZGZmMjJlMzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNkOGUxNDhiY2RkNjcyMzNkZTUyNmYwNTdmNGQ1MjBlY2EzZjg3YjI1ODg2MDE3MjQ4MjYyNjU2ZjAyNDJkYjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEzN2E2YzQ2NThjZWEzNjNiNzA5ODE0ZDNiOTc4MGNmZmQ1MGRlNDFhY2ZiZjRkNmVkZGU4OWQ5YzE3MzNlNDcifQ"
+          "resource": "repo://libs/evidence-agent/src/harness/piAcpHarnessAgent.ts#L140-L176",
+          "version": "repo-lines-v1:sha256:df53421121ba7a32819e0f58bfe04a0625c1fc7181485d1457af6589a3df48ab:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0Mzg5YTEyOTY5ZTU3NDk1YjJmNjBjMDdmNjBiNGZjYzExYTBkZjY0NjljODI1ZmNiYzMxYmFjMTg2ZWM5NjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyZDE4M2NjOWM4YjcxMDQwMjcwODIwZGZjYmJkZjExNWEyZmRlZTYxZjhmMWEwYzE2NWJhOGEzNzQ4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdlY2FjMmJhYjJhZjRjYzhmNjBmMWJlMjZhNDMxMjQyZGNmMjVlODI3ODdiMWI1MmJlYmM0M2FiMDc0OGQ1YzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhhMmEyOTMwZWM0YTg4MDFhMjA5MDhhNDQ3YjY4ZDZmMzAyM2JiYTc4MTcxZDc1NzIwM2EyZmFiYjAxZWM1YWMifQ"
         }
       ]
     },
     {
       "id": "claim_e35c5e733fd74d12a9a7c1d31d36bf8d",
-      "statement": "主进程选择内置或外部 CLI；替换 ACP 连接时可按相同 Agent 标识或命令指纹找到之前保存的会话 ID。",
+      "statement": "主进程选择内置 Pi（--acp-builtin）或外部 CLI；替换 ACP 连接时可按 BUILTIN_AGENT_ID 或外部命令 SHA-256 指纹恢复之前保存的会话 ID。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L447-L535",
-          "version": "repo-lines-v1:sha256:387c35c63af9dffbbac218373b970c98238e31f3aaf3bbfa34162d8c60ecc08c:eyJzZWxlY3RlZExpbmVDb3VudCI6ODksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4OTNmNDBlMzc4MWViODk2YzgyZDA0NmEwODA2N2ExMWUzNWNkZjJmMWRmYWYyNmZlYTkwYjhkYjY2NzY0MTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmNzViZTE0OGQ1N2VjMjlkMTMzZjNjZWM0Y2RlMjQ1YmFiYzU0NzNlZmY1YmNkN2JhOTMzNjFhZWM3ZmZhODUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQxYWY1MGFhOTVhNTZiNjAxZDFlYjJjNTVmODMxMWZlYmI2NDVmY2RiYTlkMmNjNDAwMDNkZDQyYjA2YzViNDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzYWFkMThlNDlhNGRkNmNmYTIxMGU1NjBhMjcxMDUyZDBjZTZmNTIyZTkwZTY1NmJlNzA3OWZhYzgxOGVmNjYifQ"
+          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L480-L595",
+          "version": "repo-lines-v1:sha256:c4855ba1323b71ec7320d4b0355c0a12c01cb6df1456233bffa9f320ff7e505a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTE2LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJjMmNkODhjMDdmYzkxMWQ2ZWZhMTMxYTg5NzYwMWIyYTc5YTA3OTczN2FmNjZlMWMzYjAwYjQ1ZTQxNzg4YjcwIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJhOTMzZDVkOGMxZGQwZWVlMGM2Yzk1YjI5N2Q3Yjg2NzY5NjM2NmI0NzU3MmVkMmE2YjgyNTFlZWE3NzFhYTlmIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI1MWUzNzI1ZGEwMDJiNDZlZDhiNGRlODgwMDNhZDk3MTBkY2FmMThkNTdjNDcwMWRjM2JlZmYwYjJjNWNiMTNmIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI1MWUzNzI1ZGEwMDJiNDZlZDhiNGRlODgwMDNhZDk3MTBkY2FmMThkNTdjNDcwMWRjM2JlZmYwYjJjNWNiMTNmIn0"
         },
         {
-          "resource": "repo://apps/desktop/src/main/ai/aiConfigService.ts#L495-L541",
-          "version": "repo-lines-v1:sha256:d0b422e621dba7de9c7d4cbe1ec478a76f9eda99e1428df320b4b5daf5f75830:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUyNDIwZDI2NjE0NWIzZDU1YTdlMTIwNDdmM2MzMTgzNTE2NGQ4YTM4MzEzNzcyMDQ4MWQ4Mjg3YWM2ZGM4NzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVlMTJiNjExODk0M2UzMGMwMDY4MzNlNzgxNjMwYTUzYjMyZjQxN2VmNWY5Nzk1YzNmMTJmMzMwODAyNGM1ZDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEwYzFjM2NlNjA5NzFlYmMxMmI4OWVmYzU3MGZlZjEyYTk4Yzg0MzUwMzdlMTNkM2E1MjRjNGIwM2U4MWIzNWMifQ"
+          "resource": "repo://apps/desktop/src/main/ai/aiConfigService.ts#L495-L550",
+          "version": "repo-lines-v1:sha256:cff01f793bfb589223caac44e68ebf08dc4d81d7fe017981ea0b655ed36648e6:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0ZTI5MzI4ZjMzYTQ0Y2Q0MTI1NTBiYTBiMmVmOGU5NTgxMTQxMTFkZjIxNGU1NTk0YzEwN2VlYWMwZDNlOGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg5ZmEwM2E1ODFlOTBlODBjMjRiNmMxMmFkN2EwZTViYzc5Njc5OGE1OGYyNzI2YTkyMWMzYjY2NzlkZTdlNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJjZmVjZGRmNmQ5NTJjMDhhZmRkOGYwYzJmZDE4ZTQzYWRhOThhM2M4M2MyN2FlZDVkY2VkMjM0ZTk4ZjU0M2EifQ"
         }
       ]
     },
@@ -217,48 +221,66 @@
       "statement": "当前助手在建模或导入时把受影响步骤的中文旁白写进 narration，并随本轮模型改动进入同一份画布审阅。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L598-L617",
-          "version": "repo-lines-v1:sha256:03690f4e75fc7a0d3fcb106447d999775c3560f9d424d647a5450d14ea9b07c7:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMzZGQ0YWU3OGY4YmRlNzgzMDQyNjk2ZDExMzI1NThhZmFkMDI0MDFkNjZjY2M0MjExNTYwYmEyMTBmMTgzZGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImExZmNiYmRlNTQ5MjNkOWUxZjk1OTZmZGNiNTkxZjg5MWU0ZjczODhjNmU4NDNmMjFmMTdjZTFiMTBhMDUwMDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI2NDllOTEzZWZkMDE3OTdmMzJmOGEzNWRjMThlZjM1ZGQ3ZTkxZTQ3ZGE0OGI1M2I4OWNiN2UyMDhmMGI5YTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNiOTA0NTgyOTI1MTMwNjRlMzNmNWVmMTM0NDU5ZjBlNzA0MzY5ZjE3MDExYTIzY2ZmZWY3YWQ0ZWUwYzE4NzMifQ"
+          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L670-L690",
+          "version": "repo-lines-v1:sha256:70a9879513f7a66fe75a5e12c7092aface764af094a1886840db4343ac0cccdf:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2ODdkNDZkYzM2ZGFiMzIzZjJlOWQ2ODQ2Yjk2Y2YxYTk4MmRjMGY4YzQyODFjZmE1NWM5NTY0ZmY2ODc1OWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJhNWQzNDg4YjZkOWE4OGE3YjNkZTg1YTMyZTg1OWEzYWUzZmM2NDQzYWY5MTY4ODJkYjdiZDYzMjAwYjRmMGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQwNmI1ZjMxNmVlMTY0OTViODVhY2NiYjQzNGE2NTAzZDljMGIwODBmMzdmOTNiOGU4YTdiYmY4YWJmOTFkMTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZkOTIyNTBiMTUzYWVmMWRmZjYxYTA1MmU1NjM0MDQ0NjlkNjE5NDkxYmJmNmI0ZjYwZTY3YzhkZGM0MjIxMDYifQ"
         },
         {
-          "resource": "repo://apps/desktop/src/renderer/screens/EditorModeling.integration.spec.tsx#L144-L199",
-          "version": "repo-lines-v1:sha256:1fed97e233b166854790ea15fa0c212b453e380ce2f799456d3f76d25e077ae6:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1ZWYwMWJjMDhkYmMzYjYzZTRlNzVlYTNkMjZhNWI5NDE4OTE4NzdlMjdhZDg5MTMyOWM4NDExZDdkOGRjNGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1NjU5ZGM0ZjAzMzNkMWY1ODQ3ZTU2YzI1ZWIwNzRlZDljZDEzY2EwNmY3MTdhNmZkOGRkMjVhNTNiNzA4ZjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgyMjNhODVjOTBiMmRmODI1NDRmZjg0ZWYwNDdlYTBiNmIxZTJkN2I3NGFiZTE4ZmY2MTM5Njk2NGVmN2U1YTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE5MDNiODBlNjA0NjM3NmI4MDNjNjA2NmUwOWFjYWFmN2VkMjFkMzk0OWM2MDMxMWRhODg2ZTAyYjgyNTA3OGEifQ"
+          "resource": "repo://apps/desktop/src/renderer/screens/EditorModeling.integration.spec.tsx#L189-L245",
+          "version": "repo-lines-v1:sha256:0b938e2e1e27f5edd752819fe50ef4ac4affbc3c5881ab11a1a459469172a967:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwNTA2MDAyNmU2MDdiNjIxZTFiOWQ2OWU4NGRmY2M5YmIwMjMzNzhmYjFjNzkzNjA5NGI0NWMyZDIyOTc4OGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2NzdkMmYwMzFlOThiNWU5MTFjNWFkNGZiOWIyMTg2YTkzMjUyMmU4ZjQ2ZWU0MGJhYmZhZTNkYTAwZmMxMjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc4MDBmYWI3YmVmYmUyOTUxYTZhMDNhYjUwMGQ3YmEzZmEwMmUxMzNmNTUxNWJmMDIzOTNkZWRmMTA3YWFlYzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMzYzBjOTUzMjU0ZDM2NDlmMGYwN2FmMTExZGEzMDA2YmI4NjVkMmJiMjljMmIxYWE3MjEwNGI4ZGYyNmRlMWEifQ"
         },
         {
-          "resource": "repo://apps/desktop/src/renderer/screens/editor/useEditorModeling.ts#L39-L47",
-          "version": "repo-lines-v1:sha256:23275b78ed9868dee32c2f7e985b192599f988d8e05745ccd6c220bd9d32c1c4:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmNmZTIyNzhiNTBjYTM0OTcyMjk5MDgyNDBmMGU5YThhMTU0YmUwZDQ2NjM1NGM3OGMwMTRhODg2MTMxYjc4NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjAyMDJlYmViYjMzN2I1ZWUzZDQ0YmZhOTQzMjk1ZWJmMTE0Y2JlNmI0NTcxMDU0OThhZTI4Y2FlNWZjYTY1MSJ9"
+          "resource": "repo://apps/desktop/src/renderer/screens/editor/useEditorModeling.ts#L40-L50",
+          "version": "repo-lines-v1:sha256:8dcf2ea10e91206beee01b47517447e08a410af559b86b6c98b66a2cbeecc2b4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI1ZGEwNjMxYzZjNGM5MzYwZjA2YmI2YzcwNTE4ZmE3YjYyYWY0OTAxMDYxN2I0MjU4OGZkZWEzZGFjZDQ3YzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg5MjE4Y2ZiN2RlZjYzODgxNjk5MzVkMmQyOWE2ZWRlYzEzNDkzN2M3NzZjNjMyZGU5MGQ2YzA5YmYwYmRmMzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBjMWVjYjdjZjU5NTEwMDQxNjQ4MTM5ZjA2NTJhYzBlYTQ0NTljNmIwOWNiMjkxN2FmZjkyYzc0Mjg0ZDU5NjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdiOTBiZDM5NjI2MTI0OTFlYzk4NTdhYzAxOGU0YWYxMTI5Mzk3ZTk0ODA4MjA0NjkwOGU1NDBiMTc2MDYzNjQifQ"
         },
         {
-          "resource": "repo://libs/evidence-agent/src/prompts/modeling.ts",
-          "version": "repo-file-v1:sha256:e6e13b40686e6883c451335ccff9708b6a95d4ab58867f92d42faa9e55c217cc"
+          "resource": "repo://libs/evidence-agent/src/prompts/modeling.ts#L5-L5",
+          "version": "repo-lines-v1:sha256:3e28bdd712aa00799a8b26752ae05de55eed3d80f2b2d36d42537ad6efc2ee90:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2UyOGJkZDcxMmFhMDA3OTlhOGIyNjc1MmFlMDVkZTU1ZWVkM2Q4MGYyYjJkMzZkNDI1MzdhZDZlZmMyZWU5MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2UyOGJkZDcxMmFhMDA3OTlhOGIyNjc1MmFlMDVkZTU1ZWVkM2Q4MGYyYjJkMzZkNDI1MzdhZDZlZmMyZWU5MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDNkMzA4YTBmM2U1YzdhMGUwNWNhNzIxMzkxNWY1ZTliZmQ1OWUyMWE3YWEzMjkxYTk1ZDg4MGVjZjhkYjNkZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWY0MDNmZmFjYjA5MjUwOTkyOTEyYjMzNjEzODgxMDQ3NDI1MTM0NTRiZDAwYTA5ZDlmZjhiMGQ0ZWJiM2FiNCJ9"
         },
         {
-          "resource": "repo://libs/evidence-agent/src/prompts/workflow.ts",
-          "version": "repo-file-v1:sha256:3ce262668ae9dd86c40638fb38e763396a97329abe155805a4a5ca0476f26c53"
+          "resource": "repo://libs/evidence-agent/src/prompts/workflow.ts#L45-L46",
+          "version": "repo-lines-v1:sha256:201bda3f3029eb823376189bc8f6cc5730a650c1a6d36142e363ded7e3c92940:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzQ1OGZjYmNlMzBhZDdiMDkxMTZhMmE0ZWNkOWZmMWM4NTVhZTgzZTU5ZmUyNTQ5M2RmYzNmNjZjMGMwMzcyOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmQyYjgwZTQyZmNhMDdlZGIwMDhkZDUwMDJkZWEwZDA3MjNhNGUzMDRlYWQ3MTY5MWRkMjczMzgzOWZhMjI5YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzYxNTkyYjhiZGNiYTc1M2NlMTcyZTQxMmIzNmFhOGE0NGI1ZDYxOTdmZmUwOWYyYTgzMmMwNjkyMDFlYTgyYSJ9"
         }
       ]
     },
     {
       "id": "claim_15f860e2fc724017afd1f5333e486598",
-      "statement": "What-If 记录违约分支时，宿主固定分叉故事和步骤，把助手提交的 narration 保存在分支首步，并随事务撤销。",
+      "statement": "What-If 记录违约分支时，宿主固定分叉故事和步骤，把助手提交的 narration 与首步字段保存在分支首步，并随事务撤销。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/agentRuntime.spec.ts#L317-L405",
-          "version": "repo-lines-v1:sha256:ac95cef7f4e22a7ed651adeb9101a5fc32154a530bbd971fe40257da1e76001a:eyJzZWxlY3RlZExpbmVDb3VudCI6ODksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjMjM2OTBhNjNjMzI4ZDYyMDQyMzEyMTRlMTY2ODVjOTAzM2QzZGFhNGZlMmFlMGRkMjM4ODk5NTk5YTQwNjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhM2U0NmY5NDI3NmI2ZjZmNGVkMWYwMmFmNzhiZWY2YTJlZTFjNDM5ZGQ1NTg0Yjk3Mzk0ODMxMzIxNGQyYjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFmNGQ1NTYwYjNkZDY0OThhMjhhNmYwZmY3YzFjNWRhNjIyNWU3OGRlZTZkN2ExNDRlOTE2MWQ5ZTlkYWU4NTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY2ZjViNDBiMTU4NDU3ZDE3ODY0ZjIxNzkwNzg2ZGQ1YTJlY2RiNjRiNjZhNjUxZjc4OGQ0ZTI1Y2QzMzAzZDIifQ"
+          "resource": "repo://apps/desktop/src/main/agentRuntime.spec.ts#L409-L530",
+          "version": "repo-lines-v1:sha256:80105eaac34af8054c704e9593665184527a7296770dbabaf00ecce1832735c8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIyLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI5NWVmMDFiYzA4ZGJjM2I2M2U0ZTc1ZWEzZDI2YTViOTQxODkxODc3ZTI3YWQ4OTEzMjljODQxMWQ3ZDhkYzRkIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIyNzY1ZjU3ZGNhMjg0MWRhMzM5NmI5Mjk3ZGNiNjkyYjk0MmFhYWE5ODBlYTU4ODcwYzc2NTcwNTAzZjUxN2M4IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MSwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJmNmY1YjQwYjE1ODQ1N2QxNzg2NGYyMTc5MDc4NmRkNWEyZWNkYjY0YjY2YTY1MWY3ODhkNGUyNWNkMzMwM2QyIn0"
         },
         {
-          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L190-L215",
-          "version": "repo-lines-v1:sha256:b10457a516bb073ef336bedbc40057d0fd8c7e2f07a790ccdddc54c46fefcb49:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE0MDM2ZmQwMTJlZWNjMzFkM2Y2YjVkNDhiMmE5NzIwYTg3NGY0ODJjMzUxOTVhZDExMjI4YTIwZGU0OWU1ODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJhMDAzYTZkYzg1Yzc4ZTkzZThlMWQ2ZmFiZjU0ZTdhM2UyNjU0YWIwZTRjYmE3NmYyNmRkNTNiMGQzZjMzOGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVjNDBmNzkzMTNhY2IwZDkwNjE1MDFhYmNlYzMzODBjOGRkZTdhNjRmOTc3Y2VmMzZmMzUxZTgwMzQ0MmY0MWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMxZTc1ZTU1MjMxMWFlYWMyNjUwODEyOWUyM2ZkYTIyZTYwYzJkM2Y0Y2VmMDZkODBmYTNhZGI3ODgxMjI0YmYifQ"
+          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L222-L259",
+          "version": "repo-lines-v1:sha256:f8982b29ab543c0972008430f3e8eb1c947ead7fc56bea4c3d0d2334b4ecbc9a:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyZDM3NTIwNWU1YWY5YmJkM2Y5MDhjNjIwMTRkYWEzMDc3MDc2OGY1OTczYTg1YTkzMDhiYmFiYjkzNzA2NzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyYzUyNjk5ZDIxMzBmNzg5ODg2NmI4YjNiMTMwYmUzOTlhMTQ1MmMzYTNiODc3OTVlMDI3NWZhNGYxNThjY2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJkM2UwZWI2NTJkM2E4Y2ExYjA3ZTg4Yzg5OTA3M2EyYjdjM2EzMzc2OTQ3NDVkYThlZjM5Mjc2YzY4OGI3OTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkxYzEyZGM4MmMzZWViZjVlMDA0ZmQzNjNkNTc5OTlkOThlOGRiNTJiN2JlNmNjOTk3MWUwMDg1NGMxZGRkYmMifQ"
         },
         {
-          "resource": "repo://libs/evidence-model-core/src/mutations/evidenceGrowth.ts#L342-L372",
-          "version": "repo-lines-v1:sha256:373dec13cfdd4b320040fc0f497bc541be0126287609631c48fabdc957be78ff:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzZTEwMjdjMzVlNDI4ZTdhNWVlM2E2Mjc0M2FmYmYxYTIzNDc2ZDk5YjhmYzgwMzhkODM1OTZkZTY5MDI1MjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyZDExY2FmNDNlOTdlZjM2OWU2YmVlZDFhMjY4YmQwNTgzOGYyOWI5ZGQyNTRiZjY5YmE2NDg4NDE0NzIzNGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBmYzk2NGQ0MGM3ZTYxZDZmMmIyODRiYmUyYzRhY2U3OTJiZDI2MmJjN2IyMjE2ZWY1NjkyMWM5MGFmMGFkMTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU3N2IxZjEyYjhiODg0OTY5OWRjN2QwZTRjZjliZmY4ZmQ0YjlhNzc3ODczYWMzZDVkMTBlMTNiYjg5MzA3MTAifQ"
+          "resource": "repo://libs/evidence-model-core/src/mutations/evidenceGrowth.ts#L325-L404",
+          "version": "repo-lines-v1:sha256:9ecda291bb2d9d4b700e4ac10c49c766d6cebb5a280a49e7616b6f2ef17b46ce:eyJzZWxlY3RlZExpbmVDb3VudCI6ODAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU3YzI4ZDFlMzMyMWIxZmI4MzQ3MGMwZDMxYTk4ZGQxZGU0MjA4Y2U4MjlkZGJiZDkzYjA4YWI0MDc5MGFhNjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyOTlmZjQyMjdjYjJiNDBmZjE4MzczYjRmZWZlMzc5NDgwMmE3ZmYxOGQzODQ1ZDY1NDg4ZGU1NDJjNjQ2Y2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE1NTc2MDhjM2EyMWNkYzU3ZjkwMTBlZGZkODU5MDliOWE0OTUwMDAwNWE2MWIyZGM1ZTk5ODMzMDRjYmNjYTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUxOTljNGM0NjE0ZjQ5MWYyY2UzM2Q0YzUzZDg4OGQ2YzBkMWM5NGUzMWQ5MmUxNTkwYjg4NmIwNGZhZjY0NjgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_877b14f043c84fd59df35b7a222ac84d",
+      "statement": "What-If 探问将确认拒签路由为 fork_story(kind: 'negative') 负向分支故事，并将预期拒绝与 verdict.attempts 写入步骤和旁白，区别于 record_breach_outcome 的补偿/救济分支。",
+      "evidence": [
+        {
+          "resource": "repo://libs/evidence-agent/src/prompts/workflow.ts#L34-L37",
+          "version": "repo-lines-v1:sha256:d3af8503f35573a0701e7c1dcb433826b4496caae60d91f2a620eb6bbb1b7e04:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmYwZTQ3MTY0NzcyODVhMWNkMWQ5OWY4NDc1MTg1NDM3M2FjNDJmODE5MDgzODZhZWYzMmFkN2RjNDA4YjkyNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDY1ZjJiMGVmMDA5MDEyZGMwOGI2YmZmMDRjNzQwY2YzYjNjY2ZiYmQ2NzlmYTljMzI1MDc2N2M0ZDkzNDExYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTBjM2MzMGJjYzk2N2FhNDczMDYxZTg5NDhlNjlkZDFmYjE1MzQyMzM5N2JmNDA2Yzk4Yjc2OTc5NDJjYWJhYiJ9"
+        },
+        {
+          "resource": "repo://libs/evidence-agent/src/story/whatIfFocusContext.ts#L23-L90",
+          "version": "repo-lines-v1:sha256:38fd59bfe1d92cac31bf6f6011638d48891baf1f8357b10ffa579a8d4eb8df1a:eyJzZWxlY3RlZExpbmVDb3VudCI6NjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxNjFmYWQwNzBmNGZlNjRhZDFhM2Y4YjZjMTljN2Q2YzVlNTQzOTk4ZTNjZWNlMDFlYTdjOGY5NDI4N2U0YjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1NWE3YjE3NWRhMTQzMWI2OTFjODYxNWUwZjY0ZmJiN2ZkNGNjYjg1YmRjOTJlY2NmMTZlY2ZjZTZkNjcyZGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY2MjFkMTRkNzViODgyNzkwNTAyM2RkNzMzNWNmMjJmN2FkNTE2ZWEwMzIzNGE2N2RkNzFhNGU4Mzk2OWU1NGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5NjUwOTdmNzAwOGJkOWYxMWUzZmNmMmU1YTE5ZThmOGFkMWZlOGY1ZmU4NTI4OTM5YzViYWM3ZjljZWE3NTYifQ"
+        },
+        {
+          "resource": "repo://libs/evidence-mcp/src/server/toolset.ts#L429-L429",
+          "version": "repo-lines-v1:sha256:18c99e1f53c685e737b61d2b991b4571c7b7f27f4442f37d12ab6a04bc696def:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMThjOTllMWY1M2M2ODVlNzM3YjYxZDJiOTkxYjQ1NzFjN2I3ZjI3ZjQ0NDJmMzdkMTJhYjZhMDRiYzY5NmRlZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMThjOTllMWY1M2M2ODVlNzM3YjYxZDJiOTkxYjQ1NzFjN2I3ZjI3ZjQ0NDJmMzdkMTJhYjZhMDRiYzY5NmRlZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWIyMmNhNmQ4NzE1MzA5YWMwZmYyMDliNDMwNGI3MmM4MTE1YWE3ODE4MjZjZjJlNGY5NWE1YjExMWNjNWQwZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-03T04:06:32.267Z"
+    "at": "2026-12-06T09:02:30.306Z"
   }
 }

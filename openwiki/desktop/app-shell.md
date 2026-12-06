@@ -1,11 +1,11 @@
 ---
 type: architecture
 title: 桌面宿主与项目生命周期
-description: Electron 窗口和 preload、项目持久化、冲突检测、一次性导入提示，以及 ACP/MCP/交付服务的组合边界。
-tags: [desktop, electron, ipc, preload, project-store, windows]
+description: Electron 窗口管理、preload 七大 typed API 命名空间、项目持久化与冲突检测、统一工作区设置 IPC、本地交付流水线及无头子进程边界。
+tags: [desktop, electron, ipc, preload, settings, project-store, windows]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T14:37:16.944Z
+    at: 2026-12-06T09:02:30.306Z
 sources:
   - id: openwiki-source-f85ce0e3a462797434d822a8
     resource: repo://apps/desktop/src/main/agentIpcHandlers.ts
@@ -15,10 +15,14 @@ sources:
     resource: repo://apps/desktop/src/main/ai/aiConfigIpc.ts
   - id: openwiki-source-bac6e4737fa193d3a8a82a82
     resource: repo://apps/desktop/src/main/ai/aiConfigService.ts
+  - id: openwiki-source-ee9493763161e9c7bd4710a4
+    resource: repo://apps/desktop/src/main/appPreferences.ts
   - id: openwiki-source-8a985fe113b4313884662500
     resource: repo://apps/desktop/src/main/artifactPipeline.ts
   - id: openwiki-source-c8d6c908e749a45544b1e625
     resource: repo://apps/desktop/src/main/deliveryIpc.ts
+  - id: openwiki-source-bb96f2b9f3f707720d566e02
+    resource: repo://apps/desktop/src/main/headless.ts
   - id: openwiki-source-116417bc4058f5af8fe23abc
     resource: repo://apps/desktop/src/main/livePersistence.ts
   - id: openwiki-source-5d33672c45ec58cd29dce507
@@ -31,6 +35,8 @@ sources:
     resource: repo://apps/desktop/src/main/projectIpc.ts
   - id: openwiki-source-7d6301f8bedb09df7ce20329
     resource: repo://apps/desktop/src/main/projectStore.ts
+  - id: openwiki-source-c61f941f447e2e736df88948
+    resource: repo://apps/desktop/src/main/settingsIpc.ts
   - id: openwiki-source-96631daa0b2c8e332a97ecb3
     resource: repo://apps/desktop/src/main/windows.ts
   - id: openwiki-source-e7883d7e0923e51ae8b6bf50
@@ -59,53 +65,53 @@ sources:
     resource: repo://libs/evidence-model-io/src/adapters/diskAdapter.ts
   - id: openwiki-source-e399a918ad3d695b7f506627
     resource: repo://libs/evidence-model-io/src/workspace.ts
-generated: { by: "pi", at: "2026-12-02T14:37:16.944Z" }
+generated: { by: "pi", at: "2026-12-06T09:02:30.306Z" }
 ---
 
 # 桌面宿主与项目生命周期
 
-apps/desktop 是 Electron 可视化宿主（另有 apps/cli 终端应用）。main 持文件系统/进程资源，renderer 持 ModelSession；contextIsolation=true、nodeIntegration=false，preload 仅通过 contextBridge 暴露 typed evidenceAPI，不泄漏 fs/ipcRenderer。
+`apps/desktop` 是 Electron 可视化宿主（`apps/cli` 与 `apps/docs` 为同仓库独立应用）。主进程管理文件系统、子进程与原生工具，渲染进程持有 `ModelSession`；窗口启用 `contextIsolation: true`、`nodeIntegration: false`，`preload/index.ts` 仅经 `contextBridge` 暴露 `window.evidenceAPI` 而不泄露 `fs` 或 `ipcRenderer`。
 
-## 启动与窗口
+## 启动、无头子进程与窗口路由
 
-ready 后创建 recent-projects.json store，注册 Agent、项目、story、AI、delivery IPC，再同步 MCP client config、启动本地 bridge、成功后注册 MCP IPC，最后开 dashboard。配置同步失败降级空列表，bridge 启动失败写 stderr 并继续；will-quit 释放 Agent/bridge。macOS 使用 light theme、activate 在无窗口时重开 dashboard，其他平台 window-all-closed 退出。
+`main.ts` 就绪后创建 `recent-projects.json` 存储、`appPreferences` 与 `AiConfigService`，按序注册 `agent`、`project`、`story`、`aiConfig`、`delivery` 与 `settings` IPC；随后同步 Cursor/Claude Desktop 的 MCP 客户端配置并启动本地 socket 桥（配置失败降级为空列表，桥失败写入 stderr 但不阻塞窗口打开），最后打开 Dashboard。应用 `will-quit` 时清理 AI 配置、Story、Agent 与 MCP 桥；`before-quit` 会等待 `livePersistence` 与 `artifactPipeline` 排空。
 
-同一 binary 带 --mcp-stdio 则不打开窗口、不读 store、不注册客户端，仅连接已运行 desktop socket；失败写 stderr/退出1。
+无头模式逻辑已收敛至独立入口 `apps/desktop/src/main/headless.ts`：当桌面二进制以 `ELECTRON_RUN_AS_NODE=1` 拉起并传入 `[headlessEntry, '--mcp-stdio']` 或 `[headlessEntry, '--acp-builtin']` 时，仅连接本地 MCP socket 桥或启动内置 Pi ACP 子进程，不打开 Electron 窗口、不读取项目存储，也不注册 MCP 客户端。
 
-Dashboard 1024×680（min900×600），editor1440×900（min1180×760），无框隐藏标题栏。Map 以 rootPath 去重 editor，重复打开 focus，closed 只清自己条目；MCP 取 Map 首窗而非 focus 顺序。hash routing 支持 dev URL 与 packaged file：#/editor?rootPath=encoded，其余回 dashboard，缺 root 明确错误。
+窗口策略：Dashboard 默认 `1024×680`（最小 `900×600`），Editor 默认 `1440×900`（最小 `1180×760`），采用无框隐藏标题栏。`windows.ts` 以 `realpath` 解析后的 `rootPath` 为键去重编辑窗口，重复打开时聚焦原窗口，并在导入场景下通过 `WeakMap` 为新窗口保留一次性 `initialPrompt`；无令牌 MCP 请求使用 `listEditorWindows()` 首个窗口。Hash 路由支持开发服务与打包协议 `evidence://app/index.html#/editor?rootPath=...`。
 
-Dashboard mount 同时读 recents/templates，模板数量来自真实构造；open 后更新 recent 再 openEditorWindow。精选模板卡包括 procurement 和 blank。创建对话框选择工作区目录；create 后开 editor。导入先按同一 projects API 建空白工作区，然后把原文交给画布的 AI 草稿。
+## Preload 合同（7 个命名空间）
 
-## Preload 合同
+`window.evidenceAPI` 按 `desktop-contracts` 划分为 `aiConfig`、`settings`、`projects`、`story`、`agent`、`mcp`、`system` 七组（`apps/desktop/src/preload/index.ts`）：
 
-EvidenceDesktopApi 分 projects、agent、mcp、story、aiConfig、system。projects 包含工作区读写队列、持久化与产物状态，以及只读 API 预览；agent 负责会话、实时镜像、sensors、选区和已提交补丁事务；mcp 负责状态/request/response/capture-mode。
+- `settings` 统一提供工作区配置（`.evidence/config.json`）、可选 `deployment.overlay.json` 读写与本机应用偏好（`canvasLens`、`autoUpdate`、`theme`）及变更订阅。
+- `projects` 包含工作区目录/模板读取与创建、防抖持久化队列与产物流水线状态订阅，以及只读交付预览（`deliveryLivePreview` / `updateDeliverySelection`）。
+- `agent`、`story`、`aiConfig`、`mcp` 分别承担 ACP 会话、Story 投影加载、模型配置及本地桥状态。
 
-请求多为 invoke，订阅均返回 unsubscribe；mcp.respond 用单向 send 回答 main 发起请求。Agent 事务由 main 单向发布，也随 prompt 返回。channel 与 DTO 由 desktop-contracts 统一；features 通过参数取得窄 API port，只有 app shell 读取 window.evidenceAPI。renderer tests 注入 evidenceAPI 假实现，不启动 Electron。
+调用均通过 `ipcRenderer.invoke` 或返回取消函数的事件监听；`mcp.respond` 使用单向 `send` 回复主进程请求。特性模块通过窄接口接收端口，仅 App Shell 直接读取 `window.evidenceAPI`。
 
-## 工作区与持久化
+## 工作区持久化、设置事务与外部冲突
 
-ProjectStore 每次打开从磁盘读取工作区的 `.evidence/model/`，不缓存领域文档。显式初始化以独占方式创建 `.evidence/`，已有同名入口时拒绝覆盖。最近项目单独保存，最多 20 条，按根去重并以临时文件与 rename 更新，无法读取时视为空列表。
+`ProjectStore` 打开工作区时每次从磁盘读取 `.evidence/model/` 而不缓存模型文档；创建工作区时以独占方式写入 `.evidence/` 与托管工作流，拒绝覆盖既有入口。最近项目列表单独保存在 `userData`，最多保留 20 条并以临时文件原子替换。
 
-编辑器状态先更新，主进程按工作区所有者和持久化 ID 接收修订，防抖 400 ms，串行写入；等待时只保留最新快照。ProjectStore 写前比较来源摘要，对无变化的字节不重写，写后复查摘要。外部更改引发冲突而不是被覆盖；用户可显式重新加载。准备关窗时尝试完成待写修订，不由 renderer 的卸载取消。
+编辑变更由 `livePersistence` 在主进程按工作区所有者与 `persistenceId` 接收，经 400ms 防抖后串行写入磁盘（等待期间最多保留一份最新待写快照）；`ProjectStore.write` 在写前比对源摘要、跳过无变化的字节并将写后摘要发回确认，关闭窗口时 `before-quit` 等待待写队列排空。Chokidar 通过 `watchModelSource` 监控真实模型树与清单，主进程重新计算 `fingerprint` 以忽略自身写入；若发现磁盘已被外部编辑修改，则标记外部冲突并阻止覆盖待审改动，直到用户显式重新加载。
 
-Chokidar 从现存祖先监控真实路径，只接收 manifest 与受管理的模型树（含 stories）；等待稳定写入并去抖后合批。打开与重载为编辑窗口创建或更换 watcher，关闭后清理。主进程对收到的事件重新计算摘要，忽略自身写入；不匹配时发布持久化冲突并使故事缓存失效。
+`settingsIpc`（`apps/desktop/src/main/settingsIpc.ts`）对同一个工作区根路径串行执行设置更新：通过 `ownsProject` 校验窗口权限，先校验 `expectedRevision` 防并发覆盖，若启用部署单元切分则同时验证 `deploymentOverlay`；写入 `config.json` 失败时会自动回滚此前新建或修改的 `deployment.overlay.json`，成功后再触发 `artifactPipeline` 重新投影；本机 `appPreferences` 则按序列写入 `userData/preferences.json` 并广播 `appPreferencesChanged` 到所有窗口。
 
 ## 主进程服务边界
 
-原生 story IPC 支持故事与 what-if，AI 依赖由 main 的统一 AiConfigService 注入。配置可通过 AI badge、Cmd/Ctrl+, 或命令面板打开。内置模型使用 Pi 配置；交互式 Agent 亦可选择外部 ACP CLI。renderer 仅接收公共状态，可测试连接或编辑配置；配置变更重置 Agent 连接与故事模型。
-
-交付 IPC 只读分析显式编辑修订；主进程从确认的磁盘版本生成 API 草稿、HTTP 验收产物和传感器结果，任务过期时不能发布到当前界面。
-
-资料导入原文以一次性 initialPrompt 交给新 editor；不是主进程独立的草稿编译 IPC。
-
-Agent runtime 按规范化 root 绑定唯一 editor owner，关窗释放。补丁在 main 原子提交，再由 renderer 按 revision 重放；不再等待 renderer 确认。普通 MCP 使用首个编辑器，令牌绑定的 ACP 调用选择自己的窗口；status 推送所有窗口并可拉取，见专页。
+- **AI 配置**：`AiConfigService` 在主进程保管凭据、内置 Pi 模型配置与外部 ACP CLI 启动参数；配置变更会触发 `agentIpc.resetModels()` 重置活跃会话。
+- **实时预览与产物流水线**：`deliveryIpc` 对编辑会话执行只读即时预览；`artifactPipeline` 仅基于通过源摘要复核的最新已保存磁盘修订按工作区单泳道异步生成草稿、发布切片（受配置控制）、Acceptance 与 `SensorReport`，旧任务结果过期不覆盖新提交。
+- **资料导入与 MCP**：资料导入先经 `projects.create` 建立空白工作区，再把原文作为一次性 `initialPrompt` 随新编辑窗口打开后交由画布 Agent 草拟；`agentIpcHandlers` 按规范化 `rootPath` 绑定唯一编辑窗口，MCP 写入直接在主进程校验并广播 `PatchTransaction` 给 renderer 重放。
 
 ## 验证入口
 
-projectStore 和 projectIpc specs 保护初始化、磁盘冲突和工作区所有权；modelWatcher specs 保护树的原子写、合批和关闭；livePersistence 和 artifactPipeline specs 验证排队与产物版本。App tests 保护 hash；delivery/story/AI IPC specs 通过注入 dialog/service 保护生命周期与取消，integration specs 验证真实树往返。
+`projectStore.spec.ts`、`projectIpc.spec.ts`、`modelWatcher.spec.ts`、`livePersistence.spec.ts`、`artifactPipeline.spec.ts` 分别守护工作区创建、磁盘冲突、防抖串行持久化与产物流水线；`App.spec.tsx` 与各类 IPC specs（含 `appPreferences.spec.ts`）验证 Hash 路由、生命周期与并发守卫。
 
 ## 相关页面
 
 - [系统架构与依赖边界](../architecture/overview.md)
 - [渲染会话、布局与实时同步](./renderer-state.md)
 - [工作区、台账与交付](./workspace-surfaces.md)
+- [ACP Agent 与 Pi Harness](../agents/pi-harness.md)
+- [MCP 工具与桌面桥](../agents/mcp-integration.md)

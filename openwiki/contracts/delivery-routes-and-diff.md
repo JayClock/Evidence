@@ -1,11 +1,11 @@
 ---
 type: contract
 title: 交付路由、快照与契约差异
-description: 业务聚合根如何成为 URI、Context 如何成为服务，字段来源如何限制请求，以及固定 oasdiff 比较最终 OpenAPI、桌面实时预览和冻结导出的行为。
-tags: [delivery, topology, routing, openapi, field-origin, api-diff, breaking-changes, desktop]
+description: 业务聚合根如何成为公共 URI、Context 如何归属服务、五类字段来源与故事锁定如何约束契约与 Deployment Overlay，以及固定原生 oasdiff 如何检测破坏性变更。
+tags: [delivery, topology, routing, openapi, field-origin, deployment-overlay, api-diff, breaking-changes, desktop]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T14:10:14.441Z
+    at: 2026-12-06T09:02:30.306Z
 sources:
   - id: openwiki-source-19442573d926816973f7a35a
     resource: repo://apps/cli/src/commands/diff.ts
@@ -31,73 +31,80 @@ sources:
     resource: repo://libs/evidence-acceptance/src/diff/oasdiffRunner.ts
   - id: openwiki-source-c04eb3f2becdc2db18da73a3
     resource: repo://libs/evidence-agent-sensors/src/sensors/native/nativeApiSensor.ts
-  - id: openwiki-source-e945d84c4f7201722caecdad
-    resource: repo://libs/evidence-api/src/delivery/addressing.ts
-  - id: openwiki-source-53303a19d90a404248f1d663
-    resource: repo://libs/evidence-api/src/delivery/fieldOrigin.ts
-  - id: openwiki-source-f03cbc6b1d6e72ee81aab365
-    resource: repo://libs/evidence-api/src/delivery/files.ts
-  - id: openwiki-source-e2bfe2b62dac07a26ade079e
-    resource: repo://libs/evidence-api/src/delivery/modelDelivery.ts
-  - id: openwiki-source-cd086b179a9af7a48561ba25
-    resource: repo://libs/evidence-api/src/delivery/routes.ts
-  - id: openwiki-source-9e4629be8b18a94ae1ff1f90
-    resource: repo://libs/evidence-api/src/delivery/segments.ts
-  - id: openwiki-source-db628d3d14b8f1801370c287
-    resource: repo://libs/evidence-api/src/delivery/topology.ts
-generated: { by: "pi", at: "2026-12-02T14:10:14.441Z" }
+  - id: openwiki-source-c8b6a1aaa064c81359698781
+    resource: repo://libs/evidence-api/src/openapi/contractSchemas.ts
+  - id: openwiki-source-a1cb876bb1cdb4dfdf52638c
+    resource: repo://libs/evidence-api/src/projection/addressing.ts
+  - id: openwiki-source-1bcdd5bda2c60a0dc3de3aef
+    resource: repo://libs/evidence-api/src/projection/modelDelivery.ts
+  - id: openwiki-source-c2661f92a019ff62d0f18c05
+    resource: repo://libs/evidence-api/src/projection/routes.ts
+  - id: openwiki-source-dc15823e191e161bfe52be29
+    resource: repo://libs/evidence-api/src/projection/routeSelection.ts
+  - id: openwiki-source-1f508c4c8d9ab8a5fafa1fe3
+    resource: repo://libs/evidence-api/src/projection/storyBinding.ts
+  - id: openwiki-source-f99a8ad205e191b6e17d7c5b
+    resource: repo://libs/evidence-api/src/projection/topology.ts
+  - id: openwiki-source-b544fbcb9e126662d6aee84f
+    resource: repo://libs/evidence-api/src/publish/deploymentOverlay.ts
+  - id: openwiki-source-378e50cc85fe37547c74614c
+    resource: repo://libs/evidence-api/src/publish/releaseFiles.ts
+  - id: openwiki-source-64dc70c450b8ecc4be89fc77
+    resource: repo://libs/evidence-model-core/src/delivery/fieldOrigin.ts
+  - id: openwiki-source-c9821c991d213d7ece364ec9
+    resource: repo://libs/evidence-model-core/src/delivery/routeAddressing.ts
+  - id: openwiki-source-a4e65c96ec706bbc897c5f8c
+    resource: repo://libs/evidence-model-core/src/delivery/segments.ts
+  - id: openwiki-source-e8a639f5189ba0922f28dd2a
+    resource: repo://libs/evidence-model-core/src/delivery/storyRouteSelection.ts
+generated: { by: "pi", at: "2026-12-06T09:02:30.306Z" }
 ---
 
 # 交付路由、快照与契约差异
 
-路由/拓扑来自 `evidence-api/src/delivery`，比较来自 `evidence-acceptance/src/diff/compareContracts.ts`。不发明接口，也不以“重新投影”掩盖破坏性变化。`buildDelivery(document)` 与 loaded index+overlay 的 buildProjection 最终形成同一 draft snapshot。
+业务路由寻址、URL 分段与字段来源分类现归属于 `@evidence-poc/evidence-model-core`（`src/delivery/`），服务拓扑、故事路由绑定、选择过滤与发布归属于 `evidence-api`（`src/projection/` 与 `src/publish/`），而基于原生 `oasdiff` 的契约差异对比与基于发布契约的 `Schemathesis` fuzzing 归属于 `evidence-acceptance`。`buildDelivery(document)` 与 `buildProjection` 生成同一 `schemaVersion: '13.0'` 草稿快照。
 
-## Context、服务和跨边界
+## Context、服务与跨边界
 
-buildDeliveryTopology 每个 Context 一个 service，而非每表一个服务，避免把一组请求/确认拆成分布式事务。serviceId 用 context 的稳定 ID，公开 URI 从业务根开始。service 用 routePrefixes 和精确 routes 声明实际所有权，最终 overlay routes 参与重新计算。分类顺序是：回答其他 Context 的 evidence-role socket → capability；否则 pre_contract → channel、domain → domain、其余 fulfillment。
+`buildDeliveryTopology`（`libs/evidence-api/src/projection/topology.ts`）坚持每个业务 Context 一个逻辑服务（以 Context 稳定 ID 为标识），避免将一次协议内的请求/确认拆成分布式事务。服务通过 `routePrefixes` 与精确 `routes` 声明所有权，并随最终路由筛选或 overlay 重新计算。分类顺序为：为其他 Context 提供 `evidence-role` 插槽确认者为 `capability`，否则 `pre_contract` 为 `channel`、`domain` 为 `domain`、其余为 `fulfillment`。
 
-- channel 承载询价/报价，签约向 core 单向推进，不回写渠道。
-- fulfillment 持有合同履约账；domain 回答计算/检查，不持履约账。
-- capability 用独立合同支持支付/物流等可替换能力。
+- `channel` 承载高并发的合同前询报价，签约单向推进核心履约，不回写渠道状态。
+- `fulfillment` 持有独立履约账本，异常走补偿履约而非回滚。
+- `domain` 管理跨上下文共享的持久化主体与标的物。
+- `capability` 以确认凭证通过 `plays_role` 扮演外部能力插槽，产生 `supplies`/`consumes` 及 `capability`（`mode: 'async'`，不隐式声明 webhook）连边。
 
-跨 context 的 evidence plays_role 定义供应方 supplies、消费方 consumes 和 capability async link，确认在供应方自己的时钟形成回调。Domain 的规则依赖投影为 reads/reference，anchorRef 或凭证 references 关联领域资源产生 subject/reference；有实际签约路径时 channel 到签约服务产生 signs/sync。capability 的 async 表示独立产出，不声明 webhook。links 按 ID 去重排序，services 按 context 排序；替换能力提供方不应改变 core paths。
+Domain 规则或属性引用投影为 `reads` 连边，anchor 或凭证引用投影为 `subject` 连边，通道实际签约路径生成 `signs/sync` 边。所有链接按 ID 去重排序。
 
-OpenAPI 的 `x-evidence-services` 使用同一逻辑服务归属；拓扑不规定容器、网关或传输。
+## HTTP 寻址、角色与故事锁定
 
-## HTTP 寻址与角色
+`buildRouteAddresses` 与 `segments.ts` 从具名业务聚合根分配公共 URI（与 Context 名称或部署前缀解耦）：`segment` 来自实体 `key` 末段，根名在全局命名空间分配、子段在兄弟节点间分配，碰撞时采用 FNV-1a 确定性短后缀消歧而不依赖索引顺序；`operationId` 为确定性 camelCase。
 
-routes 从业务聚合根生成，Context 不加公共前缀：合同 /product-procurements、征询 /product-inquiries、领域事实 /products。履约项嵌在合同主 URI 下；应征提案按 references 嵌在征询下；RFP 或独立提案可锚定 Domain 资源。Domain Thing 和本域 Party 默认只读，creatable 增加注册。方案成单与直接签约均返回合同主 URI。每个创建实体都有主 GET，集合有 list GET；具有 modeled id 和上下文归属的独立 other_evidence 提供顶层只读查询；未归属凭证不投影。
+`childShape`（`routeAddressing.ts`）忽略 `references` 箭头方向而读取子端基数，仅当全部已知基数 `max === 1` 时生成单例路径（例如 `/payment` vs `/payments/{paymentId}`）。持久化的 Domain `participant.party` / `participant.thing` 需声明所属 Domain Context 并在 FM v10 中仅投影内部只读 `GET`（已移除旧版 `creatable` 注册 POST）；`rfp` 与独立 `proposal` 可用 `anchorRef` 挂载其下，应征提案按 `references` 嵌套。
 
-segment allocator 在全局业务根与局部兄弟资源命名空间分配，真实冲突用稳定身份后缀，不受无关角色和 Context 重命名影响；operationId 为稳定 camelCase。itemPath 指实体主 GET，集合 self 指集合 GET；parameterEntityRefs 显式标明模板参数属于哪个实体。
+角色准入方面：合同 `GET` 面向两侧已绑定且被扮演的 `Party Role`；履约与违约 POST 限制绑定 `responsibleRoleRef`；确认 POST 支持显式声明的同上下文 `role.third_party` 回调角色（`allowedCallbackRoleRefs`）；启用 `asyncAcceptance` 的履约请求 POST 返回 `202 Accepted` 与 `Location`，共享确认 POST 校验非空且唯一的 `request_ids`。
 
-`childShape` 不依赖 references 箭头方向，读取 child endpoint 的 cardinality；只有所有已发现 max=1 才 singleton，未知不推断唯一。最终寻址使用业务名词，如单例 /payment 与集合 /payments/{paymentId}；仅集合增加实例参数，确认同样有主 GET。
+`bindStoryFlowsToRoutes`、`selectStepRoute`（`storyRouteSelection.ts`）与 `resolveEffectiveRoutes`（`routeSelection.ts`）将故事流绑定到精确路由并锁定全部必需路径（步骤命令与主 GET、`202` 请求关联的 `ev:result` 确认 GET、以及故事 `fixtures` 依赖的 Domain 详情 GET），再合并 `.evidence/delivery/selection.json` 中的可选路由（移除的残留选择报 `API_SELECTION_STALE_ROUTE` warning）。
 
-合同 GET 面向两侧已绑定且被扮演的 Party Role；履约和违约 POST 由绑定的 responsibleRoleRef 写入，签约未声明责任时允许合同两侧。征询或提案使用其 Pre-contract 内被扮演的角色，GET 不借用父合同角色，POST 在声明本地责任时进一步收窄；嵌套签约仍使用合同当事人。仅确认写接受明确声明的第三方回调角色。Domain 操作按故事行动者授权；无获准角色保留 internal 路由，后端仍须实现实例访问控制。
+## 字段来源与 Deployment Overlay
 
-启用 `asyncAcceptance` 的请求响应为 202，Location 指向可查询的请求 URI；共享确认的 POST 接收非空、唯一的 `request_ids`。
+`fieldFor`（`libs/evidence-model-core/src/delivery/fieldOrigin.ts`）按严格优先级划分五类 `DeliveryFieldReason`：`derived`（存在派生规则或悬空 `derivedByRuleRef`，绝不降级为 caller）、`service-value`（`capability-output`、`domain-source` 或非 `request-input` 的 Domain 参与方字段）、`service-id`（`valueType: 'id'` 的 `id` 主键）、`service-time`（带 `timeRole` 的业务时刻）与 `caller`。OpenAPI 请求体仅允许 `caller` 字段并强制 `additionalProperties: false`（Zod `.strict()`），其余非 caller 字段在响应 schema 中标为 `readOnly: true`（后端仍须在运行时独立校验）。
 
-## 字段来源就是 payload 合同
+可选 `.evidence/deployment.overlay.json`（`publish/deploymentOverlay.ts`，schemaVersion `'1.0'`）按 `includeRoutes` > `includeContexts` > `defaultUnit` 将生效路由划分到多个逻辑部署单元；未知目标报 `DEPLOYMENT_TARGET_NOT_FOUND`、重叠归属报 `DEPLOYMENT_ROUTE_CONFLICT`、遗漏路由报 `DEPLOYMENT_ROUTE_UNASSIGNED`，通过后输出 `deployments/<unitId>/openapi.json` 与 `deployments/deployment-topology.json` 跨单元依赖图。
 
-fieldFor 优先 derived（可解析规则或已声明 derivedByRuleRef），其次由显式 `timeRole` 标识的 service-time，最后 caller。悬空 derived rule 也不能把字段降成客户端输入。
-
-POST 仅 caller，additionalProperties=false；derived/stamped 在响应 component 标 readOnly、x-evidence-origin、caller-input=false 及规则引用。业务时间 required/keyData/timestamp 的建模约束在 schema 层检查。契约能声明“不接受回填时间”，实际后端仍须执行拒绝；生成类型/静态检查并非 HTTP 防护已实施。
-
-交付树包含聚合及分服务 OpenAPI、topology、routes、projection、http-journeys（runtimeValidated=false）和可选 limitations。缺 confirmation/服务端派生 runtime 等未实现能力明示，不生成虚假闭环。
+`releaseFilesOf` 与 `deliveryFilesOf` 产出聚合与分上下文 OpenAPI、拓扑、投影、路由、`http-journeys.json`（显式 `runtimeValidated: false`）与非空时的 `limitations.md`，并经 `atomicWriter.ts` 原子发布。
 
 ## oasdiff 是兼容性权威
 
-`compareContracts` 异步比较两份投影的最终 OpenAPI；`compareOpenApiContracts` 直接比较同模型、同服务范围的两份契约，不重新投影。
+`compareContracts` 异步调用原生固定版 `oasdiff 1.38.0` 比较两份有效投影的最终 OpenAPI；`compareOpenApiContracts` 直接比较同范围 OpenAPI 契约。`compareContracts` 拒绝不同 `modelId` 与任一侧非导航阻断错误，返回双端 `modelDigest`、changes、Markdown changelog 与完整 details；`oasdiff` 以 `level >= 2` 为 breaking（若双方 `hypermediaFormat` 不同会额外注入 level 3 破坏性变更）。
 
-compareContracts 拒绝不同 modelId、任一侧 error diagnostics 和无效 OpenAPI，返回 base/target modelDigest，以及 oasdiff 原生 changes、Markdown changelog、full details。原生等级 INFO=1、WARN=2、ERR=3，**level>=2 即 breaking**。语义扩展的 full diff 与 HTTP breaking changelog 应分别理解。
-
-OasdiffRunner 固定版本 1.38.0：binary precedence 为显式 options、EVIDENCE_OASDIFF_BIN、从已安装包位置上溯的 cache、PATH。compare 不联网下载；安装用 `pnpm api:setup`。临时目录写空 config、两份 canonical contract，以 execFile 无 shell 执行 version、changelog JSON/Markdown 和 diff JSON；禁 external refs，默认 30 秒、16MiB buffer，finally 清理。版本/输出不合法或执行失败保留 stdout/stderr 并抛 OasdiffError，不降级成自制比较器。
+`OasdiffRunner` 按显式传参 → `EVIDENCE_OASDIFF_BIN` → 向上回溯的 `node_modules/.cache/evidence/oasdiff/1.38.0/` → `PATH` 解析二进制，从不在线下载（需先执行 `pnpm api:setup`），以 `execFile` 无 shell 执行并在失败时保留完整 stdout/stderr 抛出 `OasdiffError`。针对已发布聚合 OpenAPI 的随机合规测试则由 `evidence fuzz`（`Schemathesis`）承担。
 
 ## 桌面与外部边界
 
-主进程的自动草稿写出仅依赖通过源摘要复核的磁盘修订。实时预览从编辑文档与基线计算契约变化；待审改动不进入交付预览。工作台按 Domain 资源和交易流程浏览接口，可复制 OpenAPI，预览不写文件。MCP topology/OpenAPI 从 saved readDelivery 读取模型。CLI diff 可比较两个工作区，也接受直接指定的 OpenAPI JSON 默认输出 Markdown；库报告区分通过、破坏性变更和错误。
+主进程 `artifactPipeline` 只从通过源摘要复核的磁盘提交触发自动草稿写出与发布刷新（取决于配置开关）；桌面实时预览（`deliveryProjection` + `useDeliveryHub`）对编辑会防抖 150ms 计算内存基线与契约差异，待审未保留变更不计入预览，在 `DeliveryHub` 中按候选清单与上下文边界浏览并可复制 OpenAPI。MCP 交付接口固定通过 `readDelivery` 读取已保存模型。`evidence diff` 支持双工作区或 `.json` 契约对比与 `--context` 作用域过滤，默认输出 Markdown 并按状态码区分无破坏、破坏与失败。
 
 ## 相关页面
 
 - [API 聚合根契约与 HAL 投影](./api-projection.md)
 - [构建、打包与维护](../operations/build-and-package.md)
-- [统一 CLI 与双门禁验收工作流](../workflows/cli-governance.md)
+- [统一 CLI 与分层验收工作流](../workflows/cli-governance.md)

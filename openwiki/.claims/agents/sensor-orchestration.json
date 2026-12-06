@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:000539b2deb3e1db6d9955a0ad2bd2e3c065b1c92654c021cbcc27cacbd29581",
+  "pageVersion": "sha256:ac4b3ad8a5f110769e1c497271d996055bd349f2ad9eea74cc6d327f7136965f",
   "claims": [
     {
       "id": "claim_a007c15b40764a179f770eb7c0348624",
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorReport.ts",
-          "version": "repo-file-v1:sha256:103e8251d325df8525e5a5faa767f64f0fefffdb200a269af91c77c9c3541e4c"
+          "version": "repo-file-v1:sha256:3d41fa918c3918ab38f13b16f88c25b782ac515d49446b8c1ea234614debca13"
         }
       ]
     },
@@ -28,7 +28,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorReport.ts",
-          "version": "repo-file-v1:sha256:103e8251d325df8525e5a5faa767f64f0fefffdb200a269af91c77c9c3541e4c"
+          "version": "repo-file-v1:sha256:3d41fa918c3918ab38f13b16f88c25b782ac515d49446b8c1ea234614debca13"
         }
       ]
     },
@@ -38,7 +38,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorReport.ts",
-          "version": "repo-file-v1:sha256:103e8251d325df8525e5a5faa767f64f0fefffdb200a269af91c77c9c3541e4c"
+          "version": "repo-file-v1:sha256:3d41fa918c3918ab38f13b16f88c25b782ac515d49446b8c1ea234614debca13"
         }
       ]
     },
@@ -48,15 +48,15 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/components/BottomStatusBar.tsx",
-          "version": "repo-file-v1:sha256:08f6762cafd802cd94872c793fad0dbc5cc8fe0a88d21aeeb4482d4232605aad"
+          "version": "repo-file-v1:sha256:9ae2a377345e26ee2e55304e895bdeb4a4c1539bd92ab7b509bca830ce3e2eb5"
         },
         {
           "resource": "repo://libs/evidence-agent-sensors/src/sensors/native/nativeSensors.ts",
-          "version": "repo-file-v1:sha256:44b5c1627346b879b4f7daa60d4c7aabf4c394d2a12e4ee5191a6990fc10d3a5"
+          "version": "repo-file-v1:sha256:6baabd3a614b2b9064bd63d7961d01527c776d78e1f3675232e06b7ba0642c40"
         },
         {
           "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorReport.ts",
-          "version": "repo-file-v1:sha256:103e8251d325df8525e5a5faa767f64f0fefffdb200a269af91c77c9c3541e4c"
+          "version": "repo-file-v1:sha256:3d41fa918c3918ab38f13b16f88c25b782ac515d49446b8c1ea234614debca13"
         }
       ]
     },
@@ -66,7 +66,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-agent-sensors/src/sensors/native/nativeStageGate.ts",
-          "version": "repo-file-v1:sha256:f25f4914a0cd3004fe4189df48644f81da67c0d257ce9c526a447c361d96a3ac"
+          "version": "repo-file-v1:sha256:cb476d1d6b05ba62d1bc07666584ba0eced2f74c151d486a3b845964cb135a0e"
         }
       ]
     },
@@ -76,11 +76,11 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-agent-sensors/src/sensors/native/nativeStageGate.ts",
-          "version": "repo-file-v1:sha256:f25f4914a0cd3004fe4189df48644f81da67c0d257ce9c526a447c361d96a3ac"
+          "version": "repo-file-v1:sha256:cb476d1d6b05ba62d1bc07666584ba0eced2f74c151d486a3b845964cb135a0e"
         },
         {
           "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorsEngine.ts",
-          "version": "repo-file-v1:sha256:125e51caa2d7c21c1c118453849ed9104953b0d6f4cd24e5087a4b11b333cc51"
+          "version": "repo-file-v1:sha256:8981aa81887ceaac0dbcff210cb86fd013efbce8b203e4c5da2f286dde18ec73"
         }
       ]
     },
@@ -90,37 +90,37 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-agent-sensors/src/sensors/native/nativeSensors.spec.ts",
-          "version": "repo-file-v1:sha256:cd68e6fda1e04c591d5b3aa7147369e476d757c8ce1d5fcb9dca19350e90c4d9"
+          "version": "repo-file-v1:sha256:2b9cf6a13db233a6fb8a91cfb5d21215879333f72735bdf45fcbea7aed387a57"
         },
         {
           "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorReport.spec.ts",
-          "version": "repo-file-v1:sha256:60d0e496d99bb596e428f818dcc6d58e0b9a66e88188010ec49bea373bf3bb3e"
+          "version": "repo-file-v1:sha256:9e20eb5d79ccad4e0961cc0bfee95fccd60bab4f01be1c6c7604f636968a1e03"
         },
         {
           "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorsEngine.spec.ts",
-          "version": "repo-file-v1:sha256:3a62fa38187a9673e02faf664518c8f44d5092f645048c2c41419f28d7d7b855"
+          "version": "repo-file-v1:sha256:7690bdd482647b749f2b0091f7b823038b72f2126d4877da941af5904edba419"
         }
       ]
     },
     {
       "id": "claim_10193f9fa05d426797e9395ebd61dbdc",
-      "statement": "SensorIssue 以 source:code:identity 标识，identity 默认是 message；孤立合约提示使用实体 ID，API 差异可附 method/path。",
+      "statement": "SensorIssue 以 source:code:identity 标识，identity 默认是 message；孤立合约提示使用实体 ID，API 差异可附 apiOperation 的 method/path。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-agent-sensors/src/sensors/native/nativeApiSensor.ts",
-          "version": "repo-file-v1:sha256:2f1f0f6a34a9a452b3367e2180d8a1afc4e4f4796540caaaed0e8d4dda7de91e"
+          "resource": "repo://libs/evidence-agent-sensors/src/sensors/native/nativeApiSensor.ts#L118-L130",
+          "version": "repo-lines-v1:sha256:357d51358a965ed93a8276846a4b6cfe58723607bb91c278331e7062a87db870:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg4MDBkOGEzNGFiNDhmM2VkNTc2MTJiZWFjYWNmODI2N2FkNjMzMjZkYjgwMjVlZmNkNWY4MGFhNTY5NzJjYTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4ZDZjOWRhNjlmYzIwMWMxNmMxN2E1OWFmOTRmNTQ4NDdmOWVkYjU2YjRiMDM5YTRmOTlhZjYxNGQ0OTI4YjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVkNjc1ZTMxMWQ0YjFmY2NlZGM5MTAxYmI0MTk0YzAwOTZlMmUxNTg3MTJlMGM1NGVmMTA1YzE3MDY3NTk3MjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE3Y2E5ZWJmY2IyYmFhODFlM2RkN2YzZmFmZWM5YzU2NTA4ZTZmNWUzMTQ3YTAzMzgzMGU5NmVkYjAxMzc3ODIifQ"
         },
         {
-          "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorReport.ts#L14-L25",
-          "version": "repo-lines-v1:sha256:43730ea48e81d5a9b76a0f13e4c5c8031fb4c85503809c41c2e68d6f322d2c39:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg3ZmYwNjBkNTc2NWMzZGE0NmYxMDc3ODI0NDY1NTE0MjA3OTlhYWZkODk1ZDlkOTI0MTk0MGU4NTU5ZjhkYzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEyYTQ0Mjc0YzBjNGI4NzRkMjVkM2Y3YWNkNDRkMjM3YzhkZmQ0OTU0ZjM4YjI2OTVkNGZiZjEzNGU4ZjIxNmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNmY2YwZjk2YzBlYmFlNzEyMmU3OGFiM2ZlNzA5MTM1YmVjMzgzYmFjNWYxYzA4MDZkNTA4YTdmOTA4M2NiNTYifQ"
+          "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorReport.ts#L12-L27",
+          "version": "repo-lines-v1:sha256:532dd62d14eab01495b159635f1cd15ce43c90ce858f1bdbc576507e59ea8a06:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljYzcyMGMxZjc2ZjMxNTBkNzk4N2M0ZGEzNzZiY2VjNjdkY2U3MjBkMjUxZjIzOTQ5MjEzYWY0ZDUyMjM1MTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM0YTdlNGU1ZGFkNGU2YzM4NjViOTVjODA5NzBhM2JmZWQ2N2I2ZTQxNjIxNTFiNjkyZGVkOGQwMDFkMWY3ZDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJkZjk3NThkNTlkMjNjM2Y4M2JjM2NlZmJkNjUyOTM4YTE1N2FmODdlNGRkNWRhMGMxMDAzNzdkZjVjYzU4ODQifQ"
         },
         {
-          "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorReport.ts#L190-L217",
-          "version": "repo-lines-v1:sha256:a22ecadf3958844cdd5e9e93fcf8ead88d5840e75ff9f0cee96e1814c3e54915:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1NGRiOGZmYmVlNWZlMjA3NGM1NDJiNzNkNjA4NTdiYTI1Y2M2MWMwMmM1OTI3Njg4ZDBhYWY3NzVmNmQ2MzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhZWMxNTA2MTUwN2FhZTgxZjE5ZTMyYTc1YjBjMTU2NWY5ODhlYmQ0YmE5YTQwODY2Mjg5ZmYzMDMyMWI4YjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImExNDUxZTExY2NmZDE5ZGNmZGVhNDJiNzI1NjcxOWZiNzI0N2FhM2RlYjQzOGMyNWYwZjIzZTI3ZWFjMjU0NGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE0MGIyMDJkZjM1ODAyMDJmYzUxZDA3ZDdhOGU1MDQ5OTMzOGQyNDM1ZjljYWNjMDVmOWQ4MzcyOGI3OThhODUifQ"
+          "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorReport.ts#L196-L200",
+          "version": "repo-lines-v1:sha256:54bbb3de3fd36c75bada399cc1c1a3aa75eb911f18a284563a53e685f2b6b997:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTkzZmM5Nzg5NDE0MDYyMzA5NmNhOWRiNzE1NDQyMmQ0MDQ0Y2RkYmZjOTVhZDQwZGFhNzg1ZjliOTM0MmNmYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTk1YWMyMDBmNzRkNWJiMTc1NjQ0NzQ3MjljNDc0Y2IxNWIyM2JlMDI0NTI2YTNiMjNlY2FmZWM0NDBjODdiZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDQxMDY5NTRjM2MwMDVhZmE4NWUyZWFjZDE1NmU2ZWFjM2FhNjI2OTQwNWI0ODM0NjhlNGQyZjQxZDIzYjVlMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjMzYjY5ZTRjMDQyZmE5MWZhY2ZhYzc2NTg1MGZjYmFmYTQzOWM2YjJmZWEwYWYwNjc1OWU5ODI1Nzk5Mjk3YiJ9"
         },
         {
-          "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorReport.ts#L81-L94",
-          "version": "repo-lines-v1:sha256:ebbb4de14569075299b48243f30d6a9ed88526f94761c2d8e4052b3333a59753:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4ZGE0YTE3Y2EyNTk5ODk4NjVmYmZkNzhjZTkwOWZjMGM0YTBkYWJmMDQzODA2Y2M3OGU4YmM2ZDE2MzEzZGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZjViNDBiMTU4NDU3ZDE3ODY0ZjIxNzkwNzg2ZGQ1YTJlY2RiNjRiNjZhNjUxZjc4OGQ0ZTI1Y2QzMzAzZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU4MmUzYjdiYmYyNjBhZDllMDM5MTA2MmRhY2E5NGFjNjRhNTFiNjQ5NmExYjE0Y2Y2Nzk0NDBjZGZjNjFlMmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3MTVjNjRjOWI4NGY3NWMzNzJiMWE0NmUxMzc0MTg3ZGRhMWQ2YmFjZmNkY2YwMmRmNjFhMGQxMmZiYjIyNmEifQ"
+          "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorReport.ts#L86-L99",
+          "version": "repo-lines-v1:sha256:a524cba7af48d5737fa196345afdd1a5f65087d78be5f334c2d4c49857e73479:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1YTU3Zjk1NmJkMTdiMGE5YTZhZWUzNzExNjI1OTc5MzNmYWI3ZjdjOTU1ZGUyYTM5MGVjNzk4MjIzNzlhZDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmOWM4MWUyYTUwMDE1NmZiYzFkNDg3NTVhMTk5NTEwYTE3MjI5NTFhOGY3M2IwZTA3MWU1NTAxOTY4MjE2YjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlmNDBiM2Q1MjUzNjcwNDQ4NzE1ZGFkMDQwN2MzMzU5OTIwZWZhNWM2OGQ2MzAwMmNjOThiOTUwNmMyYmMwZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRiN2Y2MTM0NzNiODc2ZDdkNWY0NDc4NmNkZmI4MTEzMDhlNjA5OTE1NjM3MzFmNjZiMTM5NzNjY2VkMzkwYTMifQ"
         }
       ]
     },
@@ -140,7 +140,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-agent-sensors/src/sensors/native/nativeApiSensor.ts",
-          "version": "repo-file-v1:sha256:2f1f0f6a34a9a452b3367e2180d8a1afc4e4f4796540caaaed0e8d4dda7de91e"
+          "version": "repo-file-v1:sha256:e97a488cb40acdbe3fb52a86c744d27246ea46d8c929ba3e9ee437e5c2b7626a"
         }
       ]
     },
@@ -150,21 +150,21 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-agent-sensors/src/sensors/native/nativeSensors.ts",
-          "version": "repo-file-v1:sha256:44b5c1627346b879b4f7daa60d4c7aabf4c394d2a12e4ee5191a6990fc10d3a5"
+          "version": "repo-file-v1:sha256:6baabd3a614b2b9064bd63d7961d01527c776d78e1f3675232e06b7ba0642c40"
         }
       ]
     },
     {
       "id": "claim_5960684fae664bada335d3f46627bd37",
-      "statement": "API gate 每次重新跑 release sensors，收集全部高于 info 的 audit_api findings；拒绝 supplied FM 报告与 fresh digest 不同，visualization target 已删除。",
+      "statement": "API gate 每次重新跑 release sensors，收集全部 block 以及除 API_NETWORK_DIAGNOSTIC_CODES 以外的 audit_api warnings；拒绝 supplied FM 报告与 fresh digest 不同，visualization target 已删除。",
       "evidence": [
         {
           "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorsEngine.spec.ts",
-          "version": "repo-file-v1:sha256:3a62fa38187a9673e02faf664518c8f44d5092f645048c2c41419f28d7d7b855"
+          "version": "repo-file-v1:sha256:7690bdd482647b749f2b0091f7b823038b72f2126d4877da941af5904edba419"
         },
         {
-          "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorsEngine.ts",
-          "version": "repo-file-v1:sha256:125e51caa2d7c21c1c118453849ed9104953b0d6f4cd24e5087a4b11b333cc51"
+          "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorsEngine.ts#L75-L115",
+          "version": "repo-lines-v1:sha256:e4241ad4bdfed107bd5193a18077a0cd975646627d353d0694f26cb7ca664fc1:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVlNzExMjdmN2Y1ZjE3MTdiOTZlN2U5NzY5MGE3ZDE4MWE1MDcyMzdmY2FkMTg4NDBiYmIwOTM0MDIyYTkyMGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkZmZkZjJhZDRjMWQ5ODUxOTIwYmIxYzMwMDViYWY1OWEwNTYzOTIxZjQ4Zjc0NDY3ZTc3ZTlmN2Q1ZGFkODUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIxYjk2OGI4M2E2NzY0YzA0ZmY0M2I4ZDA0NTZiMzM3YzBmZDU2ZTU2MTc5MTkzNTg2MzQ1OTFlMjZmMjA4Y2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU4OTgyMGMyYTU2YjdhMjkzM2U4OTUwMTllMzU0OTRhMTFhY2JjNmM5NDczODI1MWM5YzdjMjA1NzAwNjA5ZmIifQ"
         }
       ]
     },
@@ -173,7 +173,7 @@
       "statement": "运行时只发布未被后续请求取代、且捕获镜像仍有效的结果，报告带 documentRevision。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L403-L428",
+          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L371-L396",
           "version": "repo-lines-v1:sha256:52f6be35015639d15887d67923f56664d9e42e60ff9de910436fd7e2d408983f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxNmQzZWJlZWMxY2ZjZDdkZGNlYjRjMTA1NTRkZDg3NWYwZWU4NDZiZTdjNWRlZDliNDc4MDQ5YTQ4NmJjYzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyYTJjYjI1YTEyMmI0NDIyMWE2MjM0ZWM2NjBhN2I1ZmI3ZjliZGU3YjNiOWUyYjNjNTU5YTBkOTZmYWM3MzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNhMGI5MDNhY2JlMmExNmI0YmU4MDYxYTZlMzc5NjdmZThkNWYwNzkzNTc1NGRlMWNlZTkwNGFiMmI1ZmI0ZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRkNjljZDIwZjBlZDM3YzgzM2IzNjkyODhiOGM1ZDQwNzBlMGQxZDA0ZDI2MDJjOWM1MDgyNmVmYjYyNzVmZjgifQ"
         }
       ]
@@ -204,11 +204,11 @@
     },
     {
       "id": "claim_318d845b299a4fa995d5fd05598842a5",
-      "statement": "ProblemsPanel 提供严重级筛选、分组、计数、过期和活动项提示；仅对可定位项展示定位，区分机器检查与业务批准。",
+      "statement": "ProblemsPanel 提供严重级筛选、分组、计数、过期和活动项提示；普通条目仅对可定位项展示定位并区分机器检查与业务批准，audit_negative_coverage 条目渲染 onResolveNegativeCoverage 处置按钮。",
       "evidence": [
         {
-          "resource": "repo://libs/desktop/feature-diagnostics/src/ProblemsPanel.tsx",
-          "version": "repo-file-v1:sha256:30a09d828833277812cd6c4545caceb30478f11a93b90d93b879b36a4da46f17"
+          "resource": "repo://libs/desktop/feature-diagnostics/src/ProblemsPanel.tsx#L41-L254",
+          "version": "repo-lines-v1:sha256:58f6c42bfedec6ebb9c19de7eeb9fc356f49cb04959aed26d180060390684250:eyJzZWxlY3RlZExpbmVDb3VudCI6MjE0LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI1NDMwYTdmMjYyOTI2NGZkNWFjZjI3OWIxNjM1ZTExZWEzNTUyMjE3NzQzODAzMjlhZjVjMjg4N2FjYTI4NWRiIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJhYTFkMWE2MzM5MDIyOWM3OTgzNDdlODNhMDQwNTQ0MWM5NDAwMDM1Mjg0YWQxNjhjMWJmNmNkZjFkNzBhMzcwIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI4OTUwMGQ2OTU5NTRkMzhhZTliOTc3MzhmOWI4MGY4ODA2NzRlMDA1YmJlY2U4YTYyM2ViMjBjOTI1OGZiYjVkIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         }
       ]
     },
@@ -221,10 +221,32 @@
           "version": "repo-file-v1:sha256:4ecb6b2e6de271421ff613801ab0078c62a5e93dc7c33a3f35fdf0674ab0e6b3"
         }
       ]
+    },
+    {
+      "id": "claim_c5547a66859e4057a4e2fbd1ed562330",
+      "statement": "runNativeSensors 执行 runNativeNegativeCoverage 对模型计算负向覆盖缺口，以 source 为 audit_negative_coverage、严重级为 info 的 SensorIssue 输出并附带 ruleRef 或 capabilityOperation 元数据。",
+      "evidence": [
+        {
+          "resource": "repo://libs/evidence-agent-sensors/src/sensors/native/nativeNegativeCoverage.ts#L8-L35",
+          "version": "repo-lines-v1:sha256:80176e3512fb1ee4cf718f9624d3c49c9d06e62074a19f1fa4c074a0dc16a32f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjYTE5Y2I4ZjY1ZjM4ODk1YTMyMDg4MjZkMzAxYTU2NjdhNzYyZjVkMmEwNzM0YjBlNjUxMTQ4NTJhMzY2ZmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1ZWYwMWJjMDhkYmMzYjYzZTRlNzVlYTNkMjZhNWI5NDE4OTE4NzdlMjdhZDg5MTMyOWM4NDExZDdkOGRjNGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNkZTkyYWMyNjE1NmNlMTE5N2RhMzJkMjE0ODg3ZTY4MzE3ZjU5MzVkMzI3NjQzOTAyMmMxMmE4ZWZkODcyY2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+        },
+        {
+          "resource": "repo://libs/evidence-agent-sensors/src/sensors/native/nativeSensors.spec.ts#L205-L235",
+          "version": "repo-lines-v1:sha256:6104525aa4e64a162537c1e2eeb3bbf1b3bfb4fff1c2a4ac2c0464879b474da6:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0MzNkMGVhOWVjZjJmMzljOWE1MDQwNzM5NWVlNDExNzJmZTY4MmM5Yzg4NWEzNTA4Zjc1YmRlZTE1MWVmZmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0ZTQyMDhjZDZmZmI4YzRhMzU0N2IyZjU0YWRhMTk5NzhjM2YzNjVlNzhmOTUwMmVmNTE0NWNkZDJhYTg1NDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU5ZDljMWYyMzhkNWQyOTVmODZjZTRhMjExZjA5ZDYyNzcyNGY2ZTM4ODU5NDFjNTEyN2M1MWFkYTAyYjQxZjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzZDljMzgwY2UyMDNhMjIxZDQwMjUwZTQzZjUzZGU0MDgyZmNhMzk0N2IzZGIyMzdlNjhmMmZhNmM4MTMxYWYifQ"
+        },
+        {
+          "resource": "repo://libs/evidence-agent-sensors/src/sensors/native/nativeSensors.ts#L70-L73",
+          "version": "repo-lines-v1:sha256:48c496e5ea69d831c9c1e443dab115a73f5acd6c806ca176944830b06b41299b:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjJkMGY1NmNiZDkwYjcwYTIzZTdjNzY2ZGRkODU0NDBlN2Q0MzllZmM4ZDVlZWFiNDFkYzI5MTc1MmU5NmZjMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQwMTkwYTMwNThkOWIxZTc2YjNjNTUzN2U3MjdiNWJjMzZkYjA1NTRiODcxZTUwZGJiOGRjOTViODY5ODI2MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGI3OTliMWIzZGJmY2ZlZWRjMjg2ZDFjZDhjMjkzYmZhNTA0Yzk5Y2E1NTk1NTNkNmY5ZTQ0MjJhZTZmNjQ5OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTViZjEyOWZmOTY5Mjg4ZDFhMTFiZDAzM2I1YzViYjQxMzJkZTc2OTMzOTZkNTIwMjVhMGU3YThlNzA0ZmMwMiJ9"
+        },
+        {
+          "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorReport.ts#L4-L11",
+          "version": "repo-lines-v1:sha256:3c7cf5a06b28e3d59d73a077f8fab9b2aa1f8bb49077c67d525482511c707c49:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWVmMzNiYjI1NTlkMDBhYjgyNWYxNWUxNzFiNTUzZTMxNjQ5M2M1NTFhYzczNmIxYWE2YTRiMDQxNTJiYmE4NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTg1YjI4NTZkODY1NWI1OTM3NmE5OTIwODExMzVlY2VmNjQ4ZDM0NGEyZTI4ODc3OTliOGQ0NjE2YTY4ZDc5OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTJhNDQyNzRjMGM0Yjg3NGQyNWQzZjdhY2Q0NGQyMzdjOGRmZDQ5NTRmMzhiMjY5NWQ0ZmJmMTM0ZThmMjE2YyJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-02T14:10:14.441Z"
+    "at": "2026-12-06T09:02:30.306Z"
   }
 }

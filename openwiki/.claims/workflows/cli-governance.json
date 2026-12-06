@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:8a5f2d49ae545d7ad7587cfe7da604931a2437a2fc39b76cb031481b59027ce0",
+  "pageVersion": "sha256:fb5aaf6023d7c4f27f9a6536de7c91b7f40f89b58969ee865eecbe36b1bbaaa5",
   "claims": [
     {
       "id": "claim_2e23d63c615949bcbde260388194c88b",
-      "statement": "统一 evidence CLI 用 cac 注册 init/check/compile/inspect/lineage/story/export/test/diff，注入调用者工作目录和输出函数，并校验参数。",
+      "statement": "统一 evidence CLI 用 cac 注册 init/check/compile/inspect/lineage/story/export/test/fuzz/diff，注入调用者工作目录和输出函数，并校验重复参数与选项约束。",
       "evidence": [
         {
           "resource": "repo://apps/cli/src/model.ts",
@@ -12,7 +12,7 @@
         },
         {
           "resource": "repo://apps/cli/src/router.ts",
-          "version": "repo-file-v1:sha256:afbd03be311e39966e9462a8e11199d0f8d95f2d7e0285bbbbef558112c62e6f"
+          "version": "repo-file-v1:sha256:39047aab28b3ae3bbd97b16efb8c0e0182b60aaee33163c9cc7dfddee5eee901"
         }
       ]
     },
@@ -22,39 +22,39 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/src/commands/export.spec.ts",
-          "version": "repo-file-v1:sha256:f99f14c79beae6c18d14b4ed60cd9c6985287b24876e5a0addb18beb85264066"
+          "version": "repo-file-v1:sha256:360b4ba2749590d748e9bce50bf21079a1975f4fed14d56a7b014d8dddc79f2a"
         },
         {
           "resource": "repo://apps/cli/src/commands/export.ts",
-          "version": "repo-file-v1:sha256:55cc2c6051d9647209b277cb022961b1df7a1214c265625f2b141621d276d89f"
+          "version": "repo-file-v1:sha256:e958391811625fbf83dfcbd89a5ab675085385f60569e822b4693e72933187c0"
         }
       ]
     },
     {
       "id": "claim_0c31c496b0264958b6bba762706e9d5f",
-      "statement": "test 读取验收 manifest 并用 Node 原生 HTTP 执行；全局探活，scope 可绑定外部服务 stub。",
+      "statement": "test 读取验收 manifest 并用 Node 原生 HTTP 执行；全局先 HEAD 探活，限定 scope 时可切片部署单元并绑定外部服务 stub-map 或契约 stub。",
       "evidence": [
         {
           "resource": "repo://apps/cli/src/commands/test.ts",
-          "version": "repo-file-v1:sha256:627031dfca0c7243f1d5282f56a8715944a0f9406d19e094b3709b61b2563aa7"
+          "version": "repo-file-v1:sha256:065c6ea8e108130d53c1edfe58220dd0612b8c50d0ecd0d8a6d58151efee24e0"
         },
         {
-          "resource": "repo://libs/evidence-acceptance/src/runner/acceptanceRunner.ts#L106-L198",
-          "version": "repo-lines-v1:sha256:dfa50bb96fa3334a37959ad8ce55ad9835f392912c8d9a39caac559f4864a95c:eyJzZWxlY3RlZExpbmVDb3VudCI6OTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4YzM3YTVlNWUyMzFlMWVlMTY1MGMwZDk1ZDJlNjQ1YzExYWU4MDI2NzQ2ZDI3OGM4NDQ0N2Y1ZDg3YjUwMjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyYTJjYjI1YTEyMmI0NDIyMWE2MjM0ZWM2NjBhN2I1ZmI3ZjliZGU3YjNiOWUyYjNjNTU5YTBkOTZmYWM3MzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRhZTU2NDFlNTBiMTI4Y2Q3YmIyNmZkODNiNDBmOTRlMjc5ODAzNGY4NzVjNGQ3NTY5NjhkMmQxOTUwNmQ1MTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+          "resource": "repo://libs/evidence-acceptance/src/runner/index.ts#L90-L200",
+          "version": "repo-lines-v1:sha256:2537e4c449d2b3d20bfd706c645164efe58636a0f7ebefd3e2454f5181bc2169:eyJzZWxlY3RlZExpbmVDb3VudCI6MTExLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI2YTIwMDU2YzE2MzJlMmE0YmM2NTllNmQ5YTNlOWE0ZmYyOGFkODMxZDYwM2NmNDliZmNjN2M0NmMyODMyNGE0IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJkNzZiNTlkZDcwODVhM2RkMTMwMzdhMTc0NDYzNjcwZWZlMWJmMGQ5OWUyNDA0NWJiMjk4NGU3NjY0NjljYjViIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI0ZmMwNDVkZmE2MDYzODI4YWY5Mjg5Y2NhNmJiYzBiYjVmOTA4NWZjYTBhYWU2M2ZkYjNjZWY5NTNkOWFmZTA4In0"
         }
       ]
     },
     {
       "id": "claim_68565561aeb9463081c5f044c647732a",
-      "statement": "有基线时 regression 跑全部基线流程，DoD 跑新增或语义变化流程；filter/tag 不破坏流程依赖，scope 可切片；无增量 DoD 可显式空成功。",
+      "statement": "有基线时 regression 跑全部基线流程，DoD 跑新增或语义变化流程；filter/tag/tier/rule 不破坏祖先依赖，scope 可切片；无增量 DoD 可显式空成功。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-acceptance/src/runner/acceptanceRunner.ts",
-          "version": "repo-file-v1:sha256:1edc67c2b40019cd668afa7c9dcc213b19a3b1caaf361e564f1e3a455b05bd06"
+          "resource": "repo://libs/evidence-acceptance/src/runner/index.ts",
+          "version": "repo-file-v1:sha256:7b86c50ee2342fd53dd664784f5198467c4d51b2d085602929dd38266e423927"
         },
         {
-          "resource": "repo://libs/evidence-acceptance/src/runner/suiteSelection.ts",
-          "version": "repo-file-v1:sha256:be02d521b7e069306615eb5b5da2069709ea63f1f416b6c00e86346eb8068215"
+          "resource": "repo://libs/evidence-acceptance/src/suite/selection.ts",
+          "version": "repo-file-v1:sha256:aeae3fb74fad3342220362b2164a6c547e6a4f8c4de703a55939dedc81c19089"
         }
       ]
     },
@@ -64,39 +64,39 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/src/commands/test.ts",
-          "version": "repo-file-v1:sha256:627031dfca0c7243f1d5282f56a8715944a0f9406d19e094b3709b61b2563aa7"
+          "version": "repo-file-v1:sha256:065c6ea8e108130d53c1edfe58220dd0612b8c50d0ecd0d8a6d58151efee24e0"
         },
         {
           "resource": "repo://apps/cli/tests/governance.e2e.spec.ts",
-          "version": "repo-file-v1:sha256:f6162143d51a067f160b1b9ebadd592a88e1684b25526b78de70929d21b45d79"
+          "version": "repo-file-v1:sha256:3ba77d91f95a901b2ed1f2275d03b8b050da0a6f55124ab0b8e3170076558d4e"
         }
       ]
     },
     {
       "id": "claim_68574727728f47958d25f816d7a81856",
-      "statement": "HTTP runner 校验真实响应 schema，默认漂移阻断，--allow-drift 可改为报告但不覆盖业务失败。",
+      "statement": "HTTP flowExecutor 通过 driftInspector 校验真实响应 JSON Schema，默认漂移阻断，--allow-drift 可降级报告但不覆盖业务断言失败。",
       "evidence": [
         {
           "resource": "repo://apps/cli/src/commands/test.ts",
-          "version": "repo-file-v1:sha256:627031dfca0c7243f1d5282f56a8715944a0f9406d19e094b3709b61b2563aa7"
+          "version": "repo-file-v1:sha256:065c6ea8e108130d53c1edfe58220dd0612b8c50d0ecd0d8a6d58151efee24e0"
         },
         {
           "resource": "repo://libs/evidence-acceptance/src/runner/driftInspector.ts",
           "version": "repo-file-v1:sha256:9bf9439ab951662c35f2136456aa7c9d237af58e42d3b49bfbc65161c10d0791"
         },
         {
-          "resource": "repo://libs/evidence-acceptance/src/runner/httpRunner.ts",
-          "version": "repo-file-v1:sha256:1245124c70cf7f4a80f8d999e63bb71076ad784d24ed7bb7b0b93d8ec4046aeb"
+          "resource": "repo://libs/evidence-acceptance/src/runner/flowExecutor.ts",
+          "version": "repo-file-v1:sha256:94cc6e4b0fce3b816a566e685dd495e5e59fe5038e2a09b5a3d8a1e761ec0a64"
         }
       ]
     },
     {
       "id": "claim_a7c29cac5a0d4549a5aae8a070ff6728",
-      "statement": "生成的合同 workflow 只读审查产物，比较 PR 基线服务契约并检查删除，验收 workflow 接收部署地址及可选 scope/stub。",
+      "statement": "githubWorkflows 生成 evidence-contract-gate.yml、evidence-acceptance.yml（分阶段 Smoke/DoD/Authored/Derived 并联动 contract-fuzz）与 evidence-contract-fuzz.yml 三份工作流，GitLab 参考模板在 templates/ci。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-acceptance/src/renderer/githubRenderer.ts",
-          "version": "repo-file-v1:sha256:d4ca78e62966072fedb50473d2bc0fcb54a5a4aa54610be10c9ba3f9938c78a0"
+          "resource": "repo://libs/evidence-acceptance/src/renderers/githubWorkflows.ts",
+          "version": "repo-file-v1:sha256:7af4ece6e0f40a4714ae063e21bb6e0dbe0389c204c1778d64cc96dddfd744eb"
         },
         {
           "resource": "repo://templates/ci/evidence-ci.gitlab-ci.yml",
@@ -110,15 +110,15 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/ci.yml",
-          "version": "repo-file-v1:sha256:fd56298b5c7290a2ad6caec74d17c22a1fddaa17e1a2d59dbef40fa081845bd0"
+          "version": "repo-file-v1:sha256:3fcc4328aba79a23dcd289935df0852356f586846250da202383628b14de12d5"
         },
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:20ceae52718af78507df7417d004c1e1a2678cdd774041716ec9d66b1daca99e"
+          "version": "repo-file-v1:sha256:3ae9499983980c7f8abbddf687e7689042e38ad063e3ac4ff10985ee113706e0"
         },
         {
           "resource": "repo://tools/verify-fulfillment-examples.mjs",
-          "version": "repo-file-v1:sha256:cdbdbbf429470eccc67eb8822d673b755e094d46535da0363f7091eee6fef9c8"
+          "version": "repo-file-v1:sha256:56c5efd2e649be1e645092d1f3396b35417d5040a839bc17fdf092ac4fba87f0"
         }
       ]
     },
@@ -131,26 +131,26 @@
           "version": "repo-file-v1:sha256:46229d7507aff34b2659a8f2187bcd32ef54e69f57f2bc7594d9cf6f88fef42d"
         },
         {
-          "resource": "repo://apps/cli/tests/story-command.e2e.spec.ts#L76-L124",
-          "version": "repo-lines-v1:sha256:6104a7abb7afdf63abae85f6916b986ac638f81ce0de8fee6716bd6e40414e1c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhYTQ0MzA4NzgzMzc1YThhZmRlMWVhNzQ3ZGU0NzFiY2Y5ZjRiNDgyZjE1OTVmMDk3MDIwN2M2YmYwMTNiZTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4MDgzNWNmZTQ1YjQwNjhiNTQxYTM2NTA1MGQ2YmRhODlhYjI5M2Y4YWE4ZDczZTM1MDA1NzU1OTRiNDQxZDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVjZmJiMjk0MzZkY2RlOTY5YzZmMzVmYWFjMGVlMzVlNjExNDllNTdhOWY0ZWZhNzM5YWEzMTExNTA3MTExMjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZiMDJmZjQwZWVjMjJiYWZiMzQyMTVlY2UwMDg5YzJjMzM0ZjRiM2ZhNmMyNzhmZjBiNDEzYWRkZGNkNjU0ZTEifQ"
+          "resource": "repo://apps/cli/tests/story-command.e2e.spec.ts#L76-L178",
+          "version": "repo-lines-v1:sha256:d1d6d45cfafdf00d7870f510affc3e69279e37dd713229afdd0be1d43c9d5c9c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI5YWE0NDMwODc4MzM3NWE4YWZkZTFlYTc0N2RlNDcxYmNmOWY0YjQ4MmYxNTk1ZjA5NzAyMDdjNmJmMDEzYmU3IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0YTU3OGVkNjUyOGI0NGY1YTU4ZjA5NDEwMzY0ZWIzMjhiMDVmZWY0ZTU5ODBiODZiMDExNWQ0Y2VjZDhjNTI2IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlY2ZiYjI5NDM2ZGNkZTk2OWM2ZjM1ZmFhYzBlZTM1ZTYxMTQ5ZTU3YTlmNGVmYTczOWFhMzExMTUwNzExMTI4IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI2YjAyZmY0MGVlYzIyYmFmYjM0MjE1ZWNlMDA4OWMyYzMzNGY0YjNmYTZjMjc4ZmYwYjQxM2FkZGRjZDY1NGUxIn0"
         },
         {
           "resource": "repo://libs/evidence-agent/src/story/flowStoryProjector.ts",
-          "version": "repo-file-v1:sha256:1bb43fec84b215379739452ec83e3d355734d064e8798f199429dd60651849d6"
+          "version": "repo-file-v1:sha256:33c1240824d36ab52a50dffc32c722cb78ae1bbef6930f4e6e7ad120b0ed1977"
         }
       ]
     },
     {
       "id": "claim_d89119d25c134f68a2af1b270164cc7a",
-      "statement": "export 的 hypermedia 格式同时用于 OpenAPI 和验收，可省略 Bruno 调试输出；verify 必须使用一致格式。",
+      "statement": "export 的 hypermedia 格式同时用于 OpenAPI 和验收，可省略 Bruno 调试输出或同步上下文草稿；--verify 须使用一致配置核对精确字节。",
       "evidence": [
         {
           "resource": "repo://apps/cli/src/commands/export.ts",
-          "version": "repo-file-v1:sha256:55cc2c6051d9647209b277cb022961b1df7a1214c265625f2b141621d276d89f"
+          "version": "repo-file-v1:sha256:e958391811625fbf83dfcbd89a5ab675085385f60569e822b4693e72933187c0"
         },
         {
-          "resource": "repo://apps/cli/src/router.ts#L76-L93",
-          "version": "repo-lines-v1:sha256:8caaa8e8b391737481ab76e20ba15881ec1575eef1d351842c6ec4af2519fbec:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwMWU1ZDcyMGIyYzYzYTU1MTRkYjRhN2MxNzkyYThiMzMxYzg2OTBjZjFkNDU3YjA5NmE1NzhkMzcwNjlmNTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwZjM1NmI2YjZiYzM5ZmQzNTYzMjhjMjkwYTFhMTg4NGQyNTViZTk4NzlkMjU2MjI4OTZjZTYzZDQwODZkOWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1OGM2MTNkZTE1ZTc2MjhiNjQ3ODhmN2VmNWY1YmU3NzYyMDkzNWE1OTg4ZTljMzYyNTkyOTIxNjkwYTMxODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk1MzNmZTYwMDUzNzk0MzRmNTVhNmYzZTA2N2RmMTI5YjE2OWUwODgxMWNhOTVlODU2YTg3MzQ4MDk2ODA2YzMifQ"
+          "resource": "repo://apps/cli/src/router.ts#L110-L150",
+          "version": "repo-lines-v1:sha256:c8c0bc6e47e13d684117a290eb8e3162edd012815c20f1e0da7572b268902020:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3NzdiYWQzMmFjNmJmMzViYWEzNzA3N2FmMjRkYmJhYTMyZDRmODE5NjM2ODhhOWI1NzgwNzUyZTM3Zjg1MDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMzNTRiNGI2YWE1ZjdkYWI2YzE0ZjI4M2FmNzFiYTFiYzZmMWYzMGY3OWQ1MjY4ZjkwMTA4MjM2OWE3MWU1N2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0MTc4MTA5NWY0OTVjMGQ2ODgxNzc1MzdjNDY3ZGZhZjM5ZWVjMDBiZWZjMGUzMDFhMTgwZjg4OTcxYTM4ODAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBlYzQ1MjliY2YzNDM1ZGQyYmQ5ZDNiMTMyMGVlNzljOTFmZWYzYjNiODdhNmJkOGQyNmRkNDI1NDk2MGIwZjUifQ"
         }
       ]
     },
@@ -164,17 +164,49 @@
         },
         {
           "resource": "repo://libs/desktop/feature-story/src/state/useStoryPlayback.spec.tsx#L84-L115",
-          "version": "repo-lines-v1:sha256:679404e7154b9766a00411e7a9ed8b21e07f2f130c8d1e8a54a034bb0c6255c8:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhYjM0ODA3ZGQ5MTI0NWM3ZTFkOGI1Y2UwNTMwYmIyY2E3MWM2MTA3M2MyMzhlOGUzMGY5ZWQyMmI4NzdjOTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAzYmI1MGNkNDcxYzViOGM3ZmE3ZTJkYzZiNGYyZDVmZGYwYzVlZTQ3N2JkMThkNmVmNzY2ZTE4ZDEzODljMjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY5MjRlMTk5MGEzM2M2NGUzN2Y4ZGZmOGVmNzRmOGIzNjk5MGJkYTcyMTk1MDg2ZjNhMjNmOTQ3YTRmNjZhMTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgzMGM4NDAxNTI1OThkYzc1YTc1MDRjZmI3ZGVmNTQ5MzAxNzJlOTk3NDhjZGM5ZTVkYzEyOWFhMGMyZmE4NGYifQ"
+          "version": "repo-lines-v1:sha256:90a8cbfef52f65490a8adb54f38113a0453c6c493df1243acfe916ec78c285d0:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhYThiZmEwNjMxOGI3OGFiZDcyZTgxMTg5YmU5MTE0MGU4ZWYxY2IyM2I4NjNjZDFhMzlmZTJkMDlhMmIwZWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg2ODJhZGFiNTUzOGQ5ODNjNTRkNDUwY2I2YTNjNWM3MTI5MWUwMDIyYzU2ZGNhMGEzMmZiNjZkMmM2OTM0MjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjliYTU2ZDExNDIxNWZhM2U1MWNjNzc4Yjg5YjI1ZjY1MmQxNDQxOWI0NzBkYTY2NGE4MWI4ODVlY2QyOGI0Y2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmNGU2NTA0ZDgzN2I5ZjgyYmI5YmY3NmMyZTNiMTY1ZjkzYTExNDc5YWY0MDEwZmQxNDNiMGI3ZmQzYjVkMWQifQ"
         },
         {
-          "resource": "repo://libs/desktop/feature-story/src/state/useStoryPlayback.ts#L116-L129",
-          "version": "repo-lines-v1:sha256:ed04339e35ce09b3f73ab05fa32eebe423c8cb948747ae124a36315341af296f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1ODc3YjczOTY4MWU0ZTBmNjM1MDMzMzcxOWQwNWNmZDk0MjJkZDUzMDY5NTY0MDY5NmQ2MjNjYTg4MjIxNTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzZThmYmFkMDY2MWI0MzgxODAzMjFmMTliZGYzMzAxN2M0MmY2NDNjZjQwNDVhOTZmNjBhZThlYzg3MWZkMzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE4MTczZDA4ZmU4ZjBjMGY1YzgxMWU0MjI1YTU3NjJmM2I0ZGE3YWFmNDM1MDc5MDViYWJhZjU5ZmZkYmM3Y2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMzMDI0OTBkYjVhZTdlYTEyNjJlNDhlYzIxNTcxMDUzOTg2ODg3NWY5YjkzOGI0NDZmMTViMDA0MWRmZmRlMTkifQ"
+          "resource": "repo://libs/desktop/feature-story/src/state/useStoryPlayback.ts#L135-L170",
+          "version": "repo-lines-v1:sha256:bf41cda004096cd0121f2f2168e18dfaffada088a656449b76244ef0825a62eb:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyZDQzNmNiZTAzNGZlODg3ZWVhMDYxZjM3MTZjZTFlYTAxYzE1ZGZjMTFmMGEzMWZiYzI4YjlkOWYxY2RlNmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNkNWI1NmMyNDVjMWNhNjMxZjZhYTg3MTY5YjRkY2Y5YmMyOWZlMzM3NTQ3MGIwZDNlMjE4OWVkZGMzYjM2ZGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZhN2VmM2Q4ZGEzMDE4NGMyZGYwM2YwYzZiNDc1OTQyYjg3MTM5NTlhOTk1ZWYwNGVmMmRiM2FlOTViYTk3ODQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_92461527334b446e981ebb37b9535ab8",
+      "statement": "Acceptance v14 按 smoke、happy、authored_negative、derived_negative 四级分阶段编排并计算 networkCoverage；runHttpFlows 按 Tier 屏障推进，smoke 失败默认中止后续阶段，任意祖先失败则剪枝跳过所有后代分支。",
+      "evidence": [
+        {
+          "resource": "repo://libs/evidence-acceptance/src/compiler/projectSuite.ts",
+          "version": "repo-file-v1:sha256:e7407687dda0abba97240e4ae7a3ab371ec9d996fd3c6e1aec661abc6a00450e"
+        },
+        {
+          "resource": "repo://libs/evidence-acceptance/src/compiler/types.ts",
+          "version": "repo-file-v1:sha256:a80082db823dd0f1215d8f602b38342e4a205deeea0598231c1d3aa3af86b0ee"
+        },
+        {
+          "resource": "repo://libs/evidence-acceptance/src/runner/concurrency.ts",
+          "version": "repo-file-v1:sha256:ede869bd5b67dedbca4caeb764571017de5e69c1d8c031f87580b561d2f13b09"
+        }
+      ]
+    },
+    {
+      "id": "claim_d34200601eb84fe489ea8cfed30deef5",
+      "statement": "evidence fuzz 通过 SchemathesisRunner 校验固定 Schemathesis CLI 版本、生成脱敏 schemathesis.toml 配置并在 negative/all 模式下扫描已发布 OpenAPI 3.1 契约，产出 JSON 与 JUnit 报告。",
+      "evidence": [
+        {
+          "resource": "repo://apps/cli/src/commands/fuzz.ts",
+          "version": "repo-file-v1:sha256:7724a74fdd843e4852df348afcc7ddabdbb2eaf33db7230668026659213d3c11"
+        },
+        {
+          "resource": "repo://libs/evidence-acceptance/src/fuzz/schemathesisRunner.ts",
+          "version": "repo-file-v1:sha256:d1a367948f67ca508056adb9c9764641eb8d4e33f40141724f91ff9c1e8ed5e3"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-03T04:01:00.253Z"
+    "at": "2026-12-06T09:02:30.306Z"
   }
 }

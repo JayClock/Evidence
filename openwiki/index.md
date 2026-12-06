@@ -4,7 +4,7 @@ okf_version: "0.2"
 
 # 文件
 
-- [快速开始与任务导航](quickstart.md) - 安装 Evidence 桌面与 CLI，用商品询价示例检查履约模型、查看 Story、验证 OpenAPI 和 HTTP 产物，并按任务定位文档。
+- [快速开始与任务导航](quickstart.md) - 从干净环境安装 Evidence 框架（含 api:setup、fuzz:setup、c4:check），并用 commodity-rfp 跑通桌面工作台、FM v10 检查、Acceptance v14 导出、HTTP 验收与 Schemathesis fuzz。
 
 # 目录
 

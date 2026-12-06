@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:45b169155d32254c15ada761caad1370904a5488229788aac8ac244a580acf0b",
+  "pageVersion": "sha256:4aedb09fd026649f7c26f8f47f8220f8dac8c2e16b7f8ea69c7ac126a94b4a64",
   "claims": [
     {
       "id": "claim_43d00c9569fe434d960f89fac57a8acd",
@@ -16,7 +16,7 @@
         },
         {
           "resource": "repo://nx.json",
-          "version": "repo-file-v1:sha256:ae45f790404894fd91cd4be145325cb2ec0870c09f5753a05e7b8c64d76c2e25"
+          "version": "repo-file-v1:sha256:c4683d78f052a49cf0d03be7e7177f4b261f35574d9b485875eef2a65bbf1bb1"
         },
         {
           "resource": "repo://vitest.config.mts",
@@ -30,15 +30,15 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/tests/phase-3-loop.spec.ts",
-          "version": "repo-file-v1:sha256:a247dfc92bd2f4784077036b77708527c4e01ff538c7cc7b18cc2f822681d141"
+          "version": "repo-file-v1:sha256:1d86997fa274f9b5da28de19ced2fa8874cee3200e2103be8274f3de6807bed9"
         },
         {
           "resource": "repo://libs/evidence-agent/src/client/acpAgentSession.spec.ts",
-          "version": "repo-file-v1:sha256:27ce24c7a500c449b64d436e30c174879d6089ed41edb15fb00a4d7fe76f1713"
+          "version": "repo-file-v1:sha256:20607fac3cd53152e0d8f643468e1445d9c2aaa694692f37a2c029c57f94ea30"
         },
         {
           "resource": "repo://libs/evidence-agent/src/harness/piAcpHarnessAgent.spec.ts",
-          "version": "repo-file-v1:sha256:85627b6158197902f589e9cff9b49f4db5ef3b3fc2d7c19e9067d2bc308c11c9"
+          "version": "repo-file-v1:sha256:327fbed67f26702bebbbd7d3ea859881ce6d18fecddf3b11b61b500a90553355"
         }
       ]
     },
@@ -54,11 +54,11 @@
     },
     {
       "id": "claim_eb318bc76ccc4f1d96d471ebb4806089",
-      "statement": "静态模型与验收样例使用不同 fixture；HTTP 测试启动本地服务并在临时端口运行。",
+      "statement": "静态模型与验收样例使用不同 fixture；evidence-api/testing 导出共享 builder，HTTP 测试启动本地服务并在临时端口运行。",
       "evidence": [
         {
-          "resource": "repo://ENVIRONMENT.md#L71-L102",
-          "version": "repo-lines-v1:sha256:a3ebea8ff5f780a6c2d62bcfd316915f6d1ecd8afc8338ed66a31c05ba2920f4:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1NDYzMmM3YzhiYTNhYzg1MGI3NWU3Nzk1NDg5ZTI2MTk3NTRiY2RkYTU0MmUzNmYyOTU0MmIwN2FjNmRmMzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyN2JiNWY4M2Y2NDAxOTJkYjMxYzQ4ZDIxNzNiMGZjYjZiM2EwYjNlOTliOWYwZTFmODdlNmNhZTE5MzFlOTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMxNmU1MDA2ODFkYzc5NzljMGEwMDc4NWU1ZDAzZDMyNzVjNzhkZWMyNjRiZmMxNjYyOGUwNDQ3ZGJhNTM0ODgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEyNTcxYjc0MWI4NjU4YWM2MGMzZTEzMWVlOWU4ZjczYTg3YjllNGE2MjIzMjFhYTZmOWZiNWE1ZThjY2FmZWYifQ"
+          "resource": "repo://ENVIRONMENT.md#L99-L116",
+          "version": "repo-lines-v1:sha256:df99c6a5574ac28374dd1136341cc8028d5174fa677581f9d4d6963d7fc110ca:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkOTYyOWZlZjNlMmUwMWRiMjkzNjg2MThhMGM1ODMzYmU1N2ZjODE2OTJiNDA0MGIyMDM2OTc2NmY3ZDQ0NjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgxYTBmNmI2OWUwYTliMzA2NGZjZDNmZWUyZmIwMjE0NjEyZjZmZWJlOThlZmNhNjk5OTZkYjVmZTk3YjRmZTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA2ZTM5YTAzM2I0ZDI2NzQ3MDI5YWJmYjA3MzNjOTA5YTA5YWVjNmU2OWE1ZDI4OTExZDIyNTY5ZjM3OGUxMDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ2MzAzOTgxNjhmYzhiNDgzNDEyODIwMDc1NzM4MDdhYzNlY2UwMDNlZTJmNzE4MmRkOTQ3MDg0YTZjOTc5YWUifQ"
         },
         {
           "resource": "repo://libs/evidence-model-core/tests/fixtures/README.md",
@@ -72,7 +72,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/tests/integration.spec.ts",
-          "version": "repo-file-v1:sha256:b4da21d27cbe1142ef519a7e5dc9000729c523e668404092bbf00a2c458332ec"
+          "version": "repo-file-v1:sha256:c7f0383cc94c3abbb3145f735e8ebec604842be482dff4e55dc29056649be213"
         }
       ]
     },
@@ -82,7 +82,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/tests/integration.spec.ts",
-          "version": "repo-file-v1:sha256:b4da21d27cbe1142ef519a7e5dc9000729c523e668404092bbf00a2c458332ec"
+          "version": "repo-file-v1:sha256:c7f0383cc94c3abbb3145f735e8ebec604842be482dff4e55dc29056649be213"
         }
       ]
     },
@@ -91,8 +91,8 @@
       "statement": "桌面组合测试注入 ACP 客户端，验证主进程批准提交后真实 ModelSession 重放并撤销。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/tests/phase-3-loop.spec.ts#L83-L185",
-          "version": "repo-lines-v1:sha256:4f61b60f88f9d6a29008cb145415c111f36a4bd9fe9163fe29ccafa692f701b8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI0NGFiOWUyM2QyY2QzMTBhMTYyY2E5NDViMDQ3NmViZWI3OTAzYmY3MzYxNjU2MzUxODUyYTE4NmMxZmJmZGU1IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI4OWMwNDMxNmYxMDY3YTU1ZDFhYzc1ZjQ1Y2U3MTVkNzMyNzFmMjNjNjY4OGM0YTE0ZGE5ZjdhMTgxZjQ0NGZkIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlYjFlYTE1YTBmN2IxZDc3NDFjMDkyZGU4MDJkMzlmZGE0NDM0ZWNmMDVmOTQzNThjNmYzNjljYTkxMTZlMjJmIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI3NDA1Njk4MzE3YzEwODFhNjlkNjk4YTIwMGEyZGYzYTc1NjExNmY2MDBiMzdjNmRmYTM2MTc5ODFlMzE2ZDg5In0"
+          "resource": "repo://apps/desktop/tests/phase-3-loop.spec.ts#L83-L195",
+          "version": "repo-lines-v1:sha256:89c4abf5417629a21df727ebad4aada42d134dc5cac4bc5105f9b02af2b68d8f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIyN2U1Nzg4ZDVkOWQ3M2QyNGE4MWRiYzBhNWE3NGJmYTgyYzljM2IzYWY5OWU1MmFmNzk2ZTkwYjQ2OGE4YTNkIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwZWU1ZmNjYjZkMGY2OGVkNGY5MzA2NWE1MjBkNzAyZTExZTFmZTNhMGZkM2JkZjdjYmM3NmNjZTlmN2Y2OGQ3IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJjYTU3Nzg0YjBiZTBmNjhkY2UyMTU4YmRkNTdmNjJmMTk1Mzk4NDk2MzVlNDRhZGZiZjA1MjNiNjI5M2NkNGRhIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI0YWQxYTRhZDA3MTY4MjM4MjZlODBkMDljMGI1ZGM4ZGQyOGRlNDRiNTAzZjY3MjE3YjAwNGU3MzNjMzg2MmUwIn0"
         }
       ]
     },
@@ -102,11 +102,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/tests/phase-3-loop.spec.ts",
-          "version": "repo-file-v1:sha256:a247dfc92bd2f4784077036b77708527c4e01ff538c7cc7b18cc2f822681d141"
+          "version": "repo-file-v1:sha256:1d86997fa274f9b5da28de19ced2fa8874cee3200e2103be8274f3de6807bed9"
         },
         {
           "resource": "repo://libs/desktop/testing/src/desktopApi.ts",
-          "version": "repo-file-v1:sha256:6702885724e16195692bbc36742d83b8052b8ad73441e012e1909dbc533efa3c"
+          "version": "repo-file-v1:sha256:45695433201b31a2cb7d46e1091e11873cf068058a54276d2f3cadf141c4a324"
         }
       ]
     },
@@ -120,7 +120,7 @@
         },
         {
           "resource": "repo://libs/evidence-api/src/testing/fixtures.ts",
-          "version": "repo-file-v1:sha256:2f4dd5b292ae4719d1f81999c0840cda98bbba35c3bf9daa7737970be29a70d1"
+          "version": "repo-file-v1:sha256:fc3753ce853702da6307acf04d7b09c7131c4933eca0c55a36c997c73a13941b"
         }
       ]
     },
@@ -130,11 +130,11 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/validation/fmCheck.spec.ts",
-          "version": "repo-file-v1:sha256:c52fad388d07fe7abcbb4c58b4a9838bef3fac7b1a63d28d447b34537a3ab53d"
+          "version": "repo-file-v1:sha256:faec19bbde2a5bc45381c0d37caad8c4cbb172198bdf187932983478cafa8a1a"
         },
         {
           "resource": "repo://libs/evidence-model-core/src/validation/modelDigest.spec.ts",
-          "version": "repo-file-v1:sha256:5e3ea90fc2f8065548ebf0602650991ea0b915610974c19d6f98b81327ccb3f2"
+          "version": "repo-file-v1:sha256:89c3b39e5396435c97c2e708fe30384c0ee288bb3826c8a99885c72749077335"
         }
       ]
     },
@@ -144,37 +144,41 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-acceptance/README.md",
-          "version": "repo-file-v1:sha256:43ea81aa2a1b49c891031d513e1a8d4b79e3fabb65db1b3e11f9470df325940d"
-        },
-        {
-          "resource": "repo://libs/evidence-api/src/delivery/routes.spec.ts",
-          "version": "repo-file-v1:sha256:5da243d3e30e2734a972227806cad3ea9b9e3dee64434364fd7625716d626ed1"
+          "version": "repo-file-v1:sha256:e526522f4460c8e926bb5a1d224645bbf66275655305edd0e2d76b885040b641"
         },
         {
           "resource": "repo://libs/evidence-api/src/openapi/openapi.spec.ts",
-          "version": "repo-file-v1:sha256:d77a26b3f8fdc83d8052287b6e05373cef73db8a2e223f6365e03ce040ab9c63"
+          "version": "repo-file-v1:sha256:8763a06cfd63c7bb7de13ee3ff41df947ab762cbd8479d4272d07a5f65bdcf78"
+        },
+        {
+          "resource": "repo://libs/evidence-api/src/projection/routes.spec.ts",
+          "version": "repo-file-v1:sha256:4aa96a55b222bcedb4685e9c85c096656772c9db8f31134d3ec4bdb7ce5d475a"
         },
         {
           "resource": "repo://tools/workspace-rules/boundary-drill.mjs",
-          "version": "repo-file-v1:sha256:f54d6dee7a38f3b18074c51c7a37c7af29e386d6912a897bd2fe646b72445d98"
+          "version": "repo-file-v1:sha256:1c598ba3ac98eb0eabf5ceef3026a5be558a222cc85429fcb4423280890a5c8f"
         }
       ]
     },
     {
       "id": "claim_763d7f2d33f1425c9fc023a66a14149f",
-      "statement": "端到端验收使用原生 Node HTTP 请求真实本地后端；CI 另逐例核验已生成样例。",
+      "statement": "端到端 HTTP 验收使用原生 Node HTTP 请求真实本地后端（httpRunner.spec.ts）；CI 另通过 examples:verify 与 examples:fuzz 逐例核验样例产物与契约。",
       "evidence": [
         {
           "resource": "repo://.github/workflows/ci.yml",
-          "version": "repo-file-v1:sha256:fd56298b5c7290a2ad6caec74d17c22a1fddaa17e1a2d59dbef40fa081845bd0"
+          "version": "repo-file-v1:sha256:3fcc4328aba79a23dcd289935df0852356f586846250da202383628b14de12d5"
         },
         {
-          "resource": "repo://ENVIRONMENT.md#L68-L81",
-          "version": "repo-lines-v1:sha256:cb64a72d61a02246890557606006b386c0000dfd82c14ad295d53b8b9928537a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ1ZGIxMWQ5NDlkZDk5NTQ0ZWM2ZGU1MjY0NmQ3YjdiZjc1MTliYTkzZGJjZTdlZjc5MTUxN2M5ZjBmMWU3YWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRmOGFmOTA1YWE1ODY1ZjAxNjQ3ZmU5MGZmY2ZhYTkxZTMyOTk4ZWI1NmZkMGYyYmYxMTU0NzNjYWIzMmQ3ODMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxZTQ1YjU3ZDcwNTQwZjA2NjQzMzVmOWU2MDBlNWE3MWRkODY1YjU5MGNmZjE0MzI2MWYwMDI4OGQ1NTk0MDkifQ"
+          "resource": "repo://ENVIRONMENT.md#L56-L78",
+          "version": "repo-lines-v1:sha256:1fd58d16d3fe7f7b884a26e2e0a3c97c595320ebcaca6c7493bf47b0662a5fb5:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3YzA2YzU2MWQ1YzMyNzM0MzY4NTI2OGE0NmIzMzkxZjM5OThlZWU4OTBkMmJlNTFmMGQyMWNjNGE1M2FlNmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJlODE4Y2RkZmQzMzUzZDJkMGI3MTU2ODgwNTUzOTMzNGMyNWE0YTg2NDdjYTU5NDk0ZWFhNGMxN2JlNjU3ZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA5OGUwYmNhZTI0MWJjMjRmMzNkMjJjMzdlMjk2Yzg3ODcwMmU0ZTQzOGE2MDg1MmE3NTg1YzdkNWNiZmIzMjgifQ"
         },
         {
-          "resource": "repo://libs/evidence-acceptance/src/acceptance.e2e.spec.ts",
-          "version": "repo-file-v1:sha256:e5b2661f0108b47aef177ec39505b34bb17f3549a09982716a239685d8633204"
+          "resource": "repo://libs/evidence-acceptance/src/runner/httpRunner.spec.ts",
+          "version": "repo-file-v1:sha256:bb9b3535fa5d2178e20c0e7c7e7bb7aca680029880c3d6058aa6ca7a6373495b"
+        },
+        {
+          "resource": "repo://tools/verify-fulfillment-examples.mjs",
+          "version": "repo-file-v1:sha256:56c5efd2e649be1e645092d1f3396b35417d5040a839bc17fdf092ac4fba87f0"
         }
       ]
     },
@@ -184,17 +188,49 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/main/projectIpc.spec.ts",
-          "version": "repo-file-v1:sha256:f9792cfc71ed266feb5e089e63f55db25b43e735b7ff6266ea0731c30236f82d"
+          "version": "repo-file-v1:sha256:b3d61ddb31b887ea6101845834f2caa2d68a0bf40a7257729e7342c0fff93b90"
         },
         {
           "resource": "repo://libs/evidence-model-io/src/workspace.spec.ts",
           "version": "repo-file-v1:sha256:b7d84693c629565e914c178e57686d12aa1a8f97238978e6ac8282ecfad56bb5"
         }
       ]
+    },
+    {
+      "id": "claim_fa7edf7ea59b46bd8eaaa69ffcc05238",
+      "statement": "deriveNegativeFlows 为未手工覆盖的 POST 路由分叉运行时派生 auth.forbidden_role、input.missing_required、input.forbidden_field、state.duplicate_singleton 与 state.breach_not_open 负向场景；networkCoverage 统计手写 Story 对 API transition 与 breach 边的覆盖率。",
+      "evidence": [
+        {
+          "resource": "repo://libs/evidence-acceptance/src/compiler/deriveNegativeFlows.ts",
+          "version": "repo-file-v1:sha256:4f2825546557d960a5615fc3c1a1b44e00e32fc52815a84905e72a7137ee0459"
+        },
+        {
+          "resource": "repo://libs/evidence-acceptance/src/compiler/networkCoverage.ts",
+          "version": "repo-file-v1:sha256:e84d1834d060d4d83e27708b7428a8e40ec71fd4d417ed71284f3e12e3259601"
+        }
+      ]
+    },
+    {
+      "id": "claim_9e8b3c990e3b4560928dccf864740127",
+      "statement": "verify-example-contracts 与 schemathesisRunner.spec 验证基于本地 Fuzz stub 的 Schemathesis 契约模糊测试；check-c4-drift.test 保护 Living C4 模型、双语 SVG 摘要与 Nx 标签依赖漂移检查。",
+      "evidence": [
+        {
+          "resource": "repo://libs/evidence-acceptance/src/fuzz/schemathesisRunner.spec.ts",
+          "version": "repo-file-v1:sha256:33a6de6ee034981c233d48677ad737c9bf19ab5325c3c6e9f24993a6feec740b"
+        },
+        {
+          "resource": "repo://tools/architecture/check-c4-drift.test.mjs",
+          "version": "repo-file-v1:sha256:bc8db550bab85f7b218a28a6651e60d4b4d6dc61c8dfdb1d82533d315e3b4ea2"
+        },
+        {
+          "resource": "repo://tools/verify-example-contracts.mjs",
+          "version": "repo-file-v1:sha256:b4b7f97447c07994c1e19e8cd6f897350601ed4350387998322da8566ade6975"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-02T14:10:14.441Z"
+    "at": "2026-12-06T09:02:30.306Z"
   }
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:342d4cf06dc14def82029b4dc9f022565b54a5a098bf9d536ce61dfcef61cebe",
+  "pageVersion": "sha256:7fa3af3337e933b787fc2e0fc0d0efdc1858db207b9735f71d9ef50f2fc76889",
   "claims": [
     {
       "id": "claim_4260686904514941808ef785c7ef5562",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/validation/fmCheck.ts",
-          "version": "repo-file-v1:sha256:43c9c104db4031cfb17fe9d11e8472876300c607039a7bc7ea027800f44e9654"
+          "version": "repo-file-v1:sha256:0de685e639de32f30cce2b65fe2662f48f2faa8b7923c844979f2422d69c40cf"
         }
       ]
     },
@@ -18,7 +18,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/validation/fmCheck.ts",
-          "version": "repo-file-v1:sha256:43c9c104db4031cfb17fe9d11e8472876300c607039a7bc7ea027800f44e9654"
+          "version": "repo-file-v1:sha256:0de685e639de32f30cce2b65fe2662f48f2faa8b7923c844979f2422d69c40cf"
         }
       ]
     },
@@ -28,7 +28,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/validation/fmCheck.ts",
-          "version": "repo-file-v1:sha256:43c9c104db4031cfb17fe9d11e8472876300c607039a7bc7ea027800f44e9654"
+          "version": "repo-file-v1:sha256:0de685e639de32f30cce2b65fe2662f48f2faa8b7923c844979f2422d69c40cf"
         }
       ]
     },
@@ -38,7 +38,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/validation/scope.ts",
-          "version": "repo-file-v1:sha256:6d4f56c9c91090cad7ce338013707b787e4bc7c7cc7045458e9f9235c3217f69"
+          "version": "repo-file-v1:sha256:6b68254748c57eaef9120520c55ed290593aa3e66603bb69fcf09e10488d3697"
         }
       ]
     },
@@ -48,17 +48,25 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/validation/scope.ts",
-          "version": "repo-file-v1:sha256:6d4f56c9c91090cad7ce338013707b787e4bc7c7cc7045458e9f9235c3217f69"
+          "version": "repo-file-v1:sha256:6b68254748c57eaef9120520c55ed290593aa3e66603bb69fcf09e10488d3697"
         }
       ]
     },
     {
       "id": "claim_935c40cda3174925a5402f4d27f149b2",
-      "statement": "瞬态oracle只用显式typed bindings/asOf运行native CEL并验证result/JSON，无suite/机器时钟，不是HTTP模拟器。",
+      "statement": "瞬态 oracle（evaluateRuleOnExample）仅以显式 typed bindings 与 RFC 3339 asOf 运行 native CEL 并验证返回值与纯 JSON 边界，无文件系统 I/O 与系统时钟，也不是 HTTP 模拟器。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-cel/src/transientSandbox.ts",
-          "version": "repo-file-v1:sha256:60bc42d43fd4f962da9ec0688c978bece4a37452aa04953298c66df9794919da"
+          "resource": "repo://libs/evidence-cel/src/engine/exampleEvaluator.ts",
+          "version": "repo-file-v1:sha256:529c782583e2a865162f8d127a577ef63ab23d50d8243994a57825291eca833c"
+        },
+        {
+          "resource": "repo://libs/evidence-cel/src/values/codec.ts",
+          "version": "repo-file-v1:sha256:fc6e864d8d6b980d24097de04c10af1f8d3ecf68f1712adc0810ae11a81eeb46"
+        },
+        {
+          "resource": "repo://libs/evidence-cel/src/values/validate.ts",
+          "version": "repo-file-v1:sha256:5860fcf6893de5e0289ad0e637c159f6bda460b0d39ac92a946b7816f63980b4"
         }
       ]
     },
@@ -68,7 +76,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/validation/scope.ts",
-          "version": "repo-file-v1:sha256:6d4f56c9c91090cad7ce338013707b787e4bc7c7cc7045458e9f9235c3217f69"
+          "version": "repo-file-v1:sha256:6b68254748c57eaef9120520c55ed290593aa3e66603bb69fcf09e10488d3697"
         }
       ]
     },
@@ -78,11 +86,11 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/src/commands/check.ts",
-          "version": "repo-file-v1:sha256:2db338ded3d58254e8ffbb1bdd6cad82c75919427ac73376cfe2cc6c31517c6a"
+          "version": "repo-file-v1:sha256:f2b0c73848be9e123b4b5046d833a163bf52352132f1540d1f658434223ac72d"
         },
         {
           "resource": "repo://apps/cli/src/router.ts",
-          "version": "repo-file-v1:sha256:96153d8fcf95364c0946e9ed16012d854d26458a6a441c48fb63e40a81eea18b"
+          "version": "repo-file-v1:sha256:39047aab28b3ae3bbd97b16efb8c0e0182b60aaee33163c9cc7dfddee5eee901"
         }
       ]
     },
@@ -91,7 +99,7 @@
       "statement": "名称与合约连通性提示列于独立 advisories，不参与 consistent、complete 或 valid 判定。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-model-core/src/validation/fmCheck.ts#L71-L110",
+          "resource": "repo://libs/evidence-model-core/src/validation/fmCheck.ts#L76-L115",
           "version": "repo-lines-v1:sha256:a569235abd19051ccda0b0b3aebd2f5f742c605a0082b3dc82d10dfaf65fe798:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5ODZhMTc5NGMzMDEzZWY5YjUwMTM1Zjc2NWU5NWM4NDBhMzc0MjljNThiY2ViMzFhOGVkOGY4NTNlOWU0OTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllYmRjYzJlMmRlZTNlZmM0ZGZlYzU2NTE3OWEwZGExZjIwMTI2N2RmNDk5Njg4NzMyYWE0ZTczYzA3ZDA0M2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
@@ -106,7 +114,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorReport.ts",
-          "version": "repo-file-v1:sha256:103e8251d325df8525e5a5faa767f64f0fefffdb200a269af91c77c9c3541e4c"
+          "version": "repo-file-v1:sha256:3d41fa918c3918ab38f13b16f88c25b782ac515d49446b8c1ea234614debca13"
         }
       ]
     },
@@ -122,25 +130,25 @@
     },
     {
       "id": "claim_0d862b3a6ec34d158415621b8ef2be5f",
-      "statement": "解析显式领域 Story 的轨迹供叙事或验收投影；桌面预演以故事前缀只读求值，不等于 HTTP 验收。",
+      "statement": "storyResolver 解析领域故事继承轨迹并区分 scope=business/all（businessStorySteps 过滤 negative 与 >=400 步骤）；桌面 previewJourneyStep 仅对成功前缀求值，完整轨迹交由 renderDeliverables 编译验收。",
       "evidence": [
         {
           "resource": "repo://libs/desktop/feature-story/src/state/journeyPreview.ts",
-          "version": "repo-file-v1:sha256:5b321d31f268438249bf6c361b32976e63eb35c0d45581427e297f1bcd38931a"
+          "version": "repo-file-v1:sha256:e0be6fa6741481579517ed3d90b7bca295148ff21b8ac3593b7d1fe33eb6c89c"
         },
         {
-          "resource": "repo://libs/evidence-acceptance/src/renderDeliverables.ts",
-          "version": "repo-file-v1:sha256:99da7ddcf8152425178cb22676d131e26169023cba4026810e08dbc7a6bcb98b"
+          "resource": "repo://libs/evidence-acceptance/src/pipelines/renderDeliverables.ts",
+          "version": "repo-file-v1:sha256:c55483b11bae6bf7237d97dad93eac170f699f6d8c60698e7c3009be263cd3d6"
         },
         {
           "resource": "repo://libs/evidence-model-core/src/trace/storyResolver.ts",
-          "version": "repo-file-v1:sha256:ad2d4ae7103f71952b8e03e643105a1257d72541d46c2872d80a434af4423953"
+          "version": "repo-file-v1:sha256:0188e6ce3a4946d2a9323a447a3147fc9911f086890a96377aa5878c4ce959b4"
         }
       ]
     },
     {
       "id": "claim_9449ddf442764ecaa2d73adcf292b8be",
-      "statement": "范围完整性复用 breachFlowGaps 检查补偿或升级的违约来源、闭环和交接记录，补偿仍须满足合同内履约约束。",
+      "statement": "范围完整性复用 breachFlowGaps 检查补偿或升级的违约来源、无环与交接记录，补偿仍须满足合同内履约约束。",
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/validation/breachFlow.ts",
@@ -148,25 +156,25 @@
         },
         {
           "resource": "repo://libs/evidence-model-core/src/validation/scope.ts",
-          "version": "repo-file-v1:sha256:6d4f56c9c91090cad7ce338013707b787e4bc7c7cc7045458e9f9235c3217f69"
+          "version": "repo-file-v1:sha256:6b68254748c57eaef9120520c55ed290593aa3e66603bb69fcf09e10488d3697"
         },
         {
-          "resource": "repo://libs/evidence-schema/src/ast/documentSemantics.ts",
-          "version": "repo-file-v1:sha256:4e79c7e28f226abb76ae2468d2440f1a96f232ca804a18c1afa408e14e8a4c3c"
+          "resource": "repo://libs/evidence-schema/src/validation/validateRelationship.ts",
+          "version": "repo-file-v1:sha256:97e5347f2539d2ee90a38df92729f283f26d6db111d871d2ed4b32b70c9b2345"
         }
       ]
     },
     {
       "id": "claim_9b1387f5de6748ad822f4572ed6f71b5",
-      "statement": "What-If 从当前履约事实和故事步骤评估触发，不写补丁；确认后才走授权写入。",
+      "statement": "What-If 从当前履约事实与故事步骤只读评估触发，不直接修改模型；确认生成分支时由 agentRuntime 校验 forkSource 与触发时点后走受控写入。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L264-L283",
-          "version": "repo-lines-v1:sha256:fa4e15dd3a38c868096bfb67d71ccc5408b9c7caebe4da92029ed10ce3724522:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY4NWVmNGRkN2Y1NjI4OWYwYjc4ZTAyZWExMDU5M2FkNzU4MzNiYzQ0ZjkwMjExZGVkNjliZGNjOTRlMDI2ODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiNDkyYjM4ZjliNTBjZDUyZDJhYjI1NDIyNjg3MWFlNWUyZjRjNzNjNjcyZmNjMmFiYjZjM2RmZWNlYzIyMmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAzNTlkZDRkNTMzNTVmMTQzNGI2ODIzOWJkYWU3Mjc0ZjkxNTJjNmJlOWUxODczNDMyOTk1MDEwYjZkZWRhOGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVjNDBmNzkzMTNhY2IwZDkwNjE1MDFhYmNlYzMzODBjOGRkZTdhNjRmOTc3Y2VmMzZmMzUxZTgwMzQ0MmY0MWUifQ"
+          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L225-L265",
+          "version": "repo-lines-v1:sha256:ad2598ed8f7c04e24f194c3022c10ab99e33bb55599bcc71e7a9a6f3654a7f49:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4Y2IyMzQ5M2I0MGQ3MWVjMjA4MDY2NmM1MTYyZmMyYTk2ZjAzYTI0M2NkN2EyODkwYWNiNDk1NWU1ZGZiNGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2ZTUzYmI0MGI5NjgxMWMyYzhkYmUyY2IyYTgyZGZmZDllMTc1ZmIyMzgwYTI5YTQxNWE0YTEzYmFmOWM4ZDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkyMjQ4NjJmMjI4MmM2ODhhODc3YmEyODRmYjM1MTIzODlhOWNjZTliNGQwMGI0YTVhZGNlNzgwZDM0YzMyMGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJjMmM0MWI5MTQ5YTEyMTlmZWM1MWZjYmUyZDg2NWNmYTg3YjFjZTM5ZmJhOGE1YjYxMTU4NDY1ZGRkNjQwN2QifQ"
         },
         {
-          "resource": "repo://libs/desktop/feature-story/src/state/useStoryPlayback.ts#L375-L425",
-          "version": "repo-lines-v1:sha256:c924546fc9f4a83ff95b8e24a71e32e5107811de82ecd0625c916fa9c787faba:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUxMTU1YzVhNGZmNjEyZjM5YzA1M2EwNzcyYzZjYzBiN2E2YTFmMTg5ZGM1N2JlY2UzYzQyNmM1MWQ3Njc5ZTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1ZWYwMWJjMDhkYmMzYjYzZTRlNzVlYTNkMjZhNWI5NDE4OTE4NzdlMjdhZDg5MTMyOWM4NDExZDdkOGRjNGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFjZWIzMTY2NzNkNWY5YjcyNjMwMzI4MGI3MGYxYmNiN2Y3YjdhZTI4NTFlNzFiZjRiZWY5MGMxNzdmMDAyYWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZiZGZmYTg3MzE2N2MzM2JiMjQ3MjQxZmI5Mzk2NjQzZDBlODc1YWZmNDM1Nzc3N2JmMzNjN2E1MGZlMjk5YjYifQ"
+          "resource": "repo://libs/desktop/feature-story/src/state/useStoryPlayback.ts#L276-L329",
+          "version": "repo-lines-v1:sha256:9e6aafd5356634e6cc677b39ba0e597403d0d119ac53c4de5202175886ae5ddc:eyJzZWxlY3RlZExpbmVDb3VudCI6NTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwZDEyOTE4OGNhZGIwMTkzNWEzYzdmYmNlNmJlYjdmMzdhOTljZWM0NDA0M2MyZDdiMmZkYmY0NTljYTY3ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4NjQ4ZDdhYjcwYzk2M2M5NWQ2N2U2ZjNlMGE2ZDc1YWU5MTg2YWFlYmNmYWQ5NWU5NTY0OTdhOWExOGYxYjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI4MmRkMmUxOTA5ZjJmNGU4OWUxYWQ5YTZkZWE4N2QxODNmMGZlYjQwNDg3MDViZTJlZGM4NjZlZWYxZDNmNDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYwNmJiOTg1MjBiNzA3MjUyN2YyNmIyMGJiZjA0YjRlYjIyZGM0OWRhYjU4YmU1NmE5YzM4MmRlY2U2ZWU3ZTUifQ"
         }
       ]
     },
@@ -176,17 +184,31 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/main/artifactPipeline.ts",
-          "version": "repo-file-v1:sha256:2eecb21112c3e1c278d82b87a23742e5ef8bc73a4e4df9ce54fec486b784bcd8"
+          "version": "repo-file-v1:sha256:e410a53b882a81e88e60a47a7c944d918fa3b5de4ad372b1434fcf8b85d27bd7"
         },
         {
           "resource": "repo://apps/desktop/src/renderer/state/useSensorsState.ts",
           "version": "repo-file-v1:sha256:f066a0d21f5ea7dd77c4f70a4dcd40675ecf05c2b58833e1ff3d3d01c6d40b8f"
         }
       ]
+    },
+    {
+      "id": "claim_12a98eedec06424dbebff4cdb00b07d9",
+      "statement": "whatIfScenario 支持输入与下游证据覆盖及 omitProofs 推演 requestState 与 completionGap；detectStoryDrift 基于模型 diff 检测新增静态错误、派生规则变化、必填字段缺失、anchorRef 参数变化与删除的引用依赖。",
+      "evidence": [
+        {
+          "resource": "repo://libs/evidence-model-core/src/diff/storyDrift.ts",
+          "version": "repo-file-v1:sha256:56d930800d0eb2c617c19abe1c9be07fd6c5d7d65a3f50013b64520d60438433"
+        },
+        {
+          "resource": "repo://libs/evidence-model-core/src/trace/whatIfScenario.ts",
+          "version": "repo-file-v1:sha256:510844b0b468da0e22b9d271fb21082f8470470205f5d9abfde6e4a1fbe29993"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-02T14:37:16.944Z"
+    "at": "2026-12-06T09:02:30.306Z"
   }
 }

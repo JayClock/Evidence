@@ -1,11 +1,11 @@
 ---
 type: workflow
 title: 资料导入与对话内审查
-description: 资料如何交给空白画布的 AI 起草，以及授权后的模型变更如何按轮暂存、定位、保留或撤回。
-tags: [ingestion, draft, blueprint, contract-clauses, patch-review, desktop]
+description: 非结构化资料如何通过空白工作区交给画布 AI 起草、evidence-ingestion 蓝图/协议解析与单调定点草稿编译规则，以及 AI 轮次补丁的事务化审阅、故事漂移提示、保留与一键撤回机制。
+tags: [ingestion, draft, blueprint, contract-clauses, patch-review, story-drift, desktop]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T14:37:16.944Z
+    at: 2026-12-06T09:02:30.306Z
 sources:
   - id: openwiki-source-96631daa0b2c8e332a97ecb3
     resource: repo://apps/desktop/src/main/windows.ts
@@ -25,31 +25,48 @@ sources:
     resource: repo://libs/desktop/feature-ingestion/src/IngestDraftModal.spec.tsx
   - id: openwiki-source-4118fb8b792cfa64e27f061d
     resource: repo://libs/desktop/feature-ingestion/src/IngestDraftModal.tsx
+  - id: openwiki-source-a8401c74bdabce3583ee0faa
+    resource: repo://libs/evidence-ingestion/src/blueprintParser.ts
   - id: openwiki-source-c72f3ae3bdeedab3b69531aa
     resource: repo://libs/evidence-ingestion/src/compileDraft.ts
   - id: openwiki-source-bea3b070120987aa7086cae7
     resource: repo://libs/evidence-ingestion/src/draftSupport.ts
   - id: openwiki-source-b4abb2821db0f045818014a1
     resource: repo://libs/evidence-model-core/src/session/createModelSession.ts
-generated: { by: "pi", at: "2026-12-02T14:10:14.441Z" }
+generated: { by: "pi", at: "2026-12-06T09:02:30.306Z" }
 ---
 
 # 资料导入与对话内审查
 
-导入不再走独立的桌面读取、审稿、编译 IPC。Dashboard 创建空白项目，把原文交给普通画布 AI 建模；已批准的模型改动在画布暂存，用户在同一对话里决定保留或撤回。
+桌面资料导入不经独立的桌面读取与编排 IPC：Dashboard 从模板/目录 API 创建空白项目后，将业务原文作为一次性 `initialPrompt` 交给普通画布 AI 建模；已批准的 AI/MCP 模型改动在渲染端按轮暂存为 `PatchReview`，由用户在同一对话线程中决定保留或一键撤回。与此同时，`evidence-ingestion` 库仍提供独立的协议分句、服务蓝图解析与草稿编译能力，既可供测试直接调用，也由 MCP 的只读导入辅助工具暴露给 Agent。
 
 ## 从资料到空白画布
 
-导入表单接受粘贴或本地文件，同一原文字段拒绝空内容。选择目录取消时保留原文；创建项目后若开窗失败，可以用原文重试，不重复创建。主进程给新窗口保存一次性的 initialPrompt，编辑器在画布和 AI 就绪且模型操作未被锁定后发起起草；若工作区已有业务对象则保留原文、请用户核对后再发。未生成新凭证时报告结果而不假装导入成功。
+`IngestDraftModal`（`libs/desktop/feature-ingestion`）接受粘贴文本或本地文件，在同一原文字段上拒绝空白输入；选择目录取消时保留已填原文，创建项目成功后若打开编辑器失败也保留原文以支持直接重试而不重复建库。
 
-仓库仍有独立的 evidence-ingestion 库：协议分句、蓝图表格、文本读取与草稿编译可以在库内使用和测试，但不是上述 Dashboard 运行路径。编译器可重编 ID，并反复计算对象的可写性，报告因失去引用或根而不能落地的对象；不会编造缺少的履约方。
+主进程 `windows.ts` 为新开启的编辑窗口保存一次性 `initialPrompt`，`useEditorModeling.startImportedSketch` 会在画布与 AI 就绪、且文档尚无任何实体时附加导入前缀发起起草；若工作区已存在业务对象则保留原文并提示用户核对后发送，不自动覆盖既有模型。
+
+独立 `libs/evidence-ingestion` 库包含：
+
+- **`blueprintParser`**：解析包含 `stage`、`activity`、`fulfillmentAction`、`evidence`、`kind`、`party`、`thing`、`system` 等中英表头别名的服务蓝图表格（同时支持 MCP 的 `parse_service_blueprint` 只读梳理）。
+- **`compileIngestionDraft`（`compileDraft.ts`）**：为草稿实体重编唯一 ID，并在 Context、Role、Thing/Participant 与 Evidence 四个集合上以单调不动点迭代计算可写性——例如丢失合同会传递性裁掉其立足的上下文及所属凭证，每次裁撤只报告一次且绝不凭空编造缺失角色或根对象。
 
 ## 从工具授权到逐轮审查
 
-工具权限是写入前的关口，线程的补丁卡是之后的整轮审查。主进程在 owner 的当前 revision 原子准备并提交 RFC 6902 补丁；拒绝、仅 test 或无实际变更不产生事务。renderer 合并事务推送与提示回执，去重并按 revision 重放。整轮更改为 pending review，台账或交付不能把它当已保存版本。
+工具权限审批是写入模型前的关口，线程中的补丁审阅卡则是写入后的整轮复核：主进程针对 owner 的 live revision 原子验证并提交 RFC 6902 补丁（拒绝、仅 `test` 或无净变更不生成事务），渲染端 `useLiveModelBridge` 合并广播与回执、按 revision 顺序去重并重放 `ModelSession.applyCommittedTransaction` 至当前待审轮次。
 
-usePatchReview 以轮前后快照比较实体和关系，留存操作者步骤、业务摘要和覆盖层。新增与更新可定位到节点或边；删除可定位到仍存在的上下文。补丁卡与助理回复位于同一线程，待授权优先于保留/撤回快捷键。保留把本轮并入历史，撤回还原轮前快照；两者只在当前仍匹配审查快照时处理。之后可用正常撤销历史找回已保留的改动。
+`usePatchReview`（`libs/desktop/feature-agent`）对比轮次前（`before`）与轮次后（`after`）快照的实体、关系与上下文，额外计算：
 
-代表测试：导入表单保护取消、空文本和开窗重试；模型会话与 review 测试保护事务重放、前后快照、变更定位及保留/撤回；工作台测试覆盖权限卡优先级。
+- **变更与删除定位**：新增/修改节点与边高亮，并在上下文中统计与定位被移除的节点和边（`removedLocations`）。
+- **业务变更摘要与故事漂移（`storyDrifts`）**：调用 `describeBusinessChanges` 与 `detectStoryDrift` 提示本轮改写是否造成既有故事或步骤失配，待审期间台账与交付预览不将未保留修改当作已保存事实。
 
-相关：[工作区](./workspace-surfaces.md) · [ACP Agent 与 Pi Harness](../agents/pi-harness.md) · [受控模型变更](../model/commands-and-session.md)
+审阅快捷键受 `modelActionsBlocked` / `canKeepPatch` 守卫：存在未决权限请求或会话仍在运行/锁定时禁用快捷键；当且仅当文档仍匹配待审 `after` 且未被锁定时可执行保留（`acceptReview` 将整轮事务记入历史栈）或撤回（`revertReview` 恢复 `before` 快照）。保留之后仍可通过常规撤销历史回退。
+
+代表测试：`IngestDraftModal.spec.tsx` 保护取消、空输入与重试；`usePatchReview.spec.tsx` 保护前后快照差异、删除定位、故事漂移与保留/撤回；`EditorScreen.spec.tsx` 保护权限请求优先级与画布快捷键守卫。
+
+## 相关页面
+
+- [工作区、台账与交付](./workspace-surfaces.md)
+- [ACP Agent 与 Pi Harness](../agents/pi-harness.md)
+- [受控模型变更、会话与历史](../model/commands-and-session.md)
+- [渲染会话、布局与实时同步](./renderer-state.md)

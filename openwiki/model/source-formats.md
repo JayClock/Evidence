@@ -1,11 +1,11 @@
 ---
 type: storage
 title: 模型工作区与源文件
-description: 目录工作区发现、模型源树语法、读写与字节摘要，以及外部变更冲突边界。
-tags: [workspace, files, serialization, digest, model-io, cli]
+description: 解析 .evidence 工作区目录结构与配置（FM v10 / schemaVersion '10.0'）、确定性文件命名与序列化、SHA-256 字节摘要及外部编辑冲突检测。
+tags: [workspace, files, serialization, digest, model-io, cli, config]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T14:10:14.441Z
+    at: 2026-12-06T09:02:30.306Z
 sources:
   - id: openwiki-source-52a825b501b0001cef1b2ecc
     resource: repo://apps/cli/src/commands/check.ts
@@ -37,38 +37,46 @@ sources:
     resource: repo://libs/evidence-model-io/src/workspace.spec.ts
   - id: openwiki-source-e399a918ad3d695b7f506627
     resource: repo://libs/evidence-model-io/src/workspace.ts
-  - id: openwiki-source-52858d6130375e8776a048e7
-    resource: repo://libs/evidence-schema/src/ast/document.ts
-generated: { by: "pi", at: "2026-12-02T14:10:14.441Z" }
+  - id: openwiki-source-1abe5bdff2f8d82bcf1b43e7
+    resource: repo://libs/evidence-model-io/src/workspaceConfig.ts
+  - id: openwiki-source-ebae7169c4c86b4368b9d4c7
+    resource: repo://libs/evidence-schema/src/model/document.ts
+generated: { by: "pi", at: "2026-12-06T09:02:30.306Z" }
 ---
 
 # 模型工作区与源文件
 
-领域模型以工作区内的 `.evidence/model/` 为源：`model.json` 加上 `entities/`、`relationships/`、`rules/`、`stories/` 四类 JSON 文件。来源与业务时间随对象保存，验收步骤保存在 Story；Bruno 与交付文件是派生产物。`model-core` 负责纯解析、文件命名和序列化，`model-io` 负责 Node 磁盘操作。core 的纯度测试验证浏览器构建无需 Node builtins，测试有自己的文件读取适配。
+领域模型以工作区内的 `.evidence/model/` 为唯一手写源树：由 `model.json` 清单及 `entities/`、`relationships/`、`rules/`、`stories/` 四个受管 JSON 子目录组成；工作区同时承载 `.evidence/config.json`、`deployment.overlay.json`、`delivery/selection.json` 以及 `derived/`、`delivery/release/`、`acceptance/`、`reports/`、`stories/` 与 `.github/workflows/evidence-*.yml` 等受管配置与派生产物。`evidence-model-core` 保持浏览器可运行的纯解析、命名与序列化逻辑，`evidence-model-io` 负责 Node 磁盘读写、安全路径校验与摘要计算。
 
-## 定位与初始化
+---
 
-CLI 默认从当前目录向上寻找最近的 `.evidence`，不跨 Git 边界。即使最近入口缺模型清单，也不会跳过它选用父工作区。`--workspace` 显式指定目录。启动时检查目录和清单；受管路径不允许通过符号链接穿出工作区。`evidence init` 在已有的目标目录初始化，不覆盖任何已有 `.evidence` 入口。
+## 1. 工作区布局、发现边界与配置
 
-## 解析、命名与写入
+- **工作区路径表（`workspace.ts`）**：`workspacePaths(rootPath)` 统一映射 `.evidence/model/`（`model.json` 与四类源树）、`.evidence/config.json`、`.evidence/deployment.overlay.json`、`.evidence/delivery/selection.json`、`delivery/release/`（含上下文切片 `contexts/<id>/openapi.json`）、`acceptance/`、`derived/`、`reports/`、`stories/` 与受管工作流 `.github/workflows/evidence-*.yml`。
+- **最近入口优先与仓库隔离**：CLI 使用 `findWorkspace` 向上查找最近包含 `.evidence` 的目录且不跨越 `.git` 仓库边界；即使最近入口缺少 `model.json` 也不会静默回退到父目录，而是由 `openWorkspace` 报错。`checkWorkspacePath` 逐级 `lstatSync` 检查真实目录/常规文件，禁止任何符号链接穿出 `.evidence/` 或 `.github/workflows/evidence-*.yml`；`initializeWorkspace` 遇到任何已有 `.evidence` 入口即拒绝，绝不覆盖现有工作区。
+- **工作区配置（`workspaceConfig.ts`）**：`.evidence/config.json`（`version: 1`）严格校验 `delivery`（`hypermediaFormat: 'hal' | 'hal-forms'`、`bruno`、`githubWorkflows`、`deploymentOverlay`）与 `acceptance`（`timeoutMs` 500–120000、`concurrency` 1–32、`allowDrift`、`allowPending`），未知键直接报错 `WORKSPACE_CONFIG_INVALID`。
 
-实体文件名采用 category-kind--slug，关系、规则和故事分别采用 relation--slug、rule--slug 和 story--slug，冲突由稳定后缀消歧。先输出 manifest，再按类和路径排序；JSON 两空格缩进，末尾换行，可选按键排序。解析器以路径诊断报告坏 JSON、无效类型、重复 ID、缺 manifest 和空模型；manifest 版本必须为 8.0，不匹配标记 `model.schema-version`。开启 validate 可追加 strict 语义检查。
+---
 
-`writeModelDirectory` 只管理清单和四类源树。相同字节不重写，改变的文件用同目录临时文件和 rename 逐个替换；不再属于文档的受管 JSON 会删除，其他目录不受影响。写入报告 written/unchanged/removed。`expectedFiles` 可为当前内容提供乐观并发检查；这不是多文件事务。
+## 2. 解析、命名与确定性写入
 
-## 读取范围与摘要
+- **按对象类别命名（`modelSourceFiles.ts`）**：`modelSourcePaths` 以业务标识符生成文件相对路径——实体按 `entities/<category>-<kind>--<key-slug>.json`，关系、规则与故事分别按 `relationships/relation--<slug>.json`、`rules/rule--<slug>.json`、`stories/story--<slug>.json`，冲突自动追加 `-2`、`-3` 后缀消歧。`serializeDomainModel` 按 `model.json` 优先、其余四类按路径稳定排序输出两空格缩进 JSON（末尾带换行，支持 `sortKeys` 深排序）。
+- **FM v10 清单版本与解析诊断（`parseModelSourceFiles`）**：不抛异常而是收集结构化 `ModelSourceIssue`，检查坏 JSON、未知文档类型、ID 全局重复、实体 `id` UUID 格式与业务 `key` 唯一性、缺少 `model.json` 与空模型；**要求清单 `schemaVersion` 为 FM v10（`'10.0'`）**，版本不匹配标记 `MODEL_VERSION_ISSUE_CODE = 'model.schema-version'`。开启 `{ validate: true }` 时继续运行 `strictValidateDomainModel`。
+- **原子单文件替换（`diskAdapter.ts`）**：`writeModelDirectory` 仅管理清单与四类源树（保留兄弟目录）；字节完全一致的文件跳过写入，变更文件通过同目录临时文件 + `rename` 原子替换，移除已不再存在的受管 JSON，并支持基于 `expectedFiles` 的乐观并发检查。
 
-`readModelDirectory` 读取清单及四类模型源树。`readModelRoot` 读取检查使用的受管源文件，也包含根 README；忽略其它目录和生成物，缺目录返回空输入，由 parser 报告。`modelDigestOf` 按路径排序，把 path → sha256(bytes) 映射再计算 SHA-256；路径或字节变化会改变摘要，搬动工作区不会。
+---
 
-磁盘检查可复查来源摘要；API 的 `loadModel` 在读取前后确认来源没有变化。桌面以目录读取结果的摘要校验写入，并用 watcher 区分自身提交和外部编辑。外部更改暂停待写，显式从磁盘重载才替换当前模型，不自动合并。
+## 3. 读取范围、SHA-256 摘要与冲突检测
 
-## 命令与验证
+- **安全扫描范围（`modelRoot.ts`）**：`readModelRootBytes` / `readModelRootFiles` 读取 `model.json`、四类源树下的 `.json` 与根目录 `README.md`，自动忽略 `generated/`、`__pycache__/` 与隐藏点目录，且强制目标路径为常规文件或真实目录（拒绝非法类型）。
+- **字节摘要与竞态防护（`modelDigestOf` & `modelSources.ts`）**：将每个读取到的 `{ path, content }` 按 POSIX 相对路径排序后对其内容 SHA-256 再哈希；路径增删或字节变动均会改变 `sha256:...` 摘要，搬动整个工作区路径不影响。`runNativeFmCheck` 与 API 加载流程会在检查/读取前后比对摘要，若期间文件被修改则将 `inputChanged` 置 `true` 并将 `consistent` 置 `false`。
+- **桌面监视与外部改写保护（`projectStore.ts` & `modelWatcher.ts` & `projectIpc.ts`）**：Chokidar v4（`watchModelSource`）仅监听 `model.json` 与四类源树下 `.json` 的增删改（200ms 防抖 + `awaitWriteFinish`）以区分自身落盘提交与外部编辑器修改；一旦发现磁盘指纹与主进程写入摘要不一致，即暂停待写并发出外部变更通知，仅在用户确认从磁盘重载后替换画布模型，绝不静默覆盖。
 
-构建 CLI 后使用 `evidence inspect --json` 查看模型统计，`evidence check --scope <context>` 检查模型和交付范围。`compile` / `lineage` 校验后写到 `.evidence/derived/`。`workspace.spec.ts` 保护初始化与发现边界，modelRoot 和磁盘适配测试保护源文件选择、幂等写入和外部文件；桌面 projectStore/projectIpc 测试保护冲突检查。
+---
 
-## 相关页面
+## 4. 相关页面
 
-- [FM v8 语言与严格契约](../language/fm-dsl.md)
+- [FM DSL（FM v10）与静态校验体系](../language/fm-dsl.md)
 - [桌面宿主与项目生命周期](../desktop/app-shell.md)
 - [受控模型变更、会话与历史](./commands-and-session.md)
-- [统一 CLI 与双门禁验收工作流](../workflows/cli-governance.md)
+- [CLI 交付工作流与质量门禁](../workflows/cli-governance.md)

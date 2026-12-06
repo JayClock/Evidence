@@ -1,5 +1,5 @@
 # 文件
 
-- [静态门禁、CEL 与样例求值](checks-and-simulation.md) - FM v8 模型的静态报告 v6 如何区分一致性与范围完整性，以及原生 CEL、Story 求值、What-If 与真实 HTTP 之间的边界。
-- [受控模型变更、会话与历史](commands-and-session.md) - 类型化模型算子、主进程事务、RFC 6902、ModelSession 撤销历史与对话内待审状态。
-- [模型工作区与源文件](source-formats.md) - 目录工作区发现、模型源树语法、读写与字节摘要，以及外部变更冲突边界。
+- [静态门禁、CEL 与样例求值](checks-and-simulation.md) - 解析 FM v10 静态报告 v6（一致性 vs 范围完备性）、原生 CEL 编译与精确整数边界、瞬态 Oracle、Story 业务轨迹/What-If 推演与 StoryDrift 检测。
+- [受控模型变更、会话与历史](commands-and-session.md) - 解析 guarded mutations、operators 注册表（dual / ai-only）、Immer ModelSession 会话、RFC 6902 安全补丁边界及主进程事务合并策略。
+- [模型工作区与源文件](source-formats.md) - 解析 .evidence 工作区目录结构与配置（FM v10 / schemaVersion '10.0'）、确定性文件命名与序列化、SHA-256 字节摘要及外部编辑冲突检测。

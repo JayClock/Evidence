@@ -1,11 +1,11 @@
 ---
 type: architecture
 title: 受控模型变更、会话与历史
-description: 类型化模型算子、主进程事务、RFC 6902、ModelSession 撤销历史与对话内待审状态。
+description: 解析 guarded mutations、operators 注册表（dual / ai-only）、Immer ModelSession 会话、RFC 6902 安全补丁边界及主进程事务合并策略。
 tags: [mutations, session, undo, subscriptions, patches, diff, graph, purity]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-02T14:37:16.944Z
+    at: 2026-12-06T09:02:30.306Z
 sources:
   - id: openwiki-source-55138c775f581f8c989ca7dc
     resource: repo://apps/desktop/src/main/agentRuntime.ts
@@ -21,6 +21,8 @@ sources:
     resource: repo://libs/evidence-model-core/src/model/graph.ts
   - id: openwiki-source-5f7aa18271519108d52c8b0d
     resource: repo://libs/evidence-model-core/src/mutations/attributeMutations.ts
+  - id: openwiki-source-aaf58ed7b096df5d492894d8
+    resource: repo://libs/evidence-model-core/src/mutations/capabilityMutations.ts
   - id: openwiki-source-6aa88597ad507455da0395d6
     resource: repo://libs/evidence-model-core/src/mutations/derivationMutations.ts
   - id: openwiki-source-f9bdd97bedce682d7ba772f7
@@ -37,6 +39,8 @@ sources:
     resource: repo://libs/evidence-model-core/src/mutations/relationshipMutations.ts
   - id: openwiki-source-ff9543d041ae3c5c225cf524
     resource: repo://libs/evidence-model-core/src/mutations/ruleMutations.ts
+  - id: openwiki-source-d7cdc808c1bcecd21d76fde6
+    resource: repo://libs/evidence-model-core/src/mutations/storyMutations.ts
   - id: openwiki-source-4c4f0db3349252fd6e1ca091
     resource: repo://libs/evidence-model-core/src/operators/execute.ts
   - id: openwiki-source-59faec0d038d74b9000ceda9
@@ -49,43 +53,64 @@ sources:
     resource: repo://libs/evidence-model-core/src/session/jsonPatches.ts
   - id: openwiki-source-c942e4aaedbc6e89cb7d819f
     resource: repo://libs/evidence-model-core/src/session/transactions.ts
-  - id: openwiki-source-307bb5e668d266a4bd7c1f2d
-    resource: repo://libs/evidence-schema/src/ast/jsonPatch.ts
+  - id: openwiki-source-8572b31fbe187e48bcd01b7a
+    resource: repo://libs/evidence-schema/src/primitives/jsonPatch.ts
   - id: openwiki-source-f3dd6cff8734842de5630223
     resource: repo://libs/evidence-tools/src/index.ts
-generated: { by: "pi", at: "2026-12-02T14:37:16.944Z" }
+generated: { by: "pi", at: "2026-12-06T09:02:30.306Z" }
 ---
 
 # 受控模型变更、会话与历史
 
-`createModelSession` 以类型化算子、Immer 草稿及正反补丁管理编辑；外部写入使用 RFC 6902 + RFC 6901 字符串指针。
+`createModelSession`（`libs/evidence-model-core/src/session/createModelSession.ts`）围绕类型化算子、Immer 草稿隔离执行与正反 RFC 6902 补丁管理模型编辑生命周期；外部 AI / MCP 写入在桌面主进程验证基线与安全 JSON Pointer 边界后原子提交，再由渲染进程重放并按轮次审阅。
 
-## 会话所有权与提交
+---
 
-session持current document、惰性memo DomainGraph、selection、undo/redo、listener Set。公开读getDocument/getGraph/getSelection/validate/canUndo/canRedo；写 dispatch、applyCommittedTransaction、reloadDocument；历史undo/redo；选择select/selectAttribute/clearSelection与subscribe。
+## 1. 会话所有权、选择修复与历史
 
-dispatch 只接 registry 的 dual 算子；执行器校验输入并在隔离 draft 内运行，失败或无改动不登记事务。事务含正反补丁、受影响与新建 ID；普通 commit 清 redo，通知文档与历史订阅。
+`createModelSession` 持有当前不可变文档（`freeze`）、惰性缓存的 `DomainGraph`（`createDomainGraph` 按文档建立索引并延迟计算履约配对与规则绑定）、选区状态（`ModelSelection`）、撤销/重做栈（默认上限 `100`）与订阅者集合：
 
-历史默认保留 100 条；undo/redo 应用已存正反补丁，不重跑算子。待审轮保留后成为一条历史，撤回恢复轮前快照；待审时不能走普通历史。reloadDocument 替换文档并清历史。
+- **只读与校验接口**：提供 `getDocument`、`getGraph`、`getSelection`、`validate`（调用 `strictValidateDomainModel`）、`canUndo`、`canRedo`、`isDocumentLocked` 与 `getPendingReview`。
+- **本地修改与重放**：`dispatch` 仅允许从 UI 通道执行 `channel: 'dual'` 的算子（在 Immer `produceWithPatches` 隔离草稿内执行 `executeOperator`，失败或未产生补丁不登记事务）；普通提交清空 `redoStack`，而撤销/重做（`travel`）直接重放已存正反 `JsonPatchOperation` 补丁而不重跑领域算子。
+- **同步订阅与过期选区清理**：`listener Set` 按注册顺序同步触发——监听回调抛错时文档已提交（不是回滚）且后续监听不再执行。切换文档或提交修改时自动收敛选区：对象删除则清空选区；仅选中属性被删除则只清除 `attributeName` 而保留实体选中状态，防止检查器持有悬空引用。
+- **主进程外部事务与按轮审查**：`applyCommittedTransaction` 仅接受来自 `agent` / `mcp` 的事务并支持按 `turnId` 暂存 `PendingModelReview`（`acceptReview` 将整轮聚合为单条撤销历史，`revertReview` 恢复轮前快照；待审与锁定期间禁止本地编辑与常规撤销）；`reloadDocument` 替换快照并重置历史。
 
-## 渐进建模不是绕过语法
+---
 
-建模允许未补齐的草图，但注册算子实施业务守卫。提交有名的外部算子要求首条 test 比较整份基线，并严格解析提交结果；原始补丁仍受安全路径与文档语法约束，但不会调用所有领域算子。实体变更复用 schema 的放置守卫，包括渠道角色和履约元数据。
+## 2. 受控算子注册表与双通道隔离
 
-## Guarded domain mutators
+`libs/evidence-model-core/src/operators/registry.ts` 集中注册全量模型算子，将入参校验（`inputSchema`）、领域执行逻辑（`apply`）与操作摘要绑定为单一真源：
 
-mutations/下的函数接受draft并原地更新draft，不能拿普通共享源直接当可变容器。guards核实ID grammar/跨集合唯一、实体/context/root合同、party roles已绑定、分类/责任边界。ModelMutationError有稳定code/details，供工具诊断而非解析中文。
+- **UI vs AI 通道边界**：`executeOperator` 严格拦截从 `'ui'` 通道调用 `channel: 'ai-only'` 算子（目前包括 `batch_add_evidence`、`create_story`、`fork_story`，抛出 `operator.channelForbidden`）。`@evidence-poc/evidence-tools` 直接从同一注册表生成 MCP 工具契约，而 What-If 保持只读不入写算子集合。
+- **边界能力与故事算子（FM v10）**：
+  - `define_role_capability` / `remove_role_capability`（`capabilityMutations.ts`）：仅允许在 `domain` / `third_party` Role 上维护 `capabilities` 契约，删除时检查 `attributes[*].source` 与边界关系引用，支持 `cascade` 清理。
+  - `add_attribute` 明确拒绝直接写入 `source.kind === 'capability-output'` 字段，引导通过 `bind_key_data_source`（支持 `decision.createFromOutput = true`）从能力输出原子创建并校验字段契约。
+  - `storyMutations.ts`（`createStory` / `replaceStory` / `forkStory` 等）支持 `primary`、`breach_branch` 与 `negative` 故事；每次写入前先以 `assertValidDomainModel` 校验待提交文档，防止无效步骤引用落盘。
 
-entity identity的id/type/category不可随update改，rule的id/type/kind/context/target保持；派生目标存在时attribute rename拒绝，不能可靠重写expression。entity删除先枚举所有引用，不cascade则entity.referenced，cascade仅删可安全移除引用；derived attribute移除先处理rule，不能留悬空target。relationship拒绝self与错误plays_role方向。
+---
 
-复合mutators同步写合同root、派生双向或完整履约结构，在一个recipe形成一次历史。证据可不先定责而独立生长，后续可拆分请求/确认、绑定结构化来源、为履约组指定上下文并记录补偿。
+## 3. Guarded Mutators 与静态不变量
 
-## Agent、MCP与差异对比
+`libs/evidence-model-core/src/mutations/` 下所有 mutator 在 Immer 草稿内原地变更，`DomainModelDocumentSchema.parse(draft)` 作为执行器退出门禁，拒绝时抛出带稳定机器码（`MutationErrorCode`）的 `ModelMutationError`：
 
-MCP 在主进程原子提交，renderer 用 applyCommittedTransaction 重放；主进程发布 revision 事务，待审轮由 renderer 聚合、保留或撤回。diffDomainModels 是实体、关系、规则与关键数据的只读比较，供覆盖层使用，不等同写操作。自动传感器从落盘流水线触发。
+- **身份字段与重命名守卫**：`guards.ts` 复用 `@evidence-poc/evidence-schema` 的放置守卫（Context/Contract 根、Party Role 绑定、ID 语法与跨集合唯一性）；实体 `update`/`rename` 保护不可变身份字段（`id`/`type`/`category`），规则 `update` 保护 `kind`/`contextRef`/`target`；存在 `derivation` 规则指向的目标属性禁止盲目重命名或无 `cascade` 移除，防止悬空公式目标；实体删除在未开启 `cascade` 时枚举全部引用并拒绝，开启后仅清理安全可删依赖。
+- **复合原子变更与独立生长**：`derivationMutations`（含履约变更中的必填 `timeRole` 守卫）、`entityMutations`（同步维护合同 `rootRefs`）、`fulfillmentMutations` 均在单个 recipe 内形成单一历史条目；`evidenceGrowth.ts` 支持从无归属草稿凭证逐步生长，后续再拆分为请求/确认双联对、绑定结构化数据来源、指定上下文与记录违约补偿；`relationshipMutations` 拒绝自环与非法 `plays_role` 方向。
 
-## 相关页面
+---
 
+## 4. RFC 6902 安全补丁与主进程同步边界
+
+- **标准 JSON Patch 与防原型污染（`primitives/jsonPatch.ts` & `session/jsonPatches.ts`）**：跨进程传输仅使用 RFC 6902 六类标准操作（`add`/`remove`/`replace`/`move`/`copy`/`test`）与 RFC 6901 指针（屏蔽 Immer 内部数组路径并拒绝 `__proto__`/`constructor`/`prototype`）；`assertLocation` 强制自身属性（`Object.hasOwn`）及安全非负整数索引，`move` 拒绝移入自身后代并在移除 `from` 后重新校验目标路径。
+- **外部写入口的双重契约（`transactions.ts`）**：
+  1. **具名算子提交**：要求 `patches` 为首条且仅有一条针对根路径 `''` 的 `test` 操作比对完整文档基线（防止基于过期状态提交），随后在主进程重新运行 `executeOperator` 产生事务。
+  2. **原始通用补丁（`RAW_PATCH_OPERATOR = 'apply_model_patch'`）**：`assertRawPatchBoundary` 与 `assertRawPatchResult` 严禁直接增删改 `/rules`、`/entities/*/attributes`、`/entities/*/capabilities` 以及增删对象或改动任何对象的 `id`/`key`（这些对象必须走对应类型化算子），最终仍通过 `DomainModelDocumentSyntaxSchema` 验证，任一步失败整批放弃。
+- **主进程/渲染进程协同（`agentRuntime.ts` & `useLiveModelBridge.ts`）**：渲染端在本地文档变更时发布递增 `revision` 与 `editorId`（重放外部事务或修改选区不回发）；发送访谈提示前等待最新镜像到达并锁定本地写入；主进程 `commitMcpPatch` / `requestSessionPatch` 拒绝过期 `revision` 并附带模型 Diff 与 `strictValidateDomainModel` 诊断返回工具调用方，镜像更新同时使前一份手动诊断失效。自动传感器另由已落盘的 `artifactPipeline` 调度。
+
+---
+
+## 5. 相关页面
+
+- [MCP 工具接口集成](../agents/mcp-integration.md)
 - [渲染会话、布局与实时同步](../desktop/renderer-state.md)
 - [静态门禁、CEL 与样例求值](./checks-and-simulation.md)
 - [模型工作区与源文件](./source-formats.md)

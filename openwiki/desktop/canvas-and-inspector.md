@@ -1,11 +1,11 @@
 ---
 type: frontend
 title: 业务泳道画布与属性检查器
-description: 业务泳道的上下文几何和 libavoid 路由、React Flow 视口、签约角色对齐、诊断和检查器。
-tags: [canvas, layout, swimlane, react-flow, inspector, cel, renderer]
+description: 业务泳道几何与 libavoid 路由、React Flow 视口、工程透视下的 API 路由连通性叠加与网络健康徽标、故事叙事标牌、字段来源清单及步骤履约 I/O 与负向防御检查。
+tags: [canvas, layout, swimlane, react-flow, inspector, api-network, cel, renderer]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-05T08:16:24.879Z
+    at: 2026-12-06T09:02:30.306Z
 sources:
   - id: openwiki-source-50653d85dd136bcea03c759a
     resource: repo://apps/desktop/README.md
@@ -19,6 +19,8 @@ sources:
     resource: repo://apps/desktop/src/renderer/state/useEditorSession.ts
   - id: openwiki-source-50f41d92dd610018f85692d8
     resource: repo://apps/desktop/src/renderer/state/useGraphLayout.ts
+  - id: openwiki-source-c3f380ab8a670460d9653b41
+    resource: repo://libs/desktop/feature-canvas/src/ArchitectureRoutes.tsx
   - id: openwiki-source-0e9598c3f82a767e6ca10632
     resource: repo://libs/desktop/feature-canvas/src/CanvasViewport.tsx
   - id: openwiki-source-f061fbcec05a0bf931e07581
@@ -41,6 +43,8 @@ sources:
     resource: repo://libs/desktop/feature-inspector/src/inspector/EntityInspectorPane.tsx
   - id: openwiki-source-eeff197f4f41b9f080a458eb
     resource: repo://libs/desktop/feature-inspector/src/inspector/EntityRoutesSection.tsx
+  - id: openwiki-source-f7e8d09c3ed8fd5b35774669
+    resource: repo://libs/desktop/feature-inspector/src/inspector/FlowChainTable.tsx
   - id: openwiki-source-2705304ded6d7ebcd7c41094
     resource: repo://libs/desktop/feature-inspector/src/inspector/FulfillmentPairSection.tsx
   - id: openwiki-source-907db0a62784e18d1d287ccf
@@ -61,59 +65,57 @@ sources:
     resource: repo://libs/evidence-canvas-interaction/src/engine/libavoidRouter.spec.ts
   - id: openwiki-source-0ae760ad3a5c96a106b90cc0
     resource: repo://libs/evidence-canvas-interaction/src/layout/serializable.ts
+  - id: openwiki-source-66b7977509885454f014f8d1
+    resource: repo://libs/evidence-canvas-interaction/src/overlay/devOverlay.ts
   - id: openwiki-source-3b8cee887561dc24e2e125cf
     resource: repo://libs/evidence-canvas-interaction/src/ruler/math.ts
   - id: openwiki-source-8d0ffb3d7528805a524ee47f
     resource: repo://libs/evidence-canvas-interaction/src/selection/contextScope.ts
   - id: openwiki-source-40ed2cf21089af3de30a0699
     resource: repo://libs/evidence-canvas-interaction/src/selection/hoverHighlight.ts
-generated: { by: "pi", at: "2026-12-05T08:16:24.879Z" }
+generated: { by: "pi", at: "2026-12-06T09:02:30.306Z" }
 ---
 
 # 业务泳道画布与属性检查器
 
-职责分四层：canvas-interaction 负责无 DOM/React 的 业务泳道布局与几何；desktop feature-canvas 渲染 React Flow；feature-inspector 负责模型编辑与字段元数据；feature-inspector/inspector 注册字段与参考约束。app 组合它们，不直接进口 React Flow/CodeMirror。
+桌面画布与检查器分四层协作：`evidence-canvas-interaction` 负责无 DOM/React 的业务泳道几何、工程覆盖层模型（`buildDevOverlay`）与标牌/跟随相机计算；`desktop-feature-canvas` 渲染 React Flow、节点卡片、关系折线、路由徽标与故事标牌；`desktop-feature-inspector` 组织右栏检查器、字段来源、接口 I/O 链与负向防御；app shell 仅负责组合与事件回调，避免跨层直接导入 React Flow 或底层布局实现。
 
-## 业务泳道布局
+## 业务泳道布局与工程叠加层
 
-`computeFulfillmentLayout` 用上下文业务带放置结构节点，将履约请求与结果分组，再用 libavoid 的一个路由事务选择折线。签约角色与其扮演者对齐；画布的流程、耦合等视图是几何上的投影。布局不依赖 DOM，`useGraphLayout` 按模型、显示模式和占位符计算。
+`computeFulfillmentLayout` 按上下文业务带放置结构节点、分组履约请求与确认，再经 `libavoid` 在单个路由事务内计算正交折线；签约角色与扮演它的参与方对齐。适配器将 Context 作为布局根的直接子节点、按 `contextRef` 归入实体卡片并保留局部与世界坐标，`toSerializableLayout` 输出无 DOM、无 Map 的纯几何树供测试与序列化消费。
 
-适配器把每个 Context 作为布局根的直接子节点，按 `contextRef` 归入卡片，保留空 Context 和未归属的卡片。布局对象保留本地坐标和世界坐标，折线在展平时累加容器偏移；布局树中的边缺路线会报错。
-
-跨 Context 或 plays_role 用虚线，plays_role 有箭头。责任线来自显式 roleRefs 和 responsibleRoleRef。`toSerializableLayout` 提供不携领域对象与 Map 的几何表示。
+跨 Context 关系与 `plays_role` 使用虚线（`plays_role` 带箭头），责任线源自 `roleRefs` 与 `responsibleRoleRef`。在工程透视（`buildDevOverlay`）下，`evidence-canvas-interaction` 额外投影结构边、演化稳定性等级与 `ApiNetworkProjection`（汇总每个实体挂接路由的 `reachable` / `partial_pruned` / `unreachable` / `broken` 状态与入口标识）。
 
 ## React Flow 只管理视口
 
-适配器先列 Context，再通过 `parentId` 把归属卡片的本地坐标交给 React Flow；未归属卡片使用根坐标。显式初始尺寸与连接点让首次测量前边就能渲染。关系和履约配对保留布局提供的世界坐标折线。
+`useReactFlowAdapter` 先列出 Context 再以 `parentId` 传递子卡片坐标（未归属卡片使用根坐标），为首次测量前预留初始尺寸与句柄，并对关系边与履约配对直接沿用布局器计算出的世界坐标折线。`CanvasViewport` 只由 React Flow 控制平移、捏合缩放与视口 fit，禁止通过 React Flow 自由拖拽节点或重连关系；点击画布空白或 Context 底纸取消选中。
 
-CanvasViewport 用 React Flow 管理平移、捏合缩放与视口适配，不允许通过 React Flow 拖拽或连线。滚轮缩放关闭，缩放范围 0.1–2；点击空白或 Context 底纸清除选择。
+视口拟合基于布局或 `computeContextScope` 遮罩后的作用域边界：切换 scope 时重新取景，同 scope 下尽量保留视口上下文（新增评审对象可触发跟随）；`placeStoryCallout` 与 `computeCameraFollow` 在故事放映期间放置 `StoryCalloutOverlay` 叙事标牌，避免遮挡焦点节点与邻接连线。
 
-fit 使用布局或 scope 的 bounds；切换 scope 时重新取景，同 scope 布局更新尽可能保留视口语境，评审新增节点可另行请求取景。HUD render prop 暴露缩放、适配、网格和小地图操作，app 在浮动 HUD 上追加工程透视和清选区。
+## 节点、路由连通性与诊断
 
-scope 是既有布局上的遮罩：保留所选 Context、归属对象、一跳邻居、必要边框及相关边，据此计算 bounds，不重新布局。`computeHighlight` 除邻接对象和责任角色外，也沿履约结果与凭证角色引用追踪局部链；未知 ID 不压暗画布。
+`NodeCard` 按凭证时间角色展示不同外形（带 `occurrence` 为时点卡片、其余凭证为时段卡片、参与方/标的为普通卡片）。开启工程透视时，节点通过 `ArchitectureRoutes` 显示主路由、`+N` 折叠数量、“入口”标签与连通性圆点（`路由可达`、`含裁剪路由`、`存在不可达路由`、`Overlay 断链`）以及过期提示（`API 待刷新`）。
 
-## 节点、边、补丁与诊断
+`FulfillmentEdge` 绘制正交折线，按需叠加诊断色、基数筹码、变更光环与故事序号；`plays_role` 绘制箭头，履约配对的细虚线表达既有履约声明而非新增模型关系。`createDiagnosticIndex` 仅按明确 `targetNodeId` 前缀或 `contextRef` 回退挂接诊断，不从文本猜 ID；过期报告由应用整份丢弃。
 
-NodeCard 通过时段、时点或普通卡片形状展示对象：带 `occurrence` 时间角色的凭证是时点，其余凭证是时段，非凭证使用普通卡片。卡片显示参与方、责任或 API 状态；过期 API 预览不伪装成当前覆盖。
+## 右侧检查器、字段来源与履约 I/O
 
-FulfillmentEdge 绘制布局提供的折线，并叠加诊断、基数标签和故事播放样式。`plays_role` 边带箭头；履约配对的细虚线表示已有履约声明，不对应凭空新增的模型关系。ChangeRing 只标当前模型新增/删除/修改，不改对象颜色。
+`RightInspector` 根据选区分发对象详情（`EntityInspectorPane`）、关系详情、多选摘要或全局概览（`OverviewInspectorPane`）；支持内联更名等受控快捷算子与 AI 意图分派，并对能力契约、`on_emit` 完成/违约规则及不变量提供专门卡片（CEL 表达式经原生分析展示诊断）。
 
-DiagnosticIndex 只用已知 target（#前实体/关系）或真实 Context fallback，不解析消息猜引用；按 issueId 去重、保留最高 severity。Markers 画 outline/count，忽略 out-of-scope，点击把原 issues 交 app 定位。报告过期时 app 丢弃整个 index，见[renderer 状态](./renderer-state.md)。
+字段清单（`AttributeDataGrid.tsx`）复用 `fieldFor`（按 `derived`、`service-value`、`service-id`、`service-time`、`caller` 归类，在 `participant` 只读属性上显示“领域只读”）与 `buildKeyDataLedger`（经 `KeyDataProvenanceView` 展示提供方与待确认提醒），不另建静态副本；模型关键字段可直接唤醒 `FieldSourceEditor` 绑定来源。
 
-## 声明式 Inspector 与事务
+在工程透视下，`EntityInspectorPane` 同时计算并传入两类视图给 `EntityRoutesSection`：
 
-右侧检查器根据选区显示对象、关系、全局概览或多选。工程透视允许展示对象的接口投影。履约区展示模型声明的确认凭证与凭证角色；需要讨论的派生规则可通过 AI 意图进入评审，重命名等保留的快捷变更走类型化会话命令。
+1. **路由连通性与静态/动态接口链**：若选中实体处于故事放映某一步，`resolveEntityApiView` 与 `FlowChainTable` 将该步写入接口渲染为「① 前置读取 → ② 核心提交 → ③ 结果回查」（仅当路径参数、派生引用或因果依赖实际使用某领域种子时才列入前置读取）。成功创建普通或补偿履约请求时，请求回查与 JSON 示例均显示 `"requestState": "open"`；提交履约确认时，服务端加工区仅列出匹配该确认与请求的 `on_emit` 完成/违约规则，展示 `open → completed` / `open → breached` 状态跃迁。开启连通性明细后可折叠查看每条路由的网络状态、Overlay 断链警示与诊断摘要。
+2. **每条 POST 路由的负向防御检查**：通过 `routeNegativeCasesOf` 汇总模型中已编写的业务反例及后端自动派生的防御规则（`negativeDefenses`），在检查器底部折叠为「接口异常校验（业务反例 · 自动派生）」并通过 `RouteNegativeChecks` 展示明细。
 
-字段清单用同一模型的字段分类及关键数据台账条目显示 API 来源与提供方，而不是维护另一份字段归属。CEL 查看器使用模型候选对象运行原生分析，并将诊断与表达式一并展示。
+## 验证入口
 
-### 故事步骤的履约 I/O
-
-当前步骤的写入接口以「前置读取 → 核心提交 → 结果回查」展示。除超媒体入口外，领域种子只在本步的路径参数、派生规则引用或直接因果依赖用到该实体时才列为前置读取；故事里存在该种子不代表每一步都读取它。
-
-成功创建履约请求（包括补偿请求）时，提交响应和规范详情回查的结构与 JSON 示例都显示 `requestState: "open"`。成功提交确认时，服务端加工区列出对相应请求生效的 `on_emit` 完成与违约规则，分别显示条件跃迁 `open → completed` 或 `open → breached`。这是规则展示，不是客户端执行或判定结果。
+`fulfillmentLayout.spec.ts`、`libavoidRouter.spec.ts`、`layoutTreeToGraph.spec.ts` 验证布局几何、配对角色对齐与折线映射；`AttributeDataGrid.spec.tsx`、`EntityRoutesSection.spec.tsx`、`resolveEntityApiView.spec.ts` 与 `EditorPlayback.integration.spec.tsx` 守护字段来源、三段式 I/O 链、`requestState: "open"` 示例与状态跃迁规则展示。
 
 ## 相关页面
 
 - [渲染会话、布局与实时同步](./renderer-state.md)
 - [工作区、台账与交付](./workspace-surfaces.md)
 - [关键数据、派生与来源追溯](../language/key-data-and-provenance.md)
+- [交付路由、快照与契约差异](../contracts/delivery-routes-and-diff.md)

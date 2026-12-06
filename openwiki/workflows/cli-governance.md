@@ -1,11 +1,11 @@
 ---
 type: workflow
-title: 统一 CLI 与双门禁验收工作流
-description: 如何通过 CLI 将模型和 Story 导出为 HAL/HAL-FORMS、OpenAPI 和原生 HTTP 验收套件，并使用 Regression、DoD 与服务契约门禁。
-tags: [cli, acceptance, governance, bruno, oasdiff, drift, ci]
+title: 统一 CLI 与分层验收工作流
+description: 解析统一 evidence CLI（含 check/export/test/fuzz/diff/story）在 Acceptance v14 下的 Tier 屏障执行、派生负向流、Schemathesis Fuzz 与生成式 GitHub 工作流门禁。
+tags: [cli, acceptance, tiers, negative-flows, fuzz, schemathesis, governance, bruno, oasdiff, ci]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-03T04:01:00.253Z
+    at: 2026-12-06T09:02:30.306Z
 sources:
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
@@ -13,6 +13,8 @@ sources:
     resource: repo://apps/cli/src/commands/export.spec.ts
   - id: openwiki-source-0665c978968bd863d445c79a
     resource: repo://apps/cli/src/commands/export.ts
+  - id: openwiki-source-b0f3bd7883adc4051b167434
+    resource: repo://apps/cli/src/commands/fuzz.ts
   - id: openwiki-source-fbc96cb4b0e8dd1af286891a
     resource: repo://apps/cli/src/commands/story.ts
   - id: openwiki-source-97029bfc63aaa8f0d97e713c
@@ -31,16 +33,24 @@ sources:
     resource: repo://libs/desktop/feature-story/src/state/useStoryPlayback.spec.tsx
   - id: openwiki-source-245f4a200cbde2a0d89ec4b6
     resource: repo://libs/desktop/feature-story/src/state/useStoryPlayback.ts
-  - id: openwiki-source-5b1e821988cb8bec7b0ad433
-    resource: repo://libs/evidence-acceptance/src/renderer/githubRenderer.ts
-  - id: openwiki-source-cfb863e81258afec257b30c8
-    resource: repo://libs/evidence-acceptance/src/runner/acceptanceRunner.ts
+  - id: openwiki-source-fc2005a72d7399888714d9d6
+    resource: repo://libs/evidence-acceptance/src/compiler/projectSuite.ts
+  - id: openwiki-source-fd8afb702d3bc576d1d68e92
+    resource: repo://libs/evidence-acceptance/src/compiler/types.ts
+  - id: openwiki-source-8efaac77402364258e3e4d4a
+    resource: repo://libs/evidence-acceptance/src/fuzz/schemathesisRunner.ts
+  - id: openwiki-source-b2b6bd8dc23c144f9497eba7
+    resource: repo://libs/evidence-acceptance/src/renderers/githubWorkflows.ts
+  - id: openwiki-source-bd45758e3aa65375beeefe5b
+    resource: repo://libs/evidence-acceptance/src/runner/concurrency.ts
   - id: openwiki-source-706dba0858eef2721b63a216
     resource: repo://libs/evidence-acceptance/src/runner/driftInspector.ts
-  - id: openwiki-source-1164bba3f35a63816bbf039c
-    resource: repo://libs/evidence-acceptance/src/runner/httpRunner.ts
-  - id: openwiki-source-a2d80ddb56c0c51c2eb2ba47
-    resource: repo://libs/evidence-acceptance/src/runner/suiteSelection.ts
+  - id: openwiki-source-985c71f729f215a89181cc71
+    resource: repo://libs/evidence-acceptance/src/runner/flowExecutor.ts
+  - id: openwiki-source-1d03de27b22f1e35cff14582
+    resource: repo://libs/evidence-acceptance/src/runner/index.ts
+  - id: openwiki-source-bdcee22ff83fec4b08c699a4
+    resource: repo://libs/evidence-acceptance/src/suite/selection.ts
   - id: openwiki-source-ece7f3389ee03e6d65881863
     resource: repo://libs/evidence-agent/src/story/flowStoryProjector.ts
   - id: openwiki-source-5b54a58d1b51cd490b0e7162
@@ -49,16 +59,16 @@ sources:
     resource: repo://templates/ci/evidence-ci.gitlab-ci.yml
   - id: openwiki-source-7c69eb298e88106dc73939dd
     resource: repo://tools/verify-fulfillment-examples.mjs
-generated: { by: "codex", at: "2026-12-03T04:01:00.253Z" }
+generated: { by: "pi", at: "2026-12-06T09:02:30.306Z" }
 ---
 
-# 统一 CLI 与双门禁验收工作流
+# 统一 CLI 与分层验收工作流
 
-静态检查、可发布契约比较和真实 HTTP 验收是三件不同的事。CLI 用 cac 挂载共享库，不重复实现领域校验。先安装依赖、构建 CLI；需要比较 API 时另外运行 `pnpm api:setup`。
+静态检查、开放接口兼容性对比、黑盒 HTTP 分层验收以及 OpenAPI 契约 Fuzz 各自验证不同契约层。统一入口 `evidence`（`apps/cli/src/router.ts`）通过 `cac` 组合共享库（`init`、`check`、`compile`、`inspect`、`lineage`、`story`、`export`、`test`、`fuzz`、`diff`），确保所有静默与交互路径共用同一份模型和校验实现；执行 `diff` 前须先 `pnpm api:setup`，执行 `fuzz` 前须先 `pnpm fuzz:setup`。
 
-## 从模型到可审查产物
+---
 
-`evidence` 从当前目录向上发现工作区，或接受 `--workspace`；`diff` 接受两条工作区或契约路径，`--service` 限定已发布服务。以下命令可使用仓库示例，不需要启动后端：
+## 1. 从模型导出 OpenAPI、Acceptance v14 与受管工作流
 
 ```bash
 pnpm exec nx build cli
@@ -67,24 +77,54 @@ pnpm evidence story --workspace examples/commodity-rfp --flow order-from-quotati
 pnpm evidence export --workspace examples/commodity-rfp --verify
 ```
 
-静态报告 v6 的 testExampleCount 计领域故事步骤，不计执行。`evidence story` 按声明的 `basedOn` 和业务时点投影叙事。CLI 与桌面放映直接使用模型中保存的步骤 `narration`，缺省时根据事实生成文案。两者均离线投影。
+- **导出与校验（`export.ts`）**：`evidence export` 读取 `.evidence/config.json` 与 `delivery/selection.json`，默认调用 `renderDeliverables` 编译 OpenAPI 3.1（含上下文切片、`--deployment-overlay` 部署分组与 `hypermediaFormat: 'hal' | 'hal-forms'`）、**v14 验收套件**（`.evidence/acceptance/evidence-acceptance.json` 及可选 Bruno 调试集合 `00-smoke` / `10-happy-path` / `20-authored-neg` / `30-derived-l2`）及 **3 份受管 GitHub Workflows**；编译全部通过后再原子替换目标目录。`--verify` 做精确字节比对（报告 `MISSING`/`MODIFIED`/`EXTRA`），不写入也不跟随符号链接；`--only-unblocked` / `--watch` 仅同步上下文草稿，不代表发布。
+- **Acceptance v14 编译（`projectSuite.ts` & `compiler/types.ts`）**：
+  - 将故事按标准阶段划分为 **`smoke`**（每个入口 Context 自动优选同步且步骤最短的一条主流程）、**`happy`**、**`authored_negative`** 与 **`derived_negative`**（由 `deriveNegativeFlows` 自动派生 `auth.forbidden_role`、`input.missing_required`、`input.forbidden_field`、`state.duplicate_singleton`、`state.breach_not_open`）。
+  - 编排顺序保证祖先流程永远先于派生/分叉子流程，同深度下同步优先于异步轮询，同时输出对 API Network `transition` 与 `breach` 边的 `networkCoverage` 统计。
+- **离线故事放映**：`evidence story` 与桌面端（`story.load` / `useStoryPlayback`）共用 `flowStoryProjector`，离线按 `basedOn` 与业务时点渲染步骤叙事文案（优先展示手写 `narration`，缺省按事实模板生成）。
 
-export 默认生成 OpenAPI 3.1、服务契约与 Story 编译的验收 manifest，并可附生成 Bruno 调试集合与受管 GitHub workflows。`--openapi` 或 `--tests` 限定产物；`--no-bruno` 省略调试集合，`--hypermedia hal-forms` 切换默认 HAL。成功编译后用同级暂存目录替换 release 和 acceptance 树。`--verify` 使用同样格式只比较精确字节，报告缺失、改动或额外文件，不写入或跟随输出里的符号链接。`--only-unblocked` / `--watch` 是按 Context 同步草稿，不表示发布。
+---
 
-## 对真实后端执行验收
+## 2. 分层 HTTP 验收（`test.ts` & `runner/`）
 
 ```bash
 pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --json
 ```
 
-TEST_URL 应是实现该契约的测试后端。test 读取验收 manifest，用 Node 原生 HTTP 执行步骤、捕获模型驱动的地址和实例数据，并按响应契约校验 Schema；不执行仓库中的 Bruno 脚本。全局模式先 HEAD 探活，限定 `--scope` 时可以让外部服务使用 stub map 或契约 stub。`--as-of` 只替换请求测试时钟，不重新编译期望，也不能用作生产可信时钟。
+- **Tier 屏障与失败谱系剪枝（`concurrency.ts`）**：`runHttpFlows` 按 `stages` 逐 Tier 执行（完成当前 Tier 再进入下一 Tier），并在每个 Tier 内按 `--concurrency` 并发执行；`smoke` 阶段默认开启 `bailOnFailure`（失败即跳过后续 Tier，`--bail` / `--no-bail` 可全局覆写）。无论上游祖先流程在本轮被选中还是被 `--filter`/`--tag`/`--tier` 裁掉，一旦**任一祖先流程失败，其全部下游子分支立即剪枝跳过**（`upstream failed`）。
+- **门禁、范围与漂移检查（`runner/index.ts` & `flowExecutor.ts` & `suite/selection.ts`）**：
+  - 全局模式先 `HEAD` 探活（不要求私有健康检查端点），限定 `--scope` 可切片部署单元并通过 `--stub-map` 为外部前提对接 HTTP Stub。
+  - `--gate regression | dod` 配合 `--baseline-workspace` 分别执行全量基线或新增/语义变动（含 `dod` 标签）流程，无增量时仅纯 DoD 允许空成功；`--tier` 与 `--rule` 可精准筛选派生防御规则。
+  - 每个响应经 `driftInspector` 对照 JSON Schema 检查结构漂移（默认阻断，仅 `--allow-drift` 可降级报告而不豁免业务断言）；`--allow-pending` 仅限 DoD（不放行执行故障或未豁免漂移）；`--write-reports` 输出 JSON/Markdown/JUnit 三种报告。
+  - `--as-of <UTC>` 仅覆盖出站 `x-evidence-asof` 请求时钟，不重写编译期期望断言。
 
-Regression 与 DoD 有基线时分别执行基线场景和当前新增或语义变化的场景；没有基线按标签选择。`--filter` / `--tag` 选择整体流程；显式 scope 可切片。只有基线 DoD 无筛选且没有增量时才可返回空成功（未执行）。默认 Schema 漂移阻断，`--allow-drift` 只把漂移降成报告，不豁免业务断言。`--allow-pending` 仅限 DoD，不能覆盖执行错误或未豁免的漂移，pending 仍是 passed=false。`--write-reports` 从同次执行写 JSON/Markdown/JUnit。
+---
 
-## CI 与兼容基线
+## 3. Schemathesis 契约 Fuzz（`fuzz.ts` & `schemathesisRunner.ts`）
 
-输出的合同 workflow 执行 check 和 export --verify；PR 检出 base SHA，对各已发布服务调用 oasdiff、检查删除的服务契约。生成的另一份工作流由调用者传入已部署 URL，也可传 scope、gate、并发和 stub map。框架仓库 CI 只读校验教学样例，不为后端伪造绿灯。GitLab 契约验证模板在 templates/ci。
+```bash
+pnpm fuzz:setup
+pnpm evidence fuzz --workspace examples/commodity-rfp --target "$TEST_URL" --seed 42 --junit fuzz.xml --json
+```
 
-代表测试：CLI export 的先算后写与精确字节，suiteSelection 的双门禁与空 DoD，HTTP runner 在本地测试后端的失败传播，githubRenderer 的可复用工作流和服务矩阵。
+`evidence fuzz` 调用固定版本的独立 `Schemathesis` CLI（不依赖 shell 拼接，通过临时 `schemathesis.toml` 自动对 `authorization`/`cookie` 与自定义请求头脱敏），扫描聚合或指定 `--context` 发布的 OpenAPI 3.1 契约，验证 `not_a_server_error`、`status_code_conformance`、`content_type_conformance` 与 `response_schema_conformance`，支持 `negative` / `all` 模式、`--seed`、`--max-examples`、`--junit` 与 JSON 摘要输出。
 
-相关：[快速开始](../quickstart.md) · [API 投影](../contracts/api-projection.md) · [契约差异](../contracts/delivery-routes-and-diff.md) · [测试地图](../testing/verification-strategy.md)
+---
+
+## 4. 生成式 CI 工作流（`githubWorkflows.ts`）
+
+`renderGithubWorkflows` 输出 3 份可独立演进的受管工作流（GitLab 参考模板见 `templates/ci/evidence-ci.gitlab-ci.yml`）：
+
+1. **`evidence-contract-gate.yml`**：PR/Push 执行静态 `evidence check` 与 `evidence export --verify`，PR 时拉取 base SHA 对未删上下文逐一运行 `oasdiff` 检查兼容性并拒绝擅自删减已发布上下文。
+2. **`evidence-acceptance.yml`**：按拆分阶段门禁编排——PR DoD 模式先跑 `--tier smoke --bail` 烟雾门禁再跑 DoD 其余 Tier，常规模式拆分 Authored Tiers（`smoke`/`happy`/`authored_negative`）与 `derived_negative` Tier；全量或 regression 成功且无 `--tier`/`--scope` 切片时再联动 `contract-fuzz`。
+3. **`evidence-contract-fuzz.yml`**：在 Python 3.12 + 缓存环境中执行 `pnpm fuzz:setup` 并运行 `evidence fuzz`，上传 JSON 摘要与 JUnit XML 制品。
+
+---
+
+## 5. 相关页面
+
+- [快速开始与任务导航](../quickstart.md)
+- [API 投影与 OpenAPI 契约](../contracts/api-projection.md)
+- [交付路由、超媒体与契约差异](../contracts/delivery-routes-and-diff.md)
+- [构建、打包与维护](../operations/build-and-package.md)
+- [测试边界与验证策略](../testing/verification-strategy.md)

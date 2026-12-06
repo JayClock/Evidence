@@ -1,11 +1,11 @@
 ---
 type: architecture
 title: ACP Agent 与 Pi Harness
-description: 桌面如何启动 ACP 客户端、选择内置 Pi 或外部 CLI、经 MCP 授权并提交画布补丁，以及如何恢复会话。
+description: 桌面如何启动 ACP 客户端、选择内置 Pi（--acp-builtin）或外部 CLI、经 MCP 授权并提交画布补丁、路由 What-If 负向场景，以及如何恢复会话。
 tags: [agent, pi-sdk, session, tools, prompts, desktop]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-03T04:06:32.267Z
+    at: 2026-12-06T09:02:30.306Z
 sources:
   - id: openwiki-source-892ceba004cc3d71e8569d3d
     resource: repo://apps/desktop/src/main/agentEventReplay.ts
@@ -43,33 +43,41 @@ sources:
     resource: repo://libs/evidence-agent/src/prompts/modeling.ts
   - id: openwiki-source-f8003381a11b670e15d29c4c
     resource: repo://libs/evidence-agent/src/prompts/workflow.ts
+  - id: openwiki-source-893e3f1364c0612bbc00b354
+    resource: repo://libs/evidence-agent/src/story/whatIfFocusContext.ts
   - id: openwiki-source-aac6631a251b846350b2d550
     resource: repo://libs/evidence-mcp/src/server/toolset.ts
   - id: openwiki-source-bbf79e218d6aafb73b87b3af
     resource: repo://libs/evidence-model-core/src/mutations/evidenceGrowth.ts
   - id: openwiki-source-f3dd6cff8734842de5630223
     resource: repo://libs/evidence-tools/src/index.ts
-generated: { by: "codex", at: "2026-12-03T04:06:32.267Z" }
+generated: { by: "pi", at: "2026-12-06T09:02:30.306Z" }
 ---
 
 # ACP Agent 与 Pi Harness
 
-桌面是 ACP 客户端：内置 Pi 作为独立的 ACP 子进程运行，也可选择外部 ACP CLI。建模工具通过 MCP 提供。建模或导入时，当前助手为新增或修改的故事步骤随事实写入 `narration`。旁白与同一轮模型改动一起接受画布审阅和撤销。
+桌面主进程是 ACP 客户端：`AiConfigService.resolveLaunchSpec` 按配置选择内置 Pi（通过 `headless.ts --acp-builtin` 与 `ELECTRON_RUN_AS_NODE=1` 启动独立子进程）或外部 ACP CLI。所有建模读写作均通过宿主注入的 `evidence-mcp` 完成。建模或导入时，助手为新增或修改的故事步骤随事实写入中文 `narration`；记录 What-If 异常时，除 `record_breach_outcome` 违约分支外，还可通过 `fork_story(kind: "negative")` 将已确认拒签写入负向分支故事，并与同一轮模型改动一起进入画布审阅和撤销历史。
 
 ## 配置、会话与恢复
 
-主进程首次提示才连接 ACP，根据配置决定子进程命令与是否传递 MCP。一个编辑器复用会话，配置替换会取消并清理旧会话；打开过程中取消同样会释放客户端。桌面按项目隔离会话目录，按内置 Agent 标识或外部命令指纹存储可恢复的 ACP 会话 ID。内置 Harness 动态加载 Pi SDK，用 SessionManager 在对应工作区和会话目录中创建或重开记录，并重放历史；renderer 不持有运行时凭据。
+主进程在首次 `prompt` 时延迟连接 ACP 并按配置决定子进程参数与是否开启 MCP 透传。同一编辑器复用活跃会话；切换模型配置或执行取消/重置（`resetModel`）时会中断并清理旧客户端，包括仍在握手打开中的会话（`opening`）。桌面按工作区 `.evidence/cache/sessions` 隔离会话目录，并以 `BUILTIN_AGENT_ID` 或外部命令的规范 JSON SHA-256 指纹持久化可恢复的 ACP 会话 ID（`acp-<resumeKey>.json`）。内置 Harness 动态加载 `@earendil-works/pi-coding-agent`，使用 `SessionManager` 创建或重开同工作区会话并在 `session/load` 时逐条重放用户/助手/思考/工具事件；renderer 不持有运行时凭据。
 
 ## 指令、工具与权限
 
-内置 Harness 使用 Evidence 建模指令，不加载自动发现的 skills、扩展、提示模板、主题和上下文文件。禁用 Pi 内置工具，只从客户端声明的 MCP server 取工具；外部 ACP CLI 的能力不由内置 Harness 保证。向工具提交的表单由共享 MCP schema 校验，模型写入走 guarded patch，不能直接写模型目录。
+内置 Harness（`createPiAcpHarnessAgent`）用 `systemPromptFor` 组装 `EVIDENCE_SYSTEM_PROMPT`，通过 `SettingsManager.inMemory()` 与资源加载开关禁用自动发现的 skills、扩展、提示模板、主题和上下文文件，同时以 `noTools: 'builtin'` 屏蔽 Pi 内置工具，仅绑定客户端传入的 MCP server 工具（外部 CLI 则由各自运行时负责）。向工具提交的载荷由共享 MCP Zod schema 校验，写操作经宿主提交 guarded JSON Patch；`agentIpcHandlers` 保证规范化项目路径只存在一个写流 owner，销毁编辑窗口即释放 runtime。
 
-在画布全局或对象选区发起访谈时，当前 focus 在本轮固定；What-If 从实时模型取故事上下文。记录违约分支时，主进程锁定当前分叉起点，并保留助手提交的分支首步旁白。ACP 更新经 IPC 投影为文本、思考和工具状态，提示结束时重放漏收的事件。一次性批准同工具名和输入匹配，未经 ACP 请求授权的工具写入仍由宿主请求批准；取消或只读访谈不提交。
+在画布全局或对象/关系选区发起访谈时，本轮 `selection` 与焦点在 `prompt` 开始时固定；What-If 从实时 `DomainGraph` 重建 `buildWhatIfFocusContext`。记录违约分支时，宿主强制锁定 `whatIf.forkSource` 与触发时点下界并保留首步 `narration` 与确认字段；对不依赖内置 system prompt override 的外部 ACP CLI，主进程在非只读轮次把意图路由（`INTENT_ROUTING_INSTRUCTIONS`）、故事入口（`STORY_ENTRY_INSTRUCTIONS`）和步骤旁白指令（`STORY_NARRATION_INSTRUCTIONS`）拼入请求前缀。`WHAT_IF_PROMPT` 与 `SERVER_INSTRUCTIONS` 明确区分履约补偿/终极救济（`record_breach_outcome`）与直接拒签（`fork_story` `kind: "negative"`，对应 `verdict.attempts`）。
+
+内置或外部 ACP 的 `canUseTool` 将写工具限定在活跃且未中止、非只读、匹配当前 `sessionToken` 的轮次内；`session/prompt` 期间，Pi 更新（含思考、文本、工具执行及用量与 `TURN_TRACE_NOTIFICATION`）经 IPC 流式推送并在轮次结束后由 `AgentEventReplay` 补齐遗漏事件。
 
 ## 镜像、事务与验收
 
-规范化项目路径只允许一个写流 owner；关闭该窗口释放运行时。主进程拒绝外部项目、忽略旧 revision、保留首个基线；传感器结果过时不发布。写入前比较 revision；只在文档实际变化时推进 revision 并发布事务，不等待 renderer 确认，已经提交的变更随本轮结果返回。renderer 按轮汇总，在会话线程内展示变更和定位入口。保留后进入撤销历史和持久化队列。
+`notifyModelChanged` 拒绝不属于当前项目的快照、忽略等于或低于当前 `revision` 的旧快照，仅保留首个 `baseDocument`，并在文档更新后清除过期的 `latestReport`。`runSensors` 仅在序列号、项目生命周期和实时快照仍未变化且未中止时发布报告。主进程写入前在 `commitMcpPatch` / `requestSessionPatch` 校验 `revision` 与轮次状态；只有文档确实发生变更时才递增 `revision` 并向 renderer 广播 `PatchTransaction`（不等待 renderer IPC 确认），即使轮次中途报错已提交事务仍随 `AgentPromptResult.transactions` 返回。renderer（`useEditorModeling` + `usePatchReview`）按轮汇总涉及节点与边供对话内审阅卡定位，确认保留后并入 `ModelSession` 撤销栈。
 
-代表测试：ACP 假进程验证握手超时和稀疏工具事件；Pi Harness 联测 MCP 权限、取消与历史重放；桌面 runtime 覆盖会话复用、一次性批准、只读、过期报告及 What-If 焦点，IPC 测试验证 owner 隔离及失败轮次仍返回已提交事务。
+代表测试：
 
-相关：[MCP](./mcp-integration.md) · [传感器](./sensor-orchestration.md) · [导入与审查](../desktop/ingestion-and-patch-review.md)
+- `apps/desktop/src/main/agentRuntime.spec.ts`：覆盖延迟握手、焦点固定、会话复用与凭据/只读拒绝、配置变更时销毁并发开启中的客户端、传感器基线与过期结果丢弃，以及 What-If 分支起点锁定与早于触发时点的 `asOf` 拒绝。
+- `apps/desktop/src/main/agentIpcHandlers.spec.ts`：覆盖单 owner 写流隔离、即时发布事务无需等待 renderer 确认，以及失败轮次仍返回已提交事务。
+- `libs/evidence-mcp/src/server/toolset.spec.ts` 与 `apps/desktop/src/renderer/screens/EditorModeling.integration.spec.tsx`：分别覆盖共享模型工具 schema/补丁校验与带步骤旁白的画布审阅集成流。
+
+相关：[MCP 工具与桌面桥](./mcp-integration.md) · [建模轮次、工具分组与反馈归属](./turn-observability.md) · [原生传感器与阶段门禁](./sensor-orchestration.md) · [资料导入与对话内审查](../desktop/ingestion-and-patch-review.md)

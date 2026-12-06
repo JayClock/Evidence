@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:5f5fa185a2864f346880bf90dca0224c77045f310baeefb84a845d8c9f571834",
+  "pageVersion": "sha256:8dae3997567b597afc4d9afbe42a4decd1cc67302115f217c38bcb86b0e0991d",
   "claims": [
     {
       "id": "claim_ee126c5ec7e54e45ba574ec335210e21",
-      "statement": "共享九类来源词表定义标签和 resolved 集合，新增 preceding-evidence，台账与传感器复用分类。",
+      "statement": "共享十类来源词表单源定义标签与 resolved 集合（含新增 capability-output 与 preceding-evidence 等），台账与传感器复用分类。",
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/keyData/keyDataLedger.ts",
-          "version": "repo-file-v1:sha256:0473aaf53d3d6e1c8ff223452954a19266a412f55dcfc188b3321e4b04b8ae13"
+          "version": "repo-file-v1:sha256:f6ff50c1d9e35535454d6d330c7187d12d49a2b23b36be6156e73daaef68d302"
         },
         {
-          "resource": "repo://libs/evidence-schema/src/ast/keyData.ts",
-          "version": "repo-file-v1:sha256:a50bb50f058387c103542b59e2a5a003ffd8925bc2ac88fd50f3494c26ae3c30"
+          "resource": "repo://libs/evidence-schema/src/queries/keyDataSource.ts",
+          "version": "repo-file-v1:sha256:152d7f60c0f2836701d8dbaea524e7dee1627f80e9149a398d4e8eb6af2bf0ae"
         }
       ]
     },
@@ -21,8 +21,8 @@
       "statement": "来源先判派生，再用显式 attribute.source，再按对象类别和语义 timeRole 推断；确认不再默认全是结果事实。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-schema/src/ast/keyData.ts",
-          "version": "repo-file-v1:sha256:a50bb50f058387c103542b59e2a5a003ffd8925bc2ac88fd50f3494c26ae3c30"
+          "resource": "repo://libs/evidence-schema/src/queries/keyDataSource.ts",
+          "version": "repo-file-v1:sha256:152d7f60c0f2836701d8dbaea524e7dee1627f80e9149a398d4e8eb6af2bf0ae"
         }
       ]
     },
@@ -31,18 +31,18 @@
       "statement": "请求默认仅 timeRole=start 归为 request-input，其余需要显式来源或派生，不再按名称白名单推断。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-schema/src/ast/keyData.ts",
-          "version": "repo-file-v1:sha256:a50bb50f058387c103542b59e2a5a003ffd8925bc2ac88fd50f3494c26ae3c30"
+          "resource": "repo://libs/evidence-schema/src/queries/keyDataSource.ts",
+          "version": "repo-file-v1:sha256:152d7f60c0f2836701d8dbaea524e7dee1627f80e9149a398d4e8eb6af2bf0ae"
         }
       ]
     },
     {
       "id": "claim_486e8c42fff14039b1d98ee0ced356d4",
-      "statement": "Every source kind whose declaration carries resolved: true counts as resolved — which is every kind except needs-decision and other — and isKeyDataDecisionOwed is true only for needs-decision, so isKeyDataResolved('other') is false while 'other' still owes no decision.",
+      "statement": "KEY_DATA_SOURCE_DEFINITIONS 中除 needs-decision 与 other 外均声明 resolved: true，而 isKeyDataDecisionOwed 仅对 needs-decision 返回 true。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-schema/src/ast/keyData.ts",
-          "version": "repo-file-v1:sha256:a50bb50f058387c103542b59e2a5a003ffd8925bc2ac88fd50f3494c26ae3c30"
+          "resource": "repo://libs/evidence-schema/src/queries/keyDataSource.ts",
+          "version": "repo-file-v1:sha256:152d7f60c0f2836701d8dbaea524e7dee1627f80e9149a398d4e8eb6af2bf0ae"
         }
       ]
     },
@@ -52,11 +52,11 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/keyData/keyDataLedger.spec.ts",
-          "version": "repo-file-v1:sha256:10e9b62c243a21ae5b96d618789499e7f986a81f30d320e025ff4cfd7a1eab8c"
+          "version": "repo-file-v1:sha256:933dacb42949c8b7002959697120c30814f57a8b481bbc251ca0ae484dc4486a"
         },
         {
           "resource": "repo://libs/evidence-model-core/src/keyData/keyDataLedger.ts",
-          "version": "repo-file-v1:sha256:0473aaf53d3d6e1c8ff223452954a19266a412f55dcfc188b3321e4b04b8ae13"
+          "version": "repo-file-v1:sha256:f6ff50c1d9e35535454d6d330c7187d12d49a2b23b36be6156e73daaef68d302"
         }
       ]
     },
@@ -66,7 +66,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/keyData/keyDataLedger.ts",
-          "version": "repo-file-v1:sha256:0473aaf53d3d6e1c8ff223452954a19266a412f55dcfc188b3321e4b04b8ae13"
+          "version": "repo-file-v1:sha256:f6ff50c1d9e35535454d6d330c7187d12d49a2b23b36be6156e73daaef68d302"
         }
       ]
     },
@@ -76,25 +76,29 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorReport.spec.ts",
-          "version": "repo-file-v1:sha256:60d0e496d99bb596e428f818dcc6d58e0b9a66e88188010ec49bea373bf3bb3e"
+          "version": "repo-file-v1:sha256:9e20eb5d79ccad4e0961cc0bfee95fccd60bab4f01be1c6c7604f636968a1e03"
         },
         {
           "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorReport.ts",
-          "version": "repo-file-v1:sha256:103e8251d325df8525e5a5faa767f64f0fefffdb200a269af91c77c9c3541e4c"
+          "version": "repo-file-v1:sha256:3d41fa918c3918ab38f13b16f88c25b782ac515d49446b8c1ea234614debca13"
         }
       ]
     },
     {
       "id": "claim_9129f6f7e61f42c1a5398a5a3b68ce98",
-      "statement": "业务时标匹配凭证形状与标准名称，为 required keyData timestamp；缺失由 scope 完整性报告。",
+      "statement": "FM v10 业务时标匹配凭证形状与标准名称（other_evidence 为 created_at），为 required keyData timestamp；缺失由 scope 完整性报告。",
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/validation/scope.ts",
-          "version": "repo-file-v1:sha256:6d4f56c9c91090cad7ce338013707b787e4bc7c7cc7045458e9f9235c3217f69"
+          "version": "repo-file-v1:sha256:6b68254748c57eaef9120520c55ed290593aa3e66603bb69fcf09e10488d3697"
         },
         {
-          "resource": "repo://libs/evidence-schema/src/ast/semantics/attributeSemantics.ts",
-          "version": "repo-file-v1:sha256:2b8be39aa3a642683738fc280ae84261aa72879684fb8120881e7e024a23bc1b"
+          "resource": "repo://libs/evidence-schema/src/model/entity.ts",
+          "version": "repo-file-v1:sha256:1de9eb38d1219769a80f3f8177f521340ed9caa5ced3b4e736b37d533cb9d629"
+        },
+        {
+          "resource": "repo://libs/evidence-schema/src/validation/validateAttribute.ts",
+          "version": "repo-file-v1:sha256:4c7a122b783c6bbb92ae486266ce0994cf7382e22d5ae3abe0413647d9c05610"
         }
       ]
     },
@@ -104,7 +108,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/validation/traceability.ts",
-          "version": "repo-file-v1:sha256:f4b8b754733f4fd256129f638944c66511e2c216f5599bab3055ee88d2af108d"
+          "version": "repo-file-v1:sha256:e53d8de53e188e59131d24939d0d2a403147bf3e5add7f56879e7e294ed4a0ee"
         }
       ]
     },
@@ -114,7 +118,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/validation/traceability.ts",
-          "version": "repo-file-v1:sha256:f4b8b754733f4fd256129f638944c66511e2c216f5599bab3055ee88d2af108d"
+          "version": "repo-file-v1:sha256:e53d8de53e188e59131d24939d0d2a403147bf3e5add7f56879e7e294ed4a0ee"
         }
       ]
     },
@@ -124,25 +128,25 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/validation/traceability.ts",
-          "version": "repo-file-v1:sha256:f4b8b754733f4fd256129f638944c66511e2c216f5599bab3055ee88d2af108d"
+          "version": "repo-file-v1:sha256:e53d8de53e188e59131d24939d0d2a403147bf3e5add7f56879e7e294ed4a0ee"
         }
       ]
     },
     {
       "id": "claim_1821d89346c14667a4445e0df28bb512",
-      "statement": "元素 provenance 编译成 entity.sourceSnippet；可携条款 index/UTF-16 范围，协议全文/条款在 manifest.sourceDocument；属性草稿无独立来源字段。",
+      "statement": "元素 provenance 编译成 entity.sourceSnippet，协议全文/条款在 manifest.sourceDocument；草稿属性无独立来源字段。",
       "evidence": [
         {
           "resource": "repo://libs/evidence-ingestion/src/compileDraft.ts",
-          "version": "repo-file-v1:sha256:806c72f11877572ea641b44135d1e7cfdd0d02711539ea40579c165e69fa844a"
+          "version": "repo-file-v1:sha256:e4e95110fcd319c7c83af8c812934f01b6cd6845d3a7a3df0d7e830a722c2cd3"
         },
         {
-          "resource": "repo://libs/evidence-schema/src/ast/entity.ts",
-          "version": "repo-file-v1:sha256:0b171c080c31b387e3bea848707942113e985639c99aeb067866b0143a999afe"
+          "resource": "repo://libs/evidence-schema/src/model/entity.ts",
+          "version": "repo-file-v1:sha256:1de9eb38d1219769a80f3f8177f521340ed9caa5ced3b4e736b37d533cb9d629"
         },
         {
-          "resource": "repo://libs/evidence-schema/src/ast/provenance.ts",
-          "version": "repo-file-v1:sha256:10f922d80736813fc7c63c71886a70dcd59a384aaa82f2819b994c7e55ecae3e"
+          "resource": "repo://libs/evidence-schema/src/model/provenance.ts",
+          "version": "repo-file-v1:sha256:c648a155d6bbe1839499764b1077892aafa40a460c3c8955b0649472ae8858ff"
         }
       ]
     },
@@ -152,11 +156,11 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/keyData/keyDataLedger.ts",
-          "version": "repo-file-v1:sha256:0473aaf53d3d6e1c8ff223452954a19266a412f55dcfc188b3321e4b04b8ae13"
+          "version": "repo-file-v1:sha256:f6ff50c1d9e35535454d6d330c7187d12d49a2b23b36be6156e73daaef68d302"
         },
         {
-          "resource": "repo://libs/evidence-schema/src/ast/keyData.ts",
-          "version": "repo-file-v1:sha256:a50bb50f058387c103542b59e2a5a003ffd8925bc2ac88fd50f3494c26ae3c30"
+          "resource": "repo://libs/evidence-schema/src/queries/keyDataSource.ts",
+          "version": "repo-file-v1:sha256:152d7f60c0f2836701d8dbaea524e7dee1627f80e9149a398d4e8eb6af2bf0ae"
         }
       ]
     },
@@ -170,7 +174,7 @@
         },
         {
           "resource": "repo://libs/evidence-model-core/src/mutations/fieldSource.ts",
-          "version": "repo-file-v1:sha256:7541360b81e673430a6b279d36d5316429474b5f16da257f8da6e2843c64fe5e"
+          "version": "repo-file-v1:sha256:edd8101a41f5820e68395739c897540439d18848ec491627e4b458f38576d0f1"
         }
       ]
     },
@@ -179,8 +183,8 @@
       "statement": "deadline 不会自动视为请求输入；无显式来源或派生时列为 needs-decision。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-schema/src/ast/keyData.ts",
-          "version": "repo-file-v1:sha256:a50bb50f058387c103542b59e2a5a003ffd8925bc2ac88fd50f3494c26ae3c30"
+          "resource": "repo://libs/evidence-schema/src/queries/keyDataSource.ts",
+          "version": "repo-file-v1:sha256:152d7f60c0f2836701d8dbaea524e7dee1627f80e9149a398d4e8eb6af2bf0ae"
         }
       ]
     },
@@ -200,11 +204,11 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorReport.ts",
-          "version": "repo-file-v1:sha256:103e8251d325df8525e5a5faa767f64f0fefffdb200a269af91c77c9c3541e4c"
+          "version": "repo-file-v1:sha256:3d41fa918c3918ab38f13b16f88c25b782ac515d49446b8c1ea234614debca13"
         },
         {
           "resource": "repo://libs/evidence-model-core/src/validation/fmCheck.ts",
-          "version": "repo-file-v1:sha256:43c9c104db4031cfb17fe9d11e8472876300c607039a7bc7ea027800f44e9654"
+          "version": "repo-file-v1:sha256:0de685e639de32f30cce2b65fe2662f48f2faa8b7923c844979f2422d69c40cf"
         }
       ]
     },
@@ -214,45 +218,45 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/validation/traceability.ts",
-          "version": "repo-file-v1:sha256:f4b8b754733f4fd256129f638944c66511e2c216f5599bab3055ee88d2af108d"
+          "version": "repo-file-v1:sha256:e53d8de53e188e59131d24939d0d2a403147bf3e5add7f56879e7e294ed4a0ee"
         }
       ]
     },
     {
       "id": "claim_b4b07496ae8f4ff8bc4813bbed661591",
-      "statement": "Before a draft exists, ClauseAnnotation records the reading of a source sentence: one entry per clause with its verbatim text, category and reason, where each of the three clause categories declares its destination (business to evidence, domain to a domain thing, boilerplate to nothing).",
+      "statement": "ClauseAnnotation 在草稿前记录条款分类与理由：business 对应凭证、domain 对应领域对象、boilerplate 不进模型。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-schema/src/ast/clause.ts",
-          "version": "repo-file-v1:sha256:9f42fc0c7bf1ce98e6fea87beccedbf25f8870554ac9022a1f98fee3fb533238"
+          "resource": "repo://libs/evidence-schema/src/model/clause.ts",
+          "version": "repo-file-v1:sha256:db2b86a535466d304c33606bf6268d546136df97b38b12c8d0c18ca8b4e50e4c"
         }
       ]
     },
     {
       "id": "claim_0e61f60655b64c07b1e45d7f3899a7ec",
-      "statement": "传感器只分析模型，不对照访谈；interview仅来源kind，sourceSnippet是元素阅读线索。",
+      "statement": "传感器只分析磁盘模型而不对照访谈记录；interview 仅作来源 kind，sourceSnippet 是元素阅读线索。",
       "evidence": [
         {
           "resource": "repo://libs/evidence-agent-sensors/src/sensors/native/nativeSensors.ts",
-          "version": "repo-file-v1:sha256:44b5c1627346b879b4f7daa60d4c7aabf4c394d2a12e4ee5191a6990fc10d3a5"
+          "version": "repo-file-v1:sha256:6baabd3a614b2b9064bd63d7961d01527c776d78e1f3675232e06b7ba0642c40"
         },
         {
-          "resource": "repo://libs/evidence-schema/src/ast/provenance.ts",
-          "version": "repo-file-v1:sha256:10f922d80736813fc7c63c71886a70dcd59a384aaa82f2819b994c7e55ecae3e"
+          "resource": "repo://libs/evidence-schema/src/model/provenance.ts",
+          "version": "repo-file-v1:sha256:c648a155d6bbe1839499764b1077892aafa40a460c3c8955b0649472ae8858ff"
         }
       ]
     },
     {
       "id": "claim_80cec428914440bdb580c5bfd89dbd7f",
-      "statement": "公开 API 和 flow story 由投影字段构造，不将 sourceDocument/sourceSnippet 作为结果字段输出。",
+      "statement": "公开 API 与 flow story 由投影字段构造，不将 sourceDocument 或 sourceSnippet 作为结果字段输出。",
       "evidence": [
         {
           "resource": "repo://libs/evidence-agent/src/story/flowStoryProjector.ts",
-          "version": "repo-file-v1:sha256:6924847cf36c1f85cd9c2a3d9ca49b80064e9fe6c930df54d8dc8930b49503e6"
+          "version": "repo-file-v1:sha256:33c1240824d36ab52a50dffc32c722cb78ae1bbef6930f4e6e7ad120b0ed1977"
         },
         {
-          "resource": "repo://libs/evidence-api/src/delivery/modelDelivery.ts",
-          "version": "repo-file-v1:sha256:7de14262acca6b617cdb65d7f55a4bd5ca4e073e9f38a23a6d2daba7cffe5630"
+          "resource": "repo://libs/evidence-api/src/projection/modelDelivery.ts",
+          "version": "repo-file-v1:sha256:be8ac73add6e4f5dff2e537e2e0acd7890f379ffaa11a427eb981a75d52b7f33"
         }
       ]
     },
@@ -262,49 +266,63 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/diff/modelDiff.ts",
-          "version": "repo-file-v1:sha256:f33975175bd352ab7f1be949e5f4290d374837d83211facf2832509b5ba81f9f"
+          "version": "repo-file-v1:sha256:c5adb3e11449c9fc1946b3744e7b6041444a24c448249e184fb7b310fdb5ab90"
         }
       ]
     },
     {
       "id": "claim_461f192ad0f8426ca2d9987647b4d549",
-      "statement": "测试覆盖来源优先级、未标字段排除与来源工具的写入边界。",
+      "statement": "测试覆盖十类来源优先级、未标字段排除、能力输出校验与来源绑定算子写入边界。",
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/keyData/keyDataLedger.spec.ts",
-          "version": "repo-file-v1:sha256:10e9b62c243a21ae5b96d618789499e7f986a81f30d320e025ff4cfd7a1eab8c"
+          "version": "repo-file-v1:sha256:933dacb42949c8b7002959697120c30814f57a8b481bbc251ca0ae484dc4486a"
         },
         {
-          "resource": "repo://libs/evidence-schema/src/ast/keyData.spec.ts",
-          "version": "repo-file-v1:sha256:6b6b531efda83fae0b0246b700edc51a4da46f8c6cda0f95f00c3fe64c98c736"
+          "resource": "repo://libs/evidence-schema/src/queries/keyDataSource.spec.ts",
+          "version": "repo-file-v1:sha256:001bec0ec57b779a2e617db0343188d3750dcdd1954febc6e5b6cd8bc2631ad9"
         },
         {
-          "resource": "repo://libs/evidence-schema/src/ast/semantics/attributeSourceSemantics.spec.ts",
-          "version": "repo-file-v1:sha256:2dd9ab7fc162dd2f0b3e3b83ee11a42776003927dfe27f963eef23c1a0528809"
+          "resource": "repo://libs/evidence-schema/src/validation/validateAttributeSource.spec.ts",
+          "version": "repo-file-v1:sha256:39abdb256aa93ac4e65ae075e564f807f496a67c6744c24772199867adb1c62a"
         }
       ]
     },
     {
       "id": "claim_cfdc6441077d4286aa47ac814cdc4580",
-      "statement": "显式来源要求已存在且类型匹配的有效提供方，不能与派生并存；绑定算子先检查替换来源，再删除旧规则。",
+      "statement": "显式来源要求已存在且类型匹配的有效提供方，不能与派生并存；绑定算子先检查替换来源，再删除旧规则，并支持从 capability-output 新建缺失属性。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-model-core/src/mutations/fieldSource.ts#L21-L57",
-          "version": "repo-lines-v1:sha256:0640cc3d6097aabf875069cc683d2c842e358a78aa1231fc197eb96aa44ff24d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmN2M1NTU4MjZiZTEzOTVjMGE4MzZiYjk0OWQ3Mzk3OGY5MTk4MjhlMmU3NzNlZDVjZWY4NWI4YjQ5YTkyNGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM2ZmQ4YWRlZmE5YmMzNTIxZTYzODNkZTBkZmE3MDg0NDljYmM4NTAwMWVjMDhlZjA5YjRiOWM1OWI3YTUzYmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNjMTYxNjQwMThhMTY3YmQxZmY2N2E2Nzk5NWU1MDcxNGNlYzAzZDE5YTZjYjdlNGNkZDFlOTJiMThiZjUwZTYifQ"
+          "resource": "repo://libs/evidence-model-core/src/mutations/fieldSource.ts#L1-L99",
+          "version": "repo-lines-v1:sha256:bbac059dff63ce928556ffdf274cf8376b7587e1a19e4d60c28652627915748d:eyJzZWxlY3RlZExpbmVDb3VudCI6OTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4MjAwOTY0YTk3ODYzNTUyMmIyYWIwOTBjNjUwNjVkOGVmOGU4NWM0NzMwYmIyZWIwNDYwZDM0YzY3N2RkYmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwZmE1MDg0NzM3ZDc2MWJmZDMxMzYxNzM1OTRiZDljYmE1YjUyZGI3YWRhNTkwMThiZTFmMGZlMjQxZTEzMDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU2N2U3NGEyYjkzZTgxYWM3MjM2NWNkNzhkNDRiY2Y4YmVjNGI1YmJjYTc2MTY0ZDMzMGUzYTdlODA2MDdkMDAifQ"
         },
         {
           "resource": "repo://libs/evidence-model-core/src/validation/traceability.ts",
-          "version": "repo-file-v1:sha256:f4b8b754733f4fd256129f638944c66511e2c216f5599bab3055ee88d2af108d"
+          "version": "repo-file-v1:sha256:e53d8de53e188e59131d24939d0d2a403147bf3e5add7f56879e7e294ed4a0ee"
         },
         {
-          "resource": "repo://libs/evidence-schema/src/ast/semantics/attributeSourceSemantics.ts",
-          "version": "repo-file-v1:sha256:9562f5bf37ae1c7da5abd53b03bd494d25c2969d53a4a80a8217381e87c2d6b9"
+          "resource": "repo://libs/evidence-schema/src/validation/validateAttributeSource.ts",
+          "version": "repo-file-v1:sha256:418642c08a519ae7b83a943e434f2d6a92303745574b3eadf6f792ff88ee432b"
+        }
+      ]
+    },
+    {
+      "id": "claim_73b080c172214fbca99635fd6d903f50",
+      "statement": "buildKeyDataLedger 先执行 inspectAttributeSources 检查直接来源合法性与引用环；未通过校验的关键数据字段会被降级为 needs-decision 并发出 ATTRIBUTE_SOURCE_UNVERIFIED 建议。",
+      "evidence": [
+        {
+          "resource": "repo://libs/evidence-model-core/src/keyData/attributeSources.ts",
+          "version": "repo-file-v1:sha256:8d098fc24faccd58ee923b774ed5bb9c61c385cdc8b30931574826377bab9fdd"
+        },
+        {
+          "resource": "repo://libs/evidence-model-core/src/keyData/keyDataLedger.ts",
+          "version": "repo-file-v1:sha256:f6ff50c1d9e35535454d6d330c7187d12d49a2b23b36be6156e73daaef68d302"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-02T14:10:14.441Z"
+    "at": "2026-12-06T09:02:30.306Z"
   }
 }
