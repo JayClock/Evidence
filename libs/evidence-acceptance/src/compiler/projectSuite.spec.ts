@@ -210,13 +210,37 @@ describe('native story acceptance projection', () => {
       sequence: 4,
       expectedStatus: 422,
       inputs: { total_amount: 1 },
-      expect: { '$.error': 'INVALID_INPUT' },
+      expect: { '$.code': 'input.forbiddenField' },
     });
     const steps = projectAcceptanceTests(model).flows[0]!.steps;
     const bad = steps.find((step) => step.ref.endsWith('#bad'))!;
     expect(bad.status).toBe(422);
     expect(bad.inputs).toEqual({ total_amount: 1 });
-    expect(bad.assertions).toEqual({ '$.error': 'INVALID_INPUT' });
+    expect(bad.assertions).toEqual({ '$.code': 'input.forbiddenField' });
+  });
+  it.each([
+    [
+      { expectedStatus: 409 },
+      'Runtime accepted a step expected to fail with status 409',
+    ],
+    [
+      { expectedStatus: 409, inputs: { total_amount: 1 } },
+      'Runtime rejected with status 422, expected 409',
+    ],
+    [
+      {
+        expectedStatus: 422,
+        inputs: { total_amount: 1 },
+        expect: { '$.code': 'guard.rejected' },
+      },
+      "Runtime rejected with code 'input.forbiddenField', expected 'guard.rejected'",
+    ],
+  ])('validates the runtime rejection for %j', (overrides, message) => {
+    const model = createAcceptanceModel();
+    Object.assign(getStep(model), overrides);
+    expect(() => projectAcceptanceTests(model)).toThrow(
+      `ACCEPTANCE_INVALID: payment#confirmed: ${message}`,
+    );
   });
   it('does not turn documentation-only examples into executable tests', () => {
     const model = createAcceptanceModel();

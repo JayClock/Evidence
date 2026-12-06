@@ -306,6 +306,24 @@ export function projectStory(
         injectedInstanceId: instanceIdForWrite,
         injectedCapabilityResults: capabilityResults,
       });
+      if (!positive) {
+        if (call.ok)
+          return compilerFail(
+            ref,
+            `Runtime accepted a step expected to fail with status ${status}`,
+          );
+        if (status < 500 && call.status !== status)
+          compilerFail(
+            ref,
+            `Runtime rejected with status ${call.status}, expected ${status}`,
+          );
+        const code = assertions['$.code'];
+        if (typeof code === 'string' && call.code !== code)
+          compilerFail(
+            ref,
+            `Runtime rejected with code '${call.code}', expected '${code}'`,
+          );
+      }
       if (
         test.expect?.capabilityError &&
         (call.ok ||
