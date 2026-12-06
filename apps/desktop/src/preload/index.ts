@@ -53,6 +53,27 @@ const api: EvidenceDesktopApi = {
       };
     },
   },
+  settings: {
+    getWorkspace: (rootPath) =>
+      ipcRenderer.invoke(EVIDENCE_IPC_CHANNELS.workspaceSettingsGet, rootPath),
+    updateWorkspace: (input) =>
+      ipcRenderer.invoke(EVIDENCE_IPC_CHANNELS.workspaceSettingsUpdate, input),
+    updateDeploymentOverlay: (input) =>
+      ipcRenderer.invoke(EVIDENCE_IPC_CHANNELS.deploymentOverlayUpdate, input),
+    getAppPreferences: (legacyLens) =>
+      ipcRenderer.invoke(EVIDENCE_IPC_CHANNELS.appPreferencesGet, legacyLens),
+    updateAppPreferences: (input) =>
+      ipcRenderer.invoke(EVIDENCE_IPC_CHANNELS.appPreferencesUpdate, input),
+    onAppPreferencesChanged: (listener) => {
+      const channel = EVIDENCE_IPC_CHANNELS.appPreferencesChanged;
+      const handler = (
+        _event: Electron.IpcRendererEvent,
+        value: Parameters<typeof listener>[0],
+      ) => listener(value);
+      ipcRenderer.on(channel, handler);
+      return () => ipcRenderer.removeListener(channel, handler);
+    },
+  },
   projects: {
     showOpenDialog: () =>
       ipcRenderer.invoke(EVIDENCE_IPC_CHANNELS.showOpenDialog),

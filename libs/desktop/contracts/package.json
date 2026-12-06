@@ -38,6 +38,12 @@
       "import": "./dist/mcpIpc.js",
       "default": "./dist/mcpIpc.js"
     },
+    "./settings": {
+      "@evidence-poc/source": "./src/settings.ts",
+      "types": "./dist/settings.d.ts",
+      "import": "./dist/settings.js",
+      "default": "./dist/settings.js"
+    },
     "./ipc": {
       "@evidence-poc/source": "./src/ipc.ts",
       "types": "./dist/ipc.d.ts",

@@ -83,6 +83,7 @@ export {
 } from './projection/storyBinding.js';
 
 export {
+  parseDeploymentOverlay,
   readDeploymentOverlay,
   readWorkspaceDeploymentOverlay,
   type DeploymentOverlay,

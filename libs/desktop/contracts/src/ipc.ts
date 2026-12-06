@@ -1,4 +1,5 @@
 import type { EvidenceAiConfigApi } from './aiConfig.js';
+import type { EvidenceSettingsApi } from './settings.js';
 import type {
   LiveDeliveryInput,
   LiveDeliveryResult,
@@ -23,6 +24,12 @@ import type {
 
 /** IPC channels shared by the main process and the preload bridge. */
 export const EVIDENCE_IPC_CHANNELS = {
+  workspaceSettingsGet: 'evidence:settings:workspace-get',
+  workspaceSettingsUpdate: 'evidence:settings:workspace-update',
+  deploymentOverlayUpdate: 'evidence:settings:deployment-overlay-update',
+  appPreferencesGet: 'evidence:settings:app-preferences-get',
+  appPreferencesUpdate: 'evidence:settings:app-preferences-update',
+  appPreferencesChanged: 'evidence:settings:app-preferences-changed',
   showOpenDialog: 'evidence:project:show-open-dialog',
   open: 'evidence:project:open',
   create: 'evidence:project:create',
@@ -43,6 +50,7 @@ export const EVIDENCE_IPC_CHANNELS = {
 /** The only surface the renderer can reach: no `ipcRenderer`, no `fs`. */
 export interface EvidenceDesktopApi {
   aiConfig: EvidenceAiConfigApi;
+  settings: EvidenceSettingsApi;
   projects: {
     showOpenDialog: () => Promise<OpenProjectDialogResult>;
     /** Picks the workspace root directory for a new project. */

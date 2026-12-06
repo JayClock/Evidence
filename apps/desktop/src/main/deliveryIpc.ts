@@ -9,11 +9,13 @@ import {
   openWorkspace,
   parseDeliverySelection,
   readDeliverySelection,
+  readWorkspaceConfig,
   readModelDirectory,
   modelDigestOf,
 } from '@evidence-poc/evidence-model-io';
 import {
   planContextDelivery,
+  readPublishedHypermediaFormat,
   writeContextDelivery,
 } from '@evidence-poc/evidence-api';
 import { livePreviewOf, savedDeliveryStatus } from './deliveryProjection';
@@ -26,6 +28,7 @@ const failed = (cause: unknown, revision = -1): LiveDeliveryResult => ({
 
 export function registerDeliveryIpc(
   ownsProject: (sender: WebContents, rootPath: string) => boolean,
+  regenerate?: (sender: WebContents, rootPath: string) => void,
 ): void {
   ipcMain.handle(
     EVIDENCE_IPC_CHANNELS.deliveryLivePreview,
@@ -52,6 +55,10 @@ export function registerDeliveryIpc(
         if (!ownsProject(sender, input.rootPath))
           throw new Error('当前窗口未打开此工作区。');
         const workspace = openWorkspace(input.rootPath);
+        const format = () =>
+          readWorkspaceConfig(workspace.root).delivery?.hypermediaFormat ??
+          readPublishedHypermediaFormat(workspace.root);
+        const hypermediaFormat = format();
         const previous = readDeliverySelection(workspace.root);
         if (
           input.expectedSelection &&
@@ -77,6 +84,7 @@ export function registerDeliveryIpc(
             baseSelection: input.baseSelection ?? previous,
           },
           requested,
+          hypermediaFormat,
         );
         if (
           input.expectedModelDigest &&
@@ -98,6 +106,7 @@ export function registerDeliveryIpc(
         const current = await readModelDirectory(workspace.model);
         if (
           !ownsProject(sender, workspace.root) ||
+          format() !== hypermediaFormat ||
           modelDigestOf(current.files) !== modelDigestOf(saved.files) ||
           JSON.stringify(previous) !==
             JSON.stringify(readDeliverySelection(workspace.root))
@@ -109,6 +118,7 @@ export function registerDeliveryIpc(
           workspace.model,
           selection,
         );
+        regenerate?.(sender, workspace.root);
         return {
           success: true,
           analysis: {

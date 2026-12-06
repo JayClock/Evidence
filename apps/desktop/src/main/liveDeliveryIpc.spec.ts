@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import path from 'node:path';
-import { readModelRoot } from '@evidence-poc/evidence-model-io';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import {
+  initializeWorkspace,
+  readModelRoot,
+  writeWorkspaceConfig,
+} from '@evidence-poc/evidence-model-io';
 import type {
   LiveDeliveryInput,
   LiveDeliveryResult,
@@ -522,5 +528,36 @@ it('persists optional IDs with the draft contracts and compares deselection with
     });
   } finally {
     await rm(rootPath, { recursive: true, force: true });
+  }
+});
+
+it('uses the configured hypermedia format for preview and selection saves before a release exists', async () => {
+  const preview = await input();
+  const directory = await mkdtemp(
+    path.join(tmpdir(), 'evidence-live-delivery-settings-'),
+  );
+  try {
+    const workspace = await initializeWorkspace(directory, preview.document);
+    await writeWorkspaceConfig(workspace.root, {
+      version: 1,
+      delivery: { hypermediaFormat: 'hal-forms' },
+    });
+    registerDeliveryIpc((_sender, root) => root === workspace.root);
+    const rootPath = workspace.root;
+    await expect(invoke({ ...preview, rootPath })).resolves.toMatchObject({
+      success: true,
+      analysis: { hypermediaFormat: 'hal-forms' },
+    });
+    await expect(
+      handlers.get(EVIDENCE_IPC_CHANNELS.updateDeliverySelection)!(
+        { sender: {} },
+        { rootPath, selectedOptionalRouteIds: [] },
+      ),
+    ).resolves.toMatchObject({
+      success: true,
+      analysis: { hypermediaFormat: 'hal-forms' },
+    });
+  } finally {
+    await rm(directory, { recursive: true, force: true });
   }
 });

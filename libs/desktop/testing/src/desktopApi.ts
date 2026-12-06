@@ -20,6 +20,10 @@ import type {
 import type { ArtifactStatus } from '@evidence-poc/desktop-contracts/delivery';
 import type { EvidenceDesktopApi } from '@evidence-poc/desktop-contracts/ipc';
 import type {
+  AppPreferencesSnapshot,
+  WorkspaceSettingsSnapshot,
+} from '@evidence-poc/desktop-contracts/settings';
+import type {
   McpRendererRequest,
   McpRendererResponse,
   McpStatus,
@@ -362,6 +366,37 @@ export const installDesktopApi = ({
     canvasContexts,
   };
 
+  let workspaceSettings: WorkspaceSettingsSnapshot = {
+    revision: 'initial',
+    deploymentOverlay: null,
+    acceptanceLimits: {
+      timeoutMs: { min: 500, max: 120000 },
+      concurrency: { min: 1, max: 32 },
+    },
+    config: {
+      version: 1,
+      delivery: {
+        hypermediaFormat: 'hal',
+        bruno: true,
+        githubWorkflows: true,
+        deploymentOverlay: false,
+      },
+      acceptance: {
+        timeoutMs: 5000,
+        concurrency: 4,
+        allowDrift: false,
+        allowPending: false,
+      },
+    },
+  };
+  let preferences: AppPreferencesSnapshot = {
+    preferences: { canvasLens: 'business', autoUpdate: true, theme: 'light' },
+    autoUpdateDisabledByEnvironment: false,
+  };
+  let lensPersisted = false;
+  const preferenceListeners = new Set<
+    (snapshot: AppPreferencesSnapshot) => void
+  >();
   const api: DesktopApiMock = {
     calls,
     agentMock,
@@ -381,6 +416,46 @@ export const installDesktopApi = ({
       selectModel: async () => api.aiConfig.getStatus(),
       testConnection: async () => ({ success: true, latencyMs: 1 }),
       onChanged: () => () => undefined,
+    },
+    settings: {
+      getWorkspace: async () => ({ success: true, data: workspaceSettings }),
+      updateWorkspace: async ({ config, deploymentOverlay }) => {
+        workspaceSettings = {
+          ...workspaceSettings,
+          config,
+          deploymentOverlay:
+            deploymentOverlay ?? workspaceSettings.deploymentOverlay,
+          revision: `${workspaceSettings.revision}-saved`,
+        };
+        return { success: true, data: workspaceSettings };
+      },
+      updateDeploymentOverlay: async ({ deploymentOverlay }) => {
+        workspaceSettings = { ...workspaceSettings, deploymentOverlay };
+        return { success: true, data: workspaceSettings };
+      },
+      getAppPreferences: async (legacy) => {
+        if (legacy && !lensPersisted) {
+          preferences = {
+            ...preferences,
+            preferences: { ...preferences.preferences, canvasLens: legacy },
+          };
+          lensPersisted = true;
+        }
+        return { success: true, data: preferences };
+      },
+      updateAppPreferences: async (patch) => {
+        lensPersisted ||= patch.canvasLens !== undefined;
+        preferences = {
+          ...preferences,
+          preferences: { ...preferences.preferences, ...patch },
+        };
+        for (const listener of preferenceListeners) listener(preferences);
+        return { success: true, data: preferences };
+      },
+      onAppPreferencesChanged: (listener) => {
+        preferenceListeners.add(listener);
+        return () => preferenceListeners.delete(listener);
+      },
     },
     projects: {
       showOpenDialog: async () => {

@@ -6,3 +6,4 @@ export * from './ipc.js';
 export * from './mcpIpc.js';
 export * from './projects.js';
 export * from './story.js';
+export * from './settings.js';

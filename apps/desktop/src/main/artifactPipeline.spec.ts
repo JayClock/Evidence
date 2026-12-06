@@ -12,6 +12,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   initializeWorkspace,
   readModelRoot,
+  writeWorkspaceConfig,
 } from '@evidence-poc/evidence-model-io';
 import {
   planContextDelivery,
@@ -188,4 +189,125 @@ it('drops the outputs of a superseded pending plan even if it completes', async 
   expect(status).toHaveBeenLastCalledWith(
     expect.objectContaining({ revision: 2 }),
   );
+});
+
+it('syncs the release, deployment views and workflow defaults using the same settings as CLI exports', async () => {
+  const document = await fixture(
+    'libs/evidence-model-core/tests/fixtures/acceptance/procurement/.evidence/model',
+  );
+  const workspace = await initializeWorkspace(root, document);
+  const store = createProjectStore({
+    recentProjectsFile: path.join(root, 'recents.json'),
+  });
+  const pipeline = createArtifactPipeline({ fingerprint: store.fingerprint });
+  const snapshot = {
+    persistenceId: 'editor',
+    revision: 0,
+    sourceDigest: (await store.fingerprint(root))!,
+    rootPath: root,
+    document,
+  };
+  const publish = vi.fn();
+  const sync = async () => {
+    pipeline.schedule({ snapshot, isCurrent: () => true, publish });
+    await pipeline.drain();
+  };
+  await sync();
+  const bruno = path.join(workspace.acceptance, 'collection.bru');
+  const previousBruno = await readFile(bruno, 'utf8');
+  await writeFile(
+    workspace.deploymentOverlay,
+    JSON.stringify({
+      schemaVersion: '1.0',
+      defaultUnit: 'all-units',
+      units: [{ id: 'all-units' }],
+    }),
+  );
+  const config = {
+    version: 1,
+    delivery: {
+      hypermediaFormat: 'hal-forms',
+      bruno: false,
+      githubWorkflows: true,
+      deploymentOverlay: true,
+    },
+    acceptance: { concurrency: 9 },
+  } as const;
+  await writeWorkspaceConfig(root, config);
+  await sync();
+  expect(publish).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      acceptance: expect.objectContaining({ kind: 'synced' }),
+    }),
+  );
+  expect(
+    JSON.parse(
+      await readFile(path.join(workspace.release, 'projection.json'), 'utf8'),
+    ).hypermediaFormat,
+  ).toBe('hal-forms');
+  expect(
+    JSON.parse(
+      await readFile(
+        path.join(workspace.acceptance, 'evidence-acceptance.json'),
+        'utf8',
+      ),
+    ).projection.hypermediaFormat,
+  ).toBe('hal-forms');
+  expect(
+    await readFile(
+      path.join(workspace.release, 'deployments/all-units/openapi.json'),
+      'utf8',
+    ),
+  ).toContain('HALFormsTemplates');
+  expect(await readFile(bruno, 'utf8')).toBe(previousBruno);
+  const gate = path.join(workspace.workflows, 'evidence-contract-gate.yml');
+  const workflow = await readFile(gate, 'utf8');
+  expect(workflow).toContain('hypermediaFormat=hal-forms, bruno=false');
+  expect(
+    await readFile(
+      path.join(workspace.workflows, 'evidence-acceptance.yml'),
+      'utf8',
+    ),
+  ).toContain('default: 9');
+  await writeWorkspaceConfig(root, {
+    ...config,
+    delivery: { ...config.delivery, bruno: true },
+  });
+  await sync();
+  expect(publish).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      acceptance: expect.objectContaining({ kind: 'synced' }),
+    }),
+  );
+  expect(
+    await readFile(
+      path.join(workspace.acceptance, 'evidence-acceptance.json'),
+      'utf8',
+    ),
+  ).toContain('hal-forms');
+  await writeFile(bruno, 'owner edit');
+  await writeWorkspaceConfig(root, {
+    ...config,
+    delivery: {
+      ...config.delivery,
+      hypermediaFormat: 'hal',
+      githubWorkflows: false,
+      deploymentOverlay: false,
+    },
+  });
+  await sync();
+  expect(await readFile(bruno, 'utf8')).toBe('owner edit');
+  expect(await readFile(gate, 'utf8')).toContain(
+    'hypermediaFormat=hal-forms, bruno=true',
+  );
+  expect(
+    JSON.parse(
+      await readFile(path.join(workspace.release, 'projection.json'), 'utf8'),
+    ).hypermediaFormat,
+  ).toBe('hal');
+  await expect(
+    readFile(
+      path.join(workspace.release, 'deployments/all-units/openapi.json'),
+    ),
+  ).rejects.toMatchObject({ code: 'ENOENT' });
 });

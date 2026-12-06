@@ -9,6 +9,7 @@ import {
   buildProjection,
   loadModelFromDocument,
   type CandidateRouteEntry,
+  type HypermediaFormat,
   canonicalJson,
   digestBytes,
   hypermediaFormatOf,
@@ -23,6 +24,7 @@ export interface ApiSensorInput {
   selection?: ApiSelectionDocument;
   baseSelection?: ApiSelectionDocument;
   publishedContract?: Record<string, unknown>;
+  hypermediaFormat?: HypermediaFormat;
   baseDocument?: DomainModelDocument;
   mode?: 'draft' | 'release';
 }
@@ -42,11 +44,12 @@ export const checkNativeApiSensor = async ({
   selection,
   baseSelection = selection,
   publishedContract,
+  hypermediaFormat = hypermediaFormatOf(publishedContract ?? {}),
   mode = 'draft',
 }: ApiSensorInput): Promise<ApiSensorOutcome> => {
   const { projection: snapshot, candidateRoutes } = buildProjection({
     index: loadModelFromDocument(currentDocument).index!,
-    hypermediaFormat: hypermediaFormatOf(publishedContract ?? {}),
+    hypermediaFormat,
     selection,
   });
   const baseline =

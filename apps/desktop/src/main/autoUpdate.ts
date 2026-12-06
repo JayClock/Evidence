@@ -1,10 +1,14 @@
 import { app } from 'electron';
 import { updateElectronApp } from 'update-electron-app';
 
-export function startAutoUpdates() {
+export const autoUpdateDisabledByEnvironment = () =>
+  process.env.EVIDENCE_DISABLE_AUTO_UPDATE !== undefined;
+
+export function startAutoUpdates(enabled = true) {
   if (
     !app.isPackaged ||
-    process.env.EVIDENCE_DISABLE_AUTO_UPDATE ||
+    !enabled ||
+    autoUpdateDisabledByEnvironment() ||
     process.platform === 'linux'
   )
     return;

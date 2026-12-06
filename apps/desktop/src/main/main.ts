@@ -16,6 +16,9 @@ import { AiConfigService } from './ai/aiConfigService';
 import { registerAiConfigIpc } from './ai/aiConfigIpc';
 import handlingInstallerEvent from 'electron-squirrel-startup';
 import { startAutoUpdates } from './autoUpdate';
+import { createAppPreferences } from './appPreferences';
+import { registerSettingsIpc } from './settingsIpc';
+import { EVIDENCE_IPC_CHANNELS } from '@evidence-poc/desktop-contracts/ipc';
 import { rendererResponse } from './rendererProtocol';
 import { importLoginEnvironment } from './shellEnv';
 import { getEvidenceMcpBridgeEndpoint } from '@evidence-poc/evidence-mcp';
@@ -73,6 +76,7 @@ const startApplication = async (): Promise<void> => {
   });
 
   const userData = app.getPath('userData');
+  const preferences = createAppPreferences(userData);
   const endpoint = getEvidenceMcpBridgeEndpoint({
     platform: process.platform,
     userDataPath: userData,
@@ -138,7 +142,20 @@ const startApplication = async (): Promise<void> => {
   );
   app.once('will-quit', () => aiConfigIpc.dispose());
   app.once('will-quit', () => storyIpc.dispose());
-  registerDeliveryIpc(ownsEditorProject);
+  registerDeliveryIpc(ownsEditorProject, persistence.regenerate);
+  registerSettingsIpc({
+    ownsProject: ownsEditorProject,
+    preferences,
+    regenerate: persistence.regenerate,
+    publishPreferences(snapshot) {
+      for (const window of BrowserWindow.getAllWindows())
+        if (!window.isDestroyed())
+          window.webContents.send(
+            EVIDENCE_IPC_CHANNELS.appPreferencesChanged,
+            snapshot,
+          );
+    },
+  });
   app.once('will-quit', () => agentIpc.dispose());
 
   const registration = await synchronizeEvidenceMcpRegistration({
@@ -211,7 +228,11 @@ const startApplication = async (): Promise<void> => {
   }
 
   createDashboardWindow();
-  startAutoUpdates();
+  const local = await preferences.get().catch((error: unknown) => {
+    console.warn('[preferences]', error);
+    return undefined;
+  });
+  startAutoUpdates(local?.autoUpdate);
 };
 
 if (handlingInstallerEvent || !app.requestSingleInstanceLock()) {

@@ -50,7 +50,7 @@ export const registerProjectIpc = ({
     lane: ReturnType<typeof createLivePersistence>;
     watcher: ModelWatcher;
     artifacts?: ArtifactStatus;
-    regenerate: () => void;
+    regenerate: (fromSettings?: boolean) => void;
   };
   const editors = new Map<number, Editor>();
   const opening = new Map<
@@ -219,8 +219,11 @@ export const registerProjectIpc = ({
           editors.set(senderId, {
             lane,
             watcher,
-            regenerate: () => {
-              if (lastCommit && lane.status().kind === 'persisted')
+            regenerate: (fromSettings = false) => {
+              if (
+                lastCommit &&
+                (fromSettings || lane.status().kind === 'persisted')
+              )
                 committed(lastCommit);
             },
           });
@@ -332,6 +335,11 @@ export const registerProjectIpc = ({
   });
 
   return {
+    regenerate(sender: WebContents, rootPath: string) {
+      const editor = editors.get(sender.id);
+      if (editor?.lane.rootPath === rootPath && ownsProject(sender, rootPath))
+        editor.regenerate(true);
+    },
     hasPending: () =>
       [...editors.values()].some(({ lane }) => lane.hasPending()),
     async drain() {

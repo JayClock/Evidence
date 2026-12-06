@@ -20,7 +20,10 @@ import {
   type ContextEntityAST,
 } from '@evidence-poc/evidence-schema';
 import path from 'node:path';
-import { readDeliverySelection } from '@evidence-poc/evidence-model-io';
+import {
+  readDeliverySelection,
+  readWorkspaceConfig,
+} from '@evidence-poc/evidence-model-io';
 
 import {
   bindStoryFlowsToRoutes,
@@ -189,6 +192,8 @@ function contractFlowsOf(graph: DomainGraph): DeliveryContractFlowMeta[] {
 export const livePreviewOf = async (
   input: LiveDeliveryInput,
   selection = readDeliverySelection(input.rootPath),
+  hypermediaFormat = readWorkspaceConfig(input.rootPath).delivery
+    ?.hypermediaFormat,
 ): Promise<LiveDeliveryPreview> => {
   validateLiveDeliveryInput(input);
   const outcome = await checkNativeApiSensor({
@@ -196,10 +201,12 @@ export const livePreviewOf = async (
     selection,
     baseSelection: input.baseSelection,
     publishedContract: readPublishedContract(input.rootPath),
+    hypermediaFormat,
     baseDocument: input.baseDocument,
   });
   const diff = outcome.diff;
-  const { hypermedia, affordances, hypermediaFormat } = outcome.snapshot;
+  const { hypermedia, affordances } = outcome.snapshot;
+  const format = outcome.snapshot.hypermediaFormat;
   const graph = createDomainGraph(input.document);
   const candidateRoutes = outcome.candidateRoutes.map(
     ({ route, locked, selected }) => {
@@ -230,7 +237,7 @@ export const livePreviewOf = async (
         examples: reviewExamplesOf(
           route,
           { links: hypermedia, affordances },
-          hypermediaFormat,
+          format,
         ),
       };
     },
@@ -243,7 +250,7 @@ export const livePreviewOf = async (
     changeLog: diff?.changelog ?? '当前模型与会话基线无法比较。',
     issues: outcome.issues,
     preview: previewOf(outcome.snapshot),
-    hypermediaFormat,
+    hypermediaFormat: format,
     openapi: outcome.snapshot.openapi,
     diff,
     apiSummary: outcome.summary,

@@ -1,4 +1,4 @@
-import { lstatSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import type { ArtifactStatus } from '@evidence-poc/desktop-contracts/delivery';
 import {
@@ -9,7 +9,8 @@ import { createSensorsEngine } from '@evidence-poc/evidence-agent-sensors';
 import {
   ContextDeliveryBlockedError,
   planContextDelivery,
-  readPublishedHypermediaFormat,
+  readWorkspaceDeploymentOverlay,
+  writeOutput,
   writeContextDelivery,
 } from '@evidence-poc/evidence-api';
 import {
@@ -17,11 +18,16 @@ import {
   checkWorkspacePath,
   openWorkspace,
   readDeliverySelection,
+  readWorkspaceConfig,
   writeManagedFiles,
 } from '@evidence-poc/evidence-model-io';
 import { savedDeliveryStatus } from './deliveryProjection';
 import type { PersistedModel } from './livePersistence';
-import { prepareAcceptanceOutput } from './workspaceAcceptanceOutput';
+import {
+  generatedOutputMatches,
+  prepareAcceptanceOutput,
+} from './workspaceAcceptanceOutput';
+import { resolveDesktopWorkspaceConfig } from './desktopWorkspaceConfig';
 
 type Job = {
   snapshot: PersistedModel;
@@ -66,26 +72,45 @@ export function createArtifactPipeline({
       publish(status);
     };
     let selection: ReturnType<typeof readDeliverySelection>;
+    let config: ReturnType<typeof readWorkspaceConfig>;
+    let overlay: ReturnType<typeof readWorkspaceDeploymentOverlay>;
+    const readOverlay = () =>
+      readWorkspaceDeploymentOverlay(
+        rootPath,
+        config.delivery?.deploymentOverlay,
+      );
     const stillOnDisk = async () =>
       isCurrent() &&
       (await fingerprint(rootPath)) === sourceDigest &&
       (!selection ||
         JSON.stringify(readDeliverySelection(rootPath)) ===
           JSON.stringify(selection)) &&
+      (!config ||
+        (JSON.stringify(readWorkspaceConfig(rootPath)) ===
+          JSON.stringify(config) &&
+          JSON.stringify(readOverlay()) === JSON.stringify(overlay))) &&
       isCurrent();
     if (!(await stillOnDisk())) return;
     update({});
     let workspace: ReturnType<typeof openWorkspace>;
+    let settings: ReturnType<typeof resolveDesktopWorkspaceConfig>;
     try {
       workspace = openWorkspace(rootPath);
       selection = readDeliverySelection(rootPath);
+      config = readWorkspaceConfig(rootPath);
+      overlay = readOverlay();
+      settings = resolveDesktopWorkspaceConfig(
+        workspace,
+        config,
+        overlay !== undefined,
+      );
     } catch (error) {
       const failed = { kind: 'failed' as const, error: message(error) };
       update({ delivery: failed, acceptance: failed, sensors: failed });
       return;
     }
     const planned = Promise.resolve().then(() =>
-      plan(document, readPublishedHypermediaFormat(workspace.root), selection),
+      plan(document, settings.delivery.hypermediaFormat, selection),
     );
     const delivery = async () => {
       try {
@@ -122,50 +147,73 @@ export function createArtifactPipeline({
         update({ sensors: { kind: 'failed', error: message(error) } });
       }
     };
+    const workflowFiles = (
+      contexts: Awaited<typeof planned>['release']['contexts'],
+    ) =>
+      renderGithubWorkflows({ contexts }, settings.delivery.hypermediaFormat, {
+        bruno: settings.delivery.bruno,
+        workspaceDelivery: config.delivery,
+        concurrency: settings.acceptance.concurrency,
+      });
     const acceptance = async () => {
       let files: Record<string, string> = {};
+      let releaseFiles: Record<string, string> | undefined;
       let workflows: Record<string, string> | undefined;
       let flows = 0;
       const hasScenarios = document.stories.length > 0;
       try {
         const projection = await planned;
         if (projection.contexts.some(({ status }) => status === 'blocked')) {
+          if (
+            config.delivery?.githubWorkflows === true &&
+            (await stillOnDisk())
+          ) {
+            const generated = workflowFiles(projection.release.contexts);
+            const { missing } = checkManagedFiles(workspace.root, generated);
+            if (missing.length)
+              writeManagedFiles(
+                workspace.root,
+                Object.fromEntries(
+                  missing.map((file) => {
+                    const name = path.basename(file);
+                    return [name, generated[name]!];
+                  }),
+                ),
+              );
+          }
           update({
             acceptance: {
               kind: 'blocked',
-              error: 'API 草稿存在阻断，保留上一次验收产物。',
+              error: 'API 草稿存在阻断，保留上一次发布契约与验收产物。',
             },
           });
           return;
         }
         if (!isCurrent()) return;
         checkWorkspacePath(workspace.root, workspace.acceptance, 'directory');
-        const hypermediaFormat = projection.release.hypermediaFormat;
-        const existing = (name: string) =>
-          Boolean(
-            lstatSync(path.join(workspace.acceptance, name), {
-              throwIfNoEntry: false,
-            }),
-          );
+        const { delivery } = settings;
         let contexts = projection.release.contexts;
-        if (hasScenarios) {
+        // Legacy workspaces keep the existing draft-only contract projection.
+        const openapi =
+          config.delivery?.hypermediaFormat !== undefined ||
+          config.delivery?.deploymentOverlay !== undefined;
+        if (hasScenarios || openapi) {
           const rendered = await renderAcceptance(document, {
-            openapi: false,
-            tests: true,
-            hypermediaFormat,
+            openapi,
+            tests: hasScenarios,
+            hypermediaFormat: delivery.hypermediaFormat,
             selection,
-            bruno:
-              !existing('evidence-acceptance.json') || existing('bruno.json'),
+            bruno: delivery.bruno,
+            deploymentOverlay: overlay,
           });
           files = rendered.files;
+          if (openapi) releaseFiles = rendered.releaseFiles;
           flows = rendered.flowCount;
           contexts = rendered.contexts;
         }
-        const generated = renderGithubWorkflows({ contexts }, hypermediaFormat);
-        const { missing } = checkManagedFiles(workspace.root, generated);
-        if (missing.length < Object.keys(generated).length) {
-          checkManagedFiles(workspace.root, generated, { forWrite: true });
-          workflows = generated;
+        if (delivery.githubWorkflows) {
+          workflows = workflowFiles(contexts);
+          checkManagedFiles(workspace.root, workflows, { forWrite: true });
         }
       } catch (error) {
         update({ acceptance: { kind: 'blocked', error: message(error) } });
@@ -173,12 +221,18 @@ export function createArtifactPipeline({
       }
       try {
         checkWorkspacePath(workspace.root, workspace.acceptance, 'directory');
-        const commit = await prepareAcceptanceOutput(
-          workspace.acceptance,
-          files,
-        );
+        const commit = await prepareAcceptanceOutput(workspace, files, {
+          preserveBruno: !settings.delivery.bruno,
+        });
         if (!(await stillOnDisk())) return;
         checkWorkspacePath(workspace.root, workspace.acceptance, 'directory');
+        if (releaseFiles) {
+          checkWorkspacePath(workspace.root, workspace.release, 'directory');
+          if (!generatedOutputMatches(workspace.release, releaseFiles)) {
+            mkdirSync(workspace.delivery, { recursive: true });
+            writeOutput(workspace.release, releaseFiles);
+          }
+        }
         commit();
         if (workflows) writeManagedFiles(workspace.root, workflows);
         update({
