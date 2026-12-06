@@ -32,9 +32,9 @@ deployment choices preserve its public URI.
 
 ### Persistent domain resources
 
-Each Domain Context owns persistent `participant.thing` resources and any
-`participant.party` that declares its `contextRef`. A global Party has no resource
-route. Domain roots are the participants in `rootRefs`, or participants with no
+Every persistent `participant.party` and `participant.thing` declares its owning
+Domain Context in `contextRef`. Domain roots are the participants in `rootRefs`,
+or participants with no
 outbound same-domain parent reference when `rootRefs` is absent. A non-root Thing
 can reference one aggregate parent in the same Domain Context. Cycles and multiple
 parents are invalid. Independently addressable roots link to each other with
@@ -45,9 +45,10 @@ The child endpoint's `references` cardinality determines singleton versus
 collection, whichever direction the relationship points. Missing or contradictory
 cardinalities imply a collection. The projection exposes only internal `GET`
 contracts for domain resources. The domain service owns resource writes, state
-changes and authorization. A global Party can identify the real subject when
-checking ownership across services. Business `role.party` grants apply inside
-their business Context. Draft issues in an independent domain contract can be
+changes and authorization. A Domain Party can play roles in several business
+Contexts through `plays_role`. Business `role.party` grants apply in the context
+that declares the role. Domain reads are optional in a release. Story fixtures
+lock the reads they depend on, and `selection.json` enables additional reads. Draft issues in an independent domain contract can be
 reported separately while its consumers continue to publish.
 
 Story `fixtures` declare domain data already available when the business flow

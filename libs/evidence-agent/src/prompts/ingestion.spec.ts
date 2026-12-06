@@ -7,13 +7,15 @@ import {
 } from './ingestion.js';
 
 describe('the extraction prompt', () => {
-  it('states the five readings in the order the method requires', () => {
+  it('reads contractual roles, their players and their domains in order', () => {
     const anchors = [
       '先找合约',
       '合约前的上下文',
+      '提取上下文角色',
+      '扮演者归并',
+      '归入领域上下文',
       '成对读履约',
       '违约读成新履约',
-      '分离标的物',
     ];
     const positions = anchors.map((anchor) => INGESTION_PROMPT.indexOf(anchor));
 
@@ -52,7 +54,30 @@ describe('the extraction prompt', () => {
     expect(INGESTION_PROMPT).toContain(
       '`name` 不得包含「Role」「Party」「Context」「Thing」',
     );
-    expect(INGESTION_PROMPT).toContain('"name": "Buyer", "label": "买方"');
+    expect(INGESTION_PROMPT).toContain('"name": "Reader", "label": "读者"');
+  });
+
+  it('demonstrates a player owned by a domain and linked to a local role', () => {
+    const example = JSON.parse(
+      INGESTION_PROMPT.split('```json')[1]!.split('```')[0]!,
+    );
+    const user = example.participants.find(
+      ({ id }: { id: string }) => id === 'party.user',
+    );
+    expect(example.contexts).toContainEqual(
+      expect.objectContaining({
+        id: user.contextRef,
+        kind: 'domain',
+        rootRefs: [user.id],
+      }),
+    );
+    expect(example.roles).toContainEqual(
+      expect.objectContaining({
+        id: 'role.reader',
+        contextRef: 'context.subscription',
+        playedByParticipantRef: user.id,
+      }),
+    );
   });
 
   it('requires the sentence every element was read from', () => {
