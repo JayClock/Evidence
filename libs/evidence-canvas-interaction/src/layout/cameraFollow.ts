@@ -15,7 +15,7 @@ export interface CameraFollowDecision {
   readonly duration: number;
   readonly pacingBonusMs: number;
 }
-export function safeViewportWorldRect(viewport: Viewport): Rect {
+function safeViewportWorldRect(viewport: Viewport): Rect {
   return {
     x: (64 - viewport.x) / viewport.zoom,
     y: (140 - viewport.y) / viewport.zoom,
@@ -29,7 +29,6 @@ const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 export function computeCameraFollow({
   mode,
   workObjectBox,
-  calloutBox,
   actorBox,
   viewport,
   speed,
@@ -38,7 +37,6 @@ export function computeCameraFollow({
 }: {
   mode: CameraFollowMode;
   workObjectBox: Rect;
-  calloutBox: Rect | null;
   actorBox: Rect | null;
   viewport: Viewport;
   speed: number;
@@ -48,9 +46,7 @@ export function computeCameraFollow({
   if (mode === 'manual') return still;
   const safe = safeViewportWorldRect(viewport);
   if (!safe.width || !safe.height) return still;
-  let focus = calloutBox
-    ? unionRects(workObjectBox, calloutBox)
-    : workObjectBox;
+  let focus = workObjectBox;
   if (
     actorBox &&
     distance(rectCenter(actorBox), rectCenter(workObjectBox)) <=

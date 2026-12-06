@@ -27,7 +27,6 @@ import {
   getViewportForBounds,
   useReactFlow,
   useStore,
-  useViewport,
   type NodeTypes,
   type EdgeTypes,
 } from '@xyflow/react';
@@ -79,8 +78,6 @@ import {
   FlowActiveBanner,
   type FlowPlaybackControls,
 } from './FlowActiveBanner';
-import { StoryCalloutOverlay } from './StoryCalloutOverlay';
-import { useStoryCalloutPlacement } from './useStoryCalloutPlacement';
 import { summarizeCards } from './cardSummary';
 import { entityColor } from './colors';
 import {
@@ -358,8 +355,7 @@ const CanvasSurface = ({
     setViewport,
     viewportInitialized,
   } = useReactFlow<CanvasFlowNode, CanvasFlowEdge>();
-  const viewport = useViewport();
-  const { zoom } = viewport;
+  const zoom = useStore((state) => state.transform[2]);
   const aiPanelId = useId();
   const empty = document.entities.length === 0;
   const threadOpen = aiSession?.open ?? false;
@@ -467,9 +463,7 @@ const CanvasSurface = ({
 
   const primaryId = primaryNodeIdOf(selection);
   const focusNodeId = flowHighlight ? null : primaryId;
-  const displayedStep = flowHighlight?.activeCallout
-    ? activeFlowStep
-    : (previewFlowStep ?? activeFlowStep);
+  const displayedStep = activeFlowStep ?? previewFlowStep;
   const highlight = useMemo<HighlightResult>(
     () =>
       flowHighlight
@@ -716,41 +710,11 @@ const CanvasSurface = ({
   const stepBox = stepTarget
     ? layout.nodeById.get(stepTarget)?.worldBox
     : undefined;
-  const {
-    placement: worldPlacement,
-    scale,
-    width: calloutWidth,
-    setHeight: setCalloutHeight,
-    toolbarRef,
-  } = useStoryCalloutPlacement({
-    flow: flowHighlight,
-    layout,
-    viewport: { ...viewport, width: viewportWidth, height: viewportHeight },
-    placeholders: projection?.placeholders,
-  });
-  // The active scene remains reachable when the conversation occupies the lower canvas.
-  const placement = threadOpen
-    ? { side: 'docked' as const, rect: null, score: 0 }
-    : worldPlacement;
-  const callout = flowHighlight?.activeCallout;
-  const calloutElement = callout && (
-    <StoryCalloutOverlay
-      callout={callout}
-      placement={placement}
-      scale={scale}
-      width={calloutWidth}
-      onHeightChange={setCalloutHeight}
-      onExploreStep={playback?.onExploreStep}
-      onSelectFork={playback?.onSelectFork}
-      onExpandContext={onFoldContext && ((id) => foldAtButton(id, false))}
-    />
-  );
   const isPlaying = playback?.isPlaying ?? false;
   const cameraMode = playback?.cameraMode ?? 'auto';
   const flowId = flowHighlight?.storyId;
   const wasPlaying = useRef(false);
-  // Read live geometry once per committed step/start/resume. A camera animation also
-  // updates the placement, but must never schedule another camera animation itself.
+  // Read live geometry once per committed step/start/resume.
   const followStep = useEffectEvent((isPlaybackStart: boolean) => {
     if (!stepBox || !viewportInitialized || !viewportSized) {
       playback?.onPacingBonus(0);
@@ -762,7 +726,6 @@ const CanvasSurface = ({
     const decision = computeCameraFollow({
       mode: cameraMode,
       workObjectBox: stepBox,
-      calloutBox: placement.rect,
       actorBox: actor ? (layout.nodeById.get(actor)?.worldBox ?? null) : null,
       viewport: {
         ...getViewport(),
@@ -1102,10 +1065,6 @@ const CanvasSurface = ({
             />
           </ViewportPortal>
 
-          {calloutElement && placement.rect && (
-            <ViewportPortal>{calloutElement}</ViewportPortal>
-          )}
-
           {/* Review guides and diagnostics share the canvas coordinate system. */}
           <ViewportPortal>
             <div
@@ -1190,10 +1149,6 @@ const CanvasSurface = ({
         {flowHighlight && (
           <FlowActiveBanner
             playback={playback}
-            toolbarRef={toolbarRef}
-            dockedCallout={
-              placement.side === 'docked' ? calloutElement : undefined
-            }
             flow={flowHighlight}
             activeStep={activeFlowStep}
             previewStep={previewFlowStep}

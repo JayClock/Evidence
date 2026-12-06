@@ -16,16 +16,10 @@ import type { DomainGraphLayout } from '../layout/types.js';
 export interface FlowStepParticipant {
   readonly sequence: number;
   readonly actorId: string;
-  readonly actorLabel: string;
   readonly actorNodeId?: string;
-  readonly collapsedActorContextId?: string;
-  readonly actorParties: readonly string[];
-  readonly recipientParties: readonly string[];
   readonly playedRoleNodeIds: readonly string[];
-  readonly playedRoleLabels: readonly string[];
   readonly partyNodeIds: readonly string[];
   readonly recipientId?: string;
-  readonly recipientLabel?: string;
   readonly recipientNodeId?: string;
   readonly linkEdgeIds: readonly string[];
   readonly partyLinkEdgeIds: readonly string[];
@@ -233,17 +227,10 @@ export function collectFlowParticipants(
     stepParticipants.set(step.sequence, {
       sequence: step.sequence,
       actorId: step.actorRef,
-      actorLabel: graph.getEntity(step.actorRef)?.label ?? step.actorRef,
       actorNodeId,
-      collapsedActorContextId: projection?.hiddenOwners.get(step.actorRef),
       recipientId,
-      recipientLabel:
-        recipientId && (graph.getEntity(recipientId)?.label ?? recipientId),
       recipientNodeId,
-      actorParties: actorParties.map((party) => party.label),
-      recipientParties: recipientParties.map((party) => party.label),
       playedRoleNodeIds,
-      playedRoleLabels: playedRoles.map((role) => role.label),
       partyNodeIds,
       linkEdgeIds: [...linkEdgeIds],
       partyLinkEdgeIds: [...partyLinkEdgeIds],

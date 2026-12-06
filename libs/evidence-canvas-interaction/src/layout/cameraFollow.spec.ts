@@ -3,7 +3,6 @@ import { computeCameraFollow } from './cameraFollow.js';
 const input = {
   mode: 'auto' as const,
   workObjectBox: { x: 250, y: 200, width: 100, height: 80 },
-  calloutBox: null,
   actorBox: null,
   viewport: { x: 0, y: 0, width: 1000, height: 800, zoom: 1 },
   speed: 1,
@@ -32,7 +31,7 @@ describe('computeCameraFollow', () => {
     expect(
       computeCameraFollow({
         ...input,
-        calloutBox: { ...input.workObjectBox, y: 750 },
+        workObjectBox: { ...input.workObjectBox, y: 750 },
         speed: 5,
       }).duration,
     ).toBe(120);

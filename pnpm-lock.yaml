@@ -1084,9 +1084,6 @@ importers:
       '@evidence-poc/evidence-schema':
         specifier: workspace:*
         version: link:../evidence-schema
-      '@floating-ui/core':
-        specifier: ^1.8.0
-        version: 1.8.0
       libavoid-js:
         specifier: https://codeload.github.com/Aksem/libavoid-js/tar.gz/ffbcb73f25c3dedb9f0b4c2c2f26fd96d4c48b74
         version: https://codeload.github.com/Aksem/libavoid-js/tar.gz/ffbcb73f25c3dedb9f0b4c2c2f26fd96d4c48b74

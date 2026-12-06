@@ -48,7 +48,6 @@ export {
 export {
   computeFlowHighlight,
   applySimulationToFlowHighlight,
-  type FlowActiveCallout,
   type FlowForkChip,
   type FlowSimulationSnapshot,
   type FlowEdgeOverlay,
@@ -65,12 +64,6 @@ export {
   type HighlightResult,
 } from './selection/hoverHighlight.js';
 export {
-  placeStoryCallout,
-  type CalloutObstacle,
-  type CalloutPlacementResult,
-} from './layout/calloutPlacement.js';
-export {
   computeCameraFollow,
-  safeViewportWorldRect,
   type CameraFollowMode,
 } from './layout/cameraFollow.js';

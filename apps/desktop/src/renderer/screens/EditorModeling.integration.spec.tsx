@@ -769,9 +769,6 @@ describe('Editor modeling and patch review', () => {
     expect(story.getByRole('article', { name: '业务单据' })).toHaveTextContent(
       '交付请求',
     );
-    expect(
-      screen.getByRole('region', { name: '当前步叙事' }),
-    ).toHaveTextContent('交付请求');
     expect(story.getByRole('button', { name: /到期仍未/ })).toBeVisible();
     expect(api.calls.prompt).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: '退出业务流高亮' }));
@@ -1449,8 +1446,9 @@ describe('Editor modeling and patch review', () => {
       await screen.findByRole('region', { name: '业务故事' }),
     );
     fireEvent.click(screen.getByRole('button', { name: '下一步' }));
-    const callout = () =>
-      within(screen.getByRole('region', { name: '当前步叙事' }));
+    const canvas = within(
+      container.querySelector<HTMLElement>('[data-region="canvas-viewport"]')!,
+    );
     const card = await story.findByRole('article', { name: '业务单据' });
     expect(card).toBeVisible();
     expect(within(card).getAllByRole('definition')).toHaveLength(2);
@@ -1476,7 +1474,7 @@ describe('Editor modeling and patch review', () => {
     );
     expect(review.getByText('挂载违约补偿')).toBeVisible();
     expect(api.calls.persistence).toHaveLength(persistedBefore);
-    await callout().findByRole('button', { name: '分支 · 退款请求' });
+    await canvas.findByRole('button', { name: '分支 · 退款请求' });
     const after = vi.mocked(api.story.load).mock.lastCall![0].document!;
     const refund = after.entities.find(({ label }) => label === '退款请求')!;
     expect(refund).toMatchObject({
@@ -1524,7 +1522,7 @@ describe('Editor modeling and patch review', () => {
     ]);
     expect(await screen.findByText('第 2 / 2 步')).toBeVisible();
     expect(
-      await callout().findByRole('button', { name: '分支 · 退款请求' }),
+      canvas.getByRole('button', { name: '分支 · 退款请求' }),
     ).toBeEnabled();
     expect(
       container.querySelector('[data-region="canvas-viewport"]'),
@@ -1536,7 +1534,7 @@ describe('Editor modeling and patch review', () => {
     fireEvent.click(review.getByRole('button', { name: '保留修改' }));
     expect(screen.queryByRole('region', { name: 'AI 修改复核' })).toBeNull();
     expect(
-      await callout().findByRole('button', { name: '分支 · 退款请求' }),
+      await canvas.findByRole('button', { name: '分支 · 退款请求' }),
     ).toHaveAttribute('title', '逾期未到账');
     const branch = await story.findByRole('button', {
       name: '放映「退款请求」',
@@ -1548,11 +1546,9 @@ describe('Editor modeling and patch review', () => {
     fireEvent.click(
       await screen.findByRole('button', { name: '返回《买卖付款》' }),
     );
-    await waitFor(() =>
-      expect(
-        screen.getByRole('region', { name: '当前步叙事' }),
-      ).toHaveTextContent('付款申请'),
-    );
+    expect(
+      await story.findByRole('article', { name: '业务单据' }),
+    ).toHaveTextContent('付款申请');
     expect(api.calls.prompt).toHaveLength(6);
     fireEvent.keyDown(window, { key: 'z', metaKey: true });
     await waitFor(() =>

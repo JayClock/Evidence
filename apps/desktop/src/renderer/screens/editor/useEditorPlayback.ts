@@ -25,7 +25,6 @@ export const useEditorPlayback = (
     activeFlowStep,
     selectFlow: setFlow,
     selectFlowStep,
-    openWhatIf,
     layout,
     cameraFollowMode,
     setCameraFollowMode,
@@ -119,10 +118,6 @@ export const useEditorPlayback = (
     () => new Set(story.blockedScenes.keys()),
     [story.blockedScenes],
   );
-  const actionPhrase = story.scene?.activity.actionPhrase;
-  const canExploreRelatedStep =
-    story.whatIfCapability?.status === 'not_applicable' &&
-    story.whatIfCapability.target !== undefined;
   const triggeredRuleCount = story.journeyPreview?.triggeredRuleIds.length ?? 0;
   const simulation = useMemo<FlowSimulationSnapshot>(
     () => ({
@@ -131,16 +126,6 @@ export const useEditorPlayback = (
       breachedStep: story.breachedStep ?? null,
       triggeredRuleCount,
       forksByStep,
-      activeStepMeta:
-        story.ready && story.step
-          ? {
-              inherited: story.step.inherited,
-              canExploreStep: story.step.entityKind === 'fulfillment_request',
-              canExploreRelatedStep,
-              actionPhrase,
-              deadline: story.deadline,
-            }
-          : undefined,
     }),
     [
       activeFlowStep,
@@ -148,11 +133,6 @@ export const useEditorPlayback = (
       story.breachedStep,
       triggeredRuleCount,
       forksByStep,
-      story.ready,
-      story.step,
-      story.deadline,
-      actionPhrase,
-      canExploreRelatedStep,
     ],
   );
   const { pause } = story;
@@ -201,10 +181,6 @@ export const useEditorPlayback = (
     onCameraModeChange: setCameraFollowMode,
     onPacingBonus: story.setPacingBonusMs,
     onSelectFork: selectFork,
-    onExploreStep: () => {
-      pause();
-      openWhatIf();
-    },
     onRetry: story.retry,
   };
   return {

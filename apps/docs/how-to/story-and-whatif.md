@@ -29,7 +29,7 @@ import { withBase } from 'vitepress'
 
 ## 在履约请求上发起 What-If 推演
 
-打开 `examples/freight-dispatch`，播放主流程 `on-time-settlement` 到第 8 步 **「卸货送达申请」**（或在顶部横幅点击 **「推演此步」**）：
+打开 `examples/freight-dispatch`，播放主流程 `on-time-settlement` 到第 8 步 **「卸货送达申请」**。
 
 在右侧 **「如果这一步没按约定发生？」** 面板中，系统只会展示**当前模型中有规则依据**的异常假设：
 

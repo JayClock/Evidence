@@ -880,9 +880,8 @@ describe('CanvasViewport', () => {
     expect(viewportTransform(container)).toBe(initial);
     fireEvent.click(badge);
     fireEvent.mouseLeave(badge);
-    expect(
-      screen.getByRole('region', { name: '当前步叙事' }),
-    ).toHaveTextContent(/确认《交付确认/);
+    expect(screen.getByText('3/3')).toBeVisible();
+    expect(screen.queryByRole('region', { name: '当前步叙事' })).toBeNull();
     expect(
       container.querySelector('[data-participant-role="actor"]'),
     ).toHaveTextContent('执行方');
@@ -937,7 +936,6 @@ describe('CanvasViewport', () => {
       onCameraModeChange: changeMode,
       onPacingBonus: vi.fn(),
       onSelectFork: vi.fn(),
-      onExploreStep: vi.fn(),
     };
     const Harness = () => {
       const [step, setStep] = useState<number | null>(null);

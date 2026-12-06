@@ -539,7 +539,6 @@ describe('applySimulationToFlowHighlight', () => {
     breachedStep: null,
     triggeredRuleCount: 1,
     forksByStep: new Map([[2, [fork]]]),
-    activeStepMeta: { inherited: false, canExploreStep: true },
   };
   it('keeps side roles and their links independent of document visits, progress and branches', () => {
     const doc = model();
@@ -609,7 +608,6 @@ describe('applySimulationToFlowHighlight', () => {
         'supplier',
       ]),
     );
-    expect(base.activeCallout).toBeNull();
     expect(result.nodeIds.has('0dc43dae-9d64-5a47-a45a-83ae2520b774')).toBe(
       false,
     );
@@ -657,17 +655,6 @@ describe('applySimulationToFlowHighlight', () => {
       breached: true,
       forks: [fork],
     });
-    expect(result.activeCallout).toMatchObject({
-      action: '操作 2',
-      recipientLabel: '卖方',
-      workObjectLabel: '付款确认',
-      actorLabel: '买方',
-      actorParties: ['公司'],
-      recipientParties: ['供货公司'],
-      forks: [fork],
-      canExploreStep: true,
-      breached: true,
-    });
     expect(
       applySimulationToFlowHighlight(base, {
         ...simulation,
@@ -700,15 +687,6 @@ describe('applySimulationToFlowHighlight', () => {
     const result = applySimulationToFlowHighlight(base, {
       ...simulation,
       blockedScenes: new Set([3]),
-      activeStepMeta: {
-        inherited: false,
-        canExploreStep: false,
-        canExploreRelatedStep: true,
-      },
-    });
-    expect(result.activeCallout).toMatchObject({
-      crossContract: true,
-      canExploreStep: true,
     });
     expect(
       result.edgeOverlays.get('request-e4e42632-5491-5201-aaff-61901468ecc3'),
@@ -770,9 +748,6 @@ describe('applySimulationToFlowHighlight', () => {
         participantRole: 'flow_member',
         sequences: [],
       });
-      expect(active.activeCallout?.playedRoleLabels).toEqual(
-        sequence >= 4 ? ['充值确认'] : [],
-      );
       expect(
         active.edgeOverlays.get(`${provider}-${socket}`)?.participantLink,
       ).toBe('roleify_link');
@@ -797,10 +772,9 @@ describe('applySimulationToFlowHighlight', () => {
       highlight(doc, flow, 'bank'),
       simulation,
     );
-    expect(result.activeCallout).toMatchObject({
-      collapsedActorContextId: 'bank',
-      actorLabel: '银行',
-    });
+    expect(result.stepParticipants.get(2)?.actorId).toBe(
+      '68cdde53-4ac4-5a21-a9b9-265d7e8eb67f',
+    );
     expect(result.nodeOverlays.get('__collapsed_ctx:buyer:bank')).toMatchObject(
       { participantRole: 'actor', progressState: 'active' },
     );

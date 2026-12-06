@@ -49,7 +49,7 @@ describe('FlowActiveBanner', () => {
     expect(previous).toHaveTextContent('◀ 上一步');
   });
 
-  it('previews an action while moving from the pinned step with buttons or unmodified arrow keys', () => {
+  it('keeps the pinned step while hovering, and navigates with buttons or unmodified arrow keys', () => {
     const onSelectStep = vi.fn(),
       onClear = vi.fn();
     const props = {
@@ -65,8 +65,9 @@ describe('FlowActiveBanner', () => {
         <input aria-label="备注" />
       </>,
     );
-    expect(screen.getByText('1/3')).toBeVisible();
-    expect(screen.getByText(/· 签署/)).toBeVisible();
+    expect(screen.getByText('2/3')).toBeVisible();
+    expect(screen.queryByText(flow.orderedSteps[0]!.summary)).toBeNull();
+    expect(screen.queryByText(flow.orderedSteps[1]!.summary)).toBeNull();
     fireEvent.keyDown(screen.getByRole('textbox'), { key: 'ArrowRight' });
     fireEvent.keyDown(window, { key: 'ArrowRight', metaKey: true });
     expect(onSelectStep).not.toHaveBeenCalled();
@@ -86,7 +87,7 @@ describe('FlowActiveBanner', () => {
   });
 });
 
-it('coordinates simulation controls, local CEL results, parent return and docked subtitles', () => {
+it('coordinates simulation controls, local CEL results and parent return', () => {
   const parent = { flowId: 'main', title: '主流程', step: 2 };
   const playback = {
     isPlaying: false,
@@ -107,7 +108,6 @@ it('coordinates simulation controls, local CEL results, parent return and docked
     onSelectFork: vi.fn(),
     onCameraModeChange: vi.fn(),
     onPacingBonus: vi.fn(),
-    onExploreStep: vi.fn(),
   };
   const props = {
     flow,
@@ -116,7 +116,6 @@ it('coordinates simulation controls, local CEL results, parent return and docked
     onSelectStep: vi.fn(),
     onClear: vi.fn(),
     playback,
-    dockedCallout: <p>当前步字幕</p>,
   };
   const { rerender } = render(<FlowActiveBanner {...props} />);
   fireEvent.click(screen.getByRole('button', { name: '自动播放' }));
@@ -139,5 +138,4 @@ it('coordinates simulation controls, local CEL results, parent return and docked
     'role',
     'status',
   );
-  expect(screen.getByText('当前步字幕')).toBeVisible();
 });

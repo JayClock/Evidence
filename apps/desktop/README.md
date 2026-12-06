@@ -65,8 +65,6 @@ the local installer, version preview and GitHub release commands.
   inspect the remedy on the canvas if its story has yet to be written.
   Contracts, confirmations and supporting documents show a compact **前往** link
   when the related request is available, plus any branches anchored to that step.
-  **推演此步** in the canvas banner pauses playback, switches to the business view,
-  and focuses the exception panel.
   The flow list shows acceptance coverage and groups rejected scenarios under **负面验收用例**.
 - Choose **和 AI 一起续写异常分支** to pause playback and open the shared canvas
   conversation. A selected hypothesis supplies its evidence and affected steps.

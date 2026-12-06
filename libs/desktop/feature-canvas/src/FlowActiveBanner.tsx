@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, type ReactNode, type Ref } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import {
   SelectField,
   SelectItem,
@@ -35,7 +35,6 @@ export interface FlowPlaybackControls {
   onCameraModeChange: (mode: CameraFollowMode) => void;
   onPacingBonus: (ms: number) => void;
   onSelectFork: (fork: FlowForkChip) => void;
-  onExploreStep: () => void;
   onRetry?: () => void;
 }
 
@@ -48,8 +47,6 @@ export function FlowActiveBanner({
   onEscape = onClear,
   shortcuts = true,
   playback,
-  dockedCallout,
-  toolbarRef,
 }: {
   flow: FlowHighlightResult;
   activeStep: number | null;
@@ -59,13 +56,9 @@ export function FlowActiveBanner({
   onEscape?: () => void;
   shortcuts?: boolean;
   playback?: FlowPlaybackControls;
-  dockedCallout?: ReactNode;
-  toolbarRef?: Ref<HTMLDivElement>;
 }) {
   const count = flow.orderedSteps.length;
-  const sequence = flow.activeCallout
-    ? activeStep
-    : (previewStep ?? activeStep);
+  const sequence = activeStep ?? previewStep;
   const parent = playback?.parent;
   const step = sequence === null ? null : flow.orderedSteps[sequence - 1];
   const allowed = (sequence: number) =>
@@ -126,10 +119,7 @@ export function FlowActiveBanner({
       data-canvas-control=""
       className="pointer-events-none flex shrink-0 flex-col items-center gap-1 text-xs [&>*]:pointer-events-auto"
     >
-      <div
-        ref={toolbarRef}
-        className="flex max-w-full flex-wrap items-center justify-center gap-1 rounded-xl border border-border bg-surface px-2 py-1 shadow-hud"
-      >
+      <div className="flex max-w-full flex-wrap items-center justify-center gap-1 rounded-xl border border-border bg-surface px-2 py-1 shadow-hud">
         {parent && playback && (
           <Button
             size="xs"
@@ -278,15 +268,6 @@ export function FlowActiveBanner({
           退出
         </Button>
       </div>
-      {dockedCallout}
-      {step && !flow.activeCallout && (
-        <p
-          className="max-w-full truncate rounded-md bg-surface px-2 py-1 text-secondary-foreground shadow-sm"
-          title={step.summary}
-        >
-          {step.summary}
-        </p>
-      )}
     </div>
   );
 }

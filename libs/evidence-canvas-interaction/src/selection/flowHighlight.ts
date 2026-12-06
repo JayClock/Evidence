@@ -36,41 +36,12 @@ export interface FlowForkChip {
   readonly step: number;
   readonly reason?: string;
 }
-export interface FlowActiveCallout {
-  readonly sequence: number;
-  readonly label: string;
-  readonly workObjectNodeId: string;
-  readonly workObjectLabel: string;
-  readonly actorLabel: string;
-  readonly actorParties: readonly string[];
-  readonly recipientParties: readonly string[];
-  readonly playedRoleLabels: readonly string[];
-  readonly recipientLabel?: string;
-  readonly action: string;
-  /** The story projector can supply a localized sentence with its work object. */
-  readonly actionPhrase?: string;
-  readonly inherited: boolean;
-  readonly breached: boolean;
-  readonly blocked: boolean;
-  readonly canExploreStep: boolean;
-  readonly crossContract?: boolean;
-  readonly deadline?: string;
-  readonly collapsedActorContextId?: string;
-  readonly forks: readonly FlowForkChip[];
-}
 export interface FlowSimulationSnapshot {
   readonly activeStep: number | null;
   readonly blockedScenes: ReadonlySet<number>;
   readonly breachedStep: number | null;
   readonly triggeredRuleCount: number;
   readonly forksByStep: ReadonlyMap<number, readonly FlowForkChip[]>;
-  readonly activeStepMeta?: {
-    readonly inherited: boolean;
-    readonly canExploreStep: boolean;
-    readonly canExploreRelatedStep?: boolean;
-    readonly actionPhrase?: string;
-    readonly deadline?: string;
-  };
 }
 
 export interface FlowStepBadge {
@@ -124,7 +95,6 @@ export interface FlowHighlightResult {
   actorNodeIds: ReadonlySet<string>;
   preconditions: readonly { ref: string; label: string; detail?: string }[];
   stepParticipants: ReadonlyMap<number, FlowStepParticipant>;
-  activeCallout: FlowActiveCallout | null;
   nodeIds: ReadonlySet<string>;
   edgeIds: ReadonlySet<string>;
   contextIds: ReadonlySet<string>;
@@ -554,7 +524,6 @@ export function computeFlowHighlight({
         detail,
       };
     }),
-    activeCallout: null,
     storyId: story.id,
     storyTitle: story.title,
     storyKind: story.kind,
@@ -574,7 +543,7 @@ export function applySimulationToFlowHighlight(
   base: FlowHighlightResult,
   simulation: FlowSimulationSnapshot,
 ): FlowHighlightResult {
-  const { activeStep, blockedScenes, forksByStep, activeStepMeta } = simulation;
+  const { activeStep, blockedScenes, forksByStep } = simulation;
   const stateOf = (sequence: number): FlowProgressState | undefined => {
     if (activeStep === null) return undefined;
     if (blockedScenes.has(sequence)) return 'blocked';
@@ -639,7 +608,6 @@ export function applySimulationToFlowHighlight(
     nodes.set(id, { ...node, participantRole });
   };
   for (const id of base.actorNodeIds) markRole(id, 'flow_member');
-  let activeCallout: FlowActiveCallout | null = null;
   if (step && participant) {
     for (const id of participant.playedRoleNodeIds) markRole(id, 'flow_member');
     for (const id of participant.partyNodeIds) markRole(id, 'party');
@@ -664,37 +632,11 @@ export function applySimulationToFlowHighlight(
         participant.partyLinkEdgeIds.includes(id) ? 'party_link' : 'actor_link',
       );
     for (const id of participant.roleifyEdgeIds) markLink(id, 'roleify_link');
-    activeCallout = {
-      sequence: step.sequence,
-      label: step.label,
-      workObjectNodeId: step.nodeId ?? step.workObjectRef,
-      workObjectLabel: step.workObjectLabel,
-      actorLabel: participant.actorLabel,
-      actorParties: participant.actorParties,
-      recipientParties: participant.recipientParties,
-      playedRoleLabels: participant.playedRoleLabels,
-      recipientLabel: participant.recipientLabel,
-      action: step.activity,
-      actionPhrase: activeStepMeta?.actionPhrase,
-      inherited: activeStepMeta?.inherited ?? step.inherited,
-      breached: step.breached,
-      blocked: blockedScenes.has(step.sequence),
-      canExploreStep:
-        !blockedScenes.has(step.sequence) &&
-        (!!activeStepMeta?.canExploreStep ||
-          (participant.roleifyEdgeIds.length > 0 &&
-            !!activeStepMeta?.canExploreRelatedStep)),
-      crossContract: participant.roleifyEdgeIds.length > 0,
-      deadline: activeStepMeta?.deadline,
-      collapsedActorContextId: participant.collapsedActorContextId,
-      forks: forksByStep.get(step.sequence) ?? [],
-    };
   }
   return {
     ...base,
     orderedSteps,
     nodeOverlays: nodes,
     edgeOverlays: edges,
-    activeCallout,
   };
 }

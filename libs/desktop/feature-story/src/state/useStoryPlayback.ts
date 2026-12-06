@@ -212,11 +212,6 @@ export const useStoryPlayback = ({
       ready && graph ? evaluateWhatIfCapability(graph, flow, step) : undefined,
     [ready, graph, flow, step],
   );
-  const deadline =
-    whatIfCapability?.status === 'eligible'
-      ? whatIfCapability.triggers.find(({ deadlineDisplay }) => deadlineDisplay)
-          ?.deadlineDisplay
-      : undefined;
   const openAtEntityExample = useCallback(
     (entityId: string) => {
       if (ready) {
@@ -453,7 +448,6 @@ export const useStoryPlayback = ({
     },
     retry: () => setRefresh((value) => value + 1),
     whatIfCapability,
-    deadline,
     jumpToStep,
     selectWhatIfTrigger,
     activeEvaluation,
