@@ -169,6 +169,18 @@ export default defineConfig({
                 text: 'evidence-model-core 领域引擎库',
                 link: '/libraries/evidence-model-core',
               },
+              {
+                text: 'evidence-api 交付与投影库',
+                link: '/libraries/evidence-api',
+              },
+              {
+                text: 'evidence-acceptance 黑盒验收库',
+                link: '/libraries/evidence-acceptance',
+              },
+              {
+                text: 'evidence-mcp 桌面桥接库',
+                link: '/libraries/evidence-mcp',
+              },
             ],
           },
           {
@@ -344,6 +356,18 @@ export default defineConfig({
               {
                 text: 'evidence-model-core',
                 link: '/en/libraries/evidence-model-core',
+              },
+              {
+                text: 'evidence-api',
+                link: '/en/libraries/evidence-api',
+              },
+              {
+                text: 'evidence-acceptance',
+                link: '/en/libraries/evidence-acceptance',
+              },
+              {
+                text: 'evidence-mcp',
+                link: '/en/libraries/evidence-mcp',
               },
             ],
           },
