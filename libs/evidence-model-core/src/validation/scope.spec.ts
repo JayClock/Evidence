@@ -4,6 +4,8 @@ import {
   EVIDENCE_KINDS,
   createEmptyDomainModel,
   evidenceTimeRolesOf,
+  isContractEntity,
+  isFulfillmentRequest,
   canonicalTimeAttributeName,
   type EvidenceEntityAST,
 } from '@evidence-poc/evidence-schema';
@@ -17,7 +19,6 @@ import {
   completenessFindings,
   completenessIssues,
   fulfillmentResults,
-  pairingGaps,
   referencesOf,
   readyScope,
   selectScope,
@@ -289,7 +290,6 @@ describe('completenessGaps', () => {
 
     expect(completenessIssues(document)).toEqual([]);
     expect(completenessGaps(document, [])).toEqual([]);
-    expect(pairingGaps(document)).toEqual([]);
   });
 
   it('reports a Contract Context without its primary Fulfillment', async () => {
@@ -310,10 +310,18 @@ describe('completenessGaps', () => {
     );
   });
 
-  it('reports a party that never holds a Fulfillment Request', async () => {
+  it('accepts Fulfillment Requests held by only one Contract Party', async () => {
     const { document } = await load('valid-traceable-subscription');
-    const gaps = pairingGaps(document);
+    for (const contract of document.entities.filter(isContractEntity)) {
+      const rightHolder = contract.roleRefs?.[0];
+      expect(rightHolder).toBeDefined();
+      for (const request of document.entities.filter(isFulfillmentRequest)) {
+        if (request.contextRef === contract.contextRef) {
+          request.responsibleRoleRef = rightHolder;
+        }
+      }
+    }
 
-    expect(gaps).toEqual([]);
+    expect(completenessGaps(document, [])).toEqual([]);
   });
 });

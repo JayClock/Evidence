@@ -188,7 +188,6 @@ describe('buildFmCheckReport', () => {
     expect(report.consistent).toBe(true);
     expect(report.gaps).toEqual([
       'e876e26e-25ef-5088-93cf-2723526560f9: must be associated with at least one Fulfillment Confirmation or Evidence Role',
-      "0491fad7-3412-5f55-a158-8d04feada51b: primary Fulfillments must cover both Contract Parties; Party Role 'a7b5a275-e3f0-523b-a4ce-e01b673d5f57' is not the right holder of any Fulfillment Request",
     ]);
     expect(report.valid).toBe(true);
     expect(report).not.toHaveProperty('simulationPassed');

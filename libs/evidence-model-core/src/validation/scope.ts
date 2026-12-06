@@ -8,6 +8,5 @@ export {
   completenessGaps,
   completenessIssues,
   fulfillmentResults,
-  pairingGaps,
 } from './scope/completeness.js';
 export { readyScope } from './scope/readyScope.js';

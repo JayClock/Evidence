@@ -11,42 +11,10 @@ import {
   type DomainModelDocument,
   type EntityAST,
   entitySignature,
-  isContractContext,
-  isContractEntity,
   decisionRequestRef,
   isFulfillmentConfirmation,
   isFulfillmentRequest,
 } from '@evidence-poc/evidence-schema';
-
-/** Both Contract Parties must each claim a main Fulfillment as right holder. */
-export const pairingGaps = (model: DomainModelDocument): string[] => {
-  const entities = new Map(model.entities.map((entity) => [entity.id, entity]));
-  const claimants = new Map<string, Set<string>>();
-  for (const request of model.entities.filter(isFulfillmentRequest)) {
-    if (request.contextRef === undefined) continue;
-    const roles = claimants.get(request.contextRef) ?? new Set<string>();
-    if (request.responsibleRoleRef !== undefined)
-      roles.add(request.responsibleRoleRef);
-    claimants.set(request.contextRef, roles);
-  }
-
-  const gaps: string[] = [];
-  for (const context of model.entities.filter(isContractContext)) {
-    const claimed = claimants.get(context.id);
-    if (claimed === undefined) continue;
-    const contracts = (context.rootRefs ?? [])
-      .map((ref) => entities.get(ref))
-      .filter(isContractEntity);
-    if (contracts.length !== 1) continue;
-    for (const roleRef of contracts[0].roleRefs ?? []) {
-      if (!claimed.has(roleRef))
-        gaps.push(
-          `${context.id}: primary Fulfillments must cover both Contract Parties; Party Role '${roleRef}' is not the right holder of any Fulfillment Request`,
-        );
-    }
-  }
-  return gaps;
-};
 
 /** Checks that only fail when the model is asked to be complete. */
 export const completenessFindings = (
@@ -250,7 +218,7 @@ export const completenessGaps = (
     }
   }
 
-  gaps.push(...pairingGaps(model), ...breachFlowGaps(model));
+  gaps.push(...breachFlowGaps(model));
 
   return gaps;
 };
