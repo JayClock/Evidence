@@ -36,3 +36,15 @@ export {
   checkManagedFiles,
   writeManagedFiles,
 } from './managedWorkflows.js';
+export {
+  DEFAULT_WORKSPACE_CONFIG,
+  WORKSPACE_ACCEPTANCE_LIMITS,
+  parseWorkspaceConfig,
+  readWorkspaceConfig,
+  resolveWorkspaceConfig,
+  writeWorkspaceConfig,
+  type ResolvedWorkspaceConfig,
+  type WorkspaceConfig,
+  type WorkspaceDeliveryConfig,
+  type WorkspaceAcceptanceConfig,
+} from './workspaceConfig.js';

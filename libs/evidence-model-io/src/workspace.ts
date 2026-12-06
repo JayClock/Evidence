@@ -5,6 +5,11 @@ import path from 'node:path';
 import { MODEL_MANIFEST_PATH } from '@evidence-poc/evidence-model-core';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import { writeModelDirectory } from './adapters/diskAdapter.js';
+import {
+  readWorkspaceConfig,
+  parseWorkspaceConfig,
+  type WorkspaceConfig,
+} from './workspaceConfig.js';
 
 export const MODEL_DIRECTORY = path.join('.evidence', 'model');
 export const isManagedWorkflow = (name: string): boolean =>
@@ -36,6 +41,7 @@ export function workspacePaths(rootPath: string) {
     cache,
     manifest: path.join(model, MODEL_MANIFEST_PATH),
     config: path.join(evidence, 'config.json'),
+    deploymentOverlay: path.join(evidence, 'deployment.overlay.json'),
     release: path.join(delivery, 'release'),
     acceptance: path.join(evidence, 'acceptance'),
     derived: path.join(evidence, 'derived'),
@@ -145,21 +151,7 @@ export function openWorkspace(rootPath: string) {
   checkWorkspacePath(paths.root, paths.manifest, 'file');
   if (!entryAt(paths.manifest))
     throw new Error(`WORKSPACE_NOT_INITIALIZED: missing ${paths.manifest}`);
-  checkWorkspacePath(paths.root, paths.config, 'file');
-  if (entryAt(paths.config)) {
-    const config: unknown = JSON.parse(readFileSync(paths.config, 'utf8'));
-    if (
-      !config ||
-      typeof config !== 'object' ||
-      Array.isArray(config) ||
-      !('version' in config) ||
-      config.version !== 1 ||
-      Object.keys(config).length !== 1
-    )
-      throw new Error(
-        'WORKSPACE_CONFIG_INVALID: .evidence/config.json must contain only {"version":1}',
-      );
-  }
+  readWorkspaceConfig(paths.root);
   return paths;
 }
 
@@ -202,12 +194,14 @@ export async function writeWorkspaceFile(
 export async function initializeWorkspace(
   rootPath: string,
   document: DomainModelDocument,
+  config: WorkspaceConfig = { version: 1 },
 ) {
   const paths = resolveDirectory(rootPath);
   if (entryAt(paths.evidence))
     throw new Error(
       `WORKSPACE_ALREADY_EXISTS: ${paths.evidence} 已存在，不会覆盖。`,
     );
+  const configBytes = JSON.stringify(parseWorkspaceConfig(config)) + '\n';
   // Claim the directory exclusively; concurrent initializers cannot both write it.
   await mkdir(paths.evidence);
   const stage = path.join(paths.evidence, `.init-${randomUUID()}`);
@@ -219,7 +213,7 @@ export async function initializeWorkspace(
       '/cache/\n/.init-*/\n*.tmp-*\n.sync-*.tmp\n*.stage-*\n*.backup-*\n.context-sync.lock/\n',
       { flag: 'wx' },
     );
-    await writeFile(paths.config, '{"version":1}\n', { flag: 'wx' });
+    await writeFile(paths.config, configBytes, { flag: 'wx' });
     await rename(path.join(stage, 'model'), paths.model);
   } finally {
     await rm(stage, { recursive: true, force: true });
