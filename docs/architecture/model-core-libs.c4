@@ -114,7 +114,7 @@ model {
       }
       -[inproc]-> evidence.libs.evidence-cel 'Inspects rule derivations for readOnly field origins'
       -[inproc]-> evidence.libs.evidence-model-core 'Builds DomainGraph and evaluates contract topology'
-      -[inproc]-> evidence.libs.evidence-model-io 'Loads selection, overlays, and workspace models'
+      -[inproc]-> evidence.libs.evidence-model-io 'Loads route selection and workspace models'
       -[inproc]-> evidence.libs.evidence-schema 'Validates documents and value schemas'
     }
 

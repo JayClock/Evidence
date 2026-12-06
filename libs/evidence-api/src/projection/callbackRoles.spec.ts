@@ -1,10 +1,6 @@
 import { createAcceptanceModel } from '../testing/acceptance.js';
-import { loadModelFromDocument } from '../model/modelIndex.js';
-import { validateProjection } from '../model/designOverlay.js';
-import {
-  buildSelectedDelivery,
-  buildSelectedProjection,
-} from '../testing/selectedRoutes.js';
+import { validateProjection } from '../model/publishedProjection.js';
+import { buildSelectedDelivery } from '../testing/selectedRoutes.js';
 
 const callback = '01000005-0000-5000-8000-000000000000';
 const confirm = 'route.confirm.462c8452-5d3d-53b2-a9a6-e4450c3c83f1';
@@ -50,16 +46,6 @@ it('delegates only the confirmation write to the named third-party system', () =
   expect(snapshot.journeys).toContainEqual(
     expect.objectContaining({ routeId: confirm, roleRef: callback }),
   );
-  const overlay = buildSelectedProjection({
-    index: loadModelFromDocument(doc).index!,
-    design: {
-      journeys: [{ id: 'notify', routeId: confirm, roleRef: callback }],
-    },
-  });
-  expect(
-    overlay.diagnostics.filter(({ severity }) => severity === 'error'),
-  ).toEqual([]);
-  expect(overlay.projection.journeys[0]).toMatchObject({ roleRef: callback });
 });
 
 it('requires explicit delegation on the confirmation', () => {

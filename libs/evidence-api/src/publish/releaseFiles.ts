@@ -69,38 +69,3 @@ export const releaseFilesOf = (
     );
   return files;
 };
-
-export const deliveryFilesOf = (
-  bundle: DeliveryBundle,
-  deployment?: DeploymentInput,
-): DeliveryFile[] => {
-  const files = releaseFilesOf(bundle, deployment);
-  files.push(
-    { path: 'routes.json', content: canonicalJson(bundle.routes) },
-    {
-      path: 'http-journeys.json',
-      content: canonicalJson({
-        runtimeValidated: false,
-        journeys: bundle.journeys,
-        hypermediaFormat: bundle.hypermediaFormat,
-        hypermedia: bundle.hypermedia,
-        affordances: bundle.affordances,
-      }),
-    },
-  );
-  if (bundle.limitations.length > 0) {
-    files.push({
-      path: 'limitations.md',
-      content: [
-        `# ${bundle.modelName} · 尚未闭环的能力`,
-        '',
-        '以下内容模型尚未给出答案，交付物按缺口保留，不做推测：',
-        '',
-        ...bundle.limitations.map((limitation) => `- ${limitation}`),
-        '',
-      ].join('\n'),
-    });
-  }
-
-  return files;
-};

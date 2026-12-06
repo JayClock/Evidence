@@ -1,5 +1,4 @@
-import { renderOutputs } from './manifestRenderer.js';
-import { digestBytes } from '../model/modelIndex.js';
+import { releaseFilesOf } from './releaseFiles.js';
 import { describe, expect, it } from 'vitest';
 import { fullLifecycleIndex } from '../testing/fixtures.js';
 import { buildSelectedDelivery } from '../testing/selectedRoutes.js';
@@ -75,17 +74,15 @@ describe('deployment overlay', () => {
     ).toEqual([]);
   });
 
-  it('covers optional unit files with the full hand-off integrity manifest', () => {
-    const files = renderOutputs(snapshot, {
+  it('publishes the optional deployment files with the release contracts', () => {
+    const config = overlay([{ id: 'one' }], 'one');
+    const files = releaseFilesOf(snapshot, {
       model: document,
-      overlay: overlay([{ id: 'one' }], 'one'),
+      overlay: config,
     });
-    const manifest = JSON.parse(files['manifest.json']!);
-    for (const file of [
-      'deployments/one/openapi.json',
-      'deployments/deployment-topology.json',
-    ])
-      expect(manifest.outputs[file].sha256).toBe(digestBytes(files[file]!));
+    expect(files).toEqual(
+      expect.arrayContaining(deploymentFilesOf(snapshot, document, config)),
+    );
   });
 
   it('can deploy a confirmation detail with its callback and leave the contract root in core', () => {

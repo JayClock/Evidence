@@ -19,7 +19,6 @@ import {
   loadModelFromDocument,
   partyRolesPlayedByParticipants,
 } from './modelIndex.js';
-import { inspectSummary } from './modelInspect.js';
 
 const modelDirectory = fileURLToPath(
   new URL('../../tests/fixtures/full-lifecycle/fm', import.meta.url),
@@ -238,56 +237,5 @@ describe('partyRolesPlayedByParticipants', () => {
         '22667a55-c54f-56d5-a518-5e0c4b24d730',
       ]),
     );
-  });
-});
-
-describe('inspectSummary', () => {
-  it('reports the inventory inspect prints, with nulls kept visible', async () => {
-    const { index } = await loadModel(
-      modelDirectory,
-      await checkReportOf(modelDirectory),
-    );
-    const summary = inspectSummary(index as NonNullable<typeof index>);
-
-    expect(summary.schemaVersion).toBe('10.0');
-    expect(new Set(summary.contexts)).toEqual(
-      new Set([
-        'f1ce3090-1166-55d6-ab37-36bcecda11bd',
-        'b42f9151-623d-5450-b4a0-8d9713d923bf',
-        '35c9520e-e827-5d80-9f42-d2a4e1ad217f',
-        'c5bedf93-d5a9-597b-83b4-dd0597ac2c92',
-      ]),
-    );
-    expect(summary.roles).toHaveLength(7);
-    expect(summary.resourceClues).toHaveLength(19);
-    expect(new Set(summary.playedPartyRoles)).toEqual(
-      new Set([
-        '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634',
-        '27e04af5-c639-590b-b968-20a97d292cbf',
-        '676e68c5-dc75-5cbd-a85f-2328158acb85',
-        '22667a55-c54f-56d5-a518-5e0c4b24d730',
-      ]),
-    );
-    expect(new Set(summary.unplayedPartyRoles)).toEqual(
-      new Set([
-        '60634e6a-d225-5aea-a71b-b25b6a6e7f63',
-        '44a09d5b-f62f-5707-8516-df4c69787881',
-      ]),
-    );
-    // A Participant Party sits outside every Context, and the report says so.
-    expect(
-      summary.resourceClues.find(
-        (entry) => entry.id === 'c24c6de2-36a0-59cd-9dc1-a4871d5c3eec',
-      ),
-    ).toEqual({
-      id: 'c24c6de2-36a0-59cd-9dc1-a4871d5c3eec',
-      label: '甲方采购员',
-      kind: 'party',
-      category: 'participant',
-      contextRef: 'f1ce3090-1166-55d6-ab37-36bcecda11bd',
-    });
-    // Roles print without a category: the list is already only roles.
-    expect(summary.roles[0]).not.toHaveProperty('category');
-    expect(summary.testExamples).toEqual([]);
   });
 });

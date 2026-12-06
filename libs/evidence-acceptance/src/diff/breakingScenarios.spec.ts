@@ -1,11 +1,9 @@
 import { OasdiffRunner } from './oasdiffRunner.js';
 import {
   buildSelectedDelivery,
-  buildSelectedProjection,
+  procurementEvolution,
 } from '@evidence-poc/evidence-api/testing';
-import { loadModelFromDocument } from '@evidence-poc/evidence-api';
 import { compareContracts } from './compareContracts.js';
-import { procurementEvolution } from '@evidence-poc/evidence-api/testing';
 
 const spec = () => ({
   openapi: '3.1.0',
@@ -151,26 +149,6 @@ it('reports a HAL to HAL-FORMS switch as a breaking media type change', async ()
     }),
   );
   expect(comparison.changelog).toContain('application/prs.hal-forms+json');
-});
-
-it('uses the final overlay paths rather than the unmodified model surface', async () => {
-  const model = procurementEvolution()[0]!;
-  const index = loadModelFromDocument(model).index!;
-  const target = buildSelectedProjection({
-    index,
-    design: {
-      routes: [
-        {
-          id: 'route.sign.99473381-f84a-57cd-a9e8-8d41c8866698',
-          path: '/signed-agreements',
-        },
-      ],
-    },
-  }).projection;
-  expect(
-    (await compareContracts(buildSelectedDelivery(model), target))
-      .hasBreakingChanges,
-  ).toBe(true);
 });
 
 it('rejects invalid models and mismatched identities before invoking a process', async () => {

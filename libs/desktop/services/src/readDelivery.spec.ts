@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { deliveryFilesOf } from '@evidence-poc/evidence-api';
+import { releaseFilesOf } from '@evidence-poc/evidence-api';
 import { readDelivery } from './readDelivery.js';
 
 const modelRoot = path.resolve(
@@ -12,8 +12,8 @@ const modelRoot = path.resolve(
 
 describe('live delivery inputs', () => {
   it('builds a deterministic draft snapshot from a model directory', async () => {
-    const files = deliveryFilesOf(await readDelivery(modelRoot));
-    expect(deliveryFilesOf(await readDelivery(modelRoot))).toEqual(files);
+    const files = releaseFilesOf(await readDelivery(modelRoot));
+    expect(releaseFilesOf(await readDelivery(modelRoot))).toEqual(files);
     const snapshot = JSON.parse(
       files.find((item) => item.path === 'projection.json')!.content,
     );

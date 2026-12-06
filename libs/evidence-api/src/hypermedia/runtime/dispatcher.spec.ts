@@ -73,16 +73,8 @@ it.each([false, true])(
     if (payment?.kind !== 'fulfillment_request')
       throw new Error('Missing request');
     if (asynchronous) payment.asyncAcceptance = true;
-    const location = asynchronous
-      ? '/receipts/{paymentConfirmationId}'
-      : '/payment-confirmations/{paymentConfirmationId}';
     const { projection, diagnostics } = buildSelectedProjection({
       index: loadModelFromDocument(document).index!,
-      design: {
-        routes: [
-          { id: `route.read.${confirm!.workObjectRef}`, path: location },
-        ],
-      },
     });
     expect(diagnostics.filter(({ severity }) => severity === 'error')).toEqual(
       [],
@@ -163,7 +155,7 @@ it.each([false, true])(
     expect(
       post(form.target, { paid_minor_units: 200 }, 'unknown', 'receipt').status,
     ).toBe(403);
-    const receiptPath = location.replace('{paymentConfirmationId}', 'receipt');
+    const receiptPath = '/payment-confirmations/receipt';
     expect(
       post(
         form.target,

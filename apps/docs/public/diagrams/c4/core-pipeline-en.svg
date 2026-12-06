@@ -247,10 +247,10 @@
     <text x="1146" y="1289.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">evaluates contract topology</text>
   </g>
   <g class="c4-edge" data-id="pfp6xi">
-    <path d="M 1496 1032 C 1522 1049, 1548 1066, 1572 1084 C 1599 1105, 1600 1117, 1626 1139 C 1643 1154, 1661 1168, 1680 1181" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1590" y="1088.5" width="247" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1713.5" y="1106.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Loads selection, overlays, and</text>
-    <text x="1713.5" y="1124.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">workspace models</text>
+    <path d="M 1496 1025 C 1527 1043, 1560 1063, 1588 1084 C 1615 1105, 1616 1117, 1642 1139 C 1658 1153, 1675 1168, 1692 1181" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1616.5" y="1088.5" width="210" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1721.5" y="1106.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Loads route selection and</text>
+    <text x="1721.5" y="1124.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">workspace models</text>
   </g>
   <g class="c4-edge" data-id="wni49t">
     <path d="M 1336 353 C 1336 403, 1336 464, 1336 515" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>

@@ -1,5 +1,5 @@
 import { executeOperator } from '@evidence-poc/evidence-model-core';
-import { validateProjection } from '../model/designOverlay.js';
+import { validateProjection } from '../model/publishedProjection.js';
 import { buildSelectedDelivery } from '../testing/selectedRoutes.js';
 import { operationFor } from '../testing/contract.js';
 import { procurementEvolution } from '../testing/procurement.js';

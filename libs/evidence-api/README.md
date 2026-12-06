@@ -3,7 +3,7 @@
 Nx project: `evidence-api`; package: `@evidence-poc/evidence-api`.
 
 Projects an FM model into delivery routes, context topology, OpenAPI 3.1 and HTTP
-journeys, validates overlays and examples, and publishes deterministic contract
+journeys, validates examples, and publishes deterministic contract
 artifacts. This package does **not** generate Bruno collections, execute HTTP
 acceptance, or spawn `oasdiff`. Those concerns live in
 [`evidence-acceptance`](../evidence-acceptance/README.md).
@@ -11,7 +11,7 @@ acceptance, or spawn `oasdiff`. Those concerns live in
 ## Entry points
 
 - Root: Node projection/loading/publishing APIs such as `buildDelivery`,
-  `buildProjection`, `loadModel`, `renderOutputs` and `writeOutput`.
+  `buildProjection`, `loadModel`, `releaseFilesOf` and `writeOutput`.
 - `/delivery`: browser-safe field/route/contract helpers, with no filesystem or
   acceptance runner imports.
 - `/testing`: shared fixture builders for cross-library tests only. Fixtures
@@ -29,15 +29,13 @@ pnpm evidence export --openapi
 
 The CLI exports the aggregate `openapi.json`, `contexts/<contextId>/openapi.json`,
 topology and projection. Add `.evidence/deployment.overlay.json` for deployment unit
-views. For a full hand-off with an integrity manifest, use
-`loadModel` / `buildProjection` and `renderOutputs` from this package. Pass the
-optional pinned check report to `loadModel` and a validated overlay to
-`buildProjection`; these inputs are not accepted by `evidence export`. Overlays
-may adjust routes and journeys but cannot invent model semantics or hide errors.
+views. To generate the same release files programmatically, use `loadModel`,
+`buildProjection` and `releaseFilesOf`. Pass an optional pinned check report to
+`loadModel` and the workspace hypermedia format to `buildProjection`.
 
 See [API delivery](../../docs/api-projection-v6.md) for resource addresses, HAL,
-logical context ownership and compatibility checks. API snapshots and
-manifests use schema 13.0 and FM sources use schema 10.0.
+logical context ownership and compatibility checks. API snapshots use schema
+13.0 and FM sources use schema 10.0.
 
 ## Story facts in OpenAPI and Bruno
 

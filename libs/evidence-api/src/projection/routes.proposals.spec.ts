@@ -1,5 +1,5 @@
 import { halLinksFor } from '../hypermedia/weaver.js';
-import { renderOutputs } from '../publish/manifestRenderer.js';
+import { releaseFilesOf } from '../publish/releaseFiles.js';
 import { buildSelectedDelivery } from '../testing/selectedRoutes.js';
 import {
   adaptation,
@@ -121,8 +121,10 @@ it.each([
     '/payment-requests/{paymentRequestId}',
   ]);
 
-  const outputs = renderOutputs(snapshot);
-  expect(JSON.parse(outputs['topology.json'])).toMatchObject({
+  const outputs = releaseFilesOf(snapshot);
+  expect(
+    JSON.parse(outputs.find(({ path }) => path === 'topology.json')!.content),
+  ).toMatchObject({
     links: expect.arrayContaining([
       expect.objectContaining({
         kind: 'subject',
@@ -133,7 +135,10 @@ it.each([
     ]),
   });
   const contractService = JSON.parse(
-    outputs['contexts/93604415-a0cd-5604-a482-ded24f02fd93/openapi.json'],
+    outputs.find(
+      ({ path }) =>
+        path === 'contexts/93604415-a0cd-5604-a482-ded24f02fd93/openapi.json',
+    )!.content,
   );
   expect(contractService.paths[signPath]?.post).toEqual(sign);
 });

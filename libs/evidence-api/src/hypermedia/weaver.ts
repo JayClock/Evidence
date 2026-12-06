@@ -38,7 +38,7 @@ export const weaveHypermedia = (
   effectiveRoutes: readonly DeliveryRoute[],
   candidates: readonly DeliveryRoute[] = buildDeliveryRoutes(document),
 ): HypermediaGraph => {
-  // Allocate relation names on the entire address space, including route overlays.
+  // Allocate relation names across the entire address space.
   const byId = new Map(candidates.map((route) => [route.id, route]));
   for (const route of effectiveRoutes) byId.set(route.id, route);
   const routes = [...byId.values()];

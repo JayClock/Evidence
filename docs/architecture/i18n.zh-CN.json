@@ -309,7 +309,7 @@
     "Invokes pinned oasdiff and Schemathesis binaries": "调用固定版本 oasdiff 与 Schemathesis 二进制",
     "Links issues to model entities": "将诊断问题关联至对应模型实体",
     "Loads example benchmark fixtures": "加载示例基准评测夹具",
-    "Loads selection, overlays, and workspace models": "加载路由选区、设计覆盖与工作区模型",
+    "Loads route selection and workspace models": "加载路由选区与工作区模型",
     "Manages ProjectStore, chokidar watcher, and atomic writes": "管理 ProjectStore、文件监听与原子写盘",
     "Maps FM diagnostics and schema locations": "映射 FM 静态诊断与 Schema 路径",
     "Mounts AI modeling & patch review dock": "挂载 AI 建模与补丁审阅侧栏",

@@ -132,24 +132,17 @@ it('moves possible navigation and journeys when a prerequisite changes', async (
   ).toBe(true);
 });
 
-it('uses final overlay paths, keeps templates explicit, and never fabricates links from an empty graph', async () => {
+it('keeps navigation templates explicit and derives links from modeled relationships', async () => {
   const { document } = await readModelRoot(`${API_FIXTURES}full-lifecycle/fm`);
-  const result = buildSelectedProjection({
-    index: loadModelFromDocument(document).index!,
-    design: {
-      routes: [
-        {
-          id: 'route.request.3010ffdf-64e4-54fa-92fc-6a66f945b326',
-          path: '/custom/{contractId}/delivery/request',
-        },
-      ],
-    },
-  }).projection;
+  const result = buildSelectedDelivery(document);
+  const delivery = result.routes.find(
+    ({ id }) => id === 'route.request.3010ffdf-64e4-54fa-92fc-6a66f945b326',
+  )!;
   expect(
     linksFor(result, 'route.sign.25cc1ca8-aa76-5b05-9b4f-cc85b10747f4'),
   ).toMatchObject({
     'ev:request-delivery': {
-      href: '/custom/{contractId}/delivery/request',
+      href: delivery.path,
       templated: true,
     },
   });
@@ -225,15 +218,12 @@ it.each([false, true])(
       }
     }
     const confirm = 'route.confirm.3625d3a3-dedc-5dee-86b0-05af5d63dac2';
-    const path = '/receipts/{paymentConfirmationId}';
     const { projection, diagnostics } = buildSelectedProjection({
       index: loadModelFromDocument(document).index!,
-      design: {
-        routes: [
-          { id: 'route.read.3625d3a3-dedc-5dee-86b0-05af5d63dac2', path },
-        ],
-      },
     });
+    const path = projection.routes.find(
+      ({ id }) => id === 'route.read.3625d3a3-dedc-5dee-86b0-05af5d63dac2',
+    )!.path;
     expect(diagnostics.filter(({ severity }) => severity === 'error')).toEqual(
       [],
     );
@@ -272,33 +262,6 @@ it.each([false, true])(
     }
   },
 );
-
-it('keeps creation identities synchronized when the primary GET is overridden', () => {
-  const snapshot = buildSelectedProjection({
-    index: loadModelFromDocument(procurementEvolution()[1]!).index!,
-    design: {
-      routes: [
-        {
-          id: 'route.read.99473381-f84a-57cd-a9e8-8d41c8866698',
-          path: '/signed/{contractId}',
-        },
-      ],
-    },
-  }).projection;
-  expect(
-    snapshot.diagnostics.filter(({ severity }) => severity === 'error'),
-  ).toEqual([]);
-  for (const sign of snapshot.routes.filter(
-    (route) =>
-      route.entityRef === '99473381-f84a-57cd-a9e8-8d41c8866698' &&
-      route.method === 'POST',
-  )) {
-    expect(sign.itemPath).toBe('/signed/{contractId}');
-    expect(linksFor(snapshot, sign.id).self).toMatchObject({
-      href: '/signed/{contractId}',
-    });
-  }
-});
 
 it('tracks routine local results and keeps cross-contract socket relations stable across provider changes', async () => {
   const document = (await readModelRoot(`${API_FIXTURES}full-lifecycle/fm`))

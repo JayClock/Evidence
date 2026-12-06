@@ -36,7 +36,7 @@ export {
   readPublishedProjection,
   readPublishedContract,
   readPublishedHypermediaFormat,
-} from './model/designOverlay.js';
+} from './model/publishedProjection.js';
 
 export {
   digestBytes,
@@ -44,10 +44,8 @@ export {
   loadModelFromDocument,
 } from './model/modelIndex.js';
 
-export { inspectSummary } from './model/modelInspect.js';
 export { allowedCallerRoleRefs } from './projection/addressing.js';
 
-export { renderOutputs } from './publish/manifestRenderer.js';
 export { writeOutput } from './publish/atomicWriter.js';
 
 export { buildProjection } from './projection/projector.js';
@@ -62,7 +60,7 @@ export {
   type DeliveryRouteResponse,
 } from './projection/routes.js';
 
-export { deliveryFilesOf, releaseFilesOf } from './publish/releaseFiles.js';
+export { releaseFilesOf } from './publish/releaseFiles.js';
 
 export {
   buildDeliveryTopology,

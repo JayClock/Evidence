@@ -2,10 +2,10 @@
   "schemaVersion": 2,
   "project": "evidence-framework",
   "sourceDigests": {
-    "i18n.zh-CN.json": "5f037cc39fcbc546044aaff9c135ee4b54d1c6f32c95eb657d0e9bb8f84e9779",
+    "i18n.zh-CN.json": "ddea798a2a8aee941f6152477efda48b91a16873aa960c055a9b4f66b9a5ad93",
     "likec4.config.json": "0681020a050bac415063f2dadd0b8eff59ab6e12acc922a53dc534c2fe8777f9",
     "model-context.c4": "95df581b103df28e2abc8c353c20b4ac49749d84224274b5d26f5174707c3fcd",
-    "model-core-libs.c4": "8ce8cdf831237030edbad6786ba264911a404ec1e84a89afb9de48bc58250e78",
+    "model-core-libs.c4": "a1c78daeb12b77b7fadf698e8f3557f48215c06bd48476a226bbe4218645aa31",
     "model-desktop-libs.c4": "5abf90f14a9a365fa646772b026d175a49feedfc9bb140993ccd504fd80e8eb0",
     "specification.c4": "85df2984dfa789b4aefd763aa85230e6c2998afc9efe5751bbaf66cd2f58208e",
     "views.c4": "e3d9f351da1f57600b49dd85add8da346131cd01d2976e1b9890de3aa4f5bdf9"
@@ -75,7 +75,7 @@
     "Invokes oasdiff 1.38.0 and Schemathesis CLI",
     "Invokes oasdiff for breaking checks and Schemathesis for fuzzing",
     "Invokes pinned oasdiff and Schemathesis binaries",
-    "Loads selection, overlays, and workspace models",
+    "Loads route selection and workspace models",
     "Mounts AI modeling & patch review dock",
     "Mounts API delivery hub",
     "Mounts React Flow canvas screen",
@@ -166,8 +166,8 @@
     "agent-mcp-zh.svg": "2bc748ac272e30e46bc8a335ed3166fa9eac1faf26f3673e61e31b74f04bbf52",
     "containers-en.svg": "39f2755966005c988d66bfc6814234d69ff742a389d74b5194dfbb94bb00a7a5",
     "containers-zh.svg": "13280e3f741f8d03812430eb9f0a4ae5b4d1a6adab24a1585bd1eb76c8ff2e50",
-    "core-pipeline-en.svg": "4ef6d9e2219edb70588c47cfdc59fabdc4637efcae2ebbfc469380e5dd3adf2f",
-    "core-pipeline-zh.svg": "bbce04dc41200ab15026476d620a2c792ceddd7d1a33c1ef12b63e22b21234a3",
+    "core-pipeline-en.svg": "e674b0d54169c7c22ec165c85ca87aa43d8b76ee3db16faa44b32ab2a5172883",
+    "core-pipeline-zh.svg": "5aa12cc745c07f2b29beacf9ef61e1b93c9ca90479f19b7029f320b2c559a07a",
     "desktop-workbench-en.svg": "051e31d8a033173e0a28dee6ae8db72588588dfd5ef24f4813d7db09ac3d715e",
     "desktop-workbench-zh.svg": "32569deb0d452f73b3be5ee744c8695ee68720c191e70cd0028c23d7e7cc9b02",
     "flow-desktop-mcp-write-en.svg": "7fead98b83e0b2906cecccc26b89e421d099c5f83d8b01e5ee4e93aa02ccbc02",
@@ -1561,7 +1561,7 @@
       "source": "evidence.libs.evidence-api",
       "target": "evidence.libs.evidence-model-io",
       "kind": "inproc",
-      "title": "Loads selection, overlays, and workspace models"
+      "title": "Loads route selection and workspace models"
     },
     {
       "source": "evidence.libs.evidence-api",

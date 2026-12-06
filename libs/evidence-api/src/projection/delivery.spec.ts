@@ -5,7 +5,7 @@ import { API_FIXTURES } from '../testing/fixtures.js';
 
 import { buildDeliveryContract } from './modelDelivery.js';
 import { buildSelectedDelivery } from '../testing/selectedRoutes.js';
-import { deliveryFilesOf } from '../publish/releaseFiles.js';
+import { releaseFilesOf } from '../publish/releaseFiles.js';
 import { createAcceptanceModel } from '../testing/acceptance.js';
 import { buildDeliveryRoutes } from './routes.js';
 import { componentName } from '../shared/primitives.js';
@@ -343,15 +343,13 @@ describe('buildDelivery', () => {
   });
 
   it('serializes the bundle into the files a hand-off writes', async () => {
-    const files = deliveryFilesOf(buildSelectedDelivery(await model()));
+    const files = releaseFilesOf(buildSelectedDelivery(await model()));
 
     const paths = files.map((file) => file.path);
     expect(paths.filter((file) => !file.includes('/'))).toEqual([
       'openapi.json',
       'topology.json',
       'projection.json',
-      'routes.json',
-      'http-journeys.json',
     ]);
     expect(paths).toContain(
       'contexts/b42f9151-623d-5450-b4a0-8d9713d923bf/openapi.json',

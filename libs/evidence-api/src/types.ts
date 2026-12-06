@@ -20,7 +20,6 @@ export interface EvidenceApiSnapshot extends ModelDelivery {
   diagnostics: readonly Diagnostic[];
   digests: {
     model: string;
-    design?: string;
     checkReport?: string;
   };
   /** A projection is an authoring artifact, never a claim of release readiness. */

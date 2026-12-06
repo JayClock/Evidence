@@ -6,7 +6,7 @@ import {
   writeModelDirectory,
 } from '@evidence-poc/evidence-model-io';
 import { API_FIXTURES } from '@evidence-poc/evidence-api/testing';
-import { renderOutputs } from '@evidence-poc/evidence-api';
+import { releaseFilesOf } from '@evidence-poc/evidence-api';
 import { buildSelectedDelivery } from '@evidence-poc/evidence-api/testing';
 import { runDiff } from './diffCommand.js';
 
@@ -76,12 +76,15 @@ it('compares standalone OpenAPI documents independently of their original scope'
     const { document } = await readModelDirectory(
       `${API_FIXTURES}full-lifecycle/fm`,
     );
-    const outputs = renderOutputs(buildSelectedDelivery(document));
+    const outputs = releaseFilesOf(buildSelectedDelivery(document));
     const base = path.join(directory, 'baseline.json');
     const target = path.join(directory, 'candidate.json');
     writeFileSync(
       base,
-      outputs['contexts/b42f9151-623d-5450-b4a0-8d9713d923bf/openapi.json']!,
+      outputs.find(
+        ({ path }) =>
+          path === 'contexts/b42f9151-623d-5450-b4a0-8d9713d923bf/openapi.json',
+      )!.content,
     );
     const options = { base, target, format: 'json' } as const;
     expect(
@@ -101,7 +104,10 @@ it('compares standalone OpenAPI documents independently of their original scope'
       exitCode: 1,
       output: expect.stringContaining('/product-procurements'),
     });
-    writeFileSync(target, outputs['openapi.json']!);
+    writeFileSync(
+      target,
+      outputs.find(({ path }) => path === 'openapi.json')!.content,
+    );
     expect(await runDiff(options)).toMatchObject({
       exitCode: 0,
       output: { hasBreakingChanges: false },
