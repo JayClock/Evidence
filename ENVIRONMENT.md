@@ -11,18 +11,9 @@ npx nx run-many -t test typecheck lint
 npx nx start desktop
 ```
 
-## What runs where
+## Architecture & runtime boundaries
 
-| Concern                                                      | Lives in                                   | Runs in                                 |
-| ------------------------------------------------------------ | ------------------------------------------ | --------------------------------------- |
-| model parsing, CEL example oracle, scope, static FM report   | `libs/evidence-model-core/src/validation/` | process                                 |
-| compiled snapshot and lineage projection                     | `libs/evidence-model-core/src/derive/`     | process                                 |
-| ACP client and built-in Pi harness                          | `libs/evidence-agent`                      | Electron main and stdio subprocess     |
-| modeling tools and local bridge                            | `libs/evidence-mcp`                        | Electron main and stdio subprocess     |
-| shared guarded model mutation tools                  | `libs/evidence-tools`                      | universal                               |
-| API contract projection, OpenAPI, HTTP journeys              | `libs/evidence-api`                        | process + browser-safe delivery entry   |
-| acceptance generation, HTTP gates, native compatibility diff | `libs/evidence-acceptance`                 | process + browser-safe projection entry |
-| interview and modeling prompts                               | `libs/evidence-agent/src/prompts/`         | prompt layer                            |
+Runtime containers, shared library responsibilities, and browser-safe boundaries are maintained in the single-source C4 model at [`docs/architecture/`](docs/architecture/likec4.config.json) (verified by `pnpm c4:check`; see the [Architecture Overview](https://jayclock.github.io/Evidence/en/architecture/)).
 
 There is no skill tree. The agent's instructions are code, and the data they
 used to point at belongs to the library that consumes it:

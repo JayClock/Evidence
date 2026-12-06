@@ -34,23 +34,13 @@ pnpm docs:dev           # 本地预览中英双语文档站
 
 ---
 
-## 2. 定位代码与架构
+## 2. 定位代码与架构（以 C4 单模型源为准）
 
-| 区域                                                       | 职责与核心内容                                                                                                     | 参考入口                                                                |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| `apps/cli/`                                                | `evidence` 统一命令行路由与报告输出（`init`/`check`/`story`/`test`/`export`/`diff`/`compile`/`inspect`/`lineage`） | [CLI 参考](https://jayclock.github.io/Evidence/reference/cli)           |
-| `apps/desktop/`                                            | Electron 桌面宿主（`main/` 进程、`preload/`、`renderer/`）与 Forge 打包配置                                        | [桌面交互与数据流](apps/desktop/README.md)                              |
-| `apps/docs/`                                               | VitePress 中英双语用户文档站（Diátaxis 结构）                                                                      | [工作区布局](docs/workspace-layout.md)                                  |
-| `libs/evidence-schema/`                                    | 履约建模法 v10 AST、Zod 校验与随库发布的 JSON Schema                                                               | [JSON Schema](libs/evidence-schema/schemas)                             |
-| `libs/evidence-model-core/`                                | 领域图谱、静态一致性检查、CEL 样例求值、算子注册表与溯源推导                                                       | [源码 Wiki 导航](openwiki/quickstart.md)                                |
-| `libs/evidence-cel/`                                       | 服务端 CEL 求值器与表达式校验                                                                                      | —                                                                       |
-| `libs/evidence-api/`                                       | OpenAPI 3.1 投影、HAL/HAL-FORMS 超媒体与部署单元划分                                                               | [API 投影规范](docs/api-projection-v6.md)                               |
-| `libs/evidence-acceptance/`                                | 验收清单编译、HTTP 黑盒执行器、Regression/DoD 门禁与 `oasdiff` 封装                                                | [验收模块说明](libs/evidence-acceptance/README.md)                      |
-| `libs/evidence-tools/`、`evidence-mcp/`、`evidence-agent/` | 共享类型化算子、MCP stdio 桥接、内置 Pi/ACP 运行时、提示词、故事投影与 OTLP 追踪                                   | [MCP 工具参考](https://jayclock.github.io/Evidence/reference/mcp-tools) |
-| `libs/evidence-evals/`                                     | Promptfoo 回归、能力、指令消融与模型矩阵评测套件                                                                   | [评测指南](libs/evidence-evals/README.md)                               |
-| `libs/desktop/*`                                           | 桌面 IPC 契约、主进程服务、画布与故事 UI 功能模块及测试夹具                                                        | —                                                                       |
+全部 29 个 Nx 项目（`apps/`、`libs/evidence-*`、`libs/desktop/*`）的层级边界、依赖方向与核心流水线均以 **LikeC4 单模型源** 为唯一权威来源，不再在多处文档重复维护包清单：
 
-查看源码架构时，可优先检索 [openwiki/quickstart.md](openwiki/quickstart.md) 沿一次保存、推演、投影或工具调用定位模块；代码与单测始终是行为的最终依据。
+- **全景架构图与分模块原理**：[系统架构总览（C4 Model）](https://jayclock.github.io/Evidence/architecture/)（涵盖 Schema & IO → 模型构建与 CEL → OpenAPI 3.1 投影 → 黑盒验收全链路）。
+- **C4 源码模型**：[docs/architecture/](docs/architecture/likec4.config.json)（运行 `npx likec4 start docs/architecture` 可本地交互式浏览）。
+- **细粒度规范与源码索引**：[工作区布局与导入规则](docs/workspace-layout.md)、[API 投影规范](docs/api-projection-v6.md)、[桌面交互与数据流](apps/desktop/README.md)、[Agent 评测指南](libs/evidence-evals/README.md) 与 [源码 Wiki 导航](openwiki/quickstart.md)（代码与单测始终是行为的最终依据）。
 
 ---
 
@@ -63,6 +53,7 @@ pnpm docs:dev           # 本地预览中英双语文档站
 | `pnpm check`                                           | 全工作区 `lint` + `typecheck`            | 修改任何 TS/TSX 文件后必跑                               |
 | `pnpm test`                                            | 全工作区单元与集成测试                   | 需先完成 `pnpm api:setup`                                |
 | `pnpm boundaries:drill`                                | 模块跨层边界与受禁导入校验               | 验证架构依赖边界未被破坏                                 |
+| `pnpm c4:check && pnpm c4:test`                        | LikeC4 模型、双语 SVG 与 Nx 依赖图一致性 | 新增/删除包或调整依赖后先运行 `pnpm c4:sync` 刷新视图    |
 | `pnpm nx build cli && pnpm examples:verify`            | 7 个示例的模型、命名规范、动作与导出产物 | 修改 DSL、故事投影、API 投影或示例文档后必跑             |
 | `pnpm docs:build`                                      | VitePress 双语文档构建与内部死链检查     | 修改 `apps/docs/` 后必跑；`pnpm docs:preview` 可本地预览 |
 | `pnpm desktop:package && pnpm desktop:verify-packaged` | 打包后的桌面应用、ACP 与 MCP 冒烟验证    | 需图形显示环境；制作安装包前执行                         |

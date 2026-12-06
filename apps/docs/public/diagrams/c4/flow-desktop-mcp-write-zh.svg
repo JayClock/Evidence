@@ -1,0 +1,189 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3140 1382" width="3140" height="1382" role="img" aria-label="动态流 · 桌面端与 MCP 单一事务写通道">
+  <title>动态流 · 桌面端与 MCP 单一事务写通道</title>
+  <defs>
+    <marker id="arrow-primary" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/></marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa"/></marker>
+    <marker id="arrow-sky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/></marker>
+    <marker id="arrow-indigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#818cf8"/></marker>
+    <marker id="arrow-secondary" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa"/></marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/></marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/></marker>
+    <marker id="arrow-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/></marker>
+    <marker id="arrow-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/></marker>
+    <marker id="arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/></marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#f87171"/></marker>
+    <style>
+      text { font-family: system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+    </style>
+  </defs>
+  <rect width="3140" height="1382" rx="16" fill="#0b1220"/>
+  <text x="36" y="38" fill="#f8fafc" font-size="24" font-weight="700">动态流 · 桌面端与 MCP 单一事务写通道</text>
+  <text x="36" y="66" fill="#94a3b8" font-size="15">外部/Pi MCP 工具调用在桌面主进程原子提交并重放至渲染端统一撤销栈</text>
+  <line x1="36" y1="84" x2="3104" y2="84" stroke="#1e293b" stroke-width="1.5"/>
+  <line x1="164" y1="228" x2="164" y2="1282" stroke="#334155" stroke-width="2" stroke-dasharray="6 6"/>
+  <line x1="452" y1="228" x2="452" y2="1282" stroke="#334155" stroke-width="2" stroke-dasharray="6 6"/>
+  <line x1="740" y1="228" x2="740" y2="1282" stroke="#334155" stroke-width="2" stroke-dasharray="6 6"/>
+  <line x1="1028" y1="228" x2="1028" y2="1282" stroke="#334155" stroke-width="2" stroke-dasharray="6 6"/>
+  <line x1="1316" y1="228" x2="1316" y2="1282" stroke="#334155" stroke-width="2" stroke-dasharray="6 6"/>
+  <line x1="1604" y1="228" x2="1604" y2="1282" stroke="#334155" stroke-width="2" stroke-dasharray="6 6"/>
+  <line x1="1892" y1="228" x2="1892" y2="1282" stroke="#334155" stroke-width="2" stroke-dasharray="6 6"/>
+  <line x1="2180" y1="228" x2="2180" y2="1282" stroke="#334155" stroke-width="2" stroke-dasharray="6 6"/>
+  <line x1="2468" y1="228" x2="2468" y2="1282" stroke="#334155" stroke-width="2" stroke-dasharray="6 6"/>
+  <line x1="2756" y1="228" x2="2756" y2="1282" stroke="#334155" stroke-width="2" stroke-dasharray="6 6"/>
+  <g class="c4-node" data-id="llm-providers">
+    <rect x="36" y="96" width="256" height="132" rx="12" fill="#111827" stroke="#64748b" stroke-width="2"/>
+    <rect x="50" y="106" width="76" height="20" rx="6" fill="#475569" fill-opacity="0.22" stroke="#64748b" stroke-opacity="0.5"/>
+    <text x="88" y="120" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="700" letter-spacing="0.05em">外部系统</text>
+    <text x="164" y="148" text-anchor="middle" fill="#f8fafc" font-size="16" font-weight="700">LLM 与 ACP Agent 运行时</text>
+    <text x="164" y="171" text-anchor="middle" fill="#64748b" font-size="11.5" font-weight="600">[Pi SDK / ACP / MCP 客户端]</text>
+  </g>
+  <rect x="36" y="1282" width="256" height="60" rx="10" fill="#111827" stroke="#64748b" stroke-opacity="0.7" stroke-width="1.5"/>
+  <text x="164" y="1318" text-anchor="middle" fill="#e2e8f0" font-size="14.5" font-weight="700">LLM 与 ACP Agent 运行时</text>
+  <g class="c4-node" data-id="evidence.libs.evidence-mcp">
+    <rect x="324" y="96" width="256" height="132" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="338" y="106" width="76" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="376" y="120" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">组件</text>
+    <text x="452" y="148" text-anchor="middle" fill="#f8fafc" font-size="17.5" font-weight="700">evidence-mcp</text>
+    <text x="452" y="171" text-anchor="middle" fill="#38bdf8" font-size="11.5" font-weight="600">[MCP SDK / 本地 Socket 与命名…</text>
+  </g>
+  <rect x="324" y="1282" width="256" height="60" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.7" stroke-width="1.5"/>
+  <text x="452" y="1318" text-anchor="middle" fill="#e2e8f0" font-size="16" font-weight="700">evidence-mcp</text>
+  <g class="c4-node" data-id="evidence.libs.evidence-tools">
+    <rect x="612" y="96" width="256" height="132" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="626" y="106" width="76" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="664" y="120" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">组件</text>
+    <text x="740" y="148" text-anchor="middle" fill="#f8fafc" font-size="17.5" font-weight="700">evidence-tools</text>
+    <text x="740" y="171" text-anchor="middle" fill="#38bdf8" font-size="11.5" font-weight="600">[TypeScript / 受控工具注册表]</text>
+  </g>
+  <rect x="612" y="1282" width="256" height="60" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.7" stroke-width="1.5"/>
+  <text x="740" y="1318" text-anchor="middle" fill="#e2e8f0" font-size="16" font-weight="700">evidence-tools</text>
+  <g class="c4-node" data-id="evidence.libs.evidence-model-core">
+    <rect x="900" y="96" width="256" height="132" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="914" y="106" width="76" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="952" y="120" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">组件</text>
+    <text x="1028" y="148" text-anchor="middle" fill="#f8fafc" font-size="17.5" font-weight="700">evidence-model-core</text>
+    <text x="1028" y="171" text-anchor="middle" fill="#38bdf8" font-size="11.5" font-weight="600">[TypeScript / Immer / RFC 6902]</text>
+  </g>
+  <rect x="900" y="1282" width="256" height="60" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.7" stroke-width="1.5"/>
+  <text x="1028" y="1318" text-anchor="middle" fill="#e2e8f0" font-size="16" font-weight="700">evidence-model-core</text>
+  <g class="c4-node" data-id="evidence.libs.desktop-services">
+    <rect x="1188" y="96" width="256" height="132" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="1202" y="106" width="76" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="1240" y="120" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">组件</text>
+    <text x="1316" y="148" text-anchor="middle" fill="#f8fafc" font-size="17.5" font-weight="700">desktop-services</text>
+    <text x="1316" y="171" text-anchor="middle" fill="#38bdf8" font-size="11.5" font-weight="600">[Node.js / 桌面主进程服务]</text>
+  </g>
+  <rect x="1188" y="1282" width="256" height="60" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.7" stroke-width="1.5"/>
+  <text x="1316" y="1318" text-anchor="middle" fill="#e2e8f0" font-size="16" font-weight="700">desktop-services</text>
+  <g class="c4-node" data-id="evidence.desktop-renderer">
+    <rect x="1476" y="96" width="256" height="132" rx="12" fill="#0f172a" stroke="#60a5fa" stroke-width="2"/>
+    <rect x="1490" y="106" width="76" height="20" rx="6" fill="#3b82f6" fill-opacity="0.22" stroke="#60a5fa" stroke-opacity="0.5"/>
+    <text x="1528" y="120" text-anchor="middle" fill="#60a5fa" font-size="10.5" font-weight="700" letter-spacing="0.05em">容器</text>
+    <text x="1604" y="148" text-anchor="middle" fill="#f8fafc" font-size="17.5" font-weight="700">桌面渲染进程 UI</text>
+    <text x="1604" y="171" text-anchor="middle" fill="#60a5fa" font-size="11.5" font-weight="600">[Electron Renderer / React /…</text>
+  </g>
+  <rect x="1476" y="1282" width="256" height="60" rx="10" fill="#0f172a" stroke="#60a5fa" stroke-opacity="0.7" stroke-width="1.5"/>
+  <text x="1604" y="1318" text-anchor="middle" fill="#e2e8f0" font-size="16" font-weight="700">桌面渲染进程 UI</text>
+  <g class="c4-node" data-id="evidence.desktop-host">
+    <rect x="1764" y="96" width="256" height="132" rx="12" fill="#0f172a" stroke="#60a5fa" stroke-width="2"/>
+    <rect x="1778" y="106" width="76" height="20" rx="6" fill="#3b82f6" fill-opacity="0.22" stroke="#60a5fa" stroke-opacity="0.5"/>
+    <text x="1816" y="120" text-anchor="middle" fill="#60a5fa" font-size="10.5" font-weight="700" letter-spacing="0.05em">容器</text>
+    <text x="1892" y="148" text-anchor="middle" fill="#f8fafc" font-size="17.5" font-weight="700">桌面主进程宿主</text>
+    <text x="1892" y="171" text-anchor="middle" fill="#60a5fa" font-size="11.5" font-weight="600">[Electron Main + Preload (Node…</text>
+  </g>
+  <rect x="1764" y="1282" width="256" height="60" rx="10" fill="#0f172a" stroke="#60a5fa" stroke-opacity="0.7" stroke-width="1.5"/>
+  <text x="1892" y="1318" text-anchor="middle" fill="#e2e8f0" font-size="16" font-weight="700">桌面主进程宿主</text>
+  <g class="c4-node" data-id="evidence.libs.evidence-model-io">
+    <rect x="2052" y="96" width="256" height="132" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="2066" y="106" width="76" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="2104" y="120" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">组件</text>
+    <text x="2180" y="148" text-anchor="middle" fill="#f8fafc" font-size="17.5" font-weight="700">evidence-model-io</text>
+    <text x="2180" y="171" text-anchor="middle" fill="#38bdf8" font-size="11.5" font-weight="600">[Node.js / 工作区适配器]</text>
+  </g>
+  <rect x="2052" y="1282" width="256" height="60" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.7" stroke-width="1.5"/>
+  <text x="2180" y="1318" text-anchor="middle" fill="#e2e8f0" font-size="16" font-weight="700">evidence-model-io</text>
+  <g class="c4-node" data-id="workspace-fs">
+    <rect x="2340" y="96" width="256" height="132" rx="12" fill="#111827" stroke="#64748b" stroke-width="2"/>
+    <rect x="2354" y="106" width="76" height="20" rx="6" fill="#475569" fill-opacity="0.22" stroke="#64748b" stroke-opacity="0.5"/>
+    <text x="2392" y="120" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="700" letter-spacing="0.05em">外部系统</text>
+    <text x="2468" y="148" text-anchor="middle" fill="#f8fafc" font-size="16" font-weight="700">业务工作区 (.evidence/)</text>
+    <text x="2468" y="171" text-anchor="middle" fill="#64748b" font-size="11.5" font-weight="600">[Git 托管的 JSON AST 与交付产物]</text>
+  </g>
+  <rect x="2340" y="1282" width="256" height="60" rx="10" fill="#111827" stroke="#64748b" stroke-opacity="0.7" stroke-width="1.5"/>
+  <text x="2468" y="1318" text-anchor="middle" fill="#e2e8f0" font-size="14.5" font-weight="700">业务工作区 (.evidence/)</text>
+  <g class="c4-node" data-id="evidence.libs.evidence-agent-sensors">
+    <rect x="2628" y="96" width="256" height="132" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="2642" y="106" width="76" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="2680" y="120" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">组件</text>
+    <text x="2756" y="148" text-anchor="middle" fill="#f8fafc" font-size="16" font-weight="700">evidence-agent-sensors</text>
+    <text x="2756" y="171" text-anchor="middle" fill="#38bdf8" font-size="11.5" font-weight="600">[Node.js + /browser 入口]</text>
+  </g>
+  <rect x="2628" y="1282" width="256" height="60" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.7" stroke-width="1.5"/>
+  <text x="2756" y="1318" text-anchor="middle" fill="#e2e8f0" font-size="14.5" font-weight="700">evidence-agent-sensors</text>
+  <rect x="158" y="326" width="12" height="40" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.5"/>
+  <rect x="446" y="334" width="12" height="24" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.5"/>
+  <rect x="446" y="348" width="12" height="40" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.5"/>
+  <rect x="446" y="503" width="12" height="40" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.5"/>
+  <rect x="734" y="356" width="12" height="24" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.5"/>
+  <rect x="734" y="370" width="12" height="40" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.5"/>
+  <rect x="1022" y="378" width="12" height="24" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.5"/>
+  <rect x="1022" y="650" width="12" height="24" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.5"/>
+  <rect x="1022" y="1196" width="12" height="24" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.5"/>
+  <rect x="1310" y="511" width="12" height="24" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.5"/>
+  <rect x="1310" y="525" width="12" height="40" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.5"/>
+  <rect x="1310" y="923" width="12" height="24" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.5"/>
+  <rect x="1310" y="1049" width="12" height="40" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.5"/>
+  <rect x="1598" y="1174" width="12" height="24" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.5"/>
+  <rect x="1598" y="1188" width="12" height="40" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.5"/>
+  <rect x="1886" y="533" width="12" height="24" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.5"/>
+  <rect x="1886" y="642" width="12" height="40" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.5"/>
+  <rect x="1886" y="759" width="12" height="40" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.5"/>
+  <rect x="1886" y="915" width="12" height="40" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.5"/>
+  <rect x="1886" y="1166" width="12" height="40" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.5"/>
+  <rect x="2174" y="767" width="12" height="24" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.5"/>
+  <rect x="2174" y="781" width="12" height="40" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.5"/>
+  <rect x="2462" y="789" width="12" height="24" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.5"/>
+  <rect x="2750" y="1057" width="12" height="24" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.5"/>
+  <line x1="171" y1="346" x2="442" y2="346" stroke="#94a3b8" stroke-width="2.6" marker-end="url(#arrow-gray)"/>
+  <rect x="140" y="290" width="333" height="50" rx="7" fill="#0b1220" fill-opacity="0.96" stroke="#334155" stroke-width="1.2"/>
+  <text x="306.5" y="310" text-anchor="middle" fill="#f1f5f9" font-size="14.5" font-weight="600">1. 通过 MCP socket/stdio 调用受控写入</text>
+  <text x="306.5" y="329" text-anchor="middle" fill="#f1f5f9" font-size="14.5" font-weight="600">工具</text>
+  <line x1="459" y1="368" x2="730" y2="368" stroke="#94a3b8" stroke-width="2.6" marker-end="url(#arrow-gray)"/>
+  <rect x="423" y="331" width="343" height="31" rx="7" fill="#0b1220" fill-opacity="0.96" stroke="#334155" stroke-width="1.2"/>
+  <text x="594.5" y="351" text-anchor="middle" fill="#f1f5f9" font-size="14.5" font-weight="600">2. 执行受控草稿变更并计算 RFC 6902 补丁</text>
+  <line x1="747" y1="390" x2="1018" y2="390" stroke="#94a3b8" stroke-width="2.6" marker-end="url(#arrow-gray)"/>
+  <rect x="716" y="334" width="333" height="50" rx="7" fill="#0b1220" fill-opacity="0.96" stroke="#334155" stroke-width="1.2"/>
+  <text x="882.5" y="354" text-anchor="middle" fill="#f1f5f9" font-size="14.5" font-weight="600">3. 在当前模型镜像上执行领域变更与业务守</text>
+  <text x="882.5" y="373" text-anchor="middle" fill="#f1f5f9" font-size="14.5" font-weight="600">卫</text>
+  <line x1="459" y1="523" x2="1306" y2="523" stroke="#94a3b8" stroke-width="2.6" marker-end="url(#arrow-gray)"/>
+  <rect x="767.5" y="467" width="230" height="50" rx="7" fill="#0b1220" fill-opacity="0.96" stroke="#334155" stroke-width="1.2"/>
+  <text x="882.5" y="487" text-anchor="middle" fill="#f1f5f9" font-size="14.5" font-weight="600">4. 携带基线 revision 提交</text>
+  <text x="882.5" y="506" text-anchor="middle" fill="#f1f5f9" font-size="14.5" font-weight="600">apply_model_patch</text>
+  <line x1="1323" y1="545" x2="1882" y2="545" stroke="#94a3b8" stroke-width="2.6" marker-end="url(#arrow-gray)"/>
+  <rect x="1449" y="508" width="307" height="31" rx="7" fill="#0b1220" fill-opacity="0.96" stroke="#334155" stroke-width="1.2"/>
+  <text x="1602.5" y="528" text-anchor="middle" fill="#f1f5f9" font-size="14.5" font-weight="600">5. 请求批准并构造 PatchTransaction</text>
+  <line x1="1885" y1="662" x2="1038" y2="662" stroke="#94a3b8" stroke-width="2.6" stroke-dasharray="7 5" marker-end="url(#arrow-gray)"/>
+  <rect x="1334" y="625" width="255" height="31" rx="7" fill="#0b1220" fill-opacity="0.96" stroke="#334155" stroke-width="1.2"/>
+  <text x="1461.5" y="645" text-anchor="middle" fill="#f1f5f9" font-size="14.5" font-weight="600">6. 校验补丁并递增主进程修订号</text>
+  <line x1="1899" y1="779" x2="2170" y2="779" stroke="#94a3b8" stroke-width="2.6" marker-end="url(#arrow-gray)"/>
+  <rect x="1907" y="742" width="255" height="31" rx="7" fill="#0b1220" fill-opacity="0.96" stroke="#334155" stroke-width="1.2"/>
+  <text x="2034.5" y="762" text-anchor="middle" fill="#f1f5f9" font-size="14.5" font-weight="600">7. 排队并防抖执行磁盘原子写入</text>
+  <line x1="2187" y1="801" x2="2458" y2="801" stroke="#818cf8" stroke-width="2.6" marker-end="url(#arrow-indigo)"/>
+  <rect x="2161.5" y="745" width="322" height="50" rx="7" fill="#0b1220" fill-opacity="0.96" stroke="#334155" stroke-width="1.2"/>
+  <text x="2322.5" y="765" text-anchor="middle" fill="#f1f5f9" font-size="14.5" font-weight="600">8. 原子写回变更的 .evidence/model/*.</text>
+  <text x="2322.5" y="784" text-anchor="middle" fill="#f1f5f9" font-size="14.5" font-weight="600">json 文件</text>
+  <line x1="1885" y1="935" x2="1326" y2="935" stroke="#94a3b8" stroke-width="2.6" stroke-dasharray="7 5" marker-end="url(#arrow-gray)"/>
+  <rect x="1454.5" y="898" width="302" height="31" rx="7" fill="#0b1220" fill-opacity="0.96" stroke="#334155" stroke-width="1.2"/>
+  <text x="1605.5" y="918" text-anchor="middle" fill="#f1f5f9" font-size="14.5" font-weight="600">9. 基于已落盘摘要触发后台原生传感器</text>
+  <line x1="1323" y1="1069" x2="2746" y2="1069" stroke="#94a3b8" stroke-width="2.6" marker-end="url(#arrow-gray)"/>
+  <rect x="1876.5" y="1032" width="316" height="31" rx="7" fill="#0b1220" fill-opacity="0.96" stroke="#334155" stroke-width="1.2"/>
+  <text x="2034.5" y="1052" text-anchor="middle" fill="#f1f5f9" font-size="14.5" font-weight="600">10. 计算 SensorReport v6 与阶段门禁</text>
+  <line x1="1885" y1="1186" x2="1614" y2="1186" stroke="#94a3b8" stroke-width="2.6" stroke-dasharray="7 5" marker-end="url(#arrow-gray)"/>
+  <rect x="1610.5" y="1130" width="278" height="50" rx="7" fill="#0b1220" fill-opacity="0.96" stroke="#334155" stroke-width="1.2"/>
+  <text x="1749.5" y="1150" text-anchor="middle" fill="#f1f5f9" font-size="14.5" font-weight="600">11. 经 IPC 向渲染进程推送已提交</text>
+  <text x="1749.5" y="1169" text-anchor="middle" fill="#f1f5f9" font-size="14.5" font-weight="600">PatchTransaction</text>
+  <line x1="1597" y1="1208" x2="1038" y2="1208" stroke="#94a3b8" stroke-width="2.6" stroke-dasharray="7 5" marker-end="url(#arrow-gray)"/>
+  <rect x="1144.5" y="1152" width="346" height="50" rx="7" fill="#0b1220" fill-opacity="0.96" stroke="#334155" stroke-width="1.2"/>
+  <text x="1317.5" y="1172" text-anchor="middle" fill="#f1f5f9" font-size="14.5" font-weight="600">12. 将事务重放入 ModelSession 统一撤销/</text>
+  <text x="1317.5" y="1191" text-anchor="middle" fill="#f1f5f9" font-size="14.5" font-weight="600">重做栈</text>
+</svg>

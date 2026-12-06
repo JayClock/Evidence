@@ -34,23 +34,13 @@ pnpm docs:dev           # Starts the local bilingual VitePress documentation ser
 
 ---
 
-## 2. Finding Your Way Around
+## 2. Finding Your Way Around (C4 Single Source of Truth)
 
-| Area                                                       | Responsibility                                                                                                                    | Reference                                                                         |
-| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `apps/cli/`                                                | Unified `evidence` CLI router and reporters (`init`, `check`, `story`, `test`, `export`, `diff`, `compile`, `inspect`, `lineage`) | [CLI Reference](https://jayclock.github.io/Evidence/en/reference/cli)             |
-| `apps/desktop/`                                            | Electron host (`main/`, `preload/`, `renderer/`) and Forge build configuration                                                    | [Desktop Architecture](apps/desktop/README.md)                                    |
-| `apps/docs/`                                               | Bilingual VitePress handbook (Diátaxis structure)                                                                                 | [Workspace Layout](docs/workspace-layout.md)                                      |
-| `libs/evidence-schema/`                                    | Fulfillment Modeling v10 AST, Zod validators, and published JSON Schemas                                                          | [JSON Schemas](libs/evidence-schema/schemas)                                      |
-| `libs/evidence-model-core/`                                | Domain graph, static consistency checks, CEL sample oracle, typed model operators, and lineage                                    | [Source Wiki](openwiki/quickstart.md)                                             |
-| `libs/evidence-cel/`                                       | Server-side CEL evaluator and expression validator                                                                                | —                                                                                 |
-| `libs/evidence-api/`                                       | OpenAPI 3.1 projection, HAL/HAL-FORMS hypermedia, and deployment overlays                                                         | [API Projection Spec](docs/api-projection-v6.md)                                  |
-| `libs/evidence-acceptance/`                                | Acceptance suite compilation, HTTP runner, Regression/DoD gates, and `oasdiff` wrapper                                            | [Acceptance Setup](libs/evidence-acceptance/README.md)                            |
-| `libs/evidence-tools/`, `evidence-mcp/`, `evidence-agent/` | Shared model operators, MCP stdio bridge, built-in Pi/ACP runtime, prompts, story projector, and OTLP telemetry                   | [MCP Tools Reference](https://jayclock.github.io/Evidence/en/reference/mcp-tools) |
-| `libs/evidence-evals/`                                     | Promptfoo regression, capability, instruction ablation, and model matrix suites                                                   | [Evaluation Guide](libs/evidence-evals/README.md)                                 |
-| `libs/desktop/*`                                           | IPC contracts, main-process services, canvas/story UI libraries, and desktop test helpers                                         | —                                                                                 |
+Container boundaries, library rings, and dependency edges across all 29 Nx projects (`apps/`, `libs/evidence-*`, `libs/desktop/*`) are maintained exclusively in the **LikeC4 model** rather than duplicated in prose tables:
 
-Use [openwiki/quickstart.md](openwiki/quickstart.md) to trace an implementation flow from save/simulation to API projection or MCP tool execution. Source code and tests remain the authoritative specification.
+- **Architecture & Pipeline Guides**: [System Architecture Overview (C4 Model)](https://jayclock.github.io/Evidence/en/architecture/) (covering Schema & IO → Model & CEL → OpenAPI 3.1 Projection → Black-Box Acceptance).
+- **C4 Model Source**: [docs/architecture/](docs/architecture/likec4.config.json) (run `npx likec4 start docs/architecture` to explore interactively).
+- **Detailed Specs & Source Index**: [Workspace Layout & Import Rules](docs/workspace-layout.md), [API Projection Spec](docs/api-projection-v6.md), [Desktop Architecture](apps/desktop/README.md), [Evaluation Guide](libs/evidence-evals/README.md), and [Source Wiki](openwiki/quickstart.md). Source code and tests remain the authoritative specification.
 
 ---
 
@@ -63,6 +53,7 @@ Run the narrowest targeted check during iteration (for example `pnpm nx test cli
 | `pnpm check`                                           | Workspace-wide `lint` + `typecheck`                                     | Required for all TypeScript changes                                 |
 | `pnpm test`                                            | Workspace-wide unit & integration tests                                 | Requires `pnpm api:setup` beforehand                                |
 | `pnpm boundaries:drill`                                | Cross-layer dependency and forbidden-write checks                       | Verifies architectural boundaries hold                              |
+| `pnpm c4:check && pnpm c4:test`                        | LikeC4 model, bilingual SVGs & Nx graph parity                          | Run `pnpm c4:sync` after adding/removing packages or changing edges |
 | `pnpm nx build cli && pnpm examples:verify`            | All 7 example models, naming conventions, actions, and synced artifacts | Required when modifying DSL, projections, or examples               |
 | `pnpm docs:build`                                      | Bilingual VitePress build and internal broken-link check                | Required when editing `apps/docs/`; preview via `pnpm docs:preview` |
 | `pnpm desktop:package && pnpm desktop:verify-packaged` | Packaged desktop binary, ACP, and MCP smoke tests                       | Requires a display; run before building installers                  |

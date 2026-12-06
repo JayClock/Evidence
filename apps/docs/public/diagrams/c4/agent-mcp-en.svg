@@ -1,0 +1,361 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3437 2157" width="3437" height="2157" role="img" aria-label="L3 · Agent, MCP, Sensors &amp; Evals">
+  <title>L3 · Agent, MCP, Sensors &amp; Evals</title>
+  <defs>
+    <marker id="arrow-primary" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/></marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa"/></marker>
+    <marker id="arrow-sky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/></marker>
+    <marker id="arrow-indigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#818cf8"/></marker>
+    <marker id="arrow-secondary" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#a78bfa"/></marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/></marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/></marker>
+    <marker id="arrow-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/></marker>
+    <marker id="arrow-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/></marker>
+    <marker id="arrow-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/></marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#f87171"/></marker>
+    <style>
+      text { font-family: system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+    </style>
+  </defs>
+  <rect width="3437" height="2157" rx="16" fill="#0b1220"/>
+  <text x="44" y="38" fill="#f8fafc" font-size="24" font-weight="700">L3 · Agent, MCP, Sensors &amp; Evals</text>
+  <text x="44" y="66" fill="#94a3b8" font-size="15">How built-in Pi and external ACP/MCP agents mutate models safely, trigger native sensors, and run offline evals</text>
+  <line x1="44" y1="84" x2="3393" y2="84" stroke="#1e293b" stroke-width="1.5"/>
+  <g class="c4-group" data-id="evidence">
+    <rect x="52" y="112" width="2488" height="1997" rx="14" fill="#0f172a" fill-opacity="0.72" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="2" stroke-dasharray="8 5"/>
+    <rect x="66" y="124" width="134" height="22" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.45"/>
+    <text x="133" y="139" text-anchor="middle" fill="#38bdf8" font-size="11" font-weight="700" letter-spacing="0.05em">SOFTWARE SYSTEM</text>
+    <text x="212" y="140" fill="#e2e8f0" font-size="16" font-weight="700">Evidence Framework</text>
+  </g>
+  <g class="c4-group" data-id="evidence.libs">
+    <rect x="749" y="795" width="1408" height="1274" rx="14" fill="#0f172a" fill-opacity="0.72" stroke="#64748b" stroke-opacity="0.55" stroke-width="2" stroke-dasharray="8 5"/>
+    <rect x="763" y="807" width="113" height="22" rx="6" fill="#1e293b" stroke="#64748b" stroke-opacity="0.45"/>
+    <text x="819.5" y="822" text-anchor="middle" fill="#64748b" font-size="11" font-weight="700" letter-spacing="0.05em">PACKAGE RING</text>
+    <text x="888" y="823" fill="#e2e8f0" font-size="16" font-weight="700">Workspace Libraries (25 Packages)</text>
+  </g>
+  <g class="c4-node" data-id="telemetry-backend">
+    <rect x="2723" y="1187" width="320" height="180" rx="12" fill="#111827" stroke="#64748b" stroke-width="2"/>
+    <rect x="2737" y="1197" width="145" height="20" rx="6" fill="#475569" fill-opacity="0.22" stroke="#64748b" stroke-opacity="0.5"/>
+    <text x="2809.5" y="1211" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="700" letter-spacing="0.05em">EXTERNAL SYSTEM</text>
+    <text x="2883" y="1243" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">OTLP / Langfuse Backend</text>
+    <text x="2883" y="1270" text-anchor="middle" fill="#64748b" font-size="13" font-weight="600">[OTLP HTTP / Langfuse Traces]</text>
+    <text x="2883" y="1293" text-anchor="middle" fill="#94a3b8" font-size="12.5">Opt-in trace sink for agent turns, MCP</text>
+    <text x="2883" y="1310" text-anchor="middle" fill="#94a3b8" font-size="12.5">tool calls, and eval import</text>
+  </g>
+  <g class="c4-node" data-id="llm-providers">
+    <rect x="2580" y="1518" width="320" height="180" rx="12" fill="#111827" stroke="#64748b" stroke-width="2"/>
+    <rect x="2594" y="1528" width="145" height="20" rx="6" fill="#475569" fill-opacity="0.22" stroke="#64748b" stroke-opacity="0.5"/>
+    <text x="2666.5" y="1542" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="700" letter-spacing="0.05em">EXTERNAL SYSTEM</text>
+    <text x="2740" y="1574" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">LLM &amp; ACP Agent</text>
+    <text x="2740" y="1599" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">Runtimes</text>
+    <text x="2740" y="1626" text-anchor="middle" fill="#64748b" font-size="13" font-weight="600">[Pi SDK / ACP / MCP Clients]</text>
+    <text x="2740" y="1649" text-anchor="middle" fill="#94a3b8" font-size="12.5">Built-in Pi agent and external IDE agents</text>
+    <text x="2740" y="1666" text-anchor="middle" fill="#94a3b8" font-size="12.5">(Claude Desktop, Cursor, Codex)</text>
+  </g>
+  <g class="c4-node" data-id="evidence.desktop-renderer">
+    <rect x="846" y="173" width="320" height="180" rx="12" fill="#0f172a" stroke="#60a5fa" stroke-width="2"/>
+    <rect x="860" y="183" width="97" height="20" rx="6" fill="#3b82f6" fill-opacity="0.22" stroke="#60a5fa" stroke-opacity="0.5"/>
+    <text x="908.5" y="197" text-anchor="middle" fill="#60a5fa" font-size="10.5" font-weight="700" letter-spacing="0.05em">CONTAINER</text>
+    <text x="1006" y="229" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">Desktop Renderer UI</text>
+    <text x="1006" y="256" text-anchor="middle" fill="#60a5fa" font-size="13" font-weight="600">[Electron Renderer / React / React Flow]</text>
+    <text x="1006" y="279" text-anchor="middle" fill="#94a3b8" font-size="12.5">Visual canvas overview, inspector, story</text>
+    <text x="1006" y="296" text-anchor="middle" fill="#94a3b8" font-size="12.5">playback, What-If, ledger, and turn patch</text>
+    <text x="1006" y="313" text-anchor="middle" fill="#94a3b8" font-size="12.5">review</text>
+  </g>
+  <g class="c4-node" data-id="evidence.eval-harness">
+    <rect x="576" y="504" width="320" height="180" rx="12" fill="#0f172a" stroke="#60a5fa" stroke-width="2"/>
+    <rect x="590" y="514" width="97" height="20" rx="6" fill="#3b82f6" fill-opacity="0.22" stroke="#60a5fa" stroke-opacity="0.5"/>
+    <text x="638.5" y="528" text-anchor="middle" fill="#60a5fa" font-size="10.5" font-weight="700" letter-spacing="0.05em">CONTAINER</text>
+    <text x="736" y="560" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">Agent Evaluation Harness</text>
+    <text x="736" y="587" text-anchor="middle" fill="#60a5fa" font-size="13" font-weight="600">[Promptfoo + Node.js…</text>
+    <text x="736" y="610" text-anchor="middle" fill="#94a3b8" font-size="12.5">Offline regression, capability, ablation,</text>
+    <text x="736" y="627" text-anchor="middle" fill="#94a3b8" font-size="12.5">and model matrix benchmarks for Pi + MCP</text>
+  </g>
+  <g class="c4-node" data-id="evidence.desktop-host">
+    <rect x="1791" y="504" width="320" height="180" rx="12" fill="#0f172a" stroke="#60a5fa" stroke-width="2"/>
+    <rect x="1805" y="514" width="97" height="20" rx="6" fill="#3b82f6" fill-opacity="0.22" stroke="#60a5fa" stroke-opacity="0.5"/>
+    <text x="1853.5" y="528" text-anchor="middle" fill="#60a5fa" font-size="10.5" font-weight="700" letter-spacing="0.05em">CONTAINER</text>
+    <text x="1951" y="560" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">Desktop Main Host</text>
+    <text x="1951" y="587" text-anchor="middle" fill="#60a5fa" font-size="13" font-weight="600">[Electron Main + Preload (Node.js)]</text>
+    <text x="1951" y="610" text-anchor="middle" fill="#94a3b8" font-size="12.5">Owns filesystem persistence, chokidar</text>
+    <text x="1951" y="627" text-anchor="middle" fill="#94a3b8" font-size="12.5">watcher, Pi/ACP runtime, atomic MCP</text>
+    <text x="1951" y="644" text-anchor="middle" fill="#94a3b8" font-size="12.5">writes, and delivery pipeline</text>
+  </g>
+  <g class="c4-node" data-id="evidence.libs.desktop-services">
+    <rect x="1416" y="856" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="1430" y="866" width="97" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="1478.5" y="880" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">COMPONENT</text>
+    <text x="1576" y="912" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">desktop-services</text>
+    <text x="1576" y="939" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[Node.js / Electron Main Services]</text>
+    <text x="1576" y="962" text-anchor="middle" fill="#94a3b8" font-size="12.5">Implements main-process MCP bridge</text>
+    <text x="1576" y="979" text-anchor="middle" fill="#94a3b8" font-size="12.5">runtime, client registration, sensors, and</text>
+    <text x="1576" y="996" text-anchor="middle" fill="#94a3b8" font-size="12.5">saved delivery</text>
+  </g>
+  <g class="c4-node" data-id="evidence.libs.evidence-agent">
+    <rect x="1791" y="856" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="1805" y="866" width="97" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="1853.5" y="880" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">COMPONENT</text>
+    <text x="1951" y="912" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-agent</text>
+    <text x="1951" y="939" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[Pi SDK + ACP Client + OTLP]</text>
+    <text x="1951" y="962" text-anchor="middle" fill="#94a3b8" font-size="12.5">Hosts Pi modeling harness, ACP adapter,</text>
+    <text x="1951" y="979" text-anchor="middle" fill="#94a3b8" font-size="12.5">system prompts, telemetry spans, and story</text>
+    <text x="1951" y="996" text-anchor="middle" fill="#94a3b8" font-size="12.5">narration</text>
+  </g>
+  <g class="c4-node" data-id="evidence.libs.evidence-mcp">
+    <rect x="1127" y="1187" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="1141" y="1197" width="97" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="1189.5" y="1211" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">COMPONENT</text>
+    <text x="1287" y="1243" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-mcp</text>
+    <text x="1287" y="1270" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[MCP SDK / Local Socket &amp; Named Pipe]</text>
+    <text x="1287" y="1293" text-anchor="middle" fill="#94a3b8" font-size="12.5">Exposes MCP modeling, sensor, screenshot,</text>
+    <text x="1287" y="1310" text-anchor="middle" fill="#94a3b8" font-size="12.5">and delivery tools over stdio and local</text>
+    <text x="1287" y="1327" text-anchor="middle" fill="#94a3b8" font-size="12.5">IPC bridge</text>
+  </g>
+  <g class="c4-node" data-id="evidence.libs.evidence-agent-sensors">
+    <rect x="1539" y="1187" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="1553" y="1197" width="97" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="1601.5" y="1211" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">COMPONENT</text>
+    <text x="1699" y="1243" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-agent-sensors</text>
+    <text x="1699" y="1270" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[Node.js + /browser]</text>
+    <text x="1699" y="1293" text-anchor="middle" fill="#94a3b8" font-size="12.5">Runs native FM/API/story sensors and</text>
+    <text x="1699" y="1310" text-anchor="middle" fill="#94a3b8" font-size="12.5">folds diagnostics into SensorReports</text>
+  </g>
+  <g class="c4-node" data-id="evidence.libs.evidence-tools">
+    <rect x="1164" y="1518" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="1178" y="1528" width="97" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="1226.5" y="1542" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">COMPONENT</text>
+    <text x="1324" y="1574" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-tools</text>
+    <text x="1324" y="1601" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / Guarded Tool Registry]</text>
+    <text x="1324" y="1624" text-anchor="middle" fill="#94a3b8" font-size="12.5">Single registry of validated write</text>
+    <text x="1324" y="1641" text-anchor="middle" fill="#94a3b8" font-size="12.5">recipes and patch operators shared across</text>
+    <text x="1324" y="1658" text-anchor="middle" fill="#94a3b8" font-size="12.5">Pi and MCP</text>
+  </g>
+  <g class="c4-node" data-id="evidence.libs.evidence-api">
+    <rect x="789" y="1518" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="803" y="1528" width="97" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="851.5" y="1542" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">COMPONENT</text>
+    <text x="949" y="1574" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-api</text>
+    <text x="949" y="1601" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[Node.js + Browser-Safe / OpenAPI 3.1]</text>
+    <text x="949" y="1624" text-anchor="middle" fill="#94a3b8" font-size="12.5">Projects aggregate URIs, field origins,</text>
+    <text x="949" y="1641" text-anchor="middle" fill="#94a3b8" font-size="12.5">HAL/HAL-FORMS hypermedia, topology, and</text>
+    <text x="949" y="1658" text-anchor="middle" fill="#94a3b8" font-size="12.5">OpenAPI 3.1</text>
+  </g>
+  <g class="c4-node" data-id="evidence.libs.evidence-model-core">
+    <rect x="1434" y="1849" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="1448" y="1859" width="97" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="1496.5" y="1873" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">COMPONENT</text>
+    <text x="1594" y="1905" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-model-core</text>
+    <text x="1594" y="1932" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / Immer / RFC 6902]</text>
+    <text x="1594" y="1955" text-anchor="middle" fill="#94a3b8" font-size="12.5">DomainGraph, guarded mutations,</text>
+    <text x="1594" y="1972" text-anchor="middle" fill="#94a3b8" font-size="12.5">ModelSession undo/redo, FM check v6,</text>
+    <text x="1594" y="1989" text-anchor="middle" fill="#94a3b8" font-size="12.5">story resolver, and What-If</text>
+  </g>
+  <g class="c4-edge" data-id="43k59z">
+    <path d="M 1166 320 C 1337 379, 1607 473, 1782 534" fill="none" stroke="#60a5fa" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-blue)"/>
+    <rect x="1516" y="405.5" width="248" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1640" y="423.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Calls typed contextBridge API</text>
+    <text x="1640" y="441.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">and receives PatchTransactions</text>
+  </g>
+  <g class="c4-edge" data-id="13xohr2">
+    <path d="M 1812 684 C 1792 699, 1771 716, 1753 732 C 1715 767, 1678 810, 1647 849" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1721.5" y="736.5" width="250" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1846.5" y="754.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Delegates MCP bridge, sensors,</text>
+    <text x="1846.5" y="772.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">and saved delivery</text>
+  </g>
+  <g class="c4-edge" data-id="giospb">
+    <path d="M 1791 626 C 1523 678, 1011 780, 998 795 C 930 878, 952 939, 998 1036 C 1025 1094, 1074 1143, 1124 1181" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="960.5" y="922.5" width="232" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1076.5" y="940.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Configures bridge endpoint &amp;</text>
+    <text x="1076.5" y="958.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">stdio mode</text>
+  </g>
+  <g class="c4-edge" data-id="5bhi1n">
+    <path d="M 1416 1034 C 1415 1035, 1413 1036, 1412 1036 C 1370 1058, 1344 1046, 1316 1084 C 1297 1111, 1288 1145, 1284 1177" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1285.5" y="1088.5" width="243" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1407" y="1106.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Hosts local MCP bridge server</text>
+    <text x="1407" y="1124.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">and request handler</text>
+  </g>
+  <g class="c4-edge" data-id="v8iiwv">
+    <path d="M 1344 1367 C 1351 1383, 1358 1399, 1362 1415 C 1370 1445, 1367 1478, 1361 1508" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1323" y="1419.5" width="255" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1450.5" y="1437.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Serves guarded operator toolset</text>
+    <text x="1450.5" y="1455.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">to agents</text>
+  </g>
+  <g class="c4-edge" data-id="ia8rrc">
+    <path d="M 1951 684 C 1951 734, 1951 795, 1951 846" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1932" y="745" width="229" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2046.5" y="763" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Runs Pi / ACP agent runtime</text>
+  </g>
+  <g class="c4-edge" data-id="lliitx">
+    <path d="M 1114 353 C 1220 440, 1387 574, 1537 684 C 1602 732, 1611 759, 1687 787 C 1719 799, 1732 782, 1764 795 C 1796 808, 1827 829, 1854 850" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1541" y="570" width="218" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1650" y="588" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Imports browser-safe agent</text>
+    <text x="1650" y="606" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">types</text>
+  </g>
+  <g class="c4-edge" data-id="1imqqlc">
+    <path d="M 2111 680 C 2128 695, 2142 712, 2153 732 C 2185 793, 2266 835, 2139 1036 C 2138 1037, 1992 1117, 1868 1185" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="2217.5" y="922" width="203" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2319" y="940" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Triggers background disk</text>
+    <text x="2319" y="958" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">sensors</text>
+  </g>
+  <g class="c4-edge" data-id="kxre4d">
+    <path d="M 846 302 C 741 336, 612 398, 548 504 C 470 632, 641 1026, 646 1036 C 672 1088, 675 1112, 727 1139 C 874 1217, 1312 1151, 1475 1187 C 1493 1191, 1511 1197, 1529 1203" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="506" y="736.5" width="225" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="618.5" y="754.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Imports browser-safe sensor</text>
+    <text x="618.5" y="772.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">types</text>
+  </g>
+  <g class="c4-edge" data-id="7ho2k4">
+    <path d="M 1524 1036 C 1511 1070, 1505 1107, 1521 1139 C 1528 1154, 1538 1168, 1549 1180" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1490" y="1088.5" width="232" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1606" y="1106.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Runs native sensors on saved</text>
+    <text x="1606" y="1124.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">workspace models</text>
+  </g>
+  <g class="c4-edge" data-id="1e5ozc2">
+    <path d="M 1796 1036 C 1779 1051, 1764 1067, 1751 1084 C 1732 1112, 1720 1146, 1712 1177" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1720.5" y="1088.5" width="247" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1844" y="1106.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Collects post-turn diagnostics</text>
+    <text x="1844" y="1124.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">and stage gates</text>
+  </g>
+  <g class="c4-edge" data-id="1joopv7">
+    <path d="M 702 684 C 663 803, 617 1014, 727 1139 C 779 1199, 1004 1166, 1080 1187 C 1092 1191, 1105 1195, 1118 1199" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="629" y="922.5" width="244" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="751" y="940.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Connects Pi via in-memory MCP</text>
+    <text x="751" y="958.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">transport</text>
+  </g>
+  <g class="c4-edge" data-id="1gn1b1w">
+    <path d="M 750 684 C 761 723, 781 764, 815 787 C 837 802, 1739 786, 1764 795 C 1797 807, 1829 828, 1857 850" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="799" y="736.5" width="211" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="904.5" y="754.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Runs Pi modeling provider</text>
+    <text x="904.5" y="772.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">against benchmarks</text>
+  </g>
+  <g class="c4-edge" data-id="itydi4">
+    <path d="M 727 684 C 729 721, 738 762, 767 787 C 784 802, 1144 782, 1162 795 C 1292 891, 1160 1030, 1279 1139 C 1345 1200, 1390 1160, 1475 1187 C 1493 1193, 1511 1199, 1529 1206" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1172.5" y="922.5" width="247" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1296" y="940.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Grades post-turn model &amp; stage</text>
+    <text x="1296" y="958.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">gates</text>
+  </g>
+  <g class="c4-edge" data-id="unu2eg">
+    <path d="M 2111 614 C 2224 636, 2369 686, 2443 795 C 2503 884, 2507 951, 2443 1036 C 2397 1097, 2345 1047, 2278 1084 C 2218 1118, 2198 1129, 2162 1187 C 2009 1433, 2174 1627, 1943 1801 C 1890 1841, 1824 1871, 1763 1893" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="2129" y="1253.5" width="240" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2249" y="1271.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Validates and prepares atomic</text>
+    <text x="2249" y="1289.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">PatchTransactions</text>
+  </g>
+  <g class="c4-edge" data-id="g8zgph">
+    <path d="M 846 270 C 680 285, 427 337, 296 504 C 117 733, 78 857, 144 1139 C 207 1409, 211 1517, 420 1698 C 568 1827, 1136 1896, 1424 1924" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="98.5" y="1088.5" width="242" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="219.5" y="1106.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Owns ModelSession undo/redo &amp;</text>
+    <text x="219.5" y="1124.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">dispatch</text>
+  </g>
+  <g class="c4-edge" data-id="1119n3s">
+    <path d="M 1359 1698 C 1374 1733, 1395 1771, 1420 1801 C 1432 1816, 1445 1830, 1460 1843" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1395" y="1750.5" width="210" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1500" y="1768.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Runs guarded mutators and</text>
+    <text x="1500" y="1786.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">prepares patches</text>
+  </g>
+  <g class="c4-edge" data-id="1o6i4fh">
+    <path d="M 1447 1332 C 1485 1353, 1522 1380, 1547 1415 C 1589 1476, 1583 1672, 1589 1746 C 1591 1776, 1593 1809, 1593 1839" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1567.5" y="1584.5" width="215" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1675" y="1602.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Prepares JSON patches and</text>
+    <text x="1675" y="1620.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">queries DomainGraph</text>
+  </g>
+  <g class="c4-edge" data-id="10strca">
+    <path d="M 1953 1036 C 1952 1069, 1951 1106, 1946 1139 C 1931 1243, 1952 1285, 1887 1367 C 1858 1404, 1819 1376, 1795 1415 C 1789 1426, 1787 1461, 1795 1470 C 1850 1541, 1936 1448, 1991 1518 C 2040 1581, 2030 1629, 1991 1698 C 1942 1785, 1848 1844, 1763 1882" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1758" y="1419.5" width="240" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1878" y="1437.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Projects story narrations and</text>
+    <text x="1878" y="1455.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">queries model</text>
+  </g>
+  <g class="c4-edge" data-id="19xhdtu">
+    <path d="M 1743 1367 C 1780 1453, 1821 1587, 1783 1698 C 1765 1751, 1729 1801, 1694 1842" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1764" y="1584.5" width="250" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1889" y="1602.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Runs buildFmCheckReport v6 and</text>
+    <text x="1889" y="1620.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">key-data ledger</text>
+  </g>
+  <g class="c4-edge" data-id="g1m5n8">
+    <path d="M 576 636 C 523 657, 467 688, 429 732 C 410 754, 416 766, 411 795 C 402 848, 415 985, 401 1036 C 382 1109, 341 1114, 323 1187 C 304 1265, 287 1296, 323 1367 C 528 1778, 1127 1894, 1424 1926" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="270.5" y="1253.5" width="255" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="398" y="1271.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Computes model diffs and static</text>
+    <text x="398" y="1289.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">assertions</text>
+  </g>
+  <g class="c4-edge" data-id="gioi3t">
+    <path d="M 1791 680 C 1786 681, 1781 683, 1776 684 C 1695 706, 1082 678, 1018 732 C 999 748, 1024 770, 1005 787 C 984 806, 963 777, 942 795 C 823 898, 848 982, 859 1139 C 866 1241, 876 1266, 891 1367 C 898 1413, 898 1425, 908 1470 C 911 1483, 914 1496, 918 1509" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="821.5" y="1088.5" width="232" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="937.5" y="1106.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Computes live delivery draft</text>
+    <text x="937.5" y="1124.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">previews</text>
+  </g>
+  <g class="c4-edge" data-id="1k1r9h0">
+    <path d="M 846 291 C 760 311, 654 345, 573 401 C 390 528, 337 585, 265 795 C 230 897, 223 938, 265 1036 C 284 1081, 396 1146, 421 1187 C 464 1259, 419 1304, 473 1367 C 570 1483, 645 1450, 780 1516" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="214.5" y="922.5" width="247" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="338" y="940.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Inspects live delivery preview</text>
+    <text x="338" y="958.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">snapshots</text>
+  </g>
+  <g class="c4-edge" data-id="5bhf5p">
+    <path d="M 1416 1035 C 1415 1035, 1413 1036, 1412 1036 C 1213 1122, 1083 1018, 948 1187 C 870 1286, 918 1345, 928 1470 C 929 1483, 930 1496, 932 1508" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="898.5" y="1253.5" width="252" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1024.5" y="1271.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Reads saved OpenAPI &amp; delivery</text>
+    <text x="1024.5" y="1289.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">topology</text>
+  </g>
+  <g class="c4-edge" data-id="dlgdxo">
+    <path d="M 1127 1347 C 1111 1354, 1095 1361, 1080 1367 C 1028 1389, 996 1370, 963 1415 C 944 1442, 937 1476, 936 1508" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="929" y="1419.5" width="232" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1045" y="1437.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Builds delivery topology and</text>
+    <text x="1045" y="1455.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">OpenAPI snapshots</text>
+  </g>
+  <g class="c4-edge" data-id="2kw43n">
+    <path d="M 1539 1347 C 1518 1354, 1496 1362, 1475 1367 C 1348 1403, 1298 1351, 1183 1415 C 1155 1431, 1160 1449, 1136 1470 C 1121 1485, 1104 1499, 1086 1513" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1166.5" y="1419.5" width="199" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1266" y="1437.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Inspects API projection</text>
+    <text x="1266" y="1455.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">diagnostics and network</text>
+  </g>
+  <g class="c4-edge" data-id="1jop07p">
+    <path d="M 576 642 C 533 663, 490 692, 464 732 C 415 808, 412 1056, 447 1139 C 467 1188, 742 1435, 781 1470 C 796 1484, 813 1498, 829 1512" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="448.5" y="1088" width="229" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="563" y="1106" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Verifies OpenAPI projection</text>
+    <text x="563" y="1124" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">quality</text>
+  </g>
+  <g class="c4-edge" data-id="1ww218r">
+    <path d="M 1042 1698 C 1083 1734, 1134 1773, 1185 1801 C 1260 1842, 1349 1874, 1424 1896" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="1166" y="1750.5" width="224" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1278" y="1768.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Builds DomainGraph and</text>
+    <text x="1278" y="1786.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">evaluates contract topology</text>
+  </g>
+  <g class="c4-edge" data-id="10b5jbu">
+    <path d="M 2111 596 C 2408 601, 3025 631, 3143 795 C 3293 1003, 3211 1153, 3071 1367 C 3031 1429, 2968 1481, 2909 1520" fill="none" stroke="#a78bfa" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-secondary)"/>
+    <rect x="3177.5" y="1088.5" width="252" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="3303.5" y="1106.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Hosts Pi agent and bridges ACP</text>
+    <text x="3303.5" y="1124.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">/ external MCP clients</text>
+  </g>
+  <g class="c4-edge" data-id="11kbdwf">
+    <path d="M 1447 1349 C 1468 1356, 1490 1363, 1511 1367 C 1645 1398, 2003 1356, 2126 1415 C 2156 1430, 2148 1454, 2177 1470 C 2298 1541, 2453 1575, 2570 1592" fill="none" stroke="#fbbf24" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-amber)"/>
+    <rect x="2152" y="1419.5" width="243" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2273.5" y="1437.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Serves stdio/socket MCP</text>
+    <text x="2273.5" y="1455.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">endpoints to IDE &amp; Pi clients</text>
+  </g>
+  <g class="c4-edge" data-id="1nq05ug">
+    <path d="M 2107 1036 C 2210 1096, 2329 1167, 2349 1187 C 2413 1253, 2391 1297, 2450 1367 C 2495 1421, 2553 1472, 2605 1512" fill="none" stroke="#a78bfa" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-secondary)"/>
+    <rect x="2405" y="1253.5" width="241" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2525.5" y="1271.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Streams modeling turns via Pi</text>
+    <text x="2525.5" y="1289.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">SDK / ACP</text>
+  </g>
+  <g class="c4-edge" data-id="1s8j8x2">
+    <path d="M 896 625 C 1007 645, 1160 670, 1295 684 C 1550 712, 2242 636, 2443 795 C 2558 886, 2671 1313, 2718 1509" fill="none" stroke="#a78bfa" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-secondary)"/>
+    <rect x="2600" y="1088.5" width="218" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2709" y="1106.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Evaluates modeling prompts</text>
+    <text x="2709" y="1124.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">against in-memory MCP</text>
+  </g>
+  <g class="c4-edge" data-id="1lovfji">
+    <path d="M 2111 600 C 2371 613, 2867 655, 2957 795 C 3032 911, 2981 1075, 2935 1178" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-slate)"/>
+    <rect x="2933" y="922.5" width="259" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="3062.5" y="940.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Emits opt-in OTLP turn and tool</text>
+    <text x="3062.5" y="958.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">traces</text>
+  </g>
+  <g class="c4-edge" data-id="ikdx4c">
+    <path d="M 2111 1035 C 2112 1035, 2114 1036, 2115 1036 C 2190 1067, 2222 1042, 2291 1084 C 2320 1102, 2313 1123, 2342 1139 C 2432 1190, 2469 1163, 2570 1187 C 2617 1199, 2667 1213, 2713 1226" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-slate)"/>
+    <rect x="2343" y="1088" width="228" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2457" y="1106" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Exports opt-in turn and MCP</text>
+    <text x="2457" y="1124" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">spans</text>
+  </g>
+  <g class="c4-edge" data-id="9pixua">
+    <path d="M 896 626 C 1007 646, 1160 671, 1295 684 C 1372 692, 2620 686, 2681 732 C 2794 818, 2700 918, 2778 1036 C 2796 1064, 2816 1057, 2833 1084 C 2850 1112, 2862 1146, 2869 1178" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-slate)"/>
+    <rect x="2744.5" y="922.5" width="233" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="2861" y="940.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Imports Langfuse traces into</text>
+    <text x="2861" y="958.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">regression suites</text>
+  </g>
+</svg>

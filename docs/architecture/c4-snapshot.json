@@ -1,0 +1,1736 @@
+{
+  "schemaVersion": 2,
+  "project": "evidence-framework",
+  "sourceDigests": {
+    "i18n.zh-CN.json": "06fe6f5f3be5d27587a4eeafb89e21749506461202cfd17d0f854940ba70f21e",
+    "likec4.config.json": "0681020a050bac415063f2dadd0b8eff59ab6e12acc922a53dc534c2fe8777f9",
+    "model-context.c4": "95df581b103df28e2abc8c353c20b4ac49749d84224274b5d26f5174707c3fcd",
+    "model-core-libs.c4": "d856a403a9c9d0932f0ed5d43f6922c4aca1d3b028ce57fd95e00c348623c1bd",
+    "model-desktop-libs.c4": "5abf90f14a9a365fa646772b026d175a49feedfc9bb140993ccd504fd80e8eb0",
+    "specification.c4": "85df2984dfa789b4aefd763aa85230e6c2998afc9efe5751bbaf66cd2f58208e",
+    "views.c4": "e3d9f351da1f57600b49dd85add8da346131cd01d2976e1b9890de3aa4f5bdf9"
+  },
+  "views": [
+    "agent-mcp",
+    "containers",
+    "core-pipeline",
+    "desktop-workbench",
+    "flow-desktop-mcp-write",
+    "flow-schema-to-acceptance",
+    "index"
+  ],
+  "viewEdgeLabels": [
+    "Atomically writes release/, acceptance/, and workflows",
+    "Authors fulfillment models visually or via CLI",
+    "Builds DomainGraph & runs FM check v6 + CEL oracle",
+    "Builds DomainGraph and evaluates contract topology",
+    "Builds delivery topology and OpenAPI snapshots",
+    "Calls buildDelivery / buildProjection",
+    "Calls delivery IPC ports",
+    "Calls guarded write tool over MCP socket/stdio",
+    "Calls renderDeliverables / projectAcceptanceTests",
+    "Calls story/What-If IPC ports",
+    "Calls typed contextBridge API and receives PatchTransactions",
+    "Collects post-turn diagnostics and stage gates",
+    "Compiles authored stories + derived 403/409/422 negative flows",
+    "Compiles/evaluates CEL derivations & example bindings",
+    "Compiles/evaluates CEL rules and lineage",
+    "Composes shared UI primitives",
+    "Computes SensorReport v6 & stage gates",
+    "Computes live delivery draft previews",
+    "Computes model diffs and static assertions",
+    "Configures bridge endpoint & stdio mode",
+    "Connects Pi via in-memory MCP transport",
+    "Consumes preload window.evidenceAPI types",
+    "Consumes projected routes, hypermedia, and OpenAPI",
+    "Delegates MCP bridge, sensors, and saved delivery",
+    "Derives time & calculation expressions",
+    "Discovers workspace & loads .evidence/model/",
+    "Discovers workspaces and writes derived files",
+    "Edits models, plays stories, reviews AI patch turns",
+    "Emits opt-in OTLP turn and tool traces",
+    "Evaluates modeling prompts against in-memory MCP",
+    "Evaluates step-time CEL example expectations",
+    "Executes compiled HTTP acceptance & fuzz suites",
+    "Executes compiled HTTP black-box test and fuzz runs",
+    "Executes domain mutator & guards on current mirror",
+    "Executes evidence test --target <url> or diff/fuzz",
+    "Exports OpenAPI 3.1 contracts and runs HTTP acceptance",
+    "Exports opt-in turn and MCP spans",
+    "Exports opt-in turn/MCP telemetry and imports traces",
+    "Grades post-turn model & stage gates",
+    "Highlights turn-affected nodes on canvas",
+    "Hosts Pi agent and bridges ACP / external MCP clients",
+    "Hosts local MCP bridge server and request handler",
+    "Implements Electron IPC channels",
+    "Implements typed MCP/delivery IPC contracts",
+    "Imports Langfuse traces into regression suites",
+    "Imports browser-safe agent types",
+    "Imports browser-safe sensor types",
+    "Inspects API projection diagnostics and network",
+    "Inspects and projects OpenAPI 3.1 contracts",
+    "Inspects live delivery preview snapshots",
+    "Inspects rule derivations for readOnly field origins",
+    "Invokes oasdiff 1.38.0 / Schemathesis when diffing or fuzzing",
+    "Invokes oasdiff 1.38.0 and Schemathesis CLI",
+    "Invokes oasdiff for breaking checks and Schemathesis for fuzzing",
+    "Invokes pinned oasdiff and Schemathesis binaries",
+    "Loads selection, overlays, and workspace models",
+    "Mounts AI modeling & patch review dock",
+    "Mounts API delivery hub",
+    "Mounts React Flow canvas screen",
+    "Mounts blueprint/text ingestion wizard",
+    "Mounts entity & rule inspector",
+    "Mounts key-data ledger",
+    "Mounts problems panel",
+    "Mounts story playback & What-If drawer",
+    "Owns ModelSession undo/redo & dispatch",
+    "Prepares JSON patches and queries DomainGraph",
+    "Produces validated FM v10 draft ASTs",
+    "Projects DomainGraph and story traces into lanes",
+    "Projects step navigation metadata",
+    "Projects story narrations and queries model",
+    "Pushes committed PatchTransaction over IPC",
+    "Queues debounced atomic write to disk",
+    "Re-exports progressive ingestion draft compiler",
+    "Reads .evidence/model and writes release/ & acceptance/ outputs",
+    "Reads FM AST, rule bindings, and value types",
+    "Reads acceptance suites and config defaults",
+    "Reads bilingual modeling guides and architecture docs",
+    "Reads entity kinds, context boundaries, and flows",
+    "Reads manifest, entities, relationships, rules, stories",
+    "Reads saved OpenAPI & delivery topology",
+    "Reads/watches .evidence/model and writes atomic files",
+    "Reads/writes .evidence/model and derived artifacts",
+    "Reads/writes .evidence/model/, config.json, and workflows",
+    "Renders assistant-ui thread",
+    "Renders chat surfaces",
+    "Renders controls and theme tokens",
+    "Renders delivery hub UI",
+    "Renders ingestion modal",
+    "Renders inspector forms",
+    "Renders ledger table controls",
+    "Renders problems panel UI",
+    "Renders review controls",
+    "Renders shell controls & tokens",
+    "Renders timeline and What-If cards",
+    "Replays transaction into ModelSession undo/redo stack",
+    "Requests approval & prepares PatchTransaction",
+    "Resolves field origins (derived/service-time/caller)",
+    "Resolves stories, step hashes, and drift",
+    "Returns HTTP status & JSON responses",
+    "Returns OpenAPI 3.1 + HAL/HAL-FORMS routes & topology",
+    "Returns files + SHA-256 model digest",
+    "Reuses routeNegativeCasesOf & route views",
+    "Runs FM check v6, compile, and lineage",
+    "Runs HTTP acceptance steps and Schemathesis fuzz traffic",
+    "Runs Pi / ACP agent runtime",
+    "Runs Pi modeling provider against benchmarks",
+    "Runs Pi modeling turns and serves MCP tools",
+    "Runs buildFmCheckReport v6 and key-data ledger",
+    "Runs bundled oasdiff for contract diffing",
+    "Runs check / story / export / test",
+    "Runs check, export --verify, diff, and fuzz gates",
+    "Runs check, story, export, test, fuzz, and diff",
+    "Runs diff, fuzz, test, and deliverable rendering",
+    "Runs guarded draft mutator & computes RFC 6902 patch",
+    "Runs guarded mutators and prepares patches",
+    "Runs native sensors on saved workspace models",
+    "Runs non-interactive verification in CI workflows",
+    "Sends HTTP requests, follows Location/HAL, checks drift",
+    "Serializes and parses .evidence/model trees",
+    "Serves guarded operator toolset to agents",
+    "Serves stdio/socket MCP endpoints to IDE & Pi clients",
+    "Shares DiagnosticIndex projections",
+    "Stores userData preferences, credentials, and cache",
+    "Streams modeling turns via Pi SDK / ACP",
+    "Submits apply_model_patch with base revision",
+    "Triggers background disk sensors",
+    "Triggers background native sensors on saved digest",
+    "Uses agent IPC types",
+    "Uses canvas IPC types",
+    "Uses inspector IPC ports",
+    "Uses workspace creation IPC ports",
+    "Validates ASTs, patches, and semantics",
+    "Validates FM documents and schemas",
+    "Validates FM v10 syntax & strict semantics",
+    "Validates and prepares atomic PatchTransactions",
+    "Validates documents and value schemas",
+    "Validates manifests and model files on load",
+    "Validates patch & bumps host revision",
+    "Validates suite manifests and HTTP value schemas",
+    "Verifies OpenAPI projection quality",
+    "Writes changed .evidence/model/*.json atomically"
+  ],
+  "svgDigests": {
+    "agent-mcp-en.svg": "4ffcacc542e5ff1ca7da3424bada6e4cd73324d150c670492d8d6d5e41c31c02",
+    "agent-mcp-zh.svg": "2bc748ac272e30e46bc8a335ed3166fa9eac1faf26f3673e61e31b74f04bbf52",
+    "containers-en.svg": "39f2755966005c988d66bfc6814234d69ff742a389d74b5194dfbb94bb00a7a5",
+    "containers-zh.svg": "13280e3f741f8d03812430eb9f0a4ae5b4d1a6adab24a1585bd1eb76c8ff2e50",
+    "core-pipeline-en.svg": "894404228fadb55ca674f34455ac963894511ef8da8d333c8b7d59f6b17aa7e2",
+    "core-pipeline-zh.svg": "ac211ae0d3c8673e56dbba668ef74bfecb7bc21e8868f5e3d8debc9e723cfe96",
+    "desktop-workbench-en.svg": "051e31d8a033173e0a28dee6ae8db72588588dfd5ef24f4813d7db09ac3d715e",
+    "desktop-workbench-zh.svg": "32569deb0d452f73b3be5ee744c8695ee68720c191e70cd0028c23d7e7cc9b02",
+    "flow-desktop-mcp-write-en.svg": "7fead98b83e0b2906cecccc26b89e421d099c5f83d8b01e5ee4e93aa02ccbc02",
+    "flow-desktop-mcp-write-zh.svg": "c88cc7dc03da632ca962a76c15b01c9d21514abf6e0122868299ace941a9af09",
+    "flow-schema-to-acceptance-en.svg": "eb9c6988f0d424aab46ba89dde961a16e0c5e54951b5a3cf1bbaad8cede09915",
+    "flow-schema-to-acceptance-zh.svg": "ecaaf7812391f5fc89313155a34513c22ca8889c3d90ee4e8ce8cac47db6998b",
+    "index-en.svg": "ae595b439eb05bf62de2e3a71e50f79ae29838acdeb8cbfcfe3b048d655e2e8e",
+    "index-zh.svg": "ad4a8e02e1ce71b5644a612ec4150eeba84995922f64628a317e62be1584ddf2"
+  },
+  "elements": {
+    "ci-maintainer": {
+      "id": "ci-maintainer",
+      "kind": "person",
+      "title": "CI / Repo Maintainer",
+      "tags": [],
+      "metadata": {}
+    },
+    "engineer": {
+      "id": "engineer",
+      "kind": "person",
+      "title": "Backend & QA Engineer",
+      "tags": [],
+      "metadata": {}
+    },
+    "evidence": {
+      "id": "evidence",
+      "kind": "system",
+      "title": "Evidence Framework",
+      "tags": [],
+      "metadata": {}
+    },
+    "evidence.cli": {
+      "id": "evidence.cli",
+      "kind": "container",
+      "title": "Evidence CLI",
+      "tags": [
+        "container",
+        "layer-app"
+      ],
+      "metadata": {
+        "nxProject": "cli",
+        "layer": "app",
+        "platform": "node",
+        "scope": "cli"
+      }
+    },
+    "evidence.desktop-host": {
+      "id": "evidence.desktop-host",
+      "kind": "container",
+      "title": "Desktop Main Host",
+      "tags": [
+        "container",
+        "layer-app"
+      ],
+      "metadata": {
+        "nxProject": "desktop",
+        "layer": "app",
+        "platform": "node",
+        "scope": "desktop"
+      }
+    },
+    "evidence.desktop-renderer": {
+      "id": "evidence.desktop-renderer",
+      "kind": "container",
+      "title": "Desktop Renderer UI",
+      "tags": [
+        "container",
+        "layer-app"
+      ],
+      "metadata": {
+        "nxProject": "desktop",
+        "layer": "app",
+        "platform": "node",
+        "scope": "desktop"
+      }
+    },
+    "evidence.docs-site": {
+      "id": "evidence.docs-site",
+      "kind": "container",
+      "title": "Bilingual Docs Site",
+      "tags": [
+        "container"
+      ],
+      "metadata": {
+        "nxProject": "docs",
+        "platform": "browser",
+        "scope": "docs"
+      }
+    },
+    "evidence.eval-harness": {
+      "id": "evidence.eval-harness",
+      "kind": "container",
+      "title": "Agent Evaluation Harness",
+      "tags": [
+        "container",
+        "layer-orchestration"
+      ],
+      "metadata": {
+        "nxProject": "evidence-evals",
+        "layer": "orchestration",
+        "platform": "node",
+        "scope": "evals"
+      }
+    },
+    "evidence.libs": {
+      "id": "evidence.libs",
+      "kind": "subsystem",
+      "title": "Workspace Libraries (25 Packages)",
+      "tags": [
+        "internal-libs"
+      ],
+      "metadata": {}
+    },
+    "evidence.libs.desktop-contracts": {
+      "id": "evidence.libs.desktop-contracts",
+      "kind": "component",
+      "title": "desktop-contracts",
+      "tags": [
+        "browser-safe",
+        "layer-contract"
+      ],
+      "metadata": {
+        "nxProject": "desktop-contracts",
+        "layer": "contract",
+        "platform": "node",
+        "scope": "desktop",
+        "surface": "browser-safe"
+      }
+    },
+    "evidence.libs.desktop-feature-agent": {
+      "id": "evidence.libs.desktop-feature-agent",
+      "kind": "component",
+      "title": "desktop-feature-agent",
+      "tags": [
+        "layer-feature"
+      ],
+      "metadata": {
+        "nxProject": "desktop-feature-agent",
+        "layer": "feature",
+        "platform": "browser",
+        "scope": "desktop"
+      }
+    },
+    "evidence.libs.desktop-feature-canvas": {
+      "id": "evidence.libs.desktop-feature-canvas",
+      "kind": "component",
+      "title": "desktop-feature-canvas",
+      "tags": [
+        "layer-feature"
+      ],
+      "metadata": {
+        "nxProject": "desktop-feature-canvas",
+        "layer": "feature",
+        "platform": "browser",
+        "scope": "desktop"
+      }
+    },
+    "evidence.libs.desktop-feature-delivery": {
+      "id": "evidence.libs.desktop-feature-delivery",
+      "kind": "component",
+      "title": "desktop-feature-delivery",
+      "tags": [
+        "layer-feature"
+      ],
+      "metadata": {
+        "nxProject": "desktop-feature-delivery",
+        "layer": "feature",
+        "platform": "browser",
+        "scope": "desktop"
+      }
+    },
+    "evidence.libs.desktop-feature-diagnostics": {
+      "id": "evidence.libs.desktop-feature-diagnostics",
+      "kind": "component",
+      "title": "desktop-feature-diagnostics",
+      "tags": [
+        "layer-feature"
+      ],
+      "metadata": {
+        "nxProject": "desktop-feature-diagnostics",
+        "layer": "feature",
+        "platform": "browser",
+        "scope": "desktop"
+      }
+    },
+    "evidence.libs.desktop-feature-ingestion": {
+      "id": "evidence.libs.desktop-feature-ingestion",
+      "kind": "component",
+      "title": "desktop-feature-ingestion",
+      "tags": [
+        "layer-feature"
+      ],
+      "metadata": {
+        "nxProject": "desktop-feature-ingestion",
+        "layer": "feature",
+        "platform": "browser",
+        "scope": "desktop"
+      }
+    },
+    "evidence.libs.desktop-feature-inspector": {
+      "id": "evidence.libs.desktop-feature-inspector",
+      "kind": "component",
+      "title": "desktop-feature-inspector",
+      "tags": [
+        "layer-feature"
+      ],
+      "metadata": {
+        "nxProject": "desktop-feature-inspector",
+        "layer": "feature",
+        "platform": "browser",
+        "scope": "desktop"
+      }
+    },
+    "evidence.libs.desktop-feature-ledger": {
+      "id": "evidence.libs.desktop-feature-ledger",
+      "kind": "component",
+      "title": "desktop-feature-ledger",
+      "tags": [
+        "layer-feature"
+      ],
+      "metadata": {
+        "nxProject": "desktop-feature-ledger",
+        "layer": "feature",
+        "platform": "browser",
+        "scope": "desktop"
+      }
+    },
+    "evidence.libs.desktop-feature-story": {
+      "id": "evidence.libs.desktop-feature-story",
+      "kind": "component",
+      "title": "desktop-feature-story",
+      "tags": [
+        "layer-feature"
+      ],
+      "metadata": {
+        "nxProject": "desktop-feature-story",
+        "layer": "feature",
+        "platform": "browser",
+        "scope": "desktop"
+      }
+    },
+    "evidence.libs.desktop-services": {
+      "id": "evidence.libs.desktop-services",
+      "kind": "component",
+      "title": "desktop-services",
+      "tags": [
+        "layer-service"
+      ],
+      "metadata": {
+        "nxProject": "desktop-services",
+        "layer": "service",
+        "platform": "node",
+        "scope": "desktop"
+      }
+    },
+    "evidence.libs.desktop-testing": {
+      "id": "evidence.libs.desktop-testing",
+      "kind": "component",
+      "title": "desktop-testing",
+      "tags": [
+        "layer-testing",
+        "test-only"
+      ],
+      "metadata": {
+        "nxProject": "desktop-testing",
+        "layer": "testing",
+        "platform": "browser",
+        "scope": "desktop"
+      }
+    },
+    "evidence.libs.desktop-ui-chat": {
+      "id": "evidence.libs.desktop-ui-chat",
+      "kind": "component",
+      "title": "desktop-ui-chat",
+      "tags": [
+        "layer-ui"
+      ],
+      "metadata": {
+        "nxProject": "desktop-ui-chat",
+        "layer": "ui",
+        "platform": "browser",
+        "scope": "desktop"
+      }
+    },
+    "evidence.libs.desktop-ui-kit": {
+      "id": "evidence.libs.desktop-ui-kit",
+      "kind": "component",
+      "title": "desktop-ui-kit",
+      "tags": [
+        "layer-ui"
+      ],
+      "metadata": {
+        "nxProject": "desktop-ui-kit",
+        "layer": "ui",
+        "platform": "browser",
+        "scope": "desktop"
+      }
+    },
+    "evidence.libs.evidence-acceptance": {
+      "id": "evidence.libs.evidence-acceptance",
+      "kind": "component",
+      "title": "evidence-acceptance",
+      "tags": [
+        "browser-safe",
+        "layer-orchestration"
+      ],
+      "metadata": {
+        "nxProject": "evidence-acceptance",
+        "layer": "orchestration",
+        "platform": "node",
+        "scope": "acceptance",
+        "surface": "browser-safe"
+      }
+    },
+    "evidence.libs.evidence-agent": {
+      "id": "evidence.libs.evidence-agent",
+      "kind": "component",
+      "title": "evidence-agent",
+      "tags": [
+        "browser-safe",
+        "layer-orchestration"
+      ],
+      "metadata": {
+        "nxProject": "evidence-agent",
+        "layer": "orchestration",
+        "platform": "node",
+        "scope": "agent",
+        "surface": "browser-safe"
+      }
+    },
+    "evidence.libs.evidence-agent-sensors": {
+      "id": "evidence.libs.evidence-agent-sensors",
+      "kind": "component",
+      "title": "evidence-agent-sensors",
+      "tags": [
+        "browser-safe",
+        "layer-orchestration"
+      ],
+      "metadata": {
+        "nxProject": "evidence-agent-sensors",
+        "layer": "orchestration",
+        "platform": "node",
+        "scope": "agent",
+        "surface": "browser-safe"
+      }
+    },
+    "evidence.libs.evidence-api": {
+      "id": "evidence.libs.evidence-api",
+      "kind": "component",
+      "title": "evidence-api",
+      "tags": [
+        "browser-safe",
+        "layer-projection"
+      ],
+      "metadata": {
+        "nxProject": "evidence-api",
+        "layer": "projection",
+        "platform": "node",
+        "scope": "api",
+        "surface": "browser-safe"
+      }
+    },
+    "evidence.libs.evidence-canvas-interaction": {
+      "id": "evidence.libs.evidence-canvas-interaction",
+      "kind": "component",
+      "title": "evidence-canvas-interaction",
+      "tags": [
+        "layer-domain"
+      ],
+      "metadata": {
+        "nxProject": "evidence-canvas-interaction",
+        "layer": "domain",
+        "platform": "universal",
+        "scope": "model"
+      }
+    },
+    "evidence.libs.evidence-cel": {
+      "id": "evidence.libs.evidence-cel",
+      "kind": "component",
+      "title": "evidence-cel",
+      "tags": [
+        "layer-domain"
+      ],
+      "metadata": {
+        "nxProject": "evidence-cel",
+        "layer": "domain",
+        "platform": "universal",
+        "scope": "model"
+      }
+    },
+    "evidence.libs.evidence-ingestion": {
+      "id": "evidence.libs.evidence-ingestion",
+      "kind": "component",
+      "title": "evidence-ingestion",
+      "tags": [
+        "layer-domain"
+      ],
+      "metadata": {
+        "nxProject": "evidence-ingestion",
+        "layer": "domain",
+        "platform": "universal",
+        "scope": "model"
+      }
+    },
+    "evidence.libs.evidence-mcp": {
+      "id": "evidence.libs.evidence-mcp",
+      "kind": "component",
+      "title": "evidence-mcp",
+      "tags": [
+        "layer-orchestration"
+      ],
+      "metadata": {
+        "nxProject": "evidence-mcp",
+        "layer": "orchestration",
+        "platform": "node",
+        "scope": "mcp"
+      }
+    },
+    "evidence.libs.evidence-model-core": {
+      "id": "evidence.libs.evidence-model-core",
+      "kind": "component",
+      "title": "evidence-model-core",
+      "tags": [
+        "layer-domain"
+      ],
+      "metadata": {
+        "nxProject": "evidence-model-core",
+        "layer": "domain",
+        "platform": "universal",
+        "scope": "model"
+      }
+    },
+    "evidence.libs.evidence-model-io": {
+      "id": "evidence.libs.evidence-model-io",
+      "kind": "component",
+      "title": "evidence-model-io",
+      "tags": [
+        "layer-io"
+      ],
+      "metadata": {
+        "nxProject": "evidence-model-io",
+        "layer": "io",
+        "platform": "node",
+        "scope": "model"
+      }
+    },
+    "evidence.libs.evidence-schema": {
+      "id": "evidence.libs.evidence-schema",
+      "kind": "component",
+      "title": "evidence-schema",
+      "tags": [
+        "layer-schema"
+      ],
+      "metadata": {
+        "nxProject": "evidence-schema",
+        "layer": "schema",
+        "platform": "universal",
+        "scope": "shared"
+      }
+    },
+    "evidence.libs.evidence-tools": {
+      "id": "evidence.libs.evidence-tools",
+      "kind": "component",
+      "title": "evidence-tools",
+      "tags": [
+        "layer-domain"
+      ],
+      "metadata": {
+        "nxProject": "evidence-tools",
+        "layer": "domain",
+        "platform": "universal",
+        "scope": "model"
+      }
+    },
+    "evidence.workspace-storage": {
+      "id": "evidence.workspace-storage",
+      "kind": "storage",
+      "title": "Local Workspace Cache & Runtime",
+      "tags": [
+        "storage"
+      ],
+      "metadata": {}
+    },
+    "external-tooling": {
+      "id": "external-tooling",
+      "kind": "externalSystem",
+      "title": "oasdiff & Schemathesis",
+      "tags": [
+        "external"
+      ],
+      "metadata": {}
+    },
+    "llm-providers": {
+      "id": "llm-providers",
+      "kind": "externalSystem",
+      "title": "LLM & ACP Agent Runtimes",
+      "tags": [
+        "external"
+      ],
+      "metadata": {}
+    },
+    "modeler": {
+      "id": "modeler",
+      "kind": "person",
+      "title": "Domain Modeler & Architect",
+      "tags": [],
+      "metadata": {}
+    },
+    "target-service": {
+      "id": "target-service",
+      "kind": "externalSystem",
+      "title": "Target HTTP Service (SUT)",
+      "tags": [
+        "external"
+      ],
+      "metadata": {}
+    },
+    "telemetry-backend": {
+      "id": "telemetry-backend",
+      "kind": "externalSystem",
+      "title": "OTLP / Langfuse Backend",
+      "tags": [
+        "external"
+      ],
+      "metadata": {}
+    },
+    "workspace-fs": {
+      "id": "workspace-fs",
+      "kind": "externalSystem",
+      "title": "Business Workspace (.evidence/)",
+      "tags": [
+        "external"
+      ],
+      "metadata": {}
+    }
+  },
+  "relations": [
+    {
+      "source": "ci-maintainer",
+      "target": "evidence.cli",
+      "kind": null,
+      "title": "Runs non-interactive verification in CI workflows"
+    },
+    {
+      "source": "ci-maintainer",
+      "target": "evidence",
+      "kind": null,
+      "title": "Runs check, export --verify, diff, and fuzz gates"
+    },
+    {
+      "source": "engineer",
+      "target": "evidence.cli",
+      "kind": null,
+      "title": "Runs check, story, export, test, fuzz, and diff"
+    },
+    {
+      "source": "engineer",
+      "target": "evidence",
+      "kind": null,
+      "title": "Exports OpenAPI 3.1 contracts and runs HTTP acceptance"
+    },
+    {
+      "source": "evidence.cli",
+      "target": "evidence.libs.evidence-acceptance",
+      "kind": "inproc",
+      "title": "Runs diff, fuzz, test, and deliverable rendering"
+    },
+    {
+      "source": "evidence.cli",
+      "target": "evidence.libs.evidence-agent",
+      "kind": "inproc",
+      "title": "Projects offline business stories"
+    },
+    {
+      "source": "evidence.cli",
+      "target": "evidence.libs.evidence-api",
+      "kind": "inproc",
+      "title": "Inspects and projects OpenAPI 3.1 contracts"
+    },
+    {
+      "source": "evidence.cli",
+      "target": "evidence.libs.evidence-model-core",
+      "kind": "inproc",
+      "title": "Runs FM check v6, compile, and lineage"
+    },
+    {
+      "source": "evidence.cli",
+      "target": "evidence.libs.evidence-model-io",
+      "kind": "inproc",
+      "title": "Discovers workspaces and writes derived files"
+    },
+    {
+      "source": "evidence.cli",
+      "target": "evidence.libs.evidence-schema",
+      "kind": "inproc",
+      "title": "Validates FM documents and schemas"
+    },
+    {
+      "source": "evidence.cli",
+      "target": "external-tooling",
+      "kind": "subprocess",
+      "title": "Invokes pinned oasdiff and Schemathesis binaries"
+    },
+    {
+      "source": "evidence.cli",
+      "target": "target-service",
+      "kind": "http",
+      "title": "Executes compiled HTTP black-box test and fuzz runs"
+    },
+    {
+      "source": "evidence.cli",
+      "target": "workspace-fs",
+      "kind": "fs",
+      "title": "Reads .evidence/model and writes release/ & acceptance/ outputs"
+    },
+    {
+      "source": "evidence.desktop-host",
+      "target": "evidence.libs.desktop-contracts",
+      "kind": "inproc",
+      "title": "Implements Electron IPC channels"
+    },
+    {
+      "source": "evidence.desktop-host",
+      "target": "evidence.libs.desktop-services",
+      "kind": "inproc",
+      "title": "Delegates MCP bridge, sensors, and saved delivery"
+    },
+    {
+      "source": "evidence.desktop-host",
+      "target": "evidence.libs.desktop-testing",
+      "kind": "testdep",
+      "title": "Main-process test fixtures"
+    },
+    {
+      "source": "evidence.desktop-host",
+      "target": "evidence.libs.evidence-acceptance",
+      "kind": "inproc",
+      "title": "Runs acceptance artifact generation & diff"
+    },
+    {
+      "source": "evidence.desktop-host",
+      "target": "evidence.libs.evidence-agent-sensors",
+      "kind": "inproc",
+      "title": "Triggers background disk sensors"
+    },
+    {
+      "source": "evidence.desktop-host",
+      "target": "evidence.libs.evidence-agent",
+      "kind": "inproc",
+      "title": "Runs Pi / ACP agent runtime"
+    },
+    {
+      "source": "evidence.desktop-host",
+      "target": "evidence.libs.evidence-api",
+      "kind": "inproc",
+      "title": "Computes live delivery draft previews"
+    },
+    {
+      "source": "evidence.desktop-host",
+      "target": "evidence.libs.evidence-mcp",
+      "kind": "inproc",
+      "title": "Configures bridge endpoint & stdio mode"
+    },
+    {
+      "source": "evidence.desktop-host",
+      "target": "evidence.libs.evidence-model-core",
+      "kind": "inproc",
+      "title": "Validates and prepares atomic PatchTransactions"
+    },
+    {
+      "source": "evidence.desktop-host",
+      "target": "evidence.libs.evidence-model-io",
+      "kind": "inproc",
+      "title": "Manages ProjectStore, chokidar watcher, and atomic writes"
+    },
+    {
+      "source": "evidence.desktop-host",
+      "target": "evidence.libs.evidence-schema",
+      "kind": "inproc",
+      "title": "Validates persisted FM documents"
+    },
+    {
+      "source": "evidence.desktop-host",
+      "target": "evidence.workspace-storage",
+      "kind": "fs",
+      "title": "Stores userData preferences, credentials, and cache"
+    },
+    {
+      "source": "evidence.desktop-host",
+      "target": "external-tooling",
+      "kind": "subprocess",
+      "title": "Runs bundled oasdiff for contract diffing"
+    },
+    {
+      "source": "evidence.desktop-host",
+      "target": "llm-providers",
+      "kind": "llm",
+      "title": "Hosts Pi agent and bridges ACP / external MCP clients"
+    },
+    {
+      "source": "evidence.desktop-host",
+      "target": "telemetry-backend",
+      "kind": "otlp",
+      "title": "Emits opt-in OTLP turn and tool traces"
+    },
+    {
+      "source": "evidence.desktop-host",
+      "target": "workspace-fs",
+      "kind": "fs",
+      "title": "Reads/watches .evidence/model and writes atomic files"
+    },
+    {
+      "source": "evidence.desktop-renderer",
+      "target": "evidence.desktop-host",
+      "kind": "ipc",
+      "title": "Calls typed contextBridge API and receives PatchTransactions"
+    },
+    {
+      "source": "evidence.desktop-renderer",
+      "target": "evidence.libs.desktop-contracts",
+      "kind": "inproc",
+      "title": "Consumes preload window.evidenceAPI types"
+    },
+    {
+      "source": "evidence.desktop-renderer",
+      "target": "evidence.libs.desktop-feature-agent",
+      "kind": "inproc",
+      "title": "Mounts AI modeling & patch review dock"
+    },
+    {
+      "source": "evidence.desktop-renderer",
+      "target": "evidence.libs.desktop-feature-canvas",
+      "kind": "inproc",
+      "title": "Mounts React Flow canvas screen"
+    },
+    {
+      "source": "evidence.desktop-renderer",
+      "target": "evidence.libs.desktop-feature-delivery",
+      "kind": "inproc",
+      "title": "Mounts API delivery hub"
+    },
+    {
+      "source": "evidence.desktop-renderer",
+      "target": "evidence.libs.desktop-feature-diagnostics",
+      "kind": "inproc",
+      "title": "Mounts problems panel"
+    },
+    {
+      "source": "evidence.desktop-renderer",
+      "target": "evidence.libs.desktop-feature-ingestion",
+      "kind": "inproc",
+      "title": "Mounts blueprint/text ingestion wizard"
+    },
+    {
+      "source": "evidence.desktop-renderer",
+      "target": "evidence.libs.desktop-feature-inspector",
+      "kind": "inproc",
+      "title": "Mounts entity & rule inspector"
+    },
+    {
+      "source": "evidence.desktop-renderer",
+      "target": "evidence.libs.desktop-feature-ledger",
+      "kind": "inproc",
+      "title": "Mounts key-data ledger"
+    },
+    {
+      "source": "evidence.desktop-renderer",
+      "target": "evidence.libs.desktop-feature-story",
+      "kind": "inproc",
+      "title": "Mounts story playback & What-If drawer"
+    },
+    {
+      "source": "evidence.desktop-renderer",
+      "target": "evidence.libs.desktop-testing",
+      "kind": "testdep",
+      "title": "Renderer integration test harness"
+    },
+    {
+      "source": "evidence.desktop-renderer",
+      "target": "evidence.libs.desktop-ui-chat",
+      "kind": "inproc",
+      "title": "Renders chat surfaces"
+    },
+    {
+      "source": "evidence.desktop-renderer",
+      "target": "evidence.libs.desktop-ui-kit",
+      "kind": "inproc",
+      "title": "Renders shell controls & tokens"
+    },
+    {
+      "source": "evidence.desktop-renderer",
+      "target": "evidence.libs.evidence-agent-sensors",
+      "kind": "inproc",
+      "title": "Imports browser-safe sensor types"
+    },
+    {
+      "source": "evidence.desktop-renderer",
+      "target": "evidence.libs.evidence-agent",
+      "kind": "inproc",
+      "title": "Imports browser-safe agent types"
+    },
+    {
+      "source": "evidence.desktop-renderer",
+      "target": "evidence.libs.evidence-api",
+      "kind": "inproc",
+      "title": "Inspects live delivery preview snapshots"
+    },
+    {
+      "source": "evidence.desktop-renderer",
+      "target": "evidence.libs.evidence-canvas-interaction",
+      "kind": "inproc",
+      "title": "Computes layout & edge routing"
+    },
+    {
+      "source": "evidence.desktop-renderer",
+      "target": "evidence.libs.evidence-model-core",
+      "kind": "inproc",
+      "title": "Owns ModelSession undo/redo & dispatch"
+    },
+    {
+      "source": "evidence.desktop-renderer",
+      "target": "evidence.libs.evidence-schema",
+      "kind": "inproc",
+      "title": "Validates editor ASTs"
+    },
+    {
+      "source": "evidence.eval-harness",
+      "target": "evidence.libs.evidence-agent-sensors",
+      "kind": "inproc",
+      "title": "Grades post-turn model & stage gates"
+    },
+    {
+      "source": "evidence.eval-harness",
+      "target": "evidence.libs.evidence-agent",
+      "kind": "inproc",
+      "title": "Runs Pi modeling provider against benchmarks"
+    },
+    {
+      "source": "evidence.eval-harness",
+      "target": "evidence.libs.evidence-api",
+      "kind": "inproc",
+      "title": "Verifies OpenAPI projection quality"
+    },
+    {
+      "source": "evidence.eval-harness",
+      "target": "evidence.libs.evidence-mcp",
+      "kind": "inproc",
+      "title": "Connects Pi via in-memory MCP transport"
+    },
+    {
+      "source": "evidence.eval-harness",
+      "target": "evidence.libs.evidence-model-core",
+      "kind": "inproc",
+      "title": "Computes model diffs and static assertions"
+    },
+    {
+      "source": "evidence.eval-harness",
+      "target": "evidence.libs.evidence-model-io",
+      "kind": "inproc",
+      "title": "Loads example benchmark fixtures"
+    },
+    {
+      "source": "evidence.eval-harness",
+      "target": "evidence.libs.evidence-schema",
+      "kind": "inproc",
+      "title": "Validates schema compliance in graders"
+    },
+    {
+      "source": "evidence.eval-harness",
+      "target": "llm-providers",
+      "kind": "llm",
+      "title": "Evaluates modeling prompts against in-memory MCP"
+    },
+    {
+      "source": "evidence.eval-harness",
+      "target": "telemetry-backend",
+      "kind": "otlp",
+      "title": "Imports Langfuse traces into regression suites"
+    },
+    {
+      "source": "evidence.libs.desktop-contracts",
+      "target": "evidence.libs.evidence-acceptance",
+      "kind": "inproc",
+      "title": "Shares acceptance gate & diff DTO types"
+    },
+    {
+      "source": "evidence.libs.desktop-contracts",
+      "target": "evidence.libs.evidence-agent-sensors",
+      "kind": "inproc",
+      "title": "Shares SensorReport & stage-gate DTOs"
+    },
+    {
+      "source": "evidence.libs.desktop-contracts",
+      "target": "evidence.libs.evidence-agent",
+      "kind": "inproc",
+      "title": "Shares ACP/Pi turn event & config DTOs"
+    },
+    {
+      "source": "evidence.libs.desktop-contracts",
+      "target": "evidence.libs.evidence-api",
+      "kind": "inproc",
+      "title": "Shares delivery preview & OpenAPI DTOs"
+    },
+    {
+      "source": "evidence.libs.desktop-contracts",
+      "target": "evidence.libs.evidence-model-core",
+      "kind": "inproc",
+      "title": "Shares PatchTransaction & FM check DTOs"
+    },
+    {
+      "source": "evidence.libs.desktop-contracts",
+      "target": "evidence.libs.evidence-schema",
+      "kind": "inproc",
+      "title": "Shares DomainModelDocument & diagnostics DTOs"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-agent",
+      "target": "evidence.libs.desktop-contracts",
+      "kind": "inproc",
+      "title": "Uses agent IPC types"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-agent",
+      "target": "evidence.libs.desktop-feature-canvas",
+      "kind": "inproc",
+      "title": "Highlights turn-affected nodes on canvas"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-agent",
+      "target": "evidence.libs.desktop-testing",
+      "kind": "testdep",
+      "title": "Vitest fixtures"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-agent",
+      "target": "evidence.libs.desktop-ui-chat",
+      "kind": "inproc",
+      "title": "Renders assistant-ui thread"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-agent",
+      "target": "evidence.libs.desktop-ui-kit",
+      "kind": "inproc",
+      "title": "Renders review controls"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-agent",
+      "target": "evidence.libs.evidence-model-core",
+      "kind": "inproc",
+      "title": "Applies/reverts ModelSession patch turns"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-agent",
+      "target": "evidence.libs.evidence-schema",
+      "kind": "inproc",
+      "title": "Displays entity metadata"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-canvas",
+      "target": "evidence.libs.desktop-contracts",
+      "kind": "inproc",
+      "title": "Uses canvas IPC types"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-canvas",
+      "target": "evidence.libs.desktop-testing",
+      "kind": "testdep",
+      "title": "Vitest fixtures"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-canvas",
+      "target": "evidence.libs.desktop-ui-kit",
+      "kind": "inproc",
+      "title": "Renders controls and theme tokens"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-canvas",
+      "target": "evidence.libs.evidence-agent-sensors",
+      "kind": "inproc",
+      "title": "Reads browser-safe SensorIssue overlays"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-canvas",
+      "target": "evidence.libs.evidence-canvas-interaction",
+      "kind": "inproc",
+      "title": "Computes swimlane layout and edge paths"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-canvas",
+      "target": "evidence.libs.evidence-model-core",
+      "kind": "inproc",
+      "title": "Queries DomainGraph and dispatches commands"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-canvas",
+      "target": "evidence.libs.evidence-schema",
+      "kind": "inproc",
+      "title": "Reads AST entities and relationships"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-delivery",
+      "target": "evidence.libs.desktop-contracts",
+      "kind": "inproc",
+      "title": "Calls delivery IPC ports"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-delivery",
+      "target": "evidence.libs.desktop-testing",
+      "kind": "testdep",
+      "title": "Vitest fixtures"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-delivery",
+      "target": "evidence.libs.desktop-ui-kit",
+      "kind": "inproc",
+      "title": "Renders delivery hub UI"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-delivery",
+      "target": "evidence.libs.evidence-api",
+      "kind": "inproc",
+      "title": "Renders route projections and contract diffs"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-delivery",
+      "target": "evidence.libs.evidence-model-core",
+      "kind": "inproc",
+      "title": "Reads context scopes and story traces"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-delivery",
+      "target": "evidence.libs.evidence-schema",
+      "kind": "inproc",
+      "title": "Inspects entity and attribute schemas"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-diagnostics",
+      "target": "evidence.libs.desktop-testing",
+      "kind": "testdep",
+      "title": "Vitest fixtures"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-diagnostics",
+      "target": "evidence.libs.desktop-ui-kit",
+      "kind": "inproc",
+      "title": "Renders problems panel UI"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-diagnostics",
+      "target": "evidence.libs.evidence-agent-sensors",
+      "kind": "inproc",
+      "title": "Consumes browser-safe SensorIssue reports"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-diagnostics",
+      "target": "evidence.libs.evidence-model-core",
+      "kind": "inproc",
+      "title": "Links issues to model entities"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-ingestion",
+      "target": "evidence.libs.desktop-contracts",
+      "kind": "inproc",
+      "title": "Uses workspace creation IPC ports"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-ingestion",
+      "target": "evidence.libs.desktop-testing",
+      "kind": "testdep",
+      "title": "Vitest fixtures"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-ingestion",
+      "target": "evidence.libs.desktop-ui-kit",
+      "kind": "inproc",
+      "title": "Renders ingestion modal"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-inspector",
+      "target": "evidence.libs.desktop-contracts",
+      "kind": "inproc",
+      "title": "Uses inspector IPC ports"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-inspector",
+      "target": "evidence.libs.desktop-feature-delivery",
+      "kind": "inproc",
+      "title": "Reuses routeNegativeCasesOf & route views"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-inspector",
+      "target": "evidence.libs.desktop-testing",
+      "kind": "testdep",
+      "title": "Vitest fixtures"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-inspector",
+      "target": "evidence.libs.desktop-ui-kit",
+      "kind": "inproc",
+      "title": "Renders inspector forms"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-inspector",
+      "target": "evidence.libs.evidence-api",
+      "kind": "inproc",
+      "title": "Inspects field origins and projected routes"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-inspector",
+      "target": "evidence.libs.evidence-cel",
+      "kind": "inproc",
+      "title": "Validates CEL expressions inline"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-inspector",
+      "target": "evidence.libs.evidence-model-core",
+      "kind": "inproc",
+      "title": "Dispatches typed operator mutations"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-inspector",
+      "target": "evidence.libs.evidence-schema",
+      "kind": "inproc",
+      "title": "Validates entity/attribute constraints"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-ledger",
+      "target": "evidence.libs.desktop-feature-canvas",
+      "kind": "inproc",
+      "title": "Shares DiagnosticIndex projections"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-ledger",
+      "target": "evidence.libs.desktop-testing",
+      "kind": "testdep",
+      "title": "Vitest fixtures"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-ledger",
+      "target": "evidence.libs.desktop-ui-kit",
+      "kind": "inproc",
+      "title": "Renders ledger table controls"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-ledger",
+      "target": "evidence.libs.evidence-schema",
+      "kind": "inproc",
+      "title": "Reads attribute metadata"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-story",
+      "target": "evidence.libs.desktop-contracts",
+      "kind": "inproc",
+      "title": "Calls story/What-If IPC ports"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-story",
+      "target": "evidence.libs.desktop-testing",
+      "kind": "testdep",
+      "title": "Vitest fixtures"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-story",
+      "target": "evidence.libs.desktop-ui-kit",
+      "kind": "inproc",
+      "title": "Renders timeline and What-If cards"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-story",
+      "target": "evidence.libs.evidence-agent",
+      "kind": "inproc",
+      "title": "Uses browser-safe story projection helpers"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-story",
+      "target": "evidence.libs.evidence-cel",
+      "kind": "inproc",
+      "title": "Displays CEL example outputs"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-story",
+      "target": "evidence.libs.evidence-model-core",
+      "kind": "inproc",
+      "title": "Resolves story traces and What-If triggers"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-story",
+      "target": "evidence.libs.evidence-schema",
+      "kind": "inproc",
+      "title": "Reads story ASTs"
+    },
+    {
+      "source": "evidence.libs.desktop-services",
+      "target": "evidence.libs.desktop-contracts",
+      "kind": "inproc",
+      "title": "Implements typed MCP/delivery IPC contracts"
+    },
+    {
+      "source": "evidence.libs.desktop-services",
+      "target": "evidence.libs.evidence-acceptance",
+      "kind": "inproc",
+      "title": "Computes saved contract diff & verification"
+    },
+    {
+      "source": "evidence.libs.desktop-services",
+      "target": "evidence.libs.evidence-agent-sensors",
+      "kind": "inproc",
+      "title": "Runs native sensors on saved workspace models"
+    },
+    {
+      "source": "evidence.libs.desktop-services",
+      "target": "evidence.libs.evidence-api",
+      "kind": "inproc",
+      "title": "Reads saved OpenAPI & delivery topology"
+    },
+    {
+      "source": "evidence.libs.desktop-services",
+      "target": "evidence.libs.evidence-mcp",
+      "kind": "inproc",
+      "title": "Hosts local MCP bridge server and request handler"
+    },
+    {
+      "source": "evidence.libs.desktop-services",
+      "target": "evidence.libs.evidence-model-io",
+      "kind": "inproc",
+      "title": "Reads saved .evidence/model trees"
+    },
+    {
+      "source": "evidence.libs.desktop-services",
+      "target": "evidence.libs.evidence-schema",
+      "kind": "inproc",
+      "title": "Validates model documents and diagnostics"
+    },
+    {
+      "source": "evidence.libs.desktop-testing",
+      "target": "evidence.libs.desktop-contracts",
+      "kind": "inproc",
+      "title": "Mocks typed IPC contracts in tests"
+    },
+    {
+      "source": "evidence.libs.desktop-testing",
+      "target": "evidence.libs.evidence-model-core",
+      "kind": "inproc",
+      "title": "Builds in-memory model fixtures"
+    },
+    {
+      "source": "evidence.libs.desktop-testing",
+      "target": "evidence.libs.evidence-schema",
+      "kind": "inproc",
+      "title": "Creates valid FM v10 test entities"
+    },
+    {
+      "source": "evidence.libs.desktop-ui-chat",
+      "target": "evidence.libs.desktop-ui-kit",
+      "kind": "inproc",
+      "title": "Composes shared UI primitives"
+    },
+    {
+      "source": "evidence.libs.desktop-ui-kit",
+      "target": "evidence.libs.evidence-schema",
+      "kind": "inproc",
+      "title": "Uses schema value types and category labels"
+    },
+    {
+      "source": "evidence.libs.evidence-acceptance",
+      "target": "evidence.libs.evidence-api",
+      "kind": "inproc",
+      "title": "Consumes projected routes, hypermedia, and OpenAPI"
+    },
+    {
+      "source": "evidence.libs.evidence-acceptance",
+      "target": "evidence.libs.evidence-canvas-interaction",
+      "kind": "inproc",
+      "title": "Projects step navigation metadata"
+    },
+    {
+      "source": "evidence.libs.evidence-acceptance",
+      "target": "evidence.libs.evidence-cel",
+      "kind": "inproc",
+      "title": "Evaluates step-time CEL example expectations"
+    },
+    {
+      "source": "evidence.libs.evidence-acceptance",
+      "target": "evidence.libs.evidence-model-core",
+      "kind": "inproc",
+      "title": "Resolves stories, step hashes, and drift"
+    },
+    {
+      "source": "evidence.libs.evidence-acceptance",
+      "target": "evidence.libs.evidence-model-io",
+      "kind": "inproc",
+      "title": "Reads acceptance suites and config defaults"
+    },
+    {
+      "source": "evidence.libs.evidence-acceptance",
+      "target": "evidence.libs.evidence-schema",
+      "kind": "inproc",
+      "title": "Validates suite manifests and HTTP value schemas"
+    },
+    {
+      "source": "evidence.libs.evidence-acceptance",
+      "target": "external-tooling",
+      "kind": "subprocess",
+      "title": "Invokes oasdiff 1.38.0 and Schemathesis CLI"
+    },
+    {
+      "source": "evidence.libs.evidence-acceptance",
+      "target": "target-service",
+      "kind": "http",
+      "title": "Runs HTTP acceptance steps and Schemathesis fuzz traffic"
+    },
+    {
+      "source": "evidence.libs.evidence-agent-sensors",
+      "target": "evidence.libs.evidence-acceptance",
+      "kind": "inproc",
+      "title": "Checks contract compatibility and suite readiness"
+    },
+    {
+      "source": "evidence.libs.evidence-agent-sensors",
+      "target": "evidence.libs.evidence-api",
+      "kind": "inproc",
+      "title": "Inspects API projection diagnostics and network"
+    },
+    {
+      "source": "evidence.libs.evidence-agent-sensors",
+      "target": "evidence.libs.evidence-model-core",
+      "kind": "inproc",
+      "title": "Runs buildFmCheckReport v6 and key-data ledger"
+    },
+    {
+      "source": "evidence.libs.evidence-agent-sensors",
+      "target": "evidence.libs.evidence-model-io",
+      "kind": "inproc",
+      "title": "Reads saved workspace models on disk"
+    },
+    {
+      "source": "evidence.libs.evidence-agent-sensors",
+      "target": "evidence.libs.evidence-schema",
+      "kind": "inproc",
+      "title": "Maps FM diagnostics and schema locations"
+    },
+    {
+      "source": "evidence.libs.evidence-agent",
+      "target": "evidence.libs.evidence-agent-sensors",
+      "kind": "inproc",
+      "title": "Collects post-turn diagnostics and stage gates"
+    },
+    {
+      "source": "evidence.libs.evidence-agent",
+      "target": "evidence.libs.evidence-model-core",
+      "kind": "inproc",
+      "title": "Projects story narrations and queries model"
+    },
+    {
+      "source": "evidence.libs.evidence-agent",
+      "target": "evidence.libs.evidence-model-io",
+      "kind": "inproc",
+      "title": "Reads workspace instructions and model trees"
+    },
+    {
+      "source": "evidence.libs.evidence-agent",
+      "target": "evidence.libs.evidence-schema",
+      "kind": "inproc",
+      "title": "Validates prompt outputs and model structures"
+    },
+    {
+      "source": "evidence.libs.evidence-agent",
+      "target": "llm-providers",
+      "kind": "llm",
+      "title": "Streams modeling turns via Pi SDK / ACP"
+    },
+    {
+      "source": "evidence.libs.evidence-agent",
+      "target": "telemetry-backend",
+      "kind": "otlp",
+      "title": "Exports opt-in turn and MCP spans"
+    },
+    {
+      "source": "evidence.libs.evidence-api",
+      "target": "evidence.libs.evidence-cel",
+      "kind": "inproc",
+      "title": "Inspects rule derivations for readOnly field origins"
+    },
+    {
+      "source": "evidence.libs.evidence-api",
+      "target": "evidence.libs.evidence-model-core",
+      "kind": "inproc",
+      "title": "Builds DomainGraph and evaluates contract topology"
+    },
+    {
+      "source": "evidence.libs.evidence-api",
+      "target": "evidence.libs.evidence-model-io",
+      "kind": "inproc",
+      "title": "Loads selection, overlays, and workspace models"
+    },
+    {
+      "source": "evidence.libs.evidence-api",
+      "target": "evidence.libs.evidence-schema",
+      "kind": "inproc",
+      "title": "Validates documents and value schemas"
+    },
+    {
+      "source": "evidence.libs.evidence-canvas-interaction",
+      "target": "evidence.libs.evidence-model-core",
+      "kind": "inproc",
+      "title": "Projects DomainGraph and story traces into lanes"
+    },
+    {
+      "source": "evidence.libs.evidence-canvas-interaction",
+      "target": "evidence.libs.evidence-schema",
+      "kind": "inproc",
+      "title": "Reads entity kinds, context boundaries, and flows"
+    },
+    {
+      "source": "evidence.libs.evidence-cel",
+      "target": "evidence.libs.evidence-schema",
+      "kind": "inproc",
+      "title": "Reads FM AST, rule bindings, and value types"
+    },
+    {
+      "source": "evidence.libs.evidence-ingestion",
+      "target": "evidence.libs.evidence-cel",
+      "kind": "inproc",
+      "title": "Derives time & calculation expressions"
+    },
+    {
+      "source": "evidence.libs.evidence-ingestion",
+      "target": "evidence.libs.evidence-schema",
+      "kind": "inproc",
+      "title": "Produces validated FM v10 draft ASTs"
+    },
+    {
+      "source": "evidence.libs.evidence-mcp",
+      "target": "evidence.libs.evidence-api",
+      "kind": "inproc",
+      "title": "Builds delivery topology and OpenAPI snapshots"
+    },
+    {
+      "source": "evidence.libs.evidence-mcp",
+      "target": "evidence.libs.evidence-ingestion",
+      "kind": "inproc",
+      "title": "Compiles ingestion drafts via MCP tools"
+    },
+    {
+      "source": "evidence.libs.evidence-mcp",
+      "target": "evidence.libs.evidence-model-core",
+      "kind": "inproc",
+      "title": "Prepares JSON patches and queries DomainGraph"
+    },
+    {
+      "source": "evidence.libs.evidence-mcp",
+      "target": "evidence.libs.evidence-schema",
+      "kind": "inproc",
+      "title": "Validates MCP tool schemas and model patches"
+    },
+    {
+      "source": "evidence.libs.evidence-mcp",
+      "target": "evidence.libs.evidence-tools",
+      "kind": "inproc",
+      "title": "Serves guarded operator toolset to agents"
+    },
+    {
+      "source": "evidence.libs.evidence-mcp",
+      "target": "llm-providers",
+      "kind": "mcp",
+      "title": "Serves stdio/socket MCP endpoints to IDE & Pi clients"
+    },
+    {
+      "source": "evidence.libs.evidence-model-core",
+      "target": "evidence.libs.evidence-cel",
+      "kind": "inproc",
+      "title": "Compiles/evaluates CEL rules and lineage"
+    },
+    {
+      "source": "evidence.libs.evidence-model-core",
+      "target": "evidence.libs.evidence-ingestion",
+      "kind": "inproc",
+      "title": "Re-exports progressive ingestion draft compiler"
+    },
+    {
+      "source": "evidence.libs.evidence-model-core",
+      "target": "evidence.libs.evidence-schema",
+      "kind": "inproc",
+      "title": "Validates ASTs, patches, and semantics"
+    },
+    {
+      "source": "evidence.libs.evidence-model-io",
+      "target": "evidence.libs.evidence-model-core",
+      "kind": "inproc",
+      "title": "Serializes and parses .evidence/model trees"
+    },
+    {
+      "source": "evidence.libs.evidence-model-io",
+      "target": "evidence.libs.evidence-schema",
+      "kind": "inproc",
+      "title": "Validates manifests and model files on load"
+    },
+    {
+      "source": "evidence.libs.evidence-model-io",
+      "target": "workspace-fs",
+      "kind": "fs",
+      "title": "Reads/writes .evidence/model/, config.json, and workflows"
+    },
+    {
+      "source": "evidence.libs.evidence-tools",
+      "target": "evidence.libs.evidence-model-core",
+      "kind": "inproc",
+      "title": "Runs guarded mutators and prepares patches"
+    },
+    {
+      "source": "evidence.libs.evidence-tools",
+      "target": "evidence.libs.evidence-schema",
+      "kind": "inproc",
+      "title": "Validates tool inputs and FM identifiers"
+    },
+    {
+      "source": "evidence",
+      "target": "external-tooling",
+      "kind": "subprocess",
+      "title": "Invokes oasdiff for breaking checks and Schemathesis for fuzzing"
+    },
+    {
+      "source": "evidence",
+      "target": "llm-providers",
+      "kind": "llm",
+      "title": "Runs Pi modeling turns and serves MCP tools"
+    },
+    {
+      "source": "evidence",
+      "target": "target-service",
+      "kind": "http",
+      "title": "Executes compiled HTTP acceptance & fuzz suites"
+    },
+    {
+      "source": "evidence",
+      "target": "telemetry-backend",
+      "kind": "otlp",
+      "title": "Exports opt-in turn/MCP telemetry and imports traces"
+    },
+    {
+      "source": "evidence",
+      "target": "workspace-fs",
+      "kind": "fs",
+      "title": "Reads/writes .evidence/model and derived artifacts"
+    },
+    {
+      "source": "modeler",
+      "target": "evidence.desktop-renderer",
+      "kind": null,
+      "title": "Edits models, plays stories, reviews AI patch turns"
+    },
+    {
+      "source": "modeler",
+      "target": "evidence.docs-site",
+      "kind": null,
+      "title": "Reads bilingual modeling guides and architecture docs"
+    },
+    {
+      "source": "modeler",
+      "target": "evidence",
+      "kind": null,
+      "title": "Authors fulfillment models visually or via CLI"
+    }
+  ]
+}

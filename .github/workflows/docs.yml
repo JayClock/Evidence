@@ -7,6 +7,7 @@ on:
     paths:
       - 'apps/docs/**'
       - 'apps/cli/**'
+      - 'docs/architecture/**'
       - 'examples/**'
       - 'libs/**'
       - 'README*.md'
@@ -19,6 +20,7 @@ on:
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
+      - 'tools/architecture/**'
       - 'tools/check-domain-naming.mjs'
       - 'tools/check-fulfillment-actions.mjs'
       - 'tools/verify-fulfillment-examples.mjs'
@@ -41,6 +43,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm c4:check
       - run: pnpm nx build cli
       - run: pnpm examples:verify
       - run: pnpm example:commodity-rfp:accept

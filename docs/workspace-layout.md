@@ -3,11 +3,11 @@
 The repository is one pnpm workspace driven by Nx. Two directories carry code;
 each answers a different question.
 
-| Directory       | Holds                                                                                                | Listed in `pnpm-workspace.yaml` |
-| --------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------- |
-| `apps/`         | Runnable entry points: `desktop` (Electron Forge), `cli` (the `evidence` command) and `docs` (VitePress)         | yes (`apps/*`)                  |
-| `libs/`         | Model/schema/interaction engines, model I/O, shared tools, API projection, acceptance, Agent and MCP | yes (`libs/*`)                  |
-| `libs/desktop/` | Desktop contracts, Node services, UI libraries, feature libraries and test support     | yes (`libs/desktop/*`)          |
+| Directory       | Holds                                                                                                    | Listed in `pnpm-workspace.yaml` |
+| --------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| `apps/`         | Runnable entry points: `desktop` (Electron Forge), `cli` (the `evidence` command) and `docs` (VitePress) | yes (`apps/*`)                  |
+| `libs/`         | Model/schema/interaction engines, model I/O, shared tools, API projection, acceptance, Agent and MCP     | yes (`libs/*`)                  |
+| `libs/desktop/` | Desktop contracts, Node services, UI libraries, feature libraries and test support                       | yes (`libs/desktop/*`)          |
 
 Nothing is a library in two toolchains: every `libs/*` entry is a TypeScript
 package consumed through pnpm, and no Java or Gradle module lives in this
@@ -60,12 +60,12 @@ compatibility checks and their tests. The latter provisions the pinned native
 them out of `.npmrc` and `package.json`, and an `.npmrc` setting is silently
 ignored. Every key in it is there for a reason:
 
-| Key                        | Value                                                                       | Why                                                                                                                                                                                                 |
-| -------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `nodeLinker`               | `hoisted`                                                                   | Electron Forge walks the app's runtime tree with `flora-colossus`, which does not follow pnpm's symlinks; Forge's docs require a hoisted linker. This also keeps `apps/desktop` packaging working.  |
-| `blockExoticSubdeps`       | `false`                                                                     | `electron-winstaller` depends on `@electron/node-gyp` through a git URL, and pnpm refuses transitive exotic dependencies by default.                                                                |
-| `allowBuilds`              | esbuild, electron, nx, `@swc/core`, protobufjs, `@google/genai`, electron-winstaller, fs-xattr, macos-alias | Enables lifecycle scripts for the runtime, build tools and native installer helpers. The DMG maker uses fs-xattr and macos-alias. |
-| `minimumReleaseAgeExclude` | the `@earendil-works/pi-*@1.5.2` set                                        | pnpm 12 refuses packages published inside a quarantine window. The Pi SDK is the modeling runtime and is pinned exactly, so the exemption is per version: a newer release has to be reviewed again. |
+| Key                        | Value                                                                                                       | Why                                                                                                                                                                                                 |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `nodeLinker`               | `hoisted`                                                                                                   | Electron Forge walks the app's runtime tree with `flora-colossus`, which does not follow pnpm's symlinks; Forge's docs require a hoisted linker. This also keeps `apps/desktop` packaging working.  |
+| `blockExoticSubdeps`       | `false`                                                                                                     | `electron-winstaller` depends on `@electron/node-gyp` through a git URL, and pnpm refuses transitive exotic dependencies by default.                                                                |
+| `allowBuilds`              | esbuild, electron, nx, `@swc/core`, protobufjs, `@google/genai`, electron-winstaller, fs-xattr, macos-alias | Enables lifecycle scripts for the runtime, build tools and native installer helpers. The DMG maker uses fs-xattr and macos-alias.                                                                   |
+| `minimumReleaseAgeExclude` | the `@earendil-works/pi-*@1.5.2` set                                                                        | pnpm 12 refuses packages published inside a quarantine window. The Pi SDK is the modeling runtime and is pinned exactly, so the exemption is per version: a newer release has to be reviewed again. |
 
 Because the linker is hoisted, an undeclared import can still resolve locally;
 the `@nx/dependency-checks` rule, not the installer, is the guard.
@@ -129,51 +129,13 @@ Tags drive `@nx/enforce-module-boundaries` in `eslint.config.mjs`:
   submits transactions to the main process. ESLint restricts private mutation imports and retired write methods.
 - `pnpm boundaries:drill` verifies that forbidden imports and write calls fail lint.
 
-## Current extraction boundaries
+## Architecture & extraction boundaries (C4 source of truth)
 
-- `desktop-contracts` owns desktop IPC channels and DTOs. Its runtime consists
-  of constants; dependencies on Node libraries are type-only. It is not a new
-  general-purpose RPC protocol. Feature hooks take narrow API ports as arguments.
-  The application shell reads `window.evidenceAPI`. `settings` exposes workspace
-  settings and local preferences. The main process validates sender ownership before
-  reading or writing project files and schedules projection through live persistence.
-- The desktop features own canvas, inspector, story, delivery, agent, ingestion,
-  ledger and diagnostics views with their colocated tests. The editor
-  coordinates the active project, shared selection, playback and panel layout.
-  Renderer tests share fixtures from `desktop-testing`.
-- `desktop-ui-chat` provides the assistant-ui thread, message parts and external
-  store adapter. Its controls come from `desktop-ui-kit`. The agent feature
-  supplies ACP message snapshots, inquiry context and end-of-turn patch review
-  actions.
-- `desktop-services` owns the main-process MCP bridge, client registration,
-  capture, sensors and saved-model delivery. The Electron shell supplies IPC,
-  the active window and the application lifecycle. Starter documents ship as
-  JSON in `apps/desktop/starter-models`.
-- `evidence-ingestion` reads business text, contracts and blueprints and compiles
-  reviewed drafts. `evidence-cel` owns expression analysis, evaluation and the
-  time formulas used by ingestion and model mutations. Model-core re-exports
-  the existing APIs for compatibility. Nx follows these re-exports, so changes
-  in either library can still affect consumers of the model-core entry.
-- `evidence-agent-sensors` runs native checks and produces reports. Its
-  `/browser` entry exposes reports and summaries for the renderer.
-  The agent's existing entry points forward their sensor APIs.
-- `evidence-evals` owns the Promptfoo provider, example-backed fixtures and
-  regression and capability suites. Its `scope:evals` may consume model, shared,
-  API, Agent and MCP libraries. Production projects prohibit dependencies on
-  `scope:evals`. The provider connects Pi to the MCP registry over the SDK’s
-  in-memory transport. See the [evaluation guide](../libs/evidence-evals/README.md).
-- `evidence-tools` is a universal domain library: one registry of validated
-  patch/recipe operations and write-safety metadata. `evidence-mcp` serves
-  these operations and the read tools to every Agent. The host owns approvals,
-  atomic application, static guards and undo. Write operations are non-idempotent.
-- `evidence-api` owns contract projection; it has no acceptance dependency and
-  does not load the Bruno CLI or spawn `oasdiff`. `evidence-acceptance` depends
-  on it and owns test compilation, HTTP execution, drift and native contract diff.
-  Node callers use its root, `/runner` or `/commands`. API fixtures are shared through the
-  test-only `evidence-api/testing` export.
-- `evidence-acceptance` exposes `renderDeliverables`, acceptance renderers and
-  typed contract comparison (`runDiff`). `evidence-api` exposes projection and
-  context and optional deployment artifacts; it does not depend on the acceptance runtime.
+The authoritative system, container, and library dependency boundaries (all 29 Nx projects and their `layer:*` / `platform:*` / `scope:*` tags) live in the LikeC4 architecture model at [`docs/architecture/`](architecture/likec4.config.json) and the bilingual [Architecture Overview](../apps/docs/en/architecture/index.md).
+
+- Run `pnpm c4:check` to verify the C4 model, rendered bilingual SVGs, and Nx graph/tag parity.
+- Run `pnpm c4:sync` after adding/removing a workspace package or changing cross-package dependencies.
+- Run `npx likec4 start docs/architecture` to browse the interactive architecture views locally.
 
 ## Common commands
 

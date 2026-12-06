@@ -1,0 +1,263 @@
+model {
+  extend evidence.libs {
+    // --- Desktop Contracts & Services ---
+    desktop-contracts = component 'desktop-contracts' {
+      #layer-contract
+      #browser-safe
+      technology 'TypeScript / Electron IPC DTOs'
+      summary 'Defines typed IPC channels and shared transport DTOs between host and renderer'
+      metadata {
+        nxProject 'desktop-contracts'
+        layer 'contract'
+        platform 'node'
+        scope 'desktop'
+        surface 'browser-safe'
+      }
+      -[inproc]-> evidence.libs.evidence-acceptance 'Shares acceptance gate & diff DTO types'
+      -[inproc]-> evidence.libs.evidence-agent 'Shares ACP/Pi turn event & config DTOs'
+      -[inproc]-> evidence.libs.evidence-agent-sensors 'Shares SensorReport & stage-gate DTOs'
+      -[inproc]-> evidence.libs.evidence-api 'Shares delivery preview & OpenAPI DTOs'
+      -[inproc]-> evidence.libs.evidence-model-core 'Shares PatchTransaction & FM check DTOs'
+      -[inproc]-> evidence.libs.evidence-schema 'Shares DomainModelDocument & diagnostics DTOs'
+    }
+
+    desktop-services = component 'desktop-services' {
+      #layer-service
+      technology 'Node.js / Electron Main Services'
+      summary 'Implements main-process MCP bridge runtime, client registration, sensors, and saved delivery'
+      metadata {
+        nxProject 'desktop-services'
+        layer 'service'
+        platform 'node'
+        scope 'desktop'
+      }
+      -[inproc]-> evidence.libs.desktop-contracts 'Implements typed MCP/delivery IPC contracts'
+      -[inproc]-> evidence.libs.evidence-acceptance 'Computes saved contract diff & verification'
+      -[inproc]-> evidence.libs.evidence-agent-sensors 'Runs native sensors on saved workspace models'
+      -[inproc]-> evidence.libs.evidence-api 'Reads saved OpenAPI & delivery topology'
+      -[inproc]-> evidence.libs.evidence-mcp 'Hosts local MCP bridge server and request handler'
+      -[inproc]-> evidence.libs.evidence-model-io 'Reads saved .evidence/model trees'
+      -[inproc]-> evidence.libs.evidence-schema 'Validates model documents and diagnostics'
+    }
+
+    // --- Desktop UI Kit & Chat ---
+    desktop-ui-kit = component 'desktop-ui-kit' {
+      #layer-ui
+      technology 'React / Tailwind / Radix Primitives'
+      summary 'Stateless presentational design system controls and themed tokens'
+      metadata {
+        nxProject 'desktop-ui-kit'
+        layer 'ui'
+        platform 'browser'
+        scope 'desktop'
+      }
+      -[inproc]-> evidence.libs.evidence-schema 'Uses schema value types and category labels'
+    }
+
+    desktop-ui-chat = component 'desktop-ui-chat' {
+      #layer-ui
+      technology 'React / assistant-ui'
+      summary 'Presentational AI chat thread, tool cards, and message parts'
+      metadata {
+        nxProject 'desktop-ui-chat'
+        layer 'ui'
+        platform 'browser'
+        scope 'desktop'
+      }
+      -[inproc]-> evidence.libs.desktop-ui-kit 'Composes shared UI primitives'
+    }
+
+    // --- Desktop Testing Harness ---
+    desktop-testing = component 'desktop-testing' {
+      #layer-testing
+      #test-only
+      technology 'Vitest / React Testing Library Fixtures'
+      summary 'Read-only render harnesses, mocked window.evidenceAPI, and story/delivery fixtures'
+      metadata {
+        nxProject 'desktop-testing'
+        layer 'testing'
+        platform 'browser'
+        scope 'desktop'
+      }
+      -[inproc]-> evidence.libs.desktop-contracts 'Mocks typed IPC contracts in tests'
+      -[inproc]-> evidence.libs.evidence-model-core 'Builds in-memory model fixtures'
+      -[inproc]-> evidence.libs.evidence-schema 'Creates valid FM v10 test entities'
+    }
+
+    // --- Desktop Feature Libraries (8 Screens / Rails) ---
+    desktop-feature-canvas = component 'desktop-feature-canvas' {
+      #layer-feature
+      technology 'React / React Flow'
+      summary 'Interactive React Flow canvas, context bands, node styling, and diagnostic overlays'
+      metadata {
+        nxProject 'desktop-feature-canvas'
+        layer 'feature'
+        platform 'browser'
+        scope 'desktop'
+      }
+      -[inproc]-> evidence.libs.desktop-contracts 'Uses canvas IPC types'
+      -[inproc]-> evidence.libs.desktop-ui-kit 'Renders controls and theme tokens'
+      -[inproc]-> evidence.libs.evidence-agent-sensors 'Reads browser-safe SensorIssue overlays'
+      -[inproc]-> evidence.libs.evidence-canvas-interaction 'Computes swimlane layout and edge paths'
+      -[inproc]-> evidence.libs.evidence-model-core 'Queries DomainGraph and dispatches commands'
+      -[inproc]-> evidence.libs.evidence-schema 'Reads AST entities and relationships'
+      -[testdep]-> evidence.libs.desktop-testing 'Vitest fixtures'
+    }
+
+    desktop-feature-delivery = component 'desktop-feature-delivery' {
+      #layer-feature
+      technology 'React / Delivery Hub'
+      summary 'Browse OpenAPI 3.1 endpoints, route negative cases, hypermedia, and deployment units'
+      metadata {
+        nxProject 'desktop-feature-delivery'
+        layer 'feature'
+        platform 'browser'
+        scope 'desktop'
+      }
+      -[inproc]-> evidence.libs.desktop-contracts 'Calls delivery IPC ports'
+      -[inproc]-> evidence.libs.desktop-ui-kit 'Renders delivery hub UI'
+      -[inproc]-> evidence.libs.evidence-api 'Renders route projections and contract diffs'
+      -[inproc]-> evidence.libs.evidence-model-core 'Reads context scopes and story traces'
+      -[inproc]-> evidence.libs.evidence-schema 'Inspects entity and attribute schemas'
+      -[testdep]-> evidence.libs.desktop-testing 'Vitest fixtures'
+    }
+
+    desktop-feature-agent = component 'desktop-feature-agent' {
+      #layer-feature
+      technology 'React / AI Turn & Patch Review'
+      summary 'Conversational AI dock, ACP inquiry context, and atomic Keep/Revert turn patch review'
+      metadata {
+        nxProject 'desktop-feature-agent'
+        layer 'feature'
+        platform 'browser'
+        scope 'desktop'
+      }
+      -[inproc]-> evidence.libs.desktop-contracts 'Uses agent IPC types'
+      -[inproc]-> evidence.libs.desktop-feature-canvas 'Highlights turn-affected nodes on canvas'
+      -[inproc]-> evidence.libs.desktop-ui-chat 'Renders assistant-ui thread'
+      -[inproc]-> evidence.libs.desktop-ui-kit 'Renders review controls'
+      -[inproc]-> evidence.libs.evidence-model-core 'Applies/reverts ModelSession patch turns'
+      -[inproc]-> evidence.libs.evidence-schema 'Displays entity metadata'
+      -[testdep]-> evidence.libs.desktop-testing 'Vitest fixtures'
+    }
+
+    desktop-feature-diagnostics = component 'desktop-feature-diagnostics' {
+      #layer-feature
+      technology 'React / Problems Panel'
+      summary 'Filters FM static errors, completeness gaps, and stage-gate advisories'
+      metadata {
+        nxProject 'desktop-feature-diagnostics'
+        layer 'feature'
+        platform 'browser'
+        scope 'desktop'
+      }
+      -[inproc]-> evidence.libs.desktop-ui-kit 'Renders problems panel UI'
+      -[inproc]-> evidence.libs.evidence-agent-sensors 'Consumes browser-safe SensorIssue reports'
+      -[inproc]-> evidence.libs.evidence-model-core 'Links issues to model entities'
+      -[testdep]-> evidence.libs.desktop-testing 'Vitest fixtures'
+    }
+
+    desktop-feature-ingestion = component 'desktop-feature-ingestion' {
+      #layer-feature
+      technology 'React / Ingestion Wizard'
+      summary 'Imports raw business text, contracts, and blueprints into AI modeling prompts'
+      metadata {
+        nxProject 'desktop-feature-ingestion'
+        layer 'feature'
+        platform 'browser'
+        scope 'desktop'
+      }
+      -[inproc]-> evidence.libs.desktop-contracts 'Uses workspace creation IPC ports'
+      -[inproc]-> evidence.libs.desktop-ui-kit 'Renders ingestion modal'
+      -[testdep]-> evidence.libs.desktop-testing 'Vitest fixtures'
+    }
+
+    desktop-feature-inspector = component 'desktop-feature-inspector' {
+      #layer-feature
+      technology 'React / Entity & CEL Inspector'
+      summary 'Edits attributes, key-data provenance, CEL derivations, and entity routes'
+      metadata {
+        nxProject 'desktop-feature-inspector'
+        layer 'feature'
+        platform 'browser'
+        scope 'desktop'
+      }
+      -[inproc]-> evidence.libs.desktop-contracts 'Uses inspector IPC ports'
+      -[inproc]-> evidence.libs.desktop-feature-delivery 'Reuses routeNegativeCasesOf & route views'
+      -[inproc]-> evidence.libs.desktop-ui-kit 'Renders inspector forms'
+      -[inproc]-> evidence.libs.evidence-api 'Inspects field origins and projected routes'
+      -[inproc]-> evidence.libs.evidence-cel 'Validates CEL expressions inline'
+      -[inproc]-> evidence.libs.evidence-model-core 'Dispatches typed operator mutations'
+      -[inproc]-> evidence.libs.evidence-schema 'Validates entity/attribute constraints'
+      -[testdep]-> evidence.libs.desktop-testing 'Vitest fixtures'
+    }
+
+    desktop-feature-ledger = component 'desktop-feature-ledger' {
+      #layer-feature
+      technology 'React / Key Data Ledger'
+      summary 'Tabular audit of key-data provenance, derived rules, and diagnostic statuses'
+      metadata {
+        nxProject 'desktop-feature-ledger'
+        layer 'feature'
+        platform 'browser'
+        scope 'desktop'
+      }
+      -[inproc]-> evidence.libs.desktop-feature-canvas 'Shares DiagnosticIndex projections'
+      -[inproc]-> evidence.libs.desktop-ui-kit 'Renders ledger table controls'
+      -[inproc]-> evidence.libs.evidence-schema 'Reads attribute metadata'
+      -[testdep]-> evidence.libs.desktop-testing 'Vitest fixtures'
+    }
+
+    desktop-feature-story = component 'desktop-feature-story' {
+      #layer-feature
+      technology 'React / Story & What-If Player'
+      summary 'Interactive domain story playback, step narration, and 5-way local What-If simulation'
+      metadata {
+        nxProject 'desktop-feature-story'
+        layer 'feature'
+        platform 'browser'
+        scope 'desktop'
+      }
+      -[inproc]-> evidence.libs.desktop-contracts 'Calls story/What-If IPC ports'
+      -[inproc]-> evidence.libs.desktop-ui-kit 'Renders timeline and What-If cards'
+      -[inproc]-> evidence.libs.evidence-agent 'Uses browser-safe story projection helpers'
+      -[inproc]-> evidence.libs.evidence-cel 'Displays CEL example outputs'
+      -[inproc]-> evidence.libs.evidence-model-core 'Resolves story traces and What-If triggers'
+      -[inproc]-> evidence.libs.evidence-schema 'Reads story ASTs'
+      -[testdep]-> evidence.libs.desktop-testing 'Vitest fixtures'
+    }
+  }
+
+  // Desktop Host (Electron Main + Preload) composition edges
+  evidence.desktop-host -[inproc]-> evidence.libs.desktop-contracts 'Implements Electron IPC channels'
+  evidence.desktop-host -[inproc]-> evidence.libs.desktop-services 'Delegates MCP bridge, sensors, and saved delivery'
+  evidence.desktop-host -[inproc]-> evidence.libs.evidence-acceptance 'Runs acceptance artifact generation & diff'
+  evidence.desktop-host -[inproc]-> evidence.libs.evidence-agent 'Runs Pi / ACP agent runtime'
+  evidence.desktop-host -[inproc]-> evidence.libs.evidence-agent-sensors 'Triggers background disk sensors'
+  evidence.desktop-host -[inproc]-> evidence.libs.evidence-api 'Computes live delivery draft previews'
+  evidence.desktop-host -[inproc]-> evidence.libs.evidence-mcp 'Configures bridge endpoint & stdio mode'
+  evidence.desktop-host -[inproc]-> evidence.libs.evidence-model-core 'Validates and prepares atomic PatchTransactions'
+  evidence.desktop-host -[inproc]-> evidence.libs.evidence-model-io 'Manages ProjectStore, chokidar watcher, and atomic writes'
+  evidence.desktop-host -[inproc]-> evidence.libs.evidence-schema 'Validates persisted FM documents'
+  evidence.desktop-host -[testdep]-> evidence.libs.desktop-testing 'Main-process test fixtures'
+
+  // Desktop Renderer (Browser UI) composition edges
+  evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-contracts 'Consumes preload window.evidenceAPI types'
+  evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-agent 'Mounts AI modeling & patch review dock'
+  evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-canvas 'Mounts React Flow canvas screen'
+  evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-delivery 'Mounts API delivery hub'
+  evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-diagnostics 'Mounts problems panel'
+  evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-ingestion 'Mounts blueprint/text ingestion wizard'
+  evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-inspector 'Mounts entity & rule inspector'
+  evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-ledger 'Mounts key-data ledger'
+  evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-feature-story 'Mounts story playback & What-If drawer'
+  evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-ui-chat 'Renders chat surfaces'
+  evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-ui-kit 'Renders shell controls & tokens'
+  evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-agent 'Imports browser-safe agent types'
+  evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-agent-sensors 'Imports browser-safe sensor types'
+  evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-api 'Inspects live delivery preview snapshots'
+  evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-canvas-interaction 'Computes layout & edge routing'
+  evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-model-core 'Owns ModelSession undo/redo & dispatch'
+  evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-schema 'Validates editor ASTs'
+  evidence.desktop-renderer -[testdep]-> evidence.libs.desktop-testing 'Renderer integration test harness'
+}

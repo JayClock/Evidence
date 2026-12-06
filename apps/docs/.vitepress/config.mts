@@ -69,6 +69,7 @@ export default defineConfig({
         nav: [
           { text: '快速开始', link: '/guide/quickstart' },
           { text: '核心概念', link: '/concepts/fulfillment-101' },
+          { text: '架构原理', link: '/architecture/' },
           { text: '实践指南', link: '/how-to/ai-and-mcp' },
           { text: '参考手册', link: '/reference/cli' },
           { text: '分级案例', link: '/guide/examples' },
@@ -139,6 +140,32 @@ export default defineConfig({
               { text: 'MCP 工具清单与边界', link: '/reference/mcp-tools' },
             ],
           },
+          {
+            text: '架构与流水线（C4）',
+            items: [
+              { text: '系统架构总览（C4 Model）', link: '/architecture/' },
+              {
+                text: '模块一：Schema 契约与工作区 IO',
+                link: '/architecture/schema-and-io',
+              },
+              {
+                text: '模块二：模型构建、CEL 与静态门禁',
+                link: '/architecture/model-and-derivation',
+              },
+              {
+                text: '模块三：OpenAPI 3.1 与超媒体投影',
+                link: '/architecture/api-projection',
+              },
+              {
+                text: '模块四：用例编译与黑盒验收',
+                link: '/architecture/acceptance-and-gates',
+              },
+              {
+                text: '活架构治理与防漂移（Living C4）',
+                link: '/architecture/living-docs',
+              },
+            ],
+          },
         ],
         editLink: {
           pattern: `${repo}/edit/main/apps/docs/:path`,
@@ -166,6 +193,7 @@ export default defineConfig({
         nav: [
           { text: 'Quickstart', link: '/en/guide/quickstart' },
           { text: 'Concepts', link: '/en/concepts/fulfillment-101' },
+          { text: 'Architecture', link: '/en/architecture/' },
           { text: 'How-To', link: '/en/how-to/ai-and-mcp' },
           { text: 'Reference', link: '/en/reference/cli' },
           { text: 'Examples', link: '/en/guide/examples' },
@@ -248,6 +276,32 @@ export default defineConfig({
               {
                 text: 'MCP Tools & Boundaries',
                 link: '/en/reference/mcp-tools',
+              },
+            ],
+          },
+          {
+            text: 'Architecture & Pipeline (C4)',
+            items: [
+              { text: 'System Overview (C4 Model)', link: '/en/architecture/' },
+              {
+                text: 'Module 1: Schema & Workspace IO',
+                link: '/en/architecture/schema-and-io',
+              },
+              {
+                text: 'Module 2: Model, CEL & Static Gates',
+                link: '/en/architecture/model-and-derivation',
+              },
+              {
+                text: 'Module 3: OpenAPI 3.1 Projection',
+                link: '/en/architecture/api-projection',
+              },
+              {
+                text: 'Module 4: Acceptance & Black-Box Gates',
+                link: '/en/architecture/acceptance-and-gates',
+              },
+              {
+                text: 'Living C4 & Anti-Drift Governance',
+                link: '/en/architecture/living-docs',
               },
             ],
           },

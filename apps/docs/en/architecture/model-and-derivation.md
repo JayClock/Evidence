@@ -1,0 +1,72 @@
+# Module 2: Model Building, CEL Derivation & Static Gates
+
+<script setup>
+import { withBase } from 'vitepress'
+</script>
+
+This module sits in `layer:domain` (`platform:universal`), implementing the in-memory graph, controlled mutations, native CEL parsing and evaluation, offline story replay, and static consistency/scope gates.
+
+- **Source Packages**: [`libs/evidence-model-core`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-model-core), [`libs/evidence-cel`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-cel), [`libs/evidence-ingestion`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-ingestion), [`libs/evidence-canvas-interaction`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-canvas-interaction), [`libs/evidence-tools`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-tools)
+- **Browser Purity**: [`purity.spec.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-model-core/src/purity.spec.ts) bundles `evidence-model-core` with Vite during testing and fails on any `node:*` built-in import.
+
+---
+
+## 1. Input & Output Contract
+
+| Boundary       | Details                                                                                                                                                                       |
+| :------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Inputs**     | `DomainModelDocument`, raw text/blueprints/contracts (`evidence-ingestion`), typed operator commands or RFC 6902 patches, explicit business clock `asOf`, and `scopeRefs`.    |
+| **Outputs**    | Memoized `DomainGraph`, forward/reverse `ModelTransaction` patches, native CEL ASTs and `bigint`-preserving values, DOM-free swimlane geometry, and `FmCheckReport` (v6).     |
+| **Invariants** | All writes preserve a single undo/redo history across UI and MCP channels; evaluation is deterministic in memory with **zero HTTP calls and zero implicit wall-clock reads**. |
+
+---
+
+## 2. Controlled Mutations & Single-Transaction Write Channel
+
+<div class="ev-diagram-card">
+  <img :src="withBase('/diagrams/c4/flow-desktop-mcp-write-en.svg')" alt="Desktop & MCP Single-Transaction Write" />
+  <div class="ev-diagram-caption">Dynamic Flow · Whether triggered from the UI or Pi/external MCP clients, model edits pass through guarded operators and atomic host transactions before replaying into the renderer's undo stack</div>
+</div>
+
+1. **Progressive Draft Assembly (`evidence-ingestion`)**
+   - `textExtractor`, `blueprintParser`, `contractReader`, and `compileDraft` turn business prose and contract fragments into reviewed model drafts with provenance metadata.
+2. **DomainGraph & Guarded Mutators (`evidence-model-core`)**
+   - `createDomainGraph` indexes entities, `FulfillmentPair`s, and relationships; mutators inside `mutations/` run against Immer drafts with business guards (rejecting self-references, dangling derivation target removals, or invalid `plays_role` directions).
+3. **Dual-Channel Operators & `ModelSession`**
+   - `evidence-tools` publishes one shared write tool registry executed through `operators/execute.ts`;
+   - `createModelSession` manages the active document, lazy `DomainGraph`, and a 100-entry undo/redo stack. External MCP mutations commit atomically in the Electron main process with revision preconditions and replay into the renderer via `applyCommittedTransaction`.
+
+---
+
+## 3. Native CEL & Transient Example Oracle (`evidence-cel`)
+
+- **Scoped AST Analysis (`analyzeCelExpression`)**: Parses expressions with `@marcbachmann/cel-js`, excluding built-ins and macro loop locals for attribute lineage and Inspector diagnostics.
+- **Exact Integers (`celValueToJson`)**: Evaluates `int` / `uint` as exact `bigint` values; values outside JS safe integer bounds serialize as exact decimal strings rather than rounding through IEEE-754 doubles.
+- **Transient Oracle (`evaluateRuleOnExample`)**: Requires an explicit RFC 3339 `asOf` timestamp and cloned typed inputs—acting as a **compile-time expectation oracle, never a backend simulator**.
+
+---
+
+## 4. Static Gates (`FmCheckReport` v6) & Story Simulation
+
+`buildFmCheckReport` (`FM_CHECK_VERSION = 6`) explicitly separates static consistency from scoped delivery completeness:
+
+- `consistent`: `true` when zero static syntax, reference, or traceability errors exist and `currentDigest()` did not change mid-check.
+- `complete`: `null` when no `--scope` is given (never claims completeness implicitly); `true` only when `selectScope` verifies every attribute source, `timeRole`, primary request, and confirmation pair within the selected context.
+- `testExampleCount` & `humanConfirmation`: Explicitly counts declared story steps (not executed tests) and sets `"not-asserted-by-machine"`.
+- **Stories & What-If**: `resolveStoryTraces` and `evaluateWhatIfTrigger` evaluate story timelines and five deterministic breach hypotheses offline, feeding `evidence-canvas-interaction` for swimlane layout and step highlighting.
+
+---
+
+## 5. Minimal Verification
+
+```sh
+pnpm nx test evidence-model-core
+pnpm nx test evidence-cel
+pnpm nx test evidence-ingestion
+
+pnpm nx build cli
+pnpm evidence check --workspace examples/commodity-rfp --scope c4ba2d7b-cf05-58b9-95e4-d24365c36c34 --json
+pnpm evidence story --workspace examples/commodity-rfp --flow order-from-quotation
+```
+
+> Related: [The Three Independent Gates](/en/concepts/three-gates) · [Server-Side CEL & Capabilities](/en/how-to/cel-derivation)

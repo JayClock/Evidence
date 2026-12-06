@@ -1,0 +1,125 @@
+specification {
+  tag container
+  tag storage
+  tag external
+  tag internal-libs
+  tag browser-safe
+  tag test-only
+
+  tag layer-app
+  tag layer-schema
+  tag layer-domain
+  tag layer-io
+  tag layer-projection
+  tag layer-orchestration
+  tag layer-contract
+  tag layer-service
+  tag layer-ui
+  tag layer-feature
+  tag layer-testing
+
+  element person {
+    notation 'Person'
+    style {
+      shape person
+      color green
+    }
+  }
+
+  element system {
+    notation 'Software System'
+    style {
+      color primary
+    }
+  }
+
+  element externalSystem {
+    notation 'External System'
+    style {
+      color slate
+    }
+  }
+
+  element container {
+    notation 'Container'
+    style {
+      color blue
+    }
+  }
+
+  element storage {
+    notation 'Storage'
+    style {
+      shape storage
+      color indigo
+    }
+  }
+
+  element subsystem {
+    notation 'Package Ring'
+    style {
+      color slate
+    }
+  }
+
+  element component {
+    notation 'Component'
+    style {
+      color sky
+    }
+  }
+
+  relationship inproc {
+    technology 'TypeScript / ESM'
+    line solid
+    color gray
+  }
+
+  relationship ipc {
+    technology 'Electron IPC'
+    line solid
+    color blue
+  }
+
+  relationship mcp {
+    technology 'MCP over Unix Socket / Pipe'
+    line solid
+    color amber
+  }
+
+  relationship http {
+    technology 'HTTP / JSON + HAL'
+    line solid
+    color green
+  }
+
+  relationship fs {
+    technology 'File System (.evidence/)'
+    line solid
+    color indigo
+  }
+
+  relationship llm {
+    technology 'LLM / ACP'
+    line solid
+    color secondary
+  }
+
+  relationship otlp {
+    technology 'OTLP / Langfuse'
+    line dotted
+    color slate
+  }
+
+  relationship subprocess {
+    technology 'Child Process'
+    line dashed
+    color amber
+  }
+
+  relationship testdep {
+    technology 'Vitest Fixture Import'
+    line dotted
+    color muted
+  }
+}

@@ -1,0 +1,153 @@
+model {
+  modeler = person 'Domain Modeler & Architect' {
+    summary 'Authors FM v10 models, CEL rules, and domain stories in Desktop or .evidence/ files'
+  }
+
+  engineer = person 'Backend & QA Engineer' {
+    summary 'Implements services against OpenAPI 3.1 and runs black-box HTTP acceptance suites'
+  }
+
+  ci-maintainer = person 'CI / Repo Maintainer' {
+    summary 'Enforces check, export --verify, oasdiff compatibility, and architecture drift gates'
+  }
+
+  workspace-fs = externalSystem 'Business Workspace (.evidence/)' {
+    #external
+    technology 'Git-tracked JSON AST + Artifacts'
+    summary 'Stores .evidence/model/, delivery/release/ OpenAPI 3.1, acceptance suites, and stories'
+  }
+
+  llm-providers = externalSystem 'LLM & ACP Agent Runtimes' {
+    #external
+    technology 'Pi SDK / ACP / MCP Clients'
+    summary 'Built-in Pi agent and external IDE agents (Claude Desktop, Cursor, Codex)'
+  }
+
+  target-service = externalSystem 'Target HTTP Service (SUT)' {
+    #external
+    technology 'HTTP / JSON + HAL / HAL-FORMS'
+    summary 'Any backend implementation verified black-box by evidence test and fuzz'
+  }
+
+  telemetry-backend = externalSystem 'OTLP / Langfuse Backend' {
+    #external
+    technology 'OTLP HTTP / Langfuse Traces'
+    summary 'Opt-in trace sink for agent turns, MCP tool calls, and eval import'
+  }
+
+  external-tooling = externalSystem 'oasdiff & Schemathesis' {
+    #external
+    technology 'Native Binary + Python CLI'
+    summary 'Pinned oasdiff 1.38.0 for contract diffs and Schemathesis for OpenAPI fuzzing'
+  }
+
+  evidence = system 'Evidence Framework' {
+    summary 'AI-native Fulfillment Modeling workbench projecting OpenAPI 3.1 and black-box HTTP acceptance'
+
+    desktop-renderer = container 'Desktop Renderer UI' {
+      #container
+      #layer-app
+      technology 'Electron Renderer / React / React Flow'
+      summary 'Visual canvas overview, inspector, story playback, What-If, ledger, and turn patch review'
+      metadata {
+        nxProject 'desktop'
+        layer 'app'
+        platform 'node'
+        scope 'desktop'
+      }
+    }
+
+    desktop-host = container 'Desktop Main Host' {
+      #container
+      #layer-app
+      technology 'Electron Main + Preload (Node.js)'
+      summary 'Owns filesystem persistence, chokidar watcher, Pi/ACP runtime, atomic MCP writes, and delivery pipeline'
+      metadata {
+        nxProject 'desktop'
+        layer 'app'
+        platform 'node'
+        scope 'desktop'
+      }
+    }
+
+    cli = container 'Evidence CLI' {
+      #container
+      #layer-app
+      technology 'Node.js / cac (apps/cli)'
+      summary 'Thin command shell for init, check, story, export, test, fuzz, diff, compile, inspect, and lineage'
+      metadata {
+        nxProject 'cli'
+        layer 'app'
+        platform 'node'
+        scope 'cli'
+      }
+    }
+
+    docs-site = container 'Bilingual Docs Site' {
+      #container
+      technology 'VitePress (apps/docs)'
+      summary 'ZH/EN open-source documentation, guides, schema reference, and Living C4 architecture diagrams'
+      metadata {
+        nxProject 'docs'
+        platform 'browser'
+        scope 'docs'
+      }
+    }
+
+    eval-harness = container 'Agent Evaluation Harness' {
+      #container
+      #layer-orchestration
+      technology 'Promptfoo + Node.js (libs/evidence-evals)'
+      summary 'Offline regression, capability, ablation, and model matrix benchmarks for Pi + MCP'
+      metadata {
+        nxProject 'evidence-evals'
+        layer 'orchestration'
+        platform 'node'
+        scope 'evals'
+      }
+    }
+
+    workspace-storage = storage 'Local Workspace Cache & Runtime' {
+      #storage
+      technology '.evidence/cache + UserData'
+      summary 'Local Electron userData, recent projects, encrypted AI credentials, and agent logs'
+    }
+
+    libs = subsystem 'Workspace Libraries (25 Packages)' {
+      #internal-libs
+      summary 'Layered Nx libraries across schema, domain, io, projection, orchestration, and desktop rings'
+    }
+
+    // Container-to-container runtime links
+    desktop-renderer -[ipc]-> desktop-host 'Calls typed contextBridge API and receives PatchTransactions'
+    desktop-host -[fs]-> workspace-storage 'Stores userData preferences, credentials, and cache'
+  }
+
+  // L1 & L2 external interactions
+  modeler -> evidence 'Authors fulfillment models visually or via CLI'
+  engineer -> evidence 'Exports OpenAPI 3.1 contracts and runs HTTP acceptance'
+  ci-maintainer -> evidence 'Runs check, export --verify, diff, and fuzz gates'
+
+  evidence -[fs]-> workspace-fs 'Reads/writes .evidence/model and derived artifacts'
+  evidence -[llm]-> llm-providers 'Runs Pi modeling turns and serves MCP tools'
+  evidence -[http]-> target-service 'Executes compiled HTTP acceptance & fuzz suites'
+  evidence -[otlp]-> telemetry-backend 'Exports opt-in turn/MCP telemetry and imports traces'
+  evidence -[subprocess]-> external-tooling 'Invokes oasdiff for breaking checks and Schemathesis for fuzzing'
+
+  modeler -> evidence.desktop-renderer 'Edits models, plays stories, reviews AI patch turns'
+  modeler -> evidence.docs-site 'Reads bilingual modeling guides and architecture docs'
+  engineer -> evidence.cli 'Runs check, story, export, test, fuzz, and diff'
+  ci-maintainer -> evidence.cli 'Runs non-interactive verification in CI workflows'
+
+  evidence.desktop-host -[fs]-> workspace-fs 'Reads/watches .evidence/model and writes atomic files'
+  evidence.desktop-host -[llm]-> llm-providers 'Hosts Pi agent and bridges ACP / external MCP clients'
+  evidence.desktop-host -[otlp]-> telemetry-backend 'Emits opt-in OTLP turn and tool traces'
+  evidence.desktop-host -[subprocess]-> external-tooling 'Runs bundled oasdiff for contract diffing'
+
+  evidence.cli -[fs]-> workspace-fs 'Reads .evidence/model and writes release/ & acceptance/ outputs'
+  evidence.cli -[http]-> target-service 'Executes compiled HTTP black-box test and fuzz runs'
+  evidence.cli -[subprocess]-> external-tooling 'Invokes pinned oasdiff and Schemathesis binaries'
+
+  evidence.eval-harness -[llm]-> llm-providers 'Evaluates modeling prompts against in-memory MCP'
+  evidence.eval-harness -[otlp]-> telemetry-backend 'Imports Langfuse traces into regression suites'
+}

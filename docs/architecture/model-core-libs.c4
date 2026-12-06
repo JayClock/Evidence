@@ -1,0 +1,219 @@
+model {
+  extend evidence.libs {
+    // --- Layer: Schema (universal) ---
+    evidence-schema = component 'evidence-schema' {
+      #layer-schema
+      technology 'TypeScript / Zod / canonical JSON'
+      summary 'FM v10 AST schemas, syntax & strict semantic validators, primitives, and domain queries'
+      metadata {
+        nxProject 'evidence-schema'
+        layer 'schema'
+        platform 'universal'
+        scope 'shared'
+      }
+    }
+
+    // --- Layer: Domain (universal) ---
+    evidence-cel = component 'evidence-cel' {
+      #layer-domain
+      technology 'TypeScript / @marcbachmann/cel-js'
+      summary 'Native CEL AST analysis, scoped identifier resolution, bigint-safe evaluation, and transient example oracle'
+      metadata {
+        nxProject 'evidence-cel'
+        layer 'domain'
+        platform 'universal'
+        scope 'model'
+      }
+      -[inproc]-> evidence.libs.evidence-schema 'Reads FM AST, rule bindings, and value types'
+    }
+
+    evidence-ingestion = component 'evidence-ingestion' {
+      #layer-domain
+      technology 'TypeScript / Pure Draft Compiler'
+      summary 'Parses raw text, blueprints, and contract snippets into reviewed FM model drafts'
+      metadata {
+        nxProject 'evidence-ingestion'
+        layer 'domain'
+        platform 'universal'
+        scope 'model'
+      }
+      -[inproc]-> evidence.libs.evidence-cel 'Derives time & calculation expressions'
+      -[inproc]-> evidence.libs.evidence-schema 'Produces validated FM v10 draft ASTs'
+    }
+
+    evidence-model-core = component 'evidence-model-core' {
+      #layer-domain
+      technology 'TypeScript / Immer / RFC 6902'
+      summary 'DomainGraph, guarded mutations, ModelSession undo/redo, FM check v6, story resolver, and What-If'
+      metadata {
+        nxProject 'evidence-model-core'
+        layer 'domain'
+        platform 'universal'
+        scope 'model'
+      }
+      -[inproc]-> evidence.libs.evidence-cel 'Compiles/evaluates CEL rules and lineage'
+      -[inproc]-> evidence.libs.evidence-ingestion 'Re-exports progressive ingestion draft compiler'
+      -[inproc]-> evidence.libs.evidence-schema 'Validates ASTs, patches, and semantics'
+    }
+
+    evidence-canvas-interaction = component 'evidence-canvas-interaction' {
+      #layer-domain
+      technology 'TypeScript / libavoid-js'
+      summary 'DOM-free fulfillment swimlane layout, connector routing, and story overlay geometry'
+      metadata {
+        nxProject 'evidence-canvas-interaction'
+        layer 'domain'
+        platform 'universal'
+        scope 'model'
+      }
+      -[inproc]-> evidence.libs.evidence-model-core 'Projects DomainGraph and story traces into lanes'
+      -[inproc]-> evidence.libs.evidence-schema 'Reads entity kinds, context boundaries, and flows'
+    }
+
+    evidence-tools = component 'evidence-tools' {
+      #layer-domain
+      technology 'TypeScript / Guarded Tool Registry'
+      summary 'Single registry of validated write recipes and patch operators shared across Pi and MCP'
+      metadata {
+        nxProject 'evidence-tools'
+        layer 'domain'
+        platform 'universal'
+        scope 'model'
+      }
+      -[inproc]-> evidence.libs.evidence-model-core 'Runs guarded mutators and prepares patches'
+      -[inproc]-> evidence.libs.evidence-schema 'Validates tool inputs and FM identifiers'
+    }
+
+    // --- Layer: IO (node) ---
+    evidence-model-io = component 'evidence-model-io' {
+      #layer-io
+      technology 'Node.js / Workspace Adapter'
+      summary 'Discovers .evidence/ workspaces, writes atomic model files, manages config.json and workflows'
+      metadata {
+        nxProject 'evidence-model-io'
+        layer 'io'
+        platform 'node'
+        scope 'model'
+      }
+      -[inproc]-> evidence.libs.evidence-model-core 'Serializes and parses .evidence/model trees'
+      -[inproc]-> evidence.libs.evidence-schema 'Validates manifests and model files on load'
+      -[fs]-> workspace-fs 'Reads/writes .evidence/model/, config.json, and workflows'
+    }
+
+    // --- Layer: Projection (node, browser-safe) ---
+    evidence-api = component 'evidence-api' {
+      #layer-projection
+      #browser-safe
+      technology 'Node.js + Browser-Safe / OpenAPI 3.1'
+      summary 'Projects aggregate URIs, field origins, HAL/HAL-FORMS hypermedia, topology, and OpenAPI 3.1'
+      metadata {
+        nxProject 'evidence-api'
+        layer 'projection'
+        platform 'node'
+        scope 'api'
+        surface 'browser-safe'
+      }
+      -[inproc]-> evidence.libs.evidence-cel 'Inspects rule derivations for readOnly field origins'
+      -[inproc]-> evidence.libs.evidence-model-core 'Builds DomainGraph and evaluates contract topology'
+      -[inproc]-> evidence.libs.evidence-model-io 'Loads selection, overlays, and workspace models'
+      -[inproc]-> evidence.libs.evidence-schema 'Validates documents and value schemas'
+    }
+
+    // --- Layer: Orchestration (node) ---
+    evidence-acceptance = component 'evidence-acceptance' {
+      #layer-orchestration
+      #browser-safe
+      technology 'Node.js + Browser-Safe / HTTP + oasdiff + Schemathesis'
+      summary 'Compiles authored + derived negative suites, runs HTTP black-box gates, oasdiff, and fuzzing'
+      metadata {
+        nxProject 'evidence-acceptance'
+        layer 'orchestration'
+        platform 'node'
+        scope 'acceptance'
+        surface 'browser-safe'
+      }
+      -[inproc]-> evidence.libs.evidence-api 'Consumes projected routes, hypermedia, and OpenAPI'
+      -[inproc]-> evidence.libs.evidence-canvas-interaction 'Projects step navigation metadata'
+      -[inproc]-> evidence.libs.evidence-cel 'Evaluates step-time CEL example expectations'
+      -[inproc]-> evidence.libs.evidence-model-core 'Resolves stories, step hashes, and drift'
+      -[inproc]-> evidence.libs.evidence-model-io 'Reads acceptance suites and config defaults'
+      -[inproc]-> evidence.libs.evidence-schema 'Validates suite manifests and HTTP value schemas'
+      -[http]-> target-service 'Runs HTTP acceptance steps and Schemathesis fuzz traffic'
+      -[subprocess]-> external-tooling 'Invokes oasdiff 1.38.0 and Schemathesis CLI'
+    }
+
+    evidence-agent-sensors = component 'evidence-agent-sensors' {
+      #layer-orchestration
+      #browser-safe
+      technology 'Node.js + /browser'
+      summary 'Runs native FM/API/story sensors and folds diagnostics into SensorReports'
+      metadata {
+        nxProject 'evidence-agent-sensors'
+        layer 'orchestration'
+        platform 'node'
+        scope 'agent'
+        surface 'browser-safe'
+      }
+      -[inproc]-> evidence.libs.evidence-acceptance 'Checks contract compatibility and suite readiness'
+      -[inproc]-> evidence.libs.evidence-api 'Inspects API projection diagnostics and network'
+      -[inproc]-> evidence.libs.evidence-model-core 'Runs buildFmCheckReport v6 and key-data ledger'
+      -[inproc]-> evidence.libs.evidence-model-io 'Reads saved workspace models on disk'
+      -[inproc]-> evidence.libs.evidence-schema 'Maps FM diagnostics and schema locations'
+    }
+
+    evidence-agent = component 'evidence-agent' {
+      #layer-orchestration
+      #browser-safe
+      technology 'Pi SDK + ACP Client + OTLP'
+      summary 'Hosts Pi modeling harness, ACP adapter, system prompts, telemetry spans, and story narration'
+      metadata {
+        nxProject 'evidence-agent'
+        layer 'orchestration'
+        platform 'node'
+        scope 'agent'
+        surface 'browser-safe'
+      }
+      -[inproc]-> evidence.libs.evidence-agent-sensors 'Collects post-turn diagnostics and stage gates'
+      -[inproc]-> evidence.libs.evidence-model-core 'Projects story narrations and queries model'
+      -[inproc]-> evidence.libs.evidence-model-io 'Reads workspace instructions and model trees'
+      -[inproc]-> evidence.libs.evidence-schema 'Validates prompt outputs and model structures'
+      -[llm]-> llm-providers 'Streams modeling turns via Pi SDK / ACP'
+      -[otlp]-> telemetry-backend 'Exports opt-in turn and MCP spans'
+    }
+
+    evidence-mcp = component 'evidence-mcp' {
+      #layer-orchestration
+      technology 'MCP SDK / Local Socket & Named Pipe'
+      summary 'Exposes MCP modeling, sensor, screenshot, and delivery tools over stdio and local IPC bridge'
+      metadata {
+        nxProject 'evidence-mcp'
+        layer 'orchestration'
+        platform 'node'
+        scope 'mcp'
+      }
+      -[inproc]-> evidence.libs.evidence-api 'Builds delivery topology and OpenAPI snapshots'
+      -[inproc]-> evidence.libs.evidence-ingestion 'Compiles ingestion drafts via MCP tools'
+      -[inproc]-> evidence.libs.evidence-model-core 'Prepares JSON patches and queries DomainGraph'
+      -[inproc]-> evidence.libs.evidence-schema 'Validates MCP tool schemas and model patches'
+      -[inproc]-> evidence.libs.evidence-tools 'Serves guarded operator toolset to agents'
+      -[mcp]-> llm-providers 'Serves stdio/socket MCP endpoints to IDE & Pi clients'
+    }
+  }
+
+  // CLI composition links into workspace libraries
+  evidence.cli -[inproc]-> evidence.libs.evidence-acceptance 'Runs diff, fuzz, test, and deliverable rendering'
+  evidence.cli -[inproc]-> evidence.libs.evidence-agent 'Projects offline business stories'
+  evidence.cli -[inproc]-> evidence.libs.evidence-api 'Inspects and projects OpenAPI 3.1 contracts'
+  evidence.cli -[inproc]-> evidence.libs.evidence-model-core 'Runs FM check v6, compile, and lineage'
+  evidence.cli -[inproc]-> evidence.libs.evidence-model-io 'Discovers workspaces and writes derived files'
+  evidence.cli -[inproc]-> evidence.libs.evidence-schema 'Validates FM documents and schemas'
+
+  // Eval harness composition links
+  evidence.eval-harness -[inproc]-> evidence.libs.evidence-agent 'Runs Pi modeling provider against benchmarks'
+  evidence.eval-harness -[inproc]-> evidence.libs.evidence-agent-sensors 'Grades post-turn model & stage gates'
+  evidence.eval-harness -[inproc]-> evidence.libs.evidence-api 'Verifies OpenAPI projection quality'
+  evidence.eval-harness -[inproc]-> evidence.libs.evidence-mcp 'Connects Pi via in-memory MCP transport'
+  evidence.eval-harness -[inproc]-> evidence.libs.evidence-model-core 'Computes model diffs and static assertions'
+  evidence.eval-harness -[inproc]-> evidence.libs.evidence-model-io 'Loads example benchmark fixtures'
+  evidence.eval-harness -[inproc]-> evidence.libs.evidence-schema 'Validates schema compliance in graders'
+}
