@@ -165,14 +165,14 @@ it('projects tier, story kind and rule tags, adapting business labels only in Br
     ({ derivation }) => derivation?.rule === 'auth.forbidden_role',
   )!;
   const files = renderBruno(projection);
-  for (const [index, folder] of [
-    '00-smoke',
-    '10-happy-path',
-    '20-authored-neg',
-    '30-derived-l2',
+  for (const [index, [folder, name]] of [
+    ['00-smoke', 'Smoke'],
+    ['10-happy-path', 'Happy path'],
+    ['20-authored-neg', 'Authored negative'],
+    ['30-derived-neg', 'Derived negative'],
   ].entries()) {
     expect(collectionBruToJson(files[`${folder}/folder.bru`]!)).toMatchObject({
-      meta: { seq: String(index + 1) },
+      meta: { name, seq: String(index + 1) },
     });
   }
   expect(
@@ -193,7 +193,7 @@ it('projects tier, story kind and rule tags, adapting business labels only in Br
   });
   expect(
     collectionBruToJson(
-      files[`30-derived-l2/${encodeURIComponent(derived.id)}/folder.bru`]!,
+      files[`30-derived-neg/${encodeURIComponent(derived.id)}/folder.bru`]!,
     ),
   ).toMatchObject({
     meta: { tags: expect.arrayContaining(['tier-neg-derived', 'rule-auth']) },

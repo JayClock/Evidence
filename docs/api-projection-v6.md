@@ -2,7 +2,12 @@
 
 FM source documents use schema version 10.0. API snapshots use schema version
 14.0. Refresh an older release snapshot with `evidence export`. Generated HTTP
-acceptance suites use version 14. The manifest records the execution tier and parent for each flow. Select authored flows with `--tier smoke --tier happy --tier authored_negative` and derived flows with `--tier derived_negative`. The Bruno collection places derived requests under `30-derived-l2/`.
+acceptance suites use version 14. The manifest records the execution tier and
+parent for each flow. Select authored flows with
+`--tier smoke --tier happy --tier authored_negative` and derived flows with
+`--tier derived_negative`. The Bruno collection places derived requests under
+`30-derived-neg/` (Derived negative). Re-run `evidence export` to refresh an
+existing collection; the previous directory is not retained.
 The generated contract uses OpenAPI 3.1 with the business model's version in
 `info.version`. The aggregate and all slices contain zero `x-evidence-*` extensions.
 

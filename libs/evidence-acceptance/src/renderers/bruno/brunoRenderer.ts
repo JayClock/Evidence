@@ -35,8 +35,8 @@ const brunoStages = {
     tag: 'tier-neg-authored',
   },
   derived_negative: {
-    folder: '30-derived-l2',
-    name: 'Derived L2',
+    folder: '30-derived-neg',
+    name: 'Derived negative',
     tag: 'tier-neg-derived',
   },
 } satisfies Record<

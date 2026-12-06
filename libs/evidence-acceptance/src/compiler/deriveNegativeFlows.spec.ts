@@ -80,9 +80,9 @@ it('derives each structural rejection with a causal prefix, stable identity and 
   expect(() =>
     parseSuite(files[suiteManifest]!.replace('"version": 14', '"version": 13')),
   ).toThrow();
-  expect(files['30-derived-l2/folder.bru']).toBeDefined();
+  expect(files['30-derived-neg/folder.bru']).toBeDefined();
   expect(
-    files[`30-derived-l2/${encodeURIComponent(flows[0]!.id)}/folder.bru`],
+    files[`30-derived-neg/${encodeURIComponent(flows[0]!.id)}/folder.bru`],
   ).toBeDefined();
 });
 

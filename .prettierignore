@@ -16,7 +16,7 @@ pnpm-lock.yaml
 **/.evidence/api/generated/
 **/.evidence/fm/generated/
 **/.evidence/delivery/
-**/.evidence/acceptance/30-derived-l2/
+**/.evidence/acceptance/30-derived-neg/
 **/.evidence/acceptance/evidence-acceptance.json
 **/.evidence/stories/story.md
 **/.evidence/cache/

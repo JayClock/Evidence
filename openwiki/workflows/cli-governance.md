@@ -5,7 +5,7 @@ description: 解析统一 evidence CLI（含 check/export/test/fuzz/diff/story�
 tags: [cli, acceptance, tiers, negative-flows, fuzz, schemathesis, governance, bruno, oasdiff, ci]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-06T09:02:30.306Z
+    at: 2026-12-06T14:09:38.204Z
 sources:
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
@@ -39,6 +39,8 @@ sources:
     resource: repo://libs/evidence-acceptance/src/compiler/types.ts
   - id: openwiki-source-8efaac77402364258e3e4d4a
     resource: repo://libs/evidence-acceptance/src/fuzz/schemathesisRunner.ts
+  - id: openwiki-source-49c62f3ade6c768711f1ac2a
+    resource: repo://libs/evidence-acceptance/src/renderers/bruno/brunoRenderer.ts
   - id: openwiki-source-b2b6bd8dc23c144f9497eba7
     resource: repo://libs/evidence-acceptance/src/renderers/githubWorkflows.ts
   - id: openwiki-source-bd45758e3aa65375beeefe5b
@@ -59,7 +61,7 @@ sources:
     resource: repo://templates/ci/evidence-ci.gitlab-ci.yml
   - id: openwiki-source-7c69eb298e88106dc73939dd
     resource: repo://tools/verify-fulfillment-examples.mjs
-generated: { by: "pi", at: "2026-12-06T09:02:30.306Z" }
+generated: { by: "pi", at: "2026-12-06T14:09:38.204Z" }
 ---
 
 # 统一 CLI 与分层验收工作流
@@ -77,7 +79,8 @@ pnpm evidence story --workspace examples/commodity-rfp --flow order-from-quotati
 pnpm evidence export --workspace examples/commodity-rfp --verify
 ```
 
-- **导出与校验（`export.ts`）**：`evidence export` 读取 `.evidence/config.json` 与 `delivery/selection.json`，默认调用 `renderDeliverables` 编译 OpenAPI 3.1（含上下文切片、`--deployment-overlay` 部署分组与 `hypermediaFormat: 'hal' | 'hal-forms'`）、**v14 验收套件**（`.evidence/acceptance/evidence-acceptance.json` 及可选 Bruno 调试集合 `00-smoke` / `10-happy-path` / `20-authored-neg` / `30-derived-l2`）及 **3 份受管 GitHub Workflows**；编译全部通过后再原子替换目标目录。`--verify` 做精确字节比对（报告 `MISSING`/`MODIFIED`/`EXTRA`），不写入也不跟随符号链接；`--only-unblocked` / `--watch` 仅同步上下文草稿，不代表发布。
+- **导出与校验（`export.ts`）**：`evidence export` 读取 `.evidence/config.json` 与 `delivery/selection.json`，默认调用 `renderDeliverables` 编译 OpenAPI 3.1（含上下文切片、`--deployment-overlay` 部署分组与 `hypermediaFormat: 'hal' | 'hal-forms'`）、**v14 验收套件**（`.evidence/acceptance/evidence-acceptance.json` 及可选 Bruno 调试集合 `00-smoke` / `10-happy-path` / `20-authored-neg` / `30-derived-neg`）及 **3 份受管 GitHub Workflows**；编译全部通过后再原子替换目标目录。`--verify` 做精确字节比对（报告 `MISSING`/`MODIFIED`/`EXTRA`），不写入也不跟随符号链接；`--only-unblocked` / `--watch` 仅同步上下文草稿，不代表发布。
+  - **刷新 Bruno 集合**：派生负向阶段在 Bruno 中显示为 **Derived negative**。运行 `evidence export --bruno` 会用 `30-derived-neg/` 替换旧的生成目录，不保留旧路径；HTTP 验收仍使用 `--tier derived_negative`。
 - **Acceptance v14 编译（`projectSuite.ts` & `compiler/types.ts`）**：
   - 将故事按标准阶段划分为 **`smoke`**（每个入口 Context 自动优选同步且步骤最短的一条主流程）、**`happy`**、**`authored_negative`** 与 **`derived_negative`**（由 `deriveNegativeFlows` 自动派生 `auth.forbidden_role`、`input.missing_required`、`input.forbidden_field`、`state.duplicate_singleton`、`state.breach_not_open`）。
   - 编排顺序保证祖先流程永远先于派生/分叉子流程，同深度下同步优先于异步轮询，同时输出对 API Network `transition` 与 `breach` 边的 `networkCoverage` 统计。

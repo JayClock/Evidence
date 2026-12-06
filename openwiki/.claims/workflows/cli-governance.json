@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:fb5aaf6023d7c4f27f9a6536de7c91b7f40f89b58969ee865eecbe36b1bbaaa5",
+  "pageVersion": "sha256:92b3ac80f71e52be9db49908781bc2685331593939829aa388499043ff18ce12",
   "claims": [
     {
       "id": "claim_2e23d63c615949bcbde260388194c88b",
@@ -22,11 +22,11 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/src/commands/export.spec.ts",
-          "version": "repo-file-v1:sha256:360b4ba2749590d748e9bce50bf21079a1975f4fed14d56a7b014d8dddc79f2a"
+          "version": "repo-file-v1:sha256:65a1821a8a140b96430c7e437371c7dfb2091c52ce9adf17c19fdde281d1f94a"
         },
         {
           "resource": "repo://apps/cli/src/commands/export.ts",
-          "version": "repo-file-v1:sha256:e958391811625fbf83dfcbd89a5ab675085385f60569e822b4693e72933187c0"
+          "version": "repo-file-v1:sha256:2d14469161d1d5157016b0c37a5fd87ee138a771e529e6306139e6306ff6204d"
         }
       ]
     },
@@ -110,11 +110,11 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/ci.yml",
-          "version": "repo-file-v1:sha256:3fcc4328aba79a23dcd289935df0852356f586846250da202383628b14de12d5"
+          "version": "repo-file-v1:sha256:d6421267c660562073e8b3a61fa6c41f7465edeb2a51bf934906ed0ba267dd6f"
         },
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:3ae9499983980c7f8abbddf687e7689042e38ad063e3ac4ff10985ee113706e0"
+          "version": "repo-file-v1:sha256:21fd8ec0177504af944b1da1dcd6e78fc51d26f69dcf10df6c7b882870ec1efd"
         },
         {
           "resource": "repo://tools/verify-fulfillment-examples.mjs",
@@ -146,7 +146,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/src/commands/export.ts",
-          "version": "repo-file-v1:sha256:e958391811625fbf83dfcbd89a5ab675085385f60569e822b4693e72933187c0"
+          "version": "repo-file-v1:sha256:2d14469161d1d5157016b0c37a5fd87ee138a771e529e6306139e6306ff6204d"
         },
         {
           "resource": "repo://apps/cli/src/router.ts#L110-L150",
@@ -203,10 +203,28 @@
           "version": "repo-file-v1:sha256:d1a367948f67ca508056adb9c9764641eb8d4e33f40141724f91ff9c1e8ed5e3"
         }
       ]
+    },
+    {
+      "id": "claim_a03cb9aa87db4fadb060bb43cfc480bc",
+      "statement": "Bruno 将 derived_negative 渲染到 30-derived-neg/，显示为 Derived negative；启用 Bruno 重新导出会替换旧生成目录，HTTP 验收的 --tier derived_negative 不变。",
+      "evidence": [
+        {
+          "resource": "repo://apps/cli/src/commands/export.ts#L182-L195",
+          "version": "repo-lines-v1:sha256:d550658ad07963145443f46576429c1c698bb165d1bf3def0db449a91990fe6a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1MGE5ZTAzNGVlNjhiNDllYmNhOGFiOTg5YmJlOTY1ZjBlYmI2M2RhMjIxODk3ZWU0MzdlMmQ3NjAzODZhNTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg4YjZkYTgzMzc2YjRhNmViYjJiMDNjMGRhNzk0OGQ1MDcwZTZlM2Q3NWRmMDJjMzViYjlhM2JlZWI4MzVhNjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc4NzNmMjVkOWY2ODc5ZGU1M2Q4YmFkMmE5NWNhNWJiNDI3ODc1NTkxZTM2ZWE2YmI2YjJmODg0MTI5YjA4OWUifQ"
+        },
+        {
+          "resource": "repo://libs/evidence-acceptance/src/compiler/types.ts#L89-L96",
+          "version": "repo-lines-v1:sha256:6ec46c516166a566eda510365b680ab0d0bb5bd10b9e62648981e57c2b73c784:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDZkZjdiYTUwMGRlMzhiZTQ4ZmE1NTQyZmUzMWQ2NTlmMzA2NTFmMTdmNWNkYjEwYjZlYjFjNTYwMWRlMjZlNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYThkNDAzMjkwOTQ3NTE4NTBlYWIxOTliYWExZmI3MDhkMWQwMTllZTQ3ZDc3ZTRjNDEzZjQ5MjlmOWE1MTRhMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGZjMmE5ZWU3M2EyNmE3MzQ2NzYyYjgwYWMxN2IzOWRlYzI5NTIzZWU4MDAxZmRmNmI3ZWE3ODJkMDE2N2MwMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDNkN2JlMTgyZjFhZjVlMWY2ODQyMTA2Zjc2YzIzY2U3NmY0ZTRjMGYxMzRjNjliYTgxOGY2MjY0OTRlYzYwZCJ9"
+        },
+        {
+          "resource": "repo://libs/evidence-acceptance/src/renderers/bruno/brunoRenderer.ts#L29-L44",
+          "version": "repo-lines-v1:sha256:bd159c0e6859e0a54100252cf9abb2036ace47c68f52ae237f1be8db7190321d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwZjU5NjY5Y2Q4YWUyZTc4YmM0NGNjYWNkNTljM2M3YjM3N2RmZjllOTRkZjViNDdkYWNmY2UwM2YzZGRkYmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwYzhmNmE1ODZmNGRlNjMxMGYyZGNjODQ5YTBmNTFiYzFmYTk2NDU0ZWQ5YWM4MjAzODYyMDc0ZWNmZDAwZWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2N2ZkMjFkNTBiMjc3MGExYzNlN2Y1MWRhZjNhYWU3NTExMjYwZGI4NDE5MjdjNzg2YzMzZjQ5MTI2MTRmY2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYxM2Q4Yjk1NjE0ZGMyYzljOTQ2NGFlZWMxNzNiOTcwODkyN2RiNWRkZTkwNjZhMjQ1YzRhMzA1MTQwMTdjNWIifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-06T09:02:30.306Z"
+    "at": "2026-12-06T14:09:38.204Z"
   }
 }
