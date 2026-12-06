@@ -15,6 +15,7 @@ import { fullLifecycle } from '../testing/fixtures.js';
 import { buildSelectedDelivery } from '../testing/selectedRoutes.js';
 import {
   buildDeliveryContract,
+  contextContractsOf,
   itemResponseSchemaOf,
 } from '../projection/modelDelivery.js';
 import { componentName } from '../shared/primitives.js';
@@ -89,6 +90,49 @@ const minimalContract = {
 };
 
 describe('OpenAPI consumer contract', () => {
+  it('publishes the error schema in aggregate and context contracts without fixture headers', () => {
+    const snapshot = buildSelectedDelivery(createAcceptanceModel());
+    const schemas = snapshot.openapi.components.schemas;
+    const error = compileSchema(schemas.ErrorResponse!);
+    expect(error.validate({ code: 'request.malformed', details: {} })).toBe(
+      true,
+    );
+    expect(error.validate({ message: 'missing code' })).toBe(false);
+    expect(error.validate({ code: '' })).toBe(false);
+    expect(
+      error.validate({
+        code: 'capability.rejected',
+        capabilityRef: { roleRef: 'provider' },
+      }),
+    ).toBe(false);
+    for (const contract of [
+      snapshot.openapi,
+      ...contextContractsOf(snapshot).map(({ contract }) => contract),
+    ]) {
+      expect(JSON.stringify(contract)).not.toMatch(/x-evidence-(role|asof)/i);
+      for (const methods of Object.values(contract.paths)) {
+        if (methods.post) expect(methods.post.responses['400']).toBeDefined();
+        for (const operation of Object.values(methods)) {
+          for (const [status, response] of Object.entries(
+            operation.responses,
+          )) {
+            if (Number(status) < 400) continue;
+            expect(contract.components.schemas.ErrorResponse).toEqual(
+              schemas.ErrorResponse,
+            );
+            expect(response).toMatchObject({
+              content: {
+                'application/json': {
+                  schema: { $ref: '#/components/schemas/ErrorResponse' },
+                },
+              },
+            });
+          }
+        }
+      }
+    }
+  });
+
   it('keeps shared story membership and projects rejection inputs and responses under their own status', async () => {
     const model = createAcceptanceModel();
     const primary = model.stories[0]!;

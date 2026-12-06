@@ -1,7 +1,10 @@
 import { createServer } from 'node:http';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { AddressInfo } from 'node:net';
-import { createHttpDispatcher } from '@evidence-poc/evidence-api';
+import {
+  allowedCallerRoleRefs,
+  createHttpDispatcher,
+} from '@evidence-poc/evidence-api';
 import {
   createFulfillmentRuntime,
   exampleCapabilityResults,
@@ -19,6 +22,7 @@ export async function startContractStubs(
   flow: SuiteFlow,
   destination: (step: SuiteStep) => string = (step) => step.contextRef,
   evidenceIds: ReadonlyMap<string, string> = new Map(),
+  options: { defaultTestRole?: boolean } = {},
 ) {
   const source = contracts.values().next().value;
   const fixtures = new AsyncLocalStorage<
@@ -94,18 +98,42 @@ export async function startContractStubs(
                 );
             if (!operation || !path)
               return reply(404, { code: 'route.missing' });
-            const role = String(req.headers['x-evidence-role'] ?? '');
-            const chunks: Buffer[] = [];
-            for await (const chunk of req) chunks.push(chunk);
-            let body: unknown = {};
-            let malformed = false;
-            if (chunks.length)
-              try {
-                body = JSON.parse(Buffer.concat(chunks).toString());
-              } catch {
-                malformed = true;
-              }
             const { route } = operation;
+            const role = String(
+              req.headers['x-evidence-role'] ??
+                (options.defaultTestRole
+                  ? allowedCallerRoleRefs(route)[0]
+                  : undefined) ??
+                '',
+            );
+            let body: unknown = {};
+            if (route.method === 'POST') {
+              const mediaType = req.headers['content-type']
+                ?.split(';')[0]
+                ?.trim()
+                .toLowerCase();
+              if (mediaType !== 'application/json') {
+                req.resume();
+                return reply(400, {
+                  code: 'request.malformed',
+                  message: 'Expected application/json.',
+                });
+              }
+              const chunks: Buffer[] = [];
+              for await (const chunk of req) chunks.push(chunk);
+              try {
+                body = JSON.parse(
+                  new TextDecoder('utf-8', { fatal: true }).decode(
+                    Buffer.concat(chunks),
+                  ),
+                );
+              } catch {
+                return reply(400, {
+                  code: 'request.malformed',
+                  message: 'Invalid JSON body.',
+                });
+              }
+            }
             const candidates = flow.steps.filter(
               (step) =>
                 destination(step) === contextId &&
@@ -126,15 +154,16 @@ export async function startContractStubs(
               req.headers['x-evidence-asof'] ?? step?.asOf ?? runtime.clock();
             if (typeof asOf !== 'string')
               return reply(422, { code: 'input.invalid' });
-            const inputError = malformed
-              ? 'input.invalid'
-              : operation.inspect?.(body).hasDrift
-                ? Object.keys(body ?? {}).some(
-                    (key) => !route.fields.some((field) => field.name === key),
-                  )
-                  ? 'input.forbiddenField'
-                  : 'input.invalid'
-                : undefined;
+            const inputError = operation.inspect?.(body).hasDrift
+              ? body !== null &&
+                typeof body === 'object' &&
+                !Array.isArray(body) &&
+                Object.keys(body).some(
+                  (key) => !route.fields.some((field) => field.name === key),
+                )
+                ? 'input.forbiddenField'
+                : 'input.invalid'
+              : undefined;
             const response = fixtures.run(
               bindEvidenceIds(step?.capabilityResults ?? {}, evidenceIds),
               () =>
@@ -157,7 +186,8 @@ export async function startContractStubs(
             return reply(response.status, response.body, response.headers);
           } catch (error) {
             return reply(500, {
-              error: error instanceof Error ? error.message : String(error),
+              code: 'internal.error',
+              message: error instanceof Error ? error.message : String(error),
             });
           }
         })

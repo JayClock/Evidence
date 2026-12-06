@@ -11,6 +11,25 @@ export const hypermediaSchemaNames = [
   'HALLinks',
   'HALFormsTemplates',
 ] as const;
+export const errorResponseName = 'ErrorResponse';
+
+const errorResponse = z
+  .object({
+    code: z.string().min(1),
+    message: z.string().optional(),
+    error: z.string().optional(),
+    failedRuleRef: z.string().optional(),
+    capabilityRef: z
+      .object({
+        roleRef: z.string(),
+        operation: z.string(),
+        errorCode: z.string().optional(),
+        retryable: z.boolean().optional(),
+      })
+      .strict()
+      .optional(),
+  })
+  .passthrough();
 
 type Shape = Record<string, z.ZodType<unknown>>;
 const fieldSchema = (field: DeliveryField) =>
@@ -103,6 +122,7 @@ export const registerSchemas = (
   const { items, collections } = schemaRoutesOf(routes);
   const itemSchemas = new Map<string, z.ZodType<unknown>>();
   const collectionSchemas = new Map<string, z.ZodType<unknown>>();
+  const error = registry.register(errorResponseName, errorResponse);
   const link = registry.register('HALLink', halLink);
   const links = registry.register(
     'HALLinks',
@@ -197,7 +217,7 @@ export const registerSchemas = (
       registry.register(collectionName(route.entityKey), collection),
     );
   }
-  return (
+  const resource = (
     ref: string,
     shape: DeliveryRoute['responseShape'],
   ): z.ZodType<unknown> => {
@@ -208,4 +228,5 @@ export const registerSchemas = (
       throw new Error(`Missing response schema: ${ref} (${shape})`);
     return resolved;
   };
+  return { error, resource };
 };

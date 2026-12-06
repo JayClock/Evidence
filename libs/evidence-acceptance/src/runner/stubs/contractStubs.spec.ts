@@ -62,15 +62,19 @@ it('handles unscripted HTTP commands in causal order and rechecks guards, roles 
     });
     await mkdir(workspace.delivery, { recursive: true });
     writeOutput(workspace.release, release.releaseFiles);
-    const stubs = await startContractStubs(
-      await loadStubContracts(
-        root,
-        [contextRef],
-        document.manifest.id,
-        'hal-forms',
-      ),
-      { id: 'probe', origin: 'authored', domainSeeds: [], steps: [] },
+    const contracts = await loadStubContracts(
+      root,
+      [contextRef],
+      document.manifest.id,
+      'hal-forms',
     );
+    const flow = {
+      id: 'probe',
+      origin: 'authored',
+      domainSeeds: [],
+      steps: [],
+    } as const;
+    const stubs = await startContractStubs(contracts, flow);
     try {
       const call = (
         url: string,
@@ -90,6 +94,29 @@ it('handles unscripted HTTP commands in causal order and rechecks guards, roles 
       const create = routes.find(
         (r) => r.purpose === 'sign' && !r.path.includes('{'),
       )!.path;
+      expect(
+        (
+          await fetch(stubs.address(contextRef, create, ''), {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: '{}',
+          })
+        ).status,
+      ).toBe(403);
+      for (const [type, body] of [
+        ['application/json', '{'],
+        ['text/plain', '{}'],
+      ]) {
+        const response = await fetch(stubs.address(contextRef, create, ''), {
+          method: 'POST',
+          headers: { 'content-type': type! },
+          body,
+        });
+        expect(response.status).toBe(400);
+        expect(await response.json()).toMatchObject({
+          code: 'request.malformed',
+        });
+      }
       const entrance = routes.find((r) => r.purpose === 'request')!.path;
       const input = { quantity: 2, unit_price: 7 };
       expect(
@@ -138,6 +165,32 @@ it('handles unscripted HTTP commands in causal order and rechecks guards, roles 
       const closed = await read();
       expect(closed).toMatchObject({ requestState: 'completed' });
       expect(field(closed, '_templates')).toBeUndefined();
+
+      const fuzz = await startContractStubs(
+        contracts,
+        flow,
+        undefined,
+        undefined,
+        { defaultTestRole: true },
+      );
+      try {
+        const probe = (body: string, headers: Record<string, string> = {}) =>
+          fetch(fuzz.address(contextRef, create, ''), {
+            method: 'POST',
+            headers: {
+              'content-type': 'application/json; charset=utf-8',
+              ...headers,
+            },
+            body,
+          });
+        expect(
+          (await probe('{}', { 'x-evidence-role': 'invalid' })).status,
+        ).toBe(403);
+        expect((await probe('null')).status).toBe(422);
+        expect((await probe('{}')).status).toBe(201);
+      } finally {
+        await fuzz.close();
+      }
     } finally {
       await stubs.close();
     }

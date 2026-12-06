@@ -275,18 +275,25 @@ export const buildDeliveryRoutes = (
                 entityRef,
               }
             : { status: reading ? 200 : 201, description: summary, entityRef },
-          ...(reading
-            ? [{ status: 404, description: '资源不存在' }]
-            : purpose === 'open' &&
-                shape === 'collection' &&
-                !capabilities.length
-              ? [{ status: 422, description: '输入内容或业务角色不成立' }]
-              : [
-                  { status: 409, description: '业务窗口已关闭或资源状态冲突' },
-                  { status: 422, description: '输入内容或业务角色不成立' },
-                ]),
           ...(!reading
+            ? [{ status: 400, description: '请求语法或媒体类型无效' }]
+            : []),
+          ...(!reading ||
+          allowedPartyRoleRefs.length ||
+          allowedCallbackRoleRefs.length
             ? [{ status: 403, description: '调用方业务角色无权执行此操作' }]
+            : []),
+          { status: 404, description: '资源不存在' },
+          ...(!reading &&
+          !(
+            purpose === 'open' &&
+            shape === 'collection' &&
+            !capabilities.length
+          )
+            ? [{ status: 409, description: '业务窗口已关闭或资源状态冲突' }]
+            : []),
+          ...(!reading
+            ? [{ status: 422, description: '输入内容或业务角色不成立' }]
             : []),
           ...(capabilities.length
             ? [

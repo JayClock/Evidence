@@ -214,14 +214,12 @@ function responseContent(
       (example) => rejectionBodyOf(example.expect),
       matches,
     );
-    return entries.length
-      ? {
-          'application/json': {
-            schema: {},
-            examples: Object.fromEntries(entries),
-          },
-        }
-      : undefined;
+    return {
+      'application/json': {
+        schema: responseSchema.error,
+        ...(entries.length > 0 && { examples: Object.fromEntries(entries) }),
+      },
+    };
   }
   if (status < 200 || status >= 300 || entityRef === undefined)
     return undefined;
@@ -237,7 +235,7 @@ function responseContent(
   );
   return {
     [HYPERMEDIA_MEDIA_TYPES[format]]: {
-      schema: responseSchema(entityRef, route.responseShape),
+      schema: responseSchema.resource(entityRef, route.responseShape),
       ...(entries.length > 0 && { examples: Object.fromEntries(entries) }),
     },
   };

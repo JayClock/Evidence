@@ -18,6 +18,7 @@ import {
 } from '../openapi/contractBuilder.js';
 import {
   collectionName,
+  errorResponseName,
   hypermediaSchemaNames,
   schemaRoutesOf,
   summaryName,
@@ -74,6 +75,10 @@ const sliceSchemasOf = (
     if (!schema) throw new Error(`API schema missing from aggregate: ${name}`);
     schemas[name] = schema;
   };
+  if (
+    owned.some((route) => route.responses.some(({ status }) => status >= 400))
+  )
+    include(errorResponseName);
   const { items, collections } = schemaRoutesOf(owned);
   for (const route of items.values()) include(componentName(route.entityKey));
   const includeCollection = (entityKey: string) => {

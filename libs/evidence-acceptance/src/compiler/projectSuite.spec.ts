@@ -281,7 +281,7 @@ describe('native story acceptance projection', () => {
     [
       'unmodeled status',
       (model: ReturnType<typeof createAcceptanceModel>) =>
-        Object.assign(getStep(model), { expectedStatus: 400 }),
+        Object.assign(getStep(model), { expectedStatus: 418 }),
       'not declared',
     ],
     [

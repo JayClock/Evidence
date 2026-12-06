@@ -161,8 +161,8 @@ it('uses final overlay paths, keeps templates explicit, and never fabricates lin
   ).toBe(true);
   for (const route of result.routes) {
     const { responses } = operationFor(result, route.id);
-    for (const response of Object.values(responses))
-      if (response.content !== undefined)
+    for (const [status, response] of Object.entries(responses))
+      if (Number(status) < 300 && response.content !== undefined)
         expect(response.content['application/hal+json']).toBeDefined();
   }
 });
