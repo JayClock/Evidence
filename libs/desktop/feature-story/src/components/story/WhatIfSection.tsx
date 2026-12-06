@@ -5,6 +5,7 @@ import type { WhatIfTrigger } from '@evidence-poc/evidence-model-core';
 import type { StoryPlaybackController } from '../../state/useStoryPlayback';
 import type { StoryFork } from '../../state/storyForks';
 import type { WhatIfCapability } from '../../state/whatIfCapability';
+import type { RejectionStory } from '../../state/rejectionStories';
 
 function TriggerCard({
   trigger,
@@ -31,6 +32,38 @@ function TriggerCard({
         {trigger.triggerSummary}
       </span>
     </Button>
+  );
+}
+
+function RejectionLinks({
+  stories,
+  onOpen,
+}: {
+  stories: readonly RejectionStory[];
+  onOpen: ((id: string) => void) | undefined;
+}) {
+  if (!stories.length) return null;
+  return (
+    <ul className="flex flex-col gap-1.5">
+      {stories.map(({ id, title }) => (
+        <li
+          key={id}
+          className="flex flex-wrap items-center justify-between gap-1.5 text-muted-foreground"
+        >
+          <span>已记录「{title}」</span>
+          {onOpen ? (
+            <Button
+              type="button"
+              size="xs"
+              aria-label={`查看拒收场景「${title}」`}
+              onClick={() => onOpen(id)}
+            >
+              查看拒收场景 <span aria-hidden="true">→</span>
+            </Button>
+          ) : null}
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -117,33 +150,57 @@ export function WhatIfSection({
   aiConfigured,
   onDiscussWhatIf,
   onConfigureAi,
+  rejectionForks,
+  onOpenRejection,
   ...outcomes
 }: OutcomeProps & {
   playback: StoryPlaybackController;
   capability: WhatIfCapability;
+  rejectionForks: readonly RejectionStory[];
+  onOpenRejection: ((id: string) => void) | undefined;
   aiConfigured: boolean;
   onDiscussWhatIf?: (focus: WhatIfFocus) => void;
   onConfigureAi?: () => void;
 }) {
   const { activeEvaluation, blockedScenes } = playback;
   const openEnded = capability.status === 'eligible' && !activeEvaluation;
+  const triggers = capability.status === 'eligible' ? capability.triggers : [];
+  const byTrigger = new Map<string | undefined, RejectionStory[]>();
+  for (const story of rejectionForks) {
+    const rule = story.forkedFrom?.triggerRuleRef;
+    const target = rule
+      ? triggers.findLast(({ targetedRuleId }) => targetedRuleId === rule)?.id
+      : undefined;
+    const matches = byTrigger.get(target) ?? [];
+    matches.push(story);
+    byTrigger.set(target, matches);
+  }
   return (
     <>
       {capability.status === 'eligible' && (
         <fieldset className="min-w-0">
           <legend className="sr-only">选择一种异常假设</legend>
           <div className="flex flex-col gap-1.5">
-            {capability.triggers.map((trigger) => (
-              <TriggerCard
-                key={trigger.id}
-                trigger={trigger}
-                selected={trigger.id === activeEvaluation?.trigger.id}
-                onSelect={playback.selectWhatIfTrigger}
-              />
+            {triggers.map((trigger) => (
+              <div key={trigger.id} className="flex flex-col gap-1.5">
+                <TriggerCard
+                  trigger={trigger}
+                  selected={trigger.id === activeEvaluation?.trigger.id}
+                  onSelect={playback.selectWhatIfTrigger}
+                />
+                <RejectionLinks
+                  stories={byTrigger.get(trigger.id) ?? []}
+                  onOpen={onOpenRejection}
+                />
+              </div>
             ))}
           </div>
         </fieldset>
       )}
+      <RejectionLinks
+        stories={byTrigger.get(undefined) ?? []}
+        onOpen={onOpenRejection}
+      />
       {playback.evaluationError && (
         <p role="alert">
           当前示例无法计算全部判定规则，请在画布核对相关规则与前序凭证。

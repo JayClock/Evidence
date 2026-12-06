@@ -52,6 +52,7 @@ const setup = (
     onFocusIssue: vi.fn(),
     onRerun: vi.fn(),
     onClose: vi.fn(),
+    onResolveNegativeCoverage: vi.fn(),
   };
 
   render(
@@ -70,6 +71,33 @@ const setup = (
 };
 
 describe('ProblemsPanel', () => {
+  it('shows business wording and dispatches the coverage shortcut without machine identifiers', () => {
+    const finding = issue({
+      issueId: 'missing-guard',
+      source: 'audit_negative_coverage',
+      severity: 'info',
+      code: 'NEGATIVE_GUARD_UNCOVERED',
+      targetNodeId: 'internal-node-id',
+      title: '规则「付款期限」缺少拒收反例',
+      message:
+        '尚未在业务故事中演练触发该规则被拒的场景，建议补充一条反例验证拒收结果。',
+      suggestion: '补充反例场景',
+    });
+    const { onResolveNegativeCoverage, onFocusIssue } = setup({
+      report: healthyReport({
+        issues: [finding],
+        infoCount: 1,
+      }),
+    });
+    expect(screen.getByText(finding.title!)).toBeVisible();
+    expect(screen.getByText(finding.message)).toBeVisible();
+    expect(
+      screen.queryByText(/NEGATIVE_GUARD_UNCOVERED|internal-node-id/),
+    ).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '补充反例场景' }));
+    expect(onResolveNegativeCoverage).toHaveBeenCalledExactlyOnceWith(finding);
+    expect(onFocusIssue).not.toHaveBeenCalled();
+  });
   it('lists every finding with its severity and code', () => {
     setup();
 

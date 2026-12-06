@@ -20,6 +20,9 @@ export const EditorDetailsRail = ({
   surfaces,
   modeling,
   story,
+  rejectionId,
+  onOpenRejection,
+  onCloseRejection,
   revealOnGraph,
   gateReport,
   analysis,
@@ -33,6 +36,9 @@ export const EditorDetailsRail = ({
   surfaces: EditorSurfaces;
   modeling: EditorModeling;
   story: StoryPlaybackController;
+  rejectionId: string | undefined;
+  onOpenRejection: (id: string) => void;
+  onCloseRejection: () => void;
   revealOnGraph: (nodeId: string) => void;
   analysis: LiveDeliveryPreview | null;
   deliveryStale?: boolean;
@@ -94,7 +100,7 @@ export const EditorDetailsRail = ({
     selectedFlowId === null ||
     engineeringLens ||
     state.selection.kind !== 'none';
-  if (!showInspector) {
+  if (!showInspector || rejectionId) {
     return (
       <StoryDrawer
         aiConfigured={ai?.aiConfigured}
@@ -106,6 +112,9 @@ export const EditorDetailsRail = ({
         focusWhatIf={surfaces.focusWhatIf}
         onWhatIfFocused={surfaces.clearWhatIfFocus}
         collapsed={rightRailCollapsed}
+        rejectionId={rejectionId}
+        onOpenRejection={onOpenRejection}
+        onCloseRejection={onCloseRejection}
         onOpenBranchEntity={revealOnGraph}
         onDiscussWhatIf={
           modelActionsBlocked

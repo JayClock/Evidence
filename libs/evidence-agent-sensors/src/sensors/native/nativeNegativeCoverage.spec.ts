@@ -34,8 +34,11 @@ it.each(['precondition', 'eligibility', 'invariant'] as const)(
         severity: 'info',
         code: 'NEGATIVE_GUARD_UNCOVERED',
         targetNodeId: request!.workObjectRef,
-        message: expect.stringContaining(id),
-        suggestion: expect.any(String),
+        title: `规则「${model.rules.at(-1)!.label}」缺少拒收反例`,
+        message:
+          '尚未在业务故事中演练触发该规则被拒的场景，建议补充一条反例验证拒收结果。',
+        suggestion: '补充反例场景',
+        negativeCoverage: { ruleRef: id },
       },
     ]);
     const health = inspectModelHealth(createDomainGraph(model));
@@ -76,7 +79,10 @@ it.each(['negative', 'breach_branch'] as const)(
         severity: 'info',
         code: 'NEGATIVE_DEADLINE_UNCOVERED',
         targetNodeId: request!.workObjectRef,
-        message: expect.stringContaining(id),
+        title: expect.stringContaining('超时后尚未明确处理方式'),
+        message:
+          '尚未记录超期后是直接拒收还是转入违约处置，可在异常探问中补充对应场景。',
+        suggestion: '去异常探问补充',
       },
     ]);
     const branch = {
@@ -115,14 +121,18 @@ it('matches capability rejection coverage by role, operation and error code', ()
   model.stories.push({ ...story, kind: 'negative', steps: [story.steps[0]!] });
   const check = () => runNativeNegativeCoverage(model);
   expect(check()).toHaveLength(3);
-  const expected = check().find(({ message }) =>
-    message.includes('PRICE_EXPIRED'),
+  const expected = check().find(({ title }) =>
+    title?.includes('PRICE_EXPIRED'),
   )!;
   expect(expected).toMatchObject({
     severity: 'info',
     code: 'NEGATIVE_CAPABILITY_UNCOVERED',
     targetNodeId: role.id,
-    suggestion: expect.stringContaining('expect.capabilityError'),
+    title: '未演练外部调用失败：PRICE_EXPIRED',
+    message:
+      '该能力错误尚未在业务故事中验证，建议补充失败场景确认拒收与重试表现。',
+    suggestion: 'AI 起草失败场景',
+    negativeCoverage: { capabilityOperation: 'assess' },
   });
   Object.assign(story.steps[0]!, {
     expectedStatus: 409,

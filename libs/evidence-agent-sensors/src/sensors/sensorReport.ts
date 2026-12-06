@@ -15,6 +15,7 @@ export interface SensorIssue {
   source: SensorSource;
   /** Stable machine-readable kind, e.g. `FM_INCONSISTENT`. */
   code: string;
+  title?: string;
   message: string;
   /** Entity or `entity#attribute` the finding belongs to, when known. */
   targetNodeId?: string;
@@ -22,6 +23,7 @@ export interface SensorIssue {
   apiOperation?: { method: string; path: string };
   contextRef?: string;
   suggestion?: string;
+  negativeCoverage?: { ruleRef?: string; capabilityOperation?: string };
 }
 
 /** One key data item that still owes a provider decision. */

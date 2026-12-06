@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
 import { projectStoryFacts } from '@evidence-poc/evidence-agent/browser';
@@ -67,7 +68,12 @@ const setup = async ({
     };
   });
   const document = empty ? createEmptyDomainModel() : model;
-  if (!withDeadline) for(const entity of document.entities)if(entity.kind==='fulfillment_request')entity.attributes=entity.attributes?.filter(attr=>attr.timeRole!=='deadline');
+  if (!withDeadline)
+    for (const entity of document.entities)
+      if (entity.kind === 'fulfillment_request')
+        entity.attributes = entity.attributes?.filter(
+          (attr) => attr.timeRole !== 'deadline',
+        );
   if (noRules) document.rules = [];
   if (breach) {
     document.rules.push({
@@ -75,7 +81,10 @@ const setup = async ({
       id: 'rule.late',
       label: '逾期未交付',
       kind: 'breach',
-      trigger: { event: 'on_deadline', subjectRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd' },
+      trigger: {
+        event: 'on_deadline',
+        subjectRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+      },
       bindings: {
         request: { ref: '9f790b4d-f91f-59f1-afa0-5408679f49dd' },
         now: { type: 'timestamp' },
@@ -87,6 +96,7 @@ const setup = async ({
   const onDiscussWhatIf = vi.fn();
   const onConfigureAi = vi.fn();
   const Harness = () => {
+    const [rejectionId, setRejectionId] = useState<string>();
     const playback = useStoryPlayback({
       api: window.evidenceAPI.story,
       rootPath: '/models/test',
@@ -103,6 +113,9 @@ const setup = async ({
         </button>
         <StoryDrawer
           playback={drawerPlayback(playback)}
+          rejectionId={rejectionId}
+          onOpenRejection={setRejectionId}
+          onCloseRejection={() => setRejectionId(undefined)}
           aiConfigured={aiConfigured}
           onConfigureAi={onConfigureAi}
           onOpenBranchEntity={onOpenBranchEntity}
@@ -129,6 +142,45 @@ afterEach(() => {
 });
 
 describe('StoryDrawer', () => {
+  it('opens a recorded What-If rejection with its full narration and returns to the parent step', async () => {
+    const model = createDesktopStoryFixture();
+    const parent = model.stories[0]!;
+    const narration = '供应方超过约定截止时间才交付，采购方拒收并记录原因。';
+    model.stories.push({
+      ...parent,
+      id: 'denied',
+      title: '超时交付被拒收',
+      kind: 'negative',
+      forkedFrom: { storyId: parent.id, stepId: parent.steps[1]!.id },
+      steps: [
+        {
+          ...parent.steps[2]!,
+          narration,
+          expectedStatus: 409,
+          expect: { '$.code': 'state.conflict' },
+        },
+      ],
+    });
+    await setup({ model });
+    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
+    const whatIf = within(
+      screen.getByRole('region', { name: '如果这一步没按约定发生？' }),
+    );
+    fireEvent.click(
+      whatIf.getByRole('button', { name: '查看拒收场景「超时交付被拒收」' }),
+    );
+    expect(
+      screen.getByRole('heading', { name: '超时交付被拒收' }),
+    ).toHaveFocus();
+    expect(screen.getByRole('note', { name: '拒收场景' })).toHaveTextContent(
+      `自「${parent.title}」第 2 步分叉`,
+    );
+    expect(screen.getByText(narration)).toBeVisible();
+    expect(screen.getByText('预期 HTTP 409')).toBeVisible();
+    expect(screen.getByText('state.conflict')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: '关闭拒收场景' }));
+    expect(screen.getByText('第 2 / 3 步')).toBeVisible();
+  });
   it('keeps the current narrative, document and canvas target in sync', async () => {
     const model = createDesktopStoryFixture();
     const confirmation = storyFlow().steps[2]!;

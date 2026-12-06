@@ -8,7 +8,11 @@ import {
   within,
 } from '@testing-library/react';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
-import { createDesktopStoryFixture } from '@evidence-poc/desktop-testing/story';
+import {
+  createDesktopStoryFixture,
+  storySnapshot,
+} from '@evidence-poc/desktop-testing/story';
+import { resolveStoryTraces } from '@evidence-poc/evidence-model-core';
 import {
   candidateRoute,
   reviewRoute,
@@ -672,6 +676,57 @@ describe('EditorScreen', () => {
     expect(screen.queryByLabelText('模型检查结果')).toBeNull();
   });
 
+  it('opens the matching business step from a deadline coverage finding', async () => {
+    const model = createDesktopStoryFixture();
+    const request = model.stories[0]!.steps[1]!;
+    const api = readyProject(model);
+    api.story.load = async ({ preferredFlowId }) =>
+      storySnapshot(
+        resolveStoryTraces(model, undefined, 'business'),
+        preferredFlowId,
+      );
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    act(() =>
+      api.emitArtifactStatus({
+        persistenceId: 'editor',
+        revision: 0,
+        sourceDigest: 'disk',
+        delivery: { kind: 'running' },
+        acceptance: { kind: 'empty' },
+        sensors: {
+          kind: 'checked',
+          report: healthyReport({
+            infoCount: 1,
+            issues: [
+              {
+                issueId: 'deadline',
+                severity: 'info',
+                source: 'audit_negative_coverage',
+                code: 'NEGATIVE_DEADLINE_UNCOVERED',
+                targetNodeId: request.workObjectRef,
+                title: '「交付请求」超时后尚未明确处理方式',
+                message: '尚未记录超期后的处理方式。',
+                suggestion: '去异常探问补充',
+              },
+            ],
+          }),
+        },
+      }),
+    );
+    fireEvent.keyDown(window, { code: 'KeyX', altKey: true });
+    fireEvent.click(
+      await screen.findByRole('button', { name: '去异常探问补充' }),
+    );
+    const heading = await screen.findByRole('heading', {
+      name: '如果这一步没按约定发生？',
+    });
+    expect(heading).toHaveFocus();
+    expect(screen.getByText('第 2 / 3 步')).toBeVisible();
+    expect(screen.queryByLabelText('模型检查结果')).toBeNull();
+    expect(api.calls.prompt).toHaveLength(0);
+  });
+
   it('collapses and reopens the inspector without a tab switch', async () => {
     readyProject();
     render(<EditorScreen rootPath="/models/procurement" />);
@@ -843,11 +898,19 @@ describe('EditorScreen', () => {
     await readyCanvas();
     const drawer = await selectCanvasFlow(/正常付款/);
     expect((await drawer.findAllByText(/验收覆盖/)).length).toBeGreaterThan(0);
-    const negatives = drawer.getByRole('button', { name: /负面验收用例/ });
+    const negatives = drawer.getByRole('button', { name: /拒收场景 \(1\)/ });
     expect(negatives).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(negatives);
-    expect(drawer.getByText(/拒绝付款 ·/)).toBeVisible();
-    expect(drawer.queryByRole('button', { name: /拒绝付款/ })).toBeNull();
+    fireEvent.click(drawer.getByRole('button', { name: /拒绝付款 ·/ }));
+    expect(screen.getByRole('note', { name: '拒收场景' })).toHaveTextContent(
+      '第 2 步分叉',
+    );
+    expect(screen.getByText('预期 HTTP 422')).toBeVisible();
+    expect(screen.getByText('INVALID_INPUT')).toBeVisible();
+    expect(
+      document.querySelector('[data-region="canvas-viewport"]'),
+    ).toHaveAttribute('data-flow-id', primary.id);
+    fireEvent.click(screen.getByRole('button', { name: '关闭拒收场景' }));
     fireEvent.keyDown(window, { code: 'KeyD', altKey: true });
     const hub = within(
       await screen.findByRole('dialog', { name: '交付与导出中枢' }),

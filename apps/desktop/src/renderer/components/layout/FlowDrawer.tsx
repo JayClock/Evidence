@@ -24,6 +24,7 @@ import {
 } from '@evidence-poc/desktop-ui-kit';
 
 type FlowDrawerProps = {
+  onSelectRejection: (storyId: string) => void;
   coverage?: readonly DeliveryStoryFlow[];
   stories: readonly DomainStoryAST[];
   flow: FlowHighlightResult | null;
@@ -48,7 +49,9 @@ function FlowRow({
   onSelectFlow,
   onSelectStep,
   onPreviewStep,
-}: Omit<FlowDrawerProps, 'stories'> & { entry: StoryTreeNode }) {
+}: Omit<FlowDrawerProps, 'stories' | 'onSelectRejection'> & {
+  entry: StoryTreeNode;
+}) {
   const { story, children, forkSequence } = entry;
   const projected = coverage?.find((item) => item.storyId === story.id);
   const selected = flow?.storyId === story.id;
@@ -186,7 +189,11 @@ function FlowRow({
   );
 }
 
-export function FlowDrawer({ stories, ...controls }: FlowDrawerProps) {
+export function FlowDrawer({
+  stories,
+  onSelectRejection,
+  ...controls
+}: FlowDrawerProps) {
   const { entries, count, negatives } = useMemo(() => {
     const visible = stories.filter(isBusinessStory);
     return {
@@ -241,7 +248,7 @@ export function FlowDrawer({ stories, ...controls }: FlowDrawerProps) {
                     aria-hidden="true"
                     className="size-3 group-data-[state=closed]:-rotate-90"
                   />
-                  负面验收用例 ({negatives.length})
+                  拒收场景 ({negatives.length})
                 </Button>
               </CollapsibleTrigger>
             </h3>
@@ -249,7 +256,15 @@ export function FlowDrawer({ stories, ...controls }: FlowDrawerProps) {
               <ul className="flex flex-col gap-1 px-2 py-1 text-xs">
                 {negatives.map((story) => (
                   <li key={story.id}>
-                    {story.title} · {story.steps.length} 步
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="ghost"
+                      className="h-auto min-h-6 w-full justify-start text-left whitespace-normal"
+                      onClick={() => onSelectRejection(story.id)}
+                    >
+                      {story.title} · {story.steps.length} 步
+                    </Button>
                   </li>
                 ))}
               </ul>

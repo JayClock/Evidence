@@ -96,7 +96,7 @@ describe('CanvasScopeLegendPill', () => {
       ).toBe(dash);
       expect(sample.textContent).toBe('');
     }
-    expect(screen.queryByText(/负向拒绝/)).toBeNull();
+    expect(screen.queryByText(/业务反例|拒收场景|负向拒绝/)).toBeNull();
   });
 
   it('switches architecture legends and cycles the warning count in order', () => {

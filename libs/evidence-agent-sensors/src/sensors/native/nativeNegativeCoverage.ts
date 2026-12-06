@@ -10,15 +10,27 @@ export function runNativeNegativeCoverage(
 ): SensorIssue[] {
   const source = 'audit_negative_coverage';
   return negativeCoverageGaps(createDomainGraph(model)).map(
-    ({ id, code, message, suggestion, targetNodeId, contextRef }) => ({
-      issueId: `${source}:${id}`,
-      source,
-      severity: 'info',
-      code: code.toUpperCase(),
+    ({
+      id,
+      code,
+      title,
       message,
       suggestion,
       targetNodeId,
       contextRef,
+      ruleRef,
+      capabilityOperation,
+    }) => ({
+      issueId: `${source}:${id}`,
+      source,
+      severity: 'info',
+      code: code.toUpperCase(),
+      title,
+      message,
+      suggestion,
+      targetNodeId,
+      contextRef,
+      negativeCoverage: { ruleRef, capabilityOperation },
     }),
   );
 }

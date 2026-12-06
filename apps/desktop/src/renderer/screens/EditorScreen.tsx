@@ -8,6 +8,7 @@ import {
 import { useCanvasQuickMutations } from './editor/useCanvasQuickMutations';
 import { type DomainModelDocument } from '@evidence-poc/evidence-schema';
 import type { EvidenceProjectSummary } from '@evidence-poc/desktop-contracts/projects';
+import type { SensorIssue } from '@evidence-poc/evidence-agent-sensors/browser';
 import { BottomStatusBar } from '../components/BottomStatusBar';
 import { ProblemsPanel } from '@evidence-poc/desktop-feature-diagnostics';
 import { CommandPalette } from '../components/command/CommandPalette';
@@ -115,6 +116,24 @@ const EditorWorkspace = ({
   ]);
   const playback = useEditorPlayback(state, surfaces);
   const { story } = playback;
+  const [rejection, setRejection] = useState<{
+    id: string;
+    flowId: string | null;
+  }>();
+  const rejectionId =
+    rejection?.flowId === selectedFlowId &&
+    story.rejectionStories.some(({ id }) => id === rejection.id)
+      ? rejection.id
+      : undefined;
+  const openRejection = (id: string) => {
+    story.pause();
+    surfaces.expandRightRail();
+    setRejection({ id, flowId: selectedFlowId });
+  };
+  const closeRejection = () => {
+    setRejection(undefined);
+    surfaces.returnToCanvas();
+  };
   const navigation = useCanvasNavigation(state, surfaces, playback.simulation);
   const quickMutate = useCanvasQuickMutations(
     state.session,
@@ -175,6 +194,34 @@ const EditorWorkspace = ({
     });
   };
 
+  const resolveNegativeCoverage = (issue: SensorIssue) => {
+    const target =
+      issue.targetNodeId && state.graph.getEntity(issue.targetNodeId);
+    if (!target) return;
+    story.pause();
+    closeRejection();
+    layout.closeProblemsPanel();
+    workspaceView.returnToGraph();
+    if (
+      issue.code !== 'NEGATIVE_CAPABILITY_UNCOVERED' &&
+      story.openAtEntityExample(target.id)
+    ) {
+      surfaces.openWhatIf();
+      return;
+    }
+    const { ruleRef, capabilityOperation } = issue.negativeCoverage ?? {};
+    const detail = capabilityOperation
+      ? `外部操作 ${capabilityOperation}。`
+      : ruleRef
+        ? `相关规则 ${ruleRef}。`
+        : '';
+    void modeling.dispatchIntent({
+      focus: { kind: 'entities', nodeIds: [target.id] },
+      prompt: `请为「${target.label}」起草一条可以验证的业务反例。${issue.title ? `${issue.title}。` : ''}${detail}${issue.message} 请记录触发条件、拒收结果和相关业务步骤。`,
+      sketch: false,
+    });
+  };
+
   const problemsPanel = layout.isProblemsPanelOpen ? (
     <ProblemsPanel
       report={sensors.report}
@@ -188,6 +235,9 @@ const EditorWorkspace = ({
         layout.openProblemsWithIssue(issue.issueId);
         focusIssue(issue);
       }}
+      onResolveNegativeCoverage={
+        modelActionsBlocked ? undefined : resolveNegativeCoverage
+      }
       onRerun={() => void sensors.refresh()}
       onClose={layout.closeProblemsPanel}
     />
@@ -254,6 +304,7 @@ const EditorWorkspace = ({
               flow={navigation.flowHighlight}
               activeStep={surfaces.activeFlowStep}
               onSelectFlow={playback.selectFlow}
+              onSelectRejection={openRejection}
               canPlay={playback.controls.canPlay && !story.isPlaying}
               onPlay={story.togglePlaying}
               onSelectStep={playback.chooseStep}
@@ -324,6 +375,9 @@ const EditorWorkspace = ({
                   surfaces={surfaces}
                   modeling={modeling}
                   story={story}
+                  rejectionId={rejectionId}
+                  onOpenRejection={openRejection}
+                  onCloseRejection={closeRejection}
                   quickMutate={quickMutate}
                   revealOnGraph={revealOnGraph}
                   gateReport={diagnosticsStale ? null : sensors.report}

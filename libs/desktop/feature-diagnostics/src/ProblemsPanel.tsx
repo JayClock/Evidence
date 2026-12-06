@@ -28,6 +28,7 @@ export interface ProblemsPanelProps {
   docked?: boolean;
   canFocusIssue: (issue: SensorIssue) => boolean;
   onFocusIssue: (issue: SensorIssue) => void;
+  onResolveNegativeCoverage?: ((issue: SensorIssue) => void) | undefined;
   onRerun: () => void;
   onClose: () => void;
 }
@@ -51,6 +52,7 @@ export const ProblemsPanel = ({
   docked = false,
   canFocusIssue,
   onFocusIssue,
+  onResolveNegativeCoverage,
   onRerun,
   onClose,
 }: ProblemsPanelProps) => {
@@ -181,46 +183,66 @@ export const ProblemsPanel = ({
               </CollapsibleTrigger>
               <CollapsibleContent asChild>
                 <ul className="divide-y divide-muted">
-                  {entries.map((issue) => (
-                    <li
-                      key={issue.issueId}
-                      data-issue-id={issue.issueId}
-                      data-active={
-                        issue.issueId === activeIssueId ? 'true' : 'false'
-                      }
-                      className={cn(
-                        'flex items-start gap-2 px-3 py-2 text-[11px]',
-                        issue.issueId === activeIssueId && 'bg-accent',
-                      )}
-                    >
-                      <Badge variant={tones[issue.severity]}>
-                        {LABELS[issue.severity]}
-                      </Badge>
-                      <div className="min-w-0 flex-1 wrap-anywhere">
-                        <p className="text-secondary-foreground">
-                          {issue.message}
-                        </p>
-                        <p className="mt-0.5 text-[10px] text-muted-foreground">
-                          {issue.code}
-                          {issue.targetNodeId ? ` · ${issue.targetNodeId}` : ''}
-                          {issue.suggestion ? ` · ${issue.suggestion}` : ''}
-                        </p>
-                      </div>
-                      {canFocusIssue(issue) ? (
-                        <Button
-                          type="button"
-                          size="xs"
-                          variant="outline"
-                          className="[&_svg]:size-3"
-                          aria-label={`定位到 ${issue.message}`}
-                          onClick={() => onFocusIssue(issue)}
-                        >
-                          <Crosshair aria-hidden="true" />
-                          定位
-                        </Button>
-                      ) : null}
-                    </li>
-                  ))}
+                  {entries.map((issue) => {
+                    const coverage = issue.source === 'audit_negative_coverage';
+                    return (
+                      <li
+                        key={issue.issueId}
+                        data-issue-id={issue.issueId}
+                        data-active={
+                          issue.issueId === activeIssueId ? 'true' : 'false'
+                        }
+                        className={cn(
+                          'flex items-start gap-2 px-3 py-2 text-[11px]',
+                          issue.issueId === activeIssueId && 'bg-accent',
+                        )}
+                      >
+                        <Badge variant={tones[issue.severity]}>
+                          {LABELS[issue.severity]}
+                        </Badge>
+                        <div className="min-w-0 flex-1 wrap-anywhere">
+                          {issue.title ? (
+                            <p className="font-semibold">{issue.title}</p>
+                          ) : null}
+                          <p className="text-secondary-foreground">
+                            {issue.message}
+                          </p>
+                          {coverage ? null : (
+                            <p className="mt-0.5 text-[10px] text-muted-foreground">
+                              {issue.code}
+                              {issue.targetNodeId
+                                ? ` · ${issue.targetNodeId}`
+                                : ''}
+                              {issue.suggestion ? ` · ${issue.suggestion}` : ''}
+                            </p>
+                          )}
+                        </div>
+                        {coverage && issue.suggestion ? (
+                          <Button
+                            type="button"
+                            size="xs"
+                            variant="outline"
+                            disabled={reportStale || !onResolveNegativeCoverage}
+                            onClick={() => onResolveNegativeCoverage?.(issue)}
+                          >
+                            {issue.suggestion}
+                          </Button>
+                        ) : canFocusIssue(issue) ? (
+                          <Button
+                            type="button"
+                            size="xs"
+                            variant="outline"
+                            className="[&_svg]:size-3"
+                            aria-label={`定位到 ${issue.message}`}
+                            onClick={() => onFocusIssue(issue)}
+                          >
+                            <Crosshair aria-hidden="true" />
+                            定位
+                          </Button>
+                        ) : null}
+                      </li>
+                    );
+                  })}
                 </ul>
               </CollapsibleContent>
             </Collapsible>

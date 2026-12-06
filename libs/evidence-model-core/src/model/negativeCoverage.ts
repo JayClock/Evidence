@@ -18,6 +18,8 @@ export interface NegativeCoverageGap {
   suggestion: string;
   targetNodeId: string;
   contextRef?: string;
+  ruleRef?: string;
+  capabilityOperation?: string;
 }
 
 type AuthoredStep = { storyId: string; step: StoryStepAST };
@@ -96,7 +98,7 @@ export function negativeCoverageGaps(
   }
 
   const gaps: NegativeCoverageGap[] = [];
-  for (const { id, kind, trigger, contextRef } of graph.rules()) {
+  for (const { id, kind, label, trigger, contextRef } of graph.rules()) {
     if (!trigger) continue;
     const targetNodeId = trigger.subjectRef;
     const target = graph.getEntity(targetNodeId);
@@ -113,9 +115,11 @@ export function negativeCoverageGaps(
         code,
         targetNodeId,
         contextRef,
-        title: '守卫或不变量缺少负向故事',
-        message: `「${target.label}」的规则 ${id} 尚无负向步骤覆盖。`,
-        suggestion: '请确认触发拒绝的业务输入，并记录预期状态与错误码。',
+        ruleRef: id,
+        title: `规则「${label}」缺少拒收反例`,
+        message:
+          '尚未在业务故事中演练触发该规则被拒的场景，建议补充一条反例验证拒收结果。',
+        suggestion: '补充反例场景',
       });
     } else if (kind === 'breach' && trigger.event === 'on_deadline') {
       if (remediedRules.has(id) || remediedRequests.has(targetNodeId)) continue;
@@ -139,10 +143,11 @@ export function negativeCoverageGaps(
         code,
         targetNodeId,
         contextRef,
-        title: '到期违约缺少拒收或处置故事',
-        message: `「${target.label}」的规则 ${id} 尚无超时拒收负向故事或违约处置分支覆盖。`,
-        suggestion:
-          '请确认超时后的业务决定，补充拒收尝试或对应的违约处置故事。',
+        ruleRef: id,
+        title: `「${target.label}」超时后尚未明确处理方式`,
+        message:
+          '尚未记录超期后是直接拒收还是转入违约处置，可在异常探问中补充对应场景。',
+        suggestion: '去异常探问补充',
       });
     }
   }
@@ -159,10 +164,11 @@ export function negativeCoverageGaps(
           code,
           targetNodeId: role.id,
           contextRef: role.contextRef,
-          title: '能力错误缺少负向故事',
-          message: `「${role.label}」的能力 ${operation} 声明的错误 ${errorCode} 尚无负向步骤覆盖。`,
-          suggestion:
-            '请记录调用失败的业务场景，并在拒绝步骤的 expect.capabilityError 中引用该错误。',
+          capabilityOperation: operation,
+          title: `未演练外部调用失败：${errorCode}`,
+          message:
+            '该能力错误尚未在业务故事中验证，建议补充失败场景确认拒收与重试表现。',
+          suggestion: 'AI 起草失败场景',
         });
       }
     }

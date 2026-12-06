@@ -18,6 +18,7 @@ import type {
 } from '@evidence-poc/evidence-schema';
 import { previewJourneyStep } from './journeyPreview';
 import { modeledStoryOutcomes, stepRef, storyForks } from './storyForks';
+import { rejectionStoriesOf } from './rejectionStories';
 import {
   blockedStoryScenes,
   evaluateWhatIfCapability,
@@ -119,6 +120,10 @@ export const useStoryPlayback = ({
   const forksByStep = useMemo(
     () => (flow ? storyForks(flows, flow) : undefined),
     [flows, flow],
+  );
+  const rejectionStories = useMemo(
+    () => rejectionStoriesOf(document),
+    [document],
   );
   const flowReady =
     enabled && !loading && !error && !stale && flow !== undefined;
@@ -398,6 +403,7 @@ export const useStoryPlayback = ({
     scene,
     scenes,
     forksByStep,
+    rejectionStories,
     forkedFrom: flow?.forkedFrom,
     journeyPreview,
     projection,
