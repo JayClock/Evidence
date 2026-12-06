@@ -1,3 +1,17 @@
+---
+title: Trace Modeling Turns with OTLP & Langfuse
+description: Enable opt-in OTLP/Langfuse tracing for Pi modeling turns, inspect span attributes and sensor loops, and import feedback traces into Promptfoo evals.
+docType: how-to
+nxProjects:
+  - evidence-agent
+  - evidence-evals
+nxTargets:
+  - evidence-agent:test
+  - evidence-evals:test
+covers:
+  - libs/evidence-evals/src/sync/importFromLangfuse.ts
+---
+
 # Trace Modeling Turns with OTLP & Langfuse
 
 Telemetry for the built-in Pi runtime is **disabled by default**. When you need to inspect token usage, MCP tool latencies, repeated sensor loops, or turn human review rejections into Promptfoo test candidates, opt in via environment variables before starting the workbench. External ACP CLIs use their own telemetry configurations.

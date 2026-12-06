@@ -1,3 +1,9 @@
+---
+title: Why Evidence, Canvas Philosophy & Human Review Gate
+description: Why Evidence acts as "The Pencil for Backend Architecture"—generating zero app code while aligning teams via deterministic canvas views and human review gates.
+docType: concept
+---
+
 # Why Evidence, Canvas Philosophy & Human Review Gate
 
 ## Why Build Evidence? Solving Two Collaboration Bottlenecks

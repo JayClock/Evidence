@@ -1,3 +1,19 @@
+---
+title: 接入 CI 契约与双门禁 HTTP 验收
+description: 导出并校验 OpenAPI 3.1 与受管 GitHub 工作流，运行 Regression/DoD 双门禁、分服务 Stub 验收与 Schemathesis 模糊测试。
+docType: how-to
+nxProjects:
+  - cli
+  - evidence-acceptance
+nxTargets:
+  - cli:build
+  - evidence-acceptance:test
+covers:
+  - apps/cli/src/commands/export.ts
+  - apps/cli/src/commands/test.ts
+  - apps/cli/src/commands/diff.ts
+---
+
 # 接入 CI 契约与双门禁 HTTP 验收
 
 <script setup>

@@ -1,3 +1,18 @@
+---
+title: MCP 工具清单与写入边界
+description: Evidence 桌面端暴露给内置 Pi、ACP 与外部 MCP 客户端的只读查询、文本/蓝图解析及受控写入算子清单。
+docType: reference
+nxProjects:
+  - evidence-mcp
+  - evidence-tools
+nxTargets:
+  - evidence-mcp:test
+  - evidence-tools:test
+covers:
+  - libs/evidence-mcp/src/server/toolset.ts
+  - libs/evidence-tools/src/index.ts
+---
+
 # MCP 工具清单与写入边界
 
 当桌面工作台打开某项目时，内置 Pi、ACP CLI 以及通过 `--mcp-stdio` 连接的外部客户端（Cursor、Claude Desktop）共用同一套 MCP 工具表面。连接后应先执行 `tools/list` 核对当前版本的工具 Schema，再调用 `get_app_state` 确认已加载的工作区。

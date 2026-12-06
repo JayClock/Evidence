@@ -1,3 +1,18 @@
+---
+title: 模块四：用例编译、契约比对与黑盒验收
+description: 解析 layer:orchestration (evidence-acceptance 与 cli)：故事与负向派生编译、HTTP 执行器、Regression/DoD 门禁及 oasdiff/Schemathesis 集成。
+docType: architecture
+nxProjects:
+  - evidence-acceptance
+  - cli
+nxTargets:
+  - evidence-acceptance:test
+  - cli:build
+covers:
+  - libs/evidence-acceptance/src/index.ts
+  - apps/cli/src/router.ts
+---
+
 # 模块四：用例编译、契约比对与黑盒验收
 
 <script setup>

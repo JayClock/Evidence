@@ -1,3 +1,16 @@
+---
+title: 播放业务故事与推演 What-If 异常分支
+description: 编写带业务时钟与旁白的领域故事、在画布核对跨合同 plays_role 协作，并对履约请求发起 What-If 异常假设推演。
+docType: how-to
+nxProjects:
+  - evidence-model-core
+nxTargets:
+  - evidence-model-core:test
+covers:
+  - libs/evidence-model-core/src/trace/storyResolver.ts
+  - libs/evidence-model-core/src/trace/whatIfTriggers.ts
+---
+
 # 播放业务故事与推演 What-If 异常分支
 
 <script setup>

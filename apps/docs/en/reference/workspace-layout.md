@@ -1,3 +1,17 @@
+---
+title: Workspace Layout & Git Management
+description: Directory structure of .evidence/, shared config.json settings, Git commit vs. ignore boundaries, and external edit conflict detection.
+docType: reference
+nxProjects:
+  - evidence-model-io
+  - cli
+nxTargets:
+  - evidence-model-io:test
+covers:
+  - libs/evidence-model-io/src/workspace.ts
+  - libs/evidence-model-io/src/workspaceConfig.ts
+---
+
 # Workspace Layout & Git Management
 
 Every Evidence business project keeps its model and projected artifacts under `.evidence/` at the project root. Initialize an existing folder with `pnpm evidence init --workspace <dir> --name <name>` (fails safely if `.evidence/` already exists).

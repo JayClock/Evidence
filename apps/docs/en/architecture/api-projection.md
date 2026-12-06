@@ -1,3 +1,16 @@
+---
+title: 'Module 3: OpenAPI 3.1 & Hypermedia Projection'
+description: 'How layer:projection (evidence-api) deterministically projects models and deployment overlays into extension-free OpenAPI 3.1, hypermedia, and topology.'
+docType: architecture
+nxProjects:
+  - evidence-api
+nxTargets:
+  - evidence-api:test
+  - cli:build
+covers:
+  - libs/evidence-api/src/index.ts
+---
+
 # Module 3: OpenAPI 3.1 & Hypermedia Projection
 
 This module occupies `layer:projection` (`scope:api`), deterministically projecting a domain model—plus optional route selection and deployment overlays—into OpenAPI 3.1 contracts, HAL/HAL-FORMS affordances, and logical service topology.

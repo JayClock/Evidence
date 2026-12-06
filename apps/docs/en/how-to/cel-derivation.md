@@ -1,3 +1,16 @@
+---
+title: Lock Server-Side Derivation & Capability Outputs
+description: Separate input provenance from capability outputs, author CEL derivation rules, and enforce server-computed values with HTTP 422 rejection checks.
+docType: how-to
+nxProjects:
+  - evidence-cel
+  - evidence-schema
+nxTargets:
+  - evidence-cel:test
+covers:
+  - libs/evidence-cel/src/index.ts
+---
+
 # Lock Server-Side Derivation & Capability Outputs
 
 Server-side calculations—such as `quantity * unit_price_minor`, tiered late-delivery penalties, or entitlement expiration timestamps returned by a domain calculator—must never be overridable by an API caller. Evidence enforces this boundary through **field provenance classification**, **CEL rules / capability bindings**, and **explicit negative HTTP acceptance steps**.

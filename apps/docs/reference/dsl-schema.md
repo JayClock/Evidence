@@ -1,12 +1,27 @@
+---
+title: DSL 与 JSON Schema 参考（FM v10）
+description: FM v10 工作区模型源格式（model.json、entities、relationships、rules、stories）与 7 份正式 JSON Schema 契约参考。
+docType: reference
+nxProjects:
+  - evidence-schema
+nxTargets:
+  - evidence-schema:test
+covers:
+  - libs/evidence-schema/schemas/*.schema.json
+  - libs/evidence-schema/src/model/*.ts
+---
+
 # DSL 与 JSON Schema 参考（FM v10）
 
-Evidence 使用语言无关的 JSON AST 描述履约模型，当前规范版本为 `schemaVersion: "10.0"`，规则语言固定为 `CEL`。完整的正式 Schema 定义随 `libs/evidence-schema/schemas/` 发布：
+Evidence 使用语言无关的 JSON AST 描述履约模型，当前规范版本为 `schemaVersion: "10.0"`，规则语言固定为 `CEL`。完整的 7 份正式 Schema 定义随 `libs/evidence-schema/schemas/` 发布：
 
 - [`model.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/model.schema.json)
 - [`entity.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/entity.schema.json)
 - [`relationship.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/relationship.schema.json)
 - [`rule.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/rule.schema.json)
 - [`story.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/story.schema.json)
+- [`compiled-model.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/compiled-model.schema.json)（`evidence compile` 输出的编译文档快照）
+- [`traceability.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/traceability.schema.json)（`evidence lineage` 输出的属性追溯图）
 
 ## 1. 模型清单（`model.json`）
 
@@ -76,3 +91,9 @@ Evidence 使用语言无关的 JSON AST 描述履约模型，当前规范版本�
 - **`fixtures`** 声明领域参与方和标的物的只读数据种子。`dependsOn` 表示种子依赖。步骤和后续种子可以通过 `pathParameters` 中的 `stepRef` 和 `jsonpath` 读取前置种子的值。跨分支引用使用 `storyId#id`。
 - **`steps`**：每步记录 `sequence`、`actorRef`、纯动词 `activity`、具体单据 `workObjectRef`（不为 `role.evidence` 或 `plays_role` 拆分步骤）、可选 `targetActorRef`、业务时钟 `asOf`、`basedOn`、`values` 与离线 `narration`。
 - **负向与能力错误断言**：当步骤包含 `inputs` 或 `expect.capabilityError`（`{ roleKey, operation, errorCode }`）时，必须同时声明 `expectedStatus >= 400`；其中 `capabilityError` 须匹配凭证绑定的能力操作、错误码与对应的 HTTP 状态码。`expect` 还支持以 `$` 开头的 JSONPath 响应断言。
+
+## 延伸阅读
+
+- [`evidence-schema` 契约库](/libraries/evidence-schema) — TypeScript SDK 类型、两段式静态校验 API 与只读领域查询。
+- [校验错误码与阶段门禁排查手册](/reference/diagnostics) — 按 `ValidationCode`、完备性阻断项与 CEL 追溯错误检索修复方法。
+- [模块一：Schema 契约与工作区 IO](/architecture/schema-and-io) — 了解 Schema 层与工作区磁盘适配层的架构边界。

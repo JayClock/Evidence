@@ -1,3 +1,24 @@
+---
+title: 系统架构总览（C4 Model）
+description: Evidence Framework 的 LikeC4 架构即代码全景：L1 系统上下文、L2 容器边界、四维 Nx 依赖约束与 L3 组件流水线。
+docType: architecture
+nxProjects:
+  - evidence-schema
+  - evidence-model-core
+  - evidence-api
+  - evidence-acceptance
+  - docs
+nxTargets:
+  - evidence-schema:test
+  - evidence-model-core:test
+  - evidence-api:test
+  - evidence-acceptance:test
+  - docs:build
+covers:
+  - docs/architecture/*.c4
+  - docs/architecture/c4-snapshot.json
+---
+
 # 系统架构总览（C4 Model）
 
 <script setup>

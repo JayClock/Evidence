@@ -1,3 +1,24 @@
+---
+title: 模块二：模型构建、CEL 派生与静态门禁
+description: 解析 layer:domain 核心引擎：DomainGraph、双通道 ModelSession 事务、原生 CEL 求值与 FmCheckReport v6 静态门禁。
+docType: architecture
+nxProjects:
+  - evidence-model-core
+  - evidence-cel
+  - evidence-ingestion
+  - evidence-canvas-interaction
+  - evidence-tools
+nxTargets:
+  - evidence-model-core:test
+  - evidence-cel:test
+  - evidence-ingestion:test
+  - cli:build
+covers:
+  - libs/evidence-model-core/src/index.ts
+  - libs/evidence-cel/src/index.ts
+  - libs/evidence-ingestion/src/index.ts
+---
+
 # 模块二：模型构建、CEL 派生与静态门禁
 
 <script setup>

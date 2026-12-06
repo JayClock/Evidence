@@ -1,3 +1,18 @@
+---
+title: MCP Tools & Write Boundaries
+description: Inventory of read-only queries, text/blueprint ingestion helpers, and controlled write operators exposed over MCP to Pi, ACP, and external clients.
+docType: reference
+nxProjects:
+  - evidence-mcp
+  - evidence-tools
+nxTargets:
+  - evidence-mcp:test
+  - evidence-tools:test
+covers:
+  - libs/evidence-mcp/src/server/toolset.ts
+  - libs/evidence-tools/src/index.ts
+---
+
 # MCP Tools & Write Boundaries
 
 When a workspace is open in the desktop workbench, built-in Pi, ACP CLIs, and external `--mcp-stdio` clients (Cursor, Claude Desktop) share the exact same MCP tool surface. Call `tools/list` to inspect live schemas, and start every session with `get_app_state` to confirm the active workspace.

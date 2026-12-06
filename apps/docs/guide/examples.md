@@ -1,3 +1,15 @@
+---
+title: 七个分级案例导览
+description: 导览 examples/ 下的 7 个递进业务建模案例，涵盖多入口报价、一对多/多对一核销、plays_role 角色扮演与跨协议结算。
+docType: guide
+nxProjects:
+  - cli
+nxTargets:
+  - cli:build
+covers:
+  - examples/*/README.md
+---
+
 # 七个分级案例导览
 
 仓库的 `examples/` 目录内置了 7 个按建模复杂度递进排列的完整业务工作区。每个工作区都包含 `.evidence/model/` 源码、离线故事报告（`.evidence/stories/story.md`）、已导出的 OpenAPI 3.1 契约与 HTTP 黑盒验收套件，全部通过 `pnpm examples:verify` 持续校验。

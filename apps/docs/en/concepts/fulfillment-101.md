@@ -1,3 +1,9 @@
+---
+title: Fulfillment Modeling & Cross-Contract plays_role
+description: 'Core Fulfillment Modeling principles: separating business vs. domain logic, moment vs. interval evidence, duty segregation, and plays_role bindings.'
+docType: concept
+---
+
 # Fulfillment Modeling & Cross-Contract `plays_role`
 
 <script setup>

@@ -1,3 +1,15 @@
+---
+title: Troubleshooting & FAQ
+description: Troubleshoot Evidence CLI builds, oasdiff setup, export --verify mismatches, local Ollama/MCP connections, and black-box HTTP acceptance failures.
+docType: how-to
+nxProjects:
+  - cli
+nxTargets:
+  - cli:build
+covers:
+  - apps/cli/src/router.ts
+---
+
 # Troubleshooting & FAQ
 
 Solutions to the most common issues with the Evidence CLI, desktop workbench, AI/MCP connections, and black-box HTTP acceptance runs.

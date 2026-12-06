@@ -1,3 +1,16 @@
+---
+title: 从原文、蓝图与对话渐进建模
+description: 通过 Story-First 对话共创、合同条款三分类（annotate_contract_clauses）与服务蓝图解析（parse_service_blueprint）渐进构建模型。
+docType: how-to
+nxProjects:
+  - evidence-ingestion
+  - evidence-tools
+nxTargets:
+  - evidence-ingestion:test
+covers:
+  - libs/evidence-ingestion/src/index.ts
+---
+
 # 从原文、蓝图与对话渐进建模
 
 在实际项目里，业务信息很少一开始就是规整的合同条款。Evidence 支持从**模糊对话、协议文本、服务蓝图表格或起点模板**切入，遵循「**先用故事对齐事实，再在画布渐进收敛为履约模型**」的节奏推进，且任何未完成草稿都可以安全保存。

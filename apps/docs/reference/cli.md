@@ -1,3 +1,17 @@
+---
+title: Evidence CLI 命令与参数
+description: evidence 命令行工具全部子命令（init、check、story、export、test、diff、fuzz、compile、inspect、lineage）与参数参考。
+docType: reference
+nxProjects:
+  - cli
+nxTargets:
+  - cli:build
+  - cli:test
+covers:
+  - apps/cli/src/router.ts
+  - apps/cli/src/commands/*.ts
+---
+
 # Evidence CLI 命令与参数
 
 在框架仓库根目录构建 CLI：

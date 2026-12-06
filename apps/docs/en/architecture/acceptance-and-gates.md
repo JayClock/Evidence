@@ -1,3 +1,18 @@
+---
+title: 'Module 4: Acceptance Compilation, Contract Diff & Black-Box Gates'
+description: 'Architecture of layer:orchestration (evidence-acceptance & cli): story and negative-flow compilation, HTTP runner, Regression/DoD gates, and oasdiff/Schemathesis.'
+docType: architecture
+nxProjects:
+  - evidence-acceptance
+  - cli
+nxTargets:
+  - evidence-acceptance:test
+  - cli:build
+covers:
+  - libs/evidence-acceptance/src/index.ts
+  - apps/cli/src/router.ts
+---
+
 # Module 4: Acceptance Compilation, Contract Diff & Black-Box Gates
 
 <script setup>

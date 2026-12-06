@@ -1,3 +1,9 @@
+---
+title: 三道独立关卡
+description: 说明静态模型检查、离线故事推演与运行时 HTTP 黑盒验收三道关卡各自验证什么，以及为什么不能互相替代。
+docType: concept
+---
+
 # 三道独立关卡
 
 <script setup>

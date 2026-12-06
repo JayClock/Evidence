@@ -1,3 +1,24 @@
+---
+title: 'System Architecture Overview (C4 Model)'
+description: 'LikeC4 Architecture-as-Code overview of Evidence Framework: L1 context, L2 containers, four-dimensional Nx boundaries, and L3 component pipelines.'
+docType: architecture
+nxProjects:
+  - evidence-schema
+  - evidence-model-core
+  - evidence-api
+  - evidence-acceptance
+  - docs
+nxTargets:
+  - evidence-schema:test
+  - evidence-model-core:test
+  - evidence-api:test
+  - evidence-acceptance:test
+  - docs:build
+covers:
+  - docs/architecture/*.c4
+  - docs/architecture/c4-snapshot.json
+---
+
 # System Architecture Overview (C4 Model)
 
 <script setup>

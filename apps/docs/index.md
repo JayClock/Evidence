@@ -58,6 +58,10 @@ import { withBase } from 'vitepress'
   <img :src="withBase('/media/draft-review.jpg')" alt="Evidence 桌面工作台：从原文起草凭证并逐轮审阅" />
 </div>
 
+::: info 源码预览模式（Source Preview）
+当前 CLI 以克隆本仓库并在本地构建的形式提供预览体验（独立桌面安装包可从 [GitHub Releases](https://github.com/JayClock/Evidence/releases) 下载，全局 `evidence` CLI 包分发入口将在后续版本提供）。
+:::
+
 ```sh
 pnpm nx build cli
 pnpm evidence check --workspace examples/commodity-rfp --scope c4ba2d7b-cf05-58b9-95e4-d24365c36c34

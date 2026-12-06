@@ -1,3 +1,15 @@
+---
+title: 5-Minute Quickstart
+description: Walk through static checks, offline story replay, byte-exact deliverable verification, and HTTP black-box acceptance using examples/commodity-rfp.
+docType: guide
+nxProjects:
+  - cli
+nxTargets:
+  - cli:build
+covers:
+  - examples/commodity-rfp/.evidence/model/model.json
+---
+
 # 5-Minute Quickstart
 
 This walkthrough uses the completed `examples/commodity-rfp` workspace to answer a concrete question: **when a supplier quotes 12 units at 1,250 minor currency units each, who determines the order total, and which receipts authorize payment, delivery, and invoicing?**
@@ -7,6 +19,10 @@ Steps 1–4 run offline with no AI API key or external service required; the fin
 ## Step 1: Build the CLI and Inspect the Model
 
 If you have not installed dependencies yet, follow [Installation & Setup](./installation) first. From the repository root:
+
+::: info Source Preview Mode
+This walkthrough runs the CLI from a local source build (`pnpm nx build cli`). If you only want to explore the modeling canvas and story replay, install a standalone Desktop release from [GitHub Releases](https://github.com/JayClock/Evidence/releases); a standalone global CLI distribution is planned for a future release.
+:::
 
 ```sh
 pnpm nx build cli

@@ -1,3 +1,19 @@
+---
+title: Integrate CI Contract & Acceptance Gates
+description: Export and verify OpenAPI 3.1 and managed GitHub workflows, run Regression/DoD HTTP acceptance gates, scoped stub maps, and Schemathesis fuzzing.
+docType: how-to
+nxProjects:
+  - cli
+  - evidence-acceptance
+nxTargets:
+  - cli:build
+  - evidence-acceptance:test
+covers:
+  - apps/cli/src/commands/export.ts
+  - apps/cli/src/commands/test.ts
+  - apps/cli/src/commands/diff.ts
+---
+
 # Integrate CI Contract & Acceptance Gates
 
 <script setup>

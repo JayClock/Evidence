@@ -1,3 +1,16 @@
+---
+title: Replay Stories & Run What-If Breach Simulations
+description: Author narrated domain stories with business clocks, inspect cross-contract plays_role playback on canvas, and evaluate What-If breach hypotheses.
+docType: how-to
+nxProjects:
+  - evidence-model-core
+nxTargets:
+  - evidence-model-core:test
+covers:
+  - libs/evidence-model-core/src/trace/storyResolver.ts
+  - libs/evidence-model-core/src/trace/whatIfTriggers.ts
+---
+
 # Replay Stories & Run What-If Breach Simulations
 
 <script setup>

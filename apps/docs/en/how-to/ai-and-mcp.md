@@ -1,3 +1,17 @@
+---
+title: Configure AI Assistants & External MCP Clients
+description: Set up the built-in Pi agent (cloud providers or local Ollama), attach local ACP CLI assistants, and connect Cursor or Claude Desktop via --mcp-stdio.
+docType: how-to
+nxProjects:
+  - evidence-mcp
+  - evidence-agent
+nxTargets:
+  - evidence-mcp:test
+  - evidence-agent:test
+covers:
+  - libs/evidence-mcp/src/server/mcpServer.ts
+---
+
 # Configure AI Assistants & External MCP Clients
 
 Evidence supports three assistant workflows: **built-in Pi** inside the desktop workbench, **local ACP CLI** subprocesses, and external **Cursor / Claude Desktop** clients connected via `--mcp-stdio`.

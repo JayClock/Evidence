@@ -1,3 +1,17 @@
+---
+title: Installation & Setup
+description: Install the Evidence desktop release or set up a source workspace with Node.js 22, pnpm, the unified CLI, and pinned oasdiff.
+docType: guide
+nxProjects:
+  - cli
+  - desktop
+nxTargets:
+  - cli:build
+covers:
+  - apps/cli/package.json
+  - apps/desktop/package.json
+---
+
 # Installation & Setup
 
 Evidence Framework ships as a **Desktop Modeling Workbench** (Electron + React Flow) and a **Unified CLI** (`evidence`). Install the prebuilt desktop app for visual modeling, or clone the repository to use the CLI, `diff`, and CI verification gates.

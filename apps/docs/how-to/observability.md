@@ -1,3 +1,17 @@
+---
+title: 采集 OTLP / Langfuse 建模轨迹与评测回流
+description: 按需开启 OTLP / Langfuse 轨迹采集、解读模型与 MCP 工具 Span 属性，并将零分反馈轨迹回流至 Promptfoo 评测套件。
+docType: how-to
+nxProjects:
+  - evidence-agent
+  - evidence-evals
+nxTargets:
+  - evidence-agent:test
+  - evidence-evals:test
+covers:
+  - libs/evidence-evals/src/sync/importFromLangfuse.ts
+---
+
 # 采集 OTLP / Langfuse 建模轨迹与评测回流
 
 桌面端内置 Pi 运行时的遥测默认**完全关闭**。当你需要排查提示词耗时、工具调用循环或把不满意的建模轮次沉淀为评测案例时，可以通过环境变量显式启用 OTLP/HTTP 链路追踪。外部 ACP CLI 助手使用其自身的观测配置。

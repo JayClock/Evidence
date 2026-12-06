@@ -1,3 +1,17 @@
+---
+title: Build Your First Model in 15 Minutes
+description: Go from plain-language requirements to AI-drafted stories, patch review, CEL derivations, OpenAPI 3.1 export, and black-box HTTP verification.
+docType: guide
+nxProjects:
+  - cli
+  - desktop
+nxTargets:
+  - cli:build
+covers:
+  - apps/cli/src/commands/check.ts
+  - apps/cli/src/commands/export.ts
+---
+
 # Build Your First Model in 15 Minutes
 
 <script setup>

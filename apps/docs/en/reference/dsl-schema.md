@@ -1,12 +1,27 @@
+---
+title: DSL & JSON Schemas (FM v10)
+description: Reference for FM v10 workspace AST files (model.json, entities, relationships, rules, stories) and the 7 published JSON Schema contracts.
+docType: reference
+nxProjects:
+  - evidence-schema
+nxTargets:
+  - evidence-schema:test
+covers:
+  - libs/evidence-schema/schemas/*.schema.json
+  - libs/evidence-schema/src/model/*.ts
+---
+
 # DSL & JSON Schemas (FM v10)
 
-Evidence captures business agreements in a language-independent JSON AST (`schemaVersion: "10.0"`, `ruleLanguage: "CEL"`). Official JSON Schema Draft 2020-12 specifications live in `libs/evidence-schema/schemas/`:
+Evidence captures business agreements in a language-independent JSON AST (`schemaVersion: "10.0"`, `ruleLanguage: "CEL"`). All 7 official JSON Schema Draft 2020-12 specifications live in `libs/evidence-schema/schemas/`:
 
 - [`model.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/model.schema.json)
 - [`entity.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/entity.schema.json)
 - [`relationship.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/relationship.schema.json)
 - [`rule.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/rule.schema.json)
 - [`story.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/story.schema.json)
+- [`compiled-model.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/compiled-model.schema.json) (compiled document snapshot emitted by `evidence compile`)
+- [`traceability.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/traceability.schema.json) (attribute lineage graph emitted by `evidence lineage`)
 
 ## 1. Model Manifest (`model.json`)
 
@@ -76,3 +91,9 @@ Supported `kind` values: `derivation`, `precondition`, `invariant`, `eligibility
 - **`fixtures`** declare read-only seeds for domain-owned parties and things. Use `dependsOn` for seed dependencies and `pathParameters` (`stepRef` + `jsonpath`) to read values from earlier seeds. Use `storyId#id` for cross-branch references.
 - **`steps`**: Each step holds `sequence`, `actorRef`, verb `activity`, concrete document `workObjectRef` (never split into abstract `role.evidence` steps), optional `targetActorRef`, business clock `asOf`, `basedOn`, `values`, and offline `narration`.
 - **Negative & Capability Error Assertions**: Supplying adversarial `inputs` or `expect.capabilityError` (`{ roleKey, operation, errorCode }`) requires `expectedStatus >= 400`. `capabilityError` must match an operation bound on the step's evidence, its declared error code, and HTTP status. `expect` also supports `$`-prefixed JSONPath assertions.
+
+## Related Reading
+
+- [`evidence-schema` Library](/en/libraries/evidence-schema) — TypeScript SDK types, two-stage static validation API, and read-only domain queries.
+- [Validation Codes & Stage Gate Diagnostics](/en/reference/diagnostics) — lookup table for `ValidationCode`, scope completeness blockers, and CEL lineage errors.
+- [Module 1: Schema Contracts & Workspace IO](/en/architecture/schema-and-io) — architectural boundaries between the schema ring and disk persistence.

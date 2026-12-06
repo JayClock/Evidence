@@ -1,3 +1,24 @@
+---
+title: 'Module 2: Model Building, CEL Derivation & Static Gates'
+description: 'Architecture of the layer:domain engines: DomainGraph, dual-channel ModelSession transactions, native CEL evaluation, and FmCheckReport v6 gates.'
+docType: architecture
+nxProjects:
+  - evidence-model-core
+  - evidence-cel
+  - evidence-ingestion
+  - evidence-canvas-interaction
+  - evidence-tools
+nxTargets:
+  - evidence-model-core:test
+  - evidence-cel:test
+  - evidence-ingestion:test
+  - cli:build
+covers:
+  - libs/evidence-model-core/src/index.ts
+  - libs/evidence-cel/src/index.ts
+  - libs/evidence-ingestion/src/index.ts
+---
+
 # Module 2: Model Building, CEL Derivation & Static Gates
 
 <script setup>

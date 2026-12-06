@@ -1,3 +1,15 @@
+---
+title: 7 Graded Examples
+description: Tour all seven progressive modeling examples under examples/, from basic RFPs and multi-entry contracts to cross-contract plays_role and settlements.
+docType: guide
+nxProjects:
+  - cli
+nxTargets:
+  - cli:build
+covers:
+  - examples/*/README.md
+---
+
 # 7 Graded Examples
 
 The `examples/` directory contains seven progressive, runnable business workspaces. Every workspace ships complete `.evidence/model/` sources, rendered story reports (`.evidence/stories/story.md`), exported OpenAPI 3.1 contracts, and black-box HTTP acceptance suites continuously verified by `pnpm examples:verify`.

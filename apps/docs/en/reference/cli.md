@@ -1,3 +1,17 @@
+---
+title: Evidence CLI Commands & Flags
+description: Complete command and flag reference for the evidence CLI (init, check, story, export, test, diff, fuzz, compile, inspect, lineage).
+docType: reference
+nxProjects:
+  - cli
+nxTargets:
+  - cli:build
+  - cli:test
+covers:
+  - apps/cli/src/router.ts
+  - apps/cli/src/commands/*.ts
+---
+
 # Evidence CLI Commands & Flags
 
 Build the unified CLI once from the repository root:

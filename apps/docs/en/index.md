@@ -58,6 +58,10 @@ import { withBase } from 'vitepress'
   <img :src="withBase('/media/draft-review.jpg')" alt="Evidence Desktop Workbench — AI Draft and Turn Review" />
 </div>
 
+::: info Source Preview Mode
+The CLI is currently previewed by cloning this repository and building locally (standalone Desktop installers are available via [GitHub Releases](https://github.com/JayClock/Evidence/releases); a standalone global `evidence` CLI distribution is planned in an upcoming release).
+:::
+
 ```sh
 pnpm nx build cli
 pnpm evidence check --workspace examples/commodity-rfp --scope c4ba2d7b-cf05-58b9-95e4-d24365c36c34

@@ -1,3 +1,17 @@
+---
+title: 安装与环境准备
+description: 安装 Evidence 桌面安装包或从源码搭建 Node.js 22 + pnpm 开发环境、构建统一 CLI 并准备原生 oasdiff。
+docType: guide
+nxProjects:
+  - cli
+  - desktop
+nxTargets:
+  - cli:build
+covers:
+  - apps/cli/package.json
+  - apps/desktop/package.json
+---
+
 # 安装与环境准备
 
 Evidence Framework 由 **桌面建模工作台**（Electron + React Flow）与 **统一 CLI**（`evidence`）组成。你可以只安装桌面应用浏览模型与画布，也可以克隆仓库运行完整 CLI 与 CI 门禁。

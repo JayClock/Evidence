@@ -1,3 +1,17 @@
+---
+title: 活架构治理与防漂移机制（Living C4）
+description: 解析 LikeC4 单模型源、双语 SVG 确定性渲染（pnpm c4:sync）与离线 Nx 图双向漂移门禁（pnpm c4:check）。
+docType: architecture
+nxProjects:
+  - docs
+nxTargets:
+  - docs:build
+covers:
+  - docs/architecture/*.c4
+  - tools/architecture/check-c4-drift.mjs
+  - tools/architecture/sync-architecture.mjs
+---
+
 # 活架构治理与防漂移机制（Living C4）
 
 代码发生大重构时，手绘架构图和长篇文字极易腐化为“过时文档”。Evidence Framework 将架构视为代码，在仓库中落地了**四层防漂移体系**，把不同颗粒度的文档交给最合适、可验证的机制维护：

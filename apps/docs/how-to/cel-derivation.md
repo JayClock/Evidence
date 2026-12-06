@@ -1,3 +1,16 @@
+---
+title: 锁定 CEL 服务端派生值与能力输出
+description: 区分属性来源与 capability-output、编写 CEL derivation 规则，并通过负向 422 用例验证客户端不可伪造服务端计算字段。
+docType: how-to
+nxProjects:
+  - evidence-cel
+  - evidence-schema
+nxTargets:
+  - evidence-cel:test
+covers:
+  - libs/evidence-cel/src/index.ts
+---
+
 # 锁定 CEL 服务端派生值与能力输出
 
 在业务系统里，「单价 × 数量 = 订单总价」、「实际送达时间超过约定窗口时每 24 小时扣 25 元」以及「会员权益计算器核定的权益截止时间」这类服务端计算与外部服务返回绝对不能由调用方在接口请求中手填覆盖。Evidence 通过**字段来源分类 + CEL 派生规则 / 能力输出绑定 + 负向验收步骤**三步把服务端派生纪律锁死。

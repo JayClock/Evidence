@@ -1,3 +1,16 @@
+---
+title: 桌面工作台与快捷键参考
+description: Evidence Electron 桌面工作台视图切换、AI 对话与审阅门禁（Keep/Revert）、画布导航及直接操作快捷键参考。
+docType: reference
+nxProjects:
+  - desktop
+nxTargets:
+  - desktop:typecheck
+covers:
+  - apps/desktop/src/renderer/state/useEditorShortcuts.ts
+  - apps/desktop/src/renderer/state/commandRegistry.ts
+---
+
 # 桌面工作台与快捷键参考
 
 下表中 `Cmd/Ctrl` 在 macOS 对应 `Command (⌘)`，在 Windows 与 Linux 对应 `Control (Ctrl)`。画布局部快捷键需确保键盘焦点位于画布区域。

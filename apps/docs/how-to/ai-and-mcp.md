@@ -1,3 +1,17 @@
+---
+title: 配置 AI 建模助手与外部 MCP 客户端
+description: 配置桌面内置 Pi（云端模型或本地 Ollama）、挂载本地 ACP CLI 助手，以及通过 --mcp-stdio 接入 Cursor / Claude Desktop。
+docType: how-to
+nxProjects:
+  - evidence-mcp
+  - evidence-agent
+nxTargets:
+  - evidence-mcp:test
+  - evidence-agent:test
+covers:
+  - libs/evidence-mcp/src/server/mcpServer.ts
+---
+
 # 配置 AI 建模助手与外部 MCP 客户端
 
 Evidence 支持三种协作接入模式：在桌面工作台内使用 **内置 Pi**、挂载本机 **ACP CLI 助手**，或让 **Cursor / Claude Desktop** 等外部工具通过 `--mcp-stdio` 连接当前打开的模型画布。

@@ -1,3 +1,9 @@
+---
+title: 履约建模法与 plays_role 协作模型
+description: 理解履约建模法的时刻/时段凭证划分、请求与确认权责分离、以及通过 plays_role 实现跨合同协作与变化点隔离。
+docType: concept
+---
+
 # 履约建模法与 `plays_role` 协作模型
 
 <script setup>

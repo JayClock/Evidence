@@ -1,3 +1,16 @@
+---
+title: Draft from Text, Blueprints & Progressive Modeling
+description: Start modeling from ambiguous chats, contract clause annotations (annotate_contract_clauses), service blueprints (parse_service_blueprint), or starter templates.
+docType: how-to
+nxProjects:
+  - evidence-ingestion
+  - evidence-tools
+nxTargets:
+  - evidence-ingestion:test
+covers:
+  - libs/evidence-ingestion/src/index.ts
+---
+
 # Draft from Text, Blueprints & Progressive Modeling
 
 Real-world requirements rarely arrive as tidy contract clauses. Evidence supports starting from **ambiguous conversations, raw contracts, service blueprint tables, or starter templates**, following a consistent rhythm: **align facts through a domain story first, then formalize progressively on the canvas**. Incomplete drafts can always be saved safely.

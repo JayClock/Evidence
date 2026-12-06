@@ -1,3 +1,17 @@
+---
+title: 业务工作区文件结构与 Git 管理
+description: .evidence/ 目录树结构、共享配置 config.json、Git 提交与忽略边界以及外部编辑冲突检测说明。
+docType: reference
+nxProjects:
+  - evidence-model-io
+  - cli
+nxTargets:
+  - evidence-model-io:test
+covers:
+  - libs/evidence-model-io/src/workspace.ts
+  - libs/evidence-model-io/src/workspaceConfig.ts
+---
+
 # 业务工作区文件结构与 Git 管理
 
 每个 Evidence 业务工作区在项目根目录下维护一个 `.evidence/` 目录。对已有目录可执行 `pnpm evidence init --workspace <dir> --name <名称>` 初始化（不会覆盖已存在的 `.evidence/`）。

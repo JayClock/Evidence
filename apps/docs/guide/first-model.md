@@ -1,3 +1,17 @@
+---
+title: 十五分钟建立第一个模型
+description: 从自然语言业务描述出发，通过桌面端 AI 起草故事、审阅补丁、锁定 CEL 派生规则、导出 OpenAPI 3.1 并执行 HTTP 验收。
+docType: guide
+nxProjects:
+  - cli
+  - desktop
+nxTargets:
+  - cli:build
+covers:
+  - apps/cli/src/commands/check.ts
+  - apps/cli/src/commands/export.ts
+---
+
 # 十五分钟建立第一个模型
 
 <script setup>

@@ -1,3 +1,19 @@
+---
+title: 'Module 1: Schema Contracts & Workspace IO'
+description: 'Architecture of the foundational layer:schema (evidence-schema) and layer:io (evidence-model-io) boundaries, symlink guards, and atomic persistence.'
+docType: architecture
+nxProjects:
+  - evidence-schema
+  - evidence-model-io
+nxTargets:
+  - evidence-schema:test
+  - evidence-model-io:test
+  - cli:build
+covers:
+  - libs/evidence-schema/src/index.ts
+  - libs/evidence-model-io/src/index.ts
+---
+
 # Module 1: Schema Contracts & Workspace IO
 
 This module forms the foundational `layer:schema` and `layer:io` boundary of Evidence Framework, defining the canonical `DomainModelDocument` AST and deterministic disk persistence for `.evidence/` workspaces.
@@ -57,4 +73,4 @@ pnpm nx build cli
 pnpm evidence inspect --workspace examples/commodity-rfp --json
 ```
 
-> Related: [DSL & JSON Schemas (FM v10)](/en/reference/dsl-schema) · [Workspace Layout & Git](/en/reference/workspace-layout)
+> Related: [`evidence-schema` Library](/en/libraries/evidence-schema) · [DSL & JSON Schemas (FM v10)](/en/reference/dsl-schema) · [Workspace Layout & Git](/en/reference/workspace-layout)

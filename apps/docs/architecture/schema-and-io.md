@@ -1,3 +1,19 @@
+---
+title: 模块一：Schema 契约与工作区 IO
+description: 解析 layer:schema (evidence-schema) 与 layer:io (evidence-model-io) 的分层架构、工作区安全边界与原子持久化。
+docType: architecture
+nxProjects:
+  - evidence-schema
+  - evidence-model-io
+nxTargets:
+  - evidence-schema:test
+  - evidence-model-io:test
+  - cli:build
+covers:
+  - libs/evidence-schema/src/index.ts
+  - libs/evidence-model-io/src/index.ts
+---
+
 # 模块一：Schema 契约与工作区 IO
 
 本模块位于全架构最底层的 `layer:schema` 与 `layer:io` 边界，负责**唯一真相源（`DomainModelDocument`）的语法/语义定义**与**工作区磁盘文件（`.evidence/`）的确定性读写**。
@@ -62,4 +78,4 @@ pnpm nx build cli
 pnpm evidence inspect --workspace examples/commodity-rfp --json
 ```
 
-> 参考关联：[DSL 与 JSON Schema 参考（FM v10）](/reference/dsl-schema) · [工作区目录与 Git 管理](/reference/workspace-layout)
+> 参考关联：[`evidence-schema` 契约库](/libraries/evidence-schema) · [DSL 与 JSON Schema 参考（FM v10）](/reference/dsl-schema) · [工作区目录与 Git 管理](/reference/workspace-layout)

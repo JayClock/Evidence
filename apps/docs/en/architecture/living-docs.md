@@ -1,3 +1,17 @@
+---
+title: 'Living C4 & Anti-Drift Governance'
+description: 'How LikeC4 single-source modeling, deterministic bilingual SVG rendering (pnpm c4:sync), and offline Nx graph parity checks (pnpm c4:check) prevent drift.'
+docType: architecture
+nxProjects:
+  - docs
+nxTargets:
+  - docs:build
+covers:
+  - docs/architecture/*.c4
+  - tools/architecture/check-c4-drift.mjs
+  - tools/architecture/sync-architecture.mjs
+---
+
 # Living C4 & Anti-Drift Governance
 
 Hand-drawn architecture diagrams and prose specs silently rot during large refactors. Evidence Framework treats architecture as code and enforces a **four-layer anti-drift system**, assigning each level of detail to the mechanism best suited to keep it honest:

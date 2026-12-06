@@ -1,3 +1,16 @@
+---
+title: 模块三：OpenAPI 3.1 与超媒体投影
+description: 解析 layer:projection (evidence-api) 如何把模型与部署覆盖确定性投影为零扩展 OpenAPI 3.1、超媒体链路与服务拓扑。
+docType: architecture
+nxProjects:
+  - evidence-api
+nxTargets:
+  - evidence-api:test
+  - cli:build
+covers:
+  - libs/evidence-api/src/index.ts
+---
+
 # 模块三：OpenAPI 3.1 与超媒体投影
 
 本模块位于 `layer:projection`（`scope:api`），负责把领域模型与可选选区/部署覆盖配置**确定性地投影为可审查的 HTTP 契约、超媒体导航与服务拓扑**，并且绝不反向依赖验收执行层或捏造模型之外的接口。

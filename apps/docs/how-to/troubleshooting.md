@@ -1,3 +1,15 @@
+---
+title: 常见问题与排错（FAQ）
+description: 排查 Evidence CLI 构建、oasdiff 配置、export --verify 一致性、本地 Ollama/MCP 连接以及 HTTP 黑盒验收常见故障。
+docType: how-to
+nxProjects:
+  - cli
+nxTargets:
+  - cli:build
+covers:
+  - apps/cli/src/router.ts
+---
+
 # 常见问题与排错（FAQ）
 
 本页汇总使用 Evidence CLI、桌面工作台、AI/MCP 连接与黑盒 HTTP 验收时最常见的问题和排查方式。

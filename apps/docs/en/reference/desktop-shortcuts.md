@@ -1,3 +1,16 @@
+---
+title: Desktop Workbench & Keyboard Shortcuts
+description: Keyboard shortcuts and direct-manipulation controls for view switching, AI turn review (Keep/Revert), and canvas navigation in the desktop workbench.
+docType: reference
+nxProjects:
+  - desktop
+nxTargets:
+  - desktop:typecheck
+covers:
+  - apps/desktop/src/renderer/state/useEditorShortcuts.ts
+  - apps/desktop/src/renderer/state/commandRegistry.ts
+---
+
 # Desktop Workbench & Keyboard Shortcuts
 
 In the tables below, `Cmd/Ctrl` refers to `Command (⌘)` on macOS and `Control (Ctrl)` on Windows and Linux. Canvas-local shortcuts require focus on the canvas pane.

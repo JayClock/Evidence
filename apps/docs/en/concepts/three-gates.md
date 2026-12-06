@@ -1,3 +1,9 @@
+---
+title: The Three Independent Gates
+description: What static consistency checks, offline story replay, and runtime HTTP black-box acceptance each verify—and why none can replace the others.
+docType: concept
+---
+
 # The Three Independent Gates
 
 <script setup>

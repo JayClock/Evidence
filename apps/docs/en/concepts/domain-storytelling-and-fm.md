@@ -1,3 +1,9 @@
+---
+title: Domain Storytelling & Fulfillment Modeling in Practice
+description: How Evidence fuses Domain Storytelling for alignment and timeline replay with Fulfillment Modeling for formal boundaries and verifiable contracts.
+docType: concept
+---
+
 # Domain Storytelling & Fulfillment Modeling in Practice
 
 Teams often get stuck at one of two extremes: jumping straight into entity/attribute tables modeled after database schemas (which business experts struggle to verify), or sketching informal **Domain Stories** that leave asynchronous deadlines, breach remedies, and server-side calculations underspecified for backend implementers.

@@ -1,3 +1,15 @@
+---
+title: 五分钟快速体验商品询价
+description: 基于 examples/commodity-rfp 跑通模型检查、离线故事推演、交付物逐字节校验以及内置参考后端的 HTTP 黑盒验收。
+docType: guide
+nxProjects:
+  - cli
+nxTargets:
+  - cli:build
+covers:
+  - examples/commodity-rfp/.evidence/model/model.json
+---
+
 # 五分钟快速体验商品询价
 
 本教程用已完成的示例 `examples/commodity-rfp` 回答一个具体问题：**供应商给 12 件商品报了每件 1,250 分，谁来核定订单总价，下游又凭什么确认收款、交货与开票？**
@@ -7,6 +19,10 @@
 ## 第一步：构建 CLI 并探查模型
 
 如果你尚未安装依赖，请先完成 [安装与环境准备](./installation)。在仓库根目录执行：
+
+::: info 源码预览模式（Source Preview）
+本快速体验基于克隆仓库后的本地 CLI 构建运行（`pnpm nx build cli`）。如果你只想体验画布与故事模拟，可直接安装 [GitHub Releases](https://github.com/JayClock/Evidence/releases) 提供的独立桌面安装包；全局 CLI 分发入口将在后续版本开放。
+:::
 
 ```sh
 pnpm nx build cli
