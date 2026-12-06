@@ -124,10 +124,10 @@ describe('story IPC', () => {
       }),
     );
     expect(
-      second.selected?.projection.scenes.some(
-        (scene) => scene.expectation?.isControlGap,
-      ),
-    ).toBe(true);
+      second.selected?.projection.scenes.find(
+        (scene) => scene.stepId === 'requested',
+      )?.expectation,
+    ).toMatchObject({ expectedWorkObject: '货款支付确认', isControlGap: false });
     expect(readModel).not.toHaveBeenCalled();
   });
 

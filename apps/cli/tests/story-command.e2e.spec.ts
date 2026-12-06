@@ -119,9 +119,10 @@ describe('built evidence story binary', () => {
       payment?.scenes.some((scene) => scene.activity.rejectedExample),
     ).toBe(true);
     expect(payment?.scenes[1]?.activity.fulfillment?.phase).toBe('request');
-    expect(
-      payment?.scenes.some((scene) => scene.expectation?.isControlGap),
-    ).toBe(true);
+    expect(payment?.scenes[1]?.expectation).toMatchObject({
+      expectedWorkObject: '货款支付确认',
+      isControlGap: false,
+    });
     expect((await invoke(args)).stdout).toBe(result.stdout);
     expect(readdirSync(root)).toEqual(['.evidence']);
     expect(result.stdout).not.toContain('\u001b');
@@ -357,7 +358,7 @@ describe('built evidence story binary', () => {
     expect(shortText.code, shortText.stderr).toBe(0);
     expect(shortText.stdout).toContain('total_amount：500');
     expect(shortText.stdout).toContain('承接第 2 步');
-    expect(shortText.stdout).toContain('协同闭环待补');
+    expect(shortText.stdout).toContain('协同待办');
     expect(shortText.stdout).not.toContain(
       '186b3e07-8be8-5cea-ad93-f899c416d066#requested',
     );
