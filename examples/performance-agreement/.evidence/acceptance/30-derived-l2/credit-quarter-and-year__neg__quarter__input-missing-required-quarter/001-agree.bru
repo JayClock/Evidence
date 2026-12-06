@@ -1,0 +1,85 @@
+meta {
+  name: credit-quarter-and-year#agree
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{host}}/performance-agreements
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: f5cc0474-23e9-582d-92ba-5c00167d61ef
+  x-evidence-asof: {{asOf}}
+}
+
+body:json {
+  {
+    "annual_deadline": "2026-12-31T23:59:00Z",
+    "fiscal_year": 2026,
+    "quarter_deadlines": [
+      "2026-03-31T23:59:00Z",
+      "2026-06-30T23:59:00Z",
+      "2026-09-30T23:59:00Z",
+      "2026-12-31T23:59:00Z"
+    ]
+  }
+}
+
+vars:post-response {
+  capture_11_1_1: res.body?.id
+  address_11_1: req.getUrl()
+  address_11_1_1: res.body?._links?.["ev:request-annual-target"]
+  identity_11_1: res.body?.id
+}
+
+assert {
+  res.status: eq 201
+  res.body?.annual_deadline: eq "2026-12-31T23:59:00Z"
+  res.body?.fiscal_year: eq 2026
+  res.body?.signed_at: eq "2026-01-01T09:00:00Z"
+}
+
+tests {
+  test("Response media type", function () {
+    expect(res.getHeader("content-type")?.split(";")[0]?.trim().toLowerCase()).to.equal("application/hal+json");
+  });
+  test("201 requires a non-empty Location header", function () {
+    expect(res.getHeader("location")).to.be.a("string").and.match(/\S/);
+  });
+  test("Generated ID matches Location and self", function () {
+    const id = res.body?.id;
+    expect(id).to.be.a("string").and.not.empty;
+    const resourceId = href => decodeURIComponent(href.split(/[?#]/)[0].split("/").pop());
+    expect(resourceId(res.getHeader("location"))).to.equal(id);
+    expect(resourceId(res.body._links.self.href)).to.equal(id);
+  });
+  test("HAL link self", function () {
+    const value = res.body?._links?.["self"];
+    expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
+  });
+  test("HAL link curies", function () {
+    const value = res.body?._links?.["curies"];
+    expect(Array.isArray(value) && value.some(link => link?.name === "ev" && link?.href === "https://evidence.local/rels/{rel}" && link.templated === true)).to.equal(true);
+  });
+  test("HAL link ev:request-annual-target", function () {
+    const value = res.body?._links?.["ev:request-annual-target"];
+    expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
+  });
+  test("HAL link ev:request-quarterly-target", function () {
+    const value = res.body?._links?.["ev:request-quarterly-target"];
+    expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
+  });
+  test("$[\"quarter_deadlines\"]", function () {
+    expect(res.body?.quarter_deadlines).to.deep.equal(JSON.parse("[\"2026-03-31T23:59:00Z\",\"2026-06-30T23:59:00Z\",\"2026-09-30T23:59:00Z\",\"2026-12-31T23:59:00Z\"]"));
+  });
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

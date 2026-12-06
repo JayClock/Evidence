@@ -1,0 +1,34 @@
+meta {
+  name: credit-quarter-and-year__neg__quarter__input-missing-required-quarter#reject
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{host}}/performance-agreements/{{capture_11_1_1}}/quarterly-targets
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: f5cc0474-23e9-582d-92ba-5c00167d61ef
+  x-evidence-asof: {{asOf_2}}
+}
+
+body:json {
+  {
+    "required_count": 1
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.invalid"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

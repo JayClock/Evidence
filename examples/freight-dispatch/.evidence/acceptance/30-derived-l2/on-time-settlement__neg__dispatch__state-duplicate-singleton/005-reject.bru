@@ -1,0 +1,32 @@
+meta {
+  name: on-time-settlement__neg__dispatch__state-duplicate-singleton#reject
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{host}}/waybills/{{capture_22_3_1}}/dispatch
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: 1adcf302-bead-54f7-93cf-98115bcce8a3
+  x-evidence-asof: {{asOf_4}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 409
+  res.body?.code: eq "state.conflict"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

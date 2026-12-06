@@ -1,0 +1,32 @@
+meta {
+  name: on-time-settlement__neg__bill__auth-forbidden-role#reject
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{host}}/freight-settlements/{{capture_48_12_1}}/freight-payment
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: 871c5a2c-b0c9-5f61-9078-4da07a1ee1f8
+  x-evidence-asof: {{asOf_10}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 403
+  res.body?.code: eq "role.forbidden"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}
