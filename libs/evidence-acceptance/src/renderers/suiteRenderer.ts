@@ -2,10 +2,17 @@ import type { SuiteProjection } from '../compiler/types.js';
 import { parseSuite, suiteManifest, suiteVersion } from '../suite/schema.js';
 import { canonical } from '../suite/selection.js';
 import { renderBruno } from './bruno/brunoRenderer.js';
+import {
+  renderBrunoPlan,
+  type BrunoPlanContext,
+} from './bruno/planRenderer.js';
 
 export function renderAcceptanceSuite(
   projection: SuiteProjection,
-  { bruno = true }: { readonly bruno?: boolean } = {},
+  {
+    bruno = true,
+    planContext,
+  }: { readonly bruno?: boolean; readonly planContext?: BrunoPlanContext } = {},
 ): Record<string, string> {
   const snapshot = {
     version: suiteVersion,
@@ -30,7 +37,11 @@ export function renderAcceptanceSuite(
   const text = canonical(snapshot);
   const parsed = parseSuite(text);
   return {
-    ...(bruno && renderBruno(parsed)),
+    ...(bruno && {
+      ...renderBruno(parsed),
+      // Keep delivery metadata that the execution manifest intentionally strips.
+      ...renderBrunoPlan(projection, planContext),
+    }),
     [suiteManifest]: `${JSON.stringify(JSON.parse(text), null, 2)}\n`,
   };
 }

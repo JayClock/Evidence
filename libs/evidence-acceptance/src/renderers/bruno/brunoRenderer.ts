@@ -26,7 +26,17 @@ import {
   unsupported,
 } from './literals.js';
 
-const brunoStages = {
+export const brunoEnvironment = {
+  host: 'http://localhost:8080',
+  environment: 'test',
+} as const;
+
+export const brunoContextHeaders = {
+  role: 'x-evidence-role',
+  asOf: 'x-evidence-asof',
+} as const;
+
+export const brunoStages = {
   smoke: { folder: '00-smoke', name: 'Smoke', tag: 'tier-smoke' },
   happy: { folder: '10-happy-path', name: 'Happy path', tag: 'tier-happy' },
   authored_negative: {
@@ -78,12 +88,26 @@ export function brunoRequestPath(
   return `${folder}/${ordinal(stepIndex)}-${slug || 'request'}.bru`;
 }
 
+/** Folder numbering is local to each tier and follows the projection order. */
+export function brunoFlowFolders(flows: readonly SuiteFlow[]) {
+  const counts = new Map<AcceptanceTier, number>();
+  return flows.map(({ tier, id }) => {
+    const index = counts.get(tier) ?? 0;
+    counts.set(tier, index + 1);
+    const name =
+      tier === 'derived_negative'
+        ? encodeURIComponent(id)
+        : `flow-${ordinal(index)}`;
+    return { folder: `${brunoStages[tier].folder}/${name}`, seq: index + 1 };
+  });
+}
+
 /** Render a native Bruno collection; no Node runner or legacy format involved. */
 export function renderBruno(
   projection: SuiteProjection,
   options: { readonly asOf?: string; readonly timeoutMs?: number } = {},
 ): Record<string, string> {
-  const host = 'http://localhost:8080';
+  const { host, environment } = brunoEnvironment;
   const mediaType = HYPERMEDIA_MEDIA_TYPES[projection.hypermediaFormat];
   const override =
     options.asOf === undefined
@@ -104,21 +128,15 @@ export function renderBruno(
       block('meta', [`name: ${name}`, `seq: ${index + 1}`]),
     );
   });
-  const stageCounts = new Map<AcceptanceTier, number>();
+  const folders = brunoFlowFolders(projection.flows);
   projection.flows.forEach((flow, flowIndex) => {
-    const index = stageCounts.get(flow.tier) ?? 0;
-    stageCounts.set(flow.tier, index + 1);
-    const name =
-      flow.tier === 'derived_negative'
-        ? encodeURIComponent(flow.id)
-        : `flow-${ordinal(index)}`;
-    const folder = `${brunoStages[flow.tier].folder}/${name}`;
+    const { folder, seq } = folders[flowIndex]!;
     const { tags, omitted } = renderBrunoTags(flow);
     assertLiteralData(flow.id, '{{', flow.id);
     files[`${folder}/folder.bru`] = file(
       block('meta', [
         `name: ${singleLine(flow.id, 'flow name', flow.id)}`,
-        `seq: ${index + 1}`,
+        `seq: ${seq}`,
         'tags: [',
         ...tags.map((tag) => `  ${tag}`),
         ']',
@@ -296,8 +314,8 @@ export function renderBruno(
         block('headers', [
           `Accept: ${mediaType}, application/json`,
           'Content-Type: application/json',
-          `x-evidence-role: ${singleLine(step.actingRoleRef, 'acting role', step.ref)}`,
-          `x-evidence-asof: {{${clock}}}`,
+          `${brunoContextHeaders.role}: ${singleLine(step.actingRoleRef, 'acting role', step.ref)}`,
+          `${brunoContextHeaders.asOf}: {{${clock}}}`,
         ]),
         ...(step.route.method === 'GET'
           ? []
@@ -314,7 +332,7 @@ export function renderBruno(
       );
     });
   });
-  files['environments/test.bru'] = file(
+  files[`environments/${environment}.bru`] = file(
     block('vars', [
       `host: ${host}`,
       ...[...clocks].map(([asOf, name]) => `${name}: ${override ?? asOf}`),

@@ -82,7 +82,13 @@ export async function renderDeliverables(
       )
     : undefined;
   if (projection)
-    Object.assign(files, renderAcceptanceSuite(projection, options));
+    Object.assign(
+      files,
+      renderAcceptanceSuite(projection, {
+        ...options,
+        planContext: { delivery, model },
+      }),
+    );
   return {
     files,
     releaseFiles,
