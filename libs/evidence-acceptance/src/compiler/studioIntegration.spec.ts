@@ -67,7 +67,7 @@ describe('scenario studio to standard acceptance', () => {
     expect(Object.values(files).join('\n')).toContain('eq 500');
     expect(
       Object.keys(files).filter((file) =>
-        /^flows\/flow-\d+\/folder\.bru$/.test(file),
+        /^(00-smoke|10-happy-path)\/flow-\d+\/folder\.bru$/.test(file),
       ),
     ).toHaveLength(2);
     expect(session.undo()).toBe(true);

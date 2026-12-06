@@ -28,12 +28,14 @@ describe('exportAcceptanceTests', () => {
   it('exports a native Bruno collection deterministically from a model directory', async () => {
     await exportSuite();
     expect(readdirSync(out).sort()).toEqual([
+      '00-smoke',
+      '10-happy-path',
+      '20-authored-neg',
+      '30-derived-l2',
       'bruno.json',
       'collection.bru',
-      'derived',
       'environments',
       suiteManifest,
-      'flows',
     ]);
     const manifest = readFileSync(path.join(out, suiteManifest), 'utf8');
     expect(JSON.parse(manifest).projection.flows[0].steps).toHaveLength(3);
@@ -85,7 +87,7 @@ describe('exportAcceptanceTests', () => {
       await writeModelDirectory(modelDirectory, model);
 
       await exportSuite();
-      const dir = path.join(out, 'flows/flow-001');
+      const dir = path.join(out, '00-smoke/flow-001');
       const requests = readdirSync(dir)
         .filter((file) => /^\d/.test(file))
         .sort();

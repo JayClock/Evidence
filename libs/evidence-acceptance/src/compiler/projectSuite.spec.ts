@@ -38,8 +38,8 @@ describe('native story acceptance projection', () => {
     model.stories[0]!.tags = ['dod', 'payment'];
     const projection = projectAcceptanceTests(model);
     expect(projection.flows[0]?.tags).toEqual(['dod', 'payment']);
-    expect(renderBruno(projection)['flows/flow-001/folder.bru']).toContain(
-      'tags: [\n    dod\n    payment',
+    expect(renderBruno(projection)['00-smoke/flow-001/folder.bru']).toContain(
+      '    dod\n    payment',
     );
   });
   it('elects the cheapest synchronous root and keeps same-tier forks behind their parents', () => {
@@ -187,7 +187,11 @@ describe('native story acceptance projection', () => {
         itemPath: '/payment-confirmations/{paymentConfirmationId}',
       },
     });
-    const filename = brunoRequestPath(0, 2, projection.flows[0]!.steps[2]!.ref);
+    const filename = brunoRequestPath(
+      '00-smoke/flow-001',
+      2,
+      projection.flows[0]!.steps[2]!.ref,
+    );
     expect(renderBruno(projection)[filename]).toContain(
       `x-evidence-role: ${roleRef}`,
     );
@@ -253,7 +257,13 @@ describe('native story acceptance projection', () => {
     });
     const bruno = renderBruno(projection);
     expect(
-      bruno[brunoRequestPath(0, steps.indexOf(claim), claim.ref)],
+      bruno[
+        brunoRequestPath(
+          '10-happy-path/flow-001',
+          steps.indexOf(claim),
+          claim.ref,
+        )
+      ],
     ).toContain('x-evidence-asof: {{asOf_2}}');
     expect(bruno['environments/test.bru']).toContain(`asOf_2: ${asOf}`);
     branch.steps[0]!.basedOn = ['payment#signed'];
@@ -424,8 +434,8 @@ describe('native story acceptance projection', () => {
         .sort(),
     ).toEqual([1, 3]);
     const files = Object.keys(renderBruno(projection));
-    expect(files).toContain('flows/flow-001/folder.bru');
-    expect(files).toContain('flows/flow-002/folder.bru');
+    expect(files).toContain('00-smoke/flow-001/folder.bru');
+    expect(files).toContain('10-happy-path/flow-001/folder.bru');
   });
 });
 
@@ -479,7 +489,9 @@ it('selects proposal signing from example causality and captures business-named 
   expect(steps[2]!.route.path).toBe('/quotations/{quotationId}/agreements');
   expect(Object.keys(steps[2]!.parameters)).toEqual(['quotationId']);
   expect(
-    renderBruno(projection)[brunoRequestPath(0, 2, steps[2]!.ref)],
+    renderBruno(projection)[
+      brunoRequestPath('00-smoke/flow-001', 2, steps[2]!.ref)
+    ],
   ).toContain('Missing ev:sign-agreement target');
 });
 

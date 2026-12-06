@@ -1,6 +1,10 @@
 import { HYPERMEDIA_MEDIA_TYPES } from '@evidence-poc/evidence-api/delivery';
 import { responseValue } from '../../pathValues.js';
-import type { SuiteProjection } from '../../compiler/types.js';
+import type {
+  AcceptanceTier,
+  SuiteFlow,
+  SuiteProjection,
+} from '../../compiler/types.js';
 import { checks } from './assertions.js';
 import {
   addressExpression,
@@ -13,22 +17,58 @@ import {
 import {
   assertLiteralData,
   block,
-  compareText,
   entries,
   file,
   literal,
+  normalizeTag,
   ordinal,
   singleLine,
   unsupported,
 } from './literals.js';
 
-export const brunoFlowPath = (index: number) => `flows/flow-${ordinal(index)}`;
+const brunoStages = {
+  smoke: { folder: '00-smoke', name: 'Smoke', tag: 'tier-smoke' },
+  happy: { folder: '10-happy-path', name: 'Happy path', tag: 'tier-happy' },
+  authored_negative: {
+    folder: '20-authored-neg',
+    name: 'Authored negative',
+    tag: 'tier-neg-authored',
+  },
+  derived_negative: {
+    folder: '30-derived-l2',
+    name: 'Derived L2',
+    tag: 'tier-neg-derived',
+  },
+} satisfies Record<
+  AcceptanceTier,
+  { folder: string; name: string; tag: string }
+>;
+
+function renderBrunoTags(flow: SuiteFlow) {
+  const tags = new Set([
+    brunoStages[flow.tier].tag,
+    flow.steps.some(({ asyncPoll }) => asyncPoll !== undefined)
+      ? 'async'
+      : 'sync',
+  ]);
+  if (flow.tier === 'happy') tags.add(flow.storyKind.replace('_', '-'));
+  if (flow.derivation) tags.add(`rule-${flow.derivation.rule.split('.')[0]}`);
+  const omitted: string[] = [];
+  for (const tag of flow.tags ?? []) {
+    const normalized = normalizeTag(tag);
+    if (normalized) tags.add(normalized);
+    else
+      omitted.push(
+        `Business tag: ${JSON.stringify(tag).replace(/[\u2028\u2029]/g, (char) => (char === '\u2028' ? '\\u2028' : '\\u2029'))}`,
+      );
+  }
+  return { tags: [...tags], omitted };
+}
 
 export function brunoRequestPath(
-  flowIndex: number,
+  folder: string,
   stepIndex: number,
   ref: string,
-  folder = brunoFlowPath(flowIndex),
 ): string {
   const slug = ref
     .slice(ref.lastIndexOf('#') + 1)
@@ -57,43 +97,33 @@ export function renderBruno(
         'Generated from domain stories. Do not edit. Test environment only.',
       ]),
     ),
-    'flows/folder.bru': file(
-      block('meta', ['name: Acceptance flows', 'seq: 1']),
-    ),
   };
-  let authoredIndex = 0;
-  let derivedIndex = projection.flows.filter(
-    ({ origin }) => origin === 'authored',
-  ).length;
-  if (projection.flows.some((flow) => flow.origin === 'derived'))
-    files['derived/folder.bru'] = file(
-      block('meta', ['name: Derived L2 flows', 'seq: 2']),
+  projection.stages.forEach(({ tier }, index) => {
+    const { folder, name } = brunoStages[tier];
+    files[`${folder}/folder.bru`] = file(
+      block('meta', [`name: ${name}`, `seq: ${index + 1}`]),
     );
-  projection.flows.forEach((flow) => {
-    const flowIndex =
-      flow.origin === 'authored' ? authoredIndex++ : derivedIndex++;
-    const folder =
-      flow.origin === 'derived'
-        ? `derived/${encodeURIComponent(flow.id)}`
-        : brunoFlowPath(flowIndex);
-    // Bruno tags use a restricted grammar; suite selection retains the namespaced tags.
-    const tags = [...new Set(flow.tags ?? [])]
-      .filter(
-        (tag) => flow.origin !== 'derived' || !/^(origin|negative):/.test(tag),
-      )
-      .sort(compareText);
-    for (const tag of tags)
-      if (!/^[\p{L}\p{N}_-]+$/u.test(tag))
-        unsupported(flow.id, `invalid Bru tag ${JSON.stringify(tag)}`);
+  });
+  const stageCounts = new Map<AcceptanceTier, number>();
+  projection.flows.forEach((flow, flowIndex) => {
+    const index = stageCounts.get(flow.tier) ?? 0;
+    stageCounts.set(flow.tier, index + 1);
+    const name =
+      flow.tier === 'derived_negative'
+        ? encodeURIComponent(flow.id)
+        : `flow-${ordinal(index)}`;
+    const folder = `${brunoStages[flow.tier].folder}/${name}`;
+    const { tags, omitted } = renderBrunoTags(flow);
     assertLiteralData(flow.id, '{{', flow.id);
     files[`${folder}/folder.bru`] = file(
       block('meta', [
         `name: ${singleLine(flow.id, 'flow name', flow.id)}`,
-        `seq: ${flowIndex + 1}`,
-        ...(tags.length
-          ? ['tags: [', ...tags.map((tag) => `  ${tag}`), ']']
-          : []),
+        `seq: ${index + 1}`,
+        'tags: [',
+        ...tags.map((tag) => `  ${tag}`),
+        ']',
       ]),
+      ...(omitted.length ? [block('docs', omitted)] : []),
     );
     // Bru runtime variables are collection-wide; every flow owns a unique namespace.
     const variables = new Map<string, string>();
@@ -252,7 +282,7 @@ export function renderBruno(
         );
         assertionIds.set(step.generatedId, 'res.body?.id');
       }
-      files[brunoRequestPath(flowIndex, stepIndex, step.ref, folder)] = file(
+      files[brunoRequestPath(folder, stepIndex, step.ref)] = file(
         block('meta', [
           `name: ${singleLine(step.ref, 'step name', step.ref)}`,
           'type: http',

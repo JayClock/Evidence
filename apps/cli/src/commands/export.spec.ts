@@ -164,7 +164,7 @@ it('verifies exact artifacts without writes and diagnoses missing, changed and o
   expect(await dispatch([...args, '--verify'], ctx)).toBe(0);
   expect(statSync(file).mtimeMs).toBe(modified);
   writeFileSync(file, readFileSync(file, 'utf8').replace(/\n/g, '\r\n'));
-  const missing = 'flows/flow-001/folder.bru';
+  const missing = '00-smoke/flow-001/folder.bru';
   rmSync(path.join(out, missing));
   mkdirSync(path.join(out, 'old'));
   writeFileSync(path.join(out, 'old', 'orphan.hurl'), 'orphan');

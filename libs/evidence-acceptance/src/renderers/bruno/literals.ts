@@ -1,5 +1,11 @@
 export const ordinal = (index: number) => String(index + 1).padStart(3, '0');
 
+export const normalizeTag = (tag: string) =>
+  tag
+    .replace(/[^\p{L}\p{N}_-]+/gu, '-')
+    .replace(/-{2,}/g, '-')
+    .replace(/^-|-$/g, '');
+
 export const compareText = (a: string, b: string) =>
   a < b ? -1 : a > b ? 1 : 0;
 

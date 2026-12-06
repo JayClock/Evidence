@@ -48,11 +48,11 @@ it('renders a deterministic native collection with ordered requests, tags and is
     ]),
   });
   for (const directory of ['flow-001', 'flow-002']) {
-    const prefix = `flows/${directory}/`;
+    const prefix = `00-smoke/${directory}/`;
     expect(collectionBruToJson(files[`${prefix}folder.bru`]!)).toMatchObject({
       meta: {
         seq: directory === 'flow-001' ? '1' : '2',
-        tags: ['regression', 'smoke-test'],
+        tags: ['tier-smoke', 'sync', 'smoke-test', 'regression'],
       },
     });
     const requests = Object.keys(files)
@@ -112,8 +112,8 @@ it('follows the advertised HAL-FORMS template in the generated Bruno command', (
   const { routes, openapi } = buildDelivery(model, 'hal-forms');
   const projection = projectAcceptanceTests(model, routes, undefined, openapi);
   const files = renderBruno(projection);
-  const producer = files['flows/flow-001/002-requested.bru']!;
-  const consumer = files['flows/flow-001/003-confirmed.bru']!;
+  const producer = files['00-smoke/flow-001/002-requested.bru']!;
+  const consumer = files['00-smoke/flow-001/003-confirmed.bru']!;
   expect(bruToJsonV2(producer)).toMatchObject({
     headers: expect.arrayContaining([
       {
@@ -137,6 +137,70 @@ it('follows the advertised HAL-FORMS template in the generated Bruno command', (
   expect(bruToJsonV2(consumer)).toMatchObject({ http: { method: 'post' } });
 });
 
+it('projects tier, story kind and rule tags, adapting business labels only in Bruno', () => {
+  const projection = projectAcceptanceTests(createAcceptanceModel());
+  const smoke = projection.flows[0]!;
+  const originalTags = ['付款: 发起', '付款--发起', 'origin:authored', '!?\n}'];
+  smoke.tags = [...originalTags];
+  projection.flows.splice(
+    1,
+    0,
+    {
+      ...smoke,
+      id: 'branch',
+      tier: 'happy',
+      storyKind: 'breach_branch',
+      parentFlowId: smoke.id,
+      tags: [],
+    },
+    {
+      ...smoke,
+      id: 'negative',
+      tier: 'authored_negative',
+      storyKind: 'negative',
+      tags: [],
+    },
+  );
+  const derived = projection.flows.find(
+    ({ derivation }) => derivation?.rule === 'auth.forbidden_role',
+  )!;
+  const files = renderBruno(projection);
+  for (const [index, folder] of [
+    '00-smoke',
+    '10-happy-path',
+    '20-authored-neg',
+    '30-derived-l2',
+  ].entries()) {
+    expect(collectionBruToJson(files[`${folder}/folder.bru`]!)).toMatchObject({
+      meta: { seq: String(index + 1) },
+    });
+  }
+  expect(
+    collectionBruToJson(files['00-smoke/flow-001/folder.bru']!),
+  ).toMatchObject({
+    meta: { tags: ['tier-smoke', 'sync', '付款-发起', 'origin-authored'] },
+    docs: expect.stringContaining(JSON.stringify(originalTags.at(-1))),
+  });
+  expect(
+    collectionBruToJson(files['10-happy-path/flow-001/folder.bru']!),
+  ).toMatchObject({
+    meta: { tags: ['tier-happy', 'sync', 'breach-branch'] },
+  });
+  expect(
+    collectionBruToJson(files['20-authored-neg/flow-001/folder.bru']!),
+  ).toMatchObject({
+    meta: { tags: ['tier-neg-authored', 'sync'] },
+  });
+  expect(
+    collectionBruToJson(
+      files[`30-derived-l2/${encodeURIComponent(derived.id)}/folder.bru`]!,
+    ),
+  ).toMatchObject({
+    meta: { tags: expect.arrayContaining(['tier-neg-derived', 'rule-auth']) },
+  });
+  expect(smoke.tags).toEqual(originalTags);
+});
+
 it('renders deep equality, literal strings, 202 Location and exact decimal values without coercion', () => {
   const projection = projectAcceptanceTests(createAcceptanceModel());
   const step = projection.flows[0]!.steps[0]!;
@@ -152,7 +216,9 @@ it('renders deep equality, literal strings, 202 Location and exact decimal value
   const files = renderBruno(projection);
   const request = bruToJsonV2(
     files[
-      Object.keys(files).find((key) => key.startsWith('flows/flow-001/001-'))!
+      Object.keys(files).find((key) =>
+        key.startsWith('00-smoke/flow-001/001-'),
+      )!
     ]!,
   );
   expect(JSON.parse(request.body.json)).toEqual(step.inputs);
@@ -197,9 +263,7 @@ it.each([
     expect(issues).toEqual([]);
     const projection = projectAcceptanceTests(document);
     const requests = Object.entries(renderBruno(projection)).filter(
-      ([name]) =>
-        (name.startsWith('flows/') || name.startsWith('derived/')) &&
-        !name.endsWith('/folder.bru'),
+      ([name]) => name.split('/').length === 3 && !name.endsWith('/folder.bru'),
     );
     expect(requests).toHaveLength(
       projection.flows.flatMap(({ steps }) => steps).length,
@@ -219,7 +283,4 @@ it('fails closed on unsafe model literals and unsupported JSONPath', () => {
   step.inputs = {};
   step.assertions = { '$..id': 'foo' };
   expect(() => renderBruno(projection)).toThrow('single-node JSONPath');
-  step.assertions = {};
-  projection.flows[0]!.tags = ['not a native tag'];
-  expect(() => renderBruno(projection)).toThrow('invalid Bru tag');
 });
