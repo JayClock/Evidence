@@ -8,6 +8,7 @@ Consumes [`evidence-api`](../evidence-api/README.md) projections and owns:
 - Projection of aggregate and context OpenAPI contracts and managed GitHub workflows.
 - Native HTTP execution, scoped contract stubs, regression and DoD gates, and response-schema validation.
 - Native `oasdiff` comparison of published OpenAPI contracts.
+- Schemathesis conformance checks against a test deployment using released OpenAPI 3.1.
 
 ## Entry points
 
@@ -15,7 +16,8 @@ Consumes [`evidence-api`](../evidence-api/README.md) projections and owns:
 | ------------- | -------------------------------------------------------------------- |
 | root          | Node callers: renderers, combined export, contract comparison, drift |
 | `/runner`     | HTTP execution and gate/report types                                 |
-| `/commands`   | Typed `runDiff` for models or OpenAPI artifacts                      |
+| `/commands`   | Typed `runDiff` and `runFuzz` commands                               |
+| `/fuzz`       | Schemathesis runner and loopback OpenAPI test fixture                |
 | `/projection` | Browser-safe acceptance compilation only                             |
 
 Use `evidence export --tests` to generate the suite under `.evidence/acceptance/`. Add `--no-bruno` for a manifest-only export.
@@ -91,3 +93,17 @@ native contract evolution, timeout/version/tool failures, drift and both gate
 policies. Acceptance tests are uncached so a missing executable cannot be hidden
 by a previously passing run. API fixture builders are shared through
 `evidence-api/testing` rather than copied or imported through private paths.
+
+## OpenAPI fuzzing
+
+Run `pnpm fuzz:setup` to install the pinned Schemathesis CLI, then point
+`evidence fuzz` at a test deployment. The command uses the aggregate OpenAPI
+release by default. Pass `--context <id>` to check one released context. Pass
+repeatable `--header 'Name: Value'` options for deployment credentials.
+
+By default the command generates negative inputs with up to 25 fuzzing
+examples per operation. Use `--mode all` to include positive generation and
+`--max-examples` to change that budget. The checks cover server errors, declared
+statuses, response media types and response schemas. Use `--seed` to replay
+generation with the same release and tool version, `--junit <path>` to write
+JUnit XML, and `--json` for the result and reproduction seed.

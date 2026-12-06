@@ -17,6 +17,7 @@
     "test:desktop": "nx test desktop",
     "evidence:inspect": "node apps/cli/dist/cli.js inspect",
     "examples:verify": "node tools/check-domain-naming.mjs && node tools/check-fulfillment-actions.mjs && node tools/verify-fulfillment-examples.mjs",
+    "examples:fuzz": "node tools/verify-example-contracts.mjs",
     "example:commodity-rfp:server": "node examples/commodity-rfp/reference-server/server.mjs",
     "example:commodity-rfp:accept": "node examples/commodity-rfp/reference-server/server.spec.mjs",
     "api:setup": "node tools/oasdiff/setup.mjs",

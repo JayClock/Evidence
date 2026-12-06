@@ -50,6 +50,7 @@ it('initializes an existing directory explicitly and refuses to replace it', asy
   expect(await readFile(path.join(root, 'code'), 'utf8')).toBe('owner content');
   expect(await readdir(path.join(root, '.github/workflows'))).toEqual([
     'evidence-acceptance.yml',
+    'evidence-contract-fuzz.yml',
     'evidence-contract-gate.yml',
   ]);
 });

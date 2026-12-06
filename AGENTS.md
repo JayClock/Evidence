@@ -1,8 +1,8 @@
 ## Environment
 
-One toolchain: Node.js and pnpm. `pnpm install` installs workspace dependencies; run `pnpm api:setup` separately to provision the pinned native `oasdiff` for API compatibility checks and their tests. HTTP acceptance tests use local Node test fixtures. No Go toolchain or Docker is required.
+The workspace uses Node.js and pnpm. `pnpm install` installs workspace dependencies. Run `pnpm api:setup` separately to provision the pinned native `oasdiff` for API compatibility checks and their tests. HTTP acceptance uses local Node test fixtures. OpenAPI fuzzing is opt-in and provisions Schemathesis with `pnpm fuzz:setup` using `uv` or Python 3.11+. No Go toolchain or Docker is required.
 
-- The checks, the derived documents and the API projection are TypeScript commands in `libs/`; nothing runs an interpreter, so there is no second runtime to pin. See [ENVIRONMENT.md](ENVIRONMENT.md).
+- The model checks, derived documents and API projection are TypeScript commands in `libs/`. See [ENVIRONMENT.md](ENVIRONMENT.md).
 - There is no skill tree. The modeling instructions and the JSON Schemas ship inside the libraries that read them, so a project only holds its `.evidence/` sources and the desktop discovers no instructions from a working copy.
 
 ## Workspace
@@ -12,7 +12,7 @@ One pnpm workspace, two directories: `apps/` (runnable) and `libs/` (TypeScript 
 - Declare a runtime dependency in the `package.json` of the project that imports it; the root manifest keeps dev tooling only.
 - A dependency on a workspace package uses `workspace:*`.
 - Workspace packages resolve from `src` through the `@evidence-poc/source` export condition, so a bundler or test runner that omits it in `resolve.conditions` silently falls back to `dist`.
-- `node_modules/.cache` holds build caches (Nx, Vite) and the provisioned `oasdiff` binary; deleting `node_modules` means rerunning `pnpm install` and `pnpm api:setup` before API compatibility checks or their tests.
+- `node_modules/.cache` holds build caches (Nx, Vite) and the provisioned `oasdiff` and Schemathesis installations. After deleting `node_modules`, rerun `pnpm install` and the setup command for any optional tool you use.
 - See [docs/workspace-layout.md](docs/workspace-layout.md) before adding a package or a target.
 
 <!-- OPENWIKI:START -->

@@ -34,6 +34,29 @@ const checkout = `
         with:
           persist-credentials: false`;
 
+const fuzzInputs = `
+      target_url:
+        description: Test deployment URL
+        type: string
+        required: true
+      context:
+        description: Context ID (empty for the aggregate contract)
+        type: string
+      max_examples:
+        description: Fuzzing examples per operation
+        type: number
+        default: 25
+      seed:
+        description: Reproduction seed (empty to generate one)
+        type: string
+      mode:
+        description: negative or all
+        type: string
+        default: negative
+      auth_header:
+        description: Optional request header (use the workflow secret for credentials)
+        type: string`;
+
 export function renderGithubWorkflows(
   topology: Pick<DeliveryTopology, 'contexts'>,
   hypermediaFormat: HypermediaFormat = DEFAULT_WORKSPACE_CONFIG.delivery
@@ -205,6 +228,58 @@ jobs:
           if [[ -n "$GATE" ]]; then args+=(--gate "$GATE"); fi
           if [[ -n "$STUB_MAP" ]]; then args+=(--stub-map "$STUB_MAP"); fi
           node .evidence-toolchain/apps/cli/dist/cli.js test "\${args[@]}"
+`,
+    'evidence-contract-fuzz.yml': `${workflowMarker}
+name: Evidence contract fuzz
+
+on:
+  workflow_call:
+    inputs:${fuzzInputs}
+    secrets:
+      EVIDENCE_FUZZ_AUTH_HEADER:
+        required: false
+  workflow_dispatch:
+    inputs:${fuzzInputs}
+
+permissions:
+  contents: read
+
+jobs:
+  contract-fuzz:
+    runs-on: ubuntu-latest
+    steps:${checkout}${setup}      - uses: actions/setup-python@v5
+        id: python
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: .evidence-toolchain/node_modules/.cache/evidence/schemathesis
+          key: schemathesis-\${{ runner.os }}-\${{ runner.arch }}-\${{ steps.python.outputs.python-version }}-\${{ hashFiles('.evidence-toolchain/libs/evidence-acceptance/src/fuzz/schemathesis-version.json') }}
+      - name: Install the pinned contract fuzzer
+        working-directory: .evidence-toolchain
+        run: pnpm fuzz:setup
+      - name: Check the deployed OpenAPI contract
+        env:
+          TARGET_URL: \${{ inputs.target_url }}
+          CONTEXT_ID: \${{ inputs.context }}
+          MAX_EXAMPLES: \${{ inputs.max_examples }}
+          SEED: \${{ inputs.seed }}
+          MODE: \${{ inputs.mode }}
+          AUTH_HEADER: \${{ secrets.EVIDENCE_FUZZ_AUTH_HEADER || inputs.auth_header }}
+        run: |
+          mkdir -p contract-fuzz-report
+          args=(--target "$TARGET_URL" --max-examples "$MAX_EXAMPLES" --mode "$MODE")
+          if [[ -n "$CONTEXT_ID" ]]; then args+=(--context "$CONTEXT_ID"); fi
+          if [[ -n "$SEED" ]]; then args+=(--seed "$SEED"); fi
+          if [[ -n "$AUTH_HEADER" ]]; then args+=(--header "$AUTH_HEADER"); fi
+          node .evidence-toolchain/apps/cli/dist/cli.js fuzz "\${args[@]}" --junit contract-fuzz-report/junit.xml --json > contract-fuzz-report/summary.json
+      - name: Upload contract fuzz reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence-contract-fuzz
+          path: contract-fuzz-report/
+          if-no-files-found: ignore
 `,
   };
 }

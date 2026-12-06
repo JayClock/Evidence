@@ -22,9 +22,12 @@ export async function startContractStubs(
   flow: SuiteFlow,
   destination: (step: SuiteStep) => string = (step) => step.contextRef,
   evidenceIds: ReadonlyMap<string, string> = new Map(),
-  options: { defaultTestRole?: boolean } = {},
+  options: { defaultTestRole?: boolean; mountAggregate?: boolean } = {},
 ) {
   const source = contracts.values().next().value;
+  const aggregate = options.mountAggregate
+    ? [...contracts.values()].flatMap(({ operations }) => operations)
+    : undefined;
   const fixtures = new AsyncLocalStorage<
     NonNullable<SuiteStep['capabilityResults']>
   >();
@@ -83,19 +86,21 @@ export async function startContractStubs(
             },
           ) => res.writeHead(status, headers).end(JSON.stringify(body));
           try {
-            const [, contextId, path] =
-              /^\/([^/]+)(\/.*)$/.exec(
-                webUrl(req.url ?? '/', 'http://localhost').pathname,
-              ) ?? [];
+            const pathname = webUrl(
+              req.url ?? '/',
+              'http://localhost',
+            ).pathname;
+            const [, contextId, scopedPath] =
+              /^\/([^/]+)(\/.*)$/.exec(pathname) ?? [];
+            const path = aggregate ? pathname : scopedPath;
+            const operations =
+              aggregate ??
+              (contextId ? contracts.get(contextId)?.operations : undefined);
             const operation =
-              contextId &&
               path &&
-              contracts
-                .get(contextId)
-                ?.operations.find(
-                  (op) =>
-                    op.route.method === req.method && op.pattern.test(path),
-                );
+              operations?.find(
+                (op) => op.route.method === req.method && op.pattern.test(path),
+              );
             if (!operation || !path)
               return reply(404, { code: 'route.missing' });
             const { route } = operation;
@@ -136,7 +141,8 @@ export async function startContractStubs(
             }
             const candidates = flow.steps.filter(
               (step) =>
-                destination(step) === contextId &&
+                destination(step) ===
+                  (aggregate ? route.contextRef : contextId) &&
                 step.route.method === req.method &&
                 step.route.path === route.path &&
                 step.actingRoleRef === role &&
@@ -238,7 +244,7 @@ export async function startContractStubs(
       if (!address || !contracts.has(contextId))
         throw new Error(`Missing HTTP stub for ${contextId}`);
       return new URL(
-        `http://127.0.0.1:${address.port}/${contextId}${pathname}${search}`,
+        `http://127.0.0.1:${address.port}${aggregate ? '' : `/${contextId}`}${pathname}${search}`,
       );
     },
     async close() {

@@ -87,3 +87,25 @@ jobs:
       - *install
       - name: Build the desktop app
         run: pnpm nx build desktop
+
+  contract-fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - *pnpm
+      - *node
+      - *install
+      - uses: actions/setup-python@v5
+        id: python
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: node_modules/.cache/evidence/schemathesis
+          key: schemathesis-${{ runner.os }}-${{ runner.arch }}-${{ steps.python.outputs.python-version }}-${{ hashFiles('libs/evidence-acceptance/src/fuzz/schemathesis-version.json') }}
+      - name: Build the Evidence CLI
+        run: pnpm nx build cli
+      - name: Install the pinned contract fuzzer
+        run: pnpm fuzz:setup
+      - name: Fuzz example contracts against local fixtures
+        run: pnpm examples:fuzz

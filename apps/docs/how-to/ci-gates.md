@@ -75,6 +75,18 @@ pnpm evidence test --workspace "$MODEL_DIR" --gate dod --baseline-workspace "$BA
 - **放宽选项**：默认情况下，响应体 Schema 漂移会导致门禁失败。可按需传入 `--allow-drift`（将漂移降为报告提醒），或在 `dod` 门禁传入 `--allow-pending`（容许尚在开发中的断言保持 pending，但执行异常或严格漂移依然阻断）。
 - **报告导出**：添加 `--report junit` 在标准输出生成 JUnit XML，或加 `--write-reports` 将 JSON、Markdown 与 JUnit 三份报告一并写入 `.evidence/reports/`。
 
+## OpenAPI 契约模糊测试
+
+先执行 `pnpm fuzz:setup`，再针对测试部署运行发布契约的负向 Schema 测试。
+
+```sh
+pnpm evidence fuzz --workspace "$MODEL_DIR" --target "$TEST_URL" --seed 42 --junit fuzz.xml --json
+```
+
+默认读取聚合契约。用 `--context <id>` 检查单个上下文，用 `--mode all` 加入合法输入。`--header 'Name: Value'` 可重复传入运行时认证请求头。
+
+受管工作流 `evidence-contract-fuzz.yml` 支持手动调度和部署后复用。传入 `target_url`，按需指定 `context`、`max_examples`、`seed` 和 `mode`。可通过 `EVIDENCE_FUZZ_AUTH_HEADER` secret 传入认证请求头。工作流会上传 JSON 摘要和 JUnit XML。
+
 ## 衔接前后端编码：从 OpenAPI 3.1 到端到端验证闭环
 
 Evidence 本身不代写前后端业务代码，而是通过导出的标准契约与验收套件把「前后端并行联调」和「后端实现校准」串成自动化流水线：

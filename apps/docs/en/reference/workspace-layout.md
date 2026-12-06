@@ -28,7 +28,8 @@ my-business-project/
 │   └── cache/                          # Local cache & built-in session logs (gitignored)
 └── .github/workflows/
     ├── evidence-contract-gate.yml      # Managed static check & oasdiff gate
-    └── evidence-acceptance.yml         # Managed post-deploy HTTP acceptance workflow
+    ├── evidence-acceptance.yml         # Managed post-deploy HTTP acceptance workflow
+    └── evidence-contract-fuzz.yml      # Managed OpenAPI contract fuzz workflow
 ```
 
 ## Shared settings

@@ -71,4 +71,39 @@ describe('generated GitHub workflows', () => {
     expect(step.run).toContain('"${args[@]}"');
     expect(step.run).not.toContain('${{');
   });
+
+  it('renders a managed contract fuzz workflow with runtime inputs and failure artifacts', () => {
+    const files = renderGithubWorkflows({ contexts: [] });
+    expect(Object.keys(files)).toEqual([
+      'evidence-contract-gate.yml',
+      'evidence-acceptance.yml',
+      'evidence-contract-fuzz.yml',
+    ]);
+    const content = files['evidence-contract-fuzz.yml']!;
+    expect(content.split('\n')[0]).toBe(workflowMarker);
+    const workflow = parse(content);
+    for (const trigger of ['workflow_call', 'workflow_dispatch']) {
+      expect(workflow.on[trigger].inputs).toMatchObject({
+        target_url: { type: 'string', required: true },
+        context: { type: 'string' },
+        max_examples: { type: 'number', default: 25 },
+        seed: { type: 'string' },
+        mode: { type: 'string', default: 'negative' },
+        auth_header: { type: 'string' },
+      });
+    }
+    const [install, run, upload] =
+      workflow.jobs['contract-fuzz'].steps.slice(-3);
+    expect(install.run).toBe('pnpm fuzz:setup');
+    expect(run.env.AUTH_HEADER).toBe(
+      '${{ secrets.EVIDENCE_FUZZ_AUTH_HEADER || inputs.auth_header }}',
+    );
+    expect(run.run).toContain('fuzz "${args[@]}" --junit');
+    expect(run.run).toContain('--json > contract-fuzz-report/summary.json');
+    expect(run.run).not.toContain('${{');
+    expect(upload).toMatchObject({
+      if: 'always()',
+      uses: 'actions/upload-artifact@v4',
+    });
+  });
 });

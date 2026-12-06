@@ -28,7 +28,8 @@ my-business-project/
 │   └── cache/                          # 本地缓存与内置会话日志（应由 .gitignore 忽略）
 └── .github/workflows/
     ├── evidence-contract-gate.yml      # 受管静态检查与 oasdiff 门禁
-    └── evidence-acceptance.yml         # 受管部署后 HTTP 黑盒验收工作流
+    ├── evidence-acceptance.yml         # 受管部署后 HTTP 黑盒验收工作流
+    └── evidence-contract-fuzz.yml      # 受管 OpenAPI 契约模糊测试工作流
 ```
 
 ## 共享设置

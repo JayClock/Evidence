@@ -75,6 +75,18 @@ The generated `evidence-acceptance.yml` supports manual `workflow_dispatch` or r
 - **Relaxation Flags**: By default, response schema drift fails the gate. Pass `--allow-drift` to report drift as warnings, or `--allow-pending` (DoD only) to report unfinished flows as pending without turning execution errors green.
 - **Reports**: Pass `--report junit` for CI-ready XML on stdout, or `--write-reports` to save JSON, Markdown, and JUnit XML under `.evidence/reports/`.
 
+## OpenAPI contract fuzzing
+
+Run `pnpm fuzz:setup`, then check a test deployment against negative inputs from the published OpenAPI schema.
+
+```sh
+pnpm evidence fuzz --workspace "$MODEL_DIR" --target "$TEST_URL" --seed 42 --junit fuzz.xml --json
+```
+
+The command reads the aggregate contract by default. Use `--context <id>` for a single context, `--mode all` to include valid inputs, and repeatable `--header 'Name: Value'` options for runtime authentication.
+
+Run `evidence-contract-fuzz.yml` manually or call it after deployment. Set `target_url` and optionally `context`, `max_examples`, `seed`, and `mode`. Pass an authentication header through the `EVIDENCE_FUZZ_AUTH_HEADER` secret. The workflow uploads the JSON summary and JUnit XML.
+
 ## Bridging Frontend & Backend Coding: From OpenAPI 3.1 to the E2E Repair Loop
 
 Evidence intentionally does not write application code; instead, it connects parallel client/server development and backend verification into a single automated pipeline:
