@@ -352,7 +352,7 @@ it('runs all renovation stories against the published HTTP contracts', async () 
     document.manifest.id,
     snapshot.hypermediaFormat,
   );
-  for (const flow of flows) {
+  for (const flow of flows.filter(({ origin }) => origin === 'authored')) {
     const scenario = evaluateScenario(document, flow.id);
     for (const [stepId, ruleRef] of [
       ['started', 'rule.start-work-completed'],

@@ -28,6 +28,8 @@ export interface DispatchHttpRequest {
   path: string;
   headers?: Readonly<Record<string, string | undefined>>;
   body?: unknown;
+  /** Transport-level request schema rejection, applied after authorization. */
+  inputError?: 'input.invalid' | 'input.forbiddenField';
   asOf?: string;
   injectedCapabilityResults?: DispatchCommand['injectedCapabilityResults'];
   injectedInstanceId?: string;
@@ -127,6 +129,8 @@ export function createHttpDispatcher({
     const allowed = allowedCallerRoleRefs(route);
     if (allowed.length && (!role || !allowed.includes(role)))
       return fail(403, 'role.forbidden');
+    if (route.method === 'POST' && request.inputError)
+      return fail(422, request.inputError);
     if (
       route.method === 'POST' &&
       request.body &&

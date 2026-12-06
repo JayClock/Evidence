@@ -34,7 +34,11 @@ afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 function execute(fault = 'none') {
   return withPaymentServer(fault, (host) =>
-    runAcceptanceSuite({ suitePath: suite, targetUrl: host }),
+    runAcceptanceSuite({
+      tags: ['origin:authored'],
+      suitePath: suite,
+      targetUrl: host,
+    }),
   );
 }
 
@@ -89,6 +93,7 @@ describe(
       await exportAcceptanceTests({ modelDirectory, out: suite });
       const report = await withPaymentServer('none', (targetUrl) =>
         runAcceptanceSuite({
+          tags: ['origin:authored'],
           suitePath: suite,
           targetUrl,
           filter: 'payment-review',
@@ -250,6 +255,7 @@ it.each(['hal', 'hal-forms'] as const)(
       stubMap?: Record<string, string>,
     ) => {
       const report = await runAcceptanceSuite({
+        tags: ['origin:authored'],
         ...options,
         targetUrl,
         ...(scope && { scope }),
@@ -311,6 +317,7 @@ it.each(['hal', 'hal-forms'] as const)(
       'none',
       async (_host, services) => {
         const sliced = await runAcceptanceSuite({
+          tags: ['origin:authored'],
           ...options,
           targetUrl: services.sourcing,
           scope: '7729f3f7-03ac-55fe-afff-acf04129682d',
@@ -347,6 +354,7 @@ it.each(['hal', 'hal-forms'] as const)(
       'none',
       async (_host, services) => {
         const report = await runAcceptanceSuite({
+          tags: ['origin:authored'],
           ...options,
           targetUrl: services.procurement,
           scope: 'signature',
@@ -406,16 +414,19 @@ it('runs both commodity stories over HTTP using the required writes and canonica
     suite.hypermediaFormat,
   );
   // A fixture scope owns no routes, so every request must resolve through a published service's HTTP stub.
-  const steps = await runHttpFlows(suite.flows, {
-    targetUrl: 'http://127.0.0.1:1',
-    scope: 'fixture-host',
-    concurrency: 2,
-    timeoutMs: 3000,
-    strictDrift: true,
-    hypermediaFormat: suite.hypermediaFormat,
-    stubMap: new Map(),
-    stubContracts,
-  });
+  const steps = await runHttpFlows(
+    suite.flows.filter(({ origin }) => origin === 'authored'),
+    {
+      targetUrl: 'http://127.0.0.1:1',
+      scope: 'fixture-host',
+      concurrency: 2,
+      timeoutMs: 3000,
+      strictDrift: true,
+      hypermediaFormat: suite.hypermediaFormat,
+      stubMap: new Map(),
+      stubContracts,
+    },
+  );
   expect(steps).toHaveLength(18);
   expect(steps.filter((step) => !step.passed)).toEqual([]);
 });

@@ -686,7 +686,9 @@ it('follows a named HAL-FORMS result across contract-backed dependency stubs', a
       strictDrift: true,
     });
     expect(result.filter(({ passed }) => !passed)).toEqual([]);
-    expect(result.at(-1)?.assertions).toContainEqual(
+    expect(
+      result.filter(({ flow }) => flow === 'payment').at(-1)?.assertions,
+    ).toContainEqual(
       expect.objectContaining({
         path: 'result.ev:result[confirmation.processing].res.status',
         actual: 200,

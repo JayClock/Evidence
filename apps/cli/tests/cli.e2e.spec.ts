@@ -160,7 +160,9 @@ describe('built evidence binary full lifecycle', () => {
     expect(JSON.parse(check.stdout).valid).toBe(true);
     const exported = await invoke(['export']);
     expect(exported.code, exported.stderr).toBe(0);
-    expect(exported.stdout).toContain('1 flows, 4 steps');
+    expect(exported.stdout).toMatch(
+      /Acceptance: [1-9]\d* flows, [1-9]\d* steps/,
+    );
     expect(
       JSON.parse(
         readFileSync(

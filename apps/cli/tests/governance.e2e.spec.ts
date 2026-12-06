@@ -103,7 +103,12 @@ it('selects baseline and incremental flows and records pending and unchanged DoD
       // The additional deposit operation does not change this actor's payment affordances.
       ['dod', ['deposit']],
     ] as const) {
-      const red = await run(...gateArgs(gate), '--write-reports');
+      const red = await run(
+        ...gateArgs(gate),
+        '--tag',
+        'origin:authored',
+        '--write-reports',
+      );
       expect(red.code, red.stderr).toBe(1);
       const { steps, selectedFlowCount } = JSON.parse(red.stdout).suites[0];
       expect(selectedFlowCount).toBe(flows.length);
@@ -120,7 +125,12 @@ it('selects baseline and incremental flows and records pending and unchanged DoD
         ),
       ).toContain('<failure');
     }
-    const pending = await run(...gateArgs('dod'), '--allow-pending');
+    const pending = await run(
+      ...gateArgs('dod'),
+      '--tag',
+      'origin:authored',
+      '--allow-pending',
+    );
     expect(pending.code, pending.stderr).toBe(0);
     expect(JSON.parse(pending.stdout)).toMatchObject({
       passed: false,

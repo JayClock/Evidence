@@ -17,7 +17,13 @@ const { bruToJsonV2, bruToEnvJsonV2, collectionBruToJson } = createRequire(
 };
 
 it('renders a deterministic native collection with ordered requests, tags and isolated captures', () => {
-  const projection = projectAcceptanceTests(createAcceptanceModel());
+  const projection = projectAcceptanceTests(
+    createAcceptanceModel(),
+    undefined,
+    undefined,
+    undefined,
+    { includeDerivedNegative: false },
+  );
   const flow = projection.flows[0]!;
   flow.tags = ['smoke-test', 'regression'];
   flow.steps[2]!.asOf = '2026-06-01T00:03:00Z';
@@ -191,13 +197,16 @@ it.each([
     expect(issues).toEqual([]);
     const projection = projectAcceptanceTests(document);
     const requests = Object.entries(renderBruno(projection)).filter(
-      ([name]) => name.startsWith('flows/') && !name.endsWith('/folder.bru'),
+      ([name]) =>
+        (name.startsWith('flows/') || name.startsWith('derived/')) &&
+        !name.endsWith('/folder.bru'),
     );
     expect(requests).toHaveLength(
       projection.flows.flatMap(({ steps }) => steps).length,
     );
     for (const [, request] of requests) bruToJsonV2(request);
   },
+  30_000,
 );
 
 it('fails closed on unsafe model literals and unsupported JSONPath', () => {

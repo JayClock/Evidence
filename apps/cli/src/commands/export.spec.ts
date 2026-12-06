@@ -54,6 +54,7 @@ it('exports validated contracts and native acceptance together, deterministicall
   expect(readdirSync(out).sort()).toEqual([
     'bruno.json',
     'collection.bru',
+    'derived',
     'environments',
     'evidence-acceptance.json',
     'flows',
@@ -82,6 +83,7 @@ it('selects individual artifacts without stale mixed generations', async () => {
   expect(readdirSync(paths.acceptance).sort()).toEqual([
     'bruno.json',
     'collection.bru',
+    'derived',
     'environments',
     'evidence-acceptance.json',
     'flows',

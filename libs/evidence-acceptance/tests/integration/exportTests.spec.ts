@@ -30,6 +30,7 @@ describe('exportAcceptanceTests', () => {
     expect(readdirSync(out).sort()).toEqual([
       'bruno.json',
       'collection.bru',
+      'derived',
       'environments',
       suiteManifest,
       'flows',

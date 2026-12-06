@@ -28,13 +28,14 @@ export function brunoRequestPath(
   flowIndex: number,
   stepIndex: number,
   ref: string,
+  folder = brunoFlowPath(flowIndex),
 ): string {
   const slug = ref
     .slice(ref.lastIndexOf('#') + 1)
     .toLowerCase()
     .replace(/[^a-z0-9_-]+/g, '-')
     .slice(0, 64);
-  return `${brunoFlowPath(flowIndex)}/${ordinal(stepIndex)}-${slug || 'request'}.bru`;
+  return `${folder}/${ordinal(stepIndex)}-${slug || 'request'}.bru`;
 }
 
 /** Render a native Bruno collection; no Node runner or legacy format involved. */
@@ -60,9 +61,27 @@ export function renderBruno(
       block('meta', ['name: Acceptance flows', 'seq: 1']),
     ),
   };
-  projection.flows.forEach((flow, flowIndex) => {
-    const folder = brunoFlowPath(flowIndex);
-    const tags = [...new Set(flow.tags ?? [])].sort(compareText);
+  let authoredIndex = 0;
+  let derivedIndex = projection.flows.filter(
+    ({ origin }) => origin === 'authored',
+  ).length;
+  if (projection.flows.some((flow) => flow.origin === 'derived'))
+    files['derived/folder.bru'] = file(
+      block('meta', ['name: Derived L2 flows', 'seq: 2']),
+    );
+  projection.flows.forEach((flow) => {
+    const flowIndex =
+      flow.origin === 'authored' ? authoredIndex++ : derivedIndex++;
+    const folder =
+      flow.origin === 'derived'
+        ? `derived/${encodeURIComponent(flow.id)}`
+        : brunoFlowPath(flowIndex);
+    // Bruno tags use a restricted grammar; suite selection retains the namespaced tags.
+    const tags = [...new Set(flow.tags ?? [])]
+      .filter(
+        (tag) => flow.origin !== 'derived' || !/^(origin|negative):/.test(tag),
+      )
+      .sort(compareText);
     for (const tag of tags)
       if (!/^[\p{L}\p{N}_-]+$/u.test(tag))
         unsupported(flow.id, `invalid Bru tag ${JSON.stringify(tag)}`);
@@ -233,7 +252,7 @@ export function renderBruno(
         );
         assertionIds.set(step.generatedId, 'res.body?.id');
       }
-      files[brunoRequestPath(flowIndex, stepIndex, step.ref)] = file(
+      files[brunoRequestPath(flowIndex, stepIndex, step.ref, folder)] = file(
         block('meta', [
           `name: ${singleLine(step.ref, 'step name', step.ref)}`,
           'type: http',

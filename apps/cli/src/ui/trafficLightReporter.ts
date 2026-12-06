@@ -37,10 +37,19 @@ export function trafficLightReport(
       : []),
   ];
   const all: StepExecutionResult[] = [];
+  const origins = {
+    authored: { passed: 0, total: 0 },
+    derived: { passed: 0, total: 0 },
+  };
   let flowPassed = 0,
     flowFailed = 0;
   for (const suite of report.suites) {
     lines.push(`Suite: ${suite.suitePath}`);
+    if (suite.origins)
+      for (const origin of ['authored', 'derived'] as const) {
+        origins[origin].passed += suite.origins[origin].passed;
+        origins[origin].total += suite.origins[origin].total;
+      }
     if (suite.emptyReason) lines.push(`  ${suite.emptyReason}`);
     const flows = new Map<string, StepExecutionResult[]>();
     for (const step of suite.steps) {
@@ -98,6 +107,7 @@ export function trafficLightReport(
         ]
       : []),
     `  Flows:    ${flowPassed} passed, ${flowFailed} failed, ${flowPassed + flowFailed} total`,
+    `  Authored: ${origins.authored.passed}/${origins.authored.total}, Derived L2: ${origins.derived.passed}/${origins.derived.total}`,
     `  Steps:    ${passed} passed, ${all.length - passed - skipped} failed, ${skipped} skipped, ${all.length} total`,
     `  Duration: ${report.totalDurationMs}ms`,
   );

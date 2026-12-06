@@ -89,6 +89,12 @@ export async function renderDeliverables(
     ),
     endpointCount: delivery.routes.length,
     flowCount: projection?.flows.length ?? 0,
+    authoredFlowCount:
+      projection?.flows.filter(({ origin }) => origin === 'authored').length ??
+      0,
+    derivedFlowCount:
+      projection?.flows.filter(({ origin }) => origin === 'derived').length ??
+      0,
     stepCount:
       projection?.flows.reduce((total, flow) => total + flow.steps.length, 0) ??
       0,

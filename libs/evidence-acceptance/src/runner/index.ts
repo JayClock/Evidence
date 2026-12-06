@@ -59,6 +59,12 @@ export interface AcceptanceRunReport {
   readonly steps: readonly StepExecutionResult[];
   readonly gate?: 'regression' | 'dod';
   readonly selectedFlowCount?: number;
+  readonly origins?: Readonly<
+    Record<
+      'authored' | 'derived',
+      { readonly passed: number; readonly total: number }
+    >
+  >;
   readonly emptyReason?: string;
 }
 
@@ -133,7 +139,13 @@ export async function runAcceptanceSuite(
       ? {
           ...suite,
           flows: suite.flows
+            .filter(
+              (flow) =>
+                flow.origin === 'authored' ||
+                routing.destination(flow.steps.at(-1)!) === scope,
+            )
             .map((flow) => {
+              if (flow.origin === 'derived') return flow;
               const results = resultRefs(flow);
               return sliceFlow(
                 flow,
@@ -169,6 +181,10 @@ export async function runAcceptanceSuite(
       passed: true,
       totalDurationMs: 0,
       steps: [],
+      origins: {
+        authored: { passed: 0, total: 0 },
+        derived: { passed: 0, total: 0 },
+      },
       emptyReason:
         'No incremental flows; baseline and current acceptance requirements are identical.',
     };
@@ -208,8 +224,20 @@ export async function runAcceptanceSuite(
     ...(asOf && { asOf }),
     ...(scope && { scope }),
   });
+  const failed = new Set(
+    steps.filter((step) => !step.passed).map((step) => step.flow),
+  );
+  const origins = {
+    authored: { passed: 0, total: 0 },
+    derived: { passed: 0, total: 0 },
+  };
+  for (const flow of projection.flows) {
+    origins[flow.origin].total++;
+    if (!failed.has(flow.id)) origins[flow.origin].passed++;
+  }
   return {
     ...summary,
+    origins,
     steps,
     passed: steps.every((step) => step.passed),
     totalDurationMs: Math.round(performance.now() - started),

@@ -28,6 +28,7 @@ beforeEach(async () => {
       flows: [
         {
           id: 'flow',
+          origin: 'authored',
           tags: ['dod', 'payment'],
           domainSeeds: [],
           steps: [

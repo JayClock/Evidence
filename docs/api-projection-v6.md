@@ -1,7 +1,7 @@
 # API delivery (FM v10, projection v12)
 
 FM source documents use schema version 10.0. API snapshots and their export
-manifests use 12.0. Generated HTTP acceptance suites use version 12.
+manifests use 12.0. Generated HTTP acceptance suites use version 13. Authored stories and compiler-derived structural negative flows carry their origin in the suite. Use `--tag origin:authored` or `--tag origin:derived` to select either group. Derived Bruno requests are under `derived/`.
 The generated contract uses OpenAPI 3.1 with the business model's version in
 `info.version`. The aggregate and all slices contain zero `x-evidence-*` extensions.
 

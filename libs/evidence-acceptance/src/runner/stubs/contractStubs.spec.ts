@@ -69,7 +69,7 @@ it('handles unscripted HTTP commands in causal order and rechecks guards, roles 
         document.manifest.id,
         'hal-forms',
       ),
-      { id: 'probe', domainSeeds: [], steps: [] },
+      { id: 'probe', origin: 'authored', domainSeeds: [], steps: [] },
     );
     try {
       const call = (
@@ -111,6 +111,9 @@ it('handles unscripted HTTP commands in causal order and rechecks guards, roles 
         throw new Error('Missing generated contract ID');
       const open = entrance.replace('{contractId}', id);
       expect((await call(open, contract!.actorRef, input)).status).toBe(403);
+      expect(
+        await (await call(open, contract!.actorRef, {})).json(),
+      ).toMatchObject({ code: 'role.forbidden' });
       expect(
         await (
           await call(open, request!.actorRef, input, '2027-01-02T00:00:00Z')

@@ -98,14 +98,12 @@ export async function startContractStubs(
             const chunks: Buffer[] = [];
             for await (const chunk of req) chunks.push(chunk);
             let body: unknown = {};
+            let malformed = false;
             if (chunks.length)
               try {
                 body = JSON.parse(Buffer.concat(chunks).toString());
               } catch {
-                return reply(422, {
-                  error: 'INVALID_INPUT',
-                  code: 'input.invalid',
-                });
+                malformed = true;
               }
             const { route } = operation;
             const candidates = flow.steps.filter(
@@ -128,15 +126,15 @@ export async function startContractStubs(
               req.headers['x-evidence-asof'] ?? step?.asOf ?? runtime.clock();
             if (typeof asOf !== 'string')
               return reply(422, { code: 'input.invalid' });
-            if (operation.inspect?.(body).hasDrift)
-              return reply(422, {
-                error: 'INVALID_INPUT',
-                code: Object.keys(body ?? {}).some(
-                  (k) => !route.fields.some((f) => f.name === k),
-                )
+            const inputError = malformed
+              ? 'input.invalid'
+              : operation.inspect?.(body).hasDrift
+                ? Object.keys(body ?? {}).some(
+                    (key) => !route.fields.some((field) => field.name === key),
+                  )
                   ? 'input.forbiddenField'
-                  : 'input.invalid',
-              });
+                  : 'input.invalid'
+                : undefined;
             const response = fixtures.run(
               bindEvidenceIds(step?.capabilityResults ?? {}, evidenceIds),
               () =>
@@ -146,6 +144,7 @@ export async function startContractStubs(
                   asOf,
                   headers: { 'x-evidence-role': role },
                   body,
+                  inputError,
                   parentInstanceIds: step ? parents(step) : [],
                   injectedInstanceId:
                     typeof expectedId === 'string' ? expectedId : undefined,

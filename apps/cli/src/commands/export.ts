@@ -196,7 +196,7 @@ export async function exportCommand(
   if (workflows) writeManagedFiles(workspace.root, workflows);
   if (delivery)
     context.stdout(
-      `OpenAPI 3.1 validation: PASSED (${delivery.endpointCount} endpoints)\nAcceptance: ${delivery.flowCount} flows, ${delivery.stepCount} steps`,
+      `OpenAPI 3.1 validation: PASSED (${delivery.endpointCount} endpoints)\nAcceptance: ${delivery.flowCount} flows, ${delivery.stepCount} steps (Authored: ${delivery.authoredFlowCount}, Derived L2: ${delivery.derivedFlowCount})`,
     );
   for (const [directory] of outputs) context.stdout(directory);
   if (workflows) context.stdout(workspace.workflows);
