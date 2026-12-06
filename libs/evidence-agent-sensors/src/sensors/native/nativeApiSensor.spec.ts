@@ -83,7 +83,9 @@ describe('API sensor', () => {
       selection: selectAllRoutes(baseDocument),
       mode: 'release',
     });
-    expect(draft.snapshot.diagnostics).toEqual([]);
+    expect(
+      draft.snapshot.diagnostics.filter(({ severity }) => severity === 'error'),
+    ).toEqual([]);
     expect(draft.diff?.hasBreakingChanges).toBe(true);
     const breaking = (outcome: typeof draft) =>
       outcome.issues.filter((issue) => issue.code === 'API_BREAKING_CHANGE');

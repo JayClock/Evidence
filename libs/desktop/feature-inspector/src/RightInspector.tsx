@@ -20,7 +20,7 @@ export interface RightInspectorProps {
     preview: Pick<
       LiveDeliveryPreview,
       | 'candidateRoutes'
-      | 'hypermedia'
+      | 'issues'
       | 'hypermediaFormat'
       | 'preview'
       | 'storyFlows'

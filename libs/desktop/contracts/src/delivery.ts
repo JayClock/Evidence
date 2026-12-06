@@ -55,15 +55,6 @@ export interface UpdateDeliverySelectionInput {
   baseSelection?: ApiSelectionDocument;
 }
 
-export interface DeliveryHypermediaEdge {
-  readonly fromRouteId: string;
-  readonly toRouteId: string;
-  readonly rel: string;
-  readonly href: string;
-  readonly method: DeliveryRoute['method'];
-  readonly breachBranch?: DeliveryRoute['breachBranch'];
-}
-
 export interface DeliveryDomainResourceMeta {
   readonly entityRef: string;
   readonly label: string;
@@ -148,7 +139,6 @@ export interface LiveDeliveryPreview {
   selection: ApiSelectionDocument;
   candidateRoutes: readonly DeliveryCandidateRoute[];
   reviewRoutes: readonly DeliveryReviewRoute[];
-  hypermedia: readonly DeliveryHypermediaEdge[];
 }
 
 export type LiveDeliveryResult =

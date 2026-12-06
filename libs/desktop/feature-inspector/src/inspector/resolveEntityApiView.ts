@@ -1,8 +1,10 @@
-import type {
-  DeliveryCandidateRoute,
-  DeliveryHypermediaEdge,
-} from '@evidence-poc/desktop-contracts/delivery';
-import type { HypermediaFormat } from '@evidence-poc/evidence-api/delivery';
+import type { DeliveryCandidateRoute } from '@evidence-poc/desktop-contracts/delivery';
+import {
+  indexApiNetwork,
+  type ApiNetwork,
+  type ApiNetworkEdge,
+  type HypermediaFormat,
+} from '@evidence-poc/evidence-api/delivery';
 import { compileCelExpression } from '@evidence-poc/evidence-cel';
 import {
   resolveCelReference,
@@ -59,10 +61,7 @@ export interface PreReadItem {
   readonly sampleJson: unknown;
 }
 
-export type RouteAffordance = Pick<
-  DeliveryHypermediaEdge,
-  'rel' | 'href' | 'method' | 'toRouteId' | 'breachBranch'
->;
+export type RouteAffordance = ApiNetworkEdge & { readonly href: string };
 
 export interface PostReadItem {
   readonly route: DeliveryCandidateRoute;
@@ -76,6 +75,7 @@ export type EntityApiView =
   | {
       readonly kind: 'static';
       readonly primary: DeliveryCandidateRoute;
+      readonly secondaryWrites: readonly DeliveryCandidateRoute[];
       readonly secondaryReads: readonly DeliveryCandidateRoute[];
     }
   | {
@@ -103,6 +103,7 @@ export type EntityApiView =
       };
       readonly postHandoff: string | null;
       readonly postReads: readonly PostReadItem[];
+      readonly extraWrites: readonly DeliveryCandidateRoute[];
       readonly extraReads: readonly DeliveryCandidateRoute[];
     };
 
@@ -199,13 +200,13 @@ function readExample(
 export function resolveEntityApiView({
   entityRef,
   routes,
-  hypermedia,
+  network,
   hypermediaFormat,
   flowStepRoute,
 }: {
   entityRef: string;
   routes: readonly DeliveryCandidateRoute[];
-  hypermedia: readonly DeliveryHypermediaEdge[];
+  network: ApiNetwork;
   hypermediaFormat: HypermediaFormat;
   flowStepRoute: FlowStepRouteContext | null;
 }): EntityApiView {
@@ -220,9 +221,11 @@ export function resolveEntityApiView({
     return {
       kind: 'static',
       primary,
+      secondaryWrites: writes.filter((route) => route !== primary),
       secondaryReads: reads.filter((route) => route !== primary),
     };
 
+  const { incoming, outgoing, nodes } = indexApiNetwork(network);
   const byId = new Map(routes.map((route) => [route.id, route]));
   const details = new Map(
     routes
@@ -241,9 +244,9 @@ export function resolveEntityApiView({
     return route?.method === 'GET' ? route : undefined;
   };
   const detailOf = (route: DeliveryCandidateRoute) => {
-    for (const edge of hypermedia) {
-      if (edge.fromRouteId !== route.id || edge.rel !== 'self') continue;
-      const target = readById(edge.toRouteId);
+    for (const edge of outgoing.get(route.id) ?? []) {
+      if (edge.rel !== 'self') continue;
+      const target = readById(edge.targetId);
       if (target) return target;
     }
     return details.get(route.entityRef);
@@ -262,10 +265,9 @@ export function resolveEntityApiView({
     upstream.set(route.id, item);
   };
   let entryRel: string | undefined;
-  for (const edge of hypermedia) {
-    if (edge.toRouteId !== writeRoute.id || edge.fromRouteId === writeRoute.id)
-      continue;
-    const route = readById(edge.fromRouteId);
+  for (const edge of incoming.get(writeRoute.id) ?? []) {
+    if (!edge.affordance) continue;
+    const route = readById(edge.sourceId);
     if (route?.responseShape === 'item') {
       addRead(route, edge.rel);
       entryRel ??= edge.rel;
@@ -393,9 +395,10 @@ export function resolveEntityApiView({
         {
           route: canonical,
           outputSummary: outputChips(canonical.outputFields, detailSample),
-          affordances: hypermedia.filter(
-            (edge) => edge.fromRouteId === canonical.id && edge.rel !== 'self',
-          ),
+          affordances: (outgoing.get(canonical.id) ?? []).flatMap((edge) => {
+            const href = nodes.get(edge.targetId)?.path;
+            return edge.rel !== 'self' && href ? [{ ...edge, href }] : [];
+          }),
           sampleJson: detailSample,
         },
       ]
@@ -445,6 +448,7 @@ export function resolveEntityApiView({
           : '_links.self 指向规范详情端点'
       : null,
     postReads,
+    extraWrites: writes.filter((route) => route.id !== writeRoute.id),
     extraReads: reads.filter((route) => route.id !== canonical?.id),
   };
 }

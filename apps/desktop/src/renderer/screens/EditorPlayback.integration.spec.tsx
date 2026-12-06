@@ -159,9 +159,17 @@ describe('Editor playback', () => {
     expect(routes.getByRole('heading', { name: /前置读取/ })).toBeVisible();
     expect(routes.getByRole('heading', { name: /核心提交/ })).toBeVisible();
     expect(routes.getByRole('heading', { name: /结果回查/ })).toBeVisible();
-    expect(routes.getAllByText('GET').length).toBeGreaterThanOrEqual(2);
+    expect(routes.getByText('GET')).toBeVisible();
     expect(routes.getByText('POST')).toBeVisible();
     expect(routes.getByText(/响应头 Location.*_links.self/)).toBeVisible();
+    fireEvent.click(routes.getByRole('button', { name: '路由连通性' }));
+    const connectivity = within(
+      routes.getByRole('table', { name: '路由连通性明细' }),
+    );
+    expect(connectivity.getByText('POST')).toBeVisible();
+    expect(
+      connectivity.getAllByText(/^(可达|不可达|已裁剪)$/).length,
+    ).toBeGreaterThan(0);
     fireEvent.click(routes.getByRole('button', { name: /契约详情/ }));
     const hub = await screen.findByRole('dialog', { name: '交付与导出中枢' });
     fireEvent.keyDown(hub, { key: 'Escape' });

@@ -1,3 +1,4 @@
+import type { ApiNetworkNode } from '@evidence-poc/evidence-api/delivery';
 import type { ReactNode } from 'react';
 import type { DeliveryCandidateRoute } from '@evidence-poc/desktop-contracts/delivery';
 import { Badge, cn } from '@evidence-poc/desktop-ui-kit';
@@ -60,51 +61,97 @@ function routeOrder(route: DeliveryCandidateRoute) {
   return route.responseShape === 'collection' ? 0 : 1;
 }
 
+export interface RouteConnectivity {
+  node: ApiNetworkNode;
+  broken: boolean;
+  messages: readonly string[];
+}
+
 export function EndpointTable({
+  label,
   routes,
+  connectivity,
 }: {
+  label?: string;
   routes: readonly DeliveryCandidateRoute[];
+  connectivity?: ReadonlyMap<string, RouteConnectivity>;
 }) {
   return (
-    <RouteTable columns={endpointColumns}>
+    <RouteTable columns={endpointColumns} label={label}>
       <tbody>
         {routes
           .toSorted((left, right) => routeOrder(left) - routeOrder(right))
-          .map((route) => (
-            <tr
-              key={route.id}
-              className={cn(
-                'border-t border-border',
-                !route.selected && 'text-muted-foreground opacity-80',
-              )}
-            >
-              <td className={routeCell}>
-                <Badge variant={route.method === 'POST' ? 'info' : 'outline'}>
-                  {route.method}
-                </Badge>
-              </td>
-              <td className={routeCell}>
-                <code>{route.path}</code>
-              </td>
-              <td className={routeCell}>
-                <div className="flex flex-col items-start gap-0.5">
-                  <span>
-                    {route.method === 'POST'
-                      ? '创建 · 写入'
-                      : route.responseShape === 'collection'
-                        ? '主查询 · 列表'
-                        : '详情 · 单条'}
-                  </span>
-                  {route.allowedRoleLabels.length > 0 && (
-                    <span className="text-muted-foreground">
-                      {route.allowedRoleLabels.join('、')}
+          .map((route) => {
+            const health = connectivity?.get(route.id);
+            return (
+              <tr
+                key={route.id}
+                className={cn(
+                  'border-t border-border',
+                  !route.selected && 'text-muted-foreground opacity-80',
+                )}
+              >
+                <td className={routeCell}>
+                  <Badge variant={route.method === 'POST' ? 'info' : 'outline'}>
+                    {route.method}
+                  </Badge>
+                </td>
+                <td className={routeCell}>
+                  <code>{route.path}</code>
+                  {health?.messages.length ? (
+                    <ul className="mt-1 space-y-1 text-muted-foreground">
+                      {[...new Set(health.messages)].map((message) => (
+                        <li key={message}>{message}</li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </td>
+                <td className={routeCell}>
+                  <div className="flex flex-col items-start gap-0.5">
+                    <span>
+                      {route.method === 'POST'
+                        ? '创建 · 写入'
+                        : route.responseShape === 'collection'
+                          ? '主查询 · 列表'
+                          : '详情 · 单条'}
                     </span>
-                  )}
-                  {!route.selected && <Badge variant="outline">未导出</Badge>}
-                </div>
-              </td>
-            </tr>
-          ))}
+                    {route.allowedRoleLabels.length > 0 && (
+                      <span className="text-muted-foreground">
+                        {route.allowedRoleLabels.join('、')}
+                      </span>
+                    )}
+                    {health ? (
+                      <>
+                        {health.node.isEntrypoint && (
+                          <Badge variant="info">入口</Badge>
+                        )}
+                        {health.broken && (
+                          <Badge variant="destructive">断链</Badge>
+                        )}
+                        <Badge
+                          variant={
+                            health.node.pruned
+                              ? 'outline'
+                              : health.node.reachable
+                                ? 'success'
+                                : 'destructive'
+                          }
+                        >
+                          {health.node.pruned
+                            ? '已裁剪'
+                            : health.node.reachable
+                              ? '可达'
+                              : '不可达'}
+                        </Badge>
+                      </>
+                    ) : !route.selected ? (
+                      <Badge variant="outline">未导出</Badge>
+                    ) : null}
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
       </tbody>
     </RouteTable>
   );

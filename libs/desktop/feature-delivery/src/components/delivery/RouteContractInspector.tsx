@@ -1,5 +1,5 @@
+import type { ApiNetworkEdge } from '@evidence-poc/evidence-api/delivery';
 import type {
-  DeliveryHypermediaEdge,
   DeliveryReviewRoute,
   DeliveryStoryStepBinding,
 } from '@evidence-poc/desktop-contracts/delivery';
@@ -124,7 +124,7 @@ function EdgeLinks({
   onSelect,
 }: {
   label: string;
-  edges: readonly DeliveryHypermediaEdge[];
+  edges: readonly ApiNetworkEdge[];
   tree: FlowReviewTree;
   onSelect: (id: string) => void;
 }) {
@@ -134,17 +134,19 @@ function EdgeLinks({
       <h4 className="text-[11px] font-medium text-muted-foreground">{label}</h4>
       <ul className="flex flex-wrap gap-1.5">
         {edges.map((edge) => {
-          const target = tree.byRouteId.get(edge.toRouteId)?.route;
+          const target = tree.byRouteId.get(edge.targetId)?.route;
+          const method = edge.affordance ? 'POST' : 'GET';
+          const href = target?.path ?? edge.affordance?.target ?? edge.targetId;
           return (
-            <li key={`${edge.rel}:${edge.toRouteId}`}>
+            <li key={edge.id}>
               <Button
                 size="xs"
                 className="h-auto min-h-6 whitespace-normal text-left"
                 disabled={!target}
-                title={`${edge.rel} · ${edge.method} ${edge.href}`}
-                onClick={() => onSelect(edge.toRouteId)}
+                title={`${edge.rel} · ${method} ${href}`}
+                onClick={() => onSelect(edge.targetId)}
               >
-                {edge.method} {target?.summary ?? edge.href}
+                {method} {target?.summary ?? href}
               </Button>
             </li>
           );
@@ -191,14 +193,16 @@ export function RouteContractInspector({
   const branch = route.breachBranch;
   const role =
     step?.role ?? (node.flowLane === 'primary' ? 'primary' : 'breach');
-  const directBranches = nextEdges.filter((edge) => edge.breachBranch);
+  const directBranches = nextEdges.filter(
+    (edge) => edge.affordance?.breachBranch,
+  );
   // Conditional entrances are advertised on the canonical GET. Keep their source explicit on POST.
   const self = nextEdges.find((edge) => edge.rel === 'self');
   const fromDetail =
     !read && self
       ? (tree.byRouteId
-          .get(self.toRouteId)
-          ?.nextEdges.filter((edge) => edge.breachBranch) ?? [])
+          .get(self.targetId)
+          ?.nextEdges.filter((edge) => edge.affordance?.breachBranch) ?? [])
       : [];
   const accepted = route.responses.some((response) => response.status === 202);
   return (
@@ -374,9 +378,7 @@ export function RouteContractInspector({
         ) : null}
         <EdgeLinks
           label="正常推进"
-          edges={nextEdges.filter(
-            (edge) => edge.method !== 'GET' && !edge.breachBranch,
-          )}
+          edges={nextEdges.filter((edge) => edge.layer === 'transition')}
           tree={tree}
           onSelect={onSelect}
         />
@@ -387,7 +389,7 @@ export function RouteContractInspector({
           onSelect={onSelect}
         />
         <EdgeLinks
-          label={`读取详情后的异常入口 · GET ${self?.href ?? ''}`}
+          label={`读取详情后的异常入口 · GET ${self ? (tree.byRouteId.get(self.targetId)?.route.path ?? '') : ''}`}
           edges={fromDetail}
           tree={tree}
           onSelect={onSelect}
@@ -396,9 +398,9 @@ export function RouteContractInspector({
           label="查询与关联"
           edges={nextEdges.filter(
             (edge) =>
-              edge.method === 'GET' &&
-              edge.toRouteId !== route.id &&
-              !edge.breachBranch,
+              !edge.affordance &&
+              edge.layer !== 'capability' &&
+              edge.targetId !== route.id,
           )}
           tree={tree}
           onSelect={onSelect}

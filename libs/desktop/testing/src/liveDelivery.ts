@@ -6,6 +6,85 @@ import type {
 } from '@evidence-poc/desktop-contracts/delivery';
 import type { DeliveryPreview } from '@evidence-poc/desktop-contracts/projects';
 
+type Network = LiveDeliveryPreview['preview']['network'];
+type NetworkEdge = Network['edges'][number];
+
+export function reviewNetworkEdge(
+  sourceId: string,
+  targetId: string,
+  rel: `ev:${string}` | 'self',
+  method: 'POST' | 'GET' = 'GET',
+  branch?: DeliveryReviewRoute['breachBranch'],
+): NetworkEdge {
+  return {
+    id: JSON.stringify([sourceId, rel, targetId]),
+    sourceId,
+    targetId,
+    rel,
+    layer: branch ? 'breach' : method === 'POST' ? 'transition' : 'navigation',
+    allowedRoleRefs: [],
+    brokenByOverlay: false,
+    ...(method === 'POST' &&
+      rel !== 'self' && {
+        affordance: {
+          sourceRouteId: sourceId,
+          targetRouteId: targetId,
+          rel,
+          templateKey: rel.slice(3),
+          title: rel,
+          target: `/${targetId}`,
+          contentType: 'application/json',
+          properties: [],
+          ...(branch && { breachBranch: branch }),
+        },
+      }),
+  };
+}
+
+export function reviewNetwork(
+  routes: readonly DeliveryReviewRoute[] = [],
+  edges: readonly NetworkEdge[] = [],
+): Network {
+  const byId = new Map(routes.map((route) => [route.id, route]));
+  const contexts = new Map<string, string[]>();
+  const nodes = routes.map((route) => {
+    const ids = contexts.get(route.contextRef) ?? [];
+    contexts.set(route.contextRef, ids);
+    ids.push(route.id);
+    return {
+      id: route.id,
+      kind: 'route' as const,
+      entityRef: route.entityRef,
+      contextRef: route.contextRef,
+      label: route.entityLabel,
+      method: route.method,
+      path: route.path,
+      purpose: route.purpose,
+      exposure: route.exposure,
+      allowedRoleRefs: route.allowedPartyRoleRefs,
+      isEntrypoint: false,
+      pruned: 'selected' in route && !route.selected,
+      reachable: !('selected' in route) || Boolean(route.selected),
+    };
+  });
+  return {
+    nodes,
+    edges: edges.map((edge) => ({
+      ...edge,
+      sourceEntityRef: byId.get(edge.sourceId)?.entityRef,
+      targetEntityRef: byId.get(edge.targetId)?.entityRef,
+    })),
+    entrypoints: [],
+    prunedEdges: [],
+    breachDeclarations: [],
+    roleLabels: {},
+    clusters: [...contexts].map(([contextRef, nodeIds]) => ({
+      contextRef,
+      nodeIds,
+    })),
+  };
+}
+
 export const liveDeliveryPreview = (
   revision = 1,
   preview?: DeliveryPreview,
@@ -22,15 +101,7 @@ export const liveDeliveryPreview = (
       links: [],
       limitations: [],
     }),
-    network: {
-      nodes: [],
-      edges: [],
-      entrypoints: [],
-      prunedEdges: [],
-      clusters: [],
-      breachDeclarations: [],
-      roleLabels: {},
-    },
+    network: reviewNetwork(),
     negativeDefenses: {},
     fuzzReadiness: {
       ready: false,
@@ -75,7 +146,6 @@ export const liveDeliveryPreview = (
   reviewRoutes: [],
   selection: { schemaVersion: '1.0', selectedOptionalRouteIds: [] },
   candidateRoutes: [],
-  hypermedia: [],
 });
 
 export function candidateRoute(
@@ -112,6 +182,13 @@ export const forbiddenRoleDefense = {
 function withCandidates(preview: LiveDeliveryPreview): LiveDeliveryPreview {
   return {
     ...preview,
+    preview: {
+      ...preview.preview,
+      network: reviewNetwork(
+        preview.reviewRoutes,
+        preview.preview.network.edges,
+      ),
+    },
     candidateRoutes: preview.reviewRoutes.map((route) => candidateRoute(route)),
   };
 }
@@ -283,6 +360,27 @@ export function flowReviewPreview(): LiveDeliveryPreview {
   });
   return withCandidates({
     ...preview,
+    preview: {
+      ...preview.preview,
+      network: {
+        ...preview.preview.network,
+        edges: [
+          reviewNetworkEdge(
+            'refund',
+            'refund-result',
+            'ev:refund-result',
+            'POST',
+          ),
+          reviewNetworkEdge(
+            'read-ship',
+            'refund',
+            'ev:compensate-late',
+            'POST',
+            refund.breachBranch!,
+          ),
+        ],
+      },
+    },
     storyFlows: [
       {
         storyId: 'purchase',
@@ -364,24 +462,10 @@ export function flowReviewPreview(): LiveDeliveryPreview {
         contextRef: 'context.sourcing',
         contractRef: null,
       }),
-      reviewRoute('pay', 'request', { requestRef: 'pay', summary: '发起付款' }),
-    ],
-    hypermedia: [
-      {
-        fromRouteId: 'refund',
-        toRouteId: 'refund-result',
-        rel: 'next:refund-result',
-        method: 'POST',
-        href: '/refund-result',
-      },
-      {
-        fromRouteId: 'read-ship',
-        toRouteId: 'refund',
-        rel: 'breach:compensate:late',
-        method: 'POST',
-        href: '/refund',
-        breachBranch: refund.breachBranch!,
-      },
+      reviewRoute('pay', 'request', {
+        requestRef: 'pay',
+        summary: '发起付款',
+      }),
     ],
     diff: {
       ...preview.diff!,
@@ -426,6 +510,21 @@ export function multiContractReviewPreview(): LiveDeliveryPreview {
   };
   return withCandidates({
     ...trade,
+    preview: {
+      ...trade.preview,
+      network: {
+        ...trade.preview.network,
+        edges: [
+          ...trade.preview.network.edges,
+          reviewNetworkEdge(
+            'receipt',
+            'bank-transfer',
+            'ev:bank-transfer',
+            'POST',
+          ),
+        ],
+      },
+    },
     contractFlows: [
       { ...trade.contractFlows[0]!, dependsOnContextIds: [bank.contextId] },
       bank,
@@ -438,16 +537,6 @@ export function multiContractReviewPreview(): LiveDeliveryPreview {
         summary: '发起转账',
       }),
       ...trade.reviewRoutes,
-    ],
-    hypermedia: [
-      ...trade.hypermedia,
-      {
-        fromRouteId: 'receipt',
-        toRouteId: 'bank-transfer',
-        rel: 'next:bank-transfer',
-        method: 'POST',
-        href: '/bank-transfer',
-      },
     ],
   });
 }

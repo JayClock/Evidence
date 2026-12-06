@@ -1,9 +1,8 @@
-import type {
-  DeliveryHypermediaEdge,
-  DeliveryReviewRoute,
-} from '@evidence-poc/desktop-contracts/delivery';
+import type { DeliveryReviewRoute } from '@evidence-poc/desktop-contracts/delivery';
 import {
   candidateRoute,
+  reviewNetwork,
+  reviewNetworkEdge as edge,
   reviewRoute,
 } from '@evidence-poc/desktop-testing/liveDelivery';
 import type { DeliveryField } from '@evidence-poc/evidence-model-core';
@@ -120,18 +119,6 @@ const extra = candidateRoute(
   reviewRoute('list', 'read', { entityRef, responseShape: 'collection' }),
   false,
 );
-const edge = (
-  fromRouteId: string,
-  toRouteId: string,
-  rel: string,
-  method: DeliveryHypermediaEdge['method'] = 'GET',
-): DeliveryHypermediaEdge => ({
-  fromRouteId,
-  toRouteId,
-  rel,
-  method,
-  href: `/${toRouteId}`,
-});
 const compensation = {
   kind: 'breach_compensation',
   relationshipRef: 'rel.breach',
@@ -153,18 +140,25 @@ const options = {
   flowStepRoute: step,
   routes: [agreement, stock, extra, write, read],
   hypermediaFormat: 'hal-forms' as const,
-  hypermedia: [
-    edge('agreement', 'delivery', 'ev:delivery', 'POST'),
-    edge('delivery', 'delivery', 'ev:ignore', 'POST'),
-    edge('delivery', 'status', 'self'),
-    edge('status', 'status', 'self'),
-    edge('status', 'confirmation', 'ev:confirm', 'POST'),
-    edge('status', 'result', 'ev:result'),
-    {
-      ...edge('status', 'refund', 'ev:refund', 'POST'),
-      breachBranch: compensation,
-    },
-  ],
+  network: reviewNetwork(
+    [
+      agreement,
+      stock,
+      extra,
+      write,
+      read,
+      reviewRoute('confirmation', 'confirm'),
+      reviewRoute('result', 'read'),
+      reviewRoute('refund', 'compensate'),
+    ],
+    [
+      edge('agreement', 'delivery', 'ev:delivery', 'POST'),
+      edge('delivery', 'status', 'self'),
+      edge('status', 'confirmation', 'ev:confirm', 'POST'),
+      edge('status', 'result', 'ev:result'),
+      edge('status', 'refund', 'ev:refund', 'POST', compensation),
+    ],
+  ),
 };
 
 describe('resolveEntityApiView', () => {
@@ -178,6 +172,7 @@ describe('resolveEntityApiView', () => {
     expect(resolveEntityApiView({ ...options, flowStepRoute: null })).toEqual({
       kind: 'static',
       primary: write,
+      secondaryWrites: [],
       secondaryReads: [extra, read],
     });
   });
@@ -185,7 +180,12 @@ describe('resolveEntityApiView', () => {
   it('keeps other objects and read-only steps in the static view', () => {
     expect(
       resolveEntityApiView({ ...options, entityRef: agreementRef }),
-    ).toEqual({ kind: 'static', primary: agreement, secondaryReads: [] });
+    ).toEqual({
+      kind: 'static',
+      primary: agreement,
+      secondaryWrites: [],
+      secondaryReads: [],
+    });
     expect(
       resolveEntityApiView({
         ...options,
@@ -266,9 +266,9 @@ describe('resolveEntityApiView', () => {
           ],
           sampleJson: { status: 'pending', requestState: 'open' },
           affordances: [
-            { rel: 'ev:confirm', method: 'POST' },
-            { rel: 'ev:result', method: 'GET' },
-            { rel: 'ev:refund', breachBranch: compensation },
+            { rel: 'ev:confirm', layer: 'transition' },
+            { rel: 'ev:result', layer: 'navigation' },
+            { rel: 'ev:refund', affordance: { breachBranch: compensation } },
           ],
         },
       ],
@@ -282,7 +282,7 @@ describe('resolveEntityApiView', () => {
       expect(
         resolveEntityApiView({
           ...options,
-          hypermedia: [],
+          network: reviewNetwork(),
           routes: [
             agreement,
             stock,
@@ -416,7 +416,7 @@ describe('resolveEntityApiView', () => {
           domainSeedEntityRefs: [],
         },
         routes: [{ ...agreement, examples: [] }, bareWrite, bareRead],
-        hypermedia: [],
+        network: reviewNetwork(),
       }),
     ).toMatchObject({
       kind: 'flow_chain',

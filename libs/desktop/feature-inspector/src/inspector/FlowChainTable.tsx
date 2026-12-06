@@ -205,26 +205,25 @@ function SpecRow({
 }
 
 function NextHopRow({ edge }: { edge: RouteAffordance }) {
-  const branch = edge.breachBranch;
+  const branch = edge.affordance?.breachBranch;
+  const method = edge.affordance ? 'POST' : 'GET';
   const label =
     branch?.kind === 'escalation'
       ? TERMINAL_REMEDY_LABELS[branch.remedyKind]
       : branch
         ? RELATIONSHIP_FLOW_LABELS[branch.kind]
-        : edge.method === 'POST'
+        : method === 'POST'
           ? '待履约'
           : '查询';
   return (
     <SpecRow
       owner={label}
-      variant={
-        branch ? 'warning' : edge.method === 'POST' ? 'success' : 'outline'
-      }
+      variant={branch ? 'warning' : method === 'POST' ? 'success' : 'outline'}
       field={<code>{edge.rel}</code>}
       rule={
         <>
           <code>
-            {edge.method} {edge.href}
+            {method} {edge.href}
           </code>
           {branch?.condition && <div>{branch.condition}</div>}
         </>
@@ -278,7 +277,7 @@ function PostReadRows({
             </DisclosureRow>
           )}
           {affordances.map((edge) => (
-            <NextHopRow key={`${edge.rel}:${edge.toRouteId}`} edge={edge} />
+            <NextHopRow key={edge.id} edge={edge} />
           ))}
           {outputSummary.length === 0 && affordances.length === 0 && (
             <FullRow className="text-muted-foreground">无读模型字段</FullRow>

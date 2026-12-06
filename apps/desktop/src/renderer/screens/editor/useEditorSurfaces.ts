@@ -245,6 +245,7 @@ export const useEditorSurfaces = (
   return {
     viewMode,
     canvasLens,
+    applyCanvasLens,
     toggleCanvasLens,
     selectedScope,
     setSelectedScope,

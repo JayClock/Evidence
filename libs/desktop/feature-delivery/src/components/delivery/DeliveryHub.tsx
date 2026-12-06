@@ -37,7 +37,7 @@ export interface DeliveryHubProps {
   sync?: ContextDeliveryStatus | null;
   acceptance?: AcceptanceSyncStatus | null;
   renderScenarioAction?: (storyId: string | null) => ReactNode;
-  onFocusEntity?: (entityRef: string) => void;
+  onFocusEntity?: (entityRef: string, lens?: 'engineering') => void;
   onClose: () => void;
   onRestoreFocus: () => void;
 }

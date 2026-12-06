@@ -239,14 +239,18 @@ describe('live delivery IPC', () => {
             anchorEntityLabel: '房屋',
           }),
         ]),
-        hypermedia: expect.not.arrayContaining([
-          expect.objectContaining({
-            fromRouteId: `route.read.${anchorRef}`,
-            toRouteId: `route.propose.${proposalRef}`,
-            rel: 'ev:propose-house-estimate',
-            method: 'POST',
-          }),
-        ]),
+        preview: {
+          network: {
+            edges: expect.not.arrayContaining([
+              expect.objectContaining({
+                sourceId: `route.read.${anchorRef}`,
+                targetId: `route.propose.${proposalRef}`,
+                rel: 'ev:propose-house-estimate',
+                method: 'POST',
+              }),
+            ]),
+          },
+        },
       },
     });
   });
@@ -390,16 +394,22 @@ describe('live delivery IPC', () => {
             ]),
           }),
         ]),
-        hypermedia: expect.arrayContaining([
-          expect.objectContaining({
-            fromRouteId: 'route.read.71b1c7b5-ecf9-58b5-bad3-6e3593bb3f7d',
-            toRouteId: id,
-            rel: 'ev:compensate-req-breach-penalty',
-            method: 'POST',
-            href: expect.stringContaining('/compensations/'),
-            breachBranch: branch,
-          }),
-        ]),
+        preview: {
+          network: {
+            edges: expect.arrayContaining([
+              expect.objectContaining({
+                sourceId: 'route.read.71b1c7b5-ecf9-58b5-bad3-6e3593bb3f7d',
+                targetId: id,
+                rel: 'ev:compensate-req-breach-penalty',
+                layer: 'breach',
+                affordance: expect.objectContaining({
+                  target: expect.stringContaining('/compensations/'),
+                  breachBranch: branch,
+                }),
+              }),
+            ]),
+          },
+        },
       },
     });
   });

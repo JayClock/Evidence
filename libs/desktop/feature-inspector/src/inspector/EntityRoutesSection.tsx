@@ -8,6 +8,9 @@ import {
   Badge,
   Button,
   Card,
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
   ToggleGroup,
   ToggleGroupItem,
   cn,
@@ -16,7 +19,7 @@ import type { HypermediaFormat } from '@evidence-poc/evidence-api/delivery';
 import type { AttributeAST } from '@evidence-poc/evidence-schema';
 import { FlowChainTable } from './FlowChainTable';
 import type { EntityApiView } from './resolveEntityApiView';
-import { EndpointTable } from './RouteTable';
+import { EndpointTable, type RouteConnectivity } from './RouteTable';
 
 interface EntityRoutesSectionProps {
   view: EntityApiView;
@@ -26,6 +29,7 @@ interface EntityRoutesSectionProps {
   }[];
   hypermediaFormat: HypermediaFormat;
   routesStale?: boolean;
+  connectivity?: ReadonlyMap<string, RouteConnectivity>;
   onSelectNode?: (entityRef: string) => void;
   entityAttributes?: readonly AttributeAST[];
   selectedAttribute?: string | null;
@@ -53,6 +57,7 @@ export function EntityRoutesSection({
   negativeChecks,
   hypermediaFormat,
   routesStale,
+  connectivity,
   onSelectNode,
   entityAttributes,
   selectedAttribute,
@@ -124,10 +129,39 @@ export function EntityRoutesSection({
               entityAttributes={entityAttributes}
               selectedAttribute={selectedAttribute}
             />
-            <AdditionalReads routes={view.extraReads} />
+            {connectivity ? (
+              <Collapsible>
+                <CollapsibleTrigger asChild>
+                  <Button type="button" size="xs" variant="ghost">
+                    路由连通性
+                  </Button>
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                  <EndpointTable
+                    label="路由连通性明细"
+                    routes={[
+                      view.write.route,
+                      ...view.extraWrites,
+                      ...view.postReads.map(({ route }) => route),
+                      ...view.extraReads,
+                    ]}
+                    connectivity={connectivity}
+                  />
+                </CollapsibleContent>
+              </Collapsible>
+            ) : (
+              <AdditionalReads routes={view.extraReads} />
+            )}
           </>
         ) : (
-          <EndpointTable routes={[view.primary, ...view.secondaryReads]} />
+          <EndpointTable
+            routes={[
+              view.primary,
+              ...view.secondaryWrites,
+              ...view.secondaryReads,
+            ]}
+            connectivity={connectivity}
+          />
         )}
         {negativeChecks.map(({ route, cases }) => {
           const authored = cases.filter(

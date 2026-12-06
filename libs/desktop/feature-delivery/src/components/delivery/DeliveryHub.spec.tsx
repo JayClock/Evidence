@@ -16,6 +16,7 @@ import {
   flowReviewPreview,
   homeRenovationReviewPreview,
   liveDeliveryPreview,
+  reviewNetwork,
   reviewRoute,
   candidateRoute,
   forbiddenRoleDefense,
@@ -149,6 +150,32 @@ const show = (
 afterEach(() => vi.unstubAllGlobals());
 
 describe('DeliveryHub', () => {
+  it('jumps from a connectivity finding to the engineering canvas', () => {
+    const network = reviewNetwork([sign, ship]);
+    const { onFocusEntity } = show(
+      controller({
+        analysis: {
+          ...analysis,
+          preview: {
+            ...analysis.preview,
+            network: {
+              ...network,
+              nodes: network.nodes.map((node) => ({
+                ...node,
+                reachable: node.id !== ship.id,
+              })),
+            },
+          },
+        },
+      }),
+    );
+    expect(screen.getByText('可达 1/2')).toBeVisible();
+    fireEvent.click(
+      screen.getByRole('button', { name: '不可达 1，在主画布定位' }),
+    );
+    expect(onFocusEntity).toHaveBeenCalledWith(ship.entityRef, 'engineering');
+  });
+
   it('shows domain service purposes and jumps from a story to the matching domain operation', () => {
     show(
       controller({ analysis: homeRenovationReviewPreview() }),

@@ -557,7 +557,7 @@ describe('EditorScreen', () => {
     unmount();
     render(editor);
     await readyCanvas();
-    expect(lens()).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(() => expect(lens()).toHaveAttribute('aria-pressed', 'true'));
     fireEvent.click(lens());
     await expect(api.settings.getAppPreferences()).resolves.toMatchObject({
       data: { preferences: { canvasLens: 'business' } },

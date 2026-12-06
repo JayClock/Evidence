@@ -400,7 +400,8 @@ const EditorWorkspace = ({
             onRestoreFocus={() =>
               workspaceRef.current?.focus({ preventScroll: true })
             }
-            onFocusEntity={(entityRef) => {
+            onFocusEntity={(entityRef, lens) => {
+              if (lens) surfaces.applyCanvasLens(lens);
               layout.closeDelivery();
               workspaceView.returnToGraph();
               focusNode(entityRef);

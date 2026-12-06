@@ -1,4 +1,8 @@
 import { useMemo } from 'react';
+import {
+  API_NETWORK_DIAGNOSTIC_CODES,
+  indexApiNetwork,
+} from '@evidence-poc/evidence-api/delivery';
 import { Badge, Card } from '@evidence-poc/desktop-ui-kit';
 import { routeNegativeCasesOf } from '@evidence-poc/desktop-feature-delivery';
 import { whatIfRulesForStep } from '@evidence-poc/evidence-model-core';
@@ -43,12 +47,52 @@ export function EntityInspectorPane({
       resolveEntityApiView({
         entityRef: entity.id,
         routes: preview.candidateRoutes,
-        hypermedia: preview.hypermedia,
+        network: preview.preview.network,
         hypermediaFormat: preview.hypermediaFormat,
         flowStepRoute,
       }),
     [entity.id, flowStepRoute, preview],
   );
+  const routeConnectivity = useMemo(() => {
+    if (!preview) return undefined;
+    const network = preview.preview.network;
+    const { nodes } = indexApiNetwork(network);
+    const disconnected = new Set(
+      network.prunedEdges
+        .filter(({ brokenByOverlay }) => brokenByOverlay)
+        .flatMap(({ sourceId, targetId }) => [sourceId, targetId]),
+    );
+    const issues = preview.issues.filter(
+      (issue) =>
+        issue.targetNodeId === entity.id &&
+        API_NETWORK_DIAGNOSTIC_CODES.some((code) => code === issue.code),
+    );
+    return new Map(
+      preview.candidateRoutes
+        .filter(({ entityRef }) => entityRef === entity.id)
+        .flatMap((route) => {
+          const node = nodes.get(route.id);
+          if (!node) return [];
+          return [
+            [
+              route.id,
+              {
+                node,
+                broken: disconnected.has(route.id),
+                messages: issues
+                  .filter(({ apiOperation }) =>
+                    apiOperation
+                      ? apiOperation.method === route.method &&
+                        apiOperation.path === route.path
+                      : route.method === 'POST',
+                  )
+                  .map(({ message }) => message),
+              },
+            ] as const,
+          ];
+        }),
+    );
+  }, [entity.id, preview]);
   const negativeChecks = useMemo(() => {
     if (!preview) return [];
     const stories = new Map(
@@ -119,6 +163,7 @@ export function EntityInspectorPane({
           negativeChecks={negativeChecks}
           hypermediaFormat={preview.hypermediaFormat}
           routesStale={delivery?.stale}
+          connectivity={routeConnectivity}
           onOpenDelivery={onOpenDelivery}
           onSelectNode={onSelectNode}
           entityAttributes={entity.attributes}

@@ -117,7 +117,9 @@ export function DeliveryStatusBar({
   stale: boolean;
   sync: ContextDeliveryStatus | null | undefined;
   acceptance: AcceptanceSyncStatus | null | undefined;
-  onFocusEntity: ((entityRef: string) => void) | undefined;
+  onFocusEntity:
+    | ((entityRef: string, lens?: 'engineering') => void)
+    | undefined;
 }) {
   const [diffOpen, setDiffOpen] = useState(false);
   const current = !stale && analysis !== null;
@@ -127,6 +129,27 @@ export function DeliveryStatusBar({
   const warnings = current
     ? analysis.issues.filter(({ severity }) => severity === 'warn').length
     : 0;
+  const network = current ? analysis.preview.network : undefined;
+  const routes =
+    network?.nodes.filter(({ kind, pruned }) => kind === 'route' && !pruned) ??
+    [];
+  const unreachable = routes.filter(({ reachable }) => !reachable);
+  const broken =
+    network?.prunedEdges.filter(({ brokenByOverlay }) => brokenByOverlay) ?? [];
+  const active = new Set(routes.map(({ id }) => id));
+  const brokenRef =
+    broken.find(
+      ({ sourceEntityRef, sourceId }) =>
+        sourceEntityRef && active.has(sourceId),
+    )?.sourceEntityRef ??
+    broken.find(
+      ({ targetEntityRef, targetId }) =>
+        targetEntityRef && active.has(targetId),
+    )?.targetEntityRef ??
+    broken[0]?.sourceEntityRef;
+  const unreachableRef = unreachable.find(
+    ({ entityRef }) => entityRef,
+  )?.entityRef;
   const negativeStats = current ? deliveryNegativeStats(analysis) : undefined;
   const fuzz = current ? analysis.preview.fuzzReadiness : undefined;
   const fuzzStatus = fuzz?.ready
@@ -174,6 +197,38 @@ export function DeliveryStatusBar({
           </Badge>
         </dd>
       </dl>
+      {network ? (
+        <div
+          role="group"
+          aria-label="接口网连通性"
+          className="flex min-h-6 flex-wrap items-center gap-1.5"
+        >
+          <span>
+            可达 {routes.length - unreachable.length}/{routes.length}
+          </span>
+          {[
+            [`断链 ${broken.length}`, brokenRef],
+            [`不可达 ${unreachable.length}`, unreachableRef],
+          ].map(([label, ref]) =>
+            ref && onFocusEntity ? (
+              <Button
+                key={label}
+                type="button"
+                variant="outline"
+                size="xs"
+                aria-label={`${label}，在主画布定位`}
+                onClick={() => onFocusEntity(ref, 'engineering')}
+              >
+                {label} <span aria-hidden="true">↗</span>
+              </Button>
+            ) : (
+              <Badge key={label} variant="outline">
+                {label}
+              </Badge>
+            ),
+          )}
+        </div>
+      ) : null}
       <Dialog open={diffOpen} onOpenChange={setDiffOpen}>
         <DialogTrigger asChild>
           <Button

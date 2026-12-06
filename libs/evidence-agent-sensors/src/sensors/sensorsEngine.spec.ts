@@ -69,6 +69,11 @@ describe('createSensorsEngine', () => {
     });
     expect(gate.passed).toBe(false);
     expect(
+      gate.errors.some((error) =>
+        error.startsWith('API_OVERLAY_BROKEN_CHAIN:'),
+      ),
+    ).toBe(true);
+    expect(
       gate.errors.some((error) => error.startsWith('API_BREAKING_CHANGE:')),
     ).toBe(true);
     const checked = await engine.runFullSensors({

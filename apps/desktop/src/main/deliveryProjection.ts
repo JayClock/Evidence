@@ -257,6 +257,7 @@ export const livePreviewOf = async (
         input.document,
         outcome.snapshot.routes,
         outcome.snapshot.openapi,
+        outcome.snapshot,
       ),
     },
     hypermediaFormat: format,
@@ -280,24 +281,5 @@ export const livePreviewOf = async (
     selection,
     candidateRoutes,
     reviewRoutes: candidateRoutes.filter((route) => route.selected),
-    hypermedia: [
-      ...hypermedia.map(({ sourceRouteId, targetRouteId, rel, href }) => ({
-        fromRouteId: sourceRouteId,
-        toRouteId: targetRouteId,
-        rel,
-        href,
-        method: 'GET' as const,
-      })),
-      ...affordances.map(
-        ({ sourceRouteId, targetRouteId, rel, target, breachBranch }) => ({
-          fromRouteId: sourceRouteId,
-          toRouteId: targetRouteId,
-          rel,
-          href: target,
-          method: 'POST' as const,
-          ...(breachBranch ? { breachBranch } : {}),
-        }),
-      ),
-    ],
   };
 };

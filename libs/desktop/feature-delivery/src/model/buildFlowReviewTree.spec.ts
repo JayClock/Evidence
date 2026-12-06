@@ -4,6 +4,7 @@ import {
   flowReviewPreview,
   multiContractReviewPreview,
   reviewRoute,
+  reviewNetworkEdge,
 } from '@evidence-poc/desktop-testing/liveDelivery';
 import {
   buildFlowReviewTree,
@@ -159,16 +160,16 @@ describe('business flow review tree', () => {
     const tree = buildFlowReviewTree({
       ...input,
       reviewRoutes: [...input.reviewRoutes, shared, otherEntrance],
-      hypermedia: [
-        ...input.hypermedia,
-        {
-          fromRouteId: 'receipt',
-          toRouteId: 'pay',
-          method: 'POST',
-          href: '/pay',
-          rel: 'ev:request-pay',
+      preview: {
+        ...input.preview,
+        network: {
+          ...input.preview.network,
+          edges: [
+            ...input.preview.network.edges,
+            reviewNetworkEdge('receipt', 'pay', 'ev:request-pay', 'POST'),
+          ],
         },
-      ],
+      },
     });
     expect(
       ids(
@@ -257,7 +258,7 @@ describe('business flow review tree', () => {
       tree.byRouteId.get('ship')!.attachedReads.map(({ id }) => id),
     ).toEqual(['read-ship']);
     expect(ids(tree.standaloneReads)).toEqual(['product']);
-    expect(tree.byRouteId.get('receipt')?.nextEdges[0]?.toRouteId).toBe(
+    expect(tree.byRouteId.get('receipt')?.nextEdges[0]?.targetId).toBe(
       'bank-transfer',
     );
     expect(tree.ungroupedStages).toEqual([]);
@@ -340,18 +341,17 @@ describe('business flow review tree', () => {
     const reviewRoutes = ['a', 'b', 'c', 'd'].map((id) =>
       reviewRoute(id, 'request'),
     );
-    const hypermedia = ['d', 'c'].map((fromRouteId) => ({
-      fromRouteId,
-      toRouteId: 'a',
-      rel: 'ev:request-a',
-      method: 'POST' as const,
-      href: '/a',
-    }));
+    const hypermedia = ['d', 'c'].map((sourceId) =>
+      reviewNetworkEdge(sourceId, 'a', 'ev:request-a', 'POST'),
+    );
     for (const edges of [hypermedia, [...hypermedia].reverse()]) {
       const tree = buildFlowReviewTree({
         ...input,
         reviewRoutes,
-        hypermedia: edges,
+        preview: {
+          ...input.preview,
+          network: { ...input.preview.network, edges },
+        },
       });
       expect(
         ids(

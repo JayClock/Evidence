@@ -1,3 +1,4 @@
+import { API_NETWORK_DIAGNOSTIC_CODES } from '@evidence-poc/evidence-api';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import {
   stageGateSummaryOf,
@@ -94,7 +95,13 @@ export const createSensorsEngine = ({
     );
     const apiErrors = fresh.report.issues
       .filter(
-        (issue) => issue.source === 'audit_api' && issue.severity !== 'info',
+        (issue) =>
+          issue.source === 'audit_api' &&
+          (issue.severity === 'block' ||
+            (issue.severity === 'warn' &&
+              !API_NETWORK_DIAGNOSTIC_CODES.some(
+                (code) => code === issue.code,
+              ))),
       )
       .map((issue) => `${issue.code}: ${issue.message}`);
     if (

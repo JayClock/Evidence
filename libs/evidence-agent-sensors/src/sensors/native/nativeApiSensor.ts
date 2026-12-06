@@ -14,7 +14,7 @@ import {
   digestBytes,
   hypermediaFormatOf,
   type ApiSelectionDocument,
-  hasErrors,
+  hasContractErrors,
   type EvidenceApiSnapshot,
 } from '@evidence-poc/evidence-api';
 import type { ApiCoverageSummary, SensorIssue } from '../sensorReport.js';
@@ -57,9 +57,9 @@ export const checkNativeApiSensor = async ({
       ? undefined
       : buildDelivery(baseDocument, undefined, baseSelection);
   const invalidBaseline =
-    baseline !== undefined && hasErrors(baseline.diagnostics);
+    baseline !== undefined && hasContractErrors(baseline.diagnostics);
   const diff =
-    invalidBaseline || hasErrors(snapshot.diagnostics)
+    invalidBaseline || hasContractErrors(snapshot.diagnostics)
       ? null
       : publishedContract
         ? {
@@ -90,13 +90,21 @@ export const checkNativeApiSensor = async ({
       : { contextRef: entity.contextRef }),
     suggestion: '检查履约结构与责任角色；重新投影不会自动补造业务接口。',
   }));
+  const byRouteId = new Map(
+    candidateRoutes.map(({ route }) => [route.id, route]),
+  );
   for (const diagnostic of snapshot.diagnostics) {
+    const route = byRouteId.get(diagnostic.location ?? '');
     issues.push({
       issueId: `audit_api:${diagnostic.code}:${diagnostic.targetRef ?? ''}:${diagnostic.message}`,
       source: 'audit_api',
       severity: diagnostic.severity === 'error' ? 'block' : 'warn',
       code: diagnostic.code,
       message: diagnostic.message,
+      ...(route && {
+        apiOperation: { method: route.method, path: route.path },
+        contextRef: route.contextRef,
+      }),
       ...(diagnostic.targetRef === undefined
         ? {}
         : { targetNodeId: diagnostic.targetRef }),

@@ -2,7 +2,6 @@ import type {
   DeliveryContractFlowMeta,
   DeliveryDomainContextMeta,
   DeliveryDomainResourceMeta,
-  DeliveryHypermediaEdge,
   DeliveryReviewRoute,
   DeliveryStoryFlow,
   DerivedNegativeDefenseItem,
@@ -10,7 +9,9 @@ import type {
 } from '@evidence-poc/desktop-contracts/delivery';
 import { stableTopologicalOrder } from '@evidence-poc/evidence-model-core';
 import {
+  indexApiNetwork,
   storyRefsByRoute,
+  type ApiNetworkEdge,
   type RouteStoryRef,
 } from '@evidence-poc/evidence-api/delivery';
 import {
@@ -26,7 +27,6 @@ type ReviewInput = Pick<
   | 'contractFlows'
   | 'storyFlows'
   | 'reviewRoutes'
-  | 'hypermedia'
   | 'diff'
   | 'issues'
   | 'preview'
@@ -45,7 +45,7 @@ export interface FlowReviewNode {
   readonly confirmations: readonly FlowReviewNode[];
   readonly breachBranches: readonly FlowReviewNode[];
   readonly hasBreachCoverage?: boolean;
-  readonly nextEdges: readonly DeliveryHypermediaEdge[];
+  readonly nextEdges: readonly ApiNetworkEdge[];
   readonly diffChanges: readonly Change[];
   readonly diffBadge: 'breaking' | 'modified' | 'added' | null;
   readonly diffSeverity: 'breaking' | 'warn' | 'info' | 'none';
@@ -275,8 +275,8 @@ function orderFulfillment(
     const refs =
       route.purpose === 'request' ? [route.entityRef] : requestRefs(route);
     for (const edge of nextEdges) {
-      if (edge.method !== 'POST' || edge.breachBranch) continue;
-      const target = byId.get(edge.toRouteId);
+      if (edge.layer !== 'transition') continue;
+      const target = byId.get(edge.targetId);
       if (target?.route.purpose !== 'request' || !successors.has(target))
         continue;
       for (const ref of refs) {
@@ -431,7 +431,7 @@ export function buildFlowReviewTree(input: ReviewInput): FlowReviewTree {
             ? byContract.get(route.contractRef)
             : undefined) ?? null),
   );
-  const next = groupBy(input.hypermedia, (edge) => edge.fromRouteId);
+  const { outgoing: next } = indexApiNetwork(input.preview.network);
   const stories = storyRefsByRoute(input.storyFlows, (step) => step.routeId);
   const byStoryId = new Map(
     input.storyFlows.map((flow) => [flow.storyId, flow]),

@@ -2,6 +2,7 @@ import {
   candidateRoute,
   forbiddenRoleDefense,
   reviewRoute,
+  reviewNetworkEdge,
 } from '@evidence-poc/desktop-testing/liveDelivery';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
@@ -83,21 +84,19 @@ const flowChain = {
       outputSummary: [chip('status', 'pending')],
       affordances: [
         {
-          rel: 'ev:refund',
-          href: '/refund',
-          method: 'POST',
-          toRouteId: 'refund',
-          breachBranch: {
+          ...reviewNetworkEdge('status', 'refund', 'ev:refund', 'POST', {
             kind: 'breach_compensation',
             relationshipRef: 'rel.breach',
             breachedRequestRef: 'request',
             condition: '超过截止时间',
-          },
+          }),
+          href: '/refund',
         },
       ],
       sampleJson: { status: 'pending', _links: { self: { href: '/status' } } },
     },
   ],
+  extraWrites: [],
   extraReads: [list],
 } satisfies EntityApiView;
 
@@ -149,6 +148,7 @@ describe('EntityRoutesSection', () => {
         view={{
           kind: 'static',
           primary: request,
+          secondaryWrites: [],
           secondaryReads: [detail, list],
         }}
         hypermediaFormat="hal"
