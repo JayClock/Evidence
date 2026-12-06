@@ -1,5 +1,4 @@
 import type { EvidenceApiSnapshot } from '../types.js';
-import { deriveJourneys } from '../hypermedia/weaver.js';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import {
   analyzeCelExpression,
@@ -288,7 +287,6 @@ export async function planContextDelivery(
               ),
               ...validateApiNetwork(release.network),
             ]),
-            journeys: deriveJourneys(release.routes, release.affordances),
           },
     warnings: normalizeDiagnostics([
       ...snapshot.diagnostics.filter((issue) => issue.severity === 'warning'),

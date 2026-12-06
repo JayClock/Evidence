@@ -21,7 +21,7 @@ import {
   type Diagnostic,
 } from '../diagnostics.js';
 import type { EvidenceApiSnapshot } from '../types.js';
-import { deriveJourneys, type HypermediaFormat } from '../hypermedia/weaver.js';
+import type { HypermediaFormat } from '../hypermedia/format.js';
 
 import {
   resolveEffectiveRoutes,
@@ -88,10 +88,9 @@ export const buildProjection = ({
   const sorted = normalizeDiagnostics(diagnostics);
   const projection: EvidenceApiSnapshot = {
     ...delivery,
-    schemaVersion: '13.0',
+    schemaVersion: '14.0',
     apiId: 'default-api',
     mode: 'draft',
-    journeys: deriveJourneys(delivery.routes, delivery.affordances),
     diagnostics: sorted,
     digests: {
       model: index.modelDigest,

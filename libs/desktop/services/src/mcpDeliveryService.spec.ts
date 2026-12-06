@@ -6,7 +6,7 @@ import { createMcpDeliveryService } from './mcpDeliveryService.js';
 
 const bundle = (): DeliveryBundle =>
   ({
-    schemaVersion: '13.0',
+    schemaVersion: '14.0',
     network: {
       nodes: [],
       edges: [],
@@ -18,7 +18,6 @@ const bundle = (): DeliveryBundle =>
     },
     apiId: 'procurement-api',
     mode: 'draft',
-    journeys: [],
     hypermedia: [],
     hypermediaFormat: 'hal',
     affordances: [],

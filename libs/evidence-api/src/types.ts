@@ -1,22 +1,10 @@
 import type { ModelDelivery } from './projection/modelDelivery.js';
 import type { Diagnostic } from './diagnostics.js';
 
-/** Possible navigation; execution still requires runtime authorization and business checks. */
-export interface ApiJourneyStep {
-  id: string;
-  roleRef: string;
-  routeId: string;
-  method: string;
-  path: string;
-  purpose: string;
-  nextPossibleSteps: readonly string[];
-}
-
 /** One model-driven contract for previews, exports and downstream consumers. */
 export interface EvidenceApiSnapshot extends ModelDelivery {
-  schemaVersion: '13.0';
+  schemaVersion: '14.0';
   apiId: string;
-  journeys: readonly ApiJourneyStep[];
   diagnostics: readonly Diagnostic[];
   digests: {
     model: string;

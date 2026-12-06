@@ -43,9 +43,6 @@ it('delegates only the confirmation write to the named third-party system', () =
       .filter((route) => route.id !== confirm)
       .every((route) => route.allowedCallbackRoleRefs === undefined),
   ).toBe(true);
-  expect(snapshot.journeys).toContainEqual(
-    expect.objectContaining({ routeId: confirm, roleRef: callback }),
-  );
 });
 
 it('requires explicit delegation on the confirmation', () => {

@@ -1,7 +1,8 @@
-# API delivery (FM v10, projection v12)
+# API delivery (FM v10, projection v14)
 
-FM source documents use schema version 10.0. API snapshots and their export
-manifests use 12.0. Generated HTTP acceptance suites use version 14. The manifest records the execution tier and parent for each flow. Select authored flows with `--tier smoke --tier happy --tier authored_negative` and derived flows with `--tier derived_negative`. The Bruno collection places derived requests under `30-derived-l2/`.
+FM source documents use schema version 10.0. API snapshots use schema version
+14.0. Refresh an older release snapshot with `evidence export`. Generated HTTP
+acceptance suites use version 14. The manifest records the execution tier and parent for each flow. Select authored flows with `--tier smoke --tier happy --tier authored_negative` and derived flows with `--tier derived_negative`. The Bruno collection places derived requests under `30-derived-l2/`.
 The generated contract uses OpenAPI 3.1 with the business model's version in
 `info.version`. The aggregate and all slices contain zero `x-evidence-*` extensions.
 
@@ -123,7 +124,7 @@ should be checked with `evidence diff`.
 ## Hypermedia formats
 
 OpenAPI declares the response media type on each operation. The projection records
-`hypermediaFormat`. Both formats share the same operations, roles, contexts and journeys. Successful creation and
+`hypermediaFormat`. Both formats share the same operations, roles, contexts and navigation. Successful creation and
 acceptance responses identify the canonical GET through `Location` and
 `_links.self`. Collection GETs return linked summaries in
 `_embedded["ev:<collection>"]` and a nonnegative `total`.

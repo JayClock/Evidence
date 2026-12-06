@@ -1,7 +1,7 @@
 /** Embedded contract; keep its bytes synchronized with schemas/api-projection.schema.json. */
 export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://evidence.local/api-snapshot/v13/api-projection.schema.json",
+  "$id": "https://evidence.local/api-snapshot/v14/api-projection.schema.json",
   "type": "object",
   "$defs": {
     "routePurpose": { "enum": ["sign", "read", "request", "confirm", "open", "propose", "compensate", "escalate"] },
@@ -139,13 +139,12 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
     "links",
     "openapi",
     "limitations",
-    "journeys",
     "diagnostics",
     "digests"
   ],
   "properties": {
     "schemaVersion": {
-      "const": "13.0"
+      "const": "14.0"
     },
     "apiId": {
       "type": "string",
@@ -428,46 +427,6 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
         "type": "string"
       }
     },
-    "journeys": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "required": [
-          "id",
-          "roleRef",
-          "routeId",
-          "method",
-          "path",
-          "purpose",
-          "nextPossibleSteps"
-        ],
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "roleRef": {
-            "type": "string"
-          },
-          "routeId": {
-            "type": "string"
-          },
-          "method": {
-            "type": "string"
-          },
-          "path": {
-            "type": "string"
-          },
-          "purpose": { "$ref": "#/$defs/routePurpose" },
-          "nextPossibleSteps": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "additionalProperties": false
-      }
-    },
     "diagnostics": {
       "type": "array",
       "items": {
@@ -503,10 +462,6 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
         "model": {
           "type": "string",
           "pattern": "^sha256:[a-f0-9]{64}$"
-        },
-        "design": {
-          "type": "string",
-          "pattern": "^[a-f0-9]{64}$"
         },
         "checkReport": {
           "type": "string",

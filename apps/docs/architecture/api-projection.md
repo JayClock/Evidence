@@ -12,7 +12,7 @@
 | 维度           | 说明                                                                                                                                                                              |
 | :------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **输入**       | `loadModel` / `loadModelFromDocument` 产出的索引、可选 `ApiSelectionDocument`（选定发布路由）、可选超媒体格式及可选 `DeploymentOverlay`。                 |
-| **输出**       | `EvidenceApiSnapshot`（含规范化 `routes`、`topology`、`hypermedia`、`journeys`、`openapi`、`limitations` 与有序 `diagnostics`），以及通过 `releaseFilesOf` 生成的静态发布文件树。 |
+| **输出**       | `EvidenceApiSnapshot`（含规范化 `routes`、`topology`、`hypermedia`、`openapi`、`limitations` 与有序 `diagnostics`），以及通过 `releaseFilesOf` 生成的静态发布文件树。 |
 | **关键不变量** | 投影草稿在存在静态警告或阻断时仍可返回诊断，但 `renderDeliverables` 在有 error 诊断时拒绝发布正式交付物；`POST` 请求体严格剔除派生字段与服务端时间字段。                          |
 
 ---

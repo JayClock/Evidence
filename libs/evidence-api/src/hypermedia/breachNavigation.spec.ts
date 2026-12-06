@@ -143,13 +143,6 @@ it('projects each confirmed branch once and records legal hand-off rather than f
         !breachBranch && targetRouteId === refund.id,
     ),
   ).toBe(false);
-  const deliveryStep = snapshot.journeys.find(
-    ({ routeId }) =>
-      routeId === 'route.request.56f272c4-3923-57fe-a3a8-63d6189daea8',
-  )!;
-  expect(deliveryStep.nextPossibleSteps).toContain(
-    `step.${refund.id}.${refund.allowedPartyRoleRefs[0]}`,
-  );
   expect(validateProjection(snapshot)).toEqual([]);
 });
 

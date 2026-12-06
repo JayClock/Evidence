@@ -2,8 +2,8 @@
 
 Nx project: `evidence-api`; package: `@evidence-poc/evidence-api`.
 
-Projects an FM model into delivery routes, context topology, OpenAPI 3.1 and HTTP
-journeys, validates examples, and publishes deterministic contract
+Projects an FM model into delivery routes, context topology, OpenAPI 3.1 and a
+hypermedia network. It validates examples and publishes deterministic contract
 artifacts. This package does **not** generate Bruno collections, execute HTTP
 acceptance, or spawn `oasdiff`. Those concerns live in
 [`evidence-acceptance`](../evidence-acceptance/README.md).
@@ -35,7 +35,7 @@ views. To generate the same release files programmatically, use `loadModel`,
 
 See [API delivery](../../docs/api-projection-v6.md) for resource addresses, HAL,
 logical context ownership and compatibility checks. API snapshots use schema
-13.0 and FM sources use schema 10.0.
+14.0 and FM sources use schema 10.0.
 
 ## Story facts in OpenAPI and Bruno
 

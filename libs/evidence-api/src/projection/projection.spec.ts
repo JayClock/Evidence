@@ -43,17 +43,16 @@ describe('model-driven snapshots', () => {
       index: loadModelFromDocument(document).index!,
     }).projection;
     expect(memory).toEqual(projected);
-    expect(memory.schemaVersion).toBe('13.0');
+    expect(memory.schemaVersion).toBe('14.0');
     expect(memory.mode).toBe('draft');
     expect(memory.routes.length).toBeGreaterThan(0);
-    expect(memory.journeys.length).toBeGreaterThan(0);
     expect(
       memory.diagnostics.filter(({ severity }) => severity === 'error'),
     ).toEqual([]);
     expect(memory.digests.checkReport).toBeUndefined();
     expect(validateProjection(memory)).toEqual([]);
     expect(
-      validateProjection({ ...memory, schemaVersion: '11.0' }),
+      validateProjection({ ...memory, schemaVersion: '13.0' }),
     ).not.toEqual([]);
     expect(
       validateProjection({
@@ -64,13 +63,14 @@ describe('model-driven snapshots', () => {
         ],
       }),
     ).not.toEqual([]);
+    expect(validateProjection({ ...memory, journeys: [] })).not.toEqual([]);
     const outputs = releaseFilesOf(memory);
     const openapi = outputs.find(({ path }) => path === 'openapi.json')!;
     expect(JSON.parse(openapi.content)).toEqual(memory.openapi);
     expect(releaseFilesOf(projected)).toEqual(outputs);
   });
 
-  it('switches formats without changing route, service, link, or journey semantics', async () => {
+  it('switches formats without changing route, service, or navigation semantics', async () => {
     const index = await fullLifecycleIndex();
     const hal = buildSelectedProjection({ index }).projection;
     const forms = buildSelectedProjection({
@@ -85,7 +85,7 @@ describe('model-driven snapshots', () => {
       'links',
       'hypermedia',
       'affordances',
-      'journeys',
+      'network',
     ] as const)
       expect(forms[key]).toEqual(hal[key]);
     expect(validateProjection(forms)).toEqual([]);

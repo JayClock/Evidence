@@ -2,8 +2,6 @@ import {
   domainHierarchy,
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
-import type { ApiJourneyStep } from '../types.js';
-import { allowedCallerRoleRefs } from '../projection/addressing.js';
 import {
   createDomainGraph,
   createSegmentAllocator,
@@ -349,43 +347,4 @@ export const weaveHypermedia = (
     links: [...links.values()].filter(navigable).sort(compareEdges),
     affordances: affordances.filter(navigable).sort(compareEdges),
   };
-};
-
-/** A graph of possible steps; branches and cycles remain graphs, not an invented sequence. */
-export const deriveJourneys = (
-  routes: readonly DeliveryRoute[],
-  affordances: readonly HypermediaAffordance[],
-): ApiJourneyStep[] => {
-  const steps = routes
-    .filter((route) => route.method === 'POST')
-    .flatMap((route) =>
-      allowedCallerRoleRefs(route).map((roleRef) => ({
-        id: `step.${route.id}.${roleRef}`,
-        roleRef,
-        routeId: route.id,
-        method: route.method,
-        path: route.path,
-        purpose: route.purpose,
-        nextPossibleSteps: [] as string[],
-      })),
-    );
-  const routeById = new Map(routes.map((route) => [route.id, route]));
-  for (const step of steps) {
-    const next = new Set(
-      affordances
-        .filter(
-          (action) =>
-            action.sourceRouteId === step.routeId ||
-            (action.breachBranch !== undefined &&
-              routeById.get(step.routeId)?.entityRef ===
-                action.breachBranch.breachedRequestRef),
-        )
-        .map((action) => action.targetRouteId),
-    );
-    step.nextPossibleSteps = steps
-      .filter((candidate) => next.has(candidate.routeId))
-      .map((candidate) => candidate.id)
-      .sort();
-  }
-  return steps.sort((a, b) => a.id.localeCompare(b.id));
 };

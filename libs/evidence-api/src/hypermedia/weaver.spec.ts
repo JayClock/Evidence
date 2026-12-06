@@ -16,7 +16,7 @@ import { procurementEvolution } from '../testing/procurement.js';
 import { operationFor } from '../testing/contract.js';
 import { sharedConfirmationModel } from '../testing/fulfillment.js';
 
-it('keeps branch links, HAL responses and journeys consistent without imposing a sequence', () => {
+it('keeps branch links and HAL responses consistent across cycles', () => {
   const document = procurementEvolution()[3]!;
   const snapshot = buildSelectedDelivery(document);
   const paymentId = 'route.confirm.462c8452-5d3d-53b2-a9a6-e4450c3c83f1';
@@ -37,7 +37,6 @@ it('keeps branch links, HAL responses and journeys consistent without imposing a
     schema: expect.any(Object),
   });
   const routeIds = new Set(snapshot.routes.map((route) => route.id));
-  const stepIds = new Set(snapshot.journeys.map((step) => step.id));
   for (const link of snapshot.hypermedia) {
     expect(routeIds.has(link.sourceRouteId)).toBe(true);
     expect(routeIds.has(link.targetRouteId)).toBe(true);
@@ -48,9 +47,6 @@ it('keeps branch links, HAL responses and journeys consistent without imposing a
     expect(target.method).toBe('GET');
     expect(link).not.toHaveProperty('method');
   }
-  for (const step of snapshot.journeys)
-    for (const next of step.nextPossibleSteps)
-      expect(stepIds.has(next)).toBe(true);
   // Reversing a modeled dependency changes navigation, not an assumed business order.
   const reversed = structuredClone(document);
   const edge = reversed.relationships.find(
@@ -74,11 +70,11 @@ it('keeps branch links, HAL responses and journeys consistent without imposing a
     targetRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
   });
   const cyclic = buildSelectedDelivery(reversed);
-  expect(cyclic.journeys).toEqual(buildSelectedDelivery(reversed).journeys);
+  expect(cyclic.network).toEqual(buildSelectedDelivery(reversed).network);
   expect(linksFor(cyclic, paymentId)).toHaveProperty('ev:request-delivery');
 });
 
-it('moves possible navigation and journeys when a prerequisite changes', async () => {
+it('moves possible navigation when a prerequisite changes', async () => {
   const { document } = await readModelRoot(`${API_FIXTURES}full-lifecycle/fm`);
   const before = buildSelectedDelivery(document);
   const changed = {
@@ -109,12 +105,6 @@ it('moves possible navigation and journeys when a prerequisite changes', async (
       targetRouteId: target,
     }),
   );
-  const payment = after.journeys.find(
-    (step) =>
-      step.routeId === 'route.confirm.3625d3a3-dedc-5dee-86b0-05af5d63dac2',
-  )!;
-  const delivery = after.journeys.find((step) => step.routeId === target)!;
-  expect(payment.nextPossibleSteps).toContain(delivery.id);
   expect(
     after.hypermedia.filter(({ rel }) => rel === 'ev:capability-payment-proof'),
   ).toEqual(
