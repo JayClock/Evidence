@@ -126,8 +126,8 @@
     },
     "evidence.libs.evidence-ingestion": {
       "title": "evidence-ingestion",
-      "technology": "TypeScript / 纯草稿编译器",
-      "summary": "将需求原文、服务蓝图与合同条款解析为带溯源的模型草稿"
+      "technology": "TypeScript",
+      "summary": "为建模 Agent 解析服务蓝图并标注合同条款"
     },
     "evidence.libs.evidence-model-core": {
       "title": "evidence-model-core",
@@ -271,7 +271,6 @@
     "Consumes preload window.evidenceAPI types": "消费预加载暴露的 window.evidenceAPI 类型",
     "Consumes projected routes, hypermedia, and OpenAPI": "消费投影路由、超媒体与 OpenAPI 契约",
     "Delegates MCP bridge, sensors, and saved delivery": "委托主进程 MCP 桥、传感器与已保存交付服务",
-    "Derives time & calculation expressions": "推导时标与计算表达式",
     "Discovers workspace & loads .evidence/model/": "发现工作区并加载 .evidence/model/",
     "Discovers workspaces and writes derived files": "发现工作区并写出派生产物",
     "Dispatches typed operator mutations": "通过 dispatch 下发类型化算子变更",
@@ -294,6 +293,7 @@
     "Hosts local MCP bridge server and request handler": "托管本地 MCP 桥接服务端与请求处理器",
     "Implements Electron IPC channels": "实现 Electron 主进程 IPC 通道",
     "Implements typed MCP/delivery IPC contracts": "实现类型化 MCP 与交付 IPC 契约",
+    "Generates evidence identifiers for model mutations": "为模型变更生成凭证标识符",
     "Imports Langfuse traces into regression suites": "将 Langfuse 轨迹导入回归评测套件",
     "Imports browser-safe agent types": "导入浏览器安全版 Agent 类型",
     "Imports browser-safe sensor types": "导入浏览器安全版传感器类型",
@@ -321,8 +321,8 @@
     "Mounts problems panel": "挂载问题诊断面板",
     "Mounts story playback & What-If drawer": "挂载故事播放与 What-If 抽屉",
     "Owns ModelSession undo/redo & dispatch": "持有 ModelSession 撤销重做栈与 dispatch 入口",
+    "Parses service blueprints and annotates contract clauses": "解析服务蓝图并标注合同条款",
     "Prepares JSON patches and queries DomainGraph": "准备 JSON Patch 并查询 DomainGraph",
-    "Produces validated FM v10 draft ASTs": "生成通过校验的 FM v10 模型草稿 AST",
     "Projects DomainGraph and story traces into lanes": "将 DomainGraph 与故事轨迹投影为泳道",
     "Projects offline business stories": "离线投影业务故事与旁白",
     "Projects step navigation metadata": "投影步骤导航元数据",
@@ -330,7 +330,6 @@
     "Pushes committed PatchTransaction over IPC": "经 IPC 向渲染进程推送已提交 PatchTransaction",
     "Queries DomainGraph and dispatches commands": "查询 DomainGraph 并下发算子命令",
     "Queues debounced atomic write to disk": "排队并防抖执行磁盘原子写入",
-    "Re-exports progressive ingestion draft compiler": "转发导出渐进建模草稿编译器",
     "Reads .evidence/model and writes release/ & acceptance/ outputs": "读取 .evidence/model 并写出 release/ 与 acceptance/ 产物",
     "Reads AST entities and relationships": "读取 AST 实体与关系",
     "Reads FM AST, rule bindings, and value types": "读取 FM AST、规则绑定与值类型",
@@ -399,6 +398,7 @@
     "Uses canvas IPC types": "使用画布 IPC 类型",
     "Uses inspector IPC ports": "使用检查器 IPC 端口",
     "Uses workspace creation IPC ports": "使用工作区创建 IPC 端口",
+    "Uses ingestion draft schemas for parsed blueprints": "用摄取草稿 Schema 表示已解析的蓝图",
     "Validates ASTs, patches, and semantics": "校验 AST、JSON Patch 与语义不变量",
     "Validates CEL expressions inline": "在检查器内实时校验 CEL 表达式",
     "Validates FM documents and schemas": "校验 FM 文档与 JSON Schema",

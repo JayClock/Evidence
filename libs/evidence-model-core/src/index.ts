@@ -14,7 +14,6 @@ export {
 } from '@evidence-poc/evidence-cel';
 export { evaluateScenario } from './scenario/scenarioStudio.js';
 export { storyStepInstanceId } from './scenario/storyStepInstanceId.js';
-export * from '@evidence-poc/evidence-ingestion';
 export {
   deriveContextMapGraph,
   orderContractContexts,

@@ -30,8 +30,6 @@ export function composeEvidenceSystemPrompt({
     .join('\n\n');
 }
 
-export { INGESTION_PROMPT } from './ingestion.js';
-
 export {
   CLARIFICATION_PROMPT,
   MODELING_PROMPT,

@@ -29,16 +29,15 @@ model {
 
     evidence-ingestion = component 'evidence-ingestion' {
       #layer-domain
-      technology 'TypeScript / Pure Draft Compiler'
-      summary 'Parses raw text, blueprints, and contract snippets into reviewed FM model drafts'
+      technology 'TypeScript'
+      summary 'Parses service blueprints and annotates contract clauses for modeling agents'
       metadata {
         nxProject 'evidence-ingestion'
         layer 'domain'
         platform 'universal'
         scope 'model'
       }
-      -[inproc]-> evidence.libs.evidence-cel 'Derives time & calculation expressions'
-      -[inproc]-> evidence.libs.evidence-schema 'Produces validated FM v10 draft ASTs'
+      -[inproc]-> evidence.libs.evidence-schema 'Uses ingestion draft schemas for parsed blueprints'
     }
 
     evidence-model-core = component 'evidence-model-core' {
@@ -52,7 +51,7 @@ model {
         scope 'model'
       }
       -[inproc]-> evidence.libs.evidence-cel 'Compiles/evaluates CEL rules and lineage'
-      -[inproc]-> evidence.libs.evidence-ingestion 'Re-exports progressive ingestion draft compiler'
+      -[inproc]-> evidence.libs.evidence-ingestion 'Generates evidence identifiers for model mutations'
       -[inproc]-> evidence.libs.evidence-schema 'Validates ASTs, patches, and semantics'
     }
 
@@ -192,7 +191,7 @@ model {
         scope 'mcp'
       }
       -[inproc]-> evidence.libs.evidence-api 'Builds delivery topology and OpenAPI snapshots'
-      -[inproc]-> evidence.libs.evidence-ingestion 'Compiles ingestion drafts via MCP tools'
+      -[inproc]-> evidence.libs.evidence-ingestion 'Parses service blueprints and annotates contract clauses'
       -[inproc]-> evidence.libs.evidence-model-core 'Prepares JSON patches and queries DomainGraph'
       -[inproc]-> evidence.libs.evidence-schema 'Validates MCP tool schemas and model patches'
       -[inproc]-> evidence.libs.evidence-tools 'Serves guarded operator toolset to agents'

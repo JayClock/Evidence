@@ -1142,9 +1142,6 @@ importers:
 
   libs/evidence-ingestion:
     dependencies:
-      '@evidence-poc/evidence-cel':
-        specifier: workspace:*
-        version: link:../evidence-cel
       '@evidence-poc/evidence-schema':
         specifier: workspace:*
         version: link:../evidence-schema

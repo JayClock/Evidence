@@ -3,7 +3,6 @@ import {
   CLARIFICATION_PROMPT,
   composeEvidenceSystemPrompt,
   EVIDENCE_SYSTEM_PROMPT,
-  INGESTION_PROMPT,
   MODELING_PROMPT,
   ROLE_PROMPT,
   STORMING_PROMPT,
@@ -83,17 +82,19 @@ describe('evidence modeling instructions', () => {
     expect(WORKFLOW_PROMPT).toContain('真实 HTTP 验收');
   });
 
-  it('asks both modeling and ingestion to record business narration and describe rejections as attempts', () => {
-    for (const prompt of [EVIDENCE_SYSTEM_PROMPT, INGESTION_PROMPT]) {
-      expect(prompt).toContain('`narration`');
-      expect(prompt).toContain('仅基于本步事实与 `basedOn` 直接引用的前置单据');
-      expect(prompt).toContain('`workObjectRef` 只填具体凭证');
-      expect(prompt).toContain('不为映射或 `role.evidence` 单列步骤');
-      expect(prompt).toContain('作为哪份凭据、对应哪笔请求');
-      expect(prompt).toContain('简短动词');
-      expect(prompt).toContain('`expectedStatus >= 400`');
-      expect(prompt).toContain('不得写成活动已完成');
-    }
+  it('asks the modeling agent to record business narration and describe rejections as attempts', () => {
+    expect(EVIDENCE_SYSTEM_PROMPT).toContain('`narration`');
+    expect(EVIDENCE_SYSTEM_PROMPT).toContain(
+      '仅基于本步事实与 `basedOn` 直接引用的前置单据',
+    );
+    expect(EVIDENCE_SYSTEM_PROMPT).toContain('`workObjectRef` 只填具体凭证');
+    expect(EVIDENCE_SYSTEM_PROMPT).toContain(
+      '不为映射或 `role.evidence` 单列步骤',
+    );
+    expect(EVIDENCE_SYSTEM_PROMPT).toContain('作为哪份凭据、对应哪笔请求');
+    expect(EVIDENCE_SYSTEM_PROMPT).toContain('简短动词');
+    expect(EVIDENCE_SYSTEM_PROMPT).toContain('`expectedStatus >= 400`');
+    expect(EVIDENCE_SYSTEM_PROMPT).toContain('不得写成活动已完成');
     expect(WORKFLOW_PROMPT).toContain('同一份修改');
   });
 

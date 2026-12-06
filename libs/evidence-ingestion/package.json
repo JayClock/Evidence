@@ -25,7 +25,6 @@
     ]
   },
   "dependencies": {
-    "@evidence-poc/evidence-cel": "workspace:*",
     "@evidence-poc/evidence-schema": "workspace:*",
     "tslib": "^2.3.0"
   }

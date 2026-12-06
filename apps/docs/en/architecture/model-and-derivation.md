@@ -28,8 +28,8 @@ This module sits in `layer:domain` (`platform:universal`), implementing the in-m
   <div class="ev-diagram-caption">Dynamic Flow · Whether triggered from the UI or Pi/external MCP clients, model edits pass through guarded operators and atomic host transactions before replaying into the renderer's undo stack</div>
 </div>
 
-1. **Progressive Draft Assembly (`evidence-ingestion`)**
-   - `textExtractor`, `blueprintParser`, `contractReader`, and `compileDraft` turn business prose and contract fragments into reviewed model drafts with provenance metadata.
+1. **Modeling source parsing (`evidence-ingestion`)**
+   - MCP uses `parse_service_blueprint` to parse service blueprints and `annotate_contract_clauses` to annotate contract clauses. The modeling agent uses the source material and confirmed facts to update the model through guarded operators.
 2. **DomainGraph & Guarded Mutators (`evidence-model-core`)**
    - `createDomainGraph` indexes entities, `FulfillmentPair`s, and relationships; mutators inside `mutations/` run against Immer drafts with business guards (rejecting self-references, dangling derivation target removals, or invalid `plays_role` directions).
 3. **Dual-Channel Operators & `ModelSession`**

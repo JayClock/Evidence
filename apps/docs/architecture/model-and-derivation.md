@@ -28,8 +28,8 @@ import { withBase } from 'vitepress'
   <div class="ev-diagram-caption">动态流 · 无论来自桌面 UI 还是内置 Pi / 外部 MCP 工具，所有模型变更都经类型化算子与宿主原子事务进入同一撤销栈</div>
 </div>
 
-1. **渐进式草稿组装（`evidence-ingestion`）**
-   - 通过 `textExtractor`、`blueprintParser`、`contractReader` 与 `compileDraft` 将业务原文、蓝图或合同条目转化为带溯源信息的模型草稿。
+1. **建模资料解析（`evidence-ingestion`）**
+   - MCP 通过 `parse_service_blueprint` 解析服务蓝图，通过 `annotate_contract_clauses` 标注合同条款。建模 Agent 根据这些资料与用户确认的事实，调用受控算子写入模型。
 2. **DomainGraph 与 Guarded Mutators（`evidence-model-core`）**
    - `createDomainGraph` 构建实体索引、履约对（`FulfillmentPair`）与关系拓扑；`mutations/` 内的函数在 Immer 草稿上执行原地变更并校验业务守卫（例如禁止自引用关系、禁止删除仍被派生规则引用的目标属性、`plays_role` 方向检验）。
 3. **双通道算子与 `ModelSession`**

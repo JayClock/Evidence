@@ -2,10 +2,10 @@
   "schemaVersion": 2,
   "project": "evidence-framework",
   "sourceDigests": {
-    "i18n.zh-CN.json": "06fe6f5f3be5d27587a4eeafb89e21749506461202cfd17d0f854940ba70f21e",
+    "i18n.zh-CN.json": "5f037cc39fcbc546044aaff9c135ee4b54d1c6f32c95eb657d0e9bb8f84e9779",
     "likec4.config.json": "0681020a050bac415063f2dadd0b8eff59ab6e12acc922a53dc534c2fe8777f9",
     "model-context.c4": "95df581b103df28e2abc8c353c20b4ac49749d84224274b5d26f5174707c3fcd",
-    "model-core-libs.c4": "d856a403a9c9d0932f0ed5d43f6922c4aca1d3b028ce57fd95e00c348623c1bd",
+    "model-core-libs.c4": "8ce8cdf831237030edbad6786ba264911a404ec1e84a89afb9de48bc58250e78",
     "model-desktop-libs.c4": "5abf90f14a9a365fa646772b026d175a49feedfc9bb140993ccd504fd80e8eb0",
     "specification.c4": "85df2984dfa789b4aefd763aa85230e6c2998afc9efe5751bbaf66cd2f58208e",
     "views.c4": "e3d9f351da1f57600b49dd85add8da346131cd01d2976e1b9890de3aa4f5bdf9"
@@ -44,7 +44,6 @@
     "Consumes preload window.evidenceAPI types",
     "Consumes projected routes, hypermedia, and OpenAPI",
     "Delegates MCP bridge, sensors, and saved delivery",
-    "Derives time & calculation expressions",
     "Discovers workspace & loads .evidence/model/",
     "Discovers workspaces and writes derived files",
     "Edits models, plays stories, reviews AI patch turns",
@@ -58,6 +57,7 @@
     "Exports OpenAPI 3.1 contracts and runs HTTP acceptance",
     "Exports opt-in turn and MCP spans",
     "Exports opt-in turn/MCP telemetry and imports traces",
+    "Generates evidence identifiers for model mutations",
     "Grades post-turn model & stage gates",
     "Highlights turn-affected nodes on canvas",
     "Hosts Pi agent and bridges ACP / external MCP clients",
@@ -86,13 +86,11 @@
     "Mounts story playback & What-If drawer",
     "Owns ModelSession undo/redo & dispatch",
     "Prepares JSON patches and queries DomainGraph",
-    "Produces validated FM v10 draft ASTs",
     "Projects DomainGraph and story traces into lanes",
     "Projects step navigation metadata",
     "Projects story narrations and queries model",
     "Pushes committed PatchTransaction over IPC",
     "Queues debounced atomic write to disk",
-    "Re-exports progressive ingestion draft compiler",
     "Reads .evidence/model and writes release/ & acceptance/ outputs",
     "Reads FM AST, rule bindings, and value types",
     "Reads acceptance suites and config defaults",
@@ -149,6 +147,7 @@
     "Triggers background native sensors on saved digest",
     "Uses agent IPC types",
     "Uses canvas IPC types",
+    "Uses ingestion draft schemas for parsed blueprints",
     "Uses inspector IPC ports",
     "Uses workspace creation IPC ports",
     "Validates ASTs, patches, and semantics",
@@ -167,8 +166,8 @@
     "agent-mcp-zh.svg": "2bc748ac272e30e46bc8a335ed3166fa9eac1faf26f3673e61e31b74f04bbf52",
     "containers-en.svg": "39f2755966005c988d66bfc6814234d69ff742a389d74b5194dfbb94bb00a7a5",
     "containers-zh.svg": "13280e3f741f8d03812430eb9f0a4ae5b4d1a6adab24a1585bd1eb76c8ff2e50",
-    "core-pipeline-en.svg": "894404228fadb55ca674f34455ac963894511ef8da8d333c8b7d59f6b17aa7e2",
-    "core-pipeline-zh.svg": "ac211ae0d3c8673e56dbba668ef74bfecb7bc21e8868f5e3d8debc9e723cfe96",
+    "core-pipeline-en.svg": "4ef6d9e2219edb70588c47cfdc59fabdc4637efcae2ebbfc469380e5dd3adf2f",
+    "core-pipeline-zh.svg": "bbce04dc41200ab15026476d620a2c792ceddd7d1a33c1ef12b63e22b21234a3",
     "desktop-workbench-en.svg": "051e31d8a033173e0a28dee6ae8db72588588dfd5ef24f4813d7db09ac3d715e",
     "desktop-workbench-zh.svg": "32569deb0d452f73b3be5ee744c8695ee68720c191e70cd0028c23d7e7cc9b02",
     "flow-desktop-mcp-write-en.svg": "7fead98b83e0b2906cecccc26b89e421d099c5f83d8b01e5ee4e93aa02ccbc02",
@@ -1590,15 +1589,9 @@
     },
     {
       "source": "evidence.libs.evidence-ingestion",
-      "target": "evidence.libs.evidence-cel",
-      "kind": "inproc",
-      "title": "Derives time & calculation expressions"
-    },
-    {
-      "source": "evidence.libs.evidence-ingestion",
       "target": "evidence.libs.evidence-schema",
       "kind": "inproc",
-      "title": "Produces validated FM v10 draft ASTs"
+      "title": "Uses ingestion draft schemas for parsed blueprints"
     },
     {
       "source": "evidence.libs.evidence-mcp",
@@ -1610,7 +1603,7 @@
       "source": "evidence.libs.evidence-mcp",
       "target": "evidence.libs.evidence-ingestion",
       "kind": "inproc",
-      "title": "Compiles ingestion drafts via MCP tools"
+      "title": "Parses service blueprints and annotates contract clauses"
     },
     {
       "source": "evidence.libs.evidence-mcp",
@@ -1646,7 +1639,7 @@
       "source": "evidence.libs.evidence-model-core",
       "target": "evidence.libs.evidence-ingestion",
       "kind": "inproc",
-      "title": "Re-exports progressive ingestion draft compiler"
+      "title": "Generates evidence identifiers for model mutations"
     },
     {
       "source": "evidence.libs.evidence-model-core",
