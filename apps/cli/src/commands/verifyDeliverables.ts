@@ -34,9 +34,16 @@ export function verifyDeliverables(
     }
   };
   walk(out);
+  const ignored = (name: string) =>
+    skipBruno &&
+    (name === 'bruno.json' ||
+      name.endsWith('.bru') ||
+      name === 'PLAN.md' ||
+      name.startsWith('plan/'));
   const missingFiles: string[] = [],
     staleFiles: string[] = [];
   for (const [name, content] of Object.entries(expected)) {
+    if (ignored(name)) continue;
     if (!existing.has(name)) missingFiles.push(name);
     else if (
       nonRegularFiles.has(name) ||
@@ -45,11 +52,7 @@ export function verifyDeliverables(
       staleFiles.push(name);
   }
   const extraFiles = [...existing]
-    .filter(
-      (name) =>
-        !Object.hasOwn(expected, name) &&
-        !(skipBruno && (name === 'bruno.json' || name.endsWith('.bru'))),
-    )
+    .filter((name) => !Object.hasOwn(expected, name) && !ignored(name))
     .sort();
   return {
     synchronized:

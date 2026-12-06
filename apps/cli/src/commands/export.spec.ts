@@ -61,10 +61,12 @@ it('exports validated contracts and native acceptance together, deterministicall
     '10-happy-path',
     '20-authored-neg',
     '30-derived-neg',
+    'PLAN.md',
     'bruno.json',
     'collection.bru',
     'environments',
     'evidence-acceptance.json',
+    'plan',
   ]);
   const before = readFileSync(path.join(paths.release, 'openapi.json'), 'utf8');
   expect(JSON.parse(before)).toMatchObject({
@@ -92,10 +94,12 @@ it('selects individual artifacts without stale mixed generations', async () => {
     '10-happy-path',
     '20-authored-neg',
     '30-derived-neg',
+    'PLAN.md',
     'bruno.json',
     'collection.bru',
     'environments',
     'evidence-acceptance.json',
+    'plan',
   ]);
 });
 
@@ -186,6 +190,28 @@ it('verifies exact artifacts without writes and diagnoses missing, changed and o
   rmSync(file);
   symlinkSync(path.join(root, 'missing'), file);
   expect(await dispatch([...args, '--verify'], ctx)).toBe(1);
+});
+
+it('requires regenerating legacy Bruno exports without a plan', async () => {
+  const messages: string[] = [];
+  const ctx = {
+    ...context(),
+    stderr: (message: string) => messages.push(message),
+  };
+  expect(await dispatch(['export'], ctx)).toBe(0);
+  rmSync(path.join(paths.acceptance, 'PLAN.md'));
+  rmSync(path.join(paths.acceptance, 'plan'), { recursive: true });
+  expect(await dispatch(['export', '--verify'], ctx)).toBe(1);
+  expect(messages.at(-1)).toContain('MISSING: .evidence/acceptance/PLAN.md');
+  expect(messages.at(-1)).toContain(
+    'MISSING: .evidence/acceptance/plan/index.json',
+  );
+  expect(messages.at(-1)).toContain(
+    'MISSING: .evidence/acceptance/plan/triage.json',
+  );
+  expect(await dispatch(['export', '--verify', '--no-bruno'], ctx)).toBe(0);
+  expect(await dispatch(['export'], ctx)).toBe(0);
+  expect(await dispatch(['export', '--verify'], ctx)).toBe(0);
 });
 
 it('syncs and verifies context API drafts without replacing the directory as a tree', async () => {
@@ -410,9 +436,11 @@ it('discovers, overrides, verifies and removes deployment views with each releas
 it('uses configured deliverables, preserves disabled files and accepts explicit overrides', async () => {
   expect(await dispatch(['export'], context())).toBe(0);
   const bruno = path.join(paths.acceptance, 'collection.bru');
+  const guide = path.join(paths.acceptance, 'PLAN.md');
+  const plan = path.join(paths.acceptance, 'plan/index.json');
   const workflow = path.join(paths.workflows, 'evidence-contract-gate.yml');
   const previous = readFileSync(workflow, 'utf8');
-  writeFileSync(bruno, 'owner edit');
+  for (const file of [bruno, guide, plan]) writeFileSync(file, 'owner edit');
   await writeWorkspaceConfig(root, {
     version: 1,
     delivery: {
@@ -424,7 +452,8 @@ it('uses configured deliverables, preserves disabled files and accepts explicit 
   });
   expect(await dispatch(['export'], context())).toBe(0);
   expect(await dispatch(['export', '--verify'], context())).toBe(0);
-  expect(readFileSync(bruno, 'utf8')).toBe('owner edit');
+  for (const file of [bruno, guide, plan])
+    expect(readFileSync(file, 'utf8')).toBe('owner edit');
   expect(readFileSync(workflow, 'utf8')).toBe(previous);
   expect(
     await dispatch(['export', '--verify', '--hypermedia', 'hal'], context()),
