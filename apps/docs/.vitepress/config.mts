@@ -123,6 +123,10 @@ export default defineConfig({
                 link: '/how-to/observability',
               },
               { text: '常见问题与排错', link: '/how-to/troubleshooting' },
+              {
+                text: '贡献者与扩展开发',
+                link: '/how-to/contributing-and-extending',
+              },
             ],
           },
           {
@@ -140,6 +144,10 @@ export default defineConfig({
               },
               { text: 'MCP 工具清单与边界', link: '/reference/mcp-tools' },
               { text: '校验错误码与阶段门禁', link: '/reference/diagnostics' },
+              {
+                text: '稳定性策略与 Schema 演进',
+                link: '/reference/stability-and-versioning',
+              },
             ],
           },
           {
@@ -273,6 +281,10 @@ export default defineConfig({
                 text: 'Troubleshooting & FAQ',
                 link: '/en/how-to/troubleshooting',
               },
+              {
+                text: 'Contributing & Extending',
+                link: '/en/how-to/contributing-and-extending',
+              },
             ],
           },
           {
@@ -295,6 +307,10 @@ export default defineConfig({
               {
                 text: 'Validation Codes & Stage Gates',
                 link: '/en/reference/diagnostics',
+              },
+              {
+                text: 'Stability & Schema Versioning',
+                link: '/en/reference/stability-and-versioning',
               },
             ],
           },
