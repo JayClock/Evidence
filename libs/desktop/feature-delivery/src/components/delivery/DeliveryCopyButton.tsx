@@ -5,10 +5,12 @@ export function DeliveryCopyButton({
   label,
   success,
   getText,
+  size,
 }: {
   label: string;
   success: string;
   getText: (() => string) | undefined;
+  size?: 'xs';
 }) {
   const [notice, setNotice] = useState('');
   useEffect(() => {
@@ -33,7 +35,12 @@ export function DeliveryCopyButton({
 
   return (
     <span className="relative inline-flex">
-      <Button type="button" disabled={!getText} onClick={() => void copy()}>
+      <Button
+        type="button"
+        size={size}
+        disabled={!getText}
+        onClick={() => void copy()}
+      >
         {label}
       </Button>
       <span

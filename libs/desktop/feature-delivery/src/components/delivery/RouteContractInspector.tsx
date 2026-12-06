@@ -19,6 +19,7 @@ import type {
   FlowReviewNode,
   FlowReviewTree,
 } from '../../model/buildFlowReviewTree';
+import { RouteNegativeChecks } from './RouteNegativeChecks';
 
 function purposeOf(node: FlowReviewNode, domain: boolean) {
   const { route, flowLane } = node;
@@ -161,6 +162,8 @@ export function RouteContractInspector({
   onFocusEntity,
   onSelect,
   onSelectStory,
+  selectedNegativeId,
+  onSelectNegative,
 }: {
   node: FlowReviewNode;
   step: DeliveryStoryStepBinding | undefined;
@@ -169,6 +172,8 @@ export function RouteContractInspector({
   onFocusEntity?: ((ref: string) => void) | undefined;
   onSelect: (id: string) => void;
   onSelectStory: (storyId: string, role: FlowSegmentRole) => void;
+  selectedNegativeId?: string | undefined;
+  onSelectNegative: (id: string) => void;
 }) {
   const { route, nextEdges } = node;
   const resource = tree.domainNodeByRouteId.get(route.id);
@@ -399,6 +404,17 @@ export function RouteContractInspector({
           onSelect={onSelect}
         />
       </section>
+      {route.method === 'POST' ? (
+        <section className="flex flex-col gap-2">
+          <h3 className="text-sm font-semibold">接口异常校验</h3>
+          <RouteNegativeChecks
+            cases={node.negativeCases}
+            selectedId={selectedNegativeId}
+            onSelect={onSelectNegative}
+            stale={stale}
+          />
+        </section>
+      ) : null}
       {node.attachedReads.length ? (
         <details>
           <summary className="cursor-pointer font-semibold">

@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { Badge, Card } from '@evidence-poc/desktop-ui-kit';
+import { routeNegativeCasesOf } from '@evidence-poc/desktop-feature-delivery';
 import { whatIfRulesForStep } from '@evidence-poc/evidence-model-core';
 import { entityKindLabel, type EntityAST } from '@evidence-poc/evidence-schema';
 import type { RightInspectorProps } from '../RightInspector';
@@ -48,6 +49,24 @@ export function EntityInspectorPane({
       }),
     [entity.id, flowStepRoute, preview],
   );
+  const negativeChecks = useMemo(() => {
+    if (!preview) return [];
+    const stories = new Map(
+      preview.storyFlows.map((flow) => [flow.storyId, flow]),
+    );
+    return preview.candidateRoutes
+      .filter(
+        (route) => route.entityRef === entity.id && route.method === 'POST',
+      )
+      .map((route) => ({
+        route,
+        cases: routeNegativeCasesOf(
+          route,
+          stories,
+          preview.preview.negativeDefenses[route.id] ?? [],
+        ),
+      }));
+  }, [entity.id, preview]);
 
   const context =
     entity.category !== 'context' && entity.contextRef
@@ -97,6 +116,7 @@ export function EntityInspectorPane({
       {preview && apiView && (
         <EntityRoutesSection
           view={apiView}
+          negativeChecks={negativeChecks}
           hypermediaFormat={preview.hypermediaFormat}
           routesStale={delivery?.stale}
           onOpenDelivery={onOpenDelivery}

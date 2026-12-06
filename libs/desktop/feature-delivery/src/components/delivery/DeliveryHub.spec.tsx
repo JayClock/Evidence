@@ -18,6 +18,7 @@ import {
   liveDeliveryPreview,
   reviewRoute,
   candidateRoute,
+  forbiddenRoleDefense,
 } from '@evidence-poc/desktop-testing/liveDelivery';
 import { DeliveryHub } from './DeliveryHub';
 
@@ -74,6 +75,49 @@ const controller = (
   analysis,
   updateSelection: vi.fn(),
   ...overrides,
+});
+
+it('opens the route review from the candidate list and copies the ready contract command', async () => {
+  const writeText = vi.fn(async () => undefined);
+  vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+  const command = 'evidence fuzz --target http://localhost:3000';
+  show(
+    controller({
+      analysis: {
+        ...analysis,
+        preview: {
+          ...analysis.preview,
+          negativeDefenses: { ship: [forbiddenRoleDefense] },
+          fuzzReadiness: {
+            ready: true,
+            errorSchemaDeclared: true,
+            badRequestDeclared: true,
+            recommendedCommand: command,
+          },
+        },
+      },
+    }),
+  );
+  const status = within(
+    screen.getByRole('group', { name: '接口异常校验状态' }),
+  );
+  expect(status.getByText('自动派生校验 · 1')).toBeVisible();
+  expect(status.getByText('模糊测试就绪')).toBeVisible();
+  fireEvent.click(status.getByRole('button', { name: '复制模糊测试命令' }));
+  await waitFor(() => expect(writeText).toHaveBeenCalledWith(command));
+
+  fireEvent.click(screen.getByRole('button', { name: '审核接口' }));
+  expect(
+    screen.getByRole('tab', { name: '按接口浏览', selected: true }),
+  ).toBeVisible();
+  fireEvent.mouseDown(screen.getByRole('tab', { name: '自动派生校验 (1)' }), {
+    button: 0,
+  });
+  expect(
+    screen.getByRole('region', { name: '自动派生校验清单' }),
+  ).toHaveTextContent(forbiddenRoleDefense.title);
+  fireEvent.click(screen.getByRole('button', { name: '返回候选清单' }));
+  expect(screen.getByRole('table', { name: 'API 候选清单' })).toBeVisible();
 });
 const show = (
   hub = controller(),

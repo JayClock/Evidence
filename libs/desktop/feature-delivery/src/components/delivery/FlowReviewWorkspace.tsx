@@ -8,6 +8,10 @@ import {
   FlowDot,
   FLOW_KIND_SHORT_LABELS,
   FLOW_KIND_TO_ROLE,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
   ToggleGroup,
   ToggleGroupItem,
 } from '@evidence-poc/desktop-ui-kit';
@@ -23,6 +27,91 @@ import {
 import { FlowSpineTree } from './FlowSpineTree';
 import { RouteContractInspector } from './RouteContractInspector';
 import { RouteEvidencePane } from './RouteEvidencePane';
+import { RouteNegativeChecks } from './RouteNegativeChecks';
+
+const reviewColumns =
+  'grid min-h-0 flex-1 content-start gap-px overflow-y-auto bg-border lg:grid-cols-[minmax(0,min(27%,20.75rem))_minmax(0,1fr)_minmax(0,min(28%,21.25rem))] lg:grid-rows-[minmax(0,1fr)] lg:content-stretch';
+
+function DerivedDefenseReview({
+  tree,
+  routeId,
+  stale,
+  comparable,
+}: {
+  tree: FlowReviewTree;
+  routeId: string | undefined;
+  stale: boolean;
+  comparable: boolean;
+}) {
+  const routes = [...tree.byRouteId.values()].filter(
+    ({ derivedDefenses }) => derivedDefenses.length > 0,
+  );
+  const [selection, setSelection] = useState({
+    routeId,
+    caseId: undefined as string | undefined,
+  });
+  const node =
+    routes.find(({ route }) => route.id === selection.routeId) ?? routes[0];
+  if (!node)
+    return (
+      <p className="bg-surface p-5 text-xs text-muted-foreground">
+        当前预览没有可用的自动派生校验。
+      </p>
+    );
+  const cases = node.negativeCases.filter(({ origin }) => origin === 'derived');
+  const active = cases.find(({ id }) => id === selection.caseId) ?? cases[0];
+  return (
+    <div className={reviewColumns}>
+      <nav
+        aria-label="含自动派生校验的接口"
+        className="flex min-w-0 flex-col gap-1.5 bg-surface p-3 text-xs lg:overflow-y-auto"
+      >
+        {routes.map(({ route, derivedDefenses }) => (
+          <Button
+            key={route.id}
+            type="button"
+            size="xs"
+            variant="outline"
+            aria-current={node.route.id === route.id ? 'true' : undefined}
+            className="h-auto min-h-6 flex-col items-start whitespace-normal wrap-anywhere aria-current:border-primary aria-current:bg-accent"
+            onClick={() =>
+              setSelection({ routeId: route.id, caseId: undefined })
+            }
+          >
+            <span>
+              {route.summary} · {derivedDefenses.length}
+            </span>
+            <code>
+              {route.method} {route.path}
+            </code>
+          </Button>
+        ))}
+      </nav>
+      <section
+        aria-label="自动派生校验清单"
+        className="flex min-w-0 flex-col gap-3 bg-surface p-4 text-xs wrap-anywhere lg:overflow-y-auto"
+      >
+        <h2 className="text-sm font-semibold">{node.route.summary}</h2>
+        <RouteNegativeChecks
+          cases={cases}
+          selectedId={active?.id}
+          onSelect={(caseId) =>
+            setSelection({ routeId: node.route.id, caseId })
+          }
+          stale={stale}
+        />
+      </section>
+      <RouteEvidencePane
+        node={node}
+        activeStoryId={null}
+        activeStepId={null}
+        negativeCase={active}
+        stale={stale}
+        comparable={comparable}
+      />
+    </div>
+  );
+}
 
 function revealsAttachedReads(tree: FlowReviewTree, id: string) {
   const resource = tree.domainNodeByRouteId.get(id);
@@ -40,6 +129,8 @@ export function FlowReviewWorkspace({
   selectedStepRef,
   focusSelectedRoute = false,
   onSelectRoute,
+  onReturnToCandidates,
+  initialNegativeId,
   stale,
   onFocusEntity,
 }: {
@@ -50,10 +141,15 @@ export function FlowReviewWorkspace({
   selectedStepRef: string | undefined;
   focusSelectedRoute?: boolean | undefined;
   onSelectRoute: (id: string | null, stepRef?: string, focus?: boolean) => void;
+  onReturnToCandidates: () => void;
+  initialNegativeId?: string | undefined;
   stale: boolean;
   onFocusEntity?: ((ref: string) => void) | undefined;
 }) {
   const [filter, setFilter] = useState<FlowFilter>('all');
+  const [mode, setMode] = useState('routes');
+  const [selectedNegativeId, setSelectedNegativeId] =
+    useState(initialNegativeId);
   const tree = useMemo(() => buildFlowReviewTree(analysis), [analysis]);
   const [showReads, setShowReads] = useState(
     () =>
@@ -77,15 +173,22 @@ export function FlowReviewWorkspace({
       ? selectedRouteId
       : result.firstId;
   const selected = selectedId ? tree.byRouteId.get(selectedId) : undefined;
+  const negativeCase = selected?.negativeCases.find(
+    ({ id }) => id === selectedNegativeId,
+  );
   const selectStep = (step: DeliveryStoryStepBinding) => {
+    setSelectedNegativeId(undefined);
     onSelectRoute(step.routeId, step.ref);
   };
   const selectStory = (id: string | null, step?: DeliveryStoryStepBinding) => {
+    setMode('routes');
+    setSelectedNegativeId(undefined);
     setFilter('all');
     onSelectStory(id);
     onSelectRoute(step?.routeId ?? null, step?.ref);
   };
   const select = (id: string, focus = false) => {
+    setSelectedNegativeId(undefined);
     if (result.story && !result.story.steps.some((s) => s.routeId === id))
       onSelectStory(null);
     if (!result.matches.has(id)) setFilter('all');
@@ -94,25 +197,25 @@ export function FlowReviewWorkspace({
   };
   const { limitations } = analysis.preview;
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <Tabs
+      value={mode}
+      onValueChange={setMode}
+      className="flex min-h-0 flex-1 flex-col"
+    >
       <div className="flex max-h-[20%] shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1.5 overflow-y-auto border-b border-border bg-surface px-4 py-2">
         <div
           role="group"
           aria-label="审核业务流"
           className="flex min-w-0 flex-wrap items-center gap-1.5"
         >
-          <Button
-            size="xs"
-            aria-pressed={!result.story}
-            variant={result.story ? 'outline' : 'default'}
-            onClick={() => selectStory(null)}
-          >
+          <Button size="xs" variant="outline" onClick={onReturnToCandidates}>
             返回候选清单
           </Button>
           {tree.storyFlows.map((flow) => {
             const parent =
               flow.forkedFrom && tree.byStoryId.get(flow.forkedFrom.storyId);
-            const active = flow.storyId === result.story?.storyId;
+            const active =
+              mode === 'routes' && flow.storyId === result.story?.storyId;
             return (
               <Button
                 key={flow.storyId}
@@ -136,99 +239,131 @@ export function FlowReviewWorkspace({
             );
           })}
         </div>
-        <ToggleGroup
-          type="single"
-          aria-label={result.story ? '筛选故事步骤' : '筛选接口'}
-          value={filter}
-          onValueChange={(value) => {
-            if (value) setFilter(value as FlowFilter);
-          }}
-          className="flex-wrap"
+        <TabsList
+          aria-label="接口评审视角"
+          className="max-w-full overflow-x-auto"
         >
-          {(Object.keys(flowFilters) as FlowFilter[])
-            .filter(
-              (key) =>
-                !result.story || (key !== 'domain' && key !== 'contract'),
-            )
-            .map((key) => (
-              <ToggleGroupItem key={key} value={key}>
-                {flowFilters[key]}
-              </ToggleGroupItem>
-            ))}
-        </ToggleGroup>
+          <TabsTrigger
+            className="shrink-0 data-[state=active]:underline"
+            value="routes"
+          >
+            按接口浏览
+          </TabsTrigger>
+          <TabsTrigger
+            className="shrink-0 data-[state=active]:underline"
+            value="derived"
+          >
+            自动派生校验 ({tree.negativeStats.derived})
+          </TabsTrigger>
+        </TabsList>
       </div>
-      {limitations.length ? (
-        <details className="max-h-[30%] shrink-0 overflow-auto border-b border-border bg-warning-subtle px-4 py-1.5 text-xs text-warning">
-          <summary className="cursor-pointer font-semibold">
-            尚未闭环的能力（{limitations.length}）
-          </summary>
-          <ul className="mt-1 list-disc ps-4">
-            {limitations.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        </details>
-      ) : null}
-      <div className="grid min-h-0 flex-1 content-start gap-px overflow-y-auto bg-border lg:grid-cols-[minmax(0,min(27%,20.75rem))_minmax(0,1fr)_minmax(0,min(28%,21.25rem))] lg:grid-rows-[minmax(0,1fr)] lg:content-stretch">
-        <FlowSpineTree
+      <TabsContent value="routes" className="flex min-h-0 flex-1 flex-col">
+        <div className="flex shrink-0 items-center border-b border-border bg-surface px-4 py-1">
+          <ToggleGroup
+            type="single"
+            aria-label={result.story ? '筛选故事步骤' : '筛选接口'}
+            value={filter}
+            onValueChange={(value) => {
+              if (value) setFilter(value as FlowFilter);
+            }}
+            className="flex-wrap"
+          >
+            {(Object.keys(flowFilters) as FlowFilter[])
+              .filter(
+                (key) =>
+                  !result.story || (key !== 'domain' && key !== 'contract'),
+              )
+              .map((key) => (
+                <ToggleGroupItem key={key} value={key}>
+                  {flowFilters[key]}
+                </ToggleGroupItem>
+              ))}
+          </ToggleGroup>
+        </div>
+        {limitations.length ? (
+          <details className="max-h-[30%] shrink-0 overflow-auto border-b border-border bg-warning-subtle px-4 py-1.5 text-xs text-warning">
+            <summary className="cursor-pointer font-semibold">
+              尚未闭环的能力（{limitations.length}）
+            </summary>
+            <ul className="mt-1 list-disc ps-4">
+              {limitations.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
+        <div className={reviewColumns}>
+          <FlowSpineTree
+            tree={tree}
+            filter={filter}
+            result={result}
+            selectedId={selectedId}
+            focusSelectedRoute={
+              focusSelectedRoute && selectedRouteId === selectedId
+            }
+            selectedStep={selectedStep}
+            onSelectStep={selectStep}
+            showReads={showReads}
+            showAttachedReads={
+              showReads ||
+              filter === 'branches' ||
+              filter === 'changes' ||
+              filter === 'blocks'
+            }
+            onSelect={select}
+            onShowReads={setShowReads}
+          />
+          {selected ? (
+            <>
+              <RouteContractInspector
+                key={selected.route.id}
+                node={selected}
+                tree={tree}
+                stale={stale}
+                step={selectedStep}
+                onSelect={(id) => select(id, true)}
+                onSelectStory={(id, role) =>
+                  selectStory(
+                    id,
+                    tree.byStoryId
+                      .get(id)
+                      ?.steps.find(
+                        (s) => s.routeId === selectedId && s.role === role,
+                      ),
+                  )
+                }
+                onFocusEntity={onFocusEntity}
+                selectedNegativeId={negativeCase?.id}
+                onSelectNegative={setSelectedNegativeId}
+              />
+              <RouteEvidencePane
+                node={selected}
+                activeStoryId={result.story?.storyId ?? null}
+                activeStepId={selectedStep?.ref ?? null}
+                stale={stale}
+                comparable={analysis.diff !== null}
+                negativeCase={negativeCase}
+              />
+            </>
+          ) : (
+            <div className="bg-surface p-5 text-xs text-muted-foreground lg:col-span-2">
+              {selectedStep
+                ? (selectedStep.bindingError ?? '该步骤尚未绑定路由。')
+                : tree.byRouteId.size
+                  ? '选择其他筛选条件以审核接口。'
+                  : '模型生成接口后可在此审核契约。'}
+            </div>
+          )}
+        </div>
+      </TabsContent>
+      <TabsContent value="derived" className="flex min-h-0 flex-1 flex-col">
+        <DerivedDefenseReview
           tree={tree}
-          filter={filter}
-          result={result}
-          selectedId={selectedId}
-          focusSelectedRoute={
-            focusSelectedRoute && selectedRouteId === selectedId
-          }
-          selectedStep={selectedStep}
-          onSelectStep={selectStep}
-          showReads={showReads}
-          showAttachedReads={
-            showReads ||
-            filter === 'branches' ||
-            filter === 'changes' ||
-            filter === 'blocks'
-          }
-          onSelect={select}
-          onShowReads={setShowReads}
+          routeId={selectedId}
+          stale={stale}
+          comparable={analysis.diff !== null}
         />
-        {selected ? (
-          <>
-            <RouteContractInspector
-              key={selected.route.id}
-              node={selected}
-              tree={tree}
-              stale={stale}
-              step={selectedStep}
-              onSelect={(id) => select(id, true)}
-              onSelectStory={(id, role) =>
-                selectStory(
-                  id,
-                  tree.byStoryId
-                    .get(id)
-                    ?.steps.find(
-                      (s) => s.routeId === selectedId && s.role === role,
-                    ),
-                )
-              }
-              onFocusEntity={onFocusEntity}
-            />
-            <RouteEvidencePane
-              node={selected}
-              activeStoryId={result.story?.storyId ?? null}
-              activeStepId={selectedStep?.ref ?? null}
-              stale={stale}
-              comparable={analysis.diff !== null}
-            />
-          </>
-        ) : (
-          <div className="bg-surface p-5 text-xs text-muted-foreground lg:col-span-2">
-            {selectedStep
-              ? (selectedStep.bindingError ?? '该步骤尚未绑定路由。')
-              : tree.byRouteId.size
-                ? '选择其他筛选条件以审核接口。'
-                : '模型生成接口后可在此审核契约。'}
-          </div>
-        )}
-      </div>
-    </div>
+      </TabsContent>
+    </Tabs>
   );
 }

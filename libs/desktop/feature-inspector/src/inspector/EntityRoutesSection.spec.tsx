@@ -1,5 +1,6 @@
 import {
   candidateRoute,
+  forbiddenRoleDefense,
   reviewRoute,
 } from '@evidence-poc/desktop-testing/liveDelivery';
 import { fireEvent, render, screen, within } from '@testing-library/react';
@@ -101,9 +102,38 @@ const flowChain = {
 } satisfies EntityApiView;
 
 describe('EntityRoutesSection', () => {
+  it('discloses route checks and their read-only evidence', () => {
+    render(
+      <EntityRoutesSection
+        view={flowChain}
+        hypermediaFormat="hal"
+        negativeChecks={[
+          {
+            route: request,
+            cases: [{ ...forbiddenRoleDefense, origin: 'derived' }],
+          },
+        ]}
+      />,
+    );
+    const summary = screen.getByText('接口异常校验（业务反例 0 · 自动派生 1）');
+    expect(summary.parentElement).not.toHaveAttribute('open');
+    fireEvent.click(summary);
+    expect(summary.parentElement).toHaveAttribute('open');
+    expect(screen.getByText('403 · 权限拒绝')).toBeVisible();
+    fireEvent.click(
+      screen.getByText(forbiddenRoleDefense.title, {
+        selector: 'summary span span',
+      }),
+    );
+    expect(screen.getByLabelText('预期 ErrorResponse')).toHaveTextContent(
+      'role.forbidden',
+    );
+  });
+
   it('renders nothing when the entity has no endpoints', () => {
     const { container } = render(
       <EntityRoutesSection
+        negativeChecks={[]}
         view={{ kind: 'none' }}
         hypermediaFormat="hal"
         routesStale
@@ -115,6 +145,7 @@ describe('EntityRoutesSection', () => {
   it('shows the static endpoints in one table, with queries first', () => {
     render(
       <EntityRoutesSection
+        negativeChecks={[]}
         view={{
           kind: 'static',
           primary: request,
@@ -142,6 +173,7 @@ describe('EntityRoutesSection', () => {
     const onOpenDelivery = vi.fn();
     render(
       <EntityRoutesSection
+        negativeChecks={[]}
         view={flowChain}
         hypermediaFormat="hal-forms"
         routesStale
@@ -209,6 +241,7 @@ describe('EntityRoutesSection', () => {
   it('labels a breach rule as a transition to breached, not completed', () => {
     render(
       <EntityRoutesSection
+        negativeChecks={[]}
         view={{
           ...flowChain,
           write: {
@@ -237,7 +270,11 @@ describe('EntityRoutesSection', () => {
 
   it('switches the same stages to the actual request and response JSON', () => {
     render(
-      <EntityRoutesSection view={flowChain} hypermediaFormat="hal-forms" />,
+      <EntityRoutesSection
+        negativeChecks={[]}
+        view={flowChain}
+        hypermediaFormat="hal-forms"
+      />,
     );
     fireEvent.click(screen.getByRole('radio', { name: 'JSON' }));
     expect(screen.getByRole('radio', { name: 'JSON' })).toBeChecked();
@@ -266,6 +303,7 @@ describe('EntityRoutesSection', () => {
     if (!read) throw new Error('Expected a result endpoint');
     render(
       <EntityRoutesSection
+        negativeChecks={[]}
         view={{
           ...flowChain,
           postReads: [
@@ -296,6 +334,7 @@ describe('EntityRoutesSection', () => {
   it('shows unprojected model fields and reveals a diagnostic selection from JSON', () => {
     const props = {
       view: flowChain,
+      negativeChecks: [],
       hypermediaFormat: 'hal' as const,
       entityAttributes: [
         internalNote,
@@ -336,6 +375,7 @@ describe('EntityRoutesSection', () => {
   it('renders HAL links and explains missing primary samples', () => {
     render(
       <EntityRoutesSection
+        negativeChecks={[]}
         view={{
           ...flowChain,
           write: {

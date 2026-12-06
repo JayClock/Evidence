@@ -1,6 +1,10 @@
 import { useId, useState } from 'react';
 import type { DeliveryCandidateRoute } from '@evidence-poc/desktop-contracts/delivery';
 import {
+  RouteNegativeChecks,
+  type RouteNegativeCase,
+} from '@evidence-poc/desktop-feature-delivery';
+import {
   Badge,
   Button,
   Card,
@@ -16,6 +20,10 @@ import { EndpointTable } from './RouteTable';
 
 interface EntityRoutesSectionProps {
   view: EntityApiView;
+  negativeChecks: readonly {
+    route: DeliveryCandidateRoute;
+    cases: readonly RouteNegativeCase[];
+  }[];
   hypermediaFormat: HypermediaFormat;
   routesStale?: boolean;
   onSelectNode?: (entityRef: string) => void;
@@ -42,6 +50,7 @@ function AdditionalReads({
 
 export function EntityRoutesSection({
   view,
+  negativeChecks,
   hypermediaFormat,
   routesStale,
   onSelectNode,
@@ -120,6 +129,33 @@ export function EntityRoutesSection({
         ) : (
           <EndpointTable routes={[view.primary, ...view.secondaryReads]} />
         )}
+        {negativeChecks.map(({ route, cases }) => {
+          const authored = cases.filter(
+            ({ origin }) => origin === 'authored',
+          ).length;
+          return (
+            <details
+              key={route.id}
+              className="rounded-md border border-border px-2 py-1.5"
+            >
+              <summary className="cursor-pointer rounded font-medium focus-visible:outline-2 focus-visible:outline-ring">
+                接口异常校验（业务反例 {authored} · 自动派生{' '}
+                {cases.length - authored}）
+                {negativeChecks.length > 1 ? (
+                  <code className="ms-1.5">
+                    {route.method} {route.path}
+                  </code>
+                ) : null}
+              </summary>
+              <div className="mt-2">
+                <RouteNegativeChecks
+                  cases={cases}
+                  stale={routesStale ?? false}
+                />
+              </div>
+            </details>
+          );
+        })}
       </section>
     </Card>
   );

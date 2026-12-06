@@ -5,6 +5,7 @@ import type {
   DeliveryHypermediaEdge,
   DeliveryReviewRoute,
   DeliveryStoryFlow,
+  DerivedNegativeDefenseItem,
   LiveDeliveryPreview,
 } from '@evidence-poc/desktop-contracts/delivery';
 import { stableTopologicalOrder } from '@evidence-poc/evidence-model-core';
@@ -12,6 +13,12 @@ import {
   storyRefsByRoute,
   type RouteStoryRef,
 } from '@evidence-poc/evidence-api/delivery';
+import {
+  byNegativeStatus,
+  deliveryNegativeStats,
+  routeNegativeCasesOf,
+  type RouteNegativeCase,
+} from './routeNegativeCases';
 
 type ReviewInput = Pick<
   LiveDeliveryPreview,
@@ -31,6 +38,8 @@ export type FlowReviewStageKey = 'pre_contract' | 'signing' | 'fulfillment';
 export interface FlowReviewNode {
   readonly route: DeliveryReviewRoute;
   readonly storyRefs: readonly RouteStoryRef[];
+  readonly derivedDefenses: readonly DerivedNegativeDefenseItem[];
+  readonly negativeCases: readonly RouteNegativeCase[];
   readonly flowLane: 'primary' | 'breach_compensation' | 'escalation';
   readonly attachedReads: readonly DeliveryReviewRoute[];
   readonly confirmations: readonly FlowReviewNode[];
@@ -83,6 +92,7 @@ export interface FlowReviewTree {
   readonly ungroupedStages: readonly FlowReviewStage[];
   readonly standaloneReads: readonly FlowReviewNode[];
   readonly byRouteId: ReadonlyMap<string, FlowReviewNode>;
+  readonly negativeStats: ReturnType<typeof deliveryNegativeStats>;
   readonly stats: {
     domainResourceCount: number;
     contractWriteCount: number;
@@ -423,17 +433,27 @@ export function buildFlowReviewTree(input: ReviewInput): FlowReviewTree {
   );
   const next = groupBy(input.hypermedia, (edge) => edge.fromRouteId);
   const stories = storyRefsByRoute(input.storyFlows, (step) => step.routeId);
+  const byStoryId = new Map(
+    input.storyFlows.map((flow) => [flow.storyId, flow]),
+  );
   const findingsFor = routeFindings(input);
-  const review: ReviewRoute = (route) => ({
-    route,
-    storyRefs: stories.get(route.id) ?? [],
-    flowLane: 'primary',
-    attachedReads: [],
-    confirmations: [],
-    breachBranches: [],
-    nextEdges: next.get(route.id) ?? [],
-    ...findingsFor(route),
-  });
+  const review: ReviewRoute = (route) => {
+    const derivedDefenses =
+      input.preview.negativeDefenses[route.id]?.toSorted(byNegativeStatus) ??
+      [];
+    return {
+      route,
+      storyRefs: stories.get(route.id) ?? [],
+      derivedDefenses,
+      negativeCases: routeNegativeCasesOf(route, byStoryId, derivedDefenses),
+      flowLane: 'primary',
+      attachedReads: [],
+      confirmations: [],
+      breachBranches: [],
+      nextEdges: next.get(route.id) ?? [],
+      ...findingsFor(route),
+    };
+  };
   const byRouteId = new Map<string, FlowReviewNode>();
   const stagesFor = (routes: readonly DeliveryReviewRoute[]) => {
     const group = buildRouteGroup(routes, review);
@@ -525,10 +545,11 @@ export function buildFlowReviewTree(input: ReviewInput): FlowReviewTree {
     domainNodeByRouteId,
     flows,
     storyFlows: input.storyFlows,
-    byStoryId: new Map(input.storyFlows.map((flow) => [flow.storyId, flow])),
+    byStoryId,
     ungroupedStages,
     standaloneReads,
     byRouteId,
+    negativeStats: deliveryNegativeStats(input),
     stats: {
       domainResourceCount: domainNodeByEntityRef.size,
       contractWriteCount: contractWrites.length,

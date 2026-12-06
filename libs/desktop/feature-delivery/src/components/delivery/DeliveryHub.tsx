@@ -57,6 +57,8 @@ export const DeliveryHub = ({
 }: DeliveryHubProps) => {
   const [view, setView] = useState<DeliveryView>('flow-review');
   const [activeStoryId, setActiveStoryId] = useState<string | null>(null);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [initialNegativeId, setInitialNegativeId] = useState<string>();
   const [selection, setSelection] = useState<{
     routeId: string | null;
     stepRef?: string;
@@ -189,6 +191,7 @@ export const DeliveryHub = ({
                 analysis={analysis}
                 onSelectRoute={(id) => {
                   setActiveStoryId(null);
+                  setReviewOpen(false);
                   setSelection({ routeId: id, focus: true });
                   setView('flow-review');
                 }}
@@ -199,7 +202,7 @@ export const DeliveryHub = ({
             value="flow-review"
             className="flex min-h-0 flex-1 flex-col"
           >
-            {analysis && !activeStoryId && (
+            {analysis && !reviewOpen && (
               <ApiCandidateChecklist
                 analysis={analysis}
                 disabled={
@@ -217,17 +220,32 @@ export const DeliveryHub = ({
                 }
                 onInspect={(id) => setSelection({ routeId: id })}
                 onUpdate={hub.updateSelection}
-                onSelectStory={setActiveStoryId}
+                onSelectStory={(id) => {
+                  setActiveStoryId(id);
+                  setInitialNegativeId(undefined);
+                  setReviewOpen(true);
+                }}
+                onOpenReview={(routeId, negativeId) => {
+                  setSelection({ routeId: routeId ?? null, focus: true });
+                  setActiveStoryId(null);
+                  setInitialNegativeId(negativeId);
+                  setReviewOpen(true);
+                }}
                 onFocusEntity={onFocusEntity}
               />
             )}
-            {analysis && activeStoryId && (
+            {analysis && reviewOpen && (
               <FlowReviewWorkspace
                 analysis={analysis}
                 activeStoryId={activeStoryId}
                 onSelectStory={setActiveStoryId}
                 selectedRouteId={selection.routeId}
                 selectedStepRef={selection.stepRef}
+                initialNegativeId={initialNegativeId}
+                onReturnToCandidates={() => {
+                  setActiveStoryId(null);
+                  setReviewOpen(false);
+                }}
                 focusSelectedRoute={selection.focus}
                 onSelectRoute={(routeId, stepRef, focus) =>
                   setSelection({ routeId, stepRef, focus })

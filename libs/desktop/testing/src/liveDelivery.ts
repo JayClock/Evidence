@@ -1,6 +1,7 @@
 import type {
   DeliveryReviewRoute,
   DeliveryStoryStepBinding,
+  DerivedNegativeDefenseItem,
   LiveDeliveryPreview,
 } from '@evidence-poc/desktop-contracts/delivery';
 import type { DeliveryPreview } from '@evidence-poc/desktop-contracts/projects';
@@ -75,6 +76,16 @@ export function candidateRoute(
 ) {
   return { ...route, locked, selected, allowedRoleLabels: ['采购方'] };
 }
+
+export const forbiddenRoleDefense = {
+  id: 'refund-permission',
+  status: 403,
+  title: '无权角色尝试调用',
+  actingRoleLabel: '访客',
+  reusedStepCount: 2,
+  requestBody: { days: 3 },
+  responseBody: { code: 'role.forbidden' },
+} satisfies DerivedNegativeDefenseItem;
 
 function withCandidates(preview: LiveDeliveryPreview): LiveDeliveryPreview {
   return {
@@ -231,6 +242,7 @@ export function flowReviewPreview(): LiveDeliveryPreview {
         storyKind: 'negative',
         stepId: '1',
         expectedStatus: 409,
+        description: '买家在退款窗口关闭后提交退款申请，服务拒收。',
         value: {},
         requestBody: { days: 0 },
         responseBody: { error: 'REFUND_CLOSED' },

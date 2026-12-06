@@ -7,7 +7,6 @@ import {
   SelectField,
   SelectItem,
   Badge,
-  Button,
   FlowDot,
   FLOW_KIND_SHORT_LABELS,
   FLOW_SEGMENT_LABELS,
@@ -16,6 +15,9 @@ import { storyStepRole } from '@evidence-poc/evidence-model-core';
 import { canonicalStepRef } from '@evidence-poc/evidence-schema';
 import type { DeliveryReviewRoute } from '@evidence-poc/desktop-contracts/delivery';
 import type { FlowReviewNode } from '../../model/buildFlowReviewTree';
+import type { RouteNegativeCase } from '../../model/routeNegativeCases';
+import { ExampleBody } from './ExampleBody';
+import { NegativeCaseEvidence } from './RouteNegativeChecks';
 
 const evidenceTabs = { examples: '场景示例', findings: '本次变更与诊断' };
 
@@ -30,50 +32,6 @@ interface ExampleFocus {
   activeStoryId: string | null;
   /** Canonical owner and step ID, also for inherited examples. */
   activeStepId: string | null;
-}
-
-function ExampleBody({
-  label,
-  body,
-  stale,
-}: {
-  label: string;
-  body: unknown;
-  stale: boolean;
-}) {
-  const [notice, setNotice] = useState('');
-  const text = JSON.stringify(body, null, 2);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setNotice('已复制');
-    } catch {
-      setNotice('复制失败，剪贴板不可用');
-    }
-  };
-  return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <div className="flex items-center justify-between gap-1">
-        <h4 className="font-semibold">{label}</h4>
-        <Button
-          size="xs"
-          disabled={stale}
-          aria-label={`复制${label}`}
-          onClick={() => void copy()}
-        >
-          复制
-        </Button>
-      </div>
-      <pre
-        aria-label={label}
-        tabIndex={0}
-        className="max-h-96 overflow-auto overscroll-contain rounded-md bg-code-surface p-3 text-[11px] leading-relaxed whitespace-pre-wrap text-code-foreground"
-      >
-        <code>{text}</code>
-      </pre>
-      {notice ? <p role="status">{notice}</p> : null}
-    </div>
-  );
 }
 
 function RouteExamples({
@@ -165,7 +123,9 @@ export function RouteEvidencePane({
   comparable,
   activeStoryId,
   activeStepId,
+  negativeCase,
 }: ExampleFocus & {
+  negativeCase: RouteNegativeCase | undefined;
   node: FlowReviewNode;
   stale: boolean;
   comparable: boolean;
@@ -175,7 +135,10 @@ export function RouteEvidencePane({
       aria-label="场景示例与变更"
       className="min-w-0 bg-surface p-3 text-xs [overflow-wrap:anywhere] lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain xl:p-4"
     >
-      <Tabs key={`${activeStoryId}:${activeStepId}`} defaultValue="examples">
+      <Tabs
+        key={`${activeStoryId}:${activeStepId}:${negativeCase?.id}`}
+        defaultValue="examples"
+      >
         <TabsList
           variant="underline"
           aria-label="接口审核证据"
@@ -192,13 +155,17 @@ export function RouteEvidencePane({
           ))}
         </TabsList>
         <TabsContent value="examples">
-          <RouteExamples
-            key={node.route.id}
-            route={node.route}
-            stale={stale}
-            activeStoryId={activeStoryId}
-            activeStepId={activeStepId}
-          />
+          {negativeCase ? (
+            <NegativeCaseEvidence item={negativeCase} stale={stale} />
+          ) : (
+            <RouteExamples
+              key={node.route.id}
+              route={node.route}
+              stale={stale}
+              activeStoryId={activeStoryId}
+              activeStepId={activeStepId}
+            />
+          )}
         </TabsContent>
         <TabsContent value="findings" className="flex flex-col gap-4">
           <section>

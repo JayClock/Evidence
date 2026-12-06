@@ -863,7 +863,7 @@ describe('EditorScreen', () => {
       'aria-current',
       'step',
     );
-    fireEvent.click(steps.getByRole('button', { name: /#3.*负向拒绝 · 422/ }));
+    fireEvent.click(steps.getByRole('button', { name: /#3.*业务反例 · 422/ }));
     expect(hub.getByRole('combobox', { name: '命名示例' })).toHaveTextContent(
       'denied#confirm',
     );

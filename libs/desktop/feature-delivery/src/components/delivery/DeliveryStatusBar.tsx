@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { deliveryNegativeStats } from '../../model/routeNegativeCases';
+import { DeliveryCopyButton } from './DeliveryCopyButton';
 import type {
   AcceptanceSyncStatus,
   ContextDeliveryStatus,
@@ -125,6 +127,13 @@ export function DeliveryStatusBar({
   const warnings = current
     ? analysis.issues.filter(({ severity }) => severity === 'warn').length
     : 0;
+  const negativeStats = current ? deliveryNegativeStats(analysis) : undefined;
+  const fuzz = current ? analysis.preview.fuzzReadiness : undefined;
+  const fuzzStatus = fuzz?.ready
+    ? '模糊测试就绪'
+    : fuzz
+      ? '模糊测试未就绪'
+      : '模糊测试状态待刷新';
   const diffLabel =
     current && analysis.diff
       ? `${analysis.apiSummary.breakingChangeCount} 项`
@@ -209,6 +218,49 @@ export function DeliveryStatusBar({
       </Dialog>
       <DraftSyncDetails sync={sync} />
       <AcceptanceSyncDetails acceptance={acceptance} />
+      {analysis ? (
+        <div
+          role="group"
+          aria-label="接口异常校验状态"
+          className="flex min-h-6 flex-wrap items-center gap-1.5"
+        >
+          <Badge variant="warning">
+            业务反例 · {negativeStats?.authored ?? '—'}
+          </Badge>
+          <Badge variant="info">
+            自动派生校验 · {negativeStats?.derived ?? '—'}
+          </Badge>
+          <Badge
+            variant={fuzz?.ready ? 'success' : 'secondary'}
+            title={
+              fuzz && !fuzz.ready
+                ? [
+                    !fuzz.errorSchemaDeclared && '缺少 ErrorResponse 声明',
+                    !fuzz.badRequestDeclared &&
+                      '需要至少一个 POST 接口，且每个 POST 都须声明 400 响应',
+                  ]
+                    .filter(Boolean)
+                    .join('；')
+                : undefined
+            }
+          >
+            {fuzzStatus}
+          </Badge>
+          {fuzz?.ready ? (
+            <>
+              <code className="rounded bg-muted px-1.5 py-0.5">
+                {fuzz.recommendedCommand}
+              </code>
+              <DeliveryCopyButton
+                size="xs"
+                label="复制模糊测试命令"
+                success="已复制模糊测试命令"
+                getText={() => fuzz.recommendedCommand}
+              />
+            </>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

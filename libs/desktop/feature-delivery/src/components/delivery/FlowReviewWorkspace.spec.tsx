@@ -5,6 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import {
   columnSubscriptionReviewPreview,
   flowReviewPreview,
+  forbiddenRoleDefense,
   homeRenovationReviewPreview,
   multiContractReviewPreview,
   reviewRoute,
@@ -28,6 +29,7 @@ function show(
         onSelectStory={setStory}
         selectedRouteId={id}
         selectedStepRef={step}
+        onReturnToCandidates={() => setStory(null)}
         onSelectRoute={(id, ref) => {
           setId(id);
           setStep(ref);
@@ -49,6 +51,49 @@ function show(
   };
 }
 afterEach(() => vi.unstubAllGlobals());
+
+it('shows only authored stories in the story bar and previews derived checks by route', () => {
+  const analysis = flowReviewPreview();
+  const { inspector, evidence } = show('refund', false, {
+    ...analysis,
+    preview: {
+      ...analysis.preview,
+      negativeDefenses: { refund: [forbiddenRoleDefense] },
+    },
+  });
+  const stories = within(screen.getByRole('group', { name: '审核业务流' }));
+  expect(stories.queryByText(forbiddenRoleDefense.title)).toBeNull();
+  const authored = inspector().getByRole('button', {
+    name: /业务反例 退款时效已过 REFUND_CLOSED/,
+  });
+  fireEvent.click(authored);
+  expect(evidence.getByText('自「逾期退款」 #3 分叉')).toBeVisible();
+  expect(
+    evidence.getByText('买家在退款窗口关闭后提交退款申请，服务拒收。'),
+  ).toBeVisible();
+  expect(evidence.getByLabelText('预期 ErrorResponse')).toHaveTextContent(
+    'REFUND_CLOSED',
+  );
+
+  const derived = screen.getByRole('tab', { name: '自动派生校验 (1)' });
+  fireEvent.mouseDown(derived, { button: 0 });
+  expect(derived).toHaveAttribute('aria-selected', 'true');
+  expect(
+    screen.getByRole('navigation', { name: '含自动派生校验的接口' }),
+  ).toHaveTextContent('POST /refund');
+  expect(
+    screen.getByRole('region', { name: '自动派生校验清单' }),
+  ).toHaveTextContent('403 · 权限拒绝');
+  const details = within(
+    screen.getByRole('complementary', { name: '场景示例与变更' }),
+  );
+  expect(details.getByText('访客')).toBeVisible();
+  expect(details.getByText('2 步')).toBeVisible();
+  expect(details.getByLabelText('请求体')).toHaveTextContent('"days": 3');
+  expect(details.getByLabelText('预期 ErrorResponse')).toHaveTextContent(
+    'role.forbidden',
+  );
+});
 
 it('nests three domain levels, exposes read-only roots and shows their aggregate breadcrumbs', () => {
   const { spine, inspector } = show(
@@ -88,9 +133,7 @@ it('nests three domain levels, exposes read-only roots and shows their aggregate
 
 it('isolates interface filters and jumps from the anchored RFP to the canonical domain GET', () => {
   const { spine, inspector } = show(null, false, homeRenovationReviewPreview());
-  expect(
-    screen.getByRole('button', { name: '返回候选清单', pressed: true }),
-  ).toBeVisible();
+  expect(screen.getByRole('button', { name: '返回候选清单' })).toBeVisible();
   fireEvent.click(screen.getByRole('radio', { name: '领域资源' }));
   expect(spine.getByRole('region', { name: '房屋资料' })).toBeVisible();
   expect(spine.queryByRole('region', { name: '业务契约流' })).toBeNull();
@@ -107,10 +150,9 @@ it('isolates interface filters and jumps from the anchored RFP to the canonical 
   expect(
     screen.getByRole('radio', { name: '全部', checked: true }),
   ).toBeVisible();
-  expect(spine.getByRole('button', { name: /GET \/houses\/\{houseId\}/ })).toHaveAttribute(
-    'aria-current',
-    'true',
-  );
+  expect(
+    spine.getByRole('button', { name: /GET \/houses\/\{houseId\}/ }),
+  ).toHaveAttribute('aria-current', 'true');
   expect(inspector().getByText('领域资源只读契约')).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: '定制装修' }));
   expect(screen.queryByRole('radio', { name: '契约与履约' })).toBeNull();
@@ -138,10 +180,9 @@ it('shows a standalone Proposal anchor and jumps to its domain detail', () => {
     inspector().getByRole('button', { name: '查看领域对象详情' }),
   );
   expect(inspector().getByText('GET /houses/{houseId}')).toBeVisible();
-  expect(spine.getByRole('button', { name: /GET \/houses\/\{houseId\}/ })).toHaveAttribute(
-    'aria-current',
-    'true',
-  );
+  expect(
+    spine.getByRole('button', { name: /GET \/houses\/\{houseId\}/ }),
+  ).toHaveAttribute('aria-current', 'true');
 });
 
 it('follows each story visit to its own wire example, including equal step IDs in nested forks', () => {
@@ -155,7 +196,7 @@ it('follows each story visit to its own wire example, including equal step IDs i
   fireEvent.click(
     within(inspector().getByRole('group', { name: '所属业务流' })).getByRole(
       'button',
-      { name: /退款时效已过 · 负向拒绝/ },
+      { name: /退款时效已过 · 业务反例/ },
     ),
   );
   expect(stories.getByRole('button', { name: '退款时效已过' })).toHaveAttribute(
@@ -169,10 +210,10 @@ it('follows each story visit to its own wire example, including equal step IDs i
     denied.getAllByRole('button').map((b) => b.textContent?.match(/#\d+/)?.[0]),
   ).toEqual(['#1', '#2', '#3', '#4', '#5']);
   expect(
-    denied.getByRole('button', { name: /#4.*负向拒绝 · 409/ }),
+    denied.getByRole('button', { name: /#4.*业务反例 · 409/ }),
   ).toHaveAttribute('aria-current', 'step');
   expect(evidence.getByRole('combobox')).toHaveTextContent(
-    /负向拒绝 · 409 · denied#1/,
+    /拒收场景 · 409 · denied#1/,
   );
   expect(evidence.getByRole('combobox')).toHaveTextContent('denied#1');
   expect(

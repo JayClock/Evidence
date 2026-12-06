@@ -24,6 +24,7 @@ type Props = {
   selectedId: string | null;
   onInspect: (id: string) => void;
   onSelectStory: (id: string) => void;
+  onOpenReview: (routeId?: string, negativeId?: string) => void;
   onFocusEntity?: (ref: string) => void;
   onUpdate: (ids: readonly string[]) => void;
 };
@@ -35,6 +36,7 @@ export function ApiCandidateChecklist({
   onInspect,
   onUpdate,
   onSelectStory,
+  onOpenReview,
   onFocusEntity,
 }: Props) {
   const [filter, setFilter] = useState<keyof typeof filters>('all');
@@ -108,6 +110,9 @@ export function ApiCandidateChecklist({
               </SelectItem>
             ))}
         </SelectField>
+        <Button size="xs" onClick={() => onOpenReview(inspectedId)}>
+          审核接口
+        </Button>
         <Button
           size="xs"
           disabled={disabled || selectedOptional.length === optional.length}
@@ -246,6 +251,7 @@ export function ApiCandidateChecklist({
             step={undefined}
             onSelect={inspectLinked}
             onSelectStory={onSelectStory}
+            onSelectNegative={(id) => onOpenReview(inspected.route.id, id)}
             onFocusEntity={onFocusEntity}
           />
         )}
