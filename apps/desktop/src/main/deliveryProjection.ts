@@ -1,4 +1,5 @@
 import { checkNativeApiSensor } from '@evidence-poc/evidence-agent-sensors';
+import { negativeDeliveryPreviewOf } from '@evidence-poc/desktop-services';
 import type { DeliveryPreview } from '@evidence-poc/desktop-contracts/projects';
 import type {
   DeliveryContractFlowMeta,
@@ -249,7 +250,14 @@ export const livePreviewOf = async (
     baseModelDigest: diff?.baseModelDigest ?? null,
     changeLog: diff?.changelog ?? '当前模型与会话基线无法比较。',
     issues: outcome.issues,
-    preview: previewOf(outcome.snapshot),
+    preview: {
+      ...previewOf(outcome.snapshot),
+      ...negativeDeliveryPreviewOf(
+        input.document,
+        outcome.snapshot.routes,
+        outcome.snapshot.openapi,
+      ),
+    },
     hypermediaFormat: format,
     openapi: outcome.snapshot.openapi,
     diff,

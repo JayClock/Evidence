@@ -99,12 +99,34 @@ export interface DeliveryStoryFlow
   readonly steps: readonly DeliveryStoryStepBinding[];
 }
 
+export interface DerivedNegativeDefenseItem {
+  readonly id: string;
+  readonly status: 403 | 422 | 409;
+  readonly title: string;
+  readonly actingRoleLabel: string;
+  readonly reusedStepCount: number;
+  readonly requestBody: Readonly<Record<string, unknown>>;
+  readonly responseBody: { readonly code: string };
+}
+
+export interface DeliveryFuzzReadiness {
+  readonly ready: boolean;
+  readonly errorSchemaDeclared: boolean;
+  readonly badRequestDeclared: boolean;
+  readonly recommendedCommand: string;
+}
+
 export interface LiveDeliveryPreview {
   savedDelivery?: ContextDeliveryStatus;
   revision: number;
   modelDigest: string;
   baseModelDigest: string | null;
-  preview: DeliveryPreview;
+  preview: DeliveryPreview & {
+    readonly negativeDefenses: Readonly<
+      Partial<Record<string, readonly DerivedNegativeDefenseItem[]>>
+    >;
+    readonly fuzzReadiness: DeliveryFuzzReadiness;
+  };
   /** Full authoring preview. Automatic sync writes only validated contexts. */
   openapi: DeliveryContract;
   hypermediaFormat: HypermediaFormat;
@@ -114,6 +136,7 @@ export interface LiveDeliveryPreview {
   issues: readonly SensorIssue[];
   domainContexts: readonly DeliveryDomainContextMeta[];
   contractFlows: readonly DeliveryContractFlowMeta[];
+  /** Only flows authored in the model's business stories. */
   storyFlows: readonly DeliveryStoryFlow[];
   selection: ApiSelectionDocument;
   candidateRoutes: readonly DeliveryCandidateRoute[];

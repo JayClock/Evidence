@@ -12,13 +12,22 @@ export const liveDeliveryPreview = (
   revision,
   modelDigest: 'sha256:current',
   baseModelDigest: 'sha256:base',
-  preview: preview ?? {
-    modelId: 'test',
-    modelName: '测试',
-    modelVersion: '1.0',
-    contexts: [],
-    links: [],
-    limitations: [],
+  preview: {
+    ...(preview ?? {
+      modelId: 'test',
+      modelName: '测试',
+      modelVersion: '1.0',
+      contexts: [],
+      links: [],
+      limitations: [],
+    }),
+    negativeDefenses: {},
+    fuzzReadiness: {
+      ready: false,
+      errorSchemaDeclared: false,
+      badRequestDeclared: false,
+      recommendedCommand: 'evidence fuzz --target http://localhost:3000',
+    },
   },
   hypermediaFormat: 'hal',
   openapi: {

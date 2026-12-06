@@ -760,6 +760,9 @@ importers:
       '@evidence-poc/desktop-contracts':
         specifier: workspace:*
         version: link:../contracts
+      '@evidence-poc/evidence-acceptance':
+        specifier: workspace:*
+        version: link:../../evidence-acceptance
       '@evidence-poc/evidence-agent-sensors':
         specifier: workspace:*
         version: link:../../evidence-agent-sensors
@@ -772,6 +775,9 @@ importers:
       '@evidence-poc/evidence-model-io':
         specifier: workspace:*
         version: link:../../evidence-model-io
+      '@evidence-poc/evidence-schema':
+        specifier: workspace:*
+        version: link:../../evidence-schema
       electron:
         specifier: ^38.4.0
         version: 38.8.6(supports-color@10.2.2)
