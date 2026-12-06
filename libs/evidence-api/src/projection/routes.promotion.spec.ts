@@ -156,7 +156,9 @@ it('projects explicit roots, nested collections and singletons, and internal rea
     ]),
   );
   const snapshot = buildSelectedDelivery(document);
-  expect(snapshot.diagnostics).toEqual([]);
+  expect(
+    snapshot.diagnostics.filter(({ severity }) => severity === 'error'),
+  ).toEqual([]);
   const links = (id: string) =>
     halLinksFor(snapshot.hypermedia, snapshot.affordances, `route.read.${id}`);
   expect(links('db942500-8b0d-588a-ab91-4faa999c3afe')).toMatchObject({

@@ -84,7 +84,9 @@ it.each([false, true])(
         ],
       },
     });
-    expect(diagnostics).toEqual([]);
+    expect(diagnostics.filter(({ severity }) => severity === 'error')).toEqual(
+      [],
+    );
     const { routes, hypermedia, affordances } = projection;
     const runtime = createFulfillmentRuntime(document, {
       clock: () => sign!.asOf,

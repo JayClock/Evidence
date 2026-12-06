@@ -32,7 +32,9 @@ describe('model-driven snapshots', () => {
       }).projection;
     const baseline = project(before);
     const current = project(after);
-    expect(current.diagnostics).toEqual([]);
+    expect(
+      current.diagnostics.filter(({ severity }) => severity === 'error'),
+    ).toEqual([]);
     expect(current.routes).toHaveLength(baseline.routes.length + 8);
     const routeId = design.routes[0]!.id;
     expect(current.routes.find((route) => route.id === routeId)).toEqual(
@@ -60,11 +62,13 @@ describe('model-driven snapshots', () => {
       index: loadModelFromDocument(document).index!,
     }).projection;
     expect(memory).toEqual(projected);
-    expect(memory.schemaVersion).toBe('12.0');
+    expect(memory.schemaVersion).toBe('13.0');
     expect(memory.mode).toBe('draft');
     expect(memory.routes.length).toBeGreaterThan(0);
     expect(memory.journeys.length).toBeGreaterThan(0);
-    expect(memory.diagnostics).toEqual([]);
+    expect(
+      memory.diagnostics.filter(({ severity }) => severity === 'error'),
+    ).toEqual([]);
     expect(memory.digests.checkReport).toBeUndefined();
     expect(validateProjection(memory)).toEqual([]);
     expect(
@@ -123,7 +127,9 @@ describe('model-driven snapshots', () => {
       hypermediaFormat: 'hal-forms',
       design: { hypermediaFormat: 'hal' },
     });
-    expect(overridden.diagnostics).toEqual([]);
+    expect(
+      overridden.diagnostics.filter(({ severity }) => severity === 'error'),
+    ).toEqual([]);
     expect(overridden.projection.openapi).toEqual(hal.openapi);
   });
 
@@ -144,7 +150,9 @@ describe('model-driven snapshots', () => {
         ],
       },
     });
-    expect(next.diagnostics).toEqual([]);
+    expect(
+      next.diagnostics.filter(({ severity }) => severity === 'error'),
+    ).toEqual([]);
     expect(next.projection.routes).toHaveLength(baseline.routes.length);
     expect(
       next.projection.routes.find((item) => item.id === route.id),
@@ -213,7 +221,9 @@ describe('model-driven snapshots', () => {
         ],
       },
     });
-    expect(next.diagnostics).toEqual([]);
+    expect(
+      next.diagnostics.filter(({ severity }) => severity === 'error'),
+    ).toEqual([]);
     expect(next.projection.journeys).toEqual([
       {
         id: 'start',

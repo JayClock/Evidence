@@ -3,6 +3,11 @@ import { createDomainGraph } from '@evidence-poc/evidence-model-core';
 
 import { compileSchema } from '../schemas/jsonSchema.js';
 import { errorDiagnostic, type Diagnostic } from '../diagnostics.js';
+import {
+  buildApiNetwork,
+  selectHypermedia,
+  type ApiNetwork,
+} from '../hypermedia/network.js';
 import { weaveHypermedia } from '../hypermedia/weaver.js';
 import {
   halSelf,
@@ -178,7 +183,7 @@ export const validateDeliveryExamples = (
 
 /** The whole delivery, as one document a caller can write to disk. */
 export interface ModelDelivery {
-  schemaVersion: '12.0';
+  network: ApiNetwork;
   modelId: string;
   modelName: string;
   modelVersion: string;
@@ -232,10 +237,18 @@ export const buildModelDelivery = (
     document,
     buildDeliveryRoutes(document),
   ).effectiveRoutes,
-  candidates?: readonly DeliveryRoute[],
+  candidates: readonly DeliveryRoute[] = buildDeliveryRoutes(document),
 ): ModelDelivery => {
   const { contexts, links } = buildDeliveryTopology(document, routes);
-  const hypermedia = weaveHypermedia(document, routes, candidates);
+  const byId = new Map(candidates.map((route) => [route.id, route]));
+  for (const route of routes) byId.set(route.id, route);
+  const allRoutes = [...byId.values()];
+  const candidateGraph = weaveHypermedia(document, allRoutes, allRoutes);
+  const hypermedia = selectHypermedia(
+    candidateGraph,
+    new Set(routes.map(({ id }) => id)),
+  );
+  const network = buildApiNetwork(document, routes, candidates, candidateGraph);
   const openapi = generateDeliveryContract(
     document,
     routes,
@@ -244,7 +257,7 @@ export const buildModelDelivery = (
   );
 
   return {
-    schemaVersion: '12.0',
+    network,
     modelId: document.manifest.id,
     modelName: document.manifest.name,
     modelVersion: document.manifest.version,

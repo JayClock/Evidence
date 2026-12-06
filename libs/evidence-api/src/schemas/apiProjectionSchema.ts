@@ -1,7 +1,7 @@
 /** Embedded contract; keep its bytes synchronized with schemas/api-projection.schema.json. */
 export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://evidence.local/api-snapshot/v12/api-projection.schema.json",
+  "$id": "https://evidence.local/api-snapshot/v13/api-projection.schema.json",
   "type": "object",
   "$defs": {
     "routePurpose": { "enum": ["sign", "read", "request", "confirm", "open", "propose", "compensate", "escalate"] },
@@ -33,6 +33,80 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
         }}
       }
     },
+    "affordance": {
+      "type": "object",
+      "required": [
+        "sourceRouteId", "targetRouteId", "rel", "templateKey", "title",
+        "target", "contentType", "properties"
+      ],
+      "properties": {
+        "sourceRouteId": { "type": "string" },
+        "targetRouteId": { "type": "string" },
+        "rel": { "type": "string", "pattern": "^ev:[a-z0-9-]+$" },
+        "templateKey": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "title": { "type": "string" },
+        "target": { "type": "string", "pattern": "^/" },
+        "contentType": { "const": "application/json" },
+        "properties": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "prompt", "required"],
+            "properties": {
+              "name": { "type": "string" },
+              "prompt": { "type": "string" },
+              "required": { "type": "boolean" },
+              "type": { "enum": ["number", "date"] }
+            },
+            "additionalProperties": false
+          }
+        },
+        "breachBranch": { "$ref": "#/$defs/breachBranch" }
+      },
+      "additionalProperties": false
+    },
+    "networkNode": {
+      "type": "object",
+      "required": ["id", "kind", "contextRef", "label", "allowedRoleRefs", "isEntrypoint", "reachable", "pruned"],
+      "properties": {
+        "id": { "type": "string" },
+        "kind": { "enum": ["route", "capability"] },
+        "entityRef": { "type": "string" },
+        "contextRef": { "type": "string" },
+        "label": { "type": "string" },
+        "method": { "enum": ["GET", "POST"] },
+        "path": { "type": "string", "pattern": "^/" },
+        "purpose": { "$ref": "#/$defs/routePurpose" },
+        "exposure": { "enum": ["internal", "external"] },
+        "allowedRoleRefs": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+        "isEntrypoint": { "type": "boolean" },
+        "reachable": { "type": "boolean" },
+        "pruned": { "type": "boolean" }
+      },
+      "if": { "properties": { "kind": { "const": "route" } } },
+      "then": { "required": ["entityRef", "method", "path", "purpose", "exposure"] },
+      "additionalProperties": false
+    },
+    "networkEdge": {
+      "type": "object",
+      "required": ["id", "sourceId", "targetId", "rel", "layer", "allowedRoleRefs", "brokenByOverlay"],
+      "properties": {
+        "id": { "type": "string" },
+        "sourceId": { "type": "string" },
+        "targetId": { "type": "string" },
+        "sourceEntityRef": { "type": "string" },
+        "targetEntityRef": { "type": "string" },
+        "rel": { "type": "string", "pattern": "^(self|ev:[a-z0-9-]+)$" },
+        "layer": { "enum": ["transition", "breach", "navigation", "reference", "capability"] },
+        "allowedRoleRefs": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+        "brokenByOverlay": { "type": "boolean" },
+        "affordance": { "$ref": "#/$defs/affordance" }
+      },
+      "if": { "properties": { "layer": { "enum": ["transition", "breach"] } } },
+      "then": { "required": ["affordance"] },
+      "else": { "not": { "required": ["affordance"] } },
+      "additionalProperties": false
+    },
     "breachBranch": {
       "type": "object",
       "required": ["kind", "relationshipRef", "breachedRequestRef"],
@@ -60,6 +134,7 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
     "hypermediaFormat",
     "hypermedia",
     "affordances",
+    "network",
     "contexts",
     "links",
     "openapi",
@@ -70,7 +145,7 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
   ],
   "properties": {
     "schemaVersion": {
-      "const": "12.0"
+      "const": "13.0"
     },
     "apiId": {
       "type": "string",
@@ -250,38 +325,35 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
     },
     "affordances": {
       "type": "array",
-      "items": {
-        "type": "object",
-        "required": [
-          "sourceRouteId", "targetRouteId", "rel", "templateKey", "title",
-          "target", "contentType", "properties"
-        ],
-        "properties": {
-          "sourceRouteId": { "type": "string" },
-          "targetRouteId": { "type": "string" },
-          "rel": { "type": "string", "pattern": "^ev:[a-z0-9-]+$" },
-          "templateKey": { "type": "string", "pattern": "^[a-z0-9-]+$" },
-          "title": { "type": "string" },
-          "target": { "type": "string", "pattern": "^/" },
-          "contentType": { "const": "application/json" },
+      "items": { "$ref": "#/$defs/affordance" }
+    },
+    "network": {
+      "type": "object",
+      "required": ["nodes", "edges", "clusters", "entrypoints", "prunedEdges", "breachDeclarations", "roleLabels"],
+      "properties": {
+        "nodes": { "type": "array", "items": { "$ref": "#/$defs/networkNode" } },
+        "edges": { "type": "array", "items": { "$ref": "#/$defs/networkEdge" } },
+        "prunedEdges": { "type": "array", "items": { "$ref": "#/$defs/networkEdge" } },
+        "entrypoints": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+        "clusters": { "type": "array", "items": {
+          "type": "object", "required": ["contextRef", "nodeIds"],
           "properties": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "required": ["name", "prompt", "required"],
-              "properties": {
-                "name": { "type": "string" },
-                "prompt": { "type": "string" },
-                "required": { "type": "boolean" },
-                "type": { "enum": ["number", "date"] }
-              },
-              "additionalProperties": false
-            }
+            "contextRef": { "type": "string" },
+            "nodeIds": { "type": "array", "uniqueItems": true, "items": { "type": "string" } }
           },
-          "breachBranch": { "$ref": "#/$defs/breachBranch" }
-        },
-        "additionalProperties": false
-      }
+          "additionalProperties": false
+        } },
+        "breachDeclarations": { "type": "array", "items": {
+          "type": "object", "required": ["id", "requestRef", "outcomeRef", "label"],
+          "properties": {
+            "id": { "type": "string" }, "requestRef": { "type": "string" },
+            "outcomeRef": { "type": "string" }, "label": { "type": "string" }
+          },
+          "additionalProperties": false
+        } },
+        "roleLabels": { "type": "object", "additionalProperties": { "type": "string" } }
+      },
+      "additionalProperties": false
     },
     "contexts": {
       "type": "array",

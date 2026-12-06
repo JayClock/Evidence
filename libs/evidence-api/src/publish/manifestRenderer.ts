@@ -16,7 +16,7 @@ import { deliveryFilesOf, type DeploymentInput } from './releaseFiles.js';
 export const TOOL_NAME = 'evidence-api';
 
 /** Projection contract version, written into every manifest it renders. */
-export const TOOL_VERSION = '12.0.0';
+export const TOOL_VERSION = '13.0.0';
 
 const sha256 = (content: string): string =>
   createHash('sha256').update(content, 'utf8').digest('hex');

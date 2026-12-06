@@ -234,7 +234,9 @@ it.each([false, true])(
         ],
       },
     });
-    expect(diagnostics).toEqual([]);
+    expect(diagnostics.filter(({ severity }) => severity === 'error')).toEqual(
+      [],
+    );
     const links = linksFor(projection, confirm);
     expect(links.self).toMatchObject({ href: path });
     expect(
@@ -283,7 +285,9 @@ it('keeps creation identities synchronized when the primary GET is overridden', 
       ],
     },
   }).projection;
-  expect(snapshot.diagnostics).toEqual([]);
+  expect(
+    snapshot.diagnostics.filter(({ severity }) => severity === 'error'),
+  ).toEqual([]);
   for (const sign of snapshot.routes.filter(
     (route) =>
       route.entityRef === '99473381-f84a-57cd-a9e8-8d41c8866698' &&

@@ -1,3 +1,9 @@
+import {
+  indexApiNetwork,
+  type ApiNetwork,
+  type ApiNetworkNode,
+} from './hypermedia/network.js';
+
 /**
  * The findings an API projection reports.
  *
@@ -61,7 +67,9 @@ export const gapDiagnostic = (
 });
 
 /** Reports print `relatedRefs` as an array and drop absent optional fields. */
-export const diagnosticToJson = (diagnostic: Diagnostic): Record<string, unknown> => {
+export const diagnosticToJson = (
+  diagnostic: Diagnostic,
+): Record<string, unknown> => {
   const result: Record<string, unknown> = {
     code: diagnostic.code,
     severity: diagnostic.severity,
@@ -130,3 +138,118 @@ export const normalizeDiagnostics = (
     return identityOf(left).localeCompare(identityOf(right));
   });
 };
+
+export const API_NETWORK_DIAGNOSTIC_CODES = [
+  'API_OVERLAY_BROKEN_CHAIN',
+  'API_ROUTE_UNREACHABLE',
+  'API_DEAD_END_REQUEST',
+  'API_ROLE_ISOLATED_STEP',
+  'API_BREACH_UNWIRED',
+] as const;
+
+export function validateApiNetwork(network: ApiNetwork): Diagnostic[] {
+  const { nodes, incoming, outgoing } = indexApiNetwork(network);
+  const findings: Diagnostic[] = [];
+  const reachableActions = (route: ApiNetworkNode) => {
+    const direct = outgoing.get(route.id) ?? [];
+    const readBack = direct.find(({ rel }) => rel === 'self');
+    return [
+      ...direct,
+      ...(readBack ? (outgoing.get(readBack.targetId) ?? []) : []),
+    ].filter(({ affordance }) => affordance !== undefined);
+  };
+  for (const edge of network.prunedEdges) {
+    if (!edge.brokenByOverlay) continue;
+    const source = nodes.get(edge.sourceId)!;
+    const target = nodes.get(edge.targetId)!;
+    const cut = target.pruned ? target : source;
+    const anchor = source.pruned ? target : source;
+    findings.push(
+      errorDiagnostic(
+        'API_OVERLAY_BROKEN_CHAIN',
+        `裁剪路由 ${cut.path} 导致下游迁移边 ${edge.rel} 断裂，客户端无法通过超媒体继续推进。`,
+        anchor.entityRef,
+        anchor.id,
+        [...new Set([source.entityRef!, target.entityRef!])].filter(
+          (ref) => ref !== anchor.entityRef,
+        ),
+      ),
+    );
+  }
+  for (const route of network.nodes) {
+    if (route.kind !== 'route' || route.pruned) continue;
+    if (!route.reachable)
+      findings.push({
+        ...gapDiagnostic(
+          'API_ROUTE_UNREACHABLE',
+          `unreachable:${route.id}`,
+          'design',
+          `路由 ${route.method} ${route.path} 无法从任何入口通过 HATEOAS 链接到达，调用方将被迫硬编码地址。`,
+          route.entityRef,
+        ),
+        location: route.id,
+      });
+    if (
+      route.purpose === 'request' &&
+      !reachableActions(route).some(({ targetId }) =>
+        ['confirm', 'compensate', 'escalate'].includes(
+          nodes.get(targetId)?.purpose ?? '',
+        ),
+      )
+    )
+      findings.push({
+        ...gapDiagnostic(
+          'API_DEAD_END_REQUEST',
+          `dead-end:${route.id}`,
+          'design',
+          `履约请求「${route.label}」缺少后续确认或违约处置入口，流程在此处形成死胡同。`,
+          route.entityRef,
+        ),
+        location: route.id,
+      });
+    if (route.method !== 'POST') continue;
+    const reads = (incoming.get(route.id) ?? []).filter(
+      ({ sourceId, affordance }) =>
+        affordance !== undefined && nodes.get(sourceId)?.method === 'GET',
+    );
+    const actions = reachableActions(route);
+    for (const role of route.allowedRoleRefs) {
+      const isolatedEntry =
+        !route.isEntrypoint &&
+        !reads.some(({ sourceId }) => {
+          const allowed = nodes.get(sourceId)!.allowedRoleRefs;
+          return !allowed.length || allowed.includes(role);
+        });
+      const isolatedExit =
+        actions.length > 0 &&
+        !actions.some(({ allowedRoleRefs }) => allowedRoleRefs.includes(role));
+      if (!isolatedEntry && !isolatedExit) continue;
+      const roleLabel = network.roleLabels[role] ?? role;
+      findings.push({
+        code: 'API_ROLE_ISOLATED_STEP',
+        severity: 'warning',
+        targetRef: route.entityRef,
+        location: route.id,
+        message: isolatedEntry
+          ? `角色「${roleLabel}」虽有权执行 ${route.path}，但无法从其可见的上游资源获取到该动作入口。`
+          : `角色「${roleLabel}」虽有权执行 ${route.path}，但无法从执行结果推进任何下游动作。`,
+      });
+    }
+  }
+  const wired = new Set(
+    network.edges.flatMap(({ affordance }) =>
+      affordance?.breachBranch ? [affordance.breachBranch.relationshipRef] : [],
+    ),
+  );
+  for (const branch of network.breachDeclarations) {
+    if (wired.has(branch.id)) continue;
+    findings.push({
+      code: 'API_BREACH_UNWIRED',
+      severity: 'warning',
+      targetRef: branch.requestRef,
+      relatedRefs: [branch.outcomeRef],
+      message: `「${branch.label}」已建模违约分支，但当前 API 投影中未接通对应的补偿或升级链接。`,
+    });
+  }
+  return findings;
+}

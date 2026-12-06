@@ -17,6 +17,8 @@ import { assertOpenApiContract } from '../openapi/validateContract.js';
 import {
   errorDiagnostic,
   normalizeDiagnostics,
+  API_NETWORK_DIAGNOSTIC_CODES,
+  validateApiNetwork,
   type Diagnostic,
 } from '../diagnostics.js';
 import {
@@ -277,6 +279,15 @@ export async function planContextDelivery(
         : {
             ...snapshot,
             ...release,
+            diagnostics: normalizeDiagnostics([
+              ...snapshot.diagnostics.filter(
+                ({ code }) =>
+                  !API_NETWORK_DIAGNOSTIC_CODES.some(
+                    (networkCode) => networkCode === code,
+                  ),
+              ),
+              ...validateApiNetwork(release.network),
+            ]),
             journeys: deriveJourneys(release.routes, release.affordances),
           },
     warnings: normalizeDiagnostics([

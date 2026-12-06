@@ -39,3 +39,11 @@ export {
   type HypermediaGraph,
 } from './hypermedia/format.js';
 export type { DeliveryContract } from './openapi/contractBuilder.js';
+
+export {
+  indexApiNetwork,
+  type ApiNetwork,
+  type ApiNetworkNode,
+  type ApiNetworkEdge,
+} from './hypermedia/network.js';
+export { API_NETWORK_DIAGNOSTIC_CODES } from './diagnostics.js';

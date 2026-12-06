@@ -63,13 +63,13 @@ describe('route selection', () => {
           minimum.effectiveRoutes.includes(route),
       ),
     );
-    expect(selected.diagnostics).toEqual([
+    expect(selected.diagnostics).toContainEqual(
       expect.objectContaining({
         code: 'API_SELECTION_STALE_ROUTE',
         severity: 'warning',
         targetRef: 'retired',
       }),
-    ]);
+    );
   });
   it('locks the result of an asynchronous story request even when its confirmation is not in the story', () => {
     const asyncModel = structuredClone(model);

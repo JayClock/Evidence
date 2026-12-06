@@ -17,6 +17,7 @@ import { buildDeliveryRoutes } from './routes.js';
 import {
   errorDiagnostic,
   normalizeDiagnostics,
+  validateApiNetwork,
   type Diagnostic,
 } from '../diagnostics.js';
 import {
@@ -193,11 +194,12 @@ export const buildProjection = ({
   );
   diagnostics.push(
     ...validateDeliveryExamples(delivery.openapi, delivery.routes),
+    ...validateApiNetwork(delivery.network),
   );
   const sorted = normalizeDiagnostics(diagnostics);
   const projection: EvidenceApiSnapshot = {
     ...delivery,
-    schemaVersion: '12.0',
+    schemaVersion: '13.0',
     apiId: typeof overlay?.['id'] === 'string' ? overlay['id'] : 'default-api',
     mode: 'draft',
     journeys:

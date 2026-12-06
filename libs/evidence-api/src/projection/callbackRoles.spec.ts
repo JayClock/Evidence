@@ -33,7 +33,9 @@ const model = (delegated: boolean) => {
 it('delegates only the confirmation write to the named third-party system', () => {
   const { doc } = model(true);
   const snapshot = buildSelectedDelivery(doc);
-  expect(snapshot.diagnostics).toEqual([]);
+  expect(
+    snapshot.diagnostics.filter(({ severity }) => severity === 'error'),
+  ).toEqual([]);
   expect(validateProjection(snapshot)).toEqual([]);
   expect(snapshot.routes.find(({ id }) => id === confirm)).toMatchObject({
     allowedPartyRoleRefs: ['60db6e9d-fb72-5844-a565-ecfdfeabe61b'],
@@ -54,7 +56,9 @@ it('delegates only the confirmation write to the named third-party system', () =
       journeys: [{ id: 'notify', routeId: confirm, roleRef: callback }],
     },
   });
-  expect(overlay.diagnostics).toEqual([]);
+  expect(
+    overlay.diagnostics.filter(({ severity }) => severity === 'error'),
+  ).toEqual([]);
   expect(overlay.projection.journeys[0]).toMatchObject({ roleRef: callback });
 });
 

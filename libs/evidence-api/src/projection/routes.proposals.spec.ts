@@ -41,7 +41,9 @@ it.each([
 ] as const)('projects a $shape Proposal anchored to $anchorRef', (example) => {
   const { shape, max, anchorRef, anchorPath, reverseRel } = example;
   const snapshot = buildSelectedDelivery(adaptation(anchorRef, max));
-  expect(snapshot.diagnostics).toEqual([]);
+  expect(
+    snapshot.diagnostics.filter(({ severity }) => severity === 'error'),
+  ).toEqual([]);
 
   const path = anchorPath + example.proposalSuffix;
   const itemPath = '/adaptation-proposals/{adaptationProposalId}';

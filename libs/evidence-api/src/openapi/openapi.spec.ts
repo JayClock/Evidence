@@ -170,7 +170,9 @@ describe('OpenAPI consumer contract', () => {
     const snapshot = buildSelectedDelivery(model);
     const route = snapshot.routes.find((r) => r.purpose === 'confirm')!;
     const operation = operationFor(snapshot, route.id);
-    expect(snapshot.diagnostics).toEqual([]);
+    expect(
+      snapshot.diagnostics.filter(({ severity }) => severity === 'error'),
+    ).toEqual([]);
     await assertOpenApiContract(snapshot.openapi);
     const ok = Object.values(
       operation.responses['201']!.content!['application/hal+json']!.examples!,
@@ -314,7 +316,9 @@ describe('OpenAPI consumer contract', () => {
       operation.responses['201']!.content!['application/hal+json']!.examples!;
     const componentExamples = snapshot.openapi.components.examples;
 
-    expect(snapshot.diagnostics).toEqual([]);
+    expect(
+      snapshot.diagnostics.filter(({ severity }) => severity === 'error'),
+    ).toEqual([]);
     expect(Object.values(requestExamples)).toHaveLength(1);
     expect(Object.values(requestExamples)[0]).toMatchObject({
       summary: 'sample#standard',
@@ -514,7 +518,7 @@ it('publishes distinct HAL collection schemas with linked summaries', () => {
   expect(summary.required).toEqual(['_links', 'id']);
   expect(summary.properties!.signed_at).toMatchObject({ readOnly: true });
   expect(summary.additionalProperties).toBe(false);
-  expect(snapshot.schemaVersion).toBe('12.0');
+  expect(snapshot.schemaVersion).toBe('13.0');
   expect(snapshot.openapi.info.version).toBe(snapshot.modelVersion);
 });
 

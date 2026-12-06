@@ -89,3 +89,16 @@ export {
   type DeploymentOverlay,
 } from './publish/deploymentOverlay.js';
 export { createHttpDispatcher } from './hypermedia/runtime/dispatcher.js';
+
+export {
+  buildApiNetwork,
+  indexApiNetwork,
+  type ApiNetwork,
+  type ApiNetworkNode,
+  type ApiNetworkEdge,
+  type ApiNetworkEdgeLayer,
+} from './hypermedia/network.js';
+export {
+  API_NETWORK_DIAGNOSTIC_CODES,
+  validateApiNetwork,
+} from './diagnostics.js';
