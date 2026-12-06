@@ -38,6 +38,7 @@ import {
 } from '../hypermedia/format.js';
 import {
   collectionRelOf,
+  errorResponse,
   registerSchemas,
   requestSchema,
 } from './contractSchemas.js';
@@ -211,7 +212,12 @@ function responseContent(
   if (status >= 400) {
     const entries = exampleEntries(
       route,
-      (example) => rejectionBodyOf(example.expect),
+      (example) => {
+        const body = rejectionBodyOf(example.expect);
+        // A story can assert only a subset of the error body. Keep its named
+        // example but publish a concrete payload only if it satisfies the contract.
+        return errorResponse.safeParse(body).success ? body : undefined;
+      },
       matches,
     );
     return {

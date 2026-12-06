@@ -146,6 +146,7 @@ describe('OpenAPI consumer contract', () => {
       basedOn: ['payment#requested'],
       inputs: { total_amount: -status },
       expect: {
+        '$.code': `rejection.${status}`,
         '$.error': `DENIED_${status}`,
         '$.details[0].field': 'total_amount',
       },
@@ -155,7 +156,16 @@ describe('OpenAPI consumer contract', () => {
       id: 'denied',
       kind: 'negative',
       forkedFrom: { storyId: primary.id, stepId: 'requested' },
-      steps: [rejection(409), rejection(422)],
+      steps: [
+        rejection(409),
+        rejection(422),
+        {
+          ...rejection(422),
+          id: 'partial',
+          sequence: 423,
+          expect: { '$.error': 'DENIED' },
+        },
+      ],
     });
     const snapshot = buildSelectedDelivery(model);
     const route = snapshot.routes.find((r) => r.purpose === 'confirm')!;
@@ -175,6 +185,7 @@ describe('OpenAPI consumer contract', () => {
     for (const status of [409, 422]) {
       const label = `denied#deny-${status}`;
       const body = {
+        code: `rejection.${status}`,
         error: `DENIED_${status}`,
         details: [{ field: 'total_amount' }],
       };
@@ -182,7 +193,9 @@ describe('OpenAPI consumer contract', () => {
         Object.values(
           operation.responses[status]!.content!['application/json']!.examples!,
         ),
-      ).toMatchObject([{ summary: label, value: body }]);
+      ).toContainEqual(
+        expect.objectContaining({ summary: label, value: body }),
+      );
       expect(
         Object.values(
           operation.requestBody!.content['application/json']!.examples!,
@@ -202,6 +215,13 @@ describe('OpenAPI consumer contract', () => {
         responseBody: body,
       });
     }
+    expect(
+      Object.values(
+        operation.responses['422']!.content!['application/json']!.examples!,
+      ).find(
+        (entry) => (entry as { summary: string }).summary === 'denied#partial',
+      ),
+    ).not.toHaveProperty('value');
     expect(JSON.stringify(snapshot.openapi.components)).not.toContain('deny-');
     const read = snapshot.routes.find(
       (r) => r.id === `route.read.${route.entityRef}`,

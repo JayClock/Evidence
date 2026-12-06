@@ -13,7 +13,7 @@ export const hypermediaSchemaNames = [
 ] as const;
 export const errorResponseName = 'ErrorResponse';
 
-const errorResponse = z
+export const errorResponse = z
   .object({
     code: z.string().min(1),
     message: z.string().optional(),
