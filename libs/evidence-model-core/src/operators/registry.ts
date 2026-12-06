@@ -586,11 +586,14 @@ const definitions = [
     name: 'fork_story',
     label: '创建故事分支',
     description:
-      '继承父故事的 fixtures 和指定凭证步骤之前的前缀（含该步骤），新增领域种子写入 fixtures，分支凭证写入 steps。',
+      '从父故事分叉违约处置（breach_branch，默认）或负向拒绝（negative）。继承父故事的 fixtures 和截至锚点凭证的步骤，新增种子写入 fixtures，分支凭证写入 steps。',
     channel: 'ai-only',
     inputSchema: DomainStoryASTSchema.innerType()
       .omit({ type: true, kind: true })
-      .extend({ forkedFrom: StoryForkAnchorSchema }),
+      .extend({
+        kind: z.enum(['breach_branch', 'negative']).optional(),
+        forkedFrom: StoryForkAnchorSchema,
+      }),
     apply: (draft, input) => {
       forkStory(draft, input);
       return { createdIds: [input.id] };

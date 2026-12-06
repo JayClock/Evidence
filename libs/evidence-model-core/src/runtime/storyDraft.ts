@@ -76,6 +76,10 @@ export function storyDraft(
       sequence: story.steps.length + 1,
       basedOn: dependencies,
       expectedStatus: result.status,
+      ...(!result.ok &&
+        result.code !== 'capability.rejected' && {
+          expect: { '$.code': result.code },
+        }),
       ...(rejected &&
         roleKey &&
         rejected.errorCode && {
@@ -91,5 +95,6 @@ export function storyDraft(
     });
     if (result.ok) refs.set(result.instance.instanceId, id);
   }
+  if ((story.steps.at(-1)?.expectedStatus ?? 0) >= 400) story.kind = 'negative';
   return DomainStoryASTSchema.parse(story);
 }

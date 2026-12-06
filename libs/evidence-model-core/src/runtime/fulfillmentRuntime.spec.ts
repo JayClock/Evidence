@@ -174,7 +174,15 @@ it('isolates forks, processes deadline and receipt events, and exports replayabl
       .ok,
   ).toBe(true);
   const draft = runtime.exportStoryDraft('测试');
+  expect(draft.kind).toBe('negative');
   expect(draft.steps[2]?.basedOn).toEqual(['fact-2']);
+  expect(draft.steps.at(-1)).toMatchObject({
+    basedOn: ['fact-1'],
+    expectedStatus: 409,
+    inputs: repeat.callerInputs,
+    expect: { '$.code': 'state.conflict' },
+  });
+  expect(independent.exportStoryDraft('继续履约').kind).toBe('primary');
   assertValidDomainModel({ ...document, stories: [draft] });
 });
 

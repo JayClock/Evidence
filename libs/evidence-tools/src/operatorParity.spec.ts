@@ -486,6 +486,56 @@ it('has valid and invalid cases for every dual-channel operator', () => {
   );
 });
 
+it.each([
+  [undefined, 'breach_branch'],
+  ['negative', 'negative'],
+] as const)(
+  'passes fork_story kind %s through the modeling tool',
+  async (kind, expectedKind) => {
+    const session = createModelSession({ document: model() });
+    const tool = createModelTools({
+      loadDocument: async () => session.getDocument(),
+      applyModelPatch: async (request) => {
+        const { transaction } = prepareCommittedTransaction(
+          session.getDocument(),
+          request,
+          'mcp',
+        );
+        if (!transaction) throw new Error('Expected a story transaction');
+        session.applyCommittedTransaction(transaction);
+        return {
+          success: true,
+          appliedCommands: [transaction.operator],
+          createdIds: transaction.createdIds,
+          createdEntities: transaction.createdEntities,
+        };
+      },
+    }).find(({ name }) => name === 'fork_story')!;
+    const input = {
+      id: 'payment-fork',
+      title: '付款分支',
+      forkedFrom: { storyId: story.id, stepId: 'request' },
+      steps: [
+        {
+          ...story.steps[2],
+          basedOn: ['payment#request'],
+          expectedStatus: kind === 'negative' ? 409 : 201,
+        },
+      ],
+    };
+    await expect(tool.run({ ...input, kind: 'primary' })).rejects.toThrow(
+      ZodError,
+    );
+    expect(await tool.run({ ...input, ...(kind && { kind }) })).toMatchObject({
+      value: { success: true, createdIds: [input.id] },
+    });
+    expect(session.getDocument().stories.at(-1)).toMatchObject({
+      ...input,
+      kind: expectedKind,
+    });
+  },
+);
+
 it('auto roleification reuses the provider role on repeated calls', async () => {
   const session = createModelSession({ document: model() });
   const input = cases.roleify_and_invert_dependency.valid;

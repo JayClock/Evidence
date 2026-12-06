@@ -90,10 +90,15 @@ export function removeStoryStep(
 export function forkStory(
   draft: DomainModelDocument,
   input: Omit<DomainStoryAST, 'type' | 'kind' | 'forkedFrom'> & {
+    kind?: 'breach_branch' | 'negative';
     forkedFrom: StoryForkAnchor;
   },
 ): void {
-  createStory(draft, { ...input, type: 'story', kind: 'breach_branch' });
+  createStory(draft, {
+    ...input,
+    type: 'story',
+    kind: input.kind ?? 'breach_branch',
+  });
 }
 export function deleteStory(draft: DomainModelDocument, storyId: string): void {
   requireStory(draft, storyId);
