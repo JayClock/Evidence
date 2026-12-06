@@ -511,8 +511,9 @@ it('compiles mandatory hypermedia, Location reads and a confirmation-bound async
     expectedStatus: 200,
     basedOn: ['requested'],
   });
-  const [sign, submitted, detail, confirm] =
-    projectAcceptanceTests(model).flows[0]!.steps;
+  const smoke = projectAcceptanceTests(model).flows[0]!;
+  expect(smoke.tier).toBe('smoke');
+  const [sign, submitted, detail, confirm] = smoke.steps;
   expect(sign).toMatchObject({
     status: 201,
     requiresLocation: true,
@@ -541,4 +542,18 @@ it('compiles mandatory hypermedia, Location reads and a confirmation-bound async
     contextRef: submitted!.contextRef,
   });
   expect(confirm!.requiredLinkRels).toContain('self');
+  const primary = model.stories[0]!;
+  model.stories.push({
+    ...primary,
+    id: 'sign-only',
+    steps: [primary.steps[0]!],
+  });
+  expect(
+    projectAcceptanceTests(model)
+      .flows.slice(0, 2)
+      .map(({ id, tier }) => [id, tier]),
+  ).toEqual([
+    ['sign-only', 'smoke'],
+    ['payment', 'happy'],
+  ]);
 });

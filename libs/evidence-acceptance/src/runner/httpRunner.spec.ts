@@ -128,7 +128,7 @@ it('enforces stage barriers and prunes the full selected lineage after a failure
     flow('root', 'happy'),
     flow('branch', 'happy', 'root'),
     flow('rejection', 'authored_negative', 'branch'),
-    flow('defense', 'derived_negative', 'branch'),
+    flow('defense-root', 'derived_negative', 'branch'),
     flow('independent', 'derived_negative'),
   ];
   const hits: string[] = [];
@@ -181,7 +181,7 @@ it('enforces stage barriers and prunes the full selected lineage after a failure
       ).toEqual([
         ['happy', 'branch', 'upstream failed: root'],
         ['authored_negative', 'rejection', 'upstream failed: root'],
-        ['derived_negative', 'defense', 'upstream failed: root'],
+        ['derived_negative', 'defense-root', 'upstream failed: root'],
       ]);
       expect(continued.tiers.derived_negative).toEqual({
         passed: 1,
@@ -201,14 +201,25 @@ it('enforces stage barriers and prunes the full selected lineage after a failure
         skipReason: 'stage happy failed: root',
       });
 
+      const indirect = await runAcceptanceSuite({
+        ...options,
+        filter: '*root*',
+      });
+      expect(hits.splice(0)).toEqual(['start /root', 'end /root']);
+      expect(indirect.steps.at(-1)).toMatchObject({
+        flow: 'defense-root',
+        skipped: true,
+        skipReason: 'upstream failed: root',
+      });
+
       smokeFails = false;
       const defense = await runAcceptanceSuite({
         ...options,
         tiers: ['derived_negative'],
       });
       expect(defense.passed).toBe(true);
-      expect(hits.filter((event) => event.startsWith('start'))).toEqual([
-        'start /defense',
+      expect(hits.filter((event) => event.startsWith('start')).sort()).toEqual([
+        'start /defense-root',
         'start /independent',
       ]);
     },
