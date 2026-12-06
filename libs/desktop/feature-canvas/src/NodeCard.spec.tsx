@@ -363,8 +363,20 @@ describe('NodeCard modes', () => {
         exposure: 'external',
       },
     ] as const;
+    const network = {
+      nodes: routes.map((route, index) => ({
+        ...route,
+        id: String(index),
+        kind: 'route' as const,
+        reachable: true,
+        pruned: false,
+        isEntrypoint: index === 0,
+      })),
+      edges: [],
+      prunedEdges: [],
+    };
     const { rerender } = render(
-      <DevOverlayProvider graph={graph} enabled routes={routes}>
+      <DevOverlayProvider graph={graph} enabled network={network}>
         <NodeCard {...props} />
       </DevOverlayProvider>,
     );
@@ -378,15 +390,17 @@ describe('NodeCard modes', () => {
       expect.stringContaining('对外 · GET /test/request/{id}'),
     );
     expect(compactRoute).toHaveTextContent('+1');
+    expect(screen.getByText('入口')).toBeVisible();
+    expect(screen.getByRole('img', { name: '路由可达' })).toBeVisible();
     rerender(
-      <DevOverlayProvider graph={graph} enabled routes={routes} suspended>
+      <DevOverlayProvider graph={graph} enabled network={network} suspended>
         <NodeCard {...props} />
       </DevOverlayProvider>,
     );
     expect(screen.queryByText(/POST|接口|API/)).toBeNull();
     expect(screen.queryByText('异步等待')).toBeNull();
     rerender(
-      <DevOverlayProvider graph={graph} enabled routes={routes} stale>
+      <DevOverlayProvider graph={graph} enabled network={network} stale>
         <NodeCard {...props} />
       </DevOverlayProvider>,
     );

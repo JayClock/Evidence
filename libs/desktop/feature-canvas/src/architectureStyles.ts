@@ -78,3 +78,13 @@ export const EVOLUTION_EDGES: Record<
   },
   exposed_coupling: { stroke: volatile.stroke, label: '未隔离直连' },
 };
+
+export const HYPERMEDIA_EDGES = {
+  active: { stroke: 'var(--color-info)', label: '超媒体迁移' },
+  breach: { stroke: 'var(--color-warning)', label: '违约条件' },
+  broken_overlay: {
+    stroke: 'var(--color-destructive)',
+    dash: '6 4',
+    label: 'Overlay 断链',
+  },
+} as const satisfies Record<string, ArchitectureEdgeStyle>;

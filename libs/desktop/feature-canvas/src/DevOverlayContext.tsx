@@ -1,7 +1,7 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import {
   buildDevOverlay,
-  type ArchitectureRouteBinding,
+  type ApiNetworkProjection,
   type ArchitectureTopology,
   type DevOverlaySnapshot,
 } from '@evidence-poc/evidence-canvas-interaction';
@@ -21,15 +21,13 @@ const DevOverlayContext = createContext<DevOverlayValue>({
   snapshot: null,
 });
 
-const EMPTY_ROUTES: readonly ArchitectureRouteBinding[] = [];
-
 export const DevOverlayProvider = ({
   enabled,
   suspended = false,
   stale = false,
   graph,
   topology = null,
-  routes = EMPTY_ROUTES,
+  network = null,
   children,
 }: {
   enabled: boolean;
@@ -37,13 +35,13 @@ export const DevOverlayProvider = ({
   stale?: boolean;
   graph: DomainGraph;
   topology?: ArchitectureTopology | null;
-  routes?: readonly ArchitectureRouteBinding[];
+  network?: ApiNetworkProjection | null;
   children: ReactNode;
 }) => {
   const snapshot = useMemo(
     () =>
-      enabled && !suspended ? buildDevOverlay(graph, topology, routes) : null,
-    [enabled, suspended, graph, topology, routes],
+      enabled && !suspended ? buildDevOverlay(graph, topology, network) : null,
+    [enabled, suspended, graph, topology, network],
   );
   const value = useMemo(
     () => ({ enabled, suspended, stale, snapshot }),

@@ -177,10 +177,64 @@ describe('elasticity overlay', () => {
       path: '/orders/{id}',
       exposure: 'internal',
     } as const;
-    const snapshot = buildDevOverlay(model(), topology, [
-      { entityRef: '6ac6863c-9d02-5af7-a463-9c4021c495f4', ...route },
-      { entityRef: '6ac6863c-9d02-5af7-a463-9c4021c495f4', ...read },
-    ]);
+    const entityRef = '6ac6863c-9d02-5af7-a463-9c4021c495f4';
+    const otherRef = '4eb82518-e7e4-562a-a62b-694d6ed9f940';
+    const bind = (
+      id: string,
+      detail: {
+        method: string;
+        path: string;
+        exposure: 'external' | 'internal';
+      },
+      pruned = false,
+    ) => ({
+      ...detail,
+      id,
+      entityRef,
+      kind: 'route' as const,
+      reachable: !pruned,
+      pruned,
+      isEntrypoint: id === 'sign',
+    });
+    const snapshot = buildDevOverlay(model(), topology, {
+      nodes: [
+        bind('sign', route),
+        bind('second-sign', { ...route, path: '/proposals/{id}/orders' }, true),
+        bind('read', read),
+        { ...bind('contract-sign', route), entityRef: otherRef },
+      ],
+      edges: [
+        {
+          sourceEntityRef: otherRef,
+          targetEntityRef: '00dc400a-d9d0-52e8-a2e1-b978b9db7aed',
+          rel: 'ev:sign',
+          layer: 'transition',
+          brokenByOverlay: false,
+        },
+      ],
+      prunedEdges: [
+        {
+          sourceEntityRef: otherRef,
+          targetEntityRef: '00dc400a-d9d0-52e8-a2e1-b978b9db7aed',
+          rel: 'ev:alternate-sign',
+          layer: 'transition',
+          brokenByOverlay: true,
+        },
+      ],
+    });
+    expect(snapshot.summary).toMatchObject({
+      reachableRouteCount: 3,
+      totalRouteCount: 3,
+      brokenChainCount: 1,
+      unreachableRouteCount: 0,
+    });
+    expect(snapshot.edges.get('sign')).toMatchObject({
+      flowMode: 'sync_sign',
+      hypermediaStatus: 'broken_overlay',
+      rels: ['ev:sign', 'ev:alternate-sign'],
+    });
+    expect(snapshot.nodes.get(otherRef)?.projectionHealth).toBe('broken');
+    expect(snapshot.protocolEdges).toEqual([]);
     for (const service of topology.contexts) {
       expect(snapshot.contexts.get(service.id)).toMatchObject({
         contextId: service.id,
@@ -194,12 +248,14 @@ describe('elasticity overlay', () => {
     ).toMatchObject({
       asyncWaitPoint: true,
       routes: [route, read],
+      projectionHealth: 'partial_pruned',
+      isEntrypoint: true,
     });
   });
 
   it('reuses topology modes and marks local fulfillment windows without including proofs', () => {
     const graph = model();
-    const snapshot = buildDevOverlay(graph, topology, []);
+    const snapshot = buildDevOverlay(graph, topology, null);
     expect(snapshot.edges.get('sign')?.flowMode).toBe('sync_sign');
     expect(snapshot.edges.get('play')).toMatchObject({
       flowMode: 'async_capability',
@@ -242,7 +298,11 @@ describe('elasticity overlay', () => {
       );
       expect(layout.edgeById.has(edge.relationshipId)).toBe(false);
     }
-    const withoutLinks = buildDevOverlay(graph, { ...topology, links: [] }, []);
+    const withoutLinks = buildDevOverlay(
+      graph,
+      { ...topology, links: [] },
+      null,
+    );
     expect(
       [...withoutLinks.edges.values()].flatMap(
         ({ flowMode }) => flowMode ?? [],
@@ -253,7 +313,7 @@ describe('elasticity overlay', () => {
 
 describe('evolution overlay', () => {
   it('groups service boundaries, participants, and sockets by stability', () => {
-    const snapshot = buildDevOverlay(model(), topology, []);
+    const snapshot = buildDevOverlay(model(), topology, null);
     expect(
       [...snapshot.contexts.values()].map(({ stabilityTier }) => stabilityTier),
     ).toEqual([
@@ -288,7 +348,7 @@ describe('evolution overlay', () => {
   });
 
   it('points roleification from the consumer to the provider and ignores ordinary local references', () => {
-    const snapshot = buildDevOverlay(model(), topology, []);
+    const snapshot = buildDevOverlay(model(), topology, null);
     for (const edgeId of ['play', 'use'])
       expect(snapshot.edges.get(edgeId)?.couplingStatus).toBe(
         'isolated_socket',

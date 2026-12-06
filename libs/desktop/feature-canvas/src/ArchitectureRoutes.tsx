@@ -1,26 +1,52 @@
 import { Badge } from '@evidence-poc/desktop-ui-kit';
-import type { ArchitectureRoute } from '@evidence-poc/evidence-canvas-interaction';
+import type {
+  ArchitectureRoute,
+  ProjectionHealth,
+} from '@evidence-poc/evidence-canvas-interaction';
 
 const routeCaption = ({ method, path, exposure }: ArchitectureRoute) =>
   `${exposure === 'internal' ? '内部' : '对外'} · ${method} ${path}`;
 
+const healthStyle = {
+  reachable: { label: '路由可达', color: 'bg-success' },
+  partial_pruned: { label: '含裁剪路由', color: 'bg-warning' },
+  unreachable: { label: '存在不可达路由', color: 'bg-destructive' },
+  broken: { label: 'Overlay 断链', color: 'bg-destructive' },
+} satisfies Record<ProjectionHealth, { label: string; color: string }>;
+
 export const ArchitectureRoutes = ({
   routes,
   stale,
+  health,
+  entrypoint,
 }: {
   routes: readonly ArchitectureRoute[];
   stale: boolean;
+  health?: ProjectionHealth;
+  entrypoint?: boolean;
 }) => {
   const primary = routes[0];
-  if (!primary && !stale) return null;
+  const status = health && healthStyle[health];
+  if (!primary && !stale && !status) return null;
   return (
     <Badge
       variant="outline"
       data-architecture-routes="compact"
       className="mx-1 min-w-0 max-w-full shrink-0 self-start font-mono text-[8px]"
-      title={routes.map(routeCaption).join('\n')}
+      title={[status?.label, ...routes.map(routeCaption)]
+        .filter(Boolean)
+        .join('\n')}
     >
       {stale && <span>API 待刷新</span>}
+      {status && (
+        <span
+          role="img"
+          aria-label={status.label}
+          className={`size-1.5 shrink-0 rounded-full ${status.color}`}
+        />
+      )}
+      {entrypoint && <span>入口</span>}
+      {!primary && status && <span>{status.label}</span>}
       {primary && (
         <span className="min-w-0 truncate">{routeCaption(primary)}</span>
       )}

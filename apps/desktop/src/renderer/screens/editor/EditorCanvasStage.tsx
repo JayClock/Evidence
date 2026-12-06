@@ -442,6 +442,7 @@ export const EditorCanvasStage = ({
               }
               onSelectEdge={state.session.selectEdge}
               onFocusArchitectureEdge={focusEdge}
+              onFocusArchitectureEntity={revealOnGraph}
               onClearSelection={() => state.session.clearSelection()}
             />
 

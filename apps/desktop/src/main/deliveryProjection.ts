@@ -252,6 +252,7 @@ export const livePreviewOf = async (
     issues: outcome.issues,
     preview: {
       ...previewOf(outcome.snapshot),
+      network: outcome.snapshot.network,
       ...negativeDeliveryPreviewOf(
         input.document,
         outcome.snapshot.routes,

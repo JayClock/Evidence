@@ -250,7 +250,7 @@ const EditorWorkspace = ({
       suspended={patchReview.review !== null}
       stale={delivery.stale}
       topology={delivery.analysis?.preview}
-      routes={delivery.analysis?.reviewRoutes}
+      network={delivery.analysis?.preview.network}
     >
       <div
         ref={workspaceRef}

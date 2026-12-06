@@ -26,7 +26,9 @@ export {
 } from './overlay/devOverlay.js';
 export type {
   ArchitectureRoute,
-  ArchitectureRouteBinding,
+  ApiNetworkProjection,
+  ProjectionHealth,
+  HypermediaStatus,
   ArchitectureTopology,
   DevOverlaySnapshot,
   ElasticityEdgeKind,

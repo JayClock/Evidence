@@ -15,7 +15,11 @@ import { EdgeLabelRenderer, useStore, type EdgeProps } from '@xyflow/react';
 
 import { useCanvasInteraction } from './CanvasInteractionContext';
 import { useDevOverlay } from './DevOverlayContext';
-import { ELASTICITY_EDGES, EVOLUTION_EDGES } from './architectureStyles';
+import {
+  ELASTICITY_EDGES,
+  EVOLUTION_EDGES,
+  HYPERMEDIA_EDGES,
+} from './architectureStyles';
 import type { Point } from '@evidence-poc/evidence-canvas-interaction';
 import {
   EDGE_STYLES,
@@ -92,13 +96,30 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
     candidates[0]
   )?.overlay;
   const edgeStatus = marker?.couplingStatus;
+  const hypermedia =
+    candidates.find(
+      ({ overlay }) => overlay.hypermediaStatus === 'broken_overlay',
+    ) ??
+    candidates.find(({ overlay }) => overlay.hypermediaStatus === 'breach') ??
+    candidates.find(({ overlay }) => overlay.hypermediaStatus === 'active');
+  const hypermediaStatus = hypermedia?.overlay.hypermediaStatus;
+  const rels = [
+    ...new Set(candidates.flatMap(({ overlay }) => overlay.rels ?? [])),
+  ];
+  const protocolStyle = hypermediaStatus
+    ? HYPERMEDIA_EDGES[hypermediaStatus]
+    : undefined;
   const architectureStyle =
     edgeStatus && edgeStatus !== 'neutral'
       ? EVOLUTION_EDGES[edgeStatus]
       : marker?.flowMode
         ? ELASTICITY_EDGES[marker.flowMode]
         : undefined;
-  const architectureBadge = marker?.badge;
+  const protocolEdge = edge.relationshipId.startsWith('api-network:');
+  const architectureBadge =
+    marker?.badge ?? (protocolEdge ? protocolStyle?.label : undefined);
+  const badgeStyle =
+    architectureStyle ?? (protocolEdge ? protocolStyle : undefined);
 
   const midpoint = pointOnRoute(edge.points, 0.5);
   const direction = activeVisit ?? flowOverlay;
@@ -163,7 +184,12 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
                 : 0.16
               : 1;
   const interactive = !outOfScope;
-  const paintedStroke = reviewChange ? OVERLAY_COLOR[reviewChange] : stroke;
+  const paintedStroke = reviewChange
+    ? OVERLAY_COLOR[reviewChange]
+    : hypermediaStatus === 'broken_overlay' ||
+        (!direction && (hypermediaStatus === 'breach' || protocolEdge))
+      ? (protocolStyle?.stroke ?? stroke)
+      : stroke;
 
   const selectable = interactive && (data.modeled || !!exposedOrigin);
   const quick =
@@ -203,6 +229,8 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
       data-architecture-edge={
         edgeStatus === 'neutral' ? marker?.flowMode : edgeStatus
       }
+      data-hypermedia-status={hypermediaStatus}
+      data-hypermedia-rels={rels.length ? rels.join(' ') : undefined}
       data-hover-role={hoverRole ?? undefined}
       data-flow-role={direction?.role}
       data-flow-progress={progress}
@@ -216,11 +244,13 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
       role={selectable ? 'button' : architectureBadge ? 'img' : undefined}
       aria-pressed={selectable ? data.selected : undefined}
       aria-label={
-        architectureBadge
-          ? `${selectable ? '选择关系：' : ''}${label}${label === architectureBadge ? '' : ` · ${architectureBadge}`}${hiddenLabels ? ` · ${hiddenLabels.join('、')}` : ''}`
-          : hiddenLabels
-            ? `${label}：${hiddenLabels.join('、')}`
-            : `选择关系：${label}`
+        rels.length
+          ? `${selectable ? '选择关系：' : ''}${label} · ${protocolStyle?.label} · ${rels.join('、')}`
+          : architectureBadge
+            ? `${selectable ? '选择关系：' : ''}${label}${label === architectureBadge ? '' : ` · ${architectureBadge}`}${hiddenLabels ? ` · ${hiddenLabels.join('、')}` : ''}`
+            : hiddenLabels
+              ? `${label}：${hiddenLabels.join('、')}`
+              : `选择关系：${label}`
       }
       className="focus-visible:outline-2 focus-visible:outline-primary"
       onClick={
@@ -319,6 +349,9 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
           path={`M ${points}`}
         />
       )}
+      {rels.length ? (
+        <title>{`${protocolStyle?.label} · ${rels.join('、')}`}</title>
+      ) : null}
       <polyline
         points={points}
         fill="none"
@@ -334,21 +367,23 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
                 : EDGE_STYLES.width
         }
         strokeDasharray={
-          sideLink
-            ? EDGE_STYLES.dashed
-            : progress === 'blocked'
-              ? FLOW_HIGHLIGHT_STYLES.frozenDash
-              : progress === 'upcoming'
-                ? EDGE_STYLES.dashed
-                : progress === 'completed'
-                  ? undefined
-                  : direction
-                    ? flowStrokeDasharray(direction.role)
-                    : architectureStyle
-                      ? architectureStyle.dash
-                      : edge.dashed
-                        ? EDGE_STYLES.dashed
-                        : undefined
+          hypermediaStatus === 'broken_overlay'
+            ? HYPERMEDIA_EDGES.broken_overlay.dash
+            : sideLink
+              ? EDGE_STYLES.dashed
+              : progress === 'blocked'
+                ? FLOW_HIGHLIGHT_STYLES.frozenDash
+                : progress === 'upcoming'
+                  ? EDGE_STYLES.dashed
+                  : progress === 'completed'
+                    ? undefined
+                    : direction
+                      ? flowStrokeDasharray(direction.role)
+                      : architectureStyle
+                        ? architectureStyle.dash
+                        : edge.dashed
+                          ? EDGE_STYLES.dashed
+                          : undefined
         }
         style={{
           pointerEvents: interactive ? 'stroke' : 'none',
@@ -394,36 +429,33 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
           </div>
         </EdgeLabelRenderer>
       )}
-      {architectureBadge &&
-        architecturePoint &&
-        architectureStyle &&
-        badgeBounds && (
-          <g
-            aria-hidden="true"
-            data-architecture-edge-badge=""
-            transform={`translate(${architecturePoint.x}, ${architecturePoint.y})`}
-            pointerEvents={selectable ? 'all' : 'none'}
+      {architectureBadge && architecturePoint && badgeStyle && badgeBounds && (
+        <g
+          aria-hidden="true"
+          data-architecture-edge-badge=""
+          transform={`translate(${architecturePoint.x}, ${architecturePoint.y})`}
+          pointerEvents={selectable ? 'all' : 'none'}
+        >
+          <rect
+            x={-badgeBounds.halfWidth}
+            y={-9}
+            width={badgeBounds.halfWidth * 2}
+            height={18}
+            rx={9}
+            fill="var(--color-surface)"
+            stroke={badgeStyle.stroke}
+          />
+          <text
+            y={3.5}
+            fontSize={10}
+            fontWeight={600}
+            textAnchor="middle"
+            fill={badgeStyle.stroke}
           >
-            <rect
-              x={-badgeBounds.halfWidth}
-              y={-9}
-              width={badgeBounds.halfWidth * 2}
-              height={18}
-              rx={9}
-              fill="var(--color-surface)"
-              stroke={architectureStyle.stroke}
-            />
-            <text
-              y={3.5}
-              fontSize={10}
-              fontWeight={600}
-              textAnchor="middle"
-              fill={architectureStyle.stroke}
-            >
-              {architectureBadge}
-            </text>
-          </g>
-        )}
+            {architectureBadge}
+          </text>
+        </g>
+      )}
       {cardinalityPoints &&
         (['source', 'target'] as const).map((end) => {
           const value = cardinality[end];

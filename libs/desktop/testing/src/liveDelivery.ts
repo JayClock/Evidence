@@ -22,6 +22,15 @@ export const liveDeliveryPreview = (
       links: [],
       limitations: [],
     }),
+    network: {
+      nodes: [],
+      edges: [],
+      entrypoints: [],
+      prunedEdges: [],
+      clusters: [],
+      breachDeclarations: [],
+      roleLabels: {},
+    },
     negativeDefenses: {},
     fuzzReadiness: {
       ready: false,

@@ -4,6 +4,7 @@ import type {
   EvidenceKind,
 } from '@evidence-poc/evidence-schema';
 import type {
+  ApiNetwork,
   ApiSelectionDocument,
   BoundStoryFlow,
   BoundStoryStep,
@@ -127,6 +128,7 @@ export interface LiveDeliveryPreview {
   modelDigest: string;
   baseModelDigest: string | null;
   preview: DeliveryPreview & {
+    readonly network: ApiNetwork;
     readonly negativeDefenses: Readonly<
       Partial<Record<string, readonly DerivedNegativeDefenseItem[]>>
     >;

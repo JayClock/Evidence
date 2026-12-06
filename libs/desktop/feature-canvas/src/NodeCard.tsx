@@ -515,9 +515,12 @@ export const NodeCard = ({
         ) : null}
       </div>
       {snapshot &&
-      (devNode?.routes.length || (stale && entity.category === 'evidence')) ? (
+      (devNode?.projectionHealth ||
+        (stale && entity.category === 'evidence')) ? (
         <ArchitectureRoutes
           routes={devNode?.routes ?? EMPTY_ROUTES}
+          health={devNode?.projectionHealth}
+          entrypoint={devNode?.isEntrypoint}
           stale={stale}
         />
       ) : null}

@@ -12,7 +12,8 @@ import { pairEdgeId } from '../adapter/domainToLayoutTree.js';
 import { domainRuleDependencies } from './domainRuleDependencies.js';
 import type {
   ArchitectureRoute,
-  ArchitectureRouteBinding,
+  ApiNetworkProjection,
+  HypermediaStatus,
   ArchitectureTopology,
   DevEdgeOverlay,
   DevNodeOverlay,
@@ -66,7 +67,7 @@ const contextPair = (from: string, to: string, viaRef?: string) =>
 export function buildDevOverlay(
   graph: DomainGraph,
   topology: ArchitectureTopology | null,
-  routes: readonly ArchitectureRouteBinding[],
+  network: ApiNetworkProjection | null,
 ): DevOverlaySnapshot {
   const contexts = new Map(
     topology?.contexts.map((service) => [
@@ -94,12 +95,39 @@ export function buildDevOverlay(
       subjects.add(contextPair(from, to, viaRef));
   }
 
-  const routesByEntity = new Map<string, ArchitectureRoute[]>();
-  for (const { entityRef, method, path, exposure } of routes) {
-    const group = routesByEntity.get(entityRef) ?? [];
-    group.push({ method, path, exposure });
-    routesByEntity.set(entityRef, group);
+  const routeNodes =
+    network?.nodes.filter(({ kind }) => kind === 'route') ?? [];
+  const routesByEntity = new Map<string, typeof routeNodes>();
+  for (const route of routeNodes) {
+    if (!route.entityRef) continue;
+    const group = routesByEntity.get(route.entityRef) ?? [];
+    group.push(route);
+    routesByEntity.set(route.entityRef, group);
   }
+  const broken =
+    network?.prunedEdges.filter(({ brokenByOverlay }) => brokenByOverlay) ?? [];
+  const brokenEntities = new Set(
+    broken.flatMap(({ sourceEntityRef, targetEntityRef }) =>
+      [sourceEntityRef, targetEntityRef].filter(
+        (ref): ref is string => ref !== undefined,
+      ),
+    ),
+  );
+  const unreachableRoutes = routeNodes.filter(
+    ({ pruned, reachable }) => !pruned && !reachable,
+  );
+  const unreachableEntities = new Set(
+    unreachableRoutes.flatMap(({ entityRef }) =>
+      entityRef ? [entityRef] : [],
+    ),
+  );
+  const modelEdges = new Map<string, string>();
+  const protocolEdges = new Map<
+    string,
+    DevOverlaySnapshot['protocolEdges'][number]
+  >();
+  const pairKey = (source: string, target: string) =>
+    JSON.stringify([source, target].sort());
   const waitPoints = new Set<string>();
   const edges = new Map<string, DevEdgeOverlay>();
   const directPairs = new Set<string>();
@@ -107,6 +135,9 @@ export function buildDevOverlay(
     const source = graph.getEntity(edge.sourceRef);
     const target = graph.getEntity(edge.targetRef);
     if (!source || !target) continue;
+    const key = pairKey(source.id, target.id);
+    if (edge.kind === 'references' || !modelEdges.has(key))
+      modelEdges.set(key, edge.id);
     if (
       edge.kind === 'references' &&
       !edge.terminalRemedyKind &&
@@ -156,7 +187,10 @@ export function buildDevOverlay(
     waitPoints.add(request.id);
     for (const confirmation of confirmations) {
       const id = pairEdgeId(request.id, confirmation.id);
-      if (!directPairs.has(id)) edges.set(id, asyncWait);
+      if (!directPairs.has(id)) {
+        edges.set(id, asyncWait);
+        modelEdges.set(pairKey(request.id, confirmation.id), id);
+      }
     }
   }
 
@@ -188,6 +222,13 @@ export function buildDevOverlay(
         /calculator/i.test(entity.name));
     if (isSocket) isolatedSocketCount++;
     if (isCalculator) calculatorCount++;
+    const projectedRoutes = routesByEntity.get(entity.id) ?? [];
+    const routes = projectedRoutes.flatMap<ArchitectureRoute>(
+      ({ method, path, exposure, pruned }) =>
+        !pruned && method && path && exposure
+          ? [{ method, path, exposure }]
+          : [],
+    );
     nodes.set(entity.id, {
       stabilityTier:
         contexts.get(entity.contextRef ?? '')?.stabilityTier ??
@@ -195,7 +236,17 @@ export function buildDevOverlay(
       isSocket,
       isCalculator,
       asyncWaitPoint: waitPoints.has(entity.id),
-      routes: routesByEntity.get(entity.id) ?? [],
+      routes,
+      projectionHealth: brokenEntities.has(entity.id)
+        ? 'broken'
+        : unreachableEntities.has(entity.id)
+          ? 'unreachable'
+          : projectedRoutes.some(({ pruned }) => pruned)
+            ? 'partial_pruned'
+            : routes.length
+              ? 'reachable'
+              : undefined,
+      isEntrypoint: projectedRoutes.some(({ isEntrypoint }) => isEntrypoint),
     });
   }
   let exposedCouplingCount = 0;
@@ -223,15 +274,78 @@ export function buildDevOverlay(
       });
     }
   }
+  const priority: Record<HypermediaStatus, number> = {
+    active: 0,
+    breach: 1,
+    broken_overlay: 2,
+  };
+  for (const edge of [...(network?.edges ?? []), ...broken]) {
+    const {
+      sourceEntityRef: sourceRef,
+      targetEntityRef: targetRef,
+      layer,
+      rel,
+      brokenByOverlay,
+    } = edge;
+    if (
+      !sourceRef ||
+      !targetRef ||
+      sourceRef === targetRef ||
+      !nodes.has(sourceRef) ||
+      !nodes.has(targetRef)
+    )
+      continue;
+    const branchRef = edge.affordance?.breachBranch?.relationshipRef;
+    const modeled =
+      branchRef && graph.getRelationship(branchRef)
+        ? branchRef
+        : modelEdges.get(pairKey(sourceRef, targetRef));
+    if (
+      !modeled &&
+      layer !== 'transition' &&
+      layer !== 'breach' &&
+      !brokenByOverlay
+    )
+      continue;
+    const id =
+      modeled ?? `api-network:${JSON.stringify([sourceRef, targetRef])}`;
+    if (!modeled) protocolEdges.set(id, { id, sourceRef, targetRef });
+    const previous = edges.get(id);
+    const status = brokenByOverlay
+      ? 'broken_overlay'
+      : layer === 'breach'
+        ? 'breach'
+        : 'active';
+    edges.set(id, {
+      couplingStatus: 'neutral',
+      ...previous,
+      hypermediaStatus:
+        previous?.hypermediaStatus &&
+        priority[previous.hypermediaStatus] > priority[status]
+          ? previous.hypermediaStatus
+          : status,
+      rels: [...new Set([...(previous?.rels ?? []), rel])],
+    });
+  }
   return {
     contexts,
     nodes,
     edges,
+    protocolEdges: [...protocolEdges.values()],
+    brokenEntityRefs: [...brokenEntities].filter((ref) => nodes.has(ref)),
+    unreachableEntityRefs: [...unreachableEntities].filter((ref) =>
+      nodes.has(ref),
+    ),
     summary: {
       contextCount: contexts.size,
       calculatorCount,
       exposedCouplingCount,
       isolatedSocketCount,
+      reachableRouteCount: routeNodes.filter(({ reachable }) => reachable)
+        .length,
+      totalRouteCount: routeNodes.filter(({ pruned }) => !pruned).length,
+      brokenChainCount: broken.length,
+      unreachableRouteCount: unreachableRoutes.length,
     },
   };
 }

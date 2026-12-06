@@ -48,6 +48,7 @@ export function CanvasScopeLegendPill({
   selectedScope = null,
   onScopeChange,
   onFocusEdge,
+  onFocusEntity,
 }: {
   compact?: boolean;
   viewMode?: CanvasViewMode;
@@ -55,13 +56,18 @@ export function CanvasScopeLegendPill({
   selectedScope?: string | null;
   onScopeChange?: (id: string | null) => void;
   onFocusEdge?: (id: string) => void;
+  onFocusEntity?: (id: string) => void;
 }) {
   const id = useId();
   const { snapshot, stale } = useDevOverlay();
   const title = snapshot ? '工程图例' : '业务图例';
   const summary = snapshot && (
     <>
-      <EvolutionSummary snapshot={snapshot} onFocusEdge={onFocusEdge} />
+      <EvolutionSummary
+        snapshot={snapshot}
+        onFocusEdge={onFocusEdge}
+        onFocusEntity={stale ? undefined : onFocusEntity}
+      />
       {stale && (
         <span
           title="服务拓扑待刷新"

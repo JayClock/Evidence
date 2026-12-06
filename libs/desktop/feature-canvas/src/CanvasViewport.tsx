@@ -166,6 +166,7 @@ interface CanvasViewportProps
   onSelectEdge: CanvasInteraction['onSelectEdge'];
   /** Reveal an authored edge before centering it, including folded contexts. */
   onFocusArchitectureEdge?: (id: string) => void;
+  onFocusArchitectureEntity?: (id: string) => void;
   onClearSelection: () => void;
 }
 
@@ -342,6 +343,7 @@ const CanvasSurface = ({
   onSelectNode,
   onSelectEdge,
   onFocusArchitectureEdge,
+  onFocusArchitectureEntity,
   onClearSelection,
 }: CanvasViewportProps) => {
   const { snapshot, suspended } = useDevOverlay();
@@ -1270,6 +1272,7 @@ const CanvasSurface = ({
           onScopeChange={onScopeChange}
           viewMode={viewMode}
           onFocusEdge={onFocusArchitectureEdge}
+          onFocusEntity={onFocusArchitectureEntity}
         />
         {hud && (
           <div

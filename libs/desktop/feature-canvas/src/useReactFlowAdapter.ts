@@ -25,6 +25,7 @@ import type { ContextKind } from '@evidence-poc/evidence-schema';
 import type { SensorSeverity } from '@evidence-poc/evidence-agent-sensors/browser';
 
 import type { CardSummary } from './cardSummary';
+import { HYPERMEDIA_EDGES } from './architectureStyles';
 import type { ModelOverlay, OverlayChange } from './canvasOverlay';
 import type { DiagnosticIndex } from './diagnosticIndex';
 
@@ -356,6 +357,7 @@ export function projectDevEdges(
     target: string,
     points: readonly Point[],
     crossContext: boolean,
+    protocol = false,
   ) => {
     const marker = snapshot.edges.get(id);
     const startPoint = points[0];
@@ -368,6 +370,11 @@ export function projectDevEdges(
       !endPoint
     )
       return;
+    const label =
+      marker.badge ??
+      (marker.hypermediaStatus
+        ? HYPERMEDIA_EDGES[marker.hypermediaStatus].label
+        : '超媒体迁移');
     edges.push({
       id,
       type: 'fulfillmentEdge',
@@ -384,14 +391,14 @@ export function projectDevEdges(
           sourceRef: source,
           targetRef: target,
           kind: 'references',
-          label: marker.badge,
+          label,
           points,
           route: { startPoint, bendPoints: points.slice(1, -1), endPoint },
           crossContext,
           dashed: true,
-          arrow: false,
+          arrow: protocol,
         },
-        label: marker.badge,
+        label,
         modeled: false,
         highlighted: false,
         hovered: hoveredEdgeId === id,
@@ -422,6 +429,33 @@ export function projectDevEdges(
     points,
   } of layout.fulfillmentPairs)
     append(id, requestId, confirmationId, points, false);
+  for (const { id, sourceRef, targetRef } of snapshot.protocolEdges) {
+    const source = layout.nodeById.get(sourceRef);
+    const target = layout.nodeById.get(targetRef);
+    if (!source || !target) continue;
+    const center = ({ x, y, width, height }: LayoutNode['worldBox']) => ({
+      x: x + width / 2,
+      y: y + height / 2,
+    });
+    const a = center(source.worldBox);
+    const b = center(target.worldBox);
+    const anchor = (box: LayoutNode['worldBox'], from: Point, to: Point) => {
+      const dx = to.x - from.x;
+      const dy = to.y - from.y;
+      const scale =
+        0.5 / Math.max(Math.abs(dx) / box.width, Math.abs(dy) / box.height);
+      return { x: from.x + dx * scale, y: from.y + dy * scale };
+    };
+    if (a.x === b.x && a.y === b.y) continue;
+    append(
+      id,
+      sourceRef,
+      targetRef,
+      [anchor(source.worldBox, a, b), anchor(target.worldBox, b, a)],
+      source.contextId !== target.contextId,
+      true,
+    );
+  }
   return edges;
 }
 
