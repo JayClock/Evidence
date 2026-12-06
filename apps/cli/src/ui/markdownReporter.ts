@@ -1,4 +1,7 @@
-import type { AcceptanceReport } from './trafficLightReporter.js';
+import {
+  summarizeTiers,
+  type AcceptanceReport,
+} from './trafficLightReporter.js';
 const xml = (value: unknown): string =>
   Array.from(String(value ?? ''))
     .filter(
@@ -28,15 +31,22 @@ export function markdownReport(report: AcceptanceReport): string {
     `## Evidence ${report.gate ?? 'acceptance'} gate`,
     `**${report.passed ? 'PASSED' : report.pending ? 'PENDING — WIP, not release-ready' : 'FAILED'}** — ${passed}/${steps.length} steps passed`,
     '',
-    '| Flow / Step | Result | HTTP | Drift |',
-    '| --- | --- | --- | --- |',
+    '| Tier | Passed flows | Failed flows | Skipped flows | Total flows |',
+    '| --- | --- | --- | --- | --- |',
+    ...summarizeTiers(report).map(
+      ({ tier, passed, failed, skipped, total }) =>
+        `| ${tier} | ${passed} | ${failed} | ${skipped} | ${total} |`,
+    ),
+    '',
+    '| Tier | Flow / Step | Result | HTTP | Drift |',
+    '| --- | --- | --- | --- | --- |',
     ...steps.map(
       (step) =>
-        `| ${md(step.flow)} / ${md(step.name)} | ${step.passed ? 'PASS' : step.skipped ? 'SKIPPED' : report.pending ? 'PENDING' : 'FAIL'} | ${md(step.method)} ${step.status ?? '-'} | ${(step.driftIssues ?? []).map((issue) => md(`${issue.type} ${issue.path}: ${issue.message}`)).join('<br>')} |`,
+        `| ${step.tier} | ${md(step.flow)} / ${md(step.name)} | ${step.passed ? 'PASS' : step.skipped ? `SKIPPED${step.skipReason ? ` (${md(step.skipReason)})` : ''}` : report.pending ? 'PENDING' : 'FAIL'} | ${md(step.method)} ${step.status ?? '-'} | ${(step.driftIssues ?? []).map((issue) => md(`${issue.type} ${issue.path}: ${issue.message}`)).join('<br>')} |`,
     ),
     '',
     ...steps
-      .filter((step) => !step.passed)
+      .filter((step) => !step.passed && !step.skipped)
       .map(
         (step) =>
           `- [ ] ${md(step.flow)} / ${md(step.name)}${step.failureDetails ? `: ${md(step.failureDetails)}` : ''}`,
@@ -62,7 +72,7 @@ export function junitReport(report: AcceptanceReport): string {
               drift: step.driftIssues,
               error: step.failureDetails,
             });
-            return `<testcase classname="${xml(step.flow)}" name="${xml(step.name)}" time="${step.durationMs / 1000}">${step.skipped ? '<skipped/>' : step.passed ? '' : `<failure message="Acceptance failed">${xml(details)}</failure>`}${step.driftIssues?.length ? `<system-out>${xml(JSON.stringify(step.driftIssues))}</system-out>` : ''}</testcase>`;
+            return `<testcase classname="${xml(step.flow)}" name="${xml(step.name)}" time="${step.durationMs / 1000}">${step.skipped ? (step.skipReason ? `<skipped message="${xml(step.skipReason)}"/>` : '<skipped/>') : step.passed ? '' : `<failure message="Acceptance failed">${xml(details)}</failure>`}${step.driftIssues?.length ? `<system-out>${xml(JSON.stringify(step.driftIssues))}</system-out>` : ''}</testcase>`;
           })
           .join('')}</testsuite>`,
     ),

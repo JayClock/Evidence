@@ -2,6 +2,7 @@ import type {
   AcceptanceRunReport,
   StepExecutionResult,
 } from '@evidence-poc/evidence-acceptance/runner';
+import { acceptanceTiers } from '@evidence-poc/evidence-acceptance/projection';
 
 export interface AcceptanceReport {
   readonly passed: boolean;
@@ -15,6 +16,19 @@ export interface AcceptanceReport {
 }
 const display = (value: unknown): string =>
   JSON.stringify(value) ?? 'undefined';
+
+export function summarizeTiers(report: AcceptanceReport) {
+  return acceptanceTiers.map((tier) => {
+    const totals = { tier, passed: 0, failed: 0, skipped: 0, total: 0 };
+    for (const { tiers } of report.suites) {
+      totals.passed += tiers[tier].passed;
+      totals.failed += tiers[tier].failed;
+      totals.skipped += tiers[tier].skipped;
+      totals.total += tiers[tier].total;
+    }
+    return totals;
+  });
+}
 
 export function trafficLightReport(
   report: AcceptanceReport,
@@ -37,19 +51,8 @@ export function trafficLightReport(
       : []),
   ];
   const all: StepExecutionResult[] = [];
-  const origins = {
-    authored: { passed: 0, total: 0 },
-    derived: { passed: 0, total: 0 },
-  };
-  let flowPassed = 0,
-    flowFailed = 0;
   for (const suite of report.suites) {
     lines.push(`Suite: ${suite.suitePath}`);
-    if (suite.origins)
-      for (const origin of ['authored', 'derived'] as const) {
-        origins[origin].passed += suite.origins[origin].passed;
-        origins[origin].total += suite.origins[origin].total;
-      }
     if (suite.emptyReason) lines.push(`  ${suite.emptyReason}`);
     const flows = new Map<string, StepExecutionResult[]>();
     for (const step of suite.steps) {
@@ -58,9 +61,13 @@ export function trafficLightReport(
       steps.push(step);
       flows.set(step.flow, steps);
     }
+    let previousTier: StepExecutionResult['tier'] | undefined;
     for (const [flow, steps] of flows) {
-      if (steps.every((step) => step.passed)) flowPassed++;
-      else flowFailed++;
+      const { tier } = steps[0]!;
+      if (tier !== previousTier) {
+        lines.push(`  Tier: ${tier}`);
+        previousTier = tier;
+      }
       lines.push(`  Flow: ${flow}`);
       for (const step of steps) {
         const symbol = step.skipped
@@ -69,7 +76,7 @@ export function trafficLightReport(
             ? paint(32, '✓')
             : paint(31, '✗');
         lines.push(
-          `    ${symbol} [${step.method || 'HTTP'} ${step.status ?? '-'}] ${step.url || step.name} (${step.durationMs}ms)${step.skipped ? ' SKIPPED' : ''}`,
+          `    ${symbol} [${step.method || 'HTTP'} ${step.status ?? '-'}] ${step.url || step.name} (${step.durationMs}ms)${step.skipped ? ` SKIPPED${step.skipReason ? ` (${step.skipReason})` : ''}` : ''}`,
         );
         for (const issue of step.driftIssues ?? [])
           lines.push(
@@ -78,7 +85,7 @@ export function trafficLightReport(
               `        ↳ DRIFT: ${issue.type} ${issue.path || '/'}: ${issue.message}`,
             ),
           );
-        if (!step.passed && report.pending)
+        if (!step.passed && !step.skipped && report.pending)
           lines.push(paint(33, '        [PENDING (DoD)]'));
         if (step.failureDetails) lines.push(`        ${step.failureDetails}`);
         for (const check of step.assertions) {
@@ -106,8 +113,10 @@ export function trafficLightReport(
           `  Completion: ${all.length ? Math.floor((100 * passed) / all.length) : 100}% (${passed}/${all.length} steps passed)`,
         ]
       : []),
-    `  Flows:    ${flowPassed} passed, ${flowFailed} failed, ${flowPassed + flowFailed} total`,
-    `  Authored: ${origins.authored.passed}/${origins.authored.total}, Derived L2: ${origins.derived.passed}/${origins.derived.total}`,
+    ...summarizeTiers(report).map(
+      ({ tier, passed, failed, skipped, total }) =>
+        `  ${tier}: ${passed} passed, ${failed} failed, ${skipped} skipped, ${total} flows`,
+    ),
     `  Steps:    ${passed} passed, ${all.length - passed - skipped} failed, ${skipped} skipped, ${all.length} total`,
     `  Duration: ${report.totalDurationMs}ms`,
   );

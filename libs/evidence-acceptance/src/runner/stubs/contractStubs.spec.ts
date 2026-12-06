@@ -68,10 +68,8 @@ it('handles unscripted HTTP commands in causal order and rechecks guards, roles 
       document.manifest.id,
       'hal-forms',
     );
-    const stubs = await startContractStubs(contracts, {
-      domainSeeds: [],
-      steps: [],
-    });
+    const flow = { domainSeeds: [], steps: [] };
+    const stubs = await startContractStubs(contracts, flow);
     try {
       const call = (
         url: string,

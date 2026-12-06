@@ -1,5 +1,6 @@
 import { scopeRouting, type ScopeRouting } from './deploymentScope.js';
 import path from 'node:path';
+import { acceptanceTiers, type AcceptanceTier } from '../compiler/types.js';
 import { readAcceptanceSuite } from '../suite/io.js';
 import {
   selectAcceptanceFlows,
@@ -22,6 +23,8 @@ export interface AcceptanceRunOptions extends SuiteSelection {
   readonly asOf?: string;
   readonly timeoutMs?: number;
   readonly concurrency?: number;
+  /** Override the suite's stage bail policies. */
+  readonly bail?: boolean;
   readonly scope?: string;
   readonly stubMap?: Readonly<Record<string, string>>;
   readonly workspaceRoot?: string;
@@ -38,6 +41,7 @@ export interface AssertionResult {
 export interface StepExecutionResult {
   readonly id: string;
   readonly flow: string;
+  readonly tier: AcceptanceTier;
   readonly name: string;
   readonly method: string;
   readonly url: string;
@@ -45,11 +49,18 @@ export interface StepExecutionResult {
   readonly expectedStatus?: unknown;
   readonly passed: boolean;
   readonly skipped: boolean;
+  readonly skipReason?: string;
   readonly errored?: boolean;
   readonly durationMs: number;
   readonly assertions: readonly AssertionResult[];
   readonly failureDetails?: string;
   readonly driftIssues?: readonly DriftIssue[];
+}
+interface TierCounts {
+  passed: number;
+  failed: number;
+  skipped: number;
+  total: number;
 }
 export interface AcceptanceRunReport {
   readonly suitePath: string;
@@ -59,6 +70,7 @@ export interface AcceptanceRunReport {
   readonly steps: readonly StepExecutionResult[];
   readonly gate?: 'regression' | 'dod';
   readonly selectedFlowCount?: number;
+  readonly tiers: Readonly<Record<AcceptanceTier, Readonly<TierCounts>>>;
   readonly origins?: Readonly<
     Record<
       'authored' | 'derived',
@@ -163,10 +175,18 @@ export async function runAcceptanceSuite(
   const regression = options.gate === 'regression' && !!baseline;
   if (scope && !(regression ? baseline : currentSlice).flows.length)
     throw new Error(`No acceptance steps for scope '${scope}'`);
-  const projection = selectAcceptanceFlows(currentSlice, {
-    ...options,
-    baseline,
-  });
+  const lineage = regression ? options.baseline!.flows : current.flows;
+  const parents = new Map(
+    lineage.map(({ id, parentFlowId }) => [id, parentFlowId]),
+  );
+  const projection = selectAcceptanceFlows(
+    currentSlice,
+    {
+      ...options,
+      baseline,
+    },
+    parents,
+  );
   const selectedRouting = regression ? baselineRouting : routing;
   const selectedFlowCount = projection.flows.length;
   const summary = {
@@ -175,18 +195,27 @@ export async function runAcceptanceSuite(
     selectedFlowCount,
     ...(options.gate && { gate: options.gate }),
   };
+  const tiers = Object.fromEntries(
+    acceptanceTiers.map((tier) => [
+      tier,
+      { passed: 0, failed: 0, skipped: 0, total: 0 },
+    ]),
+  ) as Record<AcceptanceTier, TierCounts>;
+  const origins = {
+    authored: { passed: 0, total: 0 },
+    derived: { passed: 0, total: 0 },
+  };
   if (!selectedFlowCount)
     return {
       ...summary,
       passed: true,
       totalDurationMs: 0,
       steps: [],
-      origins: {
-        authored: { passed: 0, total: 0 },
-        derived: { passed: 0, total: 0 },
-      },
-      emptyReason:
-        'No incremental flows; baseline and current acceptance requirements are identical.',
+      tiers,
+      origins,
+      emptyReason: options.tiers?.length
+        ? 'No acceptance flows in the selected tiers.'
+        : 'No incremental flows; baseline and current acceptance requirements are identical.',
     };
   const external = new Set<string>();
   if (selectedRouting) {
@@ -212,10 +241,12 @@ export async function runAcceptanceSuite(
   );
   await options.preflight?.();
   const started = performance.now();
-  const steps = await runHttpFlows(projection.flows, {
+  const steps = await runHttpFlows(projection, {
     targetUrl,
     timeoutMs,
     concurrency,
+    bail: options.bail,
+    parents,
     strictDrift: options.strictDrift ?? true,
     hypermediaFormat: projection.hypermediaFormat,
     stubMap,
@@ -224,22 +255,26 @@ export async function runAcceptanceSuite(
     ...(asOf && { asOf }),
     ...(scope && { scope }),
   });
-  const failed = new Set(
-    steps.filter((step) => !step.passed).map((step) => step.flow),
-  );
-  const origins = {
-    authored: { passed: 0, total: 0 },
-    derived: { passed: 0, total: 0 },
-  };
+  const outcomes = new Map<string, 'passed' | 'failed' | 'skipped'>();
+  for (const step of steps) {
+    if (outcomes.get(step.flow) === 'failed') continue;
+    if (!step.skipped)
+      outcomes.set(step.flow, step.passed ? 'passed' : 'failed');
+    else if (!outcomes.has(step.flow)) outcomes.set(step.flow, 'skipped');
+  }
   for (const flow of projection.flows) {
+    const outcome = outcomes.get(flow.id)!;
+    tiers[flow.tier].total++;
+    tiers[flow.tier][outcome]++;
     origins[flow.origin].total++;
-    if (!failed.has(flow.id)) origins[flow.origin].passed++;
+    if (outcome === 'passed') origins[flow.origin].passed++;
   }
   return {
     ...summary,
+    tiers,
     origins,
     steps,
-    passed: steps.every((step) => step.passed),
+    passed: steps.every((step) => step.passed || step.skipped),
     totalDurationMs: Math.round(performance.now() - started),
   };
 }

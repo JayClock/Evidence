@@ -52,12 +52,14 @@ it('exports validated contracts and native acceptance together, deterministicall
   expect(await dispatch(args, context())).toBe(0);
   const out = paths.acceptance;
   expect(readdirSync(out).sort()).toEqual([
+    '00-smoke',
+    '10-happy-path',
+    '20-authored-neg',
+    '30-derived-l2',
     'bruno.json',
     'collection.bru',
-    'derived',
     'environments',
     'evidence-acceptance.json',
-    'flows',
   ]);
   const before = readFileSync(path.join(paths.release, 'openapi.json'), 'utf8');
   expect(JSON.parse(before)).toMatchObject({
@@ -81,12 +83,14 @@ it('selects individual artifacts without stale mixed generations', async () => {
   ).toBe(1);
   expect(await dispatch(['export', '--tests'], context())).toBe(0);
   expect(readdirSync(paths.acceptance).sort()).toEqual([
+    '00-smoke',
+    '10-happy-path',
+    '20-authored-neg',
+    '30-derived-l2',
     'bruno.json',
     'collection.bru',
-    'derived',
     'environments',
     'evidence-acceptance.json',
-    'flows',
   ]);
 });
 

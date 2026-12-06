@@ -105,8 +105,12 @@ it('selects baseline and incremental flows and records pending and unchanged DoD
     ] as const) {
       const red = await run(
         ...gateArgs(gate),
-        '--tag',
-        'origin:authored',
+        '--tier',
+        'smoke',
+        '--tier',
+        'happy',
+        '--tier',
+        'authored_negative',
         '--write-reports',
       );
       expect(red.code, red.stderr).toBe(1);
@@ -127,8 +131,12 @@ it('selects baseline and incremental flows and records pending and unchanged DoD
     }
     const pending = await run(
       ...gateArgs('dod'),
-      '--tag',
-      'origin:authored',
+      '--tier',
+      'smoke',
+      '--tier',
+      'happy',
+      '--tier',
+      'authored_negative',
       '--allow-pending',
     );
     expect(pending.code, pending.stderr).toBe(0);
@@ -137,12 +145,33 @@ it('selects baseline and incremental flows and records pending and unchanged DoD
       pending: true,
       gate: 'dod',
     });
-    const unchanged = await run(
+    const tagged = await run(
       '--baseline-workspace',
       current,
       '--gate',
       'dod',
+      '--tier',
+      'smoke',
+      '--tier',
+      'happy',
     );
+    expect(tagged.code, tagged.stderr).toBe(1);
+    expect(JSON.parse(tagged.stdout).suites[0]).toMatchObject({
+      selectedFlowCount: 1,
+      steps: expect.arrayContaining([
+        expect.objectContaining({ flow: 'deposit' }),
+      ]),
+    });
+
+    const storyPath = path.join(
+      root,
+      '.evidence/model/stories/story--deposit.json',
+    );
+    const story = JSON.parse(readFileSync(storyPath, 'utf8'));
+    delete story.tags;
+    writeFileSync(storyPath, JSON.stringify(story));
+    await exported();
+    const unchanged = await run('--baseline-workspace', root, '--gate', 'dod');
     expect(unchanged.code, unchanged.stderr).toBe(0);
     expect(JSON.parse(unchanged.stdout).suites[0]).toMatchObject({
       selectedFlowCount: 0,

@@ -17,6 +17,7 @@ import {
 import { initializeWorkspace } from '@evidence-poc/evidence-model-io';
 import {
   acceptanceTiers,
+  type SuiteFlow,
   type SuiteProjection,
   type SuiteStep,
 } from '../compiler/types.js';
@@ -100,6 +101,119 @@ async function fixture(
     await rm(root, { recursive: true, force: true });
   }
 }
+
+it('enforces stage barriers and prunes the full selected lineage after a failure', async () => {
+  function flow(
+    id: string,
+    tier: SuiteFlow['tier'],
+    parentFlowId?: string,
+  ): SuiteFlow {
+    return {
+      id,
+      tier,
+      parentFlowId,
+      origin: tier === 'derived_negative' ? 'derived' : 'authored',
+      storyKind:
+        tier === 'authored_negative'
+          ? 'negative'
+          : parentFlowId
+            ? 'breach_branch'
+            : 'primary',
+      domainSeeds: [],
+      steps: [request({ route: { method: 'GET', path: `/${id}` } })],
+    };
+  }
+  const flows = [
+    flow('smoke', 'smoke'),
+    flow('root', 'happy'),
+    flow('branch', 'happy', 'root'),
+    flow('rejection', 'authored_negative', 'branch'),
+    flow('defense', 'derived_negative', 'branch'),
+    flow('independent', 'derived_negative'),
+  ];
+  const hits: string[] = [];
+  let smokeFails = true;
+  await fixture(
+    { modelId: 'stages', hypermediaFormat: 'hal', stages, flows },
+    (req, res) => {
+      const path = req.url!;
+      hits.push(`start ${path}`);
+      setTimeout(() => {
+        hits.push(`end ${path}`);
+        res
+          .writeHead(
+            (path === '/smoke' && smokeFails) || path === '/root' ? 500 : 200,
+            {
+              'Content-Type': 'application/hal+json',
+            },
+          )
+          .end(JSON.stringify({ _links: hal }));
+      }, 10);
+    },
+    async (options) => {
+      const bailed = await runAcceptanceSuite(options);
+      expect(bailed.passed).toBe(false);
+      expect(hits.splice(0)).toEqual(['start /smoke', 'end /smoke']);
+      expect(bailed.tiers.happy).toEqual({
+        passed: 0,
+        failed: 0,
+        skipped: 2,
+        total: 2,
+      });
+      expect(bailed.steps[1]).toMatchObject({
+        skipped: true,
+        skipReason: 'stage smoke failed: smoke',
+      });
+
+      const continued = await runAcceptanceSuite({ ...options, bail: false });
+      expect(hits.splice(0)).toEqual([
+        'start /smoke',
+        'end /smoke',
+        'start /root',
+        'end /root',
+        'start /independent',
+        'end /independent',
+      ]);
+      expect(
+        continued.steps
+          .filter(({ skipped }) => skipped)
+          .map(({ tier, flow, skipReason }) => [tier, flow, skipReason]),
+      ).toEqual([
+        ['happy', 'branch', 'upstream failed: root'],
+        ['authored_negative', 'rejection', 'upstream failed: root'],
+        ['derived_negative', 'defense', 'upstream failed: root'],
+      ]);
+      expect(continued.tiers.derived_negative).toEqual({
+        passed: 1,
+        failed: 0,
+        skipped: 1,
+        total: 2,
+      });
+
+      const filtered = await runAcceptanceSuite({
+        ...options,
+        tiers: ['happy', 'derived_negative'],
+        bail: true,
+      });
+      expect(hits.splice(0)).toEqual(['start /root', 'end /root']);
+      expect(filtered.steps.at(-1)).toMatchObject({
+        skipped: true,
+        skipReason: 'stage happy failed: root',
+      });
+
+      smokeFails = false;
+      const defense = await runAcceptanceSuite({
+        ...options,
+        tiers: ['derived_negative'],
+      });
+      expect(defense.passed).toBe(true);
+      expect(hits.filter((event) => event.startsWith('start'))).toEqual([
+        'start /defense',
+        'start /independent',
+      ]);
+    },
+  );
+});
 
 it('keeps default and strict schema validation blocking, with opt-in advisory drift', async () => {
   let payload = JSON.stringify({ amount: 500, secret: true, _links: hal });
@@ -423,7 +537,19 @@ it('bounds parallel flows and tracks each server-generated ID across repeated ru
           .map(({ flow }) => flow),
       ).toEqual(projection.flows.map(({ id }) => id));
       peak = 0;
-      const second = await runAcceptanceSuite({ ...options, concurrency: 2 });
+      writeOutput(
+        options.suitePath,
+        renderAcceptanceSuite(
+          {
+            ...projection,
+            stages: stages.map((stage) =>
+              stage.tier === 'happy' ? { ...stage, maxConcurrency: 2 } : stage,
+            ),
+          },
+          { bruno: false },
+        ),
+      );
+      const second = await runAcceptanceSuite(options);
       expect(second.passed, JSON.stringify(second)).toBe(true);
       expect(peak).toBe(2);
       expect(new Set(created).size).toBe(12);
@@ -689,9 +815,8 @@ it('follows a named HAL-FORMS result across contract-backed dependency stubs', a
     await mkdir(workspace.delivery, { recursive: true });
     writeOutput(workspace.release, releaseFiles);
     writeOutput(workspace.acceptance, suite);
-    const { flows, modelId, hypermediaFormat } = await readAcceptanceSuite(
-      workspace.acceptance,
-    );
+    const projection = await readAcceptanceSuite(workspace.acceptance);
+    const { flows, modelId, hypermediaFormat } = projection;
     expect(
       flows[0]?.steps.find(({ status }) => status === 202)?.asyncPoll?.results,
     ).toMatchObject([
@@ -706,7 +831,7 @@ it('follows a named HAL-FORMS result across contract-backed dependency stubs', a
       modelId,
       hypermediaFormat,
     );
-    const result = await runHttpFlows(flows, {
+    const result = await runHttpFlows(projection, {
       targetUrl: 'http://127.0.0.1:1',
       scope: '1d788a85-ea7f-5199-a5d8-369d77e25050',
       stubMap: new Map(),

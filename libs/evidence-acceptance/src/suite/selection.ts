@@ -1,10 +1,9 @@
 import { createHash } from 'node:crypto';
-import {
-  acceptanceTiers,
-  type AcceptanceTier,
-  type DerivedRule,
-  type SuiteFlow,
-  type SuiteProjection,
+import type {
+  AcceptanceTier,
+  DerivedRule,
+  SuiteFlow,
+  SuiteProjection,
 } from '../compiler/types.js';
 
 export type AcceptanceGate = 'regression' | 'dod';
@@ -209,10 +208,11 @@ function indexFlows(projection: SuiteProjection): Map<string, SuiteFlow> {
 export function selectAcceptanceFlows(
   current: SuiteProjection,
   options: SuiteSelection,
+  parents?: ReadonlyMap<string, string | undefined>,
 ): SuiteProjection {
   const { baseline, gate, filter, tags, tiers, rules } = options;
   const source = gate === 'regression' && baseline ? baseline : current;
-  indexFlows(current);
+  const currentById = indexFlows(current);
   const previous = baseline && indexFlows(baseline);
   const changed = new Set<string>();
   const selected = source.flows.filter((flow) => {
@@ -238,12 +238,15 @@ export function selectAcceptanceFlows(
     }
     return flow.tags?.includes(gate) ?? false;
   });
+  const namedSelection = filter !== undefined || tags?.length || rules?.length;
+  const optionalStage =
+    tiers?.length &&
+    (!gate ||
+      baseline ||
+      source.flows.some(({ tags }) => tags?.includes(gate)));
   if (
     !selected.length &&
-    (filter ||
-      tags?.length ||
-      rules?.length ||
-      (!(gate === 'dod' && baseline) && (gate || !tiers?.length)))
+    (namedSelection || (!optionalStage && !(gate === 'dod' && baseline)))
   )
     throw new Error(
       'No acceptance flows selected; check baseline, --filter, --tag, --tier or --rule (gates without baseline require explicit gate tags)',
@@ -251,13 +254,20 @@ export function selectAcceptanceFlows(
 
   if (!changed.size) return { ...source, flows: structuredClone(selected) };
   const flows = [];
-  for (const tier of acceptanceTiers) {
+  for (const { tier } of source.stages) {
     const stage = selected.filter((flow) => flow.tier === tier);
     const priority = new Set(changed);
-    // Keep selected ancestors ahead of their promoted descendants in this tier.
-    for (const flow of [...stage].reverse())
-      if (priority.has(flow.id) && flow.parentFlowId)
-        priority.add(flow.parentFlowId);
+    // Keep selected ancestors ahead even when an intermediate flow is filtered out.
+    for (const flow of stage) {
+      if (!changed.has(flow.id)) continue;
+      let parent = flow.parentFlowId;
+      while (parent !== undefined && !priority.has(parent)) {
+        priority.add(parent);
+        parent = parents
+          ? parents.get(parent)
+          : currentById.get(parent)?.parentFlowId;
+      }
+    }
     flows.push(
       ...stage.filter((flow) => priority.has(flow.id)),
       ...stage.filter((flow) => !priority.has(flow.id)),

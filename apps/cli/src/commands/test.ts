@@ -14,7 +14,11 @@ import {
   validateAsOf,
   validateTargetUrl,
 } from '@evidence-poc/evidence-acceptance/runner';
-import { compileAcceptanceBaseline } from '@evidence-poc/evidence-acceptance';
+import {
+  acceptanceTiers,
+  compileAcceptanceBaseline,
+  negativeDerivationRules,
+} from '@evidence-poc/evidence-acceptance';
 import { readPublishedHypermediaFormat } from '@evidence-poc/evidence-api';
 import { getWorkspace, loadModel } from '../model.js';
 import { markdownReport, junitReport } from '../ui/markdownReporter.js';
@@ -54,6 +58,20 @@ export async function testCommand(
     throw new Error('--gate must be regression or dod');
   if (values.allowPending && gate !== 'dod')
     throw new Error('--allow-pending is only valid for --gate dod');
+  const tiers = (values.tier as string[] | undefined)?.map((value) => {
+    const tier = acceptanceTiers.find((tier) => tier === value);
+    if (!tier)
+      throw new Error(`--tier must be one of: ${acceptanceTiers.join(', ')}`);
+    return tier;
+  });
+  const rules = (values.rule as string[] | undefined)?.map((value) => {
+    const rule = negativeDerivationRules.find((rule) => rule === value);
+    if (!rule)
+      throw new Error(
+        `--rule must be one of: ${negativeDerivationRules.join(', ')}`,
+      );
+    return rule;
+  });
   const baselinePath = stringOption(values.baselineWorkspace);
   if (baselinePath && !gate)
     throw new Error('--baseline-workspace requires --gate');
@@ -136,6 +154,9 @@ export async function testCommand(
       ? {}
       : { filter: stringOption(values.filter)! }),
     ...(values.tag === undefined ? {} : { tags: values.tag as string[] }),
+    tiers,
+    rules,
+    bail: typeof values.bail === 'boolean' ? values.bail : undefined,
     concurrency:
       parallel === undefined ? acceptance.concurrency : Number(parallel),
     ...(scope && { scope }),

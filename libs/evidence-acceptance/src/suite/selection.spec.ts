@@ -94,17 +94,18 @@ it('promotes changed DoD flows within their tier while retaining selected ancest
   baseline.flows.push(
     { ...source, id: 'tagged', tier: 'happy', tags: ['dod'] },
     { ...source, id: 'parent', tier: 'happy', tags: ['dod'] },
+    { ...source, id: 'intermediate', tier: 'happy', parentFlowId: 'parent' },
     {
       ...structuredClone(source),
       id: 'child',
       tier: 'happy',
-      parentFlowId: 'parent',
+      parentFlowId: 'intermediate',
     },
     { ...source, id: 'unchanged', tier: 'happy' },
   );
   source.tags = ['dod'];
   const current = structuredClone(baseline);
-  current.flows[3]!.steps[0]!.inputs = { changed: true };
+  current.flows[4]!.steps[0]!.inputs = { changed: true };
   expect(
     selectAcceptanceFlows(current, { baseline, gate: 'dod' }).flows.map(
       ({ id }) => id,

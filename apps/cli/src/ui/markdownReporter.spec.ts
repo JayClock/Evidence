@@ -17,10 +17,17 @@ it('escapes report data and preserves pending failures and drift in machine repo
         suitePath: 'suite',
         targetUrl: 'http://localhost',
         totalDurationMs: 10,
+        tiers: {
+          smoke: { passed: 0, failed: 1, skipped: 0, total: 1 },
+          happy: { passed: 0, failed: 0, skipped: 1, total: 1 },
+          authored_negative: { passed: 0, failed: 0, skipped: 0, total: 0 },
+          derived_negative: { passed: 0, failed: 0, skipped: 0, total: 0 },
+        },
         steps: [
           {
             id: 'id',
             flow: '<flow|>',
+            tier: 'smoke',
             name: '"step"',
             method: 'GET',
             url: 'http://localhost',
@@ -37,6 +44,19 @@ it('escapes report data and preserves pending failures and drift in machine repo
               },
             ],
           },
+          {
+            id: 'skipped',
+            flow: 'child',
+            tier: 'happy',
+            name: 'step',
+            method: 'GET',
+            url: 'http://localhost',
+            passed: false,
+            skipped: true,
+            skipReason: 'upstream failed: <flow|>',
+            durationMs: 0,
+            assertions: [],
+          },
         ],
       },
     ],
@@ -45,11 +65,17 @@ it('escapes report data and preserves pending failures and drift in machine repo
   expect(markdown).toContain('PENDING — WIP');
   expect(markdown).toContain('&lt;flow&#124;&gt;');
   expect(markdown).toContain('- [ ]');
+  expect(markdown).toContain('| happy | 0 | 0 | 1 | 1 |');
+  expect(markdown).toContain('SKIPPED (upstream failed: &lt;flow&#124;&gt;)');
   expect(junitReport(report)).toContain('failures="1"');
   expect(junitReport(report)).toContain('name="&quot;step&quot;"');
+  expect(junitReport(report)).toContain(
+    '<skipped message="upstream failed: &lt;flow|&gt;"/>',
+  );
   const terminal = trafficLightReport(report, { color: false, verbose: false });
   expect(terminal).toContain('DRIFT: missing_required /amount');
   expect(terminal).toContain('PENDING (DoD WIP; not passed)');
   expect(terminal).toContain('Completion: 0%');
+  expect(terminal).toContain('SKIPPED (upstream failed: <flow|>)');
   expect(terminal).not.toContain('\u001b');
 });

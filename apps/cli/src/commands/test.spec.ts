@@ -192,6 +192,31 @@ it('prints green, red and parseable JSON, ignoring a 404 health probe', async ()
     expect(
       JSON.parse(output.pop()!).suites[0].steps[0].driftIssues,
     ).toContainEqual(expect.objectContaining({ path: '/extra' }));
+    expect(
+      await dispatch(
+        [
+          ...args,
+          '--tier',
+          'happy',
+          '--tier',
+          'smoke',
+          '--no-bail',
+          '--allow-drift',
+          '--json',
+        ],
+        context,
+      ),
+    ).toBe(0);
+    expect(JSON.parse(output.pop()!).suites[0].tiers.smoke).toEqual({
+      passed: 1,
+      failed: 0,
+      skipped: 0,
+      total: 1,
+    });
+    expect(
+      await dispatch([...args, '--tier', 'derived_negative'], context),
+    ).toBe(0);
+    expect(output.pop()).toContain('No acceptance flows in the selected tiers');
     await writeWorkspaceConfig(root, {
       version: 1,
       acceptance: {
@@ -247,6 +272,9 @@ it('fails closed for unreachable targets, invalid clocks and unsupported inputs'
     ['--scope', 'context.unknown'],
     ['--unknown'],
     ['--gate', 'unknown'],
+    ['--tier', 'unknown'],
+    ['--rule', 'unknown'],
+    ['--bail', '--no-bail'],
     ['--allow-pending'],
     ['--baseline-model', 'model.json'],
     ['--report', 'invalid'],

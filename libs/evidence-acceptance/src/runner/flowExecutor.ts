@@ -34,7 +34,6 @@ import { bindEvidenceIds } from '../suite/evidenceIds.js';
 export interface HttpRunOptions {
   targetUrl: string;
   timeoutMs: number;
-  concurrency: number;
   strictDrift: boolean;
   hypermediaFormat: HypermediaFormat;
   asOf?: string;
@@ -413,6 +412,7 @@ export async function executeFlow(
   }
 
   const steps: StepExecutionResult[] = [];
+  let failedStep: string | undefined;
   try {
     for (const [index, step] of flow.steps.entries()) {
       const started = performance.now();
@@ -420,7 +420,7 @@ export async function executeFlow(
       const drift: DriftIssue[] = [];
       const check = expectations(assertions);
       const canContinue = () => assertions.every(({ passed }) => passed);
-      const skipped = steps.at(-1)?.passed === false;
+      const skipped = failedStep !== undefined;
       let status: number | undefined;
       let url = `${targetUrl}${step.route.path}`;
       let failureDetails: string | undefined;
@@ -503,22 +503,26 @@ export async function executeFlow(
             error instanceof Error ? error.message : String(error);
         }
       }
+      const passed = !skipped && !failureDetails && canContinue();
       steps.push({
         id: `${flow.id}/${index + 1}`,
         flow: flow.id,
+        tier: flow.tier,
         name: step.ref,
         method: step.route.method,
         url,
         ...(status === undefined ? {} : { status }),
         expectedStatus: step.status,
-        passed: !skipped && !failureDetails && canContinue(),
+        passed,
         skipped,
+        ...(skipped && { skipReason: `upstream step failed: ${failedStep}` }),
         errored: failureDetails !== undefined,
         durationMs: skipped ? 0 : Math.round(performance.now() - started),
         assertions,
         ...(failureDetails && { failureDetails }),
         ...(drift.length && { driftIssues: drift }),
       });
+      if (!passed && !skipped) failedStep = step.ref;
     }
     return steps;
   } finally {

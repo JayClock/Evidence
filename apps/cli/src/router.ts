@@ -62,6 +62,16 @@ export function createCli(context: CommandContext = defaultContext()): CAC {
     )
     .option('--filter <pattern>', 'Filter acceptance flows')
     .option('--tag <label>', 'Filter tags (repeatable)', { type: [] })
+    .option('--tier <tier>', 'Filter acceptance tiers (repeatable)', {
+      type: [],
+    })
+    .option('--rule <rule>', 'Filter derivation rules (repeatable)', {
+      type: [],
+    })
+    .option(
+      '--bail, --no-bail',
+      'Override whether a failed stage stops later stages',
+    )
     .option(
       '--scope <id>',
       'Test one context or published deployment unit against the target',

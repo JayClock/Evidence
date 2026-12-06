@@ -25,7 +25,7 @@ it.each([
   'sprint-delivery',
   'video-vip-membership',
 ])(
-  'projects immutable evidence and ships a deployment-independent v13 suite for %s',
+  'projects immutable evidence and ships a deployment-independent v14 suite for %s',
   async (name) => {
     const { document, snapshot, flows } = await loadExample(name);
     const graph = createDomainGraph(document);
@@ -85,7 +85,7 @@ it.each([
       document.manifest.id,
       published.hypermediaFormat,
     );
-    const results = await runHttpFlows(published.flows, {
+    const results = await runHttpFlows(published, {
       targetUrl: 'http://127.0.0.1:1',
       scope: 'all-stubs',
       timeoutMs: 5000,
