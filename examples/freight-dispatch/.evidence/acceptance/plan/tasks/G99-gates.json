@@ -1,0 +1,34 @@
+{
+  "id": "G99",
+  "kind": "gate",
+  "title": "Run the layered acceptance gates",
+  "dependsOn": [
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S07",
+    "S08",
+    "S09",
+    "S10",
+    "S11",
+    "S12",
+    "S13",
+    "S14",
+    "S15",
+    "S16"
+  ],
+  "gates": {
+    "smoke": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke -r --env test --bail)",
+    "happy": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path -r --env test)",
+    "authoredNegative": null,
+    "full": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke 10-happy-path 30-derived-neg -r --env test)"
+  },
+  "flowIsolation": "Tier commands require per-flow ledger isolation. If isolation is manual, run one generated flow folder at a time with --env test and reset the ledger before the next folder. A null command means no flows in that gate.",
+  "unexercisedPostRoutes": [],
+  "limitations": [
+    "派生属性 rfp.load-offer.expired_at、proposal.freight-quote.expired_at、confirmation.freight-payment.paid_minor、confirmation.invoice.invoiced_minor、contract.freight-settlement.penalty_minor、contract.freight-settlement.payable_minor、request.freight-payment.expired_at、request.invoice.expired_at、confirmation.unloading.late_days、contract.waybill.freight_minor、request.cargo-signoff.expired_at、request.dispatch.expired_at、request.loading.expired_at、request.unloading.expired_at 需要服务端的规则运行时求值，本契约只声明其来源。"
+  ]
+}

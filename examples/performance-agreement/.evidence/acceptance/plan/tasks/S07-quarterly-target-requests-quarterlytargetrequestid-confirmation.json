@@ -1,0 +1,115 @@
+{
+  "id": "S07",
+  "kind": "slice",
+  "tier": "smoke",
+  "title": "Implement POST /quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock",
+  "dependsOn": [
+    "S03",
+    "S06"
+  ],
+  "introducedIn": {
+    "flowId": "credit-quarter-and-year",
+    "flowFolder": "00-smoke/flow-001",
+    "stepSeq": 7,
+    "stepRef": "credit-quarter-and-year#unreviewed-lock",
+    "bruFile": "00-smoke/flow-001/007-unreviewed-lock.bru",
+    "expectedStatus": 409,
+    "asyncPoll": null
+  },
+  "postRoute": {
+    "id": "route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+    "method": "POST",
+    "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock",
+    "itemPath": "/quarter-locks/{quarterLockId}",
+    "entityRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+    "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+    "purpose": "confirm",
+    "shape": "singleton",
+    "summary": "登记季度锁账回执",
+    "allowedRoles": [
+      "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+    ],
+    "callerFields": [],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "confirmed_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "review_id",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null
+  },
+  "getRoute": {
+    "id": "route.read.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+    "method": "GET",
+    "path": "/quarter-locks/{quarterLockId}",
+    "entityRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+    "responseShape": "item",
+    "allowedRoles": [
+      "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+      "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+    ]
+  },
+  "outgoingLinks": [
+    "self",
+    "curies",
+    "ev:request",
+    "ev:contract"
+  ],
+  "outgoingTemplates": [],
+  "outgoingAffordances": [],
+  "rules": [
+    {
+      "id": "rule.lock-review",
+      "kind": "derivation",
+      "label": "锁账须引用本次季度复核回执",
+      "targetAttr": "review_id",
+      "expression": "reviewed.id"
+    },
+    {
+      "id": "rule.request.quarterly-target-completed",
+      "kind": "completion",
+      "label": "季度指标按已签认且在期内登记的不同成果核销",
+      "targetAttr": null,
+      "expression": "confirmed.request_id == goal.id && confirmed.confirmed_at >= goal.started_at && cel.bind(credited, receipts.filter(r, goal.id in r.request_ids && r.quarter_confirmation_id == confirmed.id && r.confirmed_at >= confirmed.confirmed_at && r.confirmed_at <= goal.expired_at), size(credited) >= goal.required_count && credited.all(r, credited.exists_one(other, other.outcome_id == r.outcome_id)))"
+    },
+    {
+      "id": "rule.review-before-lock",
+      "kind": "precondition",
+      "label": "锁账必须有同季度复核回执且已核验该季成果",
+      "targetAttr": null,
+      "expression": "review.quarter_id == quarter.id && reviewed.achievement_id == achievement.id && quarter.id in achievement.request_ids && lock.confirmed_at >= reviewed.confirmed_at"
+    }
+  ],
+  "inlineNegativeSteps": [
+    {
+      "seq": 7,
+      "ref": "credit-quarter-and-year#unreviewed-lock",
+      "status": 409,
+      "bruFile": "00-smoke/flow-001/007-unreviewed-lock.bru"
+    }
+  ],
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "00-smoke/flow-001",
+    "prefixFiles": [
+      "00-smoke/flow-001/001-agree.bru",
+      "00-smoke/flow-001/002-annual.bru",
+      "00-smoke/flow-001/003-quarter.bru",
+      "00-smoke/flow-001/004-annual-confirmed.bru",
+      "00-smoke/flow-001/005-quarter-confirmed.bru",
+      "00-smoke/flow-001/006-achieved.bru",
+      "00-smoke/flow-001/007-unreviewed-lock.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-agree.bru 00-smoke/flow-001/002-annual.bru 00-smoke/flow-001/003-quarter.bru 00-smoke/flow-001/004-annual-confirmed.bru 00-smoke/flow-001/005-quarter-confirmed.bru 00-smoke/flow-001/006-achieved.bru 00-smoke/flow-001/007-unreviewed-lock.bru --env test --bail)",
+    "inPlaceDerived": [],
+    "otherDerived": []
+  }
+}

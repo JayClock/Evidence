@@ -1,0 +1,168 @@
+{
+  "id": "S05",
+  "kind": "slice",
+  "tier": "smoke",
+  "title": "Implement POST /quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarterly-target",
+  "dependsOn": [
+    "S03"
+  ],
+  "introducedIn": {
+    "flowId": "credit-quarter-and-year",
+    "flowFolder": "00-smoke/flow-001",
+    "stepSeq": 5,
+    "stepRef": "credit-quarter-and-year#quarter-confirmed",
+    "bruFile": "00-smoke/flow-001/005-quarter-confirmed.bru",
+    "expectedStatus": 201,
+    "asyncPoll": null
+  },
+  "postRoute": {
+    "id": "route.confirm.60166131-ac92-54a2-a968-47d514c7fdd8",
+    "method": "POST",
+    "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarterly-target",
+    "itemPath": "/quarterly-target-confirmations/{quarterlyTargetConfirmationId}",
+    "entityRef": "60166131-ac92-54a2-a968-47d514c7fdd8",
+    "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+    "purpose": "confirm",
+    "shape": "singleton",
+    "summary": "登记季度指标确认",
+    "allowedRoles": [
+      "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+    ],
+    "callerFields": [],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "confirmed_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "request_id",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null
+  },
+  "getRoute": {
+    "id": "route.read.60166131-ac92-54a2-a968-47d514c7fdd8",
+    "method": "GET",
+    "path": "/quarterly-target-confirmations/{quarterlyTargetConfirmationId}",
+    "entityRef": "60166131-ac92-54a2-a968-47d514c7fdd8",
+    "responseShape": "item",
+    "allowedRoles": [
+      "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+      "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+    ]
+  },
+  "outgoingLinks": [
+    "self",
+    "curies",
+    "ev:confirm-achievement",
+    "ev:request",
+    "ev:contract"
+  ],
+  "outgoingTemplates": [],
+  "outgoingAffordances": [
+    {
+      "sourceRouteId": "route.confirm.60166131-ac92-54a2-a968-47d514c7fdd8",
+      "targetRouteId": "route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b",
+      "rel": "ev:confirm-achievement",
+      "templateKey": "confirm-achievement",
+      "title": "登记成果验收确认",
+      "target": "/performance-agreements/{contractId}/confirmations/achievements",
+      "contentType": "application/json",
+      "properties": [
+        {
+          "name": "outcome_id",
+          "prompt": "已验收的业务成果编号",
+          "required": true
+        },
+        {
+          "name": "request_ids",
+          "prompt": "关联履约请求",
+          "required": true
+        }
+      ],
+      "conditional": false
+    },
+    {
+      "sourceRouteId": "route.read.60166131-ac92-54a2-a968-47d514c7fdd8",
+      "targetRouteId": "route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b",
+      "rel": "ev:confirm-achievement",
+      "templateKey": "confirm-achievement",
+      "title": "登记成果验收确认",
+      "target": "/performance-agreements/{contractId}/confirmations/achievements",
+      "contentType": "application/json",
+      "properties": [
+        {
+          "name": "outcome_id",
+          "prompt": "已验收的业务成果编号",
+          "required": true
+        },
+        {
+          "name": "request_ids",
+          "prompt": "关联履约请求",
+          "required": true
+        }
+      ],
+      "conditional": false
+    }
+  ],
+  "rules": [
+    {
+      "id": "rule.quarter-request",
+      "kind": "derivation",
+      "label": "季度指标确认记录对应的申请编号",
+      "targetAttr": "request_id",
+      "expression": "goal.id"
+    }
+  ],
+  "inlineNegativeSteps": [],
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "00-smoke/flow-001",
+    "prefixFiles": [
+      "00-smoke/flow-001/001-agree.bru",
+      "00-smoke/flow-001/002-annual.bru",
+      "00-smoke/flow-001/003-quarter.bru",
+      "00-smoke/flow-001/004-annual-confirmed.bru",
+      "00-smoke/flow-001/005-quarter-confirmed.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-agree.bru 00-smoke/flow-001/002-annual.bru 00-smoke/flow-001/003-quarter.bru 00-smoke/flow-001/004-annual-confirmed.bru 00-smoke/flow-001/005-quarter-confirmed.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "credit-quarter-and-year__neg__quarter-confirmed__auth-forbidden-role",
+        "folder": "30-derived-neg/credit-quarter-and-year__neg__quarter-confirmed__auth-forbidden-role",
+        "rule": "auth.forbidden_role",
+        "key": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+        "sourceFlowId": "credit-quarter-and-year",
+        "sourceStepRef": "credit-quarter-and-year#quarter-confirmed",
+        "stepCount": 5,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__neg__quarter-confirmed__auth-forbidden-role --env test --bail)"
+      },
+      {
+        "id": "credit-quarter-and-year__neg__quarter-confirmed__input-forbidden-field-id",
+        "folder": "30-derived-neg/credit-quarter-and-year__neg__quarter-confirmed__input-forbidden-field-id",
+        "rule": "input.forbidden_field",
+        "key": "id",
+        "sourceFlowId": "credit-quarter-and-year",
+        "sourceStepRef": "credit-quarter-and-year#quarter-confirmed",
+        "stepCount": 5,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__neg__quarter-confirmed__input-forbidden-field-id --env test --bail)"
+      },
+      {
+        "id": "credit-quarter-and-year__neg__quarter-confirmed__state-duplicate-singleton",
+        "folder": "30-derived-neg/credit-quarter-and-year__neg__quarter-confirmed__state-duplicate-singleton",
+        "rule": "state.duplicate_singleton",
+        "key": "60166131-ac92-54a2-a968-47d514c7fdd8",
+        "sourceFlowId": "credit-quarter-and-year",
+        "sourceStepRef": "credit-quarter-and-year#quarter-confirmed",
+        "stepCount": 6,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__neg__quarter-confirmed__state-duplicate-singleton --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

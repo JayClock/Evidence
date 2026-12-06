@@ -1,0 +1,159 @@
+{
+  "id": "S02",
+  "kind": "slice",
+  "tier": "smoke",
+  "title": "Implement POST /sprint-plans/{contractId}/backlog",
+  "dependsOn": [
+    "S01"
+  ],
+  "introducedIn": {
+    "flowId": "complete-sprint-stories",
+    "flowFolder": "00-smoke/flow-001",
+    "stepSeq": 2,
+    "stepRef": "complete-sprint-stories#backlog",
+    "bruFile": "00-smoke/flow-001/002-backlog.bru",
+    "expectedStatus": 201,
+    "asyncPoll": null
+  },
+  "postRoute": {
+    "id": "route.request.87334273-f3cc-5d16-98ea-a9010014d457",
+    "method": "POST",
+    "path": "/sprint-plans/{contractId}/backlog",
+    "itemPath": "/backlog-requests/{backlogRequestId}",
+    "entityRef": "87334273-f3cc-5d16-98ea-a9010014d457",
+    "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+    "purpose": "request",
+    "shape": "singleton",
+    "summary": "发起代办清单申请，开启一个有截止时间的履约窗口",
+    "allowedRoles": [
+      "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+    ],
+    "callerFields": [
+      {
+        "name": "required_count",
+        "required": true,
+        "type": "int"
+      }
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "started_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "expired_at",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null
+  },
+  "getRoute": {
+    "id": "route.read.87334273-f3cc-5d16-98ea-a9010014d457",
+    "method": "GET",
+    "path": "/backlog-requests/{backlogRequestId}",
+    "entityRef": "87334273-f3cc-5d16-98ea-a9010014d457",
+    "responseShape": "item",
+    "allowedRoles": [
+      "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+      "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+    ]
+  },
+  "outgoingLinks": [
+    "self",
+    "curies",
+    "ev:contract",
+    "ev:result",
+    "ev:confirm-backlog"
+  ],
+  "outgoingTemplates": [],
+  "outgoingAffordances": [
+    {
+      "sourceRouteId": "route.read.87334273-f3cc-5d16-98ea-a9010014d457",
+      "targetRouteId": "route.confirm.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+      "rel": "ev:confirm-backlog",
+      "templateKey": "confirm-backlog",
+      "title": "登记代办清单确认",
+      "target": "/sprint-plans/{contractId}/backlog/confirmation",
+      "contentType": "application/json",
+      "properties": [],
+      "conditional": false
+    },
+    {
+      "sourceRouteId": "route.request.87334273-f3cc-5d16-98ea-a9010014d457",
+      "targetRouteId": "route.confirm.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+      "rel": "ev:confirm-backlog",
+      "templateKey": "confirm-backlog",
+      "title": "登记代办清单确认",
+      "target": "/sprint-plans/{contractId}/backlog/confirmation",
+      "contentType": "application/json",
+      "properties": [],
+      "conditional": false
+    }
+  ],
+  "rules": [
+    {
+      "id": "rule.request.backlog-deadline",
+      "kind": "derivation",
+      "label": "代办清单申请自发起起 336 小时有效",
+      "targetAttr": "expired_at",
+      "expression": "self.started_at + duration(\"336h\")"
+    }
+  ],
+  "inlineNegativeSteps": [],
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "00-smoke/flow-001",
+    "prefixFiles": [
+      "00-smoke/flow-001/001-plan.bru",
+      "00-smoke/flow-001/002-backlog.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-plan.bru 00-smoke/flow-001/002-backlog.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "complete-sprint-stories__neg__backlog__auth-forbidden-role",
+        "folder": "30-derived-neg/complete-sprint-stories__neg__backlog__auth-forbidden-role",
+        "rule": "auth.forbidden_role",
+        "key": "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+        "sourceFlowId": "complete-sprint-stories",
+        "sourceStepRef": "complete-sprint-stories#backlog",
+        "stepCount": 2,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__neg__backlog__auth-forbidden-role --env test --bail)"
+      },
+      {
+        "id": "complete-sprint-stories__neg__backlog__input-missing-required-required_count",
+        "folder": "30-derived-neg/complete-sprint-stories__neg__backlog__input-missing-required-required_count",
+        "rule": "input.missing_required",
+        "key": "required_count",
+        "sourceFlowId": "complete-sprint-stories",
+        "sourceStepRef": "complete-sprint-stories#backlog",
+        "stepCount": 2,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__neg__backlog__input-missing-required-required_count --env test --bail)"
+      },
+      {
+        "id": "complete-sprint-stories__neg__backlog__input-forbidden-field-id",
+        "folder": "30-derived-neg/complete-sprint-stories__neg__backlog__input-forbidden-field-id",
+        "rule": "input.forbidden_field",
+        "key": "id",
+        "sourceFlowId": "complete-sprint-stories",
+        "sourceStepRef": "complete-sprint-stories#backlog",
+        "stepCount": 2,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__neg__backlog__input-forbidden-field-id --env test --bail)"
+      },
+      {
+        "id": "complete-sprint-stories__neg__backlog__state-duplicate-singleton",
+        "folder": "30-derived-neg/complete-sprint-stories__neg__backlog__state-duplicate-singleton",
+        "rule": "state.duplicate_singleton",
+        "key": "87334273-f3cc-5d16-98ea-a9010014d457",
+        "sourceFlowId": "complete-sprint-stories",
+        "sourceStepRef": "complete-sprint-stories#backlog",
+        "stepCount": 3,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__neg__backlog__state-duplicate-singleton --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

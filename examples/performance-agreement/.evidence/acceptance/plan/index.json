@@ -1,0 +1,192 @@
+{
+  "schemaVersion": "2.0",
+  "paths": {
+    "acceptanceDir": ".evidence/acceptance",
+    "releaseDir": ".evidence/delivery/release",
+    "rulesDir": ".evidence/model/rules",
+    "guideFile": ".evidence/acceptance/PLAN.md",
+    "triageFile": ".evidence/acceptance/plan/triage.json"
+  },
+  "model": {
+    "id": "performance-agreement",
+    "name": "组织内部绩效协议",
+    "version": "1.0.0",
+    "hypermediaFormat": "hal",
+    "mediaType": "application/hal+json"
+  },
+  "env": {
+    "host": "http://localhost:8080",
+    "environment": "test"
+  },
+  "contexts": [
+    {
+      "id": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+      "kind": "fulfillment",
+      "name": "年度与季度绩效协议",
+      "routeCount": 18
+    }
+  ],
+  "tierCounts": {
+    "smoke": 1,
+    "happy": 0,
+    "authored_negative": 0,
+    "derived_negative": 23
+  },
+  "contract": {
+    "readOnlyPaths": [
+      ".evidence/"
+    ],
+    "avoidLoadingFullFiles": [
+      ".evidence/delivery/release/projection.json",
+      ".evidence/acceptance/evidence-acceptance.json"
+    ],
+    "requestContextHeaders": {
+      "role": "x-evidence-role",
+      "asOf": "x-evidence-asof"
+    },
+    "pipelineOrder": [
+      "Match method and path; otherwise 404 route.missing.",
+      "Check the caller against allowedRoles before parsing or validating input; otherwise 403 role.forbidden.",
+      "Reject id and server-owned fields with 422 input.forbiddenField (error: INVALID_INPUT).",
+      "Reject missing required fields, unknown properties, invalid values or an invalid clock with 422 input.invalid (error: INVALID_INPUT).",
+      "Resolve causal parents (404 resource.missing) and enforce state, singleton and breach-branch constraints (409 state.conflict).",
+      "Evaluate CEL guards, derivations and invariants, and resolve capabilities against the injected asOf; use the operation’s declared 409/422 responses."
+    ],
+    "hypermedia": {
+      "mediaType": "application/hal+json",
+      "actionContainer": "_links",
+      "curie": {
+        "name": "ev",
+        "href": "https://evidence.local/rels/{rel}",
+        "templated": true
+      },
+      "invariants": [
+        "Use the declared media type for successful representations; always emit _links.self and _links.curies.",
+        "On 201/202, publish the concrete itemPath in Location; the decoded leaf of Location and _links.self.href must equal the generated body.id.",
+        "Emit modeled structural links and select available actions using resource state, caller role and asOf.",
+        "Emit POST actions as _links[rel] with href and templated: true when the URI requires bindings.",
+        "On 202, Location addresses the request item; its GET exposes ev:result when the result becomes available."
+      ]
+    },
+    "flowIsolation": "Reset or isolate the test ledger before each independent flow (including retries and derived flows), reloading its domain fixtures. Preserve state between requests in the same flow."
+  },
+  "queue": [
+    {
+      "id": "T00",
+      "kind": "foundation",
+      "title": "Build the shared backend foundation",
+      "dependsOn": [],
+      "file": ".evidence/acceptance/plan/tasks/T00-foundation.json"
+    },
+    {
+      "id": "S01",
+      "kind": "slice",
+      "tier": "smoke",
+      "title": "Implement POST /performance-agreements",
+      "dependsOn": [
+        "T00"
+      ],
+      "file": ".evidence/acceptance/plan/tasks/S01-performance-agreements.json"
+    },
+    {
+      "id": "S02",
+      "kind": "slice",
+      "tier": "smoke",
+      "title": "Implement POST /performance-agreements/{contractId}/annual-target",
+      "dependsOn": [
+        "S01"
+      ],
+      "file": ".evidence/acceptance/plan/tasks/S02-performance-agreements-contractid-annual-target.json"
+    },
+    {
+      "id": "S03",
+      "kind": "slice",
+      "tier": "smoke",
+      "title": "Implement POST /performance-agreements/{contractId}/quarterly-targets",
+      "dependsOn": [
+        "S01"
+      ],
+      "file": ".evidence/acceptance/plan/tasks/S03-performance-agreements-contractid-quarterly-targets.json"
+    },
+    {
+      "id": "S04",
+      "kind": "slice",
+      "tier": "smoke",
+      "title": "Implement POST /performance-agreements/{contractId}/annual-target/confirmation",
+      "dependsOn": [
+        "S02"
+      ],
+      "file": ".evidence/acceptance/plan/tasks/S04-performance-agreements-contractid-annual-target-confirmation.json"
+    },
+    {
+      "id": "S05",
+      "kind": "slice",
+      "tier": "smoke",
+      "title": "Implement POST /quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarterly-target",
+      "dependsOn": [
+        "S03"
+      ],
+      "file": ".evidence/acceptance/plan/tasks/S05-quarterly-target-requests-quarterlytargetrequestid-confirmation.json"
+    },
+    {
+      "id": "S06",
+      "kind": "slice",
+      "tier": "smoke",
+      "title": "Implement POST /performance-agreements/{contractId}/confirmations/achievements",
+      "dependsOn": [
+        "S05",
+        "S04"
+      ],
+      "file": ".evidence/acceptance/plan/tasks/S06-performance-agreements-contractid-confirmations-achievements.json"
+    },
+    {
+      "id": "S07",
+      "kind": "slice",
+      "tier": "smoke",
+      "title": "Implement POST /quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock",
+      "dependsOn": [
+        "S03",
+        "S06"
+      ],
+      "file": ".evidence/acceptance/plan/tasks/S07-quarterly-target-requests-quarterlytargetrequestid-confirmation.json"
+    },
+    {
+      "id": "S08",
+      "kind": "slice",
+      "tier": "smoke",
+      "title": "Implement POST /performance-agreements/{contractId}/quarter-reviews",
+      "dependsOn": [
+        "S03",
+        "S06"
+      ],
+      "file": ".evidence/acceptance/plan/tasks/S08-performance-agreements-contractid-quarter-reviews.json"
+    },
+    {
+      "id": "S09",
+      "kind": "slice",
+      "tier": "smoke",
+      "title": "Implement POST /quarter-review-requests/{quarterReviewRequestId}/confirmation",
+      "dependsOn": [
+        "S08"
+      ],
+      "file": ".evidence/acceptance/plan/tasks/S09-quarter-review-requests-quarterreviewrequestid-confirmation.json"
+    },
+    {
+      "id": "G99",
+      "kind": "gate",
+      "title": "Run the layered acceptance gates",
+      "dependsOn": [
+        "S01",
+        "S02",
+        "S03",
+        "S04",
+        "S05",
+        "S06",
+        "S07",
+        "S08",
+        "S09"
+      ],
+      "file": ".evidence/acceptance/plan/tasks/G99-gates.json"
+    }
+  ]
+}

@@ -1,0 +1,170 @@
+{
+  "id": "S05",
+  "kind": "slice",
+  "tier": "smoke",
+  "title": "Implement POST /waybills/{contractId}/dispatch/confirmation",
+  "dependsOn": [
+    "S04"
+  ],
+  "introducedIn": {
+    "flowId": "on-time-settlement",
+    "flowFolder": "00-smoke/flow-001",
+    "stepSeq": 5,
+    "stepRef": "on-time-settlement#matched",
+    "bruFile": "00-smoke/flow-001/005-matched.bru",
+    "expectedStatus": 201,
+    "asyncPoll": null
+  },
+  "postRoute": {
+    "id": "route.confirm.ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
+    "method": "POST",
+    "path": "/waybills/{contractId}/dispatch/confirmation",
+    "itemPath": "/dispatch-confirmations/{dispatchConfirmationId}",
+    "entityRef": "ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
+    "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+    "purpose": "confirm",
+    "shape": "singleton",
+    "summary": "登记平台撮合回执",
+    "allowedRoles": [
+      "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+      "aef1158a-db1d-5eee-baea-614152695b54"
+    ],
+    "callerFields": [],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "dispatch_id",
+        "reason": "service-value"
+      },
+      {
+        "name": "confirmed_at",
+        "reason": "service-time"
+      }
+    ],
+    "breachBranch": null
+  },
+  "getRoute": {
+    "id": "route.read.ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
+    "method": "GET",
+    "path": "/dispatch-confirmations/{dispatchConfirmationId}",
+    "entityRef": "ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
+    "responseShape": "item",
+    "allowedRoles": [
+      "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+      "1adcf302-bead-54f7-93cf-98115bcce8a3"
+    ]
+  },
+  "outgoingLinks": [
+    "self",
+    "curies",
+    "ev:request",
+    "ev:contract",
+    "ev:request-loading"
+  ],
+  "outgoingTemplates": [],
+  "outgoingAffordances": [
+    {
+      "sourceRouteId": "route.confirm.ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
+      "targetRouteId": "route.request.ebfd2d23-a7e1-5b3b-a521-24583c363d83",
+      "rel": "ev:request-loading",
+      "templateKey": "request-loading",
+      "title": "发起装货申请，开启一个有截止时间的履约窗口",
+      "target": "/waybills/{contractId}/loading",
+      "contentType": "application/json",
+      "properties": [],
+      "conditional": false
+    },
+    {
+      "sourceRouteId": "route.read.ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
+      "targetRouteId": "route.request.ebfd2d23-a7e1-5b3b-a521-24583c363d83",
+      "rel": "ev:request-loading",
+      "templateKey": "request-loading",
+      "title": "发起装货申请，开启一个有截止时间的履约窗口",
+      "target": "/waybills/{contractId}/loading",
+      "contentType": "application/json",
+      "properties": [],
+      "conditional": false
+    }
+  ],
+  "rules": [],
+  "inlineNegativeSteps": [],
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "00-smoke/flow-001",
+    "prefixFiles": [
+      "00-smoke/flow-001/001-post-load.bru",
+      "00-smoke/flow-001/002-quote.bru",
+      "00-smoke/flow-001/003-waybill.bru",
+      "00-smoke/flow-001/004-dispatch.bru",
+      "00-smoke/flow-001/005-matched.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-post-load.bru 00-smoke/flow-001/002-quote.bru 00-smoke/flow-001/003-waybill.bru 00-smoke/flow-001/004-dispatch.bru 00-smoke/flow-001/005-matched.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "on-time-settlement__neg__matched__auth-forbidden-role",
+        "folder": "30-derived-neg/on-time-settlement__neg__matched__auth-forbidden-role",
+        "rule": "auth.forbidden_role",
+        "key": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+        "sourceFlowId": "on-time-settlement",
+        "sourceStepRef": "on-time-settlement#matched",
+        "stepCount": 5,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__matched__auth-forbidden-role --env test --bail)"
+      },
+      {
+        "id": "on-time-settlement__neg__matched__input-forbidden-field-id",
+        "folder": "30-derived-neg/on-time-settlement__neg__matched__input-forbidden-field-id",
+        "rule": "input.forbidden_field",
+        "key": "id",
+        "sourceFlowId": "on-time-settlement",
+        "sourceStepRef": "on-time-settlement#matched",
+        "stepCount": 5,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__matched__input-forbidden-field-id --env test --bail)"
+      },
+      {
+        "id": "on-time-settlement__neg__matched__state-duplicate-singleton",
+        "folder": "30-derived-neg/on-time-settlement__neg__matched__state-duplicate-singleton",
+        "rule": "state.duplicate_singleton",
+        "key": "ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
+        "sourceFlowId": "on-time-settlement",
+        "sourceStepRef": "on-time-settlement#matched",
+        "stepCount": 6,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__matched__state-duplicate-singleton --env test --bail)"
+      }
+    ],
+    "otherDerived": [
+      {
+        "id": "late-settlement__neg__on-time-settlement%23matched__auth-forbidden-role",
+        "folder": "30-derived-neg/late-settlement__neg__on-time-settlement%2523matched__auth-forbidden-role",
+        "rule": "auth.forbidden_role",
+        "key": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+        "sourceFlowId": "late-settlement",
+        "sourceStepRef": "on-time-settlement#matched",
+        "stepCount": 5,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/late-settlement__neg__on-time-settlement%2523matched__auth-forbidden-role --env test --bail)"
+      },
+      {
+        "id": "late-settlement__neg__on-time-settlement%23matched__input-forbidden-field-id",
+        "folder": "30-derived-neg/late-settlement__neg__on-time-settlement%2523matched__input-forbidden-field-id",
+        "rule": "input.forbidden_field",
+        "key": "id",
+        "sourceFlowId": "late-settlement",
+        "sourceStepRef": "on-time-settlement#matched",
+        "stepCount": 5,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/late-settlement__neg__on-time-settlement%2523matched__input-forbidden-field-id --env test --bail)"
+      },
+      {
+        "id": "late-settlement__neg__on-time-settlement%23matched__state-duplicate-singleton",
+        "folder": "30-derived-neg/late-settlement__neg__on-time-settlement%2523matched__state-duplicate-singleton",
+        "rule": "state.duplicate_singleton",
+        "key": "ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
+        "sourceFlowId": "late-settlement",
+        "sourceStepRef": "on-time-settlement#matched",
+        "stepCount": 6,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/late-settlement__neg__on-time-settlement%2523matched__state-duplicate-singleton --env test --bail)"
+      }
+    ]
+  }
+}

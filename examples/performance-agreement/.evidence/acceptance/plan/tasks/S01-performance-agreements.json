@@ -1,0 +1,273 @@
+{
+  "id": "S01",
+  "kind": "slice",
+  "tier": "smoke",
+  "title": "Implement POST /performance-agreements",
+  "dependsOn": [
+    "T00"
+  ],
+  "introducedIn": {
+    "flowId": "credit-quarter-and-year",
+    "flowFolder": "00-smoke/flow-001",
+    "stepSeq": 1,
+    "stepRef": "credit-quarter-and-year#agree",
+    "bruFile": "00-smoke/flow-001/001-agree.bru",
+    "expectedStatus": 201,
+    "asyncPoll": null
+  },
+  "postRoute": {
+    "id": "route.sign.67bea59c-949a-5a85-bdf3-ec99da750795",
+    "method": "POST",
+    "path": "/performance-agreements",
+    "itemPath": "/performance-agreements/{contractId}",
+    "entityRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+    "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+    "purpose": "sign",
+    "shape": "collection",
+    "summary": "签署年度绩效承诺书，双方权责自此成立",
+    "allowedRoles": [
+      "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+      "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+    ],
+    "callerFields": [
+      {
+        "name": "fiscal_year",
+        "required": true,
+        "type": "int"
+      },
+      {
+        "name": "annual_deadline",
+        "required": true,
+        "type": "timestamp"
+      },
+      {
+        "name": "quarter_deadlines",
+        "required": true,
+        "type": "list"
+      }
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "signed_at",
+        "reason": "service-time"
+      }
+    ],
+    "breachBranch": null
+  },
+  "getRoute": {
+    "id": "route.read.67bea59c-949a-5a85-bdf3-ec99da750795",
+    "method": "GET",
+    "path": "/performance-agreements/{contractId}",
+    "entityRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
+    "responseShape": "item",
+    "allowedRoles": [
+      "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+      "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+    ]
+  },
+  "outgoingLinks": [
+    "self",
+    "curies",
+    "ev:request-annual-target",
+    "ev:request-quarterly-target",
+    "ev:request-quarter-review"
+  ],
+  "outgoingTemplates": [],
+  "outgoingAffordances": [
+    {
+      "sourceRouteId": "route.read.67bea59c-949a-5a85-bdf3-ec99da750795",
+      "targetRouteId": "route.request.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+      "rel": "ev:request-annual-target",
+      "templateKey": "request-annual-target",
+      "title": "发起年度指标申请，开启一个有截止时间的履约窗口",
+      "target": "/performance-agreements/{contractId}/annual-target",
+      "contentType": "application/json",
+      "properties": [
+        {
+          "name": "required_count",
+          "prompt": "需验收的项目数",
+          "required": true,
+          "type": "number"
+        }
+      ],
+      "conditional": false
+    },
+    {
+      "sourceRouteId": "route.read.67bea59c-949a-5a85-bdf3-ec99da750795",
+      "targetRouteId": "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+      "rel": "ev:request-quarter-review",
+      "templateKey": "request-quarter-review",
+      "title": "发起季度复核申请，开启一个有截止时间的履约窗口",
+      "target": "/performance-agreements/{contractId}/quarter-reviews",
+      "contentType": "application/json",
+      "properties": [
+        {
+          "name": "quarter_id",
+          "prompt": "待核季度指标编号",
+          "required": true
+        },
+        {
+          "name": "achievement_id",
+          "prompt": "送审的成果凭证编号",
+          "required": true
+        }
+      ],
+      "conditional": false
+    },
+    {
+      "sourceRouteId": "route.read.67bea59c-949a-5a85-bdf3-ec99da750795",
+      "targetRouteId": "route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "rel": "ev:request-quarterly-target",
+      "templateKey": "request-quarterly-target",
+      "title": "发起季度指标申请，开启一个有截止时间的履约窗口",
+      "target": "/performance-agreements/{contractId}/quarterly-targets",
+      "contentType": "application/json",
+      "properties": [
+        {
+          "name": "quarter",
+          "prompt": "季度序号",
+          "required": true,
+          "type": "number"
+        },
+        {
+          "name": "required_count",
+          "prompt": "需验收的项目数",
+          "required": true,
+          "type": "number"
+        }
+      ],
+      "conditional": false
+    },
+    {
+      "sourceRouteId": "route.sign.67bea59c-949a-5a85-bdf3-ec99da750795",
+      "targetRouteId": "route.request.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+      "rel": "ev:request-annual-target",
+      "templateKey": "request-annual-target",
+      "title": "发起年度指标申请，开启一个有截止时间的履约窗口",
+      "target": "/performance-agreements/{contractId}/annual-target",
+      "contentType": "application/json",
+      "properties": [
+        {
+          "name": "required_count",
+          "prompt": "需验收的项目数",
+          "required": true,
+          "type": "number"
+        }
+      ],
+      "conditional": false
+    },
+    {
+      "sourceRouteId": "route.sign.67bea59c-949a-5a85-bdf3-ec99da750795",
+      "targetRouteId": "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+      "rel": "ev:request-quarter-review",
+      "templateKey": "request-quarter-review",
+      "title": "发起季度复核申请，开启一个有截止时间的履约窗口",
+      "target": "/performance-agreements/{contractId}/quarter-reviews",
+      "contentType": "application/json",
+      "properties": [
+        {
+          "name": "quarter_id",
+          "prompt": "待核季度指标编号",
+          "required": true
+        },
+        {
+          "name": "achievement_id",
+          "prompt": "送审的成果凭证编号",
+          "required": true
+        }
+      ],
+      "conditional": false
+    },
+    {
+      "sourceRouteId": "route.sign.67bea59c-949a-5a85-bdf3-ec99da750795",
+      "targetRouteId": "route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "rel": "ev:request-quarterly-target",
+      "templateKey": "request-quarterly-target",
+      "title": "发起季度指标申请，开启一个有截止时间的履约窗口",
+      "target": "/performance-agreements/{contractId}/quarterly-targets",
+      "contentType": "application/json",
+      "properties": [
+        {
+          "name": "quarter",
+          "prompt": "季度序号",
+          "required": true,
+          "type": "number"
+        },
+        {
+          "name": "required_count",
+          "prompt": "需验收的项目数",
+          "required": true,
+          "type": "number"
+        }
+      ],
+      "conditional": false
+    }
+  ],
+  "rules": [],
+  "inlineNegativeSteps": [],
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "00-smoke/flow-001",
+    "prefixFiles": [
+      "00-smoke/flow-001/001-agree.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-agree.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "credit-quarter-and-year__neg__agree__auth-forbidden-role",
+        "folder": "30-derived-neg/credit-quarter-and-year__neg__agree__auth-forbidden-role",
+        "rule": "auth.forbidden_role",
+        "key": "role.unauthorized",
+        "sourceFlowId": "credit-quarter-and-year",
+        "sourceStepRef": "credit-quarter-and-year#agree",
+        "stepCount": 1,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__neg__agree__auth-forbidden-role --env test --bail)"
+      },
+      {
+        "id": "credit-quarter-and-year__neg__agree__input-missing-required-annual_deadline",
+        "folder": "30-derived-neg/credit-quarter-and-year__neg__agree__input-missing-required-annual_deadline",
+        "rule": "input.missing_required",
+        "key": "annual_deadline",
+        "sourceFlowId": "credit-quarter-and-year",
+        "sourceStepRef": "credit-quarter-and-year#agree",
+        "stepCount": 1,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__neg__agree__input-missing-required-annual_deadline --env test --bail)"
+      },
+      {
+        "id": "credit-quarter-and-year__neg__agree__input-missing-required-fiscal_year",
+        "folder": "30-derived-neg/credit-quarter-and-year__neg__agree__input-missing-required-fiscal_year",
+        "rule": "input.missing_required",
+        "key": "fiscal_year",
+        "sourceFlowId": "credit-quarter-and-year",
+        "sourceStepRef": "credit-quarter-and-year#agree",
+        "stepCount": 1,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__neg__agree__input-missing-required-fiscal_year --env test --bail)"
+      },
+      {
+        "id": "credit-quarter-and-year__neg__agree__input-missing-required-quarter_deadlines",
+        "folder": "30-derived-neg/credit-quarter-and-year__neg__agree__input-missing-required-quarter_deadlines",
+        "rule": "input.missing_required",
+        "key": "quarter_deadlines",
+        "sourceFlowId": "credit-quarter-and-year",
+        "sourceStepRef": "credit-quarter-and-year#agree",
+        "stepCount": 1,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__neg__agree__input-missing-required-quarter_deadlines --env test --bail)"
+      },
+      {
+        "id": "credit-quarter-and-year__neg__agree__input-forbidden-field-id",
+        "folder": "30-derived-neg/credit-quarter-and-year__neg__agree__input-forbidden-field-id",
+        "rule": "input.forbidden_field",
+        "key": "id",
+        "sourceFlowId": "credit-quarter-and-year",
+        "sourceStepRef": "credit-quarter-and-year#agree",
+        "stepCount": 1,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__neg__agree__input-forbidden-field-id --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

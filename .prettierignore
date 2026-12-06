@@ -18,6 +18,8 @@ pnpm-lock.yaml
 **/.evidence/delivery/
 **/.evidence/acceptance/30-derived-neg/
 **/.evidence/acceptance/evidence-acceptance.json
+**/.evidence/acceptance/PLAN.md
+**/.evidence/acceptance/plan/
 **/.evidence/stories/story.md
 **/.evidence/cache/
 **/.github/workflows/evidence-contract-gate.yml

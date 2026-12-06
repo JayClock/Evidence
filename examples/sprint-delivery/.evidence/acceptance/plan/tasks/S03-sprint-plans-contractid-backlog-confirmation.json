@@ -1,0 +1,156 @@
+{
+  "id": "S03",
+  "kind": "slice",
+  "tier": "smoke",
+  "title": "Implement POST /sprint-plans/{contractId}/backlog/confirmation",
+  "dependsOn": [
+    "S02"
+  ],
+  "introducedIn": {
+    "flowId": "complete-sprint-stories",
+    "flowFolder": "00-smoke/flow-001",
+    "stepSeq": 3,
+    "stepRef": "complete-sprint-stories#committed",
+    "bruFile": "00-smoke/flow-001/003-committed.bru",
+    "expectedStatus": 201,
+    "asyncPoll": null
+  },
+  "postRoute": {
+    "id": "route.confirm.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+    "method": "POST",
+    "path": "/sprint-plans/{contractId}/backlog/confirmation",
+    "itemPath": "/backlog-confirmations/{backlogConfirmationId}",
+    "entityRef": "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+    "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+    "purpose": "confirm",
+    "shape": "singleton",
+    "summary": "登记代办清单确认",
+    "allowedRoles": [
+      "6d80047d-f18e-5648-8a0e-ed97af2a7ca5"
+    ],
+    "callerFields": [],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "confirmed_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "request_id",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null
+  },
+  "getRoute": {
+    "id": "route.read.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+    "method": "GET",
+    "path": "/backlog-confirmations/{backlogConfirmationId}",
+    "entityRef": "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+    "responseShape": "item",
+    "allowedRoles": [
+      "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+      "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+    ]
+  },
+  "outgoingLinks": [
+    "self",
+    "curies",
+    "ev:confirm-user-story",
+    "ev:request",
+    "ev:contract"
+  ],
+  "outgoingTemplates": [],
+  "outgoingAffordances": [
+    {
+      "sourceRouteId": "route.confirm.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+      "targetRouteId": "route.confirm.4bd11717-b411-5def-9ecf-edaeb99ebafe",
+      "rel": "ev:confirm-user-story",
+      "templateKey": "confirm-user-story",
+      "title": "登记用户故事确认",
+      "target": "/sprint-plans/{contractId}/user-stories",
+      "contentType": "application/json",
+      "properties": [
+        {
+          "name": "story_key",
+          "prompt": "用户故事编号",
+          "required": true
+        }
+      ],
+      "conditional": false
+    },
+    {
+      "sourceRouteId": "route.read.6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+      "targetRouteId": "route.confirm.4bd11717-b411-5def-9ecf-edaeb99ebafe",
+      "rel": "ev:confirm-user-story",
+      "templateKey": "confirm-user-story",
+      "title": "登记用户故事确认",
+      "target": "/sprint-plans/{contractId}/user-stories",
+      "contentType": "application/json",
+      "properties": [
+        {
+          "name": "story_key",
+          "prompt": "用户故事编号",
+          "required": true
+        }
+      ],
+      "conditional": false
+    }
+  ],
+  "rules": [
+    {
+      "id": "rule.backlog-request",
+      "kind": "derivation",
+      "label": "认领时记录清单申请编号",
+      "targetAttr": "request_id",
+      "expression": "request.id"
+    }
+  ],
+  "inlineNegativeSteps": [],
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "00-smoke/flow-001",
+    "prefixFiles": [
+      "00-smoke/flow-001/001-plan.bru",
+      "00-smoke/flow-001/002-backlog.bru",
+      "00-smoke/flow-001/003-committed.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-plan.bru 00-smoke/flow-001/002-backlog.bru 00-smoke/flow-001/003-committed.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "complete-sprint-stories__neg__committed__auth-forbidden-role",
+        "folder": "30-derived-neg/complete-sprint-stories__neg__committed__auth-forbidden-role",
+        "rule": "auth.forbidden_role",
+        "key": "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db",
+        "sourceFlowId": "complete-sprint-stories",
+        "sourceStepRef": "complete-sprint-stories#committed",
+        "stepCount": 3,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__neg__committed__auth-forbidden-role --env test --bail)"
+      },
+      {
+        "id": "complete-sprint-stories__neg__committed__input-forbidden-field-id",
+        "folder": "30-derived-neg/complete-sprint-stories__neg__committed__input-forbidden-field-id",
+        "rule": "input.forbidden_field",
+        "key": "id",
+        "sourceFlowId": "complete-sprint-stories",
+        "sourceStepRef": "complete-sprint-stories#committed",
+        "stepCount": 3,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__neg__committed__input-forbidden-field-id --env test --bail)"
+      },
+      {
+        "id": "complete-sprint-stories__neg__committed__state-duplicate-singleton",
+        "folder": "30-derived-neg/complete-sprint-stories__neg__committed__state-duplicate-singleton",
+        "rule": "state.duplicate_singleton",
+        "key": "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+        "sourceFlowId": "complete-sprint-stories",
+        "sourceStepRef": "complete-sprint-stories#committed",
+        "stepCount": 4,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__neg__committed__state-duplicate-singleton --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

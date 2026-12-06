@@ -1,0 +1,137 @@
+{
+  "id": "S08",
+  "kind": "slice",
+  "tier": "smoke",
+  "title": "Implement POST /performance-agreements/{contractId}/quarter-reviews",
+  "dependsOn": [
+    "S03",
+    "S06"
+  ],
+  "introducedIn": {
+    "flowId": "credit-quarter-and-year",
+    "flowFolder": "00-smoke/flow-001",
+    "stepSeq": 8,
+    "stepRef": "credit-quarter-and-year#review",
+    "bruFile": "00-smoke/flow-001/008-review.bru",
+    "expectedStatus": 201,
+    "asyncPoll": null
+  },
+  "postRoute": {
+    "id": "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+    "method": "POST",
+    "path": "/performance-agreements/{contractId}/quarter-reviews",
+    "itemPath": "/quarter-review-requests/{quarterReviewRequestId}",
+    "entityRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+    "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+    "purpose": "request",
+    "shape": "collection",
+    "summary": "发起季度复核申请，开启一个有截止时间的履约窗口",
+    "allowedRoles": [
+      "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+    ],
+    "callerFields": [
+      {
+        "name": "quarter_id",
+        "required": true,
+        "type": "id"
+      },
+      {
+        "name": "achievement_id",
+        "required": true,
+        "type": "id"
+      }
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "started_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "expired_at",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null
+  },
+  "getRoute": {
+    "id": "route.read.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+    "method": "GET",
+    "path": "/quarter-review-requests/{quarterReviewRequestId}",
+    "entityRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+    "responseShape": "item",
+    "allowedRoles": [
+      "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+      "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+    ]
+  },
+  "outgoingLinks": [
+    "self",
+    "curies",
+    "ev:contract",
+    "ev:result",
+    "ev:confirm-quarter-review"
+  ],
+  "outgoingTemplates": [],
+  "outgoingAffordances": [
+    {
+      "sourceRouteId": "route.read.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+      "targetRouteId": "route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+      "rel": "ev:confirm-quarter-review",
+      "templateKey": "confirm-quarter-review",
+      "title": "登记季度复核回执",
+      "target": "/quarter-review-requests/{quarterReviewRequestId}/confirmation",
+      "contentType": "application/json",
+      "properties": [],
+      "conditional": false
+    },
+    {
+      "sourceRouteId": "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+      "targetRouteId": "route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+      "rel": "ev:confirm-quarter-review",
+      "templateKey": "confirm-quarter-review",
+      "title": "登记季度复核回执",
+      "target": "/quarter-review-requests/{quarterReviewRequestId}/confirmation",
+      "contentType": "application/json",
+      "properties": [],
+      "conditional": false
+    }
+  ],
+  "rules": [
+    {
+      "id": "rule.review-deadline",
+      "kind": "derivation",
+      "label": "在季度考核截止前完成复核",
+      "targetAttr": "expired_at",
+      "expression": "quarter.expired_at"
+    },
+    {
+      "id": "rule.review-quarter",
+      "kind": "precondition",
+      "label": "送审成果必须关联所指定的季度指标",
+      "targetAttr": null,
+      "expression": "review.quarter_id == quarter.id && review.achievement_id == achievement.id && quarter.id in achievement.request_ids"
+    }
+  ],
+  "inlineNegativeSteps": [],
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "00-smoke/flow-001",
+    "prefixFiles": [
+      "00-smoke/flow-001/001-agree.bru",
+      "00-smoke/flow-001/002-annual.bru",
+      "00-smoke/flow-001/003-quarter.bru",
+      "00-smoke/flow-001/004-annual-confirmed.bru",
+      "00-smoke/flow-001/005-quarter-confirmed.bru",
+      "00-smoke/flow-001/006-achieved.bru",
+      "00-smoke/flow-001/007-unreviewed-lock.bru",
+      "00-smoke/flow-001/008-review.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-agree.bru 00-smoke/flow-001/002-annual.bru 00-smoke/flow-001/003-quarter.bru 00-smoke/flow-001/004-annual-confirmed.bru 00-smoke/flow-001/005-quarter-confirmed.bru 00-smoke/flow-001/006-achieved.bru 00-smoke/flow-001/007-unreviewed-lock.bru 00-smoke/flow-001/008-review.bru --env test --bail)",
+    "inPlaceDerived": [],
+    "otherDerived": []
+  }
+}
