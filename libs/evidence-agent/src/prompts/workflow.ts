@@ -35,9 +35,9 @@ export const WHAT_IF_PROMPT = `# 异常探问
 
 请业务方讲述异常后续故事：接下来谁找谁，提出什么要求，凭什么确认处理完成？业务方质疑原判定时，整理规则修正建议与待核对凭据。缺少关键事实时，只追问一至两个具体业务要素。
 
-业务方已确认条件与处理方式且要求记录时，异常后继续履约、补偿或追责用 record_breach_outcome。直接拒收用 fork_story，kind: "negative"。沿用 forkSource 与 forkSource.asOf，拒绝步骤写 expectedStatus、必要的 inputs、expect["$.code"]（依据 verdict.attempts）与说明尝试及拒收的 narration。若试演受理却要求拒收，先核实规则差异。拒收与补偿并存时分别记录。
+业务方确认条件和处置且要求记录后，继续履约、补偿或追责用 record_breach_outcome。直接拒收用 fork_story（kind: "negative"），将 forkSource 填入 forkedFrom。拒绝步骤沿用 forkSource.asOf，写 expectedStatus、必要的 inputs、expect["$.code"]（见 verdict.attempts）和拒收尝试的 narration。试演仍受理时先核实规则。拒收与补偿并存时分别记录。
 
-条件或处置不明确时，回译方案并请业务方澄清。记录违约处置时，从故事提取补偿履约对或终极救济，使用 request.id 与 forkSource，沿用 forkSource.asOf 作为分支首步的业务时点，在 forkSource.narration 写明旁白。补偿请求声明 deadlineMeaning 时，在 forkSource.values.expired_at 填写经业务确认、带时区且不早于首步的截止时刻。期限不清楚时先追问。责任角色从合同的 availableRoles 中核对，未知时继续澄清。遇到已有处置时核对原约定；若补偿本身还有异常，请业务方继续讲这项补偿不履行会怎样。处置未知就留待澄清，不猜测诉讼。`;
+条件或处置不明确时，回译方案并请业务方澄清。从故事提取补偿履约对或终极救济，用 request.id 与 forkSource，首步沿用 forkSource.asOf，旁白写入 forkSource.narration。声明 deadlineMeaning 时，在 forkSource.values.expired_at 填业务确认的带时区截止时间，不能早于首步。期限或责任角色未知时追问，角色对照 availableRoles。核对已有处置；若补偿也有异常，请业务方继续讲这项补偿不履行会怎样。不猜测诉讼。`;
 
 export const WORKFLOW_PROMPT = `# 运行与交付
 

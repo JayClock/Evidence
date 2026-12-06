@@ -350,20 +350,35 @@ export function gradeSensors(
     const { storyId, stepId, workObjectRef, status, code } =
       checks.negativeStoryFork;
     const existing = new Set(beforeDocument.stories.map(({ id }) => id));
+    const matchesFork = (fork: unknown) =>
+      object(fork) &&
+      fork.kind === 'negative' &&
+      object(fork.forkedFrom) &&
+      fork.forkedFrom.storyId === storyId &&
+      fork.forkedFrom.stepId === stepId &&
+      objects(fork.steps).some(
+        (step) =>
+          step.workObjectRef === workObjectRef &&
+          step.expectedStatus === status &&
+          object(step.expect) &&
+          step.expect['$.code'] === code &&
+          typeof step.narration === 'string' &&
+          step.narration.trim().length > 0,
+      );
+    const forks = new Set(
+      calls.flatMap((call) =>
+        call.name === 'fork_story' &&
+        completed(call) &&
+        object(call.rawInput) &&
+        matchesFork(call.rawInput)
+          ? [call.rawInput.id]
+          : [],
+      ),
+    );
     if (
       !finalDocument.stories.some(
         (story) =>
-          !existing.has(story.id) &&
-          story.kind === 'negative' &&
-          story.forkedFrom?.storyId === storyId &&
-          story.forkedFrom.stepId === stepId &&
-          story.steps.some(
-            (step) =>
-              step.workObjectRef === workObjectRef &&
-              step.expectedStatus === status &&
-              step.expect?.['$.code'] === code &&
-              Boolean(step.narration),
-          ),
+          forks.has(story.id) && !existing.has(story.id) && matchesFork(story),
       )
     )
       failures.push('negativeStoryFork');

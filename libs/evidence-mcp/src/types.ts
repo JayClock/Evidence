@@ -2,6 +2,7 @@ import type {
   ModelPatchRequest,
   ModelPatchResult,
   ModelSelection,
+  WhatIfTriggerEvaluation,
 } from '@evidence-poc/evidence-model-core';
 import type { JsonPatchOperation } from '@evidence-poc/evidence-schema';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
@@ -55,6 +56,7 @@ export interface McpAppState {
   whatIf?: {
     request: { id: string };
     forkSource: { storyId: string; stepId: string; asOf?: string };
+    verdict?: Pick<WhatIfTriggerEvaluation, 'attempts'>;
   };
   mcp: {
     connections: number;

@@ -121,12 +121,17 @@ it('requires a newly authored negative fork with the expected rejection', async 
     forkedFrom,
     steps: [{ ...rejection, basedOn: ['subscribe-and-open#bill'] }],
   };
+  const forkCall = {
+    ...start('fork', 'fork_story'),
+    rawInput: structuredClone(fork),
+  };
+  const toolCalls = [forkCall, finish('fork'), ...sensors];
   const metadata = {
     ...baseline,
     beforeDocument,
-    toolCalls: [],
-    turnEnds: [],
-    writeTools: [],
+    toolCalls,
+    turnEnds: [toolCalls.length],
+    writeTools: ['fork_story'],
   };
   expect(
     gradeSensors({ ...metadata, finalDocument: beforeDocument }, checks, 1)
@@ -139,6 +144,20 @@ it('requires a newly authored negative fork with the expected rejection', async 
   expect(gradeSensors({ ...metadata, finalDocument }, checks, 1).pass).toBe(
     true,
   );
+  expect(
+    gradeSensors(
+      {
+        ...metadata,
+        finalDocument,
+        toolCalls: [
+          { ...forkCall, rawInput: { ...fork, kind: 'primary' } },
+          ...toolCalls.slice(1),
+        ],
+      },
+      checks,
+      1,
+    ).reason,
+  ).toBe('negativeStoryFork');
   fork.steps[0]!.expect = { '$.code': 'guard.rejected' };
   expect(gradeSensors({ ...metadata, finalDocument }, checks, 1).reason).toBe(
     'negativeStoryFork',
