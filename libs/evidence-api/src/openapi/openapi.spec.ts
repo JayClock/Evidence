@@ -111,10 +111,10 @@ describe('OpenAPI consumer contract', () => {
     ]) {
       expect(JSON.stringify(contract)).not.toMatch(/x-evidence-(role|asof)/i);
       for (const methods of Object.values(contract.paths)) {
-        if (methods.post) expect(methods.post.responses['400']).toBeDefined();
+        if (methods.post) expect(methods.post.responses?.['400']).toBeDefined();
         for (const operation of Object.values(methods)) {
           for (const [status, response] of Object.entries(
-            operation.responses,
+            operation.responses ?? {},
           )) {
             if (Number(status) < 400) continue;
             expect(contract.components.schemas.ErrorResponse).toEqual(

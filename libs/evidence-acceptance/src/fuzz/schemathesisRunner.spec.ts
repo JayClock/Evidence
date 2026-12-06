@@ -31,8 +31,22 @@ describe('Schemathesis runner', () => {
     const directory = await mkdtemp(path.join(tmpdir(), 'evidence-fuzz-test-'));
     const junit = path.join(directory, 'reports with spaces', 'fuzz.xml');
     const header = 'X-Test: abc$(literal);xyz';
+    const summary = {
+      complete: true,
+      operations: { selected: 1, tested: 1 },
+      test_cases: {
+        generated: 5,
+        with_failures: 0,
+        without_checks: 0,
+        errored: 0,
+      },
+    };
     execute.mockImplementationOnce(async (_binary, args: string[]) => {
       expect(await readFile(args[1]!, 'utf8')).toContain('"x-test"');
+      await writeFile(
+        args[args.indexOf('--report-json-path') + 1]!,
+        JSON.stringify({ ...summary, command: header }),
+      );
       await writeFile(
         args[args.indexOf('--report-junit-path') + 1]!,
         '<testsuites/>',
@@ -85,7 +99,9 @@ describe('Schemathesis runner', () => {
           '-H',
           'Authorization: Bearer abc',
           '--report',
-          'junit',
+          'json,junit',
+          '--report-json-path',
+          expect.any(String),
           '--report-junit-path',
           expect.any(String),
         ],
@@ -97,11 +113,35 @@ describe('Schemathesis runner', () => {
         seed: 42,
         mode: 'negative',
         junit,
+        summary,
       });
+      expect(JSON.stringify(result)).not.toContain(header);
       expect(await readFile(junit, 'utf8')).toBe('<testsuites/>');
     } finally {
       await rm(directory, { recursive: true, force: true });
     }
+  });
+
+  it('does not pass a run that performed no response checks', async () => {
+    execute.mockImplementationOnce(async (_binary, args: string[]) => {
+      await writeFile(
+        args[args.indexOf('--report-json-path') + 1]!,
+        JSON.stringify({
+          complete: true,
+          operations: { selected: 1, tested: 0 },
+          test_cases: {
+            generated: 5,
+            with_failures: 0,
+            without_checks: 5,
+            errored: 0,
+          },
+        }),
+      );
+      return { stdout: '', stderr: '' };
+    });
+    expect(
+      await new SchemathesisRunner().run(contract, { targetUrl, seed: 42 }),
+    ).toMatchObject({ passed: false });
   });
 
   it('returns a failing report from the subprocess exit code', async () => {

@@ -1,12 +1,20 @@
 import { execFile } from 'node:child_process';
 import { randomInt } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import {
+  copyFile,
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
 import { validateHeaderName, validateHeaderValue } from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { z } from 'zod';
 import version from './schemathesis-version.json' with { type: 'json' };
 
 const execute = promisify(execFile);
@@ -17,6 +25,16 @@ const checks = [
   'content_type_conformance',
   'response_schema_conformance',
 ] as const;
+const nativeSummary = z.object({
+  complete: z.boolean(),
+  operations: z.object({ selected: z.number(), tested: z.number() }),
+  test_cases: z.object({
+    generated: z.number(),
+    with_failures: z.number(),
+    without_checks: z.number(),
+    errored: z.number(),
+  }),
+});
 
 const defaultBinary = (): string => {
   const override = process.env['EVIDENCE_SCHEMATHESIS_BIN'];
@@ -59,6 +77,7 @@ export interface FuzzResult {
   seed: number;
   maxExamples: number;
   checks: typeof checks;
+  summary?: z.infer<typeof nativeSummary>;
   junit?: string;
   stdout: string;
   stderr: string;
@@ -99,7 +118,7 @@ export class SchemathesisRunner {
         })),
       };
     } catch (error) {
-      const failure = error as NodeJS.ErrnoException & {
+      const failure = error as {
         code?: number | string;
         killed?: boolean;
         stdout?: string;
@@ -166,6 +185,7 @@ export class SchemathesisRunner {
         `[output.sanitization]\nkeys-to-sanitize = ${JSON.stringify([...new Set(names)])}\n`,
       );
       const report = path.join(directory, 'junit.xml');
+      const summaryFile = path.join(directory, 'summary.json');
       const args = [
         '--config-file',
         config,
@@ -193,7 +213,13 @@ export class SchemathesisRunner {
       ];
       for (const { name, value } of requestHeaders)
         args.push('-H', `${name}: ${value}`);
-      if (junit) args.push('--report', 'junit', '--report-junit-path', report);
+      args.push(
+        '--report',
+        junit ? 'json,junit' : 'json',
+        '--report-json-path',
+        summaryFile,
+      );
+      if (junit) args.push('--report-junit-path', report);
       let result;
       try {
         result = await this.execute(args, directory, this.timeoutMs);
@@ -202,6 +228,22 @@ export class SchemathesisRunner {
           `${error instanceof Error ? error.message : String(error)} Seed: ${seed}.`,
         );
       }
+      let summary: z.infer<typeof nativeSummary> | undefined;
+      if (existsSync(summaryFile)) {
+        try {
+          summary = nativeSummary.parse(
+            JSON.parse(await readFile(summaryFile, 'utf8')),
+          );
+        } catch {
+          throw new Error(
+            `Schemathesis produced an invalid JSON report. Seed: ${seed}.`,
+          );
+        }
+      }
+      if (!summary && result.exitCode === 0)
+        throw new Error(
+          `Schemathesis did not produce a JSON report. Seed: ${seed}.`,
+        );
       let junitPath: string | undefined;
       if (junit && existsSync(report)) {
         junitPath = path.resolve(junit);
@@ -214,12 +256,17 @@ export class SchemathesisRunner {
         );
       return {
         ...result,
-        passed: result.exitCode === 0,
+        passed:
+          result.exitCode === 0 &&
+          summary?.complete === true &&
+          summary.operations.tested > 0 &&
+          summary.test_cases.generated > summary.test_cases.without_checks,
         version: SCHEMATHESIS_VERSION,
         mode,
         seed,
         maxExamples,
         checks,
+        ...(summary && { summary }),
         ...(junitPath && { junit: junitPath }),
       };
     } finally {

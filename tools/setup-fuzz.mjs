@@ -59,9 +59,9 @@ if (!(await matchesVersion())) {
         const systemPython = windows ? 'python' : 'python3';
         await run(systemPython, [
           '-c',
-          'import sys; sys.exit(sys.version_info < (3, 10))',
+          'import sys; sys.exit(sys.version_info < (3, 11))',
         ]).catch(() => {
-          throw new Error('Install uv or Python 3.10+ to run pnpm fuzz:setup.');
+          throw new Error('Install uv or Python 3.11+ to run pnpm fuzz:setup.');
         });
         await run(systemPython, ['-m', 'venv', '--clear', directory]);
         await run(python, [
