@@ -23,11 +23,14 @@ export const useDeliveryHub = (
   rootPath: string,
   session: ModelSession,
   baseDocument: DomainModelDocument,
+  settingsRevision?: number,
 ): DeliveryHubController => {
   const [loading, setLoading] = useState(false);
   const [stale, setStale] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [analysis, setAnalysis] = useState<LiveDeliveryPreview | null>(null);
+  const refreshPreview = useRef<(() => void) | null>(null);
+  const previousSettings = useRef(settingsRevision);
   const save = useRef<DeliveryHubController['updateSelection'] | null>(null);
 
   useEffect(() => {
@@ -124,15 +127,22 @@ export const useDeliveryHub = (
       )
         refresh();
     });
+    refreshPreview.current = refresh;
     refresh();
     return () => {
       active = false;
       generation++;
       save.current = null;
+      refreshPreview.current = null;
       clearTimeout(timer);
       unsubscribe();
     };
   }, [api, rootPath, session, baseDocument]);
+  useEffect(() => {
+    if (previousSettings.current === settingsRevision) return;
+    previousSettings.current = settingsRevision;
+    refreshPreview.current?.();
+  }, [settingsRevision]);
   return {
     loading,
     stale,

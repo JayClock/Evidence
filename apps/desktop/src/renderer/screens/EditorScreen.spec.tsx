@@ -547,13 +547,17 @@ describe('EditorScreen', () => {
     expect(lens()).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('region', { name: '字段清单' })).toBeVisible();
     expect(screen.getByLabelText('模型检查结果')).toBeVisible();
-    expect(localStorage.getItem('evidence.canvas.lens')).toBe('engineering');
+    await expect(api.settings.getAppPreferences()).resolves.toMatchObject({
+      data: { preferences: { canvasLens: 'engineering' } },
+    });
     unmount();
     render(editor);
     await readyCanvas();
     expect(lens()).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(lens());
-    expect(localStorage.getItem('evidence.canvas.lens')).toBe('business');
+    await expect(api.settings.getAppPreferences()).resolves.toMatchObject({
+      data: { preferences: { canvasLens: 'business' } },
+    });
     expect(api.calls.persistence).toHaveLength(0);
   });
 

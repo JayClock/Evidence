@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -20,10 +21,13 @@ import {
 import { useWorkspaceLayoutState } from '../../state/useWorkspaceLayoutState';
 import { useWorkspaceViewMode } from '../../state/useWorkspaceViewMode';
 
-export type CanvasLens = 'business' | 'engineering';
-const lensStorageKey = 'evidence.canvas.lens';
-const canvasLensOf = (value: string | null): CanvasLens =>
-  value === 'engineering' ? 'engineering' : 'business';
+import type {
+  CanvasLens,
+  EvidenceSettingsApi,
+} from '@evidence-poc/desktop-contracts/settings';
+import { loadAppPreferences } from '../../state/appPreferences';
+
+export type { CanvasLens } from '@evidence-poc/desktop-contracts/settings';
 
 const stepWorkObject = (
   session: ModelSession,
@@ -43,7 +47,10 @@ const stepWorkObject = (
   }
 };
 
-export const useEditorSurfaces = (session: ModelSession) => {
+export const useEditorSurfaces = (
+  session: ModelSession,
+  preferences: EvidenceSettingsApi,
+) => {
   const canvasStageRef = useRef<HTMLDivElement>(null);
   const allowModelAction = useCallback(() => {
     if (session.getPendingReview()) {
@@ -79,13 +86,7 @@ export const useEditorSurfaces = (session: ModelSession) => {
     }
     return true;
   }, [session]);
-  const [canvasLens, setCanvasLens] = useState<CanvasLens>(() => {
-    try {
-      return canvasLensOf(localStorage.getItem(lensStorageKey));
-    } catch {
-      return 'business';
-    }
-  });
+  const [canvasLens, setCanvasLens] = useState<CanvasLens>('business');
   const [selectedScope, setSelectedScope] = useState<string | null>(null);
   const [selectedFlowId, setSelectedFlowId] = useState<string | null>(null);
   const [activeFlowStep, setActiveFlowStep] = useState<number | null>(null);
@@ -103,24 +104,47 @@ export const useEditorSurfaces = (session: ModelSession) => {
     },
     [activeFlowStep, canvasLens, selectedFlowId, session],
   );
+  const syncLens = useEffectEvent(applyCanvasLens);
+  const edit = useRef(0);
   useEffect(() => {
-    const syncLens = (event: StorageEvent) => {
-      if (event.key === lensStorageKey || event.key === null)
-        applyCanvasLens(canvasLensOf(event.newValue));
+    let active = true;
+    let changed = false;
+    const initialEdit = edit.current;
+    const unsubscribe = preferences.onAppPreferencesChanged(
+      ({ preferences: next }) => {
+        changed = true;
+        syncLens(next.canvasLens);
+      },
+    );
+    void loadAppPreferences(preferences)
+      .then((result) => {
+        if (
+          active &&
+          !changed &&
+          initialEdit === edit.current &&
+          result.success
+        )
+          syncLens(result.data.preferences.canvasLens);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+      unsubscribe();
     };
-    window.addEventListener('storage', syncLens);
-    return () => window.removeEventListener('storage', syncLens);
-  }, [applyCanvasLens]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Effect Events read the latest state without resubscribing.
+  }, [preferences]);
   const setCanvasLensDirect = useCallback(
     (next: CanvasLens) => {
       applyCanvasLens(next);
-      try {
-        localStorage.setItem(lensStorageKey, next);
-      } catch {
-        /* The canvas remains usable without local storage. */
-      }
+      ++edit.current;
+      void preferences
+        .updateAppPreferences({ canvasLens: next })
+        .then((result) => {
+          if (!result.success) toast.error('未能保存默认画布视角。');
+        })
+        .catch(() => toast.error('未能保存默认画布视角。'));
     },
-    [applyCanvasLens],
+    [applyCanvasLens, preferences],
   );
   const toggleCanvasLens = useCallback(() => {
     setCanvasLensDirect(canvasLens === 'business' ? 'engineering' : 'business');

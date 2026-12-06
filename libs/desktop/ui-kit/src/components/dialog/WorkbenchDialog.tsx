@@ -9,10 +9,12 @@ import {
   DialogTitle,
 } from './Dialog.js';
 import { Button } from '../button/Button.js';
+import { cn } from '../../utils.js';
 
 const widths = {
   md: 'max-w-[580px]',
   lg: 'max-w-[620px]',
+  settings: 'h-[680px] max-w-[960px] gap-0 overflow-hidden p-0',
 };
 
 /** Workbench.pen form dialogs share chrome without changing other overlays. */
@@ -21,6 +23,7 @@ export const WorkbenchDialog = ({
   title,
   description,
   busy,
+  headerAccessory,
   onClose,
   children,
 }: {
@@ -28,6 +31,7 @@ export const WorkbenchDialog = ({
   title: string;
   description: string;
   busy: boolean;
+  headerAccessory?: ReactNode;
   onClose: () => void;
   children: ReactNode;
 }) => {
@@ -37,7 +41,10 @@ export const WorkbenchDialog = ({
     <Dialog open onOpenChange={(open) => !open && !busy && onClose()}>
       <DialogContent
         data-workbench-dialog=""
-        className={`flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] flex-col gap-5 border-border p-6 ${widths[size]}`}
+        className={cn(
+          'flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] flex-col gap-5 border-border p-6',
+          widths[size],
+        )}
         showClose={false}
         onPointerDownOutside={(event) => event.preventDefault()}
         onEscapeKeyDown={(event) => {
@@ -63,22 +70,36 @@ export const WorkbenchDialog = ({
           if (invoker.current?.isConnected) invoker.current.focus();
         }}
       >
-        <DialogHeader className="shrink-0 gap-1 p-0">
-          <div className="flex items-start justify-between gap-2">
+        <DialogHeader
+          className={cn(
+            'shrink-0 gap-1 p-0',
+            size === 'settings' &&
+              'h-14 justify-center border-b border-border px-5',
+          )}
+        >
+          <div className="flex items-center justify-between gap-3">
             <DialogTitle className="text-base font-bold">{title}</DialogTitle>
-            <DialogClose asChild>
-              <Button
-                aria-label="关闭"
-                disabled={busy}
-                size="icon-xs"
-                type="button"
-                variant="ghost"
-              >
-                <X aria-hidden="true" className="size-3.5" />
-              </Button>
-            </DialogClose>
+            <div className="flex min-w-0 items-center gap-3">
+              {headerAccessory}
+              <DialogClose asChild>
+                <Button
+                  aria-label="关闭"
+                  disabled={busy}
+                  size="icon-xs"
+                  type="button"
+                  variant="ghost"
+                >
+                  <X aria-hidden="true" className="size-3.5" />
+                </Button>
+              </DialogClose>
+            </div>
           </div>
-          <DialogDescription className="text-xs text-muted-foreground">
+          <DialogDescription
+            className={cn(
+              'text-xs text-muted-foreground',
+              size === 'settings' && 'sr-only',
+            )}
+          >
             {description}
           </DialogDescription>
         </DialogHeader>

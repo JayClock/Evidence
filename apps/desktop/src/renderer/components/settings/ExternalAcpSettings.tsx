@@ -14,7 +14,7 @@ import {
   type SelectAgentRequest,
 } from '@evidence-poc/desktop-contracts/aiConfig';
 import { connectionTestFeedback } from './aiSettingsCopy';
-import type { AiSettingsTabProps } from './ModelSettingsModal';
+import type { AiSettingsTabProps } from './SettingsModal';
 
 export const ExternalAcpSettings = ({
   api,

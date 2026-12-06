@@ -14,7 +14,7 @@ import {
   CUSTOM_AGENT_ID,
   type AcpAgentProfile,
 } from '@evidence-poc/desktop-contracts/aiConfig';
-import { ModelSettingsModal } from './ModelSettingsModal';
+import { SettingsModal } from './SettingsModal';
 
 const status = aiConfigStatus({
   activeProviderId: 'openai',
@@ -59,7 +59,9 @@ const setup = (configuration = status) => {
   }));
   api.selectAgent = vi.fn(async () => configuration);
   render(
-    <ModelSettingsModal
+    <SettingsModal
+      settings={window.evidenceAPI.settings}
+      shortcut="Ctrl+,"
       api={api}
       status={configuration}
       onStatus={onStatus}
@@ -72,16 +74,15 @@ const setup = (configuration = status) => {
 describe('managed AI settings', () => {
   it('shows effective settings and a single footer, and cancels without applying', () => {
     const { api, onClose } = setup();
-    const dialog = screen.getByRole('dialog', { name: 'AI 模型与服务配置' });
+    const dialog = screen.getByRole('dialog', { name: '设置' });
     expect(dialog).toHaveAccessibleDescription(/配置 API 密钥与默认模型/);
     expect(dialog).toHaveTextContent('当前生效：OpenAI · OpenAI Fixture');
     expect(within(dialog).getByText('API 直连 · 已就绪')).toBeVisible();
     const tabs = within(dialog).getByRole('tablist');
     expect(tabs).toHaveAttribute('data-variant', 'segmented');
-    expect(within(tabs).getByRole('tab', { name: '模型服务' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
+    expect(
+      within(tabs).getByRole('tab', { name: 'AI 模型服务' }),
+    ).toHaveAttribute('aria-selected', 'true');
     expect(
       within(tabs).getByRole('tab', { name: '本地 CLI 助手' }),
     ).toBeVisible();
@@ -260,4 +261,147 @@ describe('managed AI settings', () => {
     });
     expect(env).toHaveValue('');
   });
+});
+
+const workspace = { rootPath: '/models/workspace', name: '示例工作区' };
+const setupWorkspace = () => {
+  const api = installDesktopApi();
+  const saved = vi.fn();
+  const update = vi.spyOn(api.settings, 'updateWorkspace');
+  render(
+    <SettingsModal
+      settings={api.settings}
+      api={api.aiConfig}
+      status={status}
+      initialTab="delivery"
+      shortcut="Ctrl+,"
+      workspace={workspace}
+      onStatus={vi.fn()}
+      onWorkspaceSaved={saved}
+      onClose={vi.fn()}
+    />,
+  );
+  return { api, update, saved };
+};
+const selectTab = (name: string) =>
+  fireEvent.mouseDown(screen.getByRole('tab', { name }), { button: 0 });
+const save = () => screen.getByRole('button', { name: '保存并应用' });
+
+it('opens the three local tabs without a workspace and saves machine preferences independently', async () => {
+  const api = installDesktopApi();
+  const read = vi.spyOn(api.settings, 'getWorkspace');
+  const update = vi.spyOn(api.settings, 'updateAppPreferences');
+  render(
+    <SettingsModal
+      settings={api.settings}
+      api={api.aiConfig}
+      status={status}
+      initialTab="delivery"
+      shortcut="Ctrl+,"
+      onStatus={vi.fn()}
+      onClose={vi.fn()}
+    />,
+  );
+  expect(screen.getAllByRole('tab')).toHaveLength(3);
+  expect(screen.getByRole('tab', { name: 'AI 模型服务' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  expect(read).not.toHaveBeenCalled();
+  selectTab('工作台与通用');
+  fireEvent.click(await screen.findByRole('radio', { name: '工程视角' }));
+  expect(screen.getByText('有未保存的更改')).toBeVisible();
+  fireEvent.click(save());
+  expect(await screen.findByText('本机偏好已保存。')).toBeVisible();
+  expect(update).toHaveBeenCalledExactlyOnceWith({ canvasLens: 'engineering' });
+});
+
+it('previews HAL-FORMS, warns before saving and notifies the workspace after IPC succeeds', async () => {
+  const { update, saved } = setupWorkspace();
+  expect(screen.getAllByRole('tab')).toHaveLength(6);
+  fireEvent.click(await screen.findByRole('radio', { name: 'HAL-FORMS' }));
+  expect(screen.getByText(/Breaking Change/)).toBeVisible();
+  expect(
+    screen.getByText('evidence export --verify --hypermedia hal-forms'),
+  ).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: '预览 config.json' }));
+  const preview = screen.getByRole('region', { name: '工作区配置预览' });
+  expect(preview).toHaveTextContent('"hypermediaFormat": "hal-forms"');
+  fireEvent.click(save());
+  expect(await screen.findByText(/工作区设置已保存/)).toBeVisible();
+  expect(update).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      rootPath: workspace.rootPath,
+      config: expect.objectContaining({
+        delivery: expect.objectContaining({ hypermediaFormat: 'hal-forms' }),
+      }),
+    }),
+  );
+  expect(saved).toHaveBeenCalledOnce();
+  expect(screen.queryByText(/Breaking Change/)).not.toBeInTheDocument();
+});
+
+it('retains workspace edits across tabs and focuses an out-of-range field without writing', async () => {
+  const { update } = setupWorkspace();
+  expect(
+    await screen.findByRole('radio', { name: 'HAL（默认）' }),
+  ).toBeChecked();
+  selectTab('验收与门禁');
+  const concurrency = screen.getByRole('spinbutton', {
+    name: '最大并发场景流数',
+  });
+  fireEvent.change(concurrency, { target: { value: '33' } });
+  selectTab('交付与契约');
+  fireEvent.click(save());
+  expect(screen.getByRole('alert')).toHaveTextContent('1–32');
+  const invalid = screen.getByRole('spinbutton', { name: '最大并发场景流数' });
+  expect(invalid).toHaveFocus();
+  expect(invalid).toHaveAttribute('aria-invalid', 'true');
+  expect(update).not.toHaveBeenCalled();
+  fireEvent.change(invalid, { target: { value: '8' } });
+  fireEvent.click(save());
+  expect(await screen.findByText(/工作区设置已保存/)).toBeVisible();
+  expect(update).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      config: expect.objectContaining({
+        acceptance: expect.objectContaining({ concurrency: 8 }),
+      }),
+    }),
+  );
+});
+
+it('sends a structured deployment map with the workspace save', async () => {
+  const { update } = setupWorkspace();
+  expect(
+    await screen.findByRole('radio', { name: 'HAL（默认）' }),
+  ).toBeChecked();
+  selectTab('部署单元切分');
+  fireEvent.click(screen.getByRole('switch', { name: '启用部署单元切分' }));
+  fireEvent.click(screen.getByRole('button', { name: '新增部署单元' }));
+  fireEvent.change(screen.getByLabelText('单元 ID'), {
+    target: { value: 'orders' },
+  });
+  fireEvent.change(screen.getByLabelText('包含的上下文'), {
+    target: { value: 'context.orders\ncontext.billing' },
+  });
+  fireEvent.keyDown(screen.getByRole('combobox', { name: '默认归属单元' }), {
+    key: 'Enter',
+  });
+  fireEvent.click(await screen.findByRole('option', { name: 'orders' }));
+  fireEvent.click(save());
+  expect(await screen.findByText(/工作区设置已保存/)).toBeVisible();
+  expect(update).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      deploymentOverlay: {
+        schemaVersion: '1.0',
+        defaultUnit: 'orders',
+        units: [
+          {
+            id: 'orders',
+            includeContexts: ['context.orders', 'context.billing'],
+          },
+        ],
+      },
+    }),
+  );
 });

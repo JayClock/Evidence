@@ -2,6 +2,7 @@ import { Badge, Button, Kbd, cn } from '@evidence-poc/desktop-ui-kit';
 
 import { version } from '../../../../package.json';
 import { AiModelStatusPill } from '../settings/AiModelStatusPill';
+import { SettingsButton } from '../settings/SettingsButton';
 
 interface DashboardNavbarProps {
   openDisabled: boolean;
@@ -41,6 +42,7 @@ export const DashboardNavbar = ({
       </div>
       <div className="evidence-no-drag flex flex-wrap items-center gap-2.5">
         <AiModelStatusPill compact />
+        <SettingsButton />
         <Button
           aria-keyshortcuts={isMac ? 'Meta+O' : 'Control+O'}
           className="rounded-md border-border px-3 text-xs font-medium hover:bg-background"

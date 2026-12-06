@@ -29,6 +29,7 @@ import {
   Toaster,
 } from '@evidence-poc/desktop-ui-kit';
 import { useMcpBridge } from '../state/useMcpBridge';
+import { useAiConfiguration } from '../state/AiConfiguration';
 import { useEditorSession } from '../state/useEditorSession';
 import { EditorCanvasStage } from './editor/EditorCanvasStage';
 import { EditorDetailsRail } from './editor/EditorDetailsRail';
@@ -70,7 +71,13 @@ const EditorWorkspace = ({
   const [model] = useState(() =>
     createModelSession({ document: initialDocument }),
   );
-  const surfaces = useEditorSurfaces(model);
+  const ai = useAiConfiguration();
+  const setSettingsWorkspace = ai?.setWorkspace;
+  useLayoutEffect(() => {
+    setSettingsWorkspace?.({ rootPath: project.rootPath, name: project.name });
+    return () => setSettingsWorkspace?.(null);
+  }, [setSettingsWorkspace, project.rootPath, project.name]);
+  const surfaces = useEditorSurfaces(model, window.evidenceAPI.settings);
   const {
     ledgerActive,
     selectedFlowId,
@@ -141,6 +148,7 @@ const EditorWorkspace = ({
     project.rootPath,
     state.session,
     initialDocument,
+    ai?.settingsRevision,
   );
   const deliverySync =
     !delivery.stale && delivery.analysis?.savedDelivery

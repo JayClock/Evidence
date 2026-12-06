@@ -19,6 +19,7 @@ import {
 import type { WorkspaceSurface } from '../state/useWorkspaceViewMode';
 import { CHORDS } from '../state/commandRegistry';
 import { AiModelStatusPill } from './settings/AiModelStatusPill';
+import { SettingsButton } from './settings/SettingsButton';
 import { McpStatusPill } from './McpStatusPill';
 
 interface TopHeaderProps {
@@ -146,6 +147,7 @@ export const TopHeader = ({
 
         {healthControl}
         <AiModelStatusPill />
+        <SettingsButton />
         <div className="flex items-center gap-2">
           <McpStatusPill />
 

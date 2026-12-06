@@ -44,7 +44,7 @@ describe('DashboardScreen', () => {
     const trigger = screen.getByRole('button', { name: '配置模型' });
     trigger.focus();
     fireEvent.click(trigger);
-    const settings = screen.getByRole('dialog', { name: 'AI 模型与服务配置' });
+    const settings = screen.getByRole('dialog', { name: '设置' });
     expect(
       screen.queryByRole('dialog', { name: '从业务文档导入并 AI 起草' }),
     ).toBeNull();
@@ -208,14 +208,12 @@ describe('DashboardScreen', () => {
       </AiConfigurationProvider>,
     );
 
-    expect(
-      screen.getByText(`v${version} · 履约建模法`),
-    ).toBeInTheDocument();
+    expect(screen.getByText(`v${version} · 履约建模法`)).toBeInTheDocument();
     fireEvent.click(
       await screen.findByRole('button', { name: '配置大模型：Flash Gateway' }),
     );
     expect(
-      await screen.findByRole('dialog', { name: 'AI 模型与服务配置' }),
+      await screen.findByRole('dialog', { name: '设置' }),
     ).toBeInTheDocument();
   });
 });

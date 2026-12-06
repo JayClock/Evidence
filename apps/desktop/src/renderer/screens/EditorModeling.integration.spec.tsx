@@ -502,7 +502,7 @@ describe('Editor modeling and patch review', () => {
       key: 'Enter',
     });
     fireEvent.click(screen.getByRole('menuitem', { name: '配置模型…' }));
-    const settings = screen.getByRole('dialog', { name: 'AI 模型与服务配置' });
+    const settings = screen.getByRole('dialog', { name: '设置' });
     expect(
       within(settings).getByRole('tab', { name: '本地 CLI 助手' }),
     ).toHaveAttribute('aria-selected', 'true');
@@ -772,7 +772,7 @@ describe('Editor modeling and patch review', () => {
     expect(
       screen.getByRole('region', { name: '当前步叙事' }),
     ).toHaveTextContent('交付请求');
-    expect(story.getByRole('button',{name:/到期仍未/})).toBeVisible();
+    expect(story.getByRole('button', { name: /到期仍未/ })).toBeVisible();
     expect(api.calls.prompt).toEqual([]);
     fireEvent.click(screen.getByRole('button', { name: '退出业务流高亮' }));
     drawer = await radar();

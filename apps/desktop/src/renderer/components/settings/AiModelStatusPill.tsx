@@ -27,7 +27,7 @@ export const AiModelStatusPill = ({
     return (
       <Button
         type="button"
-        onClick={ai.openSettings}
+        onClick={ai.openBuiltinSettings}
         aria-label={`配置大模型：${label}`}
         title={`配置大模型：${label}`}
         className="max-w-40 rounded-full border-border bg-background px-2.5 font-medium hover:bg-muted"
@@ -47,9 +47,9 @@ export const AiModelStatusPill = ({
   return (
     <Button
       type="button"
-      onClick={ai.openSettings}
+      onClick={ai.openBuiltinSettings}
       aria-label="配置大模型"
-      title="配置大模型（⌘/Ctrl+,）"
+      title="打开 AI 模型服务设置"
       className="max-w-48 rounded-md border-border px-2.5 font-medium hover:bg-muted"
     >
       {ai.aiConfigured ? (

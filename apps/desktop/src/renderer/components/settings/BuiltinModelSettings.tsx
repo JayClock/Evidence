@@ -26,7 +26,7 @@ import {
   connectionTestFeedback,
   thinkingLevelLabels,
 } from './aiSettingsCopy';
-import type { AiSettingsTabProps } from './ModelSettingsModal';
+import type { AiSettingsTabProps } from './SettingsModal';
 
 export const BuiltinModelSettings = ({
   api,
