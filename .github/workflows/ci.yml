@@ -38,6 +38,8 @@ jobs:
         run: pnpm boundaries:drill
       - name: Verify Living C4 architecture parity
         run: pnpm c4:check && pnpm c4:test
+      - name: Verify documentation anti-drift gate
+        run: pnpm docs:check && pnpm docs:test
       - name: Check formatting (Nx)
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}

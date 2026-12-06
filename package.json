@@ -42,6 +42,8 @@
     "docs:dev": "pnpm --filter @evidence/docs dev",
     "docs:build": "pnpm --filter @evidence/docs build",
     "docs:preview": "pnpm --filter @evidence/docs preview",
+    "docs:check": "node tools/docs/check-docs-drift.mjs",
+    "docs:test": "node --test tools/docs/check-docs-drift.spec.mjs",
     "c4:sync": "node tools/architecture/sync-architecture.mjs",
     "c4:check": "node tools/architecture/check-c4-drift.mjs",
     "c4:test": "node --test tools/architecture/check-c4-drift.test.mjs"

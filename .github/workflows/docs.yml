@@ -21,6 +21,7 @@ on:
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - 'tools/architecture/**'
+      - 'tools/docs/**'
       - 'tools/check-domain-naming.mjs'
       - 'tools/check-fulfillment-actions.mjs'
       - 'tools/verify-fulfillment-examples.mjs'
@@ -44,6 +45,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm c4:check
+      - run: pnpm docs:check && pnpm docs:test
       - run: pnpm nx build cli
       - run: pnpm examples:verify
       - run: pnpm example:commodity-rfp:accept
