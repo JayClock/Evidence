@@ -304,7 +304,6 @@ const EditorWorkspace = ({
               flow={navigation.flowHighlight}
               activeStep={surfaces.activeFlowStep}
               onSelectFlow={playback.selectFlow}
-              onSelectRejection={openRejection}
               canPlay={playback.controls.canPlay && !story.isPlaying}
               onPlay={story.togglePlaying}
               onSelectStep={playback.chooseStep}

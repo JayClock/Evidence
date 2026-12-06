@@ -47,7 +47,6 @@ describe('FlowDrawer', () => {
       resolvedSteps: resolveStorySteps(doc, branch.id),
     });
     const onSelectFlow = vi.fn(),
-      onSelectRejection = vi.fn(),
       onSelectStep = vi.fn(),
       onPreviewStep = vi.fn();
     const props = {
@@ -55,7 +54,6 @@ describe('FlowDrawer', () => {
       flow: null,
       activeStep: null,
       onSelectFlow,
-      onSelectRejection,
       onSelectStep,
       onPreviewStep,
     };
@@ -63,18 +61,13 @@ describe('FlowDrawer', () => {
     const root = screen.getByRole('complementary', { name: '业务流' });
     const buttons = within(root).getAllByRole('button');
     expect(buttons[0]).toHaveTextContent(main.title);
-    expect(buttons).toHaveLength(3);
-    expect(buttons[2]).toHaveAccessibleName('拒收场景 (2)');
+    expect(buttons).toHaveLength(2);
     expect(
       within(root).getByRole('heading', { name: '业务流 (2)' }),
     ).toBeVisible();
+    expect(within(root).queryByRole('button', { name: /拒收场景/ })).toBeNull();
     expect(within(root).queryByText(negative.title)).toBeNull();
     expect(within(root).queryByText(separate.title)).toBeNull();
-    fireEvent.click(buttons[2]!);
-    fireEvent.click(within(root).getByRole('button', { name: /拒绝赔付/ }));
-    expect(onSelectRejection).toHaveBeenCalledExactlyOnceWith(negative.id);
-    expect(onSelectFlow).not.toHaveBeenCalled();
-    fireEvent.click(buttons[2]!);
     for (const [name, role] of [
       [main.title, 'primary'],
       [branch.title, 'breach'],
@@ -134,7 +127,6 @@ describe('FlowDrawer', () => {
         flow={null}
         activeStep={null}
         onSelectFlow={vi.fn()}
-        onSelectRejection={vi.fn()}
         onSelectStep={vi.fn()}
         onPreviewStep={vi.fn()}
       />,

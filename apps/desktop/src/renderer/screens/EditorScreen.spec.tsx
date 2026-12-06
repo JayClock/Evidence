@@ -867,7 +867,7 @@ describe('EditorScreen', () => {
     ).toBeInTheDocument();
   });
 
-  it('opens API review on the selected business flow and can review a rejection there', async () => {
+  it('opens a rejection from its What-If step and keeps it available for API review', async () => {
     const doc = createProcurementModel();
     const primary = createPaymentStory();
     doc.stories.push(primary);
@@ -888,6 +888,11 @@ describe('EditorScreen', () => {
       ],
     });
     const api = readyProject(doc);
+    api.story.load = async ({ preferredFlowId }) =>
+      storySnapshot(
+        resolveStoryTraces(doc, undefined, 'business'),
+        preferredFlowId,
+      );
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
       async (input) => ({
         success: true,
@@ -898,10 +903,13 @@ describe('EditorScreen', () => {
     await readyCanvas();
     const drawer = await selectCanvasFlow(/正常付款/);
     expect((await drawer.findAllByText(/验收覆盖/)).length).toBeGreaterThan(0);
-    const negatives = drawer.getByRole('button', { name: /拒收场景 \(1\)/ });
-    expect(negatives).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(negatives);
-    fireEvent.click(drawer.getByRole('button', { name: /拒绝付款 ·/ }));
+    const stepsInFlow = within(
+      drawer.getByRole('list', { name: '正常付款的步骤' }),
+    );
+    fireEvent.click(stepsInFlow.getByRole('button', { name: /^2\b/ }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: '查看拒收场景「拒绝付款」' }),
+    );
     expect(screen.getByRole('note', { name: '拒收场景' })).toHaveTextContent(
       '第 2 步分叉',
     );

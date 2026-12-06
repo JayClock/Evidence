@@ -1,5 +1,4 @@
 import type { DeliveryStoryFlow } from '@evidence-poc/desktop-contracts/delivery';
-import { ChevronDown } from 'lucide-react';
 import { useMemo } from 'react';
 import type { DomainStoryAST } from '@evidence-poc/evidence-schema';
 import type { FlowHighlightResult } from '@evidence-poc/evidence-canvas-interaction';
@@ -11,9 +10,6 @@ import {
 } from '@evidence-poc/evidence-model-core';
 import {
   Badge,
-  Collapsible,
-  CollapsibleTrigger,
-  CollapsibleContent,
   Button,
   cn,
   FLOW_HIGHLIGHT_STYLES,
@@ -24,7 +20,6 @@ import {
 } from '@evidence-poc/desktop-ui-kit';
 
 type FlowDrawerProps = {
-  onSelectRejection: (storyId: string) => void;
   coverage?: readonly DeliveryStoryFlow[];
   stories: readonly DomainStoryAST[];
   flow: FlowHighlightResult | null;
@@ -49,7 +44,7 @@ function FlowRow({
   onSelectFlow,
   onSelectStep,
   onPreviewStep,
-}: Omit<FlowDrawerProps, 'stories' | 'onSelectRejection'> & {
+}: Omit<FlowDrawerProps, 'stories'> & {
   entry: StoryTreeNode;
 }) {
   const { story, children, forkSequence } = entry;
@@ -189,15 +184,10 @@ function FlowRow({
   );
 }
 
-export function FlowDrawer({
-  stories,
-  onSelectRejection,
-  ...controls
-}: FlowDrawerProps) {
-  const { entries, count, negatives } = useMemo(() => {
+export function FlowDrawer({ stories, ...controls }: FlowDrawerProps) {
+  const { entries, count } = useMemo(() => {
     const visible = stories.filter(isBusinessStory);
     return {
-      negatives: stories.filter((story) => story.kind === 'negative'),
       entries: groupStoryTree(visible, isBusinessStep),
       count: visible.length,
     };
@@ -235,42 +225,6 @@ export function FlowDrawer({
             暂无业务流
           </p>
         )}
-        <Collapsible asChild>
-          <section className="mt-3 border-t border-border pt-2">
-            <h3>
-              <CollapsibleTrigger asChild disabled={negatives.length === 0}>
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  className="group w-full justify-start"
-                >
-                  <ChevronDown
-                    aria-hidden="true"
-                    className="size-3 group-data-[state=closed]:-rotate-90"
-                  />
-                  拒收场景 ({negatives.length})
-                </Button>
-              </CollapsibleTrigger>
-            </h3>
-            <CollapsibleContent>
-              <ul className="flex flex-col gap-1 px-2 py-1 text-xs">
-                {negatives.map((story) => (
-                  <li key={story.id}>
-                    <Button
-                      type="button"
-                      size="xs"
-                      variant="ghost"
-                      className="h-auto min-h-6 w-full justify-start text-left whitespace-normal"
-                      onClick={() => onSelectRejection(story.id)}
-                    >
-                      {story.title} · {story.steps.length} 步
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            </CollapsibleContent>
-          </section>
-        </Collapsible>
       </div>
     </aside>
   );
