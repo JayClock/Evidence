@@ -1,0 +1,146 @@
+---
+title: evidence-model-core Library
+description: Domain model graph, dual-channel session and operator transactions, FmCheckReport v6 static gates, story & What-If simulation, and delivery route/field addressing.
+docType: library
+nxProjects:
+  - evidence-model-core
+nxTargets:
+  - evidence-model-core:build
+  - evidence-model-core:test
+  - evidence-model-core:typecheck
+  - evidence-model-core:lint
+covers:
+  - libs/evidence-model-core/src/index.ts
+  - libs/evidence-model-core/src/testing/modelFixture.ts
+---
+
+# `evidence-model-core` Library
+
+`@evidence-poc/evidence-model-core` is the universal in-memory domain engine of Evidence Framework (`layer:domain`, `platform:universal`, `scope:model`). It hosts **the `DomainGraph` index, immutable session & typed operator transactions, scope completeness & lineage gates (`FmCheckReport` v6), story replay & What-If sandboxes, and the canonical source of truth for delivery route and field addressing**.
+
+- **Runtime Boundary**: Pure in-memory TypeScript with zero `node:*` or DOM dependencies (continuously guarded by `purity.spec.ts` via Vite bundling), usable across browsers, Electron renderers, and Node services. Ships verified test fixtures under `@evidence-poc/evidence-model-core/testing`.
+- **Source**: [`libs/evidence-model-core`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-model-core) · public exports live at `.` and `./testing`.
+
+### Explicit Non-Goals
+
+To preserve clean boundaries across pipeline layers, this package **deliberately excludes**:
+
+- **Filesystem persistence and workspace discovery**: Never touches `node:fs`; disk I/O belongs to `evidence-model-io` (this package only parses and serializes in-memory `ModelSourceFile[]`).
+- **OpenAPI 3.1 emission and hypermedia weaving**: Owned by `evidence-api` (this package supplies base `RouteAddress` and `fieldFor` semantics).
+- **HTTP black-box execution and `oasdiff` comparisons**: Owned by `evidence-acceptance`; `evaluateScenario` and `buildFmCheckReport` are strictly offline checks and simulations.
+
+## 1. Minimal Runnable Loop
+
+The self-contained example below loads a validated fixture from `@evidence-poc/evidence-model-core/testing`, commits an operator transaction via `createModelSession`, runs a scoped `buildFmCheckReport`, and evaluates the story offline:
+
+```ts
+import { buildFmCheckReport, buildRouteAddresses, createModelSession, evaluateScenario, resolveStoryTraces } from '@evidence-poc/evidence-model-core';
+import { createPaymentStory, createProcurementModel } from '@evidence-poc/evidence-model-core/testing';
+
+const procurement = createProcurementModel();
+const paymentStory = createPaymentStory();
+const session = createModelSession({ document: procurement });
+
+// 1) Dispatch a typed dual-channel operator (records forward/inverse JSON Patches and undo stack)
+const { document, transaction } = session.dispatch({
+  operator: 'create_scenario',
+  input: {
+    title: paymentStory.title,
+    steps: paymentStory.steps,
+  },
+});
+console.log('Committed:', transaction?.operator, 'created:', transaction?.createdIds);
+
+// 2) Run static consistency and scope completeness gate (checkVersion = 6)
+const contractContextId = 'e0d0675e-06b3-5915-af89-0107287723fe';
+const { report } = buildFmCheckReport({
+  model: document,
+  scopeRefs: [contractContextId],
+});
+console.log({
+  valid: report.valid,
+  consistent: report.consistent,
+  complete: report.complete,
+  humanConfirmation: report.humanConfirmation, // => 'not-asserted-by-machine'
+});
+
+// 3) Resolve story traces and replay scenarios offline (zero HTTP calls)
+const traces = resolveStoryTraces(document, report);
+const evaluation = evaluateScenario(document, traces[0]!.flowId);
+console.log(
+  'Steps evaluated:',
+  evaluation.map((step) => `${step.ref}:${step.status}`),
+);
+
+// 4) Derive canonical, deployment-independent delivery routes
+const routes = buildRouteAddresses(document);
+console.log('Route count:', routes.length);
+```
+
+> **Static Gate Boundary**: `buildFmCheckReport` always sets `humanConfirmation: 'not-asserted-by-machine'`. Receiving `valid: true` proves static model consistency and responsibility completeness within the selected scope—it never substitutes for running `evidence test` against a live backend.
+
+## 2. Common Pitfalls (Do / Don't)
+
+| Topic                         | Do                                                                                                                                  | Don't                                                                                     | Enforced By / Risk                                    |
+| :---------------------------- | :---------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------- | :---------------------------------------------------- |
+| **Mutate via operators**      | Apply changes via `session.dispatch`, `executeOperator`, or `prepareCommittedTransaction` to validate & track undo                  | Mutate `DomainModelDocument` arrays in place or bypass `MODEL_OPERATORS`                  | `ModelMutationError`, broken undo history             |
+| **Static check vs. runtime**  | Use `buildFmCheckReport` for consistency/scope completeness and `evaluateScenario` for offline story simulation                     | Treat `report.valid === true` or `testExampleCount` as runtime backend acceptance         | `humanConfirmation: 'not-asserted-by-machine'`        |
+| **Reuse delivery addressing** | Derive route paths, field ownership, and step routes via `buildRouteAddresses`, `fieldFor`, and `selectStepRoute`                   | Re-implement URI construction or `derivedByRuleRef`/`timeRole` filtering downstream       | Address/field drift between projection and acceptance |
+| **Respect operator channels** | Keep UI dispatch limited to `channel: 'dual'` operators; run `ai-only` operators (`create_story`, etc.) via `'agent'`/`'mcp'`       | Invoke `batch_add_evidence_stubs`, `create_story`, or `fork_story` from the `'ui'` source | `operator.channelForbidden`                           |
+| **Use testing fixtures**      | Import `createProcurementModel`, `createPaymentStory`, and `createCapabilityModel` from `@evidence-poc/evidence-model-core/testing` | Hand-maintain large raw JSON model fixtures in unit tests                                 | Fragile fixtures drifting from schema checks          |
+
+## 3. Core API Quick Reference
+
+All symbols below except the testing fixture subpath are exported from `@evidence-poc/evidence-model-core`:
+
+### 3.1 Graph, Health & Diffs
+
+- **Graph & Topology**: `createDomainGraph` (builds entity/relationship/fulfillment-pair indexes on `DomainGraph`), `deriveContextMapGraph`, `orderContractContexts`, `stableTopologicalOrder`, `compiledDocument` (canonical id-sorted `CompiledModelDocument`).
+- **Health & Diffs**: `inspectModelHealth`, `HEALTH_DIMENSIONS` (advisory checks across `fulfillment`, `boundary`, `variation`, `responsibility`), `negativeCoverageGaps`, `diffDomainModels`, `detectStoryDrift`.
+
+### 3.2 Sessions, Transactions & Operators
+
+- **Session State**: `createModelSession` (immutable document, lazy `DomainGraph`, selection, 100-entry undo/redo history, document lock, and `PendingModelReview` staging).
+- **Operators & Transactions**: `MODEL_OPERATORS`, `executeOperator(doc, command, { source })`, `prepareCommittedTransaction(doc, request, source)`, `applyModelPatches`, `MODEL_WRITE_OPERATOR_NAMES`, `RAW_PATCH_OPERATOR`, `ModelMutationError`.
+
+### 3.3 Static Gates, Lineage & In-Memory Source Files
+
+- **Gates & Traceability**: `buildFmCheckReport` (`FM_CHECK_VERSION = 6`), `completenessFindings`, `analyzeTraceability`, `extractRuleAttributeAccesses`, `derivedTraceability`, `buildKeyDataLedger`, `keyDataEntryOf`.
+- **In-Memory Model Files**: `parseModelSourceFiles`, `serializeDomainModel`, `modelSourcePaths`, `stringifyModelJson`, `MODEL_MANIFEST_PATH`, `MODEL_SOURCE_TREES` (`entities`, `relationships`, `rules`, `stories`).
+
+### 3.4 Story Replay, What-If & Delivery Addressing
+
+- **Stories & What-If**: `resolveStoryTraces`, `resolveStorySteps`, `resolveStoryFixtures`, `businessStorySteps`, `groupStoryTree`, `evaluateScenario`, `createFulfillmentRuntime`, `buildDeterministicWhatIfTriggers`, `evaluateWhatIfTrigger`, `createWhatIfScenario`, `whatIfRulesForStep`.
+- **Delivery Addressing**: `buildRouteAddresses` (canonical deployment-independent `RouteAddress[]`), `indexStoryRoutes`, `selectStepRoute`, `fieldFor` (`caller`, `derived`, `service-time`, `service-id`, `service-value`), `createSegmentAllocator`, `createEntitySegmentAllocator`, `pluralSegmentOf`, `rawSegmentOf`.
+
+### 3.5 Test Fixtures (`@evidence-poc/evidence-model-core/testing`)
+
+- **`createProcurementModel()`**: Complete contract context fixture verified by `strictValidateDomainModel`.
+- **`createPaymentStory()`**: Standard three-step fulfillment story paired with the procurement fixture.
+- **`createCapabilityModel()`**: Extended procurement model adding `role.pricing` capabilities and `capability-output` attribute provenance.
+
+## 4. Common Errors & Troubleshooting
+
+| Error / Code                                                     | Typical Cause                                                                                                                 | How to Fix                                                                                         |
+| :--------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------- |
+| `ModelMutationError` (`operator.channelForbidden`)               | Calling an `ai-only` operator from `'ui'`, or replaying a non-external transaction into `applyCommittedTransaction`           | Dispatch a `dual` operator (such as `create_scenario`) or use `'agent'`/`'mcp'`                    |
+| `ModelMutationError` (`operator.rejected` / `entity.referenced`) | Deleting an entity still referenced by stories/rules/edges, or violating an operator guard                                    | Pass `cascade: true` when supported, or unlink dependent stories/edges first                       |
+| Raw patch rejected in `prepareCommittedTransaction`              | `apply_model_patch` attempted to add/remove entities, alter `id`/`key`, or mutate `/rules`, `/attributes`, or `/capabilities` | Use typed operators (`create_entities`, `rename_entity`, `create_rule`, `add_attribute`, etc.)     |
+| `ScopeSelectionError` / `completenessGaps`                       | Selected `scopeRefs` context missing, or missing `rootRefs`, distinct party roles, or field sources                           | Add contract `rootRefs`, two distinct `role.party` owners, `responsibleRoleRef`, and field sources |
+| `analyzeTraceability` errors                                     | Direct dot access on a `many` binding, unmodeled attribute read, or cyclic derivation rules                                   | Iterate lists with CEL macros, break rule cycles, and check attribute names                        |
+| `detectStoryDrift` reports `missing_anchor_parameter` etc.       | Model `anchorRef`, required inputs, or references changed without updating story `values`/`pathParameters`                    | Rename via `rename_entity` and update story step values/seed bindings                              |
+
+## 5. Development & Verification Commands
+
+```sh
+pnpm nx build evidence-model-core
+pnpm nx test evidence-model-core
+pnpm nx typecheck evidence-model-core
+pnpm nx lint evidence-model-core
+```
+
+## Related Reading
+
+- [Module 2: Model Building, CEL & Static Gates](/en/architecture/model-and-derivation) — how `DomainGraph`, dual-channel transactions, and `FmCheckReport` fit together.
+- [Stories & What-If Simulation](/en/how-to/story-and-whatif) — step-by-step story playback and breach simulation workflows.
+- [Validation Codes & Stage Gates](/en/reference/diagnostics) — full reference for traceability, scope completeness, and advisory codes.

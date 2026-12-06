@@ -157,6 +157,18 @@ export default defineConfig({
                 text: 'evidence-schema 契约库',
                 link: '/libraries/evidence-schema',
               },
+              {
+                text: 'evidence-model-io 磁盘适配库',
+                link: '/libraries/evidence-model-io',
+              },
+              {
+                text: 'evidence-cel 表达式引擎库',
+                link: '/libraries/evidence-cel',
+              },
+              {
+                text: 'evidence-model-core 领域引擎库',
+                link: '/libraries/evidence-model-core',
+              },
             ],
           },
           {
@@ -320,6 +332,18 @@ export default defineConfig({
               {
                 text: 'evidence-schema',
                 link: '/en/libraries/evidence-schema',
+              },
+              {
+                text: 'evidence-model-io',
+                link: '/en/libraries/evidence-model-io',
+              },
+              {
+                text: 'evidence-cel',
+                link: '/en/libraries/evidence-cel',
+              },
+              {
+                text: 'evidence-model-core',
+                link: '/en/libraries/evidence-model-core',
               },
             ],
           },
