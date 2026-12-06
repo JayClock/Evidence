@@ -1,0 +1,14 @@
+if [ "${SKIP_PRE_PUSH:-0}" = "1" ]; then
+  echo '[pre-push] SKIP_PRE_PUSH=1, skipping local push checks.'
+  exit 0
+fi
+
+BASE_REF="${NX_BASE:-origin/main}"
+if ! git rev-parse --verify --quiet --end-of-options "$BASE_REF^{commit}" >/dev/null; then
+  echo "[pre-push] Cannot resolve $BASE_REF. Fetch the base branch or set NX_BASE to an existing ref." >&2
+  exit 1
+fi
+
+pnpm nx affected -t lint,typecheck --base="$BASE_REF"
+pnpm boundaries:drill
+pnpm c4:check

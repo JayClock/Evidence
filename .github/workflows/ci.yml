@@ -15,13 +15,15 @@ concurrency:
 
 env:
   NX_DAEMON: 'false'
+  HUSKY: '0'
 
 jobs:
   static-quality:
     runs-on: ubuntu-latest
     steps:
-      - &checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - &pnpm
         uses: pnpm/action-setup@v4
       - &node
@@ -36,13 +38,29 @@ jobs:
         run: pnpm boundaries:drill
       - name: Verify Living C4 architecture parity
         run: pnpm c4:check && pnpm c4:test
+      - name: Check formatting (Nx)
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            pnpm nx format:check --base="$PR_BASE_SHA" --head=HEAD
+          else
+            pnpm format:check
+          fi
+      - name: Validate commit messages
+        if: github.event_name == 'pull_request'
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: pnpm exec commitlint --from "$PR_BASE_SHA" --to "$PR_HEAD_SHA" --verbose
       - name: Lint and typecheck
         run: pnpm nx run-many -t lint,typecheck --all
 
   unit-tests:
     runs-on: ubuntu-latest
     steps:
-      - *checkout
+      - &checkout
+        uses: actions/checkout@v4
       - *pnpm
       - *node
       - *install

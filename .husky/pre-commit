@@ -1,0 +1,6 @@
+if ! pnpm nx format:check --uncommitted; then
+  echo '[pre-commit] Run pnpm format, review the changes and stage them again.' >&2
+  exit 1
+fi
+
+pnpm nx affected -t lint --uncommitted
