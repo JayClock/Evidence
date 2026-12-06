@@ -1,61 +1,9 @@
-# API contract projection
+# @evidence-poc/evidence-api
 
-Nx project: `evidence-api`; package: `@evidence-poc/evidence-api`.
+交付路由、逻辑上下文拓扑、HAL / HAL-FORMS 超媒体网络与零扩展 OpenAPI 3.1 投影（含 `./delivery` 浏览器安全子入口）。
 
-Projects an FM model into delivery routes, context topology, OpenAPI 3.1 and a
-hypermedia network. It validates examples and publishes deterministic contract
-artifacts. This package does **not** generate Bruno collections, execute HTTP
-acceptance, or spawn `oasdiff`. Those concerns live in
-[`evidence-acceptance`](../evidence-acceptance/README.md).
+完整文档：[`apps/docs/libraries/evidence-api.md`](../../apps/docs/libraries/evidence-api.md) · [English](../../apps/docs/en/libraries/evidence-api.md)
 
-## Entry points
-
-- Root: Node projection/loading/publishing APIs such as `buildDelivery`,
-  `buildProjection`, `loadModel`, `releaseFilesOf` and `writeOutput`.
-- `/delivery`: browser-safe field/route/contract helpers, with no filesystem or
-  acceptance runner imports.
-- `/testing`: shared fixture builders for cross-library tests only. Fixtures
-  remain in `tests/fixtures/`; consumers should not import private source paths.
-
-The `evidence` CLI lives in `apps/cli`. For `renderDeliverables`, acceptance
-renderers, `compareContracts` and `OasdiffRunner`, use `evidence-acceptance`.
-
-## Usage
-
-```bash
-pnpm exec nx build cli
-pnpm evidence export --openapi
+```sh
+pnpm nx run-many -t build,test,typecheck,lint -p evidence-api
 ```
-
-The CLI exports the aggregate `openapi.json`, `contexts/<contextId>/openapi.json`,
-topology and projection. Add `.evidence/deployment.overlay.json` for deployment unit
-views. To generate the same release files programmatically, use `loadModel`,
-`buildProjection` and `releaseFilesOf`. Pass an optional pinned check report to
-`loadModel` and the workspace hypermedia format to `buildProjection`.
-
-See [API delivery](../../docs/api-projection-v6.md) for resource addresses, HAL,
-logical context ownership and compatibility checks. API snapshots use schema
-14.0 and FM sources use schema 10.0.
-
-## Story facts in OpenAPI and Bruno
-
-Successful story steps supply OpenAPI examples for their `workObjectRef`.
-Response examples include a HAL `_links.self` identity. Request examples include
-the caller-owned fields. The exporter validates example payloads against the
-projected contract.
-
-`evidence-acceptance/projection` expands each story’s `forkedFrom` prefix and
-compiles its HTTP steps, including declared rejections. The desktop scenario
-editor uses the same projection to preview a story’s acceptance flow.
-
-## Verification
-
-```bash
-pnpm exec nx run-many -t lint,typecheck,test -p evidence-api
-pnpm boundaries:drill
-```
-
-Projection-only tests do not need `pnpm api:setup`. Native compatibility and HTTP
-acceptance tests belong to `evidence-acceptance`; provision the pinned executable
-before running that project's tests. Nx boundaries reject an API dependency on
-the acceptance runtime.

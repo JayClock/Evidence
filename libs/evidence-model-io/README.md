@@ -1,8 +1,9 @@
-# evidence-model-io
+# @evidence-poc/evidence-model-io
 
-FM 模型源树的磁盘适配层：读取 `.evidence/model/` 目录树、打包与解包
-计算模型根指纹。
+工作区发现、`.evidence/model/` 原子磁盘读写、乐观并发摘要与受管工作流同步（`platform:node`）。
 
-本包属于 `platform:node`，只被进程侧入口消费（桌面主进程、传感器、CLI）。
-纯内存模型逻辑留在 `@evidence-poc/evidence-model-core`，渲染端不需要也不应该
-依赖本包。
+完整文档：[`apps/docs/libraries/evidence-model-io.md`](../../apps/docs/libraries/evidence-model-io.md) · [English](../../apps/docs/en/libraries/evidence-model-io.md)
+
+```sh
+pnpm nx run-many -t build,test,typecheck,lint -p evidence-model-io
+```
