@@ -58,8 +58,6 @@ const api: EvidenceDesktopApi = {
       ipcRenderer.invoke(EVIDENCE_IPC_CHANNELS.workspaceSettingsGet, rootPath),
     updateWorkspace: (input) =>
       ipcRenderer.invoke(EVIDENCE_IPC_CHANNELS.workspaceSettingsUpdate, input),
-    updateDeploymentOverlay: (input) =>
-      ipcRenderer.invoke(EVIDENCE_IPC_CHANNELS.deploymentOverlayUpdate, input),
     getAppPreferences: (legacyLens) =>
       ipcRenderer.invoke(EVIDENCE_IPC_CHANNELS.appPreferencesGet, legacyLens),
     updateAppPreferences: (input) =>

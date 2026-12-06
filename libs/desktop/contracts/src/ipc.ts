@@ -26,7 +26,6 @@ import type {
 export const EVIDENCE_IPC_CHANNELS = {
   workspaceSettingsGet: 'evidence:settings:workspace-get',
   workspaceSettingsUpdate: 'evidence:settings:workspace-update',
-  deploymentOverlayUpdate: 'evidence:settings:deployment-overlay-update',
   appPreferencesGet: 'evidence:settings:app-preferences-get',
   appPreferencesUpdate: 'evidence:settings:app-preferences-update',
   appPreferencesChanged: 'evidence:settings:app-preferences-changed',

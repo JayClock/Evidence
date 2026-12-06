@@ -429,10 +429,6 @@ export const installDesktopApi = ({
         };
         return { success: true, data: workspaceSettings };
       },
-      updateDeploymentOverlay: async ({ deploymentOverlay }) => {
-        workspaceSettings = { ...workspaceSettings, deploymentOverlay };
-        return { success: true, data: workspaceSettings };
-      },
       getAppPreferences: async (legacy) => {
         if (legacy && !lensPersisted) {
           preferences = {

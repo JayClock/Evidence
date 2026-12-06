@@ -52,21 +52,12 @@ export interface WorkspaceSettingsUpdate {
   deploymentOverlay?: DeploymentOverlay;
 }
 
-export interface DeploymentOverlayUpdate {
-  rootPath: string;
-  expectedRevision: string;
-  deploymentOverlay: DeploymentOverlay;
-}
-
 export interface EvidenceSettingsApi {
   getWorkspace: (
     rootPath: string,
   ) => Promise<SettingsResult<WorkspaceSettingsSnapshot>>;
   updateWorkspace: (
     input: WorkspaceSettingsUpdate,
-  ) => Promise<SettingsResult<WorkspaceSettingsSnapshot>>;
-  updateDeploymentOverlay: (
-    input: DeploymentOverlayUpdate,
   ) => Promise<SettingsResult<WorkspaceSettingsSnapshot>>;
   getAppPreferences: (
     legacyCanvasLens?: CanvasLens,

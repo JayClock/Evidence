@@ -92,11 +92,11 @@ const CASES = [
     expects: "'@evidence-poc/evidence-acceptance' import is restricted",
   },
   {
-    name: 'a browser feature importing the contract fuzz runner',
+    name: 'a browser feature importing the acceptance command entry',
     project: 'desktop-feature-story',
     file: 'libs/desktop/feature-story/src/__boundary-drill.ts',
-    body: "export * from '@evidence-poc/evidence-acceptance/fuzz';\n",
-    expects: "'@evidence-poc/evidence-acceptance/fuzz' import is restricted",
+    body: "export * from '@evidence-poc/evidence-acceptance/commands';\n",
+    expects: "'@evidence-poc/evidence-acceptance/commands' import is restricted",
   },
   {
     name: 'shared tools reaching the MCP adapter',

@@ -5,7 +5,6 @@ import { ipcMain, type WebContents } from 'electron';
 import { EVIDENCE_IPC_CHANNELS as channels } from '@evidence-poc/desktop-contracts/ipc';
 import type {
   AppPreferencesSnapshot,
-  DeploymentOverlayUpdate,
   WorkspaceSettingsSnapshot,
   WorkspaceSettingsUpdate,
 } from '@evidence-poc/desktop-contracts/settings';
@@ -89,11 +88,7 @@ export function registerSettingsIpc({
       throw new Error('当前窗口未打开此工作区。');
     return openWorkspace(root);
   };
-  const update = (
-    sender: WebContents,
-    input: WorkspaceSettingsUpdate | DeploymentOverlayUpdate,
-    updateConfig: boolean,
-  ) =>
+  const update = (sender: WebContents, input: WorkspaceSettingsUpdate) =>
     result(async () => {
       const root = workspaceFor(sender, input?.rootPath).root;
       const operation = async () => {
@@ -101,21 +96,13 @@ export function registerSettingsIpc({
         const previous = readSettings(workspace);
         if (previous.snapshot.revision !== input.expectedRevision)
           throw new Error('工作区设置已变更，请重新打开设置后再保存。');
-        const config = updateConfig
-          ? resolveWorkspaceConfig(
-              parseWorkspaceConfig(
-                'config' in input ? input.config : undefined,
-              ),
-            )
-          : undefined;
+        const config = resolveWorkspaceConfig(parseWorkspaceConfig(input.config));
         const overlay =
           input.deploymentOverlay === undefined
             ? undefined
             : parseDeploymentOverlay(input.deploymentOverlay);
-        if (!updateConfig && overlay === undefined)
-          throw new Error('缺少部署映射。');
         if (
-          (config ?? previous.snapshot.config).delivery.deploymentOverlay &&
+          config.delivery.deploymentOverlay &&
           !overlay &&
           !previous.snapshot.deploymentOverlay
         )
@@ -135,15 +122,13 @@ export function registerSettingsIpc({
             overlayBytes,
           );
         try {
-          if (config) {
-            // An external editor can change the config while the separate overlay is written.
-            if (
-              JSON.stringify(readWorkspaceConfig(root)) !==
-              JSON.stringify(previous.config)
-            )
-              throw new Error('工作区配置已变更，请重新打开设置后再保存。');
-            await writeWorkspaceConfig(root, config);
-          }
+          // An external editor can change the config while the separate overlay is written.
+          if (
+            JSON.stringify(readWorkspaceConfig(root)) !==
+            JSON.stringify(previous.config)
+          )
+            throw new Error('工作区配置已变更，请重新打开设置后再保存。');
+          await writeWorkspaceConfig(root, config);
         } catch (cause) {
           if (
             overlayBytes !== undefined &&
@@ -185,12 +170,7 @@ export function registerSettingsIpc({
   );
   ipcMain.handle(
     channels.workspaceSettingsUpdate,
-    ({ sender }, input: WorkspaceSettingsUpdate) => update(sender, input, true),
-  );
-  ipcMain.handle(
-    channels.deploymentOverlayUpdate,
-    ({ sender }, input: DeploymentOverlayUpdate) =>
-      update(sender, input, false),
+    ({ sender }, input: WorkspaceSettingsUpdate) => update(sender, input),
   );
   ipcMain.handle(channels.appPreferencesGet, (_event, legacyLens: unknown) =>
     result(async () => ({

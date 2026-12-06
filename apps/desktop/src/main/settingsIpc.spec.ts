@@ -125,17 +125,9 @@ it('validates overlays and never overwrites malformed config from an external ed
     success: true,
     data: { config, deploymentOverlay },
   });
-  const current = await snapshot();
   expect(
     JSON.parse(await readFile(workspace.deploymentOverlay, 'utf8')),
   ).toEqual(deploymentOverlay);
-  await expect(
-    invoke(channels.deploymentOverlayUpdate, {
-      rootPath: workspace.root,
-      expectedRevision: current.revision,
-      deploymentOverlay: { schemaVersion: '1.0', units: [{ id: 'next' }] },
-    }),
-  ).resolves.toMatchObject({ success: true });
   await writeFile(workspace.config, '{');
   await expect(
     invoke(channels.workspaceSettingsUpdate, request),

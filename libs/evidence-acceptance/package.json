@@ -26,12 +26,6 @@
       "import": "./dist/runner/index.js",
       "default": "./dist/runner/index.js"
     },
-    "./fuzz": {
-      "@evidence-poc/source": "./src/fuzz/index.ts",
-      "types": "./dist/fuzz/index.d.ts",
-      "import": "./dist/fuzz/index.js",
-      "default": "./dist/fuzz/index.js"
-    },
     "./projection": {
       "@evidence-poc/source": "./src/projection.ts",
       "types": "./dist/projection.d.ts",
