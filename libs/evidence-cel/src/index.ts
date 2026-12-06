@@ -30,13 +30,4 @@ export {
 } from './analysis/candidates.js';
 
 // Authoring
-export {
-  translateBusinessFormula,
-  replaceBusinessFormulaToken,
-  type BusinessFormula,
-  type BusinessFormulaToken,
-} from './authoring/businessFormula.js';
-export {
-  completionExpressionFor,
-  timeoutExpressionFor,
-} from './authoring/fulfillmentTemplates.js';
+export { completionExpressionFor } from './authoring/fulfillmentTemplates.js';
