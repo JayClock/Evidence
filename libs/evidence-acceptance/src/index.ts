@@ -23,7 +23,6 @@ export { OasdiffRunner, type OasdiffChange } from './diff/oasdiffRunner.js';
 export { runDiff } from './diff/diffCommand.js';
 
 // pipelines
-export { exportAcceptanceTests } from './pipelines/exportTests.js';
 export {
   compileAcceptanceBaseline,
   renderDeliverables,

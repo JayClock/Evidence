@@ -10,12 +10,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   initializeWorkspace,
   readModelDirectory,
+  readModelRoot,
+  selectionForModelDirectory,
   writeModelDirectory,
 } from '@evidence-poc/evidence-model-io';
 import { executeOperator } from '@evidence-poc/evidence-model-core';
 import { writeOutput } from '@evidence-poc/evidence-api';
 import { renderDeliverables } from '../../src/pipelines/renderDeliverables.js';
-import { exportAcceptanceTests } from '../../src/pipelines/exportTests.js';
 
 const model = fileURLToPath(
   new URL(
@@ -23,12 +24,23 @@ const model = fileURLToPath(
     import.meta.url,
   ),
 );
+async function writeSuite(modelDirectory: string, out: string) {
+  const { document, issues } = await readModelRoot(modelDirectory);
+  expect(issues).toEqual([]);
+  const { files } = await renderDeliverables(document, {
+    openapi: false,
+    tests: true,
+    bruno: true,
+    selection: selectionForModelDirectory(modelDirectory),
+  });
+  writeOutput(out, files);
+}
+
 let root: string, suite: string;
 beforeEach(async () => {
   root = mkdtempSync(path.join(os.tmpdir(), 'evidence-backend-e2e-'));
-  const out = path.join(root, 'tests');
-  await exportAcceptanceTests({ modelDirectory: model, out });
-  suite = out;
+  suite = path.join(root, 'tests');
+  await writeSuite(model, suite);
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
@@ -90,7 +102,7 @@ describe(
       ).document;
       const modelDirectory = path.join(root, 'model');
       await writeModelDirectory(modelDirectory, document);
-      await exportAcceptanceTests({ modelDirectory, out: suite });
+      await writeSuite(modelDirectory, suite);
       const report = await withPaymentServer('none', (targetUrl) =>
         runAcceptanceSuite({
           tiers: ['happy'],
