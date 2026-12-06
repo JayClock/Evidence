@@ -39643,7 +39643,8 @@
                                       "fill": "#334155",
                                       "content": "部署单元映射",
                                       "fontFamily": "Inter",
-                                      "fontSize": 13
+                                      "fontSize": 13,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 },
@@ -39668,7 +39669,8 @@
                                       "fill": "#334155",
                                       "content": "验收门禁",
                                       "fontFamily": "Inter",
-                                      "fontSize": 13
+                                      "fontSize": 13,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 }
@@ -39713,7 +39715,8 @@
                                       "fill": "#334155",
                                       "content": "AI 模型服务",
                                       "fontFamily": "Inter",
-                                      "fontSize": 13
+                                      "fontSize": 13,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 },
@@ -39738,7 +39741,8 @@
                                       "fill": "#334155",
                                       "content": "本地 CLI 助手",
                                       "fontFamily": "Inter",
-                                      "fontSize": 13
+                                      "fontSize": 13,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 },
@@ -39763,7 +39767,8 @@
                                       "fill": "#334155",
                                       "content": "工作台与通用",
                                       "fontFamily": "Inter",
-                                      "fontSize": 13
+                                      "fontSize": 13,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 }
@@ -40457,7 +40462,8 @@
                                       "fill": "#334155",
                                       "content": "交付与契约",
                                       "fontFamily": "Inter",
-                                      "fontSize": 13
+                                      "fontSize": 13,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 },
@@ -40508,7 +40514,8 @@
                                       "fill": "#334155",
                                       "content": "验收门禁",
                                       "fontFamily": "Inter",
-                                      "fontSize": 13
+                                      "fontSize": 13,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 }
@@ -40553,7 +40560,8 @@
                                       "fill": "#334155",
                                       "content": "AI 模型服务",
                                       "fontFamily": "Inter",
-                                      "fontSize": 13
+                                      "fontSize": 13,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 },
@@ -40578,7 +40586,8 @@
                                       "fill": "#334155",
                                       "content": "本地 CLI 助手",
                                       "fontFamily": "Inter",
-                                      "fontSize": 13
+                                      "fontSize": 13,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 },
@@ -40603,7 +40612,8 @@
                                       "fill": "#334155",
                                       "content": "工作台与通用",
                                       "fontFamily": "Inter",
-                                      "fontSize": 13
+                                      "fontSize": 13,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 }
@@ -41342,7 +41352,8 @@
                                       "fill": "#334155",
                                       "content": "交付与契约",
                                       "fontFamily": "Inter",
-                                      "fontSize": 13
+                                      "fontSize": 13,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 },
@@ -41367,7 +41378,8 @@
                                       "fill": "#334155",
                                       "content": "部署单元映射",
                                       "fontFamily": "Inter",
-                                      "fontSize": 13
+                                      "fontSize": 13,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 },
@@ -41438,7 +41450,8 @@
                                       "fill": "#334155",
                                       "content": "AI 模型服务",
                                       "fontFamily": "Inter",
-                                      "fontSize": 13
+                                      "fontSize": 13,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 },
@@ -41463,7 +41476,8 @@
                                       "fill": "#334155",
                                       "content": "本地 CLI 助手",
                                       "fontFamily": "Inter",
-                                      "fontSize": 13
+                                      "fontSize": 13,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 },
@@ -41488,7 +41502,8 @@
                                       "fill": "#334155",
                                       "content": "工作台与通用",
                                       "fontFamily": "Inter",
-                                      "fontSize": 13
+                                      "fontSize": 13,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 }
@@ -42194,7 +42209,8 @@
                                       "fill": "#334155",
                                       "content": "交付与契约",
                                       "fontFamily": "Inter",
-                                      "fontSize": 13
+                                      "fontSize": 13,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 },
@@ -42219,7 +42235,8 @@
                                       "fill": "#334155",
                                       "content": "部署单元映射",
                                       "fontFamily": "Inter",
-                                      "fontSize": 13
+                                      "fontSize": 13,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 },
@@ -42244,7 +42261,8 @@
                                       "fill": "#334155",
                                       "content": "验收门禁",
                                       "fontFamily": "Inter",
-                                      "fontSize": 13
+                                      "fontSize": 13,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 }
@@ -42315,7 +42333,8 @@
                                       "fill": "#334155",
                                       "content": "本地 CLI 助手",
                                       "fontFamily": "Inter",
-                                      "fontSize": 13
+                                      "fontSize": 13,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 },
@@ -42340,7 +42359,8 @@
                                       "fill": "#334155",
                                       "content": "工作台与通用",
                                       "fontFamily": "Inter",
-                                      "fontSize": 13
+                                      "fontSize": 13,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 }
@@ -42814,7 +42834,8 @@
                                       "fill": "#475569",
                                       "content": "关闭",
                                       "fontFamily": "Inter",
-                                      "fontSize": 12
+                                      "fontSize": 12,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 },
@@ -42837,7 +42858,8 @@
                                       "fill": "#475569",
                                       "content": "低",
                                       "fontFamily": "Inter",
-                                      "fontSize": 12
+                                      "fontSize": 12,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 },
@@ -42884,7 +42906,8 @@
                                       "fill": "#475569",
                                       "content": "高",
                                       "fontFamily": "Inter",
-                                      "fontSize": 12
+                                      "fontSize": 12,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 }
@@ -43239,7 +43262,8 @@
                                       "fill": "#334155",
                                       "content": "交付与契约",
                                       "fontFamily": "Inter",
-                                      "fontSize": 13
+                                      "fontSize": 13,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 },
@@ -43264,7 +43288,8 @@
                                       "fill": "#334155",
                                       "content": "部署单元映射",
                                       "fontFamily": "Inter",
-                                      "fontSize": 13
+                                      "fontSize": 13,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 },
@@ -43289,7 +43314,8 @@
                                       "fill": "#334155",
                                       "content": "验收门禁",
                                       "fontFamily": "Inter",
-                                      "fontSize": 13
+                                      "fontSize": 13,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 }
@@ -43334,7 +43360,8 @@
                                       "fill": "#334155",
                                       "content": "AI 模型服务",
                                       "fontFamily": "Inter",
-                                      "fontSize": 13
+                                      "fontSize": 13,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 },
@@ -43385,7 +43412,8 @@
                                       "fill": "#334155",
                                       "content": "工作台与通用",
                                       "fontFamily": "Inter",
-                                      "fontSize": 13
+                                      "fontSize": 13,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 }
@@ -44271,7 +44299,8 @@
                                       "fill": "#334155",
                                       "content": "交付与契约",
                                       "fontFamily": "Inter",
-                                      "fontSize": 13
+                                      "fontSize": 13,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 },
@@ -44296,7 +44325,8 @@
                                       "fill": "#334155",
                                       "content": "部署单元映射",
                                       "fontFamily": "Inter",
-                                      "fontSize": 13
+                                      "fontSize": 13,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 },
@@ -44321,7 +44351,8 @@
                                       "fill": "#334155",
                                       "content": "验收门禁",
                                       "fontFamily": "Inter",
-                                      "fontSize": 13
+                                      "fontSize": 13,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 }
@@ -44366,7 +44397,8 @@
                                       "fill": "#334155",
                                       "content": "AI 模型服务",
                                       "fontFamily": "Inter",
-                                      "fontSize": 13
+                                      "fontSize": 13,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 },
@@ -44391,7 +44423,8 @@
                                       "fill": "#334155",
                                       "content": "本地 CLI 助手",
                                       "fontFamily": "Inter",
-                                      "fontSize": 13
+                                      "fontSize": 13,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 },
@@ -44788,7 +44821,8 @@
                                       "fill": "#94A3B8",
                                       "content": "深色",
                                       "fontFamily": "Inter",
-                                      "fontSize": 12
+                                      "fontSize": 12,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 },
@@ -44811,7 +44845,8 @@
                                       "fill": "#94A3B8",
                                       "content": "跟随系统",
                                       "fontFamily": "Inter",
-                                      "fontSize": 12
+                                      "fontSize": 12,
+                                      "fontWeight": "normal"
                                     }
                                   ]
                                 }
@@ -44940,6 +44975,2068 @@
                               "fontFamily": "Inter",
                               "fontSize": 12,
                               "fontWeight": "500"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "E42tn1",
+          "x": 13420,
+          "y": 0,
+          "name": "16 - Negative Cases & Derived Defenses (负向用例与自动派生校验)",
+          "clip": true,
+          "width": 1480,
+          "fill": "#F8FAFC",
+          "layout": "vertical",
+          "gap": 24,
+          "padding": 32,
+          "children": [
+            {
+              "type": "frame",
+              "id": "ezccp",
+              "name": "Header",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 6,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "z2L0IK",
+                  "name": "Title",
+                  "fill": "#0F172A",
+                  "content": "16 - Negative Cases & Derived Defenses (负向用例与自动派生校验 · column-subscription 原型定稿)",
+                  "fontFamily": "Inter",
+                  "fontSize": 22,
+                  "fontWeight": "700"
+                },
+                {
+                  "type": "text",
+                  "id": "tLGLO",
+                  "name": "Subtitle",
+                  "fill": "#64748B",
+                  "content": "禁用内部工程代号 · 业务反例（故事/画布） · 自动派生校验（按接口聚合） · 契约模糊测试（交付状态栏）",
+                  "fontFamily": "Inter",
+                  "fontSize": 13,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "WHKEz",
+              "name": "Viewport A · 交付评审中心（DeliveryStatusBar + FlowBar + 3栏工作区）",
+              "width": "fill_container",
+              "fill": "#FFFFFF",
+              "cornerRadius": 12,
+              "stroke": "#E2E8F0",
+              "layout": "vertical",
+              "gap": 14,
+              "padding": 20,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "TbPJx",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 3,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "ybDIC",
+                      "fill": "#0F172A",
+                      "content": "Viewport A · 交付评审中心（DeliveryStatusBar + FlowBar + 3栏工作区）",
+                      "fontFamily": "Inter",
+                      "fontSize": 15,
+                      "fontWeight": "700"
+                    },
+                    {
+                      "type": "text",
+                      "id": "V4Cks",
+                      "fill": "#64748B",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "顶部展示业务反例/自动派生/模糊测试就绪状态；故事胶囊仅显示手写业务故事；3栏联动预览接口异常校验与 ErrorResponse",
+                      "fontFamily": "Inter",
+                      "fontSize": 12,
+                      "fontWeight": "normal"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "ymwCM",
+                  "name": "DeliveryHub Shell",
+                  "clip": true,
+                  "width": "fill_container",
+                  "fill": "#FFFFFF",
+                  "cornerRadius": 8,
+                  "stroke": "#CBD5E1",
+                  "layout": "vertical",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "gm9Mi",
+                      "name": "DeliveryStatusBar",
+                      "width": "fill_container",
+                      "fill": "#FFFFFF",
+                      "gap": 10,
+                      "padding": [
+                        8,
+                        14
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "SzMUZ",
+                          "width": "fill_container",
+                          "gap": 8,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "Dxcf6",
+                              "name": "Pill",
+                              "fill": "#FEF2F2",
+                              "cornerRadius": 999,
+                              "stroke": "#FECACA",
+                              "padding": [
+                                2,
+                                8
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "NobIE",
+                                  "fill": "#B42318",
+                                  "content": "业务反例 · 2",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 10.5,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "Q7uV1f",
+                              "name": "Pill",
+                              "fill": "#EFF6FF",
+                              "cornerRadius": 999,
+                              "stroke": "#BFDBFE",
+                              "padding": [
+                                2,
+                                8
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "L06Sej",
+                                  "fill": "#1E40AF",
+                                  "content": "自动派生校验 · 11 (越权 3 · 入参 6 · 状态 2)",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 10.5,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "II68B",
+                              "name": "Pill",
+                              "fill": "#ECFDF5",
+                              "cornerRadius": 999,
+                              "stroke": "#A7F3D0",
+                              "padding": [
+                                2,
+                                8
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "PmfiN",
+                                  "fill": "#166534",
+                                  "content": "✓ 模糊测试就绪 · ErrorResponse + 400 已声明",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 10.5,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "h8nMe",
+                          "fill": "#F1F5F9",
+                          "cornerRadius": 4,
+                          "padding": [
+                            3,
+                            8
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "OyXMA",
+                              "fill": "#334155",
+                              "content": "evidence fuzz --target http://localhost:3000",
+                              "fontFamily": "JetBrains Mono",
+                              "fontSize": 11,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "NoutB",
+                          "name": "Button",
+                          "fill": "#FFFFFF",
+                          "cornerRadius": 6,
+                          "stroke": "#CBD5E1",
+                          "padding": [
+                            4,
+                            10
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "J7f1i",
+                              "fill": "#0F172A",
+                              "content": "复制命令",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "JnNrm",
+                      "name": "FlowBar",
+                      "width": "fill_container",
+                      "fill": "#F8FAFC",
+                      "stroke": "#E2E8F0",
+                      "gap": 12,
+                      "padding": [
+                        8,
+                        14
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "KYGdK",
+                          "width": "fill_container",
+                          "gap": 6,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "v8O55",
+                              "fill": "#64748B",
+                              "content": "业务故事",
+                              "fontFamily": "Inter",
+                              "fontSize": 11.5,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "t9ZhRr",
+                              "name": "Pill",
+                              "fill": "#2F5D8F",
+                              "cornerRadius": 999,
+                              "stroke": "#2F5D8F",
+                              "padding": [
+                                2,
+                                8
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "wxtMW",
+                                  "fill": "#FFFFFF",
+                                  "content": "全部接口",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 10.5,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "dQXei",
+                              "name": "Pill",
+                              "fill": "#FFFFFF",
+                              "cornerRadius": 999,
+                              "stroke": "#CBD5E1",
+                              "padding": [
+                                2,
+                                8
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "vELq7",
+                                  "fill": "#334155",
+                                  "content": "订阅并开通专栏",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 10.5,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "XMRkQ",
+                              "name": "Pill",
+                              "fill": "#FEF2F2",
+                              "cornerRadius": 999,
+                              "stroke": "#FECACA",
+                              "padding": [
+                                2,
+                                8
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "cm7bm",
+                                  "fill": "#B42318",
+                                  "content": "↳ 超时未支付 · 拒收",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 10.5,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "xrNhA",
+                              "name": "Pill",
+                              "fill": "#FFFBEB",
+                              "cornerRadius": 999,
+                              "stroke": "#FDE68A",
+                              "padding": [
+                                2,
+                                8
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "RVZl6",
+                                  "fill": "#92400E",
+                                  "content": "↳ 专栏断更退款 · 违约",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 10.5,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "aHpas",
+                          "fill": "#F1F5F9",
+                          "cornerRadius": 6,
+                          "stroke": "#E2E8F0",
+                          "gap": 2,
+                          "padding": 2,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "SvS8i",
+                              "name": "Pill",
+                              "fill": "#FFFFFF",
+                              "cornerRadius": 999,
+                              "stroke": "#CBD5E1",
+                              "padding": [
+                                2,
+                                8
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "tRSQw",
+                                  "fill": "#2F5D8F",
+                                  "content": "按接口浏览",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 10.5,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "YjVjR",
+                              "name": "Pill",
+                              "fill": "#F1F5F9",
+                              "cornerRadius": 999,
+                              "stroke": "#F1F5F9",
+                              "padding": [
+                                2,
+                                8
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "fJoIJ",
+                                  "fill": "#64748B",
+                                  "content": "自动派生校验 (11)",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 10.5,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Lgr8J",
+                      "name": "3-Column Workspace",
+                      "width": "fill_container",
+                      "fill": "#FFFFFF",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "aliQb",
+                          "name": "Left Pane (Route List)",
+                          "width": 320,
+                          "fill": "#F8FAFC",
+                          "stroke": "#E2E8F0",
+                          "layout": "vertical",
+                          "gap": 10,
+                          "padding": 14,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "zEJWa",
+                              "fill": "#64748B",
+                              "content": "写操作接口（3 个 POST 端点）",
+                              "fontFamily": "Inter",
+                              "fontSize": 11.5,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "xM82Q",
+                              "width": "fill_container",
+                              "fill": "#E8EEF6",
+                              "cornerRadius": 8,
+                              "stroke": "#2F5D8F",
+                              "layout": "vertical",
+                              "gap": 5,
+                              "padding": 10,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "t9IeBA",
+                                  "fill": "#0F172A",
+                                  "content": "登记订阅款到账确认",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "g25Uxo",
+                                  "fill": "#64748B",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "POST /subscriptions/{subscriptionId}/bills/{billId}/payment-confirmations",
+                                  "fontFamily": "JetBrains Mono",
+                                  "fontSize": 10.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "XB1Yo",
+                                  "fill": "#2F5D8F",
+                                  "content": "1 业务反例 · 3 自动派生",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 11,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "DL7s4",
+                              "width": "fill_container",
+                              "fill": "#FFFFFF",
+                              "cornerRadius": 8,
+                              "stroke": "#E2E8F0",
+                              "layout": "vertical",
+                              "gap": 5,
+                              "padding": 10,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "l8Jw0",
+                                  "fill": "#0F172A",
+                                  "content": "开出订阅款申请",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "yxzrM",
+                                  "fill": "#64748B",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "POST /subscriptions/{subscriptionId}/bills",
+                                  "fontFamily": "JetBrains Mono",
+                                  "fontSize": 10.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "fIkzP",
+                                  "fill": "#64748B",
+                                  "content": "4 自动派生",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 11,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "wK5UL",
+                              "width": "fill_container",
+                              "fill": "#FFFFFF",
+                              "cornerRadius": 8,
+                              "stroke": "#E2E8F0",
+                              "layout": "vertical",
+                              "gap": 5,
+                              "padding": 10,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "XNosD",
+                                  "fill": "#0F172A",
+                                  "content": "签署专栏订阅合同",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "KkYU1",
+                                  "fill": "#64748B",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "POST /subscriptions",
+                                  "fontFamily": "JetBrains Mono",
+                                  "fontSize": 10.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "LCKZB",
+                                  "fill": "#64748B",
+                                  "content": "4 自动派生",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 11,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "XWkrV",
+                          "name": "Center Pane (RouteContractInspector)",
+                          "width": "fill_container",
+                          "fill": "#FFFFFF",
+                          "layout": "vertical",
+                          "gap": 12,
+                          "padding": 16,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "cFXOR",
+                              "width": "fill_container",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "wsMfl",
+                                  "width": "fill_container",
+                                  "gap": 8,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "ZDGA5",
+                                      "name": "Pill",
+                                      "fill": "#E8EEF6",
+                                      "cornerRadius": 999,
+                                      "stroke": "#BFDBFE",
+                                      "padding": [
+                                        2,
+                                        8
+                                      ],
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "xxk7t",
+                                          "fill": "#2F5D8F",
+                                          "content": "正常履约 · 订阅款到账确认",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 10.5,
+                                          "fontWeight": "600"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "J0ToAF",
+                                  "name": "Button",
+                                  "fill": "#FFFFFF",
+                                  "cornerRadius": 6,
+                                  "stroke": "#CBD5E1",
+                                  "padding": [
+                                    4,
+                                    10
+                                  ],
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "Dd4Af",
+                                      "fill": "#0F172A",
+                                      "content": "在实体检查器查看",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 11,
+                                      "fontWeight": "500"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "k3bJ4N",
+                              "fill": "#0F172A",
+                              "content": "登记订阅款到账确认",
+                              "fontFamily": "Inter",
+                              "fontSize": 16,
+                              "fontWeight": "700"
+                            },
+                            {
+                              "type": "text",
+                              "id": "h5MiG",
+                              "fill": "#64748B",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "POST /subscriptions/{subscriptionId}/bills/{billId}/payment-confirmations   ·   允许调用角色：role.subscriber",
+                              "fontFamily": "JetBrains Mono",
+                              "fontSize": 11,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "p5Ax0w",
+                              "width": "fill_container",
+                              "cornerRadius": 8,
+                              "stroke": "#E2E8F0",
+                              "layout": "vertical",
+                              "gap": 8,
+                              "padding": 12,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "m7BlA",
+                                  "fill": "#0F172A",
+                                  "content": "接口异常校验（业务反例 + 自动派生）",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "700"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "WCZf7",
+                                  "width": "fill_container",
+                                  "fill": "#E8EEF6",
+                                  "cornerRadius": 6,
+                                  "stroke": "#2F5D8F",
+                                  "layout": "vertical",
+                                  "gap": 4,
+                                  "padding": [
+                                    8,
+                                    10
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "AIr6K",
+                                      "width": "fill_container",
+                                      "gap": 6,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "KisIa",
+                                          "name": "Pill",
+                                          "fill": "#FFFFFF",
+                                          "cornerRadius": 999,
+                                          "stroke": "#CBD5E1",
+                                          "padding": [
+                                            2,
+                                            8
+                                          ],
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "S7lV2",
+                                              "fill": "#334155",
+                                              "content": "409",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 10.5,
+                                              "fontWeight": "600"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "zN57d",
+                                          "fill": "#0F172A",
+                                          "content": "超时后登记到账确认（24h 窗口已关闭）",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 12,
+                                          "fontWeight": "600"
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "nfein",
+                                          "name": "Pill",
+                                          "fill": "#FEF2F2",
+                                          "cornerRadius": 999,
+                                          "stroke": "#FECACA",
+                                          "padding": [
+                                            2,
+                                            8
+                                          ],
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "bfCr9",
+                                              "fill": "#B42318",
+                                              "content": "业务反例",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 10.5,
+                                              "fontWeight": "600"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "TYtzo",
+                                      "fill": "#64748B",
+                                      "textGrowth": "fixed-width",
+                                      "width": "fill_container",
+                                      "content": "故事：超时未支付 · 预期 $.code == \"state.conflict\" · 复用前置 2 步",
+                                      "fontFamily": "JetBrains Mono",
+                                      "fontSize": 10.5,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "LWlhS",
+                                  "width": "fill_container",
+                                  "fill": "#F8FAFC",
+                                  "cornerRadius": 6,
+                                  "stroke": "#E2E8F0",
+                                  "layout": "vertical",
+                                  "gap": 4,
+                                  "padding": [
+                                    8,
+                                    10
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "FJp2A",
+                                      "width": "fill_container",
+                                      "gap": 6,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "e8gMh",
+                                          "name": "Pill",
+                                          "fill": "#FFFFFF",
+                                          "cornerRadius": 999,
+                                          "stroke": "#CBD5E1",
+                                          "padding": [
+                                            2,
+                                            8
+                                          ],
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "Mu8mZ",
+                                              "fill": "#334155",
+                                              "content": "409",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 10.5,
+                                              "fontWeight": "600"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "A1bLS",
+                                          "fill": "#0F172A",
+                                          "content": "独占确认单重复提交",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 12,
+                                          "fontWeight": "600"
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "HEHUH",
+                                          "name": "Pill",
+                                          "fill": "#EFF6FF",
+                                          "cornerRadius": 999,
+                                          "stroke": "#BFDBFE",
+                                          "padding": [
+                                            2,
+                                            8
+                                          ],
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "JJlG7",
+                                              "fill": "#1E40AF",
+                                              "content": "自动派生",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 10.5,
+                                              "fontWeight": "600"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "Q4JEx",
+                                      "fill": "#64748B",
+                                      "textGrowth": "fixed-width",
+                                      "width": "fill_container",
+                                      "content": "state.duplicate_singleton · 预期 $.code == \"state.conflict\" · 复用前置 3 步",
+                                      "fontFamily": "JetBrains Mono",
+                                      "fontSize": 10.5,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "MXT4q",
+                                  "width": "fill_container",
+                                  "fill": "#F8FAFC",
+                                  "cornerRadius": 6,
+                                  "stroke": "#E2E8F0",
+                                  "layout": "vertical",
+                                  "gap": 4,
+                                  "padding": [
+                                    8,
+                                    10
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "DjcvF",
+                                      "width": "fill_container",
+                                      "gap": 6,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "cozXe",
+                                          "name": "Pill",
+                                          "fill": "#FFFFFF",
+                                          "cornerRadius": 999,
+                                          "stroke": "#CBD5E1",
+                                          "padding": [
+                                            2,
+                                            8
+                                          ],
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "OkDbY",
+                                              "fill": "#334155",
+                                              "content": "403",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 10.5,
+                                              "fontWeight": "600"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "VljXC",
+                                          "fill": "#0F172A",
+                                          "content": "非授权角色调用（role.publisher）",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 12,
+                                          "fontWeight": "600"
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "OfKjn",
+                                          "name": "Pill",
+                                          "fill": "#EFF6FF",
+                                          "cornerRadius": 999,
+                                          "stroke": "#BFDBFE",
+                                          "padding": [
+                                            2,
+                                            8
+                                          ],
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "e3LRfB",
+                                              "fill": "#1E40AF",
+                                              "content": "自动派生",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 10.5,
+                                              "fontWeight": "600"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "UQwDI",
+                                      "fill": "#64748B",
+                                      "textGrowth": "fixed-width",
+                                      "width": "fill_container",
+                                      "content": "auth.forbidden_role · 预期 $.code == \"role.forbidden\" · 复用前置 2 步",
+                                      "fontFamily": "JetBrains Mono",
+                                      "fontSize": 10.5,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "yqtVh",
+                                  "width": "fill_container",
+                                  "fill": "#F8FAFC",
+                                  "cornerRadius": 6,
+                                  "stroke": "#E2E8F0",
+                                  "layout": "vertical",
+                                  "gap": 4,
+                                  "padding": [
+                                    8,
+                                    10
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "s3V64j",
+                                      "width": "fill_container",
+                                      "gap": 6,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "T7sjWi",
+                                          "name": "Pill",
+                                          "fill": "#FFFFFF",
+                                          "cornerRadius": 999,
+                                          "stroke": "#CBD5E1",
+                                          "padding": [
+                                            2,
+                                            8
+                                          ],
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "lAYYR",
+                                              "fill": "#334155",
+                                              "content": "422",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 10.5,
+                                              "fontWeight": "600"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "HoIZp",
+                                          "fill": "#0F172A",
+                                          "content": "客户端伪造服务端主键（id）",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 12,
+                                          "fontWeight": "600"
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "TjZGa",
+                                          "name": "Pill",
+                                          "fill": "#EFF6FF",
+                                          "cornerRadius": 999,
+                                          "stroke": "#BFDBFE",
+                                          "padding": [
+                                            2,
+                                            8
+                                          ],
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "fCTB1",
+                                              "fill": "#1E40AF",
+                                              "content": "自动派生",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 10.5,
+                                              "fontWeight": "600"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "vieap",
+                                      "fill": "#64748B",
+                                      "textGrowth": "fixed-width",
+                                      "width": "fill_container",
+                                      "content": "input.forbidden_field · 预期 $.code == \"input.forbiddenField\" · 复用前置 2 步",
+                                      "fontFamily": "JetBrains Mono",
+                                      "fontSize": 10.5,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "R0Fjq5",
+                          "name": "Right Pane (RouteEvidencePane)",
+                          "width": 380,
+                          "fill": "#F8FAFC",
+                          "stroke": "#E2E8F0",
+                          "layout": "vertical",
+                          "gap": 10,
+                          "padding": 14,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "vRYTg",
+                              "width": "fill_container",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "HlpR0",
+                                  "fill": "#334155",
+                                  "content": "异常校验明细预览",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 12,
+                                  "fontWeight": "700"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "m6Wp7",
+                                  "name": "Pill",
+                                  "fill": "#FEF2F2",
+                                  "cornerRadius": 999,
+                                  "stroke": "#FECACA",
+                                  "padding": [
+                                    2,
+                                    8
+                                  ],
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "WfIOb",
+                                      "fill": "#B42318",
+                                      "content": "业务反例",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 10.5,
+                                      "fontWeight": "600"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "EgoTX",
+                              "width": "fill_container",
+                              "fill": "#FFFFFF",
+                              "cornerRadius": 8,
+                              "stroke": "#E2E8F0",
+                              "layout": "vertical",
+                              "gap": 6,
+                              "padding": 10,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "x7L6Ml",
+                                  "fill": "#0F172A",
+                                  "content": "超时后登记到账确认（24h 窗口已关闭）",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 12.5,
+                                  "fontWeight": "700"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "K9CQKU",
+                                  "fill": "#334155",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "订阅方在《订阅款申请》发出25小时后尝试登记到账确认，付款窗口已关闭，预期不予受理。",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 11.5,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "L0kqRS",
+                                  "fill": "#64748B",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "用例 ID: unpaid-at-deadline#expired-payment\n模拟角色: role.subscriber · 复用前置 2 步\n调用方式: entry（直接请求目标路径）",
+                                  "fontFamily": "JetBrains Mono",
+                                  "fontSize": 10.5,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "zvG8V",
+                              "fill": "#475569",
+                              "content": "请求体（Request Body） · POST",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "UJVaR",
+                              "width": "fill_container",
+                              "fill": "#1E293B",
+                              "cornerRadius": 6,
+                              "layout": "vertical",
+                              "padding": 8,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "pFfoR",
+                                  "fill": "#E2E8F0",
+                                  "content": "{}",
+                                  "fontFamily": "JetBrains Mono",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "ySCqM",
+                              "fill": "#475569",
+                              "content": "预期拒绝响应（ErrorResponse） · 409",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "l6Dqp",
+                              "width": "fill_container",
+                              "fill": "#1E293B",
+                              "cornerRadius": 6,
+                              "layout": "vertical",
+                              "padding": 8,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "x9MWkA",
+                                  "fill": "#6EE7B7",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "{\n  \"code\": \"state.conflict\",\n  \"message\": \"Request is already closed.\"\n}",
+                                  "fontFamily": "JetBrains Mono",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "JSYyg",
+              "name": "Row 2 (Story, Inspector, Diagnostics)",
+              "width": "fill_container",
+              "gap": 20,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "AFmKI",
+                  "name": "Viewport B · 故事抽屉与异常探问（仅业务反例）",
+                  "width": 680,
+                  "fill": "#FFFFFF",
+                  "cornerRadius": 12,
+                  "stroke": "#E2E8F0",
+                  "layout": "vertical",
+                  "gap": 14,
+                  "padding": 20,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "wUiCf",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 3,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "s2mw7",
+                          "fill": "#0F172A",
+                          "content": "Viewport B · 故事抽屉与异常探问（仅业务反例）",
+                          "fontFamily": "Inter",
+                          "fontSize": 15,
+                          "fontWeight": "700"
+                        },
+                        {
+                          "type": "text",
+                          "id": "XsiM3",
+                          "fill": "#64748B",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "StoryDrawer 展示「⦸ 拒收场景」横幅；WhatIfSection 提供直达拒收场景跳转",
+                          "fontFamily": "Inter",
+                          "fontSize": 12,
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "b4D9c",
+                      "name": "StoryDrawer Card",
+                      "width": "fill_container",
+                      "fill": "#F8FAFC",
+                      "cornerRadius": 8,
+                      "stroke": "#E2E8F0",
+                      "layout": "vertical",
+                      "gap": 10,
+                      "padding": 12,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "fqRs4",
+                          "width": "fill_container",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "DgMH1",
+                              "fill": "#0F172A",
+                              "content": "故事剧情与步骤 · 超时未支付（unpaid-at-deadline）",
+                              "fontFamily": "Inter",
+                              "fontSize": 12.5,
+                              "fontWeight": "700"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "yrqvO",
+                              "name": "Pill",
+                              "fill": "#FEF2F2",
+                              "cornerRadius": 999,
+                              "stroke": "#FECACA",
+                              "padding": [
+                                2,
+                                8
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "MCe33",
+                                  "fill": "#B42318",
+                                  "content": "第 3 / 3 步 · 拒收",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 10.5,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "LZ48S",
+                          "width": "fill_container",
+                          "fill": "#FEF2F2",
+                          "cornerRadius": 6,
+                          "stroke": "#FECACA",
+                          "layout": "vertical",
+                          "gap": 4,
+                          "padding": 10,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "iSg6s",
+                              "fill": "#B42318",
+                              "content": "⦸ 拒收场景 · 自「订阅并开通专栏」#2 分叉",
+                              "fontFamily": "Inter",
+                              "fontSize": 12,
+                              "fontWeight": "700"
+                            },
+                            {
+                              "type": "text",
+                              "id": "SNLMr",
+                              "fill": "#7F1D1D",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "记录业务明确不予受理的情形：付款窗口关闭后尝试登记到账确认，预期返回 409 state.conflict，不产生新凭证。",
+                              "fontFamily": "Inter",
+                              "fontSize": 11.5,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "H3lbqR",
+                          "width": "fill_container",
+                          "fill": "#FFFFFF",
+                          "cornerRadius": 6,
+                          "stroke": "#E2E8F0",
+                          "layout": "vertical",
+                          "gap": 6,
+                          "padding": 10,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "ufipe",
+                              "fill": "#0F172A",
+                              "content": "第 3 步 · 订阅方尝试登记《订阅款到账确认》  [预期 409]",
+                              "fontFamily": "Inter",
+                              "fontSize": 12,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "text",
+                              "id": "b85B3",
+                              "fill": "#334155",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "订阅方在《订阅款申请》发出 25 小时后尝试登记《订阅款到账确认》，24 小时付款窗口已关闭，预期不予受理。",
+                              "fontFamily": "Inter",
+                              "fontSize": 11.5,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "text",
+                              "id": "uNitj",
+                              "fill": "#166534",
+                              "content": "✓ 沙盘推演已确认拒收（409 state.conflict） · 业务时点 2026-07-07T10:00:00Z",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "IrKC1",
+                      "name": "WhatIfSection",
+                      "width": "fill_container",
+                      "fill": "#F8FAFC",
+                      "cornerRadius": 8,
+                      "stroke": "#E2E8F0",
+                      "layout": "vertical",
+                      "gap": 8,
+                      "padding": 12,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "zuFXF",
+                          "fill": "#334155",
+                          "content": "异常探问（What-If） · 履约请求：订阅款申请",
+                          "fontFamily": "Inter",
+                          "fontSize": 12,
+                          "fontWeight": "700"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "wGgXO",
+                          "width": "fill_container",
+                          "fill": "#FFFFFF",
+                          "cornerRadius": 6,
+                          "stroke": "#E2E8F0",
+                          "gap": 10,
+                          "padding": 10,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "hlrcK",
+                              "fill": "#0F172A",
+                              "content": "超时后才确认（试演拒收 409）· ✓ 已记录对应的拒收场景",
+                              "fontFamily": "Inter",
+                              "fontSize": 11.5,
+                              "fontWeight": "500"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "TXQe8",
+                              "name": "Button",
+                              "fill": "#2F5D8F",
+                              "cornerRadius": 6,
+                              "stroke": "#2F5D8F",
+                              "padding": [
+                                4,
+                                10
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "WneYs",
+                                  "fill": "#FFFFFF",
+                                  "content": "查看拒收场景 →",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 11,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "LLcVE",
+                          "width": "fill_container",
+                          "fill": "#FFFFFF",
+                          "cornerRadius": 6,
+                          "stroke": "#E2E8F0",
+                          "gap": 10,
+                          "padding": 10,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "XaH0s",
+                              "fill": "#0F172A",
+                              "content": "到期仍未支付（触发违约规则 rule.payment-expired）",
+                              "fontFamily": "Inter",
+                              "fontSize": 11.5,
+                              "fontWeight": "500"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "xGUYj",
+                              "name": "Button",
+                              "fill": "#FFFFFF",
+                              "cornerRadius": 6,
+                              "stroke": "#CBD5E1",
+                              "padding": [
+                                4,
+                                10
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "r27oAz",
+                                  "fill": "#0F172A",
+                                  "content": "与 AI 讨论处理方式",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 11,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "HE103",
+                  "name": "Right Column (Inspector & Diagnostics)",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 20,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "Z0jl3S",
+                      "name": "Viewport C · 实体检查器（EntityRoutesSection · 单接口聚合）",
+                      "width": "fill_container",
+                      "fill": "#FFFFFF",
+                      "cornerRadius": 12,
+                      "stroke": "#E2E8F0",
+                      "layout": "vertical",
+                      "gap": 14,
+                      "padding": 20,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "Jw4QW",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 3,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "WqLYH",
+                              "fill": "#0F172A",
+                              "content": "Viewport C · 实体检查器（EntityRoutesSection · 单接口聚合）",
+                              "fontFamily": "Inter",
+                              "fontSize": 15,
+                              "fontWeight": "700"
+                            },
+                            {
+                              "type": "text",
+                              "id": "G9objP",
+                              "fill": "#64748B",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "右侧检查器 · 订阅款到账确认 · POST /subscriptions/{subscriptionId}/bills/{billId}/payment-confirmations",
+                              "fontFamily": "Inter",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "HKqLV",
+                          "fill": "#334155",
+                          "content": "▾ 接口异常校验（业务反例 1 · 自动派生 3）",
+                          "fontFamily": "Inter",
+                          "fontSize": 12,
+                          "fontWeight": "700"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "fAIzc",
+                          "width": "fill_container",
+                          "fill": "#F8FAFC",
+                          "cornerRadius": 6,
+                          "stroke": "#E2E8F0",
+                          "gap": 8,
+                          "padding": [
+                            7,
+                            10
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "CEV3l",
+                              "name": "Pill",
+                              "fill": "#FFFFFF",
+                              "cornerRadius": 999,
+                              "stroke": "#CBD5E1",
+                              "padding": [
+                                2,
+                                8
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "XXGMK",
+                                  "fill": "#334155",
+                                  "content": "409",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 10.5,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "ALS8g",
+                              "fill": "#0F172A",
+                              "content": "超时后登记到账确认  (来自故事「超时未支付」· state.conflict)",
+                              "fontFamily": "Inter",
+                              "fontSize": 11.5,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "ZY8FQ",
+                              "name": "Pill",
+                              "fill": "#FEF2F2",
+                              "cornerRadius": 999,
+                              "stroke": "#FECACA",
+                              "padding": [
+                                2,
+                                8
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "lW51U",
+                                  "fill": "#B42318",
+                                  "content": "业务反例",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 10.5,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "KRwWY",
+                          "width": "fill_container",
+                          "fill": "#F8FAFC",
+                          "cornerRadius": 6,
+                          "stroke": "#E2E8F0",
+                          "gap": 8,
+                          "padding": [
+                            7,
+                            10
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "VELtX",
+                              "name": "Pill",
+                              "fill": "#FFFFFF",
+                              "cornerRadius": 999,
+                              "stroke": "#CBD5E1",
+                              "padding": [
+                                2,
+                                8
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "U24iw",
+                                  "fill": "#334155",
+                                  "content": "403",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 10.5,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "c5inX4",
+                              "fill": "#0F172A",
+                              "content": "非授权角色调用（role.publisher）  (越权拦截 · role.forbidden)",
+                              "fontFamily": "Inter",
+                              "fontSize": 11.5,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "iv0ng",
+                              "name": "Pill",
+                              "fill": "#EFF6FF",
+                              "cornerRadius": 999,
+                              "stroke": "#BFDBFE",
+                              "padding": [
+                                2,
+                                8
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "evZrM",
+                                  "fill": "#1E40AF",
+                                  "content": "自动派生",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 10.5,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "w4f2A",
+                          "width": "fill_container",
+                          "fill": "#F8FAFC",
+                          "cornerRadius": 6,
+                          "stroke": "#E2E8F0",
+                          "gap": 8,
+                          "padding": [
+                            7,
+                            10
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "u023eW",
+                              "name": "Pill",
+                              "fill": "#FFFFFF",
+                              "cornerRadius": 999,
+                              "stroke": "#CBD5E1",
+                              "padding": [
+                                2,
+                                8
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "CcpDl",
+                                  "fill": "#334155",
+                                  "content": "422",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 10.5,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "wd3sU",
+                              "fill": "#0F172A",
+                              "content": "伪造服务端字段（confirmed_at）  (防字段篡改 · input.forbiddenField)",
+                              "fontFamily": "Inter",
+                              "fontSize": 11.5,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "umBr3",
+                              "name": "Pill",
+                              "fill": "#EFF6FF",
+                              "cornerRadius": 999,
+                              "stroke": "#BFDBFE",
+                              "padding": [
+                                2,
+                                8
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "lERit",
+                                  "fill": "#1E40AF",
+                                  "content": "自动派生",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 10.5,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "YoX0n",
+                          "width": "fill_container",
+                          "fill": "#F8FAFC",
+                          "cornerRadius": 6,
+                          "stroke": "#E2E8F0",
+                          "gap": 8,
+                          "padding": [
+                            7,
+                            10
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "gPU5M",
+                              "name": "Pill",
+                              "fill": "#FFFFFF",
+                              "cornerRadius": 999,
+                              "stroke": "#CBD5E1",
+                              "padding": [
+                                2,
+                                8
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "K3Fni",
+                                  "fill": "#334155",
+                                  "content": "409",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 10.5,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "Ysusw",
+                              "fill": "#0F172A",
+                              "content": "独占确认单重复提交  (重复提交冲突 · state.conflict)",
+                              "fontFamily": "Inter",
+                              "fontSize": 11.5,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "KMREV",
+                              "name": "Pill",
+                              "fill": "#EFF6FF",
+                              "cornerRadius": 999,
+                              "stroke": "#BFDBFE",
+                              "padding": [
+                                2,
+                                8
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "hZaND",
+                                  "fill": "#1E40AF",
+                                  "content": "自动派生",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 10.5,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "NfLNz",
+                      "name": "Viewport D · 诊断面板（ProblemsPanel · 业务反例完整性提醒）",
+                      "width": "fill_container",
+                      "fill": "#FFFFFF",
+                      "cornerRadius": 12,
+                      "stroke": "#E2E8F0",
+                      "layout": "vertical",
+                      "gap": 14,
+                      "padding": 20,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "Bg6HX",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 3,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "V1OF4",
+                              "fill": "#0F172A",
+                              "content": "Viewport D · 诊断面板（ProblemsPanel · 业务反例完整性提醒）",
+                              "fontFamily": "Inter",
+                              "fontSize": 15,
+                              "fontWeight": "700"
+                            },
+                            {
+                              "type": "text",
+                              "id": "d901o",
+                              "fill": "#64748B",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "建议补充 · 2 项（不阻塞保存）· 全部使用直白业务语言，禁止内部工程代号",
+                              "fontFamily": "Inter",
+                              "fontSize": 12,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "Kytp2",
+                          "width": "fill_container",
+                          "fill": "#FFFBEB",
+                          "cornerRadius": 8,
+                          "stroke": "#FDE68A",
+                          "gap": 10,
+                          "padding": 10,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "WmAA1",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 3,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "mLT81",
+                                  "fill": "#92400E",
+                                  "content": "[建议] 规则「余额充足校验」缺少拒收反例",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 12,
+                                  "fontWeight": "700"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "Anntl",
+                                  "fill": "#78350F",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "尚未在业务故事中演练触发该规则被拒的场景，建议补充一条反例验证拒收结果（rule.prepaid-balance-sufficient）。",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "ja6wt",
+                              "name": "Button",
+                              "fill": "#2F5D8F",
+                              "cornerRadius": 6,
+                              "stroke": "#2F5D8F",
+                              "padding": [
+                                4,
+                                10
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "AHny3",
+                                  "fill": "#FFFFFF",
+                                  "content": "补充反例场景",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 11,
+                                  "fontWeight": "500"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "y7nGR",
+                          "width": "fill_container",
+                          "fill": "#FFFBEB",
+                          "cornerRadius": 8,
+                          "stroke": "#FDE68A",
+                          "gap": 10,
+                          "padding": 10,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "XihIR",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 3,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "mEmpM",
+                                  "fill": "#92400E",
+                                  "content": "[建议] 未演练外部调用失败：payment.insufficient_funds",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 12,
+                                  "fontWeight": "700"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "gzCqH",
+                                  "fill": "#78350F",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "该能力错误尚未在业务故事中验证，建议补充失败场景以确认拒收与重试表现。",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "m2a5x0",
+                              "name": "Button",
+                              "fill": "#FFFFFF",
+                              "cornerRadius": 6,
+                              "stroke": "#CBD5E1",
+                              "padding": [
+                                4,
+                                10
+                              ],
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "W6rL60",
+                                  "fill": "#0F172A",
+                                  "content": "AI 起草失败场景",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 11,
+                                  "fontWeight": "500"
+                                }
+                              ]
                             }
                           ]
                         }
