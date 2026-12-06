@@ -53,12 +53,14 @@ pnpm evidence test --workspace "$MODEL_DIR" --gate dod --baseline-workspace "$BA
 | 门禁                            | 运行的用例范围                                     | 典型用途                                                                                                      |
 | ------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | **`regression`**                | 运行基线工作区中的已有故事流程。                   | 确保历史业务闭环没有被新代码破坏。                                                                            |
-| **`dod`（Definition of Done）** | 计算流程指纹差异，只运行**新增或发生变化**的流程。 | 把“需求是否真做完”从 PR 口头陈述或自然语言 Spec 自查变成客观黑盒门禁；未实现项即使标记 `pending` 也不算通过。 |
+| **`dod`（Definition of Done）** | 运行新增、指纹发生变化或带有 `dod` 标签的流程。同层内优先执行发生变化的流程，并保留已选中祖先的先后顺序。 | 验证部署是否满足新增需求。报告保留 `pending` 结果。 |
 
 > [!WARNING]
 > 若省略 `--baseline-workspace`，两种门禁都会改为按模型中的同名标签（`regression` / `dod`）筛选流程。另外，不同分支故事常常共用前置单据 ID，在两轮运行之间务必重置测试服务的账本数据。
 
-受管的 `evidence-acceptance.yml` 支持在 GitHub Actions 手动调度，也可在你的部署工作流末尾以 `uses: ./.github/workflows/evidence-acceptance.yml` 复用调用，传入必填 `target_url` 以及可选参数 `scope`、`stub_map`、`gate`、`concurrency`。
+生成的 `evidence-acceptance.yml` 支持手动调度，也可由部署工作流调用。传入 `target_url` 以及可选的 `scope`、`stub_map`、`gate`、`tier`、`bail`、`baseline_ref` 和 `concurrency`。`bail` 可传 `true` 或 `false` 覆盖清单中的阶段策略。
+
+设置仓库变量 `EVIDENCE_ACCEPTANCE_TARGET_URL` 后，PR 门禁先用 `--bail` 运行冒烟，再以 PR 基准提交运行 DoD。对聚合部署执行全量回归时，流水线依次完成编写的用例、派生负例，随后调用 `evidence-contract-fuzz.yml`。指定 `tier` 可缩小 HTTP 验收范围，DoD 仍会先跑冒烟。
 
 ## 第三步：分服务验收、Stub 映射与 CI 报告
 

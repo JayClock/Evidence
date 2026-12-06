@@ -53,12 +53,14 @@ pnpm evidence test --workspace "$MODEL_DIR" --gate dod --baseline-workspace "$BA
 | Gate                           | Flows Executed                                                      | Purpose                                                                                                         |
 | ------------------------------ | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | **`regression`**               | Baseline flows carried forward from `$BASE_DIR`.                    | Protects existing end-to-end journeys against regressions.                                                      |
-| **`dod` (Definition of Done)** | Compares flow fingerprints and runs **only new or modified** flows. | Turns "done" from a prose checklist or PR claim into an objective HTTP exam; pending items never pass as green. |
+| **`dod` (Definition of Done)** | Runs new or modified flows plus flows tagged `dod`. Within each tier, changes run ahead of unchanged flows when ancestry allows. | Checks that the deployment meets the new requirements. Pending items stay visible in the report. |
 
 > [!WARNING]
 > Omitting `--baseline-workspace` switches both gates to tag-based selection (`regression` / `dod` tags on stories). Reset your test ledger between flows that reuse the same initial document IDs.
 
-The generated `evidence-acceptance.yml` supports manual `workflow_dispatch` or reuse via `uses: ./.github/workflows/evidence-acceptance.yml` with required `target_url` and optional `scope`, `stub_map`, `gate`, and `concurrency`.
+The generated `evidence-acceptance.yml` supports manual dispatch and reuse from a deployment workflow. Pass `target_url` and optional `scope`, `stub_map`, `gate`, `tier`, `bail`, `baseline_ref`, and `concurrency`. Set `bail` to `true` or `false` to override the manifest's stage policies.
+
+Set the repository variable `EVIDENCE_ACCEPTANCE_TARGET_URL` to run the PR gate against a test deployment. It runs smoke with `--bail` and then runs DoD against the PR base. A full run against the aggregate deployment completes all authored tiers before running the derived tier and then calls `evidence-contract-fuzz.yml`. A single-tier run limits the HTTP suite to that tier, with a smoke prerequisite for DoD.
 
 ## Step 3: Per-Service Testing, Stub Maps, and Reports
 

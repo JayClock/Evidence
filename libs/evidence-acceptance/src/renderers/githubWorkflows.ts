@@ -34,6 +34,43 @@ const checkout = `
         with:
           persist-credentials: false`;
 
+const acceptanceArgs = `          args=(--target "$TARGET_URL" --concurrency "$FLOW_CONCURRENCY")
+          if [[ -n "$SCOPE" ]]; then args+=(--scope "$SCOPE"); fi
+          if [[ -n "$STUB_MAP" ]]; then args+=(--stub-map "$STUB_MAP"); fi`;
+
+const gateArgs = `          if [[ -n "$GATE" ]]; then
+            args+=(--gate "$GATE")
+            if [[ -n "$BASELINE_REF" ]]; then args+=(--baseline-workspace .evidence-baseline); fi
+          fi
+          case "$BAIL" in
+            true) args+=(--bail) ;;
+            false) args+=(--no-bail) ;;
+            '') ;;
+            *) printf 'Invalid bail input: %s\\n' "$BAIL" >&2; exit 1 ;;
+          esac`;
+
+const authoredTierArgs = `          if [[ -n "$TIER" ]]; then
+            args+=(--tier "$TIER")
+          else
+            args+=(--tier smoke --tier happy --tier authored_negative)
+          fi`;
+
+function acceptanceStep(
+  name: string,
+  condition: string,
+  flags: string,
+  useGate = true,
+) {
+  return `      - name: ${name}
+        if: ${condition}
+        shell: bash
+        run: |
+${acceptanceArgs}
+${useGate ? `${gateArgs}\n` : ''}${flags}
+          node .evidence-toolchain/apps/cli/dist/cli.js test "\${args[@]}"
+`;
+}
+
 const fuzzInputs = `
       target_url:
         description: Test deployment URL
@@ -175,6 +212,7 @@ ${diff}${compareRemoved}`,
 name: Evidence acceptance
 
 on:
+  pull_request:
   workflow_call:
     inputs:
       target_url:
@@ -184,11 +222,20 @@ on:
         type: string
       gate:
         type: string
+      tier:
+        type: string
+      bail:
+        type: string
+      baseline_ref:
+        type: string
       concurrency:
         type: number
         default: ${concurrency}
       stub_map:
         type: string
+    secrets:
+      EVIDENCE_FUZZ_AUTH_HEADER:
+        required: false
   workflow_dispatch:
     inputs:
       target_url:
@@ -200,6 +247,15 @@ on:
         type: string
       gate:
         description: dod or regression (empty for every flow)
+        type: string
+      tier:
+        description: smoke, happy, authored_negative or derived_negative (empty for all tiers)
+        type: string
+      bail:
+        description: true or false (empty to use the suite's stage policies)
+        type: string
+      baseline_ref:
+        description: Git ref for gate comparison (defaults to PR base SHA on pull requests)
         type: string
       concurrency:
         description: Parallel flows
@@ -214,20 +270,53 @@ permissions:
 
 jobs:
   acceptance:
+    if: github.event_name != 'pull_request' || inputs.target_url != '' || vars.EVIDENCE_ACCEPTANCE_TARGET_URL != ''
     runs-on: ubuntu-latest
-    steps:${checkout}${setup}      - name: Run HTTP acceptance
-        env:
-          TARGET_URL: \${{ inputs.target_url }}
-          SCOPE: \${{ inputs.scope }}
-          GATE: \${{ inputs.gate }}
-          FLOW_CONCURRENCY: \${{ inputs.concurrency }}
-          STUB_MAP: \${{ inputs.stub_map }}
-        run: |
-          args=(--target "$TARGET_URL" --concurrency "$FLOW_CONCURRENCY")
-          if [[ -n "$SCOPE" ]]; then args+=(--scope "$SCOPE"); fi
-          if [[ -n "$GATE" ]]; then args+=(--gate "$GATE"); fi
-          if [[ -n "$STUB_MAP" ]]; then args+=(--stub-map "$STUB_MAP"); fi
-          node .evidence-toolchain/apps/cli/dist/cli.js test "\${args[@]}"
+    env:
+      TARGET_URL: \${{ inputs.target_url || vars.EVIDENCE_ACCEPTANCE_TARGET_URL }}
+      SCOPE: \${{ inputs.scope }}
+      GATE: \${{ inputs.gate || (github.event_name == 'pull_request' && 'dod') || '' }}
+      TIER: \${{ inputs.tier }}
+      BAIL: \${{ inputs.bail }}
+      BASELINE_REF: \${{ inputs.baseline_ref || github.event.pull_request.base.sha }}
+      FLOW_CONCURRENCY: \${{ inputs.concurrency || ${concurrency} }}
+      STUB_MAP: \${{ inputs.stub_map }}
+    steps:${checkout}
+      - uses: actions/checkout@v4
+        if: env.GATE != '' && env.BASELINE_REF != ''
+        with:
+          ref: \${{ env.BASELINE_REF }}
+          path: .evidence-baseline
+          persist-credentials: false${setup}${acceptanceStep(
+            'Run the smoke gate',
+            "env.GATE == 'dod'",
+            '          args+=(--tier smoke --bail)',
+            false,
+          )}${acceptanceStep(
+            'Run the DoD gate',
+            "env.GATE == 'dod' && env.TIER != 'smoke'",
+            `          if [[ -n "$TIER" ]]; then
+            args+=(--tier "$TIER")
+          else
+            args+=(--tier happy --tier authored_negative --tier derived_negative)
+          fi`,
+          )}${acceptanceStep(
+            'Run authored acceptance',
+            "env.GATE != 'dod' && env.TIER != 'derived_negative'",
+            authoredTierArgs,
+          )}${acceptanceStep(
+            'Run derived acceptance',
+            "env.GATE != 'dod' && (env.TIER == '' || env.TIER == 'derived_negative')",
+            '          args+=(--tier derived_negative)',
+          )}
+  contract-fuzz:
+    needs: acceptance
+    if: github.event_name != 'pull_request' && inputs.tier == '' && inputs.scope == '' && (inputs.gate == '' || inputs.gate == 'regression')
+    uses: ./.github/workflows/evidence-contract-fuzz.yml
+    with:
+      target_url: \${{ inputs.target_url }}
+    secrets:
+      EVIDENCE_FUZZ_AUTH_HEADER: \${{ secrets.EVIDENCE_FUZZ_AUTH_HEADER }}
 `,
     'evidence-contract-fuzz.yml': `${workflowMarker}
 name: Evidence contract fuzz

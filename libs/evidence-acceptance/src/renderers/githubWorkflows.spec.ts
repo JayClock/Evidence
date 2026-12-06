@@ -58,18 +58,50 @@ describe('generated GitHub workflows', () => {
     ]!;
     expect(content.split('\n')[0]).toBe(workflowMarker);
     const workflow = parse(content);
+    expect(workflow.on).toHaveProperty('pull_request');
     for (const trigger of ['workflow_call', 'workflow_dispatch']) {
       expect(workflow.on[trigger].inputs).toMatchObject({
         target_url: { required: true, type: 'string' },
         scope: { type: 'string' },
         gate: { type: 'string' },
+        tier: { type: 'string' },
+        bail: { type: 'string' },
+        baseline_ref: { type: 'string' },
         concurrency: { default: 4, type: 'number' },
       });
     }
-    const step = workflow.jobs.acceptance.steps.at(-1);
-    expect(step.env.TARGET_URL).toBe('${{ inputs.target_url }}');
-    expect(step.run).toContain('"${args[@]}"');
-    expect(step.run).not.toContain('${{');
+    const acceptance = workflow.jobs.acceptance;
+    expect(acceptance.if).toContain('vars.EVIDENCE_ACCEPTANCE_TARGET_URL');
+    expect(acceptance.env.TARGET_URL).toBe(
+      '${{ inputs.target_url || vars.EVIDENCE_ACCEPTANCE_TARGET_URL }}',
+    );
+    expect(acceptance.env.BASELINE_REF).toContain(
+      'github.event.pull_request.base.sha',
+    );
+    expect(acceptance.steps[1]).toMatchObject({
+      with: { ref: '${{ env.BASELINE_REF }}', path: '.evidence-baseline' },
+    });
+    const [smoke, dod, authored, derived] = acceptance.steps.slice(-4);
+    expect(smoke).toMatchObject({
+      if: "env.GATE == 'dod'",
+      run: expect.stringContaining('--tier smoke --bail'),
+    });
+    expect(dod.if).toBe("env.GATE == 'dod' && env.TIER != 'smoke'");
+    expect(dod.run).toContain('--gate "$GATE"');
+    expect(dod.run).toContain('--baseline-workspace .evidence-baseline');
+    expect(authored.run).toContain(
+      '--tier smoke --tier happy --tier authored_negative',
+    );
+    expect(derived.run).toContain('--tier derived_negative');
+    expect(derived.run).toContain('--no-bail');
+    for (const step of [smoke, dod, authored, derived]) {
+      expect(step.run).toContain('"${args[@]}"');
+      expect(step.run).not.toContain('${{');
+    }
+    expect(workflow.jobs['contract-fuzz']).toMatchObject({
+      needs: 'acceptance',
+      uses: './.github/workflows/evidence-contract-fuzz.yml',
+    });
   });
 
   it('renders a managed contract fuzz workflow with runtime inputs and failure artifacts', () => {

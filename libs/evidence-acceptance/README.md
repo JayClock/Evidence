@@ -26,7 +26,11 @@ The `/projection` entry uses `evidence-api/delivery` and the universal model eng
 
 ### Running acceptance
 
-`evidence test` reads `evidence-acceptance.json` and runs up to four flows concurrently. `--concurrency` changes the flow limit. Each flow executes in order, stops on its first failure, and generates unique IDs for records it creates. Requests carry the story clock and acting role.
+`evidence test` reads the v14 `evidence-acceptance.json` manifest. Re-export older suites with `evidence export --tests`. The compiler selects one smoke flow per opening context, preferring synchronous primary stories and then fewer steps. The manifest orders flows by tier and puts ancestors before their descendants.
+
+The runner completes each tier before starting the next. It runs up to four flows concurrently by default, with `--concurrency` setting the limit for stages without a manifest override. A failed smoke tier skips later tiers by default. Pass `--bail` to apply that policy to every tier or `--no-bail` to continue with independent flows. A selected descendant of a failed flow is skipped even if an intermediate ancestor was filtered out. Each flow stops on its first failed step and generates unique IDs for records it creates. Requests carry the story clock and acting role.
+
+Repeat `--tier` to select tiers and `--rule` to select derived rejection rules such as `auth.forbidden_role`. `--tag` matches the story's original business labels. With a baseline, the DoD gate runs new or changed flows plus any explicitly tagged `dod`. It prioritizes changes within each tier and keeps their selected ancestors ahead of them.
 
 Each flow records its domain seeds in `domainSeeds`. The runner binds URI variables from these seed values before making business requests and preloads the local contract stubs with the same data. A live target or externally mapped stub supplies its own domain data using the seeded IDs.
 
@@ -34,7 +38,7 @@ The generated suite records the projection's `hypermediaFormat`. The default HAL
 
 `--scope <id>` selects one context or deployment unit's steps and their prerequisites. External prerequisites go to local HTTP stubs driven by the published context contracts and `projection.json`. `--stub-map` accepts an inline JSON object or the path to a JSON file mapping context UUIDs or published deployment unit IDs to provisioned HTTP stub base URLs. With no scope, use the same suite against the aggregate URL.
 
-Open the `.bru` files in Bruno for interactive request debugging. The HTTP runner adds concurrent flow isolation, polling, scoped stubs, and the acceptance gates.
+Open the `.bru` files in Bruno for interactive request debugging. The folders `00-smoke`, `10-happy-path`, `20-authored-neg` and `30-derived-l2` follow manifest order. From the acceptance directory, `bru run 00-smoke -r --env test --bail` runs smoke and `bru run -r --env test --tags rule-auth` runs the authorization defenses. Bruno converts business labels to its native tag syntax. The Node HTTP runner adds concurrent flow isolation, ancestor pruning, polling, scoped stubs and the acceptance gates.
 
 ## Setup
 
