@@ -1,5 +1,5 @@
 {
-  "aggregateDigest": "6dfdf4947878198d99611e628b085d72db47576a5a22269cee4ab72a2a856dc4",
+  "aggregateDigest": "0847c390868895ed30a08f06a8b349bcb9f14d7689159b4344af68008e407e4e",
   "contexts": [
     {
       "contextId": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
@@ -18,7 +18,7 @@
     }
   ],
   "mode": "draft",
-  "modelDigest": "sha256:d3ce6c3b5307ad8fecbbe221c581c7feedcf170640a0b61e85e1ea37d390079c",
+  "modelDigest": "sha256:848e52d806298d06e3f76c3ce3ccf982f94b67757ebbdfff1e3a390a14c9ea3d",
   "modelId": "freight-dispatch",
   "releaseAuthorized": false,
   "schemaVersion": 1,

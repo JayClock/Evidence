@@ -2830,6 +2830,7 @@
             "actingRoleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
             "asOf": "2026-08-04T14:00:00Z",
             "assertions": {
+              "$.code": "input.forbiddenField",
               "$.error": "INVALID_INPUT"
             },
             "captures": {},
@@ -68035,6 +68036,7 @@
             "actingRoleRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
             "asOf": "2026-08-03T04:00:00Z",
             "assertions": {
+              "$.code": "input.forbiddenField",
               "$.error": "INVALID_INPUT"
             },
             "captures": {},
