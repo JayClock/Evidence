@@ -1,24 +1,24 @@
 // Upstream registry source: https://r.assistant-ui.com/attachment.json
-"use client";
+'use client';
 
 import {
   type PropsWithChildren,
   useState,
   type FC,
   isValidElement,
-} from "react";
+} from 'react';
 import {
   XIcon,
   PlusIcon,
   FileText,
   Loader2Icon,
   AlertCircleIcon,
-} from "lucide-react";
+} from 'lucide-react';
 import {
   AttachmentPrimitive,
   ComposerPrimitive,
   MessagePrimitive,
-} from "@assistant-ui/react";
+} from '@assistant-ui/react';
 import {
   Avatar,
   AvatarFallback,
@@ -27,16 +27,16 @@ import {
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@evidence-poc/desktop-ui-kit";
+} from '@evidence-poc/desktop-ui-kit';
 import {
   Dialog,
   DialogTitle,
   DialogContent,
   DialogTrigger,
-} from "@evidence-poc/desktop-ui-kit";
-import { TooltipIconButton } from "./tooltip-icon-button";
-import { useAttachmentState } from "./attachment-state";
-import { cn } from "@evidence-poc/desktop-ui-kit";
+} from '@evidence-poc/desktop-ui-kit';
+import { TooltipIconButton } from './tooltip-icon-button';
+import { useAttachmentState } from './attachment-state';
+import { cn } from '@evidence-poc/desktop-ui-kit';
 
 type AttachmentPreviewProps = {
   src: string;
@@ -50,10 +50,10 @@ const AttachmentPreview: FC<AttachmentPreviewProps> = ({ src, name }) => {
       src={src}
       alt={`预览${name}`}
       className={cn(
-        "block h-auto max-h-[80vh] w-auto max-w-full rounded-sm object-contain transition-opacity duration-300 motion-reduce:transition-none",
+        'block h-auto max-h-[80vh] w-auto max-w-full rounded-sm object-contain transition-opacity duration-300 motion-reduce:transition-none',
         isLoaded
-          ? "aui-attachment-preview-image-loaded opacity-100"
-          : "aui-attachment-preview-image-loading opacity-0",
+          ? 'aui-attachment-preview-image-loaded opacity-100'
+          : 'aui-attachment-preview-image-loading opacity-0',
       )}
       onLoad={() => setIsLoaded(true)}
     />
@@ -85,9 +85,7 @@ const AttachmentPreviewDialog: FC<AttachmentPreviewDialogProps> = ({
         )}
       </DialogTrigger>
       <DialogContent className="aui-attachment-preview-dialog-content [&>button]:bg-foreground/60 [&>button]:hover:bg-foreground/80 [&_svg]:text-background p-2 sm:max-w-3xl [&>button]:rounded-full [&>button]:p-1 [&>button]:opacity-100 [&>button]:ring-0!">
-        <DialogTitle className="aui-sr-only sr-only">
-          预览{name}
-        </DialogTitle>
+        <DialogTitle className="aui-sr-only sr-only">预览{name}</DialogTitle>
         <div className="aui-attachment-preview bg-background relative mx-auto flex max-h-[80dvh] w-full items-center justify-center overflow-hidden rounded-sm">
           <AttachmentPreview src={src} name={name} />
         </div>
@@ -128,32 +126,32 @@ export const Attachment: FC = () => {
       <Tooltip>
         <AttachmentPrimitive.Root
           className={cn(
-            "aui-attachment-root relative",
+            'aui-attachment-root relative',
             isComposer &&
-              "animate-in fade-in-0 zoom-in-95 duration-200 motion-reduce:animate-none",
+              'animate-in fade-in-0 zoom-in-95 duration-200 motion-reduce:animate-none',
             isImage &&
               !isComposer &&
-              "aui-attachment-root-message only:*:first:size-24",
+              'aui-attachment-root-message only:*:first:size-24',
           )}
         >
           <AttachmentPreviewDialog src={src} name={name}>
             <TooltipTrigger asChild>
               <div
                 className={cn(
-                  "aui-attachment-tile bg-muted hover:after:bg-foreground/10 focus-visible:ring-ring/50 relative size-14 overflow-hidden rounded-[calc(var(--composer-radius,1rem)-var(--composer-padding,8px))] transition-transform outline-none after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-1 after:ring-black/10 after:transition-colors after:ring-inset focus-visible:ring-1 motion-reduce:transition-none dark:after:ring-white/10",
-                  src ? "cursor-zoom-in active:scale-[0.96]" : "cursor-default",
+                  'aui-attachment-tile bg-muted hover:after:bg-foreground/10 focus-visible:ring-ring/50 relative size-14 overflow-hidden rounded-[calc(var(--composer-radius,1rem)-var(--composer-padding,8px))] transition-transform outline-none after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-1 after:ring-black/10 after:transition-colors after:ring-inset focus-visible:ring-1 motion-reduce:transition-none dark:after:ring-white/10',
+                  src ? 'cursor-zoom-in active:scale-[0.96]' : 'cursor-default',
                   isError &&
-                    "after:ring-destructive/60 dark:after:ring-destructive/60",
+                    'after:ring-destructive/60 dark:after:ring-destructive/60',
                 )}
-                role={src ? "button" : "group"}
+                role={src ? 'button' : 'group'}
                 tabIndex={0}
                 onKeyDown={
                   src
                     ? (e) => {
-                        if (e.key === "Enter") {
+                        if (e.key === 'Enter') {
                           e.preventDefault();
                           e.currentTarget.click();
-                        } else if (e.key === " ") {
+                        } else if (e.key === ' ') {
                           e.preventDefault();
                         }
                       }
@@ -162,12 +160,12 @@ export const Attachment: FC = () => {
                 onKeyUp={
                   src
                     ? (e) => {
-                        if (e.key === " ") e.currentTarget.click();
+                        if (e.key === ' ') e.currentTarget.click();
                       }
                     : undefined
                 }
                 aria-label={`${src ? `预览${name}` : `${typeLabel}附件 ${name}`}${
-                  isError ? "，上传失败" : isUploading ? "，上传中" : ""
+                  isError ? '，上传失败' : isUploading ? '，上传中' : ''
                 }`}
               >
                 <AttachmentThumb src={src} />

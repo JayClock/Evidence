@@ -7,9 +7,7 @@
   "label": "平台撮合回执",
   "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
   "responsibleRoleRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
-  "callbackRoleRefs": [
-    "aef1158a-db1d-5eee-baea-614152695b54"
-  ],
+  "callbackRoleRefs": ["aef1158a-db1d-5eee-baea-614152695b54"],
   "attributes": [
     {
       "name": "id",

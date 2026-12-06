@@ -5,8 +5,6 @@
   "kind": "contract",
   "name": "Performance Agreement",
   "label": "年度与季度绩效协议",
-  "rootRefs": [
-    "67bea59c-949a-5a85-bdf3-ec99da750795"
-  ],
+  "rootRefs": ["67bea59c-949a-5a85-bdf3-ec99da750795"],
   "key": "context.performance-contract"
 }

@@ -93,7 +93,9 @@ const cases: [string, ValidationCode, (doc: DomainModelDocument) => void][] = [
     'asynchronous acceptance on a confirmation',
     'entity.shape',
     (d) => {
-      raw(requireEvidence(d, '3625d3a3-dedc-5dee-86b0-05af5d63dac2')).asyncAcceptance = true;
+      raw(
+        requireEvidence(d, '3625d3a3-dedc-5dee-86b0-05af5d63dac2'),
+      ).asyncAcceptance = true;
     },
   ],
   [
@@ -134,7 +136,16 @@ const cases: [string, ValidationCode, (doc: DomainModelDocument) => void][] = [
       raw(d.rules[0]).target = { attribute: 'x' };
     },
   ],
-  ['unknown trigger event', 'rule.trigger.invalidEvent', (d) => { raw(d.rules[0]).trigger = { event: 'timer', subjectRef: d.entities[0]!.id }; }],
+  [
+    'unknown trigger event',
+    'rule.trigger.invalidEvent',
+    (d) => {
+      raw(d.rules[0]).trigger = {
+        event: 'timer',
+        subjectRef: d.entities[0]!.id,
+      };
+    },
+  ],
   [
     'missing result type',
     'rule.resultType',
@@ -153,7 +164,10 @@ const cases: [string, ValidationCode, (doc: DomainModelDocument) => void][] = [
     'empty attribute label',
     'attribute.shape',
     (d) => {
-      first(requireEvidence(d, '05d382d1-d743-5da3-8985-3f8277790a2c').attributes ?? []).label = '';
+      first(
+        requireEvidence(d, '05d382d1-d743-5da3-8985-3f8277790a2c').attributes ??
+          [],
+      ).label = '';
     },
   ],
 ];
@@ -214,7 +228,10 @@ describe('Zod pipeline and diagnostic contract', () => {
         objectId: '05d382d1-d743-5da3-8985-3f8277790a2c',
       }),
     );
-    first(requireEvidence(doc, '05d382d1-d743-5da3-8985-3f8277790a2c').attributes ?? []).label = '';
+    first(
+      requireEvidence(doc, '05d382d1-d743-5da3-8985-3f8277790a2c').attributes ??
+        [],
+    ).label = '';
     expect(strictValidateDomainModel(doc).issues).toContainEqual(
       expect.objectContaining({
         code: 'attribute.shape',

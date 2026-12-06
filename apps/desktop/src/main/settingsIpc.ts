@@ -96,7 +96,9 @@ export function registerSettingsIpc({
         const previous = readSettings(workspace);
         if (previous.snapshot.revision !== input.expectedRevision)
           throw new Error('工作区设置已变更，请重新打开设置后再保存。');
-        const config = resolveWorkspaceConfig(parseWorkspaceConfig(input.config));
+        const config = resolveWorkspaceConfig(
+          parseWorkspaceConfig(input.config),
+        );
         const overlay =
           input.deploymentOverlay === undefined
             ? undefined

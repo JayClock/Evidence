@@ -5,8 +5,6 @@
   "kind": "contract",
   "name": "Escrow Custody",
   "label": "资金托管监管",
-  "rootRefs": [
-    "2944bc31-69c7-5e85-bad5-f7a00bdf3ba9"
-  ],
+  "rootRefs": ["2944bc31-69c7-5e85-bad5-f7a00bdf3ba9"],
   "key": "ctx-escrow-settlement"
 }

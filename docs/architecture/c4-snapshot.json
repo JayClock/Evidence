@@ -203,10 +203,7 @@
       "id": "evidence.cli",
       "kind": "container",
       "title": "Evidence CLI",
-      "tags": [
-        "container",
-        "layer-app"
-      ],
+      "tags": ["container", "layer-app"],
       "metadata": {
         "nxProject": "cli",
         "layer": "app",
@@ -218,10 +215,7 @@
       "id": "evidence.desktop-host",
       "kind": "container",
       "title": "Desktop Main Host",
-      "tags": [
-        "container",
-        "layer-app"
-      ],
+      "tags": ["container", "layer-app"],
       "metadata": {
         "nxProject": "desktop",
         "layer": "app",
@@ -233,10 +227,7 @@
       "id": "evidence.desktop-renderer",
       "kind": "container",
       "title": "Desktop Renderer UI",
-      "tags": [
-        "container",
-        "layer-app"
-      ],
+      "tags": ["container", "layer-app"],
       "metadata": {
         "nxProject": "desktop",
         "layer": "app",
@@ -248,9 +239,7 @@
       "id": "evidence.docs-site",
       "kind": "container",
       "title": "Bilingual Docs Site",
-      "tags": [
-        "container"
-      ],
+      "tags": ["container"],
       "metadata": {
         "nxProject": "docs",
         "platform": "browser",
@@ -261,10 +250,7 @@
       "id": "evidence.eval-harness",
       "kind": "container",
       "title": "Agent Evaluation Harness",
-      "tags": [
-        "container",
-        "layer-orchestration"
-      ],
+      "tags": ["container", "layer-orchestration"],
       "metadata": {
         "nxProject": "evidence-evals",
         "layer": "orchestration",
@@ -276,19 +262,14 @@
       "id": "evidence.libs",
       "kind": "subsystem",
       "title": "Workspace Libraries (25 Packages)",
-      "tags": [
-        "internal-libs"
-      ],
+      "tags": ["internal-libs"],
       "metadata": {}
     },
     "evidence.libs.desktop-contracts": {
       "id": "evidence.libs.desktop-contracts",
       "kind": "component",
       "title": "desktop-contracts",
-      "tags": [
-        "browser-safe",
-        "layer-contract"
-      ],
+      "tags": ["browser-safe", "layer-contract"],
       "metadata": {
         "nxProject": "desktop-contracts",
         "layer": "contract",
@@ -301,9 +282,7 @@
       "id": "evidence.libs.desktop-feature-agent",
       "kind": "component",
       "title": "desktop-feature-agent",
-      "tags": [
-        "layer-feature"
-      ],
+      "tags": ["layer-feature"],
       "metadata": {
         "nxProject": "desktop-feature-agent",
         "layer": "feature",
@@ -315,9 +294,7 @@
       "id": "evidence.libs.desktop-feature-canvas",
       "kind": "component",
       "title": "desktop-feature-canvas",
-      "tags": [
-        "layer-feature"
-      ],
+      "tags": ["layer-feature"],
       "metadata": {
         "nxProject": "desktop-feature-canvas",
         "layer": "feature",
@@ -329,9 +306,7 @@
       "id": "evidence.libs.desktop-feature-delivery",
       "kind": "component",
       "title": "desktop-feature-delivery",
-      "tags": [
-        "layer-feature"
-      ],
+      "tags": ["layer-feature"],
       "metadata": {
         "nxProject": "desktop-feature-delivery",
         "layer": "feature",
@@ -343,9 +318,7 @@
       "id": "evidence.libs.desktop-feature-diagnostics",
       "kind": "component",
       "title": "desktop-feature-diagnostics",
-      "tags": [
-        "layer-feature"
-      ],
+      "tags": ["layer-feature"],
       "metadata": {
         "nxProject": "desktop-feature-diagnostics",
         "layer": "feature",
@@ -357,9 +330,7 @@
       "id": "evidence.libs.desktop-feature-ingestion",
       "kind": "component",
       "title": "desktop-feature-ingestion",
-      "tags": [
-        "layer-feature"
-      ],
+      "tags": ["layer-feature"],
       "metadata": {
         "nxProject": "desktop-feature-ingestion",
         "layer": "feature",
@@ -371,9 +342,7 @@
       "id": "evidence.libs.desktop-feature-inspector",
       "kind": "component",
       "title": "desktop-feature-inspector",
-      "tags": [
-        "layer-feature"
-      ],
+      "tags": ["layer-feature"],
       "metadata": {
         "nxProject": "desktop-feature-inspector",
         "layer": "feature",
@@ -385,9 +354,7 @@
       "id": "evidence.libs.desktop-feature-ledger",
       "kind": "component",
       "title": "desktop-feature-ledger",
-      "tags": [
-        "layer-feature"
-      ],
+      "tags": ["layer-feature"],
       "metadata": {
         "nxProject": "desktop-feature-ledger",
         "layer": "feature",
@@ -399,9 +366,7 @@
       "id": "evidence.libs.desktop-feature-story",
       "kind": "component",
       "title": "desktop-feature-story",
-      "tags": [
-        "layer-feature"
-      ],
+      "tags": ["layer-feature"],
       "metadata": {
         "nxProject": "desktop-feature-story",
         "layer": "feature",
@@ -413,9 +378,7 @@
       "id": "evidence.libs.desktop-services",
       "kind": "component",
       "title": "desktop-services",
-      "tags": [
-        "layer-service"
-      ],
+      "tags": ["layer-service"],
       "metadata": {
         "nxProject": "desktop-services",
         "layer": "service",
@@ -427,10 +390,7 @@
       "id": "evidence.libs.desktop-testing",
       "kind": "component",
       "title": "desktop-testing",
-      "tags": [
-        "layer-testing",
-        "test-only"
-      ],
+      "tags": ["layer-testing", "test-only"],
       "metadata": {
         "nxProject": "desktop-testing",
         "layer": "testing",
@@ -442,9 +402,7 @@
       "id": "evidence.libs.desktop-ui-chat",
       "kind": "component",
       "title": "desktop-ui-chat",
-      "tags": [
-        "layer-ui"
-      ],
+      "tags": ["layer-ui"],
       "metadata": {
         "nxProject": "desktop-ui-chat",
         "layer": "ui",
@@ -456,9 +414,7 @@
       "id": "evidence.libs.desktop-ui-kit",
       "kind": "component",
       "title": "desktop-ui-kit",
-      "tags": [
-        "layer-ui"
-      ],
+      "tags": ["layer-ui"],
       "metadata": {
         "nxProject": "desktop-ui-kit",
         "layer": "ui",
@@ -470,10 +426,7 @@
       "id": "evidence.libs.evidence-acceptance",
       "kind": "component",
       "title": "evidence-acceptance",
-      "tags": [
-        "browser-safe",
-        "layer-orchestration"
-      ],
+      "tags": ["browser-safe", "layer-orchestration"],
       "metadata": {
         "nxProject": "evidence-acceptance",
         "layer": "orchestration",
@@ -486,10 +439,7 @@
       "id": "evidence.libs.evidence-agent",
       "kind": "component",
       "title": "evidence-agent",
-      "tags": [
-        "browser-safe",
-        "layer-orchestration"
-      ],
+      "tags": ["browser-safe", "layer-orchestration"],
       "metadata": {
         "nxProject": "evidence-agent",
         "layer": "orchestration",
@@ -502,10 +452,7 @@
       "id": "evidence.libs.evidence-agent-sensors",
       "kind": "component",
       "title": "evidence-agent-sensors",
-      "tags": [
-        "browser-safe",
-        "layer-orchestration"
-      ],
+      "tags": ["browser-safe", "layer-orchestration"],
       "metadata": {
         "nxProject": "evidence-agent-sensors",
         "layer": "orchestration",
@@ -518,10 +465,7 @@
       "id": "evidence.libs.evidence-api",
       "kind": "component",
       "title": "evidence-api",
-      "tags": [
-        "browser-safe",
-        "layer-projection"
-      ],
+      "tags": ["browser-safe", "layer-projection"],
       "metadata": {
         "nxProject": "evidence-api",
         "layer": "projection",
@@ -534,9 +478,7 @@
       "id": "evidence.libs.evidence-canvas-interaction",
       "kind": "component",
       "title": "evidence-canvas-interaction",
-      "tags": [
-        "layer-domain"
-      ],
+      "tags": ["layer-domain"],
       "metadata": {
         "nxProject": "evidence-canvas-interaction",
         "layer": "domain",
@@ -548,9 +490,7 @@
       "id": "evidence.libs.evidence-cel",
       "kind": "component",
       "title": "evidence-cel",
-      "tags": [
-        "layer-domain"
-      ],
+      "tags": ["layer-domain"],
       "metadata": {
         "nxProject": "evidence-cel",
         "layer": "domain",
@@ -562,9 +502,7 @@
       "id": "evidence.libs.evidence-ingestion",
       "kind": "component",
       "title": "evidence-ingestion",
-      "tags": [
-        "layer-domain"
-      ],
+      "tags": ["layer-domain"],
       "metadata": {
         "nxProject": "evidence-ingestion",
         "layer": "domain",
@@ -576,9 +514,7 @@
       "id": "evidence.libs.evidence-mcp",
       "kind": "component",
       "title": "evidence-mcp",
-      "tags": [
-        "layer-orchestration"
-      ],
+      "tags": ["layer-orchestration"],
       "metadata": {
         "nxProject": "evidence-mcp",
         "layer": "orchestration",
@@ -590,9 +526,7 @@
       "id": "evidence.libs.evidence-model-core",
       "kind": "component",
       "title": "evidence-model-core",
-      "tags": [
-        "layer-domain"
-      ],
+      "tags": ["layer-domain"],
       "metadata": {
         "nxProject": "evidence-model-core",
         "layer": "domain",
@@ -604,9 +538,7 @@
       "id": "evidence.libs.evidence-model-io",
       "kind": "component",
       "title": "evidence-model-io",
-      "tags": [
-        "layer-io"
-      ],
+      "tags": ["layer-io"],
       "metadata": {
         "nxProject": "evidence-model-io",
         "layer": "io",
@@ -618,9 +550,7 @@
       "id": "evidence.libs.evidence-schema",
       "kind": "component",
       "title": "evidence-schema",
-      "tags": [
-        "layer-schema"
-      ],
+      "tags": ["layer-schema"],
       "metadata": {
         "nxProject": "evidence-schema",
         "layer": "schema",
@@ -632,9 +562,7 @@
       "id": "evidence.libs.evidence-tools",
       "kind": "component",
       "title": "evidence-tools",
-      "tags": [
-        "layer-domain"
-      ],
+      "tags": ["layer-domain"],
       "metadata": {
         "nxProject": "evidence-tools",
         "layer": "domain",
@@ -646,27 +574,21 @@
       "id": "evidence.workspace-storage",
       "kind": "storage",
       "title": "Local Workspace Cache & Runtime",
-      "tags": [
-        "storage"
-      ],
+      "tags": ["storage"],
       "metadata": {}
     },
     "external-tooling": {
       "id": "external-tooling",
       "kind": "externalSystem",
       "title": "oasdiff & Schemathesis",
-      "tags": [
-        "external"
-      ],
+      "tags": ["external"],
       "metadata": {}
     },
     "llm-providers": {
       "id": "llm-providers",
       "kind": "externalSystem",
       "title": "LLM & ACP Agent Runtimes",
-      "tags": [
-        "external"
-      ],
+      "tags": ["external"],
       "metadata": {}
     },
     "modeler": {
@@ -680,27 +602,21 @@
       "id": "target-service",
       "kind": "externalSystem",
       "title": "Target HTTP Service (SUT)",
-      "tags": [
-        "external"
-      ],
+      "tags": ["external"],
       "metadata": {}
     },
     "telemetry-backend": {
       "id": "telemetry-backend",
       "kind": "externalSystem",
       "title": "OTLP / Langfuse Backend",
-      "tags": [
-        "external"
-      ],
+      "tags": ["external"],
       "metadata": {}
     },
     "workspace-fs": {
       "id": "workspace-fs",
       "kind": "externalSystem",
       "title": "Business Workspace (.evidence/)",
-      "tags": [
-        "external"
-      ],
+      "tags": ["external"],
       "metadata": {}
     }
   },

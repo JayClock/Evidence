@@ -614,8 +614,8 @@ it('evaluates the compensation branch with its confirmed clocks and undoes it in
   expect(branch.steps[0]).toMatchObject({ asOf: breachAsOf, values });
   expect(evaluateScenario(model, branch.id).at(-1)).toMatchObject({
     ref: `${branch.id}#step-1`,
-    status:409,
-    gaps:[expect.stringContaining('breached request')],
+    status: 409,
+    gaps: [expect.stringContaining('breached request')],
   });
   session.undo();
   expect(session.getDocument()).toEqual(before);

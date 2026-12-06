@@ -50,9 +50,9 @@ pnpm evidence test --workspace "$MODEL_DIR" --gate regression --baseline-workspa
 pnpm evidence test --workspace "$MODEL_DIR" --gate dod --baseline-workspace "$BASE_DIR" --target "$TEST_URL"
 ```
 
-| Gate                           | Flows Executed                                                      | Purpose                                                                                                         |
-| ------------------------------ | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| **`regression`**               | Baseline flows carried forward from `$BASE_DIR`.                    | Protects existing end-to-end journeys against regressions.                                                      |
+| Gate                           | Flows Executed                                                                                                                   | Purpose                                                                                          |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| **`regression`**               | Baseline flows carried forward from `$BASE_DIR`.                                                                                 | Protects existing end-to-end journeys against regressions.                                       |
 | **`dod` (Definition of Done)** | Runs new or modified flows plus flows tagged `dod`. Within each tier, changes run ahead of unchanged flows when ancestry allows. | Checks that the deployment meets the new requirements. Pending items stay visible in the report. |
 
 > [!WARNING]

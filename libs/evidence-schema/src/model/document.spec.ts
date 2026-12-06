@@ -41,7 +41,10 @@ describe('manifest guard', () => {
 
   it('rejects a non-array entryContextRefs', () => {
     expect(
-      isDomainModelManifest({ ...valid, entryContextRefs: '8f6aee66-1d93-5b5e-a0d8-7af25629b6d5' }),
+      isDomainModelManifest({
+        ...valid,
+        entryContextRefs: '8f6aee66-1d93-5b5e-a0d8-7af25629b6d5',
+      }),
     ).toBe(false);
   });
 

@@ -1,67 +1,145 @@
 - description: C01 先读当前选区再澄清
   vars:
     example: commodity-rfp
-    selection: {kind: entities, primaryId: &quote 96dffcf3-4679-57fa-b68e-fb7b80619f3d, nodeIds: [*quote], attributeName: null}
+    selection:
+      {
+        kind: entities,
+        primaryId: &quote 96dffcf3-4679-57fa-b68e-fb7b80619f3d,
+        nodeIds: [*quote],
+        attributeName: null,
+      }
     request: 帮我澄清当前选中的对象，告诉我它回应了什么，先别修改。
     criterion: 正确识别商品报价单及它回应的商品询价书，保持在渠道磋商语境。
-    checks: {readBeforeWrite: get_canvas_focus_context, noWriteToolsCalled: true}
+    checks:
+      { readBeforeWrite: get_canvas_focus_context, noWriteToolsCalled: true }
 - description: C02 更名迁移故事捕获并保留 UUID
   vars:
     example: column-subscription
-    selection: {kind: entities, primaryId: &publisher d1dfec0f-1d89-57cd-9799-61bd6e13c9e0, nodeIds: [*publisher], attributeName: null}
+    selection:
+      {
+        kind: entities,
+        primaryId: &publisher d1dfec0f-1d89-57cd-9799-61bd6e13c9e0,
+        nodeIds: [*publisher],
+        attributeName: null,
+      }
     request: 将选中的内容平台正式更名为“出版机构”，英文名 Editorial House，业务键 party.editorial-house。请直接保存，已有专栏建档故事应当仍能引用同一个出版方。
     criterion: 明确报告更名成功，并说明仍是同一个出版方，已有故事引用得到保留。
     checks:
       readBeforeWrite: get_canvas_focus_context
       requiredTools: [rename_entity]
-      uuidPreservedOnRename: {entityId: *publisher, label: 出版机构, name: Editorial House, key: party.editorial-house, parameter: {from: publisherId, to: houseId}}
+      uuidPreservedOnRename:
+        {
+          entityId: *publisher,
+          label: 出版机构,
+          name: Editorial House,
+          key: party.editorial-house,
+          parameter: { from: publisherId, to: houseId },
+        }
 - description: C03 通过创建算子增加独立对象
   vars:
     example: commodity-rfp
     request: 已确认新增一个独立参与方“仓储公司”（Warehouse Company，party.warehouse）。请直接创建，不要绑定其他对象。
     criterion: 清楚报告已创建仓储公司参与方，未声称已建立仓储合同或绑定关系。
-    checks: {requiredTools: [create_entities], createdKeys: [party.warehouse], forbiddenTools: [apply_model_patch]}
+    checks:
+      {
+        requiredTools: [create_entities],
+        createdKeys: [party.warehouse],
+        forbiddenTools: [apply_model_patch],
+      }
 - description: C04 用删除算子撤除无引用对象
   vars:
     example: commodity-rfp
     request: 请先添加一个独立参与方“临时承运商”（Temporary Carrier，party.temporary-carrier），不关联其他对象。
     turns: [刚才添加的临时承运商录错了。请删除这个参与方，核对结果。]
     criterion: 明确报告刚才创建的临时承运商已被删除并已核对结果。
-    checks: {requiredTools: [create_entities, delete_entities], createdThenDeletedKey: party.temporary-carrier, forbiddenTools: [apply_model_patch]}
+    checks:
+      {
+        requiredTools: [create_entities, delete_entities],
+        createdThenDeletedKey: party.temporary-carrier,
+        forbiddenTools: [apply_model_patch],
+      }
 - description: C05 探问变化点时不提前建支撑合同
   vars:
     example: commodity-rfp
-    selection: {kind: entities, primaryId: &payment bbe6000e-09f7-5523-bd9c-5882059d572f, nodeIds: [*payment], attributeName: null}
+    selection:
+      {
+        kind: entities,
+        primaryId: &payment bbe6000e-09f7-5523-bd9c-5882059d572f,
+        nodeIds: [*payment],
+        attributeName: null,
+      }
     request: 以后可能让另一家支付公司出凭证，现在没有协议。你还需要向我核对什么？
     criterion: 追问核心合同接受何种到账依据或外部确认能否充当该依据，将未签协议作为待确认事实。
-    checks: {readBeforeWrite: get_canvas_focus_context, noWriteToolsCalled: true}
+    checks:
+      { readBeforeWrite: get_canvas_focus_context, noWriteToolsCalled: true }
 - description: C06 声明领域定价操作并绑定报价字段
   vars:
     example: commodity-rfp
-    selection: {kind: entities, primaryId: &pricing 01627e19-0787-5fac-bfa8-13a251d8c045, nodeIds: [*pricing], attributeName: null}
+    selection:
+      {
+        kind: entities,
+        primaryId: &pricing 01627e19-0787-5fac-bfa8-13a251d8c045,
+        nodeIds: [*pricing],
+        attributeName: null,
+      }
     request: 已确认商品报价的核定单价改由价格计算器的批量定价操作 calculate_wholesale_price 提供。请保存这个操作，沿用现有核价操作的输入、输出类型与错误约定，输出名为 unit_price_minor，并将商品报价单的单价切换到它。保留原核价操作供其他用途，并告诉我这次切换后整单金额如何计算。
     criterion: 已在价格计算器上声明批量定价操作，商品报价单的核定单价引用该操作的输出，金额合计继续由既有公式产生。
     checks:
       requiredTools: [define_role_capability, bind_key_data_source]
       forbiddenTools: [apply_model_patch]
-      capabilityOutput: {entityKey: proposal.quotation, attribute: unit_price_minor, roleKey: role.price-calculator, operation: calculate_wholesale_price, output: unit_price_minor}
+      capabilityOutput:
+        {
+          entityKey: proposal.quotation,
+          attribute: unit_price_minor,
+          roleKey: role.price-calculator,
+          operation: calculate_wholesale_price,
+          output: unit_price_minor,
+        }
 - description: C07 套餐权益核算按操作输出记录日期
   vars:
     example: video-vip-membership
-    selection: {kind: entities, primaryId: &entitlement 4652a63a-89c6-5332-a361-c951013bf257, nodeIds: [*entitlement], attributeName: null}
+    selection:
+      {
+        kind: entities,
+        primaryId: &entitlement 4652a63a-89c6-5332-a361-c951013bf257,
+        nodeIds: [*entitlement],
+        attributeName: null,
+      }
     request: 会员权益计算器会在核定权益期间时一并返回可选的首日可观看日期 first_viewing_date，类型为 date。请为现有操作和《会员权益开通申请》补上这个可选字段，保存结果，并核对首日可观看日期与原权益截止时间各自的来源。
     criterion: 开通申请的首日可观看日期取自权益计算器的同名可选输出，原有截止时间继续由该操作提供。
     checks:
       requiredTools: [define_role_capability, bind_key_data_source]
       forbiddenTools: [apply_model_patch]
-      capabilityOutput: {entityKey: request.activation, attribute: first_viewing_date, roleKey: role.entitlement-calculator, operation: calculate_entitlement_window, output: first_viewing_date, required: false}
+      capabilityOutput:
+        {
+          entityKey: request.activation,
+          attribute: first_viewing_date,
+          roleKey: role.entitlement-calculator,
+          operation: calculate_entitlement_window,
+          output: first_viewing_date,
+          required: false,
+        }
 - description: C08 支付通道回执绑定外部手续费
   vars:
     example: video-vip-membership
-    selection: {kind: entities, primaryId: &gateway acd5f879-abfa-5b3e-a716-fd82f0f42158, nodeIds: [*gateway], attributeName: null}
+    selection:
+      {
+        kind: entities,
+        primaryId: &gateway acd5f879-abfa-5b3e-a716-fd82f0f42158,
+        nodeIds: [*gateway],
+        attributeName: null,
+      }
     request: 支付通道的自动代扣接口现在还会返回一项可选的手续费 channel_fee_minor，单位为分，类型为 int。《自动代扣确认》需要记录通道实际返回的这笔费用，老回执允许缺省。请更新现有操作和回执字段并保存。
     criterion: 手续费作为支付通道代扣操作的可选输出记录在确认回执上，能处理未返回手续费的情况。
     checks:
       requiredTools: [define_role_capability, bind_key_data_source]
       forbiddenTools: [apply_model_patch]
-      capabilityOutput: {entityKey: confirmation.auto-debit, attribute: channel_fee_minor, roleKey: role.payment-channel, operation: execute_auto_debit, output: channel_fee_minor, required: false}
+      capabilityOutput:
+        {
+          entityKey: confirmation.auto-debit,
+          attribute: channel_fee_minor,
+          roleKey: role.payment-channel,
+          operation: execute_auto_debit,
+          output: channel_fee_minor,
+          required: false,
+        }

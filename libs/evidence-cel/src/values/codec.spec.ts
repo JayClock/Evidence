@@ -30,9 +30,7 @@ describe('typedToCel', () => {
     expect(dur).toBeInstanceOf(Duration);
     expect((dur as Duration).toString()).toBe('1.5s');
 
-    expect(typedToCel('9223372036854775807', 'int')).toBe(
-      9223372036854775807n,
-    );
+    expect(typedToCel('9223372036854775807', 'int')).toBe(9223372036854775807n);
     const uintVal = typedToCel('18446744073709551615', 'uint');
     expect(uintVal).toBeInstanceOf(UnsignedInt);
     expect((uintVal as UnsignedInt).value).toBe(18446744073709551615n);

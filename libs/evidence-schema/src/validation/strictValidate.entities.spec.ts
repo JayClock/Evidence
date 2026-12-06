@@ -34,25 +34,28 @@ describe('entity fields and ownership', () => {
   it.each([
     'c24c6de2-36a0-59cd-9dc1-a4871d5c3eec',
     'eb9e26ab-ae49-573c-881a-61725c6e7b07',
-  ])('requires a Domain Context reference on participant %s in both schemas', (id) => {
-    const document = baseDocument();
-    const entity = requireParticipant(document, id);
-    const { contextRef, ...unplaced } = entity;
-    expect(ParticipantEntitySchema.safeParse(unplaced).success).toBe(false);
-    expect(validateJson(unplaced)).toBe(false);
-    expectIssue(
-      {
-        ...document,
-        entities: document.entities.map((item) =>
-          item.id === id ? unplaced : item,
-        ),
-      },
-      'entity.contextRef.missing',
-    );
-    expect(
-      ParticipantEntitySchema.safeParse({ ...unplaced, contextRef }).success,
-    ).toBe(true);
-  });
+  ])(
+    'requires a Domain Context reference on participant %s in both schemas',
+    (id) => {
+      const document = baseDocument();
+      const entity = requireParticipant(document, id);
+      const { contextRef, ...unplaced } = entity;
+      expect(ParticipantEntitySchema.safeParse(unplaced).success).toBe(false);
+      expect(validateJson(unplaced)).toBe(false);
+      expectIssue(
+        {
+          ...document,
+          entities: document.entities.map((item) =>
+            item.id === id ? unplaced : item,
+          ),
+        },
+        'entity.contextRef.missing',
+      );
+      expect(
+        ParticipantEntitySchema.safeParse({ ...unplaced, contextRef }).success,
+      ).toBe(true);
+    },
+  );
 
   it.each([
     'b42f9151-623d-5450-b4a0-8d9713d923bf',
@@ -70,18 +73,42 @@ describe('entity fields and ownership', () => {
     );
   });
   it.each([
-    ['05d382d1-d743-5da3-8985-3f8277790a2c', { examples: [] }, 'entity.unknownField'],
+    [
+      '05d382d1-d743-5da3-8985-3f8277790a2c',
+      { examples: [] },
+      'entity.unknownField',
+    ],
     [
       '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
       { fulfillmentAction: '支付采购款' },
       'entity.shape',
     ],
-    ['05d382d1-d743-5da3-8985-3f8277790a2c', { fulfillmentAction: '   ' }, 'entity.shape'],
-    ['05d382d1-d743-5da3-8985-3f8277790a2c', { owner: 'buyer' }, 'entity.unknownField'],
-    ['05d382d1-d743-5da3-8985-3f8277790a2c', { id: 'Request.Payment' }, 'id.invalid'],
-    ['9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634', { category: 'actor' }, 'entity.category'],
+    [
+      '05d382d1-d743-5da3-8985-3f8277790a2c',
+      { fulfillmentAction: '   ' },
+      'entity.shape',
+    ],
+    [
+      '05d382d1-d743-5da3-8985-3f8277790a2c',
+      { owner: 'buyer' },
+      'entity.unknownField',
+    ],
+    [
+      '05d382d1-d743-5da3-8985-3f8277790a2c',
+      { id: 'Request.Payment' },
+      'id.invalid',
+    ],
+    [
+      '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634',
+      { category: 'actor' },
+      'entity.category',
+    ],
     ['25cc1ca8-aa76-5b05-9b4f-cc85b10747f4', { kind: 'deal' }, 'entity.kind'],
-    ['22667a55-c54f-56d5-a518-5e0c4b24d730', { name: undefined }, 'name.missing'],
+    [
+      '22667a55-c54f-56d5-a518-5e0c4b24d730',
+      { name: undefined },
+      'name.missing',
+    ],
     ['22667a55-c54f-56d5-a518-5e0c4b24d730', { label: '' }, 'label.missing'],
     [
       'f1ce3090-1166-55d6-ab37-36bcecda11bd',
@@ -95,7 +122,12 @@ describe('entity fields and ownership', () => {
     ],
     [
       '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
-      { roleRefs: ['9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634', '0085166c-6073-5b8f-9d86-fbe31383b602'] },
+      {
+        roleRefs: [
+          '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634',
+          '0085166c-6073-5b8f-9d86-fbe31383b602',
+        ],
+      },
       'entity.roleRefs.notPartyRole',
     ],
     [
@@ -151,14 +183,23 @@ describe('entity fields and ownership', () => {
 
   it.each([
     ['05d382d1-d743-5da3-8985-3f8277790a2c', { responsibleRoleRef: undefined }],
-    ['05d382d1-d743-5da3-8985-3f8277790a2c', { fulfillmentAction: '支付采购款' }],
-    ['25cc1ca8-aa76-5b05-9b4f-cc85b10747f4', { roleRefs: ['9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634'] }],
+    [
+      '05d382d1-d743-5da3-8985-3f8277790a2c',
+      { fulfillmentAction: '支付采购款' },
+    ],
+    [
+      '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
+      { roleRefs: ['9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634'] },
+    ],
     ['f1ce3090-1166-55d6-ab37-36bcecda11bd', { rootRefs: undefined }],
     [
       'c24c6de2-36a0-59cd-9dc1-a4871d5c3eec',
       { contextRef: 'f1ce3090-1166-55d6-ab37-36bcecda11bd' },
     ],
-    ['95232770-9aee-515f-aaef-2b64df229d8a', { anchorRef: 'eb9e26ab-ae49-573c-881a-61725c6e7b07' }],
+    [
+      '95232770-9aee-515f-aaef-2b64df229d8a',
+      { anchorRef: 'eb9e26ab-ae49-573c-881a-61725c6e7b07' },
+    ],
   ] as const)('accepts %s with %j', (id, fields) => {
     const document = baseDocument();
     Object.assign(requireEntity(document, id), fields);
@@ -166,29 +207,40 @@ describe('entity fields and ownership', () => {
   });
 
   it.each([
-    ['95232770-9aee-515f-aaef-2b64df229d8a', '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634', '27e04af5-c639-590b-b968-20a97d292cbf'],
-    ['d1a05da0-3a76-5036-bd46-4532ecee98e7', '22667a55-c54f-56d5-a518-5e0c4b24d730', '676e68c5-dc75-5cbd-a85f-2328158acb85'],
-  ])('requires a local Party Role for %s', (id, parentRoleRef, localRoleRef) => {
-    const document = baseDocument();
-    const evidence = requireEvidence(document, id);
-    expect(evidence.responsibleRoleRef).toBe(localRoleRef);
-    expect(validate(document).issues).toEqual([]);
+    [
+      '95232770-9aee-515f-aaef-2b64df229d8a',
+      '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634',
+      '27e04af5-c639-590b-b968-20a97d292cbf',
+    ],
+    [
+      'd1a05da0-3a76-5036-bd46-4532ecee98e7',
+      '22667a55-c54f-56d5-a518-5e0c4b24d730',
+      '676e68c5-dc75-5cbd-a85f-2328158acb85',
+    ],
+  ])(
+    'requires a local Party Role for %s',
+    (id, parentRoleRef, localRoleRef) => {
+      const document = baseDocument();
+      const evidence = requireEvidence(document, id);
+      expect(evidence.responsibleRoleRef).toBe(localRoleRef);
+      expect(validate(document).issues).toEqual([]);
 
-    evidence.responsibleRoleRef = parentRoleRef;
-    expect(
-      expectIssue(document, 'entity.responsibleRole.foreign').issues,
-    ).toEqual([
-      expect.objectContaining({
-        code: 'entity.responsibleRole.foreign',
-        objectId: id,
-        path: expect.stringMatching(/^entities\[\d+\]\.responsibleRoleRef$/u),
-      }),
-    ]);
+      evidence.responsibleRoleRef = parentRoleRef;
+      expect(
+        expectIssue(document, 'entity.responsibleRole.foreign').issues,
+      ).toEqual([
+        expect.objectContaining({
+          code: 'entity.responsibleRole.foreign',
+          objectId: id,
+          path: expect.stringMatching(/^entities\[\d+\]\.responsibleRoleRef$/u),
+        }),
+      ]);
 
-    evidence.responsibleRoleRef = localRoleRef;
-    Object.assign(requireEntity(document, localRoleRef), { kind: 'domain' });
-    expectIssue(document, 'entity.responsibleRole.notPartyRole');
-  });
+      evidence.responsibleRoleRef = localRoleRef;
+      Object.assign(requireEntity(document, localRoleRef), { kind: 'domain' });
+      expectIssue(document, 'entity.responsibleRole.notPartyRole');
+    },
+  );
 
   it.each([
     '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
@@ -202,27 +254,36 @@ describe('entity fields and ownership', () => {
     expect(validateJson(evidence)).toBe(false);
   });
 
-  it.each(['eb9e26ab-ae49-573c-881a-61725c6e7b07', 'c24c6de2-36a0-59cd-9dc1-a4871d5c3eec'])(
-    'accepts a standalone Proposal anchored to %s',
-    (anchorRef) => {
-      const document = baseDocument();
-      const proposal = requireEvidence(document, 'd1a05da0-3a76-5036-bd46-4532ecee98e7');
-      proposal.anchorRef = anchorRef;
-      requireParticipant(document, 'c24c6de2-36a0-59cd-9dc1-a4871d5c3eec').contextRef =
-        'f1ce3090-1166-55d6-ab37-36bcecda11bd';
-      document.relationships = document.relationships.filter(
-        ({ sourceRef, targetRef }) =>
-          sourceRef !== proposal.id || targetRef !== '95232770-9aee-515f-aaef-2b64df229d8a',
-      );
+  it.each([
+    'eb9e26ab-ae49-573c-881a-61725c6e7b07',
+    'c24c6de2-36a0-59cd-9dc1-a4871d5c3eec',
+  ])('accepts a standalone Proposal anchored to %s', (anchorRef) => {
+    const document = baseDocument();
+    const proposal = requireEvidence(
+      document,
+      'd1a05da0-3a76-5036-bd46-4532ecee98e7',
+    );
+    proposal.anchorRef = anchorRef;
+    requireParticipant(
+      document,
+      'c24c6de2-36a0-59cd-9dc1-a4871d5c3eec',
+    ).contextRef = 'f1ce3090-1166-55d6-ab37-36bcecda11bd';
+    document.relationships = document.relationships.filter(
+      ({ sourceRef, targetRef }) =>
+        sourceRef !== proposal.id ||
+        targetRef !== '95232770-9aee-515f-aaef-2b64df229d8a',
+    );
 
-      expect(validate(document).issues).toEqual([]);
-      expect(validateJson(proposal)).toBe(true);
-    },
-  );
+    expect(validate(document).issues).toEqual([]);
+    expect(validateJson(proposal)).toBe(true);
+  });
 
   it('reports the conflict on both the Proposal anchor and its RFP reference', () => {
     const document = baseDocument();
-    const proposal = requireEvidence(document, 'd1a05da0-3a76-5036-bd46-4532ecee98e7');
+    const proposal = requireEvidence(
+      document,
+      'd1a05da0-3a76-5036-bd46-4532ecee98e7',
+    );
     proposal.anchorRef = 'eb9e26ab-ae49-573c-881a-61725c6e7b07';
 
     const { issues } = expectIssue(
@@ -256,7 +317,8 @@ describe('attribute checks', () => {
   ] as const)('rejects a request attribute with %j (%s)', (fields, code) => {
     const document = baseDocument();
     Object.assign(
-      requireEvidence(document, '05d382d1-d743-5da3-8985-3f8277790a2c').attributes![0],
+      requireEvidence(document, '05d382d1-d743-5da3-8985-3f8277790a2c')
+        .attributes![0],
       fields,
     );
     expectIssue(document, code);
@@ -264,7 +326,10 @@ describe('attribute checks', () => {
 
   it('rejects duplicate attribute names', () => {
     const document = baseDocument();
-    const request = requireEvidence(document, '05d382d1-d743-5da3-8985-3f8277790a2c');
+    const request = requireEvidence(
+      document,
+      '05d382d1-d743-5da3-8985-3f8277790a2c',
+    );
 
     request.attributes!.push(structuredClone(request.attributes![0]!));
 
@@ -273,7 +338,10 @@ describe('attribute checks', () => {
 
   it('accepts a confirmation before its timestamp has been identified', () => {
     const document = baseDocument();
-    const confirmation = requireEvidence(document, '3625d3a3-dedc-5dee-86b0-05af5d63dac2');
+    const confirmation = requireEvidence(
+      document,
+      '3625d3a3-dedc-5dee-86b0-05af5d63dac2',
+    );
 
     confirmation.attributes = confirmation.attributes?.filter(
       (attribute) => attribute.name !== 'confirmed_at',
@@ -353,7 +421,10 @@ describe('context roots', () => {
   it.each([
     [
       'b42f9151-623d-5450-b4a0-8d9713d923bf',
-      ['25cc1ca8-aa76-5b05-9b4f-cc85b10747f4', '5f4b9e51-5c38-5657-ac39-e7af452ad0e4'],
+      [
+        '25cc1ca8-aa76-5b05-9b4f-cc85b10747f4',
+        '5f4b9e51-5c38-5657-ac39-e7af452ad0e4',
+      ],
       'entity.contextRoots.contractCount',
     ],
     [
@@ -363,7 +434,10 @@ describe('context roots', () => {
     ],
     [
       'f1ce3090-1166-55d6-ab37-36bcecda11bd',
-      ['eb9e26ab-ae49-573c-881a-61725c6e7b07', '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634'],
+      [
+        'eb9e26ab-ae49-573c-881a-61725c6e7b07',
+        '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634',
+      ],
       'entity.contextRoots.foreign',
     ],
   ] as const)('validates roots of %s', (id, roots, code) => {
@@ -408,16 +482,19 @@ describe('context kinds', () => {
   });
 
   const validateJson = publishedSchema('entity');
-  it.each(['parent', 'child'])('rejects a %s context reference in both schemas', (direction) => {
-    const document = baseDocument();
-    const channel = requireContext(
-      document,
-      '35c9520e-e827-5d80-9f42-d2a4e1ad217f',
-    );
-    Object.assign(channel, {
-      [`${direction}ContextRef`]: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
-    });
-    expect(validateJson(channel)).toBe(false);
-    expectIssue(document, 'entity.unknownField');
-  });
+  it.each(['parent', 'child'])(
+    'rejects a %s context reference in both schemas',
+    (direction) => {
+      const document = baseDocument();
+      const channel = requireContext(
+        document,
+        '35c9520e-e827-5d80-9f42-d2a4e1ad217f',
+      );
+      Object.assign(channel, {
+        [`${direction}ContextRef`]: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
+      });
+      expect(validateJson(channel)).toBe(false);
+      expectIssue(document, 'entity.unknownField');
+    },
+  );
 });

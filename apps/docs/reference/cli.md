@@ -67,16 +67,16 @@ pnpm evidence export --workspace examples/commodity-rfp
 pnpm evidence export --workspace examples/commodity-rfp --verify
 ```
 
-| 参数                            | 作用                                                                                                   |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `--verify`                      | 只读校验模式：在内存中重新投影并与已提交交付物逐字节比对，有缺失、差异或工作流过期时退出码为 `1`。     |
-| `--openapi` / `--tests`         | 仅导出 OpenAPI 契约，或仅导出 HTTP 验收套件（默认同时导出）。                                          |
-| `--deployment-overlay <path>`   | 从 JSON 覆盖文件加载部署单元划分，为已发布操作生成分服务 OpenAPI（须包含 OpenAPI 输出）。              |
-| `--hypermedia <format>`         | 指定 `hal` 或 `hal-forms`，覆盖共享配置。                        |
-| `--bruno` / `--no-bruno`        | 启用或跳过 Bruno 的生成与校验。跳过时保留现有调试集合。                                     |
-| `--github` / `--no-github` / `--github-only` | 启用或跳过受管工作流。`--github-only` 仅生成或校验工作流。 |
-| `--only-unblocked`              | 仅同步可交付上下文的 OpenAPI 草稿及对应发布契约（可与 `--verify` 配合）。                              |
-| `--watch`                       | 监听模型保存事件持续刷新上下文草稿（不可与 `--verify` 或 `--tests` 组合）。                            |
+| 参数                                         | 作用                                                                                               |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `--verify`                                   | 只读校验模式：在内存中重新投影并与已提交交付物逐字节比对，有缺失、差异或工作流过期时退出码为 `1`。 |
+| `--openapi` / `--tests`                      | 仅导出 OpenAPI 契约，或仅导出 HTTP 验收套件（默认同时导出）。                                      |
+| `--deployment-overlay <path>`                | 从 JSON 覆盖文件加载部署单元划分，为已发布操作生成分服务 OpenAPI（须包含 OpenAPI 输出）。          |
+| `--hypermedia <format>`                      | 指定 `hal` 或 `hal-forms`，覆盖共享配置。                                                          |
+| `--bruno` / `--no-bruno`                     | 启用或跳过 Bruno 的生成与校验。跳过时保留现有调试集合。                                            |
+| `--github` / `--no-github` / `--github-only` | 启用或跳过受管工作流。`--github-only` 仅生成或校验工作流。                                         |
+| `--only-unblocked`                           | 仅同步可交付上下文的 OpenAPI 草稿及对应发布契约（可与 `--verify` 配合）。                          |
+| `--watch`                                    | 监听模型保存事件持续刷新上下文草稿（不可与 `--verify` 或 `--tests` 组合）。                        |
 
 ---
 
@@ -87,23 +87,23 @@ TEST_URL=http://127.0.0.1:8080
 pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --verbose
 ```
 
-| 参数                         | 作用                                                                                                        |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `--target <url>`             | **必填**，待验收的后端服务基址。                                                                            |
-| `--as-of <utc>`              | 覆盖发送请求时附带的业务时钟头（`x-evidence-asof`），已编译断言仍取自故事；仅受信任测试服务应消费该请求头。 |
-| `--timeout <ms>`             | 单次 HTTP 请求超时毫秒数，由 `acceptance.timeoutMs` 提供默认值（内置 `5000`）。                                                                     |
-| `--concurrency <n>`          | 并发执行的故事流数量，由 `acceptance.concurrency` 提供默认值（内置 `4`）。每条流内的步骤按顺序执行。                                            |
-| `--filter <pattern>`         | 按流程名子串或 glob 筛选整条故事（会包含分支前的所有前置步骤）。                                            |
-| `--tag <label>`              | 可重复传入多个标签过滤，要求故事同时匹配全部标签。                                                          |
-| `--gate <gate>`              | 指定 `regression` 或 `dod` 门禁。                                                                           |
-| `--baseline-workspace <dir>` | 指定基线工作区供 `regression` / `dod` 对比流程指纹；未传基线时按同名标签筛选。                              |
-| `--scope <id>`               | 仅对单个 Context UUID 或已发布部署单元 ID 运行验收。                                                        |
-| `--stub-map <json-or-file>`  | 将依赖 Context 或部署单元 ID 映射到 HTTP stub URL（可传 JSON 字符串或文件路径）。                           |
-| `--allow-drift` / `--no-allow-drift` | 报告响应体 Schema 漂移但不使门禁失败。                                                                      |
+| 参数                                     | 作用                                                                                                        |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `--target <url>`                         | **必填**，待验收的后端服务基址。                                                                            |
+| `--as-of <utc>`                          | 覆盖发送请求时附带的业务时钟头（`x-evidence-asof`），已编译断言仍取自故事；仅受信任测试服务应消费该请求头。 |
+| `--timeout <ms>`                         | 单次 HTTP 请求超时毫秒数，由 `acceptance.timeoutMs` 提供默认值（内置 `5000`）。                             |
+| `--concurrency <n>`                      | 并发执行的故事流数量，由 `acceptance.concurrency` 提供默认值（内置 `4`）。每条流内的步骤按顺序执行。        |
+| `--filter <pattern>`                     | 按流程名子串或 glob 筛选整条故事（会包含分支前的所有前置步骤）。                                            |
+| `--tag <label>`                          | 可重复传入多个标签过滤，要求故事同时匹配全部标签。                                                          |
+| `--gate <gate>`                          | 指定 `regression` 或 `dod` 门禁。                                                                           |
+| `--baseline-workspace <dir>`             | 指定基线工作区供 `regression` / `dod` 对比流程指纹；未传基线时按同名标签筛选。                              |
+| `--scope <id>`                           | 仅对单个 Context UUID 或已发布部署单元 ID 运行验收。                                                        |
+| `--stub-map <json-or-file>`              | 将依赖 Context 或部署单元 ID 映射到 HTTP stub URL（可传 JSON 字符串或文件路径）。                           |
+| `--allow-drift` / `--no-allow-drift`     | 报告响应体 Schema 漂移但不使门禁失败。                                                                      |
 | `--allow-pending` / `--no-allow-pending` | 仅限 `dod` 门禁：容许未完成的符合条件断言保留 `pending` 状态，但执行报错或严格漂移仍会失败。                |
-| `--verbose` / `--json`       | 输出每步请求/断言失败明细，或输出结构化 JSON 报告。                                                         |
-| `--report <format>`          | 标准输出报告格式：`markdown` 或 `junit`（与 `--json` 互斥）。                                               |
-| `--write-reports`            | 同时将 JSON、Markdown 与 JUnit XML 写入 `.evidence/reports/`。                                              |
+| `--verbose` / `--json`                   | 输出每步请求/断言失败明细，或输出结构化 JSON 报告。                                                         |
+| `--report <format>`                      | 标准输出报告格式：`markdown` 或 `junit`（与 `--json` 互斥）。                                               |
+| `--write-reports`                        | 同时将 JSON、Markdown 与 JUnit XML 写入 `.evidence/reports/`。                                              |
 
 ---
 

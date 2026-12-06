@@ -9,7 +9,10 @@ import {
   NamedEntitySchema,
   type TimeRole,
 } from '../model/entity.js';
-import { AttributeNameSchema, DomainIdSchema } from '../primitives/identifiers.js';
+import {
+  AttributeNameSchema,
+  DomainIdSchema,
+} from '../primitives/identifiers.js';
 import { JsonObjectSchema } from '../primitives/json.js';
 import { TerminalRemedyKindSchema } from '../model/relationship.js';
 import {

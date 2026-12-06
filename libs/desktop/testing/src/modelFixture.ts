@@ -171,7 +171,11 @@ export const createDesktopFixture = (): DomainModelDocument => ({
       type: 'rule',
       id: 'rule.delivery-completion',
       kind: 'completion',
-      trigger: { event: 'on_emit', subjectRef: '6f95bdde-3c9e-530c-a110-0eb3b699638a', requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd' },
+      trigger: {
+        event: 'on_emit',
+        subjectRef: '6f95bdde-3c9e-530c-a110-0eb3b699638a',
+        requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+      },
       label: '交付完成（Delivery Completion）',
       description: '交付确认到达即视为交付请求完成。',
       contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',

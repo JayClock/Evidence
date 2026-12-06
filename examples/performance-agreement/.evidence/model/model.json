@@ -6,7 +6,5 @@
   "description": "季度和年度指标分别签认，同一成果按两份确认归集，季度凭独立复核回执锁账。",
   "version": "1.0.0",
   "ruleLanguage": "CEL",
-  "entryContextRefs": [
-    "74f8c0ab-3650-5e30-9442-246de9b6f9d3"
-  ]
+  "entryContextRefs": ["74f8c0ab-3650-5e30-9442-246de9b6f9d3"]
 }

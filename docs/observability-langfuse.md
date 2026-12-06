@@ -27,12 +27,12 @@ pnpm desktop
 
 桌面主进程按编辑器保存最近 100 个已采集轮次的 W3C trace context。操作完成后，`evidence.feedback` 以事件型子 span 写入原轮次，带 `evidence.feedback.score=0`、`evidence.feedback.kind` 和 Langfuse 标签 `eval-candidate`。在瀑布图中可直接查看已经结束的轮次与后续反馈的关系。
 
-| 操作 | 信号 | 触发时机 |
-| --- | --- | --- |
-| 撤销 AI 修改 | `undo_ai_write` | 从该轮最后一次实际写入起 60 秒内，撤销了该轮已保留的事务 |
-| 审阅中撤回 | `reject_patch` | 成功撤回该轮待复核的补丁 |
-| 手动覆盖 | `overwrite_ai_write` | 60 秒内，紧随保留之后的手动编辑重新替换了同一个字段 |
-| 重新生成 | `retry_turn` | 用户实际重新提交某条历史消息，反馈指向被重试的原轮次 |
+| 操作         | 信号                 | 触发时机                                                 |
+| ------------ | -------------------- | -------------------------------------------------------- |
+| 撤销 AI 修改 | `undo_ai_write`      | 从该轮最后一次实际写入起 60 秒内，撤销了该轮已保留的事务 |
+| 审阅中撤回   | `reject_patch`       | 成功撤回该轮待复核的补丁                                 |
+| 手动覆盖     | `overwrite_ai_write` | 60 秒内，紧随保留之后的手动编辑重新替换了同一个字段      |
+| 重新生成     | `retry_turn`         | 用户实际重新提交某条历史消息，反馈指向被重试的原轮次     |
 
 同一轮每种信号只记一次。可用本地 collector 验证：在桌面请求一次明确写入，点击「保留修改」，在画布按 Cmd+Z（Windows/Linux 为 Ctrl+Z）。工具和 `undo_ai_write` 应与原轮具有相同的 trace ID 和父 span ID。
 

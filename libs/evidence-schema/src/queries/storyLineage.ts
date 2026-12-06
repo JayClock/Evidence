@@ -1,4 +1,8 @@
-import type { DomainStoryAST, StoryFixtureAST, StoryStepAST } from '../model/story.js';
+import type {
+  DomainStoryAST,
+  StoryFixtureAST,
+  StoryStepAST,
+} from '../model/story.js';
 
 export interface OwnedStoryStep {
   storyId: string;

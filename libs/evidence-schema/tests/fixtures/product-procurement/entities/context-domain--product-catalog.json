@@ -5,8 +5,6 @@
   "kind": "domain",
   "name": "Product Catalog",
   "label": "商品目录上下文",
-  "rootRefs": [
-    "eb9e26ab-ae49-573c-881a-61725c6e7b07"
-  ],
+  "rootRefs": ["eb9e26ab-ae49-573c-881a-61725c6e7b07"],
   "key": "context.product-catalog"
 }

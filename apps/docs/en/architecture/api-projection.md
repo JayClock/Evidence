@@ -11,8 +11,8 @@ This module occupies `layer:projection` (`scope:api`), deterministically project
 
 | Boundary       | Details                                                                                                                                                                                           |
 | :------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Inputs**     | Loaded `ModelIndex` (`loadModel` / `loadModelFromDocument`), optional `ApiSelectionDocument`, optional hypermedia format, and optional `DeploymentOverlay`.                                        |
-| **Outputs**    | `EvidenceApiSnapshot` (`routes`, `topology`, `hypermedia`, `openapi`, `limitations`, sorted `diagnostics`) and publishable files via `releaseFilesOf`.                                |
+| **Inputs**     | Loaded `ModelIndex` (`loadModel` / `loadModelFromDocument`), optional `ApiSelectionDocument`, optional hypermedia format, and optional `DeploymentOverlay`.                                       |
+| **Outputs**    | `EvidenceApiSnapshot` (`routes`, `topology`, `hypermedia`, `openapi`, `limitations`, sorted `diagnostics`) and publishable files via `releaseFilesOf`.                                            |
 | **Invariants** | Draft projections still surface diagnostics when issues exist, while `renderDeliverables` blocks formal release output on errors; `POST` schemas exclude all `derived` and `service-time` fields. |
 
 ---

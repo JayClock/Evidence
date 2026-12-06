@@ -1,12 +1,12 @@
 // Upstream registry source: https://r.assistant-ui.com/reasoning.json
-"use client";
+'use client';
 
-import { forwardRef, memo, useCallback, useRef } from "react";
+import { forwardRef, memo, useCallback, useRef } from 'react';
 import {
   useScrollLock,
   type ReasoningMessagePartComponent,
-} from "@assistant-ui/react";
-import { MarkdownText } from "./markdown-text";
+} from '@assistant-ui/react';
+import { MarkdownText } from './markdown-text';
 import {
   ANIMATION_DURATION,
   ReasoningRoot as ReasoningRootBase,
@@ -15,12 +15,12 @@ import {
   ReasoningText,
   ReasoningFade,
   type ReasoningRootProps,
-} from "./reasoning";
+} from './reasoning';
 
 /** `ReasoningRoot` with the thread viewport scroll locked during disclosure animations. */
 const ReasoningRoot = forwardRef<
   HTMLDivElement,
-  Omit<ReasoningRootProps, "ref">
+  Omit<ReasoningRootProps, 'ref'>
 >(function ReasoningRoot({ onAnimationStart, ...props }, ref) {
   const collapsibleRef = useRef<HTMLDivElement | null>(null);
   const lockScroll = useScrollLock(collapsibleRef, ANIMATION_DURATION);
@@ -33,9 +33,9 @@ const ReasoningRoot = forwardRef<
   const composedRef = useCallback(
     (node: HTMLDivElement | null) => {
       collapsibleRef.current = node;
-      if (typeof ref === "function") {
+      if (typeof ref === 'function') {
         const cleanup: unknown = ref(node);
-        if (typeof cleanup === "function") {
+        if (typeof cleanup === 'function') {
           return () => {
             collapsibleRef.current = null;
             (cleanup as () => void)();
@@ -70,7 +70,7 @@ const Reasoning = memo(
   Fade: typeof ReasoningFade;
 };
 
-Reasoning.displayName = "Reasoning";
+Reasoning.displayName = 'Reasoning';
 Reasoning.Root = ReasoningRoot;
 Reasoning.Trigger = ReasoningTrigger;
 Reasoning.Content = ReasoningContent;

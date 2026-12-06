@@ -5,11 +5,11 @@ import {
   CelVariableNameSchema,
   DomainIdSchema,
 } from '../primitives/identifiers.js';
-import { BindingCardinalitySchema, ValueTypeSchema } from '../primitives/valueTypes.js';
 import {
-  isVocabularyId,
-  vocabularyIds,
-} from '../primitives/vocabulary.js';
+  BindingCardinalitySchema,
+  ValueTypeSchema,
+} from '../primitives/valueTypes.js';
+import { isVocabularyId, vocabularyIds } from '../primitives/vocabulary.js';
 
 export const RULE_TRIGGER_EVENT_DEFINITIONS = {
   before_emit: { label: '凭证发出前（Before Emit）' },

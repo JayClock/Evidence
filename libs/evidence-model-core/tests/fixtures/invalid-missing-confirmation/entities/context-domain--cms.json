@@ -5,8 +5,6 @@
   "kind": "domain",
   "name": "Content Management",
   "label": "内容管理领域上下文",
-  "rootRefs": [
-    "653d9b5b-f4b3-573b-9667-e945bf04e2b4"
-  ],
+  "rootRefs": ["653d9b5b-f4b3-573b-9667-e945bf04e2b4"],
   "key": "context.cms"
 }

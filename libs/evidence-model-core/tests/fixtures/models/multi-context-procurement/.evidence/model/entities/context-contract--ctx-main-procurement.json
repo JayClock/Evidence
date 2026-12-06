@@ -5,8 +5,6 @@
   "kind": "contract",
   "name": "Equipment Procurement",
   "label": "智能装备采购",
-  "rootRefs": [
-    "c3745721-6290-50f0-9f79-e429d096c364"
-  ],
+  "rootRefs": ["c3745721-6290-50f0-9f79-e429d096c364"],
   "key": "ctx-main-procurement"
 }

@@ -1,5 +1,8 @@
 import { z } from 'zod';
-import { DomainIdSchema, ModelVersionSchema } from '../primitives/identifiers.js';
+import {
+  DomainIdSchema,
+  ModelVersionSchema,
+} from '../primitives/identifiers.js';
 import { EntityIdSchema, EntityASTSchema } from './entity.js';
 import { RelationshipASTSchema } from './relationship.js';
 import { DomainStoryASTSchema } from './story.js';

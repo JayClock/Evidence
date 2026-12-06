@@ -136,7 +136,9 @@ describe('analyzeRule', () => {
         ...baseRule,
         bindings: { missing: { ref: '00000000-0000-5000-8000-000000000000' } },
       }),
-    ).toBe("Unknown entity '00000000-0000-5000-8000-000000000000' for 'missing'.");
+    ).toBe(
+      "Unknown entity '00000000-0000-5000-8000-000000000000' for 'missing'.",
+    );
 
     expect(
       analyzeRule(model, {

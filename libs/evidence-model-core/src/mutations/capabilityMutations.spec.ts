@@ -41,7 +41,11 @@ it('protects operation contracts against nested patches and enclosing replacemen
     {
       op: 'replace',
       path: `/entities/${i}`,
-      value: Object.fromEntries(Object.entries(model.entities[i]!).filter(([key]) => key !== 'capabilities')),
+      value: Object.fromEntries(
+        Object.entries(model.entities[i]!).filter(
+          ([key]) => key !== 'capabilities',
+        ),
+      ),
     },
   ] as const)
     expect(() =>

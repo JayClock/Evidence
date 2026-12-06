@@ -26,10 +26,7 @@ async function planSelectedContexts(
     selectAllRoutes((await fullLifecycleIndex()).document),
   );
 }
-import {
-  verifyContextDelivery,
-  writeContextDelivery,
-} from './contextSync.js';
+import { verifyContextDelivery, writeContextDelivery } from './contextSync.js';
 
 let root: string;
 let out: string;

@@ -27,9 +27,7 @@
       "workObjectRef": "843d459b-881c-55cf-9078-a96c455a4ffd",
       "targetActorRef": "011c6514-c386-545b-bf86-2bbbf3b37d39",
       "asOf": "2026-01-02T09:00:00Z",
-      "basedOn": [
-        "step-1"
-      ],
+      "basedOn": ["step-1"],
       "values": {
         "id": "target-2026",
         "target_amount_minor": 50000000,
@@ -45,9 +43,7 @@
       "workObjectRef": "61a1c6fc-7e39-5636-89ad-68214fcb79ab",
       "targetActorRef": "011c6514-c386-545b-bf86-2bbbf3b37d39",
       "asOf": "2026-01-02T10:00:00Z",
-      "basedOn": [
-        "step-1"
-      ],
+      "basedOn": ["step-1"],
       "values": {
         "id": "target-2026-q1",
         "quarter": "2026-Q1",
@@ -64,18 +60,12 @@
       "workObjectRef": "7436c7f9-10ab-550b-b95b-9d97717ab8bd",
       "targetActorRef": "dd411835-025c-5cd6-9827-0b350e34b9a8",
       "asOf": "2026-03-27T15:00:00Z",
-      "basedOn": [
-        "step-3",
-        "step-2"
-      ],
+      "basedOn": ["step-3", "step-2"],
       "values": {
         "id": "revenue-001",
         "booking_ref": "booking-928",
         "amount_minor": 52000000,
-        "request_ids": [
-          "target-2026-q1",
-          "target-2026"
-        ],
+        "request_ids": ["target-2026-q1", "target-2026"],
         "confirmed_at": "2026-03-27T15:00:00Z"
       }
     }

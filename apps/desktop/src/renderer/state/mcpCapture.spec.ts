@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  insetRect,
-  intersectRects,
-  resolveCaptureRect,
-} from './mcpCapture';
+import { insetRect, intersectRects, resolveCaptureRect } from './mcpCapture';
 
 describe('intersectRects', () => {
   it('returns the overlap of two rectangles', () => {
@@ -72,7 +68,12 @@ describe('resolveCaptureRect', () => {
 
   it('returns null without a stage', () => {
     expect(
-      resolveCaptureRect({ target: null, stage: null, viewport, viewportInset: 24 }),
+      resolveCaptureRect({
+        target: null,
+        stage: null,
+        viewport,
+        viewportInset: 24,
+      }),
     ).toBeNull();
   });
 });

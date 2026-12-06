@@ -233,7 +233,9 @@ describe('What-If capability', () => {
         { category: 'late_confirmation' },
       ],
     });
-    expect(evaluateWhatIfCapability(graph, baseFlow, request!).status).toBe('eligible');
+    expect(evaluateWhatIfCapability(graph, baseFlow, request!).status).toBe(
+      'eligible',
+    );
   });
 
   it('reads the local completion gap to decide whether to block', () => {
@@ -259,8 +261,10 @@ describe('What-If capability', () => {
 
   it('does not count rules on the contract or offer a dead jump without another step', () => {
     const model = createDesktopFixture();
-    const request=model.entities.find(isFulfillmentRequest)!;
-    request.attributes=request.attributes?.filter(a=>a.timeRole!=='deadline');
+    const request = model.entities.find(isFulfillmentRequest)!;
+    request.attributes = request.attributes?.filter(
+      (a) => a.timeRole !== 'deadline',
+    );
     model.rules[0]!.kind = 'invariant';
     model.rules[0]!.expression = 'has(contract.signed_at)';
     model.rules[0]!.trigger = {

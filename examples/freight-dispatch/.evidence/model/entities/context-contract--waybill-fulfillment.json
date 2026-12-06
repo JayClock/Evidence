@@ -5,8 +5,6 @@
   "kind": "contract",
   "name": "Waybill Fulfillment",
   "label": "货物托运合同",
-  "rootRefs": [
-    "7d907933-1d49-5cf9-938b-3e695b1a4e7b"
-  ],
+  "rootRefs": ["7d907933-1d49-5cf9-938b-3e695b1a4e7b"],
   "key": "context.waybill-fulfillment"
 }

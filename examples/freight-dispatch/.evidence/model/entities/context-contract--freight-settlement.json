@@ -5,8 +5,6 @@
   "kind": "contract",
   "name": "Freight Settlement",
   "label": "运费结算与开票",
-  "rootRefs": [
-    "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
-  ],
+  "rootRefs": ["ea172db3-7015-55ca-b76d-eddaadc8c3f8"],
   "key": "context.freight-settlement"
 }

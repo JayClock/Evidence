@@ -1,5 +1,8 @@
 import type { DomainModelDocument } from '../model/document.js';
-import type { ContextEntityAST, ParticipantEntityAST } from '../model/entity.js';
+import type {
+  ContextEntityAST,
+  ParticipantEntityAST,
+} from '../model/entity.js';
 
 /** A reference out of a root never changes its URI. Other same-domain references point to parents. */
 export function domainHierarchy(

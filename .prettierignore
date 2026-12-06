@@ -4,10 +4,23 @@
 /.nx/cache
 /.nx/workspace-data
 package-lock.json
-# 派生交付按权威字节核对 manifest 摘要；regenerate, never format.
-/.evidence/api/generated/
-/.evidence/fm/generated/
-# 测试案例 OpenAPI 与渲染器逐字节比对；regenerate, never format.
+pnpm-lock.yaml
+
+# Maintained by their generators/installers, not by Prettier.
+/.agents/skills/
+/openwiki/
+/libs/evidence-api/schemas/
+/libs/evidence-schema/schemas/
+
+# Evidence exports are verified against their renderers (including byte digests).
+**/.evidence/api/generated/
+**/.evidence/fm/generated/
+**/.evidence/delivery/
+**/.evidence/acceptance/30-derived-l2/
+**/.evidence/acceptance/evidence-acceptance.json
+**/.evidence/stories/story.md
+**/.evidence/cache/
+**/.github/workflows/evidence-contract-gate.yml
 /libs/evidence-api/tests/fixtures/full-lifecycle/openapi.json
 
 # Nx scratch state

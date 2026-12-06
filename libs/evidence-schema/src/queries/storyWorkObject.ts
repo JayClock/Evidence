@@ -1,4 +1,8 @@
-import type { EntityAST, EvidenceEntityAST, EvidenceKind } from '../model/entity.js';
+import type {
+  EntityAST,
+  EvidenceEntityAST,
+  EvidenceKind,
+} from '../model/entity.js';
 
 export type StoryWorkObjectEntity = EvidenceEntityAST;
 

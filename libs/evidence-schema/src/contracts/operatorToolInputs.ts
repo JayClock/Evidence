@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { EntityIdSchema, FulfillmentActionSchema, NamedEntitySchema } from '../model/entity.js';
+import {
+  EntityIdSchema,
+  FulfillmentActionSchema,
+  NamedEntitySchema,
+} from '../model/entity.js';
 
 /** Operator intentions omit generated times/rules; both agent transports use these. */
 const moment = NamedEntitySchema.extend({

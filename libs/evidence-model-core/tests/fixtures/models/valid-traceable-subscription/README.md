@@ -6,15 +6,15 @@
 
 样例约定：订阅合同提供价格与币种，付款请求引用合同；请求开始后 30 分钟截止，确认金额和币种须匹配请求，合格结果须在请求时段内形成。反方向的访问请求由订阅者发起，平台方以访问确认记录结果。具体支付回执为确认提供补充证据。30 分钟及全部实例值都是合成条件，不是生产默认规则。
 
-| 依据或判断       | 正式位置                                                                                                                                            | 为什么这样表达                                  |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| 同一订阅责任边界 | [合同 Context](entities/context-contract--content-subscription.json)                                                                                | 付款属于合同内履约，不另建责任边界              |
-| 签约参数与双方   | [合同](entities/evidence-contract--content-subscription.json)                                                                                       | 约定价格不是后续实付金额                        |
-| 要求及截止       | [付款请求](entities/evidence-fulfillment-request--content-payment.json)                                                                             | 请求本身是时段凭证，关键属性显式定义            |
-| 截止计算         | [期限规则](rules/rule--payment-deadline.json)                                                                                                       | 在独立 CEL Rule 中派生，属性引用唯一规则        |
-| 付款结果         | [付款确认](entities/evidence-fulfillment-confirmation--content-payment.json)                                                                        | 完成证据与请求要求分开，业务时刻不是回调时刻    |
-| 合格完成         | [完成规则](rules/rule--content-payment-completed.json)                                                                                              | 结合匹配与时间判断，纯图直连请求与确认          |
-| 访问要求与结果   | [访问请求](entities/evidence-fulfillment-request--content-access.json)、[访问确认](entities/evidence-fulfillment-confirmation--content-access.json) | 订阅者主张，平台方记录结果                      |
+| 依据或判断       | 正式位置                                                                                                                                            | 为什么这样表达                               |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| 同一订阅责任边界 | [合同 Context](entities/context-contract--content-subscription.json)                                                                                | 付款属于合同内履约，不另建责任边界           |
+| 签约参数与双方   | [合同](entities/evidence-contract--content-subscription.json)                                                                                       | 约定价格不是后续实付金额                     |
+| 要求及截止       | [付款请求](entities/evidence-fulfillment-request--content-payment.json)                                                                             | 请求本身是时段凭证，关键属性显式定义         |
+| 截止计算         | [期限规则](rules/rule--payment-deadline.json)                                                                                                       | 在独立 CEL Rule 中派生，属性引用唯一规则     |
+| 付款结果         | [付款确认](entities/evidence-fulfillment-confirmation--content-payment.json)                                                                        | 完成证据与请求要求分开，业务时刻不是回调时刻 |
+| 合格完成         | [完成规则](rules/rule--content-payment-completed.json)                                                                                              | 结合匹配与时间判断，纯图直连请求与确认       |
+| 访问要求与结果   | [访问请求](entities/evidence-fulfillment-request--content-access.json)、[访问确认](entities/evidence-fulfillment-confirmation--content-access.json) | 订阅者主张，平台方记录结果                   |
 
 引用按消费凭证指向依据：付款请求 → 合同，付款确认 → 请求和补充回执。类型引用不是运行时凭证已形成的证明。此夹具用于静态模型校验。含支付回执的完整订阅故事见[内容专栏订阅与第三方代付](../../../../../../examples/column-subscription/README.md)。
 

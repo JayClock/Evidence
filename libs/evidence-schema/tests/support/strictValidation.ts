@@ -22,7 +22,10 @@ export const expectIssue = (document: unknown, code: ValidationCode) => {
 
 export const withDerivation = (): DomainModelDocument => {
   const document = baseDocument();
-  const request = requireEvidence(document, '05d382d1-d743-5da3-8985-3f8277790a2c');
+  const request = requireEvidence(
+    document,
+    '05d382d1-d743-5da3-8985-3f8277790a2c',
+  );
 
   request.attributes?.push({
     name: 'derived_total',
@@ -46,7 +49,10 @@ export const withDerivation = (): DomainModelDocument => {
     },
     expression: 'contract.quantity * 100',
     resultType: 'money',
-    target: { entityRef: '05d382d1-d743-5da3-8985-3f8277790a2c', attribute: 'derived_total' },
+    target: {
+      entityRef: '05d382d1-d743-5da3-8985-3f8277790a2c',
+      attribute: 'derived_total',
+    },
   });
 
   return document;

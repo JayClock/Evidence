@@ -133,8 +133,12 @@ export default [
               // Node-side desktop services implement contracts and compose the engines.
               sourceTag: 'layer:service',
               onlyDependOnLibsWithTags: [
-                'layer:contract', 'layer:orchestration', 'layer:projection',
-                'layer:io', 'layer:domain', 'layer:schema',
+                'layer:contract',
+                'layer:orchestration',
+                'layer:projection',
+                'layer:io',
+                'layer:domain',
+                'layer:schema',
               ],
             },
             {
@@ -216,13 +220,28 @@ export default [
             // acceptance composes the API contract, never the other way around,
             // and a desktop-only fixture library is not
             // something a model package may reach for.
-            ...['shared', 'model', 'api', 'acceptance', 'agent', 'mcp', 'desktop', 'cli'].map((scope) => ({
+            ...[
+              'shared',
+              'model',
+              'api',
+              'acceptance',
+              'agent',
+              'mcp',
+              'desktop',
+              'cli',
+            ].map((scope) => ({
               sourceTag: 'scope:' + scope,
               notDependOnLibsWithTags: ['scope:evals'],
             })),
             {
               sourceTag: 'scope:evals',
-              onlyDependOnLibsWithTags: ['scope:shared', 'scope:model', 'scope:api', 'scope:agent', 'scope:mcp'],
+              onlyDependOnLibsWithTags: [
+                'scope:shared',
+                'scope:model',
+                'scope:api',
+                'scope:agent',
+                'scope:mcp',
+              ],
             },
             {
               sourceTag: 'scope:shared',
@@ -308,7 +327,8 @@ export default [
         {
           selector:
             'CallExpression[callee.type="MemberExpression"]:matches([callee.property.name=/^(applyCommittedTransaction|reloadDocument)$/], [callee.property.value=/^(applyCommittedTransaction|reloadDocument)$/])',
-          message: 'The editor session and live model bridge adopt external documents and replay committed transactions.',
+          message:
+            'The editor session and live model bridge adopt external documents and replay committed transactions.',
         },
       ],
     },

@@ -18,9 +18,7 @@
       "workObjectRef": "3197146f-effb-5209-9879-6e8e738f3236",
       "targetActorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
       "asOf": "2026-08-04T11:00:00Z",
-      "basedOn": [
-        "on-time-settlement#unload"
-      ],
+      "basedOn": ["on-time-settlement#unload"],
       "values": {
         "id": "late-settlement-arrived",
         "seal_id": "seal-381",
@@ -37,9 +35,7 @@
       "workObjectRef": "f312814a-0c0f-5f33-ba5c-c46243a90158",
       "targetActorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
       "asOf": "2026-08-04T11:00:00Z",
-      "basedOn": [
-        "arrived"
-      ],
+      "basedOn": ["arrived"],
       "values": {
         "id": "late-settlement-ask-signoff",
         "started_at": "2026-08-04T11:00:00Z",
@@ -55,9 +51,7 @@
       "workObjectRef": "9e93b844-2d83-5013-92ab-08d5b1963d1b",
       "targetActorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
       "asOf": "2026-08-04T12:00:00Z",
-      "basedOn": [
-        "ask-signoff"
-      ],
+      "basedOn": ["ask-signoff"],
       "values": {
         "id": "late-settlement-signed",
         "seal_id": "seal-381",
@@ -73,10 +67,7 @@
       "workObjectRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
       "targetActorRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
       "asOf": "2026-08-04T13:00:00Z",
-      "basedOn": [
-        "signed",
-        "arrived"
-      ],
+      "basedOn": ["signed", "arrived"],
       "values": {
         "id": "late-settlement-settle",
         "signoff_id": "late-settlement-signed",
@@ -94,9 +85,7 @@
       "workObjectRef": "107e3743-f9cc-5238-808b-121c32be78f7",
       "targetActorRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
       "asOf": "2026-08-04T13:00:00Z",
-      "basedOn": [
-        "settle"
-      ],
+      "basedOn": ["settle"],
       "values": {
         "id": "late-settlement-bill",
         "started_at": "2026-08-04T13:00:00Z",
@@ -112,9 +101,7 @@
       "workObjectRef": "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
       "targetActorRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
       "asOf": "2026-08-04T14:00:00Z",
-      "basedOn": [
-        "bill"
-      ],
+      "basedOn": ["bill"],
       "values": {
         "id": "late-settlement-forged-payment",
         "confirmed_at": "2026-08-04T14:00:00Z"
@@ -137,9 +124,7 @@
       "workObjectRef": "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
       "targetActorRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
       "asOf": "2026-08-04T14:00:00Z",
-      "basedOn": [
-        "bill"
-      ],
+      "basedOn": ["bill"],
       "values": {
         "id": "late-settlement-paid",
         "paid_minor": 80000,
@@ -155,9 +140,7 @@
       "workObjectRef": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
       "targetActorRef": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
       "asOf": "2026-08-04T15:00:00Z",
-      "basedOn": [
-        "paid"
-      ],
+      "basedOn": ["paid"],
       "values": {
         "id": "late-settlement-invoice",
         "started_at": "2026-08-04T15:00:00Z",
@@ -173,9 +156,7 @@
       "workObjectRef": "a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
       "targetActorRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
       "asOf": "2026-08-04T16:00:00Z",
-      "basedOn": [
-        "invoice"
-      ],
+      "basedOn": ["invoice"],
       "values": {
         "id": "late-settlement-issued",
         "invoice_number": "INV-882",
@@ -192,9 +173,7 @@
       "workObjectRef": "a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
       "targetActorRef": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
       "asOf": "2026-08-04T17:00:00Z",
-      "basedOn": [
-        "issued"
-      ],
+      "basedOn": ["issued"],
       "values": {
         "id": "late-settlement-duplicate-invoice",
         "confirmed_at": "2026-08-04T17:00:00Z"

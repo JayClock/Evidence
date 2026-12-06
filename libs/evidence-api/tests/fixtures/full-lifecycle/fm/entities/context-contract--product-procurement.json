@@ -5,8 +5,6 @@
   "kind": "contract",
   "name": "Product Procurement",
   "label": "商品采购协议上下文",
-  "rootRefs": [
-    "25cc1ca8-aa76-5b05-9b4f-cc85b10747f4"
-  ],
+  "rootRefs": ["25cc1ca8-aa76-5b05-9b4f-cc85b10747f4"],
   "key": "context.product-procurement"
 }

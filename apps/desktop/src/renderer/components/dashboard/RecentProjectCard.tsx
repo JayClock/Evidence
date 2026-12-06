@@ -47,8 +47,7 @@ export const RecentProjectCard = ({
       aria-label={(opening ? '正在打开：' : '打开工作台：') + project.name}
       className={cn(
         'rounded-md px-3.5 text-xs font-medium',
-        !isMostRecent &&
-          'border-border text-primary hover:bg-background',
+        !isMostRecent && 'border-border text-primary hover:bg-background',
       )}
       disabled={disabled}
       loading={opening}

@@ -44,10 +44,26 @@ const contract = evidence('contract');
 const request = evidence('fulfillment_request');
 const confirmation = evidence('fulfillment_confirmation');
 const other = evidence('other_evidence');
-const publisher = participant('13dc0364-ba36-50cb-a3cc-8a207f944d61', 'party', 'c972e527-0f1b-5bbd-a650-05566aeecf0b');
-const thing = participant('thing.offer', 'thing', 'c972e527-0f1b-5bbd-a650-05566aeecf0b');
-const nonDomainParty = participant('party.agent', 'party', '05310dfc-5ec1-5b30-a90f-da60ce735658');
-const nonDomainThing = participant('thing.orphan', 'thing', '05310dfc-5ec1-5b30-a90f-da60ce735658');
+const publisher = participant(
+  '13dc0364-ba36-50cb-a3cc-8a207f944d61',
+  'party',
+  'c972e527-0f1b-5bbd-a650-05566aeecf0b',
+);
+const thing = participant(
+  'thing.offer',
+  'thing',
+  'c972e527-0f1b-5bbd-a650-05566aeecf0b',
+);
+const nonDomainParty = participant(
+  'party.agent',
+  'party',
+  '05310dfc-5ec1-5b30-a90f-da60ce735658',
+);
+const nonDomainThing = participant(
+  'thing.orphan',
+  'thing',
+  '05310dfc-5ec1-5b30-a90f-da60ce735658',
+);
 const items: EntityAST[] = [
   contract,
   request,
@@ -57,8 +73,20 @@ const items: EntityAST[] = [
   thing,
   nonDomainParty,
   nonDomainThing,
-  { ...named, id: 'c972e527-0f1b-5bbd-a650-05566aeecf0b', key: 'context.domain', category: 'context', kind: 'domain' },
-  { ...named, id: '05310dfc-5ec1-5b30-a90f-da60ce735658', key: 'context.contract', category: 'context', kind: 'contract' },
+  {
+    ...named,
+    id: 'c972e527-0f1b-5bbd-a650-05566aeecf0b',
+    key: 'context.domain',
+    category: 'context',
+    kind: 'domain',
+  },
+  {
+    ...named,
+    id: '05310dfc-5ec1-5b30-a90f-da60ce735658',
+    key: 'context.contract',
+    category: 'context',
+    kind: 'contract',
+  },
 ];
 const entities = new Map(items.map((entity) => [entity.id, entity]));
 const reference = (

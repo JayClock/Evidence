@@ -5,8 +5,6 @@
   "kind": "contract",
   "name": "Procurement",
   "label": "采购",
-  "rootRefs": [
-    "52edbfe4-97ec-5df6-ad1b-7e418d90d52b"
-  ],
+  "rootRefs": ["52edbfe4-97ec-5df6-ad1b-7e418d90d52b"],
   "key": "context.procurement"
 }

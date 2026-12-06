@@ -5,9 +5,7 @@
   "kind": "contract",
   "name": "WeChat Pay Service",
   "label": "微信支付服务",
-  "rootRefs": [
-    "42d11755-4444-59b1-b58b-9d3dc0e957f1"
-  ],
+  "rootRefs": ["42d11755-4444-59b1-b58b-9d3dc0e957f1"],
   "notes": "独立于商品采购协议的外部支付服务合同边界；不合并责任角色或API根。",
   "key": "context.wechat-payment"
 }

@@ -11,11 +11,7 @@
       "@testing-library/jest-dom"
     ],
     "jsx": "react-jsx",
-    "lib": [
-      "dom",
-      "dom.iterable",
-      "es2023"
-    ]
+    "lib": ["dom", "dom.iterable", "es2023"]
   },
   "include": [
     "vite.config.ts",

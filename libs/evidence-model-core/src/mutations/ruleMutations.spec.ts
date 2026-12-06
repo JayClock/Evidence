@@ -29,7 +29,10 @@ const completionRule = (overrides: Partial<RuleAST> = {}): RuleAST => ({
   type: 'rule',
   id: 'rule.payment-breach',
   kind: 'breach',
-  trigger: { event: 'on_deadline', subjectRef: '186b3e07-8be8-5cea-ad93-f899c416d066' },
+  trigger: {
+    event: 'on_deadline',
+    subjectRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
+  },
   label: '付款违约判断',
   description: '付款截止时间已过且没有有效付款确认时，付款违约。',
   contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
@@ -125,7 +128,7 @@ describe('createRuleMutator', () => {
             ...completionRule(),
             id: 'rule.broken-derivation',
             kind: 'derivation',
-          trigger: undefined,
+            trigger: undefined,
             resultType: 'int',
             target: {
               entityRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',
@@ -143,7 +146,7 @@ describe('createRuleMutator', () => {
             ...completionRule(),
             id: 'rule.missing-attribute',
             kind: 'derivation',
-          trigger: undefined,
+            trigger: undefined,
             resultType: 'int',
             target: {
               entityRef: 'bec92c11-2455-5e8f-a8c0-07e6e3759259',

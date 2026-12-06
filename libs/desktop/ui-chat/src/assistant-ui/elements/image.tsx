@@ -1,5 +1,5 @@
 // Upstream registry source: https://r.assistant-ui.com/image.json
-"use client";
+'use client';
 
 import {
   memo,
@@ -8,9 +8,9 @@ import {
   useCallback,
   useRef,
   type PropsWithChildren,
-} from "react";
-import { createPortal } from "react-dom";
-import { cva, type VariantProps } from "class-variance-authority";
+} from 'react';
+import { createPortal } from 'react-dom';
+import { cva, type VariantProps } from 'class-variance-authority';
 import {
   CopyIcon,
   DownloadIcon,
@@ -20,39 +20,39 @@ import {
   RefreshCwIcon,
   ShieldAlertIcon,
   XIcon,
-} from "lucide-react";
+} from 'lucide-react';
 import type {
   ImageMessagePart,
   ImageMessagePartComponent,
-} from "@assistant-ui/react";
-import { cn } from "@evidence-poc/desktop-ui-kit";
-import { hostOf, safeHref } from "../utils/href";
+} from '@assistant-ui/react';
+import { cn } from '@evidence-poc/desktop-ui-kit';
+import { hostOf, safeHref } from '../utils/href';
 
 const extensionForMimeType = (mimeType?: string): string => {
   switch (mimeType) {
-    case "image/png":
-      return "png";
-    case "image/jpeg":
-    case "image/jpg":
-      return "jpg";
-    case "image/webp":
-      return "webp";
-    case "image/gif":
-      return "gif";
-    case "image/svg+xml":
-      return "svg";
+    case 'image/png':
+      return 'png';
+    case 'image/jpeg':
+    case 'image/jpg':
+      return 'jpg';
+    case 'image/webp':
+      return 'webp';
+    case 'image/gif':
+      return 'gif';
+    case 'image/svg+xml':
+      return 'svg';
     default:
-      return "png";
+      return 'png';
   }
 };
 
 const dataUriToBlob = (dataUri: string): Blob | null => {
-  const commaIndex = dataUri.indexOf(",");
+  const commaIndex = dataUri.indexOf(',');
   const meta = commaIndex >= 0 ? dataUri.slice(0, commaIndex) : dataUri;
-  const data = commaIndex >= 0 ? dataUri.slice(commaIndex + 1) : "";
+  const data = commaIndex >= 0 ? dataUri.slice(commaIndex + 1) : '';
   const mime =
     meta.match(/data:([^;]+)/i)?.[1]?.toLowerCase() ??
-    "application/octet-stream";
+    'application/octet-stream';
   if (!/;base64/i.test(meta)) {
     const parts: BlobPart[] = [];
     let last = 0;
@@ -94,22 +94,22 @@ const defaultFilenameFromImage = (image: string): string => {
   if (mime) return `image.${extensionForMimeType(mime)}`;
   try {
     const path = new URL(image, document.baseURI).pathname;
-    const encodedBasename = path.split("/").pop() ?? "";
+    const encodedBasename = path.split('/').pop() ?? '';
     let basename = encodedBasename;
     try {
       basename = decodeURIComponent(encodedBasename);
     } catch {}
     if (/\.(png|jpe?g|webp|gif|svg)$/i.test(basename)) return basename;
   } catch {}
-  return "image.png";
+  return 'image.png';
 };
 
 const safeImageDownloadHref = (image: string): string | null => {
   try {
     const url = new URL(image, document.baseURI);
-    return url.protocol === "http:" ||
-      url.protocol === "https:" ||
-      url.protocol === "blob:"
+    return url.protocol === 'http:' ||
+      url.protocol === 'https:' ||
+      url.protocol === 'blob:'
       ? image
       : null;
   } catch {
@@ -118,9 +118,9 @@ const safeImageDownloadHref = (image: string): string | null => {
 };
 
 const downloadImagePart = (
-  part: Pick<ImageMessagePart, "image" | "filename">,
+  part: Pick<ImageMessagePart, 'image' | 'filename'>,
 ): void => {
-  if (typeof document === "undefined") return;
+  if (typeof document === 'undefined') return;
   const filename = part.filename ?? defaultFilenameFromImage(part.image);
   const isDataUri = /^data:/i.test(part.image);
   const blob = isDataUri ? dataUriToBlob(part.image) : null;
@@ -128,10 +128,10 @@ const downloadImagePart = (
   const objectUrl = blob ? URL.createObjectURL(blob) : null;
   const href = objectUrl ?? safeImageDownloadHref(part.image);
   if (!href) return;
-  const a = document.createElement("a");
+  const a = document.createElement('a');
   a.href = href;
   a.download = filename;
-  a.rel = "noopener";
+  a.rel = 'noopener';
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -139,47 +139,47 @@ const downloadImagePart = (
 };
 
 const copyImagePart = async (
-  part: Pick<ImageMessagePart, "image">,
+  part: Pick<ImageMessagePart, 'image'>,
 ): Promise<void> => {
   if (
-    typeof navigator === "undefined" ||
+    typeof navigator === 'undefined' ||
     !navigator.clipboard ||
-    typeof ClipboardItem === "undefined"
+    typeof ClipboardItem === 'undefined'
   ) {
-    throw new Error("当前环境不支持复制图片。");
+    throw new Error('当前环境不支持复制图片。');
   }
   const blob = /^data:/i.test(part.image)
     ? dataUriToBlob(part.image)
     : await fetch(part.image).then((r) => r.blob());
   if (!blob) return;
-  const mime = mimeFromImage(part.image) ?? blob.type ?? "image/png";
+  const mime = mimeFromImage(part.image) ?? blob.type ?? 'image/png';
   await navigator.clipboard.write([new ClipboardItem({ [mime]: blob })]);
 };
 
 const imageVariants = cva(
-  "aui-image-root relative overflow-hidden rounded-lg",
+  'aui-image-root relative overflow-hidden rounded-lg',
   {
     variants: {
       variant: {
-        outline: "border-border border",
-        ghost: "",
-        muted: "bg-muted/50",
+        outline: 'border-border border',
+        ghost: '',
+        muted: 'bg-muted/50',
       },
       size: {
-        sm: "max-w-64",
-        default: "max-w-96",
-        lg: "max-w-[512px]",
-        full: "w-full",
+        sm: 'max-w-64',
+        default: 'max-w-96',
+        lg: 'max-w-[512px]',
+        full: 'w-full',
       },
     },
     defaultVariants: {
-      variant: "outline",
-      size: "default",
+      variant: 'outline',
+      size: 'default',
     },
   },
 );
 
-export type ImageRootProps = React.ComponentProps<"div"> &
+export type ImageRootProps = React.ComponentProps<'div'> &
   VariantProps<typeof imageVariants>;
 
 function ImageRoot({
@@ -202,20 +202,20 @@ function ImageRoot({
   );
 }
 
-type ImagePreviewProps = Omit<React.ComponentProps<"img">, "children"> & {
+type ImagePreviewProps = Omit<React.ComponentProps<'img'>, 'children'> & {
   containerClassName?: string | undefined;
-  ratio?: "auto" | "1:1" | "4:3" | "16:9" | "9:16" | undefined;
-  fit?: "cover" | "contain" | undefined;
+  ratio?: 'auto' | '1:1' | '4:3' | '16:9' | '9:16' | undefined;
+  fit?: 'cover' | 'contain' | undefined;
 };
 
 function ImagePreview({
   className,
   containerClassName,
-  ratio = "auto",
-  fit = "contain",
+  ratio = 'auto',
+  fit = 'contain',
   onLoad,
   onError,
-  alt = "图片内容",
+  alt = '图片内容',
   src,
   ...props
 }: ImagePreviewProps) {
@@ -225,21 +225,21 @@ function ImagePreview({
 
   const loaded = loadedSrc === src;
   const error = errorSrc === src;
-  const fixedRatio = ratio !== "auto";
+  const fixedRatio = ratio !== 'auto';
   const ratioClassName =
-    ratio === "1:1"
-      ? "aspect-square"
-      : ratio === "4:3"
-        ? "aspect-[4/3]"
-        : ratio === "16:9"
-          ? "aspect-video"
-          : ratio === "9:16"
-            ? "aspect-[9/16]"
+    ratio === '1:1'
+      ? 'aspect-square'
+      : ratio === '4:3'
+        ? 'aspect-[4/3]'
+        : ratio === '16:9'
+          ? 'aspect-video'
+          : ratio === '9:16'
+            ? 'aspect-[9/16]'
             : undefined;
 
   useEffect(() => {
     const image = imgRef.current;
-    if (typeof src !== "string" || !image?.complete) return;
+    if (typeof src !== 'string' || !image?.complete) return;
     if (image.naturalWidth > 0) setLoadedSrc(src);
     else setErrorSrc(src);
   }, [src]);
@@ -248,8 +248,8 @@ function ImagePreview({
     <div
       data-slot="image-preview"
       className={cn(
-        "relative",
-        fixedRatio ? ratioClassName : "min-h-32",
+        'relative',
+        fixedRatio ? ratioClassName : 'min-h-32',
         containerClassName,
       )}
     >
@@ -265,8 +265,8 @@ function ImagePreview({
         <div
           data-slot="image-preview-error"
           className={cn(
-            "bg-muted/50 flex min-h-32 items-center justify-center p-4",
-            fixedRatio && "absolute inset-0",
+            'bg-muted/50 flex min-h-32 items-center justify-center p-4',
+            fixedRatio && 'absolute inset-0',
           )}
         >
           <ImageOffIcon className="text-muted-foreground size-8" />
@@ -278,20 +278,20 @@ function ImagePreview({
           alt={alt}
           className={cn(
             fixedRatio
-              ? cn("block h-full w-full", {
-                  "object-cover": fit === "cover",
-                  "object-contain": fit === "contain",
+              ? cn('block h-full w-full', {
+                  'object-cover': fit === 'cover',
+                  'object-contain': fit === 'contain',
                 })
-              : "block h-auto w-full object-contain",
-            !loaded && "invisible",
+              : 'block h-auto w-full object-contain',
+            !loaded && 'invisible',
             className,
           )}
           onLoad={(e) => {
-            if (typeof src === "string") setLoadedSrc(src);
+            if (typeof src === 'string') setLoadedSrc(src);
             onLoad?.(e);
           }}
           onError={(e) => {
-            if (typeof src === "string") setErrorSrc(src);
+            if (typeof src === 'string') setErrorSrc(src);
             onError?.(e);
           }}
           {...props}
@@ -305,7 +305,7 @@ export type ImageSourceProps = {
   label?: string | undefined;
   url?: string | undefined;
   iconUrl?: string | undefined;
-} & React.ComponentProps<"div">;
+} & React.ComponentProps<'div'>;
 
 function ImageSource({
   className,
@@ -327,7 +327,7 @@ function ImageSource({
     <div
       data-slot="image-source"
       className={cn(
-        "text-muted-foreground flex items-center gap-2 border-t px-2 py-1.5 text-xs",
+        'text-muted-foreground flex items-center gap-2 border-t px-2 py-1.5 text-xs',
         className,
       )}
       {...props}
@@ -373,14 +373,14 @@ function ImageFilename({
   className,
   children,
   ...props
-}: React.ComponentProps<"span">) {
+}: React.ComponentProps<'span'>) {
   if (!children) return null;
 
   return (
     <span
       data-slot="image-filename"
       className={cn(
-        "text-muted-foreground block truncate px-2 py-1.5 text-xs",
+        'text-muted-foreground block truncate px-2 py-1.5 text-xs',
         className,
       )}
       {...props}
@@ -395,7 +395,7 @@ type ImageZoomProps = PropsWithChildren<{
   alt?: string;
 }>;
 
-function ImageZoom({ src, alt = "图片预览", children }: ImageZoomProps) {
+function ImageZoom({ src, alt = '图片预览', children }: ImageZoomProps) {
   const [isOpen, setIsOpen] = useState(false);
   const triggerRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -410,11 +410,11 @@ function ImageZoom({ src, alt = "图片预览", children }: ImageZoomProps) {
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === 'Escape') {
         handleClose();
         return;
       }
-      if (e.key !== "Tab") return;
+      if (e.key !== 'Tab') return;
       const focusables = overlayRef.current?.querySelectorAll<HTMLElement>(
         'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
       );
@@ -429,14 +429,14 @@ function ImageZoom({ src, alt = "图片预览", children }: ImageZoomProps) {
         first.focus();
       }
     };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, handleClose]);
 
   useEffect(() => {
     if (!isOpen) return;
     const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = originalOverflow;
     };
@@ -452,15 +452,15 @@ function ImageZoom({ src, alt = "图片预览", children }: ImageZoomProps) {
         ref={triggerRef}
         onClick={handleOpen}
         onKeyDown={(e) => {
-          if (e.key === "Enter") {
+          if (e.key === 'Enter') {
             e.preventDefault();
             e.currentTarget.click();
-          } else if (e.key === " ") {
+          } else if (e.key === ' ') {
             e.preventDefault();
           }
         }}
         onKeyUp={(e) => {
-          if (e.key === " ") e.currentTarget.click();
+          if (e.key === ' ') e.currentTarget.click();
         }}
         role="button"
         tabIndex={0}
@@ -514,7 +514,7 @@ function ImageGenerating({ className }: { className?: string }) {
     <div
       data-slot="image-generating"
       className={cn(
-        "bg-muted/50 flex min-h-32 items-center justify-center p-4",
+        'bg-muted/50 flex min-h-32 items-center justify-center p-4',
         className,
       )}
     >
@@ -535,7 +535,7 @@ function ImageContentFilterError({
     <div
       data-slot="image-content-filter-error"
       className={cn(
-        "bg-muted/50 flex min-h-32 flex-col items-center justify-center gap-2 p-4 text-center",
+        'bg-muted/50 flex min-h-32 flex-col items-center justify-center gap-2 p-4 text-center',
         className,
       )}
     >
@@ -580,7 +580,7 @@ function RegenerateButton({
       className="hover:bg-muted inline-flex size-7 items-center justify-center rounded disabled:opacity-50"
     >
       <RefreshCwIcon
-        className={cn("size-4", isRegenerating && "animate-spin")}
+        className={cn('size-4', isRegenerating && 'animate-spin')}
       />
     </button>
   );
@@ -590,7 +590,7 @@ function ImageActions({ part, onRegenerate, className }: ImageActionsProps) {
   return (
     <div
       data-slot="image-actions"
-      className={cn("flex items-center gap-1 p-1", className)}
+      className={cn('flex items-center gap-1 p-1', className)}
     >
       <button
         type="button"
@@ -620,7 +620,7 @@ function ImageActions({ part, onRegenerate, className }: ImageActionsProps) {
 const ImageImpl: ImageMessagePartComponent = (props) => {
   const { image, filename, status } = props;
 
-  if (status?.type === "running") {
+  if (status?.type === 'running') {
     return (
       <ImageRoot>
         <ImageGenerating />
@@ -629,7 +629,7 @@ const ImageImpl: ImageMessagePartComponent = (props) => {
     );
   }
 
-  if (status?.type === "incomplete" && status.reason === "content-filter") {
+  if (status?.type === 'incomplete' && status.reason === 'content-filter') {
     return (
       <ImageRoot>
         <ImageContentFilterError reason="服务提供商已拦截这张图片。" />
@@ -639,8 +639,8 @@ const ImageImpl: ImageMessagePartComponent = (props) => {
 
   return (
     <ImageRoot>
-      <ImageZoom src={image} alt={filename || "图片内容"}>
-        <ImagePreview src={image} alt={filename || "图片内容"} />
+      <ImageZoom src={image} alt={filename || '图片内容'}>
+        <ImagePreview src={image} alt={filename || '图片内容'} />
       </ImageZoom>
       <ImageFilename>{filename}</ImageFilename>
     </ImageRoot>
@@ -658,7 +658,7 @@ const Image = memo(ImageImpl) as unknown as ImageMessagePartComponent & {
   ContentFilterError: typeof ImageContentFilterError;
 };
 
-Image.displayName = "Image";
+Image.displayName = 'Image';
 Image.Root = ImageRoot;
 Image.Preview = ImagePreview;
 Image.Source = ImageSource;

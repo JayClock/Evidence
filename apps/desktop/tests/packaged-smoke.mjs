@@ -160,9 +160,7 @@ async function run() {
   context.on('weberror', (event) => errors.push(event.error().message));
   const dashboard = context.pages()[0] ?? (await context.waitForEvent('page'));
   await dashboard.waitForURL('evidence://app/index.html#/dashboard');
-  const versionLabel = dashboard.getByText(
-    `v${pkg.version} · 履约建模法`,
-  );
+  const versionLabel = dashboard.getByText(`v${pkg.version} · 履约建模法`);
   await versionLabel.waitFor();
   // Reload after the initial WASM stream finishes to capture a full navigation.
   await dashboard.reload();

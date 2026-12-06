@@ -5,8 +5,6 @@
   "kind": "domain",
   "name": "Shipping Customers",
   "label": "托运客户",
-  "rootRefs": [
-    "ac537fc4-10b0-57ab-8c02-551bb6d6d9fb"
-  ],
+  "rootRefs": ["ac537fc4-10b0-57ab-8c02-551bb6d6d9fb"],
   "key": "context.shipping-customers"
 }

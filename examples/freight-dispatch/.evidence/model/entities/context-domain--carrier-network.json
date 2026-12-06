@@ -5,8 +5,6 @@
   "kind": "domain",
   "name": "Carrier Network",
   "label": "承运网络",
-  "rootRefs": [
-    "c1f52dda-7961-5f64-bbe1-ed1a594911a1"
-  ],
+  "rootRefs": ["c1f52dda-7961-5f64-bbe1-ed1a594911a1"],
   "key": "context.carrier-network"
 }

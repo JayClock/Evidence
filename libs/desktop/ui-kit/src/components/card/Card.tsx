@@ -14,10 +14,7 @@ export const Card = ({ asChild = false, className, ...props }: CardProps) => {
   return (
     <Component
       data-slot="card"
-      className={cn(
-        'rounded-lg border border-border bg-surface',
-        className,
-      )}
+      className={cn('rounded-lg border border-border bg-surface', className)}
       {...props}
     />
   );

@@ -146,7 +146,11 @@ export const createFulfillmentPairMutator = (
     type: 'rule',
     id: input.ruleId ?? `rule.${request.key}-completed`,
     kind: 'completion',
-    trigger: { event: 'on_emit', subjectRef: confirmation.id, requestRef: request.id },
+    trigger: {
+      event: 'on_emit',
+      subjectRef: confirmation.id,
+      requestRef: request.id,
+    },
     label: `${request.label}完成判断`,
     description: `${confirmation.label}在请求有效期内形成时，${request.label}履约完成。`,
     contextRef: context.id,

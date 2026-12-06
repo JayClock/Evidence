@@ -67,16 +67,16 @@ pnpm evidence export --workspace examples/commodity-rfp
 pnpm evidence export --workspace examples/commodity-rfp --verify
 ```
 
-| Flag                            | Effect                                                                                                                                          |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--verify`                      | Read-only byte comparison against committed deliverables; exits `1` on missing, stale, or modified files.                                       |
-| `--openapi` / `--tests`         | Export only OpenAPI contracts or only the HTTP acceptance suite (default exports both).                                                         |
-| `--deployment-overlay <path>`   | Load a JSON deployment overlay partitioning released operations across deployment units (requires OpenAPI output).                              |
-| `--hypermedia <format>`         | Choose `hal` or `hal-forms` to override the shared setting.                                                                           |
-| `--bruno` / `--no-bruno`        | Enable or skip Bruno generation and verification. Skipping preserves existing collection files.                                                         |
-| `--github` / `--no-github` / `--github-only` | Enable or skip managed workflows. Use `--github-only` to generate or verify workflows alone. |
-| `--only-unblocked`              | Sync unblocked business-context OpenAPI drafts and matching released contracts (supports `--verify`).                                           |
-| `--watch`                       | Continuously sync context drafts when source files save (cannot combine with `--verify` or `--tests`).                                          |
+| Flag                                         | Effect                                                                                                             |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `--verify`                                   | Read-only byte comparison against committed deliverables; exits `1` on missing, stale, or modified files.          |
+| `--openapi` / `--tests`                      | Export only OpenAPI contracts or only the HTTP acceptance suite (default exports both).                            |
+| `--deployment-overlay <path>`                | Load a JSON deployment overlay partitioning released operations across deployment units (requires OpenAPI output). |
+| `--hypermedia <format>`                      | Choose `hal` or `hal-forms` to override the shared setting.                                                        |
+| `--bruno` / `--no-bruno`                     | Enable or skip Bruno generation and verification. Skipping preserves existing collection files.                    |
+| `--github` / `--no-github` / `--github-only` | Enable or skip managed workflows. Use `--github-only` to generate or verify workflows alone.                       |
+| `--only-unblocked`                           | Sync unblocked business-context OpenAPI drafts and matching released contracts (supports `--verify`).              |
+| `--watch`                                    | Continuously sync context drafts when source files save (cannot combine with `--verify` or `--tests`).             |
 
 ---
 
@@ -87,23 +87,23 @@ TEST_URL=http://127.0.0.1:8080
 pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --verbose
 ```
 
-| Flag                         | Effect                                                                                                                                                  |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--target <url>`             | **Required** base URL of the running backend under test.                                                                                                |
-| `--as-of <utc>`              | Override request clock header (`x-evidence-asof`); compiled expectations still come from the story. Only trusted test servers should honor this header. |
-| `--timeout <ms>`             | Per-request timeout in milliseconds. Reads `acceptance.timeoutMs` (built-in default `5000`).                                                                                                   |
-| `--concurrency <n>`          | Max concurrent flows. Reads `acceptance.concurrency` (built-in default `4`). Steps within a flow run in sequence.                                                                 |
-| `--filter <pattern>`         | Substring or glob matching whole flows (includes inherited prefix steps for branches).                                                                  |
-| `--tag <label>`              | Repeatable tag filter; flows must match all specified tags.                                                                                             |
-| `--gate <gate>`              | Run `regression` or `dod` acceptance gate.                                                                                                              |
-| `--baseline-workspace <dir>` | Baseline workspace used with `--gate` to diff flow fingerprints; falls back to story tags when omitted.                                                 |
-| `--scope <id>`               | Test a single Context UUID or published deployment unit ID against `--target`.                                                                          |
-| `--stub-map <json-or-file>`  | Map external context/unit IDs to HTTP stub URLs via inline JSON or file path.                                                                           |
-| `--allow-drift` / `--no-allow-drift` | Report response schema drift without failing the gate.                                                                                                  |
+| Flag                                     | Effect                                                                                                                                                  |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--target <url>`                         | **Required** base URL of the running backend under test.                                                                                                |
+| `--as-of <utc>`                          | Override request clock header (`x-evidence-asof`); compiled expectations still come from the story. Only trusted test servers should honor this header. |
+| `--timeout <ms>`                         | Per-request timeout in milliseconds. Reads `acceptance.timeoutMs` (built-in default `5000`).                                                            |
+| `--concurrency <n>`                      | Max concurrent flows. Reads `acceptance.concurrency` (built-in default `4`). Steps within a flow run in sequence.                                       |
+| `--filter <pattern>`                     | Substring or glob matching whole flows (includes inherited prefix steps for branches).                                                                  |
+| `--tag <label>`                          | Repeatable tag filter; flows must match all specified tags.                                                                                             |
+| `--gate <gate>`                          | Run `regression` or `dod` acceptance gate.                                                                                                              |
+| `--baseline-workspace <dir>`             | Baseline workspace used with `--gate` to diff flow fingerprints; falls back to story tags when omitted.                                                 |
+| `--scope <id>`                           | Test a single Context UUID or published deployment unit ID against `--target`.                                                                          |
+| `--stub-map <json-or-file>`              | Map external context/unit IDs to HTTP stub URLs via inline JSON or file path.                                                                           |
+| `--allow-drift` / `--no-allow-drift`     | Report response schema drift without failing the gate.                                                                                                  |
 | `--allow-pending` / `--no-allow-pending` | `dod` gate only: allow qualifying unfinished flows to report `pending`; execution errors and strict drift still fail.                                   |
-| `--verbose` / `--json`       | Print detailed step diagnostics or machine-readable JSON output.                                                                                        |
-| `--report <format>`          | Stdout report format: `markdown` or `junit` (mutually exclusive with `--json`).                                                                         |
-| `--write-reports`            | Write JSON, Markdown, and JUnit XML reports into `.evidence/reports/`.                                                                                  |
+| `--verbose` / `--json`                   | Print detailed step diagnostics or machine-readable JSON output.                                                                                        |
+| `--report <format>`                      | Stdout report format: `markdown` or `junit` (mutually exclusive with `--json`).                                                                         |
+| `--write-reports`                        | Write JSON, Markdown, and JUnit XML reports into `.evidence/reports/`.                                                                                  |
 
 ---
 

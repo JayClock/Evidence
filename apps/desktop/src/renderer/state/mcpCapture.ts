@@ -24,7 +24,12 @@ export const intersectRects = (
     return null;
   }
 
-  return { x: clamp(x), y: clamp(y), width: clamp(width), height: clamp(height) };
+  return {
+    x: clamp(x),
+    y: clamp(y),
+    width: clamp(width),
+    height: clamp(height),
+  };
 };
 
 /** Excludes the viewport insets from the screenshot. */
@@ -56,7 +61,10 @@ export const resolveCaptureRect = ({
   viewport: CaptureRect;
   viewportInset: number;
 }): CaptureRect | null => {
-  const visible = insetRect(viewport, { top: viewportInset, left: viewportInset });
+  const visible = insetRect(viewport, {
+    top: viewportInset,
+    left: viewportInset,
+  });
   const content = target ?? stage;
 
   if (content === null) {

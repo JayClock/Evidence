@@ -4,7 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { McpStatusPill } from './McpStatusPill';
 import { installDesktopApi } from '@evidence-poc/desktop-testing/desktopApi';
 
-const status = (overrides: Partial<Parameters<ReturnType<typeof installDesktopApi>['mcpMock']['emitStatus']>[0]> = {}) => ({
+const status = (
+  overrides: Partial<
+    Parameters<ReturnType<typeof installDesktopApi>['mcpMock']['emitStatus']>[0]
+  > = {},
+) => ({
   listening: true,
   endpoint: '/tmp/evidence-mcp-test.sock',
   connections: 0,

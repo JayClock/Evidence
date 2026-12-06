@@ -12,9 +12,7 @@
       "workObjectRef": "51f1ebfe-e665-56b2-8099-f86eaa23bf53",
       "targetActorRef": "b56e5141-d902-5a05-a3f8-c809ad9b0c88",
       "asOf": "2026-02-12T09:00:00Z",
-      "basedOn": [
-        "happy-path#step-7"
-      ],
+      "basedOn": ["happy-path#step-7"],
       "values": {
         "port_arrival_status": "逾期到港",
         "confirmed_at": "2026-02-12T09:00:00Z"
@@ -28,10 +26,7 @@
       "workObjectRef": "e0525193-1cd8-5e45-bb4b-2e1ccd5814c5",
       "targetActorRef": "cc200709-d1f7-567e-b2c6-1f37e64be6fe",
       "asOf": "2026-02-12T10:00:00Z",
-      "basedOn": [
-        "step-8",
-        "happy-path#step-7"
-      ],
+      "basedOn": ["step-8", "happy-path#step-7"],
       "values": {
         "overdue_days": 2,
         "claimed_penalty_amount": {
@@ -53,9 +48,7 @@
       "workObjectRef": "58e3b3d7-1505-556a-b5f1-fd1b86e5d899",
       "targetActorRef": "b56e5141-d902-5a05-a3f8-c809ad9b0c88",
       "asOf": "2026-02-13T09:00:00Z",
-      "basedOn": [
-        "step-8"
-      ],
+      "basedOn": ["step-8"],
       "values": {
         "passed_safety_checks": true,
         "confirmed_at": "2026-02-13T09:00:00Z",
@@ -70,9 +63,7 @@
       "workObjectRef": "ab4beebf-056e-5ae7-861a-4c1cc86e7eaf",
       "targetActorRef": "b56e5141-d902-5a05-a3f8-c809ad9b0c88",
       "asOf": "2026-02-13T10:00:00Z",
-      "basedOn": [
-        "step-9"
-      ],
+      "basedOn": ["step-9"],
       "values": {
         "settled_penalty_amount": {
           "minorUnits": 100000,
@@ -89,11 +80,7 @@
       "workObjectRef": "64406d9e-7a06-5a59-8317-c95c75e1096c",
       "targetActorRef": "75c8786d-be26-5d21-9761-1475db2b21ad",
       "asOf": "2026-02-14T09:00:00Z",
-      "basedOn": [
-        "step-10",
-        "step-11",
-        "happy-path#step-4"
-      ],
+      "basedOn": ["step-10", "step-11", "happy-path#step-4"],
       "values": {
         "release_amount": {
           "minorUnits": 69900000,
@@ -111,9 +98,7 @@
       "workObjectRef": "771bdaaa-13ed-5bf4-bad4-5e4f05a713db",
       "targetActorRef": "2acaf861-6307-539c-983a-3c7704345c3a",
       "asOf": "2026-02-14T10:00:00Z",
-      "basedOn": [
-        "step-12"
-      ],
+      "basedOn": ["step-12"],
       "values": {
         "released_amount": {
           "minorUnits": 69900000,

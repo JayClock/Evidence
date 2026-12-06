@@ -56,7 +56,11 @@ const setup = (document = createEmptyDomainModel()) => {
           operatorResult,
         };
       } catch (error) {
-        return { success: false, error: String(error), ...(error instanceof ModelMutationError && { code: error.code }) };
+        return {
+          success: false,
+          error: String(error),
+          ...(error instanceof ModelMutationError && { code: error.code }),
+        };
       }
     },
   );
@@ -182,7 +186,9 @@ describe('shared model tool registry', () => {
       ).isError,
     ).toBeUndefined();
     const link = {
-      sourceRef: session.getDocument().entities.find(({ key }) => key === 'context.carrier.agreement')!.id,
+      sourceRef: session
+        .getDocument()
+        .entities.find(({ key }) => key === 'context.carrier.agreement')!.id,
       targetRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
     };
     expect(
@@ -259,7 +265,9 @@ describe('shared model tool registry', () => {
     expect(value).toMatchObject({
       issues: expect.arrayContaining([expect.anything()]),
     });
-    expect((await scan.run({ issueId: null, limit: null })).value).toEqual(value);
+    expect((await scan.run({ issueId: null, limit: null })).value).toEqual(
+      value,
+    );
   });
 
   it('rechecks a negative coverage notice by its health finding ID', async () => {
@@ -347,7 +355,8 @@ describe('shared model tool registry', () => {
       },
     );
     const { tool, session, applyModelPatch } = setup(document);
-    const ref = (entityKey: string) => session.getDocument().entities.find(({ key }) => key === entityKey)!.id;
+    const ref = (entityKey: string) =>
+      session.getDocument().entities.find(({ key }) => key === entityKey)!.id;
     const run = async (name: string, input: unknown) =>
       expect((await tool(name).run(input)).isError).toBeUndefined();
     await run('batch_add_evidence_stubs', {
@@ -390,29 +399,23 @@ describe('shared model tool registry', () => {
       ref('proposal.sale'),
     );
     expect(graph.fulfillmentPairs()).toEqual([]);
-    expect(
-      graph.subjectMattersOf(ref('proposal.sale'))[0]
-        ?.contextRef,
-    ).toBe('c972e527-0f1b-5bbd-a650-05566aeecf0b');
+    expect(graph.subjectMattersOf(ref('proposal.sale'))[0]?.contextRef).toBe(
+      'c972e527-0f1b-5bbd-a650-05566aeecf0b',
+    );
     expect(
       graph.outgoing('6d883862-990a-5d25-a119-dd0e9f740605'),
-    ).toMatchObject([
-      { kind: 'plays_role', targetRef: ref('role.buyer') },
-    ]);
+    ).toMatchObject([{ kind: 'plays_role', targetRef: ref('role.buyer') }]);
     expect(applyModelPatch).toHaveBeenCalledTimes(4);
     expect(session.undo()).toBe(true);
     expect(
-      session
-        .getDocument()
-        .entities.some(
-          ({ key }) => key === 'role.buyer',
-        ),
+      session.getDocument().entities.some(({ key }) => key === 'role.buyer'),
     ).toBe(false);
   });
 
   it('grows the same graph through storming, source decisions, pairing and confirmed compensation', async () => {
     const { tool, session, applyModelPatch } = setup();
-    const ref = (entityKey: string) => session.getDocument().entities.find(({ key }) => key === entityKey)!.id;
+    const ref = (entityKey: string) =>
+      session.getDocument().entities.find(({ key }) => key === entityKey)!.id;
     const run = async (name: string, input: unknown) =>
       expect((await tool(name).run(input)).isError).toBeUndefined();
     await run('batch_add_evidence_stubs', {

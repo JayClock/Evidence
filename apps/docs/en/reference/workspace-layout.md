@@ -66,7 +66,7 @@ Turning off Bruno or GitHub workflows stops updating and verifying those files. 
 
 | Path                                                                     | Role & Git Policy                                                                                                                |
 | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `.evidence/config.json` | Delivery and acceptance settings shared by the desktop, CLI, and CI. Commit with the model. |
+| `.evidence/config.json`                                                  | Delivery and acceptance settings shared by the desktop, CLI, and CI. Commit with the model.                                      |
 | `.evidence/model/`                                                       | Single source of truth. Always review and commit with business changes.                                                          |
 | `.evidence/deployment.overlay.json`, `.evidence/delivery/selection.json` | Controls deployment partitioning and optional routes; commit alongside the model for reproducible exports.                       |
 | `.evidence/delivery/release/`, `.evidence/acceptance/`                   | Released contracts and acceptance suites for implementers and CI diffing. Verify parity via `export --verify` before committing. |

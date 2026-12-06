@@ -21,9 +21,7 @@
       "kind": "contract",
       "name": "Service Engagement",
       "label": "服务委托",
-      "rootRefs": [
-        "8189a57d-c2d0-58da-ad0f-38137c58f202"
-      ],
+      "rootRefs": ["8189a57d-c2d0-58da-ad0f-38137c58f202"],
       "key": "context.engagement"
     },
     {
@@ -114,9 +112,7 @@
       "kind": "pre_contract",
       "name": "Service Sourcing",
       "label": "服务寻源",
-      "rootRefs": [
-        "e0e4f9ab-d864-5ad1-b39e-e035956eac16"
-      ],
+      "rootRefs": ["e0e4f9ab-d864-5ad1-b39e-e035956eac16"],
       "key": "context.sourcing"
     },
     {
@@ -292,9 +288,7 @@
       "kind": "domain",
       "name": "Service Catalog",
       "label": "服务目录",
-      "rootRefs": [
-        "936c6ee6-53b8-5035-81fe-fdec3454974c"
-      ],
+      "rootRefs": ["936c6ee6-53b8-5035-81fe-fdec3454974c"],
       "key": "context.service-catalog"
     },
     {

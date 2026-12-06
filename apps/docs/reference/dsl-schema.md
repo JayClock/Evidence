@@ -31,7 +31,7 @@ Evidence 使用语言无关的 JSON AST 描述履约模型，当前规范版本�
 | `category`    | `kind` 可选值                                                                                      | 关键特有字段                                                                                                                           |
 | ------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `context`     | `contract`、`pre_contract`、`domain`                                                               | 不含 `contextRef`                                                                                                                      |
-| `participant` | `party`（组织/个人）、`thing`（标的物） | `thing` 必须带 `contextRef` |
+| `participant` | `party`（组织/个人）、`thing`（标的物）                                                            | `thing` 必须带 `contextRef`                                                                                                            |
 | `role`        | `party`、`domain`、`third_party`、`context`、`evidence`                                            | 必须带 `contextRef`；不可设置 `responsibleRoleRef`；`domain`/`third_party` 可声明 `capabilities` 操作契约                              |
 | `evidence`    | `rfp`、`proposal`、`contract`、`fulfillment_request`、`fulfillment_confirmation`、`other_evidence` | `responsibleRoleRef`、`stage`、`fulfillmentAction`（仅请求）、`asyncAcceptance`、`callbackRoleRefs`（仅确认）、`anchorRef`、`roleRefs` |
 

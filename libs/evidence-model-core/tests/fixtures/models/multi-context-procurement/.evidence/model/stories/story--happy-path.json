@@ -30,9 +30,7 @@
       "workObjectRef": "c751ec83-0d18-52e6-8341-cf40402fbde8",
       "targetActorRef": "75358671-1001-5c0d-bdf3-4e8adb59c601",
       "asOf": "2026-01-02T09:00:00Z",
-      "basedOn": [
-        "step-1"
-      ],
+      "basedOn": ["step-1"],
       "values": {
         "quoted_total_price": {
           "minorUnits": 100000000,
@@ -50,9 +48,7 @@
       "workObjectRef": "c3745721-6290-50f0-9f79-e429d096c364",
       "targetActorRef": "cc200709-d1f7-567e-b2c6-1f37e64be6fe",
       "asOf": "2026-01-03T09:00:00Z",
-      "basedOn": [
-        "step-2"
-      ],
+      "basedOn": ["step-2"],
       "values": {
         "contract_total_amount": {
           "minorUnits": 100000000,
@@ -72,9 +68,7 @@
       "workObjectRef": "2944bc31-69c7-5e85-bad5-f7a00bdf3ba9",
       "targetActorRef": "75c8786d-be26-5d21-9761-1475db2b21ad",
       "asOf": "2026-01-04T09:00:00Z",
-      "basedOn": [
-        "step-3"
-      ],
+      "basedOn": ["step-3"],
       "values": {
         "escrow_locked_amount": {
           "minorUnits": 100000000,
@@ -91,10 +85,7 @@
       "workObjectRef": "b851034d-a82f-5901-b364-25158d819df6",
       "targetActorRef": "b56e5141-d902-5a05-a3f8-c809ad9b0c88",
       "asOf": "2026-01-05T09:00:00Z",
-      "basedOn": [
-        "step-3",
-        "step-4"
-      ],
+      "basedOn": ["step-3", "step-4"],
       "values": {
         "advance_amount": {
           "minorUnits": 30000000,
@@ -112,9 +103,7 @@
       "workObjectRef": "2494b2a8-bbed-5cff-805e-016471be8400",
       "targetActorRef": "cc200709-d1f7-567e-b2c6-1f37e64be6fe",
       "asOf": "2026-01-06T09:00:00Z",
-      "basedOn": [
-        "step-5"
-      ],
+      "basedOn": ["step-5"],
       "values": {
         "confirmed_amount": {
           "minorUnits": 30000000,
@@ -131,9 +120,7 @@
       "workObjectRef": "71b1c7b5-ecf9-58b5-bad3-6e3593bb3f7d",
       "targetActorRef": "cc200709-d1f7-567e-b2c6-1f37e64be6fe",
       "asOf": "2026-01-07T09:00:00Z",
-      "basedOn": [
-        "step-6"
-      ],
+      "basedOn": ["step-6"],
       "values": {
         "shipped_units_count": 2,
         "started_at": "2026-01-07T09:00:00Z",
@@ -148,9 +135,7 @@
       "workObjectRef": "51f1ebfe-e665-56b2-8099-f86eaa23bf53",
       "targetActorRef": "b56e5141-d902-5a05-a3f8-c809ad9b0c88",
       "asOf": "2026-02-09T09:00:00Z",
-      "basedOn": [
-        "step-7"
-      ],
+      "basedOn": ["step-7"],
       "values": {
         "port_arrival_status": "已到港",
         "confirmed_at": "2026-02-09T09:00:00Z"
@@ -164,9 +149,7 @@
       "workObjectRef": "58e3b3d7-1505-556a-b5f1-fd1b86e5d899",
       "targetActorRef": "b56e5141-d902-5a05-a3f8-c809ad9b0c88",
       "asOf": "2026-02-10T10:00:00Z",
-      "basedOn": [
-        "step-8"
-      ],
+      "basedOn": ["step-8"],
       "values": {
         "passed_safety_checks": true,
         "confirmed_at": "2026-02-10T10:00:00Z",
@@ -181,10 +164,7 @@
       "workObjectRef": "64406d9e-7a06-5a59-8317-c95c75e1096c",
       "targetActorRef": "75c8786d-be26-5d21-9761-1475db2b21ad",
       "asOf": "2026-02-11T09:00:00Z",
-      "basedOn": [
-        "step-9",
-        "step-4"
-      ],
+      "basedOn": ["step-9", "step-4"],
       "values": {
         "release_amount": {
           "minorUnits": 70000000,
@@ -202,9 +182,7 @@
       "workObjectRef": "771bdaaa-13ed-5bf4-bad4-5e4f05a713db",
       "targetActorRef": "2acaf861-6307-539c-983a-3c7704345c3a",
       "asOf": "2026-02-11T10:00:00Z",
-      "basedOn": [
-        "step-10"
-      ],
+      "basedOn": ["step-10"],
       "values": {
         "released_amount": {
           "minorUnits": 70000000,

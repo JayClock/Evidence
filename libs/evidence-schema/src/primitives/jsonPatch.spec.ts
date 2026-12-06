@@ -3,7 +3,11 @@ import { JsonPatchItemSchema, ModelPatchRequestSchema } from './jsonPatch.js';
 
 describe('JSON Patch tool/IPC contract', () => {
   it.each([
-    { op: 'add', path: '/entities/-', value: { id: '0ae78c96-d610-5aa6-ae5c-c8c617c77701' } },
+    {
+      op: 'add',
+      path: '/entities/-',
+      value: { id: '0ae78c96-d610-5aa6-ae5c-c8c617c77701' },
+    },
     { op: 'remove', path: '/entities/0' },
     { op: 'replace', path: '', value: null },
     { op: 'move', path: '/entities/1', from: '/entities/0' },

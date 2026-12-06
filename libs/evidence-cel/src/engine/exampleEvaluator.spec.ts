@@ -70,7 +70,10 @@ describe('transient example oracle', () => {
     const clockRule: RuleAST = {
       ...rule,
       kind: 'breach',
-      trigger: { event: 'on_deadline', subjectRef: '186b3e07-8be8-5cea-ad93-f899c416d066' },
+      trigger: {
+        event: 'on_deadline',
+        subjectRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
+      },
       bindings: {
         request: { ref: '186b3e07-8be8-5cea-ad93-f899c416d066' },
         now: { type: 'timestamp' },

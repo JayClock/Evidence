@@ -5,8 +5,6 @@
   "kind": "domain",
   "name": "Machinery Manufacturing",
   "label": "高端装备制造",
-  "rootRefs": [
-    "c59724e4-fce4-560a-ac3c-88edd6743703"
-  ],
+  "rootRefs": ["c59724e4-fce4-560a-ac3c-88edd6743703"],
   "key": "ctx-machinery-domain"
 }

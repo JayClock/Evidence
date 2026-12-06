@@ -136,7 +136,11 @@ const completion: RuleAST = {
   type: 'rule',
   id: 'rule.delivery-completion',
   kind: 'completion',
-  trigger: { event: 'on_emit', subjectRef: '6b402d90-a772-5e64-a301-e5b2404b8ef3', requestRef: '6ac6863c-9d02-5af7-a463-9c4021c495f4' },
+  trigger: {
+    event: 'on_emit',
+    subjectRef: '6b402d90-a772-5e64-a301-e5b2404b8ef3',
+    requestRef: '6ac6863c-9d02-5af7-a463-9c4021c495f4',
+  },
   label: '交付完成（Delivery Completion）',
   description: '交付确认到达即视为交付请求完成。',
   contextRef: 'b42f9151-623d-5450-b4a0-8d9713d923bf',

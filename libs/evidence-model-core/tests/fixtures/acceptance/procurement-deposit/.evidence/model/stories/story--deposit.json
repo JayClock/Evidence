@@ -3,10 +3,7 @@
   "id": "deposit",
   "kind": "primary",
   "title": "deposit",
-  "tags": [
-    "deposit",
-    "dod"
-  ],
+  "tags": ["deposit", "dod"],
   "steps": [
     {
       "id": "deposit-signed",
@@ -30,9 +27,7 @@
       "workObjectRef": "4f46fbfb-7375-541a-af06-fea57bb46901",
       "targetActorRef": "30a2ee1f-84fe-5db7-ac65-7756fceccf88",
       "asOf": "2026-03-31T10:00:00Z",
-      "basedOn": [
-        "deposit-signed"
-      ],
+      "basedOn": ["deposit-signed"],
       "values": {
         "id": "deposit-request-001",
         "quantity": 10,
@@ -49,9 +44,7 @@
       "workObjectRef": "925588a1-7696-5c8f-8eca-6040d451746d",
       "targetActorRef": "68efe1ca-1d31-507a-a39a-f8edbd4afa1a",
       "asOf": "2026-03-31T10:00:00Z",
-      "basedOn": [
-        "deposit-requested"
-      ],
+      "basedOn": ["deposit-requested"],
       "values": {
         "id": "deposit-confirmation-001",
         "deposit_amount": 100,

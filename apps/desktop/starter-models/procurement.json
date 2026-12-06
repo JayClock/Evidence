@@ -21,9 +21,7 @@
       "kind": "contract",
       "name": "Product Procurement",
       "label": "商品采购",
-      "rootRefs": [
-        "d0406977-0edb-5997-be97-449f22f0b9e3"
-      ],
+      "rootRefs": ["d0406977-0edb-5997-be97-449f22f0b9e3"],
       "key": "context.procurement"
     },
     {
@@ -114,9 +112,7 @@
       "kind": "pre_contract",
       "name": "Product Sourcing",
       "label": "商品询报价",
-      "rootRefs": [
-        "a074624b-80e8-5d67-9af6-6f5baab1ac40"
-      ],
+      "rootRefs": ["a074624b-80e8-5d67-9af6-6f5baab1ac40"],
       "key": "context.sourcing"
     },
     {
@@ -478,9 +474,7 @@
       "kind": "domain",
       "name": "Product Catalog",
       "label": "商品目录",
-      "rootRefs": [
-        "ce433876-3d6f-54c6-8a22-2b6d48ae3bed"
-      ],
+      "rootRefs": ["ce433876-3d6f-54c6-8a22-2b6d48ae3bed"],
       "key": "context.catalog"
     },
     {

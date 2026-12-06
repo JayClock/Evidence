@@ -66,7 +66,7 @@ CLI 显式参数优先于共享设置。旧文件 `{"version":1}` 仍可使用�
 
 | 路径                                                                     | 职责与提交建议                                                                              |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| `.evidence/config.json` | 桌面端、CLI 与 CI 共同读取的交付和验收设置，随模型提交。 |
+| `.evidence/config.json`                                                  | 桌面端、CLI 与 CI 共同读取的交付和验收设置，随模型提交。                                    |
 | `.evidence/model/`                                                       | 业务真相源，每次模型修改后随 PR 一并提交与评审。                                            |
 | `.evidence/deployment.overlay.json`、`.evidence/delivery/selection.json` | 影响部署单元与路由选择的配置，需随模型提交以保证导出可复现。                                |
 | `.evidence/delivery/release/`、`.evidence/acceptance/`                   | 供后端实现、CI 核对与 `oasdiff` 基线对比的正式交付物；提交前用 `export --verify` 核对一致。 |

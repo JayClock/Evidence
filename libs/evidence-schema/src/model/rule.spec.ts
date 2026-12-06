@@ -60,10 +60,15 @@ describe('rule kinds', () => {
 
 describe('rule bindings', () => {
   it('accepts a modeled reference', () => {
-    expect(isRuleBinding({ ref: '186b3e07-8be8-5cea-ad93-f899c416d066' })).toBe(true);
-    expect(isRuleBinding({ ref: '186b3e07-8be8-5cea-ad93-f899c416d066', cardinality: 'many' })).toBe(
+    expect(isRuleBinding({ ref: '186b3e07-8be8-5cea-ad93-f899c416d066' })).toBe(
       true,
     );
+    expect(
+      isRuleBinding({
+        ref: '186b3e07-8be8-5cea-ad93-f899c416d066',
+        cardinality: 'many',
+      }),
+    ).toBe(true);
   });
 
   it('accepts a runtime value type', () => {
@@ -72,13 +77,19 @@ describe('rule bindings', () => {
   });
 
   it('rejects a binding that mixes both shapes', () => {
-    expect(isRuleBinding({ ref: '186b3e07-8be8-5cea-ad93-f899c416d066', type: 'timestamp' })).toBe(
-      false,
-    );
+    expect(
+      isRuleBinding({
+        ref: '186b3e07-8be8-5cea-ad93-f899c416d066',
+        type: 'timestamp',
+      }),
+    ).toBe(false);
     expect(isRuleBinding({})).toBe(false);
-    expect(isRuleBinding({ ref: '186b3e07-8be8-5cea-ad93-f899c416d066', cardinality: 'some' })).toBe(
-      false,
-    );
+    expect(
+      isRuleBinding({
+        ref: '186b3e07-8be8-5cea-ad93-f899c416d066',
+        cardinality: 'some',
+      }),
+    ).toBe(false);
     expect(isRuleBinding({ type: 'not-a-value-type' })).toBe(false);
     expect(isRuleBinding({ ref: '' })).toBe(false);
   });
@@ -93,9 +104,9 @@ describe('rule bindings', () => {
 describe('derivation targets', () => {
   it('only derivation rules write attributes', () => {
     expect(isDerivationRule(derivationRule)).toBe(true);
-    expect(
-      isDerivationRule({ ...derivationRule, kind: 'completion' }),
-    ).toBe(false);
+    expect(isDerivationRule({ ...derivationRule, kind: 'completion' })).toBe(
+      false,
+    );
     expect(isDerivationRule(undefined)).toBe(false);
   });
 
@@ -108,10 +119,18 @@ describe('derivation targets', () => {
       ),
     ).toBe(true);
     expect(
-      ruleTargetsAttribute(derivationRule, '186b3e07-8be8-5cea-ad93-f899c416d066', 'paid_minor_units'),
+      ruleTargetsAttribute(
+        derivationRule,
+        '186b3e07-8be8-5cea-ad93-f899c416d066',
+        'paid_minor_units',
+      ),
     ).toBe(false);
     expect(
-      ruleTargetsAttribute(derivationRule, '462c8452-5d3d-53b2-a9a6-e4450c3c83f1', 'requested_minor_units'),
+      ruleTargetsAttribute(
+        derivationRule,
+        '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
+        'requested_minor_units',
+      ),
     ).toBe(false);
   });
 });

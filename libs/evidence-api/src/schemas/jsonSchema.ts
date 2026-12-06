@@ -1,9 +1,5 @@
 import { Ajv2020 } from 'ajv/dist/2020.js';
-import type {
-  ErrorObject,
-  Options,
-  ValidateFunction,
-} from 'ajv/dist/2020.js';
+import type { ErrorObject, Options, ValidateFunction } from 'ajv/dist/2020.js';
 
 /**
  * JSON Schema 2020-12 validation with the format checks the FM contracts use.
@@ -29,7 +25,8 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Formats this engine enforces, mirroring the ones the FM contracts declare. */
 const KNOWN_FORMATS: Readonly<Record<string, (value: string) => boolean>> = {
   date: (value) => ISO_DATE.test(value),
-  'date-time': (value) => ISO_DATE_TIME.test(value) && !Number.isNaN(Date.parse(value)),
+  'date-time': (value) =>
+    ISO_DATE_TIME.test(value) && !Number.isNaN(Date.parse(value)),
   'uri-reference': (value) => URI_REFERENCE.test(value),
   uri: (value) => /^[A-Za-z][A-Za-z0-9+.-]*:[^\s]*$/.test(value),
   uuid: (value) => UUID.test(value),
@@ -43,7 +40,8 @@ const KNOWN_FORMATS: Readonly<Record<string, (value: string) => boolean>> = {
       return false;
     }
   },
-  'json-pointer': (value) => value === '' || /^(?:\/(?:[^~/]|~[01])*)+$/.test(value),
+  'json-pointer': (value) =>
+    value === '' || /^(?:\/(?:[^~/]|~[01])*)+$/.test(value),
 };
 
 /** Every `format` name a schema mentions, so unknown ones can be tolerated. */
@@ -58,7 +56,9 @@ const formatNamesIn = (schema: unknown, into: Set<string>): Set<string> => {
     return into;
   }
 
-  for (const [key, value] of Object.entries(schema as Record<string, unknown>)) {
+  for (const [key, value] of Object.entries(
+    schema as Record<string, unknown>,
+  )) {
     if (key === 'format' && typeof value === 'string') {
       into.add(value);
       continue;

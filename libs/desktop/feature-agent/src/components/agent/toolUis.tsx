@@ -143,14 +143,12 @@ function MutationCard({ title, ...props }: ToolProps & { title: string }) {
   const changes = Array.isArray(response?.changes)
     ? response.changes.filter(isRecord)
     : Array.isArray(response?.createdEntities)
-      ? response.createdEntities
-          .filter(isRecord)
-          .map(({ id, key }) => ({
-            id,
-            label: key,
-            kind: 'entity',
-            change: 'added',
-          }))
+      ? response.createdEntities.filter(isRecord).map(({ id, key }) => ({
+          id,
+          label: key,
+          kind: 'entity',
+          change: 'added',
+        }))
       : [];
   const counts = Object.entries(changeLabels).flatMap(([change, label]) => {
     const count = changes.filter((item) => item.change === change).length;

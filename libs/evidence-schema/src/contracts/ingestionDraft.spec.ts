@@ -85,7 +85,10 @@ describe('entity provenance', () => {
         name: 'Agreement',
         label: '采购协议',
         contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
-        roleRefs: ['60db6e9d-fb72-5844-a565-ecfdfeabe61b', '49cf3b57-b5d5-5982-a5a6-dda759fc3da4'],
+        roleRefs: [
+          '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+          '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
+        ],
         attributes: [
           {
             name: 'signed_at',

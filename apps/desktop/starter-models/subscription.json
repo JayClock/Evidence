@@ -21,9 +21,7 @@
       "kind": "contract",
       "name": "Column Subscription",
       "label": "专栏订阅",
-      "rootRefs": [
-        "8a95471f-16d4-557f-a3fb-d7fb8cb16473"
-      ],
+      "rootRefs": ["8a95471f-16d4-557f-a3fb-d7fb8cb16473"],
       "key": "context.subscription"
     },
     {
@@ -308,9 +306,7 @@
       "kind": "contract",
       "name": "Mobile Payments",
       "label": "移动支付",
-      "rootRefs": [
-        "862b19a5-eeb0-5e54-a507-91be1226093d"
-      ],
+      "rootRefs": ["862b19a5-eeb0-5e54-a507-91be1226093d"],
       "key": "context.payment-support"
     },
     {
@@ -445,9 +441,7 @@
       "kind": "domain",
       "name": "Column Catalog",
       "label": "专栏目录",
-      "rootRefs": [
-        "b0159648-dd8d-5af8-a1a9-f3c2970381f7"
-      ],
+      "rootRefs": ["b0159648-dd8d-5af8-a1a9-f3c2970381f7"],
       "key": "context.course-catalog"
     },
     {
@@ -486,9 +480,7 @@
       "kind": "domain",
       "name": "User Accounts",
       "label": "用户账号",
-      "rootRefs": [
-        "489b91be-e5a6-5897-b371-0d7e5928c612"
-      ]
+      "rootRefs": ["489b91be-e5a6-5897-b371-0d7e5928c612"]
     },
     {
       "type": "entity",
@@ -498,9 +490,7 @@
       "kind": "domain",
       "name": "Content Publishing",
       "label": "内容出版",
-      "rootRefs": [
-        "99cb9de4-859a-54a7-a26c-97b1bffbd2f6"
-      ]
+      "rootRefs": ["99cb9de4-859a-54a7-a26c-97b1bffbd2f6"]
     },
     {
       "type": "entity",
@@ -510,9 +500,7 @@
       "kind": "domain",
       "name": "Payment Provider",
       "label": "支付服务商",
-      "rootRefs": [
-        "1fb45448-c3a1-55d4-8c9f-a956f0cf5146"
-      ]
+      "rootRefs": ["1fb45448-c3a1-55d4-8c9f-a956f0cf5146"]
     }
   ],
   "relationships": [

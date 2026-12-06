@@ -1,5 +1,5 @@
 // Upstream registry source: https://r.assistant-ui.com/tool-fallback.json
-"use client";
+'use client';
 
 import {
   forwardRef,
@@ -9,7 +9,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-} from "react";
+} from 'react';
 import {
   AlertCircleIcon,
   CheckIcon,
@@ -17,7 +17,7 @@ import {
   CircleMinusIcon,
   LoaderIcon,
   XCircleIcon,
-} from "lucide-react";
+} from 'lucide-react';
 import {
   toolApprovalAcceptsText,
   useAuiState,
@@ -30,22 +30,22 @@ import {
   type ToolCallMessagePartProps,
   type ToolCallMessagePartStatus,
   type ToolCallMessagePartComponent,
-} from "@assistant-ui/react";
-import { cn } from "@evidence-poc/desktop-ui-kit";
+} from '@assistant-ui/react';
+import { cn } from '@evidence-poc/desktop-ui-kit';
 import {
   CollapsibleRoot as Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from "./collapsible-root";
-import { Button, Textarea } from "@evidence-poc/desktop-ui-kit";
+} from './collapsible-root';
+import { Button, Textarea } from '@evidence-poc/desktop-ui-kit';
 
 const ANIMATION_DURATION = 200;
 
-const pressable = "active:scale-[0.98]";
+const pressable = 'active:scale-[0.98]';
 
 export type ToolFallbackRootProps = Omit<
   React.ComponentProps<typeof Collapsible>,
-  "open" | "onOpenChange"
+  'open' | 'onOpenChange'
 > & {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -85,12 +85,12 @@ function ToolFallbackRoot({
       open={isOpen}
       onOpenChange={handleOpenChange}
       className={cn(
-        "aui-tool-fallback-root group/tool-fallback-root w-full",
+        'aui-tool-fallback-root group/tool-fallback-root w-full',
         className,
       )}
       style={
         {
-          "--animation-duration": `${ANIMATION_DURATION}ms`,
+          '--animation-duration': `${ANIMATION_DURATION}ms`,
         } as React.CSSProperties
       }
       {...props}
@@ -100,17 +100,17 @@ function ToolFallbackRoot({
   );
 }
 
-type ToolStatus = ToolCallMessagePartStatus["type"];
+type ToolStatus = ToolCallMessagePartStatus['type'];
 
 const statusIconMap: Record<ToolStatus, React.ElementType> = {
   running: LoaderIcon,
   complete: CheckIcon,
   incomplete: XCircleIcon,
-  "requires-action": AlertCircleIcon,
+  'requires-action': AlertCircleIcon,
 };
 
 const formatToolDuration = (ms: number) => {
-  if (ms < 1000) return "<1s";
+  if (ms < 1000) return '<1s';
   const seconds = ms / 1000;
   if (seconds < 10) return `${(Math.floor(seconds * 10) / 10).toFixed(1)}s`;
   if (seconds < 60) return `${Math.floor(seconds)}s`;
@@ -120,7 +120,7 @@ const formatToolDuration = (ms: number) => {
 function ToolFallbackDuration({
   className,
   ...props
-}: React.ComponentProps<"span">) {
+}: React.ComponentProps<'span'>) {
   const elapsedMs = useToolCallElapsed();
   if (elapsedMs === undefined) return null;
 
@@ -128,7 +128,7 @@ function ToolFallbackDuration({
     <span
       data-slot="tool-fallback-duration"
       className={cn(
-        "aui-tool-fallback-duration text-muted-foreground text-xs tabular-nums",
+        'aui-tool-fallback-duration text-muted-foreground text-xs tabular-nums',
         className,
       )}
       {...props}
@@ -148,33 +148,35 @@ function ToolFallbackTrigger({
 }: React.ComponentProps<typeof CollapsibleTrigger> & {
   toolName: string;
   status?: ToolCallMessagePartStatus;
-  isError?: ToolCallMessagePart["isError"];
-  responseDeliveryStatus?: ToolCallMessagePart["responseDeliveryStatus"];
+  isError?: ToolCallMessagePart['isError'];
+  responseDeliveryStatus?: ToolCallMessagePart['responseDeliveryStatus'];
 }) {
-  const reportedType = status?.type ?? "complete";
+  const reportedType = status?.type ?? 'complete';
   const statusType =
-    reportedType === "complete" && isError ? "incomplete" : reportedType;
-  const isRunning = statusType === "running";
+    reportedType === 'complete' && isError ? 'incomplete' : reportedType;
+  const isRunning = statusType === 'running';
   const isCancelled =
-    status?.type === "incomplete" && status.reason === "cancelled";
+    status?.type === 'incomplete' && status.reason === 'cancelled';
 
   const Icon = statusIconMap[statusType];
   const label =
-    responseDeliveryStatus === "queued"
-      ? "回复已排队"
-      : statusType === "running"
-        ? "正在运行工具"
-        : statusType === "requires-action"
-          ? "等待工具"
-          : statusType === "incomplete"
-            ? (isCancelled ? "工具已取消" : "工具失败")
-            : "已使用工具";
+    responseDeliveryStatus === 'queued'
+      ? '回复已排队'
+      : statusType === 'running'
+        ? '正在运行工具'
+        : statusType === 'requires-action'
+          ? '等待工具'
+          : statusType === 'incomplete'
+            ? isCancelled
+              ? '工具已取消'
+              : '工具失败'
+            : '已使用工具';
 
   return (
     <CollapsibleTrigger
       data-slot="tool-fallback-trigger"
       className={cn(
-        "aui-tool-fallback-trigger group/trigger text-muted-foreground hover:text-foreground flex w-fit max-w-full origin-left items-center gap-2 py-1.5 text-sm transition-[color,scale] active:scale-[0.98]",
+        'aui-tool-fallback-trigger group/trigger text-muted-foreground hover:text-foreground flex w-fit max-w-full origin-left items-center gap-2 py-1.5 text-sm transition-[color,scale] active:scale-[0.98]',
         className,
       )}
       {...props}
@@ -182,17 +184,17 @@ function ToolFallbackTrigger({
       <Icon
         data-slot="tool-fallback-trigger-icon"
         className={cn(
-          "aui-tool-fallback-trigger-icon size-4 shrink-0",
-          isCancelled && "text-muted-foreground",
-          isRunning && "animate-spin [animation-duration:0.6s]",
+          'aui-tool-fallback-trigger-icon size-4 shrink-0',
+          isCancelled && 'text-muted-foreground',
+          isRunning && 'animate-spin [animation-duration:0.6s]',
         )}
       />
       <span
         data-slot="tool-fallback-trigger-label"
         className={cn(
-          "aui-tool-fallback-trigger-label-wrapper inline-block min-w-0 text-start leading-none wrap-anywhere",
-          isCancelled && "text-muted-foreground line-through",
-          isRunning && "shimmer motion-reduce:animate-none",
+          'aui-tool-fallback-trigger-label-wrapper inline-block min-w-0 text-start leading-none wrap-anywhere',
+          isCancelled && 'text-muted-foreground line-through',
+          isRunning && 'shimmer motion-reduce:animate-none',
         )}
       >
         {label} · <b>{toolName}</b>
@@ -201,11 +203,11 @@ function ToolFallbackTrigger({
       <ChevronDownIcon
         data-slot="tool-fallback-trigger-chevron"
         className={cn(
-          "aui-tool-fallback-trigger-chevron size-4 shrink-0",
-          "transition-transform duration-(--animation-duration) ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none",
-          "-rotate-90",
-          "group-data-open/trigger:rotate-0",
-          "group-data-panel-open/trigger:rotate-0",
+          'aui-tool-fallback-trigger-chevron size-4 shrink-0',
+          'transition-transform duration-(--animation-duration) ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
+          '-rotate-90',
+          'group-data-open/trigger:rotate-0',
+          'group-data-panel-open/trigger:rotate-0',
         )}
       />
     </CollapsibleTrigger>
@@ -221,23 +223,23 @@ function ToolFallbackContent({
     <CollapsibleContent
       data-slot="tool-fallback-content"
       className={cn(
-        "aui-tool-fallback-content relative overflow-hidden text-sm outline-none",
-        "group/collapsible-content ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:animate-none",
-        "data-closed:animate-collapsible-up",
-        "data-open:animate-collapsible-down",
-        "data-closed:fill-mode-forwards",
-        "data-closed:pointer-events-none",
-        "[--tw-duration:var(--animation-duration)]",
+        'aui-tool-fallback-content relative overflow-hidden text-sm outline-none',
+        'group/collapsible-content ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:animate-none',
+        'data-closed:animate-collapsible-up',
+        'data-open:animate-collapsible-down',
+        'data-closed:fill-mode-forwards',
+        'data-closed:pointer-events-none',
+        '[--tw-duration:var(--animation-duration)]',
         className,
       )}
       {...props}
     >
       <div
         className={cn(
-          "flex flex-col gap-2 ps-6 pt-1 pb-2 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:animate-none",
-          "group-data-open/collapsible-content:animate-in group-data-open/collapsible-content:fade-in-0 group-data-open/collapsible-content:blur-in-[2px] group-data-open/collapsible-content:slide-in-from-top-1",
-          "group-data-closed/collapsible-content:animate-out group-data-closed/collapsible-content:fade-out-0 group-data-closed/collapsible-content:blur-out-[2px] group-data-closed/collapsible-content:slide-out-to-top-1",
-          "group-data-closed/collapsible-content:animation-duration-(--animation-duration) group-data-open/collapsible-content:animation-duration-(--animation-duration)",
+          'flex flex-col gap-2 ps-6 pt-1 pb-2 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:animate-none',
+          'group-data-open/collapsible-content:animate-in group-data-open/collapsible-content:fade-in-0 group-data-open/collapsible-content:blur-in-[2px] group-data-open/collapsible-content:slide-in-from-top-1',
+          'group-data-closed/collapsible-content:animate-out group-data-closed/collapsible-content:fade-out-0 group-data-closed/collapsible-content:blur-out-[2px] group-data-closed/collapsible-content:slide-out-to-top-1',
+          'group-data-closed/collapsible-content:animation-duration-(--animation-duration) group-data-open/collapsible-content:animation-duration-(--animation-duration)',
         )}
       >
         {children}
@@ -250,7 +252,7 @@ function ToolFallbackArgs({
   argsText,
   className,
   ...props
-}: React.ComponentProps<"div"> & {
+}: React.ComponentProps<'div'> & {
   argsText?: string;
 }) {
   if (!argsText) return null;
@@ -258,7 +260,7 @@ function ToolFallbackArgs({
   return (
     <div
       data-slot="tool-fallback-args"
-      className={cn("aui-tool-fallback-args", className)}
+      className={cn('aui-tool-fallback-args', className)}
       {...props}
     >
       <pre className="aui-tool-fallback-args-value bg-muted/50 text-foreground/90 rounded-md p-2.5 text-xs break-words whitespace-pre-wrap">
@@ -269,7 +271,7 @@ function ToolFallbackArgs({
 }
 
 const formatUnknownValue = (value: unknown, space?: number): string => {
-  if (typeof value === "string") return value;
+  if (typeof value === 'string') return value;
 
   try {
     if (value instanceof Error) return String(value);
@@ -281,7 +283,7 @@ const formatUnknownValue = (value: unknown, space?: number): string => {
   try {
     return String(value);
   } catch {
-    return "[Unserializable value]";
+    return '[Unserializable value]';
   }
 };
 
@@ -289,7 +291,7 @@ function ToolFallbackResult({
   result,
   className,
   ...props
-}: React.ComponentProps<"div"> & {
+}: React.ComponentProps<'div'> & {
   result?: unknown;
 }) {
   if (result === undefined) return null;
@@ -297,7 +299,7 @@ function ToolFallbackResult({
   return (
     <div
       data-slot="tool-fallback-result"
-      className={cn("aui-tool-fallback-result", className)}
+      className={cn('aui-tool-fallback-result', className)}
       {...props}
     >
       <p className="aui-tool-fallback-result-header text-muted-foreground text-xs font-medium">
@@ -314,10 +316,10 @@ function ToolFallbackError({
   status,
   className,
   ...props
-}: React.ComponentProps<"div"> & {
+}: React.ComponentProps<'div'> & {
   status?: ToolCallMessagePartStatus;
 }) {
-  if (status?.type !== "incomplete") return null;
+  if (status?.type !== 'incomplete') return null;
 
   const error = status.error;
   const errorText =
@@ -325,13 +327,13 @@ function ToolFallbackError({
 
   if (!errorText) return null;
 
-  const isCancelled = status.reason === "cancelled";
-  const headerText = isCancelled ? "取消原因" : "错误";
+  const isCancelled = status.reason === 'cancelled';
+  const headerText = isCancelled ? '取消原因' : '错误';
 
   return (
     <div
       data-slot="tool-fallback-error"
-      className={cn("aui-tool-fallback-error", className)}
+      className={cn('aui-tool-fallback-error', className)}
       {...props}
     >
       <p className="aui-tool-fallback-error-header text-muted-foreground font-semibold">
@@ -344,21 +346,21 @@ function ToolFallbackError({
   );
 }
 
-const APPROVED_RESULT = "Approved by user";
-const DENIED_RESULT = "User denied tool execution";
+const APPROVED_RESULT = 'Approved by user';
+const DENIED_RESULT = 'User denied tool execution';
 
 const APPROVAL_OPTION_DEFAULT_LABELS: Record<string, string> = {
-  "allow-once": "允许",
-  "allow-always": "始终允许",
-  "reject-once": "拒绝",
-  "reject-always": "始终拒绝",
+  'allow-once': '允许',
+  'allow-always': '始终允许',
+  'reject-once': '拒绝',
+  'reject-always': '始终拒绝',
 };
 
 const isKnownKind = (kind: string) =>
   Object.hasOwn(APPROVAL_OPTION_DEFAULT_LABELS, kind);
 
 const isAllowKind = (kind: string) =>
-  kind === "allow-once" || kind === "allow-always";
+  kind === 'allow-once' || kind === 'allow-always';
 
 const approvalOptionLabel = (option: ToolApprovalOption) =>
   option.label ??
@@ -372,10 +374,10 @@ const approvalOptionLabel = (option: ToolApprovalOption) =>
  * not gating an action, so a refusal is not one of the answers it accepts
  * unless the request declares itself dismissible.
  */
-const isQuestion = (approval: ToolCallMessagePart["approval"]) =>
-  approval?.display === "select" ||
-  approval?.display === "text" ||
-  approval?.display === "questions";
+const isQuestion = (approval: ToolCallMessagePart['approval']) =>
+  approval?.display === 'select' ||
+  approval?.display === 'text' ||
+  approval?.display === 'questions';
 
 const questionAcceptsText = (question: ToolApprovalQuestion) =>
   !question.options?.length || question.allowFreeform === true;
@@ -390,12 +392,12 @@ const answerLabels = (
   ...(answer?.text?.trim() ? [answer.text] : []),
 ];
 
-const isSettled = (approval: ToolCallMessagePart["approval"]) =>
+const isSettled = (approval: ToolCallMessagePart['approval']) =>
   approval != null &&
   (approval.approved !== undefined || approval.resolution !== undefined);
 
 type ApprovalReceipt = {
-  outcome: "allowed" | "refused" | "closed";
+  outcome: 'allowed' | 'refused' | 'closed';
   label: string;
   option?: string | undefined;
 };
@@ -405,15 +407,15 @@ type ApprovalReceipt = {
  * scrolling back never shows a live control for a decision already made.
  */
 const approvalReceipt = (
-  approval: NonNullable<ToolCallMessagePart["approval"]>,
+  approval: NonNullable<ToolCallMessagePart['approval']>,
 ): ApprovalReceipt => {
   if (approval.resolution !== undefined)
     return {
-      outcome: "closed",
+      outcome: 'closed',
       label:
-        approval.resolution === "cancelled"
-          ? "等待确认时已取消"
-          : "等待确认时已过期",
+        approval.resolution === 'cancelled'
+          ? '等待确认时已取消'
+          : '等待确认时已过期',
     };
 
   const chosen =
@@ -428,17 +430,17 @@ const approvalReceipt = (
         : approval.optionId;
   const answered =
     isQuestion(approval) || (chosen !== undefined && !isKnownKind(chosen.kind));
-  const automatic = approval.isAutomatic ? "（自动）" : "";
+  const automatic = approval.isAutomatic ? '（自动）' : '';
 
   if (approval.approved)
     return {
-      outcome: "allowed",
-      label: `${answered ? "已回答" : "已允许"}${automatic}`,
+      outcome: 'allowed',
+      label: `${answered ? '已回答' : '已允许'}${automatic}`,
       option,
     };
   return {
-    outcome: "refused",
-    label: `${answered ? "已跳过" : "已拒绝"}${automatic}`,
+    outcome: 'refused',
+    label: `${answered ? '已跳过' : '已拒绝'}${automatic}`,
     option,
   };
 };
@@ -447,7 +449,7 @@ const receiptIcons = {
   allowed: CheckIcon,
   refused: XCircleIcon,
   closed: CircleMinusIcon,
-} satisfies Record<ApprovalReceipt["outcome"], React.ElementType>;
+} satisfies Record<ApprovalReceipt['outcome'], React.ElementType>;
 
 function ToolFallbackApprovalReceipt({
   approval,
@@ -455,8 +457,8 @@ function ToolFallbackApprovalReceipt({
   focusReceiptRef,
   receiptRef,
   ...props
-}: React.ComponentPropsWithoutRef<"div"> & {
-  approval: NonNullable<ToolCallMessagePart["approval"]>;
+}: React.ComponentPropsWithoutRef<'div'> & {
+  approval: NonNullable<ToolCallMessagePart['approval']>;
   focusReceiptRef: React.MutableRefObject<string | null | undefined>;
   receiptRef: React.MutableRefObject<HTMLDivElement | null>;
 }) {
@@ -471,7 +473,7 @@ function ToolFallbackApprovalReceipt({
   const notes = [
     ...new Set(
       [approval.text, approval.reason].filter(
-        (value): value is string => typeof value === "string" && value !== "",
+        (value): value is string => typeof value === 'string' && value !== '',
       ),
     ),
   ];
@@ -483,7 +485,7 @@ function ToolFallbackApprovalReceipt({
       data-outcome={receipt.outcome}
       tabIndex={-1}
       className={cn(
-        "aui-tool-fallback-approval-receipt flex flex-col gap-1.5 pt-1",
+        'aui-tool-fallback-approval-receipt flex flex-col gap-1.5 pt-1',
         className,
       )}
       {...props}
@@ -516,8 +518,8 @@ function ToolFallbackApprovalReceipt({
             >
               <span className="text-muted-foreground">
                 {question.header ?? question.prompt}
-              </span>{" "}
-              · {labels.join(", ")}
+              </span>{' '}
+              · {labels.join(', ')}
             </p>
           );
         })}
@@ -615,10 +617,10 @@ function ToolFallbackApprovalQuestions({
             {question.options && question.options.length > 0 ? (
               <div
                 className={cn(
-                  "flex gap-2",
+                  'flex gap-2',
                   described
-                    ? "flex-col items-stretch"
-                    : "flex-wrap items-center",
+                    ? 'flex-col items-stretch'
+                    : 'flex-wrap items-center',
                 )}
               >
                 {question.options.map((option) => {
@@ -627,11 +629,11 @@ function ToolFallbackApprovalQuestions({
                     <Button
                       key={option.id}
                       size="sm"
-                      variant={pressed ? "default" : "outline"}
+                      variant={pressed ? 'default' : 'outline'}
                       className={cn(
                         pressable,
                         described &&
-                          "h-auto flex-col items-start gap-0.5 py-2 text-start whitespace-normal",
+                          'h-auto flex-col items-start gap-0.5 py-2 text-start whitespace-normal',
                       )}
                       aria-pressed={pressed}
                       onClick={() => toggle(question, option.id)}
@@ -650,7 +652,7 @@ function ToolFallbackApprovalQuestions({
             ) : null}
             {questionAcceptsText(question) ? (
               <Textarea
-                value={typed.get(question.id) ?? ""}
+                value={typed.get(question.id) ?? ''}
                 onChange={(event) =>
                   setTyped((current) =>
                     new Map(current).set(question.id, event.target.value),
@@ -659,9 +661,7 @@ function ToolFallbackApprovalQuestions({
                 disabled={locked}
                 aria-label={question.prompt}
                 placeholder={
-                  question.options?.length
-                    ? "也可输入回答"
-                    : "输入回答"
+                  question.options?.length ? '也可输入回答' : '输入回答'
                 }
               />
             ) : null}
@@ -695,23 +695,23 @@ function ToolFallbackApprovalQuestions({
 
 const offersInterruptAction = (
   status: ToolCallMessagePartStatus | undefined,
-  approval: ToolCallMessagePart["approval"],
-  interrupt: ToolCallMessagePart["interrupt"],
+  approval: ToolCallMessagePart['approval'],
+  interrupt: ToolCallMessagePart['interrupt'],
 ) =>
-  status?.type !== "requires-action" ||
-  status.reason !== "interrupt" ||
+  status?.type !== 'requires-action' ||
+  status.reason !== 'interrupt' ||
   approval != null ||
   interrupt != null;
 
-type ToolFallbackApprovalProps = React.ComponentPropsWithoutRef<"div"> &
+type ToolFallbackApprovalProps = React.ComponentPropsWithoutRef<'div'> &
   Partial<
     Pick<
       ToolCallMessagePartProps,
-      "addResult" | "resume" | "respondToApproval" | "status"
+      'addResult' | 'resume' | 'respondToApproval' | 'status'
     >
   > & {
-    interrupt?: ToolCallMessagePart["interrupt"];
-    approval?: ToolCallMessagePart["approval"];
+    interrupt?: ToolCallMessagePart['interrupt'];
+    approval?: ToolCallMessagePart['approval'];
   };
 
 const ToolFallbackApproval = forwardRef<
@@ -740,7 +740,7 @@ function ToolFallbackApprovalImpl({
   respondToApproval,
   status,
   ...props
-}: Omit<ToolFallbackApprovalProps, "ref"> & {
+}: Omit<ToolFallbackApprovalProps, 'ref'> & {
   forwardedRef: React.ForwardedRef<HTMLDivElement>;
   carryFocusRef: React.MutableRefObject<boolean>;
 }) {
@@ -749,9 +749,9 @@ function ToolFallbackApprovalImpl({
   const canAnswer = useAuiState((s) => s.thread.capabilities.answerToolCall);
   const locked = submitted || voiceActive;
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
-  const [answer, setAnswer] = useState("");
+  const [answer, setAnswer] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const isRequiresAction = status?.type === "requires-action";
+  const isRequiresAction = status?.type === 'requires-action';
   const [prevRequiresAction, setPrevRequiresAction] =
     useState(isRequiresAction);
   const [attempt, setAttempt] = useState(0);
@@ -764,7 +764,7 @@ function ToolFallbackApprovalImpl({
     if (isRequiresAction) {
       setSubmitted(false);
       setConfirmingId(null);
-      setAnswer("");
+      setAnswer('');
       setError(null);
       setAttempt(attempt + 1);
     }
@@ -802,8 +802,8 @@ function ToolFallbackApprovalImpl({
     approval != null &&
     !isSettled(approval) &&
     status !== undefined &&
-    status.type !== "requires-action" &&
-    !(submitted && status.type === "running");
+    status.type !== 'requires-action' &&
+    !(submitted && status.type === 'running');
   useLayoutEffect(() => {
     if (hidePendingApproval) focusReceiptRef.current = null;
   }, [hidePendingApproval]);
@@ -844,7 +844,7 @@ function ToolFallbackApprovalImpl({
           data-slot="tool-fallback-approval"
           tabIndex={-1}
           className={cn(
-            "aui-tool-fallback-approval flex flex-col gap-2 pt-1",
+            'aui-tool-fallback-approval flex flex-col gap-2 pt-1',
             className,
           )}
           {...props}
@@ -895,8 +895,8 @@ function ToolFallbackApprovalImpl({
     } else if (interrupt) {
       submit(() => resume?.({ approved }));
     } else if (
-      status?.type === "requires-action" &&
-      status.reason === "interrupt"
+      status?.type === 'requires-action' &&
+      status.reason === 'interrupt'
     ) {
       return;
     } else {
@@ -978,10 +978,8 @@ function ToolFallbackApprovalImpl({
         value={answer}
         onChange={(event) => setAnswer(event.target.value)}
         disabled={locked}
-        aria-label={question ? (approval?.prompt ?? "回答") : "备注"}
-        placeholder={
-          question ? "输入回答" : "添加决定说明"
-        }
+        aria-label={question ? (approval?.prompt ?? '回答') : '备注'}
+        placeholder={question ? '输入回答' : '添加决定说明'}
       />
       {question && (
         <div className="flex items-center gap-2">
@@ -999,13 +997,13 @@ function ToolFallbackApprovalImpl({
     </div>
   ) : null;
 
-  if (approval?.display === "questions" && respondToApproval) {
+  if (approval?.display === 'questions' && respondToApproval) {
     return (
       <div
         data-slot="tool-fallback-approval"
         tabIndex={-1}
         className={cn(
-          "aui-tool-fallback-approval flex flex-col gap-3 pt-1",
+          'aui-tool-fallback-approval flex flex-col gap-3 pt-1',
           className,
         )}
         {...props}
@@ -1026,7 +1024,7 @@ function ToolFallbackApprovalImpl({
 
   if (confirming) {
     const confirmMeta =
-      typeof confirming.confirm === "object" ? confirming.confirm : undefined;
+      typeof confirming.confirm === 'object' ? confirming.confirm : undefined;
     const confirmDescription =
       confirmMeta?.description ?? confirming.description;
     return (
@@ -1034,7 +1032,7 @@ function ToolFallbackApprovalImpl({
         data-slot="tool-fallback-approval-confirm"
         tabIndex={-1}
         className={cn(
-          "aui-tool-fallback-approval-confirm flex flex-col gap-2 pt-1",
+          'aui-tool-fallback-approval-confirm flex flex-col gap-2 pt-1',
           className,
         )}
         {...props}
@@ -1096,7 +1094,7 @@ function ToolFallbackApprovalImpl({
         data-slot="tool-fallback-approval"
         tabIndex={-1}
         className={cn(
-          "aui-tool-fallback-approval flex flex-col gap-2 pt-1",
+          'aui-tool-fallback-approval flex flex-col gap-2 pt-1',
           className,
         )}
         {...props}
@@ -1109,7 +1107,7 @@ function ToolFallbackApprovalImpl({
               <Button
                 key={option.id}
                 size="sm"
-                variant={option === allowOptions[0] ? "default" : "outline"}
+                variant={option === allowOptions[0] ? 'default' : 'outline'}
                 className={pressable}
                 onClick={() => handleOption(option)}
                 disabled={locked}
@@ -1145,7 +1143,7 @@ function ToolFallbackApprovalImpl({
         data-slot="tool-fallback-approval"
         tabIndex={-1}
         className={cn(
-          "aui-tool-fallback-approval flex flex-col gap-2 pt-1",
+          'aui-tool-fallback-approval flex flex-col gap-2 pt-1',
           className,
         )}
         {...props}
@@ -1166,7 +1164,7 @@ function ToolFallbackApprovalImpl({
       data-slot="tool-fallback-approval"
       tabIndex={-1}
       className={cn(
-        "aui-tool-fallback-approval flex flex-col gap-2 pt-1",
+        'aui-tool-fallback-approval flex flex-col gap-2 pt-1',
         className,
       )}
       {...props}
@@ -1212,8 +1210,8 @@ const ToolFallbackImpl: ToolCallMessagePartComponent = ({
   respondToApproval,
 }) => {
   const isCancelled =
-    status?.type === "incomplete" && status.reason === "cancelled";
-  const isRequiresAction = status?.type === "requires-action";
+    status?.type === 'incomplete' && status.reason === 'cancelled';
+  const isRequiresAction = status?.type === 'requires-action';
   const shouldRenderApproval =
     approval != null ||
     (isRequiresAction && offersInterruptAction(status, approval, interrupt));
@@ -1263,7 +1261,7 @@ const ToolFallbackImpl: ToolCallMessagePartComponent = ({
         <ToolFallbackError status={status} />
         <ToolFallbackArgs
           argsText={argsText}
-          className={cn(isCancelled && "opacity-60")}
+          className={cn(isCancelled && 'opacity-60')}
         />
         {shouldRenderApproval && (
           <ToolFallbackApproval
@@ -1313,7 +1311,7 @@ const ToolFallback = memo(
   Approval: typeof ToolFallbackApproval;
 };
 
-ToolFallback.displayName = "ToolFallback";
+ToolFallback.displayName = 'ToolFallback';
 ToolFallback.Root = ToolFallbackRoot;
 ToolFallback.Trigger = ToolFallbackTrigger;
 ToolFallback.Content = ToolFallbackContent;

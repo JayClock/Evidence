@@ -26,9 +26,7 @@
       "workObjectRef": "aff208af-3f58-5cc1-8fa6-56c6ab47c338",
       "targetActorRef": "30a2ee1f-84fe-5db7-ac65-7756fceccf88",
       "asOf": "2026-03-31T10:00:00Z",
-      "basedOn": [
-        "signed"
-      ],
+      "basedOn": ["signed"],
       "values": {
         "id": "request-001",
         "quantity": 10,
@@ -45,9 +43,7 @@
       "workObjectRef": "0d5bc716-32b6-5c74-ac1c-902d0b6b31cb",
       "targetActorRef": "68efe1ca-1d31-507a-a39a-f8edbd4afa1a",
       "asOf": "2026-03-31T10:00:00Z",
-      "basedOn": [
-        "requested"
-      ],
+      "basedOn": ["requested"],
       "values": {
         "id": "confirmation-001",
         "total_amount": 500,
@@ -69,9 +65,7 @@
       "workObjectRef": "0d5bc716-32b6-5c74-ac1c-902d0b6b31cb",
       "targetActorRef": "68efe1ca-1d31-507a-a39a-f8edbd4afa1a",
       "asOf": "2026-03-31T10:00:00Z",
-      "basedOn": [
-        "requested"
-      ],
+      "basedOn": ["requested"],
       "values": {
         "id": "confirmation-001",
         "total_amount": 500,

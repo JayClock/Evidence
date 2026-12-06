@@ -5,8 +5,6 @@
   "kind": "contract",
   "name": "Content Subscription",
   "label": "订阅者订阅合同上下文",
-  "rootRefs": [
-    "684e5969-7fb9-5fed-8a33-9ce5a354c6f9"
-  ],
+  "rootRefs": ["684e5969-7fb9-5fed-8a33-9ce5a354c6f9"],
   "key": "context.content-subscription"
 }

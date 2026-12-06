@@ -12,6 +12,10 @@
   },
   "nx": {
     "name": "docs",
-    "tags": ["type:app", "platform:browser", "scope:docs"]
+    "tags": [
+      "type:app",
+      "platform:browser",
+      "scope:docs"
+    ]
   }
 }

@@ -4,10 +4,7 @@ import { isContextEntity } from '../model/entity.js';
 import { validateEntities } from './validateEntity.js';
 import { addIssue, entityOf, type ModelIndex } from './modelIndex.js';
 import { validateRelationships } from './validateRelationship.js';
-import {
-  validateDerivedAttributes,
-  validateRules,
-} from './validateRule.js';
+import { validateDerivedAttributes, validateRules } from './validateRule.js';
 import { validateStories } from './validateStory.js';
 
 /** Graph-level FM checks run only after every input has a typed Zod AST. */

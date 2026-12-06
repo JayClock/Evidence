@@ -74,7 +74,8 @@ const CASES = [
     project: 'desktop-feature-story',
     file: 'libs/desktop/feature-story/src/__boundary-drill.ts',
     body: 'export const edit = (session: { reloadDocument: () => void }) => session.reloadDocument();\n',
-    expects: 'The editor session and live model bridge adopt external documents',
+    expects:
+      'The editor session and live model bridge adopt external documents',
   },
   {
     name: 'API projection reaching the acceptance runtime',
@@ -103,8 +104,7 @@ const CASES = [
     project: 'evidence-tools',
     file: 'libs/evidence-tools/src/__boundary-drill.ts',
     body: "export * from '@evidence-poc/evidence-mcp';\n",
-    expects:
-      'Circular dependency between "evidence-tools" and "evidence-mcp"',
+    expects: 'Circular dependency between "evidence-tools" and "evidence-mcp"',
   },
   {
     name: 'a domain library reaching a projection',

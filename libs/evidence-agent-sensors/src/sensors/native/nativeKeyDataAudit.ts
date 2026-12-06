@@ -1,4 +1,7 @@
-import type { DomainModelDocument, KeyDataSourceKind } from '@evidence-poc/evidence-schema';
+import type {
+  DomainModelDocument,
+  KeyDataSourceKind,
+} from '@evidence-poc/evidence-schema';
 import {
   buildKeyDataLedger,
   type TraceabilityDocument,
@@ -50,7 +53,9 @@ export const runNativeKeyDataAudit = (
     .map((entry) => ({
       path: `${entry.entityRef}#${entry.attribute}`,
       ...(entry.ruleRef === undefined ? {} : { ruleRef: entry.ruleRef }),
-      sources: [...new Set(sources.get(`${entry.entityRef}#${entry.attribute}`) ?? [])].sort(),
+      sources: [
+        ...new Set(sources.get(`${entry.entityRef}#${entry.attribute}`) ?? []),
+      ].sort(),
     }))
     .sort((left, right) => left.path.localeCompare(right.path));
 

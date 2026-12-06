@@ -12,9 +12,7 @@
       "workObjectRef": "51f1ebfe-e665-56b2-8099-f86eaa23bf53",
       "targetActorRef": "b56e5141-d902-5a05-a3f8-c809ad9b0c88",
       "asOf": "2026-02-09T09:00:00Z",
-      "basedOn": [
-        "happy-path#step-7"
-      ],
+      "basedOn": ["happy-path#step-7"],
       "values": {
         "port_arrival_status": "待技术核验",
         "confirmed_at": "2026-02-09T09:00:00Z"
@@ -28,9 +26,7 @@
       "workObjectRef": "58e3b3d7-1505-556a-b5f1-fd1b86e5d899",
       "targetActorRef": "b56e5141-d902-5a05-a3f8-c809ad9b0c88",
       "asOf": "2026-02-12T09:00:00Z",
-      "basedOn": [
-        "step-8"
-      ],
+      "basedOn": ["step-8"],
       "values": {
         "passed_safety_checks": false,
         "confirmed_at": "2026-02-12T09:00:00Z",
@@ -45,11 +41,7 @@
       "workObjectRef": "32b3582c-a7d1-550b-9161-da2a03f4647a",
       "targetActorRef": "75c8786d-be26-5d21-9761-1475db2b21ad",
       "asOf": "2026-02-12T10:00:00Z",
-      "basedOn": [
-        "step-9",
-        "happy-path#step-4",
-        "step-8"
-      ],
+      "basedOn": ["step-9", "happy-path#step-4", "step-8"],
       "values": {
         "started_at": "2026-02-12T10:00:00Z",
         "expired_at": "2026-02-15T10:00:00Z"
@@ -63,9 +55,7 @@
       "workObjectRef": "c692afc5-959d-54f3-abb7-4fbbce248213",
       "targetActorRef": "2acaf861-6307-539c-983a-3c7704345c3a",
       "asOf": "2026-02-12T11:00:00Z",
-      "basedOn": [
-        "step-10"
-      ],
+      "basedOn": ["step-10"],
       "values": {
         "frozen": true,
         "confirmed_at": "2026-02-12T11:00:00Z"

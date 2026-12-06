@@ -62,10 +62,7 @@ export {
 export { applyModelPatches } from './session/jsonPatches.js';
 export type { ModelSelection, ModelSessionEvent } from './session/types.js';
 
-export {
-  detectStoryDrift,
-  type StoryDriftItem,
-} from './diff/storyDrift.js';
+export { detectStoryDrift, type StoryDriftItem } from './diff/storyDrift.js';
 export { diffDomainModels, type ModelDiff } from './diff/modelDiff.js';
 
 export {

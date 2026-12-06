@@ -6,7 +6,5 @@
   "description": "一次迭代先确认代办清单，再逐条登记完成的用户故事，由产品负责人验收。",
   "version": "1.0.0",
   "ruleLanguage": "CEL",
-  "entryContextRefs": [
-    "0e734d86-6623-589b-8f66-9e064000d5e0"
-  ]
+  "entryContextRefs": ["0e734d86-6623-589b-8f66-9e064000d5e0"]
 }

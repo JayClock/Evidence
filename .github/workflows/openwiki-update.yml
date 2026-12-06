@@ -25,7 +25,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: "22"
+          node-version: '22'
 
       - name: Install OpenWiki
         # mermaid + jsdom are optional; they add high-fidelity validation of Mermaid diagrams. Remove if your wiki has none.
@@ -49,14 +49,14 @@ jobs:
           OPENWIKI_MODEL_ID: deepseek-flash
           # DeepSeek allows up to 384K output tokens; cap it so one page cannot
           # consume the whole run's budget.
-          OPENWIKI_MAX_OUTPUT_TOKENS: "32768"
+          OPENWIKI_MAX_OUTPUT_TOKENS: '32768'
           # Required for the LangSmith connector's code-mode pull to authenticate.
           # For extra workspaces, add OPENWIKI_LANGSMITH_API_KEY_2, _3, ... as repo
           # secrets and env entries here.
           OPENWIKI_LANGSMITH_API_KEY: ${{ secrets.OPENWIKI_LANGSMITH_API_KEY }}
           # Disable LangSmith tracing for this workflow run to avoid 401 errors
           # when LANGSMITH_API_KEY is not configured.
-          LANGCHAIN_TRACING_V2: "false"
+          LANGCHAIN_TRACING_V2: 'false'
 
       - name: Remove transient OpenWiki run state
         if: ${{ !cancelled() }}
@@ -79,8 +79,8 @@ jobs:
         with:
           add-paths: ${{ steps.paths.outputs.list }}
           branch: openwiki/update
-          commit-message: "docs: update OpenWiki"
-          title: "docs: update OpenWiki"
+          commit-message: 'docs: update OpenWiki'
+          title: 'docs: update OpenWiki'
           body: |
             Automated OpenWiki documentation update.
 

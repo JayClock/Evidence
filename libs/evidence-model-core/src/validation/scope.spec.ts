@@ -103,11 +103,15 @@ describe('selectScope', () => {
   });
 
   it('selects a signing channel independently without pulling its citing contracts', async () => {
-    const { document } = await load('multi-context-procurement/.evidence/model');
+    const { document } = await load(
+      'multi-context-procurement/.evidence/model',
+    );
     const channelId = '0af03ba9-e29b-5f67-b4b7-36f434f17a5c';
     const scoped = selectScope(document, [channelId]);
     expect(scoped.entities.some(({ id }) => id === channelId)).toBe(true);
-    expect(scoped.entities.filter(({ kind }) => kind === 'contract')).toEqual([]);
+    expect(scoped.entities.filter(({ kind }) => kind === 'contract')).toEqual(
+      [],
+    );
   });
 
   it('refuses a non-context entity and a duplicated scope', async () => {
@@ -210,7 +214,11 @@ describe('completenessGaps', () => {
     model.rules.push({
       type: 'rule',
       kind: 'completion',
-      trigger: { event: 'on_emit', subjectRef: 'receipt', requestRef: request.id },
+      trigger: {
+        event: 'on_emit',
+        subjectRef: 'receipt',
+        requestRef: request.id,
+      },
       id: 'rule.post',
       label: '到账',
       description: '核对到账',

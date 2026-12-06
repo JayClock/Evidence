@@ -72,7 +72,10 @@ describe('business modeling inputs', () => {
   });
 
   it('links existing negotiation records without asking for a fulfillment or a contract', () => {
-    const intent = { proposalRef: '6633057a-c0ed-59d5-ada0-bcabd2e9e8da', rfpRef: 'db749851-5da7-5600-a1b8-ba6e47068da8' };
+    const intent = {
+      proposalRef: '6633057a-c0ed-59d5-ada0-bcabd2e9e8da',
+      rfpRef: 'db749851-5da7-5600-a1b8-ba6e47068da8',
+    };
     expect(LinkProposalToRfpInputSchema.parse(intent)).toEqual(intent);
     expect(
       LinkProposalToRfpInputSchema.safeParse({
@@ -96,7 +99,10 @@ describe('business modeling inputs', () => {
         subjectMatter: thing,
       }).subjectMatter,
     ).toEqual(thing);
-    const reuse = { mode: 'reuse', ref: 'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337' };
+    const reuse = {
+      mode: 'reuse',
+      ref: 'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
+    };
     expect(
       IdentifySubjectMatterInputSchema.parse({
         evidenceRefs,

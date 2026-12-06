@@ -1,1537 +1,1981 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Evidence · 统一设置页原型</title>
-  <style>
-    :root {
-      --bg: #f8fafc;
-      --surface: #ffffff;
-      --fg: #0f172a;
-      --muted: #f1f5f9;
-      --secondary-fg: #334155;
-      --muted-fg: #64748b;
-      --border: #e2e8f0;
-      --border-strong: #cbd5e1;
-      --primary: #2f5d8f;
-      --primary-hover: #274c76;
-      --primary-fg: #ffffff;
-      --accent: #e8eef6;
-      --ring: rgba(47, 93, 143, 0.35);
-      --destructive: #b42318;
-      --destructive-subtle: #fef2f2;
-      --destructive-border: #fecaca;
-      --warning: #92400e;
-      --warning-subtle: #fffbeb;
-      --warning-border: #fde68a;
-      --success: #166534;
-      --success-subtle: #ecfdf5;
-      --success-border: #a7f3d0;
-      --info: #1e40af;
-      --info-subtle: #eff6ff;
-      --info-border: #bfdbfe;
-      --neutral-dot: #94a3b8;
-      --code-surface: #1e293b;
-      --code-fg: #e2e8f0;
-      --code-key: #7dd3fc;
-      --code-string: #6ee7b7;
-      --code-literal: #fcd34d;
-      --shadow-overlay: 0 20px 50px -12px rgba(15, 23, 42, 0.22), 0 8px 16px -8px rgba(15, 23, 42, 0.12);
-      --radius-sm: 6px;
-      --radius-md: 8px;
-      --radius-lg: 12px;
-      font-family: 'Inter', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    html, body {
-      margin: 0;
-      padding: 0;
-      height: 100%;
-      background: #e9eef5;
-      color: var(--fg);
-      -webkit-font-smoothing: antialiased;
-      font-size: 13px;
-      line-height: 1.5;
-    }
-
-    /* Simulated Evidence Desktop backdrop */
-    .backdrop {
-      position: fixed;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      background:
-        radial-gradient(circle at 20% 25%, rgba(47, 93, 143, 0.08), transparent 45%),
-        radial-gradient(circle at 80% 75%, rgba(47, 93, 143, 0.06), transparent 50%),
-        var(--bg);
-      overflow: hidden;
-    }
-
-    .mock-topbar {
-      height: 44px;
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 16px 0 84px;
-      color: var(--muted-fg);
-      font-size: 12px;
-      filter: blur(1.5px);
-      opacity: 0.7;
-      user-select: none;
-    }
-
-    .mock-canvas {
-      flex: 1;
-      background-image: radial-gradient(var(--border-strong) 1px, transparent 1px);
-      background-size: 20px 20px;
-      opacity: 0.5;
-    }
-
-    .modal-scrim {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.28);
-      backdrop-filter: blur(3px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-    }
-
-    /* Main Settings Dialog */
-    .settings-dialog {
-      width: 100%;
-      max-width: 960px;
-      height: min(680px, calc(100vh - 48px));
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-overlay);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-
-    /* Dialog Header */
-    .dialog-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 14px 20px;
-      border-bottom: 1px solid var(--border);
-      background: var(--surface);
-      flex-shrink: 0;
-    }
-
-    .dialog-title-group {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .dialog-title {
-      margin: 0;
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--fg);
-      letter-spacing: -0.01em;
-    }
-
-    .kbd {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11px;
-      padding: 1px 6px;
-      border-radius: 4px;
-      background: var(--muted);
-      border: 1px solid var(--border);
-      color: var(--muted-fg);
-    }
-
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .workspace-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: var(--accent);
-      color: var(--primary);
-      font-size: 12px;
-      font-weight: 500;
-      border: 1px solid rgba(47, 93, 143, 0.16);
-    }
-
-    .icon-btn {
-      width: 28px;
-      height: 28px;
-      border-radius: var(--radius-sm);
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--muted-fg);
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      transition: background 0.15s, color 0.15s;
-    }
-
-    .icon-btn:hover {
-      background: var(--muted);
-      color: var(--fg);
-    }
-
-    /* Body Layout */
-    .dialog-body {
-      flex: 1;
-      min-height: 0;
-      display: flex;
-    }
-
-    /* Left Sidebar */
-    .sidebar {
-      width: 228px;
-      flex-shrink: 0;
-      background: var(--bg);
-      border-right: 1px solid var(--border);
-      padding: 14px 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-      overflow-y: auto;
-    }
-
-    .nav-group-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 10px 6px;
-      font-size: 11px;
-      font-weight: 600;
-      color: var(--muted-fg);
-      letter-spacing: 0.02em;
-    }
-
-    .scope-pill {
-      font-size: 10px;
-      font-weight: 500;
-      padding: 1px 6px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--muted-fg);
-    }
-
-    .scope-pill.workspace {
-      background: var(--info-subtle);
-      border-color: var(--info-border);
-      color: var(--info);
-    }
-
-    .nav-list {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .nav-item {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      padding: 8px 10px;
-      border-radius: var(--radius-sm);
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--secondary-fg);
-      font-size: 13px;
-      font-weight: 500;
-      cursor: pointer;
-      text-align: left;
-      transition: background 0.12s, color 0.12s;
-    }
-
-    .nav-item:hover {
-      background: var(--muted);
-      color: var(--fg);
-    }
-
-    .nav-item.active {
-      background: var(--accent);
-      color: var(--primary);
-      border-color: rgba(47, 93, 143, 0.14);
-    }
-
-    .nav-item svg {
-      width: 15px;
-      height: 15px;
-      flex-shrink: 0;
-      opacity: 0.85;
-    }
-
-    .nav-badge {
-      margin-left: auto;
-      font-size: 10px;
-      padding: 1px 6px;
-      border-radius: 999px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--muted-fg);
-      font-weight: 500;
-    }
-
-    .nav-item.active .nav-badge {
-      background: var(--surface);
-      border-color: rgba(47, 93, 143, 0.25);
-      color: var(--primary);
-    }
-
-    .sidebar-footer {
-      margin-top: auto;
-      padding: 10px;
-      border-radius: var(--radius-md);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      font-size: 11px;
-      color: var(--muted-fg);
-      line-height: 1.45;
-    }
-
-    .sidebar-footer code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 10.5px;
-      background: var(--muted);
-      padding: 1px 4px;
-      border-radius: 3px;
-      color: var(--secondary-fg);
-    }
-
-    /* Main Content Area */
-    .content-pane {
-      flex: 1;
-      min-width: 0;
-      overflow-y: auto;
-      padding: 20px 26px 28px;
-      background: var(--surface);
-    }
-
-    .section {
-      display: none;
-      flex-direction: column;
-      gap: 20px;
-    }
-
-    .section.active {
-      display: flex;
-    }
-
-    .section-head {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 12px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .section-head h2 {
-      margin: 0 0 3px;
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--fg);
-    }
-
-    .section-head p {
-      margin: 0;
-      font-size: 12px;
-      color: var(--muted-fg);
-    }
-
-    .storage-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 3px 8px;
-      border-radius: 5px;
-      font-size: 11px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      background: var(--muted);
-      color: var(--secondary-fg);
-      border: 1px solid var(--border);
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
-    /* Setting Cards & Rows */
-    .setting-block {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .setting-label-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .setting-title {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--fg);
-    }
-
-    .setting-desc {
-      font-size: 12px;
-      color: var(--muted-fg);
-      margin-top: 2px;
-    }
-
-    /* Radio Card Grid */
-    .card-grid-2 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-    }
-
-    .choice-card {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      padding: 12px 14px;
-      border-radius: var(--radius-md);
-      border: 1.5px solid var(--border);
-      background: var(--surface);
-      cursor: pointer;
-      text-align: left;
-      transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
-    }
-
-    .choice-card:hover {
-      border-color: var(--border-strong);
-      background: var(--bg);
-    }
-
-    .choice-card.selected {
-      border-color: var(--primary);
-      background: var(--accent);
-      box-shadow: 0 0 0 2px rgba(47, 93, 143, 0.12);
-    }
-
-    .choice-card-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .choice-card-title {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--fg);
-    }
-
-    .radio-dot {
-      width: 15px;
-      height: 15px;
-      border-radius: 50%;
-      border: 1.5px solid var(--border-strong);
-      background: var(--surface);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .choice-card.selected .radio-dot {
-      border-color: var(--primary);
-    }
-
-    .choice-card.selected .radio-dot::after {
-      content: '';
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--primary);
-    }
-
-    .choice-card-meta {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11px;
-      color: var(--primary);
-      background: rgba(255, 255, 255, 0.75);
-      border: 1px solid rgba(47, 93, 143, 0.14);
-      padding: 2px 6px;
-      border-radius: 4px;
-      width: fit-content;
-    }
-
-    .choice-card-desc {
-      font-size: 12px;
-      color: var(--muted-fg);
-      line-height: 1.45;
-    }
-
-    /* Toggle Row Card */
-    .toggle-list {
-      display: flex;
-      flex-direction: column;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      overflow: hidden;
-    }
-
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 12px 14px;
-      background: var(--surface);
-    }
-
-    .toggle-row + .toggle-row {
-      border-top: 1px solid var(--border);
-    }
-
-    .toggle-info {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      min-width: 0;
-    }
-
-    .file-hint {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11px;
-      color: var(--muted-fg);
-      margin-top: 2px;
-    }
-
-    /* Switch */
-    .switch {
-      position: relative;
-      display: inline-block;
-      width: 36px;
-      height: 20px;
-      flex-shrink: 0;
-    }
-
-    .switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
-
-    .slider {
-      position: absolute;
-      cursor: pointer;
-      inset: 0;
-      background-color: var(--border-strong);
-      border-radius: 999px;
-      transition: 0.18s;
-    }
-
-    .slider::before {
-      position: absolute;
-      content: '';
-      height: 14px;
-      width: 14px;
-      left: 3px;
-      bottom: 3px;
-      background-color: white;
-      border-radius: 50%;
-      transition: 0.18s;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
-    }
-
-    .switch input:checked + .slider {
-      background-color: var(--primary);
-    }
-
-    .switch input:checked + .slider::before {
-      transform: translateX(16px);
-    }
-
-    .switch input:focus-visible + .slider {
-      box-shadow: 0 0 0 3px var(--ring);
-    }
-
-    /* Alerts & Banners */
-    .alert {
-      display: flex;
-      align-items: flex-start;
-      gap: 9px;
-      padding: 10px 12px;
-      border-radius: var(--radius-md);
-      font-size: 12px;
-      border: 1px solid var(--border);
-    }
-
-    .alert.warning {
-      background: var(--warning-subtle);
-      border-color: var(--warning-border);
-      color: var(--warning);
-    }
-
-    .alert.info {
-      background: var(--info-subtle);
-      border-color: var(--info-border);
-      color: var(--info);
-    }
-
-    .alert.success {
-      background: var(--success-subtle);
-      border-color: var(--success-border);
-      color: var(--success);
-    }
-
-    .status-banner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: var(--radius-md);
-      background: var(--muted);
-      border: 1px solid var(--border);
-      font-size: 12.5px;
-    }
-
-    .status-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--success);
-      display: inline-block;
-      margin-right: 6px;
-    }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 500;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--secondary-fg);
-    }
-
-    .badge.success {
-      background: var(--success-subtle);
-      border-color: var(--success-border);
-      color: var(--success);
-    }
-
-    .badge.secondary {
-      background: var(--muted);
-      border-color: var(--border);
-      color: var(--muted-fg);
-    }
-
-    /* Form Controls */
-    .field-grid-2 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-    }
-
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-
-    .field label {
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--secondary-fg);
-    }
-
-    .input, .select, .textarea {
-      width: 100%;
-      padding: 7px 10px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border-strong);
-      background: var(--surface);
-      color: var(--fg);
-      font-size: 13px;
-      font-family: inherit;
-      outline: none;
-      transition: border-color 0.12s, box-shadow 0.12s;
-    }
-
-    .input:focus, .select:focus, .textarea:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px var(--ring);
-    }
-
-    .input-row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-
-    /* Segmented Toggle */
-    .segmented {
-      display: inline-flex;
-      background: var(--muted);
-      padding: 3px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border);
-      gap: 2px;
-    }
-
-    .segmented button {
-      border: none;
-      background: transparent;
-      padding: 5px 12px;
-      border-radius: 4px;
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--muted-fg);
-      cursor: pointer;
-      transition: background 0.12s, color 0.12s;
-    }
-
-    .segmented button.active {
-      background: var(--surface);
-      color: var(--fg);
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
-    }
-
-    .segmented button:disabled {
-      opacity: 0.48;
-      cursor: not-allowed;
-    }
-
-    /* Buttons */
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 6px 12px;
-      border-radius: var(--radius-sm);
-      font-size: 12.5px;
-      font-weight: 500;
-      cursor: pointer;
-      border: 1px solid var(--border-strong);
-      background: var(--surface);
-      color: var(--fg);
-      transition: background 0.12s, border-color 0.12s;
-    }
-
-    .btn:hover:not(:disabled) {
-      background: var(--muted);
-    }
-
-    .btn:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-
-    .btn-primary {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: var(--primary-fg);
-    }
-
-    .btn-primary:hover:not(:disabled) {
-      background: var(--primary-hover);
-      border-color: var(--primary-hover);
-    }
-
-    .btn-ghost {
-      border-color: transparent;
-      background: transparent;
-      color: var(--muted-fg);
-    }
-
-    .btn-ghost:hover:not(:disabled) {
-      background: var(--muted);
-      color: var(--fg);
-    }
-
-    .btn-sm {
-      padding: 4px 10px;
-      font-size: 12px;
-    }
-
-    /* Deployment Units List */
-    .unit-card {
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 12px 14px;
-      background: var(--bg);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .unit-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .pill-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .ctx-pill {
-      font-size: 11px;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: var(--surface);
-      border: 1px solid var(--border-strong);
-      color: var(--secondary-fg);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    }
-
-    /* CLI Preset List */
-    .cli-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .cli-card {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 11px 14px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      background: var(--surface);
-    }
-
-    .cli-cmd {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11px;
-      color: var(--muted-fg);
-    }
-
-    /* Code Preview */
-    .code-box {
-      background: var(--code-surface);
-      color: var(--code-fg);
-      border-radius: var(--radius-md);
-      padding: 12px 14px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11.5px;
-      line-height: 1.55;
-      overflow-x: auto;
-      margin: 0;
-    }
-
-    .code-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 6px;
-      font-size: 11.5px;
-      color: var(--muted-fg);
-    }
-
-    /* Footer */
-    .dialog-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 20px;
-      border-top: 1px solid var(--border);
-      background: var(--bg);
-      flex-shrink: 0;
-    }
-
-    .footer-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .dirty-indicator {
-      display: none;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      color: var(--warning);
-      font-weight: 500;
-    }
-
-    .dirty-indicator.visible {
-      display: inline-flex;
-    }
-
-    .dirty-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #d97706;
-    }
-
-    .footer-right {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    /* Config JSON Drawer Overlay */
-    .json-drawer {
-      display: none;
-      border-top: 1px solid var(--border);
-      background: #0f172a;
-      color: var(--code-fg);
-      padding: 12px 20px;
-      max-height: 210px;
-      overflow-y: auto;
-      flex-shrink: 0;
-    }
-
-    .json-drawer.open {
-      display: block;
-    }
-
-    .json-drawer-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 8px;
-      font-size: 11.5px;
-      color: #94a3b8;
-    }
-
-    .json-drawer pre {
-      margin: 0;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11.5px;
-      line-height: 1.5;
-      white-space: pre;
-    }
-
-    .k { color: var(--code-key); }
-    .s { color: var(--code-string); }
-    .v { color: var(--code-literal); }
-
-    /* Toast */
-    .toast {
-      position: fixed;
-      bottom: 28px;
-      left: 50%;
-      transform: translateX(-50%) translateY(16px);
-      background: var(--fg);
-      color: var(--surface);
-      padding: 8px 16px;
-      border-radius: 999px;
-      font-size: 12.5px;
-      font-weight: 500;
-      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.24);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s, transform 0.2s;
-      z-index: 100;
-    }
-
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
-    details.custom-cli {
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 10px 14px;
-      background: var(--bg);
-    }
-
-    details.custom-cli summary {
-      cursor: pointer;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--fg);
-    }
-
-    .disabled-block {
-      opacity: 0.45;
-      pointer-events: none;
-    }
-  </style>
-</head>
-<body>
-  <div class="backdrop" aria-hidden="true">
-    <div class="mock-topbar">
-      <span><strong>采购与履约模型</strong> / 画布 · 总台账</span>
-      <span>快速命令 ⌘K · OpenAI gpt-5.2 · MCP 待命 · 打开交付中心</span>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Evidence · 统一设置页原型</title>
+    <style>
+      :root {
+        --bg: #f8fafc;
+        --surface: #ffffff;
+        --fg: #0f172a;
+        --muted: #f1f5f9;
+        --secondary-fg: #334155;
+        --muted-fg: #64748b;
+        --border: #e2e8f0;
+        --border-strong: #cbd5e1;
+        --primary: #2f5d8f;
+        --primary-hover: #274c76;
+        --primary-fg: #ffffff;
+        --accent: #e8eef6;
+        --ring: rgba(47, 93, 143, 0.35);
+        --destructive: #b42318;
+        --destructive-subtle: #fef2f2;
+        --destructive-border: #fecaca;
+        --warning: #92400e;
+        --warning-subtle: #fffbeb;
+        --warning-border: #fde68a;
+        --success: #166534;
+        --success-subtle: #ecfdf5;
+        --success-border: #a7f3d0;
+        --info: #1e40af;
+        --info-subtle: #eff6ff;
+        --info-border: #bfdbfe;
+        --neutral-dot: #94a3b8;
+        --code-surface: #1e293b;
+        --code-fg: #e2e8f0;
+        --code-key: #7dd3fc;
+        --code-string: #6ee7b7;
+        --code-literal: #fcd34d;
+        --shadow-overlay:
+          0 20px 50px -12px rgba(15, 23, 42, 0.22),
+          0 8px 16px -8px rgba(15, 23, 42, 0.12);
+        --radius-sm: 6px;
+        --radius-md: 8px;
+        --radius-lg: 12px;
+        font-family:
+          'Inter',
+          'PingFang SC',
+          'Hiragino Sans GB',
+          'Microsoft YaHei',
+          system-ui,
+          -apple-system,
+          sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        background: #e9eef5;
+        color: var(--fg);
+        -webkit-font-smoothing: antialiased;
+        font-size: 13px;
+        line-height: 1.5;
+      }
+
+      /* Simulated Evidence Desktop backdrop */
+      .backdrop {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        background:
+          radial-gradient(
+            circle at 20% 25%,
+            rgba(47, 93, 143, 0.08),
+            transparent 45%
+          ),
+          radial-gradient(
+            circle at 80% 75%,
+            rgba(47, 93, 143, 0.06),
+            transparent 50%
+          ),
+          var(--bg);
+        overflow: hidden;
+      }
+
+      .mock-topbar {
+        height: 44px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 16px 0 84px;
+        color: var(--muted-fg);
+        font-size: 12px;
+        filter: blur(1.5px);
+        opacity: 0.7;
+        user-select: none;
+      }
+
+      .mock-canvas {
+        flex: 1;
+        background-image: radial-gradient(
+          var(--border-strong) 1px,
+          transparent 1px
+        );
+        background-size: 20px 20px;
+        opacity: 0.5;
+      }
+
+      .modal-scrim {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.28);
+        backdrop-filter: blur(3px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+
+      /* Main Settings Dialog */
+      .settings-dialog {
+        width: 100%;
+        max-width: 960px;
+        height: min(680px, calc(100vh - 48px));
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-overlay);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      /* Dialog Header */
+      .dialog-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 20px;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
+        flex-shrink: 0;
+      }
+
+      .dialog-title-group {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .dialog-title {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--fg);
+        letter-spacing: -0.01em;
+      }
+
+      .kbd {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+        padding: 1px 6px;
+        border-radius: 4px;
+        background: var(--muted);
+        border: 1px solid var(--border);
+        color: var(--muted-fg);
+      }
+
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .workspace-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--primary);
+        font-size: 12px;
+        font-weight: 500;
+        border: 1px solid rgba(47, 93, 143, 0.16);
+      }
+
+      .icon-btn {
+        width: 28px;
+        height: 28px;
+        border-radius: var(--radius-sm);
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--muted-fg);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition:
+          background 0.15s,
+          color 0.15s;
+      }
+
+      .icon-btn:hover {
+        background: var(--muted);
+        color: var(--fg);
+      }
+
+      /* Body Layout */
+      .dialog-body {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+      }
+
+      /* Left Sidebar */
+      .sidebar {
+        width: 228px;
+        flex-shrink: 0;
+        background: var(--bg);
+        border-right: 1px solid var(--border);
+        padding: 14px 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        overflow-y: auto;
+      }
+
+      .nav-group-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 10px 6px;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--muted-fg);
+        letter-spacing: 0.02em;
+      }
+
+      .scope-pill {
+        font-size: 10px;
+        font-weight: 500;
+        padding: 1px 6px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--muted-fg);
+      }
+
+      .scope-pill.workspace {
+        background: var(--info-subtle);
+        border-color: var(--info-border);
+        color: var(--info);
+      }
+
+      .nav-list {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .nav-item {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 8px 10px;
+        border-radius: var(--radius-sm);
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--secondary-fg);
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        text-align: left;
+        transition:
+          background 0.12s,
+          color 0.12s;
+      }
+
+      .nav-item:hover {
+        background: var(--muted);
+        color: var(--fg);
+      }
+
+      .nav-item.active {
+        background: var(--accent);
+        color: var(--primary);
+        border-color: rgba(47, 93, 143, 0.14);
+      }
+
+      .nav-item svg {
+        width: 15px;
+        height: 15px;
+        flex-shrink: 0;
+        opacity: 0.85;
+      }
+
+      .nav-badge {
+        margin-left: auto;
+        font-size: 10px;
+        padding: 1px 6px;
+        border-radius: 999px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--muted-fg);
+        font-weight: 500;
+      }
+
+      .nav-item.active .nav-badge {
+        background: var(--surface);
+        border-color: rgba(47, 93, 143, 0.25);
+        color: var(--primary);
+      }
+
+      .sidebar-footer {
+        margin-top: auto;
+        padding: 10px;
+        border-radius: var(--radius-md);
+        background: var(--surface);
+        border: 1px solid var(--border);
+        font-size: 11px;
+        color: var(--muted-fg);
+        line-height: 1.45;
+      }
+
+      .sidebar-footer code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 10.5px;
+        background: var(--muted);
+        padding: 1px 4px;
+        border-radius: 3px;
+        color: var(--secondary-fg);
+      }
+
+      /* Main Content Area */
+      .content-pane {
+        flex: 1;
+        min-width: 0;
+        overflow-y: auto;
+        padding: 20px 26px 28px;
+        background: var(--surface);
+      }
+
+      .section {
+        display: none;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      .section.active {
+        display: flex;
+      }
+
+      .section-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .section-head h2 {
+        margin: 0 0 3px;
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--fg);
+      }
+
+      .section-head p {
+        margin: 0;
+        font-size: 12px;
+        color: var(--muted-fg);
+      }
+
+      .storage-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 8px;
+        border-radius: 5px;
+        font-size: 11px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        background: var(--muted);
+        color: var(--secondary-fg);
+        border: 1px solid var(--border);
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      /* Setting Cards & Rows */
+      .setting-block {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .setting-label-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .setting-title {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--fg);
+      }
+
+      .setting-desc {
+        font-size: 12px;
+        color: var(--muted-fg);
+        margin-top: 2px;
+      }
+
+      /* Radio Card Grid */
+      .card-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .choice-card {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 12px 14px;
+        border-radius: var(--radius-md);
+        border: 1.5px solid var(--border);
+        background: var(--surface);
+        cursor: pointer;
+        text-align: left;
+        transition:
+          border-color 0.15s,
+          background 0.15s,
+          box-shadow 0.15s;
+      }
+
+      .choice-card:hover {
+        border-color: var(--border-strong);
+        background: var(--bg);
+      }
+
+      .choice-card.selected {
+        border-color: var(--primary);
+        background: var(--accent);
+        box-shadow: 0 0 0 2px rgba(47, 93, 143, 0.12);
+      }
+
+      .choice-card-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .choice-card-title {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--fg);
+      }
+
+      .radio-dot {
+        width: 15px;
+        height: 15px;
+        border-radius: 50%;
+        border: 1.5px solid var(--border-strong);
+        background: var(--surface);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .choice-card.selected .radio-dot {
+        border-color: var(--primary);
+      }
+
+      .choice-card.selected .radio-dot::after {
+        content: '';
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--primary);
+      }
+
+      .choice-card-meta {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+        color: var(--primary);
+        background: rgba(255, 255, 255, 0.75);
+        border: 1px solid rgba(47, 93, 143, 0.14);
+        padding: 2px 6px;
+        border-radius: 4px;
+        width: fit-content;
+      }
+
+      .choice-card-desc {
+        font-size: 12px;
+        color: var(--muted-fg);
+        line-height: 1.45;
+      }
+
+      /* Toggle Row Card */
+      .toggle-list {
+        display: flex;
+        flex-direction: column;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        overflow: hidden;
+      }
+
+      .toggle-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 12px 14px;
+        background: var(--surface);
+      }
+
+      .toggle-row + .toggle-row {
+        border-top: 1px solid var(--border);
+      }
+
+      .toggle-info {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+      }
+
+      .file-hint {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+        color: var(--muted-fg);
+        margin-top: 2px;
+      }
+
+      /* Switch */
+      .switch {
+        position: relative;
+        display: inline-block;
+        width: 36px;
+        height: 20px;
+        flex-shrink: 0;
+      }
+
+      .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+      }
+
+      .slider {
+        position: absolute;
+        cursor: pointer;
+        inset: 0;
+        background-color: var(--border-strong);
+        border-radius: 999px;
+        transition: 0.18s;
+      }
+
+      .slider::before {
+        position: absolute;
+        content: '';
+        height: 14px;
+        width: 14px;
+        left: 3px;
+        bottom: 3px;
+        background-color: white;
+        border-radius: 50%;
+        transition: 0.18s;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+      }
+
+      .switch input:checked + .slider {
+        background-color: var(--primary);
+      }
+
+      .switch input:checked + .slider::before {
+        transform: translateX(16px);
+      }
+
+      .switch input:focus-visible + .slider {
+        box-shadow: 0 0 0 3px var(--ring);
+      }
+
+      /* Alerts & Banners */
+      .alert {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        padding: 10px 12px;
+        border-radius: var(--radius-md);
+        font-size: 12px;
+        border: 1px solid var(--border);
+      }
+
+      .alert.warning {
+        background: var(--warning-subtle);
+        border-color: var(--warning-border);
+        color: var(--warning);
+      }
+
+      .alert.info {
+        background: var(--info-subtle);
+        border-color: var(--info-border);
+        color: var(--info);
+      }
+
+      .alert.success {
+        background: var(--success-subtle);
+        border-color: var(--success-border);
+        color: var(--success);
+      }
+
+      .status-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: var(--radius-md);
+        background: var(--muted);
+        border: 1px solid var(--border);
+        font-size: 12.5px;
+      }
+
+      .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--success);
+        display: inline-block;
+        margin-right: 6px;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 500;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--secondary-fg);
+      }
+
+      .badge.success {
+        background: var(--success-subtle);
+        border-color: var(--success-border);
+        color: var(--success);
+      }
+
+      .badge.secondary {
+        background: var(--muted);
+        border-color: var(--border);
+        color: var(--muted-fg);
+      }
+
+      /* Form Controls */
+      .field-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .field label {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--secondary-fg);
+      }
+
+      .input,
+      .select,
+      .textarea {
+        width: 100%;
+        padding: 7px 10px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border-strong);
+        background: var(--surface);
+        color: var(--fg);
+        font-size: 13px;
+        font-family: inherit;
+        outline: none;
+        transition:
+          border-color 0.12s,
+          box-shadow 0.12s;
+      }
+
+      .input:focus,
+      .select:focus,
+      .textarea:focus {
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px var(--ring);
+      }
+
+      .input-row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+
+      /* Segmented Toggle */
+      .segmented {
+        display: inline-flex;
+        background: var(--muted);
+        padding: 3px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border);
+        gap: 2px;
+      }
+
+      .segmented button {
+        border: none;
+        background: transparent;
+        padding: 5px 12px;
+        border-radius: 4px;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--muted-fg);
+        cursor: pointer;
+        transition:
+          background 0.12s,
+          color 0.12s;
+      }
+
+      .segmented button.active {
+        background: var(--surface);
+        color: var(--fg);
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+      }
+
+      .segmented button:disabled {
+        opacity: 0.48;
+        cursor: not-allowed;
+      }
+
+      /* Buttons */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: var(--radius-sm);
+        font-size: 12.5px;
+        font-weight: 500;
+        cursor: pointer;
+        border: 1px solid var(--border-strong);
+        background: var(--surface);
+        color: var(--fg);
+        transition:
+          background 0.12s,
+          border-color 0.12s;
+      }
+
+      .btn:hover:not(:disabled) {
+        background: var(--muted);
+      }
+
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .btn-primary {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: var(--primary-fg);
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background: var(--primary-hover);
+        border-color: var(--primary-hover);
+      }
+
+      .btn-ghost {
+        border-color: transparent;
+        background: transparent;
+        color: var(--muted-fg);
+      }
+
+      .btn-ghost:hover:not(:disabled) {
+        background: var(--muted);
+        color: var(--fg);
+      }
+
+      .btn-sm {
+        padding: 4px 10px;
+        font-size: 12px;
+      }
+
+      /* Deployment Units List */
+      .unit-card {
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        padding: 12px 14px;
+        background: var(--bg);
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .unit-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+
+      .pill-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .ctx-pill {
+        font-size: 11px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: var(--surface);
+        border: 1px solid var(--border-strong);
+        color: var(--secondary-fg);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+
+      /* CLI Preset List */
+      .cli-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .cli-card {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 11px 14px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        background: var(--surface);
+      }
+
+      .cli-cmd {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+        color: var(--muted-fg);
+      }
+
+      /* Code Preview */
+      .code-box {
+        background: var(--code-surface);
+        color: var(--code-fg);
+        border-radius: var(--radius-md);
+        padding: 12px 14px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11.5px;
+        line-height: 1.55;
+        overflow-x: auto;
+        margin: 0;
+      }
+
+      .code-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 6px;
+        font-size: 11.5px;
+        color: var(--muted-fg);
+      }
+
+      /* Footer */
+      .dialog-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 20px;
+        border-top: 1px solid var(--border);
+        background: var(--bg);
+        flex-shrink: 0;
+      }
+
+      .footer-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .dirty-indicator {
+        display: none;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        color: var(--warning);
+        font-weight: 500;
+      }
+
+      .dirty-indicator.visible {
+        display: inline-flex;
+      }
+
+      .dirty-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #d97706;
+      }
+
+      .footer-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      /* Config JSON Drawer Overlay */
+      .json-drawer {
+        display: none;
+        border-top: 1px solid var(--border);
+        background: #0f172a;
+        color: var(--code-fg);
+        padding: 12px 20px;
+        max-height: 210px;
+        overflow-y: auto;
+        flex-shrink: 0;
+      }
+
+      .json-drawer.open {
+        display: block;
+      }
+
+      .json-drawer-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+        font-size: 11.5px;
+        color: #94a3b8;
+      }
+
+      .json-drawer pre {
+        margin: 0;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11.5px;
+        line-height: 1.5;
+        white-space: pre;
+      }
+
+      .k {
+        color: var(--code-key);
+      }
+      .s {
+        color: var(--code-string);
+      }
+      .v {
+        color: var(--code-literal);
+      }
+
+      /* Toast */
+      .toast {
+        position: fixed;
+        bottom: 28px;
+        left: 50%;
+        transform: translateX(-50%) translateY(16px);
+        background: var(--fg);
+        color: var(--surface);
+        padding: 8px 16px;
+        border-radius: 999px;
+        font-size: 12.5px;
+        font-weight: 500;
+        box-shadow: 0 10px 25px rgba(15, 23, 42, 0.24);
+        opacity: 0;
+        pointer-events: none;
+        transition:
+          opacity 0.2s,
+          transform 0.2s;
+        z-index: 100;
+      }
+
+      .toast.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+
+      details.custom-cli {
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        padding: 10px 14px;
+        background: var(--bg);
+      }
+
+      details.custom-cli summary {
+        cursor: pointer;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--fg);
+      }
+
+      .disabled-block {
+        opacity: 0.45;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="backdrop" aria-hidden="true">
+      <div class="mock-topbar">
+        <span><strong>采购与履约模型</strong> / 画布 · 总台账</span>
+        <span>快速命令 ⌘K · OpenAI gpt-5.2 · MCP 待命 · 打开交付中心</span>
+      </div>
+      <div class="mock-canvas"></div>
     </div>
-    <div class="mock-canvas"></div>
-  </div>
 
-  <div class="modal-scrim">
-    <div class="settings-dialog" role="dialog" aria-label="系统与工作区设置">
-      <!-- Header -->
-      <header class="dialog-header">
-        <div class="dialog-title-group">
-          <h1 class="dialog-title">设置</h1>
-          <span class="kbd">⌘ ,</span>
-        </div>
-        <div class="header-actions">
-          <span class="workspace-chip" title="当前打开的 Evidence 工作区">
-            <span>当前工作区：procurement-demo</span>
-          </span>
-          <button class="icon-btn" type="button" title="关闭设置 (Esc)" onclick="showToast('已关闭设置弹窗（原型演示）')">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-              <path d="M18 6 6 18M6 6l12 12"/>
-            </svg>
-          </button>
-        </div>
-      </header>
-
-      <!-- Main Layout -->
-      <div class="dialog-body">
-        <!-- Left Navigation -->
-        <aside class="sidebar" aria-label="设置分类">
-          <div>
-            <div class="nav-group-header">
-              <span>项目与交付</span>
-              <span class="scope-pill workspace">当前工作区</span>
-            </div>
-            <div class="nav-list">
-              <button class="nav-item active" data-tab="delivery">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
-                <span>交付产物与协议</span>
-                <span class="nav-badge" id="badge-hypermedia">HAL</span>
-              </button>
-              <button class="nav-item" data-tab="deployment">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
-                <span>部署单元切分</span>
-                <span class="nav-badge" id="badge-overlay">关闭</span>
-              </button>
-              <button class="nav-item" data-tab="acceptance">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-                <span>验收与门禁策略</span>
-              </button>
-            </div>
+    <div class="modal-scrim">
+      <div class="settings-dialog" role="dialog" aria-label="系统与工作区设置">
+        <!-- Header -->
+        <header class="dialog-header">
+          <div class="dialog-title-group">
+            <h1 class="dialog-title">设置</h1>
+            <span class="kbd">⌘ ,</span>
           </div>
-
-          <div>
-            <div class="nav-group-header">
-              <span>本机与应用</span>
-              <span class="scope-pill">仅本机生效</span>
-            </div>
-            <div class="nav-list">
-              <button class="nav-item" data-tab="ai-model">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a4 4 0 0 1 4 4v2a4 4 0 0 1-8 0V6a4 4 0 0 1 4-4z"/><path d="M16 14H8a4 4 0 0 0-4 4v2h16v-2a4 4 0 0 0-4-4z"/></svg>
-                <span>AI 模型服务</span>
-              </button>
-              <button class="nav-item" data-tab="ai-cli">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
-                <span>本地 CLI 助手</span>
-              </button>
-              <button class="nav-item" data-tab="general">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                <span>工作台与通用</span>
-              </button>
-            </div>
+          <div class="header-actions">
+            <span class="workspace-chip" title="当前打开的 Evidence 工作区">
+              <span>当前工作区：procurement-demo</span>
+            </span>
+            <button
+              class="icon-btn"
+              type="button"
+              title="关闭设置 (Esc)"
+              onclick="showToast('已关闭设置弹窗（原型演示）')"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="16"
+                height="16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              >
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
           </div>
+        </header>
 
-          <div class="sidebar-footer">
-            <strong>作用域说明</strong><br/>
-            「项目与交付」写入 <code>.evidence/config.json</code>，桌面端、CLI 与 CI 共用；「本机与应用」仅存于本地配置目录。
-          </div>
-        </aside>
-
-        <!-- Right Content -->
-        <main class="content-pane">
-          <!-- TAB 1: Delivery & Protocol -->
-          <section class="section active" id="tab-delivery">
-            <div class="section-head">
-              <div>
-                <h2>交付产物与协议</h2>
-                <p>控制 OpenAPI 契约的超媒体格式，以及保存模型时自动同步生成的周边交付物。</p>
+        <!-- Main Layout -->
+        <div class="dialog-body">
+          <!-- Left Navigation -->
+          <aside class="sidebar" aria-label="设置分类">
+            <div>
+              <div class="nav-group-header">
+                <span>项目与交付</span>
+                <span class="scope-pill workspace">当前工作区</span>
               </div>
-              <span class="storage-tag">.evidence/config.json</span>
-            </div>
-
-            <div class="setting-block">
-              <div>
-                <div class="setting-title">超媒体格式（Hypermedia Format）</div>
-                <div class="setting-desc">决定 OpenAPI 契约、验收断言与接口预览中使用的超媒体规范。</div>
-              </div>
-              <div class="card-grid-2">
-                <button type="button" class="choice-card selected" data-hypermedia="hal" onclick="setHypermedia('hal')">
-                  <div class="choice-card-top">
-                    <span class="choice-card-title">HAL（默认）</span>
-                    <span class="radio-dot"></span>
-                  </div>
-                  <span class="choice-card-meta">application/hal+json</span>
-                  <div class="choice-card-desc">通过 <code>_links</code> 暴露资源跳转与下一步操作关系，结构轻量、兼容性最佳。</div>
+              <div class="nav-list">
+                <button class="nav-item active" data-tab="delivery">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <path
+                      d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"
+                    />
+                  </svg>
+                  <span>交付产物与协议</span>
+                  <span class="nav-badge" id="badge-hypermedia">HAL</span>
                 </button>
-                <button type="button" class="choice-card" data-hypermedia="hal-forms" onclick="setHypermedia('hal-forms')">
-                  <div class="choice-card-top">
-                    <span class="choice-card-title">HAL-FORMS</span>
-                    <span class="radio-dot"></span>
-                  </div>
-                  <span class="choice-card-meta">application/prs.hal-forms+json</span>
-                  <div class="choice-card-desc">在响应中通过 <code>_templates</code> 显式声明命令表单与字段元数据，适合强表单驱动客户端。</div>
+                <button class="nav-item" data-tab="deployment">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <rect x="3" y="3" width="7" height="7" rx="1" />
+                    <rect x="14" y="3" width="7" height="7" rx="1" />
+                    <rect x="14" y="14" width="7" height="7" rx="1" />
+                    <rect x="3" y="14" width="7" height="7" rx="1" />
+                  </svg>
+                  <span>部署单元切分</span>
+                  <span class="nav-badge" id="badge-overlay">关闭</span>
+                </button>
+                <button class="nav-item" data-tab="acceptance">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <path d="M9 11l3 3L22 4" />
+                    <path
+                      d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"
+                    />
+                  </svg>
+                  <span>验收与门禁策略</span>
                 </button>
               </div>
-              <div class="alert warning" id="hal-forms-warning" style="display: none;">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;margin-top:1px;"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                <span>从 <strong>HAL</strong> 切换到 <strong>HAL-FORMS</strong> 属于破坏性媒体类型变更（Breaking Change），保存后将重新同步 OpenAPI 契约、验收套件与 GitHub Workflows。</span>
+            </div>
+
+            <div>
+              <div class="nav-group-header">
+                <span>本机与应用</span>
+                <span class="scope-pill">仅本机生效</span>
+              </div>
+              <div class="nav-list">
+                <button class="nav-item" data-tab="ai-model">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <path
+                      d="M12 2a4 4 0 0 1 4 4v2a4 4 0 0 1-8 0V6a4 4 0 0 1 4-4z"
+                    />
+                    <path d="M16 14H8a4 4 0 0 0-4 4v2h16v-2a4 4 0 0 0-4-4z" />
+                  </svg>
+                  <span>AI 模型服务</span>
+                </button>
+                <button class="nav-item" data-tab="ai-cli">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <polyline points="4 17 10 11 4 5" />
+                    <line x1="12" y1="19" x2="20" y2="19" />
+                  </svg>
+                  <span>本地 CLI 助手</span>
+                </button>
+                <button class="nav-item" data-tab="general">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                  >
+                    <circle cx="12" cy="12" r="3" />
+                    <path
+                      d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+                    />
+                  </svg>
+                  <span>工作台与通用</span>
+                </button>
               </div>
             </div>
 
-            <div class="setting-block">
-              <div>
-                <div class="setting-title">自动同步的衍生交付物</div>
-                <div class="setting-desc">CLI 参数可覆盖这些共享设置。关闭时保留原有生成文件。</div>
+            <div class="sidebar-footer">
+              <strong>作用域说明</strong><br />
+              「项目与交付」写入 <code>.evidence/config.json</code>，桌面端、CLI
+              与 CI 共用；「本机与应用」仅存于本地配置目录。
+            </div>
+          </aside>
+
+          <!-- Right Content -->
+          <main class="content-pane">
+            <!-- TAB 1: Delivery & Protocol -->
+            <section class="section active" id="tab-delivery">
+              <div class="section-head">
+                <div>
+                  <h2>交付产物与协议</h2>
+                  <p>
+                    控制 OpenAPI
+                    契约的超媒体格式，以及保存模型时自动同步生成的周边交付物。
+                  </p>
+                </div>
+                <span class="storage-tag">.evidence/config.json</span>
               </div>
+
+              <div class="setting-block">
+                <div>
+                  <div class="setting-title">
+                    超媒体格式（Hypermedia Format）
+                  </div>
+                  <div class="setting-desc">
+                    决定 OpenAPI 契约、验收断言与接口预览中使用的超媒体规范。
+                  </div>
+                </div>
+                <div class="card-grid-2">
+                  <button
+                    type="button"
+                    class="choice-card selected"
+                    data-hypermedia="hal"
+                    onclick="setHypermedia('hal')"
+                  >
+                    <div class="choice-card-top">
+                      <span class="choice-card-title">HAL（默认）</span>
+                      <span class="radio-dot"></span>
+                    </div>
+                    <span class="choice-card-meta">application/hal+json</span>
+                    <div class="choice-card-desc">
+                      通过
+                      <code>_links</code>
+                      暴露资源跳转与下一步操作关系，结构轻量、兼容性最佳。
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    class="choice-card"
+                    data-hypermedia="hal-forms"
+                    onclick="setHypermedia('hal-forms')"
+                  >
+                    <div class="choice-card-top">
+                      <span class="choice-card-title">HAL-FORMS</span>
+                      <span class="radio-dot"></span>
+                    </div>
+                    <span class="choice-card-meta"
+                      >application/prs.hal-forms+json</span
+                    >
+                    <div class="choice-card-desc">
+                      在响应中通过
+                      <code>_templates</code>
+                      显式声明命令表单与字段元数据，适合强表单驱动客户端。
+                    </div>
+                  </button>
+                </div>
+                <div
+                  class="alert warning"
+                  id="hal-forms-warning"
+                  style="display: none"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="15"
+                    height="15"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    style="flex-shrink: 0; margin-top: 1px"
+                  >
+                    <path
+                      d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
+                    />
+                    <line x1="12" y1="9" x2="12" y2="13" />
+                    <line x1="12" y1="17" x2="12.01" y2="17" />
+                  </svg>
+                  <span
+                    >从 <strong>HAL</strong> 切换到
+                    <strong>HAL-FORMS</strong> 属于破坏性媒体类型变更（Breaking
+                    Change），保存后将重新同步 OpenAPI 契约、验收套件与 GitHub
+                    Workflows。</span
+                  >
+                </div>
+              </div>
+
+              <div class="setting-block">
+                <div>
+                  <div class="setting-title">自动同步的衍生交付物</div>
+                  <div class="setting-desc">
+                    CLI 参数可覆盖这些共享设置。关闭时保留原有生成文件。
+                  </div>
+                </div>
+                <div class="toggle-list">
+                  <div class="toggle-row">
+                    <div class="toggle-info">
+                      <span class="setting-title">生成 Bruno 接口调试集合</span>
+                      <span class="setting-desc"
+                        >随验收套件同步输出可直接导入 Bruno 的 HTTP
+                        请求与断言脚本。</span
+                      >
+                      <span class="file-hint"
+                        >输出路径：.evidence/acceptance/bruno.json 及
+                        *.bru</span
+                      >
+                    </div>
+                    <label class="switch">
+                      <input
+                        type="checkbox"
+                        id="toggle-bruno"
+                        checked
+                        onchange="updateState('bruno', this.checked)"
+                      />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+
+                  <div class="toggle-row">
+                    <div class="toggle-info">
+                      <span class="setting-title"
+                        >托管 GitHub Actions 工作流</span
+                      >
+                      <span class="setting-desc"
+                        >自动生成并同步契约门禁（contract-gate）与验收执行（acceptance）工作流文件。使用其他
+                        CI 时可关闭。</span
+                      >
+                      <span class="file-hint"
+                        >输出路径：.github/workflows/evidence-*.yml</span
+                      >
+                    </div>
+                    <label class="switch">
+                      <input
+                        type="checkbox"
+                        id="toggle-github"
+                        checked
+                        onchange="updateState('githubWorkflows', this.checked)"
+                      />
+                      <span class="slider"></span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="setting-block">
+                <div class="code-header">
+                  <span>等效 CLI 校验命令预览</span>
+                  <span style="font-size: 11px"
+                    >Desktop / CLI / CI 保持一致</span
+                  >
+                </div>
+                <pre class="code-box" id="cli-preview">
+evidence export --verify</pre
+                >
+              </div>
+            </section>
+
+            <!-- TAB 2: Deployment Overlay -->
+            <section class="section" id="tab-deployment">
+              <div class="section-head">
+                <div>
+                  <h2>部署单元切分（Deployment Overlay）</h2>
+                  <p>
+                    按微服务的物理部署边界，将已发布的业务上下文或路由切分为独立的部署单元
+                    OpenAPI 契约。
+                  </p>
+                </div>
+                <span class="storage-tag"
+                  >.evidence/deployment.overlay.json</span
+                >
+              </div>
+
               <div class="toggle-list">
                 <div class="toggle-row">
                   <div class="toggle-info">
-                    <span class="setting-title">生成 Bruno 接口调试集合</span>
-                    <span class="setting-desc">随验收套件同步输出可直接导入 Bruno 的 HTTP 请求与断言脚本。</span>
-                    <span class="file-hint">输出路径：.evidence/acceptance/bruno.json 及 *.bru</span>
+                    <span class="setting-title">启用部署单元切分</span>
+                    <span class="setting-desc"
+                      >开启后，导出时会在
+                      <code>release/deployments/</code>
+                      下为每个部署单元生成独立契约与跨单元拓扑。</span
+                    >
                   </div>
                   <label class="switch">
-                    <input type="checkbox" id="toggle-bruno" checked onchange="updateState('bruno', this.checked)" />
+                    <input
+                      type="checkbox"
+                      id="toggle-overlay"
+                      onchange="toggleOverlay(this.checked)"
+                    />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+              </div>
+
+              <div id="overlay-editor" class="setting-block disabled-block">
+                <div class="field-grid-2">
+                  <div class="field">
+                    <label for="default-unit"
+                      >默认归属单元（defaultUnit）</label
+                    >
+                    <select
+                      id="default-unit"
+                      class="select"
+                      onchange="updateOverlayDefault(this.value)"
+                    >
+                      <option value="core-service">
+                        core-service（核心履约服务）
+                      </option>
+                      <option value="billing-service">
+                        billing-service（结算服务）
+                      </option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>操作</label>
+                    <div>
+                      <button type="button" class="btn" onclick="addDemoUnit()">
+                        + 新增部署单元
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div
+                  id="units-container"
+                  style="display: flex; flex-direction: column; gap: 10px"
+                ></div>
+              </div>
+            </section>
+
+            <!-- TAB 3: Acceptance & Gate Defaults -->
+            <section class="section" id="tab-acceptance">
+              <div class="section-head">
+                <div>
+                  <h2>验收与门禁默认策略</h2>
+                  <p>
+                    为本地 <code>evidence test</code> 与 GitHub Actions
+                    验收工作流提供工作区级默认参数。
+                  </p>
+                </div>
+                <span class="storage-tag">.evidence/config.json</span>
+              </div>
+
+              <div class="field-grid-2">
+                <div class="field">
+                  <label for="acc-timeout">单次 HTTP 请求超时（ms）</label>
+                  <input
+                    id="acc-timeout"
+                    type="number"
+                    class="input"
+                    min="500"
+                    max="120000"
+                    step="1"
+                    value="5000"
+                    oninput="updateAcceptance('timeoutMs', Number(this.value) || 5000)"
+                  />
+                </div>
+                <div class="field">
+                  <label for="acc-concurrency"
+                    >最大并发场景流数（concurrency）</label
+                  >
+                  <input
+                    id="acc-concurrency"
+                    type="number"
+                    class="input"
+                    min="1"
+                    max="32"
+                    value="4"
+                    oninput="updateAcceptance('concurrency', Number(this.value) || 4)"
+                  />
+                </div>
+              </div>
+
+              <div class="toggle-list">
+                <div class="toggle-row">
+                  <div class="toggle-info">
+                    <span class="setting-title"
+                      >允许响应 Schema 漂移（allowDrift）</span
+                    >
+                    <span class="setting-desc"
+                      >开启后仅报告响应结构漂移警告，不阻断验收门禁结果。</span
+                    >
+                  </div>
+                  <label class="switch">
+                    <input
+                      type="checkbox"
+                      id="toggle-drift"
+                      onchange="updateAcceptance('allowDrift', this.checked)"
+                    />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+                <div class="toggle-row">
+                  <div class="toggle-info">
+                    <span class="setting-title"
+                      >允许 Pending DoD 结果（allowPending）</span
+                    >
+                    <span class="setting-desc"
+                      >允许尚未实现的 DoD
+                      场景保持待定状态而不导致门禁失败（失败用例仍会阻断）。</span
+                    >
+                  </div>
+                  <label class="switch">
+                    <input
+                      type="checkbox"
+                      id="toggle-pending"
+                      onchange="updateAcceptance('allowPending', this.checked)"
+                    />
+                    <span class="slider"></span>
+                  </label>
+                </div>
+              </div>
+            </section>
+
+            <!-- TAB 4: AI Model Service -->
+            <section class="section" id="tab-ai-model">
+              <div class="section-head">
+                <div>
+                  <h2>AI 模型服务</h2>
+                  <p>
+                    配置内置建模助手的 API
+                    密钥、默认模型、思考深度或自定义兼容端点。
+                  </p>
+                </div>
+                <span class="storage-tag">本机 userData · 密钥环加密</span>
+              </div>
+
+              <div class="status-banner">
+                <div>
+                  <span class="status-dot"></span>
+                  <span style="color: var(--muted-fg)">当前生效：</span>
+                  <strong id="active-engine-label">OpenAI · gpt-5.2</strong>
+                </div>
+                <span class="badge success" id="active-engine-badge"
+                  >API 直连 · 已就绪</span
+                >
+              </div>
+
+              <div class="field-grid-2">
+                <div class="field">
+                  <label for="ai-provider">模型提供商</label>
+                  <select
+                    id="ai-provider"
+                    class="select"
+                    onchange="onProviderChange(this.value)"
+                  >
+                    <option value="openai">OpenAI</option>
+                    <option value="anthropic">Anthropic</option>
+                    <option value="google">Google Gemini</option>
+                    <option value="custom-local">
+                      Ollama（本地自定义端点）
+                    </option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="ai-model">默认模型</label>
+                  <select id="ai-model" class="select" onchange="markDirty()">
+                    <option value="gpt-5.2">gpt-5.2</option>
+                    <option value="gpt-5-mini">gpt-5-mini</option>
+                    <option value="o3-mini">o3-mini</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="ai-key"
+                  >API Key
+                  <span style="color: var(--muted-fg); font-weight: 400"
+                    >· 已保存 ••••9f2a</span
+                  ></label
+                >
+                <div class="input-row">
+                  <input
+                    id="ai-key"
+                    type="password"
+                    class="input"
+                    placeholder="已加密保存，留空则保持不变"
+                  />
+                  <button
+                    type="button"
+                    class="btn"
+                    onclick="toggleKeyVisibility()"
+                  >
+                    显示
+                  </button>
+                  <button
+                    type="button"
+                    class="btn"
+                    onclick="showToast('测试通过：流式响应与工具调用链路可用（312ms）')"
+                  >
+                    测试连接
+                  </button>
+                </div>
+              </div>
+
+              <div class="setting-label-row">
+                <div>
+                  <div class="setting-title">思考深度（Thinking Level）</div>
+                  <div class="setting-desc">
+                    控制支持推理的模型在建模与诊断分析时的思考预算。
+                  </div>
+                </div>
+                <div class="segmented" role="radiogroup" aria-label="思考深度">
+                  <button type="button" onclick="setThinking(this, 'off')">
+                    关闭
+                  </button>
+                  <button type="button" onclick="setThinking(this, 'low')">
+                    低
+                  </button>
+                  <button
+                    type="button"
+                    class="active"
+                    onclick="setThinking(this, 'medium')"
+                  >
+                    中
+                  </button>
+                  <button type="button" onclick="setThinking(this, 'high')">
+                    高
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <!-- TAB 5: Local CLI Assistant -->
+            <section class="section" id="tab-ai-cli">
+              <div class="section-head">
+                <div>
+                  <h2>本地 CLI 助手（ACP）</h2>
+                  <p>
+                    接入本机已安装的 AI CLI，复用其登录态并按需透传 Evidence
+                    画布 MCP 工具。
+                  </p>
+                </div>
+                <span class="storage-tag">本机 agents.json</span>
+              </div>
+
+              <div class="cli-list">
+                <div class="cli-card">
+                  <div>
+                    <div style="display: flex; align-items: center; gap: 8px">
+                      <strong>Claude Code</strong>
+                      <span class="badge success">已检测到</span>
+                    </div>
+                    <div class="cli-cmd">claude --acp</div>
+                  </div>
+                  <div style="display: flex; gap: 8px">
+                    <button
+                      type="button"
+                      class="btn btn-sm"
+                      onclick="showToast('Claude Code ACP 握手成功（185ms）')"
+                    >
+                      测试连接
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-primary"
+                      onclick="activateCli('Claude Code')"
+                    >
+                      启用
+                    </button>
+                  </div>
+                </div>
+
+                <div class="cli-card">
+                  <div>
+                    <div style="display: flex; align-items: center; gap: 8px">
+                      <strong>Codex CLI</strong>
+                      <span class="badge secondary">未安装</span>
+                    </div>
+                    <div class="cli-cmd">codex acp</div>
+                  </div>
+                  <div style="display: flex; gap: 8px">
+                    <button type="button" class="btn btn-sm" disabled>
+                      测试连接
+                    </button>
+                    <button type="button" class="btn btn-sm" disabled>
+                      启用
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <details class="custom-cli">
+                <summary>自定义 CLI 命令</summary>
+                <div
+                  style="
+                    display: flex;
+                    flex-direction: column;
+                    gap: 10px;
+                    margin-top: 12px;
+                  "
+                >
+                  <div class="field-grid-2">
+                    <div class="field">
+                      <label>显示名称</label>
+                      <input
+                        class="input"
+                        placeholder="例如：My Agent CLI"
+                        oninput="markDirty()"
+                      />
+                    </div>
+                    <div class="field">
+                      <label>可执行命令或绝对路径</label>
+                      <input
+                        class="input"
+                        placeholder="/usr/local/bin/my-agent"
+                        oninput="markDirty()"
+                      />
+                    </div>
+                  </div>
+                  <label
+                    style="
+                      display: flex;
+                      align-items: center;
+                      gap: 8px;
+                      font-size: 12.5px;
+                      cursor: pointer;
+                    "
+                  >
+                    <input type="checkbox" checked onchange="markDirty()" />
+                    <span
+                      >接入 Evidence
+                      画布工具（<code>supportsMcpPassthrough</code>）</span
+                    >
+                  </label>
+                </div>
+              </details>
+            </section>
+
+            <!-- TAB 6: Workbench & General -->
+            <section class="section" id="tab-general">
+              <div class="section-head">
+                <div>
+                  <h2>工作台与通用</h2>
+                  <p>管理画布默认视角、桌面端更新行为与界面外观偏好。</p>
+                </div>
+                <span class="storage-tag">本机偏好设置</span>
+              </div>
+
+              <div class="setting-block">
+                <div>
+                  <div class="setting-title">画布默认视角（Canvas Lens）</div>
+                  <div class="setting-desc">
+                    打开工作区时的默认画布模式（工具栏中仍可随时快捷切换）。
+                  </div>
+                </div>
+                <div class="card-grid-2">
+                  <button
+                    type="button"
+                    class="choice-card selected"
+                    data-lens="business"
+                    onclick="setLens('business')"
+                  >
+                    <div class="choice-card-top">
+                      <span class="choice-card-title">业务视角（默认）</span>
+                      <span class="radio-dot"></span>
+                    </div>
+                    <div class="choice-card-desc">
+                      聚焦核心业务对象、权责履约与故事流步骤，隐藏底层接口与技术细节。
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    class="choice-card"
+                    data-lens="engineering"
+                    onclick="setLens('engineering')"
+                  >
+                    <div class="choice-card-top">
+                      <span class="choice-card-title">工程视角</span>
+                      <span class="radio-dot"></span>
+                    </div>
+                    <div class="choice-card-desc">
+                      展示完整的属性、约束、关联关系与实体接口映射，适合接口评审与契约核对。
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              <div class="toggle-list">
+                <div class="toggle-row">
+                  <div class="toggle-info">
+                    <span class="setting-title">自动检查并下载桌面端更新</span>
+                    <span class="setting-desc"
+                      >应用重启后生效。设置了
+                      <code>EVIDENCE_DISABLE_AUTO_UPDATE</code>
+                      时会强制关闭更新。</span
+                    >
+                  </div>
+                  <label class="switch">
+                    <input
+                      type="checkbox"
+                      id="toggle-autoupdate"
+                      checked
+                      onchange="markDirty()"
+                    />
                     <span class="slider"></span>
                   </label>
                 </div>
 
                 <div class="toggle-row">
                   <div class="toggle-info">
-                    <span class="setting-title">托管 GitHub Actions 工作流</span>
-                    <span class="setting-desc">自动生成并同步契约门禁（contract-gate）与验收执行（acceptance）工作流文件。使用其他 CI 时可关闭。</span>
-                    <span class="file-hint">输出路径：.github/workflows/evidence-*.yml</span>
+                    <span class="setting-title">外观主题</span>
+                    <span class="setting-desc"
+                      >当前版本默认使用浅色主题，深色与跟随系统模式预留于此。</span
+                    >
                   </div>
-                  <label class="switch">
-                    <input type="checkbox" id="toggle-github" checked onchange="updateState('githubWorkflows', this.checked)" />
-                    <span class="slider"></span>
-                  </label>
-                </div>
-              </div>
-            </div>
-
-            <div class="setting-block">
-              <div class="code-header">
-                <span>等效 CLI 校验命令预览</span>
-                <span style="font-size:11px;">Desktop / CLI / CI 保持一致</span>
-              </div>
-              <pre class="code-box" id="cli-preview">evidence export --verify</pre>
-            </div>
-          </section>
-
-          <!-- TAB 2: Deployment Overlay -->
-          <section class="section" id="tab-deployment">
-            <div class="section-head">
-              <div>
-                <h2>部署单元切分（Deployment Overlay）</h2>
-                <p>按微服务的物理部署边界，将已发布的业务上下文或路由切分为独立的部署单元 OpenAPI 契约。</p>
-              </div>
-              <span class="storage-tag">.evidence/deployment.overlay.json</span>
-            </div>
-
-            <div class="toggle-list">
-              <div class="toggle-row">
-                <div class="toggle-info">
-                  <span class="setting-title">启用部署单元切分</span>
-                  <span class="setting-desc">开启后，导出时会在 <code>release/deployments/</code> 下为每个部署单元生成独立契约与跨单元拓扑。</span>
-                </div>
-                <label class="switch">
-                  <input type="checkbox" id="toggle-overlay" onchange="toggleOverlay(this.checked)" />
-                  <span class="slider"></span>
-                </label>
-              </div>
-            </div>
-
-            <div id="overlay-editor" class="setting-block disabled-block">
-              <div class="field-grid-2">
-                <div class="field">
-                  <label for="default-unit">默认归属单元（defaultUnit）</label>
-                  <select id="default-unit" class="select" onchange="updateOverlayDefault(this.value)">
-                    <option value="core-service">core-service（核心履约服务）</option>
-                    <option value="billing-service">billing-service（结算服务）</option>
-                  </select>
-                </div>
-                <div class="field">
-                  <label>操作</label>
-                  <div>
-                    <button type="button" class="btn" onclick="addDemoUnit()">+ 新增部署单元</button>
+                  <div class="segmented">
+                    <button type="button" class="active">浅色</button>
+                    <button type="button" disabled title="规划中">深色</button>
+                    <button type="button" disabled title="规划中">
+                      跟随系统
+                    </button>
                   </div>
                 </div>
               </div>
+            </section>
+          </main>
+        </div>
 
-              <div id="units-container" style="display:flex;flex-direction:column;gap:10px;"></div>
-            </div>
-          </section>
+        <!-- Live .evidence/config.json Drawer -->
+        <div class="json-drawer" id="json-drawer">
+          <div class="json-drawer-bar">
+            <span
+              >实时预览：<code>.evidence/config.json</code>（工作区共享配置）</span
+            >
+            <button
+              type="button"
+              class="btn btn-sm"
+              style="background: #1e293b; color: #e2e8f0; border-color: #334155"
+              onclick="toggleJsonDrawer()"
+            >
+              收起
+            </button>
+          </div>
+          <pre id="json-preview"></pre>
+        </div>
 
-          <!-- TAB 3: Acceptance & Gate Defaults -->
-          <section class="section" id="tab-acceptance">
-            <div class="section-head">
-              <div>
-                <h2>验收与门禁默认策略</h2>
-                <p>为本地 <code>evidence test</code> 与 GitHub Actions 验收工作流提供工作区级默认参数。</p>
-              </div>
-              <span class="storage-tag">.evidence/config.json</span>
-            </div>
-
-            <div class="field-grid-2">
-              <div class="field">
-                <label for="acc-timeout">单次 HTTP 请求超时（ms）</label>
-                <input id="acc-timeout" type="number" class="input" min="500" max="120000" step="1" value="5000" oninput="updateAcceptance('timeoutMs', Number(this.value) || 5000)" />
-              </div>
-              <div class="field">
-                <label for="acc-concurrency">最大并发场景流数（concurrency）</label>
-                <input id="acc-concurrency" type="number" class="input" min="1" max="32" value="4" oninput="updateAcceptance('concurrency', Number(this.value) || 4)" />
-              </div>
-            </div>
-
-            <div class="toggle-list">
-              <div class="toggle-row">
-                <div class="toggle-info">
-                  <span class="setting-title">允许响应 Schema 漂移（allowDrift）</span>
-                  <span class="setting-desc">开启后仅报告响应结构漂移警告，不阻断验收门禁结果。</span>
-                </div>
-                <label class="switch">
-                  <input type="checkbox" id="toggle-drift" onchange="updateAcceptance('allowDrift', this.checked)" />
-                  <span class="slider"></span>
-                </label>
-              </div>
-              <div class="toggle-row">
-                <div class="toggle-info">
-                  <span class="setting-title">允许 Pending DoD 结果（allowPending）</span>
-                  <span class="setting-desc">允许尚未实现的 DoD 场景保持待定状态而不导致门禁失败（失败用例仍会阻断）。</span>
-                </div>
-                <label class="switch">
-                  <input type="checkbox" id="toggle-pending" onchange="updateAcceptance('allowPending', this.checked)" />
-                  <span class="slider"></span>
-                </label>
-              </div>
-            </div>
-          </section>
-
-          <!-- TAB 4: AI Model Service -->
-          <section class="section" id="tab-ai-model">
-            <div class="section-head">
-              <div>
-                <h2>AI 模型服务</h2>
-                <p>配置内置建模助手的 API 密钥、默认模型、思考深度或自定义兼容端点。</p>
-              </div>
-              <span class="storage-tag">本机 userData · 密钥环加密</span>
-            </div>
-
-            <div class="status-banner">
-              <div>
-                <span class="status-dot"></span>
-                <span style="color:var(--muted-fg);">当前生效：</span>
-                <strong id="active-engine-label">OpenAI · gpt-5.2</strong>
-              </div>
-              <span class="badge success" id="active-engine-badge">API 直连 · 已就绪</span>
-            </div>
-
-            <div class="field-grid-2">
-              <div class="field">
-                <label for="ai-provider">模型提供商</label>
-                <select id="ai-provider" class="select" onchange="onProviderChange(this.value)">
-                  <option value="openai">OpenAI</option>
-                  <option value="anthropic">Anthropic</option>
-                  <option value="google">Google Gemini</option>
-                  <option value="custom-local">Ollama（本地自定义端点）</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="ai-model">默认模型</label>
-                <select id="ai-model" class="select" onchange="markDirty()">
-                  <option value="gpt-5.2">gpt-5.2</option>
-                  <option value="gpt-5-mini">gpt-5-mini</option>
-                  <option value="o3-mini">o3-mini</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="field">
-              <label for="ai-key">API Key <span style="color:var(--muted-fg);font-weight:400;">· 已保存 ••••9f2a</span></label>
-              <div class="input-row">
-                <input id="ai-key" type="password" class="input" placeholder="已加密保存，留空则保持不变" />
-                <button type="button" class="btn" onclick="toggleKeyVisibility()">显示</button>
-                <button type="button" class="btn" onclick="showToast('测试通过：流式响应与工具调用链路可用（312ms）')">测试连接</button>
-              </div>
-            </div>
-
-            <div class="setting-label-row">
-              <div>
-                <div class="setting-title">思考深度（Thinking Level）</div>
-                <div class="setting-desc">控制支持推理的模型在建模与诊断分析时的思考预算。</div>
-              </div>
-              <div class="segmented" role="radiogroup" aria-label="思考深度">
-                <button type="button" onclick="setThinking(this, 'off')">关闭</button>
-                <button type="button" onclick="setThinking(this, 'low')">低</button>
-                <button type="button" class="active" onclick="setThinking(this, 'medium')">中</button>
-                <button type="button" onclick="setThinking(this, 'high')">高</button>
-              </div>
-            </div>
-          </section>
-
-          <!-- TAB 5: Local CLI Assistant -->
-          <section class="section" id="tab-ai-cli">
-            <div class="section-head">
-              <div>
-                <h2>本地 CLI 助手（ACP）</h2>
-                <p>接入本机已安装的 AI CLI，复用其登录态并按需透传 Evidence 画布 MCP 工具。</p>
-              </div>
-              <span class="storage-tag">本机 agents.json</span>
-            </div>
-
-            <div class="cli-list">
-              <div class="cli-card">
-                <div>
-                  <div style="display:flex;align-items:center;gap:8px;">
-                    <strong>Claude Code</strong>
-                    <span class="badge success">已检测到</span>
-                  </div>
-                  <div class="cli-cmd">claude --acp</div>
-                </div>
-                <div style="display:flex;gap:8px;">
-                  <button type="button" class="btn btn-sm" onclick="showToast('Claude Code ACP 握手成功（185ms）')">测试连接</button>
-                  <button type="button" class="btn btn-sm btn-primary" onclick="activateCli('Claude Code')">启用</button>
-                </div>
-              </div>
-
-              <div class="cli-card">
-                <div>
-                  <div style="display:flex;align-items:center;gap:8px;">
-                    <strong>Codex CLI</strong>
-                    <span class="badge secondary">未安装</span>
-                  </div>
-                  <div class="cli-cmd">codex acp</div>
-                </div>
-                <div style="display:flex;gap:8px;">
-                  <button type="button" class="btn btn-sm" disabled>测试连接</button>
-                  <button type="button" class="btn btn-sm" disabled>启用</button>
-                </div>
-              </div>
-            </div>
-
-            <details class="custom-cli">
-              <summary>自定义 CLI 命令</summary>
-              <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px;">
-                <div class="field-grid-2">
-                  <div class="field">
-                    <label>显示名称</label>
-                    <input class="input" placeholder="例如：My Agent CLI" oninput="markDirty()" />
-                  </div>
-                  <div class="field">
-                    <label>可执行命令或绝对路径</label>
-                    <input class="input" placeholder="/usr/local/bin/my-agent" oninput="markDirty()" />
-                  </div>
-                </div>
-                <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;">
-                  <input type="checkbox" checked onchange="markDirty()" />
-                  <span>接入 Evidence 画布工具（<code>supportsMcpPassthrough</code>）</span>
-                </label>
-              </div>
-            </details>
-          </section>
-
-          <!-- TAB 6: Workbench & General -->
-          <section class="section" id="tab-general">
-            <div class="section-head">
-              <div>
-                <h2>工作台与通用</h2>
-                <p>管理画布默认视角、桌面端更新行为与界面外观偏好。</p>
-              </div>
-              <span class="storage-tag">本机偏好设置</span>
-            </div>
-
-            <div class="setting-block">
-              <div>
-                <div class="setting-title">画布默认视角（Canvas Lens）</div>
-                <div class="setting-desc">打开工作区时的默认画布模式（工具栏中仍可随时快捷切换）。</div>
-              </div>
-              <div class="card-grid-2">
-                <button type="button" class="choice-card selected" data-lens="business" onclick="setLens('business')">
-                  <div class="choice-card-top">
-                    <span class="choice-card-title">业务视角（默认）</span>
-                    <span class="radio-dot"></span>
-                  </div>
-                  <div class="choice-card-desc">聚焦核心业务对象、权责履约与故事流步骤，隐藏底层接口与技术细节。</div>
-                </button>
-                <button type="button" class="choice-card" data-lens="engineering" onclick="setLens('engineering')">
-                  <div class="choice-card-top">
-                    <span class="choice-card-title">工程视角</span>
-                    <span class="radio-dot"></span>
-                  </div>
-                  <div class="choice-card-desc">展示完整的属性、约束、关联关系与实体接口映射，适合接口评审与契约核对。</div>
-                </button>
-              </div>
-            </div>
-
-            <div class="toggle-list">
-              <div class="toggle-row">
-                <div class="toggle-info">
-                  <span class="setting-title">自动检查并下载桌面端更新</span>
-                  <span class="setting-desc">应用重启后生效。设置了 <code>EVIDENCE_DISABLE_AUTO_UPDATE</code> 时会强制关闭更新。</span>
-                </div>
-                <label class="switch">
-                  <input type="checkbox" id="toggle-autoupdate" checked onchange="markDirty()" />
-                  <span class="slider"></span>
-                </label>
-              </div>
-
-              <div class="toggle-row">
-                <div class="toggle-info">
-                  <span class="setting-title">外观主题</span>
-                  <span class="setting-desc">当前版本默认使用浅色主题，深色与跟随系统模式预留于此。</span>
-                </div>
-                <div class="segmented">
-                  <button type="button" class="active">浅色</button>
-                  <button type="button" disabled title="规划中">深色</button>
-                  <button type="button" disabled title="规划中">跟随系统</button>
-                </div>
-              </div>
-            </div>
-          </section>
-        </main>
+        <!-- Footer -->
+        <footer class="dialog-footer">
+          <div class="footer-left">
+            <button type="button" class="btn" onclick="toggleJsonDrawer()">
+              <svg
+                viewBox="0 0 24 24"
+                width="14"
+                height="14"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <polyline points="16 18 22 12 16 6" />
+                <polyline points="8 6 2 12 8 18" />
+              </svg>
+              预览 config.json
+            </button>
+            <span class="dirty-indicator" id="dirty-indicator">
+              <span class="dirty-dot"></span>
+              有未保存的更改
+            </span>
+          </div>
+          <div class="footer-right">
+            <button
+              type="button"
+              class="btn btn-ghost"
+              onclick="resetDefaults()"
+            >
+              恢复默认
+            </button>
+            <button
+              type="button"
+              class="btn"
+              onclick="showToast('已取消未保存的修改')"
+            >
+              取消
+            </button>
+            <button
+              type="button"
+              class="btn btn-primary"
+              id="save-btn"
+              onclick="saveSettings()"
+            >
+              保存并应用
+            </button>
+          </div>
+        </footer>
       </div>
-
-      <!-- Live .evidence/config.json Drawer -->
-      <div class="json-drawer" id="json-drawer">
-        <div class="json-drawer-bar">
-          <span>实时预览：<code>.evidence/config.json</code>（工作区共享配置）</span>
-          <button type="button" class="btn btn-sm" style="background:#1e293b;color:#e2e8f0;border-color:#334155;" onclick="toggleJsonDrawer()">收起</button>
-        </div>
-        <pre id="json-preview"></pre>
-      </div>
-
-      <!-- Footer -->
-      <footer class="dialog-footer">
-        <div class="footer-left">
-          <button type="button" class="btn" onclick="toggleJsonDrawer()">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-            预览 config.json
-          </button>
-          <span class="dirty-indicator" id="dirty-indicator">
-            <span class="dirty-dot"></span>
-            有未保存的更改
-          </span>
-        </div>
-        <div class="footer-right">
-          <button type="button" class="btn btn-ghost" onclick="resetDefaults()">恢复默认</button>
-          <button type="button" class="btn" onclick="showToast('已取消未保存的修改')">取消</button>
-          <button type="button" class="btn btn-primary" id="save-btn" onclick="saveSettings()">保存并应用</button>
-        </div>
-      </footer>
     </div>
-  </div>
 
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script>
-    const state = {
-      workspace: {
-        version: 1,
-        delivery: {
-          hypermediaFormat: 'hal',
-          bruno: true,
-          githubWorkflows: true,
-          deploymentOverlay: false,
+    <script>
+      const state = {
+        workspace: {
+          version: 1,
+          delivery: {
+            hypermediaFormat: 'hal',
+            bruno: true,
+            githubWorkflows: true,
+            deploymentOverlay: false,
+          },
+          acceptance: {
+            timeoutMs: 5000,
+            concurrency: 4,
+            allowDrift: false,
+            allowPending: false,
+          },
         },
-        acceptance: {
-          timeoutMs: 5000,
-          concurrency: 4,
-          allowDrift: false,
-          allowPending: false,
-        }
-      },
-      overlayUnits: [
-        { id: 'core-service', label: '核心履约服务', contexts: ['ctx.procurement', 'ctx.fulfillment'] },
-        { id: 'billing-service', label: '结算服务', contexts: ['ctx.settlement'] }
-      ],
-      defaultUnit: 'core-service',
-      local: {
-        canvasLens: 'business',
-        thinkingLevel: 'medium',
-        autoUpdate: true
-      },
-      dirty: false
-    };
+        overlayUnits: [
+          {
+            id: 'core-service',
+            label: '核心履约服务',
+            contexts: ['ctx.procurement', 'ctx.fulfillment'],
+          },
+          {
+            id: 'billing-service',
+            label: '结算服务',
+            contexts: ['ctx.settlement'],
+          },
+        ],
+        defaultUnit: 'core-service',
+        local: {
+          canvasLens: 'business',
+          thinkingLevel: 'medium',
+          autoUpdate: true,
+        },
+        dirty: false,
+      };
 
-    const providerModels = {
-      openai: ['gpt-5.2', 'gpt-5-mini', 'o3-mini'],
-      anthropic: ['claude-sonnet-4-5', 'claude-opus-4-1'],
-      google: ['gemini-2.5-pro', 'gemini-2.5-flash'],
-      'custom-local': ['qwen2.5-coder:32b', 'llama3.3:70b']
-    };
+      const providerModels = {
+        openai: ['gpt-5.2', 'gpt-5-mini', 'o3-mini'],
+        anthropic: ['claude-sonnet-4-5', 'claude-opus-4-1'],
+        google: ['gemini-2.5-pro', 'gemini-2.5-flash'],
+        'custom-local': ['qwen2.5-coder:32b', 'llama3.3:70b'],
+      };
 
-    // Tab switching
-    document.querySelectorAll('.nav-item').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
-        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-        btn.classList.add('active');
-        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      // Tab switching
+      document.querySelectorAll('.nav-item').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document
+            .querySelectorAll('.nav-item')
+            .forEach((b) => b.classList.remove('active'));
+          document
+            .querySelectorAll('.section')
+            .forEach((s) => s.classList.remove('active'));
+          btn.classList.add('active');
+          document
+            .getElementById('tab-' + btn.dataset.tab)
+            .classList.add('active');
+        });
       });
-    });
 
-    function markDirty() {
-      state.dirty = true;
-      document.getElementById('dirty-indicator').classList.add('visible');
-    }
+      function markDirty() {
+        state.dirty = true;
+        document.getElementById('dirty-indicator').classList.add('visible');
+      }
 
-    function setHypermedia(fmt) {
-      state.workspace.delivery.hypermediaFormat = fmt;
-      document.querySelectorAll('[data-hypermedia]').forEach(el => {
-        el.classList.toggle('selected', el.dataset.hypermedia === fmt);
-      });
-      document.getElementById('badge-hypermedia').textContent = fmt === 'hal' ? 'HAL' : 'HAL-FORMS';
-      document.getElementById('hal-forms-warning').style.display = fmt === 'hal-forms' ? 'flex' : 'none';
-      markDirty();
-      renderPreviews();
-    }
+      function setHypermedia(fmt) {
+        state.workspace.delivery.hypermediaFormat = fmt;
+        document.querySelectorAll('[data-hypermedia]').forEach((el) => {
+          el.classList.toggle('selected', el.dataset.hypermedia === fmt);
+        });
+        document.getElementById('badge-hypermedia').textContent =
+          fmt === 'hal' ? 'HAL' : 'HAL-FORMS';
+        document.getElementById('hal-forms-warning').style.display =
+          fmt === 'hal-forms' ? 'flex' : 'none';
+        markDirty();
+        renderPreviews();
+      }
 
-    function updateState(key, val) {
-      state.workspace.delivery[key] = val;
-      markDirty();
-      renderPreviews();
-    }
+      function updateState(key, val) {
+        state.workspace.delivery[key] = val;
+        markDirty();
+        renderPreviews();
+      }
 
-    function toggleOverlay(enabled) {
-      state.workspace.delivery.deploymentOverlay = enabled;
-      document.getElementById('badge-overlay').textContent = enabled ? `${state.overlayUnits.length} 单元` : '关闭';
-      document.getElementById('overlay-editor').classList.toggle('disabled-block', !enabled);
-      markDirty();
-      renderPreviews();
-    }
+      function toggleOverlay(enabled) {
+        state.workspace.delivery.deploymentOverlay = enabled;
+        document.getElementById('badge-overlay').textContent = enabled
+          ? `${state.overlayUnits.length} 单元`
+          : '关闭';
+        document
+          .getElementById('overlay-editor')
+          .classList.toggle('disabled-block', !enabled);
+        markDirty();
+        renderPreviews();
+      }
 
-    function updateOverlayDefault(val) {
-      state.defaultUnit = val;
-      markDirty();
-    }
+      function updateOverlayDefault(val) {
+        state.defaultUnit = val;
+        markDirty();
+      }
 
-    function renderUnits() {
-      const container = document.getElementById('units-container');
-      container.innerHTML = state.overlayUnits.map((u, i) => `
+      function renderUnits() {
+        const container = document.getElementById('units-container');
+        container.innerHTML = state.overlayUnits
+          .map(
+            (u, i) => `
         <div class="unit-card">
           <div class="unit-header">
             <div>
@@ -1542,143 +1986,162 @@
             ${state.overlayUnits.length > 1 ? `<button type="button" class="btn btn-sm btn-ghost" onclick="removeUnit(${i})">移除</button>` : ''}
           </div>
           <div class="pill-row">
-            ${u.contexts.map(c => `<span class="ctx-pill">${c}</span>`).join('')}
+            ${u.contexts.map((c) => `<span class="ctx-pill">${c}</span>`).join('')}
           </div>
         </div>
-      `).join('');
-      if (state.workspace.delivery.deploymentOverlay) {
-        document.getElementById('badge-overlay').textContent = `${state.overlayUnits.length} 单元`;
-      }
-    }
-
-    function addDemoUnit() {
-      const idx = state.overlayUnits.length + 1;
-      state.overlayUnits.push({
-        id: `edge-unit-${idx}`,
-        label: `扩展服务单元 ${idx}`,
-        contexts: [`ctx.extension_${idx}`]
-      });
-      markDirty();
-      renderUnits();
-    }
-
-    function removeUnit(index) {
-      state.overlayUnits.splice(index, 1);
-      markDirty();
-      renderUnits();
-    }
-
-    function updateAcceptance(key, val) {
-      state.workspace.acceptance[key] = val;
-      markDirty();
-      renderPreviews();
-    }
-
-    function setLens(lens) {
-      state.local.canvasLens = lens;
-      document.querySelectorAll('[data-lens]').forEach(el => {
-        el.classList.toggle('selected', el.dataset.lens === lens);
-      });
-      markDirty();
-    }
-
-    function setThinking(btn, level) {
-      state.local.thinkingLevel = level;
-      btn.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      markDirty();
-    }
-
-    function onProviderChange(provider) {
-      const select = document.getElementById('ai-model');
-      select.innerHTML = providerModels[provider].map(m => `<option value="${m}">${m}</option>`).join('');
-      markDirty();
-    }
-
-    function toggleKeyVisibility() {
-      const input = document.getElementById('ai-key');
-      input.type = input.type === 'password' ? 'text' : 'password';
-    }
-
-    function activateCli(name) {
-      document.getElementById('active-engine-label').textContent = name;
-      document.getElementById('active-engine-badge').textContent = '本地 CLI · 已就绪';
-      showToast(`已切换至本地 CLI 助手：${name}`);
-      markDirty();
-    }
-
-    function toggleJsonDrawer() {
-      document.getElementById('json-drawer').classList.toggle('open');
-    }
-
-    function syntaxHighlight(obj) {
-      const json = JSON.stringify(obj, null, 2);
-      return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, match => {
-        if (/^"/.test(match)) {
-          if (/:$/.test(match)) return `<span class="k">${match}</span>`;
-          return `<span class="s">${match}</span>`;
+      `,
+          )
+          .join('');
+        if (state.workspace.delivery.deploymentOverlay) {
+          document.getElementById('badge-overlay').textContent =
+            `${state.overlayUnits.length} 单元`;
         }
-        return `<span class="v">${match}</span>`;
-      });
-    }
+      }
 
-    function renderPreviews() {
-      const d = state.workspace.delivery;
-      const parts = ['evidence export --verify'];
-      if (d.hypermediaFormat === 'hal-forms') parts.push('--hypermedia hal-forms');
-      if (!d.bruno) parts.push('--no-bruno');
-      if (!d.githubWorkflows) parts.push('--no-github');
-      if (d.deploymentOverlay) parts.push('--deployment-overlay .evidence/deployment.overlay.json');
-      document.getElementById('cli-preview').textContent = parts.join(' ');
+      function addDemoUnit() {
+        const idx = state.overlayUnits.length + 1;
+        state.overlayUnits.push({
+          id: `edge-unit-${idx}`,
+          label: `扩展服务单元 ${idx}`,
+          contexts: [`ctx.extension_${idx}`],
+        });
+        markDirty();
+        renderUnits();
+      }
 
-      const configOut = {
-        version: 1,
-        delivery: {
-          hypermediaFormat: d.hypermediaFormat,
-          bruno: d.bruno,
-          githubWorkflows: d.githubWorkflows,
-          deploymentOverlay: d.deploymentOverlay
-        },
-        acceptance: state.workspace.acceptance
-      };
-      document.getElementById('json-preview').innerHTML = syntaxHighlight(configOut);
-    }
+      function removeUnit(index) {
+        state.overlayUnits.splice(index, 1);
+        markDirty();
+        renderUnits();
+      }
 
-    function saveSettings() {
-      state.dirty = false;
-      document.getElementById('dirty-indicator').classList.remove('visible');
-      showToast('已保存设置，正在重新同步工作区交付产物…');
-    }
+      function updateAcceptance(key, val) {
+        state.workspace.acceptance[key] = val;
+        markDirty();
+        renderPreviews();
+      }
 
-    function resetDefaults() {
-      setHypermedia('hal');
-      document.getElementById('toggle-bruno').checked = true;
-      document.getElementById('toggle-github').checked = true;
-      document.getElementById('toggle-overlay').checked = false;
-      toggleOverlay(false);
-      document.getElementById('acc-timeout').value = 5000;
-      document.getElementById('acc-concurrency').value = 4;
-      document.getElementById('toggle-drift').checked = false;
-      document.getElementById('toggle-pending').checked = false;
-      state.workspace.delivery.bruno = true;
-      state.workspace.delivery.githubWorkflows = true;
-      state.workspace.acceptance = { timeoutMs: 5000, concurrency: 4, allowDrift: false, allowPending: false };
-      setLens('business');
+      function setLens(lens) {
+        state.local.canvasLens = lens;
+        document.querySelectorAll('[data-lens]').forEach((el) => {
+          el.classList.toggle('selected', el.dataset.lens === lens);
+        });
+        markDirty();
+      }
+
+      function setThinking(btn, level) {
+        state.local.thinkingLevel = level;
+        btn.parentElement
+          .querySelectorAll('button')
+          .forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        markDirty();
+      }
+
+      function onProviderChange(provider) {
+        const select = document.getElementById('ai-model');
+        select.innerHTML = providerModels[provider]
+          .map((m) => `<option value="${m}">${m}</option>`)
+          .join('');
+        markDirty();
+      }
+
+      function toggleKeyVisibility() {
+        const input = document.getElementById('ai-key');
+        input.type = input.type === 'password' ? 'text' : 'password';
+      }
+
+      function activateCli(name) {
+        document.getElementById('active-engine-label').textContent = name;
+        document.getElementById('active-engine-badge').textContent =
+          '本地 CLI · 已就绪';
+        showToast(`已切换至本地 CLI 助手：${name}`);
+        markDirty();
+      }
+
+      function toggleJsonDrawer() {
+        document.getElementById('json-drawer').classList.toggle('open');
+      }
+
+      function syntaxHighlight(obj) {
+        const json = JSON.stringify(obj, null, 2);
+        return json.replace(
+          /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
+          (match) => {
+            if (/^"/.test(match)) {
+              if (/:$/.test(match)) return `<span class="k">${match}</span>`;
+              return `<span class="s">${match}</span>`;
+            }
+            return `<span class="v">${match}</span>`;
+          },
+        );
+      }
+
+      function renderPreviews() {
+        const d = state.workspace.delivery;
+        const parts = ['evidence export --verify'];
+        if (d.hypermediaFormat === 'hal-forms')
+          parts.push('--hypermedia hal-forms');
+        if (!d.bruno) parts.push('--no-bruno');
+        if (!d.githubWorkflows) parts.push('--no-github');
+        if (d.deploymentOverlay)
+          parts.push('--deployment-overlay .evidence/deployment.overlay.json');
+        document.getElementById('cli-preview').textContent = parts.join(' ');
+
+        const configOut = {
+          version: 1,
+          delivery: {
+            hypermediaFormat: d.hypermediaFormat,
+            bruno: d.bruno,
+            githubWorkflows: d.githubWorkflows,
+            deploymentOverlay: d.deploymentOverlay,
+          },
+          acceptance: state.workspace.acceptance,
+        };
+        document.getElementById('json-preview').innerHTML =
+          syntaxHighlight(configOut);
+      }
+
+      function saveSettings() {
+        state.dirty = false;
+        document.getElementById('dirty-indicator').classList.remove('visible');
+        showToast('已保存设置，正在重新同步工作区交付产物…');
+      }
+
+      function resetDefaults() {
+        setHypermedia('hal');
+        document.getElementById('toggle-bruno').checked = true;
+        document.getElementById('toggle-github').checked = true;
+        document.getElementById('toggle-overlay').checked = false;
+        toggleOverlay(false);
+        document.getElementById('acc-timeout').value = 5000;
+        document.getElementById('acc-concurrency').value = 4;
+        document.getElementById('toggle-drift').checked = false;
+        document.getElementById('toggle-pending').checked = false;
+        state.workspace.delivery.bruno = true;
+        state.workspace.delivery.githubWorkflows = true;
+        state.workspace.acceptance = {
+          timeoutMs: 5000,
+          concurrency: 4,
+          allowDrift: false,
+          allowPending: false,
+        };
+        setLens('business');
+        renderPreviews();
+        showToast('已恢复为默认配置');
+      }
+
+      let toastTimer;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+      }
+
+      renderUnits();
       renderPreviews();
-      showToast('已恢复为默认配置');
-    }
-
-    let toastTimer;
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.add('show');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
-    }
-
-    renderUnits();
-    renderPreviews();
-  </script>
-</body>
+    </script>
+  </body>
 </html>

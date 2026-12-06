@@ -10,8 +10,18 @@ const channelModel = (
 ) => {
   const model = createEmptyDomainModel();
   for (const [id, key, name, label] of [
-    ['3267f59a-addf-5fef-a647-8083660159dc', 'context.web', 'Online Sales', '线上销售'],
-    ['abf6b963-3a5b-5fc4-aff0-048a4113a407', 'context.store', 'Store Sales', '门店销售'],
+    [
+      '3267f59a-addf-5fef-a647-8083660159dc',
+      'context.web',
+      'Online Sales',
+      '线上销售',
+    ],
+    [
+      'abf6b963-3a5b-5fc4-aff0-048a4113a407',
+      'context.store',
+      'Store Sales',
+      '门店销售',
+    ],
   ] as const) {
     model.entities.push({
       type: 'entity',
@@ -59,7 +69,10 @@ const channelModel = (
 
 describe('channel responses', () => {
   it('accepts a quote answering an inquiry without a signed contract', () => {
-    const model = channelModel('3267f59a-addf-5fef-a647-8083660159dc', '3267f59a-addf-5fef-a647-8083660159dc');
+    const model = channelModel(
+      '3267f59a-addf-5fef-a647-8083660159dc',
+      '3267f59a-addf-5fef-a647-8083660159dc',
+    );
     expect(DomainModelDocumentSchema.parse(model).rules).toEqual([]);
   });
 
@@ -73,7 +86,9 @@ describe('channel responses', () => {
     'rejects a response with a different context (%s)',
     (context) => {
       expect(() =>
-        DomainModelDocumentSchema.parse(channelModel(context, '3267f59a-addf-5fef-a647-8083660159dc')),
+        DomainModelDocumentSchema.parse(
+          channelModel(context, '3267f59a-addf-5fef-a647-8083660159dc'),
+        ),
       ).toThrow('must share one Pre-contract Context');
     },
   );
@@ -83,7 +98,11 @@ describe('channel responses', () => {
     (flowKind) => {
       expect(() =>
         DomainModelDocumentSchema.parse(
-          channelModel('3267f59a-addf-5fef-a647-8083660159dc', '3267f59a-addf-5fef-a647-8083660159dc', flowKind),
+          channelModel(
+            '3267f59a-addf-5fef-a647-8083660159dc',
+            '3267f59a-addf-5fef-a647-8083660159dc',
+            flowKind,
+          ),
         ),
       ).toThrow('not a breach response');
     },

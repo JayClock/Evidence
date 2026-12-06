@@ -25,8 +25,7 @@ export const controlVariants = cva(
       variant: {
         default:
           'border-primary bg-primary text-primary-foreground hover:bg-primary-hover',
-        secondary:
-          'border-border bg-background text-foreground hover:bg-muted',
+        secondary: 'border-border bg-background text-foreground hover:bg-muted',
         outline:
           'border-border bg-surface text-foreground hover:border-primary hover:bg-muted',
         ghost:
@@ -80,7 +79,7 @@ export const Button = ({
       data-slot="button"
       data-loading={loading ? 'true' : undefined}
       className={cn(controlVariants({ variant, size }), className)}
-      disabled={asChild ? undefined : (disabled || loading)}
+      disabled={asChild ? undefined : disabled || loading}
       aria-busy={loading ? true : undefined}
       {...props}
     >

@@ -68,7 +68,10 @@ describe('JSON and timestamp primitives', () => {
   describe('jsonValuesEqual', () => {
     it('compares objects regardless of key insertion order', () => {
       expect(
-        jsonValuesEqual({ a: 1, b: { x: true, y: 'ok' } }, { b: { y: 'ok', x: true }, a: 1 }),
+        jsonValuesEqual(
+          { a: 1, b: { x: true, y: 'ok' } },
+          { b: { y: 'ok', x: true }, a: 1 },
+        ),
       ).toBe(true);
     });
 

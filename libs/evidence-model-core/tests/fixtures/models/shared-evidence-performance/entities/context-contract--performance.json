@@ -5,8 +5,6 @@
   "kind": "contract",
   "name": "Performance Settlement",
   "label": "业绩核销与结算",
-  "rootRefs": [
-    "55c2f63e-daad-5f78-8e57-828205eca2d4"
-  ],
+  "rootRefs": ["55c2f63e-daad-5f78-8e57-828205eca2d4"],
   "key": "context.performance"
 }
