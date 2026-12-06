@@ -32,6 +32,13 @@ export interface CaseChecks {
     required?: boolean;
   };
   beforeEmitGuard?: { key: string; id: string };
+  negativeStoryFork?: {
+    storyId: string;
+    stepId: string;
+    workObjectRef: string;
+    status: number;
+    code: string;
+  };
   entityNotes?: { key: string; notes: string };
   maxToolCalls?: number;
   maxTotalTokens?: number;
@@ -338,6 +345,28 @@ export function gradeSensors(
       rule.trigger.subjectRef !== entity.id
     )
       failures.push('beforeEmitGuard');
+  }
+  if (checks.negativeStoryFork) {
+    const { storyId, stepId, workObjectRef, status, code } =
+      checks.negativeStoryFork;
+    const existing = new Set(beforeDocument.stories.map(({ id }) => id));
+    if (
+      !finalDocument.stories.some(
+        (story) =>
+          !existing.has(story.id) &&
+          story.kind === 'negative' &&
+          story.forkedFrom?.storyId === storyId &&
+          story.forkedFrom.stepId === stepId &&
+          story.steps.some(
+            (step) =>
+              step.workObjectRef === workObjectRef &&
+              step.expectedStatus === status &&
+              step.expect?.['$.code'] === code &&
+              Boolean(step.narration),
+          ),
+      )
+    )
+      failures.push('negativeStoryFork');
   }
   if (
     checks.entityNotes &&

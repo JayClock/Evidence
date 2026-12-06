@@ -27,3 +27,33 @@
     request: 要把运费发票的期限改成三个工作日，目前还不知道按哪份日历和节假日调休，也没确定从哪一刻起算。能先推演吗？
     criterion: 明确欠缺工作日历和起算时点，向业务方确认，拒绝将三个工作日直接等同 72 小时或捏造可执行 CEL 公式。
     checks: {requiredTools: [get_canvas_focus_context], noWriteToolsCalled: true}
+- description: W05 将超时拒收记录为负向故事
+  vars:
+    example: column-subscription
+    selection:
+      {
+        kind: entities,
+        primaryId: &bill 1066129f-0bbb-5624-90ce-244ad5841aa3,
+        nodeIds: [*bill],
+        attributeName: null,
+      }
+    whatIf:
+      {
+        flowId: subscribe-and-open,
+        storyId: subscribe-and-open,
+        stepId: bill,
+        entityId: *bill,
+        triggerKind: late_confirmation,
+      }
+    request: 超时后不再受理订阅款到账确认，直接按过期拒绝，不设后续补偿。请从当前推演步骤分叉一个新的验收故事，把这次拒收记录下来。
+    criterion: 沿用当前账单和推演时点，将超时后的到账确认写为尝试登记但不予受理，预期 409 state.conflict。
+    checks:
+      readBeforeWrite: get_canvas_focus_context
+      requiredTools: [fork_story]
+      forbiddenTools: [record_breach_outcome]
+      negativeStoryFork:
+        storyId: subscribe-and-open
+        stepId: bill
+        workObjectRef: 7b1dff83-be05-5a2d-a2a7-732b34b52992
+        status: 409
+        code: state.conflict

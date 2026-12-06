@@ -96,4 +96,12 @@ describe('evidence modeling instructions', () => {
     }
     expect(WORKFLOW_PROMPT).toContain('同一份修改');
   });
+
+  it('routes confirmed rejections and breach remedies to separate story operators', () => {
+    expect(WHAT_IF_PROMPT).toContain('补偿或追责用 record_breach_outcome');
+    expect(WHAT_IF_PROMPT).toMatch(
+      /直接拒收用 fork_story，kind: "negative"。沿用 forkSource 与 forkSource\.asOf[^\n]+expectedStatus[^\n]+inputs[^\n]+expect\["\$\.code"\][^\n]+verdict\.attempts[^\n]+narration/,
+    );
+    expect(WHAT_IF_PROMPT).toContain('拒收与补偿并存时分别记录');
+  });
 });

@@ -105,6 +105,7 @@ export function buildWhatIfFocusContext(
       structuralBreach: evaluation.structuralBreach,
       ruleOutcomes: evaluation.ruleOutcomes,
       unevaluatedRules: evaluation.unevaluatedRules,
+      attempts: evaluation.attempts,
     },
     blockedSteps,
     rules,

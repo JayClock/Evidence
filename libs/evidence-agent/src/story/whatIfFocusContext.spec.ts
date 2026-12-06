@@ -42,6 +42,12 @@ describe('What-If focus context', () => {
       },
     ];
     story.steps[0]!.basedOn.push('register');
+    const receipt = model.entities.find(
+      ({ id }) => id === story.steps[2]!.workObjectRef,
+    )!;
+    receipt.attributes!.find(
+      ({ name }) => name === 'paid_minor_units',
+    )!.required = false;
     const graph = createDomainGraph(model);
     expect(buildWhatIfFocusContext(graph, focus)).toMatchObject({
       request: { id: focus.entityId },
@@ -57,6 +63,7 @@ describe('What-If focus context', () => {
       verdict: {
         breached: true,
         structuralBreach: { kind: 'late_confirmation' },
+        attempts: [{ entityRef: receipt.id, ok: true, status: 201 }],
       },
     });
   });
@@ -124,6 +131,18 @@ describe('What-If focus context', () => {
         verdict: {
           breached: true,
           ruleOutcomes: [],
+          attempts:
+            category === 'late_confirmation'
+              ? [
+                  {
+                    entityRef: receipt.id,
+                    entityLabel: receipt.label,
+                    ok: false,
+                    status: 422,
+                    code: 'input.invalid',
+                  },
+                ]
+              : [],
           structuralBreach: {
             kind: category,
             deadline: step.asOf,
@@ -147,6 +166,40 @@ describe('What-If focus context', () => {
       expect(document).toEqual(before);
     },
   );
+
+  it('passes the rejected confirmation and its failing rule to the agent', () => {
+    const model = fixture();
+    const receipt = model.stories[0]!.steps[2]!;
+    model.entities
+      .find(({ id }) => id === receipt.workObjectRef)!
+      .attributes!.find(({ name }) => name === 'paid_minor_units')!.required =
+      false;
+    model.rules.push({
+      ...model.rules[0]!,
+      id: 'rule.reject-late-confirmation',
+      kind: 'precondition',
+      trigger: { event: 'before_emit', subjectRef: receipt.workObjectRef },
+      bindings: {
+        request: { ref: focus.entityId },
+        asOf: { type: 'timestamp' },
+      },
+      expression: 'asOf <= request.expired_at',
+    });
+    const context = buildWhatIfFocusContext(createDomainGraph(model), {
+      ...focus,
+      triggerKind: 'late_confirmation',
+    });
+    expect(context.verdict?.attempts).toEqual([
+      expect.objectContaining({
+        entityRef: receipt.workObjectRef,
+        ok: false,
+        status: 409,
+        code: 'guard.rejected',
+        failedRuleRef: 'rule.reject-late-confirmation',
+        message: expect.any(String),
+      }),
+    ]);
+  });
 
   it.each(['quality_failed', 'missing_proof'] as const)(
     'rebuilds the %s trial and its blocked scenes',

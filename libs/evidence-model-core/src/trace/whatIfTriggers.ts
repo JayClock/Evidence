@@ -57,6 +57,15 @@ export interface WhatIfTriggerEvaluation {
     readonly label: string;
     readonly reason: string;
   }[];
+  readonly attempts?: readonly {
+    readonly entityRef: string;
+    readonly entityLabel: string;
+    readonly ok: boolean;
+    readonly status: number;
+    readonly code?: string;
+    readonly failedRuleRef?: string;
+    readonly message?: string;
+  }[];
   readonly completionGap?: WhatIfCompletionGap;
   readonly structuralBreach?: {
     readonly kind: TimeTriggerKind;
@@ -547,6 +556,17 @@ export function evaluateWhatIfTrigger(
     trigger,
     ruleOutcomes,
     ...(unevaluatedRules.length > 0 && { unevaluatedRules }),
+    attempts: trial.attempts.map(({ entityRef, entityLabel, ...result }) => ({
+      entityRef,
+      entityLabel,
+      ok: result.ok,
+      status: result.status,
+      ...(!result.ok && {
+        code: result.code,
+        failedRuleRef: result.failedRuleRef,
+        message: result.message,
+      }),
+    })),
     completionGap,
     structuralBreach,
     breached:

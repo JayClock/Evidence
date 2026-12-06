@@ -265,8 +265,24 @@ describe('fixture dependencies in What-If scenarios', () => {
           expect(
             triggers.find(({ category }) => category === 'missing_proof'),
           ).toMatchObject({
-            triggerSummary: expect.stringContaining('但缺少《代付支付凭证》'),
+            triggerSummary: expect.stringContaining(
+              '但缺少《预付费扣款凭证》、《代付支付凭证》',
+            ),
           });
+          const late = triggers.find(
+            ({ category }) => category === 'late_confirmation',
+          )!;
+          expect(
+            evaluateWhatIfTrigger(graph, flow, request, late).attempts,
+          ).toEqual([
+            expect.objectContaining({
+              entityRef: '7b1dff83-be05-5a2d-a2a7-732b34b52992',
+              entityLabel: '订阅款到账确认',
+              ok: false,
+              status: 409,
+              code: 'state.conflict',
+            }),
+          ]);
         }
         if (example === 'commodity-rfp') {
           expect(

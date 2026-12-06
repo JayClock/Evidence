@@ -330,7 +330,11 @@ export function createWhatIfScenario(
         parentInstanceIds: [instanceId, ...downstreamRefs],
         ...exampleInputs(graph, entity.id, overrides ?? {}),
       });
-      attempts.push(outcome);
+      attempts.push({
+        ...outcome,
+        entityRef: entity.id,
+        entityLabel: entity.label,
+      });
       if (outcome.ok) downstreamRefs.push(outcome.instance.instanceId);
     }
     runtime.advanceClock(asOf);

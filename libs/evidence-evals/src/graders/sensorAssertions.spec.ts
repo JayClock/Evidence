@@ -96,3 +96,51 @@ it.each<{ label: string; events: ToolEvent[]; pass: boolean }>([
   expect(result.pass).toBe(pass);
   if (!pass) expect(result.reason).toBe(`readBeforeWrite: ${readTool}`);
 });
+
+it('requires a newly authored negative fork with the expected rejection', async () => {
+  const host = await createInMemoryMcpClient({
+    example: 'column-subscription',
+  });
+  const beforeDocument = host.getSnapshot().document;
+  const prior = beforeDocument.stories.find(
+    ({ id }) => id === 'unpaid-at-deadline',
+  )!;
+  const rejection = prior.steps.at(-1)!;
+  const forkedFrom = { storyId: 'subscribe-and-open', stepId: 'bill' };
+  const checks = {
+    negativeStoryFork: {
+      ...forkedFrom,
+      workObjectRef: rejection.workObjectRef,
+      status: 409,
+      code: 'state.conflict',
+    },
+  };
+  const fork = {
+    ...prior,
+    id: 'late-payment-rejection',
+    forkedFrom,
+    steps: [{ ...rejection, basedOn: ['subscribe-and-open#bill'] }],
+  };
+  const metadata = {
+    ...baseline,
+    beforeDocument,
+    toolCalls: [],
+    turnEnds: [],
+    writeTools: [],
+  };
+  expect(
+    gradeSensors({ ...metadata, finalDocument: beforeDocument }, checks, 1)
+      .reason,
+  ).toBe('negativeStoryFork');
+  const finalDocument = {
+    ...beforeDocument,
+    stories: [...beforeDocument.stories, fork],
+  };
+  expect(gradeSensors({ ...metadata, finalDocument }, checks, 1).pass).toBe(
+    true,
+  );
+  fork.steps[0]!.expect = { '$.code': 'guard.rejected' };
+  expect(gradeSensors({ ...metadata, finalDocument }, checks, 1).reason).toBe(
+    'negativeStoryFork',
+  );
+});
