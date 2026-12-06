@@ -29,7 +29,10 @@ export async function initCommand(
       ? undefined
       : renderGithubWorkflows(buildDeliveryTopology(model));
   if (workflows) checkManagedFiles(root, workflows, { forWrite: true });
-  const paths = await initializeWorkspace(root, model);
+  const paths = await initializeWorkspace(root, model, {
+    version: 1,
+    ...(options.github === false && { delivery: { githubWorkflows: false } }),
+  });
   if (workflows) writeManagedFiles(paths.root, workflows);
   context.stdout(`Initialized ${paths.manifest}`);
   return 0;

@@ -12,6 +12,7 @@ export interface ExportVerifyResult {
 export function verifyDeliverables(
   out: string,
   expected: Readonly<Record<string, string>>,
+  { skipBruno = false }: { skipBruno?: boolean } = {},
 ): ExportVerifyResult {
   const existing = new Set<string>();
   const nonRegularFiles = new Set<string>();
@@ -44,7 +45,11 @@ export function verifyDeliverables(
       staleFiles.push(name);
   }
   const extraFiles = [...existing]
-    .filter((name) => !Object.hasOwn(expected, name))
+    .filter(
+      (name) =>
+        !Object.hasOwn(expected, name) &&
+        !(skipBruno && (name === 'bruno.json' || name.endsWith('.bru'))),
+    )
     .sort();
   return {
     synchronized:

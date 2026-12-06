@@ -3,9 +3,11 @@ import path from 'node:path';
 import {
   renderDeliverables,
   renderGithubWorkflows,
+  suiteManifest,
 } from '@evidence-poc/evidence-acceptance';
 import {
-  readDeploymentOverlay,
+  readWorkspaceDeploymentOverlay,
+  readPublishedHypermediaFormat,
   buildDeliveryRoutes,
   resolveEffectiveRoutes,
   buildDeliveryTopology,
@@ -16,6 +18,9 @@ import {
   checkManagedFiles,
   checkWorkspacePath,
   writeManagedFiles,
+  readWorkspaceConfig,
+  writeWorkspaceFile,
+  DEFAULT_WORKSPACE_CONFIG,
 } from '@evidence-poc/evidence-model-io';
 import { exportContexts } from './exportContexts.js';
 import {
@@ -31,8 +36,14 @@ export async function exportCommand(
   context: CommandContext,
 ): Promise<number> {
   const workspace = getWorkspace(context, values);
-  const hypermediaFormat = stringOption(values.hypermedia) ?? 'hal';
-  if (hypermediaFormat !== 'hal' && hypermediaFormat !== 'hal-forms')
+  const config = readWorkspaceConfig(workspace.root);
+  const { delivery: configured, acceptance } = config;
+  const explicitFormat = stringOption(values.hypermedia);
+  if (
+    explicitFormat !== undefined &&
+    explicitFormat !== 'hal' &&
+    explicitFormat !== 'hal-forms'
+  )
     throw new Error('--hypermedia must be hal or hal-forms');
   const watch = values.watch === true;
   const verify = values.verify === true;
@@ -58,70 +69,89 @@ export async function exportCommand(
     checkWorkspacePath(workspace.root, workspace.delivery, 'directory');
     return exportContexts(
       workspace.root,
-      { verify, watch, hypermediaFormat, explicitFile },
+      { verify, watch, explicitFormat, explicitFile },
       context,
     );
   }
+  const hypermediaFormat =
+    explicitFormat ??
+    configured?.hypermediaFormat ??
+    readPublishedHypermediaFormat(workspace.root);
   const model = await loadModel(workspace.model);
   const openapi = !githubOnly && (values.openapi === true || !values.tests);
   const tests = !githubOnly && (values.tests === true || !values.openapi);
   if (tests)
     checkWorkspacePath(workspace.root, workspace.acceptance, 'directory');
+  const explicitBruno =
+    typeof values.bruno === 'boolean' ? values.bruno : undefined;
+  const configuredBruno = explicitBruno ?? configured?.bruno;
   const bruno =
-    values.bruno !== false &&
-    (!verify ||
-      !tests ||
-      !lstatSync(path.join(workspace.acceptance, 'evidence-acceptance.json'), {
-        throwIfNoEntry: false,
-      }) ||
-      Boolean(
-        lstatSync(path.join(workspace.acceptance, 'bruno.json'), {
+    configuredBruno ??
+    (DEFAULT_WORKSPACE_CONFIG.delivery.bruno &&
+      (!verify ||
+        !tests ||
+        !lstatSync(path.join(workspace.acceptance, suiteManifest), {
           throwIfNoEntry: false,
-        }),
-      ));
+        }) ||
+        Boolean(
+          lstatSync(path.join(workspace.acceptance, 'bruno.json'), {
+            throwIfNoEntry: false,
+          }),
+        )));
+  const github =
+    typeof values.github === 'boolean'
+      ? values.github
+      : githubOnly ||
+        (configured?.githubWorkflows ??
+          DEFAULT_WORKSPACE_CONFIG.delivery.githubWorkflows);
   const selection = readDeliverySelection(workspace.root);
   const delivery = githubOnly
     ? undefined
     : await renderDeliverables(model, {
         openapi,
         deploymentOverlay: openapi
-          ? readDeploymentOverlay(workspace.root, explicitFile)
+          ? readWorkspaceDeploymentOverlay(
+              workspace.root,
+              configured?.deploymentOverlay,
+              explicitFile,
+            )
           : undefined,
         tests,
         bruno,
         selection,
         hypermediaFormat,
       });
-  const acceptance = delivery?.files ?? {};
+  const acceptanceFiles = delivery?.files ?? {};
   for (const warning of delivery?.warnings ?? [])
     context.stderr(`${warning.code}: ${warning.message}`);
-  const workflows =
-    values.github === false
-      ? undefined
-      : renderGithubWorkflows(
-          delivery ??
-            buildDeliveryTopology(
-              model,
-              resolveEffectiveRoutes(
-                model,
-                buildDeliveryRoutes(model),
-                selection,
-              ).effectiveRoutes,
-            ),
-          hypermediaFormat,
-        );
+  const workflows = !github
+    ? undefined
+    : renderGithubWorkflows(
+        delivery ??
+          buildDeliveryTopology(
+            model,
+            resolveEffectiveRoutes(model, buildDeliveryRoutes(model), selection)
+              .effectiveRoutes,
+          ),
+        hypermediaFormat,
+        {
+          concurrency: acceptance?.concurrency,
+          bruno,
+          workspaceDelivery: configured,
+        },
+      );
   const managed =
     workflows &&
     checkManagedFiles(workspace.root, workflows, { forWrite: !verify });
-  const outputs: [string, Record<string, string>][] = [];
+  const outputs: [string, Record<string, string>, boolean?][] = [];
   if (openapi && delivery)
     outputs.push([workspace.release, delivery.releaseFiles]);
-  if (tests) outputs.push([workspace.acceptance, acceptance]);
+  if (tests) outputs.push([workspace.acceptance, acceptanceFiles, !bruno]);
   for (const [directory] of outputs)
     checkWorkspacePath(workspace.root, directory, 'directory');
   if (verify) {
-    const differences = outputs.flatMap(([directory, expected]) => {
-      const result = verifyDeliverables(directory, expected);
+    const differences = outputs.flatMap(([directory, expected, skipBruno]) => {
+      const result = verifyDeliverables(directory, expected, { skipBruno });
       const prefix = path.relative(workspace.root, directory);
       return [
         ...result.missingFiles.map(
@@ -149,8 +179,17 @@ export async function exportCommand(
     );
     return 0;
   }
-  for (const [directory, expected] of outputs) {
-    if (verifyDeliverables(directory, expected).synchronized) continue;
+  for (const [directory, expected, skipBruno] of outputs) {
+    if (verifyDeliverables(directory, expected, { skipBruno }).synchronized)
+      continue;
+    if (skipBruno) {
+      await writeWorkspaceFile(
+        workspace.root,
+        path.join(directory, suiteManifest),
+        expected[suiteManifest]!,
+      );
+      continue;
+    }
     mkdirSync(path.dirname(directory), { recursive: true });
     writeOutput(directory, expected);
   }

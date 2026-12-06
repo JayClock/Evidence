@@ -6,7 +6,10 @@ import { writeOutput } from '@evidence-poc/evidence-api';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { initializeWorkspace } from '@evidence-poc/evidence-model-io';
+import {
+  initializeWorkspace,
+  writeWorkspaceConfig,
+} from '@evidence-poc/evidence-model-io';
 import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
 import { dispatch } from '../router.js';
 
@@ -179,6 +182,25 @@ it('prints green, red and parseable JSON, ignoring a 404 health probe', async ()
     expect(
       JSON.parse(output.pop()!).suites[0].steps[0].driftIssues,
     ).toContainEqual(expect.objectContaining({ path: '/extra' }));
+    await writeWorkspaceConfig(root, {
+      version: 1,
+      acceptance: {
+        allowDrift: true,
+        allowPending: true,
+        timeoutMs: 900,
+        concurrency: 2,
+      },
+    });
+    expect(await dispatch(args, context)).toBe(0);
+    expect(await dispatch([...args, '--no-allow-drift'], context)).toBe(1);
+    amount = 501;
+    expect(await dispatch(args, context)).toBe(1);
+    expect(await dispatch([...args, '--gate', 'dod'], context)).toBe(0);
+    expect(
+      await dispatch([...args, '--gate', 'dod', '--no-allow-pending'], context),
+    ).toBe(1);
+    expect(await dispatch([...args, '--timeout', '0'], context)).toBe(1);
+    expect(await dispatch([...args, '--concurrency', '0'], context)).toBe(1);
   } finally {
     server.closeAllConnections();
     await new Promise<void>((resolve) => server.close(() => resolve()));

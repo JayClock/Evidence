@@ -19,6 +19,8 @@ import {
   readModelDirectory,
   workspacePaths,
   writeModelDirectory,
+  writeWorkspaceConfig,
+  readWorkspaceConfig,
 } from '@evidence-poc/evidence-model-io';
 import { dispatch } from '../router.js';
 
@@ -127,7 +129,10 @@ it('exports and verifies HAL-FORMS contracts, acceptance and the generated workf
     ),
   ).toContain('export --verify --hypermedia hal-forms');
   expect(await dispatch([...args, '--verify'], context())).toBe(0);
-  expect(await dispatch(['export', '--verify'], context())).toBe(1);
+  expect(await dispatch(['export', '--verify'], context())).toBe(0);
+  expect(
+    await dispatch(['export', '--verify', '--hypermedia', 'hal'], context()),
+  ).toBe(1);
   expect(await dispatch(['export', '--hypermedia', 'json'], context())).toBe(1);
 });
 it('leaves previous output intact if acceptance compilation fails', async () => {
@@ -390,4 +395,85 @@ it('discovers, overrides, verifies and removes deployment views with each releas
   rmSync(config);
   expect(await dispatch(args, context())).toBe(0);
   expect(readdirSync(paths.release)).not.toContain('deployments');
+});
+
+it('uses configured deliverables, preserves disabled files and accepts explicit overrides', async () => {
+  expect(await dispatch(['export'], context())).toBe(0);
+  const bruno = path.join(paths.acceptance, 'collection.bru');
+  const workflow = path.join(paths.workflows, 'evidence-contract-gate.yml');
+  const previous = readFileSync(workflow, 'utf8');
+  writeFileSync(bruno, 'owner edit');
+  await writeWorkspaceConfig(root, {
+    version: 1,
+    delivery: {
+      hypermediaFormat: 'hal-forms',
+      bruno: false,
+      githubWorkflows: false,
+    },
+    acceptance: { concurrency: 7 },
+  });
+  expect(await dispatch(['export'], context())).toBe(0);
+  expect(await dispatch(['export', '--verify'], context())).toBe(0);
+  expect(readFileSync(bruno, 'utf8')).toBe('owner edit');
+  expect(readFileSync(workflow, 'utf8')).toBe(previous);
+  expect(
+    await dispatch(['export', '--verify', '--hypermedia', 'hal'], context()),
+  ).toBe(1);
+  expect(await dispatch(['export', '--verify', '--bruno'], context())).toBe(1);
+  expect(await dispatch(['export', '--github'], context())).toBe(0);
+  expect(readFileSync(workflow, 'utf8')).toContain(
+    'hypermediaFormat=hal-forms, bruno=false',
+  );
+  expect(readFileSync(workflow, 'utf8')).not.toContain(
+    'export --verify --hypermedia',
+  );
+  expect(
+    readFileSync(path.join(paths.workflows, 'evidence-acceptance.yml'), 'utf8'),
+  ).toContain('default: 7');
+});
+
+it('requires an enabled deployment overlay and accepts an explicit file while disabled', async () => {
+  await writeWorkspaceConfig(root, {
+    version: 1,
+    delivery: { deploymentOverlay: true },
+  });
+  expect(await dispatch(['export', '--openapi'], context())).toBe(1);
+  const overlay = {
+    schemaVersion: '1.0',
+    defaultUnit: 'all-units',
+    units: [{ id: 'all-units' }],
+  };
+  writeFileSync(paths.deploymentOverlay, JSON.stringify(overlay));
+  expect(await dispatch(['export', '--only-unblocked'], context())).toBe(0);
+  const contract = path.join(
+    paths.release,
+    'deployments/all-units/openapi.json',
+  );
+  expect(statSync(contract).isFile()).toBe(true);
+  await writeWorkspaceConfig(root, {
+    version: 1,
+    delivery: { deploymentOverlay: false },
+  });
+  expect(await dispatch(['export', '--openapi'], context())).toBe(0);
+  expect(() => statSync(contract)).toThrow();
+  expect(
+    await dispatch(
+      ['export', '--openapi', '--deployment-overlay', paths.deploymentOverlay],
+      context(),
+    ),
+  ).toBe(0);
+  expect(statSync(contract).isFile()).toBe(true);
+});
+
+it('records the GitHub opt-out during initialization', async () => {
+  const child = path.join(root, 'no-github');
+  mkdirSync(child);
+  expect(
+    await dispatch(['init', '--no-github'], { ...context(), cwd: child }),
+  ).toBe(0);
+  expect(readWorkspaceConfig(child)).toEqual({
+    version: 1,
+    delivery: { githubWorkflows: false },
+  });
+  expect(() => statSync(workspacePaths(child).workflows)).toThrow();
 });

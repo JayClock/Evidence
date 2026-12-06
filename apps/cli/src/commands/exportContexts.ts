@@ -3,11 +3,13 @@ import {
   checkWorkspacePath,
   openWorkspace,
   readDeliverySelection,
+  readWorkspaceConfig,
 } from '@evidence-poc/evidence-model-io';
 import {
   loadModel,
   releaseFilesOf,
-  readDeploymentOverlay,
+  readWorkspaceDeploymentOverlay,
+  readPublishedHypermediaFormat,
   writeOutput,
   planContextDelivery,
   verifyContextDelivery,
@@ -23,13 +25,13 @@ export async function exportContexts(
   {
     verify,
     watch,
-    hypermediaFormat,
+    explicitFormat,
     explicitFile,
   }: {
     verify: boolean;
     watch: boolean;
     explicitFile?: string;
-    hypermediaFormat: HypermediaFormat;
+    explicitFormat?: HypermediaFormat;
   },
   context: CommandContext,
 ): Promise<number> {
@@ -43,12 +45,27 @@ export async function exportContexts(
           .join('\n'),
       );
     const selection = readDeliverySelection(workspace.root);
-    const overlay = readDeploymentOverlay(root, explicitFile);
+    const { delivery } = readWorkspaceConfig(root);
+    const hypermediaFormat =
+      explicitFormat ??
+      delivery?.hypermediaFormat ??
+      readPublishedHypermediaFormat(root);
+    const overlay = readWorkspaceDeploymentOverlay(
+      root,
+      delivery?.deploymentOverlay,
+      explicitFile,
+    );
     return {
       overlay,
+      hypermediaFormat,
       document: index.document,
       selection,
-      key: JSON.stringify([index.modelDigest, selection, overlay]),
+      key: JSON.stringify([
+        index.modelDigest,
+        selection,
+        overlay,
+        hypermediaFormat,
+      ]),
     };
   };
   let synced: string | undefined;
@@ -56,7 +73,8 @@ export async function exportContexts(
   let lastError: string | undefined;
   do {
     try {
-      const { key, document, selection, overlay } = await read();
+      const { key, document, selection, overlay, hypermediaFormat } =
+        await read();
       const stable = !watch || key === observed;
       observed = key;
       if (stable && key !== synced) {

@@ -23,11 +23,7 @@ export {
 } from './publish/contextSync.js';
 export type { EvidenceApiSnapshot } from './types.js';
 
-export {
-  diagnosticToJson,
-  hasErrors,
-  type Diagnostic,
-} from './diagnostics.js';
+export { diagnosticToJson, hasErrors, type Diagnostic } from './diagnostics.js';
 
 export { prettyCanonicalJson as canonicalJson } from '@evidence-poc/evidence-schema';
 
@@ -88,6 +84,7 @@ export {
 
 export {
   readDeploymentOverlay,
+  readWorkspaceDeploymentOverlay,
   type DeploymentOverlay,
 } from './publish/deploymentOverlay.js';
 export { createHttpDispatcher } from './hypermedia/runtime/dispatcher.js';

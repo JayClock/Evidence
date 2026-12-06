@@ -3,6 +3,7 @@ export * from './projection.js';
 
 // suite
 export { readAcceptanceSuite } from './suite/io.js';
+export { suiteManifest } from './suite/schema.js';
 
 // renderers
 export { renderGithubWorkflows } from './renderers/githubWorkflows.js';

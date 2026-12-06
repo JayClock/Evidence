@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises';
 import {
   openWorkspace,
   readDeliverySelection,
+  readWorkspaceConfig,
+  resolveWorkspaceConfig,
   checkWorkspacePath,
   writeWorkspaceFile,
 } from '@evidence-poc/evidence-model-io';
@@ -65,7 +67,13 @@ export async function testCommand(
   const targetUrl = validateTargetUrl(target);
   const clock = stringOption(values.asOf);
   const asOf = clock === undefined ? undefined : validateAsOf(clock);
-  const timeoutMs = Number(stringOption(values.timeout));
+  const workspace = getWorkspace(context, values);
+  const { acceptance } = resolveWorkspaceConfig(
+    readWorkspaceConfig(workspace.root),
+  );
+  const timeout = stringOption(values.timeout);
+  const timeoutMs =
+    timeout === undefined ? acceptance.timeoutMs : Number(timeout);
   if (
     !Number.isSafeInteger(timeoutMs) ||
     timeoutMs <= 0 ||
@@ -74,7 +82,6 @@ export async function testCommand(
     throw new Error(
       '--timeout must be a positive integer <= 2147483647 milliseconds',
     );
-  const workspace = getWorkspace(context, values);
   const scope = stringOption(values.scope);
   const stubMapInput = stringOption(values.stubMap);
   const stubMap: unknown =
@@ -97,13 +104,21 @@ export async function testCommand(
     );
   const baselineWorkspace =
     baselinePath && openWorkspace(path.resolve(context.cwd, baselinePath));
-  const strictDrift = values.allowDrift !== true;
+  const strictDrift = !(values.allowDrift ?? acceptance.allowDrift);
+  const allowPending =
+    gate === 'dod' &&
+    (typeof values.allowPending === 'boolean'
+      ? values.allowPending
+      : acceptance.allowPending);
+  const parallel = stringOption(values.concurrency);
   const suitePath = workspace.acceptance;
   checkWorkspacePath(workspace.root, suitePath, 'directory');
   const baseline = baselineWorkspace
     ? await compileAcceptanceBaseline(
         await loadModel(baselineWorkspace.model),
-        readPublishedHypermediaFormat(baselineWorkspace.root),
+        readWorkspaceConfig(baselineWorkspace.root).delivery
+          ?.hypermediaFormat ??
+          readPublishedHypermediaFormat(baselineWorkspace.root),
         readDeliverySelection(baselineWorkspace.root),
       )
     : undefined;
@@ -121,7 +136,8 @@ export async function testCommand(
       ? {}
       : { filter: stringOption(values.filter)! }),
     ...(values.tag === undefined ? {} : { tags: values.tag as string[] }),
-    concurrency: Number(stringOption(values.concurrency)),
+    concurrency:
+      parallel === undefined ? acceptance.concurrency : Number(parallel),
     ...(scope && { scope }),
     ...(stubMap && { stubMap: stubMap as Record<string, string> }),
     strictDrift,
@@ -134,7 +150,7 @@ export async function testCommand(
     suites: [suite],
     ...(gate ? { gate: gate as AcceptanceGate } : {}),
     pending:
-      values.allowPending === true &&
+      allowPending &&
       !suite.passed &&
       !suite.steps.some(
         (step) => step.errored || (strictDrift && step.driftIssues?.length),

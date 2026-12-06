@@ -48,6 +48,7 @@ export function createCli(context: CommandContext = defaultContext()): CAC {
     .action((options: CommandOptions) => storyCommand(options, context));
   cli
     .command('test', 'Run black-box HTTP acceptance suites')
+    .ignoreOptionDefaultValue()
     .option('--target <url>', 'Backend service base URL (required)')
     .option('--as-of <utc>', 'Business timestamp')
     .option('--timeout <ms>', 'Request timeout', { default: '5000' })
@@ -70,11 +71,11 @@ export function createCli(context: CommandContext = defaultContext()): CAC {
     )
     .option('--concurrency <n>', 'Maximum parallel flows', { default: '4' })
     .option(
-      '--allow-drift',
+      '--allow-drift, --no-allow-drift',
       'Report response schema drift without failing the gate',
     )
     .option(
-      '--allow-pending',
+      '--allow-pending, --no-allow-pending',
       'Allow pending DoD results (never turn failures green)',
     )
     .option('--report <format>', 'markdown | junit')
@@ -82,6 +83,7 @@ export function createCli(context: CommandContext = defaultContext()): CAC {
     .action((options: CommandOptions) => testCommand(options, context));
   cli
     .command('export', 'Export OpenAPI 3.1 and HTTP acceptance suites')
+    .ignoreOptionDefaultValue()
     .option(
       '--deployment-overlay <path>',
       'Partition the released operations into deployment units',
@@ -89,8 +91,14 @@ export function createCli(context: CommandContext = defaultContext()): CAC {
     .option('--openapi', 'Export only the contract')
     .option('--tests', 'Export the HTTP acceptance suite without OpenAPI')
     .option('--hypermedia <format>', 'hal | hal-forms', { default: 'hal' })
-    .option('--no-bruno', 'Omit the Bruno debugging collection')
-    .option('--no-github', 'Skip generated GitHub workflows')
+    .option(
+      '--bruno, --no-bruno',
+      'Enable or skip the Bruno debugging collection',
+    )
+    .option(
+      '--github, --no-github',
+      'Enable or skip generated GitHub workflows',
+    )
     .option('--github-only', 'Export or verify only generated GitHub workflows')
     .option('--verify', 'Read-only exact byte verification')
     .option(
@@ -164,8 +172,12 @@ function validateInvocation(cli: CAC): void {
   )) {
     const count = flags.filter((token) =>
       option.names.some((name) => {
-        const flag = `${name.length === 1 ? '-' : '--'}${name}`;
-        const spellings = [flag, ...(option.negated ? [`--no-${name}`] : [])];
+        const dashed = name.replace(
+          /[A-Z]/g,
+          (letter) => `-${letter.toLowerCase()}`,
+        );
+        const flag = `${name.length === 1 ? '-' : '--'}${dashed}`;
+        const spellings = [flag, ...(option.negated ? [`--no-${dashed}`] : [])];
         return spellings.some(
           (spelling) => token === spelling || token.startsWith(`${spelling}=`),
         );

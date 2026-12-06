@@ -1,5 +1,4 @@
 import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import {
   checkWorkspacePath,
   workspacePaths,
@@ -47,9 +46,7 @@ export function readDeploymentOverlay(
   root: string,
   explicitFile?: string,
 ): DeploymentOverlay | undefined {
-  const file =
-    explicitFile ??
-    path.join(workspacePaths(root).evidence, 'deployment.overlay.json');
+  const file = explicitFile ?? workspacePaths(root).deploymentOverlay;
   if (!explicitFile) checkWorkspacePath(root, file, 'file');
   try {
     return parseDeploymentOverlay(JSON.parse(readFileSync(file, 'utf8')));
@@ -58,6 +55,21 @@ export function readDeploymentOverlay(
       return undefined;
     throw error;
   }
+}
+
+/** Omitted settings preserve the legacy optional-file behavior. */
+export function readWorkspaceDeploymentOverlay(
+  root: string,
+  enabled: boolean | undefined,
+  explicitFile?: string,
+): DeploymentOverlay | undefined {
+  if (!explicitFile && enabled === false) return undefined;
+  const overlay = readDeploymentOverlay(root, explicitFile);
+  if (enabled && !overlay)
+    throw new Error(
+      'DEPLOYMENT_OVERLAY_MISSING: expected .evidence/deployment.overlay.json',
+    );
+  return overlay;
 }
 
 function partition(
