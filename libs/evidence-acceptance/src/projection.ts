@@ -3,6 +3,7 @@ export { projectAcceptanceTests } from './compiler/projectSuite.js';
 export type {
   AcceptanceProjection,
   AcceptanceFlow,
+  DerivedFlowMeta,
   AcceptanceStep,
   DomainSeed,
   AsyncPollSpec,

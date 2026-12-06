@@ -87,7 +87,10 @@ function bindStep(
   const route = matches[0]!;
   const bindingError = checkPathParameters(step, route);
   if (bindingError) return { route: null, bindingError };
-  if (!allowedCallerRoleRefs(route).includes(step.actorRef))
+  if (
+    step.expectedStatus !== 403 &&
+    !allowedCallerRoleRefs(route).includes(step.actorRef)
+  )
     return {
       route: null,
       bindingError: `role '${step.actorRef}' cannot call ${route.id}`,

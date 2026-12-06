@@ -51,7 +51,13 @@ describe('scenario studio to standard acceptance', () => {
     expect(resolveStoryTraces(restored)).toHaveLength(2);
     const oracle = evaluateScenario(restored, 'branch');
     expect(oracle.at(-1)?.values.total_amount).toBe(500);
-    const projection = projectAcceptanceTests(restored);
+    const projection = projectAcceptanceTests(
+      restored,
+      undefined,
+      undefined,
+      undefined,
+      { includeDerivedNegative: false },
+    );
     expect(projection.flows).toHaveLength(2);
     expect(projection.flows.every((f) => f.steps.length === 3)).toBe(true);
     expect(
@@ -65,6 +71,14 @@ describe('scenario studio to standard acceptance', () => {
       ),
     ).toHaveLength(2);
     expect(session.undo()).toBe(true);
-    expect(projectAcceptanceTests(session.getDocument()).flows).toHaveLength(1);
+    expect(
+      projectAcceptanceTests(
+        session.getDocument(),
+        undefined,
+        undefined,
+        undefined,
+        { includeDerivedNegative: false },
+      ).flows,
+    ).toHaveLength(1);
   });
 });

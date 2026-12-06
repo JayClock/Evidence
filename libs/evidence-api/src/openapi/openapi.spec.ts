@@ -180,6 +180,9 @@ describe('OpenAPI consumer contract', () => {
         (route) => route.method === 'POST',
       )) {
         const operation = operationFor(snapshot, route.id);
+        expect(operation.responses['403']).toMatchObject({
+          description: '调用方业务角色无权执行此操作',
+        });
         const input =
           operation.requestBody!.content['application/json']!.schema;
         expect(input.additionalProperties).toBe(false);

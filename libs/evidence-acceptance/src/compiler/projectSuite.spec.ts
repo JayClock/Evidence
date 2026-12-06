@@ -202,7 +202,7 @@ describe('native story acceptance projection', () => {
       'requires one breach branch',
     );
   });
-  it('generates only explicitly modeled negative cases, without polluting OpenAPI facts', () => {
+  it('preserves explicitly modeled negative steps and their assertions', () => {
     const model = createAcceptanceModel();
     model.stories[0]!.steps.push({
       ...structuredClone(getStep(model)),
@@ -358,9 +358,12 @@ describe('native story acceptance projection', () => {
       ],
     });
     const projection = projectAcceptanceTests(model);
-    expect(projection.flows.map((flow) => flow.steps.length).sort()).toEqual([
-      1, 3,
-    ]);
+    expect(
+      projection.flows
+        .filter(({ origin }) => origin === 'authored')
+        .map((flow) => flow.steps.length)
+        .sort(),
+    ).toEqual([1, 3]);
     const files = Object.keys(renderBruno(projection));
     expect(files).toContain('flows/flow-001/folder.bru');
     expect(files).toContain('flows/flow-002/folder.bru');

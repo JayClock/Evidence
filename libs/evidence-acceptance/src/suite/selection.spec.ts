@@ -3,7 +3,14 @@ import { createAcceptanceModel } from '@evidence-poc/evidence-api/testing';
 import { projectAcceptanceTests } from '../compiler/projectSuite.js';
 import { fingerprintFlow, selectAcceptanceFlows } from './selection.js';
 
-const fixture = () => projectAcceptanceTests(createAcceptanceModel());
+const fixture = () =>
+  projectAcceptanceTests(
+    createAcceptanceModel(),
+    undefined,
+    undefined,
+    undefined,
+    { includeDerivedNegative: false },
+  );
 
 it('runs the baseline for regression and selects only complete changed/new current flows for DoD', () => {
   const baseline = fixture();

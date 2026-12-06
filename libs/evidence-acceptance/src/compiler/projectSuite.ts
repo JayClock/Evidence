@@ -13,6 +13,7 @@ import {
   type DeliveryRoute,
 } from '@evidence-poc/evidence-api/delivery';
 import { createHypermediaNavigation } from './hypermediaRequirements.js';
+import { deriveNegativeFlows } from './deriveNegativeFlows.js';
 import { compilerFail, projectStory } from './storyCompiler.js';
 import type { AcceptanceProjection } from './types.js';
 
@@ -25,6 +26,9 @@ export function projectAcceptanceTests(
   ).effectiveRoutes,
   storyId?: string,
   contract: DeliveryContract = buildDeliveryContract(model, routes),
+  {
+    includeDerivedNegative = storyId === undefined,
+  }: { includeDerivedNegative?: boolean } = {},
 ): AcceptanceProjection {
   assertValidDomainModel(model);
   const format = hypermediaFormatOf(contract);
@@ -82,5 +86,8 @@ export function projectAcceptanceTests(
         format,
       ),
     );
+  if (includeDerivedNegative)
+    flows.push(...deriveNegativeFlows(model, flows, routes));
+  flows.sort((a, b) => compareText(a.id, b.id));
   return { modelId: model.manifest.id, hypermediaFormat: format, flows };
 }
