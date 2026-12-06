@@ -1,4 +1,8 @@
 import type {
+  ApiNetworkQuery,
+  ApiNetworkQueryResult,
+} from '@evidence-poc/evidence-api';
+import type {
   ModelPatchRequest,
   ModelPatchResult,
   ModelSelection,
@@ -179,6 +183,7 @@ export type EvidenceMcpAppRequest =
   | McpDiagnosticRequest
   | { method: 'run_stage_gate'; target: 'api' }
   | { method: 'read_context_topology' }
+  | ({ method: 'get_api_network_next_hops' } & ApiNetworkQuery)
   | { method: 'export_openapi_contract' };
 
 export type McpDiagnosticRequest =
@@ -200,6 +205,7 @@ export type EvidenceMcpAppResult =
   | McpStageGateResult
   | McpContextTopology
   | McpOpenApiContract
+  | ApiNetworkQueryResult
   | McpDiagnosticResult;
 
 /** Only the local bridge sees the session credential. */
@@ -235,6 +241,7 @@ export interface EvidenceMcpAppClient {
   runStageGate(input: { target: 'api' }): Promise<McpStageGateResult>;
   /** Contexts, boundary crossings and open questions, from the saved model. */
   readContextTopology(): Promise<McpContextTopology>;
+  getApiNetworkNextHops(input: ApiNetworkQuery): Promise<ApiNetworkQueryResult>;
   /** The OpenAPI 3.1 contract the saved model implies. */
   exportOpenApiContract(): Promise<McpOpenApiContract>;
 }

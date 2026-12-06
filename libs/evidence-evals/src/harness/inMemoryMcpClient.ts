@@ -5,7 +5,7 @@ import {
   checkNativeApiSensor,
   type SensorReport,
 } from '@evidence-poc/evidence-agent-sensors';
-import { buildDelivery } from '@evidence-poc/evidence-api';
+import { queryApiNetwork, buildDelivery } from '@evidence-poc/evidence-api';
 import {
   EvidenceMcpError,
   type EvidenceMcpAppClient,
@@ -240,6 +240,9 @@ export async function createInMemoryMcpClient({
         links,
         limitations,
       };
+    },
+    async getApiNetworkNextHops(input) {
+      return queryApiNetwork(project().network, input);
     },
     async exportOpenApiContract() {
       const { modelId, modelVersion, openapi, limitations } = project();

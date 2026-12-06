@@ -107,6 +107,7 @@ const createClient = (
     exitCode: 0,
     blockingReasons: [],
   })),
+  getApiNetworkNextHops: vi.fn(async () => ({ entrypoints: [] })),
   readContextTopology: vi.fn(async () => ({
     modelId: 'product-procurement',
     modelName: '商品采购',
@@ -483,6 +484,7 @@ describe('createEvidenceTools', () => {
       TOOL_NAMES.scanModelHealth,
       ...Object.keys(MODEL_OPERATORS),
       TOOL_NAMES.contextTopology,
+      TOOL_NAMES.apiNetworkNextHops,
       TOOL_NAMES.openApiContract,
     ]);
     expect(createEvidenceTools(createClient())).toHaveLength(
@@ -510,6 +512,25 @@ describe('createEvidenceTools', () => {
     });
     expect(contract.client.exportOpenApiContract).toHaveBeenCalledTimes(1);
     expect(contractResult.value).toMatchObject({ pathCount: 0 });
+  });
+
+  it('forwards the role and optional route to the read-only network tool', async () => {
+    const { tool, client } = toolOf(TOOL_NAMES.apiNetworkNextHops);
+    const roleRef = 'bec92c11-2455-5e8f-a8c0-07e6e3759259';
+    await expect(tool.run({ roleRef })).resolves.toMatchObject({
+      value: { entrypoints: [] },
+    });
+    const routeId = 'route.read.example';
+    await tool.run({ roleRef, routeId });
+    expect(client.getApiNetworkNextHops).toHaveBeenNthCalledWith(1, {
+      roleRef,
+    });
+    expect(client.getApiNetworkNextHops).toHaveBeenNthCalledWith(2, {
+      roleRef,
+      routeId,
+    });
+    await expect(tool.run({ routeId })).rejects.toThrow();
+    expect(tool.annotations.readOnlyHint).toBe(true);
   });
 
   it('marks the writers, and only the writers, as destructive', () => {

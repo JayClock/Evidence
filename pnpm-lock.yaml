@@ -1154,6 +1154,9 @@ importers:
 
   libs/evidence-mcp:
     dependencies:
+      '@evidence-poc/evidence-api':
+        specifier: workspace:*
+        version: link:../evidence-api
       '@evidence-poc/evidence-ingestion':
         specifier: workspace:*
         version: link:../evidence-ingestion

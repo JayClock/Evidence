@@ -7,6 +7,7 @@ import { buildSelectedDelivery } from '../testing/selectedRoutes.js';
 import { validateApiNetwork } from '../diagnostics.js';
 import { validateProjection } from '../model/designOverlay.js';
 import type { HypermediaAffordance, HypermediaGraph } from './format.js';
+import { queryApiNetwork } from './networkQuery.js';
 import { buildApiNetwork } from './network.js';
 
 const model = createAcceptanceModel();
@@ -196,3 +197,54 @@ it.each(['hal', 'hal-forms'] as const)(
     ).not.toEqual([]);
   },
 );
+
+it('queries selected entrances, canonical reads and role-scoped action input', () => {
+  const allowed = item.allowedPartyRoleRefs[0]!;
+  const actionRoute = { ...confirm, allowedPartyRoleRefs: [allowed] };
+  const routes = [sign, request, item, actionRoute];
+  const network = buildApiNetwork(model, routes, routes, {
+    ...graph,
+    affordances: [
+      graph.affordances[0]!,
+      {
+        ...action(item, actionRoute),
+        properties: [{ name: 'receipt', prompt: '回执', required: true }],
+      },
+    ],
+  });
+  expect(queryApiNetwork(network, { roleRef: allowed })).toMatchObject({
+    entrypoints: [{ routeId: sign.id, method: 'POST', path: sign.path }],
+  });
+  expect(queryApiNetwork(network, { roleRef: 'unrelated' })).toEqual({
+    entrypoints: [],
+  });
+  expect(
+    queryApiNetwork(network, { roleRef: 'unrelated', routeId: item.id }),
+  ).toEqual({ routeId: item.id, status: 'unavailable' });
+  expect(
+    queryApiNetwork(network, {
+      roleRef: request.allowedPartyRoleRefs[0]!,
+      routeId: request.id,
+    }),
+  ).toMatchObject({
+    links: [{ routeId: item.id, rel: 'self', method: 'GET' }],
+  });
+  expect(
+    queryApiNetwork(network, { roleRef: allowed, routeId: item.id }),
+  ).toMatchObject({
+    affordances: [
+      {
+        routeId: actionRoute.id,
+        rel: 'ev:confirm',
+        template: {
+          method: 'POST',
+          properties: [{ name: 'receipt', required: true }],
+        },
+      },
+    ],
+  });
+  const pruned = buildApiNetwork(model, [sign, request, item], routes, graph);
+  expect(
+    queryApiNetwork(pruned, { roleRef: allowed, routeId: item.id }),
+  ).toMatchObject({ affordances: [] });
+});

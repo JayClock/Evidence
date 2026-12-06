@@ -109,6 +109,11 @@ export const createMcpRequestHandler = ({
         return (await delivery.topology(
           await activeRoot(renderer),
         )) as EvidenceMcpAppResult;
+      case 'get_api_network_next_hops':
+        return delivery.nextHops(await activeRoot(renderer), {
+          routeId: request.routeId,
+          roleRef: request.roleRef,
+        });
       case 'export_openapi_contract':
         return (await delivery.openapi(
           await activeRoot(renderer),

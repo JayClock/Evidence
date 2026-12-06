@@ -73,6 +73,7 @@ const client = (): EvidenceMcpAppClient => ({
     exitCode: 1,
     blockingReasons: ['key data decision owed'],
   })),
+  getApiNetworkNextHops: vi.fn(async () => ({ entrypoints: [] })),
   readContextTopology: vi.fn(async () => ({
     modelId: 'product-procurement',
     modelName: '商品采购',

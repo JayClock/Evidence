@@ -2,14 +2,19 @@ import type {
   McpContextTopology,
   McpOpenApiContract,
 } from '@evidence-poc/evidence-mcp';
-import type { DeliveryBundle } from '@evidence-poc/evidence-api';
+import {
+  queryApiNetwork,
+  type ApiNetworkQuery,
+  type ApiNetworkQueryResult,
+  type DeliveryBundle,
+} from '@evidence-poc/evidence-api';
 
 import { readDelivery } from './readDelivery.js';
 import { openWorkspace } from '@evidence-poc/evidence-model-io';
 import { modelSourceOf } from './modelSource.js';
 
 /**
- * The two MCP reads that answer "what does this model become".
+ * The MCP reads that answer "what does this model become".
  *
  * They project the saved sources, exactly like the delivery hub, so an external
  * agent plans against the same boundaries a person sees. Neither writes anything:
@@ -19,6 +24,10 @@ import { modelSourceOf } from './modelSource.js';
 
 export interface McpDeliveryService {
   topology: (rootPath: string) => Promise<McpContextTopology>;
+  nextHops: (
+    rootPath: string,
+    input: ApiNetworkQuery,
+  ) => Promise<ApiNetworkQueryResult>;
   openapi: (rootPath: string) => Promise<McpOpenApiContract>;
 }
 
@@ -59,6 +68,8 @@ export const createMcpDeliveryService = (
   return {
     topology: async (rootPath) =>
       topologyOf(await build(modelRootOf(rootPath))),
+    nextHops: async (rootPath, input) =>
+      queryApiNetwork((await build(modelRootOf(rootPath))).network, input),
     openapi: async (rootPath) => {
       const bundle = await build(modelRootOf(rootPath));
 

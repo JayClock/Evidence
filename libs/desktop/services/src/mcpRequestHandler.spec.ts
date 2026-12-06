@@ -21,6 +21,7 @@ const deliveryService = () => ({
     links: [],
     limitations: [],
   }),
+  nextHops: vi.fn(async () => ({ entrypoints: [] })),
   openapi: async () => ({
     modelId: 'product-procurement',
     modelVersion: '1.1.0',

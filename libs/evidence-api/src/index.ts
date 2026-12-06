@@ -107,3 +107,8 @@ export {
   API_NETWORK_DIAGNOSTIC_CODES,
   validateApiNetwork,
 } from './diagnostics.js';
+export {
+  queryApiNetwork,
+  type ApiNetworkQuery,
+  type ApiNetworkQueryResult,
+} from './hypermedia/networkQuery.js';
