@@ -44,6 +44,7 @@ import {
   listEditorWindows,
   openEditorWindow,
   ownsEditorProject,
+  setDevelopmentDockIcon,
   takeEditorInitialPrompt,
 } from './windows';
 
@@ -55,6 +56,7 @@ const loginEnvironment =
     : Promise.resolve();
 
 const startApplication = async (): Promise<void> => {
+  setDevelopmentDockIcon();
   if (!MAIN_WINDOW_VITE_DEV_SERVER_URL) {
     const root = path.join(__dirname, '../renderer', MAIN_WINDOW_VITE_NAME);
     protocol.handle('evidence', (request) =>

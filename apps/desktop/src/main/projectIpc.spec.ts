@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   loadURL: vi.fn(async (_url: string) => undefined),
 }));
 vi.mock('electron', () => ({
+  app: { isPackaged: false, getAppPath: () => process.cwd() },
   ipcMain: {
     handle: (channel: string, handler: (...args: unknown[]) => unknown) =>
       mocks.handlers.set(channel, handler),

@@ -1,7 +1,7 @@
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
 
-import { BrowserWindow, type WebContents } from 'electron';
+import { app, BrowserWindow, type WebContents } from 'electron';
 
 const isMac = process.platform === 'darwin';
 const WINDOW_CASCADE_OFFSET = 24;
@@ -13,6 +13,23 @@ const editorWindows = new Map<string, BrowserWindow>();
 const initialPrompts = new WeakMap<WebContents, string>();
 
 const getPreloadPath = (): string => path.join(__dirname, 'preload.js');
+const developmentIcon = (filename: 'icon.png' | 'icon.ico'): string =>
+  path.join(app.getAppPath(), 'build-assets', filename);
+
+export const setDevelopmentDockIcon = (): void => {
+  if (!app.isPackaged) app.dock?.setIcon(developmentIcon('icon.png'));
+};
+
+const getWindowIcon = (): string | undefined => {
+  if (process.platform === 'linux') {
+    return app.isPackaged
+      ? path.join(process.resourcesPath, 'icon.png')
+      : developmentIcon('icon.png');
+  }
+  if (process.platform === 'win32' && !app.isPackaged)
+    return developmentIcon('icon.ico');
+  return undefined;
+};
 
 const loadRendererRoute = (window: BrowserWindow, hash: string) =>
   window.loadURL(
@@ -24,6 +41,7 @@ const baseWindowOptions = (): Electron.BrowserWindowConstructorOptions => ({
   titleBarStyle: 'hidden',
   trafficLightPosition: isMac ? { x: 20, y: 16 } : undefined,
   autoHideMenuBar: true,
+  icon: getWindowIcon(),
   backgroundColor: isMac ? '#00000000' : '#f6f7f9',
   ...(isMac
     ? {

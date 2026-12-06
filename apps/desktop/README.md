@@ -357,6 +357,15 @@ Cursor / Claude Desktop / CLI ─stdio─▶ headless.js --mcp-stdio
   config when those directories already exist; the merge is idempotent and keeps
   every other server.
 
+## Application icons
+
+After editing `build-assets/icon.svg`, run
+`node apps/desktop/scripts/generate-icons.mjs` from the workspace root on macOS.
+Commit the generated ICNS, ICO, and PNG alongside the SVG. The ICO contains
+16, 24, 32, 48, and 256 px entries for the Windows app and installer.
+Squirrel's Control Panel icon uses the public ICO on `main`, so land the icon
+update there before making a release.
+
 ## Installer signing
 
 The release runners enable signing and macOS notarization when the corresponding

@@ -1,5 +1,518 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <rect x="80" y="80" width="864" height="864" rx="190" fill="#203c49"/>
-  <path d="M710 290H332v444h378M332 512h304" fill="none" stroke="#f6f3e8" stroke-width="64" stroke-linejoin="round"/>
-  <circle cx="690" cy="512" r="64" fill="#79dba2"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <!-- Spec card (bottom rigid engineering blueprint plate) gradient -->
+    <linearGradient id="specCardBg" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0%" stop-color="#223b47" />
+      <stop offset="55%" stop-color="#1a2f3a" />
+      <stop offset="100%" stop-color="#13232c" />
+    </linearGradient>
+
+    <!-- Cast shadow from master plate resting on top of spec card -->
+    <linearGradient id="plateOnCardShadow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#05090d" stop-opacity="0.72" />
+      <stop offset="42%" stop-color="#070d12" stop-opacity="0.34" />
+      <stop offset="100%" stop-color="#070d12" stop-opacity="0" />
+    </linearGradient>
+
+    <!-- Master plate 3D physical thickness (front/bottom lip) -->
+    <linearGradient id="plateThickness" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#151a20" />
+      <stop offset="18%" stop-color="#28313b" />
+      <stop offset="50%" stop-color="#1c232b" />
+      <stop offset="82%" stop-color="#2b3540" />
+      <stop offset="100%" stop-color="#12161c" />
+    </linearGradient>
+
+    <!-- Master plate outer chamfered bevel -->
+    <linearGradient id="titaniumBevel" x1="0.12" y1="0.04" x2="0.88" y2="0.96">
+      <stop offset="0%" stop-color="#7c8a98" />
+      <stop offset="22%" stop-color="#48535e" />
+      <stop offset="64%" stop-color="#283039" />
+      <stop offset="100%" stop-color="#14191f" />
+    </linearGradient>
+
+    <!-- Master plate anodized dark titanium face -->
+    <linearGradient id="titaniumFace" x1="0.14" y1="0.06" x2="0.86" y2="0.94">
+      <stop offset="0%" stop-color="#353f49" />
+      <stop offset="36%" stop-color="#252d36" />
+      <stop offset="74%" stop-color="#1c222a" />
+      <stop offset="100%" stop-color="#151a20" />
+    </linearGradient>
+
+    <!-- Subtle radial metallic sheen on master plate -->
+    <radialGradient id="titaniumSheen" cx="0.38" cy="0.24" r="0.68">
+      <stop offset="0%" stop-color="#a8bacb" stop-opacity="0.20" />
+      <stop offset="42%" stop-color="#647485" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#090c10" stop-opacity="0.26" />
+    </radialGradient>
+
+    <!-- Diagonal satin highlight across anodized plate -->
+    <linearGradient id="anodizedSatin" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.08" />
+      <stop offset="30%" stop-color="#ffffff" stop-opacity="0" />
+      <stop offset="56%" stop-color="#000000" stop-opacity="0.09" />
+      <stop offset="76%" stop-color="#c6d6e6" stop-opacity="0.07" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.14" />
+    </linearGradient>
+
+    <!-- Raised brushed silver/platinum metallic relief gradient -->
+    <linearGradient id="silverRelief" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#f2f6fa" />
+      <stop offset="38%" stop-color="#cfd8e2" />
+      <stop offset="76%" stop-color="#9aa8b6" />
+      <stop offset="100%" stop-color="#6f7e8d" />
+    </linearGradient>
+
+    <!-- Recessed node inner slate face -->
+    <linearGradient id="nodeInnerFace" x1="0.2" y1="0.05" x2="0.8" y2="0.95">
+      <stop offset="0%" stop-color="#2d3742" />
+      <stop offset="55%" stop-color="#202730" />
+      <stop offset="100%" stop-color="#181e25" />
+    </linearGradient>
+
+    <!-- Mint-emerald contract accent gradient -->
+    <linearGradient id="mintAccent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#86f0c8" />
+      <stop offset="100%" stop-color="#48c796" />
+    </linearGradient>
+
+    <!-- Sky-blue HTTP GET method badge gradient -->
+    <linearGradient id="getBlue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#76ccff" />
+      <stop offset="100%" stop-color="#3c9ce0" />
+    </linearGradient>
+
+    <!-- Spec card clip path (with rigid architectural chamfered bottom-right corner) -->
+    <clipPath id="specCardClip">
+      <path d="M 184 744 L 840 744 L 840 894 L 790 944 L 224 944 Q 184 944 184 904 Z" />
+    </clipPath>
+
+    <!-- Inner plate clip path -->
+    <clipPath id="innerPlateClip">
+      <rect x="134" y="106" width="756" height="638" rx="136" />
+    </clipPath>
+  </defs>
+
+  <!-- ==================== 1. SOFT DROP SHADOW (SPEC CARD) ==================== -->
+  <g>
+    <path d="M 176 758 L 848 758 L 848 902 L 796 962 L 222 962 Q 176 962 176 914 Z" fill="#060b0f" opacity="0.08" />
+    <path d="M 180 754 L 844 754 L 844 898 L 793 954 L 223 954 Q 180 954 180 910 Z" fill="#060b0f" opacity="0.14" />
+    <path d="M 183 750 L 841 750 L 841 896 L 791 949 L 224 949 Q 183 949 183 907 Z" fill="#060b0f" opacity="0.20" />
+  </g>
+
+  <!-- ==================== 2. BOTTOM LAYER: RIGID OPENAPI SPEC CARD ==================== -->
+  <g>
+    <!-- Card 3D bottom lip thickness -->
+    <path
+      d="M 184 752 L 840 752 L 840 900 L 790 950 L 224 950 Q 184 950 184 910 Z"
+      fill="#0d1a22"
+    />
+
+    <!-- Main rigid spec card surface (chamfered bottom-right corner) -->
+    <path
+      d="M 184 744 L 840 744 L 840 894 L 790 944 L 224 944 Q 184 944 184 904 Z"
+      fill="url(#specCardBg)"
+    />
+
+    <!-- Subtle blueprint grid micro-lines inside spec card -->
+    <g clip-path="url(#specCardClip)" opacity="0.11" stroke="#8ab7cc" stroke-width="1.5">
+      <line x1="184" y1="836" x2="840" y2="836" />
+      <line x1="184" y1="896" x2="840" y2="896" />
+      <line x1="406" y1="744" x2="406" y2="944" />
+      <line x1="636" y1="744" x2="636" y2="944" />
+    </g>
+
+    <!-- Precision metallic border rim on spec card -->
+    <path
+      d="M 186 746 L 838 746 L 838 893 L 789 942 L 224 942 Q 186 942 186 904 Z"
+      fill="none"
+      stroke="#4b7588"
+      stroke-opacity="0.58"
+      stroke-width="3"
+    />
+
+    <!-- Realistic cast shadow from master plate pressing down on top of card -->
+    <rect
+      x="184"
+      y="772"
+      width="656"
+      height="66"
+      fill="url(#plateOnCardShadow)"
+      clip-path="url(#specCardClip)"
+    />
+
+    <!-- Symmetrical Frontend/Backend Contract Interface Ports (left & right edges) -->
+    <g>
+      <!-- Left subtle inward trace -->
+      <line x1="196" y1="870" x2="232" y2="870" stroke="#6ee7b7" stroke-opacity="0.45" stroke-width="4" stroke-linecap="round" />
+      <!-- Left edge terminal pin -->
+      <rect x="172" y="854" width="24" height="32" rx="7" fill="url(#silverRelief)" stroke="#0d1a22" stroke-width="3" />
+      <circle cx="184" cy="870" r="5.5" fill="url(#mintAccent)" />
+
+      <!-- Right subtle inward trace -->
+      <line x1="792" y1="870" x2="828" y2="870" stroke="#76ccff" stroke-opacity="0.45" stroke-width="4" stroke-linecap="round" />
+      <!-- Right edge terminal pin -->
+      <rect x="828" y="854" width="24" height="32" rx="7" fill="url(#silverRelief)" stroke="#0d1a22" stroke-width="3" />
+      <circle cx="840" cy="870" r="5.5" fill="url(#getBlue)" />
+    </g>
+
+    <!-- OpenAPI Contract Emblem: {•••} (iconic OpenAPI/Swagger symbol) -->
+    <g>
+      <!-- Left brace { -->
+      <path
+        d="M 284 832 C 268 832 263 839 263 851 L 263 858 C 263 866 257 870 249 870 C 257 870 263 874 263 882 L 263 889 C 263 901 268 908 284 908"
+        fill="none"
+        stroke="url(#mintAccent)"
+        stroke-width="12"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+      <!-- Three OpenAPI dots • • • -->
+      <circle cx="297" cy="870" r="6.5" fill="#86f0c8" />
+      <circle cx="318" cy="870" r="6.5" fill="#86f0c8" />
+      <circle cx="339" cy="870" r="6.5" fill="#86f0c8" />
+      <!-- Right brace } -->
+      <path
+        d="M 352 832 C 368 832 373 839 373 851 L 373 858 C 373 866 379 870 387 870 C 379 870 373 874 373 882 L 373 889 C 373 901 368 908 352 908"
+        fill="none"
+        stroke="url(#mintAccent)"
+        stroke-width="12"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </g>
+
+    <!-- OpenAPI Endpoints: HTTP Method Semantic Badges + / Path Bars -->
+    <!-- Row 1: GET (sky blue) + / + endpoint path segments -->
+    <g>
+      <rect x="424" y="840" width="68" height="20" rx="10" fill="url(#getBlue)" />
+      <path d="M 521 838 L 507 862" fill="none" stroke="#a6cadb" stroke-width="6.5" stroke-linecap="round" />
+      <rect x="534" y="842" width="136" height="16" rx="8" fill="#8cb2c6" opacity="0.90" />
+      <rect x="684" y="842" width="76" height="16" rx="8" fill="#5d8397" opacity="0.82" />
+    </g>
+
+    <!-- Row 2: POST (mint green) + / + endpoint path segment -->
+    <g>
+      <rect x="424" y="880" width="84" height="20" rx="10" fill="url(#mintAccent)" />
+      <path d="M 537 878 L 523 902" fill="none" stroke="#a6cadb" stroke-width="6.5" stroke-linecap="round" />
+      <rect x="550" y="882" width="176" height="16" rx="8" fill="#7aa1b5" opacity="0.86" />
+    </g>
+  </g>
+
+  <!-- ==================== 3. SOFT DROP SHADOW (MASTER PLATE) ==================== -->
+  <g>
+    <rect x="94" y="96" width="836" height="722" rx="176" fill="#05080b" opacity="0.10" />
+    <rect x="98" y="90" width="828" height="716" rx="172" fill="#05080b" opacity="0.16" />
+    <rect x="102" y="84" width="820" height="712" rx="168" fill="#05080b" opacity="0.24" />
+  </g>
+
+  <!-- ==================== 4. TOP LAYER: ANODIZED TITANIUM MASTER PLATE ==================== -->
+  <g>
+    <!-- 3D physical metal slab thickness (gives solid embossing die weight) -->
+    <rect x="104" y="98" width="816" height="700" rx="168" fill="url(#plateThickness)" />
+    <rect
+      x="105.5"
+      y="99.5"
+      width="813"
+      height="697"
+      rx="166.5"
+      fill="none"
+      stroke="#090c10"
+      stroke-width="3"
+    />
+
+    <!-- Outer chamfered titanium bezel -->
+    <rect x="104" y="76" width="816" height="698" rx="168" fill="url(#titaniumBevel)" />
+
+    <!-- Crisp top-left machined specular rim -->
+    <rect
+      x="108"
+      y="80"
+      width="808"
+      height="690"
+      rx="164"
+      fill="none"
+      stroke="#b7c6d4"
+      stroke-opacity="0.48"
+      stroke-width="3.5"
+    />
+
+    <!-- Recessed milled perimeter groove -->
+    <rect
+      x="128"
+      y="100"
+      width="768"
+      height="650"
+      rx="142"
+      fill="none"
+      stroke="#0c1015"
+      stroke-width="12"
+    />
+    <rect
+      x="131"
+      y="103"
+      width="762"
+      height="644"
+      rx="139"
+      fill="none"
+      stroke="#667686"
+      stroke-opacity="0.38"
+      stroke-width="2.5"
+    />
+
+    <!-- Main anodized titanium plate face -->
+    <rect x="134" y="106" width="756" height="638" rx="136" fill="url(#titaniumFace)" />
+
+    <!-- Subtle fine engineering grid etched into the plate surface -->
+    <g clip-path="url(#innerPlateClip)" opacity="0.06" stroke="#c8d8e8" stroke-width="1.5">
+      <line x1="134" y1="266" x2="890" y2="266" />
+      <line x1="134" y1="425" x2="890" y2="425" />
+      <line x1="134" y1="584" x2="890" y2="584" />
+      <line x1="323" y1="106" x2="323" y2="744" />
+      <line x1="512" y1="106" x2="512" y2="744" />
+      <line x1="701" y1="106" x2="701" y2="744" />
+    </g>
+
+    <!-- Metallic sheen & anodized satin overlays -->
+    <rect x="134" y="106" width="756" height="638" rx="136" fill="url(#titaniumSheen)" />
+    <rect x="134" y="106" width="756" height="638" rx="136" fill="url(#anodizedSatin)" />
+
+    <!-- Subtle top inner bevel highlight -->
+    <rect
+      x="137"
+      y="109"
+      width="750"
+      height="632"
+      rx="133"
+      fill="none"
+      stroke="#9eb0c2"
+      stroke-opacity="0.22"
+      stroke-width="2.5"
+    />
+
+    <!-- 4 Subtle precision registration dowels (master plate corners) -->
+    <g>
+      <circle cx="192" cy="164" r="9" fill="#0d1116" />
+      <circle cx="192" cy="163" r="6" fill="#52606e" />
+      <circle cx="190.5" cy="161.5" r="2.2" fill="#a8b8c8" opacity="0.7" />
+
+      <circle cx="832" cy="164" r="9" fill="#0d1116" />
+      <circle cx="832" cy="163" r="6" fill="#52606e" />
+      <circle cx="830.5" cy="161.5" r="2.2" fill="#a8b8c8" opacity="0.7" />
+
+      <circle cx="192" cy="686" r="9" fill="#0d1116" />
+      <circle cx="192" cy="685" r="6" fill="#52606e" />
+      <circle cx="190.5" cy="683.5" r="2.2" fill="#a8b8c8" opacity="0.7" />
+
+      <circle cx="832" cy="686" r="9" fill="#0d1116" />
+      <circle cx="832" cy="685" r="6" fill="#52606e" />
+      <circle cx="830.5" cy="683.5" r="2.2" fill="#a8b8c8" opacity="0.7" />
+    </g>
+  </g>
+
+  <!-- ==================== 5. RAISED SILVER BUSINESS MODEL RELIEF ==================== -->
+  <g>
+    <!-- 0. Soft drop shadow beneath raised metal relief -->
+    <g transform="translate(0, 9)" opacity="0.45">
+      <g
+        fill="none"
+        stroke="#070a0e"
+        stroke-width="40"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M 330 306 L 330 426 L 412 426" />
+        <path d="M 432 250 L 512 250 L 512 368" />
+        <path d="M 694 306 L 694 544" />
+        <path d="M 612 426 L 694 426" />
+        <path d="M 512 484 L 512 602 L 592 602" />
+      </g>
+      <circle cx="330" cy="426" r="25" fill="#070a0e" />
+      <circle cx="694" cy="426" r="25" fill="#070a0e" />
+      <g fill="#070a0e" stroke="#070a0e" stroke-width="22" stroke-linejoin="round">
+        <rect x="228" y="192" width="204" height="114" rx="26" />
+        <rect x="592" y="192" width="204" height="114" rx="26" />
+        <rect x="410" y="368" width="204" height="116" rx="26" />
+        <rect x="592" y="544" width="204" height="114" rx="26" />
+      </g>
+    </g>
+
+    <!-- 1. Recessed milled channel border around pathways & nodes -->
+    <g
+      fill="none"
+      stroke="#0c1117"
+      stroke-width="34"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <path d="M 330 306 L 330 426 L 412 426" />
+      <path d="M 432 250 L 512 250 L 512 368" />
+      <path d="M 694 306 L 694 544" />
+      <path d="M 612 426 L 694 426" />
+      <path d="M 512 484 L 512 602 L 592 602" />
+    </g>
+
+    <circle cx="330" cy="426" r="22" fill="#0c1117" />
+    <circle cx="694" cy="426" r="22" fill="#0c1117" />
+
+    <g fill="#0c1117" stroke="#0c1117" stroke-width="16" stroke-linejoin="round">
+      <rect x="228" y="192" width="204" height="114" rx="26" />
+      <rect x="592" y="192" width="204" height="114" rx="26" />
+      <rect x="410" y="368" width="204" height="116" rx="26" />
+      <rect x="592" y="544" width="204" height="114" rx="26" />
+    </g>
+
+    <!-- 2. Raised brushed-silver pathways -->
+    <g
+      fill="none"
+      stroke="url(#silverRelief)"
+      stroke-width="20"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <path d="M 330 306 L 330 426 L 412 426" />
+      <path d="M 432 250 L 512 250 L 512 368" />
+      <path d="M 694 306 L 694 544" />
+      <path d="M 612 426 L 694 426" />
+      <path d="M 512 484 L 512 602 L 592 602" />
+    </g>
+
+    <!-- Top specular highlight along raised pathways -->
+    <g
+      fill="none"
+      stroke="#ffffff"
+      stroke-opacity="0.62"
+      stroke-width="4"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
+      <path d="M 328 306 L 328 424 L 412 424" />
+      <path d="M 432 248 L 510 248 L 510 368" />
+      <path d="M 692 306 L 692 544" />
+      <path d="M 612 424 L 692 424" />
+      <path d="M 510 484 L 510 600 L 592 600" />
+    </g>
+
+    <!-- Raised silver junction pins -->
+    <circle cx="330" cy="426" r="14" fill="url(#silverRelief)" />
+    <circle cx="328" cy="423" r="5" fill="#ffffff" opacity="0.7" />
+    <circle cx="694" cy="426" r="14" fill="url(#silverRelief)" />
+    <circle cx="692" cy="423" r="5" fill="#ffffff" opacity="0.7" />
+
+    <!-- 3. Raised 3D business model nodes -->
+    <!-- Node 1: Top-Left -->
+    <g>
+      <rect x="228" y="192" width="204" height="114" rx="26" fill="url(#silverRelief)" />
+      <rect
+        x="232"
+        y="196"
+        width="196"
+        height="106"
+        rx="22"
+        fill="none"
+        stroke="#ffffff"
+        stroke-opacity="0.72"
+        stroke-width="3"
+      />
+      <rect
+        x="244"
+        y="208"
+        width="172"
+        height="82"
+        rx="15"
+        fill="url(#nodeInnerFace)"
+        stroke="#10151b"
+        stroke-width="3.5"
+      />
+      <!-- Subtle etched field bars inside node -->
+      <rect x="268" y="232" width="76" height="11" rx="5.5" fill="#9fb0c0" opacity="0.65" />
+      <rect x="268" y="254" width="112" height="9" rx="4.5" fill="#697a8a" opacity="0.55" />
+    </g>
+
+    <!-- Node 2: Top-Right -->
+    <g>
+      <rect x="592" y="192" width="204" height="114" rx="26" fill="url(#silverRelief)" />
+      <rect
+        x="596"
+        y="196"
+        width="196"
+        height="106"
+        rx="22"
+        fill="none"
+        stroke="#ffffff"
+        stroke-opacity="0.72"
+        stroke-width="3"
+      />
+      <rect
+        x="608"
+        y="208"
+        width="172"
+        height="82"
+        rx="15"
+        fill="url(#nodeInnerFace)"
+        stroke="#10151b"
+        stroke-width="3.5"
+      />
+      <rect x="632" y="232" width="84" height="11" rx="5.5" fill="#9fb0c0" opacity="0.65" />
+      <rect x="632" y="254" width="104" height="9" rx="4.5" fill="#697a8a" opacity="0.55" />
+    </g>
+
+    <!-- Node 3: Center Core Node (Mint-Emerald anchor linking model -> OpenAPI contract) -->
+    <g>
+      <rect x="410" y="368" width="204" height="116" rx="26" fill="url(#silverRelief)" />
+      <rect
+        x="414"
+        y="372"
+        width="196"
+        height="108"
+        rx="22"
+        fill="none"
+        stroke="#ffffff"
+        stroke-opacity="0.80"
+        stroke-width="3"
+      />
+      <rect
+        x="426"
+        y="384"
+        width="172"
+        height="84"
+        rx="15"
+        fill="url(#nodeInnerFace)"
+        stroke="#10151b"
+        stroke-width="3.5"
+      />
+      <!-- Active mint-emerald core indicator -->
+      <circle cx="458" cy="426" r="14" fill="url(#mintAccent)" />
+      <rect x="488" y="410" width="82" height="12" rx="6" fill="#d5e2ee" opacity="0.88" />
+      <rect x="488" y="432" width="60" height="10" rx="5" fill="#6ee7b7" opacity="0.75" />
+    </g>
+
+    <!-- Node 4: Bottom-Right -->
+    <g>
+      <rect x="592" y="544" width="204" height="114" rx="26" fill="url(#silverRelief)" />
+      <rect
+        x="596"
+        y="548"
+        width="196"
+        height="106"
+        rx="22"
+        fill="none"
+        stroke="#ffffff"
+        stroke-opacity="0.72"
+        stroke-width="3"
+      />
+      <rect
+        x="608"
+        y="560"
+        width="172"
+        height="82"
+        rx="15"
+        fill="url(#nodeInnerFace)"
+        stroke="#10151b"
+        stroke-width="3.5"
+      />
+      <rect x="632" y="584" width="70" height="11" rx="5.5" fill="#6ee7b7" opacity="0.82" />
+      <rect x="632" y="606" width="112" height="9" rx="4.5" fill="#7c91a3" opacity="0.65" />
+    </g>
+  </g>
 </svg>

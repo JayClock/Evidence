@@ -16,6 +16,7 @@ import { stageMakeResults } from './scripts/release-assets.mjs';
 const productName = 'Evidence Modeling';
 
 const asset = (name) => path.join(import.meta.dirname, 'build-assets', name);
+const windowIcon = asset('icon.png');
 const stagedOasdiff =
   process.env.FORGE_OASDIFF_DIR ??
   path.join(
@@ -27,7 +28,7 @@ const stagedOasdiff =
 const linuxOptions = {
   name: 'evidence-modeling',
   bin: 'evidence-modeling',
-  icon: asset('icon.png'),
+  icon: windowIcon,
   categories: ['Development'],
 };
 const {
@@ -47,7 +48,7 @@ const config = {
     asar: true,
     executableName: 'evidence-modeling',
     icon: asset('icon'),
-    extraResource: [stagedOasdiff],
+    extraResource: [stagedOasdiff, windowIcon],
     // Ship the main/renderer bundles and the JSON seeds read relative to the app root.
     ignore: (file) =>
       Boolean(file) && !/^\/(?:\.vite|starter-models)(?:\/|$)/.test(file),
@@ -143,6 +144,9 @@ const config = {
       name: 'evidence_modeling',
       authors: 'JayClock',
       setupIcon: asset('icon.ico'),
+      // Squirrel requires a public URL for the Control Panel icon.
+      iconUrl:
+        'https://raw.githubusercontent.com/JayClock/Evidence/main/apps/desktop/build-assets/icon.ico',
       ...(WINDOWS_CERT_FILE &&
         WINDOWS_CERT_PASSWORD && {
           certificateFile: WINDOWS_CERT_FILE,
