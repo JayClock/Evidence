@@ -10,7 +10,7 @@
     "forceConsistentCasingInFileNames": true,
     "types": ["node"]
   },
-  "include": ["src/**/*.ts"],
+  "include": ["src/**/*.ts", "src/fuzz/schemathesis-version.json"],
   "references": [
     {
       "path": "../evidence-schema/tsconfig.lib.json"
