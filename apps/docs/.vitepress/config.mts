@@ -98,6 +98,7 @@ export default defineConfig({
               },
               { text: '设计初衷与画布哲学', link: '/concepts/philosophy' },
               { text: '三道独立关卡', link: '/concepts/three-gates' },
+              { text: '与其他方案的对比', link: '/concepts/comparisons' },
             ],
           },
           {
@@ -138,6 +139,16 @@ export default defineConfig({
                 link: '/reference/workspace-layout',
               },
               { text: 'MCP 工具清单与边界', link: '/reference/mcp-tools' },
+              { text: '校验错误码与阶段门禁', link: '/reference/diagnostics' },
+            ],
+          },
+          {
+            text: '核心库参考（SDK）',
+            items: [
+              {
+                text: 'evidence-schema 契约库',
+                link: '/libraries/evidence-schema',
+              },
             ],
           },
           {
@@ -228,6 +239,10 @@ export default defineConfig({
                 text: 'The Three Independent Gates',
                 link: '/en/concepts/three-gates',
               },
+              {
+                text: 'Comparisons with Other Tools',
+                link: '/en/concepts/comparisons',
+              },
             ],
           },
           {
@@ -276,6 +291,19 @@ export default defineConfig({
               {
                 text: 'MCP Tools & Boundaries',
                 link: '/en/reference/mcp-tools',
+              },
+              {
+                text: 'Validation Codes & Stage Gates',
+                link: '/en/reference/diagnostics',
+              },
+            ],
+          },
+          {
+            text: 'Libraries (SDK)',
+            items: [
+              {
+                text: 'evidence-schema',
+                link: '/en/libraries/evidence-schema',
               },
             ],
           },
