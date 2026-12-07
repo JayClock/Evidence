@@ -1,5 +1,5 @@
 import {
-  groupStoryTree,
+  buildStoryFlowGroups,
   indexStoryRoutes,
   selectStepRoute,
   resolveStory,
@@ -7,10 +7,10 @@ import {
   type FlowSegmentRole,
   type ResolvedStoryFixture,
   type ResolvedStoryStep,
-  type StoryTreeNode,
 } from '@evidence-poc/evidence-model-core';
 import type {
   DomainModelDocument,
+  DomainStoryAST,
   StoryForkAnchor,
   StoryKind,
   StoryFactOrigin,
@@ -45,6 +45,9 @@ export interface BoundStoryFlow {
   title: string;
   kind: StoryKind;
   primaryContextRef: string;
+  rootStoryId: string;
+  depth: number;
+  crossContextFromParent: boolean;
   prerequisiteRefs: readonly StoryPrerequisite[];
   forkedFrom?: StoryForkAnchor;
   forkSequence?: number;
@@ -107,13 +110,13 @@ export function bindStoryFlowsToRoutes(
   const labels = new Map(model.entities.map(({ id, label }) => [id, label]));
   const { commands } = indexStoryRoutes(model, routes);
   const flows: BoundStoryFlow[] = [];
-  function visit({
-    story,
-    primaryContextRef,
-    prerequisiteRefs,
-    forkSequence,
-    children,
-  }: StoryTreeNode) {
+  function bind(
+    story: DomainStoryAST,
+    lineage: Pick<
+      BoundStoryFlow,
+      'rootStoryId' | 'depth' | 'crossContextFromParent' | 'forkSequence'
+    >,
+  ) {
     let resolved: ResolvedStoryStep[];
     let resolvedFixtures: ResolvedStoryFixture[];
     let lineageError: string | undefined;
@@ -180,16 +183,25 @@ export function bindStoryFlowsToRoutes(
       storyId: story.id,
       title: story.title,
       kind: story.kind,
-      primaryContextRef,
-      prerequisiteRefs,
+      primaryContextRef: story.primaryContextRef,
+      prerequisiteRefs: story.prerequisites ?? [],
       forkedFrom: story.forkedFrom,
-      forkSequence,
+      rootStoryId: lineage.rootStoryId,
+      depth: lineage.depth,
+      crossContextFromParent: lineage.crossContextFromParent,
+      forkSequence: lineage.forkSequence,
       fixtures: resolvedFixtures,
       steps,
     });
-    children.forEach(visit);
   }
-  groupStoryTree(model.stories).forEach(visit);
+  for (const { root, branches } of buildStoryFlowGroups(model.stories)) {
+    bind(root, {
+      rootStoryId: root.id,
+      depth: 0,
+      crossContextFromParent: false,
+    });
+    for (const branch of branches) bind(branch.story, branch);
+  }
   return flows;
 }
 

@@ -1,5 +1,5 @@
 import { DevOverlayProvider } from '@evidence-poc/desktop-feature-canvas';
-import { useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useMemo, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import {
   createModelSession,
@@ -97,6 +97,19 @@ const EditorWorkspace = ({
     surfaces.collapsedContextIds,
   );
   const { state, flush, reloadFromDisk } = session;
+  const terminalWorkObjectRefs = useMemo(
+    () =>
+      new Set(
+        state.document.relationships.flatMap((edge) =>
+          edge.kind === 'references' &&
+          edge.flowKind === 'escalation' &&
+          edge.terminalRemedyKind
+            ? [edge.sourceRef]
+            : [],
+        ),
+      ),
+    [state.document.relationships],
+  );
   const modeling = useEditorModeling(state, initialDocument, surfaces);
   const { liveModel, modelActionsBlocked, patchReview } = modeling;
   const reviewPending = patchReview.review !== null;
@@ -269,10 +282,11 @@ const EditorWorkspace = ({
 
           {flowsVisible && (
             <FlowDrawer
-              contexts={state.document.entities}
+              terminalWorkObjectRefs={terminalWorkObjectRefs}
               coverage={delivery.analysis?.storyFlows}
               stories={state.document.stories}
               flow={navigation.flowHighlight}
+              selectedStoryId={selectedFlowId}
               activeStep={surfaces.activeFlowStep}
               onSelectFlow={playback.selectFlow}
               canPlay={playback.controls.canPlay && !story.isPlaying}

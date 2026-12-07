@@ -405,6 +405,9 @@ export function flowReviewPreview(): LiveDeliveryPreview {
     storyFlows: [
       {
         storyId: 'purchase',
+        rootStoryId: 'purchase',
+        depth: 0,
+        crossContextFromParent: false,
         title: '采购履约',
         kind: 'primary',
         primaryContextRef: 'context.trade',
@@ -413,6 +416,9 @@ export function flowReviewPreview(): LiveDeliveryPreview {
       },
       {
         storyId: 'late',
+        rootStoryId: 'purchase',
+        depth: 1,
+        crossContextFromParent: false,
         title: '逾期退款',
         kind: 'breach_branch',
         primaryContextRef: 'context.trade',
@@ -743,6 +749,9 @@ export function homeRenovationReviewPreview(): LiveDeliveryPreview {
     storyFlows: [
       {
         storyId: 'custom-design',
+        rootStoryId: 'custom-design',
+        depth: 0,
+        crossContextFromParent: false,
         title: '定制装修',
         kind: 'primary',
         primaryContextRef: 'context.trade',

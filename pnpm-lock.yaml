@@ -392,6 +392,12 @@ importers:
       '@evidence-poc/evidence-schema':
         specifier: workspace:*
         version: link:../../libs/evidence-schema
+      '@headless-tree/core':
+        specifier: ^1.8.1
+        version: 1.8.1
+      '@headless-tree/react':
+        specifier: ^1.8.1
+        version: 1.8.1(@headless-tree/core@1.8.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       chokidar:
         specifier: ^4.0.3
         version: 4.0.3
@@ -3107,6 +3113,16 @@ packages:
     peerDependenciesMeta:
       '@modelcontextprotocol/sdk':
         optional: true
+
+  '@headless-tree/core@1.8.1':
+    resolution: {integrity: sha512-SdHt9wuKpdenb4HT3d07alT3lor/8qStUNnCx1uw9z4ATghfnpC6JkpBeziWWtB7r/d0DC04oVcrVS/aq17h2Q==}
+
+  '@headless-tree/react@1.8.1':
+    resolution: {integrity: sha512-ascPdEgb/oDpbPJond1ptBkXQw3BlYtlOR3v+VO2J+YiR+Iqq3evaKJoea7+hFebfjBCoUaCYuKF8z4iA1ONjg==}
+    peerDependencies:
+      '@headless-tree/core': '*'
+      react: '*'
+      react-dom: '*'
 
   '@hono/node-server@2.1.11':
     resolution: {integrity: sha512-KzKz9vl4vvr1vgLHamj+g5uonbrj5NwAdO3yzOS6cd2HjALVeOgTgeZOyAzNxejbkfOOPIcvuf/Tg8l1pEFLog==}
@@ -15318,6 +15334,14 @@ snapshots:
       - bufferutil
       - supports-color
       - utf-8-validate
+
+  '@headless-tree/core@1.8.1': {}
+
+  '@headless-tree/react@1.8.1(@headless-tree/core@1.8.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      '@headless-tree/core': 1.8.1
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
 
   '@hono/node-server@2.1.11(hono@4.13.23)':
     dependencies:

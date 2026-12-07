@@ -29,6 +29,8 @@
     "@evidence-poc/evidence-model-core": "workspace:*",
     "@evidence-poc/evidence-model-io": "workspace:*",
     "@evidence-poc/evidence-schema": "workspace:*",
+    "@headless-tree/core": "^1.8.1",
+    "@headless-tree/react": "^1.8.1",
     "chokidar": "^4.0.3",
     "electron-squirrel-startup": "^1.0.1",
     "lucide-react": "^1.72.0",

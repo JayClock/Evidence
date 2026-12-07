@@ -62,7 +62,15 @@ it('binds inherited calls, and a breached request capture to their commands', ()
     'request',
     'confirm',
   ]);
+  expect(main).toMatchObject({
+    rootStoryId: primary.id,
+    depth: 0,
+    crossContextFromParent: false,
+  });
   expect(late).toMatchObject({
+    rootStoryId: primary.id,
+    depth: 1,
+    crossContextFromParent: false,
     forkSequence: 2,
     steps: [
       {
@@ -83,6 +91,20 @@ it('binds inherited calls, and a breached request capture to their commands', ()
         },
       },
     ],
+  });
+  const crossContractDraft = {
+    ...model,
+    stories: model.stories.map((story) =>
+      story.id === 'late'
+        ? { ...story, primaryContextRef: 'arbitration' }
+        : story,
+    ),
+  };
+  expect(bindStoryFlowsToRoutes(crossContractDraft, routes)[1]).toMatchObject({
+    storyId: 'late',
+    rootStoryId: primary.id,
+    depth: 1,
+    crossContextFromParent: true,
   });
   const { document: renamed } = executeOperator(
     model,

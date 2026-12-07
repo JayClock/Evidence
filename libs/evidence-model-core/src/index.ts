@@ -97,9 +97,10 @@ export {
   type ResolvedStoryFixture,
 } from './trace/storyResolver.js';
 export {
-  groupStoryTree,
+  buildStoryFlowGroups,
   storyStepRole,
-  type StoryTreeNode,
+  type StoryFlowGroup,
+  type FlattenedBreachStory,
   type FlowSegmentRole,
 } from './trace/storyTree.js';
 export type { FlowScenarioTrace, FlowStepTrace } from './trace/types.js';
