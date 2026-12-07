@@ -44,7 +44,8 @@ export function isHttpsUrl(value: string) {
   }
 }
 const httpsUrl = text(4096).refine(isHttpsUrl);
-const reservedFile = /^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i;
+const reservedFile =
+  /^(?:con|conin\$|conout\$|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])(?:\.|$)/i;
 const safeComponent = (value: string) =>
   !reservedFile.test(value) && !/[. ]$/.test(value);
 export function safeArchivePath(value: string) {

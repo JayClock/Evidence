@@ -2,10 +2,13 @@ import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import extractZip from 'extract-zip';
 import { c as createTar } from 'tar';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AcpInstallerService } from './acpInstallerService';
 import type { RegistryEntry } from './acpRegistrySchema';
+
+vi.mock('extract-zip', { spy: true });
 
 const zip = Buffer.from(
   'UEsDBBQAAAAAAKS7h13uQOUFBwAAAAcAAAAFAAAAYWdlbnRmaXh0dXJlUEsBAhQDFAAAAAAApLuHXe5A5QUHAAAABwAAAAUAAAAAAAAAAAAAAIABAAAAAGFnZW50UEsFBgAAAAABAAEAMwAAACoAAAAAAA==',
@@ -13,6 +16,11 @@ const zip = Buffer.from(
 );
 const invalidZip = Buffer.from(
   'UEsDBBQAAAAAAKS7h13uQOUFBwAAAAcAAAAKAAAALi4vb3V0c2lkZWZpeHR1cmVQSwECFAMUAAAAAACku4dd7kDlBQcAAAAHAAAACgAAAAAAAAAAAAAAgAEAAAAALi4vb3V0c2lkZVBLBQYAAAAAAQABADgAAAAvAAAAAAA=',
+  'base64',
+);
+// A ZIP containing folder/.. /escaped/agent: Win32 normalizes trailing spaces.
+const windowsAliasZip = Buffer.from(
+  'UEsDBBQAAAAAAFi/h13uQOUFBwAAAAcAAAAYAAAAZm9sZGVyLy4uIC9lc2NhcGVkL2FnZW50Zml4dHVyZVBLAQIUAxQAAAAAAFi/h13uQOUFBwAAAAcAAAAYAAAAAAAAAAAAAACAAQAAAABmb2xkZXIvLi4gL2VzY2FwZWQvYWdlbnRQSwUGAAAAAAEAAQBGAAAAPQAAAAAA',
   'base64',
 );
 const target = 'linux-x86_64';
@@ -64,7 +72,8 @@ describe('ACP managed installer', () => {
     await installer.install(entry);
     const first = (await installer.readInstalled())[entry.id];
     const firstCommand = await installer.installedCommand(entry.id, first);
-    expect(await readFile(firstCommand!, 'utf8')).toBe('fixture');
+    expect.assert(firstCommand);
+    expect(await readFile(firstCommand, 'utf8')).toBe('fixture');
     expect(phases).toEqual(
       expect.arrayContaining([
         'downloading',
@@ -76,8 +85,9 @@ describe('ACP managed installer', () => {
     await installer.install(fixture(tar, '2.0.0', 'agent.tgz'));
     const upgraded = (await installer.readInstalled())[entry.id];
     const command = await installer.installedCommand(entry.id, upgraded);
-    expect(await readFile(command!, 'utf8')).toBe('second version');
-    await expect(readFile(firstCommand!)).rejects.toMatchObject({
+    expect.assert(command);
+    expect(await readFile(command, 'utf8')).toBe('second version');
+    await expect(readFile(firstCommand)).rejects.toMatchObject({
       code: 'ENOENT',
     });
     await installer.uninstall(entry.id);
@@ -96,7 +106,8 @@ describe('ACP managed installer', () => {
       .fn<typeof fetch>()
       .mockImplementationOnce(() => pending)
       .mockResolvedValueOnce(response(zip))
-      .mockResolvedValueOnce(response(invalidZip));
+      .mockResolvedValueOnce(response(invalidZip))
+      .mockResolvedValueOnce(response(windowsAliasZip));
     const installer = new AcpInstallerService(root, fetcher, target);
     const entry = fixture(zip);
     const install = installer.install(entry);
@@ -110,6 +121,11 @@ describe('ACP managed installer', () => {
     await expect(
       installer.install(fixture(invalidZip, '2.0.0')),
     ).rejects.toThrow('解压');
+    vi.mocked(extractZip).mockClear();
+    await expect(
+      installer.install(fixture(windowsAliasZip, '2.0.0')),
+    ).rejects.toThrow('不安全的路径');
+    expect(extractZip).not.toHaveBeenCalled();
     expect((await installer.readInstalled())[entry.id].version).toBe('1.0.0');
     expect(await readdir(path.join(root, 'acp-agents'))).toEqual([
       'installed.json',
@@ -126,8 +142,9 @@ describe('ACP managed installer', () => {
     );
     const installer = new AcpInstallerService(root, fetcher, target);
     const entry = fixture(zip);
-    const { sha256: digest, ...unsigned } = entry.distribution.binary![target];
-    expect(digest).toBeDefined();
+    const binary = entry.distribution.binary?.[target];
+    expect.assert(binary);
+    const unsigned = { ...binary, sha256: undefined };
     await expect(
       installer.install({
         ...entry,

@@ -13,6 +13,7 @@ import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import extractZip from 'extract-zip';
 import { x as extractTar } from 'tar';
+import { openPromise as openZip } from 'yauzl';
 import type { AcpInstallProgress } from '@evidence-poc/desktop-contracts/aiConfig';
 import { fetchAcpHttps } from './acpHttps';
 import {
@@ -95,6 +96,8 @@ async function extract(file: string, dir: string, format: 'tar' | 'zip') {
     if (
       !regular ||
       !safeArchivePath(name) ||
+      !Number.isSafeInteger(size) ||
+      size < 0 ||
       bytes > maxExtractedBytes ||
       ++files > 50_000
     ) {
@@ -102,17 +105,22 @@ async function extract(file: string, dir: string, format: 'tar' | 'zip') {
     }
   };
   if (format === 'zip') {
-    await extractZip(file, {
-      dir,
-      onEntry(entry) {
+    // extract-zip invokes its onEntry hook after creating the parent directory.
+    // Check all names (including Windows aliases) and types before any writes.
+    const zip = await openZip(file, { strictFileNames: true });
+    try {
+      for await (const entry of zip.eachEntry()) {
         const type = (entry.externalFileAttributes >>> 16) & 0o170000;
         check(
           entry.fileName,
           entry.uncompressedSize,
           [0, 0o100000, 0o040000].includes(type),
         );
-      },
-    });
+      }
+    } finally {
+      zip.close();
+    }
+    await extractZip(file, { dir });
   } else {
     // Reject links and special files outright; never extract with preservePaths.
     let invalid: unknown;
@@ -254,8 +262,9 @@ export class AcpInstallerService {
     return hash.digest('hex');
   }
 
-  async install(entry: RegistryEntry) {
-    const { id, version } = registryEntrySchema.parse(entry);
+  async install(input: RegistryEntry) {
+    const entry = registryEntrySchema.parse(input);
+    const { id, version } = entry;
     return this.exclusive(id, async () => {
       const file = path.join(this.root, `.tmp-${randomUUID()}`);
       const stage = path.join(this.root, `.stage-${randomUUID()}`);
@@ -308,8 +317,17 @@ export class AcpInstallerService {
           }
           if (backedUp) await clean(backup);
           const previous = installed[id];
-          if (previous && previous.version !== version)
-            await clean(path.join(agentDir, previous.version));
+          if (previous && previous.version !== version) {
+            const previousDir = path.join(agentDir, previous.version);
+            // The old spelling can resolve to the newly installed version on
+            // a case-insensitive filesystem. Never clean that directory.
+            const [previousReal, nextReal] = await Promise.all([
+              realpath(previousDir).catch(() => undefined),
+              realpath(next).catch(() => undefined),
+            ]);
+            if (previousReal && nextReal && previousReal !== nextReal)
+              await clean(previousDir);
+          }
         });
         this.progress(id, { phase: 'done' });
       } catch (error) {
