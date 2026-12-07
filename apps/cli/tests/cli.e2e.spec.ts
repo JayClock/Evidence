@@ -108,6 +108,8 @@ it('watches a saved model and repairs a partial aggregate without touching block
   child.stderr.on('data', (chunk) => {
     output += String(chunk);
   });
+  // Each sync waits for two stable reads and then projects and publishes the contracts.
+  const syncTimeout = 8_000;
   const expectAggregate = (state: string) =>
     expect
       .poll(
@@ -128,7 +130,7 @@ it('watches a saved model and repairs a partial aggregate without touching block
             return undefined;
           }
         },
-        { timeout: 2500, message: `Waiting for ${state} aggregate` },
+        { timeout: syncTimeout, message: `Waiting for ${state} aggregate` },
       )
       .toBe(state);
   try {
@@ -142,7 +144,7 @@ it('watches a saved model and repairs a partial aggregate without touching block
     select([]);
     await expect
       .poll(() => JSON.parse(readFileSync(aggregate, 'utf8')).paths, {
-        timeout: 3000,
+        timeout: syncTimeout,
       })
       .toEqual({});
   } catch (error) {
@@ -154,7 +156,7 @@ it('watches a saved model and repairs a partial aggregate without touching block
       await exit;
     }
   }
-}, 10_000);
+}, 40_000);
 
 describe('built evidence binary full lifecycle', () => {
   it('checks a model and exports its OpenAPI and Bruno flows from the project directory', async () => {

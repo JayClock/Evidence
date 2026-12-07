@@ -67,7 +67,10 @@ jobs:
       - name: Install the pinned OpenAPI comparator
         run: pnpm api:setup
       - name: Run workspace tests
-        run: pnpm nx run-many -t test --all
+        env:
+          # Acceptance tests also start Playwright API workers in child processes.
+          VITEST_MAX_WORKERS: '2'
+        run: pnpm nx run-many -t test --all --parallel=1
 
       # cli:test already builds the CLI binary.
       - name: Smoke test the built CLI

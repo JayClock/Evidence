@@ -469,6 +469,14 @@ it('bounds parallel flows and tracks each server-generated ID across repeated ru
   const active = new Set<string>();
   const created: string[] = [];
   let peak = 0;
+  const wave = (size: number) => {
+    let release!: () => void;
+    const ready = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    return { size, ready, release };
+  };
+  let firstWave = wave(4);
   const projection: SuiteProjection = {
     modelId: 'smoke',
     stages,
@@ -532,7 +540,9 @@ it('bounds parallel flows and tracks each server-generated ID across repeated ru
         created.push(id);
         active.add(id);
         peak = Math.max(peak, active.size);
-        await new Promise((resolve) => setTimeout(resolve, 40));
+        // Let workers rendezvous rather than betting that all of them start within 40 ms.
+        if (active.size === firstWave.size) firstWave.release();
+        await firstWave.ready;
         const href = `/receipts/${id}`;
         res
           .writeHead(201, { location: href })
@@ -556,6 +566,7 @@ it('bounds parallel flows and tracks each server-generated ID across repeated ru
           .map(({ flow }) => flow),
       ).toEqual(projection.flows.map(({ id }) => id));
       peak = 0;
+      firstWave = wave(2);
       writeOutput(
         options.suitePath,
         renderAcceptanceSuite(

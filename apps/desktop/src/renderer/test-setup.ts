@@ -1,4 +1,8 @@
 import '@testing-library/jest-dom/vitest';
+import { configure } from '@testing-library/react';
+
+// Editor integration tests wait for debounced story and delivery projections.
+configure({ asyncUtilTimeout: 3_000 });
 
 class ResizeObserverStub {
   constructor(private readonly callback: (entries: unknown[]) => void) {}

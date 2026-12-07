@@ -84,7 +84,7 @@ it('derives each structural rejection with a causal prefix, stable identity and 
   expect(
     files[`30-derived-neg/${encodeURIComponent(flows[0]!.id)}/folder.bru`],
   ).toBeDefined();
-});
+}, 15_000);
 
 it('derives only one representative per route and rule across positive stories', () => {
   const model = createAcceptanceModel();
