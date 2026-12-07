@@ -413,7 +413,6 @@ export function RouteContractInspector({
             cases={node.negativeCases}
             selectedId={selectedNegativeId}
             onSelect={onSelectNegative}
-            stale={stale}
           />
         </section>
       ) : null}

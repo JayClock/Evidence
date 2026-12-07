@@ -384,18 +384,6 @@ export function FlowChainTable({
                 />
               ),
             )}
-            {postHandoff && (
-              <SpecRow
-                owner="响应"
-                field={
-                  <code>
-                    {write.expectedStatus === 201 || write.isAsyncAccepted
-                      ? 'Location + _links.self'
-                      : '_links.self'}
-                  </code>
-                }
-              />
-            )}
             {write.outputs.map((field) => (
               <SpecRow
                 key={field.name}

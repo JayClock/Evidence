@@ -159,6 +159,11 @@ export function EntityInspectorPane({
       </Card>
       {preview && apiView && (
         <EntityRoutesSection
+          key={JSON.stringify([
+            entity.id,
+            flowStepRoute?.storyId,
+            flowStepRoute?.stepId,
+          ])}
           view={apiView}
           negativeChecks={negativeChecks}
           hypermediaFormat={preview.hypermediaFormat}

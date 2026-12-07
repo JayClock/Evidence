@@ -77,7 +77,7 @@ const flowChain = {
     responseExample: { amount: 120, _links: { self: { href: '/status' } } },
     exampleStatus: 202,
   },
-  postHandoff: '202 响应头 Location + _links.self 指向状态轮询端点',
+  postHandoff: '响应头 Location + _links.self 指向状态轮询端点',
   postReads: [
     {
       route: detail,
@@ -101,31 +101,152 @@ const flowChain = {
 } satisfies EntityApiView;
 
 describe('EntityRoutesSection', () => {
-  it('discloses route checks and their read-only evidence', () => {
-    render(
+  const missingField = (field: string) => ({
+    ...forbiddenRoleDefense,
+    id: `missing-${field}`,
+    title: `缺少必填字段「${field}」`,
+    origin: 'derived' as const,
+    status: 422 as const,
+    derivation: {
+      ...forbiddenRoleDefense.derivation,
+      rule: 'input.missing_required' as const,
+      distinguishingKey: field,
+    },
+    requestBody: {},
+    responseBody: { code: 'input.invalid' },
+  });
+  const denied = { ...forbiddenRoleDefense, origin: 'derived' as const };
+  const conflict = {
+    id: 'already-fulfilled',
+    origin: 'authored' as const,
+    title: '已履约不能重复提交',
+    status: 409,
+    narration: '请勿重复生成凭证。',
+    responseBody: { code: 'state.conflict', current_state: 'fulfilled' },
+  };
+
+  it('opens negative cases with the keyboard, filters, and expands a single structured row', async () => {
+    const { container } = render(
       <EntityRoutesSection
         view={flowChain}
         hypermediaFormat="hal"
         negativeChecks={[
           {
             route: request,
-            cases: [{ ...forbiddenRoleDefense, origin: 'derived' }],
+            cases: [denied, missingField('quantity'), conflict],
           },
         ]}
       />,
     );
-    const summary = screen.getByText('接口异常校验（业务反例 0 · 自动派生 1）');
-    expect(summary.parentElement).not.toHaveAttribute('open');
-    fireEvent.click(summary);
-    expect(summary.parentElement).toHaveAttribute('open');
-    expect(screen.getByText('403 · 权限拒绝')).toBeVisible();
-    fireEvent.click(
-      screen.getByText(forbiddenRoleDefense.title, {
-        selector: 'summary span span',
-      }),
+    const flow = screen.getByRole('tab', { name: '接口流' });
+    const negative = screen.getByRole('tab', { name: /负向用例.*3/ });
+    expect(flow).toHaveAttribute('aria-selected', 'true');
+    flow.focus();
+    fireEvent.keyDown(flow, { key: 'ArrowRight' });
+    const panel = within(
+      await screen.findByRole('tabpanel', { name: /负向用例.*3/ }),
     );
-    expect(screen.getByLabelText('预期 ErrorResponse')).toHaveTextContent(
-      'role.forbidden',
+    expect(negative).toHaveFocus();
+    const table = within(panel.getByRole('table', { name: '负向用例' }));
+    expect(
+      table.getAllByRole('columnheader').map((header) => header.textContent),
+    ).toEqual(['来源', '场景', '错误码']);
+    const deniedRow = panel.getByRole('button', { name: denied.title });
+    const conflictRow = panel.getByRole('button', { name: conflict.title });
+    expect(deniedRow).toHaveAttribute('aria-expanded', 'false');
+    expect(panel.queryByRole('table', { name: '用例校验明细' })).toBeNull();
+    fireEvent.click(deniedRow);
+    expect(panel.getByText('契约仅允许：采购方')).toBeVisible();
+    expect(panel.getAllByText('role.forbidden')).toHaveLength(1);
+    fireEvent.click(conflictRow);
+    expect(deniedRow).toHaveAttribute('aria-expanded', 'false');
+    expect(panel.getByText('fulfilled')).toBeVisible();
+    expect(panel.getAllByRole('table', { name: '用例校验明细' })).toHaveLength(
+      1,
+    );
+    expect(container.querySelector('pre')).toBeNull();
+
+    fireEvent.click(panel.getByRole('radio', { name: '422·1' }));
+    expect(panel.queryByRole('button', { name: denied.title })).toBeNull();
+    expect(panel.getByRole('button', { name: /缺少必填字段/ })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    expect(
+      panel.getByRole('heading', { name: '422 · 入参校验' }),
+    ).toBeVisible();
+  });
+
+  it('merges missing fields only in table mode and opens the matching status in JSON', () => {
+    const { container } = render(
+      <EntityRoutesSection
+        view={flowChain}
+        hypermediaFormat="hal"
+        negativeChecks={[
+          {
+            route: request,
+            cases: [denied, missingField('quantity'), missingField('price')],
+          },
+        ]}
+      />,
+    );
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /负向用例.*3/ }), {
+      button: 0,
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: '缺失必填字段 · 2 项' }),
+    );
+    expect(screen.getByText('quantity')).toBeVisible();
+    expect(screen.getByText('price')).toBeVisible();
+    expect(container.querySelector('pre')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /查看完整 JSON 报文/ }));
+    expect(screen.getByRole('radio', { name: '422·2' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'JSON' })).toHaveFocus();
+    expect(screen.queryByRole('columnheader')).toBeNull();
+    expect(
+      screen.getAllByRole('region', { name: 'Request Body' }),
+    ).toHaveLength(2);
+    for (const body of screen.getAllByRole('region', {
+      name: '预期 ErrorResponse',
+    })) {
+      expect(body).toHaveTextContent('input.invalid');
+    }
+    expect(screen.queryByText(denied.title)).toBeNull();
+  });
+
+  it('switches write routes without carrying over filters or disclosures', () => {
+    const extra = candidateRoute(reviewRoute('confirm', 'confirm'));
+    render(
+      <EntityRoutesSection
+        view={flowChain}
+        hypermediaFormat="hal"
+        negativeChecks={[
+          { route: extra, cases: [conflict] },
+          { route: request, cases: [denied, missingField('quantity')] },
+        ]}
+      />,
+    );
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /负向用例.*3/ }), {
+      button: 0,
+    });
+    const selector = screen.getByRole('combobox', { name: '写入端点' });
+    const selectRoute = (path: string) => {
+      fireEvent.keyDown(selector, { key: 'ArrowDown' });
+      fireEvent.click(screen.getByRole('option', { name: `POST ${path}` }));
+    };
+    expect(selector).toHaveTextContent(request.path);
+    fireEvent.click(screen.getByRole('radio', { name: '403·1' }));
+    fireEvent.click(screen.getByRole('button', { name: denied.title }));
+    selectRoute(extra.path);
+    expect(screen.getByRole('radio', { name: '全部 1' })).toBeChecked();
+    expect(
+      screen.getByRole('button', { name: conflict.title }),
+    ).toHaveAttribute('aria-expanded', 'false');
+    selectRoute(request.path);
+    expect(screen.getByRole('radio', { name: '全部 2' })).toBeChecked();
+    expect(screen.getByRole('button', { name: denied.title })).toHaveAttribute(
+      'aria-expanded',
+      'false',
     );
   });
 
@@ -214,7 +335,9 @@ describe('EntityRoutesSection', () => {
       '"agreement-1"',
     );
     expect(section.getByText(/target \+ 1 项必填声明/)).toBeVisible();
-    expect(section.getByText(/202 响应头 Location/)).toBeVisible();
+    expect(section.getByText(/响应头 Location/)).toBeVisible();
+    expect(section.queryByText('HATEOAS 接力 ↓')).toBeNull();
+    expect(section.getByRole('tab', { name: /负向用例.*0/ })).toBeDisabled();
     expect(section.getByText(/超过截止时间/)).toBeVisible();
     const additionalReads = section.getByText(/另有 1 条可选查询端点/);
     const disclosure = additionalReads.closest('details');
@@ -291,7 +414,8 @@ describe('EntityRoutesSection', () => {
       screen.getByRole('region', { name: 'Response · 交付请求' }),
     ).toHaveTextContent('"status": "pending"');
     expect(screen.getByRole('heading', { name: /核心提交/ })).toBeVisible();
-    expect(screen.getByText(/202 响应头 Location/)).toBeVisible();
+    expect(screen.getByText(/响应头 Location/)).toBeVisible();
+    expect(screen.queryByText('202 异步受理')).toBeNull();
     expect(screen.queryByText('派生')).toBeNull();
     expect(screen.queryByText('路径定位')).toBeNull();
     fireEvent.click(screen.getByRole('radio', { name: '表格' }));
@@ -334,7 +458,7 @@ describe('EntityRoutesSection', () => {
   it('shows unprojected model fields and reveals a diagnostic selection from JSON', () => {
     const props = {
       view: flowChain,
-      negativeChecks: [],
+      negativeChecks: [{ route: request, cases: [denied] }],
       hypermediaFormat: 'hal' as const,
       entityAttributes: [
         internalNote,
@@ -350,10 +474,17 @@ describe('EntityRoutesSection', () => {
     fireEvent.click(toggle);
     expect(screen.getByText(internalNote.meaning)).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: '收起未投影模型字段' }));
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /负向用例.*1/ }), {
+      button: 0,
+    });
     fireEvent.click(screen.getByRole('radio', { name: 'JSON' }));
 
     rerender(
       <EntityRoutesSection {...props} selectedAttribute={internalNote.name} />,
+    );
+    expect(screen.getByRole('tab', { name: '接口流' })).toHaveAttribute(
+      'aria-selected',
+      'true',
     );
     expect(screen.getByRole('radio', { name: '表格' })).toBeChecked();
     expect(

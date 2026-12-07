@@ -256,7 +256,7 @@ describe('resolveEntityApiView', () => {
         requestExample: write.examples[0]?.requestBody,
         responseExample: { ...write.examples[0]?.value, requestState: 'open' },
       },
-      postHandoff: '202 响应头 Location + _links.self 指向状态轮询端点',
+      postHandoff: '响应头 Location + _links.self 指向状态轮询端点',
       postReads: [
         {
           route: read,

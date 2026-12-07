@@ -193,17 +193,21 @@ export function SpecRow({
   variant = 'outline',
   field,
   sample,
+  value,
   rule,
   attributeName,
   selectedRow,
+  className,
 }: {
   owner: string;
   variant?: 'outline' | 'info' | 'success' | 'warning' | 'secondary';
   field: ReactNode;
   sample?: unknown;
+  value?: ReactNode;
   rule?: ReactNode;
   attributeName?: string;
   selectedRow?: Ref<HTMLTableRowElement>;
+  className?: string;
 }) {
   const example = JSON.stringify(sample);
   return (
@@ -211,7 +215,11 @@ export function SpecRow({
       ref={selectedRow}
       data-attribute-name={attributeName}
       aria-current={selectedRow ? true : undefined}
-      className={cn('border-t border-border', selectedRow && 'bg-accent')}
+      className={cn(
+        'border-t border-border',
+        selectedRow && 'bg-accent',
+        className,
+      )}
     >
       <td className={routeCell}>
         <Badge variant={variant} className="max-w-full whitespace-normal">
@@ -220,7 +228,7 @@ export function SpecRow({
       </td>
       <td className={routeCell}>{field}</td>
       <td className={routeCell}>
-        {example !== undefined && <code>{example}</code>}
+        {value ?? (example !== undefined && <code>{example}</code>)}
         {rule && <div className="text-muted-foreground">{rule}</div>}
       </td>
     </tr>

@@ -442,7 +442,7 @@ export function resolveEntityApiView({
     },
     postHandoff: canonical
       ? isAsyncAccepted
-        ? '202 响应头 Location + _links.self 指向状态轮询端点'
+        ? '响应头 Location + _links.self 指向状态轮询端点'
         : expectedStatus === 201
           ? '响应头 Location + _links.self 指向规范详情端点'
           : '_links.self 指向规范详情端点'

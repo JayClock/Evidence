@@ -98,7 +98,6 @@ function DerivedDefenseReview({
           onSelect={(caseId) =>
             setSelection({ routeId: node.route.id, caseId })
           }
-          stale={stale}
         />
       </section>
       <RouteEvidencePane

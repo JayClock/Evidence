@@ -102,12 +102,10 @@ export function RouteNegativeChecks({
   cases,
   selectedId,
   onSelect,
-  stale,
 }: {
   cases: readonly RouteNegativeCase[];
   selectedId?: string | undefined;
-  onSelect?: ((id: string) => void) | undefined;
-  stale: boolean;
+  onSelect: (id: string) => void;
 }) {
   if (!cases.length)
     return <p className="text-muted-foreground">该接口暂无异常校验。</p>;
@@ -119,29 +117,16 @@ export function RouteNegativeChecks({
           <ul className="flex flex-col gap-1.5">
             {items.map((item) => (
               <li key={item.id}>
-                {onSelect ? (
-                  <Button
-                    type="button"
-                    size="xs"
-                    variant="outline"
-                    aria-pressed={selectedId === item.id}
-                    className="h-auto min-h-6 w-full flex-wrap justify-start text-left whitespace-normal aria-pressed:border-primary aria-pressed:bg-accent"
-                    onClick={() => onSelect(item.id)}
-                  >
-                    <CaseLabel item={item} />
-                  </Button>
-                ) : (
-                  <details className="rounded-md border border-border px-2 py-1.5">
-                    <summary className="cursor-pointer focus-visible:outline-2 focus-visible:outline-ring">
-                      <span className="inline-flex flex-wrap items-center gap-1.5">
-                        <CaseLabel item={item} />
-                      </span>
-                    </summary>
-                    <div className="mt-2">
-                      <NegativeCaseEvidence item={item} stale={stale} />
-                    </div>
-                  </details>
-                )}
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  aria-pressed={selectedId === item.id}
+                  className="h-auto min-h-6 w-full flex-wrap justify-start text-left whitespace-normal aria-pressed:border-primary aria-pressed:bg-accent"
+                  onClick={() => onSelect(item.id)}
+                >
+                  <CaseLabel item={item} />
+                </Button>
               </li>
             ))}
           </ul>
