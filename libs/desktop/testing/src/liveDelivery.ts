@@ -152,7 +152,7 @@ export function candidateRoute(
   route: DeliveryReviewRoute,
   locked = true,
   selected = locked,
-) {
+): LiveDeliveryPreview['candidateRoutes'][number] {
   return { ...route, locked, selected, allowedRoleLabels: ['采购方'] };
 }
 
@@ -220,6 +220,8 @@ export function reviewRoute(
     shape: 'singleton',
     responseShape: 'item',
     parameterEntityRefs: {},
+    lineageRefs: [],
+    causalPredecessors: [],
     fields: [],
     derived: [],
     stamped: [],
