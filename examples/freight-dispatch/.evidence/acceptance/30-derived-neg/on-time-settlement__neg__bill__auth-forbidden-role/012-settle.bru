@@ -24,8 +24,8 @@ body:json {
 }
 
 script:pre-request {
-  req.setBody(Object.fromEntries([["signoff_id", bru.getVar("identity_48_11")]]));
-  const value = bru.getVar("address_48_11_1");
+  req.setBody(Object.fromEntries([["signoff_id", bru.getVar("identity_42_11")]]));
+  const value = bru.getVar("address_42_11_1");
   const link = (Array.isArray(value) ? value : [value]).find(entry => typeof entry?.href === "string");
   const templated = link?.templated === true;
   let href = link?.href;
@@ -39,7 +39,7 @@ script:pre-request {
       return encodeURIComponent(value);
     });
   }
-  const base = bru.getVar("address_48_11");
+  const base = bru.getVar("address_42_11");
   const [, origin, basePath = "/"] = /^(https?:\/\/[^/\s?#]+)([^?#]*)/i.exec(base) ?? [];
   if (!origin) throw new Error("Missing upstream request URL");
   if (/^https?:\/\//i.test(href)) req.setUrl(href);
@@ -51,8 +51,8 @@ script:pre-request {
 }
 
 vars:post-response {
-  capture_48_12_1: res.body?.id
-  identity_48_12: res.body?.id
+  capture_42_12_1: res.body?.id
+  identity_42_12: res.body?.id
 }
 
 assert {
@@ -89,7 +89,7 @@ tests {
     expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
   });
   test("$[\"signoff_id\"]", function () {
-    expect(res.body?.signoff_id).to.deep.equal(bru.getVar("identity_48_11"));
+    expect(res.body?.signoff_id).to.deep.equal(bru.getVar("identity_42_11"));
   });
 }
 

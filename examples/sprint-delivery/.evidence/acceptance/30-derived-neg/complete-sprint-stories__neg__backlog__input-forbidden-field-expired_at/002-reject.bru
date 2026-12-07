@@ -1,0 +1,35 @@
+meta {
+  name: complete-sprint-stories__neg__backlog__input-forbidden-field-expired_at#reject
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{host}}/sprint-plans/{{capture_7_1_1}}/backlog
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: 72f5ec6e-678d-5ec2-b2a5-74d1260cf7db
+  x-evidence-asof: {{asOf_2}}
+}
+
+body:json {
+  {
+    "expired_at": "forged-value",
+    "required_count": 2
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.forbiddenField"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

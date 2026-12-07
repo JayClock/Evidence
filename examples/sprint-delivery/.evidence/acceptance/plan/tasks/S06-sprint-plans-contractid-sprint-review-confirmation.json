@@ -135,14 +135,14 @@
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__neg__accepted__input-missing-required-accepted_count --env test --bail)"
       },
       {
-        "id": "complete-sprint-stories__neg__accepted__input-forbidden-field-id",
-        "folder": "30-derived-neg/complete-sprint-stories__neg__accepted__input-forbidden-field-id",
+        "id": "complete-sprint-stories__neg__accepted__input-forbidden-field-confirmed_at",
+        "folder": "30-derived-neg/complete-sprint-stories__neg__accepted__input-forbidden-field-confirmed_at",
         "rule": "input.forbidden_field",
-        "key": "id",
+        "key": "confirmed_at",
         "sourceFlowId": "complete-sprint-stories",
         "sourceStepRef": "complete-sprint-stories#accepted",
         "stepCount": 7,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__neg__accepted__input-forbidden-field-id --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__neg__accepted__input-forbidden-field-confirmed_at --env test --bail)"
       },
       {
         "id": "complete-sprint-stories__neg__accepted__state-duplicate-singleton",

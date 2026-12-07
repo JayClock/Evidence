@@ -175,14 +175,14 @@
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__neg__quarter-confirmed__auth-forbidden-role --env test --bail)"
       },
       {
-        "id": "credit-quarter-and-year__neg__quarter-confirmed__input-forbidden-field-id",
-        "folder": "30-derived-neg/credit-quarter-and-year__neg__quarter-confirmed__input-forbidden-field-id",
+        "id": "credit-quarter-and-year__neg__quarter-confirmed__input-forbidden-field-request_id",
+        "folder": "30-derived-neg/credit-quarter-and-year__neg__quarter-confirmed__input-forbidden-field-request_id",
         "rule": "input.forbidden_field",
-        "key": "id",
+        "key": "request_id",
         "sourceFlowId": "credit-quarter-and-year",
         "sourceStepRef": "credit-quarter-and-year#quarter-confirmed",
         "stepCount": 5,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__neg__quarter-confirmed__input-forbidden-field-id --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__neg__quarter-confirmed__input-forbidden-field-request_id --env test --bail)"
       },
       {
         "id": "credit-quarter-and-year__neg__quarter-confirmed__state-duplicate-singleton",

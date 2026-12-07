@@ -163,14 +163,14 @@
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__neg__committed__auth-forbidden-role --env test --bail)"
       },
       {
-        "id": "complete-sprint-stories__neg__committed__input-forbidden-field-id",
-        "folder": "30-derived-neg/complete-sprint-stories__neg__committed__input-forbidden-field-id",
+        "id": "complete-sprint-stories__neg__committed__input-forbidden-field-request_id",
+        "folder": "30-derived-neg/complete-sprint-stories__neg__committed__input-forbidden-field-request_id",
         "rule": "input.forbidden_field",
-        "key": "id",
+        "key": "request_id",
         "sourceFlowId": "complete-sprint-stories",
         "sourceStepRef": "complete-sprint-stories#committed",
         "stepCount": 3,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__neg__committed__input-forbidden-field-id --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__neg__committed__input-forbidden-field-request_id --env test --bail)"
       },
       {
         "id": "complete-sprint-stories__neg__committed__state-duplicate-singleton",

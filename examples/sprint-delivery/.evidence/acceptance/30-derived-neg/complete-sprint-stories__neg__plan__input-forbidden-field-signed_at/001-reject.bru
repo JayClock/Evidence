@@ -1,0 +1,35 @@
+meta {
+  name: complete-sprint-stories__neg__plan__input-forbidden-field-signed_at#reject
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{host}}/sprint-plans
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: 72f5ec6e-678d-5ec2-b2a5-74d1260cf7db
+  x-evidence-asof: {{asOf}}
+}
+
+body:json {
+  {
+    "signed_at": "forged-value",
+    "sprint_code": "SPR-12"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.forbiddenField"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

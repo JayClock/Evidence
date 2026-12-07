@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{host}}/performance-agreements/{{capture_21_1_1}}/confirmations/achievements
+  url: {{host}}/performance-agreements/{{capture_18_1_1}}/confirmations/achievements
   body: json
   auth: none
 }
@@ -27,7 +27,7 @@ body:json {
 }
 
 script:pre-request {
-  req.setBody(Object.fromEntries([["request_ids", [bru.getVar("identity_21_3"), bru.getVar("identity_21_2")]]]));
+  req.setBody(Object.fromEntries([["request_ids", [bru.getVar("identity_18_3"), bru.getVar("identity_18_2")]]]));
 }
 
 assert {

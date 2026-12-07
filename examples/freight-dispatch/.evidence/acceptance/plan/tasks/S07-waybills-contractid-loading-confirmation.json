@@ -159,14 +159,14 @@
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__loaded__input-missing-required-seal_id --env test --bail)"
       },
       {
-        "id": "on-time-settlement__neg__loaded__input-forbidden-field-id",
-        "folder": "30-derived-neg/on-time-settlement__neg__loaded__input-forbidden-field-id",
+        "id": "on-time-settlement__neg__loaded__input-forbidden-field-confirmed_at",
+        "folder": "30-derived-neg/on-time-settlement__neg__loaded__input-forbidden-field-confirmed_at",
         "rule": "input.forbidden_field",
-        "key": "id",
+        "key": "confirmed_at",
         "sourceFlowId": "on-time-settlement",
         "sourceStepRef": "on-time-settlement#loaded",
         "stepCount": 7,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__loaded__input-forbidden-field-id --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__loaded__input-forbidden-field-confirmed_at --env test --bail)"
       },
       {
         "id": "on-time-settlement__neg__loaded__state-duplicate-singleton",
@@ -179,47 +179,6 @@
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__loaded__state-duplicate-singleton --env test --bail)"
       }
     ],
-    "otherDerived": [
-      {
-        "id": "late-settlement__neg__on-time-settlement%23loaded__auth-forbidden-role",
-        "folder": "30-derived-neg/late-settlement__neg__on-time-settlement%2523loaded__auth-forbidden-role",
-        "rule": "auth.forbidden_role",
-        "key": "1adcf302-bead-54f7-93cf-98115bcce8a3",
-        "sourceFlowId": "late-settlement",
-        "sourceStepRef": "on-time-settlement#loaded",
-        "stepCount": 7,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/late-settlement__neg__on-time-settlement%2523loaded__auth-forbidden-role --env test --bail)"
-      },
-      {
-        "id": "late-settlement__neg__on-time-settlement%23loaded__input-missing-required-seal_id",
-        "folder": "30-derived-neg/late-settlement__neg__on-time-settlement%2523loaded__input-missing-required-seal_id",
-        "rule": "input.missing_required",
-        "key": "seal_id",
-        "sourceFlowId": "late-settlement",
-        "sourceStepRef": "on-time-settlement#loaded",
-        "stepCount": 7,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/late-settlement__neg__on-time-settlement%2523loaded__input-missing-required-seal_id --env test --bail)"
-      },
-      {
-        "id": "late-settlement__neg__on-time-settlement%23loaded__input-forbidden-field-id",
-        "folder": "30-derived-neg/late-settlement__neg__on-time-settlement%2523loaded__input-forbidden-field-id",
-        "rule": "input.forbidden_field",
-        "key": "id",
-        "sourceFlowId": "late-settlement",
-        "sourceStepRef": "on-time-settlement#loaded",
-        "stepCount": 7,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/late-settlement__neg__on-time-settlement%2523loaded__input-forbidden-field-id --env test --bail)"
-      },
-      {
-        "id": "late-settlement__neg__on-time-settlement%23loaded__state-duplicate-singleton",
-        "folder": "30-derived-neg/late-settlement__neg__on-time-settlement%2523loaded__state-duplicate-singleton",
-        "rule": "state.duplicate_singleton",
-        "key": "95cd5e52-866e-57cf-8a99-44af5f80a176",
-        "sourceFlowId": "late-settlement",
-        "sourceStepRef": "on-time-settlement#loaded",
-        "stepCount": 8,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/late-settlement__neg__on-time-settlement%2523loaded__state-duplicate-singleton --env test --bail)"
-      }
-    ]
+    "otherDerived": []
   }
 }

@@ -86,28 +86,18 @@ it('derives each structural rejection with a causal prefix, stable identity and 
   ).toBeDefined();
 });
 
-it('skips an authored missing-field rejection without losing the other fields', () => {
+it('derives only one representative per route and rule across positive stories', () => {
   const model = createAcceptanceModel();
   const original = model.stories[0]!;
-  const request = original.steps[1]!;
-  model.stories.push({
-    ...original,
-    id: 'missing-quantity',
-    kind: 'negative',
-    steps: [
-      original.steps[0]!,
-      {
-        ...request,
-        values: {},
-        inputs: { unit_price: request.values.unit_price },
-        expectedStatus: 422,
-        expect: { '$.code': 'input.invalid' },
-      },
-    ],
-  });
+  model.stories.push({ ...original, id: 'second-payment' });
   const flows = projectAcceptanceTests(model).flows.filter(
     ({ origin }) => origin === 'derived',
   );
+  const routeRules = flows.map((flow) =>
+    [flow.steps.at(-1)!.route.id, flow.derivation!.rule].join(':'),
+  );
+  expect(new Set(routeRules).size).toBe(routeRules.length);
+
   const missing = flows.filter(
     ({ derivation }) =>
       derivation?.rule === 'input.missing_required' &&
@@ -115,10 +105,78 @@ it('skips an authored missing-field rejection without losing the other fields', 
   );
   expect(
     missing.map(({ derivation }) => derivation!.distinguishingKey),
-  ).not.toContain('quantity');
+  ).toEqual(['quantity']);
+  expect(missing[0]!.steps.at(-1)!.inputs).toHaveProperty('unit_price');
+
+  const forbidden = flows.find(
+    ({ derivation }) =>
+      derivation?.rule === 'input.forbidden_field' &&
+      derivation.sourceStepRef === 'payment#confirmed',
+  );
+  expect(forbidden?.derivation?.distinguishingKey).toBe('total_amount');
+});
+
+it.each([{}, { quantity: 10 }])(
+  'lets authored missing-field rejections cover the entire rule (%j)',
+  (inputs) => {
+    const model = createAcceptanceModel();
+    const original = model.stories[0]!;
+    const request = original.steps[1]!;
+    model.stories.push({
+      ...original,
+      id: 'missing-quantity',
+      kind: 'negative',
+      steps: [
+        original.steps[0]!,
+        {
+          ...request,
+          values: {},
+          inputs,
+          expectedStatus: 422,
+          expect: { '$.code': 'input.invalid' },
+        },
+      ],
+    });
+    const flows = projectAcceptanceTests(model).flows.filter(
+      ({ origin }) => origin === 'derived',
+    );
+    const missing = flows.filter(
+      ({ derivation }) =>
+        derivation?.rule === 'input.missing_required' &&
+        derivation.sourceStepRef === 'payment#requested',
+    );
+    expect(missing).toEqual([]);
+  },
+);
+
+it('lets an authored server-field rejection replace the derived-field example', () => {
+  const model = createAcceptanceModel();
+  const original = model.stories[0]!;
+  const confirmation = original.steps[2]!;
+  model.stories.push({
+    ...original,
+    id: 'forbidden-confirmation-id',
+    kind: 'negative',
+    steps: [
+      ...original.steps.slice(0, 2),
+      {
+        ...confirmation,
+        values: {},
+        inputs: { id: 'forged' },
+        expectedStatus: 422,
+        expect: { '$.code': 'input.forbiddenField' },
+      },
+    ],
+  });
+  const flows = projectAcceptanceTests(model).flows;
+  expect(flows.some(({ id }) => id === 'forbidden-confirmation-id')).toBe(true);
   expect(
-    missing.map(({ derivation }) => derivation!.distinguishingKey),
-  ).toContain('unit_price');
+    flows.some(
+      ({ derivation }) =>
+        derivation?.rule === 'input.forbidden_field' &&
+        derivation.sourceStepRef === 'payment#confirmed',
+    ),
+  ).toBe(false);
 });
 
 it('does not emit a duplicate rejection when the modeled runtime allows another request', () => {

@@ -164,19 +164,25 @@ export function projectAcceptanceTests(
       ),
     );
   for (const flow of selectSmokeFlows(flows)) flow.tier = 'smoke';
-  if (includeDerivedNegative)
+  const sortFlows = () => {
+    const depths = computeDagDepth(flows);
+    const asyncCosts = new Map(flows.map((flow) => [flow.id, asyncCost(flow)]));
+    flows.sort(
+      (a, b) =>
+        tierRank(a) - tierRank(b) ||
+        depths.get(a.id)! - depths.get(b.id)! ||
+        asyncCosts.get(a.id)! - asyncCosts.get(b.id)! ||
+        a.steps.length - b.steps.length ||
+        rulePriority(a) - rulePriority(b) ||
+        compareText(a.id, b.id),
+    );
+  };
+  sortFlows();
+  if (includeDerivedNegative) {
+    // Prefer a representative from the same prefix that introduces the route.
     flows.push(...deriveNegativeFlows(model, flows, routes));
-  const depths = computeDagDepth(flows);
-  const asyncCosts = new Map(flows.map((flow) => [flow.id, asyncCost(flow)]));
-  flows.sort(
-    (a, b) =>
-      tierRank(a) - tierRank(b) ||
-      depths.get(a.id)! - depths.get(b.id)! ||
-      asyncCosts.get(a.id)! - asyncCosts.get(b.id)! ||
-      a.steps.length - b.steps.length ||
-      rulePriority(a) - rulePriority(b) ||
-      compareText(a.id, b.id),
-  );
+    sortFlows();
+  }
   return {
     modelId: model.manifest.id,
     hypermediaFormat: format,

@@ -221,87 +221,16 @@
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__quote__input-missing-required-base_minor --env test --bail)"
       },
       {
-        "id": "on-time-settlement__neg__quote__input-missing-required-deliver_by",
-        "folder": "30-derived-neg/on-time-settlement__neg__quote__input-missing-required-deliver_by",
-        "rule": "input.missing_required",
-        "key": "deliver_by",
-        "sourceFlowId": "on-time-settlement",
-        "sourceStepRef": "on-time-settlement#quote",
-        "stepCount": 2,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__quote__input-missing-required-deliver_by --env test --bail)"
-      },
-      {
-        "id": "on-time-settlement__neg__quote__input-missing-required-surcharge_minor",
-        "folder": "30-derived-neg/on-time-settlement__neg__quote__input-missing-required-surcharge_minor",
-        "rule": "input.missing_required",
-        "key": "surcharge_minor",
-        "sourceFlowId": "on-time-settlement",
-        "sourceStepRef": "on-time-settlement#quote",
-        "stepCount": 2,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__quote__input-missing-required-surcharge_minor --env test --bail)"
-      },
-      {
-        "id": "on-time-settlement__neg__quote__input-forbidden-field-id",
-        "folder": "30-derived-neg/on-time-settlement__neg__quote__input-forbidden-field-id",
+        "id": "on-time-settlement__neg__quote__input-forbidden-field-expired_at",
+        "folder": "30-derived-neg/on-time-settlement__neg__quote__input-forbidden-field-expired_at",
         "rule": "input.forbidden_field",
-        "key": "id",
+        "key": "expired_at",
         "sourceFlowId": "on-time-settlement",
         "sourceStepRef": "on-time-settlement#quote",
         "stepCount": 2,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__quote__input-forbidden-field-id --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__quote__input-forbidden-field-expired_at --env test --bail)"
       }
     ],
-    "otherDerived": [
-      {
-        "id": "late-settlement__neg__on-time-settlement%23quote__auth-forbidden-role",
-        "folder": "30-derived-neg/late-settlement__neg__on-time-settlement%2523quote__auth-forbidden-role",
-        "rule": "auth.forbidden_role",
-        "key": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
-        "sourceFlowId": "late-settlement",
-        "sourceStepRef": "on-time-settlement#quote",
-        "stepCount": 2,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/late-settlement__neg__on-time-settlement%2523quote__auth-forbidden-role --env test --bail)"
-      },
-      {
-        "id": "late-settlement__neg__on-time-settlement%23quote__input-missing-required-base_minor",
-        "folder": "30-derived-neg/late-settlement__neg__on-time-settlement%2523quote__input-missing-required-base_minor",
-        "rule": "input.missing_required",
-        "key": "base_minor",
-        "sourceFlowId": "late-settlement",
-        "sourceStepRef": "on-time-settlement#quote",
-        "stepCount": 2,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/late-settlement__neg__on-time-settlement%2523quote__input-missing-required-base_minor --env test --bail)"
-      },
-      {
-        "id": "late-settlement__neg__on-time-settlement%23quote__input-missing-required-deliver_by",
-        "folder": "30-derived-neg/late-settlement__neg__on-time-settlement%2523quote__input-missing-required-deliver_by",
-        "rule": "input.missing_required",
-        "key": "deliver_by",
-        "sourceFlowId": "late-settlement",
-        "sourceStepRef": "on-time-settlement#quote",
-        "stepCount": 2,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/late-settlement__neg__on-time-settlement%2523quote__input-missing-required-deliver_by --env test --bail)"
-      },
-      {
-        "id": "late-settlement__neg__on-time-settlement%23quote__input-missing-required-surcharge_minor",
-        "folder": "30-derived-neg/late-settlement__neg__on-time-settlement%2523quote__input-missing-required-surcharge_minor",
-        "rule": "input.missing_required",
-        "key": "surcharge_minor",
-        "sourceFlowId": "late-settlement",
-        "sourceStepRef": "on-time-settlement#quote",
-        "stepCount": 2,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/late-settlement__neg__on-time-settlement%2523quote__input-missing-required-surcharge_minor --env test --bail)"
-      },
-      {
-        "id": "late-settlement__neg__on-time-settlement%23quote__input-forbidden-field-id",
-        "folder": "30-derived-neg/late-settlement__neg__on-time-settlement%2523quote__input-forbidden-field-id",
-        "rule": "input.forbidden_field",
-        "key": "id",
-        "sourceFlowId": "late-settlement",
-        "sourceStepRef": "on-time-settlement#quote",
-        "stepCount": 2,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/late-settlement__neg__on-time-settlement%2523quote__input-forbidden-field-id --env test --bail)"
-      }
-    ]
+    "otherDerived": []
   }
 }

@@ -212,24 +212,14 @@
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__neg__achieved__input-missing-required-outcome_id --env test --bail)"
       },
       {
-        "id": "credit-quarter-and-year__neg__achieved__input-missing-required-request_ids",
-        "folder": "30-derived-neg/credit-quarter-and-year__neg__achieved__input-missing-required-request_ids",
-        "rule": "input.missing_required",
-        "key": "request_ids",
-        "sourceFlowId": "credit-quarter-and-year",
-        "sourceStepRef": "credit-quarter-and-year#achieved",
-        "stepCount": 6,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__neg__achieved__input-missing-required-request_ids --env test --bail)"
-      },
-      {
-        "id": "credit-quarter-and-year__neg__achieved__input-forbidden-field-id",
-        "folder": "30-derived-neg/credit-quarter-and-year__neg__achieved__input-forbidden-field-id",
+        "id": "credit-quarter-and-year__neg__achieved__input-forbidden-field-annual_confirmation_id",
+        "folder": "30-derived-neg/credit-quarter-and-year__neg__achieved__input-forbidden-field-annual_confirmation_id",
         "rule": "input.forbidden_field",
-        "key": "id",
+        "key": "annual_confirmation_id",
         "sourceFlowId": "credit-quarter-and-year",
         "sourceStepRef": "credit-quarter-and-year#achieved",
         "stepCount": 6,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__neg__achieved__input-forbidden-field-id --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__neg__achieved__input-forbidden-field-annual_confirmation_id --env test --bail)"
       }
     ],
     "otherDerived": []

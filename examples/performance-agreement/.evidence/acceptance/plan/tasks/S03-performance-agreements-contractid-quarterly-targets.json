@@ -235,24 +235,14 @@
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__neg__quarter__input-missing-required-quarter --env test --bail)"
       },
       {
-        "id": "credit-quarter-and-year__neg__quarter__input-missing-required-required_count",
-        "folder": "30-derived-neg/credit-quarter-and-year__neg__quarter__input-missing-required-required_count",
-        "rule": "input.missing_required",
-        "key": "required_count",
-        "sourceFlowId": "credit-quarter-and-year",
-        "sourceStepRef": "credit-quarter-and-year#quarter",
-        "stepCount": 3,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__neg__quarter__input-missing-required-required_count --env test --bail)"
-      },
-      {
-        "id": "credit-quarter-and-year__neg__quarter__input-forbidden-field-id",
-        "folder": "30-derived-neg/credit-quarter-and-year__neg__quarter__input-forbidden-field-id",
+        "id": "credit-quarter-and-year__neg__quarter__input-forbidden-field-expired_at",
+        "folder": "30-derived-neg/credit-quarter-and-year__neg__quarter__input-forbidden-field-expired_at",
         "rule": "input.forbidden_field",
-        "key": "id",
+        "key": "expired_at",
         "sourceFlowId": "credit-quarter-and-year",
         "sourceStepRef": "credit-quarter-and-year#quarter",
         "stepCount": 3,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__neg__quarter__input-forbidden-field-id --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__neg__quarter__input-forbidden-field-expired_at --env test --bail)"
       }
     ],
     "otherDerived": []

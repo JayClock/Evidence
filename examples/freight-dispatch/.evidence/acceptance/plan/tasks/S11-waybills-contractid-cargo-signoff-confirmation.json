@@ -175,14 +175,14 @@
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__signed__input-missing-required-seal_id --env test --bail)"
       },
       {
-        "id": "on-time-settlement__neg__signed__input-forbidden-field-id",
-        "folder": "30-derived-neg/on-time-settlement__neg__signed__input-forbidden-field-id",
+        "id": "on-time-settlement__neg__signed__input-forbidden-field-confirmed_at",
+        "folder": "30-derived-neg/on-time-settlement__neg__signed__input-forbidden-field-confirmed_at",
         "rule": "input.forbidden_field",
-        "key": "id",
+        "key": "confirmed_at",
         "sourceFlowId": "on-time-settlement",
         "sourceStepRef": "on-time-settlement#signed",
         "stepCount": 11,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__signed__input-forbidden-field-id --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__signed__input-forbidden-field-confirmed_at --env test --bail)"
       },
       {
         "id": "on-time-settlement__neg__signed__state-duplicate-singleton",
@@ -195,47 +195,6 @@
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__signed__state-duplicate-singleton --env test --bail)"
       }
     ],
-    "otherDerived": [
-      {
-        "id": "late-settlement__neg__signed__auth-forbidden-role",
-        "folder": "30-derived-neg/late-settlement__neg__signed__auth-forbidden-role",
-        "rule": "auth.forbidden_role",
-        "key": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
-        "sourceFlowId": "late-settlement",
-        "sourceStepRef": "late-settlement#signed",
-        "stepCount": 11,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/late-settlement__neg__signed__auth-forbidden-role --env test --bail)"
-      },
-      {
-        "id": "late-settlement__neg__signed__input-missing-required-seal_id",
-        "folder": "30-derived-neg/late-settlement__neg__signed__input-missing-required-seal_id",
-        "rule": "input.missing_required",
-        "key": "seal_id",
-        "sourceFlowId": "late-settlement",
-        "sourceStepRef": "late-settlement#signed",
-        "stepCount": 11,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/late-settlement__neg__signed__input-missing-required-seal_id --env test --bail)"
-      },
-      {
-        "id": "late-settlement__neg__signed__input-forbidden-field-id",
-        "folder": "30-derived-neg/late-settlement__neg__signed__input-forbidden-field-id",
-        "rule": "input.forbidden_field",
-        "key": "id",
-        "sourceFlowId": "late-settlement",
-        "sourceStepRef": "late-settlement#signed",
-        "stepCount": 11,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/late-settlement__neg__signed__input-forbidden-field-id --env test --bail)"
-      },
-      {
-        "id": "late-settlement__neg__signed__state-duplicate-singleton",
-        "folder": "30-derived-neg/late-settlement__neg__signed__state-duplicate-singleton",
-        "rule": "state.duplicate_singleton",
-        "key": "9e93b844-2d83-5013-92ab-08d5b1963d1b",
-        "sourceFlowId": "late-settlement",
-        "sourceStepRef": "late-settlement#signed",
-        "stepCount": 12,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/late-settlement__neg__signed__state-duplicate-singleton --env test --bail)"
-      }
-    ]
+    "otherDerived": []
   }
 }

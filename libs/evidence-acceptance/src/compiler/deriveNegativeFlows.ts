@@ -24,8 +24,8 @@ const expectations = {
   'state.breach_not_open': [409, 'state.conflict'],
 } as const;
 
-const signature = (route: DeliveryRoute, rule: Rule, key: string) =>
-  JSON.stringify([route.id, ...expectations[rule], key]);
+const signature = (route: DeliveryRoute, rule: Rule, role?: string) =>
+  JSON.stringify([route.id, rule, role]);
 
 const singleton = (route: DeliveryRoute) =>
   route.uniquenessScope !== undefined &&
@@ -42,23 +42,22 @@ function authoredCoverage(flows: readonly AcceptanceFlow[]) {
         covered.add(
           signature(route, 'auth.forbidden_role', step.actingRoleRef),
         );
-      if (status === 422 && code === 'input.invalid') {
-        const missing = route.fields.filter(
-          (field) => field.required && !Object.hasOwn(inputs, field.name),
-        );
-        if (missing.length === 1)
-          covered.add(
-            signature(route, 'input.missing_required', missing[0]!.name),
-          );
-      }
-      if (status === 422 && code === 'input.forbiddenField')
-        for (const field of [
-          ...route.serviceIds,
-          ...route.stamped,
-          ...route.derived,
-        ])
-          if (Object.hasOwn(inputs, field.name))
-            covered.add(signature(route, 'input.forbidden_field', field.name));
+      if (
+        status === 422 &&
+        code === 'input.invalid' &&
+        route.fields.some(
+          ({ required, name }) => required && !Object.hasOwn(inputs, name),
+        )
+      )
+        covered.add(signature(route, 'input.missing_required'));
+      if (
+        status === 422 &&
+        code === 'input.forbiddenField' &&
+        [...route.derived, ...route.stamped, ...route.serviceIds].some(
+          ({ name }) => Object.hasOwn(inputs, name),
+        )
+      )
+        covered.add(signature(route, 'input.forbidden_field'));
       if (status === 409 && code === 'state.conflict') {
         if (
           singleton(route) &&
@@ -72,17 +71,9 @@ function authoredCoverage(flows: readonly AcceptanceFlow[]) {
                   JSON.stringify([...step.dependencies].sort(compareText)),
             )
         )
-          covered.add(
-            signature(route, 'state.duplicate_singleton', route.entityRef),
-          );
+          covered.add(signature(route, 'state.duplicate_singleton'));
         if (route.breachBranch)
-          covered.add(
-            signature(
-              route,
-              'state.breach_not_open',
-              route.breachBranch.breachedRequestRef,
-            ),
-          );
+          covered.add(signature(route, 'state.breach_not_open'));
       }
     }
   }
@@ -154,11 +145,12 @@ export function deriveNegativeFlows(
         prefixLength: number,
       ) {
         const [status, code] = expectations[rule];
+        const routeRule = signature(step.route, rule);
         if (
-          !step.route.responses.some(
-            (response) => response.status === status,
-          ) ||
-          covered.has(signature(step.route, rule, key))
+          covered.has(routeRule) ||
+          (rule === 'auth.forbidden_role' &&
+            covered.has(signature(step.route, rule, key))) ||
+          !step.route.responses.some((response) => response.status === status)
         )
           return;
         // A replay must conflict because of business state, not because the
@@ -248,6 +240,7 @@ export function deriveNegativeFlows(
             capabilityResults: structuredClone(step.capabilityResults),
           }),
         };
+        covered.add(routeRule);
         derived.push({
           id,
           origin: 'derived',
@@ -290,22 +283,25 @@ export function deriveNegativeFlows(
         { ...source, actingRoleRef: role },
         index,
       );
-      for (const field of route.fields
-        .filter((field) => field.required)
-        .sort((a, b) => compareText(a.name, b.name))) {
+      const required = route.fields
+        .filter(
+          (field) => field.required && Object.hasOwn(source.inputs, field.name),
+        )
+        .sort((a, b) => compareText(a.name, b.name))[0];
+      if (required) {
         const inputs = { ...source.inputs };
-        delete inputs[field.name];
+        delete inputs[required.name];
         candidate(
           'input.missing_required',
-          field.name,
+          required.name,
           { ...source, inputs },
           index,
         );
       }
       const forbidden = [
-        ...route.serviceIds,
-        ...route.stamped,
         ...route.derived,
+        ...route.stamped,
+        ...route.serviceIds,
       ][0];
       if (forbidden)
         candidate(
