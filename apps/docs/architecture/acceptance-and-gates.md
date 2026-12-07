@@ -57,7 +57,7 @@ import { withBase } from 'vitepress'
    - `state.duplicate_singleton` → 期望 `409`（`state.conflict`）
    - `state.breach_not_open` → 期望 `409`（`state.conflict`）
    - `state.deadline_expired` → 期望 `409`，将业务时钟推过履约截止时间
-   - `capability.error` → 期望 `502` 或 `503`，按角色能力声明的错误推导
+   - `capability.error` → 按角色能力声明的错误逐项验证状态码与错误码（例如 `502`、`503`、`409` 或 `422`）
 3. **规则反例（`origin: "rule_counterexample"`）** 使用 `rule.counterexamples` 变更目标步骤的输入或因果依赖，并验证实际拒绝来自指定规则。
 
 ---

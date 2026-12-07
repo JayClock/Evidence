@@ -57,7 +57,7 @@ This module occupies `layer:orchestration` (`scope:acceptance`), compiling model
    - `state.duplicate_singleton` → `409` (`state.conflict`)
    - `state.breach_not_open` → `409` (`state.conflict`)
    - `state.deadline_expired` → `409` after moving the clock past the fulfillment deadline
-   - `capability.error` → `502` or `503` for declared capability errors
+   - `capability.error` → Verifies the HTTP status and error code for each declared capability error (for example `502`, `503`, `409`, or `422`)
 3. **Rule counterexamples (`origin: "rule_counterexample"`)** change inputs or dependencies at the designated step and verify the rejection comes from the named rule.
 
 ---
