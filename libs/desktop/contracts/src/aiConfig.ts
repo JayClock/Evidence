@@ -53,6 +53,23 @@ export interface AcpAgentLaunchInput {
   supportsMcpPassthrough: boolean;
 }
 
+export type AcpDistributionKind = 'binary' | 'npx' | 'uvx';
+
+export interface AcpRegistryStatus {
+  state: 'ready' | 'refreshing' | 'offline' | 'error';
+  fetchedAt: string | null;
+  agentCount: number;
+  error?: string;
+}
+
+export interface AcpInstallProgress {
+  agentId: string;
+  phase: 'downloading' | 'verifying' | 'extracting' | 'done' | 'error';
+  receivedBytes?: number;
+  totalBytes?: number;
+  error?: string;
+}
+
 export interface AcpAgentProfile {
   id: string;
   name: string;

@@ -1,0 +1,135 @@
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AcpRegistryService } from './acpRegistryService';
+
+const entry = {
+  id: 'demo-agent',
+  name: 'Demo Agent',
+  version: '1.0.0',
+  distribution: {
+    npx: { package: '@demo/agent@1.0.0' },
+    future: { image: 'future' },
+  },
+};
+const doc = { version: '1.0.0', agents: [entry] };
+const url = 'https://registry.example.test/registry.json';
+const dirs: string[] = [];
+async function directory() {
+  const root = await mkdtemp(path.join(tmpdir(), 'acp-registry-'));
+  dirs.push(root);
+  return root;
+}
+afterEach(async () => {
+  vi.restoreAllMocks();
+  await Promise.all(
+    dirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })),
+  );
+});
+
+describe('ACP Registry', () => {
+  it('returns immediately on cold start, dedupes refresh, and caches only valid entries', async () => {
+    const dir = await directory();
+    const pending = Promise.withResolvers<Response>();
+    const fetcher = vi.fn<typeof fetch>(() => pending.promise);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const registry = new AcpRegistryService(dir, url, fetcher);
+    const updated = vi.fn();
+    registry.onUpdated(updated);
+    expect(await registry.getCatalog()).toMatchObject({
+      agents: [],
+      status: { state: 'refreshing' },
+    });
+    const refresh = registry.refresh();
+    expect(registry.refresh()).toBe(refresh);
+    pending.resolve(
+      Response.json(
+        {
+          ...doc,
+          agents: [
+            entry,
+            { ...entry, id: 'broken', icon: 'http://insecure.test' },
+            entry,
+          ],
+        },
+        { headers: { etag: 'W/"1"' } },
+      ),
+    );
+    await refresh;
+    expect(fetcher).toHaveBeenCalledOnce();
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(updated).toHaveBeenCalledTimes(2);
+    const catalog = await registry.getCatalog();
+    expect(catalog.status).toMatchObject({ state: 'ready', agentCount: 1 });
+    expect(catalog.agents).toEqual([
+      { ...entry, distribution: { npx: entry.distribution.npx } },
+    ]);
+    expect(
+      JSON.parse(
+        await readFile(path.join(dir, 'acp-registry-cache.json'), 'utf8'),
+      ),
+    ).toMatchObject({ etag: 'W/"1"', registryVersion: '1.0.0' });
+    const offline = vi.fn<typeof fetch>();
+    expect(
+      (await new AcpRegistryService(dir, url, offline).getCatalog()).agents,
+    ).toEqual(catalog.agents);
+    expect(offline).not.toHaveBeenCalled();
+  });
+
+  it('serves stale data while revalidating and refreshes only the timestamp on 304', async () => {
+    const dir = await directory();
+    const file = path.join(dir, 'acp-registry-cache.json');
+    const fetchedAt = '2000-01-01T00:00:00.000Z';
+    await writeFile(
+      file,
+      JSON.stringify({
+        registryVersion: doc.version,
+        agents: doc.agents,
+        fetchedAt,
+        etag: '"1"',
+      }),
+    );
+    const pending = Promise.withResolvers<Response>();
+    const fetcher = vi.fn<typeof fetch>(() => pending.promise);
+    const registry = new AcpRegistryService(dir, url, fetcher);
+    expect(await registry.getCatalog()).toMatchObject({
+      agents: [{ id: entry.id }],
+      status: { fetchedAt, state: 'refreshing' },
+    });
+    expect(fetcher.mock.calls[0]?.[1]?.headers).toEqual(
+      new Headers({ 'If-None-Match': '"1"' }),
+    );
+    const refresh = registry.refresh();
+    pending.resolve(new Response(null, { status: 304 }));
+    await refresh;
+    const { status, agents } = await registry.getCatalog();
+    expect(status).toMatchObject({ state: 'ready', agentCount: 1 });
+    expect(status.fetchedAt).not.toBe(fetchedAt);
+    expect(agents[0]?.id).toBe(entry.id);
+    expect(fetcher).toHaveBeenCalledOnce();
+  });
+
+  it('degrades offline without cache, does not loop, and refuses insecure redirects', async () => {
+    const dir = await directory();
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockRejectedValueOnce(new TypeError('offline'))
+      .mockResolvedValueOnce(
+        new Response(null, {
+          status: 302,
+          headers: { location: 'http://insecure.test' },
+        }),
+      );
+    const registry = new AcpRegistryService(dir, url, fetcher);
+    await registry.refresh();
+    expect(await registry.getCatalog()).toMatchObject({
+      agents: [],
+      status: { state: 'offline', fetchedAt: null },
+    });
+    expect(fetcher).toHaveBeenCalledOnce();
+    await registry.refresh();
+    expect((await registry.getCatalog()).status.state).toBe('error');
+    expect(fetcher.mock.calls.map(([request]) => request)).toEqual([url, url]);
+  });
+});
