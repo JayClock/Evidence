@@ -65,9 +65,8 @@ describe('evidence modeling instructions', () => {
     expect(STORMING_PROMPT).toContain(
       '签约前入口凭证（询价或独立报价）仍是第一步',
     );
-    expect(STORMING_PROMPT).toMatch(
-      /外部领域资源通过 fixtures 声明数据种子[^。]*pathParameters 引用种子 values 中的 ID/,
-    );
+    expect(STORMING_PROMPT).toContain('领域数据资源用 fixtures 建立');
+    expect(STORMING_PROMPT).toContain('用 prerequisites 引用');
   });
 
   it('distinguishes a hypothesis, an authorized outcome and delivery', () => {
@@ -82,7 +81,7 @@ describe('evidence modeling instructions', () => {
     expect(WORKFLOW_PROMPT).toContain('真实 HTTP 验收');
   });
 
-  it('asks the modeling agent to record business narration and describe rejections as attempts', () => {
+  it('asks the modeling agent to record business narration and keep stories anchored', () => {
     expect(EVIDENCE_SYSTEM_PROMPT).toContain('`narration`');
     expect(EVIDENCE_SYSTEM_PROMPT).toContain(
       '仅基于本步事实与 `basedOn` 直接引用的前置单据',
@@ -93,16 +92,18 @@ describe('evidence modeling instructions', () => {
     );
     expect(EVIDENCE_SYSTEM_PROMPT).toContain('作为哪份凭据、对应哪笔请求');
     expect(EVIDENCE_SYSTEM_PROMPT).toContain('简短动词');
-    expect(EVIDENCE_SYSTEM_PROMPT).toContain('`expectedStatus >= 400`');
-    expect(EVIDENCE_SYSTEM_PROMPT).toContain('不得写成活动已完成');
+    expect(STORMING_PROMPT).toContain('primaryContextRef');
+    expect(STORMING_PROMPT).toContain('超过 14 步必须拆分');
     expect(WORKFLOW_PROMPT).toContain('同一份修改');
   });
 
-  it('routes confirmed rejections and breach remedies to separate story operators', () => {
-    expect(WHAT_IF_PROMPT).toContain('补偿或追责用 record_breach_outcome');
-    expect(WHAT_IF_PROMPT).toMatch(
-      /直接拒收用 fork_story（kind: "negative"），将 forkSource 填入 forkedFrom[^\n]+forkSource\.asOf[^\n]+expectedStatus[^\n]+inputs[^\n]+expect\["\$\.code"\][^\n]+verdict\.attempts[^\n]+narration/,
+  it('routes business remedies to breach branches and technical rejections to acceptance', () => {
+    expect(WHAT_IF_PROMPT).toContain(
+      '从 forkedFrom 的触发点续写 breach_branch',
     );
-    expect(WHAT_IF_PROMPT).toContain('拒收与补偿并存时分别记录');
+    expect(WHAT_IF_PROMPT).toContain('由验收层自动推导');
+    expect(WHAT_IF_PROMPT).toContain(
+      '用 update_rule 将 counterexamples 写到具体规则',
+    );
   });
 });

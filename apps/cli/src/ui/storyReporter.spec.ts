@@ -12,7 +12,8 @@ const stories: BusinessStoryProjection[] = [
       {
         storyId: 'payment',
         stepId: 'request',
-        inherited: false,
+        origin: 'local',
+        localStepIndex: 1,
         stepIndex: 2,
         stepHash: 'internal-hash',
         timing: {
@@ -47,6 +48,7 @@ const stories: BusinessStoryProjection[] = [
         prerequisites: [
           {
             previousStepIndex: 1,
+            previousLocalIndex: 1,
             fromActorLabel: '卖方',
             workObjectLabel: '合同',
             businessSummary: '卖方签署《采购合同》',
@@ -89,7 +91,7 @@ it('renders a causal storyboard with real paragraphs and safely escaped model va
   const result = renderStoryMarkdown(stories);
   expect(result).toContain('卖方（甲公司） → 买方（乙公司）');
   expect(result).toContain('#### 付款申请（扮演：账单）');
-  expect(result).toContain('### 2. 卖方提交《付款申请》');
+  expect(result).toContain('#### 1. 卖方提交《付款申请》');
   expect(result).toContain('承接第 1 步**：卖方签署《采购合同》');
   expect(result).toContain('依据已签署的合同。\n\n提交给买方。');
   expect(result).toContain('金额：¥500\\.00（按约定单价计算）');

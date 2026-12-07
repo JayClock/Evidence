@@ -27,7 +27,7 @@ import type {
   StoryRoleRef,
 } from './types.js';
 
-const stepRef = (step: FlowStepTrace) => `${step.storyId}#${step.stepId}`;
+const stepRef = (step: FlowStepTrace) => step.ref;
 const roleRef = ({
   id,
   label,
@@ -162,8 +162,15 @@ export const projectStoryFacts = (
   const reason =
     fork?.reason?.trim() ||
     (fork?.triggerRuleRef && graph?.getRule(fork.triggerRuleRef)?.label);
+  const parentStory =
+    fork && graph?.document.stories.find(({ id }) => id === fork.storyId);
+  const forkOrdinal =
+    parentStory &&
+    [...parentStory.steps]
+      .sort((a, b) => a.sequence - b.sequence)
+      .findIndex(({ id }) => id === fork.stepId);
   const branchContext = anchor
-    ? `由第 ${anchor.sequence} 步《${anchor.entityLabel}》触发${reason ? `：${reason}` : ''}`
+    ? `由第 ${forkOrdinal !== undefined && forkOrdinal >= 0 ? forkOrdinal + 1 : anchor.sequence} 步《${anchor.entityLabel}》触发${reason ? `：${reason}` : ''}`
     : reason;
   const upstream = new Map<FlowStepTrace, FlowStepTrace[]>();
   const downstream = new Map<FlowStepTrace, FlowStepTrace[]>();
@@ -184,9 +191,41 @@ export const projectStoryFacts = (
     }
   }
 
-  const rejected = new Set(
-    ordered.filter((step) => (step.expectedStatus ?? 200) >= 400),
+  const local = ordered.filter(({ origin }) => origin === 'local');
+  const localIndexes = new Map(
+    local.map((step, index) => [step.sequence, index + 1]),
   );
+  const directlyUsed = new Set(local.flatMap(({ basedOn }) => basedOn));
+  const summaries = new Map<
+    string,
+    { storyId: string; title: string; alias?: string; receipts: string[] }
+  >();
+  function summarize(storyId: string, alias?: string, through?: string) {
+    const candidates = ordered.filter(
+      (step) =>
+        step.origin !== 'local' &&
+        step.storyId === storyId &&
+        step.prerequisiteAlias === alias,
+    );
+    const last = through
+      ? candidates.find(({ stepId }) => stepId === through)
+      : candidates.at(-1);
+    const keys = candidates.filter(
+      (step) => step === last || directlyUsed.has(step.ref),
+    );
+    if (!keys.length) return;
+    summaries.set(alias ?? storyId, {
+      storyId,
+      title:
+        graph?.document.stories.find(({ id }) => id === storyId)?.title ??
+        storyId,
+      ...(alias && { alias }),
+      receipts: [...new Set(keys.map(({ entityLabel }) => entityLabel))],
+    });
+  }
+  for (const prerequisite of trace.prerequisites ?? [])
+    summarize(prerequisite.storyId, prerequisite.alias, prerequisite.stepId);
+  if (fork) summarize(fork.storyId, undefined, fork.stepId);
   const requestFacts = (
     step: FlowStepTrace,
     pair: FulfillmentPair | undefined,
@@ -215,7 +254,7 @@ export const projectStoryFacts = (
     const byRequest = new Map<string, StoryFulfillmentRequest[]>();
     while (pending.length) {
       const parent = pending.pop()!;
-      if (visited.has(parent) || rejected.has(parent)) continue;
+      if (visited.has(parent)) continue;
       visited.add(parent);
       pending.push(...(upstream.get(parent) ?? []));
       const pair = graph?.fulfillmentPair(parent.entityId);
@@ -250,7 +289,6 @@ export const projectStoryFacts = (
     if (step.entityKind !== 'fulfillment_confirmation') continue;
     const requests = confirmationRequests(step);
     requestsByConfirmation.set(step, requests);
-    if (rejected.has(step)) continue;
     for (const { stepIndex } of requests) {
       const observations = observedByRequest.get(stepIndex) ?? [];
       observations.push(step);
@@ -261,129 +299,131 @@ export const projectStoryFacts = (
   // Raw document numbers are usable links only when they identify one preceding step.
   const priorByNumber = new Map<string, FlowStepTrace | null>();
   const priorScenes = new Map<number, StoryScene>();
-  const scenes = ordered.map((step): StoryScene => {
-    const parents = upstream.get(step) ?? [];
-    const expectation = nextExpectation(
-      step,
-      (downstream.get(step) ?? []).filter((next) => !rejected.has(next)),
-      observedByRequest.get(step.sequence) ?? [],
-      graph,
-      roleLabel,
-    );
-    const actor = storyRole(step.actorRef) ?? {
-      roleId: '',
-      roleLabel: '经办方待明确',
-      parties: [],
-    };
-    const playedRoles = (graph?.playedEvidenceRolesOf(step.entityId) ?? []).map(
-      roleRef,
-    );
-    const fulfillment: DomainActivity['fulfillment'] =
-      step.entityKind === 'fulfillment_request'
-        ? {
-            phase: 'request',
-            requests: [
-              requestFacts(step, graph?.fulfillmentPair(step.entityId)),
-            ],
-          }
-        : step.entityKind === 'fulfillment_confirmation'
-          ? {
-              phase: 'confirmation',
-              requests: requestsByConfirmation.get(step) ?? [],
-            }
-          : undefined;
-    const recipient = storyRole(step.targetActorRef);
-    const rejectedExample = rejected.has(step);
-    const verb = `${rejectedExample ? '尝试' : ''}${step.activity}`;
-    const referenceCode = documentReferenceOf(step);
-    const activity: DomainActivity = {
-      actor,
-      verb,
-      actionPhrase: `${verb}《${step.entityLabel}》`,
-      ...(fulfillment ? { fulfillment } : {}),
-      workObject: {
-        entityId: step.entityId,
-        entityLabel: step.entityLabel,
-        entityKind: step.entityKind,
-        playedRoles,
-        ...(referenceCode ? { referenceCode } : {}),
-      },
-      ...(recipient ? { recipient } : {}),
-      ...(rejectedExample ? { rejectedExample: true } : {}),
-    };
-    const prerequisites = parents.flatMap(({ sequence }) => {
-      const prior = priorScenes.get(sequence);
-      if (!prior) return [];
-      return [
-        {
-          previousStepIndex: sequence,
-          fromActorLabel: prior.activity.actor.roleLabel,
-          workObjectLabel: prior.activity.workObject.entityLabel,
-          businessSummary: `${activitySentence(prior.activity)}${prior.activity.rejectedExample ? '（该情形预期不予受理）' : ''}`,
-        },
-      ];
-    });
-    const timing = {
-      rawIso: step.asOf,
-      displayDate: businessDate(step.asOf) ?? '业务时点待明确',
-    };
-    const preceding = prerequisites
-      .map(
-        ({ previousStepIndex, fromActorLabel, workObjectLabel }) =>
-          `第 ${previousStepIndex} 步${fromActorLabel === '经办方待明确' ? '的' : `中${fromActorLabel}经手的`}《${workObjectLabel}》`,
-      )
-      .join('、');
-    const headline = activitySentence(activity);
-    const narration = step.narration?.trim();
-    const prose =
-      narration ||
-      [
-        preceding && `本环节承接${preceding}。`,
-        `${timing.displayDate}，${headline}。${rejectedExample ? '该情形预期不予受理。' : ''}`,
-        playedRoles.length > 0 &&
-          !rejectedExample &&
-          `该单据同时作为${playedRoles.map(({ roleLabel }) => `《${roleLabel}》`).join('、')}。`,
-      ]
-        .filter(Boolean)
-        .join('\n\n');
-    const scene: StoryScene = {
-      stepIndex: step.sequence,
-      storyId: step.storyId,
-      stepId: step.stepId,
-      inherited: step.inherited,
-      stepHash: step.stepHash,
-      timing,
-      activity,
-      prerequisites,
-      narrative: {
-        headline,
-        prose,
-        status: narration ? 'recorded' : 'baseline',
-      },
-      documentCard: buildStoryDocument(
+  const scenes = ordered
+    .map((step): StoryScene => {
+      const parents = upstream.get(step) ?? [];
+      const expectation = nextExpectation(
         step,
+        downstream.get(step) ?? [],
+        observedByRequest.get(step.sequence) ?? [],
         graph,
-        (ref) => {
-          const linked = resolve(ref) ?? priorByNumber.get(ref);
-          return linked && linked.sequence < step.sequence
-            ? `《${linked.entityLabel}》`
+        roleLabel,
+      );
+      const actor = storyRole(step.actorRef) ?? {
+        roleId: '',
+        roleLabel: '经办方待明确',
+        parties: [],
+      };
+      const playedRoles = (
+        graph?.playedEvidenceRolesOf(step.entityId) ?? []
+      ).map(roleRef);
+      const fulfillment: DomainActivity['fulfillment'] =
+        step.entityKind === 'fulfillment_request'
+          ? {
+              phase: 'request',
+              requests: [
+                requestFacts(step, graph?.fulfillmentPair(step.entityId)),
+              ],
+            }
+          : step.entityKind === 'fulfillment_confirmation'
+            ? {
+                phase: 'confirmation',
+                requests: requestsByConfirmation.get(step) ?? [],
+              }
             : undefined;
+      const recipient = storyRole(step.targetActorRef);
+      const verb = step.activity;
+      const referenceCode = documentReferenceOf(step);
+      const activity: DomainActivity = {
+        actor,
+        verb,
+        actionPhrase: `${verb}《${step.entityLabel}》`,
+        ...(fulfillment ? { fulfillment } : {}),
+        workObject: {
+          entityId: step.entityId,
+          entityLabel: step.entityLabel,
+          entityKind: step.entityKind,
+          playedRoles,
+          ...(referenceCode ? { referenceCode } : {}),
         },
-        { actorLabel: actor.roleLabel, verb: step.activity, isBreach },
-      ),
-      ...(expectation && !rejectedExample ? { expectation } : {}),
-    };
-    if (!rejectedExample) {
+        ...(recipient ? { recipient } : {}),
+      };
+      const prerequisites = parents.flatMap(({ sequence }) => {
+        const prior = priorScenes.get(sequence);
+        if (!prior) return [];
+        return [
+          {
+            previousStepIndex: sequence,
+            previousLocalIndex: localIndexes.get(sequence),
+            fromActorLabel: prior.activity.actor.roleLabel,
+            workObjectLabel: prior.activity.workObject.entityLabel,
+            businessSummary: activitySentence(prior.activity),
+          },
+        ];
+      });
+      const timing = {
+        rawIso: step.asOf,
+        displayDate: businessDate(step.asOf) ?? '业务时点待明确',
+      };
+      const preceding = prerequisites
+        .map(
+          ({ previousLocalIndex, fromActorLabel, workObjectLabel }) =>
+            `${previousLocalIndex === undefined ? '前置故事' : `第 ${previousLocalIndex} 步`}${fromActorLabel === '经办方待明确' ? '的' : `中${fromActorLabel}经手的`}《${workObjectLabel}》`,
+        )
+        .join('、');
+      const headline = activitySentence(activity);
+      const narration = step.narration?.trim();
+      const prose =
+        narration ||
+        [
+          preceding && `本环节承接${preceding}。`,
+          `${timing.displayDate}，${headline}。`,
+          playedRoles.length > 0 &&
+            `该单据同时作为${playedRoles.map(({ roleLabel }) => `《${roleLabel}》`).join('、')}。`,
+        ]
+          .filter(Boolean)
+          .join('\n\n');
+      const scene: StoryScene = {
+        stepIndex: step.sequence,
+        storyId: step.storyId,
+        stepId: step.stepId,
+        origin: step.origin,
+        localStepIndex: localIndexes.get(step.sequence),
+        stepHash: step.stepHash,
+        timing,
+        activity,
+        prerequisites,
+        narrative: {
+          headline,
+          prose,
+          status: narration ? 'recorded' : 'baseline',
+        },
+        documentCard: buildStoryDocument(
+          step,
+          graph,
+          (ref) => {
+            const linked = resolve(ref) ?? priorByNumber.get(ref);
+            return linked && linked.sequence < step.sequence
+              ? `《${linked.entityLabel}》`
+              : undefined;
+          },
+          { actorLabel: actor.roleLabel, verb: step.activity, isBreach },
+        ),
+        ...(expectation ? { expectation } : {}),
+      };
       for (const number of new Set([step.values.id, step.values.ref])) {
         if (typeof number === 'string' && number)
           priorByNumber.set(number, priorByNumber.has(number) ? null : step);
       }
-    }
-    priorScenes.set(scene.stepIndex, scene);
-    return scene;
-  });
+      priorScenes.set(scene.stepIndex, scene);
+      return scene;
+    })
+    .filter(({ origin }) => origin === 'local');
   return {
     flowId: trace.flowId,
+    primaryContextRef: trace.primaryContextRef,
+    primaryContextLabel: graph?.getEntity(trace.primaryContextRef)?.label,
+    prerequisiteFacts: [...summaries.values()],
     kind: trace.kind,
     forkedFrom: trace.forkedFrom,
     ...(branchContext && { branchContext }),

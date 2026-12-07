@@ -2,7 +2,7 @@ import { EVIDENCE_TIME_ATTRIBUTES } from '@evidence-poc/evidence-schema';
 
 export const BUSINESS_TIME_INSTRUCTIONS = `询价、报价和履约请求用 ${EVIDENCE_TIME_ATTRIBUTES.rfp.start}（timeRole 为 start）和 ${EVIDENCE_TIME_ATTRIBUTES.rfp.deadline}（deadline）记录时段。合同、履约确认和其他凭证的 timeRole 都是 occurrence，对应字段名依次是 ${EVIDENCE_TIME_ATTRIBUTES.contract.occurrence}、${EVIDENCE_TIME_ATTRIBUTES.fulfillment_confirmation.occurrence} 和 ${EVIDENCE_TIME_ATTRIBUTES.other_evidence.occurrence}。只声明已明确的时标，设为必填关键 timestamp，并在 label 和 meaning 中记录具体业务含义。`;
 
-export const STORY_NARRATION_INSTRUCTIONS = `创建或修改故事步骤时，为每个受影响的步骤写入或更新 \`narration\`，随步骤事实一起提交。在 \`activity\` 中只写简短动词，如“发出”或“签署”。\`workObjectRef\` 只填具体凭证；参与方和凭证的 \`plays_role\` 映射随本步说明，不为映射或 \`role.evidence\` 单列步骤。发起和接收都以角色为主，可按已绑定的参与方注明“角色（参与方）”。具体单据充当跨合同凭证时，旁白须点明它作为哪份凭据、对应哪笔请求；下游可说明凭此办理的动作。旁白仅基于本步事实与 \`basedOn\` 直接引用的前置单据，用 2–3 句中文讲述此刻谁在何时凭哪份单据、向谁做了什么。按本步 values 交代具体金额、数量或截止时间，后续动作留给发生该动作的步骤。预期拒绝的情形（\`rejectedExample\`，对应步骤的 \`expectedStatus >= 400\`）应写明尝试和预期不予受理，不得写成活动已完成。不得把时间相邻写成因果，不得编造金额、期限、条款、权责或规则结论，避免字段名、哈希、规则判定等开发术语。`;
+export const STORY_NARRATION_INSTRUCTIONS = `创建或修改故事步骤时，为每个受影响的步骤写入或更新 \`narration\`，随步骤事实一起提交。在 \`activity\` 中只写简短动词，如“发出”或“签署”。\`workObjectRef\` 只填具体凭证；参与方和凭证的 \`plays_role\` 映射随本步说明，不为映射或 \`role.evidence\` 单列步骤。发起和接收都以角色为主，可按已绑定的参与方注明“角色（参与方）”。具体单据充当跨合同凭证时，旁白须点明它作为哪份凭据、对应哪笔请求；下游可说明凭此办理的动作。旁白仅基于本步事实与 \`basedOn\` 直接引用的前置单据，用 2–3 句中文讲述此刻谁在何时凭哪份单据、向谁做了什么。按本步 values 交代具体金额、数量或截止时间，后续动作留给发生该动作的步骤。不得把时间相邻写成因果，不得编造金额、期限、条款、权责或规则结论，避免字段名、哈希、规则判定等开发术语。`;
 
 export const MODELING_PROMPT = `# 业务模型约束
 

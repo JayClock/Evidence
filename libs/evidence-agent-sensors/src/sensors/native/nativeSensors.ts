@@ -15,6 +15,7 @@ import {
   runNativeFmCheck,
 } from './modelSources.js';
 import { runNativeKeyDataAudit } from './nativeKeyDataAudit.js';
+import { runNativeStoryComplexity } from './nativeStoryComplexity.js';
 import { runNativeNegativeCoverage } from './nativeNegativeCoverage.js';
 
 /**
@@ -70,6 +71,7 @@ export const runNativeSensors = async (
   const issues = [
     ...baseReport.issues,
     ...runNativeNegativeCoverage(sources.model),
+    ...runNativeStoryComplexity(sources.model),
   ];
 
   input.signal?.throwIfAborted();

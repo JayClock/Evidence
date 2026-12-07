@@ -3,7 +3,7 @@ export const INTENT_ROUTING_INSTRUCTIONS = `按本轮意图选择处理方式：
 - 已有模型上明确的修改指令（如增删字段、修改规则表达式或 anchorRef、绑定角色、补齐单个履约对、同步指定故事步骤）直接调用对应算子。增删改字段用 add_attribute、remove_attribute、update_attribute，字段来源用 bind_key_data_source；增删改规则用 create_rule、delete_rule、update_rule。完成后用 run_sensors 核对。无需重新起草领域故事。
 - 围绕既有故事提出异常或局部后续流程时，按异常探问从 forkSource 追问；触发条件和处置已确认且用户要求记录时才暂存分支。`;
 
-export const STORY_ENTRY_INSTRUCTIONS = `领域故事从第一份跨角色凭证开始，例如询价书、独立报价或合同。steps 的工作对象必须是凭证。挂在标的物上的签约前入口凭证（询价或独立报价）仍是第一步。验收依赖的外部领域资源通过 fixtures 声明数据种子，用该步的 pathParameters 引用种子 values 中的 ID。分支继承父故事的 fixtures，引用父故事事实时写 storyId#id。`;
+export const STORY_ENTRY_INSTRUCTIONS = `领域故事从第一份跨角色凭证开始。每条主故事必须用 primaryContextRef 锚定一个合同上下文，steps 的工作对象必须是凭证，且只写已经发生的业务事实。已有签约渠道时，签约前入口凭证（询价或独立报价）仍是第一步，必须导向主合同。支撑合同只内联通过 plays_role 提供即时凭证的最小交互，其余跨合同事实用 prerequisites 引用，禁止从零重演上游合同。用 storyId#stepId 引用前置凭证，重复实例用 alias#stepId 区分。目标是 6–12 个自有步骤，超过 14 步必须拆分。除非特意核对一对多汇总，优先调整单笔金额，避免复制整段子流程。领域数据资源用 fixtures 建立。禁止把 HTTP 4xx/5xx 的技术拒收写入领域故事。`;
 
 export const STORMING_PROMPT = `# 头脑风暴
 
@@ -35,7 +35,7 @@ export const WHAT_IF_PROMPT = `# 异常探问
 
 请业务方讲述异常后续故事：接下来谁找谁，提出什么要求，凭什么确认处理完成？业务方质疑原判定时，整理规则修正建议与待核对凭据。缺少关键事实时，只追问一至两个具体业务要素。
 
-业务方确认条件和处置且要求记录后，继续履约、补偿或追责用 record_breach_outcome。直接拒收用 fork_story（kind: "negative"），将 forkSource 填入 forkedFrom。拒绝步骤沿用 forkSource.asOf，写 expectedStatus、必要的 inputs、expect["$.code"]（见 verdict.attempts）和拒收尝试的 narration。试演仍受理时先核实规则。拒收与补偿并存时分别记录。
+业务方确认条件和处置且要求记录后，用 record_breach_outcome 建模后续义务，或用 fork_story 从 forkedFrom 的触发点续写 breach_branch。用 prerequisites 引用跨合同前置事实，禁止重演触发前的正常履约。继续记录到违约追责或补偿回执闭合。超期拦截、非法字段、权限不足和能力错误由验收层自动推导。需要验证 CEL 资格或金额门槛时，用 update_rule 将 counterexamples 写到具体规则，引用现有正向故事的 storyId 与 atStepId，再指定 inputs 或 basedOn 的变异及预期拒绝状态。
 
 条件或处置不明确时，回译方案并请业务方澄清。从故事提取补偿履约对或终极救济，用 request.id 与 forkSource，首步沿用 forkSource.asOf，旁白写入 forkSource.narration。声明 deadlineMeaning 时，在 forkSource.values.expired_at 填业务确认的带时区截止时间，不能早于首步。期限或责任角色未知时追问，角色对照 availableRoles。核对已有处置；若补偿也有异常，请业务方继续讲这项补偿不履行会怎样。不猜测诉讼。`;
 

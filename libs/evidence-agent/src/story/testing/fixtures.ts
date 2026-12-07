@@ -19,7 +19,7 @@ export const stepFixture = (
     contextRef: 'e4da4781-12ac-5618-ac4f-252f75a69e78',
     storyId: 'purchase',
     stepId: 'request',
-    inherited: false,
+    origin: 'local' as const,
     activity: '提交',
     targetActorRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
     actorRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
@@ -30,13 +30,18 @@ export const stepFixture = (
     gaps: [],
     ...overrides,
   };
-  return { ...facts, stepHash: computeStepHash(facts) };
+  return {
+    ref: `${facts.storyId}#${facts.stepId}`,
+    ...facts,
+    stepHash: computeStepHash(facts),
+  };
 };
 
 export const flowFixture = (
   steps: readonly FlowStepTrace[] = [stepFixture()],
 ): FlowScenarioTrace => ({
   flowId: 'purchase',
+  primaryContextRef: 'e4da4781-12ac-5618-ac4f-252f75a69e78',
   kind: 'primary',
   flowTitle: '采购付款',
   involvedContextRefs: ['e4da4781-12ac-5618-ac4f-252f75a69e78'],

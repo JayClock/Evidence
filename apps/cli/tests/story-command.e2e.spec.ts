@@ -73,7 +73,7 @@ const stories = (content: string): BusinessStoryProjection[] =>
   JSON.parse(content);
 
 describe('built evidence story binary', () => {
-  it('projects all declared steps, including the negative case, deterministically without AI or source writes', async () => {
+  it('projects business facts deterministically without AI or source writes', async () => {
     const narration = '买卖双方签订采购协议，该单据作为申请付款的依据。';
     await editModel((document) => {
       document.stories[0]!.steps[0]!.narration = narration;
@@ -91,14 +91,12 @@ describe('built evidence story binary', () => {
       status: 'recorded',
     });
     expect(payment?.scenes[1]?.narrative.status).toBe('baseline');
-    // Three successful story steps and a rejected input are all part of the flow.
-    expect(payment?.scenes).toHaveLength(4);
-    expect(payment?.scenes.map((scene) => scene.stepIndex)).toEqual([
-      1, 2, 3, 4,
+    expect(payment?.scenes.map((scene) => scene.localStepIndex)).toEqual([
+      1, 2, 3,
     ]);
     expect(
       payment?.scenes.map((scene) => scene.activity.workObject.entityLabel),
-    ).toEqual(['采购协议', '货款支付申请', '货款支付确认', '货款支付确认']);
+    ).toEqual(['采购协议', '货款支付申请', '货款支付确认']);
     expect(payment?.scenes[2]?.documentCard.systemFields).toContainEqual({
       name: 'total_amount',
       label: 'total_amount',
@@ -115,9 +113,6 @@ describe('built evidence story binary', () => {
         }),
       ]),
     );
-    expect(
-      payment?.scenes.some((scene) => scene.activity.rejectedExample),
-    ).toBe(true);
     expect(payment?.scenes[1]?.activity.fulfillment?.phase).toBe('request');
     expect(payment?.scenes[1]?.expectation).toMatchObject({
       expectedWorkObject: '货款支付确认',
@@ -133,17 +128,20 @@ describe('built evidence story binary', () => {
       '--workspace',
       path.join(repo, 'examples/video-vip-membership'),
       '--flow',
-      'purchase-and-activate',
+      'renew-membership',
     ];
     const result = await invoke([...args, '--format', 'json']);
     expect(result.code, result.stderr).toBe(0);
-    const scenes = stories(result.stdout)[0]!.scenes;
+    const [renewal] = stories(result.stdout);
+    const scenes = renewal!.scenes;
+    expect(renewal!.prerequisiteFacts).toMatchObject([
+      { storyId: 'purchase-and-activate' },
+    ]);
+    expect(scenes.some(({ stepId }) => stepId === 'paid')).toBe(false);
     expect(
-      scenes.find((scene) => scene.stepId === 'channel-timeout')?.narrative
-        .prose,
-    ).toContain('超时');
+      scenes.find(({ stepId }) => stepId === 'next-charge')?.localStepIndex,
+    ).toBe(1);
     for (const [payment, recharge, debit] of [
-      ['paid', 'charge', 'debit'],
       ['next-paid', 'next-charge', 'next-debit'],
     ]) {
       const activity = scenes.find(
@@ -170,12 +168,11 @@ describe('built evidence story binary', () => {
     expect(markdown.stdout).toContain(
       '个人会员（订阅用户） → 会员服务商（视频服务商）',
     );
-    expect(markdown.stdout).toContain(
-      '续费订户（订阅用户） → 续费服务商（视频服务商）',
-    );
+    expect(markdown.stdout).not.toContain('自动续费开通申请');
     expect(
       markdown.stdout.match(/#### 自动代扣确认（扮演：充值确认）/gu),
-    ).toHaveLength(3);
+    ).toHaveLength(1);
+    expect(markdown.stdout).toContain('前置事实摘要');
   });
 
   it('defaults to Markdown', async () => {
@@ -274,9 +271,7 @@ describe('built evidence story binary', () => {
     const args = ['--workspace', workspace, '--format', 'markdown'];
     const happyPath = await invoke([...args, '--flow', 'happy-path']);
     expect(happyPath.code, happyPath.stderr).toBe(0);
-    expect(happyPath.stdout).toContain(
-      '### 1. 询价方发出《智能装备全球采购招标建议书》',
-    );
+    expect(happyPath.stdout).toContain('<summary>前置事实摘要</summary>');
 
     expect(happyPath.stdout).toContain(
       '卖方就「支付首期生产预付款」发起《首期生产预付款支付请求',
@@ -287,6 +282,9 @@ describe('built evidence story binary', () => {
 
     const all = await invoke(args);
     expect(all.code, all.stderr).toBe(0);
+    expect(all.stdout).toContain(
+      '#### 1. 询价方发出《智能装备全球采购招标建议书》',
+    );
     expect(all.stdout).toContain(
       '  - 逾期交货 \\(late\\-delivery\\) ← happy\\-path\\#step\\-7',
     );

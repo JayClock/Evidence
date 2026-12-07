@@ -135,8 +135,7 @@ describe('M1 trace to M2 story integration', () => {
               .sort(),
           );
           expect(scene.expectation?.isControlGap ?? false).toBe(
-            flow.steps[index]!.gaps.length > 0 &&
-              !scene.activity.rejectedExample,
+            flow.steps[index]!.gaps.length > 0,
           );
         }
       }

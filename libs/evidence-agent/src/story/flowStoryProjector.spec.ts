@@ -222,6 +222,7 @@ it('does not guess an obligation from a document name or an ambiguous request in
     ...request,
     sequence: 3,
     stepId: 'second',
+    ref: 'purchase#second',
     values: { id: 'PAY-2' },
   };
   const scene = projectStoryFacts(
@@ -239,20 +240,6 @@ it('does not guess an obligation from a document name or an ambiguous request in
   ).scenes[3]!;
   expect(scene.narrative.headline).toContain('记录《支付确认单》');
   expect(scene.activity.fulfillment?.requests).toEqual([]);
-});
-
-it('keeps a rejected confirmation as an attempt, not a result', () => {
-  const scene = projectStoryFacts(
-    flowFixture([
-      contract,
-      request,
-      { ...confirmation, stepId: 'rejected', expectedStatus: 422 },
-    ]),
-    modelFixture(),
-  ).scenes[2]!;
-  expect(scene.activity.rejectedExample).toBe(true);
-  expect(scene.narrative.headline).toContain('尝试记录');
-  expect(scene.narrative.prose).toContain('预期不予受理');
 });
 
 it('uses recorded narration and falls back to deterministic prose for other steps', () => {
@@ -469,6 +456,7 @@ it('resolves a breach banner against the owning story and prefers the recorded r
     ...confirmation,
     storyId: 'late',
     stepId: request.stepId,
+    ref: `late#${request.stepId}`,
     activity: '已签发',
   };
   const fork = {
@@ -477,14 +465,19 @@ it('resolves a breach banner against the owning story and prefers the recorded r
     triggerRuleRef: 'rule.late',
   };
   const trace = {
-    ...flowFixture([contract, { ...request, inherited: true }, remedy]),
+    ...flowFixture([
+      { ...contract, origin: 'fork_prefix' },
+      { ...request, origin: 'fork_prefix' },
+      remedy,
+    ]),
     flowId: 'late',
     kind: 'breach_branch' as const,
     forkedFrom: fork,
   };
   const facts = projectStoryFacts(trace, model);
   expect(facts.branchContext).toBe('由第 2 步《付款申请单》触发：付款逾期');
-  expect(facts.scenes[2]!.documentCard).toMatchObject({
+  expect(facts.scenes).toHaveLength(1);
+  expect(facts.scenes[0]!.documentCard).toMatchObject({
     isBreach: true,
     statusLabel: '已签发 · 违约处置',
   });
@@ -529,37 +522,49 @@ it('closes each subscription period through its own payment and preserves both p
       ),
     ),
   );
-  const trace = resolveStoryTraces(document).find(
-    (flow) => flow.flowId === 'purchase-and-activate',
+  const flows = resolveStoryTraces(document);
+  const first = flows.find(({ flowId }) => flowId === 'purchase-and-activate')!;
+  const project = (
+    flow: typeof first,
+    steps: typeof first.steps = flow.steps,
+  ) =>
+    projectStoryFacts(
+      {
+        ...flow,
+        steps: steps.map((step) => ({ ...step, narration: undefined })),
+      },
+      document,
+    ).scenes;
+  const agreement = flows.find(
+    ({ flowId }) => flowId === 'membership-agreement',
   )!;
-  const project = (steps: typeof trace.steps) =>
-    projectStoryFacts({ ...trace, steps }, document).scenes;
-  const scenes = project(
-    trace.steps.map((step) => ({ ...step, narration: undefined })),
-  );
   const socket = {
     roleId: document.entities.find(
       (e) => e.key === 'role.recharge-confirmation',
     )!.id,
     roleLabel: '充值确认',
   };
-  expect(scenes[0]?.activity).toMatchObject({
+  expect(project(agreement)[0]?.activity).toMatchObject({
     actor: { roleLabel: '个人会员', parties: [{ partyLabel: '订阅用户' }] },
     recipient: {
       roleLabel: '会员服务商',
       parties: [{ partyLabel: '视频服务商' }],
     },
   });
-  for (const [index, payment, deadline] of [
-    [4, 'paid', '6月2日'],
-    [9, 'next-paid', '7月1日'],
+  for (const [flowId, chargeId, debitId, paidId, deadline] of [
+    ['purchase-and-activate', 'charge', 'debit', 'paid', '6月2日'],
+    ['renew-membership', 'next-charge', 'next-debit', 'next-paid', '7月1日'],
   ] as const) {
-    expect(scenes[index]?.expectation).toMatchObject({
+    const flow = flows.find((item) => item.flowId === flowId)!;
+    const scenes = project(flow);
+    const charge = scenes.find(({ stepId }) => stepId === chargeId)!;
+    const debit = scenes.find(({ stepId }) => stepId === debitId)!;
+    expect(charge.expectation).toMatchObject({
       assignedToRoleLabel: '支付通道',
       expectedWorkObject: '充值确认（由《自动代扣确认》提供）',
       deadlineNotice: expect.stringContaining(deadline),
     });
-    const paid = scenes.find((scene) => scene.stepId === payment)!;
+    const paid = scenes.find(({ stepId }) => stepId === paidId)!;
     expect(paid.documentCard.systemFields).toContainEqual(
       expect.objectContaining({
         name: 'transaction_id',
@@ -574,22 +579,28 @@ it('closes each subscription period through its own payment and preserves both p
         viaRole,
       ]),
     ).toEqual([
-      [index + 1, socket],
-      [index + 2, undefined],
+      [charge.stepIndex, socket],
+      [debit.stepIndex, undefined],
     ]);
   }
-  const paid = trace.steps[6]!;
+  const paid = first.steps.find(({ stepId }) => stepId === 'paid')!;
   const secondRecorder = {
     ...paid,
-    sequence: trace.steps.length + 1,
+    sequence: first.steps.length + 1,
     stepId: 'also-recorded',
-    actorRef: trace.steps[0]!.actorRef,
+    ref: 'purchase-and-activate#also-recorded',
+    actorRef: first.steps[0]!.actorRef,
   };
   expect(
-    project([...trace.steps, secondRecorder])[4]?.expectation
-      ?.assignedToRoleLabel,
+    project(first, [...first.steps, secondRecorder]).find(
+      ({ stepId }) => stepId === 'charge',
+    )?.expectation?.assignedToRoleLabel,
   ).toBe('个人会员');
-  expect(project(trace.steps.slice(0, 6))[4]?.expectation).toMatchObject({
+  expect(
+    project(first, first.steps.slice(0, paid.sequence - 1)).find(
+      ({ stepId }) => stepId === 'charge',
+    )?.expectation,
+  ).toMatchObject({
     assignedToRoleLabel: '个人会员',
     expectedWorkObject: '充值确认',
     deadlineNotice: expect.stringContaining('6月2日'),

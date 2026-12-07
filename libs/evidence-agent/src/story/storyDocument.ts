@@ -240,12 +240,7 @@ export const buildStoryDocument = (
   return {
     title: step.entityLabel,
     ...(referenceCode && { referenceCode }),
-    statusLabel:
-      (step.expectedStatus ?? 200) >= 400
-        ? '未受理'
-        : isBreach
-          ? `${completed} · 违约处置`
-          : completed,
+    statusLabel: isBreach ? `${completed} · 违约处置` : completed,
     isBreach,
     ...(actorLabel &&
       actorLabel !== '经办方待明确' && { submittedBy: `${actorLabel}填报` }),

@@ -79,38 +79,77 @@ export function renderStoryMarkdown(
 ): string {
   if (stories.length === 0) return emptyMessage;
   const lines = ['# 业务故事', '', '> 业务示例 · 非真实凭证', ''];
-  lines.push('## 故事列表与分支', '', ...lineage(stories, markdown), '');
+  const groups = new Map<string, BusinessStoryProjection[]>();
   for (const story of stories) {
-    lines.push(`## ${markdown(story.storyTitle)}`, '');
-    if (!options.compact)
-      lines.push(`**业务目标**：${markdown(story.businessGoal)}`, '');
-    for (const scene of story.scenes) {
+    const key = story.primaryContextRef ?? '';
+    const group = groups.get(key) ?? [];
+    group.push(story);
+    groups.set(key, group);
+  }
+  lines.push('## 故事列表与分支', '');
+  for (const group of groups.values()) {
+    const label = group[0]?.primaryContextLabel ?? group[0]?.primaryContextRef;
+    if (label)
       lines.push(
-        `### ${scene.stepIndex}. ${markdown(scene.narrative.headline)}`,
-        '',
-        markdown(handoff(scene)),
-        '',
+        `- **${markdown(label)}**`,
+        ...lineage(group, markdown).map((line) => `  ${line}`),
       );
-      for (const { businessSummary, previousStepIndex } of scene.prerequisites)
+    else lines.push(...lineage(group, markdown));
+  }
+  lines.push('');
+  for (const group of groups.values()) {
+    const label = group[0]?.primaryContextLabel ?? group[0]?.primaryContextRef;
+    if (label) lines.push(`## ${markdown(label)}`, '');
+    for (const story of group) {
+      const heading = label ? '###' : '##';
+      lines.push(`${heading} ${markdown(story.storyTitle)}`, '');
+      if (story.prerequisiteFacts?.length)
         lines.push(
-          `- **承接第 ${previousStepIndex} 步**：${markdown(businessSummary)}`,
+          '<details>',
+          '<summary>前置事实摘要</summary>',
+          '',
+          ...story.prerequisiteFacts.map(
+            ({ title, alias, receipts }) =>
+              `- ${markdown(title)}${alias ? `（${markdown(alias)}）` : ''} · ${receipts.map(markdown).join('、')}`,
+          ),
+          '',
+          '</details>',
+          '',
         );
-      if (scene.prerequisites.length) lines.push('');
       if (!options.compact)
-        for (const paragraph of paragraphs(scene.narrative.prose))
-          lines.push(markdown(paragraph), '');
-      lines.push(`#### ${markdown(documentTitle(scene))}`, '');
-      const fields = receiptFields(scene.documentCard);
-      if (fields.length)
+        lines.push(`**业务目标**：${markdown(story.businessGoal)}`, '');
+      for (const [index, scene] of story.scenes.entries()) {
         lines.push(
-          ...fields.map((field) => `- ${markdown(detail(field))}`),
+          `#### ${index + 1}. ${markdown(scene.narrative.headline)}`,
+          '',
+          markdown(handoff(scene)),
           '',
         );
-      if (scene.expectation)
-        lines.push(
-          `> **${nextHeading(scene)}**：${markdown(describeStoryExpectation(scene.expectation))}`,
-          '',
-        );
+        for (const {
+          businessSummary,
+          previousLocalIndex,
+        } of scene.prerequisites)
+          if (previousLocalIndex !== undefined)
+            lines.push(
+              `- **承接第 ${previousLocalIndex} 步**：${markdown(businessSummary)}`,
+            );
+        if (scene.prerequisites.length) lines.push('');
+        if (!options.compact)
+          for (const paragraph of paragraphs(scene.narrative.prose))
+            lines.push(markdown(paragraph), '');
+        lines.push(`##### ${markdown(documentTitle(scene))}`, '');
+        const fields = receiptFields(scene.documentCard);
+        if (fields.length)
+          lines.push(
+            ...fields.map((field) => `- ${markdown(detail(field))}`),
+            '',
+          );
+        if (scene.expectation)
+          lines.push(
+            `> **${nextHeading(scene)}**：${markdown(describeStoryExpectation(scene.expectation))}`,
+            '',
+          );
+      }
     }
   }
   return lines.join('\n').trimEnd();
@@ -129,16 +168,17 @@ export function renderStoryText(
   for (const story of stories) {
     lines.push(paint(36, inline(story.storyTitle)));
     if (!options.compact) lines.push(`业务目标：${inline(story.businessGoal)}`);
-    for (const scene of story.scenes) {
+    for (const [index, scene] of story.scenes.entries()) {
       lines.push(
         '',
-        paint(1, `${scene.stepIndex}. ${inline(scene.narrative.headline)}`),
+        paint(1, `${index + 1}. ${inline(scene.narrative.headline)}`),
         inline(handoff(scene)),
       );
-      for (const { businessSummary, previousStepIndex } of scene.prerequisites)
-        lines.push(
-          `承接第 ${previousStepIndex} 步：${inline(businessSummary)}`,
-        );
+      for (const { businessSummary, previousLocalIndex } of scene.prerequisites)
+        if (previousLocalIndex !== undefined)
+          lines.push(
+            `承接第 ${previousLocalIndex} 步：${inline(businessSummary)}`,
+          );
       if (!options.compact)
         lines.push('', ...paragraphs(scene.narrative.prose).map(inline), '');
       lines.push(`单据：${inline(documentTitle(scene))}`);

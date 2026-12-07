@@ -1,6 +1,7 @@
 import type {
   StoryForkAnchor,
   StoryKind,
+  StoryFactOrigin,
   StoryWorkObjectKind,
   TerminalRemedyKind,
 } from '@evidence-poc/evidence-schema';
@@ -67,11 +68,11 @@ export interface DomainActivity {
     readonly referenceCode?: string;
   };
   readonly recipient?: StoryRole;
-  readonly rejectedExample?: true;
 }
 
 export interface CausalPrerequisite {
   readonly previousStepIndex: number;
+  readonly previousLocalIndex?: number;
   readonly fromActorLabel: string;
   readonly workObjectLabel: string;
   readonly businessSummary: string;
@@ -95,7 +96,8 @@ export interface StoryScene {
   readonly stepIndex: number;
   readonly storyId: string;
   readonly stepId: string;
-  readonly inherited: boolean;
+  readonly origin: StoryFactOrigin;
+  readonly localStepIndex?: number;
   readonly stepHash: string;
   readonly timing: {
     readonly rawIso: string;
@@ -109,7 +111,17 @@ export interface StoryScene {
   readonly expectation?: NextStepExpectation;
 }
 
+export interface StoryPrerequisiteFacts {
+  readonly storyId: string;
+  readonly title: string;
+  readonly alias?: string;
+  readonly receipts: readonly string[];
+}
+
 export interface BusinessStoryProjection {
+  readonly primaryContextRef?: string;
+  readonly primaryContextLabel?: string;
+  readonly prerequisiteFacts?: readonly StoryPrerequisiteFacts[];
   readonly kind?: StoryKind;
   readonly forkedFrom?: StoryForkAnchor;
   readonly branchContext?: string;

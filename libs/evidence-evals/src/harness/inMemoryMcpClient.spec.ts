@@ -59,7 +59,7 @@ it('commits typed MCP writes in isolation and preserves revision on rejected bat
   });
 });
 
-it('rehearses and records the late-confirmation capability case through the MCP tools', async () => {
+it('rehearses late confirmation without authoring a negative story', async () => {
   const cases = parse(
     await readFile(
       new URL('../../promptfoo/cases/whatif.yaml', import.meta.url),
@@ -76,7 +76,7 @@ it('rehearses and records the late-confirmation capability case through the MCP 
   const tools = createEvidenceTools(host);
   const run = (name: string, input: Record<string, unknown>) =>
     tools.find((tool) => tool.name === name)!.run(input);
-  const { whatIf } = await host.getAppState();
+  const before = host.getSnapshot();
   expect((await run('get_canvas_focus_context', {})).value).toMatchObject({
     whatIf: {
       forkSource: {
@@ -89,33 +89,5 @@ it('rehearses and records the late-confirmation capability case through the MCP 
       },
     },
   });
-  const { forkSource, verdict } = whatIf!;
-  const attempt = verdict!.attempts![0]!;
-  const authored = host
-    .getSnapshot()
-    .document.stories.find(({ id }) => id === 'unpaid-at-deadline')!
-    .steps.at(-1)!;
-  expect(
-    await run('fork_story', {
-      id: 'late-confirmation-rejection',
-      title: '超时确认拒收',
-      kind: 'negative',
-      forkedFrom: forkSource,
-      steps: [
-        {
-          ...authored,
-          workObjectRef: attempt.entityRef,
-          asOf: forkSource.asOf,
-          basedOn: [`${forkSource.storyId}#${forkSource.stepId}`],
-          expectedStatus: attempt.status,
-          expect: { '$.code': attempt.code },
-          narration:
-            '订阅方尝试登记到账确认。账单已经过期，这次确认预期不予受理。',
-        },
-      ],
-    }),
-  ).toMatchObject({
-    value: { success: true, createdIds: ['late-confirmation-rejection'] },
-  });
-  expect((await run('run_sensors', {})).value).toMatchObject({ blockCount: 0 });
+  expect(host.getSnapshot()).toEqual(before);
 });

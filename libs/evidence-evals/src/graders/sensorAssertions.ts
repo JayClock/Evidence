@@ -32,13 +32,7 @@ export interface CaseChecks {
     required?: boolean;
   };
   beforeEmitGuard?: { key: string; id: string };
-  negativeStoryFork?: {
-    storyId: string;
-    stepId: string;
-    workObjectRef: string;
-    status: number;
-    code: string;
-  };
+  unchangedStoriesAndRules?: boolean;
   entityNotes?: { key: string; notes: string };
   maxToolCalls?: number;
   maxTotalTokens?: number;
@@ -346,43 +340,12 @@ export function gradeSensors(
     )
       failures.push('beforeEmitGuard');
   }
-  if (checks.negativeStoryFork) {
-    const { storyId, stepId, workObjectRef, status, code } =
-      checks.negativeStoryFork;
-    const existing = new Set(beforeDocument.stories.map(({ id }) => id));
-    const matchesFork = (fork: unknown) =>
-      object(fork) &&
-      fork.kind === 'negative' &&
-      object(fork.forkedFrom) &&
-      fork.forkedFrom.storyId === storyId &&
-      fork.forkedFrom.stepId === stepId &&
-      objects(fork.steps).some(
-        (step) =>
-          step.workObjectRef === workObjectRef &&
-          step.expectedStatus === status &&
-          object(step.expect) &&
-          step.expect['$.code'] === code &&
-          typeof step.narration === 'string' &&
-          step.narration.trim().length > 0,
-      );
-    const forks = new Set(
-      calls.flatMap((call) =>
-        call.name === 'fork_story' &&
-        completed(call) &&
-        object(call.rawInput) &&
-        matchesFork(call.rawInput)
-          ? [call.rawInput.id]
-          : [],
-      ),
-    );
-    if (
-      !finalDocument.stories.some(
-        (story) =>
-          forks.has(story.id) && !existing.has(story.id) && matchesFork(story),
-      )
-    )
-      failures.push('negativeStoryFork');
-  }
+  if (
+    checks.unchangedStoriesAndRules &&
+    (!isDeepStrictEqual(beforeDocument.stories, finalDocument.stories) ||
+      !isDeepStrictEqual(beforeDocument.rules, finalDocument.rules))
+  )
+    failures.push('unchangedStoriesAndRules');
   if (
     checks.entityNotes &&
     !finalDocument.entities.some(

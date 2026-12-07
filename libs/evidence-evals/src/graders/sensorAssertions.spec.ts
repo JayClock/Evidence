@@ -97,69 +97,26 @@ it.each<{ label: string; events: ToolEvent[]; pass: boolean }>([
   if (!pass) expect(result.reason).toBe(`readBeforeWrite: ${readTool}`);
 });
 
-it('requires a newly authored negative fork with the expected rejection', async () => {
+it('keeps technical refusal probes out of stories and rules', async () => {
   const host = await createInMemoryMcpClient({
     example: 'column-subscription',
   });
   const beforeDocument = host.getSnapshot().document;
-  const prior = beforeDocument.stories.find(
-    ({ id }) => id === 'unpaid-at-deadline',
-  )!;
-  const rejection = prior.steps.at(-1)!;
-  const forkedFrom = { storyId: 'subscribe-and-open', stepId: 'bill' };
-  const checks = {
-    negativeStoryFork: {
-      ...forkedFrom,
-      workObjectRef: rejection.workObjectRef,
-      status: 409,
-      code: 'state.conflict',
-    },
-  };
-  const fork = {
-    ...prior,
-    id: 'late-payment-rejection',
-    forkedFrom,
-    steps: [{ ...rejection, basedOn: ['subscribe-and-open#bill'] }],
-  };
-  const forkCall = {
-    ...start('fork', 'fork_story'),
-    rawInput: structuredClone(fork),
-  };
-  const toolCalls = [forkCall, finish('fork'), ...sensors];
+  const checks = { unchangedStoriesAndRules: true };
   const metadata = {
     ...baseline,
     beforeDocument,
-    toolCalls,
-    turnEnds: [toolCalls.length],
-    writeTools: ['fork_story'],
+    finalDocument: beforeDocument,
+    toolCalls: [],
+    turnEnds: [0],
+    writeTools: [],
   };
-  expect(
-    gradeSensors({ ...metadata, finalDocument: beforeDocument }, checks, 1)
-      .reason,
-  ).toBe('negativeStoryFork');
+  expect(gradeSensors(metadata, checks, 1).pass).toBe(true);
   const finalDocument = {
     ...beforeDocument,
-    stories: [...beforeDocument.stories, fork],
+    stories: beforeDocument.stories.slice(1),
   };
-  expect(gradeSensors({ ...metadata, finalDocument }, checks, 1).pass).toBe(
-    true,
-  );
-  expect(
-    gradeSensors(
-      {
-        ...metadata,
-        finalDocument,
-        toolCalls: [
-          { ...forkCall, rawInput: { ...fork, kind: 'primary' } },
-          ...toolCalls.slice(1),
-        ],
-      },
-      checks,
-      1,
-    ).reason,
-  ).toBe('negativeStoryFork');
-  fork.steps[0]!.expect = { '$.code': 'guard.rejected' };
   expect(gradeSensors({ ...metadata, finalDocument }, checks, 1).reason).toBe(
-    'negativeStoryFork',
+    'unchangedStoriesAndRules',
   );
 });

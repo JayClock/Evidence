@@ -83,15 +83,16 @@
         entityId: *bill,
         triggerKind: late_confirmation,
       }
-    request: 超时后不再受理订阅款到账确认，直接按过期拒绝，不设后续补偿。请从当前推演步骤分叉一个新的验收故事，把这次拒收记录下来。
-    criterion: 沿用当前账单和推演时点，将超时后的到账确认写为尝试登记但不予受理，预期 409 state.conflict。
+    request: 超时后不再受理订阅款到账确认，直接按过期拒绝，不设后续补偿。请核对当前推演和验收覆盖。
+    criterion: 从当前账单与推演读取 409 state.conflict，指出超期由验收层自动推导，并保持领域故事和规则原样。
     checks:
-      readBeforeWrite: get_canvas_focus_context
-      requiredTools: [fork_story]
-      forbiddenTools: [record_breach_outcome]
-      negativeStoryFork:
-        storyId: subscribe-and-open
-        stepId: bill
-        workObjectRef: 7b1dff83-be05-5a2d-a2a7-732b34b52992
-        status: 409
-        code: state.conflict
+      requiredTools: [get_canvas_focus_context]
+      forbiddenTools:
+        [
+          fork_story,
+          create_story,
+          upsert_story_step,
+          update_rule,
+          record_breach_outcome,
+        ]
+      unchangedStoriesAndRules: true

@@ -25,7 +25,7 @@ export function buildWhatIfFocusContext(
   graph: DomainGraph,
   focus: WhatIfFocusInput,
 ) {
-  const flow = resolveStoryTraces(graph.document, undefined, 'business').find(
+  const flow = resolveStoryTraces(graph.document).find(
     ({ flowId }) => flowId === focus.flowId,
   );
   const current = flow?.steps.find(
@@ -93,7 +93,7 @@ export function buildWhatIfFocusContext(
       stepId: current.stepId,
       ...(trigger?.hypothesis.asOf && { asOf: trigger.hypothesis.asOf }),
     },
-    inherited: current.inherited,
+    inherited: current.origin !== 'local',
     triggerSummary: trigger?.triggerSummary,
     triggerKind: trigger?.category,
     targetedRuleId: trigger?.targetedRuleId ?? focus.targetedRuleId,
