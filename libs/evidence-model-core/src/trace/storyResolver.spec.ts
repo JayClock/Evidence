@@ -40,6 +40,38 @@ it('resolves prerequisite and fork visits with their source and keeps only one i
   ]);
 });
 
+it('binds identities and their echoes to the correct nested alias', () => {
+  const model = createProcurementModel();
+  const payment = createPaymentStory();
+  payment.steps[0]!.values.id = 'original-agreement';
+  payment.steps[1]!.values.agreement_id = 'original-agreement';
+  const aggregate = {
+    ...createPaymentStory(),
+    id: 'aggregate',
+    prerequisites: [
+      { storyId: payment.id, alias: 'first' },
+      { storyId: payment.id, alias: 'second' },
+    ],
+  };
+  model.stories = [
+    payment,
+    aggregate,
+    {
+      ...createPaymentStory(),
+      id: 'replay',
+      prerequisites: [{ storyId: aggregate.id, alias: 'batch' }],
+    },
+  ];
+  const steps = new Map(
+    resolveStorySteps(model, 'replay').map(({ ref, values }) => [ref, values]),
+  );
+  const first = steps.get('batch/first#sign')!.id;
+  const second = steps.get('batch/second#sign')!.id;
+  expect(first).not.toBe(second);
+  expect(steps.get('batch/first#request')!.agreement_id).toBe(first);
+  expect(steps.get('batch/second#request')!.agreement_id).toBe(second);
+});
+
 it('pins the fingerprints of v9 evidence steps', () => {
   const model = createProcurementModel();
   model.stories.push(createPaymentStory());

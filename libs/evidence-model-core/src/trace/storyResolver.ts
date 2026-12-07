@@ -97,11 +97,11 @@ function expand(
   const lineage = storyLineage(stories, id, graph);
   const sharedSeeds = new Map<string, ResolvedStoryFixture>();
   const redirects = new Map<string, string>();
-  const replayIds = new Map<string, Map<string, string>>();
-  const idsFor = (alias: string) => {
-    if (!replayIds.has(alias)) replayIds.set(alias, new Map());
-    return replayIds.get(alias)!;
-  };
+  const replayIdByRef = new Map<
+    string,
+    readonly [authored: string, replayed: string]
+  >();
+  const dependenciesByRef = new Map<string, readonly string[]>();
   const fixtures: ResolvedStoryFixture[] = [];
   for (const { fixture, resolveRef, ...owner } of lineage.fixtures) {
     const resolve = (ref: string) =>
@@ -133,40 +133,70 @@ function expand(
     if (typeof authoredId === 'string') {
       if (previous && owner.prerequisiteAlias) {
         const replayId = storyStepInstanceId(seed.ref, {});
-        idsFor(owner.prerequisiteAlias).set(authoredId, replayId);
+        replayIdByRef.set(seed.ref, [authoredId, replayId]);
         seed.values.id = replayId;
       } else sharedSeeds.set(authoredId, seed);
     }
     fixtures.push(seed);
+    dependenciesByRef.set(seed.ref, [
+      ...seed.dependsOn,
+      ...Object.values(seed.pathParameters ?? {}).map(({ stepRef }) => stepRef),
+    ]);
   }
-  // Rewrite echoed IDs as well as the producer's identity. The runner binds these
-  // projected IDs to the actual response IDs, including IDs sent in request bodies.
-  for (const { step, ref, prerequisiteAlias } of lineage.steps)
-    if (prerequisiteAlias && typeof step.values.id === 'string')
-      idsFor(prerequisiteAlias).set(
-        step.values.id,
-        storyStepInstanceId(ref, {}),
-      );
+  // The runner binds replayed IDs to actual response IDs. Follow resolved refs
+  // rather than the display alias, which is shared by nested replay instances.
+  const idsFor = (ref: string, value: unknown) => {
+    const ids = new Map<string, string>();
+    const ambiguous = new Set<string>();
+    const pending = new Set(dependenciesByRef.get(ref));
+    for (const dependency of pending) {
+      for (const parent of dependenciesByRef.get(dependency) ?? [])
+        pending.add(parent);
+      const pair = replayIdByRef.get(dependency);
+      if (!pair) continue;
+      const [original, replayed] = pair;
+      if (ids.has(original) && ids.get(original) !== replayed)
+        ambiguous.add(original);
+      ids.set(original, replayed);
+    }
+    for (const original of ambiguous) ids.delete(original);
+    if (typeof value === 'string')
+      ids.set(value, replayIdByRef.get(ref)?.[1] ?? value);
+    return ids;
+  };
   const steps = lineage.steps.map(({ step, resolveRef, ...owner }, index) => {
     const resolve = (ref: string) =>
       redirects.get(resolveRef(ref)) ?? resolveRef(ref);
-    const ids =
-      owner.prerequisiteAlias && replayIds.get(owner.prerequisiteAlias);
+    const dependencies = (step.basedOn ?? []).map(resolve);
+    const pathParameters =
+      step.pathParameters &&
+      canonicalPathParameters(resolve, step.pathParameters);
+    dependenciesByRef.set(owner.ref, [
+      ...dependencies,
+      ...Object.values(pathParameters ?? {}).map(({ stepRef }) => stepRef),
+    ]);
+    if (owner.prerequisiteAlias && typeof step.values.id === 'string')
+      replayIdByRef.set(owner.ref, [
+        step.values.id,
+        storyStepInstanceId(owner.ref, {}),
+      ]);
+    const ids = idsFor(owner.ref, step.values.id);
     return {
       ...structuredClone(step),
       ...owner,
       sequence: index + 1,
-      values: ids
-        ? (replaceReplayIds(step.values, ids) as StoryStepAST['values'])
-        : structuredClone(step.values),
-      basedOn: (step.basedOn ?? []).map(resolve),
-      ...(step.expect &&
-        ids && {
-          expect: replaceReplayIds(step.expect, ids) as StoryStepAST['expect'],
-        }),
-      ...(step.pathParameters && {
-        pathParameters: canonicalPathParameters(resolve, step.pathParameters),
+      values: replaceReplayIds(
+        structuredClone(step.values),
+        ids,
+      ) as StoryStepAST['values'],
+      basedOn: dependencies,
+      ...(step.expect && {
+        expect: replaceReplayIds(
+          structuredClone(step.expect),
+          ids,
+        ) as StoryStepAST['expect'],
       }),
+      ...(pathParameters && { pathParameters }),
     };
   });
   return { steps, fixtures };
