@@ -106,7 +106,7 @@ void projectAndSync();
 ### 3.3 Hypermedia Network & Runtime Dispatcher (`@evidence-poc/evidence-api`)
 
 - **API Network & Diagnostics**: `buildApiNetwork`, `indexApiNetwork`, `validateApiNetwork`, `API_NETWORK_DIAGNOSTIC_CODES`, `queryApiNetwork`.
-- **Runtime Formatting & Dispatch**: `hypermediaFormatOf`, `HYPERMEDIA_MEDIA_TYPES` (`application/hal+json` and `application/prs.hal-forms+json`), `EVIDENCE_CURIE`, `resolveRuntimeHypermedia`, `createHttpDispatcher` (in-memory HTTP dispatcher backed by `FulfillmentRuntime`).
+- **Runtime Formatting & Dispatch**: `hypermediaFormatOf`, `HYPERMEDIA_MEDIA_TYPES` (`application/hal+json` and `application/prs.hal-forms+json`), `EVIDENCE_CURIE`, `resolveRuntimeHypermedia`, `createHttpDispatcher` (in-memory HTTP dispatcher backed by `FulfillmentRuntime`, with Hono route matching and `fresh` for conditional GET).
 
 ### 3.4 Browser-Safe & Testing Subpaths
 

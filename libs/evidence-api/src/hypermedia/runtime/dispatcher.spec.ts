@@ -152,8 +152,66 @@ it('projects and serves private conditional reads without validating dynamic hyp
     body: {},
   });
   expect(get('"stale"').status).toBe(200);
+  expect(get(`not-a-tag${response.headers.etag}`).status).toBe(200);
+  expect(get('*', `${path}?view=summary`).status).toBe(304);
+  expect(
+    handle({
+      method: 'GET',
+      path,
+      headers: {
+        'Cache-Control': 'max-age=0, no-cache',
+        'If-None-Match': response.headers.etag,
+      },
+    }).status,
+  ).toBe(200);
   expect(get('*', path.replace('/one', '/missing')).status).toBe(404);
   expect(get('*', dynamic.path.replace(/\{[^{}]+\}/, 'one')).status).toBe(403);
+});
+
+it('matches literal routes before parameters and decodes captured IDs once', () => {
+  const document = createProcurementModel();
+  const { routes } = buildSelectedProjection({
+    index: loadModelFromDocument(document).index!,
+  }).projection;
+  const detail = routes.find(
+    (route) =>
+      route.entityKey === 'thing.product' && route.responseShape === 'item',
+  )!;
+  const list = routes.find(
+    (route) =>
+      route.entityKey === detail.entityKey &&
+      route.responseShape === 'collection',
+  )!;
+  const literal = {
+    ...list,
+    path: detail.path.replace(/\{[^{}]+\}/, 'latest'),
+  };
+  const runtime = createFulfillmentRuntime(document, {
+    clock: () => '2026-01-01T10:00:00Z',
+    idGenerator: () => 'unused',
+  });
+  runtime.seedDomainFact({
+    instanceId: 'part%2Fone',
+    entityRef: detail.entityRef,
+    parentRefs: [],
+    values: { product_code: 'P' },
+  });
+  const { handle } = createHttpDispatcher({
+    document,
+    routes: [detail, literal],
+    hypermedia: weaveHypermedia(document, [detail, literal]),
+    runtime,
+  });
+  const get = (path: string) => handle({ method: 'GET', path });
+  expect(get(literal.path)).toMatchObject({ status: 200, body: { total: 1 } });
+  expect(get(detail.path.replace(/\{[^{}]+\}/, 'part%252Fone'))).toMatchObject({
+    status: 200,
+    body: { product_code: 'P' },
+  });
+  expect(get(detail.path.replace(/\{[^{}]+\}/, '%ZZ'))).toMatchObject({
+    status: 422,
+    body: { code: 'input.invalid' },
+  });
 });
 
 it.each([false, true])(

@@ -107,7 +107,7 @@ void projectAndSync();
 ### 3.3 超媒体网络与运行时分发（`@evidence-poc/evidence-api`）
 
 - **网络图与静态诊断**：`buildApiNetwork`、`indexApiNetwork`、`validateApiNetwork`、`API_NETWORK_DIAGNOSTIC_CODES`、`queryApiNetwork`。
-- **超媒体格式与运行时**：`hypermediaFormatOf`、`HYPERMEDIA_MEDIA_TYPES`（`application/hal+json` 与 `application/prs.hal-forms+json`）、`EVIDENCE_CURIE`、`resolveRuntimeHypermedia`、`createHttpDispatcher`（基于 `FulfillmentRuntime` 的内存 HTTP 分发器，供参考服务与测试桩复用）。
+- **超媒体格式与运行时**：`hypermediaFormatOf`、`HYPERMEDIA_MEDIA_TYPES`（`application/hal+json` 与 `application/prs.hal-forms+json`）、`EVIDENCE_CURIE`、`resolveRuntimeHypermedia`、`createHttpDispatcher`（基于 `FulfillmentRuntime` 的内存 HTTP 分发器，使用 Hono 匹配路由、`fresh` 处理条件 GET，供参考服务与测试桩复用）。
 
 ### 3.4 浏览器安全子入口与测试子入口
 

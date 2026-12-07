@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto';
+import fresh from 'fresh';
+import { TrieRouter } from 'hono/router/trie-router';
 import {
   buildRouteAddresses,
   type FactInstance,
@@ -88,10 +90,38 @@ export function createHttpDispatcher({
     )
     .map((parent) => ({ parent, prefix: segmentsById.get(parent.id)! }))
     .sort((a, b) => a.prefix.length - b.prefix.length);
-  const patterns = routes.map((route) => ({
-    route,
-    segments: route.path.split('/'),
-  }));
+  // Use Hono's router without a second HTTP server. Keep the reference
+  // adapter synchronous so validation and command execution retain their order.
+  const router = new TrieRouter<{
+    route: DeliveryRoute;
+    parameterNames: readonly string[];
+  }>();
+  const patterns = routes
+    .map((route) => {
+      const segments = route.path.split('/');
+      const parameterNames: string[] = [];
+      const pattern = segments
+        .map((segment) => {
+          if (!segment.startsWith('{')) return segment;
+          const name = segment.slice(1, -1);
+          parameterNames.push(name);
+          return `:${name}`;
+        })
+        .join('/');
+      return { route, parameterNames, pattern, segments };
+    })
+    .sort((a, b) => {
+      // At the first differing segment shape, a literal takes precedence.
+      for (let i = 0; i < Math.min(a.segments.length, b.segments.length); ++i) {
+        const difference =
+          Number(a.segments[i]!.startsWith('{')) -
+          Number(b.segments[i]!.startsWith('{'));
+        if (difference) return difference;
+      }
+      return a.segments.length - b.segments.length;
+    });
+  for (const { route, parameterNames, pattern } of patterns)
+    router.add(route.method, pattern, { route, parameterNames });
   const fail = (
     status: number,
     code: string,
@@ -113,23 +143,21 @@ export function createHttpDispatcher({
     },
   });
   function handle(request: DispatchHttpRequest): DispatchHttpResponse {
-    const segments = request.path.split('?')[0]!.split('/');
-    const match = patterns.find(
-      ({ route, segments: pattern }) =>
-        route.method === request.method.toUpperCase() &&
-        pattern.length === segments.length &&
-        pattern.every(
-          (part, i) =>
-            part === segments[i] || (part.startsWith('{') && segments[i]),
-        ),
+    if (!request.path.startsWith('/')) return fail(404, 'route.missing');
+    const [matches] = router.match(
+      request.method.toUpperCase(),
+      request.path.split('?')[0]!,
     );
+    const match = matches[0];
     if (!match) return fail(404, 'route.missing');
-    const { route } = match;
-    const header = (name: string) =>
-      Object.entries(request.headers ?? {}).find(
-        ([key]) => key.toLowerCase() === name,
-      )?.[1];
-    const role = header('x-evidence-role');
+    const [{ route, parameterNames }, parameters] = match;
+    const requestHeaders = Object.fromEntries(
+      Object.entries(request.headers ?? {}).map(([key, value]) => [
+        key.toLowerCase(),
+        value,
+      ]),
+    );
+    const role = requestHeaders['x-evidence-role'];
     const allowed = allowedCallerRoleRefs(route);
     if (allowed.length && (!role || !allowed.includes(role)))
       return fail(403, 'role.forbidden');
@@ -151,16 +179,17 @@ export function createHttpDispatcher({
       return fail(422, 'input.invalid', 'Invalid business clock');
     if (!domainContexts.has(route.contextRef)) runtime.advanceClock(asOf);
     const parents: FactInstance[] = [];
-    for (const [i, part] of match.segments.entries()) {
-      if (!part.startsWith('{')) continue;
+    for (const name of parameterNames) {
+      const capture = parameters[name];
+      if (typeof capture !== 'string') return fail(422, 'input.invalid');
       let id: string;
       try {
-        id = decodeURIComponent(segments[i]!);
+        id = decodeURIComponent(capture);
       } catch {
         return fail(422, 'input.invalid');
       }
       const f = runtime.get(id);
-      if (!f || f.entityRef !== route.parameterEntityRefs[part.slice(1, -1)])
+      if (!f || f.entityRef !== route.parameterEntityRefs[name])
         return fail(404, 'resource.missing');
       if (
         parents.some(
@@ -219,13 +248,8 @@ export function createHttpDispatcher({
             const digest = createHash('sha256')
               .update(prettyCanonicalJson(body))
               .digest('hex');
-            const tag = `"${digest}"`;
-            headers.etag = `W/${tag}`;
-            const condition = header('if-none-match')?.trim();
-            if (
-              condition === '*' ||
-              condition?.match(/"[^"]*"/g)?.includes(tag)
-            ) {
+            headers.etag = `W/"${digest}"`;
+            if (fresh(requestHeaders, { etag: headers.etag })) {
               delete headers['content-type'];
               return { status: 304, headers, body: {} };
             }
