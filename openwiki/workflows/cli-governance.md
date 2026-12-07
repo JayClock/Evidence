@@ -5,7 +5,7 @@ description: 解析统一 evidence CLI（含 check/export/test/fuzz/diff/story�
 tags: [cli, acceptance, tiers, negative-flows, fuzz, schemathesis, governance, bruno, oasdiff, ci]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-06T14:09:38.204Z
+    at: 2026-12-07T00:59:31.371Z
 sources:
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
@@ -19,6 +19,8 @@ sources:
     resource: repo://apps/cli/src/commands/story.ts
   - id: openwiki-source-97029bfc63aaa8f0d97e713c
     resource: repo://apps/cli/src/commands/test.ts
+  - id: openwiki-source-6a69f183c90177cfe37773cb
+    resource: repo://apps/cli/src/commands/verifyDeliverables.ts
   - id: openwiki-source-e294dea08271a01c5abf94b7
     resource: repo://apps/cli/src/model.ts
   - id: openwiki-source-69d58f985d20203ea0c2f899
@@ -41,8 +43,16 @@ sources:
     resource: repo://libs/evidence-acceptance/src/fuzz/schemathesisRunner.ts
   - id: openwiki-source-49c62f3ade6c768711f1ac2a
     resource: repo://libs/evidence-acceptance/src/renderers/bruno/brunoRenderer.ts
+  - id: openwiki-source-32bba0fdc774de635736b702
+    resource: repo://libs/evidence-acceptance/src/renderers/bruno/planProtocol.ts
+  - id: openwiki-source-25ac3bcf0690b0e7a81c416a
+    resource: repo://libs/evidence-acceptance/src/renderers/bruno/planRenderer.spec.ts
+  - id: openwiki-source-90d3d1e9864b39b456cacb41
+    resource: repo://libs/evidence-acceptance/src/renderers/bruno/planRenderer.ts
   - id: openwiki-source-b2b6bd8dc23c144f9497eba7
     resource: repo://libs/evidence-acceptance/src/renderers/githubWorkflows.ts
+  - id: openwiki-source-13c229acad31975e3c8c7715
+    resource: repo://libs/evidence-acceptance/src/renderers/suiteRenderer.ts
   - id: openwiki-source-bd45758e3aa65375beeefe5b
     resource: repo://libs/evidence-acceptance/src/runner/concurrency.ts
   - id: openwiki-source-706dba0858eef2721b63a216
@@ -61,7 +71,7 @@ sources:
     resource: repo://templates/ci/evidence-ci.gitlab-ci.yml
   - id: openwiki-source-7c69eb298e88106dc73939dd
     resource: repo://tools/verify-fulfillment-examples.mjs
-generated: { by: "pi", at: "2026-12-06T14:09:38.204Z" }
+generated: { by: "pi", at: "2026-12-07T00:59:31.371Z" }
 ---
 
 # 统一 CLI 与分层验收工作流
@@ -81,6 +91,7 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 
 - **导出与校验（`export.ts`）**：`evidence export` 读取 `.evidence/config.json` 与 `delivery/selection.json`，默认调用 `renderDeliverables` 编译 OpenAPI 3.1（含上下文切片、`--deployment-overlay` 部署分组与 `hypermediaFormat: 'hal' | 'hal-forms'`）、**v14 验收套件**（`.evidence/acceptance/evidence-acceptance.json` 及可选 Bruno 调试集合 `00-smoke` / `10-happy-path` / `20-authored-neg` / `30-derived-neg`）及 **3 份受管 GitHub Workflows**；编译全部通过后再原子替换目标目录。`--verify` 做精确字节比对（报告 `MISSING`/`MODIFIED`/`EXTRA`），不写入也不跟随符号链接；`--only-unblocked` / `--watch` 仅同步上下文草稿，不代表发布。
   - **刷新 Bruno 集合**：派生负向阶段在 Bruno 中显示为 **Derived negative**。运行 `evidence export --bruno` 会用 `30-derived-neg/` 替换旧的生成目录，不保留旧路径；HTTP 验收仍使用 `--tier derived_negative`。
+  - **同源开发队列**：启用 Bruno 同时生成 `PLAN.md` 与 `plan/`。`export --verify` 会报告缺少这些文件；关闭 Bruno 时不比较或覆盖这些文件。旧集合需要重新导出，不能由开发侧脚本重建队列。
 - **Acceptance v14 编译（`projectSuite.ts` & `compiler/types.ts`）**：
   - 将故事按标准阶段划分为 **`smoke`**（每个入口 Context 自动优选同步且步骤最短的一条主流程）、**`happy`**、**`authored_negative`** 与 **`derived_negative`**（由 `deriveNegativeFlows` 自动派生 `auth.forbidden_role`、`input.missing_required`、`input.forbidden_field`、`state.duplicate_singleton`、`state.breach_not_open`）。
   - 编排顺序保证祖先流程永远先于派生/分叉子流程，同深度下同步优先于异步轮询，同时输出对 API Network `transition` 与 `breach` 边的 `networkCoverage` 统计。
@@ -88,7 +99,15 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 
 ---
 
-## 2. 分层 HTTP 验收（`test.ts` & `runner/`）
+## 2. 按 Bruno 队列实现后端
+
+在业务项目根目录读 `.evidence/acceptance/PLAN.md`，再从 `plan/index.json` 载入公共契约与有序队列。每次只读当前任务：`T00` 是共享底座，存在种子时追加 `T01`；其后每个 `S*` 实现单个 POST 与规范 GET；最后执行 `G99` 分层命令。切片中的因果前驱、唯一槽位、能力契约、缓存头与可选的部署归属来自交付投影，Bruno 前缀与派生命令共用集合的路径分配。`.evidence/` 只读，技术选型留在业务仓库。
+
+执行当前任务的 `bruno.prefixCommand` 与 `bruno.inPlaceDerived[].command`，独立 flow 之间重置或隔离账本。前缀未覆盖规范 GET 时单独检查该读取；只有失败时加载 `plan/triage.json`。
+
+---
+
+## 3. 分层 HTTP 验收（`test.ts` & `runner/`）
 
 ```bash
 pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --json
@@ -103,7 +122,7 @@ pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --jso
 
 ---
 
-## 3. Schemathesis 契约 Fuzz（`fuzz.ts` & `schemathesisRunner.ts`）
+## 4. Schemathesis 契约 Fuzz（`fuzz.ts` & `schemathesisRunner.ts`）
 
 ```bash
 pnpm fuzz:setup
@@ -114,7 +133,7 @@ pnpm evidence fuzz --workspace examples/commodity-rfp --target "$TEST_URL" --see
 
 ---
 
-## 4. 生成式 CI 工作流（`githubWorkflows.ts`）
+## 5. 生成式 CI 工作流（`githubWorkflows.ts`）
 
 `renderGithubWorkflows` 输出 3 份可独立演进的受管工作流（GitLab 参考模板见 `templates/ci/evidence-ci.gitlab-ci.yml`）：
 
@@ -124,7 +143,7 @@ pnpm evidence fuzz --workspace examples/commodity-rfp --target "$TEST_URL" --see
 
 ---
 
-## 5. 相关页面
+## 6. 相关页面
 
 - [快速开始与任务导航](../quickstart.md)
 - [API 投影与 OpenAPI 契约](../contracts/api-projection.md)

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a28a369f540f8ef77838158a2f0f58a27ab44713bf56c4f89eab89f9fe1975d1",
+  "pageVersion": "sha256:a35420d3fce27bf23c1b8360b2d00b40878eaaf255b67b803ea4e31539fc0dc6",
   "claims": [
     {
       "id": "claim_5a482b78f8f34865acfedfb1f251ddba",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-api/src/projection/modelDelivery.ts",
-          "version": "repo-file-v1:sha256:be8ac73add6e4f5dff2e537e2e0acd7890f379ffaa11a427eb981a75d52b7f33"
+          "version": "repo-file-v1:sha256:f438e1ad2028558be24d370416afd1083ad04c23fd9b7fa040e37619ece5d672"
         },
         {
           "resource": "repo://libs/evidence-api/src/projection/topology.ts#L170-L240",
@@ -56,11 +56,11 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-api/src/projection/routes.ts",
-          "version": "repo-file-v1:sha256:038625f496a4793cfd13ea3e3f92c9f23f48d532a2ccfcef62666f372b77cc8c"
+          "version": "repo-file-v1:sha256:c601082081b7bcbdc2b739aa5894ee8102e5d00d2e502c6d80cd6b2cfa67ff07"
         },
         {
           "resource": "repo://libs/evidence-model-core/src/delivery/routeAddressing.ts",
-          "version": "repo-file-v1:sha256:354d683c711542e241f32ef96f12f50e794c8deeb52b1a51809fd4f56ce7bea9"
+          "version": "repo-file-v1:sha256:b83d2af891b2dec40ecb6926bb7f8b5c498860800d126bb98348d86bc6de97a2"
         }
       ]
     },
@@ -69,16 +69,16 @@
       "statement": "预合约入口可锚在本域资源；应征提案通过 references 嵌套；FM v10 下持久 Domain Thing 与本域 Party 仅暴露只读内部 GET 契约（已移除注册 POST）。",
       "evidence": [
         {
-          "resource": "repo://docs/api-projection-v6.md#L33-L90",
+          "resource": "repo://docs/api-projection-v6.md#L49-L106",
           "version": "repo-lines-v1:sha256:c75c479833fc5cac9404ccebed46f1c79a480912d41b882fcd4212a3507d5d3b:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1MDEyZTA0ZWNiMGZiNWI2NThiMzA1NTYzMDIwZGNkN2E0ZTc1MWM0M2ZkZmEzNTM2NDJjMWE4NDA0MDNmYTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjNDgyMzVmYzYwOTcwZTM0MDQwN2Y5ZmQ2M2E3OWViYThiY2I1NTEzMmZjZGU4NGZkMWE2NWNlMTA3Zjc1MmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ5NzNkNDVlYjJhM2Q5OTQ4M2EwNzZlMGVjZWIyMmQzZDYwMDdiZTgwOGMxNWVjNDQ4NDVlMmMxNjc3Y2I2NzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY1MzU3ODk4NDg2M2M4YWRiNjBiMGRmMWY3YmIwZmE4NWE0NjAzZjA2MzQ5YzRlOTcxNjc0M2Y3YzcxMDAxYjIifQ"
         },
         {
           "resource": "repo://libs/evidence-api/src/projection/routes.ts",
-          "version": "repo-file-v1:sha256:038625f496a4793cfd13ea3e3f92c9f23f48d532a2ccfcef62666f372b77cc8c"
+          "version": "repo-file-v1:sha256:c601082081b7bcbdc2b739aa5894ee8102e5d00d2e502c6d80cd6b2cfa67ff07"
         },
         {
           "resource": "repo://libs/evidence-model-core/src/delivery/routeAddressing.ts",
-          "version": "repo-file-v1:sha256:354d683c711542e241f32ef96f12f50e794c8deeb52b1a51809fd4f56ce7bea9"
+          "version": "repo-file-v1:sha256:b83d2af891b2dec40ecb6926bb7f8b5c498860800d126bb98348d86bc6de97a2"
         }
       ]
     },
@@ -94,33 +94,21 @@
     },
     {
       "id": "claim_ad46e7c2f1fc41d09789716df20deb38",
-      "statement": "childShape 不依赖 references 箭头方向，所有已知 child max=1 才单例；未知、多值或矛盾取集合，决定 /payment 或 /payments/{paymentId} 等业务路径。",
+      "statement": "子端基数由 childShape 双向读取；只有存在已知上界且均为 1 时才使用单例。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-api/src/projection/routes.ts",
-          "version": "repo-file-v1:sha256:038625f496a4793cfd13ea3e3f92c9f23f48d532a2ccfcef62666f372b77cc8c"
-        },
-        {
-          "resource": "repo://libs/evidence-model-core/src/delivery/routeAddressing.ts#L70-L91",
-          "version": "repo-lines-v1:sha256:08ca6c90931a5e64e0e9a7ba7d3998689b50d440c97ef22a208e2b30adfad5fc:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyMDViNWE4MzYxMTI4MmZkZGY4ZjRkMzU1NDdiMGFhZTI0YjlhN2EwOWFjODA2M2U1ZTlhODNiNzg3ZGQ5NWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJkYjdlM2YyOTY0ZDgyNWI2ZTE1OTQ2NDY4NDExN2QzZmJiNTkxNGQyOGE5ZDQxOTFjZWZjZjllMzJhNThhYjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg0MmQ0ZGRkNzdmZDJjZGNlYzg4OTQzMjMxYzlhNWFmYTM2Y2E5YTQ4ZWJjZDJkMDU4MzVhOTY1MzdiZjU1YjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM3M2RjNWY0MTBhNWMzZWJhNzE1NDExZjFlYzBjZmE0MDZkNjMxNjdmYzFkMDA0NGIzNDUzZjJhZWI0YzBmMmYifQ"
+          "resource": "repo://libs/evidence-model-core/src/delivery/routeAddressing.ts#L87-L112",
+          "version": "repo-lines-v1:sha256:97d259bb5c8cad0134710f82ed8d31b5105c727aa496a87820954141590c350d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2MTVlYzQ5ODNmNTM2MWE1NjBkMTFjMmE4NmMyMzQ3YmNmNGUyNDE4MjJlNTBiMDYxZTZmZGQ2N2ZlZDc0MmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAzNjllZjE1Yjg3ZjFjMDkxYTc5YWJkNTUxYzVkYzI1YzY4MmNmY2U0MDY0YzMyZmY1ZGE0ZmIzYmM0YjM4MGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImExZDk1YzQ0ZDQ0YzM3YzgxN2EzNWFkNDIxM2JkYWQ2ZDVmYjQ4NTc4NDJhMmI4MjZkMmE5ZjBhMmI0ZDVlYjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI5MTgwOTY4ZjQ4YTkyNTA2YzE5ZDNhZjhkODQ1YzFlZjg5ZTcyOGI0MjE3YTRlODlkM2E0NTMzMWY5YzcwNzQifQ"
         }
       ]
     },
     {
       "id": "claim_e33a40d5bc75461489d0aa269af21bab",
-      "statement": "合同读允许双方、履约写限制责任角色；预合约读写使用本渠道角色，嵌套签约仍按合同角色，确认写可授权本地 role.third_party 回调角色，Domain 操作按故事行动者授权。",
+      "statement": "合同读允许被扮演的合同两侧角色，履约写受责任角色限制；预合约使用渠道角色，签约在合同角色下执行，确认可以委托显式同上下文第三方回调；Domain GET 不声明业务角色限制。",
       "evidence": [
         {
-          "resource": "repo://docs/api-projection-v6.md#L189-L214",
-          "version": "repo-lines-v1:sha256:1c175c6cba1a61590920ce6152a44bc0eb89abaed4b23ea81ec18f6ac5cc3d01:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiZjY5NTY0N2UxY2I2MGJiMzIzM2Q0YzczM2VlZTZhOWRhNzljNDM5MDFlOWY5ODNiYzhiMTY0ODUzMDMxZDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIyYTkwMzFjZmU2MjRhYjllMGE4NWUyYTAwY2JmZmE3NzYyMmQxOWIzNWE1OWJhZDM5NDk3NzlmYTdlNzgyMDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZkNDcyOTY0NmZkYTQzYzQ5YzFhZDkzMmY1ZmFkNjJjMGYzODljYTIwNmU4MzYxMzAzMmZlNTk0MjVkNjE4MTQifQ"
-        },
-        {
-          "resource": "repo://libs/evidence-api/src/projection/addressing.ts#L40-L107",
-          "version": "repo-lines-v1:sha256:dc6a936ecf3901c864ca3d51cd1d547ce1ab37cec84cbb9022637f5834fe9d84:eyJzZWxlY3RlZExpbmVDb3VudCI6NjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmMDQ2OWJlNjkxYjI0ZjhjYWY5ODg5MTcwMjZjYTYzZDFlM2VhYzhkYzU3MTkzM2ZkNWM0NjRkYzFhYjBlMTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIwMmQyYzBkNmRjNWU3NGQ5MmZhMTRiOTFkYmVhMjY0MDkwYmViMzVmZGI5MTg4ZDliMzQxMTgxZGNlOWY0Y2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImViOGYxMmJlMTJjOWZhODNlNzFhYmQ4NzI2NjQxYTkwMWRmNzZmMzZlNGI0YTExM2ExYWQ4ZmE1OGJjM2YwMGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
-        },
-        {
-          "resource": "repo://libs/evidence-api/src/projection/routes.ts",
-          "version": "repo-file-v1:sha256:038625f496a4793cfd13ea3e3f92c9f23f48d532a2ccfcef62666f372b77cc8c"
+          "resource": "repo://libs/evidence-api/src/projection/addressing.ts",
+          "version": "repo-file-v1:sha256:41e643520633570b4edd36540381ad1f8fc66048a42fe0c8f59ca5d870997fdf"
         }
       ]
     },
@@ -136,29 +124,21 @@
     },
     {
       "id": "claim_dcc377d372424075a6a0c7902a8c0e46",
-      "statement": "POST 请求体仅收 caller 字段并强制 additionalProperties=false（strict），非 caller 字段在响应中标为 readOnly 且保留五类来源划分，服务端仍须在运行时实施守卫。",
+      "statement": "输入 schema 只允许调用方字段并拒绝额外属性，输出的非 caller 字段标为只读。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-api/src/openapi/contractSchemas.ts#L30-L86",
-          "version": "repo-lines-v1:sha256:120bac0d33edc25edacbbb57477952575646a6e5d1260dee620e75a504f272a1:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIwNGMyMGZjYTdhOGM2NjgwNzBiNjhlNjliZDMzOWY1ZWZmNTkxYjNmNzhkNTZkNTBjNjYwZGI4ZDMzYjBhNTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1ZWYwMWJjMDhkYmMzYjYzZTRlNzVlYTNkMjZhNWI5NDE4OTE4NzdlMjdhZDg5MTMyOWM4NDExZDdkOGRjNGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI5YTEzZTA0Njk3MWUxZGEzNmVhOTZlZTE5NTUxMTg0Y2I2NGM4ZWI1Y2ZjYjMzMzMxMDNkNzZiYjhlYjYzY2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5ZGM5NWU1ZjEzNzRlYWY3ZTA0NWEzYWNjNjc1OTI1ZWIwNDNkZGJjMjIyOTViMmFiNWUzMGM4MTVhOTY1MTMifQ"
-        },
-        {
-          "resource": "repo://libs/evidence-api/src/projection/modelDelivery.ts",
-          "version": "repo-file-v1:sha256:be8ac73add6e4f5dff2e537e2e0acd7890f379ffaa11a427eb981a75d52b7f33"
-        },
-        {
-          "resource": "repo://libs/evidence-api/src/projection/routes.ts",
-          "version": "repo-file-v1:sha256:038625f496a4793cfd13ea3e3f92c9f23f48d532a2ccfcef62666f372b77cc8c"
+          "resource": "repo://libs/evidence-api/src/openapi/contractSchemas.ts#L32-L86",
+          "version": "repo-lines-v1:sha256:734d389f2e6e6d30d6c15f8864ad0623aa6405e69f651f9f69106d82aa6ca39c:eyJzZWxlY3RlZExpbmVDb3VudCI6NTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY2N2MxYTYwM2ZmNzU4MjQwMDlhYjc3NGIxYjUxYmFiNzFhOTNiZWVhODNkMWNiYzkzYzEwNjkwY2ZjZWU5ODUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY0NGRiY2ExYTc1MjQ3MTkwYjZkYTUwYjZmMjNkZWZlOWM0MmZlNzMzZDc1MWZjMTE5OGU3ODNlYTRmZGE5MDIifQ"
         }
       ]
     },
     {
       "id": "claim_0129d8dc286a4320b826f2f610569540",
-      "statement": "deliveryFilesOf 产出聚合及分服务 OpenAPI、拓扑与可选部署视图；http-journeys 显式标记 runtimeValidated=false，仅在有缺口时写 limitations.md。",
+      "statement": "releaseFilesOf 序列化聚合与分上下文 OpenAPI、拓扑、投影与可选部署视图。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-api/src/publish/releaseFiles.ts#L22-L106",
-          "version": "repo-lines-v1:sha256:75d793205a14795b6b089bd4cddc458383089fc61d3a221fd9de2d0edd90a263:eyJzZWxlY3RlZExpbmVDb3VudCI6ODUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmNjhlNDA3YmEwZWEyMjExNzdmZjg0YjdjZWU1ZjdhNzUxYjZlY2U4YTIzYzUwMDJkYTdiNDM5MDMwYmY2YmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc3MTlkMWQyMDUzZjNjMTA3YmEyYTYyZTk3OWJkZjVhZDYwNTRlN2FiNDMzOTFiZDc3MzBmMDQyZDg0Y2UyZWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://libs/evidence-api/src/publish/releaseFiles.ts",
+          "version": "repo-file-v1:sha256:f198bfb341131634d92dea48fce412fad42de5e4611a59e0c692c3ec12bc2ca8"
         }
       ]
     },
@@ -254,19 +234,19 @@
     },
     {
       "id": "claim_d61717bfe1a34820a1301e1d6000d8c6",
-      "statement": "异步履约请求可返回 202 和查询 Location；共享确认的请求体要求非空且元素唯一的 request_ids。",
+      "statement": "异步履约 POST 返回 202 和查询 Location，共享确认的 request_ids 要求非空且唯一。",
       "evidence": [
         {
-          "resource": "repo://docs/api-projection-v6.md#L215-L223",
-          "version": "repo-lines-v1:sha256:aa0f0c1528a07d181a7767ed51a804164faf5ea39b82282c9c9b2106d373fdc0:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2RhNDA4MjM0MGY0M2MyMGVhYmNhZDU3YWY0YzgwZDBlYWIwMWZjNDZkZDlmOWIxZGFhMzI1ZGU5YzJlZjViMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGE3MDdjNTAxNjNiYzJiNDk4Zjg2ODdiMDMxYTY5ODYwMzI2N2VlMzI3NWQ1Zjc5NzNhMDNmNTU5MDk1ZjkzMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjc3NTczOTYxMDZlNDkxYjAwZDViYmZhYWY5M2NhNjQwNjhlYTY1NTk5NDI0ZGI2ZGIzNTc4NTFjMDE3MDNiYiJ9"
+          "resource": "repo://libs/evidence-api/src/openapi/contractBuilder.ts#L302-L333",
+          "version": "repo-lines-v1:sha256:90bedf936234fc9ff7106cc4109865b8dd8a735934b010262d38e15a7c13873b:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk2NGQ4YzA3MzQyOTg5MzEwMTU3NmQ4OGQ5OTEyN2U4OWQ2ODkxZDNiMTdlODlkZjAyZWM5YWU3MDcwNWQ4YmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwNjI0ZmEwNDFjYzgxNTRmNWU5NGY4ZmUzZDYyMGY5ZGRiNzgzMmQwYmI1NTNhZWM2YTAyMmQyZGFjMDg2MzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3ZjVhOTVkZmQyZWU3MmE0NjZkYmI1NzkyNTIxYjE3MzQ1YWRiZTMyN2I5MmRiMjJkM2Y5MTA0ZGEyNmFjNzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM4MzcxMjAzY2E3YzJhMDJmZmU0NWVmZWQ5MTRiMTRhOTk5YTE5NmY4NmY1YTU0NWY1NGY3YjMxZWE1MjAxYzUifQ"
         },
         {
-          "resource": "repo://libs/evidence-api/src/openapi/contractSchemas.ts#L73-L86",
-          "version": "repo-lines-v1:sha256:5ec31a2259ee4d06006f1dc5982070eacc597d8f885ac2a5e55ad49751a34ec9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5M2ZiNjRmYzk3YWQ1MWNhMDI4MWFjNjBkMjc1OTFlMzMxZGVkMjlmYmQ0Nzg0ZDE4ODcwODQ1YjdiNmMyN2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1ZWYwMWJjMDhkYmMzYjYzZTRlNzVlYTNkMjZhNWI5NDE4OTE4NzdlMjdhZDg5MTMyOWM4NDExZDdkOGRjNGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ5MWM3YzFkMzQwMWQwMGRiZmU1MDUzOTRjNWQ4OWExOTU0NTdhOWEzMTFjZmJhYTY0MzhhMjQ0ZWY5YmM0YjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5ZGM5NWU1ZjEzNzRlYWY3ZTA0NWEzYWNjNjc1OTI1ZWIwNDNkZGJjMjIyOTViMmFiNWUzMGM4MTVhOTY1MTMifQ"
+          "resource": "repo://libs/evidence-api/src/openapi/contractSchemas.ts#L71-L86",
+          "version": "repo-lines-v1:sha256:29deac906fafa910d4063a012878966b7763a06245ba0c0cffd67c6df5b22cdd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjNGJmOWYxYmY1ODFhYTcwNTk1YWQwMzM1M2ZkZDAzYTM0NzRhYmY2YmY5NjQyMDEwMDAyNzI0ZGU5MmMyNGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhMWQxYTYzMzkwMjI5Yzc5ODM0N2U4M2EwNDA1NDQxYzk0MDAwMzUyODRhZDE2OGMxYmY2Y2RmMWQ3MGEzNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZkMzRjZWYxOTg0NDJhMzViZjM5NDU2ZTdlNTA3NTFiOGE5YjlhZDU2ZjQ0ZTRhY2VmMjcxYzdlYzIwNjdjOWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY0NGRiY2ExYTc1MjQ3MTkwYjZkYTUwYjZmMjNkZWZlOWM0MmZlNzMzZDc1MWZjMTE5OGU3ODNlYTRmZGE5MDIifQ"
         },
         {
-          "resource": "repo://libs/evidence-api/src/projection/routes.ts#L58-L215",
-          "version": "repo-lines-v1:sha256:591b1d9c9586b874cef7b56f61f15db47b747fcd09b3337f67e956b83f213e86:eyJzZWxlY3RlZExpbmVDb3VudCI6MTU4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJiOWMxOGU2ZWIzY2JhN2UxYjhlZDVjZmY0OWM1YzQwNzBjNzI2YmM2NTMzZTI1ZTk2ZWU0MWY3MDhlYmVlMjY3IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIyMzM2MzJiZDVlZWU2ZTdkNzFmNjFjZjljMTRkYWJiNzY4ZjNhYjkwNjllYmJkNmM3NzViZDBiNmYyMzgxMjMxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI4ZmFiNzM2NzIyNmQ2MzU3OTUzMzg5ODA4NjUxYzU3ZGJhM2RhNDNiM2YyNDE5NzI4YWQ1MjI2MGQyMGZjYTZlIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIzY2JkZmYwY2I1MDUwZTRkOTRmNWUwNjJlMzQwMWMzZWVmYmZlOGE0ZDMxY2RlMzgwZTFlOTM4MDhjNjA3NWRkIn0"
+          "resource": "repo://libs/evidence-api/src/projection/routes.ts#L195-L312",
+          "version": "repo-lines-v1:sha256:e6c616bb444af9c4378fd40d40ad3ab5e9a8d16fd797b47b653a9dd439db9ffa:eyJzZWxlY3RlZExpbmVDb3VudCI6MTE4LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI0MmEyY2IyNWExMjJiNDQyMjFhNjIzNGVjNjYwYTdiNWZiN2Y5YmRlN2IzYjllMmIzYzU1OWEwZDk2ZmFjNzM5IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwNmExODkzZWMxMzFmODY5ZTQ1NDk4MGIyZDk0OTQ1YzljNjM0ZWU1ZjI1YzJkNGJlZTBmZTZhN2ZiYWYyYWYyIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI0NzI1YmY4Mjc2M2VlNmUwMWJlZGVjMDQzZGY4ODVkNTc5YjZhZTVlNDY3NjM4ZDU0MDExMTJmYTZkZDY5ZjRlIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJhMGVlZmQ3NzM1Y2E2MjMyY2JkMzUyMzM5ZDViODRiMDRiMWM4OGQ4NjU2YjU2YzA2MDQ2OWQxMGM5ZmM3Yzk3In0"
         }
       ]
     },
@@ -285,12 +265,12 @@
       "statement": "可选 deploymentOverlay（schemaVersion 1.0）按 includeRoutes、includeContexts、defaultUnit 将有效路由划分至逻辑部署单元，缺目标、冲突或未分配均阻断发布，并生成 deployments/deployment-topology.json 与各单元 OpenAPI 切片。",
       "evidence": [
         {
-          "resource": "repo://docs/api-projection-v6.md#L254-L294",
+          "resource": "repo://docs/api-projection-v6.md#L266-L306",
           "version": "repo-lines-v1:sha256:7c7083a7bb5b819c37b97831d4db307ae388b97a8716df93d5c462502ea9d2d2:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM1ZTk4MDc1MTU4YzEwZWJjOTEwMjg5ZmVjZWQ5ZGZjMzFhNjE3ZjA3N2Y3ZGY0MjFiM2M0NmNkODJiOGYwZmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzMmYyZmNmMWJkMjc5NWJmMDdjYjdhZTkxZjA0MGE2MDM5YjZmMDc0ZTAyODFmNGUzOGY1OWY4M2JkYmJlNmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU4MjI2MWI3ZWZlZmMzYzg0NWVkZmRhMjRkNTczZDdkMDNmYTg5NzJiYzYxYWZjODY0ZWE0NWFmODlmODlhNjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA4MDI2Njg4NGRiMjlmNWExNTdiN2RiNDFkYzk2NzE1MDU2YjhlZGY1MWYzMTBiZDljZjBjYTk5ZTgwYTk4MDkifQ"
         },
         {
-          "resource": "repo://libs/evidence-api/src/publish/deploymentOverlay.ts#L45-L270",
-          "version": "repo-lines-v1:sha256:57f3621e32274d556ca9c26110d82769d3dca12c1b57db70ceeccc1944f39829:eyJzZWxlY3RlZExpbmVDb3VudCI6MjI2LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI0ODg4MDc5YzM2ODY5NzMwMTQwMWViY2E4ZWMxNDRkMzdjYWEzOTZkMDU3NDA1YzcwNjBmNDNmNDczMDU5YmRmIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJjM2FiN2YyMTI2MTBkYmNlNTVmMGE2M2ZlOTljMWZhMDYwMjIwYThmOWI1MzUzNTMzMjU3OWFhZmUyZWQ1YTUyIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+          "resource": "repo://libs/evidence-api/src/publish/deploymentOverlay.ts#L45-L281",
+          "version": "repo-lines-v1:sha256:416f08caeb45fc81a21ae4c9c3af7ac66d7206797095aebfea86ff9b9e26ebf2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjM3LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI0ODg4MDc5YzM2ODY5NzMwMTQwMWViY2E4ZWMxNDRkMzdjYWEzOTZkMDU3NDA1YzcwNjBmNDNmNDczMDU5YmRmIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJjM2FiN2YyMTI2MTBkYmNlNTVmMGE2M2ZlOTljMWZhMDYwMjIwYThmOWI1MzUzNTMzMjU3OWFhZmUyZWQ1YTUyIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         }
       ]
     },
@@ -311,10 +291,64 @@
           "version": "repo-lines-v1:sha256:c33348b11e202c321fefbcc6a4cdb801efb7e57edbcd7327beb60a958214d529:eyJzZWxlY3RlZExpbmVDb3VudCI6NDgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlMDdiYzUzMmZhZjViMDhhNDg1MzYyY2Q3Mzk2YjY1OTk4NDhmODUxYWRlMDhiNjgyZWUzM2FkZDM5MDRjNzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRhMGJmM2M2MzBlODI4NTEwMDVjZDBmMGVmMmU2MzAyNzVkNmJlMjNkODBjZWYzMTZlZTBmMTExNjNiYmRiODMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
+    },
+    {
+      "id": "claim_2aa50f5a6dbc4b2c9797978cc8b69fd4",
+      "statement": "模型核心在创建寻址时生成单例唯一槽位、需持久化的父引用以及因果时间前驱，API 路由沿用这些字段。",
+      "evidence": [
+        {
+          "resource": "repo://libs/evidence-api/src/projection/routes.ts#L195-L290",
+          "version": "repo-lines-v1:sha256:8ec41f0083120ed588e896786b203c0500463d4673300d53eb1be35fb13225ec:eyJzZWxlY3RlZExpbmVDb3VudCI6OTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyYTJjYjI1YTEyMmI0NDIyMWE2MjM0ZWM2NjBhN2I1ZmI3ZjliZGU3YjNiOWUyYjNjNTU5YTBkOTZmYWM3MzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM2ODZmYzQ2YzdlNDA0ZDI2NzQ4NGYzMzEzODYzNzkzYmY0YjNjNWUxYmZlMTljNTgxNjEwNWFmMWNlN2M2OGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3MjViZjgyNzYzZWU2ZTAxYmVkZWMwNDNkZjg4NWQ1NzliNmFlNWU0Njc2MzhkNTQwMTExMmZhNmRkNjlmNGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMzNjVmZmZmMjllZTY4YWQzMzU4ZmFmNWJiZWM1NzRhZDg1MjI0MjI0Y2M1ZTVhMTgxMmUwZGQ5ZTE1ZDhkYzAifQ"
+        },
+        {
+          "resource": "repo://libs/evidence-model-core/src/delivery/routeAddressing.ts#L324-L397",
+          "version": "repo-lines-v1:sha256:71cd05ca9f763d94877cd2b79405ec7059360091edcd6f6f6c87b5343a88f1d4:eyJzZWxlY3RlZExpbmVDb3VudCI6NzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiYzdhMDhjYzc2NGQ4ZDNlMzBkNmNhYzE0MjBkNDlhMGZlNjIxY2FkNzExMDQxYWRjZGQzOTM4NmUzYWYxNzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5MWQ2ZDk1ZmNlMzg2Mzc1MGMxYjM1YzQyMGQzODE0ZWE0ODdlZTdjYzZkOGNjYmI2MWNiZWE5NWMzYWVjM2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMwNWRkNzgxM2FjMTYxNDRjOTM2MmQ1NDU4ZTFiYTZiODhmZWIxMzU3YTAyZmQ5NTVhZjVjMzg0NWIwNGNkNWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNjNTFmZjJlZjY1YzlkNjU3NjJhMmYwMDE2MWZhZWI4ZGQ1ZmNjMGZiZjMyYmI2YzMwMzNiY2ExYzU2NGUzMTcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0889e01de1894cfcbcdf55fe27cbad25",
+      "statement": "成功 GET 要求私有重验证和 Vary；领域 GET 与终态凭证详情支持对完整响应表示的 ETag 验证，匹配时在鉴权后返回 304。",
+      "evidence": [
+        {
+          "resource": "repo://libs/evidence-api/src/hypermedia/runtime/dispatcher.ts#L130-L234",
+          "version": "repo-lines-v1:sha256:7ffcbc16a478b77eaf6f9d7b17fbeda2d83f13f1e521369d406352735f39845f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI3MjQxZDNhMThjYThhZDIwZDQ0NDFkOTA1NTJkNDNiYmZiMDliOGYzNmRlZDA1Y2IyOTYwMzdmZDQ3NDFjNzUwIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJmNWMxZjY5NjE5MGEzYjM2OWRlNTcwMmNjZWU0ZTNiNWYwNzU2NmE4Zjg2NjdhNGJjYjBkMzhmMDRmMDE4Y2ExIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJhZTI5ODlhY2E1M2U4NzE3YWU1MTVmZmNhZmE4ODc1MzZjYWU5OTIxM2Y4NDZkYTA0YzAyNzQzMWQyZTNkYzRlIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIwZTQ0M2Q0OTE2N2UyZmQzZDEzMGRmY2E3NjJjM2FiMjAyM2FlNzJmMTJjNTc0ZTNhZjdhMjBjMjNlY2FkNDEwIn0"
+        },
+        {
+          "resource": "repo://libs/evidence-api/src/openapi/contractBuilder.ts#L207-L228",
+          "version": "repo-lines-v1:sha256:04f4387a29aef4a628ac4385df26bbb931e03e4af38fb111847a7ce2042825a3:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxNmYxYWI4ZGNhZjhmMWMwMGM0MzViMWUxOTgyMjBlZDcwM2E1ODdjZTE3MjZhNGQ3ZTQ5ODI1Y2I3MzIwNTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQyZTZmY2RkNGQ3Mjc0ODdlOGI4ZDdhNDM3N2YwNjJjZDFiY2U1OTQ0NGQ2ZDczYWE4OGNhNTg0OGY5NGI0ZTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ4Y2MzMzdkZWFkYzAzNWZhYjJkMWU5Yzk1NWQ0MGNkNWYzNGNiOGJkMmIwNzBmY2RlMWM4NWUxMjcxMTY0NzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3OGVkMDVmNDkyNGNjOTJjZmQ4YWQ5MWIxYjg3NGY4YjE4YThkMjAyNzI0MGIzMGI0ZDliODc5YmZmMWY5ZDEifQ"
+        },
+        {
+          "resource": "repo://libs/evidence-api/src/projection/cacheContract.ts",
+          "version": "repo-file-v1:sha256:d74c2e5dd2014a14b5095694a2de12cad7a8561e80f882b92fbadc6dee2309f1"
+        }
+      ]
+    },
+    {
+      "id": "claim_d9b816647235401f83c7e6175fbd21b8",
+      "statement": "分单元 OpenAPI 和 Bruno 任务共用部署所有权投影；拆分部署不更改公开 URI。",
+      "evidence": [
+        {
+          "resource": "repo://libs/evidence-acceptance/src/pipelines/renderDeliverables.ts#L60-L92",
+          "version": "repo-lines-v1:sha256:cce00a065866d603790ad1156baba8275ab32b9b1c963fa4f2320c6f66d7e635:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4OTllZmQ1NzNhMjM1YTEwNjllMmRlODYwMzU4MzkwOTNlYjQzZjUyNjA2MDY1NzY3MTVhYmE4NjYzOTYzODEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0ZTQyMDhjZDZmZmI4YzRhMzU0N2IyZjU0YWRhMTk5NzhjM2YzNjVlNzhmOTUwMmVmNTE0NWNkZDJhYTg1NDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcyNzdmZWUzNDM5MTFlNGEzYmRiNTJlMTY3ZTI5NTJmYjU0NjQyMmNkNGU0NDRmYzE1MzgwZWIyZTY5ZmEwNTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImExMjE3NWIzMmE3YjAzNzUzNzk1Mzg4YzlhNDkyZjE5YzRjMjljYjE2Y2U0OWMwOGZiMTVlNzAxZWY1NDRhNGQifQ"
+        },
+        {
+          "resource": "repo://libs/evidence-acceptance/src/renderers/bruno/planRenderer.spec.ts",
+          "version": "repo-file-v1:sha256:d84916ee9f5659688b60fbf8fc3596f42c2ba8ecc17b1ab5704818e5c47de796"
+        },
+        {
+          "resource": "repo://libs/evidence-api/src/projection/modelDelivery.ts#L113-L145",
+          "version": "repo-lines-v1:sha256:b826d230ab3517bab77c5bc491f7c5839a74c595129b26d628c0348b13438300:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwN2FhYmRhNjFhM2M3NjE5ZTA0OTE5ZDdiODM1NjVjNjRkNTRkYWM3Yzc2MjY4NDI1ZDAyZmYxYTFlNmIwNmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5Zjc1OTU2NjA3MTQ1OWVjNzQyYmMwZTk2ZTc3NGYzZjc2NmU0YzFlMWRjZGU5OGE4OTc2ZGQzMTkxMzZlYmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA3YmRkYzQ0MzRjZTUwNDAwOTBhOTA5YjNiMWYzMDI1MTFjNjc3MGYxMDM2NThmYjgyMzFjOGZjOWQyNjg2NzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZkOTllNDZlNzFiYmVmYTIwMTBjOGQ4NWFjOTgxODA3MTJlMzk4OWQzZWEyOGMzNzgxYTRhNTMxZjRhMmMxY2YifQ"
+        },
+        {
+          "resource": "repo://libs/evidence-api/src/publish/deploymentOverlay.ts#L212-L281",
+          "version": "repo-lines-v1:sha256:1b882d8db0136e7c886e957bd3f94304157d13a75c0beedc7067eedb185c2ea1:eyJzZWxlY3RlZExpbmVDb3VudCI6NzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzYTk2NGRlMzM5M2U4NjcyNTczY2U3MmEwZjYyNmQzZmQ3OWI0NmM0YzZkY2Q3MGYwMTM2MWU1ZjNmZGE3MTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU0MDA1MjRmZDJjOWUwNzVhNzQ2YjM3MTc0M2EwMjFmNDY0ODlkNjYwYTMxNjA1YjkzNTA2MjcyODZjM2M2OGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-06T09:02:30.306Z"
+    "at": "2026-12-07T00:59:31.371Z"
   }
 }

@@ -5,7 +5,7 @@ description: 业务聚合根如何成为公共 URI、Context 如何归属服务�
 tags: [delivery, topology, routing, openapi, field-origin, deployment-overlay, api-diff, breaking-changes, desktop]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-06T09:02:30.306Z
+    at: 2026-12-07T00:59:31.371Z
 sources:
   - id: openwiki-source-19442573d926816973f7a35a
     resource: repo://apps/cli/src/commands/diff.ts
@@ -29,12 +29,22 @@ sources:
     resource: repo://libs/evidence-acceptance/src/diff/compareContracts.ts
   - id: openwiki-source-d7e13f22c3acec1fe75d3f7c
     resource: repo://libs/evidence-acceptance/src/diff/oasdiffRunner.ts
+  - id: openwiki-source-754dc32516e89c8397127a98
+    resource: repo://libs/evidence-acceptance/src/pipelines/renderDeliverables.ts
+  - id: openwiki-source-25ac3bcf0690b0e7a81c416a
+    resource: repo://libs/evidence-acceptance/src/renderers/bruno/planRenderer.spec.ts
   - id: openwiki-source-c04eb3f2becdc2db18da73a3
     resource: repo://libs/evidence-agent-sensors/src/sensors/native/nativeApiSensor.ts
+  - id: openwiki-source-d85d1f03fc22d2651660a34c
+    resource: repo://libs/evidence-api/src/hypermedia/runtime/dispatcher.ts
+  - id: openwiki-source-3ff920acca6046b36bfb203f
+    resource: repo://libs/evidence-api/src/openapi/contractBuilder.ts
   - id: openwiki-source-c8b6a1aaa064c81359698781
     resource: repo://libs/evidence-api/src/openapi/contractSchemas.ts
   - id: openwiki-source-a1cb876bb1cdb4dfdf52638c
     resource: repo://libs/evidence-api/src/projection/addressing.ts
+  - id: openwiki-source-b1260a58682c2b283066deea
+    resource: repo://libs/evidence-api/src/projection/cacheContract.ts
   - id: openwiki-source-1bcdd5bda2c60a0dc3de3aef
     resource: repo://libs/evidence-api/src/projection/modelDelivery.ts
   - id: openwiki-source-c2661f92a019ff62d0f18c05
@@ -57,16 +67,16 @@ sources:
     resource: repo://libs/evidence-model-core/src/delivery/segments.ts
   - id: openwiki-source-e8a639f5189ba0922f28dd2a
     resource: repo://libs/evidence-model-core/src/delivery/storyRouteSelection.ts
-generated: { by: "pi", at: "2026-12-06T09:02:30.306Z" }
+generated: { by: "pi", at: "2026-12-07T00:59:31.371Z" }
 ---
 
 # 交付路由、快照与契约差异
 
-业务路由寻址、URL 分段与字段来源分类现归属于 `@evidence-poc/evidence-model-core`（`src/delivery/`），服务拓扑、故事路由绑定、选择过滤与发布归属于 `evidence-api`（`src/projection/` 与 `src/publish/`），而基于原生 `oasdiff` 的契约差异对比与基于发布契约的 `Schemathesis` fuzzing 归属于 `evidence-acceptance`。`buildDelivery(document)` 与 `buildProjection` 生成同一 `schemaVersion: '13.0'` 草稿快照。
+业务路由寻址、URL 分段与字段来源分类现归属于 `@evidence-poc/evidence-model-core`（`src/delivery/`），服务拓扑、故事路由绑定、选择过滤与发布归属于 `evidence-api`（`src/projection/` 与 `src/publish/`），而基于原生 `oasdiff` 的契约差异对比与基于发布契约的 `Schemathesis` fuzzing 归属于 `evidence-acceptance`。`buildDelivery(document)` 与 `buildProjection` 生成同一 `schemaVersion: '14.0'` 草稿快照。
 
 ## Context、服务与跨边界
 
-`buildDeliveryTopology`（`libs/evidence-api/src/projection/topology.ts`）坚持每个业务 Context 一个逻辑服务（以 Context 稳定 ID 为标识），避免将一次协议内的请求/确认拆成分布式事务。服务通过 `routePrefixes` 与精确 `routes` 声明所有权，并随最终路由筛选或 overlay 重新计算。分类顺序为：为其他 Context 提供 `evidence-role` 插槽确认者为 `capability`，否则 `pre_contract` 为 `channel`、`domain` 为 `domain`、其余为 `fulfillment`。
+`buildDeliveryTopology`（`libs/evidence-api/src/projection/topology.ts`）坚持每个业务 Context 一个逻辑服务（以 Context 稳定 ID 为标识），避免将一次协议内的请求/确认拆成分布式事务。服务通过最终有效路由的 `routePrefixes` 与精确 `routes` 声明所有权。部署 overlay 不改变 Context 与公开路由的归属关系。分类顺序为：为其他 Context 提供 `evidence-role` 插槽确认者为 `capability`，否则 `pre_contract` 为 `channel`、`domain` 为 `domain`、其余为 `fulfillment`。
 
 - `channel` 承载高并发的合同前询报价，签约单向推进核心履约，不回写渠道状态。
 - `fulfillment` 持有独立履约账本，异常走补偿履约而非回滚。
@@ -81,7 +91,9 @@ Domain 规则或属性引用投影为 `reads` 连边，anchor 或凭证引用投
 
 `childShape`（`routeAddressing.ts`）忽略 `references` 箭头方向而读取子端基数，仅当全部已知基数 `max === 1` 时生成单例路径（例如 `/payment` vs `/payments/{paymentId}`）。持久化的 Domain `participant.party` / `participant.thing` 需声明所属 Domain Context 并在 FM v10 中仅投影内部只读 `GET`（已移除旧版 `creatable` 注册 POST）；`rfp` 与独立 `proposal` 可用 `anchorRef` 挂载其下，应征提案按 `references` 嵌套。
 
-角色准入方面：合同 `GET` 面向两侧已绑定且被扮演的 `Party Role`；履约与违约 POST 限制绑定 `responsibleRoleRef`；确认 POST 支持显式声明的同上下文 `role.third_party` 回调角色（`allowedCallbackRoleRefs`）；启用 `asyncAcceptance` 的履约请求 POST 返回 `202 Accepted` 与 `Location`，共享确认 POST 校验非空且唯一的 `request_ids`。
+履约请求与确认各投影创建 POST 与规范详情 GET，集合读随基数和可选路由选择生成。经提案签署仍返回合同的规范详情地址。模型核心在创建寻址时派生 `uniquenessScope`（单例槽位由创建路径上的父实例与写入实体类型限定，冲突为 `409 state.conflict`）、`lineageRefs`（含 URI 不携带 ID 的因果父凭证）及 `causalPredecessors`（业务时间不得晚于当前写入的证据父项）。下游无需再次分析模型来推断这些契约。
+
+角色准入方面：合同 `GET` 面向两侧已绑定且被扮演的 `Party Role`；履约与违约 POST 限制绑定 `responsibleRoleRef`；预合约使用对应渠道的角色，经提案签署使用合同角色；确认 POST 支持显式声明的同上下文 `role.third_party` 回调角色（`allowedCallbackRoleRefs`）；Domain GET 不声明业务角色限制。启用 `asyncAcceptance` 的履约请求 POST 返回 `202 Accepted` 与 `Location`，共享确认 POST 校验非空且唯一的 `request_ids`。
 
 `bindStoryFlowsToRoutes`、`selectStepRoute`（`storyRouteSelection.ts`）与 `resolveEffectiveRoutes`（`routeSelection.ts`）将故事流绑定到精确路由并锁定全部必需路径（步骤命令与主 GET、`202` 请求关联的 `ev:result` 确认 GET、以及故事 `fixtures` 依赖的 Domain 详情 GET），再合并 `.evidence/delivery/selection.json` 中的可选路由（移除的残留选择报 `API_SELECTION_STALE_ROUTE` warning）。
 
@@ -91,7 +103,11 @@ Domain 规则或属性引用投影为 `reads` 连边，anchor 或凭证引用投
 
 可选 `.evidence/deployment.overlay.json`（`publish/deploymentOverlay.ts`，schemaVersion `'1.0'`）按 `includeRoutes` > `includeContexts` > `defaultUnit` 将生效路由划分到多个逻辑部署单元；未知目标报 `DEPLOYMENT_TARGET_NOT_FOUND`、重叠归属报 `DEPLOYMENT_ROUTE_CONFLICT`、遗漏路由报 `DEPLOYMENT_ROUTE_UNASSIGNED`，通过后输出 `deployments/<unitId>/openapi.json` 与 `deployments/deployment-topology.json` 跨单元依赖图。
 
-`releaseFilesOf` 与 `deliveryFilesOf` 产出聚合与分上下文 OpenAPI、拓扑、投影、路由、`http-journeys.json`（显式 `runtimeValidated: false`）与非空时的 `limitations.md`，并经 `atomicWriter.ts` 原子发布。
+`releaseFilesOf` 产出聚合 OpenAPI、`topology.json`、`projection.json` 和各 `contexts/<contextId>/openapi.json`。部署切片复用同一聚合操作与 schema，不改变 URI、超媒体或 HTTP 缓存约束。验收导出复用同一个部署归属投影标注 Bruno 切片，写入和规范 GET 可以属于不同单元。
+
+## GET 缓存契约
+
+所有成功 GET 使用 `Cache-Control: private, no-cache` 和 `Vary: Accept, Authorization, x-evidence-role`。只读 Domain GET 和终态凭证详情还声明 `ETag`、`If-None-Match` 与无响应体的 `304`。参考 HTTP 分发器先做鉴权和资源查找，再按完整响应表示（含超媒体）计算验证器，因此新增导航不必撤销已发布的 ETag 契约。
 
 ## oasdiff 是兼容性权威
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:92b3ac80f71e52be9db49908781bc2685331593939829aa388499043ff18ce12",
+  "pageVersion": "sha256:7617acf4c06cfdc9e98e231206e47a33e63d8f82b62c8cef439e71527e12c006",
   "claims": [
     {
       "id": "claim_2e23d63c615949bcbde260388194c88b",
@@ -22,11 +22,11 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/src/commands/export.spec.ts",
-          "version": "repo-file-v1:sha256:65a1821a8a140b96430c7e437371c7dfb2091c52ce9adf17c19fdde281d1f94a"
+          "version": "repo-file-v1:sha256:f4f5ee00e1bfd56ac32ff8657f2162930f6532fc4c334a6134eff2f8173ab1ac"
         },
         {
           "resource": "repo://apps/cli/src/commands/export.ts",
-          "version": "repo-file-v1:sha256:2d14469161d1d5157016b0c37a5fd87ee138a771e529e6306139e6306ff6204d"
+          "version": "repo-file-v1:sha256:511bdfd9e66917525c46bcc382ef61a310ee75a1748c346132c3ebe2bf9c3dab"
         }
       ]
     },
@@ -146,7 +146,7 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/src/commands/export.ts",
-          "version": "repo-file-v1:sha256:2d14469161d1d5157016b0c37a5fd87ee138a771e529e6306139e6306ff6204d"
+          "version": "repo-file-v1:sha256:511bdfd9e66917525c46bcc382ef61a310ee75a1748c346132c3ebe2bf9c3dab"
         },
         {
           "resource": "repo://apps/cli/src/router.ts#L110-L150",
@@ -182,7 +182,7 @@
         },
         {
           "resource": "repo://libs/evidence-acceptance/src/compiler/types.ts",
-          "version": "repo-file-v1:sha256:a80082db823dd0f1215d8f602b38342e4a205deeea0598231c1d3aa3af86b0ee"
+          "version": "repo-file-v1:sha256:d9ac44bea037f407d02bf078a3aafc46e42051214c9e507a9e414a6ccc110559"
         },
         {
           "resource": "repo://libs/evidence-acceptance/src/runner/concurrency.ts",
@@ -209,7 +209,7 @@
       "statement": "Bruno 将 derived_negative 渲染到 30-derived-neg/，显示为 Derived negative；启用 Bruno 重新导出会替换旧生成目录，HTTP 验收的 --tier derived_negative 不变。",
       "evidence": [
         {
-          "resource": "repo://apps/cli/src/commands/export.ts#L182-L195",
+          "resource": "repo://apps/cli/src/commands/export.ts#L183-L196",
           "version": "repo-lines-v1:sha256:d550658ad07963145443f46576429c1c698bb165d1bf3def0db449a91990fe6a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1MGE5ZTAzNGVlNjhiNDllYmNhOGFiOTg5YmJlOTY1ZjBlYmI2M2RhMjIxODk3ZWU0MzdlMmQ3NjAzODZhNTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg4YjZkYTgzMzc2YjRhNmViYjJiMDNjMGRhNzk0OGQ1MDcwZTZlM2Q3NWRmMDJjMzViYjlhM2JlZWI4MzVhNjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc4NzNmMjVkOWY2ODc5ZGU1M2Q4YmFkMmE5NWNhNWJiNDI3ODc1NTkxZTM2ZWE2YmI2YjJmODg0MTI5YjA4OWUifQ"
         },
         {
@@ -217,14 +217,50 @@
           "version": "repo-lines-v1:sha256:6ec46c516166a566eda510365b680ab0d0bb5bd10b9e62648981e57c2b73c784:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDZkZjdiYTUwMGRlMzhiZTQ4ZmE1NTQyZmUzMWQ2NTlmMzA2NTFmMTdmNWNkYjEwYjZlYjFjNTYwMWRlMjZlNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYThkNDAzMjkwOTQ3NTE4NTBlYWIxOTliYWExZmI3MDhkMWQwMTllZTQ3ZDc3ZTRjNDEzZjQ5MjlmOWE1MTRhMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGZjMmE5ZWU3M2EyNmE3MzQ2NzYyYjgwYWMxN2IzOWRlYzI5NTIzZWU4MDAxZmRmNmI3ZWE3ODJkMDE2N2MwMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDNkN2JlMTgyZjFhZjVlMWY2ODQyMTA2Zjc2YzIzY2U3NmY0ZTRjMGYxMzRjNjliYTgxOGY2MjY0OTRlYzYwZCJ9"
         },
         {
-          "resource": "repo://libs/evidence-acceptance/src/renderers/bruno/brunoRenderer.ts#L29-L44",
-          "version": "repo-lines-v1:sha256:bd159c0e6859e0a54100252cf9abb2036ace47c68f52ae237f1be8db7190321d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwZjU5NjY5Y2Q4YWUyZTc4YmM0NGNjYWNkNTljM2M3YjM3N2RmZjllOTRkZjViNDdkYWNmY2UwM2YzZGRkYmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwYzhmNmE1ODZmNGRlNjMxMGYyZGNjODQ5YTBmNTFiYzFmYTk2NDU0ZWQ5YWM4MjAzODYyMDc0ZWNmZDAwZWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2N2ZkMjFkNTBiMjc3MGExYzNlN2Y1MWRhZjNhYWU3NTExMjYwZGI4NDE5MjdjNzg2YzMzZjQ5MTI2MTRmY2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYxM2Q4Yjk1NjE0ZGMyYzljOTQ2NGFlZWMxNzNiOTcwODkyN2RiNWRkZTkwNjZhMjQ1YzRhMzA1MTQwMTdjNWIifQ"
+          "resource": "repo://libs/evidence-acceptance/src/renderers/bruno/brunoRenderer.ts#L30-L55",
+          "version": "repo-lines-v1:sha256:47699d75877c0086747746c914d0b80d6a286d8c61b0259df2e860df00dfcecd:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiZWIwNzc3YzgwNjdkNTE0ZGI3NmZkNDc3MWFkNTQ4YjkyNjJlNDBlY2M4OGVmMTBhOWI3OGU3MGY4ZmFjNjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwYzhmNmE1ODZmNGRlNjMxMGYyZGNjODQ5YTBmNTFiYzFmYTk2NDU0ZWQ5YWM4MjAzODYyMDc0ZWNmZDAwZWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2N2ZkMjFkNTBiMjc3MGExYzNlN2Y1MWRhZjNhYWU3NTExMjYwZGI4NDE5MjdjNzg2YzMzZjQ5MTI2MTRmY2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYxM2Q4Yjk1NjE0ZGMyYzljOTQ2NGFlZWMxNzNiOTcwODkyN2RiNWRkZTkwNjZhMjQ1YzRhMzA1MTQwMTdjNWIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_60adcc3dda6f4071950fcfdd64f4cf04",
+      "statement": "Bruno 启用时才导出 PLAN.md 和任务队列；verify 检查缺失文件，禁用时保留既有 Bruno 文件。",
+      "evidence": [
+        {
+          "resource": "repo://apps/cli/src/commands/export.spec.ts",
+          "version": "repo-file-v1:sha256:f4f5ee00e1bfd56ac32ff8657f2162930f6532fc4c334a6134eff2f8173ab1ac"
+        },
+        {
+          "resource": "repo://apps/cli/src/commands/verifyDeliverables.ts",
+          "version": "repo-file-v1:sha256:b9a5eecef37d856ba05fe66e27fd7b54a21a2b78b5aa53e7708a1462ae43856e"
+        },
+        {
+          "resource": "repo://libs/evidence-acceptance/src/renderers/suiteRenderer.ts",
+          "version": "repo-file-v1:sha256:8f23399d17dca66ee090f8df8bce046ad7d59a9eace4313d40a2d4ea4b578ee7"
+        }
+      ]
+    },
+    {
+      "id": "claim_2447bc4ffcdc4ab99518cfe78335ceb5",
+      "statement": "开发队列从共同的验收投影复用 Bruno 路径编号，按底座、可选种子、POST+规范 GET 切片和最终门禁推进，仅失败时加载 triage，独立流程之间隔离账本。",
+      "evidence": [
+        {
+          "resource": "repo://libs/evidence-acceptance/src/renderers/bruno/planProtocol.ts",
+          "version": "repo-file-v1:sha256:5bdead23fd040a3dd07b0698e42af8151cc9d72de8fb8b4ffbe0b89b0b7eab44"
+        },
+        {
+          "resource": "repo://libs/evidence-acceptance/src/renderers/bruno/planRenderer.spec.ts",
+          "version": "repo-file-v1:sha256:d84916ee9f5659688b60fbf8fc3596f42c2ba8ecc17b1ab5704818e5c47de796"
+        },
+        {
+          "resource": "repo://libs/evidence-acceptance/src/renderers/bruno/planRenderer.ts",
+          "version": "repo-file-v1:sha256:6b39ff1b57b98904ed1de76defa48beb6b6f74e5beb1140dd6b6e9a8d2670924"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-06T14:09:38.204Z"
+    "at": "2026-12-07T00:59:31.371Z"
   }
 }
