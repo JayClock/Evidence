@@ -89,7 +89,9 @@ export {
   parseDeploymentOverlay,
   readDeploymentOverlay,
   readWorkspaceDeploymentOverlay,
+  projectDeployment,
   type DeploymentOverlay,
+  type DeploymentProjection,
 } from './publish/deploymentOverlay.js';
 export { createHttpDispatcher } from './hypermedia/runtime/dispatcher.js';
 

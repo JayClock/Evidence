@@ -145,9 +145,9 @@ export interface AcceptanceProjection {
   networkCoverage: NetworkCoverage;
 }
 
-/** The runner only needs the HTTP method and path, not the delivery graph. */
+/** The persisted runner manifest only needs the HTTP method and path. */
 export type SuiteStep = Omit<AcceptanceStep, 'route'> & {
-  route: Pick<DeliveryRoute, 'method' | 'path'>;
+  route: Pick<DeliveryRoute, 'method' | 'path' | 'cacheContract'>;
 };
 
 export type SuiteFlow = Omit<AcceptanceFlow, 'steps'> & { steps: SuiteStep[] };

@@ -7,6 +7,7 @@ export function checks(
   step: SuiteStep,
   mediaType: string,
   ids: ReadonlyMap<string, string>,
+  cache: SuiteStep['route']['cacheContract'] = step.route.cacheContract,
 ): string[] {
   const assertions = [`res.status: eq ${step.status}`];
   const asserted = new Set<string>();
@@ -15,6 +16,22 @@ export function checks(
     tests.push(
       'test("Response media type", function () {',
       `  expect(res.getHeader("content-type")?.split(";")[0]?.trim().toLowerCase()).to.equal(${JSON.stringify(mediaType)});`,
+      '});',
+    );
+  }
+  if (step.route.method === 'GET' && step.status === 200 && cache) {
+    tests.push(
+      'test("GET cache contract", function () {',
+      '  const tokens = name => String(res.getHeader(name) ?? "").toLowerCase().split(",").map(value => value.trim());',
+      '  const cacheControl = tokens("cache-control");',
+      '  expect(cacheControl.map(token => token.split("=")[0].trim())).not.to.include("public");',
+      `  expect(cacheControl).to.include.members(${JSON.stringify(cache.cacheControl.split(',').map((value) => value.trim()))});`,
+      `  expect(tokens("vary")).to.include.members(${JSON.stringify(cache.vary.map((name) => name.toLowerCase()))});`,
+      ...(cache.supportsEtag
+        ? [
+            '  expect(res.getHeader("etag")).to.be.a("string").and.match(/^(?:W\\/)?"[^"\\s]*"$/);',
+          ]
+        : []),
       '});',
     );
   }

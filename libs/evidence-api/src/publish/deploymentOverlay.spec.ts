@@ -6,6 +6,7 @@ import { assertOpenApiContract } from '../openapi/validateContract.js';
 import {
   deploymentFilesOf,
   parseDeploymentOverlay,
+  projectDeployment,
   type DeploymentOverlay,
 } from './deploymentOverlay.js';
 import type { DeliveryContract } from '../projection/modelDelivery.js';
@@ -22,10 +23,10 @@ const overlay = (
 ): DeploymentOverlay => ({ schemaVersion: '1.0', units, defaultUnit });
 const project = (config: DeploymentOverlay) =>
   Object.fromEntries(
-    deploymentFilesOf(snapshot, document, config).map((file) => [
-      file.path,
-      JSON.parse(file.content),
-    ]),
+    deploymentFilesOf(
+      snapshot,
+      projectDeployment(snapshot, document, config),
+    ).map((file) => [file.path, JSON.parse(file.content)]),
   );
 
 describe('deployment overlay', () => {
@@ -80,8 +81,10 @@ describe('deployment overlay', () => {
       model: document,
       overlay: config,
     });
+    const deployment = projectDeployment(snapshot, document, config);
+    expect(files).toEqual(releaseFilesOf(snapshot, deployment));
     expect(files).toEqual(
-      expect.arrayContaining(deploymentFilesOf(snapshot, document, config)),
+      expect.arrayContaining(deploymentFilesOf(snapshot, deployment)),
     );
   });
 

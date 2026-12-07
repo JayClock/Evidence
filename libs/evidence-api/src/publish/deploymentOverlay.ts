@@ -209,11 +209,12 @@ function endpoints(
   ];
 }
 
-export function deploymentFilesOf(
+/** Resolve route ownership once for both release views and acceptance hand-offs. */
+export function projectDeployment(
   snapshot: EvidenceApiSnapshot,
   model: DomainModelDocument,
   overlay: DeploymentOverlay,
-): DeliveryFile[] {
+) {
   const owners = partition(snapshot, model, parseDeploymentOverlay(overlay));
   const graph = createDomainGraph(model);
   const units = overlay.units.map(({ id, label }) => ({
@@ -246,22 +247,32 @@ export function deploymentFilesOf(
       })),
     );
   });
+  return {
+    schemaVersion: '1.0' as const,
+    modelId: snapshot.modelId,
+    units,
+    links,
+  };
+}
+
+export type DeploymentProjection = ReturnType<typeof projectDeployment>;
+
+export function deploymentFilesOf(
+  snapshot: EvidenceApiSnapshot,
+  deployment: DeploymentProjection,
+): DeliveryFile[] {
+  const byId = new Map(snapshot.routes.map((route) => [route.id, route]));
   return [
     {
       path: 'deployments/deployment-topology.json',
-      content: canonicalJson({
-        schemaVersion: '1.0',
-        modelId: snapshot.modelId,
-        units,
-        links,
-      }),
+      content: canonicalJson(deployment),
     },
-    ...units.map((unit) => ({
+    ...deployment.units.map((unit) => ({
       path: `deployments/${unit.id}/openapi.json`,
       content: canonicalJson(
         contractSliceOf(
           snapshot,
-          snapshot.routes.filter((route) => owners.get(route.id) === unit.id),
+          unit.routes.map((id) => byId.get(id)!),
           unit.label ?? unit.id,
         ),
       ),

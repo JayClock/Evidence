@@ -4,6 +4,7 @@ import type {
   AcceptanceTier,
   SuiteFlow,
   SuiteProjection,
+  SuiteStep,
 } from '../../compiler/types.js';
 import { checks } from './assertions.js';
 import {
@@ -105,7 +106,14 @@ export function brunoFlowFolders(flows: readonly SuiteFlow[]) {
 /** Render a native Bruno collection; no Node runner or legacy format involved. */
 export function renderBruno(
   projection: SuiteProjection,
-  options: { readonly asOf?: string; readonly timeoutMs?: number } = {},
+  options: {
+    readonly asOf?: string;
+    readonly timeoutMs?: number;
+    readonly cacheByPath?: ReadonlyMap<
+      string,
+      SuiteStep['route']['cacheContract']
+    >;
+  } = {},
 ): Record<string, string> {
   const { host, environment } = brunoEnvironment;
   const mediaType = HYPERMEDIA_MEDIA_TYPES[projection.hypermediaFormat];
@@ -324,7 +332,12 @@ export function renderBruno(
             ]),
         ...(script.length ? [block('script:pre-request', script)] : []),
         ...(captures.length ? [block('vars:post-response', captures)] : []),
-        ...checks(step, mediaType, assertionIds),
+        ...checks(
+          step,
+          mediaType,
+          assertionIds,
+          options.cacheByPath?.get(step.route.path),
+        ),
         block('settings', [
           'followRedirects: false',
           `timeout: ${options.timeoutMs ?? 5000}`,

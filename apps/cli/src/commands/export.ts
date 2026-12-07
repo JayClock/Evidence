@@ -109,13 +109,14 @@ export async function exportCommand(
     ? undefined
     : await renderDeliverables(model, {
         openapi,
-        deploymentOverlay: openapi
-          ? readWorkspaceDeploymentOverlay(
-              workspace.root,
-              configured?.deploymentOverlay,
-              explicitFile,
-            )
-          : undefined,
+        deploymentOverlay:
+          openapi || (tests && bruno)
+            ? readWorkspaceDeploymentOverlay(
+                workspace.root,
+                configured?.deploymentOverlay,
+                explicitFile,
+              )
+            : undefined,
         tests,
         bruno,
         selection,

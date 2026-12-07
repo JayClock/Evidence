@@ -7,6 +7,7 @@ import {
   readModelDirectory,
 } from '@evidence-poc/evidence-model-io';
 import { projectAcceptanceTests } from '../../compiler/projectSuite.js';
+import { renderDeliverables } from '../../pipelines/renderDeliverables.js';
 import type { SuiteProjection, SuiteStep } from '../../compiler/types.js';
 import { renderAcceptanceSuite } from '../suiteRenderer.js';
 import { renderBruno } from './brunoRenderer.js';
@@ -87,12 +88,45 @@ it('emits byte-stable JSON, a fixed guide, and standalone triage only with Bruno
     },
   });
   expect(indexOf(files).contract.pipelineOrder).toHaveLength(6);
+  expect(indexOf(files).contract.pipelineOrder[1]).toMatchObject({
+    step: 2,
+    status: 403,
+    code: 'role.forbidden',
+  });
+  expect(indexOf(files).contract.backend.httpCaching).toContain(
+    'If-None-Match',
+  );
+  const byId = new Map(
+    context.delivery.routes.map((route) => [route.id, route]),
+  );
+  for (const slice of slicesOf(files)) {
+    const post = byId.get(slice.postRoute.id)!;
+    expect(slice).toMatchObject({
+      capabilities: post.capabilities,
+      lineageRefs: post.lineageRefs,
+      causalPredecessors: post.causalPredecessors,
+      concurrency: {
+        shape: post.shape,
+        ...(post.uniquenessScope && {
+          uniquenessScope: post.uniquenessScope,
+          conflictStatus: 409,
+          conflictCode: 'state.conflict',
+        }),
+      },
+      getRoute: {
+        cacheContract: context.delivery.routes.find(
+          ({ method, path }) => method === 'GET' && path === post.itemPath,
+        )!.cacheContract,
+      },
+    });
+  }
   expect(indexOf(files)).not.toHaveProperty('triage');
   expect(indexOf(files).contract).not.toHaveProperty('triage');
   expect(JSON.parse(files['plan/triage.json']!)).toMatchObject({
     schemaVersion: '2.0',
     cases: expect.arrayContaining([
       expect.objectContaining({ id: 'auth-after-validation' }),
+      expect.objectContaining({ id: 'unsafe-get-cache' }),
     ]),
   });
   for (const [key, content] of Object.entries(files)) {
@@ -137,6 +171,45 @@ it.each([
     expect(queueOf(files).some(({ id }) => id === 'T01')).toBe(false);
   },
 );
+
+it('uses the same winning route owner for slices and deployment views without moving their URIs', async () => {
+  const model = createAcceptanceModel();
+  const { routes, contexts } = buildDelivery(model);
+  const post = routes.find(({ purpose }) => purpose === 'request')!;
+  const options = { openapi: true, tests: true };
+  const base = await renderDeliverables(model, options);
+  const projected = await renderDeliverables(model, {
+    ...options,
+    deploymentOverlay: {
+      schemaVersion: '1.0',
+      units: [
+        { id: 'core', includeContexts: contexts.map(({ id }) => id) },
+        { id: 'requests', includeRoutes: [post.id] },
+      ],
+    },
+  });
+  expect(projected.releaseFiles['openapi.json']).toBe(
+    base.releaseFiles['openapi.json'],
+  );
+  expect(
+    JSON.parse(projected.releaseFiles['deployments/requests/openapi.json']!)
+      .paths,
+  ).toEqual({
+    [post.path]: {
+      post: JSON.parse(base.releaseFiles['openapi.json']!).paths[post.path]
+        .post,
+    },
+  });
+  expect(
+    slicesOf(base.files).find(({ postRoute }) => postRoute.id === post.id),
+  ).not.toHaveProperty('deploymentUnit');
+  expect(
+    slicesOf(projected.files).find(({ postRoute }) => postRoute.id === post.id),
+  ).toMatchObject({
+    deploymentUnit: 'requests',
+    getRoute: { path: post.itemPath, deploymentUnit: 'core' },
+  });
+});
 
 const shellFixture = (
   path: string,

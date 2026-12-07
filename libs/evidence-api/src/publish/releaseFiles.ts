@@ -1,7 +1,9 @@
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import {
   deploymentFilesOf,
+  projectDeployment,
   type DeploymentOverlay,
+  type DeploymentProjection,
 } from './deploymentOverlay.js';
 import type { EvidenceApiSnapshot as DeliveryBundle } from '../types.js';
 import { prettyCanonicalJson as canonicalJson } from '@evidence-poc/evidence-schema';
@@ -21,7 +23,7 @@ export interface DeploymentInput {
 /** Serialize the aggregate and its context and optional deployment views together. */
 export const releaseFilesOf = (
   bundle: DeliveryBundle,
-  deployment?: DeploymentInput,
+  deployment?: DeploymentInput | DeploymentProjection,
 ): DeliveryFile[] => {
   const json = canonicalJson;
   const files: DeliveryFile[] = [
@@ -65,7 +67,12 @@ export const releaseFilesOf = (
 
   if (deployment)
     files.push(
-      ...deploymentFilesOf(bundle, deployment.model, deployment.overlay),
+      ...deploymentFilesOf(
+        bundle,
+        'overlay' in deployment
+          ? projectDeployment(bundle, deployment.model, deployment.overlay)
+          : deployment,
+      ),
     );
   return files;
 };

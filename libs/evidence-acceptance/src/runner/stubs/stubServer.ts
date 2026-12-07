@@ -84,7 +84,10 @@ export async function startContractStubs(
             headers: Record<string, string> = {
               'content-type': 'application/json',
             },
-          ) => res.writeHead(status, headers).end(JSON.stringify(body));
+          ) =>
+            res
+              .writeHead(status, headers)
+              .end(status === 304 ? undefined : JSON.stringify(body));
           try {
             const pathname = webUrl(
               req.url ?? '/',
@@ -174,7 +177,10 @@ export async function startContractStubs(
                   method: route.method,
                   path,
                   asOf,
-                  headers: { 'x-evidence-role': role },
+                  headers: {
+                    'x-evidence-role': role,
+                    'if-none-match': req.headers['if-none-match'],
+                  },
                   body,
                   inputError,
                   parentInstanceIds: step ? parents(step) : [],

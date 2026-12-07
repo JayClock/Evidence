@@ -38,7 +38,19 @@ export function renderAcceptanceSuite(
   const parsed = parseSuite(text);
   return {
     ...(bruno && {
-      ...renderBruno(parsed),
+      ...renderBruno(parsed, {
+        // Project the final cache contract without repeating it in the execution manifest.
+        cacheByPath: new Map(
+          (
+            planContext?.delivery?.routes ??
+            projection.flows.flatMap(({ steps }) =>
+              steps.map(({ route }) => route),
+            )
+          )
+            .filter(({ cacheContract }) => cacheContract)
+            .map(({ path, cacheContract }) => [path, cacheContract]),
+        ),
+      }),
       // Keep delivery metadata that the execution manifest intentionally strips.
       ...renderBrunoPlan(projection, planContext),
     }),

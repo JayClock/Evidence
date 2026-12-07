@@ -1,6 +1,7 @@
 import {
   allowedCallerRoleRefs,
   type DeliveryBundle,
+  type DeploymentProjection,
 } from '@evidence-poc/evidence-api';
 import {
   HYPERMEDIA_MEDIA_TYPES,
@@ -44,6 +45,7 @@ export interface BrunoPlanContext {
     | 'limitations'
   >;
   model?: Pick<DomainModelDocument, 'rules'>;
+  deployment?: DeploymentProjection;
 }
 
 interface QueueEntry {
@@ -125,15 +127,26 @@ function collectDomainSeeds(
   };
 }
 
-function readContract(route: DeliveryRoute) {
-  const { id, method, path, entityRef, responseShape } = route;
+function readContract(route: DeliveryRoute, deploymentUnit?: string) {
+  const {
+    id,
+    method,
+    path,
+    entityRef,
+    contextRef,
+    responseShape,
+    cacheContract,
+  } = route;
   return {
     id,
     method,
     path,
     entityRef,
+    contextRef,
     responseShape,
     allowedRoles: allowedCallerRoleRefs(route),
+    ...(cacheContract && { cacheContract }),
+    ...(deploymentUnit && { deploymentUnit }),
   };
 }
 
@@ -298,9 +311,9 @@ function describeDerived({ flow, folder }: PlanFlow) {
   };
 }
 
-function buildBrunoPlanFiles(
+function buildBrunoPlanQueue(
   projection: SuiteProjection,
-  { delivery, model }: BrunoPlanContext,
+  { delivery, model, deployment }: BrunoPlanContext,
 ) {
   const { modelId, hypermediaFormat: format } = projection;
   const flows = planFlows(projection);
@@ -313,6 +326,11 @@ function buildBrunoPlanFiles(
   for (const route of delivery?.routes ?? [])
     byOperation.set(routeKey(route), route);
   const routes = delivery?.routes ?? [...byOperation.values()];
+  const unitsByRoute = new Map(
+    deployment?.units.flatMap(({ id, routes }) =>
+      routes.map((routeId) => [routeId, id] as const),
+    ),
+  );
   const canonicalReads = new Map(
     routes
       .filter(
@@ -346,7 +364,7 @@ function buildBrunoPlanFiles(
   addTask(foundation, 'foundation');
 
   const domain = collectDomainSeeds(authored, routes, delivery);
-  const needsSeeds = domain.contexts.length > 0 || domain.seeds.length > 0;
+  const needsSeeds = domain.seeds.length > 0;
   if (needsSeeds)
     addTask(
       {
@@ -356,7 +374,7 @@ function buildBrunoPlanFiles(
         dependsOn: ['T00'],
         ...domain,
         routes: domain.routes.map((route) => ({
-          ...readContract(route),
+          ...readContract(route, unitsByRoute.get(route.id)),
           ...outgoingFor(
             new Set([routeKey(route)]),
             new Set([route.id]),
@@ -415,6 +433,8 @@ function buildBrunoPlanFiles(
       const route = byOperation.get(key);
       if (!route) missingRouteMetadata = true;
       const getRoute = route && canonicalGet(route);
+      const deploymentUnit = route && unitsByRoute.get(route.id);
+      const scope = route?.uniquenessScope;
       const outgoing = outgoingFor(
         new Set([key, getRoute && routeKey(getRoute)]),
         new Set([route?.id, getRoute?.id]),
@@ -466,7 +486,23 @@ function buildBrunoPlanFiles(
         postRoute: route
           ? postContract(route)
           : { method, path, contextRef: step.contextRef },
-        getRoute: getRoute ? readContract(getRoute) : null,
+        getRoute: getRoute
+          ? readContract(getRoute, unitsByRoute.get(getRoute.id))
+          : null,
+        ...(deploymentUnit && { deploymentUnit }),
+        ...(route && {
+          concurrency: {
+            shape: route.shape,
+            ...(scope && {
+              uniquenessScope: scope,
+              conflictStatus: scope.conflictStatus,
+              conflictCode: scope.conflictCode,
+            }),
+          },
+          lineageRefs: route.lineageRefs,
+          causalPredecessors: route.causalPredecessors,
+          capabilities: route.capabilities,
+        }),
         ...outgoing,
         rules: route ? rulesFor(route, model) : [],
         inlineNegativeSteps,
@@ -579,7 +615,7 @@ export function renderBrunoPlan(
 ): Record<string, string> {
   const files: Record<string, string> = { 'PLAN.md': planGuide };
   for (const [path, value] of Object.entries(
-    buildBrunoPlanFiles(projection, context),
+    buildBrunoPlanQueue(projection, context),
   )) {
     files[path] = `${JSON.stringify(value, null, 2)}\n`;
   }

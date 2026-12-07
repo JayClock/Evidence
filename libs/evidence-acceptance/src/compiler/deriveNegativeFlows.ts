@@ -28,7 +28,7 @@ const signature = (route: DeliveryRoute, rule: Rule, key: string) =>
   JSON.stringify([route.id, ...expectations[rule], key]);
 
 const singleton = (route: DeliveryRoute) =>
-  route.shape === 'singleton' &&
+  route.uniquenessScope !== undefined &&
   ['request', 'compensate', 'confirm'].includes(route.purpose);
 
 function authoredCoverage(flows: readonly AcceptanceFlow[]) {

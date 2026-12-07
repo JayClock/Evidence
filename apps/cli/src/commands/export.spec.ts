@@ -400,8 +400,18 @@ it('diffs each workspace selection independently and detects stale exported byte
   expect(await dispatch([...args, '--verify'], context())).toBe(0);
 });
 
-it('discovers, overrides, verifies and removes deployment views with each release', async () => {
-  const args = ['export', '--openapi', '--no-github'];
+it('discovers, overrides, verifies and removes deployment views and plan labels together', async () => {
+  const args = ['export', '--openapi', '--tests', '--bruno', '--no-github'];
+  const planUnits = () => {
+    const tasks = path.join(paths.acceptance, 'plan/tasks');
+    return readdirSync(tasks)
+      .filter((file) => file.startsWith('S'))
+      .map(
+        (file) =>
+          JSON.parse(readFileSync(path.join(tasks, file), 'utf8'))
+            .deploymentUnit,
+      );
+  };
   const config = path.join(paths.evidence, 'deployment.overlay.json');
   const topology = path.join(
     paths.release,
@@ -414,6 +424,7 @@ it('discovers, overrides, verifies and removes deployment views with each releas
   const aggregate = readFileSync(path.join(paths.release, 'openapi.json'));
   const initial = readFileSync(topology);
   expect(JSON.parse(initial.toString()).units[0].id).toBe('monolith');
+  expect(new Set(planUnits())).toEqual(new Set(['monolith']));
   const custom = path.join(root, 'custom.json');
   writeFileSync(custom, unit('custom'));
   const explicit = [...args, '--deployment-overlay', 'custom.json'];
@@ -422,6 +433,7 @@ it('discovers, overrides, verifies and removes deployment views with each releas
   expect(await dispatch(explicit, context())).toBe(0);
   expect(await dispatch([...explicit, '--verify'], context())).toBe(0);
   expect(JSON.parse(readFileSync(topology, 'utf8')).units[0].id).toBe('custom');
+  expect(new Set(planUnits())).toEqual(new Set(['custom']));
   expect(readFileSync(path.join(paths.release, 'openapi.json'))).toEqual(
     aggregate,
   );
@@ -430,6 +442,13 @@ it('discovers, overrides, verifies and removes deployment views with each releas
   expect(JSON.parse(readFileSync(topology, 'utf8')).units[0].id).toBe('custom');
   rmSync(config);
   expect(await dispatch(args, context())).toBe(0);
+  expect(readdirSync(paths.release)).not.toContain('deployments');
+  expect(new Set(planUnits())).toEqual(new Set([undefined]));
+  writeFileSync(config, unit('plan-only'));
+  expect(
+    await dispatch(['export', '--tests', '--bruno', '--no-github'], context()),
+  ).toBe(0);
+  expect(new Set(planUnits())).toEqual(new Set(['plan-only']));
   expect(readdirSync(paths.release)).not.toContain('deployments');
 });
 

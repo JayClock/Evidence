@@ -1,11 +1,13 @@
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { runInNewContext } from 'node:vm';
 import { expect, it } from 'vitest';
 import { createAcceptanceModel } from '@evidence-poc/evidence-api/testing';
 import { buildDelivery } from '@evidence-poc/evidence-api';
 import { readModelDirectory } from '@evidence-poc/evidence-model-io';
 import { projectAcceptanceTests } from '../../compiler/projectSuite.js';
 import { renderBruno } from './brunoRenderer.js';
+import { renderAcceptanceSuite } from '../suiteRenderer.js';
 
 // Bruno's official parser currently ships no TypeScript declarations.
 const { bruToJsonV2, bruToEnvJsonV2, collectionBruToJson } = createRequire(
@@ -105,6 +107,63 @@ it('renders a deterministic native collection with ordered requests, tags and is
       settings: { followRedirects: false, timeout: 5000 },
     });
   }
+});
+
+it('uses the projected GET cache contract in the generated Bruno tests', () => {
+  const model = createAcceptanceModel();
+  const delivery = buildDelivery(model);
+  const projection = projectAcceptanceTests(
+    model,
+    delivery.routes,
+    undefined,
+    delivery.openapi,
+    { includeDerivedNegative: false },
+  );
+  const route = delivery.routes.find(
+    (candidate) => candidate.cacheContract?.supportsEtag,
+  )!;
+  const flow = projection.flows[0]!;
+  const { asOf, actingRoleRef } = flow.steps[0]!;
+  flow.steps = [
+    {
+      ref: 'read',
+      route,
+      contextRef: route.contextRef,
+      asOf,
+      actingRoleRef,
+      status: 200,
+      navigation: { kind: 'entry', path: '/example' },
+      dependencies: [],
+      inputs: {},
+      assertions: {},
+      parameters: {},
+      captures: {},
+      requiredLinkRels: [],
+    },
+  ];
+  const file =
+    renderAcceptanceSuite(projection)['00-smoke/flow-001/001-read.bru']!;
+  const run = (
+    cacheControl: string,
+    vary = 'authorization, Accept, X-Evidence-Role',
+    etag = 'W/"tag"',
+  ) => {
+    const headers: Record<string, string> = {
+      'content-type': 'application/hal+json',
+      'cache-control': cacheControl,
+      vary,
+      etag,
+    };
+    runInNewContext(bruToJsonV2(file).tests!, {
+      test: (_name: string, callback: () => void) => callback(),
+      expect,
+      res: { getHeader: (name: string) => headers[name] },
+    });
+  };
+  expect(() => run('Private, NO-CACHE')).not.toThrow();
+  expect(() => run('public, private, no-cache')).toThrow();
+  expect(() => run('private, no-cache', 'Accept')).toThrow();
+  expect(() => run('private, no-cache', undefined, '')).toThrow();
 });
 
 it('follows the advertised HAL-FORMS template in the generated Bruno command', () => {

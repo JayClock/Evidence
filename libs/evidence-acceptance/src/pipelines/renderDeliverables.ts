@@ -1,6 +1,7 @@
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import {
   buildDelivery,
+  projectDeployment,
   type HypermediaFormat,
   type DeploymentOverlay,
   type ApiSelectionDocument,
@@ -61,15 +62,15 @@ export async function renderDeliverables(
     options.selection,
   );
   const files: Record<string, string> = {};
+  const deployment =
+    options.deploymentOverlay &&
+    projectDeployment(delivery, model, options.deploymentOverlay);
   const releaseFiles = options.openapi
     ? Object.fromEntries(
-        releaseFilesOf(
-          delivery,
-          options.deploymentOverlay && {
-            model,
-            overlay: options.deploymentOverlay,
-          },
-        ).map(({ path, content }) => [path, content]),
+        releaseFilesOf(delivery, deployment).map(({ path, content }) => [
+          path,
+          content,
+        ]),
       )
     : {};
   const projection = options.tests
@@ -86,7 +87,7 @@ export async function renderDeliverables(
       files,
       renderAcceptanceSuite(projection, {
         ...options,
-        planContext: { delivery, model },
+        planContext: { delivery, model, deployment },
       }),
     );
   return {
