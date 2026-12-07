@@ -6,6 +6,8 @@
  * CLI). The in-memory model itself lives in `@evidence-poc/evidence-model-core`
  * and stays usable from the renderer.
  */
+export { modelSourcePaths } from '@evidence-poc/evidence-model-core';
+
 export {
   readModelDirectory,
   writeModelDirectory,

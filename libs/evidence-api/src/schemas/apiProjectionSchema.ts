@@ -245,6 +245,30 @@ export const apiProjectionSchema = z
       }),
     ),
     links: z.array(object),
+    asyncSeams: z.array(
+      z.strictObject({
+        id: text,
+        kind: z.enum(['fulfillment', 'pre_contract']),
+        contextRef: text,
+        requestEntityRef: text,
+        requestRouteId: text,
+        confirmRouteIds: uniqueStrings,
+        breachRouteIds: uniqueStrings,
+        httpAsyncAcceptance: z.boolean(),
+        rationale: text,
+      }),
+    ),
+    variationPoints: z.array(
+      z.strictObject({
+        id: text,
+        kind: z.enum(['capability_socket', 'pre_contract_channel']),
+        consumerContextRef: text,
+        socketRef: text,
+        providerContextRefs: uniqueStrings,
+        asyncSeamIds: uniqueStrings,
+        rationale: text,
+      }),
+    ),
     openapi: z.looseObject({
       openapi: z.literal('3.1.0'),
       info: object,

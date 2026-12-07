@@ -72,9 +72,216 @@ export interface DeliveryLink {
   viaRef: string;
 }
 
+export interface BusinessAsyncSeam {
+  id: string;
+  kind: 'fulfillment' | 'pre_contract';
+  contextRef: string;
+  requestEntityRef: string;
+  requestRouteId: string;
+  confirmRouteIds: readonly string[];
+  breachRouteIds: readonly string[];
+  httpAsyncAcceptance: boolean;
+  rationale: string;
+}
+
+export interface BusinessVariationPoint {
+  id: string;
+  kind: 'capability_socket' | 'pre_contract_channel';
+  consumerContextRef: string;
+  /** Evidence role for a capability, channel context for a signing entry. */
+  socketRef: string;
+  providerContextRefs: readonly string[];
+  asyncSeamIds: readonly string[];
+  rationale: string;
+}
+
 export interface DeliveryTopology {
   contexts: readonly ContextBoundary[];
   links: readonly DeliveryLink[];
+  asyncSeams: readonly BusinessAsyncSeam[];
+  variationPoints: readonly BusinessVariationPoint[];
+}
+
+const uniqueSorted = (ids: Iterable<string>) => [...new Set(ids)].sort();
+
+function businessChanges(
+  graph: DomainGraph,
+  routes: readonly DeliveryRoute[],
+  links: readonly DeliveryLink[],
+) {
+  const commands = routes.filter(({ method }) => method === 'POST');
+  const byId = new Map(commands.map((route) => [route.id, route]));
+  const byEntity = new Map<string, DeliveryRoute[]>();
+  for (const route of commands) {
+    const group = byEntity.get(route.entityRef) ?? [];
+    group.push(route);
+    byEntity.set(route.entityRef, group);
+  }
+  const asyncSeams: BusinessAsyncSeam[] = [];
+  const seamsBySocket = new Map<string, Set<string>>();
+  function seam(
+    kind: BusinessAsyncSeam['kind'],
+    request: DeliveryRoute,
+    answers: readonly DeliveryRoute[],
+    breaches: readonly DeliveryRoute[] = [],
+  ) {
+    const id = `seam.${kind}.${request.entityRef}`;
+    asyncSeams.push({
+      id,
+      kind,
+      contextRef: request.contextRef,
+      requestEntityRef: request.entityRef,
+      requestRouteId: request.id,
+      confirmRouteIds: uniqueSorted(answers.map(({ id }) => id)),
+      breachRouteIds: uniqueSorted(breaches.map(({ id }) => id)),
+      httpAsyncAcceptance: request.responses.some(
+        ({ status }) => status === 202,
+      ),
+      rationale:
+        kind === 'fulfillment'
+          ? '履约主张与确认之间可独立持久化业务中间态；超时或失败由明确的违约分支处理。'
+          : '征询与提案独立演进；签约单向进入合同上下文，不要求回写渠道状态。',
+    });
+    return id;
+  }
+  for (const pair of graph.fulfillmentPairs()) {
+    const request = byEntity
+      .get(pair.request.id)
+      ?.find(
+        ({ purpose }) => purpose === 'request' || purpose === 'compensate',
+      );
+    if (
+      !request ||
+      pair.confirmations.length + pair.confirmationRoles.length === 0
+    )
+      continue;
+    const roles = new Set(pair.confirmationRoles.map(({ id }) => id));
+    const providers = graph
+      .relationships()
+      .filter(
+        ({ kind, targetRef }) => kind === 'plays_role' && roles.has(targetRef),
+      );
+    const answers = [
+      ...pair.confirmations.map(({ id }) => id),
+      ...providers.map(({ sourceRef }) => sourceRef),
+    ].flatMap(
+      (id) =>
+        byEntity.get(id)?.filter(({ purpose }) => purpose === 'confirm') ?? [],
+    );
+    const id = seam(
+      'fulfillment',
+      request,
+      answers,
+      commands.filter(
+        ({ breachBranch }) =>
+          breachBranch?.breachedRequestRef === pair.request.id,
+      ),
+    );
+    for (const ref of roles) {
+      const seams = seamsBySocket.get(ref) ?? new Set<string>();
+      seams.add(id);
+      seamsBySocket.set(ref, seams);
+    }
+  }
+  for (const request of commands.filter(({ purpose }) => purpose === 'open')) {
+    if (graph.getEntity(request.entityRef)?.kind !== 'rfp') continue;
+    const proposals = graph
+      .incoming(request.entityRef)
+      .flatMap((edge) =>
+        edge.kind === 'references'
+          ? (byEntity
+              .get(edge.sourceRef)
+              ?.filter(({ purpose }) => purpose === 'propose') ?? [])
+          : [],
+      );
+    if (!proposals.length) continue;
+    const signing = proposals.flatMap(({ entityRef }) =>
+      graph.incoming(entityRef).flatMap((edge) => {
+        const route =
+          edge.kind === 'references'
+            ? byId.get(`route.sign-from-${entityRef}.${edge.sourceRef}`)
+            : undefined;
+        return route ? [route] : [];
+      }),
+    );
+    seam('pre_contract', request, [...proposals, ...signing]);
+  }
+
+  const variationPoints = new Map<string, BusinessVariationPoint>();
+  for (const link of links) {
+    if (link.kind === 'capability') {
+      const id = `vp.capability.${link.to}.${link.viaRef}`;
+      const previous = variationPoints.get(id);
+      const providerEntities = new Set(
+        graph
+          .incoming(link.viaRef)
+          .filter(
+            ({ kind, sourceRef }) =>
+              kind === 'plays_role' &&
+              byEntity
+                .get(sourceRef)
+                ?.some(
+                  ({ contextRef, purpose }) =>
+                    contextRef === link.from && purpose === 'confirm',
+                ),
+          )
+          .map(({ sourceRef }) => sourceRef),
+      );
+      variationPoints.set(id, {
+        id,
+        kind: 'capability_socket',
+        consumerContextRef: link.to,
+        socketRef: link.viaRef,
+        providerContextRefs: uniqueSorted([
+          ...(previous?.providerContextRefs ?? []),
+          link.from,
+        ]),
+        asyncSeamIds: uniqueSorted([
+          ...(previous?.asyncSeamIds ?? []),
+          ...(seamsBySocket.get(link.viaRef) ?? []),
+          ...asyncSeams
+            .filter(
+              (entry) =>
+                entry.contextRef === link.from &&
+                entry.confirmRouteIds.some((ref) =>
+                  providerEntities.has(byId.get(ref)?.entityRef ?? ''),
+                ),
+            )
+            .map(({ id }) => id),
+        ]),
+        rationale:
+          '确认凭证通过证据角色插槽接入合同；能力提供方可独立替换或演进。',
+      });
+    } else if (link.kind === 'signs') {
+      const id = `vp.channel.${link.from}.${link.to}`;
+      variationPoints.set(id, {
+        id,
+        kind: 'pre_contract_channel',
+        consumerContextRef: link.to,
+        socketRef: link.from,
+        providerContextRefs: [link.from],
+        asyncSeamIds: uniqueSorted(
+          asyncSeams
+            .filter(
+              (entry) =>
+                entry.kind === 'pre_contract' &&
+                entry.contextRef === link.from &&
+                entry.confirmRouteIds.some(
+                  (ref) => byId.get(ref)?.contextRef === link.to,
+                ),
+            )
+            .map(({ id }) => id),
+        ),
+        rationale: '合同前渠道经签约单向接入履约，可独立扩容或替换。',
+      });
+    }
+  }
+  const byStableId = (a: { id: string }, b: { id: string }) =>
+    a.id.localeCompare(b.id);
+  return {
+    asyncSeams: asyncSeams.sort(byStableId),
+    variationPoints: [...variationPoints.values()].sort(byStableId),
+  };
 }
 
 const contextOf = (
@@ -331,10 +538,12 @@ export const buildDeliveryTopology = (
       .map((link) => [link.id, link]),
   );
 
+  const sortedLinks = [...uniqueLinks.values()].sort((left, right) =>
+    left.id.localeCompare(right.id),
+  );
   return {
     contexts,
-    links: [...uniqueLinks.values()].sort((left, right) =>
-      left.id.localeCompare(right.id),
-    ),
+    links: sortedLinks,
+    ...businessChanges(graph, routes, sortedLinks),
   };
 };

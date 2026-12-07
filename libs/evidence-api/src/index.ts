@@ -60,6 +60,8 @@ export {
   type DeliveryLink,
   type ContextBoundary,
   type DeliveryTopology,
+  type BusinessAsyncSeam,
+  type BusinessVariationPoint,
 } from './projection/topology.js';
 
 export type { DeliveryContract } from './projection/modelDelivery.js';
@@ -67,6 +69,15 @@ export { buildDelivery } from './projection/projector.js';
 export type { EvidenceApiSnapshot as DeliveryBundle } from './types.js';
 
 export { assertOpenApiContract } from './openapi/validateContract.js';
+export {
+  splitOpenApiContract,
+  bundleOpenApiContract,
+  contractReferenceTarget,
+  mapUnitReferences,
+  openApiEntry,
+  type DeliveryFile,
+  type SplitOpenApiContract,
+} from './openapi/splitContract.js';
 export { reviewExamplesOf } from './openapi/contractBuilder.js';
 
 export {

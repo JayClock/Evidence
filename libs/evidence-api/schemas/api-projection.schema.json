@@ -41,17 +41,23 @@
     "links": {
       "$ref": "#/$defs/__schema31"
     },
-    "openapi": {
+    "asyncSeams": {
       "$ref": "#/$defs/__schema33"
+    },
+    "variationPoints": {
+      "$ref": "#/$defs/__schema34"
+    },
+    "openapi": {
+      "$ref": "#/$defs/__schema35"
     },
     "limitations": {
       "$ref": "#/$defs/__schema10"
     },
     "diagnostics": {
-      "$ref": "#/$defs/__schema34"
+      "$ref": "#/$defs/__schema36"
     },
     "digests": {
-      "$ref": "#/$defs/__schema35"
+      "$ref": "#/$defs/__schema37"
     }
   },
   "required": [
@@ -68,6 +74,8 @@
     "network",
     "contexts",
     "links",
+    "asyncSeams",
+    "variationPoints",
     "openapi",
     "limitations",
     "diagnostics",
@@ -1072,6 +1080,100 @@
       "additionalProperties": {}
     },
     "__schema33": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/__schema2"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "fulfillment",
+              "pre_contract"
+            ]
+          },
+          "contextRef": {
+            "$ref": "#/$defs/__schema2"
+          },
+          "requestEntityRef": {
+            "$ref": "#/$defs/__schema2"
+          },
+          "requestRouteId": {
+            "$ref": "#/$defs/__schema2"
+          },
+          "confirmRouteIds": {
+            "$ref": "#/$defs/__schema11"
+          },
+          "breachRouteIds": {
+            "$ref": "#/$defs/__schema11"
+          },
+          "httpAsyncAcceptance": {
+            "type": "boolean"
+          },
+          "rationale": {
+            "$ref": "#/$defs/__schema2"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "contextRef",
+          "requestEntityRef",
+          "requestRouteId",
+          "confirmRouteIds",
+          "breachRouteIds",
+          "httpAsyncAcceptance",
+          "rationale"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "__schema34": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/__schema2"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "capability_socket",
+              "pre_contract_channel"
+            ]
+          },
+          "consumerContextRef": {
+            "$ref": "#/$defs/__schema2"
+          },
+          "socketRef": {
+            "$ref": "#/$defs/__schema2"
+          },
+          "providerContextRefs": {
+            "$ref": "#/$defs/__schema11"
+          },
+          "asyncSeamIds": {
+            "$ref": "#/$defs/__schema11"
+          },
+          "rationale": {
+            "$ref": "#/$defs/__schema2"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "consumerContextRef",
+          "socketRef",
+          "providerContextRefs",
+          "asyncSeamIds",
+          "rationale"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "__schema35": {
       "type": "object",
       "properties": {
         "openapi": {
@@ -1096,7 +1198,7 @@
       ],
       "additionalProperties": {}
     },
-    "__schema34": {
+    "__schema36": {
       "type": "array",
       "items": {
         "type": "object",
@@ -1124,7 +1226,7 @@
         "additionalProperties": {}
       }
     },
-    "__schema35": {
+    "__schema37": {
       "type": "object",
       "properties": {
         "model": {

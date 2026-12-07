@@ -23,11 +23,7 @@ import { hypermediaSchemaNames } from '../openapi/contractSchemas.js';
 import { resolveEffectiveRoutes } from './routeSelection.js';
 import { componentName } from '../shared/primitives.js';
 import { buildDeliveryRoutes, type DeliveryRoute } from './routes.js';
-import {
-  buildDeliveryTopology,
-  type DeliveryLink,
-  type ContextBoundary,
-} from './topology.js';
+import { buildDeliveryTopology, type DeliveryTopology } from './topology.js';
 
 export type { DeliveryContract } from '../openapi/contractBuilder.js';
 
@@ -92,8 +88,8 @@ export const validateDeliveryExamples = (
   return diagnostics;
 };
 
-/** The whole delivery, as one document a caller can write to disk. */
-export interface ModelDelivery {
+/** The in-memory delivery projection. */
+export interface ModelDelivery extends DeliveryTopology {
   network: ApiNetwork;
   modelId: string;
   modelName: string;
@@ -102,8 +98,6 @@ export interface ModelDelivery {
   hypermediaFormat: HypermediaFormat;
   hypermedia: readonly HypermediaLink[];
   affordances: readonly HypermediaAffordance[];
-  contexts: readonly ContextBoundary[];
-  links: readonly DeliveryLink[];
   openapi: DeliveryContract;
   /** Things the model cannot answer, printed so the sketch is not read as a release. */
   limitations: readonly string[];
@@ -140,7 +134,7 @@ const limitationsOf = (
   return limitations;
 };
 
-/** Composes routes, topology, contract and deployment into one document. */
+/** Composes routes, topology and contract into one in-memory projection. */
 export const buildModelDelivery = (
   document: DomainModelDocument,
   hypermediaFormat: HypermediaFormat = 'hal',
@@ -150,7 +144,7 @@ export const buildModelDelivery = (
   ).effectiveRoutes,
   candidates: readonly DeliveryRoute[] = buildDeliveryRoutes(document),
 ): ModelDelivery => {
-  const { contexts, links } = buildDeliveryTopology(document, routes);
+  const topology = buildDeliveryTopology(document, routes);
   const byId = new Map(candidates.map((route) => [route.id, route]));
   for (const route of routes) byId.set(route.id, route);
   const allRoutes = [...byId.values()];
@@ -176,8 +170,7 @@ export const buildModelDelivery = (
     hypermediaFormat,
     hypermedia: hypermedia.links,
     affordances: hypermedia.affordances,
-    contexts,
-    links,
+    ...topology,
     openapi: contract.openapi,
     limitations: limitationsOf(document, routes),
   };
