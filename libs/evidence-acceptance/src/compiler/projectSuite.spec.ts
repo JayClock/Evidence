@@ -114,6 +114,56 @@ describe('native story acceptance projection', () => {
       'Duplicate acceptance flow ID',
     );
   });
+  it('orders same-tier flows by transitive prerequisite and fork depth before async cost', () => {
+    const model = createAcceptanceModel();
+    const payment = model.stories[0]!;
+    const [signed, requested] = payment.steps;
+    const request = model.entities.find(
+      ({ id }) => id === requested!.workObjectRef,
+    );
+    if (request?.category !== 'evidence') throw new Error('Missing request');
+    request.asyncAcceptance = true;
+    const sign = (id: string) => ({
+      ...signed!,
+      values: { ...signed!.values, id },
+    });
+    model.stories.push(
+      { ...payment, id: 'sign-only', steps: [signed!] },
+      {
+        ...payment,
+        id: 'z-follow-up',
+        prerequisites: [{ storyId: 'payment', stepId: 'signed' }],
+        steps: [
+          sign('agreement-002'),
+          { ...sign('agreement-003'), id: 'signed-again', sequence: 2 },
+        ],
+      },
+      {
+        ...payment,
+        id: 'a-fork',
+        kind: 'breach_branch',
+        forkedFrom: { storyId: 'payment', stepId: 'signed' },
+        prerequisites: [{ storyId: 'z-follow-up', stepId: 'signed' }],
+        steps: [sign('agreement-004')],
+      },
+    );
+    const project = (storyId?: string) =>
+      projectAcceptanceTests(model, undefined, storyId, undefined, {
+        includeDerivedNegative: false,
+      });
+    const order = [
+      ['sign-only', 'smoke'],
+      ['payment', 'happy'],
+      ['z-follow-up', 'happy'],
+      ['a-fork', 'happy'],
+    ];
+    expect(project().flows.map(({ id, tier }) => [id, tier])).toEqual(order);
+    model.stories.reverse();
+    expect(project().flows.map(({ id, tier }) => [id, tier])).toEqual(order);
+    expect(project('z-follow-up').flows).toMatchObject([
+      { id: 'z-follow-up', tier: 'happy' },
+    ]);
+  });
   it('orders causality, derives assertions and captures modeled IDs without mutating inputs', () => {
     const model = createAcceptanceModel(),
       before = structuredClone(model);

@@ -1,5 +1,6 @@
 import {
   assertValidDomainModel,
+  buildStoryDependencyGraph,
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
 import {
@@ -28,13 +29,18 @@ import {
   type AcceptanceProjection,
 } from './types.js';
 
-function selectSmokeFlows(flows: readonly AcceptanceFlow[]) {
+type FlowDependencies = (flow: AcceptanceFlow) => readonly string[];
+
+function selectSmokeFlows(
+  flows: readonly AcceptanceFlow[],
+  dependenciesOf: FlowDependencies,
+) {
   const byContext = new Map<string, AcceptanceFlow>();
   for (const flow of flows) {
     if (
       flow.origin !== 'authored' ||
       flow.storyKind !== 'primary' ||
-      flow.parentFlowId
+      dependenciesOf(flow).length > 0
     )
       continue;
     const context = flow.primaryContextRef ?? flow.steps[0]!.contextRef;
@@ -57,21 +63,27 @@ const tierRank = (flow: AcceptanceFlow) => acceptanceTiers.indexOf(flow.tier);
 const rulePriority = (flow: AcceptanceFlow) =>
   flow.derivation ? negativeDerivationRules.indexOf(flow.derivation.rule) : -1;
 
-function computeDagDepth(flows: readonly AcceptanceFlow[]) {
+function computeDagDepth(
+  flows: readonly AcceptanceFlow[],
+  dependenciesOf: FlowDependencies,
+) {
   const byId = new Map(flows.map((flow) => [flow.id, flow]));
   const depths = new Map<string, number>();
   function depth(flow: AcceptanceFlow): number {
     const known = depths.get(flow.id);
     if (known !== undefined) return known;
-    // A single-story preview can omit its parent. Full exports include all parents.
-    const parent =
-      flow.parentFlowId === undefined ? undefined : byId.get(flow.parentFlowId);
-    if (parent && tierRank(parent) > tierRank(flow))
-      compilerFail(
-        flow.id,
-        `parent flow '${parent.id}' belongs to a later acceptance tier`,
-      );
-    const result = parent === undefined ? 0 : depth(parent) + 1;
+    let result = 0;
+    for (const id of dependenciesOf(flow)) {
+      const dependency = byId.get(id);
+      // A single-story preview inlines dependencies without exporting their flows.
+      if (!dependency) continue;
+      if (tierRank(dependency) > tierRank(flow))
+        compilerFail(
+          flow.id,
+          `dependency flow '${id}' belongs to a later acceptance tier`,
+        );
+      result = Math.max(result, depth(dependency) + 1);
+    }
     depths.set(flow.id, result);
     return result;
   }
@@ -170,9 +182,15 @@ export function projectAcceptanceTests(
         format,
       ),
     );
-  for (const flow of selectSmokeFlows(flows)) flow.tier = 'smoke';
+  const storyGraph = buildStoryDependencyGraph(model.stories);
+  const dependenciesOf: FlowDependencies = (flow) => {
+    if (flow.origin === 'authored') return storyGraph.inNeighbors(flow.id);
+    return flow.parentFlowId === undefined ? [] : [flow.parentFlowId];
+  };
+  for (const flow of selectSmokeFlows(flows, dependenciesOf))
+    flow.tier = 'smoke';
   const sortFlows = () => {
-    const depths = computeDagDepth(flows);
+    const depths = computeDagDepth(flows, dependenciesOf);
     const asyncCosts = new Map(flows.map((flow) => [flow.id, asyncCost(flow)]));
     flows.sort(
       (a, b) =>

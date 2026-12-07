@@ -52,7 +52,6 @@ interface Slice {
     }[];
     otherDerived: { id: string; folder: string }[];
   };
-  inlineNegativeSteps: { ref: string; seq: number }[];
 }
 
 const indexOf = (files: Record<string, string>) =>
@@ -323,6 +322,41 @@ it('maps dependencies through a read and direct navigation, not unrelated prior 
   expect(indexOf(files).domainResources.seeds).toMatchObject([
     { ref: 'seed', values: { id: '1' }, instanceId: '1', flowIds: ['smoke'] },
   ]);
+});
+
+it('assigns the upstream POST slice to its own story even when a dependent story is cheaper', () => {
+  const model = createAcceptanceModel();
+  const payment = model.stories[0]!;
+  const [signed, requested] = payment.steps;
+  const request = model.entities.find(
+    ({ id }) => id === requested!.workObjectRef,
+  );
+  if (request?.category !== 'evidence') throw new Error('Missing request');
+  request.asyncAcceptance = true;
+  model.stories.push({
+    ...payment,
+    id: 'follow-up',
+    prerequisites: [{ storyId: 'payment', stepId: 'signed', alias: 'prior' }],
+    steps: [{ ...signed!, values: { ...signed!.values, id: 'agreement-002' } }],
+  });
+
+  const { projection, context } = project(model);
+  const files = renderIndex(projection, context);
+  const signRoute = context.delivery.routes.find(
+    ({ purpose }) => purpose === 'sign',
+  )!;
+  const slice = slicesOf(files).find(
+    ({ refs }) => refs.post.routeId === signRoute.id,
+  );
+  expect(slice).toMatchObject({
+    tier: 'smoke',
+    introducedIn: {
+      flowId: 'payment',
+      stepRef: 'payment#signed',
+      expectedStatus: 201,
+    },
+    bruno: { flowFolder: '00-smoke/flow-001' },
+  });
 });
 
 it('keeps slice keys stable across story reordering and disambiguates path slugs', () => {

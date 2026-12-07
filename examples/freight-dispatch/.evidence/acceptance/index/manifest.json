@@ -45,8 +45,8 @@
     }
   ],
   "tierCounts": {
-    "smoke": 2,
-    "happy": 2,
+    "smoke": 1,
+    "happy": 3,
     "rule_counterexample": 0,
     "derived_negative": 53
   },
@@ -165,7 +165,7 @@
         "requestRequestCargoSignoff"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:053c43f772ebbab020b5d269a093c8e417c1c7ea58220d1511b818dc98d9a7cd",
+      "digest": "sha256:5ca141397b4295553b1a6d830339ae0ab000e3a3b65ae28edb990f735af0ca0b",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationCargoSignoff.json"
     },
     {
@@ -188,12 +188,12 @@
       "method": "POST",
       "path": "/freight-settlements/{contractId}/freight-payment/confirmation",
       "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
-      "tier": "smoke",
+      "tier": "happy",
       "dependsOn": [
         "requestRequestFreightPayment"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:5032f798abb92796326a1fa54abe8a3e1c5061b75d341211ad239a2deb9675cc",
+      "digest": "sha256:06c8d4b03b0808a122b4c4095bc52d4eb3bf276ca69529bd4534e34c82b0f98e",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationFreightPayment.json"
     },
     {
@@ -202,12 +202,12 @@
       "method": "POST",
       "path": "/freight-settlements/{contractId}/invoice/confirmation",
       "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
-      "tier": "smoke",
+      "tier": "happy",
       "dependsOn": [
         "requestRequestInvoice"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:158212762037e325407eeff9d9e4be17619df50b15b8cf259f32bc703fb08a4b",
+      "digest": "sha256:13863a34b4f9bbfada74323e10b73fc4d8a2765e2bc312ec4b4ae96cd3d8b675",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationInvoice.json"
     },
     {
@@ -298,12 +298,12 @@
       "method": "POST",
       "path": "/freight-settlements/{contractId}/freight-payment",
       "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
-      "tier": "smoke",
+      "tier": "happy",
       "dependsOn": [
         "signContractFreightSettlement"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:89c9d7001495eb06af1b633399be5b849d5736102bf679c6b889144cb6da375f",
+      "digest": "sha256:76a2fa53203285d453d63d28d928573e763ce2c7df89e739d856ce454bdbb75b",
       "file": ".evidence/acceptance/index/slices/requestRequestFreightPayment.json"
     },
     {
@@ -312,12 +312,12 @@
       "method": "POST",
       "path": "/freight-settlements/{contractId}/invoice",
       "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
-      "tier": "smoke",
+      "tier": "happy",
       "dependsOn": [
         "confirmConfirmationFreightPayment"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:a7970f999017cb074514b31ce6df55160f6e0bd2c9922a8c7b25ac9de0ba7f00",
+      "digest": "sha256:31441e0aa029f005df1616e0e8637af56120b96708084e41a9d84cfccb620324",
       "file": ".evidence/acceptance/index/slices/requestRequestInvoice.json"
     },
     {
@@ -368,13 +368,13 @@
       "method": "POST",
       "path": "/freight-settlements",
       "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
-      "tier": "smoke",
+      "tier": "happy",
       "dependsOn": [
         "confirmConfirmationCargoSignoff",
         "confirmConfirmationUnloading"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:d98dbb04161f0d7961a66065996acc4a781d0e514dc49a1dc408858cff83b6dc",
+      "digest": "sha256:8edcdd040973f8e5fdf9e804fa4424522d0f3f9ec5a4303e64bc473e1ea6c79a",
       "file": ".evidence/acceptance/index/slices/signContractFreightSettlement.json"
     }
   ],

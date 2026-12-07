@@ -428,21 +428,6 @@ function buildContractIndex(
       seenSteps.set(step.ref, step);
       if (method !== 'POST' || sliceByRoute.has(key)) continue;
 
-      // Fold an inline rejection into the success prefix, unless another new
-      // endpoint needs that rejection to pass before we reach the success.
-      if (step.status >= 400) {
-        const next = flow.steps
-          .slice(index + 1)
-          .find(
-            (later) =>
-              later.route.method === 'POST' &&
-              (routeKey(later.route) === key
-                ? later.status < 400
-                : !sliceByRoute.has(routeKey(later.route))),
-          );
-        if (next && routeKey(next.route) === key) continue;
-      }
-
       const sliceKey = keys.get(key)!;
       const prefixSteps = flow.steps.slice(0, index + 1);
       const dependencies = sliceDependencies(

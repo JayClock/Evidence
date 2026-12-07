@@ -1,0 +1,32 @@
+meta {
+  name: on-time-settlement__neg__invoice__auth-forbidden-role#reject
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{host}}/freight-settlements/{{capture_50_12_1}}/invoice
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: ef095a9a-2db3-590f-b86d-a379cc9b5b4a
+  x-evidence-asof: {{asOf_14}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 403
+  res.body?.code: eq "role.forbidden"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

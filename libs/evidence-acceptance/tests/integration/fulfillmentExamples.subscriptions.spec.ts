@@ -139,24 +139,29 @@ it('seeds the publishing aggregate before crediting the originating transfer rec
       steps.at(-1)?.route.path ===
         '/subscriptions/{contractId}/subscription-payment/confirmation',
   )!;
-  expect(overdue.steps.at(-1)).toMatchObject({
+  const rejection = overdue.steps.at(-1)!;
+  expect(rejection).toMatchObject({
     status: 409,
     assertions: { '$.code': 'state.conflict' },
   });
+  const billStep = overdue.steps.find(
+    ({ ref, route }) =>
+      rejection.dependencies.includes(ref) &&
+      route.entityRef === overdue.derivation?.distinguishingKey,
+  );
+  const deadline = billStep?.assertions['$["expired_at"]'];
+  if (!billStep || typeof deadline !== 'string')
+    throw new Error('Missing bill deadline in the derived flow');
   const bill = {
-    amount_due_minor: 3900,
-    started_at: '2026-07-06T09:00:00Z',
-    expired_at: '2026-07-07T09:00:00Z',
+    amount_due_minor: billStep.assertions['$["amount_due_minor"]'],
+    started_at: billStep.assertions['$["started_at"]'],
+    expired_at: deadline,
   };
   expect(
-    evaluate('rule.payment-expired', { bill, postings: [] }, bill.expired_at),
+    evaluate('rule.payment-expired', { bill, postings: [] }, deadline),
   ).toBe(false);
   expect(
-    evaluate(
-      'rule.payment-expired',
-      { bill, postings: [] },
-      overdue.steps.at(-1)!.asOf,
-    ),
+    evaluate('rule.payment-expired', { bill, postings: [] }, rejection.asOf),
   ).toBe(true);
 });
 
