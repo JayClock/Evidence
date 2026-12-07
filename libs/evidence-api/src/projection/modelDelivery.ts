@@ -49,7 +49,7 @@ export const buildDeliveryContract = (
   ).effectiveRoutes,
   hypermediaFormat: HypermediaFormat = 'hal',
 ): DeliveryContract =>
-  generateDeliveryContract(document, routes, hypermediaFormat);
+  generateDeliveryContract(document, routes, hypermediaFormat).openapi;
 
 const hypermediaSchemasOf = ({ components: { schemas } }: DeliveryContract) =>
   Object.fromEntries(
@@ -249,7 +249,7 @@ export const buildModelDelivery = (
     new Set(routes.map(({ id }) => id)),
   );
   const network = buildApiNetwork(document, routes, candidates, candidateGraph);
-  const openapi = generateDeliveryContract(
+  const contract = generateDeliveryContract(
     document,
     routes,
     hypermediaFormat,
@@ -261,13 +261,13 @@ export const buildModelDelivery = (
     modelId: document.manifest.id,
     modelName: document.manifest.name,
     modelVersion: document.manifest.version,
-    routes,
+    routes: contract.routes,
     hypermediaFormat,
     hypermedia: hypermedia.links,
     affordances: hypermedia.affordances,
     contexts,
     links,
-    openapi,
+    openapi: contract.openapi,
     limitations: limitationsOf(document, routes),
   };
 };

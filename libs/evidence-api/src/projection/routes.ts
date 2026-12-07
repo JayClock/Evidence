@@ -19,6 +19,7 @@ import {
   type RouteAddress,
 } from '@evidence-poc/evidence-model-core';
 import { callbackRoles, callerRoles } from './addressing.js';
+import type { ReadCacheContract } from './cacheContract.js';
 
 export type {
   DeliveryCapabilityRequirement,
@@ -58,6 +59,8 @@ export interface DeliveryExample {
 export const SHARED_REQUEST_IDS = 'request_ids';
 
 export interface DeliveryRoute extends Omit<RouteAddress, 'accepted'> {
+  /** Present on the final GET projection, after hypermedia selection. */
+  cacheContract?: ReadCacheContract;
   /** Attributes the caller sends; everything else is the service's job. */
   fields: readonly DeliveryField[];
   derived: readonly DeliveryField[];

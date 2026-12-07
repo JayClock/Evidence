@@ -56,12 +56,14 @@ describe('route selection', () => {
         'retired',
       ],
     });
-    expect(selected.routes).toEqual(
-      routes.filter(
-        (route) =>
-          route.id === optional.route.id ||
-          minimum.effectiveRoutes.includes(route),
-      ),
+    expect(selected.routes.map(({ id, path }) => ({ id, path }))).toEqual(
+      routes
+        .filter(
+          (route) =>
+            route.id === optional.route.id ||
+            minimum.effectiveRoutes.includes(route),
+        )
+        .map(({ id, path }) => ({ id, path })),
     );
     expect(selected.diagnostics).toContainEqual(
       expect.objectContaining({

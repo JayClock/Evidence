@@ -62,6 +62,100 @@ it('rejects caller identity and returns the generated ID through body, Location 
   });
 });
 
+it('projects and serves private conditional reads without validating dynamic hypermedia', () => {
+  const document = createProcurementModel();
+  const { routes: candidates } = buildSelectedProjection({
+    index: loadModelFromDocument(document).index!,
+  }).projection;
+  const hypermedia = weaveHypermedia(document, candidates);
+  const { routes, openapi } = generateDeliveryContract(
+    document,
+    candidates,
+    'hal',
+    hypermedia,
+  );
+  const domain = routes.find(
+    (route) =>
+      route.entityKey === 'thing.product' && route.responseShape === 'item',
+  )!;
+  const dynamic = routes.find(
+    (route) =>
+      route.entityKey === 'contract.procurement' &&
+      route.method === 'GET' &&
+      route.responseShape === 'item',
+  )!;
+  const vary = ['Accept', 'Authorization', 'x-evidence-role'];
+  const cacheControl = 'private, no-cache';
+  const headers = {
+    'Cache-Control': { schema: { const: cacheControl } },
+    Vary: { schema: { example: vary.join(', ') } },
+  };
+  expect(domain.cacheContract).toEqual({
+    cacheControl,
+    vary,
+    supportsEtag: true,
+  });
+  expect(openapi.paths[domain.path]?.get).toMatchObject({
+    parameters: expect.arrayContaining([
+      expect.objectContaining({ name: 'If-None-Match', in: 'header' }),
+    ]),
+    responses: {
+      200: { headers: { ...headers, ETag: { required: true } } },
+      304: { headers: { ...headers, ETag: { required: true } } },
+    },
+  });
+  expect(
+    openapi.paths[domain.path]?.get?.responses?.['304'],
+  ).not.toHaveProperty('content');
+  expect(dynamic.cacheContract).toEqual({
+    cacheControl,
+    vary,
+    supportsEtag: false,
+  });
+  expect(openapi.paths[dynamic.path]?.get?.responses).not.toHaveProperty('304');
+
+  const runtime = createFulfillmentRuntime(document, {
+    clock: () => '2026-01-01T10:00:00Z',
+    idGenerator: () => 'contract',
+  });
+  runtime.seedDomainFact({
+    instanceId: 'one',
+    entityRef: domain.entityRef,
+    parentRefs: [],
+    values: { product_code: 'P' },
+  });
+  const { handle } = createHttpDispatcher({
+    document,
+    routes,
+    runtime,
+    hypermedia,
+  });
+  const path = domain.path.replace(/\{[^{}]+\}/, 'one');
+  const get = (tag?: string, target = path) =>
+    handle({ method: 'GET', path: target, headers: { 'If-None-Match': tag } });
+  const response = get();
+  expect(response).toMatchObject({
+    status: 200,
+    headers: {
+      'cache-control': cacheControl,
+      vary: vary.join(', '),
+      etag: expect.stringMatching(/^W\/"[a-f0-9]+"$/),
+    },
+  });
+  expect(get(`"other,tag", ${response.headers.etag!.slice(2)}`)).toEqual({
+    status: 304,
+    headers: {
+      'cache-control': cacheControl,
+      vary: vary.join(', '),
+      etag: response.headers.etag,
+    },
+    body: {},
+  });
+  expect(get('"stale"').status).toBe(200);
+  expect(get('*', path.replace('/one', '/missing')).status).toBe(404);
+  expect(get('*', dynamic.path.replace(/\{[^{}]+\}/, 'one')).status).toBe(403);
+});
+
 it.each([false, true])(
   'binds canonical locations and serves state-specific actions after creation (async: %s)',
   (asynchronous) => {
@@ -339,7 +433,7 @@ it('publishes the capability contract and preserves upstream failures on the wir
   const document = createCapabilityModel();
   const routes = buildDeliveryRoutes(document);
   const route = routes.find((r) => r.purpose === 'sign')!;
-  const openapi = generateDeliveryContract(document, routes);
+  const { openapi } = generateDeliveryContract(document, routes);
   expect(openapi.paths[route.path]!.post).toMatchObject({
     'x-evidence-capabilities': [
       {

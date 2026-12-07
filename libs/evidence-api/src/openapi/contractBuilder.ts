@@ -30,6 +30,10 @@ import {
 } from './tagGroups.js';
 import { weaveHypermedia } from '../hypermedia/weaver.js';
 import {
+  withReadCacheContracts,
+  type ReadCacheContract,
+} from '../projection/cacheContract.js';
+import {
   halSelf,
   HYPERMEDIA_MEDIA_TYPES,
   renderHypermedia,
@@ -200,6 +204,30 @@ const locationHeader = (accepted: boolean): HeaderObject => ({
   schema: { type: 'string', format: 'uri-reference' },
 });
 
+const cacheHeaders = ({
+  cacheControl,
+  vary,
+  supportsEtag,
+}: ReadCacheContract): Record<string, HeaderObject> => ({
+  'Cache-Control': {
+    description: '私有缓存必须在重用前验证；不允许共享缓存。',
+    required: true,
+    schema: { type: 'string', const: cacheControl },
+  },
+  Vary: {
+    description: '影响响应选择的请求头（字段名不区分大小写）。',
+    required: true,
+    schema: { type: 'string', example: vary.join(', ') },
+  },
+  ...(supportsEtag && {
+    ETag: {
+      description: '表示验证器；可在 If-None-Match 中使用。',
+      required: true,
+      schema: { type: 'string' },
+    },
+  }),
+});
+
 function responseContent(
   route: DeliveryRoute,
   { status, entityRef }: DeliveryRoute['responses'][number],
@@ -259,7 +287,19 @@ const operationOf = (
   operationId: route.operationId,
   summary: route.summary,
   tags,
-  parameters: pathParameters(route),
+  parameters: [
+    ...pathParameters(route),
+    ...(route.cacheContract?.supportsEtag
+      ? [
+          {
+            name: 'If-None-Match',
+            in: 'header',
+            description: '如果当前表示的 ETag 匹配，则返回 304。',
+            schema: { type: 'string' },
+          } satisfies ParameterObject,
+        ]
+      : []),
+  ],
   ...(route.capabilities.length && route.method === 'POST'
     ? { 'x-evidence-capabilities': route.capabilities }
     : {}),
@@ -280,7 +320,9 @@ const operationOf = (
           description,
           ...(status === 201 || status === 202
             ? { headers: { Location: locationHeader(status === 202) } }
-            : {}),
+            : (status === 200 || status === 304) && route.cacheContract
+              ? { headers: cacheHeaders(route.cacheContract) }
+              : {}),
           ...(content && { content }),
         } satisfies ResponseConfig,
       ];
@@ -290,10 +332,11 @@ const operationOf = (
 
 export const generateDeliveryContract = (
   document: DomainModelDocument,
-  routes: readonly DeliveryRoute[],
+  candidates: readonly DeliveryRoute[],
   format: HypermediaFormat = 'hal',
-  hypermedia = weaveHypermedia(document, routes),
-): DeliveryContract => {
+  hypermedia = weaveHypermedia(document, candidates),
+): { routes: readonly DeliveryRoute[]; openapi: DeliveryContract } => {
+  const routes = withReadCacheContracts(document, candidates, hypermedia);
   const registry = new OpenAPIRegistry();
   const responseSchema = registerSchemas(registry, routes, format);
   const { byRoute, ...navigation } = buildOpenApiTagMetadata(document, routes);
@@ -320,13 +363,16 @@ export const generateDeliveryContract = (
     registry.definitions,
   ).generateDocument({ openapi: '3.1.0', info });
   return {
-    openapi: '3.1.0',
-    info,
-    ...navigation,
-    paths: paths ?? {},
-    components: {
-      schemas: components?.schemas ?? {},
-      examples: examplesForSchemas(routes),
+    routes,
+    openapi: {
+      openapi: '3.1.0',
+      info,
+      ...navigation,
+      paths: paths ?? {},
+      components: {
+        schemas: components?.schemas ?? {},
+        examples: examplesForSchemas(routes),
+      },
     },
   };
 };

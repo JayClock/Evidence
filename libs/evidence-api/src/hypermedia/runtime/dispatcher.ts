@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import {
   buildRouteAddresses,
   type FactInstance,
@@ -8,6 +9,7 @@ import {
 } from '@evidence-poc/evidence-model-core';
 import {
   isTimestampText,
+  prettyCanonicalJson,
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
 import { allowedCallerRoleRefs } from '../../projection/addressing.js';
@@ -123,9 +125,11 @@ export function createHttpDispatcher({
     );
     if (!match) return fail(404, 'route.missing');
     const { route } = match;
-    const role = Object.entries(request.headers ?? {}).find(
-      ([key]) => key.toLowerCase() === 'x-evidence-role',
-    )?.[1];
+    const header = (name: string) =>
+      Object.entries(request.headers ?? {}).find(
+        ([key]) => key.toLowerCase() === name,
+      )?.[1];
+    const role = header('x-evidence-role');
     const allowed = allowedCallerRoleRefs(route);
     if (allowed.length && (!role || !allowed.includes(role)))
       return fail(403, 'role.forbidden');
@@ -205,6 +209,30 @@ export function createHttpDispatcher({
       ),
     });
     if (route.method === 'GET') {
+      const read = (body: Record<string, unknown>): DispatchHttpResponse => {
+        const cache = route.cacheContract;
+        if (cache) {
+          headers['cache-control'] = cache.cacheControl;
+          headers.vary = cache.vary.join(', ');
+          if (cache.supportsEtag) {
+            // Hash the selected representation after authorization and resource lookup.
+            const digest = createHash('sha256')
+              .update(prettyCanonicalJson(body))
+              .digest('hex');
+            const tag = `"${digest}"`;
+            headers.etag = `W/${tag}`;
+            const condition = header('if-none-match')?.trim();
+            if (
+              condition === '*' ||
+              condition?.match(/"[^"]*"/g)?.includes(tag)
+            ) {
+              delete headers['content-type'];
+              return { status: 304, headers, body: {} };
+            }
+          }
+        }
+        return { status: 200, headers, body };
+      };
       const matches = runtime
         .instances()
         .filter(
@@ -227,18 +255,14 @@ export function createHttpDispatcher({
             r.responseShape === 'item',
         );
         const items = matches.map((f) => representation(f, detail ?? route));
-        return {
-          status: 200,
-          headers,
-          body: {
-            _links: halSelf(request.path),
-            total: items.length,
-            _embedded: { [route.collectionRel!]: items },
-          },
-        };
+        return read({
+          _links: halSelf(request.path),
+          total: items.length,
+          _embedded: { [route.collectionRel!]: items },
+        });
       }
       if (matches.length !== 1) return fail(404, 'resource.missing');
-      return { status: 200, headers, body: representation(matches[0]!, route) };
+      return read(representation(matches[0]!, route));
     }
     const body = request.body === undefined ? {} : request.body;
     if (!body || typeof body !== 'object' || Array.isArray(body))
@@ -284,13 +308,14 @@ export function createHttpDispatcher({
       )
         delete inputs[SHARED_REQUEST_IDS];
     }
+    const slot = route.uniquenessScope;
     if (
-      route.shape === 'singleton' &&
+      slot &&
       runtime
         .instances()
-        .some((f) => f.entityRef === route.entityRef && within(f))
+        .some((f) => f.entityRef === slot.entityRef && within(f))
     )
-      return fail(409, 'state.conflict');
+      return fail(slot.conflictStatus, slot.conflictCode);
     const ancestry = new Map<string, FactInstance>();
     for (const id of ids) {
       const f = runtime.get(id);

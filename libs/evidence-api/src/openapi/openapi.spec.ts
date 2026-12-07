@@ -109,10 +109,13 @@ describe('OpenAPI consumer contract', () => {
       snapshot.openapi,
       ...contextContractsOf(snapshot).map(({ contract }) => contract),
     ]) {
-      expect(JSON.stringify(contract)).not.toMatch(/x-evidence-(role|asof)/i);
       for (const methods of Object.values(contract.paths)) {
         if (methods.post) expect(methods.post.responses?.['400']).toBeDefined();
         for (const operation of Object.values(methods)) {
+          // Vary names the role header; it is not a required production API parameter.
+          expect(JSON.stringify(operation.parameters)).not.toMatch(
+            /x-evidence-(role|asof)/i,
+          );
           for (const [status, response] of Object.entries(
             operation.responses ?? {},
           )) {

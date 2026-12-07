@@ -216,6 +216,29 @@ export const API_PROJECTION_SCHEMA_TEXT = String.raw`{
             "type": "string"
           },
           "breachBranch": { "$ref": "#/$defs/breachBranch" },
+          "uniquenessScope": {
+            "type": "object",
+            "required": ["parentEntityRefs", "entityRef", "conflictStatus", "conflictCode"],
+            "properties": {
+              "parentEntityRefs": { "type": "array", "items": { "type": "string" } },
+              "entityRef": { "type": "string" },
+              "conflictStatus": { "const": 409 },
+              "conflictCode": { "const": "state.conflict" }
+            },
+            "additionalProperties": false
+          },
+          "lineageRefs": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+          "causalPredecessors": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+          "cacheContract": {
+            "type": "object",
+            "required": ["cacheControl", "vary", "supportsEtag"],
+            "properties": {
+              "cacheControl": { "const": "private, no-cache" },
+              "vary": { "type": "array", "uniqueItems": true, "items": { "type": "string" } },
+              "supportsEtag": { "type": "boolean" }
+            },
+            "additionalProperties": false
+          },
           "fields": {
             "type": "array"
           },
