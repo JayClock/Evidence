@@ -16,6 +16,13 @@ const entry = {
 const doc = { version: '1.0.0', agents: [entry] };
 const url = 'https://registry.example.test/registry.json';
 const dirs: string[] = [];
+function deferredResponse() {
+  let resolve: (response: Response) => void = () => undefined;
+  const promise = new Promise<Response>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+}
 async function directory() {
   const root = await mkdtemp(path.join(tmpdir(), 'acp-registry-'));
   dirs.push(root);
@@ -31,7 +38,7 @@ afterEach(async () => {
 describe('ACP Registry', () => {
   it('returns immediately on cold start, dedupes refresh, and caches only valid entries', async () => {
     const dir = await directory();
-    const pending = Promise.withResolvers<Response>();
+    const pending = deferredResponse();
     const fetcher = vi.fn<typeof fetch>(() => pending.promise);
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const registry = new AcpRegistryService(dir, url, fetcher);
@@ -90,7 +97,7 @@ describe('ACP Registry', () => {
         etag: '"1"',
       }),
     );
-    const pending = Promise.withResolvers<Response>();
+    const pending = deferredResponse();
     const fetcher = vi.fn<typeof fetch>(() => pending.promise);
     const registry = new AcpRegistryService(dir, url, fetcher);
     expect(await registry.getCatalog()).toMatchObject({

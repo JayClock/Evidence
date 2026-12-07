@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   EVIDENCE_AI_CONFIG_IPC_CHANNELS as AI,
+  type AcpInstallProgress,
   type AiConfigStatus,
 } from '@evidence-poc/desktop-contracts/aiConfig';
 import { aiConfigStatus } from '@evidence-poc/desktop-testing/desktopApi';
@@ -10,6 +11,7 @@ import { registerAiConfigIpc } from './aiConfigIpc';
 const electron = vi.hoisted(() => ({
   handlers: new Map<string, (...args: unknown[]) => Promise<unknown>>(),
   send: vi.fn(),
+  openExternal: vi.fn(async () => undefined),
 }));
 vi.mock('electron', () => ({
   ipcMain: {
@@ -19,6 +21,7 @@ vi.mock('electron', () => ({
     ) => electron.handlers.set(channel, handler),
     removeHandler: (channel: string) => electron.handlers.delete(channel),
   },
+  shell: { openExternal: electron.openExternal },
   BrowserWindow: {
     getAllWindows: () => [
       { isDestroyed: () => false, webContents: { send: electron.send } },
@@ -31,11 +34,16 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 const status: AiConfigStatus = aiConfigStatus();
+const events = {
+  onRegistryUpdated: () => () => undefined,
+  onInstallProgress: () => () => undefined,
+};
 
 describe('AI configuration IPC', () => {
   it('publishes public status to live windows after resetting sessions', async () => {
     const selection = { providerId: 'local-gateway', modelId: 'route/flash' };
     const service = {
+      ...events,
       getStatus: vi.fn(async () => status),
       selectModel: vi.fn(async () => undefined),
       testConnection: vi.fn(),
@@ -62,6 +70,7 @@ describe('AI configuration IPC', () => {
   it('reloads Pi configuration and updates all live windows', async () => {
     const reload = vi.fn(async () => undefined);
     const service = {
+      ...events,
       reload,
       getStatus: async () => status,
     } as unknown as AiConfigService;
@@ -77,6 +86,7 @@ describe('AI configuration IPC', () => {
   it('publishes credential status and does not put form secrets on events', async () => {
     const saveProviderKey = vi.fn(async () => undefined);
     const service = {
+      ...events,
       saveProviderKey,
       getStatus: async () => status,
     } as unknown as AiConfigService;
@@ -92,8 +102,68 @@ describe('AI configuration IPC', () => {
     expect(electron.send).toHaveBeenCalledWith(AI.changed, status);
   });
 
+  it('broadcasts registry updates and install progress, and releases listeners on dispose', async () => {
+    let publishRegistry = () => undefined as void;
+    let publishProgress = (_value: AcpInstallProgress) => undefined as void;
+    const stopRegistry = vi.fn();
+    const stopProgress = vi.fn();
+    const progress: AcpInstallProgress = {
+      agentId: 'example-acp',
+      phase: 'downloading',
+      receivedBytes: 12,
+    };
+    const service = {
+      getStatus: async () => status,
+      onRegistryUpdated(listener: () => void) {
+        publishRegistry = listener;
+        return stopRegistry;
+      },
+      onInstallProgress(listener: (value: AcpInstallProgress) => void) {
+        publishProgress = listener;
+        return stopProgress;
+      },
+      refreshRegistry: async () => publishRegistry(),
+      installAgent: async () => publishProgress(progress),
+      uninstallAgent: vi.fn(async () => undefined),
+    } as unknown as AiConfigService;
+    const reset = vi.fn(async () => undefined);
+    const ipc = registerAiConfigIpc(service, reset);
+    await expect(
+      electron.handlers.get(AI.refreshRegistry)?.({}),
+    ).resolves.toEqual(status);
+    expect(electron.send).toHaveBeenCalledWith(AI.changed, status);
+    await expect(
+      electron.handlers.get(AI.installAgent)?.({}, progress.agentId),
+    ).resolves.toEqual(status);
+    expect(electron.send).toHaveBeenCalledWith(AI.installProgress, progress);
+    await electron.handlers.get(AI.uninstallAgent)?.({}, progress.agentId);
+    expect(service.uninstallAgent).toHaveBeenCalledWith(progress.agentId);
+    expect(reset).not.toHaveBeenCalled();
+    ipc.dispose();
+    expect(stopRegistry).toHaveBeenCalledOnce();
+    expect(stopProgress).toHaveBeenCalledOnce();
+  });
+
+  it('opens only HTTPS repository URLs looked up in the registry', async () => {
+    const repositoryFor = vi
+      .fn()
+      .mockResolvedValueOnce('https://example.test/repo')
+      .mockResolvedValueOnce('file:///repo');
+    registerAiConfigIpc(
+      { ...events, repositoryFor } as unknown as AiConfigService,
+      vi.fn(),
+    );
+    const open = electron.handlers.get(AI.openAgentRepository);
+    await open?.({}, 'example-acp');
+    await expect(open?.({}, 'example-acp')).rejects.toThrow('无法打开');
+    expect(electron.openExternal).toHaveBeenCalledExactlyOnceWith(
+      'https://example.test/repo',
+    );
+  });
+
   it('does not forward raw SDK errors or reset sessions when selection fails', async () => {
     const service = {
+      ...events,
       selectModel: async () => {
         throw new Error('private provider error');
       },

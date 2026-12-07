@@ -1,12 +1,29 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHash,
+  randomBytes,
+} from 'node:crypto';
+import { c as createTar } from 'tar';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AI_HARNESS_CONFIG_ENV } from '@evidence-poc/evidence-agent';
+import {
+  AI_HARNESS_CONFIG_ENV,
+  testAcpHandshake,
+} from '@evidence-poc/evidence-agent';
 import { AiConfigService } from './aiConfigService';
+import { AcpRegistryService } from './acpRegistryService';
+import { AcpInstallerService } from './acpInstallerService';
+import { registryTarget } from './acpRegistrySchema';
+
+vi.mock('@evidence-poc/evidence-agent', async (importOriginal) => ({
+  ...(await importOriginal()),
+  testAcpHandshake: vi.fn(async () => ({ protocolVersion: 1 })),
+}));
 
 const directories: string[] = [];
 const providerId = 'local-gateway';
@@ -43,6 +60,13 @@ const setup = async (
     agentDir,
     cipher,
     headlessEntry: '/test/headless.js',
+    registry: new AcpRegistryService(
+      agentDir,
+      'https://registry.example.test',
+      async () => {
+        throw new TypeError('Offline fixture');
+      },
+    ),
     ...options,
   };
   const endpoint = {
@@ -172,6 +196,102 @@ describe('managed Evidence AI configuration', () => {
       builtinConfigured: true,
     });
     expect(JSON.stringify(external)).not.toContain('custom-secret');
+  });
+
+  it('falls back at runtime when a saved external ID is missing, without rewriting the selection', async () => {
+    const { agentDir, service, endpoint, read } = await setup();
+    await service.saveCustomEndpoint(endpoint);
+    await service.saveProviderKey({ providerId, apiKey: key });
+    await service.selectModel(builtin);
+    const old = { activeAgentId: 'retired-agent' };
+    await writeFile(path.join(agentDir, 'agents.json'), JSON.stringify(old));
+    await service.refreshRegistry();
+    expect(await service.getStatus()).toMatchObject({
+      activeAgentId: 'builtin',
+      isConfigured: true,
+      notice: expect.stringContaining('请重新选择助手'),
+      registry: { state: 'offline' },
+      agents: [{ id: 'builtin' }, { id: 'custom' }].map(({ id }) =>
+        expect.objectContaining({ id }),
+      ),
+    });
+    expect((await service.resolveLaunchSpec(agentDir)).agentId).toBe('builtin');
+    expect(JSON.parse(await read('agents.json'))).toEqual(old);
+  });
+
+  it('installs a dynamic entry, resolves the same command for handshake and active launch, and switches to Pi on uninstall', async () => {
+    const { agentDir } = await setup();
+    await mkdir(agentDir, { recursive: true });
+    await writeFile(path.join(agentDir, 'agent.exe'), 'fixture');
+    const archiveFile = path.join(agentDir, 'fixture.tar.gz');
+    await createTar({ cwd: agentDir, file: archiveFile, gzip: true }, [
+      'agent.exe',
+    ]);
+    const bytes = await readFile(archiveFile);
+    const sha256 = createHash('sha256').update(bytes).digest('hex');
+    const target = registryTarget() ?? 'linux-x86_64';
+    const agentId = 'fixture-agent';
+    const registry = new AcpRegistryService(
+      agentDir,
+      'https://registry.example.test',
+      async () =>
+        Response.json({
+          version: '1',
+          agents: [
+            {
+              id: agentId,
+              name: 'Fixture Agent',
+              version: '1.0.0',
+              distribution: {
+                binary: {
+                  [target]: {
+                    archive: 'https://release.example.test/agent.tar.gz',
+                    cmd: './agent.exe',
+                    args: ['--acp'],
+                    sha256,
+                  },
+                },
+              },
+            },
+          ],
+        }),
+    );
+    const installer = new AcpInstallerService(
+      agentDir,
+      async () => new Response(new Uint8Array(bytes)),
+      target,
+    );
+    const service = new AiConfigService({ agentDir, registry, installer });
+    await service.refreshRegistry();
+    expect(
+      (await service.getStatus()).agents.find(({ id }) => id === agentId),
+    ).toMatchObject({ canInstall: true, installStatus: 'not-installed' });
+    await expect(service.selectAgent({ agentId })).rejects.toThrow('尚未安装');
+    await service.installAgent(agentId);
+    await service.selectAgent({ agentId });
+    const { launch } = await service.resolveLaunchSpec(agentDir);
+    expect(
+      launch.command.endsWith(
+        path.join('acp-agents', agentId, '1.0.0', 'agent.exe'),
+      ),
+    ).toBe(true);
+    expect(launch.args).toEqual(['--acp']);
+    expect(await service.testAgentHandshake({ agentId })).toMatchObject({
+      success: true,
+    });
+    expect(testAcpHandshake).toHaveBeenCalledWith(
+      launch,
+      agentDir,
+      10_000,
+      undefined,
+    );
+    expect((await service.getStatus()).isConfigured).toBe(true);
+    await service.uninstallAgent(agentId);
+    expect((await service.getStatus()).activeAgentId).toBe('builtin');
+    expect(
+      JSON.parse(await readFile(path.join(agentDir, 'agents.json'), 'utf8')),
+    ).toEqual({ activeAgentId: 'builtin' });
+    expect(await installer.readInstalled()).toEqual({});
   });
 
   it('offers a memory-only path when the system cipher is unavailable', async () => {

@@ -1,37 +1,84 @@
-import { BrowserWindow, ipcMain } from 'electron';
-import { EVIDENCE_AI_CONFIG_IPC_CHANNELS as AI } from '@evidence-poc/desktop-contracts/aiConfig';
+import { BrowserWindow, ipcMain, shell } from 'electron';
+import {
+  EVIDENCE_AI_CONFIG_IPC_CHANNELS as AI,
+  type AiConfigStatus,
+} from '@evidence-poc/desktop-contracts/aiConfig';
+import { AcpInstallError } from './acpInstallerService';
+import { isHttpsUrl } from './acpRegistrySchema';
 import type { AiConfigService } from './aiConfigService';
+
+const activeEngine = (status: AiConfigStatus) => {
+  const profile = status.agents.find(({ id }) => id === status.activeAgentId);
+  return JSON.stringify([
+    status.activeAgentId,
+    profile?.command,
+    profile?.args,
+    profile?.installedVersion,
+  ]);
+};
 
 export const registerAiConfigIpc = (
   service: AiConfigService,
   resetModels: () => Promise<void>,
 ) => {
   let queue: Promise<unknown> = Promise.resolve();
+  let lastStatus: AiConfigStatus | undefined;
+  let disposed = false;
+  const submit = <T>(action: () => Promise<T>) => {
+    const work = queue.then(action);
+    queue = work.catch(() => undefined);
+    return work;
+  };
+  const reset = async () => {
+    try {
+      await resetModels();
+    } catch {
+      process.stderr.write('无法刷新 AI 会话，请重新打开项目。\n');
+    }
+  };
+  const broadcast = (channel: string, payload: unknown) => {
+    if (disposed) return;
+    for (const window of BrowserWindow.getAllWindows()) {
+      if (!window.isDestroyed()) window.webContents.send(channel, payload);
+    }
+  };
+  const publish = (status: AiConfigStatus) => {
+    lastStatus = status;
+    broadcast(AI.changed, status);
+    return status;
+  };
   const update =
     (action: (input: unknown) => Promise<void>, message: string) =>
-    (_event: unknown, input: unknown) => {
-      const work = queue.then(async () => {
+    (_event: unknown, input: unknown) =>
+      submit(async () => {
         try {
           await action(input);
         } catch {
           throw new Error(message);
         }
-        try {
-          await resetModels();
-        } catch {
-          process.stderr.write('无法刷新 AI 会话，请重新打开项目。\n');
-        }
-        const status = await service.getStatus();
-        for (const window of BrowserWindow.getAllWindows()) {
-          if (!window.isDestroyed())
-            window.webContents.send(AI.changed, status);
-        }
-        return status;
+        await reset();
+        return publish(await service.getStatus());
       });
-      queue = work.catch(() => undefined);
-      return work;
-    };
-  ipcMain.handle(AI.getStatus, () => service.getStatus());
+  const stopRegistry = service.onRegistryUpdated(() => {
+    void submit(async () => {
+      if (disposed) return;
+      const next = await service.getStatus();
+      if (lastStatus && activeEngine(lastStatus) !== activeEngine(next))
+        await reset();
+      publish(next);
+    }).catch(() => {
+      process.stderr.write('无法发布 ACP 注册表状态。\n');
+    });
+  });
+  const stopProgress = service.onInstallProgress((progress) =>
+    broadcast(AI.installProgress, progress),
+  );
+
+  ipcMain.handle(AI.getStatus, async () => {
+    const status = await service.getStatus();
+    lastStatus ??= status;
+    return status;
+  });
   ipcMain.handle(
     AI.reload,
     update(() => service.reload(), '无法重新读取 AI 配置。'),
@@ -77,10 +124,61 @@ export const registerAiConfigIpc = (
   ipcMain.handle(AI.testAgentHandshake, (_event, request: unknown) =>
     service.testAgentHandshake(request),
   );
+  ipcMain.handle(AI.refreshRegistry, async () => {
+    await service.refreshRegistry();
+    return submit(() => service.getStatus());
+  });
+  ipcMain.handle(AI.installAgent, async (_event, id: unknown) => {
+    // Keep config edits and refreshes available while a download is running.
+    try {
+      await service.installAgent(id);
+    } catch (error) {
+      throw new Error(
+        error instanceof AcpInstallError
+          ? error.message
+          : '无法安装 ACP 助手。',
+      );
+    }
+    return submit(async () => {
+      const status = await service.getStatus();
+      if (status.activeAgentId === id) await reset();
+      return publish(status);
+    });
+  });
+  ipcMain.handle(AI.uninstallAgent, (_event, id: unknown) =>
+    submit(async () => {
+      try {
+        // Release a running Windows executable before moving its directory.
+        if ((await service.getStatus()).activeAgentId === id) await reset();
+        await service.uninstallAgent(id);
+      } catch (error) {
+        throw new Error(
+          error instanceof AcpInstallError
+            ? error.message
+            : '无法卸载 ACP 助手。',
+        );
+      }
+      return publish(await service.getStatus());
+    }),
+  );
+  ipcMain.handle(AI.openAgentRepository, async (_event, id: unknown) => {
+    try {
+      const url = await service.repositoryFor(id);
+      if (!url || !isHttpsUrl(url)) throw new Error('Invalid repository URL');
+      await shell.openExternal(new URL(url).href);
+    } catch {
+      throw new Error('无法打开 ACP 助手仓库。');
+    }
+  });
   return {
     dispose: () => {
-      for (const channel of Object.values(AI))
-        if (channel !== AI.changed) ipcMain.removeHandler(channel);
+      disposed = true;
+      stopRegistry();
+      stopProgress();
+      for (const channel of Object.values(AI)) {
+        if (channel !== AI.changed && channel !== AI.installProgress)
+          ipcMain.removeHandler(channel);
+      }
     },
   };
 };

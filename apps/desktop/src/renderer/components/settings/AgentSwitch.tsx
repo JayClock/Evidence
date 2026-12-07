@@ -7,6 +7,7 @@ import {
   DropdownMenuTrigger,
 } from '@evidence-poc/desktop-ui-kit';
 import { Check, ChevronDown } from 'lucide-react';
+import { isAcpAgentReady } from '@evidence-poc/desktop-contracts/aiConfig';
 import { useAiConfiguration } from '../../state/AiConfiguration';
 import { thinkingLevelLabels } from './aiSettingsCopy';
 
@@ -65,7 +66,11 @@ export const AgentSwitch = () => {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           {status.agents
-            .filter(({ detected }) => detected)
+            .filter((agent) =>
+              agent.source === 'builtin'
+                ? status.builtinConfigured
+                : isAcpAgentReady(agent),
+            )
             .map(({ id, kind, name }) => (
               <DropdownMenuItem
                 key={id}

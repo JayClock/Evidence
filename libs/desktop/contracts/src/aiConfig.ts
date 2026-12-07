@@ -53,7 +53,14 @@ export interface AcpAgentLaunchInput {
   supportsMcpPassthrough: boolean;
 }
 
+export type AcpAgentSource = 'builtin' | 'registry' | 'custom';
 export type AcpDistributionKind = 'binary' | 'npx' | 'uvx';
+export type AcpAgentInstallStatus =
+  | 'builtin'
+  | 'installed'
+  | 'runnable'
+  | 'not-installed'
+  | 'unsupported-platform';
 
 export interface AcpRegistryStatus {
   state: 'ready' | 'refreshing' | 'offline' | 'error';
@@ -73,14 +80,30 @@ export interface AcpInstallProgress {
 export interface AcpAgentProfile {
   id: string;
   name: string;
+  source: AcpAgentSource;
   kind: 'builtin' | 'external';
+  description?: string;
+  version?: string;
+  installedVersion?: string;
+  updateAvailable?: boolean;
+  license?: string;
+  repository?: string;
+  iconUrl?: string;
+  distributionKind?: AcpDistributionKind;
+  canInstall: boolean;
+  canUninstall: boolean;
+  installStatus: AcpAgentInstallStatus;
+  installHint?: string;
   command?: string;
   args?: string[];
   /** Environment variable names, with their values omitted. */
   envNames?: string[];
   supportsMcpPassthrough: boolean;
-  detected?: boolean;
 }
+
+export const isAcpAgentReady = (profile?: AcpAgentProfile) =>
+  profile?.installStatus === 'installed' ||
+  profile?.installStatus === 'runnable';
 
 export interface SelectAgentRequest {
   agentId: string;
@@ -93,6 +116,7 @@ export interface AiConfigStatus {
   builtinConfigured: boolean;
   activeAgentId: string;
   agents: AcpAgentProfile[];
+  registry: AcpRegistryStatus;
   activeProviderId: string | null;
   activeModelId: string | null;
   activeModelName: string | null;
@@ -136,6 +160,11 @@ export const EVIDENCE_AI_CONFIG_IPC_CHANNELS = {
   deleteCustomEndpoint: 'evidence:ai-config:delete-custom-endpoint',
   selectAgent: 'evidence:ai-config:select-agent',
   testAgentHandshake: 'evidence:ai-config:test-agent-handshake',
+  refreshRegistry: 'evidence:ai-config:refresh-registry',
+  installAgent: 'evidence:ai-config:install-agent',
+  uninstallAgent: 'evidence:ai-config:uninstall-agent',
+  openAgentRepository: 'evidence:ai-config:open-agent-repository',
+  installProgress: 'evidence:ai-config:install-progress',
   changed: 'evidence:ai-config:changed',
 } as const;
 
@@ -153,5 +182,12 @@ export interface EvidenceAiConfigApi {
   testAgentHandshake(
     request: SelectAgentRequest,
   ): Promise<TestAiConnectionResult>;
+  refreshRegistry(): Promise<AiConfigStatus>;
+  installAgent(agentId: string): Promise<AiConfigStatus>;
+  uninstallAgent(agentId: string): Promise<AiConfigStatus>;
+  openAgentRepository(agentId: string): Promise<void>;
+  onInstallProgress(
+    listener: (progress: AcpInstallProgress) => void,
+  ): () => void;
   onChanged(listener: (status: AiConfigStatus) => void): () => void;
 }

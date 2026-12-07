@@ -10,6 +10,7 @@ import {
 } from '@evidence-poc/desktop-ui-kit';
 import {
   CUSTOM_AGENT_ID,
+  isAcpAgentReady,
   type AcpAgentProfile,
   type SelectAgentRequest,
 } from '@evidence-poc/desktop-contracts/aiConfig';
@@ -58,8 +59,10 @@ export const ExternalAcpSettings = ({
               <div className="flex flex-col gap-1">
                 <span className="font-medium">
                   {profile.name}{' '}
-                  <Badge variant={profile.detected ? 'success' : 'secondary'}>
-                    {profile.detected ? '已检测到' : '未安装'}
+                  <Badge
+                    variant={isAcpAgentReady(profile) ? 'success' : 'secondary'}
+                  >
+                    {isAcpAgentReady(profile) ? '已就绪' : '未安装'}
                   </Badge>
                 </span>
                 <code className="text-xs wrap-break-word text-muted-foreground">
@@ -71,7 +74,7 @@ export const ExternalAcpSettings = ({
                   type="button"
                   size="sm"
                   variant="outline"
-                  disabled={busy || !profile.detected}
+                  disabled={busy || !isAcpAgentReady(profile)}
                   loading={pending === `test-${profile.id}`}
                   aria-label={`测试连接 · ${profile.name}`}
                   onClick={() => test({ agentId: profile.id })}
@@ -83,7 +86,7 @@ export const ExternalAcpSettings = ({
                   size="sm"
                   disabled={
                     busy ||
-                    !profile.detected ||
+                    !isAcpAgentReady(profile) ||
                     status.activeAgentId === profile.id
                   }
                   loading={pending === `select-${profile.id}`}
@@ -179,7 +182,7 @@ const CustomAcpFields = ({
       <summary className="cursor-pointer text-sm font-medium">
         自定义 CLI 命令
         {profile.command
-          ? ` · ${profile.detected ? '已检测到' : '未检测到'}`
+          ? ` · ${isAcpAgentReady(profile) ? '已检测到' : '未检测到'}`
           : ''}
       </summary>
       <form

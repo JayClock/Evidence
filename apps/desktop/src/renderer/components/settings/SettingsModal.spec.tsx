@@ -37,12 +37,16 @@ const status = aiConfigStatus({
     },
   ],
 });
-const claude: AcpAgentProfile = {
-  id: 'claude',
-  name: 'Claude Code',
+const exampleAgent: AcpAgentProfile = {
+  id: 'example-acp',
+  name: 'Example Agent',
+  source: 'registry',
   kind: 'external',
-  command: 'claude-agent-acp',
-  detected: true,
+  command: 'npx',
+  distributionKind: 'npx',
+  installStatus: 'runnable',
+  canInstall: false,
+  canUninstall: false,
   supportsMcpPassthrough: true,
 };
 const setup = (configuration = status) => {
@@ -176,10 +180,10 @@ describe('managed AI settings', () => {
     expect(alert).toHaveTextContent('端点不支持工具调用。');
   });
 
-  it('shows detected CLI presets and tests or activates them directly', async () => {
+  it('shows runnable registry entries and tests or activates them directly', async () => {
     const { api } = setup({
       ...status,
-      agents: [...status.agents, claude],
+      agents: [...status.agents, exampleAgent],
       builtinConfigured: false,
       isConfigured: false,
     });
@@ -192,41 +196,47 @@ describe('managed AI settings', () => {
     fireEvent.mouseDown(tab, { button: 0 });
     const panel = screen.getByRole('tabpanel', { name: '本地 CLI 助手' });
     expect(screen.getByRole('button', { name: '保存并应用' })).toBeDisabled();
-    expect(within(panel).getByText('已检测到')).toBeVisible();
+    expect(within(panel).getByText('已就绪')).toBeVisible();
     fireEvent.click(
-      within(panel).getByRole('button', { name: '测试连接 · Claude Code' }),
+      within(panel).getByRole('button', { name: '测试连接 · Example Agent' }),
     );
     expect(await screen.findByRole('status')).toHaveTextContent(
       '连接测试通过 · 延迟 28 ms',
     );
-    expect(api.testAgentHandshake).toHaveBeenCalledWith({ agentId: 'claude' });
+    expect(api.testAgentHandshake).toHaveBeenCalledWith({
+      agentId: exampleAgent.id,
+    });
     expect(api.selectAgent).not.toHaveBeenCalled();
     fireEvent.click(
-      within(panel).getByRole('button', { name: '启用 Claude Code' }),
+      within(panel).getByRole('button', { name: '启用 Example Agent' }),
     );
     expect(await screen.findByText('已启用本地 CLI 助手。')).toBeVisible();
     expect(api.selectAgent).toHaveBeenCalledExactlyOnceWith({
-      agentId: 'claude',
+      agentId: exampleAgent.id,
     });
   });
 
   it('uses the same footer to validate and apply a custom CLI command', async () => {
     const { api } = setup({
       ...status,
-      activeAgentId: claude.id,
+      activeAgentId: exampleAgent.id,
       agents: [
         ...status.agents,
-        claude,
+        exampleAgent,
         {
           id: CUSTOM_AGENT_ID,
           name: '自定义命令',
+          source: 'custom',
           kind: 'external',
+          installStatus: 'not-installed',
+          canInstall: false,
+          canUninstall: false,
           supportsMcpPassthrough: true,
         },
       ],
     });
     expect(
-      screen.getByText('Claude Code', { selector: 'strong' }),
+      screen.getByText('Example Agent', { selector: 'strong' }),
     ).toBeVisible();
     expect(screen.getByText('本地 CLI · 已就绪')).toBeVisible();
     fireEvent.mouseDown(screen.getByRole('tab', { name: '本地 CLI 助手' }), {

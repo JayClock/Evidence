@@ -42,6 +42,18 @@ const api: EvidenceDesktopApi = {
       ipcRenderer.invoke(AI.testAgentHandshake, request),
     selectModel: (request) => ipcRenderer.invoke(AI.selectModel, request),
     testConnection: (request) => ipcRenderer.invoke(AI.testConnection, request),
+    refreshRegistry: () => ipcRenderer.invoke(AI.refreshRegistry),
+    installAgent: (id) => ipcRenderer.invoke(AI.installAgent, id),
+    uninstallAgent: (id) => ipcRenderer.invoke(AI.uninstallAgent, id),
+    openAgentRepository: (id) => ipcRenderer.invoke(AI.openAgentRepository, id),
+    onInstallProgress: (listener) => {
+      const handler = (
+        _event: Electron.IpcRendererEvent,
+        progress: Parameters<typeof listener>[0],
+      ) => listener(progress);
+      ipcRenderer.on(AI.installProgress, handler);
+      return () => ipcRenderer.removeListener(AI.installProgress, handler);
+    },
     onChanged: (listener) => {
       const handler = (
         _event: Electron.IpcRendererEvent,

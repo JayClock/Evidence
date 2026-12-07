@@ -460,10 +460,13 @@ describe('Editor modeling and patch review', () => {
       agents: [
         ...builtin.agents,
         {
-          id: 'codex',
-          name: 'Codex CLI',
+          id: 'example-acp',
+          name: 'Example CLI',
           kind: 'external' as const,
-          detected: true,
+          source: 'registry' as const,
+          installStatus: 'runnable' as const,
+          canInstall: false,
+          canUninstall: false,
           supportsMcpPassthrough: true,
         },
       ],
@@ -485,10 +488,10 @@ describe('Editor modeling and patch review', () => {
     expect(model).toHaveTextContent('deepseek-chat · 低思考');
     fireEvent.keyDown(model, { key: 'Enter' });
     expect(screen.getByRole('menuitem', { name: '配置模型…' })).toBeVisible();
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Codex CLI' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Example CLI' }));
     expect(
       await screen.findByRole('button', {
-        name: '切换对话引擎 · CLI · Codex CLI',
+        name: '切换对话引擎 · CLI · Example CLI',
       }),
     ).toBeVisible();
 

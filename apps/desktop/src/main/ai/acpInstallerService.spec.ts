@@ -88,10 +88,13 @@ describe('ACP managed installer', () => {
   });
 
   it('rejects concurrent changes, invalid hashes and unsafe archive paths without replacing the installed version', async () => {
-    const pending = Promise.withResolvers<Response>();
+    let finish: (value: Response) => void = () => undefined;
+    const pending = new Promise<Response>((resolve) => {
+      finish = resolve;
+    });
     const fetcher = vi
       .fn<typeof fetch>()
-      .mockImplementationOnce(() => pending.promise)
+      .mockImplementationOnce(() => pending)
       .mockResolvedValueOnce(response(zip))
       .mockResolvedValueOnce(response(invalidZip));
     const installer = new AcpInstallerService(root, fetcher, target);
@@ -99,7 +102,7 @@ describe('ACP managed installer', () => {
     const install = installer.install(entry);
     await expect(installer.install(entry)).rejects.toThrow('正在进行');
     await expect(installer.uninstall(entry.id)).rejects.toThrow('正在进行');
-    pending.resolve(response(zip));
+    finish(response(zip));
     await install;
     await expect(
       installer.install(fixture(invalidZip, '2.0.0')),
