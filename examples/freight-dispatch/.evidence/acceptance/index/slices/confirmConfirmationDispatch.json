@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.0",
+  "schemaVersion": "3.0",
   "sliceKey": "confirmConfirmationDispatch",
   "tier": "smoke",
   "dependsOn": [
@@ -7,10 +7,10 @@
   ],
   "dependsOnDomainSeeds": false,
   "introducedIn": {
-    "flowId": "on-time-settlement",
+    "flowId": "waybill-fulfillment",
     "flowFolder": "00-smoke/flow-001",
     "stepSeq": 5,
-    "stepRef": "on-time-settlement#matched",
+    "stepRef": "waybill-fulfillment#matched",
     "bruFile": "00-smoke/flow-001/005-matched.bru",
     "expectedStatus": 201,
     "asyncPoll": null
@@ -163,7 +163,6 @@
       "requestRequestLoading"
     ]
   },
-  "inlineNegativeSteps": [],
   "bruno": {
     "cwd": ".evidence/acceptance",
     "flowFolder": "00-smoke/flow-001",
@@ -177,34 +176,48 @@
     "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-post-load.bru 00-smoke/flow-001/002-quote.bru 00-smoke/flow-001/003-waybill.bru 00-smoke/flow-001/004-dispatch.bru 00-smoke/flow-001/005-matched.bru --env test --bail)",
     "inPlaceDerived": [
       {
-        "id": "on-time-settlement__neg__matched__auth-forbidden-role",
-        "folder": "30-derived-neg/on-time-settlement__neg__matched__auth-forbidden-role",
+        "id": "waybill-fulfillment__neg__matched__auth-forbidden-role",
+        "folder": "30-derived-neg/waybill-fulfillment__neg__matched__auth-forbidden-role",
+        "origin": "derived",
         "rule": "auth.forbidden_role",
         "key": "1adcf302-bead-54f7-93cf-98115bcce8a3",
-        "sourceFlowId": "on-time-settlement",
-        "sourceStepRef": "on-time-settlement#matched",
+        "sourceFlowId": "waybill-fulfillment",
+        "sourceStepRef": "waybill-fulfillment#matched",
         "stepCount": 5,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__matched__auth-forbidden-role --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__matched__auth-forbidden-role --env test --bail)"
       },
       {
-        "id": "on-time-settlement__neg__matched__input-forbidden-field-confirmed_at",
-        "folder": "30-derived-neg/on-time-settlement__neg__matched__input-forbidden-field-confirmed_at",
+        "id": "waybill-fulfillment__neg__matched__input-forbidden-field-confirmed_at",
+        "folder": "30-derived-neg/waybill-fulfillment__neg__matched__input-forbidden-field-confirmed_at",
+        "origin": "derived",
         "rule": "input.forbidden_field",
         "key": "confirmed_at",
-        "sourceFlowId": "on-time-settlement",
-        "sourceStepRef": "on-time-settlement#matched",
+        "sourceFlowId": "waybill-fulfillment",
+        "sourceStepRef": "waybill-fulfillment#matched",
         "stepCount": 5,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__matched__input-forbidden-field-confirmed_at --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__matched__input-forbidden-field-confirmed_at --env test --bail)"
       },
       {
-        "id": "on-time-settlement__neg__matched__state-duplicate-singleton",
-        "folder": "30-derived-neg/on-time-settlement__neg__matched__state-duplicate-singleton",
+        "id": "waybill-fulfillment__neg__matched__capability-error-role.matching-service.match_capacity.NO_CAPACITY",
+        "folder": "30-derived-neg/waybill-fulfillment__neg__matched__capability-error-role.matching-service.match_capacity.NO_CAPACITY",
+        "origin": "derived",
+        "rule": "capability.error",
+        "key": "role.matching-service.match_capacity.NO_CAPACITY",
+        "sourceFlowId": "waybill-fulfillment",
+        "sourceStepRef": "waybill-fulfillment#matched",
+        "stepCount": 5,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__matched__capability-error-role.matching-service.match_capacity.NO_CAPACITY --env test --bail)"
+      },
+      {
+        "id": "waybill-fulfillment__neg__matched__state-duplicate-singleton",
+        "folder": "30-derived-neg/waybill-fulfillment__neg__matched__state-duplicate-singleton",
+        "origin": "derived",
         "rule": "state.duplicate_singleton",
         "key": "ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
-        "sourceFlowId": "on-time-settlement",
-        "sourceStepRef": "on-time-settlement#matched",
+        "sourceFlowId": "waybill-fulfillment",
+        "sourceStepRef": "waybill-fulfillment#matched",
         "stepCount": 6,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__matched__state-duplicate-singleton --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__matched__state-duplicate-singleton --env test --bail)"
       }
     ],
     "otherDerived": []

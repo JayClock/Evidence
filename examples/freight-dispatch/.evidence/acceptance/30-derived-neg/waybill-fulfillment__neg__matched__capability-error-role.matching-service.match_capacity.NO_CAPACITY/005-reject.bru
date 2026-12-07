@@ -1,0 +1,36 @@
+meta {
+  name: waybill-fulfillment__neg__matched__capability-error-role.matching-service.match_capacity.NO_CAPACITY#reject
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{host}}/waybills/{{capture_19_3_1}}/dispatch/confirmation
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: aef1158a-db1d-5eee-baea-614152695b54
+  x-evidence-asof: {{asOf_4}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 409
+  res.body?.capabilityRef?.errorCode: eq "NO_CAPACITY"
+  res.body?.capabilityRef?.operation: eq "match_capacity"
+  res.body?.capabilityRef?.retryable: eq false
+  res.body?.capabilityRef?.roleRef: eq "aef1158a-db1d-5eee-baea-614152695b54"
+  res.body?.code: eq "capability.rejected"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

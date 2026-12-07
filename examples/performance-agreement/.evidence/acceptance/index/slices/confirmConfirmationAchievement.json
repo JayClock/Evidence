@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.0",
+  "schemaVersion": "3.0",
   "sliceKey": "confirmConfirmationAchievement",
   "tier": "smoke",
   "dependsOn": [
@@ -122,7 +122,6 @@
       "requestRequestQuarterReview"
     ]
   },
-  "inlineNegativeSteps": [],
   "bruno": {
     "cwd": ".evidence/acceptance",
     "flowFolder": "00-smoke/flow-001",
@@ -139,6 +138,7 @@
       {
         "id": "credit-quarter-and-year__neg__achieved__auth-forbidden-role",
         "folder": "30-derived-neg/credit-quarter-and-year__neg__achieved__auth-forbidden-role",
+        "origin": "derived",
         "rule": "auth.forbidden_role",
         "key": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
         "sourceFlowId": "credit-quarter-and-year",
@@ -149,6 +149,7 @@
       {
         "id": "credit-quarter-and-year__neg__achieved__input-missing-required-outcome_id",
         "folder": "30-derived-neg/credit-quarter-and-year__neg__achieved__input-missing-required-outcome_id",
+        "origin": "derived",
         "rule": "input.missing_required",
         "key": "outcome_id",
         "sourceFlowId": "credit-quarter-and-year",
@@ -159,6 +160,7 @@
       {
         "id": "credit-quarter-and-year__neg__achieved__input-forbidden-field-annual_confirmation_id",
         "folder": "30-derived-neg/credit-quarter-and-year__neg__achieved__input-forbidden-field-annual_confirmation_id",
+        "origin": "derived",
         "rule": "input.forbidden_field",
         "key": "annual_confirmation_id",
         "sourceFlowId": "credit-quarter-and-year",

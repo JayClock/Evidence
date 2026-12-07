@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.0",
+  "schemaVersion": "3.0",
   "sliceKey": "requestRequestUnloading",
   "tier": "smoke",
   "dependsOn": [
@@ -7,10 +7,10 @@
   ],
   "dependsOnDomainSeeds": false,
   "introducedIn": {
-    "flowId": "on-time-settlement",
+    "flowId": "waybill-fulfillment",
     "flowFolder": "00-smoke/flow-001",
     "stepSeq": 8,
-    "stepRef": "on-time-settlement#unload",
+    "stepRef": "waybill-fulfillment#unload",
     "bruFile": "00-smoke/flow-001/008-unload.bru",
     "expectedStatus": 201,
     "asyncPoll": null
@@ -110,7 +110,6 @@
       "confirmConfirmationUnloading"
     ]
   },
-  "inlineNegativeSteps": [],
   "bruno": {
     "cwd": ".evidence/acceptance",
     "flowFolder": "00-smoke/flow-001",
@@ -127,34 +126,37 @@
     "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-post-load.bru 00-smoke/flow-001/002-quote.bru 00-smoke/flow-001/003-waybill.bru 00-smoke/flow-001/004-dispatch.bru 00-smoke/flow-001/005-matched.bru 00-smoke/flow-001/006-load.bru 00-smoke/flow-001/007-loaded.bru 00-smoke/flow-001/008-unload.bru --env test --bail)",
     "inPlaceDerived": [
       {
-        "id": "on-time-settlement__neg__unload__auth-forbidden-role",
-        "folder": "30-derived-neg/on-time-settlement__neg__unload__auth-forbidden-role",
+        "id": "waybill-fulfillment__neg__unload__auth-forbidden-role",
+        "folder": "30-derived-neg/waybill-fulfillment__neg__unload__auth-forbidden-role",
+        "origin": "derived",
         "rule": "auth.forbidden_role",
         "key": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
-        "sourceFlowId": "on-time-settlement",
-        "sourceStepRef": "on-time-settlement#unload",
+        "sourceFlowId": "waybill-fulfillment",
+        "sourceStepRef": "waybill-fulfillment#unload",
         "stepCount": 8,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__unload__auth-forbidden-role --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__unload__auth-forbidden-role --env test --bail)"
       },
       {
-        "id": "on-time-settlement__neg__unload__input-forbidden-field-expired_at",
-        "folder": "30-derived-neg/on-time-settlement__neg__unload__input-forbidden-field-expired_at",
+        "id": "waybill-fulfillment__neg__unload__input-forbidden-field-expired_at",
+        "folder": "30-derived-neg/waybill-fulfillment__neg__unload__input-forbidden-field-expired_at",
+        "origin": "derived",
         "rule": "input.forbidden_field",
         "key": "expired_at",
-        "sourceFlowId": "on-time-settlement",
-        "sourceStepRef": "on-time-settlement#unload",
+        "sourceFlowId": "waybill-fulfillment",
+        "sourceStepRef": "waybill-fulfillment#unload",
         "stepCount": 8,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__unload__input-forbidden-field-expired_at --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__unload__input-forbidden-field-expired_at --env test --bail)"
       },
       {
-        "id": "on-time-settlement__neg__unload__state-duplicate-singleton",
-        "folder": "30-derived-neg/on-time-settlement__neg__unload__state-duplicate-singleton",
+        "id": "waybill-fulfillment__neg__unload__state-duplicate-singleton",
+        "folder": "30-derived-neg/waybill-fulfillment__neg__unload__state-duplicate-singleton",
+        "origin": "derived",
         "rule": "state.duplicate_singleton",
         "key": "00b1db17-3200-570d-b681-29c7953cbfb9",
-        "sourceFlowId": "on-time-settlement",
-        "sourceStepRef": "on-time-settlement#unload",
+        "sourceFlowId": "waybill-fulfillment",
+        "sourceStepRef": "waybill-fulfillment#unload",
         "stepCount": 9,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__unload__state-duplicate-singleton --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__unload__state-duplicate-singleton --env test --bail)"
       }
     ],
     "otherDerived": []

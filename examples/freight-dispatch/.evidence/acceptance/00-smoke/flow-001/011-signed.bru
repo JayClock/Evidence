@@ -1,5 +1,5 @@
 meta {
-  name: on-time-settlement#signed
+  name: waybill-fulfillment#signed
   type: http
   seq: 11
 }
@@ -24,8 +24,6 @@ body:json {
 }
 
 vars:post-response {
-  address_1_11: req.getUrl()
-  address_1_11_1: res.body?._links?.["ev:sign-freight-settlement"]
   identity_1_11: res.body?.id
 }
 

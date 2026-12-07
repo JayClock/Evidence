@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.0",
+  "schemaVersion": "3.0",
   "sliceKey": "requestRequestCargoSignoff",
   "tier": "smoke",
   "dependsOn": [
@@ -7,10 +7,10 @@
   ],
   "dependsOnDomainSeeds": false,
   "introducedIn": {
-    "flowId": "on-time-settlement",
+    "flowId": "waybill-fulfillment",
     "flowFolder": "00-smoke/flow-001",
     "stepSeq": 10,
-    "stepRef": "on-time-settlement#ask-signoff",
+    "stepRef": "waybill-fulfillment#ask-signoff",
     "bruFile": "00-smoke/flow-001/010-ask-signoff.bru",
     "expectedStatus": 201,
     "asyncPoll": null
@@ -110,7 +110,6 @@
       "confirmConfirmationCargoSignoff"
     ]
   },
-  "inlineNegativeSteps": [],
   "bruno": {
     "cwd": ".evidence/acceptance",
     "flowFolder": "00-smoke/flow-001",
@@ -129,34 +128,37 @@
     "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-post-load.bru 00-smoke/flow-001/002-quote.bru 00-smoke/flow-001/003-waybill.bru 00-smoke/flow-001/004-dispatch.bru 00-smoke/flow-001/005-matched.bru 00-smoke/flow-001/006-load.bru 00-smoke/flow-001/007-loaded.bru 00-smoke/flow-001/008-unload.bru 00-smoke/flow-001/009-arrived.bru 00-smoke/flow-001/010-ask-signoff.bru --env test --bail)",
     "inPlaceDerived": [
       {
-        "id": "on-time-settlement__neg__ask-signoff__auth-forbidden-role",
-        "folder": "30-derived-neg/on-time-settlement__neg__ask-signoff__auth-forbidden-role",
+        "id": "waybill-fulfillment__neg__ask-signoff__auth-forbidden-role",
+        "folder": "30-derived-neg/waybill-fulfillment__neg__ask-signoff__auth-forbidden-role",
+        "origin": "derived",
         "rule": "auth.forbidden_role",
         "key": "1adcf302-bead-54f7-93cf-98115bcce8a3",
-        "sourceFlowId": "on-time-settlement",
-        "sourceStepRef": "on-time-settlement#ask-signoff",
+        "sourceFlowId": "waybill-fulfillment",
+        "sourceStepRef": "waybill-fulfillment#ask-signoff",
         "stepCount": 10,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__ask-signoff__auth-forbidden-role --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__ask-signoff__auth-forbidden-role --env test --bail)"
       },
       {
-        "id": "on-time-settlement__neg__ask-signoff__input-forbidden-field-expired_at",
-        "folder": "30-derived-neg/on-time-settlement__neg__ask-signoff__input-forbidden-field-expired_at",
+        "id": "waybill-fulfillment__neg__ask-signoff__input-forbidden-field-expired_at",
+        "folder": "30-derived-neg/waybill-fulfillment__neg__ask-signoff__input-forbidden-field-expired_at",
+        "origin": "derived",
         "rule": "input.forbidden_field",
         "key": "expired_at",
-        "sourceFlowId": "on-time-settlement",
-        "sourceStepRef": "on-time-settlement#ask-signoff",
+        "sourceFlowId": "waybill-fulfillment",
+        "sourceStepRef": "waybill-fulfillment#ask-signoff",
         "stepCount": 10,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__ask-signoff__input-forbidden-field-expired_at --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__ask-signoff__input-forbidden-field-expired_at --env test --bail)"
       },
       {
-        "id": "on-time-settlement__neg__ask-signoff__state-duplicate-singleton",
-        "folder": "30-derived-neg/on-time-settlement__neg__ask-signoff__state-duplicate-singleton",
+        "id": "waybill-fulfillment__neg__ask-signoff__state-duplicate-singleton",
+        "folder": "30-derived-neg/waybill-fulfillment__neg__ask-signoff__state-duplicate-singleton",
+        "origin": "derived",
         "rule": "state.duplicate_singleton",
         "key": "f312814a-0c0f-5f33-ba5c-c46243a90158",
-        "sourceFlowId": "on-time-settlement",
-        "sourceStepRef": "on-time-settlement#ask-signoff",
+        "sourceFlowId": "waybill-fulfillment",
+        "sourceStepRef": "waybill-fulfillment#ask-signoff",
         "stepCount": 11,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__ask-signoff__state-duplicate-singleton --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__ask-signoff__state-duplicate-singleton --env test --bail)"
       }
     ],
     "otherDerived": []

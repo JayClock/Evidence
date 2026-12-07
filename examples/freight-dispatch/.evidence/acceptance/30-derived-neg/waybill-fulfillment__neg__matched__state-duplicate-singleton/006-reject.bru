@@ -1,0 +1,32 @@
+meta {
+  name: waybill-fulfillment__neg__matched__state-duplicate-singleton#reject
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{host}}/waybills/{{capture_22_3_1}}/dispatch/confirmation
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: aef1158a-db1d-5eee-baea-614152695b54
+  x-evidence-asof: {{asOf_4}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 409
+  res.body?.code: eq "state.conflict"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

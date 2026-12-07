@@ -1,0 +1,5 @@
+{
+  "description": "托运方凭《平台撮合回执》向承运方发出《装货申请》，安排司机装货。申请截止时间为8月2日 13:00（UTC）。",
+  "summary": "waybill-fulfillment#load",
+  "value": {}
+}

@@ -1,0 +1,32 @@
+meta {
+  name: credit-quarter-and-year__neg__lock__state-duplicate-singleton#reject
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{host}}/quarterly-target-requests/{{capture_30_3_1}}/confirmation/quarter-lock
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: f3d051e1-89c9-5d27-929c-aa59a7d6b877
+  x-evidence-asof: {{asOf_7}}
+}
+
+body:json {
+  {}
+}
+
+assert {
+  res.status: eq 409
+  res.body?.code: eq "state.conflict"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

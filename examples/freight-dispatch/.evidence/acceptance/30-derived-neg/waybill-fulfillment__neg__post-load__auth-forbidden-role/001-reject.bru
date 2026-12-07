@@ -1,0 +1,35 @@
+meta {
+  name: waybill-fulfillment__neg__post-load__auth-forbidden-role#reject
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{host}}/load-offers
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: f73c533f-d10a-5c68-a6f0-5ff04dbe1276
+  x-evidence-asof: {{asOf}}
+}
+
+body:json {
+  {
+    "destination": "杭州",
+    "origin": "宁波"
+  }
+}
+
+assert {
+  res.status: eq 403
+  res.body?.code: eq "role.forbidden"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

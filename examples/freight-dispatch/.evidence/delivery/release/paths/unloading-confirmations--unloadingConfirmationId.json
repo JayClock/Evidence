@@ -24,11 +24,11 @@
         "content": {
           "application/hal+json": {
             "examples": {
-              "route_read_confirmation_unloading_late-settlement_arrived_1": {
-                "$ref": "../components/examples/route_read_confirmation_unloading_late-settlement_arrived_1_3296cf5c3f18.json"
+              "route_read_confirmation_unloading_late-waybill-fulfillment_arrived_1": {
+                "$ref": "../components/examples/route_read_confirmation_unloading_late-waybill-fulfillment_arrived_1_f2eee45e6bd2.json"
               },
-              "route_read_confirmation_unloading_on-time-settlement_arrived_2": {
-                "$ref": "../components/examples/route_read_confirmation_unloading_on-time-settlement_arrived_2_633514beabe0.json"
+              "route_read_confirmation_unloading_waybill-fulfillment_arrived_2": {
+                "$ref": "../components/examples/route_read_confirmation_unloading_waybill-fulfillment_arrived_2_2a794e136520.json"
               }
             },
             "schema": {

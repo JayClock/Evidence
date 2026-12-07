@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.0",
+  "schemaVersion": "3.0",
   "sliceKey": "confirmConfirmationCargoSignoff",
   "tier": "smoke",
   "dependsOn": [
@@ -7,10 +7,10 @@
   ],
   "dependsOnDomainSeeds": false,
   "introducedIn": {
-    "flowId": "on-time-settlement",
+    "flowId": "waybill-fulfillment",
     "flowFolder": "00-smoke/flow-001",
     "stepSeq": 11,
-    "stepRef": "on-time-settlement#signed",
+    "stepRef": "waybill-fulfillment#signed",
     "bruFile": "00-smoke/flow-001/011-signed.bru",
     "expectedStatus": 201,
     "asyncPoll": null
@@ -101,7 +101,6 @@
       "signContractFreightSettlement"
     ]
   },
-  "inlineNegativeSteps": [],
   "bruno": {
     "cwd": ".evidence/acceptance",
     "flowFolder": "00-smoke/flow-001",
@@ -121,44 +120,48 @@
     "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-post-load.bru 00-smoke/flow-001/002-quote.bru 00-smoke/flow-001/003-waybill.bru 00-smoke/flow-001/004-dispatch.bru 00-smoke/flow-001/005-matched.bru 00-smoke/flow-001/006-load.bru 00-smoke/flow-001/007-loaded.bru 00-smoke/flow-001/008-unload.bru 00-smoke/flow-001/009-arrived.bru 00-smoke/flow-001/010-ask-signoff.bru 00-smoke/flow-001/011-signed.bru --env test --bail)",
     "inPlaceDerived": [
       {
-        "id": "on-time-settlement__neg__signed__auth-forbidden-role",
-        "folder": "30-derived-neg/on-time-settlement__neg__signed__auth-forbidden-role",
+        "id": "waybill-fulfillment__neg__signed__auth-forbidden-role",
+        "folder": "30-derived-neg/waybill-fulfillment__neg__signed__auth-forbidden-role",
+        "origin": "derived",
         "rule": "auth.forbidden_role",
         "key": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
-        "sourceFlowId": "on-time-settlement",
-        "sourceStepRef": "on-time-settlement#signed",
+        "sourceFlowId": "waybill-fulfillment",
+        "sourceStepRef": "waybill-fulfillment#signed",
         "stepCount": 11,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__signed__auth-forbidden-role --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__signed__auth-forbidden-role --env test --bail)"
       },
       {
-        "id": "on-time-settlement__neg__signed__input-missing-required-seal_id",
-        "folder": "30-derived-neg/on-time-settlement__neg__signed__input-missing-required-seal_id",
+        "id": "waybill-fulfillment__neg__signed__input-missing-required-seal_id",
+        "folder": "30-derived-neg/waybill-fulfillment__neg__signed__input-missing-required-seal_id",
+        "origin": "derived",
         "rule": "input.missing_required",
         "key": "seal_id",
-        "sourceFlowId": "on-time-settlement",
-        "sourceStepRef": "on-time-settlement#signed",
+        "sourceFlowId": "waybill-fulfillment",
+        "sourceStepRef": "waybill-fulfillment#signed",
         "stepCount": 11,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__signed__input-missing-required-seal_id --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__signed__input-missing-required-seal_id --env test --bail)"
       },
       {
-        "id": "on-time-settlement__neg__signed__input-forbidden-field-confirmed_at",
-        "folder": "30-derived-neg/on-time-settlement__neg__signed__input-forbidden-field-confirmed_at",
+        "id": "waybill-fulfillment__neg__signed__input-forbidden-field-confirmed_at",
+        "folder": "30-derived-neg/waybill-fulfillment__neg__signed__input-forbidden-field-confirmed_at",
+        "origin": "derived",
         "rule": "input.forbidden_field",
         "key": "confirmed_at",
-        "sourceFlowId": "on-time-settlement",
-        "sourceStepRef": "on-time-settlement#signed",
+        "sourceFlowId": "waybill-fulfillment",
+        "sourceStepRef": "waybill-fulfillment#signed",
         "stepCount": 11,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__signed__input-forbidden-field-confirmed_at --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__signed__input-forbidden-field-confirmed_at --env test --bail)"
       },
       {
-        "id": "on-time-settlement__neg__signed__state-duplicate-singleton",
-        "folder": "30-derived-neg/on-time-settlement__neg__signed__state-duplicate-singleton",
+        "id": "waybill-fulfillment__neg__signed__state-duplicate-singleton",
+        "folder": "30-derived-neg/waybill-fulfillment__neg__signed__state-duplicate-singleton",
+        "origin": "derived",
         "rule": "state.duplicate_singleton",
         "key": "9e93b844-2d83-5013-92ab-08d5b1963d1b",
-        "sourceFlowId": "on-time-settlement",
-        "sourceStepRef": "on-time-settlement#signed",
+        "sourceFlowId": "waybill-fulfillment",
+        "sourceStepRef": "waybill-fulfillment#signed",
         "stepCount": 12,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__signed__state-duplicate-singleton --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__signed__state-duplicate-singleton --env test --bail)"
       }
     ],
     "otherDerived": []

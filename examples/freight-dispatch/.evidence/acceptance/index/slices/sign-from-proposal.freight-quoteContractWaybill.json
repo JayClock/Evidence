@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.0",
+  "schemaVersion": "3.0",
   "sliceKey": "sign-from-proposal.freight-quoteContractWaybill",
   "tier": "smoke",
   "dependsOn": [
@@ -7,10 +7,10 @@
   ],
   "dependsOnDomainSeeds": false,
   "introducedIn": {
-    "flowId": "on-time-settlement",
+    "flowId": "waybill-fulfillment",
     "flowFolder": "00-smoke/flow-001",
     "stepSeq": 3,
-    "stepRef": "on-time-settlement#waybill",
+    "stepRef": "waybill-fulfillment#waybill",
     "bruFile": "00-smoke/flow-001/003-waybill.bru",
     "expectedStatus": 201,
     "asyncPoll": null
@@ -122,7 +122,6 @@
       "requestRequestUnloading"
     ]
   },
-  "inlineNegativeSteps": [],
   "bruno": {
     "cwd": ".evidence/acceptance",
     "flowFolder": "00-smoke/flow-001",
@@ -134,34 +133,37 @@
     "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-post-load.bru 00-smoke/flow-001/002-quote.bru 00-smoke/flow-001/003-waybill.bru --env test --bail)",
     "inPlaceDerived": [
       {
-        "id": "on-time-settlement__neg__waybill__auth-forbidden-role",
-        "folder": "30-derived-neg/on-time-settlement__neg__waybill__auth-forbidden-role",
+        "id": "waybill-fulfillment__neg__waybill__auth-forbidden-role",
+        "folder": "30-derived-neg/waybill-fulfillment__neg__waybill__auth-forbidden-role",
+        "origin": "derived",
         "rule": "auth.forbidden_role",
         "key": "role.unauthorized",
-        "sourceFlowId": "on-time-settlement",
-        "sourceStepRef": "on-time-settlement#waybill",
+        "sourceFlowId": "waybill-fulfillment",
+        "sourceStepRef": "waybill-fulfillment#waybill",
         "stepCount": 3,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__waybill__auth-forbidden-role --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__waybill__auth-forbidden-role --env test --bail)"
       },
       {
-        "id": "on-time-settlement__neg__waybill__input-missing-required-base_minor",
-        "folder": "30-derived-neg/on-time-settlement__neg__waybill__input-missing-required-base_minor",
+        "id": "waybill-fulfillment__neg__waybill__input-missing-required-base_minor",
+        "folder": "30-derived-neg/waybill-fulfillment__neg__waybill__input-missing-required-base_minor",
+        "origin": "derived",
         "rule": "input.missing_required",
         "key": "base_minor",
-        "sourceFlowId": "on-time-settlement",
-        "sourceStepRef": "on-time-settlement#waybill",
+        "sourceFlowId": "waybill-fulfillment",
+        "sourceStepRef": "waybill-fulfillment#waybill",
         "stepCount": 3,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__waybill__input-missing-required-base_minor --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__waybill__input-missing-required-base_minor --env test --bail)"
       },
       {
-        "id": "on-time-settlement__neg__waybill__input-forbidden-field-freight_minor",
-        "folder": "30-derived-neg/on-time-settlement__neg__waybill__input-forbidden-field-freight_minor",
+        "id": "waybill-fulfillment__neg__waybill__input-forbidden-field-freight_minor",
+        "folder": "30-derived-neg/waybill-fulfillment__neg__waybill__input-forbidden-field-freight_minor",
+        "origin": "derived",
         "rule": "input.forbidden_field",
         "key": "freight_minor",
-        "sourceFlowId": "on-time-settlement",
-        "sourceStepRef": "on-time-settlement#waybill",
+        "sourceFlowId": "waybill-fulfillment",
+        "sourceStepRef": "waybill-fulfillment#waybill",
         "stepCount": 3,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__waybill__input-forbidden-field-freight_minor --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__waybill__input-forbidden-field-freight_minor --env test --bail)"
       }
     ],
     "otherDerived": []

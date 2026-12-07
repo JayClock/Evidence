@@ -1,19 +1,19 @@
 {
-  "schemaVersion": "2.0",
+  "schemaVersion": "3.0",
   "sliceKey": "confirmConfirmationQuarterLock",
   "tier": "smoke",
   "dependsOn": [
-    "confirmConfirmationAchievement",
+    "confirmConfirmationQuarterReview",
     "requestRequestQuarterlyTarget"
   ],
   "dependsOnDomainSeeds": false,
   "introducedIn": {
     "flowId": "credit-quarter-and-year",
     "flowFolder": "00-smoke/flow-001",
-    "stepSeq": 7,
-    "stepRef": "credit-quarter-and-year#unreviewed-lock",
-    "bruFile": "00-smoke/flow-001/007-unreviewed-lock.bru",
-    "expectedStatus": 409,
+    "stepSeq": 9,
+    "stepRef": "credit-quarter-and-year#lock",
+    "bruFile": "00-smoke/flow-001/009-lock.bru",
+    "expectedStatus": 201,
     "asyncPoll": null
   },
   "refs": {
@@ -119,14 +119,6 @@
     "outgoingTemplates": [],
     "targetSlices": []
   },
-  "inlineNegativeSteps": [
-    {
-      "seq": 7,
-      "ref": "credit-quarter-and-year#unreviewed-lock",
-      "status": 409,
-      "bruFile": "00-smoke/flow-001/007-unreviewed-lock.bru"
-    }
-  ],
   "bruno": {
     "cwd": ".evidence/acceptance",
     "flowFolder": "00-smoke/flow-001",
@@ -137,10 +129,58 @@
       "00-smoke/flow-001/004-annual-confirmed.bru",
       "00-smoke/flow-001/005-quarter-confirmed.bru",
       "00-smoke/flow-001/006-achieved.bru",
-      "00-smoke/flow-001/007-unreviewed-lock.bru"
+      "00-smoke/flow-001/007-review.bru",
+      "00-smoke/flow-001/008-reviewed.bru",
+      "00-smoke/flow-001/009-lock.bru"
     ],
-    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-agree.bru 00-smoke/flow-001/002-annual.bru 00-smoke/flow-001/003-quarter.bru 00-smoke/flow-001/004-annual-confirmed.bru 00-smoke/flow-001/005-quarter-confirmed.bru 00-smoke/flow-001/006-achieved.bru 00-smoke/flow-001/007-unreviewed-lock.bru --env test --bail)",
-    "inPlaceDerived": [],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-agree.bru 00-smoke/flow-001/002-annual.bru 00-smoke/flow-001/003-quarter.bru 00-smoke/flow-001/004-annual-confirmed.bru 00-smoke/flow-001/005-quarter-confirmed.bru 00-smoke/flow-001/006-achieved.bru 00-smoke/flow-001/007-review.bru 00-smoke/flow-001/008-reviewed.bru 00-smoke/flow-001/009-lock.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "rule__rule.review-before-lock__unreviewed-lock",
+        "folder": "20-rule-counterexamples/flow-001",
+        "origin": "rule_counterexample",
+        "ruleRef": "rule.review-before-lock",
+        "key": "unreviewed-lock",
+        "title": "季度目标尚未复核时拒绝锁账",
+        "sourceFlowId": "credit-quarter-and-year",
+        "sourceStepRef": "credit-quarter-and-year#lock",
+        "stepCount": 9,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 20-rule-counterexamples/flow-001 --env test --bail)"
+      },
+      {
+        "id": "credit-quarter-and-year__neg__lock__auth-forbidden-role",
+        "folder": "30-derived-neg/credit-quarter-and-year__neg__lock__auth-forbidden-role",
+        "origin": "derived",
+        "rule": "auth.forbidden_role",
+        "key": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+        "sourceFlowId": "credit-quarter-and-year",
+        "sourceStepRef": "credit-quarter-and-year#lock",
+        "stepCount": 9,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__neg__lock__auth-forbidden-role --env test --bail)"
+      },
+      {
+        "id": "credit-quarter-and-year__neg__lock__input-forbidden-field-review_id",
+        "folder": "30-derived-neg/credit-quarter-and-year__neg__lock__input-forbidden-field-review_id",
+        "origin": "derived",
+        "rule": "input.forbidden_field",
+        "key": "review_id",
+        "sourceFlowId": "credit-quarter-and-year",
+        "sourceStepRef": "credit-quarter-and-year#lock",
+        "stepCount": 9,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__neg__lock__input-forbidden-field-review_id --env test --bail)"
+      },
+      {
+        "id": "credit-quarter-and-year__neg__lock__state-duplicate-singleton",
+        "folder": "30-derived-neg/credit-quarter-and-year__neg__lock__state-duplicate-singleton",
+        "origin": "derived",
+        "rule": "state.duplicate_singleton",
+        "key": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+        "sourceFlowId": "credit-quarter-and-year",
+        "sourceStepRef": "credit-quarter-and-year#lock",
+        "stepCount": 10,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__neg__lock__state-duplicate-singleton --env test --bail)"
+      }
+    ],
     "otherDerived": []
   }
 }

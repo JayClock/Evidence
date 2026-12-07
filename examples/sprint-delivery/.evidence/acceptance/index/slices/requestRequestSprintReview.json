@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.0",
+  "schemaVersion": "3.0",
   "sliceKey": "requestRequestSprintReview",
   "tier": "smoke",
   "dependsOn": [
@@ -110,7 +110,6 @@
       "confirmConfirmationSprintReview"
     ]
   },
-  "inlineNegativeSteps": [],
   "bruno": {
     "cwd": ".evidence/acceptance",
     "flowFolder": "00-smoke/flow-001",
@@ -127,6 +126,7 @@
       {
         "id": "complete-sprint-stories__neg__review__auth-forbidden-role",
         "folder": "30-derived-neg/complete-sprint-stories__neg__review__auth-forbidden-role",
+        "origin": "derived",
         "rule": "auth.forbidden_role",
         "key": "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db",
         "sourceFlowId": "complete-sprint-stories",
@@ -137,6 +137,7 @@
       {
         "id": "complete-sprint-stories__neg__review__input-forbidden-field-expired_at",
         "folder": "30-derived-neg/complete-sprint-stories__neg__review__input-forbidden-field-expired_at",
+        "origin": "derived",
         "rule": "input.forbidden_field",
         "key": "expired_at",
         "sourceFlowId": "complete-sprint-stories",
@@ -147,6 +148,7 @@
       {
         "id": "complete-sprint-stories__neg__review__state-duplicate-singleton",
         "folder": "30-derived-neg/complete-sprint-stories__neg__review__state-duplicate-singleton",
+        "origin": "derived",
         "rule": "state.duplicate_singleton",
         "key": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
         "sourceFlowId": "complete-sprint-stories",

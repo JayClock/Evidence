@@ -1,7 +1,0 @@
-{
-  "description": "承运方按《卸货送达申请》核对封签 seal-381，在8月3日 01:00（UTC）向托运方出具《卸货送达回执》。实际卸货时间早于申请截止时间，回执记为逾期0天。",
-  "summary": "on-time-settlement#arrived",
-  "value": {
-    "seal_id": "seal-381"
-  }
-}

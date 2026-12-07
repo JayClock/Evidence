@@ -1,0 +1,35 @@
+{
+  "description": "托运方凭《装货打卡凭证》向承运方提交《卸货送达申请》。这票货物须在8月3日 09:00（UTC）前送达卸货。",
+  "summary": "waybill-fulfillment#unload",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:confirm-unloading": {
+        "href": "/waybills/{contractId}/unloading/confirmation",
+        "templated": true
+      },
+      "ev:contract": {
+        "href": "/waybills/{contractId}",
+        "templated": true
+      },
+      "ev:result": {
+        "href": "/unloading-confirmations/{unloadingConfirmationId}",
+        "name": "confirmation.unloading",
+        "templated": true
+      },
+      "self": {
+        "href": "/unloading-requests/{unloadingRequestId}",
+        "templated": true
+      }
+    },
+    "expired_at": "2026-08-03T09:00:00Z",
+    "id": "on-time-settlement-unload",
+    "started_at": "2026-08-01T15:00:00Z"
+  }
+}

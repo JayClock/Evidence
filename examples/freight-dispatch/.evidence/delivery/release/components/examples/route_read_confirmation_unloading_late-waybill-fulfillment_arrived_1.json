@@ -1,0 +1,23 @@
+{
+  "description": "承运方（承运司机）按《卸货送达申请》核对封签 seal-381，在8月4日 11:00（UTC）向托运方（托运货主）出具《卸货送达回执》。本次卸货比申请截止时间晚26小时，回执记为逾期2天。",
+  "summary": "late-waybill-fulfillment#arrived",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/unloading-confirmations/{unloadingConfirmationId}",
+        "templated": true
+      }
+    },
+    "confirmed_at": "2026-08-04T11:00:00Z",
+    "id": "late-settlement-arrived",
+    "late_days": 2,
+    "seal_id": "seal-381"
+  }
+}

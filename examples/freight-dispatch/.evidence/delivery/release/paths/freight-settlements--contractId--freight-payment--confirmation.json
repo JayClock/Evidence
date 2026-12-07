@@ -15,17 +15,11 @@
       "content": {
         "application/json": {
           "examples": {
-            "route_confirm_confirmation_freight-payment_late-settlement_forged-payment_1": {
-              "$ref": "../components/examples/route_confirm_confirmation_freight-payment_late-settlement_forged-payment_1_7e0c8c1bc424.json"
+            "route_confirm_confirmation_freight-payment_late-settlement_paid_1": {
+              "$ref": "../components/examples/route_confirm_confirmation_freight-payment_late-settlement_paid_1_70172f272805.json"
             },
-            "route_confirm_confirmation_freight-payment_late-settlement_paid_2": {
-              "$ref": "../components/examples/route_confirm_confirmation_freight-payment_late-settlement_paid_2_400911d61c6d.json"
-            },
-            "route_confirm_confirmation_freight-payment_on-time-settlement_forged-payment_3": {
-              "$ref": "../components/examples/route_confirm_confirmation_freight-payment_on-time-settlement_forged-payment_3_be3b0ae83db7.json"
-            },
-            "route_confirm_confirmation_freight-payment_on-time-settlement_paid_4": {
-              "$ref": "../components/examples/route_confirm_confirmation_freight-payment_on-time-settlement_paid_4_3f60de9bc2e2.json"
+            "route_confirm_confirmation_freight-payment_on-time-settlement_paid_2": {
+              "$ref": "../components/examples/route_confirm_confirmation_freight-payment_on-time-settlement_paid_2_fdb3f7e911ac.json"
             }
           },
           "schema": {
@@ -42,11 +36,11 @@
         "content": {
           "application/hal+json": {
             "examples": {
-              "route_confirm_confirmation_freight-payment_late-settlement_paid_2": {
-                "$ref": "../components/examples/route_confirm_confirmation_freight-payment_late-settlement_paid_2_1d2f9f015541.json"
+              "route_confirm_confirmation_freight-payment_late-settlement_paid_1": {
+                "$ref": "../components/examples/route_confirm_confirmation_freight-payment_late-settlement_paid_1_f75d03c7f59c.json"
               },
-              "route_confirm_confirmation_freight-payment_on-time-settlement_paid_4": {
-                "$ref": "../components/examples/route_confirm_confirmation_freight-payment_on-time-settlement_paid_4_57220ef898c1.json"
+              "route_confirm_confirmation_freight-payment_on-time-settlement_paid_2": {
+                "$ref": "../components/examples/route_confirm_confirmation_freight-payment_on-time-settlement_paid_2_7cce36b00f94.json"
               }
             },
             "schema": {
@@ -109,14 +103,6 @@
       "422": {
         "content": {
           "application/json": {
-            "examples": {
-              "route_confirm_confirmation_freight-payment_late-settlement_forged-payment_1": {
-                "$ref": "../components/examples/route_confirm_confirmation_freight-payment_late-settlement_forged-payment_1_2030e1578a85.json"
-              },
-              "route_confirm_confirmation_freight-payment_on-time-settlement_forged-payment_3": {
-                "$ref": "../components/examples/route_confirm_confirmation_freight-payment_on-time-settlement_forged-payment_3_b988bddb59f5.json"
-              }
-            },
             "schema": {
               "$ref": "../components/schemas/ErrorResponse.json"
             }

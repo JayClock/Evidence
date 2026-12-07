@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.0",
+  "schemaVersion": "3.0",
   "paths": {
     "workspaceIndexFile": ".evidence/INDEX.md",
     "acceptanceDir": ".evidence/acceptance",
@@ -16,7 +16,7 @@
     "id": "performance-agreement",
     "name": "组织内部绩效协议",
     "version": "1.0.0",
-    "digest": "sha256:3129d78aec7ba148a3b77afe50a321afc7bbd9ed8adeca14659e42a7e485ee37",
+    "digest": "sha256:602e2b9ebb655c3f77443fefa26e761c0fa97d1a85fcfc6b82ce0b694acae9cb",
     "hypermediaFormat": "hal",
     "mediaType": "application/hal+json"
   },
@@ -35,8 +35,8 @@
   "tierCounts": {
     "smoke": 1,
     "happy": 0,
-    "authored_negative": 0,
-    "derived_negative": 19
+    "rule_counterexample": 1,
+    "derived_negative": 28
   },
   "contract": {
     "readOnlyPaths": [
@@ -154,7 +154,7 @@
         "confirmConfirmationQuarterlyTarget"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:fcf5edb8ba6d58c9aa3446d8edffcbeb604b822b9f147d4e890efb25f2cc7c96",
+      "digest": "sha256:892ad458f384a1fc6a0b35466abcaf92a1e7c28699e3a52251b47308a4681ed2",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationAchievement.json"
     },
     {
@@ -168,7 +168,7 @@
         "requestRequestAnnualTarget"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:6a917705a8091d0ab332e0dd97ff48aa7e7d8a68b9a61b260d8c075c06db5030",
+      "digest": "sha256:baf0871ce0c9a73b5919b4b2c608238b0e4d2f569fc8fbacb7e540af6d1e06bb",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationAnnualTarget.json"
     },
     {
@@ -179,11 +179,11 @@
       "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
       "tier": "smoke",
       "dependsOn": [
-        "confirmConfirmationAchievement",
+        "confirmConfirmationQuarterReview",
         "requestRequestQuarterlyTarget"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:434ad50d12b6f22a484cf8d6c1ddb321202155cd7dac2ec0492c897f2edfefa8",
+      "digest": "sha256:ed73f25e9b00df25b2517ce3a4aa0c0b0c7b63f8ac08ec17c1449b8a3dc2ad0a",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationQuarterLock.json"
     },
     {
@@ -197,7 +197,7 @@
         "requestRequestQuarterReview"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:0efa96b89cef3ac06458bbc3ff5646918d3af3924f477b299910e9f5b117fdc1",
+      "digest": "sha256:8f5d6b075b59dd34e1322b99f4af312af5ea37497227f02a65294c53692ae8c1",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationQuarterReview.json"
     },
     {
@@ -211,7 +211,7 @@
         "requestRequestQuarterlyTarget"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:9103a620f804d13fabdda91f170a9604b5061298bce45d0a1d123748c719db1f",
+      "digest": "sha256:691827b54e31bd4524b0bfbedaccd26acdda6989c62fcbccbd207bcf504580c2",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationQuarterlyTarget.json"
     },
     {
@@ -225,7 +225,7 @@
         "signContractPerformanceAgreement"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:30b493f003fa93b85335d849d9efb0d7243c1a9ae2df3d940477620e79fcc071",
+      "digest": "sha256:129f12f79cb3725f9827924ae93ae13472d5396f8c3f393482930ff56bf57e85",
       "file": ".evidence/acceptance/index/slices/requestRequestAnnualTarget.json"
     },
     {
@@ -240,7 +240,7 @@
         "requestRequestQuarterlyTarget"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:f7e76bfcc28e102343ce87b98c26d7f51b5138a15933d887eaca863eee9af902",
+      "digest": "sha256:d878b04a5a3537743fefc7e413af972ef086e6dd8b8a5c5cef0c6a91b8242f4a",
       "file": ".evidence/acceptance/index/slices/requestRequestQuarterReview.json"
     },
     {
@@ -254,7 +254,7 @@
         "signContractPerformanceAgreement"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:f17daed9711ebb85b7e5aea1968178ba7ec7939300b2724dffa8ee36f0836054",
+      "digest": "sha256:8a73ae055f0b7380e9b05df0c8030f1bd49374859bc195d51d3a0af766488663",
       "file": ".evidence/acceptance/index/slices/requestRequestQuarterlyTarget.json"
     },
     {
@@ -266,15 +266,15 @@
       "tier": "smoke",
       "dependsOn": [],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:f89a340410ae28cc4d79e36a68556df6caffec079e314c7bb7d40eaf126046e5",
+      "digest": "sha256:8975e3f9b66d5e2960900d2512e7d1293ecdd610ed2fdd9610bc2f8cd1ff5952",
       "file": ".evidence/acceptance/index/slices/signContractPerformanceAgreement.json"
     }
   ],
   "gates": {
     "smoke": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke -r --env test --bail)",
     "happy": null,
-    "authoredNegative": null,
-    "full": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke 30-derived-neg -r --env test)"
+    "ruleCounterexamples": "(cd .evidence/acceptance && npx @usebruno/cli run 20-rule-counterexamples -r --env test)",
+    "full": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke 20-rule-counterexamples 30-derived-neg -r --env test)"
   },
   "flowIsolation": "Tier commands require per-flow ledger isolation. If isolation is manual, run one generated flow folder at a time with --env test and reset the ledger before the next folder. A null command means no flows in that gate.",
   "unexercisedPostRoutes": [],

@@ -15,11 +15,8 @@
       "content": {
         "application/json": {
           "examples": {
-            "route_confirm_confirmation_quarter-lock_credit-quarter-and-year_lock_2": {
-              "$ref": "../components/examples/route_confirm_confirmation_quarter-lock_credit-quarter-and-year_lock_2_1b5acc40ed20.json"
-            },
-            "route_confirm_confirmation_quarter-lock_credit-quarter-and-year_unreviewed-lock_1": {
-              "$ref": "../components/examples/route_confirm_confirmation_quarter-lock_credit-quarter-and-year_unreviewed-lock_1_11ec35535ad6.json"
+            "route_confirm_confirmation_quarter-lock_credit-quarter-and-year_lock_1": {
+              "$ref": "../components/examples/route_confirm_confirmation_quarter-lock_credit-quarter-and-year_lock_1_9919daa56d47.json"
             }
           },
           "schema": {
@@ -36,8 +33,8 @@
         "content": {
           "application/hal+json": {
             "examples": {
-              "route_confirm_confirmation_quarter-lock_credit-quarter-and-year_lock_2": {
-                "$ref": "../components/examples/route_confirm_confirmation_quarter-lock_credit-quarter-and-year_lock_2_02caf64920ed.json"
+              "route_confirm_confirmation_quarter-lock_credit-quarter-and-year_lock_1": {
+                "$ref": "../components/examples/route_confirm_confirmation_quarter-lock_credit-quarter-and-year_lock_1_b52baad9735a.json"
               }
             },
             "schema": {
@@ -90,11 +87,6 @@
       "409": {
         "content": {
           "application/json": {
-            "examples": {
-              "route_confirm_confirmation_quarter-lock_credit-quarter-and-year_unreviewed-lock_1": {
-                "$ref": "../components/examples/route_confirm_confirmation_quarter-lock_credit-quarter-and-year_unreviewed-lock_1_6e0a485dd7d7.json"
-              }
-            },
             "schema": {
               "$ref": "../components/schemas/ErrorResponse.json"
             }

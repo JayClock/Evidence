@@ -16,8 +16,8 @@
         "content": {
           "application/hal+json": {
             "examples": {
-              "route_read_contract_waybill_on-time-settlement_waybill_1": {
-                "$ref": "../components/examples/route_read_contract_waybill_on-time-settlement_waybill_1_706c799f014e.json"
+              "route_read_contract_waybill_waybill-fulfillment_waybill_1": {
+                "$ref": "../components/examples/route_read_contract_waybill_waybill-fulfillment_waybill_1_4bfa762fd659.json"
               }
             },
             "schema": {

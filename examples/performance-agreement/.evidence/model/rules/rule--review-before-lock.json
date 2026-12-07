@@ -27,5 +27,15 @@
     }
   },
   "expression": "review.quarter_id == quarter.id && reviewed.achievement_id == achievement.id && quarter.id in achievement.request_ids && lock.confirmed_at >= reviewed.confirmed_at",
-  "resultType": "bool"
+  "resultType": "bool",
+  "counterexamples": [
+    {
+      "id": "unreviewed-lock",
+      "title": "季度目标尚未复核时拒绝锁账",
+      "storyId": "credit-quarter-and-year",
+      "atStepId": "lock",
+      "expectedStatus": 409,
+      "basedOn": ["quarter", "achieved"]
+    }
+  ]
 }

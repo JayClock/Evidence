@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.0",
+  "schemaVersion": "3.0",
   "sliceKey": "proposeProposalFreightQuote",
   "tier": "smoke",
   "dependsOn": [
@@ -7,10 +7,10 @@
   ],
   "dependsOnDomainSeeds": false,
   "introducedIn": {
-    "flowId": "on-time-settlement",
+    "flowId": "waybill-fulfillment",
     "flowFolder": "00-smoke/flow-001",
     "stepSeq": 2,
-    "stepRef": "on-time-settlement#quote",
+    "stepRef": "waybill-fulfillment#quote",
     "bruFile": "00-smoke/flow-001/002-quote.bru",
     "expectedStatus": 201,
     "asyncPoll": null
@@ -109,7 +109,6 @@
       "sign-from-proposal.freight-quoteContractWaybill"
     ]
   },
-  "inlineNegativeSteps": [],
   "bruno": {
     "cwd": ".evidence/acceptance",
     "flowFolder": "00-smoke/flow-001",
@@ -120,34 +119,37 @@
     "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-post-load.bru 00-smoke/flow-001/002-quote.bru --env test --bail)",
     "inPlaceDerived": [
       {
-        "id": "on-time-settlement__neg__quote__auth-forbidden-role",
-        "folder": "30-derived-neg/on-time-settlement__neg__quote__auth-forbidden-role",
+        "id": "waybill-fulfillment__neg__quote__auth-forbidden-role",
+        "folder": "30-derived-neg/waybill-fulfillment__neg__quote__auth-forbidden-role",
+        "origin": "derived",
         "rule": "auth.forbidden_role",
         "key": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
-        "sourceFlowId": "on-time-settlement",
-        "sourceStepRef": "on-time-settlement#quote",
+        "sourceFlowId": "waybill-fulfillment",
+        "sourceStepRef": "waybill-fulfillment#quote",
         "stepCount": 2,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__quote__auth-forbidden-role --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__quote__auth-forbidden-role --env test --bail)"
       },
       {
-        "id": "on-time-settlement__neg__quote__input-missing-required-base_minor",
-        "folder": "30-derived-neg/on-time-settlement__neg__quote__input-missing-required-base_minor",
+        "id": "waybill-fulfillment__neg__quote__input-missing-required-base_minor",
+        "folder": "30-derived-neg/waybill-fulfillment__neg__quote__input-missing-required-base_minor",
+        "origin": "derived",
         "rule": "input.missing_required",
         "key": "base_minor",
-        "sourceFlowId": "on-time-settlement",
-        "sourceStepRef": "on-time-settlement#quote",
+        "sourceFlowId": "waybill-fulfillment",
+        "sourceStepRef": "waybill-fulfillment#quote",
         "stepCount": 2,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__quote__input-missing-required-base_minor --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__quote__input-missing-required-base_minor --env test --bail)"
       },
       {
-        "id": "on-time-settlement__neg__quote__input-forbidden-field-expired_at",
-        "folder": "30-derived-neg/on-time-settlement__neg__quote__input-forbidden-field-expired_at",
+        "id": "waybill-fulfillment__neg__quote__input-forbidden-field-expired_at",
+        "folder": "30-derived-neg/waybill-fulfillment__neg__quote__input-forbidden-field-expired_at",
+        "origin": "derived",
         "rule": "input.forbidden_field",
         "key": "expired_at",
-        "sourceFlowId": "on-time-settlement",
-        "sourceStepRef": "on-time-settlement#quote",
+        "sourceFlowId": "waybill-fulfillment",
+        "sourceStepRef": "waybill-fulfillment#quote",
         "stepCount": 2,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__quote__input-forbidden-field-expired_at --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__quote__input-forbidden-field-expired_at --env test --bail)"
       }
     ],
     "otherDerived": []

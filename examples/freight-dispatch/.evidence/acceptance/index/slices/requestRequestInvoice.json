@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.0",
+  "schemaVersion": "3.0",
   "sliceKey": "requestRequestInvoice",
   "tier": "smoke",
   "dependsOn": [
@@ -7,11 +7,11 @@
   ],
   "dependsOnDomainSeeds": false,
   "introducedIn": {
-    "flowId": "on-time-settlement",
-    "flowFolder": "00-smoke/flow-001",
-    "stepSeq": 16,
-    "stepRef": "on-time-settlement#invoice",
-    "bruFile": "00-smoke/flow-001/016-invoice.bru",
+    "flowId": "late-settlement",
+    "flowFolder": "00-smoke/flow-002",
+    "stepSeq": 15,
+    "stepRef": "late-settlement#invoice",
+    "bruFile": "00-smoke/flow-002/015-invoice.bru",
     "expectedStatus": 201,
     "asyncPoll": null
   },
@@ -110,30 +110,62 @@
       "confirmConfirmationInvoice"
     ]
   },
-  "inlineNegativeSteps": [],
   "bruno": {
     "cwd": ".evidence/acceptance",
-    "flowFolder": "00-smoke/flow-001",
+    "flowFolder": "00-smoke/flow-002",
     "prefixFiles": [
-      "00-smoke/flow-001/001-post-load.bru",
-      "00-smoke/flow-001/002-quote.bru",
-      "00-smoke/flow-001/003-waybill.bru",
-      "00-smoke/flow-001/004-dispatch.bru",
-      "00-smoke/flow-001/005-matched.bru",
-      "00-smoke/flow-001/006-load.bru",
-      "00-smoke/flow-001/007-loaded.bru",
-      "00-smoke/flow-001/008-unload.bru",
-      "00-smoke/flow-001/009-arrived.bru",
-      "00-smoke/flow-001/010-ask-signoff.bru",
-      "00-smoke/flow-001/011-signed.bru",
-      "00-smoke/flow-001/012-settle.bru",
-      "00-smoke/flow-001/013-bill.bru",
-      "00-smoke/flow-001/014-forged-payment.bru",
-      "00-smoke/flow-001/015-paid.bru",
-      "00-smoke/flow-001/016-invoice.bru"
+      "00-smoke/flow-002/001-post-load.bru",
+      "00-smoke/flow-002/002-quote.bru",
+      "00-smoke/flow-002/003-waybill.bru",
+      "00-smoke/flow-002/004-dispatch.bru",
+      "00-smoke/flow-002/005-matched.bru",
+      "00-smoke/flow-002/006-load.bru",
+      "00-smoke/flow-002/007-loaded.bru",
+      "00-smoke/flow-002/008-unload.bru",
+      "00-smoke/flow-002/009-arrived.bru",
+      "00-smoke/flow-002/010-ask-signoff.bru",
+      "00-smoke/flow-002/011-signed.bru",
+      "00-smoke/flow-002/012-settle.bru",
+      "00-smoke/flow-002/013-bill.bru",
+      "00-smoke/flow-002/014-paid.bru",
+      "00-smoke/flow-002/015-invoice.bru"
     ],
-    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-post-load.bru 00-smoke/flow-001/002-quote.bru 00-smoke/flow-001/003-waybill.bru 00-smoke/flow-001/004-dispatch.bru 00-smoke/flow-001/005-matched.bru 00-smoke/flow-001/006-load.bru 00-smoke/flow-001/007-loaded.bru 00-smoke/flow-001/008-unload.bru 00-smoke/flow-001/009-arrived.bru 00-smoke/flow-001/010-ask-signoff.bru 00-smoke/flow-001/011-signed.bru 00-smoke/flow-001/012-settle.bru 00-smoke/flow-001/013-bill.bru 00-smoke/flow-001/014-forged-payment.bru 00-smoke/flow-001/015-paid.bru 00-smoke/flow-001/016-invoice.bru --env test --bail)",
-    "inPlaceDerived": [],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-002/001-post-load.bru 00-smoke/flow-002/002-quote.bru 00-smoke/flow-002/003-waybill.bru 00-smoke/flow-002/004-dispatch.bru 00-smoke/flow-002/005-matched.bru 00-smoke/flow-002/006-load.bru 00-smoke/flow-002/007-loaded.bru 00-smoke/flow-002/008-unload.bru 00-smoke/flow-002/009-arrived.bru 00-smoke/flow-002/010-ask-signoff.bru 00-smoke/flow-002/011-signed.bru 00-smoke/flow-002/012-settle.bru 00-smoke/flow-002/013-bill.bru 00-smoke/flow-002/014-paid.bru 00-smoke/flow-002/015-invoice.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "late-settlement__neg__invoice__auth-forbidden-role",
+        "folder": "30-derived-neg/late-settlement__neg__invoice__auth-forbidden-role",
+        "origin": "derived",
+        "rule": "auth.forbidden_role",
+        "key": "ef095a9a-2db3-590f-b86d-a379cc9b5b4a",
+        "sourceFlowId": "late-settlement",
+        "sourceStepRef": "late-settlement#invoice",
+        "stepCount": 15,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/late-settlement__neg__invoice__auth-forbidden-role --env test --bail)"
+      },
+      {
+        "id": "late-settlement__neg__invoice__input-forbidden-field-expired_at",
+        "folder": "30-derived-neg/late-settlement__neg__invoice__input-forbidden-field-expired_at",
+        "origin": "derived",
+        "rule": "input.forbidden_field",
+        "key": "expired_at",
+        "sourceFlowId": "late-settlement",
+        "sourceStepRef": "late-settlement#invoice",
+        "stepCount": 15,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/late-settlement__neg__invoice__input-forbidden-field-expired_at --env test --bail)"
+      },
+      {
+        "id": "late-settlement__neg__invoice__state-duplicate-singleton",
+        "folder": "30-derived-neg/late-settlement__neg__invoice__state-duplicate-singleton",
+        "origin": "derived",
+        "rule": "state.duplicate_singleton",
+        "key": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
+        "sourceFlowId": "late-settlement",
+        "sourceStepRef": "late-settlement#invoice",
+        "stepCount": 16,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/late-settlement__neg__invoice__state-duplicate-singleton --env test --bail)"
+      }
+    ],
     "otherDerived": []
   }
 }

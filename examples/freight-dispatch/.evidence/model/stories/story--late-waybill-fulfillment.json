@@ -1,0 +1,70 @@
+{
+  "type": "story",
+  "id": "late-waybill-fulfillment",
+  "title": "货物延迟送达与签收",
+  "kind": "breach_branch",
+  "primaryContextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+  "steps": [
+    {
+      "id": "arrived",
+      "sequence": 1,
+      "actorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+      "activity": "出具",
+      "workObjectRef": "3197146f-effb-5209-9879-6e8e738f3236",
+      "targetActorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+      "asOf": "2026-08-04T11:00:00Z",
+      "basedOn": [
+        "waybill-fulfillment#unload"
+      ],
+      "values": {
+        "id": "late-settlement-arrived",
+        "seal_id": "seal-381",
+        "late_days": 2,
+        "confirmed_at": "2026-08-04T11:00:00Z"
+      },
+      "narration": "承运方（承运司机）按《卸货送达申请》核对封签 seal-381，在8月4日 11:00（UTC）向托运方（托运货主）出具《卸货送达回执》。本次卸货比申请截止时间晚26小时，回执记为逾期2天。"
+    },
+    {
+      "id": "ask-signoff",
+      "sequence": 2,
+      "actorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+      "activity": "发出",
+      "workObjectRef": "f312814a-0c0f-5f33-ba5c-c46243a90158",
+      "targetActorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+      "asOf": "2026-08-04T11:00:00Z",
+      "basedOn": [
+        "arrived"
+      ],
+      "values": {
+        "id": "late-settlement-ask-signoff",
+        "started_at": "2026-08-04T11:00:00Z",
+        "expired_at": "2026-08-05T11:00:00Z"
+      },
+      "narration": "承运方凭《卸货送达回执》向托运方发出《货物签收申请》，请核对封签并签收。签收申请有效至8月5日 11:00（UTC）。"
+    },
+    {
+      "id": "signed",
+      "sequence": 3,
+      "actorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
+      "activity": "签发",
+      "workObjectRef": "9e93b844-2d83-5013-92ab-08d5b1963d1b",
+      "targetActorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+      "asOf": "2026-08-04T12:00:00Z",
+      "basedOn": [
+        "ask-signoff"
+      ],
+      "values": {
+        "id": "late-settlement-signed",
+        "seal_id": "seal-381",
+        "confirmed_at": "2026-08-04T12:00:00Z"
+      },
+      "narration": "托运方按《货物签收申请》核对封签 seal-381，向承运方签发《货主签收回执》。签收时间为8月4日 12:00（UTC）。"
+    }
+  ],
+  "forkedFrom": {
+    "storyId": "waybill-fulfillment",
+    "stepId": "unload",
+    "reason": "司机在约定送达时间之后卸货",
+    "triggerRuleRef": "rule.late-arrival"
+  }
+}

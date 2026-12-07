@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.0",
+  "schemaVersion": "3.0",
   "paths": {
     "workspaceIndexFile": ".evidence/INDEX.md",
     "acceptanceDir": ".evidence/acceptance",
@@ -16,7 +16,7 @@
     "id": "sprint-delivery",
     "name": "研发敏捷迭代交付",
     "version": "1.0.0",
-    "digest": "sha256:89a71a113da678c6c81c8f95cf559822e31fc08e6fd56cd1cb5a9de3b4bcdda3",
+    "digest": "sha256:6e6b4dce78cda91e47893da1f8ec6fa37ee1ced4193af08fe427c8daa9437d3a",
     "hypermediaFormat": "hal",
     "mediaType": "application/hal+json"
   },
@@ -35,7 +35,7 @@
   "tierCounts": {
     "smoke": 1,
     "happy": 0,
-    "authored_negative": 0,
+    "rule_counterexample": 0,
     "derived_negative": 20
   },
   "contract": {
@@ -153,7 +153,7 @@
         "requestRequestBacklog"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:5e7cbd25c4d622be3aede5e96f3e09b5f1249929776e39b8b1d07d689c3bd951",
+      "digest": "sha256:5d68e710993084683a027587f9f123289f6dd40ffdc989011c22d4fa1ef59ae5",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationBacklog.json"
     },
     {
@@ -167,7 +167,7 @@
         "requestRequestSprintReview"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:b659efcf2697471f5cc2aecbba85e0a7e3f194c7b2eff754300e348cfc75974e",
+      "digest": "sha256:22d685245e785873cf953cbec707da7c1a3bc84cf579a78c05b6b7135237d072",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationSprintReview.json"
     },
     {
@@ -181,7 +181,7 @@
         "confirmConfirmationBacklog"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:53015291e6060ea76db115bcaabef6e4370656eeb1e6fd5222d55d4306e27786",
+      "digest": "sha256:2fc18a4de816cf7681c5d6730aaf401afc38b5508edd0b6b852e5d33585460a6",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationUserStory.json"
     },
     {
@@ -195,7 +195,7 @@
         "signContractSprintPlan"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:649c737e02873a914b008f7d94914d57941362ad1107e7d4c567fc178ff07333",
+      "digest": "sha256:b521509c5df1035374f397e93f8af6d04f985925776f85fe2e15bc1e9e20cda5",
       "file": ".evidence/acceptance/index/slices/requestRequestBacklog.json"
     },
     {
@@ -209,7 +209,7 @@
         "confirmConfirmationUserStory"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:9791f02eb8aa19637381b2058a78fc39d9eb943dbd697c941d6a401f7e7fff68",
+      "digest": "sha256:0624e4ca69d7648f2c85f221977bb2dc66e7144b3ade743cdd36d19bd0312397",
       "file": ".evidence/acceptance/index/slices/requestRequestSprintReview.json"
     },
     {
@@ -221,14 +221,14 @@
       "tier": "smoke",
       "dependsOn": [],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:f645fb6a4f8f3a176eac0dd991871b7f28495c8a48447835b8d8d58ee888de4a",
+      "digest": "sha256:9b8d34eae750ae3ef21953e9ba26cc85855f366a4f95f4fd32bbbcb165dcff14",
       "file": ".evidence/acceptance/index/slices/signContractSprintPlan.json"
     }
   ],
   "gates": {
     "smoke": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke -r --env test --bail)",
     "happy": null,
-    "authoredNegative": null,
+    "ruleCounterexamples": null,
     "full": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke 30-derived-neg -r --env test)"
   },
   "flowIsolation": "Tier commands require per-flow ledger isolation. If isolation is manual, run one generated flow folder at a time with --env test and reset the ledger before the next folder. A null command means no flows in that gate.",

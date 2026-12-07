@@ -5,6 +5,7 @@
         "domainSeeds": [],
         "id": "complete-sprint-stories",
         "origin": "authored",
+        "primaryContextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
         "steps": [
           {
             "actingRoleRef": "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db",
@@ -4685,7 +4686,7 @@
       },
       {
         "bailOnFailure": false,
-        "tier": "authored_negative"
+        "tier": "rule_counterexample"
       },
       {
         "bailOnFailure": false,
@@ -4693,5 +4694,5 @@
       }
     ]
   },
-  "version": 15
+  "version": 16
 }

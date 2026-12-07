@@ -15,11 +15,11 @@
       "content": {
         "application/json": {
           "examples": {
-            "route_confirm_confirmation_unloading_late-settlement_arrived_1": {
-              "$ref": "../components/examples/route_confirm_confirmation_unloading_late-settlement_arrived_1_f8f5f057c474.json"
+            "route_confirm_confirmation_unloading_late-waybill-fulfillment_arrived_1": {
+              "$ref": "../components/examples/route_confirm_confirmation_unloading_late-waybill-fulfillment_arrived_1_4363bfe48b22.json"
             },
-            "route_confirm_confirmation_unloading_on-time-settlement_arrived_2": {
-              "$ref": "../components/examples/route_confirm_confirmation_unloading_on-time-settlement_arrived_2_563e6dee2316.json"
+            "route_confirm_confirmation_unloading_waybill-fulfillment_arrived_2": {
+              "$ref": "../components/examples/route_confirm_confirmation_unloading_waybill-fulfillment_arrived_2_426e384985f4.json"
             }
           },
           "schema": {
@@ -44,11 +44,11 @@
         "content": {
           "application/hal+json": {
             "examples": {
-              "route_confirm_confirmation_unloading_late-settlement_arrived_1": {
-                "$ref": "../components/examples/route_confirm_confirmation_unloading_late-settlement_arrived_1_f1b51bf78052.json"
+              "route_confirm_confirmation_unloading_late-waybill-fulfillment_arrived_1": {
+                "$ref": "../components/examples/route_confirm_confirmation_unloading_late-waybill-fulfillment_arrived_1_3db2500d0850.json"
               },
-              "route_confirm_confirmation_unloading_on-time-settlement_arrived_2": {
-                "$ref": "../components/examples/route_confirm_confirmation_unloading_on-time-settlement_arrived_2_56eb8b51c029.json"
+              "route_confirm_confirmation_unloading_waybill-fulfillment_arrived_2": {
+                "$ref": "../components/examples/route_confirm_confirmation_unloading_waybill-fulfillment_arrived_2_ec57971fa224.json"
               }
             },
             "schema": {

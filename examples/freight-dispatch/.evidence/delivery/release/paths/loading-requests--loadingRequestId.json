@@ -16,8 +16,8 @@
         "content": {
           "application/hal+json": {
             "examples": {
-              "route_read_request_loading_on-time-settlement_load_1": {
-                "$ref": "../components/examples/route_read_request_loading_on-time-settlement_load_1_f18aec26ccc1.json"
+              "route_read_request_loading_waybill-fulfillment_load_1": {
+                "$ref": "../components/examples/route_read_request_loading_waybill-fulfillment_load_1_a54baf5250c6.json"
               }
             },
             "schema": {

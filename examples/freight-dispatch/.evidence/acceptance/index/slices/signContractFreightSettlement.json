@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.0",
+  "schemaVersion": "3.0",
   "sliceKey": "signContractFreightSettlement",
   "tier": "smoke",
   "dependsOn": [
@@ -8,11 +8,11 @@
   ],
   "dependsOnDomainSeeds": false,
   "introducedIn": {
-    "flowId": "on-time-settlement",
-    "flowFolder": "00-smoke/flow-001",
+    "flowId": "late-settlement",
+    "flowFolder": "00-smoke/flow-002",
     "stepSeq": 12,
-    "stepRef": "on-time-settlement#settle",
-    "bruFile": "00-smoke/flow-001/012-settle.bru",
+    "stepRef": "late-settlement#settle",
+    "bruFile": "00-smoke/flow-002/012-settle.bru",
     "expectedStatus": 201,
     "asyncPoll": null
   },
@@ -114,55 +114,57 @@
       "requestRequestInvoice"
     ]
   },
-  "inlineNegativeSteps": [],
   "bruno": {
     "cwd": ".evidence/acceptance",
-    "flowFolder": "00-smoke/flow-001",
+    "flowFolder": "00-smoke/flow-002",
     "prefixFiles": [
-      "00-smoke/flow-001/001-post-load.bru",
-      "00-smoke/flow-001/002-quote.bru",
-      "00-smoke/flow-001/003-waybill.bru",
-      "00-smoke/flow-001/004-dispatch.bru",
-      "00-smoke/flow-001/005-matched.bru",
-      "00-smoke/flow-001/006-load.bru",
-      "00-smoke/flow-001/007-loaded.bru",
-      "00-smoke/flow-001/008-unload.bru",
-      "00-smoke/flow-001/009-arrived.bru",
-      "00-smoke/flow-001/010-ask-signoff.bru",
-      "00-smoke/flow-001/011-signed.bru",
-      "00-smoke/flow-001/012-settle.bru"
+      "00-smoke/flow-002/001-post-load.bru",
+      "00-smoke/flow-002/002-quote.bru",
+      "00-smoke/flow-002/003-waybill.bru",
+      "00-smoke/flow-002/004-dispatch.bru",
+      "00-smoke/flow-002/005-matched.bru",
+      "00-smoke/flow-002/006-load.bru",
+      "00-smoke/flow-002/007-loaded.bru",
+      "00-smoke/flow-002/008-unload.bru",
+      "00-smoke/flow-002/009-arrived.bru",
+      "00-smoke/flow-002/010-ask-signoff.bru",
+      "00-smoke/flow-002/011-signed.bru",
+      "00-smoke/flow-002/012-settle.bru"
     ],
-    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-post-load.bru 00-smoke/flow-001/002-quote.bru 00-smoke/flow-001/003-waybill.bru 00-smoke/flow-001/004-dispatch.bru 00-smoke/flow-001/005-matched.bru 00-smoke/flow-001/006-load.bru 00-smoke/flow-001/007-loaded.bru 00-smoke/flow-001/008-unload.bru 00-smoke/flow-001/009-arrived.bru 00-smoke/flow-001/010-ask-signoff.bru 00-smoke/flow-001/011-signed.bru 00-smoke/flow-001/012-settle.bru --env test --bail)",
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-002/001-post-load.bru 00-smoke/flow-002/002-quote.bru 00-smoke/flow-002/003-waybill.bru 00-smoke/flow-002/004-dispatch.bru 00-smoke/flow-002/005-matched.bru 00-smoke/flow-002/006-load.bru 00-smoke/flow-002/007-loaded.bru 00-smoke/flow-002/008-unload.bru 00-smoke/flow-002/009-arrived.bru 00-smoke/flow-002/010-ask-signoff.bru 00-smoke/flow-002/011-signed.bru 00-smoke/flow-002/012-settle.bru --env test --bail)",
     "inPlaceDerived": [
       {
-        "id": "on-time-settlement__neg__settle__auth-forbidden-role",
-        "folder": "30-derived-neg/on-time-settlement__neg__settle__auth-forbidden-role",
+        "id": "late-settlement__neg__settle__auth-forbidden-role",
+        "folder": "30-derived-neg/late-settlement__neg__settle__auth-forbidden-role",
+        "origin": "derived",
         "rule": "auth.forbidden_role",
         "key": "role.unauthorized",
-        "sourceFlowId": "on-time-settlement",
-        "sourceStepRef": "on-time-settlement#settle",
+        "sourceFlowId": "late-settlement",
+        "sourceStepRef": "late-settlement#settle",
         "stepCount": 12,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__settle__auth-forbidden-role --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/late-settlement__neg__settle__auth-forbidden-role --env test --bail)"
       },
       {
-        "id": "on-time-settlement__neg__settle__input-missing-required-signoff_id",
-        "folder": "30-derived-neg/on-time-settlement__neg__settle__input-missing-required-signoff_id",
+        "id": "late-settlement__neg__settle__input-missing-required-signoff_id",
+        "folder": "30-derived-neg/late-settlement__neg__settle__input-missing-required-signoff_id",
+        "origin": "derived",
         "rule": "input.missing_required",
         "key": "signoff_id",
-        "sourceFlowId": "on-time-settlement",
-        "sourceStepRef": "on-time-settlement#settle",
+        "sourceFlowId": "late-settlement",
+        "sourceStepRef": "late-settlement#settle",
         "stepCount": 12,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__settle__input-missing-required-signoff_id --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/late-settlement__neg__settle__input-missing-required-signoff_id --env test --bail)"
       },
       {
-        "id": "on-time-settlement__neg__settle__input-forbidden-field-penalty_minor",
-        "folder": "30-derived-neg/on-time-settlement__neg__settle__input-forbidden-field-penalty_minor",
+        "id": "late-settlement__neg__settle__input-forbidden-field-penalty_minor",
+        "folder": "30-derived-neg/late-settlement__neg__settle__input-forbidden-field-penalty_minor",
+        "origin": "derived",
         "rule": "input.forbidden_field",
         "key": "penalty_minor",
-        "sourceFlowId": "on-time-settlement",
-        "sourceStepRef": "on-time-settlement#settle",
+        "sourceFlowId": "late-settlement",
+        "sourceStepRef": "late-settlement#settle",
         "stepCount": 12,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__settle__input-forbidden-field-penalty_minor --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/late-settlement__neg__settle__input-forbidden-field-penalty_minor --env test --bail)"
       }
     ],
     "otherDerived": []

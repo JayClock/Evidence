@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.0",
+  "schemaVersion": "3.0",
   "sliceKey": "signContractSprintPlan",
   "tier": "smoke",
   "dependsOn": [],
@@ -84,7 +84,6 @@
       "requestRequestSprintReview"
     ]
   },
-  "inlineNegativeSteps": [],
   "bruno": {
     "cwd": ".evidence/acceptance",
     "flowFolder": "00-smoke/flow-001",
@@ -96,6 +95,7 @@
       {
         "id": "complete-sprint-stories__neg__plan__auth-forbidden-role",
         "folder": "30-derived-neg/complete-sprint-stories__neg__plan__auth-forbidden-role",
+        "origin": "derived",
         "rule": "auth.forbidden_role",
         "key": "role.unauthorized",
         "sourceFlowId": "complete-sprint-stories",
@@ -106,6 +106,7 @@
       {
         "id": "complete-sprint-stories__neg__plan__input-missing-required-sprint_code",
         "folder": "30-derived-neg/complete-sprint-stories__neg__plan__input-missing-required-sprint_code",
+        "origin": "derived",
         "rule": "input.missing_required",
         "key": "sprint_code",
         "sourceFlowId": "complete-sprint-stories",
@@ -116,6 +117,7 @@
       {
         "id": "complete-sprint-stories__neg__plan__input-forbidden-field-signed_at",
         "folder": "30-derived-neg/complete-sprint-stories__neg__plan__input-forbidden-field-signed_at",
+        "origin": "derived",
         "rule": "input.forbidden_field",
         "key": "signed_at",
         "sourceFlowId": "complete-sprint-stories",

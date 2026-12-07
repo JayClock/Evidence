@@ -1,0 +1,34 @@
+meta {
+  name: credit-quarter-and-year__neg__reviewed__input-forbidden-field-achievement_id#reject
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{host}}/quarter-review-requests/{{capture_26_7_1}}/confirmation
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: f5cc0474-23e9-582d-92ba-5c00167d61ef
+  x-evidence-asof: {{asOf_6}}
+}
+
+body:json {
+  {
+    "achievement_id": "forged-value"
+  }
+}
+
+assert {
+  res.status: eq 422
+  res.body?.code: eq "input.forbiddenField"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

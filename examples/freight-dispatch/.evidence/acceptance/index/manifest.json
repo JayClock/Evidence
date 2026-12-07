@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.0",
+  "schemaVersion": "3.0",
   "paths": {
     "workspaceIndexFile": ".evidence/INDEX.md",
     "acceptanceDir": ".evidence/acceptance",
@@ -16,7 +16,7 @@
     "id": "freight-dispatch",
     "name": "三方货运调度与托运履约",
     "version": "1.0.0",
-    "digest": "sha256:2b20d4a08fd987623b4718504b4b553a8d3fd9a43f7962fa605afd551ecf144b",
+    "digest": "sha256:e26ee514f7fd88fa4bf90ed411608218e7e327d434c56596d58a16e124a59053",
     "hypermediaFormat": "hal",
     "mediaType": "application/hal+json"
   },
@@ -45,10 +45,10 @@
     }
   ],
   "tierCounts": {
-    "smoke": 1,
-    "happy": 1,
-    "authored_negative": 0,
-    "derived_negative": 42
+    "smoke": 2,
+    "happy": 2,
+    "rule_counterexample": 0,
+    "derived_negative": 53
   },
   "contract": {
     "readOnlyPaths": [
@@ -165,7 +165,7 @@
         "requestRequestCargoSignoff"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:f171d31848a55961459f8189b5fd5e1a109e88e3ec074e317e9143a633969524",
+      "digest": "sha256:053c43f772ebbab020b5d269a093c8e417c1c7ea58220d1511b818dc98d9a7cd",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationCargoSignoff.json"
     },
     {
@@ -179,7 +179,7 @@
         "requestRequestDispatch"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:8330b454afd3fc218b7daa6184ca9ac48a1a2566a5d01649ae81a555ecbd2fb1",
+      "digest": "sha256:97ea54c1090d3f4fbb146b17bf12fa2cc44b299da801980cde05fa8e550961e6",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationDispatch.json"
     },
     {
@@ -193,7 +193,7 @@
         "requestRequestFreightPayment"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:6796c271206567db29a67595906454f75080929831f5e0594f5ce86ae8fb74ad",
+      "digest": "sha256:5032f798abb92796326a1fa54abe8a3e1c5061b75d341211ad239a2deb9675cc",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationFreightPayment.json"
     },
     {
@@ -207,7 +207,7 @@
         "requestRequestInvoice"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:4ca563d9666b4218b41286d2ce2c9de139de1b3b6c3cb61c88125387c3beadf9",
+      "digest": "sha256:158212762037e325407eeff9d9e4be17619df50b15b8cf259f32bc703fb08a4b",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationInvoice.json"
     },
     {
@@ -221,7 +221,7 @@
         "requestRequestLoading"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:2b656d423f9081b0ad0c55dd436964468ff0769cdf1e49204a4333444ff83f25",
+      "digest": "sha256:cdfead5f5a962dfb5a7cedea361e84b9138959ca99bb7d6368531818e937711d",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationLoading.json"
     },
     {
@@ -235,7 +235,7 @@
         "requestRequestUnloading"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:64d55280bb71eb42301da280fadac737f5099d20b7a935d21b8fe753cf38052a",
+      "digest": "sha256:5c31af4d9c2a1fe049efb8e0e00e585f1c0bf08b901bf2403cdfa998360b54b1",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationUnloading.json"
     },
     {
@@ -247,7 +247,7 @@
       "tier": "smoke",
       "dependsOn": [],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:27cf3ea500d81fdc7688bbbc6722550eb3c47ce8a66acaf977cf79c410e5a61a",
+      "digest": "sha256:4bc95f3f2b849c53d5478199c0c6bae2de95c2337cffa6307de700d5aee2f280",
       "file": ".evidence/acceptance/index/slices/openRfpLoadOffer.json"
     },
     {
@@ -261,7 +261,7 @@
         "openRfpLoadOffer"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:f3d61729d6f1c17785ee2c4d3dbc73427a6edfa27418b63812f49afdfd321fc7",
+      "digest": "sha256:83a94d6d6d9607866448c006afbff7c2d976bcaa45208b76536bae4a5fc78042",
       "file": ".evidence/acceptance/index/slices/proposeProposalFreightQuote.json"
     },
     {
@@ -275,7 +275,7 @@
         "confirmConfirmationUnloading"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:65face28e6a12eb0394cb9c5ad52853855f62d0ebb64d391c43e2204b3060988",
+      "digest": "sha256:1fb3b382b414ba5a8cfb4665e77dd7ee71b604692cf5cb5e8625446283368ffd",
       "file": ".evidence/acceptance/index/slices/requestRequestCargoSignoff.json"
     },
     {
@@ -289,7 +289,7 @@
         "sign-from-proposal.freight-quoteContractWaybill"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:bfb648c8d2f12f132e46f24ecd721f89761f2c449d38d3cd7acfb76aeee5fe05",
+      "digest": "sha256:8e34a887b0ac26e30a19e1a528196ea75b129bb37831d97868fe8ca89e260148",
       "file": ".evidence/acceptance/index/slices/requestRequestDispatch.json"
     },
     {
@@ -303,7 +303,7 @@
         "signContractFreightSettlement"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:744b0d982b821f9a2166e001e7e001f6db770189d2025f516928547d3a16e9ff",
+      "digest": "sha256:89c9d7001495eb06af1b633399be5b849d5736102bf679c6b889144cb6da375f",
       "file": ".evidence/acceptance/index/slices/requestRequestFreightPayment.json"
     },
     {
@@ -317,7 +317,7 @@
         "confirmConfirmationFreightPayment"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:f9e0a4ef1c676175b0071728b4fa81a2f4e06269cc21fa2d600ba7844c989a70",
+      "digest": "sha256:a7970f999017cb074514b31ce6df55160f6e0bd2c9922a8c7b25ac9de0ba7f00",
       "file": ".evidence/acceptance/index/slices/requestRequestInvoice.json"
     },
     {
@@ -331,7 +331,7 @@
         "confirmConfirmationDispatch"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:cabc82b746c17b3ad04c1b80ed8da9cece73b1cd47dd4b4c9e15a4b8d115b4ca",
+      "digest": "sha256:407084ddd0a96faca1eec9beae5de2dd245b9946ef72daef6bfbb4390b1caa1e",
       "file": ".evidence/acceptance/index/slices/requestRequestLoading.json"
     },
     {
@@ -345,7 +345,7 @@
         "confirmConfirmationLoading"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:b1add34a0acdfa5b56e6a5d6cec596f39b0ea3aeff3b4b3f3b2dd7606e2fe945",
+      "digest": "sha256:cf85901bcbb0a2ae4913d83b7ab8f5c99baab6962e038221a5ede98f17a90a7a",
       "file": ".evidence/acceptance/index/slices/requestRequestUnloading.json"
     },
     {
@@ -359,7 +359,7 @@
         "proposeProposalFreightQuote"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:acc6d96973af81cec708d411c885b1e36ab1397cbc4d6962cb43cc7af0f2047c",
+      "digest": "sha256:dd4f8f4ebb7babedd95e981296ce5637b10cb932d4b5996619b95144d882f752",
       "file": ".evidence/acceptance/index/slices/sign-from-proposal.freight-quoteContractWaybill.json"
     },
     {
@@ -374,14 +374,14 @@
         "confirmConfirmationUnloading"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:cad24775b36e02003a2951a00254e89d899bfb50339892377c47e14fe7ac8f27",
+      "digest": "sha256:d98dbb04161f0d7961a66065996acc4a781d0e514dc49a1dc408858cff83b6dc",
       "file": ".evidence/acceptance/index/slices/signContractFreightSettlement.json"
     }
   ],
   "gates": {
     "smoke": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke -r --env test --bail)",
     "happy": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path -r --env test)",
-    "authoredNegative": null,
+    "ruleCounterexamples": null,
     "full": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke 10-happy-path 30-derived-neg -r --env test)"
   },
   "flowIsolation": "Tier commands require per-flow ledger isolation. If isolation is manual, run one generated flow folder at a time with --env test and reset the ledger before the next folder. A null command means no flows in that gate.",

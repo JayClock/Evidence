@@ -5,6 +5,7 @@
         "domainSeeds": [],
         "id": "credit-quarter-and-year",
         "origin": "authored",
+        "primaryContextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
         "steps": [
           {
             "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
@@ -273,38 +274,6 @@
           },
           {
             "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
-            "asOf": "2026-03-26T09:00:00Z",
-            "assertions": {
-              "$.code": "guard.rejected",
-              "$.failedRuleRef": "rule.review-before-lock"
-            },
-            "captures": {},
-            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
-            "dependencies": [
-              "credit-quarter-and-year#quarter",
-              "credit-quarter-and-year#achieved"
-            ],
-            "inputs": {},
-            "navigation": {
-              "fromStepRef": "credit-quarter-and-year#quarter",
-              "kind": "follow-hal",
-              "optional": true,
-              "rel": "ev:confirm-quarter-lock"
-            },
-            "parameters": {
-              "quarterlyTargetRequestId": "capture_3_0"
-            },
-            "ref": "credit-quarter-and-year#unreviewed-lock",
-            "requiredLinkRels": [],
-            "route": {
-              "method": "POST",
-              "operationId": "confirmConfirmationQuarterLock",
-              "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock"
-            },
-            "status": 409
-          },
-          {
-            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
             "asOf": "2026-03-28T09:00:00Z",
             "assertions": {
               "$[\"achievement_id\"]": "credit-quarter-and-year-achieved",
@@ -314,7 +283,7 @@
               "$[\"started_at\"]": "2026-03-28T09:00:00Z"
             },
             "captures": {
-              "capture_8_0": "$.id"
+              "capture_7_0": "$.id"
             },
             "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
             "dependencies": [
@@ -371,7 +340,7 @@
               "rel": "ev:confirm-quarter-review"
             },
             "parameters": {
-              "quarterReviewRequestId": "capture_8_0"
+              "quarterReviewRequestId": "capture_7_0"
             },
             "ref": "credit-quarter-and-year#reviewed",
             "requiredLinkRels": [
@@ -429,6 +398,402 @@
         ],
         "storyKind": "primary",
         "tier": "smoke"
+      },
+      {
+        "counterexample": {
+          "counterexampleId": "unreviewed-lock",
+          "ruleRef": "rule.review-before-lock",
+          "sourceFlowId": "credit-quarter-and-year",
+          "sourceStepRef": "credit-quarter-and-year#lock",
+          "title": "季度目标尚未复核时拒绝锁账"
+        },
+        "domainSeeds": [],
+        "id": "rule__rule.review-before-lock__unreviewed-lock",
+        "origin": "rule_counterexample",
+        "parentFlowId": "credit-quarter-and-year",
+        "steps": [
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-01-01T09:00:00Z",
+            "assertions": {
+              "$[\"annual_deadline\"]": "2026-12-31T23:59:00Z",
+              "$[\"fiscal_year\"]": 2026,
+              "$[\"id\"]": "credit-quarter-and-year-agree",
+              "$[\"quarter_deadlines\"]": [
+                "2026-03-31T23:59:00Z",
+                "2026-06-30T23:59:00Z",
+                "2026-09-30T23:59:00Z",
+                "2026-12-31T23:59:00Z"
+              ],
+              "$[\"signed_at\"]": "2026-01-01T09:00:00Z"
+            },
+            "captures": {
+              "capture_1_0": "$.id"
+            },
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [],
+            "generatedId": "credit-quarter-and-year-agree",
+            "inputs": {
+              "annual_deadline": "2026-12-31T23:59:00Z",
+              "fiscal_year": 2026,
+              "quarter_deadlines": [
+                "2026-03-31T23:59:00Z",
+                "2026-06-30T23:59:00Z",
+                "2026-09-30T23:59:00Z",
+                "2026-12-31T23:59:00Z"
+              ]
+            },
+            "navigation": {
+              "kind": "entry",
+              "path": "/performance-agreements"
+            },
+            "parameters": {},
+            "ref": "credit-quarter-and-year#agree",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:request-annual-target",
+              "ev:request-quarterly-target"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "contract.performance-agreement",
+            "route": {
+              "method": "POST",
+              "operationId": "signContractPerformanceAgreement",
+              "path": "/performance-agreements"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-01-01T10:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-12-31T23:59:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-annual",
+              "$[\"required_count\"]": 1,
+              "$[\"started_at\"]": "2026-01-01T10:00:00Z"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#agree"
+            ],
+            "generatedId": "credit-quarter-and-year-annual",
+            "inputs": {
+              "required_count": 1
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#agree",
+              "kind": "follow-hal",
+              "rel": "ev:request-annual-target"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#annual",
+            "requiredLinkRels": [
+              "self",
+              "curies"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "request.annual-target",
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestAnnualTarget",
+              "path": "/performance-agreements/{contractId}/annual-target"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-01-01T10:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-03-31T23:59:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-quarter",
+              "$[\"quarter\"]": 1,
+              "$[\"required_count\"]": 1,
+              "$[\"started_at\"]": "2026-01-01T10:00:00Z"
+            },
+            "captures": {
+              "capture_3_0": "$.id"
+            },
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#agree"
+            ],
+            "generatedId": "credit-quarter-and-year-quarter",
+            "inputs": {
+              "quarter": 1,
+              "required_count": 1
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#agree",
+              "kind": "follow-hal",
+              "rel": "ev:request-quarterly-target"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#quarter",
+            "requiredLinkRels": [
+              "self",
+              "curies"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "request.quarterly-target",
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestQuarterlyTarget",
+              "path": "/performance-agreements/{contractId}/quarterly-targets"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-01-02T09:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-01-02T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-annual-confirmed",
+              "$[\"request_id\"]": "credit-quarter-and-year-annual"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#annual"
+            ],
+            "generatedId": "credit-quarter-and-year-annual-confirmed",
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#annual",
+              "kind": "follow-hal",
+              "optional": true,
+              "rel": "ev:confirm-annual-target"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#annual-confirmed",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:confirm-achievement"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.annual-target",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationAnnualTarget",
+              "path": "/performance-agreements/{contractId}/annual-target/confirmation"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-01-02T09:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-01-02T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-quarter-confirmed",
+              "$[\"request_id\"]": "credit-quarter-and-year-quarter"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#quarter"
+            ],
+            "generatedId": "credit-quarter-and-year-quarter-confirmed",
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#quarter",
+              "kind": "follow-hal",
+              "optional": true,
+              "rel": "ev:confirm-quarterly-target"
+            },
+            "parameters": {
+              "quarterlyTargetRequestId": "capture_3_0"
+            },
+            "ref": "credit-quarter-and-year#quarter-confirmed",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:confirm-achievement"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.quarterly-target",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationQuarterlyTarget",
+              "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarterly-target"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-03-25T09:00:00Z",
+            "assertions": {
+              "$[\"annual_confirmation_id\"]": "credit-quarter-and-year-annual-confirmed",
+              "$[\"confirmed_at\"]": "2026-03-25T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-achieved",
+              "$[\"outcome_id\"]": "warehouse-handover",
+              "$[\"quarter_confirmation_id\"]": "credit-quarter-and-year-quarter-confirmed",
+              "$[\"request_ids\"]": [
+                "credit-quarter-and-year-quarter",
+                "credit-quarter-and-year-annual"
+              ]
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#quarter-confirmed",
+              "credit-quarter-and-year#annual-confirmed"
+            ],
+            "generatedId": "credit-quarter-and-year-achieved",
+            "inputs": {
+              "outcome_id": "warehouse-handover",
+              "request_ids": [
+                "credit-quarter-and-year-quarter",
+                "credit-quarter-and-year-annual"
+              ]
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#quarter-confirmed",
+              "kind": "follow-hal",
+              "rel": "ev:confirm-achievement"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#achieved",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:request-quarter-review"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.achievement",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationAchievement",
+              "path": "/performance-agreements/{contractId}/confirmations/achievements"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-03-28T09:00:00Z",
+            "assertions": {
+              "$[\"achievement_id\"]": "credit-quarter-and-year-achieved",
+              "$[\"expired_at\"]": "2026-03-31T23:59:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-review",
+              "$[\"quarter_id\"]": "credit-quarter-and-year-quarter",
+              "$[\"started_at\"]": "2026-03-28T09:00:00Z"
+            },
+            "captures": {
+              "capture_7_0": "$.id"
+            },
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#quarter",
+              "credit-quarter-and-year#achieved"
+            ],
+            "generatedId": "credit-quarter-and-year-review",
+            "inputs": {
+              "achievement_id": "credit-quarter-and-year-achieved",
+              "quarter_id": "credit-quarter-and-year-quarter"
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#quarter",
+              "kind": "follow-hal",
+              "optional": true,
+              "rel": "ev:request-quarter-review"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#review",
+            "requiredLinkRels": [
+              "self",
+              "curies"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "request.quarter-review",
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestQuarterReview",
+              "path": "/performance-agreements/{contractId}/quarter-reviews"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-03-29T09:00:00Z",
+            "assertions": {
+              "$[\"achievement_id\"]": "credit-quarter-and-year-achieved",
+              "$[\"confirmed_at\"]": "2026-03-29T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-reviewed"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#review"
+            ],
+            "generatedId": "credit-quarter-and-year-reviewed",
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#review",
+              "kind": "follow-hal",
+              "optional": true,
+              "rel": "ev:confirm-quarter-review"
+            },
+            "parameters": {
+              "quarterReviewRequestId": "capture_7_0"
+            },
+            "ref": "credit-quarter-and-year#reviewed",
+            "requiredLinkRels": [
+              "self",
+              "curies"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.quarter-review",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationQuarterReview",
+              "path": "/quarter-review-requests/{quarterReviewRequestId}/confirmation"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-03-30T09:00:00Z",
+            "assertions": {
+              "$.code": "guard.rejected",
+              "$.failedRuleRef": "rule.review-before-lock"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#quarter",
+              "credit-quarter-and-year#achieved"
+            ],
+            "inputs": {},
+            "navigation": {
+              "kind": "entry",
+              "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock"
+            },
+            "parameters": {
+              "quarterlyTargetRequestId": "capture_3_0"
+            },
+            "ref": "rule__rule.review-before-lock__unreviewed-lock#reject",
+            "requiredLinkRels": [],
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationQuarterLock",
+              "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock"
+            },
+            "status": 409
+          }
+        ],
+        "storyKind": "primary",
+        "tier": "rule_counterexample"
       },
       {
         "derivation": {
@@ -3498,6 +3863,3273 @@
         ],
         "storyKind": "primary",
         "tier": "derived_negative"
+      },
+      {
+        "derivation": {
+          "distinguishingKey": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "rule": "auth.forbidden_role",
+          "sourceFlowId": "credit-quarter-and-year",
+          "sourceStepRef": "credit-quarter-and-year#review"
+        },
+        "domainSeeds": [],
+        "id": "credit-quarter-and-year__neg__review__auth-forbidden-role",
+        "origin": "derived",
+        "parentFlowId": "credit-quarter-and-year",
+        "steps": [
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-01-01T09:00:00Z",
+            "assertions": {
+              "$[\"annual_deadline\"]": "2026-12-31T23:59:00Z",
+              "$[\"fiscal_year\"]": 2026,
+              "$[\"id\"]": "credit-quarter-and-year-agree",
+              "$[\"quarter_deadlines\"]": [
+                "2026-03-31T23:59:00Z",
+                "2026-06-30T23:59:00Z",
+                "2026-09-30T23:59:00Z",
+                "2026-12-31T23:59:00Z"
+              ],
+              "$[\"signed_at\"]": "2026-01-01T09:00:00Z"
+            },
+            "captures": {
+              "capture_1_0": "$.id"
+            },
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [],
+            "generatedId": "credit-quarter-and-year-agree",
+            "inputs": {
+              "annual_deadline": "2026-12-31T23:59:00Z",
+              "fiscal_year": 2026,
+              "quarter_deadlines": [
+                "2026-03-31T23:59:00Z",
+                "2026-06-30T23:59:00Z",
+                "2026-09-30T23:59:00Z",
+                "2026-12-31T23:59:00Z"
+              ]
+            },
+            "navigation": {
+              "kind": "entry",
+              "path": "/performance-agreements"
+            },
+            "parameters": {},
+            "ref": "credit-quarter-and-year#agree",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:request-annual-target",
+              "ev:request-quarterly-target"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "contract.performance-agreement",
+            "route": {
+              "method": "POST",
+              "operationId": "signContractPerformanceAgreement",
+              "path": "/performance-agreements"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-01-01T10:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-12-31T23:59:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-annual",
+              "$[\"required_count\"]": 1,
+              "$[\"started_at\"]": "2026-01-01T10:00:00Z"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#agree"
+            ],
+            "generatedId": "credit-quarter-and-year-annual",
+            "inputs": {
+              "required_count": 1
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#agree",
+              "kind": "follow-hal",
+              "rel": "ev:request-annual-target"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#annual",
+            "requiredLinkRels": [
+              "self",
+              "curies"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "request.annual-target",
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestAnnualTarget",
+              "path": "/performance-agreements/{contractId}/annual-target"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-01-01T10:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-03-31T23:59:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-quarter",
+              "$[\"quarter\"]": 1,
+              "$[\"required_count\"]": 1,
+              "$[\"started_at\"]": "2026-01-01T10:00:00Z"
+            },
+            "captures": {
+              "capture_3_0": "$.id"
+            },
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#agree"
+            ],
+            "generatedId": "credit-quarter-and-year-quarter",
+            "inputs": {
+              "quarter": 1,
+              "required_count": 1
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#agree",
+              "kind": "follow-hal",
+              "rel": "ev:request-quarterly-target"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#quarter",
+            "requiredLinkRels": [
+              "self",
+              "curies"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "request.quarterly-target",
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestQuarterlyTarget",
+              "path": "/performance-agreements/{contractId}/quarterly-targets"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-01-02T09:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-01-02T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-annual-confirmed",
+              "$[\"request_id\"]": "credit-quarter-and-year-annual"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#annual"
+            ],
+            "generatedId": "credit-quarter-and-year-annual-confirmed",
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#annual",
+              "kind": "follow-hal",
+              "optional": true,
+              "rel": "ev:confirm-annual-target"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#annual-confirmed",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:confirm-achievement"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.annual-target",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationAnnualTarget",
+              "path": "/performance-agreements/{contractId}/annual-target/confirmation"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-01-02T09:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-01-02T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-quarter-confirmed",
+              "$[\"request_id\"]": "credit-quarter-and-year-quarter"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#quarter"
+            ],
+            "generatedId": "credit-quarter-and-year-quarter-confirmed",
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#quarter",
+              "kind": "follow-hal",
+              "optional": true,
+              "rel": "ev:confirm-quarterly-target"
+            },
+            "parameters": {
+              "quarterlyTargetRequestId": "capture_3_0"
+            },
+            "ref": "credit-quarter-and-year#quarter-confirmed",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:confirm-achievement"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.quarterly-target",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationQuarterlyTarget",
+              "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarterly-target"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-03-25T09:00:00Z",
+            "assertions": {
+              "$[\"annual_confirmation_id\"]": "credit-quarter-and-year-annual-confirmed",
+              "$[\"confirmed_at\"]": "2026-03-25T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-achieved",
+              "$[\"outcome_id\"]": "warehouse-handover",
+              "$[\"quarter_confirmation_id\"]": "credit-quarter-and-year-quarter-confirmed",
+              "$[\"request_ids\"]": [
+                "credit-quarter-and-year-quarter",
+                "credit-quarter-and-year-annual"
+              ]
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#quarter-confirmed",
+              "credit-quarter-and-year#annual-confirmed"
+            ],
+            "generatedId": "credit-quarter-and-year-achieved",
+            "inputs": {
+              "outcome_id": "warehouse-handover",
+              "request_ids": [
+                "credit-quarter-and-year-quarter",
+                "credit-quarter-and-year-annual"
+              ]
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#quarter-confirmed",
+              "kind": "follow-hal",
+              "rel": "ev:confirm-achievement"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#achieved",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:request-quarter-review"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.achievement",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationAchievement",
+              "path": "/performance-agreements/{contractId}/confirmations/achievements"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-03-28T09:00:00Z",
+            "assertions": {
+              "$.code": "role.forbidden"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#quarter",
+              "credit-quarter-and-year#achieved"
+            ],
+            "inputs": {
+              "achievement_id": "credit-quarter-and-year-achieved",
+              "quarter_id": "credit-quarter-and-year-quarter"
+            },
+            "navigation": {
+              "kind": "entry",
+              "path": "/performance-agreements/{contractId}/quarter-reviews"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year__neg__review__auth-forbidden-role#reject",
+            "requiredLinkRels": [],
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestQuarterReview",
+              "path": "/performance-agreements/{contractId}/quarter-reviews"
+            },
+            "status": 403
+          }
+        ],
+        "storyKind": "primary",
+        "tier": "derived_negative"
+      },
+      {
+        "derivation": {
+          "distinguishingKey": "achievement_id",
+          "rule": "input.missing_required",
+          "sourceFlowId": "credit-quarter-and-year",
+          "sourceStepRef": "credit-quarter-and-year#review"
+        },
+        "domainSeeds": [],
+        "id": "credit-quarter-and-year__neg__review__input-missing-required-achievement_id",
+        "origin": "derived",
+        "parentFlowId": "credit-quarter-and-year",
+        "steps": [
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-01-01T09:00:00Z",
+            "assertions": {
+              "$[\"annual_deadline\"]": "2026-12-31T23:59:00Z",
+              "$[\"fiscal_year\"]": 2026,
+              "$[\"id\"]": "credit-quarter-and-year-agree",
+              "$[\"quarter_deadlines\"]": [
+                "2026-03-31T23:59:00Z",
+                "2026-06-30T23:59:00Z",
+                "2026-09-30T23:59:00Z",
+                "2026-12-31T23:59:00Z"
+              ],
+              "$[\"signed_at\"]": "2026-01-01T09:00:00Z"
+            },
+            "captures": {
+              "capture_1_0": "$.id"
+            },
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [],
+            "generatedId": "credit-quarter-and-year-agree",
+            "inputs": {
+              "annual_deadline": "2026-12-31T23:59:00Z",
+              "fiscal_year": 2026,
+              "quarter_deadlines": [
+                "2026-03-31T23:59:00Z",
+                "2026-06-30T23:59:00Z",
+                "2026-09-30T23:59:00Z",
+                "2026-12-31T23:59:00Z"
+              ]
+            },
+            "navigation": {
+              "kind": "entry",
+              "path": "/performance-agreements"
+            },
+            "parameters": {},
+            "ref": "credit-quarter-and-year#agree",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:request-annual-target",
+              "ev:request-quarterly-target"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "contract.performance-agreement",
+            "route": {
+              "method": "POST",
+              "operationId": "signContractPerformanceAgreement",
+              "path": "/performance-agreements"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-01-01T10:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-12-31T23:59:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-annual",
+              "$[\"required_count\"]": 1,
+              "$[\"started_at\"]": "2026-01-01T10:00:00Z"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#agree"
+            ],
+            "generatedId": "credit-quarter-and-year-annual",
+            "inputs": {
+              "required_count": 1
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#agree",
+              "kind": "follow-hal",
+              "rel": "ev:request-annual-target"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#annual",
+            "requiredLinkRels": [
+              "self",
+              "curies"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "request.annual-target",
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestAnnualTarget",
+              "path": "/performance-agreements/{contractId}/annual-target"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-01-01T10:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-03-31T23:59:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-quarter",
+              "$[\"quarter\"]": 1,
+              "$[\"required_count\"]": 1,
+              "$[\"started_at\"]": "2026-01-01T10:00:00Z"
+            },
+            "captures": {
+              "capture_3_0": "$.id"
+            },
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#agree"
+            ],
+            "generatedId": "credit-quarter-and-year-quarter",
+            "inputs": {
+              "quarter": 1,
+              "required_count": 1
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#agree",
+              "kind": "follow-hal",
+              "rel": "ev:request-quarterly-target"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#quarter",
+            "requiredLinkRels": [
+              "self",
+              "curies"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "request.quarterly-target",
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestQuarterlyTarget",
+              "path": "/performance-agreements/{contractId}/quarterly-targets"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-01-02T09:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-01-02T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-annual-confirmed",
+              "$[\"request_id\"]": "credit-quarter-and-year-annual"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#annual"
+            ],
+            "generatedId": "credit-quarter-and-year-annual-confirmed",
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#annual",
+              "kind": "follow-hal",
+              "optional": true,
+              "rel": "ev:confirm-annual-target"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#annual-confirmed",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:confirm-achievement"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.annual-target",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationAnnualTarget",
+              "path": "/performance-agreements/{contractId}/annual-target/confirmation"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-01-02T09:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-01-02T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-quarter-confirmed",
+              "$[\"request_id\"]": "credit-quarter-and-year-quarter"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#quarter"
+            ],
+            "generatedId": "credit-quarter-and-year-quarter-confirmed",
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#quarter",
+              "kind": "follow-hal",
+              "optional": true,
+              "rel": "ev:confirm-quarterly-target"
+            },
+            "parameters": {
+              "quarterlyTargetRequestId": "capture_3_0"
+            },
+            "ref": "credit-quarter-and-year#quarter-confirmed",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:confirm-achievement"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.quarterly-target",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationQuarterlyTarget",
+              "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarterly-target"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-03-25T09:00:00Z",
+            "assertions": {
+              "$[\"annual_confirmation_id\"]": "credit-quarter-and-year-annual-confirmed",
+              "$[\"confirmed_at\"]": "2026-03-25T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-achieved",
+              "$[\"outcome_id\"]": "warehouse-handover",
+              "$[\"quarter_confirmation_id\"]": "credit-quarter-and-year-quarter-confirmed",
+              "$[\"request_ids\"]": [
+                "credit-quarter-and-year-quarter",
+                "credit-quarter-and-year-annual"
+              ]
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#quarter-confirmed",
+              "credit-quarter-and-year#annual-confirmed"
+            ],
+            "generatedId": "credit-quarter-and-year-achieved",
+            "inputs": {
+              "outcome_id": "warehouse-handover",
+              "request_ids": [
+                "credit-quarter-and-year-quarter",
+                "credit-quarter-and-year-annual"
+              ]
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#quarter-confirmed",
+              "kind": "follow-hal",
+              "rel": "ev:confirm-achievement"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#achieved",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:request-quarter-review"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.achievement",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationAchievement",
+              "path": "/performance-agreements/{contractId}/confirmations/achievements"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-03-28T09:00:00Z",
+            "assertions": {
+              "$.code": "input.invalid"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#quarter",
+              "credit-quarter-and-year#achieved"
+            ],
+            "inputs": {
+              "quarter_id": "credit-quarter-and-year-quarter"
+            },
+            "navigation": {
+              "kind": "entry",
+              "path": "/performance-agreements/{contractId}/quarter-reviews"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year__neg__review__input-missing-required-achievement_id#reject",
+            "requiredLinkRels": [],
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestQuarterReview",
+              "path": "/performance-agreements/{contractId}/quarter-reviews"
+            },
+            "status": 422
+          }
+        ],
+        "storyKind": "primary",
+        "tier": "derived_negative"
+      },
+      {
+        "derivation": {
+          "distinguishingKey": "expired_at",
+          "rule": "input.forbidden_field",
+          "sourceFlowId": "credit-quarter-and-year",
+          "sourceStepRef": "credit-quarter-and-year#review"
+        },
+        "domainSeeds": [],
+        "id": "credit-quarter-and-year__neg__review__input-forbidden-field-expired_at",
+        "origin": "derived",
+        "parentFlowId": "credit-quarter-and-year",
+        "steps": [
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-01-01T09:00:00Z",
+            "assertions": {
+              "$[\"annual_deadline\"]": "2026-12-31T23:59:00Z",
+              "$[\"fiscal_year\"]": 2026,
+              "$[\"id\"]": "credit-quarter-and-year-agree",
+              "$[\"quarter_deadlines\"]": [
+                "2026-03-31T23:59:00Z",
+                "2026-06-30T23:59:00Z",
+                "2026-09-30T23:59:00Z",
+                "2026-12-31T23:59:00Z"
+              ],
+              "$[\"signed_at\"]": "2026-01-01T09:00:00Z"
+            },
+            "captures": {
+              "capture_1_0": "$.id"
+            },
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [],
+            "generatedId": "credit-quarter-and-year-agree",
+            "inputs": {
+              "annual_deadline": "2026-12-31T23:59:00Z",
+              "fiscal_year": 2026,
+              "quarter_deadlines": [
+                "2026-03-31T23:59:00Z",
+                "2026-06-30T23:59:00Z",
+                "2026-09-30T23:59:00Z",
+                "2026-12-31T23:59:00Z"
+              ]
+            },
+            "navigation": {
+              "kind": "entry",
+              "path": "/performance-agreements"
+            },
+            "parameters": {},
+            "ref": "credit-quarter-and-year#agree",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:request-annual-target",
+              "ev:request-quarterly-target"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "contract.performance-agreement",
+            "route": {
+              "method": "POST",
+              "operationId": "signContractPerformanceAgreement",
+              "path": "/performance-agreements"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-01-01T10:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-12-31T23:59:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-annual",
+              "$[\"required_count\"]": 1,
+              "$[\"started_at\"]": "2026-01-01T10:00:00Z"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#agree"
+            ],
+            "generatedId": "credit-quarter-and-year-annual",
+            "inputs": {
+              "required_count": 1
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#agree",
+              "kind": "follow-hal",
+              "rel": "ev:request-annual-target"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#annual",
+            "requiredLinkRels": [
+              "self",
+              "curies"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "request.annual-target",
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestAnnualTarget",
+              "path": "/performance-agreements/{contractId}/annual-target"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-01-01T10:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-03-31T23:59:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-quarter",
+              "$[\"quarter\"]": 1,
+              "$[\"required_count\"]": 1,
+              "$[\"started_at\"]": "2026-01-01T10:00:00Z"
+            },
+            "captures": {
+              "capture_3_0": "$.id"
+            },
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#agree"
+            ],
+            "generatedId": "credit-quarter-and-year-quarter",
+            "inputs": {
+              "quarter": 1,
+              "required_count": 1
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#agree",
+              "kind": "follow-hal",
+              "rel": "ev:request-quarterly-target"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#quarter",
+            "requiredLinkRels": [
+              "self",
+              "curies"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "request.quarterly-target",
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestQuarterlyTarget",
+              "path": "/performance-agreements/{contractId}/quarterly-targets"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-01-02T09:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-01-02T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-annual-confirmed",
+              "$[\"request_id\"]": "credit-quarter-and-year-annual"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#annual"
+            ],
+            "generatedId": "credit-quarter-and-year-annual-confirmed",
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#annual",
+              "kind": "follow-hal",
+              "optional": true,
+              "rel": "ev:confirm-annual-target"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#annual-confirmed",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:confirm-achievement"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.annual-target",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationAnnualTarget",
+              "path": "/performance-agreements/{contractId}/annual-target/confirmation"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-01-02T09:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-01-02T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-quarter-confirmed",
+              "$[\"request_id\"]": "credit-quarter-and-year-quarter"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#quarter"
+            ],
+            "generatedId": "credit-quarter-and-year-quarter-confirmed",
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#quarter",
+              "kind": "follow-hal",
+              "optional": true,
+              "rel": "ev:confirm-quarterly-target"
+            },
+            "parameters": {
+              "quarterlyTargetRequestId": "capture_3_0"
+            },
+            "ref": "credit-quarter-and-year#quarter-confirmed",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:confirm-achievement"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.quarterly-target",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationQuarterlyTarget",
+              "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarterly-target"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-03-25T09:00:00Z",
+            "assertions": {
+              "$[\"annual_confirmation_id\"]": "credit-quarter-and-year-annual-confirmed",
+              "$[\"confirmed_at\"]": "2026-03-25T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-achieved",
+              "$[\"outcome_id\"]": "warehouse-handover",
+              "$[\"quarter_confirmation_id\"]": "credit-quarter-and-year-quarter-confirmed",
+              "$[\"request_ids\"]": [
+                "credit-quarter-and-year-quarter",
+                "credit-quarter-and-year-annual"
+              ]
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#quarter-confirmed",
+              "credit-quarter-and-year#annual-confirmed"
+            ],
+            "generatedId": "credit-quarter-and-year-achieved",
+            "inputs": {
+              "outcome_id": "warehouse-handover",
+              "request_ids": [
+                "credit-quarter-and-year-quarter",
+                "credit-quarter-and-year-annual"
+              ]
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#quarter-confirmed",
+              "kind": "follow-hal",
+              "rel": "ev:confirm-achievement"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#achieved",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:request-quarter-review"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.achievement",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationAchievement",
+              "path": "/performance-agreements/{contractId}/confirmations/achievements"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-03-28T09:00:00Z",
+            "assertions": {
+              "$.code": "input.forbiddenField"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#quarter",
+              "credit-quarter-and-year#achieved"
+            ],
+            "inputs": {
+              "achievement_id": "credit-quarter-and-year-achieved",
+              "expired_at": "forged-value",
+              "quarter_id": "credit-quarter-and-year-quarter"
+            },
+            "navigation": {
+              "kind": "entry",
+              "path": "/performance-agreements/{contractId}/quarter-reviews"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year__neg__review__input-forbidden-field-expired_at#reject",
+            "requiredLinkRels": [],
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestQuarterReview",
+              "path": "/performance-agreements/{contractId}/quarter-reviews"
+            },
+            "status": 422
+          }
+        ],
+        "storyKind": "primary",
+        "tier": "derived_negative"
+      },
+      {
+        "derivation": {
+          "distinguishingKey": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+          "rule": "auth.forbidden_role",
+          "sourceFlowId": "credit-quarter-and-year",
+          "sourceStepRef": "credit-quarter-and-year#reviewed"
+        },
+        "domainSeeds": [],
+        "id": "credit-quarter-and-year__neg__reviewed__auth-forbidden-role",
+        "origin": "derived",
+        "parentFlowId": "credit-quarter-and-year",
+        "steps": [
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-01-01T09:00:00Z",
+            "assertions": {
+              "$[\"annual_deadline\"]": "2026-12-31T23:59:00Z",
+              "$[\"fiscal_year\"]": 2026,
+              "$[\"id\"]": "credit-quarter-and-year-agree",
+              "$[\"quarter_deadlines\"]": [
+                "2026-03-31T23:59:00Z",
+                "2026-06-30T23:59:00Z",
+                "2026-09-30T23:59:00Z",
+                "2026-12-31T23:59:00Z"
+              ],
+              "$[\"signed_at\"]": "2026-01-01T09:00:00Z"
+            },
+            "captures": {
+              "capture_1_0": "$.id"
+            },
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [],
+            "generatedId": "credit-quarter-and-year-agree",
+            "inputs": {
+              "annual_deadline": "2026-12-31T23:59:00Z",
+              "fiscal_year": 2026,
+              "quarter_deadlines": [
+                "2026-03-31T23:59:00Z",
+                "2026-06-30T23:59:00Z",
+                "2026-09-30T23:59:00Z",
+                "2026-12-31T23:59:00Z"
+              ]
+            },
+            "navigation": {
+              "kind": "entry",
+              "path": "/performance-agreements"
+            },
+            "parameters": {},
+            "ref": "credit-quarter-and-year#agree",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:request-annual-target",
+              "ev:request-quarterly-target"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "contract.performance-agreement",
+            "route": {
+              "method": "POST",
+              "operationId": "signContractPerformanceAgreement",
+              "path": "/performance-agreements"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-01-01T10:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-12-31T23:59:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-annual",
+              "$[\"required_count\"]": 1,
+              "$[\"started_at\"]": "2026-01-01T10:00:00Z"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#agree"
+            ],
+            "generatedId": "credit-quarter-and-year-annual",
+            "inputs": {
+              "required_count": 1
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#agree",
+              "kind": "follow-hal",
+              "rel": "ev:request-annual-target"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#annual",
+            "requiredLinkRels": [
+              "self",
+              "curies"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "request.annual-target",
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestAnnualTarget",
+              "path": "/performance-agreements/{contractId}/annual-target"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-01-01T10:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-03-31T23:59:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-quarter",
+              "$[\"quarter\"]": 1,
+              "$[\"required_count\"]": 1,
+              "$[\"started_at\"]": "2026-01-01T10:00:00Z"
+            },
+            "captures": {
+              "capture_3_0": "$.id"
+            },
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#agree"
+            ],
+            "generatedId": "credit-quarter-and-year-quarter",
+            "inputs": {
+              "quarter": 1,
+              "required_count": 1
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#agree",
+              "kind": "follow-hal",
+              "rel": "ev:request-quarterly-target"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#quarter",
+            "requiredLinkRels": [
+              "self",
+              "curies"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "request.quarterly-target",
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestQuarterlyTarget",
+              "path": "/performance-agreements/{contractId}/quarterly-targets"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-01-02T09:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-01-02T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-annual-confirmed",
+              "$[\"request_id\"]": "credit-quarter-and-year-annual"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#annual"
+            ],
+            "generatedId": "credit-quarter-and-year-annual-confirmed",
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#annual",
+              "kind": "follow-hal",
+              "optional": true,
+              "rel": "ev:confirm-annual-target"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#annual-confirmed",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:confirm-achievement"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.annual-target",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationAnnualTarget",
+              "path": "/performance-agreements/{contractId}/annual-target/confirmation"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-01-02T09:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-01-02T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-quarter-confirmed",
+              "$[\"request_id\"]": "credit-quarter-and-year-quarter"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#quarter"
+            ],
+            "generatedId": "credit-quarter-and-year-quarter-confirmed",
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#quarter",
+              "kind": "follow-hal",
+              "optional": true,
+              "rel": "ev:confirm-quarterly-target"
+            },
+            "parameters": {
+              "quarterlyTargetRequestId": "capture_3_0"
+            },
+            "ref": "credit-quarter-and-year#quarter-confirmed",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:confirm-achievement"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.quarterly-target",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationQuarterlyTarget",
+              "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarterly-target"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-03-25T09:00:00Z",
+            "assertions": {
+              "$[\"annual_confirmation_id\"]": "credit-quarter-and-year-annual-confirmed",
+              "$[\"confirmed_at\"]": "2026-03-25T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-achieved",
+              "$[\"outcome_id\"]": "warehouse-handover",
+              "$[\"quarter_confirmation_id\"]": "credit-quarter-and-year-quarter-confirmed",
+              "$[\"request_ids\"]": [
+                "credit-quarter-and-year-quarter",
+                "credit-quarter-and-year-annual"
+              ]
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#quarter-confirmed",
+              "credit-quarter-and-year#annual-confirmed"
+            ],
+            "generatedId": "credit-quarter-and-year-achieved",
+            "inputs": {
+              "outcome_id": "warehouse-handover",
+              "request_ids": [
+                "credit-quarter-and-year-quarter",
+                "credit-quarter-and-year-annual"
+              ]
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#quarter-confirmed",
+              "kind": "follow-hal",
+              "rel": "ev:confirm-achievement"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#achieved",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:request-quarter-review"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.achievement",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationAchievement",
+              "path": "/performance-agreements/{contractId}/confirmations/achievements"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-03-28T09:00:00Z",
+            "assertions": {
+              "$[\"achievement_id\"]": "credit-quarter-and-year-achieved",
+              "$[\"expired_at\"]": "2026-03-31T23:59:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-review",
+              "$[\"quarter_id\"]": "credit-quarter-and-year-quarter",
+              "$[\"started_at\"]": "2026-03-28T09:00:00Z"
+            },
+            "captures": {
+              "capture_7_0": "$.id"
+            },
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#quarter",
+              "credit-quarter-and-year#achieved"
+            ],
+            "generatedId": "credit-quarter-and-year-review",
+            "inputs": {
+              "achievement_id": "credit-quarter-and-year-achieved",
+              "quarter_id": "credit-quarter-and-year-quarter"
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#quarter",
+              "kind": "follow-hal",
+              "optional": true,
+              "rel": "ev:request-quarter-review"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#review",
+            "requiredLinkRels": [
+              "self",
+              "curies"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "request.quarter-review",
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestQuarterReview",
+              "path": "/performance-agreements/{contractId}/quarter-reviews"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-03-29T09:00:00Z",
+            "assertions": {
+              "$.code": "role.forbidden"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#review"
+            ],
+            "inputs": {},
+            "navigation": {
+              "kind": "entry",
+              "path": "/quarter-review-requests/{quarterReviewRequestId}/confirmation"
+            },
+            "parameters": {
+              "quarterReviewRequestId": "capture_7_0"
+            },
+            "ref": "credit-quarter-and-year__neg__reviewed__auth-forbidden-role#reject",
+            "requiredLinkRels": [],
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationQuarterReview",
+              "path": "/quarter-review-requests/{quarterReviewRequestId}/confirmation"
+            },
+            "status": 403
+          }
+        ],
+        "storyKind": "primary",
+        "tier": "derived_negative"
+      },
+      {
+        "derivation": {
+          "distinguishingKey": "achievement_id",
+          "rule": "input.forbidden_field",
+          "sourceFlowId": "credit-quarter-and-year",
+          "sourceStepRef": "credit-quarter-and-year#reviewed"
+        },
+        "domainSeeds": [],
+        "id": "credit-quarter-and-year__neg__reviewed__input-forbidden-field-achievement_id",
+        "origin": "derived",
+        "parentFlowId": "credit-quarter-and-year",
+        "steps": [
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-01-01T09:00:00Z",
+            "assertions": {
+              "$[\"annual_deadline\"]": "2026-12-31T23:59:00Z",
+              "$[\"fiscal_year\"]": 2026,
+              "$[\"id\"]": "credit-quarter-and-year-agree",
+              "$[\"quarter_deadlines\"]": [
+                "2026-03-31T23:59:00Z",
+                "2026-06-30T23:59:00Z",
+                "2026-09-30T23:59:00Z",
+                "2026-12-31T23:59:00Z"
+              ],
+              "$[\"signed_at\"]": "2026-01-01T09:00:00Z"
+            },
+            "captures": {
+              "capture_1_0": "$.id"
+            },
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [],
+            "generatedId": "credit-quarter-and-year-agree",
+            "inputs": {
+              "annual_deadline": "2026-12-31T23:59:00Z",
+              "fiscal_year": 2026,
+              "quarter_deadlines": [
+                "2026-03-31T23:59:00Z",
+                "2026-06-30T23:59:00Z",
+                "2026-09-30T23:59:00Z",
+                "2026-12-31T23:59:00Z"
+              ]
+            },
+            "navigation": {
+              "kind": "entry",
+              "path": "/performance-agreements"
+            },
+            "parameters": {},
+            "ref": "credit-quarter-and-year#agree",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:request-annual-target",
+              "ev:request-quarterly-target"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "contract.performance-agreement",
+            "route": {
+              "method": "POST",
+              "operationId": "signContractPerformanceAgreement",
+              "path": "/performance-agreements"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-01-01T10:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-12-31T23:59:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-annual",
+              "$[\"required_count\"]": 1,
+              "$[\"started_at\"]": "2026-01-01T10:00:00Z"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#agree"
+            ],
+            "generatedId": "credit-quarter-and-year-annual",
+            "inputs": {
+              "required_count": 1
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#agree",
+              "kind": "follow-hal",
+              "rel": "ev:request-annual-target"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#annual",
+            "requiredLinkRels": [
+              "self",
+              "curies"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "request.annual-target",
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestAnnualTarget",
+              "path": "/performance-agreements/{contractId}/annual-target"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-01-01T10:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-03-31T23:59:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-quarter",
+              "$[\"quarter\"]": 1,
+              "$[\"required_count\"]": 1,
+              "$[\"started_at\"]": "2026-01-01T10:00:00Z"
+            },
+            "captures": {
+              "capture_3_0": "$.id"
+            },
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#agree"
+            ],
+            "generatedId": "credit-quarter-and-year-quarter",
+            "inputs": {
+              "quarter": 1,
+              "required_count": 1
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#agree",
+              "kind": "follow-hal",
+              "rel": "ev:request-quarterly-target"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#quarter",
+            "requiredLinkRels": [
+              "self",
+              "curies"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "request.quarterly-target",
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestQuarterlyTarget",
+              "path": "/performance-agreements/{contractId}/quarterly-targets"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-01-02T09:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-01-02T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-annual-confirmed",
+              "$[\"request_id\"]": "credit-quarter-and-year-annual"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#annual"
+            ],
+            "generatedId": "credit-quarter-and-year-annual-confirmed",
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#annual",
+              "kind": "follow-hal",
+              "optional": true,
+              "rel": "ev:confirm-annual-target"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#annual-confirmed",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:confirm-achievement"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.annual-target",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationAnnualTarget",
+              "path": "/performance-agreements/{contractId}/annual-target/confirmation"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-01-02T09:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-01-02T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-quarter-confirmed",
+              "$[\"request_id\"]": "credit-quarter-and-year-quarter"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#quarter"
+            ],
+            "generatedId": "credit-quarter-and-year-quarter-confirmed",
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#quarter",
+              "kind": "follow-hal",
+              "optional": true,
+              "rel": "ev:confirm-quarterly-target"
+            },
+            "parameters": {
+              "quarterlyTargetRequestId": "capture_3_0"
+            },
+            "ref": "credit-quarter-and-year#quarter-confirmed",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:confirm-achievement"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.quarterly-target",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationQuarterlyTarget",
+              "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarterly-target"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-03-25T09:00:00Z",
+            "assertions": {
+              "$[\"annual_confirmation_id\"]": "credit-quarter-and-year-annual-confirmed",
+              "$[\"confirmed_at\"]": "2026-03-25T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-achieved",
+              "$[\"outcome_id\"]": "warehouse-handover",
+              "$[\"quarter_confirmation_id\"]": "credit-quarter-and-year-quarter-confirmed",
+              "$[\"request_ids\"]": [
+                "credit-quarter-and-year-quarter",
+                "credit-quarter-and-year-annual"
+              ]
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#quarter-confirmed",
+              "credit-quarter-and-year#annual-confirmed"
+            ],
+            "generatedId": "credit-quarter-and-year-achieved",
+            "inputs": {
+              "outcome_id": "warehouse-handover",
+              "request_ids": [
+                "credit-quarter-and-year-quarter",
+                "credit-quarter-and-year-annual"
+              ]
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#quarter-confirmed",
+              "kind": "follow-hal",
+              "rel": "ev:confirm-achievement"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#achieved",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:request-quarter-review"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.achievement",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationAchievement",
+              "path": "/performance-agreements/{contractId}/confirmations/achievements"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-03-28T09:00:00Z",
+            "assertions": {
+              "$[\"achievement_id\"]": "credit-quarter-and-year-achieved",
+              "$[\"expired_at\"]": "2026-03-31T23:59:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-review",
+              "$[\"quarter_id\"]": "credit-quarter-and-year-quarter",
+              "$[\"started_at\"]": "2026-03-28T09:00:00Z"
+            },
+            "captures": {
+              "capture_7_0": "$.id"
+            },
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#quarter",
+              "credit-quarter-and-year#achieved"
+            ],
+            "generatedId": "credit-quarter-and-year-review",
+            "inputs": {
+              "achievement_id": "credit-quarter-and-year-achieved",
+              "quarter_id": "credit-quarter-and-year-quarter"
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#quarter",
+              "kind": "follow-hal",
+              "optional": true,
+              "rel": "ev:request-quarter-review"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#review",
+            "requiredLinkRels": [
+              "self",
+              "curies"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "request.quarter-review",
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestQuarterReview",
+              "path": "/performance-agreements/{contractId}/quarter-reviews"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-03-29T09:00:00Z",
+            "assertions": {
+              "$.code": "input.forbiddenField"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#review"
+            ],
+            "inputs": {
+              "achievement_id": "forged-value"
+            },
+            "navigation": {
+              "kind": "entry",
+              "path": "/quarter-review-requests/{quarterReviewRequestId}/confirmation"
+            },
+            "parameters": {
+              "quarterReviewRequestId": "capture_7_0"
+            },
+            "ref": "credit-quarter-and-year__neg__reviewed__input-forbidden-field-achievement_id#reject",
+            "requiredLinkRels": [],
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationQuarterReview",
+              "path": "/quarter-review-requests/{quarterReviewRequestId}/confirmation"
+            },
+            "status": 422
+          }
+        ],
+        "storyKind": "primary",
+        "tier": "derived_negative"
+      },
+      {
+        "derivation": {
+          "distinguishingKey": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+          "rule": "auth.forbidden_role",
+          "sourceFlowId": "credit-quarter-and-year",
+          "sourceStepRef": "credit-quarter-and-year#lock"
+        },
+        "domainSeeds": [],
+        "id": "credit-quarter-and-year__neg__lock__auth-forbidden-role",
+        "origin": "derived",
+        "parentFlowId": "credit-quarter-and-year",
+        "steps": [
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-01-01T09:00:00Z",
+            "assertions": {
+              "$[\"annual_deadline\"]": "2026-12-31T23:59:00Z",
+              "$[\"fiscal_year\"]": 2026,
+              "$[\"id\"]": "credit-quarter-and-year-agree",
+              "$[\"quarter_deadlines\"]": [
+                "2026-03-31T23:59:00Z",
+                "2026-06-30T23:59:00Z",
+                "2026-09-30T23:59:00Z",
+                "2026-12-31T23:59:00Z"
+              ],
+              "$[\"signed_at\"]": "2026-01-01T09:00:00Z"
+            },
+            "captures": {
+              "capture_1_0": "$.id"
+            },
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [],
+            "generatedId": "credit-quarter-and-year-agree",
+            "inputs": {
+              "annual_deadline": "2026-12-31T23:59:00Z",
+              "fiscal_year": 2026,
+              "quarter_deadlines": [
+                "2026-03-31T23:59:00Z",
+                "2026-06-30T23:59:00Z",
+                "2026-09-30T23:59:00Z",
+                "2026-12-31T23:59:00Z"
+              ]
+            },
+            "navigation": {
+              "kind": "entry",
+              "path": "/performance-agreements"
+            },
+            "parameters": {},
+            "ref": "credit-quarter-and-year#agree",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:request-annual-target",
+              "ev:request-quarterly-target"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "contract.performance-agreement",
+            "route": {
+              "method": "POST",
+              "operationId": "signContractPerformanceAgreement",
+              "path": "/performance-agreements"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-01-01T10:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-12-31T23:59:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-annual",
+              "$[\"required_count\"]": 1,
+              "$[\"started_at\"]": "2026-01-01T10:00:00Z"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#agree"
+            ],
+            "generatedId": "credit-quarter-and-year-annual",
+            "inputs": {
+              "required_count": 1
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#agree",
+              "kind": "follow-hal",
+              "rel": "ev:request-annual-target"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#annual",
+            "requiredLinkRels": [
+              "self",
+              "curies"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "request.annual-target",
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestAnnualTarget",
+              "path": "/performance-agreements/{contractId}/annual-target"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-01-01T10:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-03-31T23:59:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-quarter",
+              "$[\"quarter\"]": 1,
+              "$[\"required_count\"]": 1,
+              "$[\"started_at\"]": "2026-01-01T10:00:00Z"
+            },
+            "captures": {
+              "capture_3_0": "$.id"
+            },
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#agree"
+            ],
+            "generatedId": "credit-quarter-and-year-quarter",
+            "inputs": {
+              "quarter": 1,
+              "required_count": 1
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#agree",
+              "kind": "follow-hal",
+              "rel": "ev:request-quarterly-target"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#quarter",
+            "requiredLinkRels": [
+              "self",
+              "curies"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "request.quarterly-target",
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestQuarterlyTarget",
+              "path": "/performance-agreements/{contractId}/quarterly-targets"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-01-02T09:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-01-02T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-annual-confirmed",
+              "$[\"request_id\"]": "credit-quarter-and-year-annual"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#annual"
+            ],
+            "generatedId": "credit-quarter-and-year-annual-confirmed",
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#annual",
+              "kind": "follow-hal",
+              "optional": true,
+              "rel": "ev:confirm-annual-target"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#annual-confirmed",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:confirm-achievement"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.annual-target",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationAnnualTarget",
+              "path": "/performance-agreements/{contractId}/annual-target/confirmation"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-01-02T09:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-01-02T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-quarter-confirmed",
+              "$[\"request_id\"]": "credit-quarter-and-year-quarter"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#quarter"
+            ],
+            "generatedId": "credit-quarter-and-year-quarter-confirmed",
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#quarter",
+              "kind": "follow-hal",
+              "optional": true,
+              "rel": "ev:confirm-quarterly-target"
+            },
+            "parameters": {
+              "quarterlyTargetRequestId": "capture_3_0"
+            },
+            "ref": "credit-quarter-and-year#quarter-confirmed",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:confirm-achievement"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.quarterly-target",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationQuarterlyTarget",
+              "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarterly-target"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-03-25T09:00:00Z",
+            "assertions": {
+              "$[\"annual_confirmation_id\"]": "credit-quarter-and-year-annual-confirmed",
+              "$[\"confirmed_at\"]": "2026-03-25T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-achieved",
+              "$[\"outcome_id\"]": "warehouse-handover",
+              "$[\"quarter_confirmation_id\"]": "credit-quarter-and-year-quarter-confirmed",
+              "$[\"request_ids\"]": [
+                "credit-quarter-and-year-quarter",
+                "credit-quarter-and-year-annual"
+              ]
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#quarter-confirmed",
+              "credit-quarter-and-year#annual-confirmed"
+            ],
+            "generatedId": "credit-quarter-and-year-achieved",
+            "inputs": {
+              "outcome_id": "warehouse-handover",
+              "request_ids": [
+                "credit-quarter-and-year-quarter",
+                "credit-quarter-and-year-annual"
+              ]
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#quarter-confirmed",
+              "kind": "follow-hal",
+              "rel": "ev:confirm-achievement"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#achieved",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:request-quarter-review"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.achievement",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationAchievement",
+              "path": "/performance-agreements/{contractId}/confirmations/achievements"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-03-28T09:00:00Z",
+            "assertions": {
+              "$[\"achievement_id\"]": "credit-quarter-and-year-achieved",
+              "$[\"expired_at\"]": "2026-03-31T23:59:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-review",
+              "$[\"quarter_id\"]": "credit-quarter-and-year-quarter",
+              "$[\"started_at\"]": "2026-03-28T09:00:00Z"
+            },
+            "captures": {
+              "capture_7_0": "$.id"
+            },
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#quarter",
+              "credit-quarter-and-year#achieved"
+            ],
+            "generatedId": "credit-quarter-and-year-review",
+            "inputs": {
+              "achievement_id": "credit-quarter-and-year-achieved",
+              "quarter_id": "credit-quarter-and-year-quarter"
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#quarter",
+              "kind": "follow-hal",
+              "optional": true,
+              "rel": "ev:request-quarter-review"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#review",
+            "requiredLinkRels": [
+              "self",
+              "curies"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "request.quarter-review",
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestQuarterReview",
+              "path": "/performance-agreements/{contractId}/quarter-reviews"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-03-29T09:00:00Z",
+            "assertions": {
+              "$[\"achievement_id\"]": "credit-quarter-and-year-achieved",
+              "$[\"confirmed_at\"]": "2026-03-29T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-reviewed"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#review"
+            ],
+            "generatedId": "credit-quarter-and-year-reviewed",
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#review",
+              "kind": "follow-hal",
+              "optional": true,
+              "rel": "ev:confirm-quarter-review"
+            },
+            "parameters": {
+              "quarterReviewRequestId": "capture_7_0"
+            },
+            "ref": "credit-quarter-and-year#reviewed",
+            "requiredLinkRels": [
+              "self",
+              "curies"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.quarter-review",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationQuarterReview",
+              "path": "/quarter-review-requests/{quarterReviewRequestId}/confirmation"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-03-30T09:00:00Z",
+            "assertions": {
+              "$.code": "role.forbidden"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#quarter",
+              "credit-quarter-and-year#reviewed"
+            ],
+            "inputs": {},
+            "navigation": {
+              "kind": "entry",
+              "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock"
+            },
+            "parameters": {
+              "quarterlyTargetRequestId": "capture_3_0"
+            },
+            "ref": "credit-quarter-and-year__neg__lock__auth-forbidden-role#reject",
+            "requiredLinkRels": [],
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationQuarterLock",
+              "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock"
+            },
+            "status": 403
+          }
+        ],
+        "storyKind": "primary",
+        "tier": "derived_negative"
+      },
+      {
+        "derivation": {
+          "distinguishingKey": "review_id",
+          "rule": "input.forbidden_field",
+          "sourceFlowId": "credit-quarter-and-year",
+          "sourceStepRef": "credit-quarter-and-year#lock"
+        },
+        "domainSeeds": [],
+        "id": "credit-quarter-and-year__neg__lock__input-forbidden-field-review_id",
+        "origin": "derived",
+        "parentFlowId": "credit-quarter-and-year",
+        "steps": [
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-01-01T09:00:00Z",
+            "assertions": {
+              "$[\"annual_deadline\"]": "2026-12-31T23:59:00Z",
+              "$[\"fiscal_year\"]": 2026,
+              "$[\"id\"]": "credit-quarter-and-year-agree",
+              "$[\"quarter_deadlines\"]": [
+                "2026-03-31T23:59:00Z",
+                "2026-06-30T23:59:00Z",
+                "2026-09-30T23:59:00Z",
+                "2026-12-31T23:59:00Z"
+              ],
+              "$[\"signed_at\"]": "2026-01-01T09:00:00Z"
+            },
+            "captures": {
+              "capture_1_0": "$.id"
+            },
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [],
+            "generatedId": "credit-quarter-and-year-agree",
+            "inputs": {
+              "annual_deadline": "2026-12-31T23:59:00Z",
+              "fiscal_year": 2026,
+              "quarter_deadlines": [
+                "2026-03-31T23:59:00Z",
+                "2026-06-30T23:59:00Z",
+                "2026-09-30T23:59:00Z",
+                "2026-12-31T23:59:00Z"
+              ]
+            },
+            "navigation": {
+              "kind": "entry",
+              "path": "/performance-agreements"
+            },
+            "parameters": {},
+            "ref": "credit-quarter-and-year#agree",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:request-annual-target",
+              "ev:request-quarterly-target"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "contract.performance-agreement",
+            "route": {
+              "method": "POST",
+              "operationId": "signContractPerformanceAgreement",
+              "path": "/performance-agreements"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-01-01T10:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-12-31T23:59:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-annual",
+              "$[\"required_count\"]": 1,
+              "$[\"started_at\"]": "2026-01-01T10:00:00Z"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#agree"
+            ],
+            "generatedId": "credit-quarter-and-year-annual",
+            "inputs": {
+              "required_count": 1
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#agree",
+              "kind": "follow-hal",
+              "rel": "ev:request-annual-target"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#annual",
+            "requiredLinkRels": [
+              "self",
+              "curies"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "request.annual-target",
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestAnnualTarget",
+              "path": "/performance-agreements/{contractId}/annual-target"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-01-01T10:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-03-31T23:59:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-quarter",
+              "$[\"quarter\"]": 1,
+              "$[\"required_count\"]": 1,
+              "$[\"started_at\"]": "2026-01-01T10:00:00Z"
+            },
+            "captures": {
+              "capture_3_0": "$.id"
+            },
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#agree"
+            ],
+            "generatedId": "credit-quarter-and-year-quarter",
+            "inputs": {
+              "quarter": 1,
+              "required_count": 1
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#agree",
+              "kind": "follow-hal",
+              "rel": "ev:request-quarterly-target"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#quarter",
+            "requiredLinkRels": [
+              "self",
+              "curies"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "request.quarterly-target",
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestQuarterlyTarget",
+              "path": "/performance-agreements/{contractId}/quarterly-targets"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-01-02T09:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-01-02T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-annual-confirmed",
+              "$[\"request_id\"]": "credit-quarter-and-year-annual"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#annual"
+            ],
+            "generatedId": "credit-quarter-and-year-annual-confirmed",
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#annual",
+              "kind": "follow-hal",
+              "optional": true,
+              "rel": "ev:confirm-annual-target"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#annual-confirmed",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:confirm-achievement"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.annual-target",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationAnnualTarget",
+              "path": "/performance-agreements/{contractId}/annual-target/confirmation"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-01-02T09:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-01-02T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-quarter-confirmed",
+              "$[\"request_id\"]": "credit-quarter-and-year-quarter"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#quarter"
+            ],
+            "generatedId": "credit-quarter-and-year-quarter-confirmed",
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#quarter",
+              "kind": "follow-hal",
+              "optional": true,
+              "rel": "ev:confirm-quarterly-target"
+            },
+            "parameters": {
+              "quarterlyTargetRequestId": "capture_3_0"
+            },
+            "ref": "credit-quarter-and-year#quarter-confirmed",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:confirm-achievement"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.quarterly-target",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationQuarterlyTarget",
+              "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarterly-target"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-03-25T09:00:00Z",
+            "assertions": {
+              "$[\"annual_confirmation_id\"]": "credit-quarter-and-year-annual-confirmed",
+              "$[\"confirmed_at\"]": "2026-03-25T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-achieved",
+              "$[\"outcome_id\"]": "warehouse-handover",
+              "$[\"quarter_confirmation_id\"]": "credit-quarter-and-year-quarter-confirmed",
+              "$[\"request_ids\"]": [
+                "credit-quarter-and-year-quarter",
+                "credit-quarter-and-year-annual"
+              ]
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#quarter-confirmed",
+              "credit-quarter-and-year#annual-confirmed"
+            ],
+            "generatedId": "credit-quarter-and-year-achieved",
+            "inputs": {
+              "outcome_id": "warehouse-handover",
+              "request_ids": [
+                "credit-quarter-and-year-quarter",
+                "credit-quarter-and-year-annual"
+              ]
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#quarter-confirmed",
+              "kind": "follow-hal",
+              "rel": "ev:confirm-achievement"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#achieved",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:request-quarter-review"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.achievement",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationAchievement",
+              "path": "/performance-agreements/{contractId}/confirmations/achievements"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-03-28T09:00:00Z",
+            "assertions": {
+              "$[\"achievement_id\"]": "credit-quarter-and-year-achieved",
+              "$[\"expired_at\"]": "2026-03-31T23:59:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-review",
+              "$[\"quarter_id\"]": "credit-quarter-and-year-quarter",
+              "$[\"started_at\"]": "2026-03-28T09:00:00Z"
+            },
+            "captures": {
+              "capture_7_0": "$.id"
+            },
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#quarter",
+              "credit-quarter-and-year#achieved"
+            ],
+            "generatedId": "credit-quarter-and-year-review",
+            "inputs": {
+              "achievement_id": "credit-quarter-and-year-achieved",
+              "quarter_id": "credit-quarter-and-year-quarter"
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#quarter",
+              "kind": "follow-hal",
+              "optional": true,
+              "rel": "ev:request-quarter-review"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#review",
+            "requiredLinkRels": [
+              "self",
+              "curies"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "request.quarter-review",
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestQuarterReview",
+              "path": "/performance-agreements/{contractId}/quarter-reviews"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-03-29T09:00:00Z",
+            "assertions": {
+              "$[\"achievement_id\"]": "credit-quarter-and-year-achieved",
+              "$[\"confirmed_at\"]": "2026-03-29T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-reviewed"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#review"
+            ],
+            "generatedId": "credit-quarter-and-year-reviewed",
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#review",
+              "kind": "follow-hal",
+              "optional": true,
+              "rel": "ev:confirm-quarter-review"
+            },
+            "parameters": {
+              "quarterReviewRequestId": "capture_7_0"
+            },
+            "ref": "credit-quarter-and-year#reviewed",
+            "requiredLinkRels": [
+              "self",
+              "curies"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.quarter-review",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationQuarterReview",
+              "path": "/quarter-review-requests/{quarterReviewRequestId}/confirmation"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-03-30T09:00:00Z",
+            "assertions": {
+              "$.code": "input.forbiddenField"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#quarter",
+              "credit-quarter-and-year#reviewed"
+            ],
+            "inputs": {
+              "review_id": "forged-value"
+            },
+            "navigation": {
+              "kind": "entry",
+              "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock"
+            },
+            "parameters": {
+              "quarterlyTargetRequestId": "capture_3_0"
+            },
+            "ref": "credit-quarter-and-year__neg__lock__input-forbidden-field-review_id#reject",
+            "requiredLinkRels": [],
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationQuarterLock",
+              "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock"
+            },
+            "status": 422
+          }
+        ],
+        "storyKind": "primary",
+        "tier": "derived_negative"
+      },
+      {
+        "derivation": {
+          "distinguishingKey": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+          "rule": "state.duplicate_singleton",
+          "sourceFlowId": "credit-quarter-and-year",
+          "sourceStepRef": "credit-quarter-and-year#reviewed"
+        },
+        "domainSeeds": [],
+        "id": "credit-quarter-and-year__neg__reviewed__state-duplicate-singleton",
+        "origin": "derived",
+        "parentFlowId": "credit-quarter-and-year",
+        "steps": [
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-01-01T09:00:00Z",
+            "assertions": {
+              "$[\"annual_deadline\"]": "2026-12-31T23:59:00Z",
+              "$[\"fiscal_year\"]": 2026,
+              "$[\"id\"]": "credit-quarter-and-year-agree",
+              "$[\"quarter_deadlines\"]": [
+                "2026-03-31T23:59:00Z",
+                "2026-06-30T23:59:00Z",
+                "2026-09-30T23:59:00Z",
+                "2026-12-31T23:59:00Z"
+              ],
+              "$[\"signed_at\"]": "2026-01-01T09:00:00Z"
+            },
+            "captures": {
+              "capture_1_0": "$.id"
+            },
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [],
+            "generatedId": "credit-quarter-and-year-agree",
+            "inputs": {
+              "annual_deadline": "2026-12-31T23:59:00Z",
+              "fiscal_year": 2026,
+              "quarter_deadlines": [
+                "2026-03-31T23:59:00Z",
+                "2026-06-30T23:59:00Z",
+                "2026-09-30T23:59:00Z",
+                "2026-12-31T23:59:00Z"
+              ]
+            },
+            "navigation": {
+              "kind": "entry",
+              "path": "/performance-agreements"
+            },
+            "parameters": {},
+            "ref": "credit-quarter-and-year#agree",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:request-annual-target",
+              "ev:request-quarterly-target"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "contract.performance-agreement",
+            "route": {
+              "method": "POST",
+              "operationId": "signContractPerformanceAgreement",
+              "path": "/performance-agreements"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-01-01T10:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-12-31T23:59:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-annual",
+              "$[\"required_count\"]": 1,
+              "$[\"started_at\"]": "2026-01-01T10:00:00Z"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#agree"
+            ],
+            "generatedId": "credit-quarter-and-year-annual",
+            "inputs": {
+              "required_count": 1
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#agree",
+              "kind": "follow-hal",
+              "rel": "ev:request-annual-target"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#annual",
+            "requiredLinkRels": [
+              "self",
+              "curies"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "request.annual-target",
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestAnnualTarget",
+              "path": "/performance-agreements/{contractId}/annual-target"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-01-01T10:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-03-31T23:59:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-quarter",
+              "$[\"quarter\"]": 1,
+              "$[\"required_count\"]": 1,
+              "$[\"started_at\"]": "2026-01-01T10:00:00Z"
+            },
+            "captures": {
+              "capture_3_0": "$.id"
+            },
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#agree"
+            ],
+            "generatedId": "credit-quarter-and-year-quarter",
+            "inputs": {
+              "quarter": 1,
+              "required_count": 1
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#agree",
+              "kind": "follow-hal",
+              "rel": "ev:request-quarterly-target"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#quarter",
+            "requiredLinkRels": [
+              "self",
+              "curies"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "request.quarterly-target",
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestQuarterlyTarget",
+              "path": "/performance-agreements/{contractId}/quarterly-targets"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-01-02T09:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-01-02T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-annual-confirmed",
+              "$[\"request_id\"]": "credit-quarter-and-year-annual"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#annual"
+            ],
+            "generatedId": "credit-quarter-and-year-annual-confirmed",
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#annual",
+              "kind": "follow-hal",
+              "optional": true,
+              "rel": "ev:confirm-annual-target"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#annual-confirmed",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:confirm-achievement"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.annual-target",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationAnnualTarget",
+              "path": "/performance-agreements/{contractId}/annual-target/confirmation"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-01-02T09:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-01-02T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-quarter-confirmed",
+              "$[\"request_id\"]": "credit-quarter-and-year-quarter"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#quarter"
+            ],
+            "generatedId": "credit-quarter-and-year-quarter-confirmed",
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#quarter",
+              "kind": "follow-hal",
+              "optional": true,
+              "rel": "ev:confirm-quarterly-target"
+            },
+            "parameters": {
+              "quarterlyTargetRequestId": "capture_3_0"
+            },
+            "ref": "credit-quarter-and-year#quarter-confirmed",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:confirm-achievement"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.quarterly-target",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationQuarterlyTarget",
+              "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarterly-target"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-03-25T09:00:00Z",
+            "assertions": {
+              "$[\"annual_confirmation_id\"]": "credit-quarter-and-year-annual-confirmed",
+              "$[\"confirmed_at\"]": "2026-03-25T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-achieved",
+              "$[\"outcome_id\"]": "warehouse-handover",
+              "$[\"quarter_confirmation_id\"]": "credit-quarter-and-year-quarter-confirmed",
+              "$[\"request_ids\"]": [
+                "credit-quarter-and-year-quarter",
+                "credit-quarter-and-year-annual"
+              ]
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#quarter-confirmed",
+              "credit-quarter-and-year#annual-confirmed"
+            ],
+            "generatedId": "credit-quarter-and-year-achieved",
+            "inputs": {
+              "outcome_id": "warehouse-handover",
+              "request_ids": [
+                "credit-quarter-and-year-quarter",
+                "credit-quarter-and-year-annual"
+              ]
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#quarter-confirmed",
+              "kind": "follow-hal",
+              "rel": "ev:confirm-achievement"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#achieved",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:request-quarter-review"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.achievement",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationAchievement",
+              "path": "/performance-agreements/{contractId}/confirmations/achievements"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-03-28T09:00:00Z",
+            "assertions": {
+              "$[\"achievement_id\"]": "credit-quarter-and-year-achieved",
+              "$[\"expired_at\"]": "2026-03-31T23:59:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-review",
+              "$[\"quarter_id\"]": "credit-quarter-and-year-quarter",
+              "$[\"started_at\"]": "2026-03-28T09:00:00Z"
+            },
+            "captures": {
+              "capture_7_0": "$.id"
+            },
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#quarter",
+              "credit-quarter-and-year#achieved"
+            ],
+            "generatedId": "credit-quarter-and-year-review",
+            "inputs": {
+              "achievement_id": "credit-quarter-and-year-achieved",
+              "quarter_id": "credit-quarter-and-year-quarter"
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#quarter",
+              "kind": "follow-hal",
+              "optional": true,
+              "rel": "ev:request-quarter-review"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#review",
+            "requiredLinkRels": [
+              "self",
+              "curies"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "request.quarter-review",
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestQuarterReview",
+              "path": "/performance-agreements/{contractId}/quarter-reviews"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-03-29T09:00:00Z",
+            "assertions": {
+              "$[\"achievement_id\"]": "credit-quarter-and-year-achieved",
+              "$[\"confirmed_at\"]": "2026-03-29T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-reviewed"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#review"
+            ],
+            "generatedId": "credit-quarter-and-year-reviewed",
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#review",
+              "kind": "follow-hal",
+              "optional": true,
+              "rel": "ev:confirm-quarter-review"
+            },
+            "parameters": {
+              "quarterReviewRequestId": "capture_7_0"
+            },
+            "ref": "credit-quarter-and-year#reviewed",
+            "requiredLinkRels": [
+              "self",
+              "curies"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.quarter-review",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationQuarterReview",
+              "path": "/quarter-review-requests/{quarterReviewRequestId}/confirmation"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-03-29T09:00:00Z",
+            "assertions": {
+              "$.code": "state.conflict"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#review"
+            ],
+            "inputs": {},
+            "navigation": {
+              "kind": "entry",
+              "path": "/quarter-review-requests/{quarterReviewRequestId}/confirmation"
+            },
+            "parameters": {
+              "quarterReviewRequestId": "capture_7_0"
+            },
+            "ref": "credit-quarter-and-year__neg__reviewed__state-duplicate-singleton#reject",
+            "requiredLinkRels": [],
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationQuarterReview",
+              "path": "/quarter-review-requests/{quarterReviewRequestId}/confirmation"
+            },
+            "status": 409
+          }
+        ],
+        "storyKind": "primary",
+        "tier": "derived_negative"
+      },
+      {
+        "derivation": {
+          "distinguishingKey": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+          "rule": "state.duplicate_singleton",
+          "sourceFlowId": "credit-quarter-and-year",
+          "sourceStepRef": "credit-quarter-and-year#lock"
+        },
+        "domainSeeds": [],
+        "id": "credit-quarter-and-year__neg__lock__state-duplicate-singleton",
+        "origin": "derived",
+        "parentFlowId": "credit-quarter-and-year",
+        "steps": [
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-01-01T09:00:00Z",
+            "assertions": {
+              "$[\"annual_deadline\"]": "2026-12-31T23:59:00Z",
+              "$[\"fiscal_year\"]": 2026,
+              "$[\"id\"]": "credit-quarter-and-year-agree",
+              "$[\"quarter_deadlines\"]": [
+                "2026-03-31T23:59:00Z",
+                "2026-06-30T23:59:00Z",
+                "2026-09-30T23:59:00Z",
+                "2026-12-31T23:59:00Z"
+              ],
+              "$[\"signed_at\"]": "2026-01-01T09:00:00Z"
+            },
+            "captures": {
+              "capture_1_0": "$.id"
+            },
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [],
+            "generatedId": "credit-quarter-and-year-agree",
+            "inputs": {
+              "annual_deadline": "2026-12-31T23:59:00Z",
+              "fiscal_year": 2026,
+              "quarter_deadlines": [
+                "2026-03-31T23:59:00Z",
+                "2026-06-30T23:59:00Z",
+                "2026-09-30T23:59:00Z",
+                "2026-12-31T23:59:00Z"
+              ]
+            },
+            "navigation": {
+              "kind": "entry",
+              "path": "/performance-agreements"
+            },
+            "parameters": {},
+            "ref": "credit-quarter-and-year#agree",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:request-annual-target",
+              "ev:request-quarterly-target"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "contract.performance-agreement",
+            "route": {
+              "method": "POST",
+              "operationId": "signContractPerformanceAgreement",
+              "path": "/performance-agreements"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-01-01T10:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-12-31T23:59:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-annual",
+              "$[\"required_count\"]": 1,
+              "$[\"started_at\"]": "2026-01-01T10:00:00Z"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#agree"
+            ],
+            "generatedId": "credit-quarter-and-year-annual",
+            "inputs": {
+              "required_count": 1
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#agree",
+              "kind": "follow-hal",
+              "rel": "ev:request-annual-target"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#annual",
+            "requiredLinkRels": [
+              "self",
+              "curies"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "request.annual-target",
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestAnnualTarget",
+              "path": "/performance-agreements/{contractId}/annual-target"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-01-01T10:00:00Z",
+            "assertions": {
+              "$[\"expired_at\"]": "2026-03-31T23:59:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-quarter",
+              "$[\"quarter\"]": 1,
+              "$[\"required_count\"]": 1,
+              "$[\"started_at\"]": "2026-01-01T10:00:00Z"
+            },
+            "captures": {
+              "capture_3_0": "$.id"
+            },
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#agree"
+            ],
+            "generatedId": "credit-quarter-and-year-quarter",
+            "inputs": {
+              "quarter": 1,
+              "required_count": 1
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#agree",
+              "kind": "follow-hal",
+              "rel": "ev:request-quarterly-target"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#quarter",
+            "requiredLinkRels": [
+              "self",
+              "curies"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "request.quarterly-target",
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestQuarterlyTarget",
+              "path": "/performance-agreements/{contractId}/quarterly-targets"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-01-02T09:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-01-02T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-annual-confirmed",
+              "$[\"request_id\"]": "credit-quarter-and-year-annual"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#annual"
+            ],
+            "generatedId": "credit-quarter-and-year-annual-confirmed",
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#annual",
+              "kind": "follow-hal",
+              "optional": true,
+              "rel": "ev:confirm-annual-target"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#annual-confirmed",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:confirm-achievement"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.annual-target",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationAnnualTarget",
+              "path": "/performance-agreements/{contractId}/annual-target/confirmation"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-01-02T09:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-01-02T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-quarter-confirmed",
+              "$[\"request_id\"]": "credit-quarter-and-year-quarter"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#quarter"
+            ],
+            "generatedId": "credit-quarter-and-year-quarter-confirmed",
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#quarter",
+              "kind": "follow-hal",
+              "optional": true,
+              "rel": "ev:confirm-quarterly-target"
+            },
+            "parameters": {
+              "quarterlyTargetRequestId": "capture_3_0"
+            },
+            "ref": "credit-quarter-and-year#quarter-confirmed",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:confirm-achievement"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.quarterly-target",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationQuarterlyTarget",
+              "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarterly-target"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-03-25T09:00:00Z",
+            "assertions": {
+              "$[\"annual_confirmation_id\"]": "credit-quarter-and-year-annual-confirmed",
+              "$[\"confirmed_at\"]": "2026-03-25T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-achieved",
+              "$[\"outcome_id\"]": "warehouse-handover",
+              "$[\"quarter_confirmation_id\"]": "credit-quarter-and-year-quarter-confirmed",
+              "$[\"request_ids\"]": [
+                "credit-quarter-and-year-quarter",
+                "credit-quarter-and-year-annual"
+              ]
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#quarter-confirmed",
+              "credit-quarter-and-year#annual-confirmed"
+            ],
+            "generatedId": "credit-quarter-and-year-achieved",
+            "inputs": {
+              "outcome_id": "warehouse-handover",
+              "request_ids": [
+                "credit-quarter-and-year-quarter",
+                "credit-quarter-and-year-annual"
+              ]
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#quarter-confirmed",
+              "kind": "follow-hal",
+              "rel": "ev:confirm-achievement"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#achieved",
+            "requiredLinkRels": [
+              "self",
+              "curies",
+              "ev:request-quarter-review"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.achievement",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationAchievement",
+              "path": "/performance-agreements/{contractId}/confirmations/achievements"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-03-28T09:00:00Z",
+            "assertions": {
+              "$[\"achievement_id\"]": "credit-quarter-and-year-achieved",
+              "$[\"expired_at\"]": "2026-03-31T23:59:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-review",
+              "$[\"quarter_id\"]": "credit-quarter-and-year-quarter",
+              "$[\"started_at\"]": "2026-03-28T09:00:00Z"
+            },
+            "captures": {
+              "capture_7_0": "$.id"
+            },
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#quarter",
+              "credit-quarter-and-year#achieved"
+            ],
+            "generatedId": "credit-quarter-and-year-review",
+            "inputs": {
+              "achievement_id": "credit-quarter-and-year-achieved",
+              "quarter_id": "credit-quarter-and-year-quarter"
+            },
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#quarter",
+              "kind": "follow-hal",
+              "optional": true,
+              "rel": "ev:request-quarter-review"
+            },
+            "parameters": {
+              "contractId": "capture_1_0"
+            },
+            "ref": "credit-quarter-and-year#review",
+            "requiredLinkRels": [
+              "self",
+              "curies"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "request.quarter-review",
+            "route": {
+              "method": "POST",
+              "operationId": "requestRequestQuarterReview",
+              "path": "/performance-agreements/{contractId}/quarter-reviews"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+            "asOf": "2026-03-29T09:00:00Z",
+            "assertions": {
+              "$[\"achievement_id\"]": "credit-quarter-and-year-achieved",
+              "$[\"confirmed_at\"]": "2026-03-29T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-reviewed"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#review"
+            ],
+            "generatedId": "credit-quarter-and-year-reviewed",
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#review",
+              "kind": "follow-hal",
+              "optional": true,
+              "rel": "ev:confirm-quarter-review"
+            },
+            "parameters": {
+              "quarterReviewRequestId": "capture_7_0"
+            },
+            "ref": "credit-quarter-and-year#reviewed",
+            "requiredLinkRels": [
+              "self",
+              "curies"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.quarter-review",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationQuarterReview",
+              "path": "/quarter-review-requests/{quarterReviewRequestId}/confirmation"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-03-30T09:00:00Z",
+            "assertions": {
+              "$[\"confirmed_at\"]": "2026-03-30T09:00:00Z",
+              "$[\"id\"]": "credit-quarter-and-year-lock",
+              "$[\"review_id\"]": "credit-quarter-and-year-reviewed"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#quarter",
+              "credit-quarter-and-year#reviewed"
+            ],
+            "generatedId": "credit-quarter-and-year-lock",
+            "inputs": {},
+            "navigation": {
+              "fromStepRef": "credit-quarter-and-year#quarter",
+              "kind": "follow-hal",
+              "optional": true,
+              "rel": "ev:confirm-quarter-lock"
+            },
+            "parameters": {
+              "quarterlyTargetRequestId": "capture_3_0"
+            },
+            "ref": "credit-quarter-and-year#lock",
+            "requiredLinkRels": [
+              "self",
+              "curies"
+            ],
+            "requiresLocation": true,
+            "responseSchemaRef": "confirmation.quarter-lock",
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationQuarterLock",
+              "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock"
+            },
+            "status": 201
+          },
+          {
+            "actingRoleRef": "f3d051e1-89c9-5d27-929c-aa59a7d6b877",
+            "asOf": "2026-03-30T09:00:00Z",
+            "assertions": {
+              "$.code": "state.conflict"
+            },
+            "captures": {},
+            "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+            "dependencies": [
+              "credit-quarter-and-year#quarter",
+              "credit-quarter-and-year#reviewed"
+            ],
+            "inputs": {},
+            "navigation": {
+              "kind": "entry",
+              "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock"
+            },
+            "parameters": {
+              "quarterlyTargetRequestId": "capture_3_0"
+            },
+            "ref": "credit-quarter-and-year__neg__lock__state-duplicate-singleton#reject",
+            "requiredLinkRels": [],
+            "route": {
+              "method": "POST",
+              "operationId": "confirmConfirmationQuarterLock",
+              "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock"
+            },
+            "status": 409
+          }
+        ],
+        "storyKind": "primary",
+        "tier": "derived_negative"
       }
     ],
     "hypermediaFormat": "hal",
@@ -5171,7 +8803,7 @@
       },
       {
         "bailOnFailure": false,
-        "tier": "authored_negative"
+        "tier": "rule_counterexample"
       },
       {
         "bailOnFailure": false,
@@ -5179,5 +8811,5 @@
       }
     ]
   },
-  "version": 15
+  "version": 16
 }

@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{host}}/performance-agreements/{{capture_19_1_1}}/confirmations/achievements
+  url: {{host}}/performance-agreements/{{capture_20_1_1}}/confirmations/achievements
   body: json
   auth: none
 }
@@ -34,7 +34,7 @@ assert {
 }
 
 script:pre-request {
-  req.setBody(Object.fromEntries([["annual_confirmation_id", JSON.parse("\"forged-value\"")], ["outcome_id", JSON.parse("\"warehouse-handover\"")], ["request_ids", [bru.getVar("identity_19_3"), bru.getVar("identity_19_2")]]]));
+  req.setBody(Object.fromEntries([["annual_confirmation_id", JSON.parse("\"forged-value\"")], ["outcome_id", JSON.parse("\"warehouse-handover\"")], ["request_ids", [bru.getVar("identity_20_3"), bru.getVar("identity_20_2")]]]));
 }
 
 settings {

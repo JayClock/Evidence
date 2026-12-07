@@ -15,17 +15,11 @@
       "content": {
         "application/json": {
           "examples": {
-            "route_confirm_confirmation_invoice_late-settlement_duplicate-invoice_2": {
-              "$ref": "../components/examples/route_confirm_confirmation_invoice_late-settlement_duplicate-invoice_2_a1a1e7349fe7.json"
-            },
             "route_confirm_confirmation_invoice_late-settlement_issued_1": {
               "$ref": "../components/examples/route_confirm_confirmation_invoice_late-settlement_issued_1_0af55968501c.json"
             },
-            "route_confirm_confirmation_invoice_on-time-settlement_duplicate-invoice_4": {
-              "$ref": "../components/examples/route_confirm_confirmation_invoice_on-time-settlement_duplicate-invoice_4_38bd03d4986b.json"
-            },
-            "route_confirm_confirmation_invoice_on-time-settlement_issued_3": {
-              "$ref": "../components/examples/route_confirm_confirmation_invoice_on-time-settlement_issued_3_73a3dc33b49b.json"
+            "route_confirm_confirmation_invoice_on-time-settlement_issued_2": {
+              "$ref": "../components/examples/route_confirm_confirmation_invoice_on-time-settlement_issued_2_5a7f4194a5b4.json"
             }
           },
           "schema": {
@@ -53,8 +47,8 @@
               "route_confirm_confirmation_invoice_late-settlement_issued_1": {
                 "$ref": "../components/examples/route_confirm_confirmation_invoice_late-settlement_issued_1_012c4e9eaf06.json"
               },
-              "route_confirm_confirmation_invoice_on-time-settlement_issued_3": {
-                "$ref": "../components/examples/route_confirm_confirmation_invoice_on-time-settlement_issued_3_de46874014f9.json"
+              "route_confirm_confirmation_invoice_on-time-settlement_issued_2": {
+                "$ref": "../components/examples/route_confirm_confirmation_invoice_on-time-settlement_issued_2_da3981a49d25.json"
               }
             },
             "schema": {
@@ -107,14 +101,6 @@
       "409": {
         "content": {
           "application/json": {
-            "examples": {
-              "route_confirm_confirmation_invoice_late-settlement_duplicate-invoice_2": {
-                "$ref": "../components/examples/route_confirm_confirmation_invoice_late-settlement_duplicate-invoice_2_eb39a4a62f45.json"
-              },
-              "route_confirm_confirmation_invoice_on-time-settlement_duplicate-invoice_4": {
-                "$ref": "../components/examples/route_confirm_confirmation_invoice_on-time-settlement_duplicate-invoice_4_8c97c1ff8e21.json"
-              }
-            },
             "schema": {
               "$ref": "../components/schemas/ErrorResponse.json"
             }

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.0",
+  "schemaVersion": "3.0",
   "sliceKey": "confirmConfirmationBacklog",
   "tier": "smoke",
   "dependsOn": [
@@ -110,7 +110,6 @@
       "confirmConfirmationUserStory"
     ]
   },
-  "inlineNegativeSteps": [],
   "bruno": {
     "cwd": ".evidence/acceptance",
     "flowFolder": "00-smoke/flow-001",
@@ -124,6 +123,7 @@
       {
         "id": "complete-sprint-stories__neg__committed__auth-forbidden-role",
         "folder": "30-derived-neg/complete-sprint-stories__neg__committed__auth-forbidden-role",
+        "origin": "derived",
         "rule": "auth.forbidden_role",
         "key": "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db",
         "sourceFlowId": "complete-sprint-stories",
@@ -134,6 +134,7 @@
       {
         "id": "complete-sprint-stories__neg__committed__input-forbidden-field-request_id",
         "folder": "30-derived-neg/complete-sprint-stories__neg__committed__input-forbidden-field-request_id",
+        "origin": "derived",
         "rule": "input.forbidden_field",
         "key": "request_id",
         "sourceFlowId": "complete-sprint-stories",
@@ -144,6 +145,7 @@
       {
         "id": "complete-sprint-stories__neg__committed__state-duplicate-singleton",
         "folder": "30-derived-neg/complete-sprint-stories__neg__committed__state-duplicate-singleton",
+        "origin": "derived",
         "rule": "state.duplicate_singleton",
         "key": "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
         "sourceFlowId": "complete-sprint-stories",

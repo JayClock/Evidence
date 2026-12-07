@@ -24,11 +24,11 @@
         "content": {
           "application/hal+json": {
             "examples": {
-              "route_read_confirmation_cargo-signoff_late-settlement_signed_1": {
-                "$ref": "../components/examples/route_read_confirmation_cargo-signoff_late-settlement_signed_1_cc7e032410bd.json"
+              "route_read_confirmation_cargo-signoff_late-waybill-fulfillment_signed_1": {
+                "$ref": "../components/examples/route_read_confirmation_cargo-signoff_late-waybill-fulfillment_signed_1_953677caab6c.json"
               },
-              "route_read_confirmation_cargo-signoff_on-time-settlement_signed_2": {
-                "$ref": "../components/examples/route_read_confirmation_cargo-signoff_on-time-settlement_signed_2_696bc811f6a6.json"
+              "route_read_confirmation_cargo-signoff_waybill-fulfillment_signed_2": {
+                "$ref": "../components/examples/route_read_confirmation_cargo-signoff_waybill-fulfillment_signed_2_214326e1371d.json"
               }
             },
             "schema": {

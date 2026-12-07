@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.0",
+  "schemaVersion": "3.0",
   "sliceKey": "confirmConfirmationQuarterlyTarget",
   "tier": "smoke",
   "dependsOn": [
@@ -110,7 +110,6 @@
       "confirmConfirmationAchievement"
     ]
   },
-  "inlineNegativeSteps": [],
   "bruno": {
     "cwd": ".evidence/acceptance",
     "flowFolder": "00-smoke/flow-001",
@@ -126,6 +125,7 @@
       {
         "id": "credit-quarter-and-year__neg__quarter-confirmed__auth-forbidden-role",
         "folder": "30-derived-neg/credit-quarter-and-year__neg__quarter-confirmed__auth-forbidden-role",
+        "origin": "derived",
         "rule": "auth.forbidden_role",
         "key": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
         "sourceFlowId": "credit-quarter-and-year",
@@ -136,6 +136,7 @@
       {
         "id": "credit-quarter-and-year__neg__quarter-confirmed__input-forbidden-field-request_id",
         "folder": "30-derived-neg/credit-quarter-and-year__neg__quarter-confirmed__input-forbidden-field-request_id",
+        "origin": "derived",
         "rule": "input.forbidden_field",
         "key": "request_id",
         "sourceFlowId": "credit-quarter-and-year",
@@ -146,6 +147,7 @@
       {
         "id": "credit-quarter-and-year__neg__quarter-confirmed__state-duplicate-singleton",
         "folder": "30-derived-neg/credit-quarter-and-year__neg__quarter-confirmed__state-duplicate-singleton",
+        "origin": "derived",
         "rule": "state.duplicate_singleton",
         "key": "60166131-ac92-54a2-a968-47d514c7fdd8",
         "sourceFlowId": "credit-quarter-and-year",

@@ -1,0 +1,34 @@
+meta {
+  name: waybill-fulfillment__neg__arrived__state-duplicate-singleton#reject
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{host}}/waybills/{{capture_36_3_1}}/unloading/confirmation
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-role: 27b2d78f-4da4-5893-b0d8-49f6d5aa7794
+  x-evidence-asof: {{asOf_8}}
+}
+
+body:json {
+  {
+    "seal_id": "seal-381"
+  }
+}
+
+assert {
+  res.status: eq 409
+  res.body?.code: eq "state.conflict"
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2.0",
+  "schemaVersion": "3.0",
   "sliceKey": "requestRequestFreightPayment",
   "tier": "smoke",
   "dependsOn": [
@@ -7,11 +7,11 @@
   ],
   "dependsOnDomainSeeds": false,
   "introducedIn": {
-    "flowId": "on-time-settlement",
-    "flowFolder": "00-smoke/flow-001",
+    "flowId": "late-settlement",
+    "flowFolder": "00-smoke/flow-002",
     "stepSeq": 13,
-    "stepRef": "on-time-settlement#bill",
-    "bruFile": "00-smoke/flow-001/013-bill.bru",
+    "stepRef": "late-settlement#bill",
+    "bruFile": "00-smoke/flow-002/013-bill.bru",
     "expectedStatus": 201,
     "asyncPoll": null
   },
@@ -108,56 +108,58 @@
       "confirmConfirmationFreightPayment"
     ]
   },
-  "inlineNegativeSteps": [],
   "bruno": {
     "cwd": ".evidence/acceptance",
-    "flowFolder": "00-smoke/flow-001",
+    "flowFolder": "00-smoke/flow-002",
     "prefixFiles": [
-      "00-smoke/flow-001/001-post-load.bru",
-      "00-smoke/flow-001/002-quote.bru",
-      "00-smoke/flow-001/003-waybill.bru",
-      "00-smoke/flow-001/004-dispatch.bru",
-      "00-smoke/flow-001/005-matched.bru",
-      "00-smoke/flow-001/006-load.bru",
-      "00-smoke/flow-001/007-loaded.bru",
-      "00-smoke/flow-001/008-unload.bru",
-      "00-smoke/flow-001/009-arrived.bru",
-      "00-smoke/flow-001/010-ask-signoff.bru",
-      "00-smoke/flow-001/011-signed.bru",
-      "00-smoke/flow-001/012-settle.bru",
-      "00-smoke/flow-001/013-bill.bru"
+      "00-smoke/flow-002/001-post-load.bru",
+      "00-smoke/flow-002/002-quote.bru",
+      "00-smoke/flow-002/003-waybill.bru",
+      "00-smoke/flow-002/004-dispatch.bru",
+      "00-smoke/flow-002/005-matched.bru",
+      "00-smoke/flow-002/006-load.bru",
+      "00-smoke/flow-002/007-loaded.bru",
+      "00-smoke/flow-002/008-unload.bru",
+      "00-smoke/flow-002/009-arrived.bru",
+      "00-smoke/flow-002/010-ask-signoff.bru",
+      "00-smoke/flow-002/011-signed.bru",
+      "00-smoke/flow-002/012-settle.bru",
+      "00-smoke/flow-002/013-bill.bru"
     ],
-    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-post-load.bru 00-smoke/flow-001/002-quote.bru 00-smoke/flow-001/003-waybill.bru 00-smoke/flow-001/004-dispatch.bru 00-smoke/flow-001/005-matched.bru 00-smoke/flow-001/006-load.bru 00-smoke/flow-001/007-loaded.bru 00-smoke/flow-001/008-unload.bru 00-smoke/flow-001/009-arrived.bru 00-smoke/flow-001/010-ask-signoff.bru 00-smoke/flow-001/011-signed.bru 00-smoke/flow-001/012-settle.bru 00-smoke/flow-001/013-bill.bru --env test --bail)",
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-002/001-post-load.bru 00-smoke/flow-002/002-quote.bru 00-smoke/flow-002/003-waybill.bru 00-smoke/flow-002/004-dispatch.bru 00-smoke/flow-002/005-matched.bru 00-smoke/flow-002/006-load.bru 00-smoke/flow-002/007-loaded.bru 00-smoke/flow-002/008-unload.bru 00-smoke/flow-002/009-arrived.bru 00-smoke/flow-002/010-ask-signoff.bru 00-smoke/flow-002/011-signed.bru 00-smoke/flow-002/012-settle.bru 00-smoke/flow-002/013-bill.bru --env test --bail)",
     "inPlaceDerived": [
       {
-        "id": "on-time-settlement__neg__bill__auth-forbidden-role",
-        "folder": "30-derived-neg/on-time-settlement__neg__bill__auth-forbidden-role",
+        "id": "late-settlement__neg__bill__auth-forbidden-role",
+        "folder": "30-derived-neg/late-settlement__neg__bill__auth-forbidden-role",
+        "origin": "derived",
         "rule": "auth.forbidden_role",
         "key": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
-        "sourceFlowId": "on-time-settlement",
-        "sourceStepRef": "on-time-settlement#bill",
+        "sourceFlowId": "late-settlement",
+        "sourceStepRef": "late-settlement#bill",
         "stepCount": 13,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__bill__auth-forbidden-role --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/late-settlement__neg__bill__auth-forbidden-role --env test --bail)"
       },
       {
-        "id": "on-time-settlement__neg__bill__input-forbidden-field-expired_at",
-        "folder": "30-derived-neg/on-time-settlement__neg__bill__input-forbidden-field-expired_at",
+        "id": "late-settlement__neg__bill__input-forbidden-field-expired_at",
+        "folder": "30-derived-neg/late-settlement__neg__bill__input-forbidden-field-expired_at",
+        "origin": "derived",
         "rule": "input.forbidden_field",
         "key": "expired_at",
-        "sourceFlowId": "on-time-settlement",
-        "sourceStepRef": "on-time-settlement#bill",
+        "sourceFlowId": "late-settlement",
+        "sourceStepRef": "late-settlement#bill",
         "stepCount": 13,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__bill__input-forbidden-field-expired_at --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/late-settlement__neg__bill__input-forbidden-field-expired_at --env test --bail)"
       },
       {
-        "id": "on-time-settlement__neg__bill__state-duplicate-singleton",
-        "folder": "30-derived-neg/on-time-settlement__neg__bill__state-duplicate-singleton",
+        "id": "late-settlement__neg__bill__state-duplicate-singleton",
+        "folder": "30-derived-neg/late-settlement__neg__bill__state-duplicate-singleton",
+        "origin": "derived",
         "rule": "state.duplicate_singleton",
         "key": "107e3743-f9cc-5238-808b-121c32be78f7",
-        "sourceFlowId": "on-time-settlement",
-        "sourceStepRef": "on-time-settlement#bill",
+        "sourceFlowId": "late-settlement",
+        "sourceStepRef": "late-settlement#bill",
         "stepCount": 14,
-        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__bill__state-duplicate-singleton --env test --bail)"
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/late-settlement__neg__bill__state-duplicate-singleton --env test --bail)"
       }
     ],
     "otherDerived": []
