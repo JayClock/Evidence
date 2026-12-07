@@ -26,9 +26,10 @@ import {
   WorkbenchDialog,
   cn,
 } from '@evidence-poc/desktop-ui-kit';
-import type {
-  AiConfigStatus,
-  EvidenceAiConfigApi,
+import {
+  isAcpAgentReady,
+  type AiConfigStatus,
+  type EvidenceAiConfigApi,
 } from '@evidence-poc/desktop-contracts/aiConfig';
 import type {
   AppPreferences,
@@ -451,6 +452,9 @@ export const SettingsModal = ({
         >
           <div className={form}>
             {tab === 'external' && <EngineStatusBanner status={status} />}
+            {status?.notice ? (
+              <p className="text-sm text-muted-foreground">{status.notice}</p>
+            ) : null}
             <ExternalAcpSettings
               {...aiProps}
               formId={externalFormId}
@@ -532,9 +536,13 @@ export const SettingsModal = ({
               loading={pending === 'reload'}
               onClick={() =>
                 void run('reload', async () => {
-                  const next = await api.reload();
-                  onStatus(next);
-                  return next.error
+                  const local = await api.reload();
+                  onStatus(local);
+                  const next =
+                    tab === 'external' ? await api.refreshRegistry() : local;
+                  if (next !== local) onStatus(next);
+                  return next.error ||
+                    (tab === 'external' && next.registry.state !== 'ready')
                     ? null
                     : { tone: 'info', title: '已刷新配置和命令检测。' };
                 })
@@ -587,10 +595,15 @@ const EngineStatusBanner = ({ status }: { status: AiConfigStatus | null }) => {
   let readiness = '待配置';
   const active = status?.agents.find(({ id }) => id === status.activeAgentId);
   const model = status?.activeModelName ?? status?.activeModelId;
-  if (status?.isConfigured && active?.kind === 'external') {
+  if (active?.kind === 'external' && isAcpAgentReady(active)) {
     engine = active.name;
     readiness = '本地 CLI · 已就绪';
-  } else if (status?.isConfigured && status.activeProviderId && model) {
+  } else if (
+    active?.source === 'builtin' &&
+    status?.builtinConfigured &&
+    status.activeProviderId &&
+    model
+  ) {
     engine = `${aiProviderLabel(status.activeProviderId, status.customEndpoints)} · ${model}`;
     readiness = 'API 直连 · 已就绪';
   }

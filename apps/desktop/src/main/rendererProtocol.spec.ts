@@ -14,9 +14,11 @@ it('serves WASM over a same-origin CSP, with the streaming MIME type', async () 
     );
     expect(await response.text()).toBe('fixture');
     expect(response.headers.get('content-type')).toBe('application/wasm');
-    expect(response.headers.get('content-security-policy')).not.toContain(
-      'localhost',
-    );
+    const policy = response.headers.get('content-security-policy');
+    expect(policy).not.toContain('localhost');
+    expect(policy).toContain("img-src 'self' data: https:;");
+    expect(policy).toContain("connect-src 'self';");
+    expect(policy).toContain("script-src 'self' 'wasm-unsafe-eval';");
     expect(
       (await rendererResponse(root, 'evidence://app/missing')).status,
     ).toBe(404);

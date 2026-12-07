@@ -2,7 +2,6 @@ import { useEffect, useId, useState } from 'react';
 import {
   Alert,
   AlertTitle,
-  Badge,
   Button,
   Input,
   Label,
@@ -15,6 +14,7 @@ import {
   type SelectAgentRequest,
 } from '@evidence-poc/desktop-contracts/aiConfig';
 import { connectionTestFeedback } from './aiSettingsCopy';
+import { AcpRegistryCatalog } from './AcpRegistryCatalog';
 import type { AiSettingsTabProps } from './SettingsModal';
 
 export const ExternalAcpSettings = ({
@@ -43,66 +43,15 @@ export const ExternalAcpSettings = ({
     );
   return (
     <div className="flex flex-col gap-3 px-1 py-1">
-      <p className="text-sm text-muted-foreground">
-        先在本机安装并登录对应的 AI CLI。Evidence 会复用 CLI 登录状态。
-      </p>
-      <ul className="flex flex-col gap-2" aria-label="本地 CLI 助手预设">
-        {status?.agents
-          .filter(
-            ({ kind, id }) => kind === 'external' && id !== CUSTOM_AGENT_ID,
-          )
-          .map((profile) => (
-            <li
-              key={profile.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border p-3"
-            >
-              <div className="flex flex-col gap-1">
-                <span className="font-medium">
-                  {profile.name}{' '}
-                  <Badge
-                    variant={isAcpAgentReady(profile) ? 'success' : 'secondary'}
-                  >
-                    {isAcpAgentReady(profile) ? '已就绪' : '未安装'}
-                  </Badge>
-                </span>
-                <code className="text-xs wrap-break-word text-muted-foreground">
-                  {[profile.command, ...(profile.args ?? [])].join(' ')}
-                </code>
-              </div>
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={busy || !isAcpAgentReady(profile)}
-                  loading={pending === `test-${profile.id}`}
-                  aria-label={`测试连接 · ${profile.name}`}
-                  onClick={() => test({ agentId: profile.id })}
-                >
-                  测试连接
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={
-                    busy ||
-                    !isAcpAgentReady(profile) ||
-                    status.activeAgentId === profile.id
-                  }
-                  loading={pending === `select-${profile.id}`}
-                  aria-label={
-                    status.activeAgentId === profile.id
-                      ? `使用中 · ${profile.name}`
-                      : `启用 ${profile.name}`
-                  }
-                  onClick={() => select({ agentId: profile.id })}
-                >
-                  {status.activeAgentId === profile.id ? '使用中' : '启用'}
-                </Button>
-              </div>
-            </li>
-          ))}
-      </ul>
+      <AcpRegistryCatalog
+        api={api}
+        status={status}
+        onStatus={onStatus}
+        pending={pending}
+        run={run}
+        onTest={(agentId) => test({ agentId })}
+        onSelect={(agentId) => select({ agentId })}
+      />
       {custom ? (
         <CustomAcpFields
           profile={custom}
