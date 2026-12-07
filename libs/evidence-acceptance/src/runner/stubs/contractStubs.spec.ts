@@ -11,7 +11,6 @@ import { initializeWorkspace } from '@evidence-poc/evidence-model-io';
 import { renderDeliverables } from '../../pipelines/renderDeliverables.js';
 import { loadStubContracts } from './loadStubContracts.js';
 import { startContractStubs } from './stubServer.js';
-import { startLocalFuzzStub } from '../../fuzz/localFuzzStub.js';
 import { field, parseNavigation } from '../httpNavigation.js';
 
 it('handles unscripted HTTP commands in causal order and rechecks guards, roles and closed requests', async () => {
@@ -165,23 +164,6 @@ it('handles unscripted HTTP commands in causal order and rechecks guards, roles 
       const closed = await read();
       expect(closed).toMatchObject({ requestState: 'completed' });
       expect(field(closed, '_templates')).toBeUndefined();
-
-      const fuzz = await startLocalFuzzStub(root);
-      try {
-        const probe = (body: string) =>
-          fetch(new URL(create, fuzz.targetUrl), {
-            method: 'POST',
-            headers: { 'content-type': 'application/json; charset=utf-8' },
-            body,
-          });
-        expect((await probe('{')).status).toBe(400);
-        expect((await probe('{"unknown":true}')).status).toBe(422);
-        const first = await probe('{}');
-        expect(first.status).toBe(201);
-        expect(await (await probe('{}')).json()).toEqual(await first.json());
-      } finally {
-        await fuzz.close();
-      }
     } finally {
       await stubs.close();
     }

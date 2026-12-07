@@ -83,17 +83,8 @@ matching binary. Missing/incompatible tools fail closed with full diagnostics;
 comparison never downloads a binary.
 
 The generated CI workflows use the official oasdiff and Schemathesis Actions.
-For local example contract checks, install `uv`, build the acceptance library,
-and run against stateless loopback Prism mocks:
-
-```bash
-pnpm nx build evidence-acceptance
-pnpm examples:fuzz
-```
-
-Use `--example <name>` to select an example or `--schemathesis /path/to/schemathesis`
-to use an independently installed CLI instead of `uvx`. The managed
-`evidence-contract-fuzz.yml` workflow uploads a JSON summary and JUnit XML.
+The managed `evidence-contract-fuzz.yml` workflow checks a business project's test
+deployment and uploads a JSON summary and JUnit XML.
 
 ## Fixtures and pins
 

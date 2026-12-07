@@ -1,6 +1,6 @@
 ---
 title: evidence-acceptance 黑盒验收与契约比对库
-description: 领域故事与五类确定性负向验收编译、Node HTTP 黑盒执行与 Schema 漂移检测、原生 oasdiff 契约比对以及 Schemathesis 模糊测试。
+description: 领域故事与五类确定性负向验收编译、Node HTTP 黑盒执行与 Schema 漂移检测、原生 oasdiff 契约比对以及受管 GitHub 工作流。
 docType: library
 nxProjects:
   - evidence-acceptance
@@ -16,15 +16,14 @@ covers:
   - libs/evidence-acceptance/src/commands.ts
   - libs/evidence-acceptance/src/runner/index.ts
   - libs/evidence-acceptance/src/projection.ts
-  - libs/evidence-acceptance/src/fuzz/index.ts
 ---
 
 # `evidence-acceptance` 黑盒验收与契约比对库
 
-`@evidence-poc/evidence-acceptance` 是 Evidence Framework 的黑盒验收编排与契约演进库（`layer:orchestration`、`platform:node`、`surface:browser-safe`、`scope:acceptance`），把领域模型与 OpenAPI 3.1 投影编译为**不可篡改的 v15 HTTP 验收套件与 Bruno 调试集合、并发隔离执行器（支持 Regression / DoD 双门禁与按作用域 Stub 隔离）、原生 `oasdiff 1.38.0` 契约兼容性检查与 Schemathesis 模糊测试**。
+`@evidence-poc/evidence-acceptance` 是 Evidence Framework 的黑盒验收编排与契约演进库（`layer:orchestration`、`platform:node`、`surface:browser-safe`、`scope:acceptance`），把领域模型与 OpenAPI 3.1 投影编译为**不可篡改的 v15 HTTP 验收套件与 Bruno 调试集合、并发隔离执行器（支持 Regression / DoD 双门禁与按作用域 Stub 隔离）、原生 `oasdiff 1.38.0` 契约兼容性检查与受管 GitHub 工作流生成**。
 
-- **多子入口分层**：`./projection` 保持浏览器安全；`./runner` 负责 Playwright API 执行与报告；`./commands` 导出 `runDiff`；`./fuzz` 只导出无状态 `startLocalFuzzStub`。
-- **源码位置**：[`libs/evidence-acceptance`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-acceptance) · 公开导出路径为 `.`、`./commands`、`./runner`、`./fuzz`、`./projection`。
+- **多子入口分层**：`./projection` 保持浏览器安全；`./runner` 负责 Playwright API 执行与报告；`./commands` 导出 `runDiff`。
+- **源码位置**：[`libs/evidence-acceptance`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-acceptance) · 公开导出路径为 `.`、`./commands`、`./runner`、`./projection`。
 
 ### 明确非目标（Non-Goals）
 
@@ -102,13 +101,13 @@ void compileAndVerifyAcceptance();
 
 ## 2. 常见误用对比（Do / Don't）
 
-| 主题                       | 推荐写法（Do）                                                                                          | 避免写法（Don't）                                                            | 对应守卫 / 报错                        |
-| :------------------------- | :------------------------------------------------------------------------------------------------------ | :--------------------------------------------------------------------------- | :------------------------------------- |
-| **导出产物同步验证**       | 修改模型后通过 `renderDeliverables` 或 `evidence export --verify` 保证 `.evidence/acceptance/` 同步     | 手工改写 `evidence-acceptance.json` 或忽略模型变更后的重新导出               | `evidence export --verify` 校验失败    |
-| **严格校验 UTC `asOf`**    | 业务时钟先经过 `validateAsOf`（严格 UTC RFC 3339）后再传给 `runAcceptanceSuite`                         | 省略 `asOf` 依赖本机本地时间，或传入 `2026-02-30` 等非法日历日期             | `validateAsOf` 抛错                    |
-| **使用固定版本 `oasdiff`** | 运行 `compareContracts` / `OasdiffRunner` 前先执行 `pnpm api:setup` 配置 `oasdiff 1.38.0`               | 缺失工具时用简单 JSON 对比冒充兼容性检查，或混用不兼容版本的 `oasdiff`       | `OasdiffError`（版本校验 fail-closed） |
-| **按运行环境选子路径**     | 桌面渲染端预览仅导入 `@evidence-poc/evidence-acceptance/projection`；执行端按需导 `./runner` / `./fuzz` | 在浏览器或渲染进程直接导入根入口或 `./runner`（引入 `node:fs` 与子进程执行） | 打包失败 & ESLint 边界错误             |
-| **作用域验收配 `--scope`** | 传 `--stub-map` 映射外部依赖地址时必须同时传 `--scope <id>` 隔离单上下文或部署单元                      | 不传 `--scope` 却指定 `--stub-map`，或在跨轮验收间不重置测试服务状态         | `--stub-map requires --scope`          |
+| 主题                       | 推荐写法（Do）                                                                                              | 避免写法（Don't）                                                            | 对应守卫 / 报错                        |
+| :------------------------- | :---------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------- | :------------------------------------- |
+| **导出产物同步验证**       | 修改模型后通过 `renderDeliverables` 或 `evidence export --verify` 保证 `.evidence/acceptance/` 同步         | 手工改写 `evidence-acceptance.json` 或忽略模型变更后的重新导出               | `evidence export --verify` 校验失败    |
+| **严格校验 UTC `asOf`**    | 业务时钟先经过 `validateAsOf`（严格 UTC RFC 3339）后再传给 `runAcceptanceSuite`                             | 省略 `asOf` 依赖本机本地时间，或传入 `2026-02-30` 等非法日历日期             | `validateAsOf` 抛错                    |
+| **使用固定版本 `oasdiff`** | 运行 `compareContracts` / `OasdiffRunner` 前先执行 `pnpm api:setup` 配置 `oasdiff 1.38.0`                   | 缺失工具时用简单 JSON 对比冒充兼容性检查，或混用不兼容版本的 `oasdiff`       | `OasdiffError`（版本校验 fail-closed） |
+| **按运行环境选子路径**     | 桌面渲染端预览仅导入 `@evidence-poc/evidence-acceptance/projection`；执行端按需导 `./runner` / `./commands` | 在浏览器或渲染进程直接导入根入口或 `./runner`（引入 `node:fs` 与子进程执行） | 打包失败 & ESLint 边界错误             |
+| **作用域验收配 `--scope`** | 传 `--stub-map` 映射外部依赖地址时必须同时传 `--scope <id>` 隔离单上下文或部署单元                          | 不传 `--scope` 却指定 `--stub-map`，或在跨轮验收间不重置测试服务状态         | `--stub-map requires --scope`          |
 
 ## 3. 核心 API 速查
 
@@ -128,11 +127,10 @@ void compileAndVerifyAcceptance();
 - **`runAcceptanceSuite(options)`**：按 Tier 顺序并发执行（默认并发 `4`、`--bail` 失败剪枝祖先/后续阶段），支持 `gate: 'regression' | 'dod'`、`scope` + `stubMap` 外部契约 Stub 路由、`asyncPoll` 异步结果轮询与超媒体跟踪。
 - **`validateAsOf` / `validateTargetUrl`**：严格校验 UTC RFC 3339 时间戳与无 query/fragment/凭据的 HTTP(S) URL。
 
-### 3.4 契约比对、命令与 OpenAPI Fuzzing（`.`、`./commands`、`./fuzz`）
+### 3.4 契约比对与命令（`.`、`./commands`）
 
 - **契约比对（`.`）**：`compareContracts(baseSnapshot, targetSnapshot, runner?)`（校验同 `modelId`、无契约报错与超媒体格式变更检测）、`compareOpenApiContracts(base, target, runner?)`、`OasdiffRunner`、`OasdiffError`、`OASDIFF_VERSION`（`'1.38.0'`）。
 - **CLI 命令封装（`@evidence-poc/evidence-acceptance/commands`）**：`runDiff`（返回 `exitCode` `0` 兼容 / `1` 破坏 / `2` 输入或工具错误）.
-- **契约 Mock（`@evidence-poc/evidence-acceptance/fuzz`）**：`startLocalFuzzStub` 按发布契约启动无状态 Prism Mock。
 
 ## 4. 常见错误与诊断排查表
 

@@ -59,7 +59,7 @@ import { withBase } from 'vitepress'
 
 ---
 
-## 4. 运行时 HTTP 执行、双门禁与契约校验（`runner/` & `diff/` & `fuzz/`）
+## 4. 运行时 HTTP 执行、双门禁与契约校验（`runner/`、`diff/` 与受管工作流）
 
 1. **黑盒 HTTP 执行器（`runner/playwright/`）**
    - Playwright API Testing 负责流程隔离和阶段依赖，无需浏览器二进制；跟随 `Location` 与 HAL/HAL-FORMS，使用 `expect.poll` 轮询 `ev:result`。
@@ -69,7 +69,7 @@ import { withBase } from 'vitepress'
    - **`regression`** 执行基线流程；**`dod`** 选择新增、线协议指纹变化或标记 `dod` 的流程。指纹包含解析后的响应 Schema。
 3. **契约兼容性与模糊测试**
    - 本地 CLI 与桌面继续使用 `pnpm api:setup` 安装的 `oasdiff 1.38.0`。生成的 CI 使用官方 oasdiff breaking Action。
-   - 受管 fuzz 工作流改用官方 Schemathesis Action；示例测试使用无状态 Prism 契约 Mock，而非作用域有状态领域桩。
+   - 受管 fuzz 工作流使用官方 Schemathesis Action，针对业务项目的测试部署运行；框架仓库不运行示例 fuzz。
 
 ---
 
