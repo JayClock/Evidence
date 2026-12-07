@@ -1,7 +1,4 @@
-import type {
-  DeliveryTopology,
-  HypermediaFormat,
-} from '@evidence-poc/evidence-api';
+import type { HypermediaFormat } from '@evidence-poc/evidence-api';
 import {
   DEFAULT_WORKSPACE_CONFIG,
   type WorkspaceDeliveryConfig,
@@ -37,7 +34,6 @@ type Job = {
   if?: string;
   needs?: string;
   env?: Record<string, string>;
-  strategy?: { 'fail-fast': boolean; matrix: Record<string, string[]> };
 } & (
   | { 'runs-on': 'ubuntu-latest'; steps: Step[] }
   | {
@@ -138,7 +134,6 @@ const tiers = (fallback: string) => [
 ];
 
 export function renderGithubWorkflows(
-  topology: Pick<DeliveryTopology, 'contexts'>,
   hypermediaFormat: HypermediaFormat = DEFAULT_WORKSPACE_CONFIG.delivery
     .hypermediaFormat,
   {
@@ -153,10 +148,6 @@ export function renderGithubWorkflows(
     concurrency?: number;
   } = {},
 ): Record<string, string> {
-  const contexts = topology.contexts
-    .filter(({ routes }) => routes.length)
-    .map(({ id }) => id)
-    .sort();
   const configuredFormat = workspaceDelivery?.hypermediaFormat;
   const configuredBruno = workspaceDelivery?.bruno;
   const configuredAgentsMd = workspaceDelivery?.agentsMd;
@@ -179,13 +170,12 @@ export function renderGithubWorkflows(
     hypermediaFormat: configuredFormat,
     bruno: configuredBruno,
     agentsMd: configuredAgentsMd,
-    deploymentOverlay: workspaceDelivery?.deploymentOverlay,
   }).flatMap(([key, value]) =>
     value === undefined ? [] : [`${key}=${value}`],
   );
   const base = expression('github.event.pull_request.base.sha');
   const pullRequest = "github.event_name == 'pull_request'";
-  const contract = `${contractRoot}/contexts/${expression('matrix.context')}/openapi.json`;
+  const contract = `${contractRoot}/openapi.json`;
   const gate: Workflow = {
     name: 'Evidence contract gate',
     on: ['pull_request', 'push'],
@@ -211,49 +201,24 @@ export function renderGithubWorkflows(
           },
         ],
       },
-      ...(contexts.length && {
-        'contract-diff': {
-          ...runtime,
-          if: pullRequest,
-          strategy: { 'fail-fast': false, matrix: { context: contexts } },
-          steps: [
-            checkout(),
-            checkout({ ref: base, path: '.evidence-baseline' }),
-            {
-              name: 'Compare the published context contract',
-              if: `hashFiles(format('.evidence-baseline/${contractRoot}/contexts/{0}/openapi.json', matrix.context)) != ''`,
-              uses: 'oasdiff/oasdiff-action/breaking@v0',
-              with: {
-                base: `.evidence-baseline/${contract}`,
-                revision: contract,
-                'fail-on': 'WARN',
-                review: false,
-                'allow-external-refs': false,
-              },
-            },
-          ],
-        },
-      }),
-      'removed-contracts': {
+      'contract-diff': {
         ...runtime,
+        needs: 'model-and-sync',
         if: pullRequest,
         steps: [
-          checkout({ ref: base }),
+          checkout(),
+          checkout({ ref: base, path: '.evidence-baseline' }),
           {
-            name: 'Check for removed context contracts',
-            env: { CURRENT_CONTEXTS: JSON.stringify(contexts) },
-            run: lines(
-              'shopt -s nullglob',
-              'result=0',
-              `for contract in ${contractRoot}/contexts/*/openapi.json; do`,
-              '  context="$(basename "$(dirname "$contract")")"',
-              `  if ! jq -e --arg context "$context" 'index($context) != null' <<< "$CURRENT_CONTEXTS" >/dev/null; then`,
-              `    printf 'Removed published context contract: %s\\n' "$context" >&2`,
-              '    result=1',
-              '  fi',
-              'done',
-              'exit "$result"',
-            ),
+            name: 'Compare the published OpenAPI contract',
+            if: `hashFiles('.evidence-baseline/${contract}') != ''`,
+            uses: 'oasdiff/oasdiff-action/breaking@v0',
+            with: {
+              base: `.evidence-baseline/${contract}`,
+              revision: contract,
+              'fail-on': 'WARN',
+              review: false,
+              'allow-external-refs': true,
+            },
           },
         ],
       },
@@ -266,7 +231,7 @@ export function renderGithubWorkflows(
       required: true,
     },
     scope: {
-      description: 'Context or deployment unit ID (empty for full acceptance)',
+      description: 'Business context ID (empty for full acceptance)',
       type: 'string',
     },
     gate: {
@@ -293,8 +258,7 @@ export function renderGithubWorkflows(
       default: concurrency,
     },
     stub_map: {
-      description:
-        'JSON map of context or deployment unit IDs to HTTP stub URLs',
+      description: 'JSON map of business context IDs to HTTP stub URLs',
       type: 'string',
     },
   };
@@ -380,10 +344,6 @@ export function renderGithubWorkflows(
       type: 'string',
       required: true,
     },
-    context: {
-      description: 'Context ID (empty for the aggregate contract)',
-      type: 'string',
-    },
     max_examples: {
       description: 'Fuzzing examples per operation',
       type: 'number',
@@ -421,17 +381,12 @@ export function renderGithubWorkflows(
             name: 'Select the published contract',
             shell: 'bash',
             env: {
-              CONTEXT_ID: expression('inputs.context'),
               AUTH_HEADER: expression(
                 'secrets.EVIDENCE_FUZZ_AUTH_HEADER || inputs.auth_header',
               ),
             },
             run: lines(
               `schema=${contractRoot}/openapi.json`,
-              'if [[ -n "$CONTEXT_ID" ]]; then',
-              '  [[ "$CONTEXT_ID" =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ ]] || { echo "Invalid context ID" >&2; exit 1; }',
-              `  schema="${contractRoot}/contexts/$CONTEXT_ID/openapi.json"`,
-              'fi',
               'test -f "$schema"',
               'printf "schema=%s\\n" "$schema" >> "$GITHUB_OUTPUT"',
               'if [[ -n "$AUTH_HEADER" ]]; then',

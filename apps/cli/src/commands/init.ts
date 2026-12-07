@@ -6,7 +6,6 @@ import {
   writeManagedFiles,
 } from '@evidence-poc/evidence-model-io';
 import { renderGithubWorkflows } from '@evidence-poc/evidence-acceptance';
-import { buildDeliveryTopology } from '@evidence-poc/evidence-api';
 import {
   stringOption,
   type CommandContext,
@@ -25,9 +24,7 @@ export async function initCommand(
     stringOption(options.name) ?? (path.basename(root) || 'Evidence workspace');
   const model = createEmptyDomainModel({ name });
   const workflows =
-    options.github === false
-      ? undefined
-      : renderGithubWorkflows(buildDeliveryTopology(model));
+    options.github === false ? undefined : renderGithubWorkflows();
   if (workflows) checkManagedFiles(root, workflows, { forWrite: true });
   const paths = await initializeWorkspace(root, model, {
     version: 1,

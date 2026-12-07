@@ -145,13 +145,13 @@ it.each([
       }),
     ]),
   });
-  const contractService = JSON.parse(
-    outputs.find(
-      ({ path }) =>
-        path === 'contexts/93604415-a0cd-5604-a482-ded24f02fd93/openapi.json',
-    )!.content,
+  const pathItemRef = JSON.parse(
+    outputs.find(({ path }) => path === 'openapi.json')!.content,
+  ).paths[signPath].$ref;
+  const pathItem = JSON.parse(
+    outputs.find(({ path }) => path === pathItemRef.slice(2))!.content,
   );
-  expect(contractService.paths[signPath]?.post).toEqual(sign);
+  expect(pathItem.post.operationId).toBe(sign?.operationId);
 });
 
 it('allocates collection Proposal roots together while keeping their anchored entrance', () => {

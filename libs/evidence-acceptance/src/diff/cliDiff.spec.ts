@@ -6,7 +6,11 @@ import {
   writeModelDirectory,
 } from '@evidence-poc/evidence-model-io';
 import { API_FIXTURES } from '@evidence-poc/evidence-api/testing';
-import { releaseFilesOf } from '@evidence-poc/evidence-api';
+import {
+  bundleOpenApiContract,
+  splitOpenApiContract,
+  writeOutput,
+} from '@evidence-poc/evidence-api';
 import { buildSelectedDelivery } from '@evidence-poc/evidence-api/testing';
 import { runDiff } from './diffCommand.js';
 
@@ -70,22 +74,21 @@ it.each([
   ).toEqual({ exitCode: 2, error, output: null });
 });
 
-it('compares standalone OpenAPI documents independently of their original scope', async () => {
+it('compares a standalone baseline with split revisions and detects a removed operation', async () => {
   const directory = mkdtempSync(path.join(tmpdir(), 'api-service-diff-'));
   try {
     const { document } = await readModelDirectory(
       `${API_FIXTURES}full-lifecycle/fm`,
     );
-    const outputs = releaseFilesOf(buildSelectedDelivery(document));
-    const base = path.join(directory, 'baseline.json');
-    const target = path.join(directory, 'candidate.json');
-    writeFileSync(
-      base,
-      outputs.find(
-        ({ path }) =>
-          path === 'contexts/b42f9151-623d-5450-b4a0-8d9713d923bf/openapi.json',
-      )!.content,
+    const contract = buildSelectedDelivery(document).openapi;
+    const split = splitOpenApiContract(contract);
+    const outputs = Object.fromEntries(
+      split.files.map(({ path, content }) => [path, content]),
     );
+    const base = path.join(directory, 'baseline.json');
+    const revision = path.join(directory, 'candidate');
+    const target = path.join(revision, 'openapi.json');
+    writeFileSync(base, JSON.stringify(bundleOpenApiContract(split.files)));
     const options = { base, target, format: 'json' } as const;
     expect(
       await runDiff({ ...options, target: `${API_FIXTURES}full-lifecycle/fm` }),
@@ -97,17 +100,15 @@ it('compares standalone OpenAPI documents independently of their original scope'
       exitCode: 0,
       output: { hasBreakingChanges: false },
     });
-    const candidate = JSON.parse(readFileSync(base, 'utf8'));
-    delete candidate.paths['/product-procurements'].post;
-    writeFileSync(target, JSON.stringify(candidate));
+    const file = split.pathFileByPath.get('/product-procurements')!;
+    const item = JSON.parse(outputs[file]!);
+    delete item.post;
+    writeOutput(revision, { ...outputs, [file]: JSON.stringify(item) });
     expect(await runDiff({ ...options, format: 'markdown' })).toMatchObject({
       exitCode: 1,
       output: expect.stringContaining('/product-procurements'),
     });
-    writeFileSync(
-      target,
-      outputs.find(({ path }) => path === 'openapi.json')!.content,
-    );
+    writeOutput(revision, outputs);
     expect(await runDiff(options)).toMatchObject({
       exitCode: 0,
       output: { hasBreakingChanges: false },

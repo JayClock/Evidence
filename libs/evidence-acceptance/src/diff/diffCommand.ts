@@ -1,29 +1,25 @@
-import { readFileSync, statSync } from 'node:fs';
+import { lstatSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import {
   buildProjection,
   diagnosticToJson,
-  readPublishedProjection,
+  assertOpenApiContract,
+  bundleOpenApiContract,
+  readOpenApiContractFiles,
   loadModel,
 } from '@evidence-poc/evidence-api';
-import {
-  compareContracts,
-  compareOpenApiContracts,
-} from './compareContracts.js';
-import { OasdiffError } from './oasdiffRunner.js';
+import { compareContracts } from './compareContracts.js';
+import { OasdiffError, OasdiffRunner } from './oasdiffRunner.js';
 import {
   checkWorkspacePath,
-  openWorkspace,
   workspacePaths,
   selectionForModelDirectory,
-  contextContractPath,
 } from '@evidence-poc/evidence-model-io';
 
 export interface DiffCliOptions {
   base: string;
   target: string;
   format: 'json' | 'markdown';
-  context?: string;
 }
 
 export interface CliResult {
@@ -66,42 +62,27 @@ export const runDiff = async (options: DiffCliOptions): Promise<CliResult> => {
       };
   }
   try {
-    const releaseScope = (file: string) => {
-      const match =
-        /^(.*)\/\.evidence\/delivery\/release\/(?:(contexts|deployments|services)\/([^/]+)\/)?openapi\.json$/.exec(
-          file.split(path.sep).join('/'),
-        );
+    const modelId = (file: string): string | undefined => {
+      const match = /^(.*)\/\.evidence\/delivery\/release\/openapi\.json$/.exec(
+        file.split(path.sep).join('/'),
+      );
       if (!match) return undefined;
       const workspace = workspacePaths(match[1]!);
-      if (!statSync(workspace.manifest, { throwIfNoEntry: false }))
-        return undefined;
-      const projectionFile = path.join(workspace.release, 'projection.json');
-      const modelId = statSync(projectionFile, { throwIfNoEntry: false })
-        ? readPublishedProjection(workspace.root).modelId
+      const topology = path.join(workspace.release, 'topology.json');
+      checkWorkspacePath(workspace.root, topology, 'file');
+      if (statSync(topology, { throwIfNoEntry: false }))
+        return JSON.parse(readFileSync(topology, 'utf8')).modelId;
+      checkWorkspacePath(workspace.root, workspace.manifest, 'file');
+      return statSync(workspace.manifest, { throwIfNoEntry: false })
+        ? JSON.parse(readFileSync(workspace.manifest, 'utf8')).id
         : undefined;
-      return { modelId, scope: JSON.stringify(match.slice(2)) };
     };
-    const input = (operand: string) => {
-      if (!options.context) return operand;
-      const { root } = openWorkspace(operand);
-      const artifact = contextContractPath(root, options.context);
-      checkWorkspacePath(root, artifact, 'file');
-      return artifact;
-    };
-    const baseFile = input(options.base),
-      targetFile = input(options.target);
-    const baseScope = releaseScope(baseFile),
-      targetScope = releaseScope(targetFile);
-    if (baseScope && targetScope) {
-      if (
-        baseScope.modelId &&
-        targetScope.modelId &&
-        baseScope.modelId !== targetScope.modelId
-      )
-        throw new Error('API_MODEL_MISMATCH: 不能比较不同模型');
-      if (baseScope.scope !== targetScope.scope)
-        throw new Error('API_SCOPE_MISMATCH: 两个工作区的契约范围不同');
-    }
+    const baseFile = options.base;
+    const targetFile = options.target;
+    const baseModel = modelId(baseFile);
+    const targetModel = modelId(targetFile);
+    if (baseModel && targetModel && baseModel !== targetModel)
+      throw new Error('API_MODEL_MISMATCH: 不能比较不同模型');
     const baseArtifact = readOpenApiArtifact(baseFile);
     const targetArtifact = readOpenApiArtifact(targetFile);
     if (baseArtifact !== undefined || targetArtifact !== undefined) {
@@ -109,7 +90,37 @@ export const runDiff = async (options: DiffCliOptions): Promise<CliResult> => {
         throw new Error(
           'API_DIFF_INPUT_MISMATCH: 基线和目标必须同为模型或 OpenAPI JSON',
         );
-      const diff = await compareOpenApiContracts(baseArtifact, targetArtifact);
+      const read = async (entry: string) => {
+        const files = readOpenApiContractFiles(entry, (file) => {
+          for (
+            let current = file;
+            current !== path.dirname(entry);
+            current = path.dirname(current)
+          ) {
+            const stat = lstatSync(current);
+            if (!(current === file ? stat.isFile() : stat.isDirectory()))
+              throw new Error(
+                'OPENAPI_INVALID: unsafe contract path ' + current,
+              );
+          }
+        });
+        await assertOpenApiContract(files);
+        return files;
+      };
+      const [base, target] = await Promise.all([
+        read(baseFile),
+        read(targetFile),
+      ]);
+      const runner = new OasdiffRunner();
+      // oasdiff matches union members by reference name: an external filename
+      // and the same inlined component name look different in a mixed comparison.
+      const needsNormalization = base.length > 1 !== target.length > 1;
+      const diff = needsNormalization
+        ? await runner.compare(
+            bundleOpenApiContract(base),
+            bundleOpenApiContract(target),
+          )
+        : await runner.compare(base, target);
       return {
         output: options.format === 'json' ? diff : diff.changelog,
         exitCode: diff.hasBreakingChanges ? 1 : 0,
@@ -123,7 +134,6 @@ export const runDiff = async (options: DiffCliOptions): Promise<CliResult> => {
           valid: false,
           diagnostics: [...base.diagnostics, ...target.diagnostics].map(
             diagnosticToJson,
-            readPublishedProjection,
           ),
         },
         exitCode: 2,

@@ -2,7 +2,6 @@ import { expect, it } from 'vitest';
 import { createProcurementBaseModel } from '../testing/procurement.js';
 import { buildDeliveryRoutes } from './routes.js';
 import { buildDeliveryContract, buildModelDelivery } from './modelDelivery.js';
-import { contextContractsOf } from '../openapi/contractSlice.js';
 import { weaveHypermedia } from '../hypermedia/weaver.js';
 import { renderHypermedia } from '../hypermedia/format.js';
 
@@ -78,9 +77,7 @@ it('keeps public names and HAL stable with different entity IDs and multiple sig
         hal: renderHypermedia(hypermedia, id, { format: 'hal-forms' }),
       })),
       components: Object.keys(openapi.components.schemas).sort(),
-      contexts: contextContractsOf(projection).map(
-        ({ contract }) => contract.info.title,
-      ),
+      contexts: projection.contexts.map(({ name }) => name),
     };
   };
   const { identities: before, ...left } = project('0');

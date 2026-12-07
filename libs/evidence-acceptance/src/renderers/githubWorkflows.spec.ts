@@ -1,68 +1,38 @@
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import { buildDeliveryTopology } from '@evidence-poc/evidence-api';
-import { createAcceptanceModel } from '@evidence-poc/evidence-api/testing';
 import { workflowMarker } from '@evidence-poc/evidence-model-io';
 import { renderGithubWorkflows } from './githubWorkflows.js';
 
 describe('generated GitHub workflows', () => {
-  it('renders topology-owned contracts in a deterministic PR-only context matrix', () => {
-    const { contexts } = buildDeliveryTopology(createAcceptanceModel());
-    const first = renderGithubWorkflows({ contexts });
-    expect(
-      renderGithubWorkflows({ contexts: [...contexts].reverse() }),
-    ).toEqual(first);
-    const gate = first['evidence-contract-gate.yml']!;
+  it('compares exactly one published OpenAPI entry on pull requests', () => {
+    const files = renderGithubWorkflows();
+    const gate = files['evidence-contract-gate.yml']!;
     expect(gate.split('\n')[0]).toBe(workflowMarker);
-    expect(parse(gate)).toMatchObject({
-      on: ['pull_request', 'push'],
-      jobs: {
-        'model-and-sync': {
-          steps: expect.arrayContaining([
-            expect.objectContaining({
-              run: expect.stringContaining('export --verify'),
-            }),
-          ]),
-        },
-        'contract-diff': {
-          if: "github.event_name == 'pull_request'",
-          strategy: {
-            'fail-fast': false,
-            matrix: {
-              context: contexts
-                .filter(({ routes }) => routes.length)
-                .map(({ id }) => id)
-                .sort(),
-            },
+    const workflow = parse(gate);
+    expect(Object.keys(workflow.jobs)).toEqual([
+      'model-and-sync',
+      'contract-diff',
+    ]);
+    expect(workflow.jobs['contract-diff']).toMatchObject({
+      if: "github.event_name == 'pull_request'",
+      steps: expect.arrayContaining([
+        expect.objectContaining({
+          uses: 'oasdiff/oasdiff-action/breaking@v0',
+          with: {
+            base: '.evidence-baseline/.evidence/delivery/release/openapi.json',
+            revision: '.evidence/delivery/release/openapi.json',
+            'allow-external-refs': true,
+            'fail-on': 'WARN',
+            review: false,
           },
-          steps: expect.arrayContaining([
-            expect.objectContaining({
-              uses: 'oasdiff/oasdiff-action/breaking@v0',
-              if: expect.stringContaining('hashFiles(format('),
-              with: {
-                base: '.evidence-baseline/.evidence/delivery/release/contexts/${{ matrix.context }}/openapi.json',
-                revision:
-                  '.evidence/delivery/release/contexts/${{ matrix.context }}/openapi.json',
-                review: false,
-                'fail-on': 'WARN',
-                'allow-external-refs': false,
-              },
-            }),
-          ]),
-        },
-      },
+        }),
+      ]),
     });
-    expect(
-      parse(
-        renderGithubWorkflows({ contexts: [] })['evidence-contract-gate.yml']!,
-      ).jobs,
-    ).not.toHaveProperty('contract-diff');
+    expect(workflow.jobs['contract-diff']).not.toHaveProperty('strategy');
   });
 
   it('provides reusable and manual inputs without shell interpolation of workflow expressions', () => {
-    const content = renderGithubWorkflows({ contexts: [] })[
-      'evidence-acceptance.yml'
-    ]!;
+    const content = renderGithubWorkflows()['evidence-acceptance.yml']!;
     expect(content.split('\n')[0]).toBe(workflowMarker);
     const workflow = parse(content);
     expect(workflow.on).toHaveProperty('pull_request');
@@ -112,7 +82,7 @@ describe('generated GitHub workflows', () => {
   });
 
   it('renders a managed contract fuzz workflow with runtime inputs and failure artifacts', () => {
-    const files = renderGithubWorkflows({ contexts: [] });
+    const files = renderGithubWorkflows();
     expect(Object.keys(files)).toEqual([
       'evidence-contract-gate.yml',
       'evidence-acceptance.yml',
@@ -124,7 +94,6 @@ describe('generated GitHub workflows', () => {
     for (const trigger of ['workflow_call', 'workflow_dispatch']) {
       expect(workflow.on[trigger].inputs).toMatchObject({
         target_url: { type: 'string', required: true },
-        context: { type: 'string' },
         max_examples: { type: 'number', default: 25 },
         seed: { type: 'string' },
         mode: { type: 'string', default: 'negative' },
@@ -137,6 +106,9 @@ describe('generated GitHub workflows', () => {
       '${{ secrets.EVIDENCE_FUZZ_AUTH_HEADER || inputs.auth_header }}',
     );
     expect(prepare.run).not.toContain('${{');
+    expect(prepare.run).toContain(
+      'schema=.evidence/delivery/release/openapi.json',
+    );
     expect(run).toMatchObject({
       uses: 'schemathesis/action@v3',
       with: {

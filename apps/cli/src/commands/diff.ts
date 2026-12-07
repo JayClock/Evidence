@@ -1,6 +1,9 @@
 import { statSync } from 'node:fs';
 import path from 'node:path';
-import { openWorkspace } from '@evidence-poc/evidence-model-io';
+import {
+  checkWorkspacePath,
+  openWorkspace,
+} from '@evidence-poc/evidence-model-io';
 import { runDiff } from '@evidence-poc/evidence-acceptance/commands';
 import {
   stringOption,
@@ -17,18 +20,23 @@ export async function diffCommand(
   const format = stringOption(options.format) ?? 'markdown';
   if (format !== 'json' && format !== 'markdown')
     throw new Error('--format must be json or markdown');
-  const contextId = stringOption(options.context);
   const input = (operand: string) => {
     const absolute = path.resolve(context.cwd, operand);
-    return absolute.endsWith('.json') &&
+    if (
+      absolute.endsWith('.json') &&
       statSync(absolute, { throwIfNoEntry: false })?.isFile()
-      ? absolute
-      : openWorkspace(absolute).model;
+    )
+      return absolute;
+    const workspace = openWorkspace(absolute);
+    const contract = path.join(workspace.release, 'openapi.json');
+    checkWorkspacePath(workspace.root, contract, 'file');
+    return statSync(contract, { throwIfNoEntry: false })
+      ? contract
+      : workspace.model;
   };
   const result = await runDiff({
-    base: contextId ? path.resolve(context.cwd, base) : input(base),
-    target: contextId ? path.resolve(context.cwd, target) : input(target),
-    ...(contextId && { context: contextId }),
+    base: input(base),
+    target: input(target),
     format,
   });
   if (result.error) throw new Error(result.error);

@@ -349,11 +349,12 @@ describe('buildDelivery', () => {
     expect(paths.filter((file) => !file.includes('/'))).toEqual([
       'openapi.json',
       'topology.json',
-      'projection.json',
     ]);
-    expect(paths).toContain(
-      'contexts/b42f9151-623d-5450-b4a0-8d9713d923bf/openapi.json',
+    expect(paths).toContain('paths/product-procurements.json');
+    expect(paths.some((file) => file.startsWith('components/schemas/'))).toBe(
+      true,
     );
+    expect(paths.some((file) => file.startsWith('contexts/'))).toBe(false);
     expect(files.every((file) => file.content.endsWith('\n'))).toBe(true);
   });
 

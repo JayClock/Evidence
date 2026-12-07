@@ -9,11 +9,6 @@ export interface DeliveryFile {
 }
 
 export const openApiEntry = 'openapi.json';
-export const openApiDirectories = [
-  'paths',
-  'components/schemas',
-  'components/examples',
-] as const;
 export const isOpenApiUnit = (file: string) =>
   /^(?:paths|components\/(?:schemas|examples))\/[a-z0-9_.-]+\.json$/i.test(
     file,

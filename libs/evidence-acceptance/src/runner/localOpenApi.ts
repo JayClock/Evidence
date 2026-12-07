@@ -1,10 +1,7 @@
-import { assertOpenApiContract } from '@evidence-poc/evidence-api';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import {
-  checkWorkspacePath,
-  workspacePaths,
-} from '@evidence-poc/evidence-model-io';
+  assertOpenApiContract,
+  readPublishedContract,
+} from '@evidence-poc/evidence-api';
 
 const dialect = 'https://json-schema.org/draft/2020-12/schema';
 
@@ -42,13 +39,4 @@ export async function prismOperations(document: object) {
   return operations;
 }
 
-export async function readDriftContract(root: string) {
-  const file = path.join(workspacePaths(root).release, 'openapi.json');
-  try {
-    checkWorkspacePath(root, file, 'file');
-    return JSON.parse(await readFile(file, 'utf8')) as object;
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
-    throw error;
-  }
-}
+export const readDriftContract = readPublishedContract;

@@ -118,40 +118,13 @@ it('preserves the CLI agent entry opt-out when saving desktop settings', async (
   });
 });
 
-it('validates overlays and never overwrites malformed config from an external editor', async () => {
+it('never overwrites malformed config from an external editor', async () => {
   const previous = await snapshot();
-  const config = {
-    ...previous.config,
-    delivery: { ...previous.config.delivery, deploymentOverlay: true },
-  };
   const request = {
     rootPath: workspace.root,
-    config,
+    config: previous.config,
     expectedRevision: previous.revision,
   };
-  await expect(
-    invoke(channels.workspaceSettingsUpdate, request),
-  ).resolves.toMatchObject({ success: false });
-  await expect(
-    invoke(channels.workspaceSettingsUpdate, {
-      ...request,
-      deploymentOverlay: { schemaVersion: '1.0', units: [] },
-    }),
-  ).resolves.toMatchObject({ success: false });
-  const deploymentOverlay = {
-    schemaVersion: '1.0',
-    defaultUnit: 'orders',
-    units: [{ id: 'orders' }],
-  };
-  await expect(
-    invoke(channels.workspaceSettingsUpdate, { ...request, deploymentOverlay }),
-  ).resolves.toMatchObject({
-    success: true,
-    data: { config, deploymentOverlay },
-  });
-  expect(
-    JSON.parse(await readFile(workspace.deploymentOverlay, 'utf8')),
-  ).toEqual(deploymentOverlay);
   await writeFile(workspace.config, '{');
   await expect(
     invoke(channels.workspaceSettingsUpdate, request),

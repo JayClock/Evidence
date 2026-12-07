@@ -6,7 +6,6 @@ import {
   runAcceptanceSuite,
   type AcceptanceRunOptions,
 } from '../../src/runner/index.js';
-import { scopeRouting } from '../../src/runner/deploymentScope.js';
 import { sliceFlow } from '../../src/runner/flowIsolation.js';
 import { loadStubContracts } from '../../src/runner/stubs/loadStubContracts.js';
 import { startContractStubs } from '../../src/runner/stubs/stubServer.js';
@@ -29,25 +28,7 @@ export async function runScopedStubFixture(
     suite.hypermediaFormat,
   );
   const stubs = await startContractStubs(contracts, flow);
-  const resultRefs = new Set(
-    flow.steps.flatMap(
-      ({ asyncPoll }) =>
-        asyncPoll?.results.map(({ afterStepRef }) => afterStepRef) ?? [],
-    ),
-  );
-  const { destination } = scopeRouting(
-    options.workspaceRoot,
-    suite.modelId,
-    scope,
-    new Map(),
-  );
-  const writes = sliceFlow(
-    flow,
-    (step) =>
-      destination(step) === scope ||
-      ((!!step.asyncPoll || resultRefs.has(step.ref)) &&
-        destination(step, true) === scope),
-  )
+  const writes = sliceFlow(flow, (step) => step.contextRef === scope)
     .steps.filter(({ route }) => route.method === 'POST')
     .map((step) => ({
       step,

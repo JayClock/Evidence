@@ -9,16 +9,11 @@ export {
   type HypermediaFormat,
 } from './hypermedia/format.js';
 
+export { planDelivery, type DeliveryPlan } from './publish/deliveryPlan.js';
 export {
-  ContextDeliveryBlockedError,
-  planContextDelivery,
-  type ContextDeliveryPlan,
-} from './publish/contextPlan.js';
-export {
-  verifyContextDelivery,
-  writeContextDelivery,
-  type ContextSyncResult,
-} from './publish/contextSync.js';
+  writeDelivery,
+  type DeliverySyncResult,
+} from './publish/deliverySync.js';
 export type { EvidenceApiSnapshot } from './types.js';
 
 export {
@@ -31,10 +26,10 @@ export {
 export { prettyCanonicalJson as canonicalJson } from '@evidence-poc/evidence-schema';
 
 export {
-  readPublishedProjection,
+  readOpenApiContractFiles,
   readPublishedContract,
   readPublishedHypermediaFormat,
-} from './model/publishedProjection.js';
+} from './model/publishedContract.js';
 
 export {
   digestBytes,
@@ -86,13 +81,6 @@ export {
   type BoundStoryStep,
 } from './projection/storyBinding.js';
 
-export {
-  parseDeploymentOverlay,
-  readWorkspaceDeploymentOverlay,
-  projectDeployment,
-  type DeploymentOverlay,
-  type DeploymentProjection,
-} from './publish/deploymentOverlay.js';
 export { createHttpDispatcher } from './hypermedia/runtime/dispatcher.js';
 
 export type { ApiNetwork } from './hypermedia/network.js';

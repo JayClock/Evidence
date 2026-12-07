@@ -8,7 +8,6 @@ import {
   symlinkSync,
   statSync,
   mkdirSync,
-  cpSync,
   realpathSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -23,7 +22,6 @@ import {
   writeWorkspaceConfig,
   readWorkspaceConfig,
 } from '@evidence-poc/evidence-model-io';
-import { selectAllRoutes } from '@evidence-poc/evidence-api/testing';
 import { dispatch } from '../router.js';
 
 const source = fileURLToPath(
@@ -86,10 +84,10 @@ it('exports validated contracts and native acceptance together, deterministicall
 });
 it('selects individual artifacts without stale mixed generations', async () => {
   expect(await dispatch(['export', '--openapi'], context())).toBe(0);
-  expect(readdirSync(paths.release)).toEqual([
-    'contexts',
+  expect(readdirSync(paths.release).sort()).toEqual([
+    'components',
     'openapi.json',
-    'projection.json',
+    'paths',
     'topology.json',
   ]);
   expect(
@@ -115,26 +113,17 @@ it('exports and verifies HAL-FORMS contracts, acceptance and the generated workf
   const contract = JSON.parse(
     readFileSync(path.join(paths.release, 'openapi.json'), 'utf8'),
   );
-  const service = JSON.parse(
-    readFileSync(
-      path.join(
-        paths.release,
-        'contexts/49eed369-c00a-5d32-a50b-e138642ff58b/openapi.json',
-      ),
-      'utf8',
-    ),
-  );
   const suite = JSON.parse(
     readFileSync(
       path.join(paths.acceptance, 'evidence-acceptance.json'),
       'utf8',
     ),
   );
-  for (const artifact of [contract, service]) {
-    expect(
-      artifact.paths['/agreements'].post.responses['201'].content,
-    ).toHaveProperty(['application/prs.hal-forms+json']);
-  }
+  const ref = contract.paths['/agreements'].$ref;
+  const item = JSON.parse(readFileSync(path.join(paths.release, ref), 'utf8'));
+  expect(item.post.responses['201'].content).toHaveProperty([
+    'application/prs.hal-forms+json',
+  ]);
   expect(suite).toMatchObject({
     version: 15,
     projection: { hypermediaFormat: 'hal-forms' },
@@ -331,77 +320,6 @@ it('refuses symlinked agent entries and does not publish artifacts over a malfor
   expect(readFileSync(agents, 'utf8')).toContain('Do not replace');
 });
 
-it('syncs and verifies context API drafts without replacing the directory as a tree', async () => {
-  const fm = paths.model;
-  rmSync(fm, { recursive: true });
-  cpSync(
-    fileURLToPath(
-      new URL(
-        '../../../../libs/evidence-api/tests/fixtures/full-lifecycle/fm',
-        import.meta.url,
-      ),
-    ),
-    fm,
-    { recursive: true },
-  );
-  mkdirSync(paths.delivery, { recursive: true });
-  const { document } = await readModelDirectory(fm);
-  writeFileSync(
-    paths.deliverySelection,
-    JSON.stringify(selectAllRoutes(document)),
-  );
-  const args = ['export', '--only-unblocked'];
-  const verify = [...args, '--verify'];
-  expect(await dispatch(verify, context())).toBe(1);
-  expect(await dispatch(args, context())).toBe(0);
-  const out = paths.delivery;
-  expect(
-    JSON.parse(readFileSync(path.join(out, 'delivery-status.json'), 'utf8')),
-  ).toMatchObject({
-    releaseAuthorized: false,
-    contexts: expect.arrayContaining([
-      expect.objectContaining({ status: 'synced' }),
-    ]),
-  });
-  expect(await dispatch(verify, context())).toBe(0);
-  const release = JSON.parse(
-    readFileSync(path.join(paths.release, 'openapi.json'), 'utf8'),
-  );
-  expect(Object.keys(release.paths)).toEqual(
-    expect.arrayContaining([
-      '/product-procurements',
-      '/product-procurements/{contractId}',
-    ]),
-  );
-  const artifact = path.join(
-    out,
-    'contexts/b42f9151-623d-5450-b4a0-8d9713d923bf/openapi.json',
-  );
-  expect(readFileSync(artifact, 'utf8')).toContain('/product-procurements');
-  const rulesDir = path.join(fm, 'rules');
-  const rulePath = readdirSync(rulesDir)
-    .map((file) => path.join(rulesDir, file))
-    .find(
-      (file) =>
-        JSON.parse(readFileSync(file, 'utf8')).contextRef ===
-        'b42f9151-623d-5450-b4a0-8d9713d923bf',
-    )!;
-  const rule = JSON.parse(readFileSync(rulePath, 'utf8'));
-  writeFileSync(rulePath, JSON.stringify({ ...rule, expression: '(' }));
-  const before = readFileSync(artifact);
-  expect(await dispatch(args, context())).toBe(0);
-  expect(readFileSync(artifact)).toEqual(before);
-  expect(
-    JSON.parse(readFileSync(path.join(out, 'delivery-status.json'), 'utf8'))
-      .contexts,
-  ).toContainEqual(expect.objectContaining({ status: 'blocked' }));
-  expect(
-    await dispatch(['export', '--out', 'delivery', '--openapi'], context()),
-  ).toBe(1);
-  expect(await dispatch([...args, '--tests'], context())).toBe(1);
-  expect(await dispatch([...verify, '--watch'], context())).toBe(1);
-});
-
 it('refuses arbitrary outputs and symlinked destinations', async () => {
   expect(await dispatch(['export', '--out', 'src'], context())).toBe(1);
   const code = path.join(root, 'src');
@@ -409,7 +327,6 @@ it('refuses arbitrary outputs and symlinked destinations', async () => {
   writeFileSync(path.join(code, 'keep'), 'code');
   symlinkSync(code, paths.delivery, 'junction');
   expect(await dispatch(['export'], context())).toBe(1);
-  expect(await dispatch(['export', '--only-unblocked'], context())).toBe(1);
   expect(readdirSync(code)).toEqual(['keep']);
 });
 
@@ -430,7 +347,9 @@ it('manages only owned workflows, verifies their bytes and supports opting out',
   expect(await dispatch(['export', '--github-only'], context())).toBe(0);
   const gate = path.join(paths.workflows, 'evidence-contract-gate.yml');
   const previous = readFileSync(gate, 'utf8');
-  expect(previous).toContain('"49eed369-c00a-5d32-a50b-e138642ff58b"');
+  expect(previous).toContain(
+    'revision: .evidence/delivery/release/openapi.json',
+  );
   expect(
     await dispatch(['export', '--github-only', '--verify'], context()),
   ).toBe(0);
@@ -517,53 +436,33 @@ it('diffs each workspace selection independently and detects stale exported byte
   expect(await dispatch([...args, '--verify'], context())).toBe(0);
 });
 
-it('discovers, overrides, verifies and removes deployment views and slice labels together', async () => {
-  const args = ['export', '--openapi', '--tests', '--bruno', '--no-github'];
-  const sliceUnits = () => {
-    const cards = path.join(paths.acceptance, 'index/slices');
-    return readdirSync(cards).map(
-      (file) =>
-        JSON.parse(readFileSync(path.join(cards, file), 'utf8')).deploymentUnit,
-    );
-  };
-  const config = path.join(paths.evidence, 'deployment.overlay.json');
-  const topology = path.join(
-    paths.release,
-    'deployments/deployment-topology.json',
-  );
-  const unit = (id: string) =>
-    JSON.stringify({ schemaVersion: '1.0', defaultUnit: id, units: [{ id }] });
-  writeFileSync(config, unit('monolith'));
-  expect(await dispatch(args, context())).toBe(0);
-  const aggregate = readFileSync(path.join(paths.release, 'openapi.json'));
-  const initial = readFileSync(topology);
-  expect(JSON.parse(initial.toString()).units[0].id).toBe('monolith');
-  expect(new Set(sliceUnits())).toEqual(new Set(['monolith']));
-  const custom = path.join(root, 'custom.json');
-  writeFileSync(custom, unit('custom'));
-  const explicit = [...args, '--deployment-overlay', 'custom.json'];
-  expect(await dispatch([...explicit, '--verify'], context())).toBe(1);
-  expect(readFileSync(topology)).toEqual(initial);
-  expect(await dispatch(explicit, context())).toBe(0);
-  expect(await dispatch([...explicit, '--verify'], context())).toBe(0);
-  expect(JSON.parse(readFileSync(topology, 'utf8')).units[0].id).toBe('custom');
-  expect(new Set(sliceUnits())).toEqual(new Set(['custom']));
-  expect(readFileSync(path.join(paths.release, 'openapi.json'))).toEqual(
-    aggregate,
-  );
-  writeFileSync(custom, '{}');
-  expect(await dispatch(explicit, context())).toBe(1);
-  expect(JSON.parse(readFileSync(topology, 'utf8')).units[0].id).toBe('custom');
-  rmSync(config);
-  expect(await dispatch(args, context())).toBe(0);
-  expect(readdirSync(paths.release)).not.toContain('deployments');
-  expect(new Set(sliceUnits())).toEqual(new Set([undefined]));
-  writeFileSync(config, unit('index-only'));
+it('reports retired release artifacts as EXTRA and removes them on regeneration', async () => {
+  expect(await dispatch(['export'], context())).toBe(0);
+  const retired = [
+    'contexts/old/openapi.json',
+    'deployments/old/openapi.json',
+    'projection.json',
+  ];
+  for (const name of retired) {
+    const file = path.join(paths.release, name);
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, '{}');
+  }
+  const errors: string[] = [];
   expect(
-    await dispatch(['export', '--tests', '--bruno', '--no-github'], context()),
-  ).toBe(0);
-  expect(new Set(sliceUnits())).toEqual(new Set(['index-only']));
-  expect(readdirSync(paths.release)).not.toContain('deployments');
+    await dispatch(['export', '--verify'], {
+      ...context(),
+      stderr: (message) => errors.push(message),
+    }),
+  ).toBe(1);
+  for (const file of retired)
+    expect(errors.join('\n')).toContain(
+      'EXTRA: ' + path.join('.evidence/delivery/release', file),
+    );
+  expect(await dispatch(['export'], context())).toBe(0);
+  for (const file of retired)
+    expect(existsSync(path.join(paths.release, file))).toBe(false);
+  expect(await dispatch(['export', '--verify'], context())).toBe(0);
 });
 
 it('uses configured deliverables, preserves disabled files and accepts explicit overrides', async () => {
@@ -603,39 +502,6 @@ it('uses configured deliverables, preserves disabled files and accepts explicit 
   expect(
     readFileSync(path.join(paths.workflows, 'evidence-acceptance.yml'), 'utf8'),
   ).toContain('default: 7');
-});
-
-it('requires an enabled deployment overlay and accepts an explicit file while disabled', async () => {
-  await writeWorkspaceConfig(root, {
-    version: 1,
-    delivery: { deploymentOverlay: true },
-  });
-  expect(await dispatch(['export', '--openapi'], context())).toBe(1);
-  const overlay = {
-    schemaVersion: '1.0',
-    defaultUnit: 'all-units',
-    units: [{ id: 'all-units' }],
-  };
-  writeFileSync(paths.deploymentOverlay, JSON.stringify(overlay));
-  expect(await dispatch(['export', '--only-unblocked'], context())).toBe(0);
-  const contract = path.join(
-    paths.release,
-    'deployments/all-units/openapi.json',
-  );
-  expect(statSync(contract).isFile()).toBe(true);
-  await writeWorkspaceConfig(root, {
-    version: 1,
-    delivery: { deploymentOverlay: false },
-  });
-  expect(await dispatch(['export', '--openapi'], context())).toBe(0);
-  expect(() => statSync(contract)).toThrow();
-  expect(
-    await dispatch(
-      ['export', '--openapi', '--deployment-overlay', paths.deploymentOverlay],
-      context(),
-    ),
-  ).toBe(0);
-  expect(statSync(contract).isFile()).toBe(true);
 });
 
 it('records the GitHub opt-out during initialization', async () => {

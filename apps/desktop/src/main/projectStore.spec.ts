@@ -309,10 +309,7 @@ describe('projectStore.create', () => {
         path.join(workflows, 'evidence-contract-gate.yml'),
         'utf8',
       ),
-    ).toContain(
-      result.document.entities.find(({ key }) => key === 'context.procurement')!
-        .id,
-    );
+    ).toContain('revision: .evidence/delivery/release/openapi.json');
 
     const [recent] = await projectStore.listRecent();
 

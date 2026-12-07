@@ -1,9 +1,8 @@
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import {
   buildDelivery,
-  projectDeployment,
+  splitOpenApiContract,
   type HypermediaFormat,
-  type DeploymentOverlay,
   type ApiSelectionDocument,
   type Diagnostic,
   hasErrors,
@@ -18,7 +17,7 @@ import {
 } from '../renderers/bruno/contractIndexProtocol.js';
 import { renderAcceptanceSuite } from '../renderers/suiteRenderer.js';
 
-async function validatedDelivery(
+function validatedDelivery(
   model: DomainModelDocument,
   hypermediaFormat?: HypermediaFormat,
   selection?: ApiSelectionDocument,
@@ -30,7 +29,6 @@ async function validatedDelivery(
         .map((item) => `${item.code}: ${item.message}`)
         .join('\n'),
     );
-  await assertOpenApiContract(delivery.openapi);
   return delivery;
 }
 
@@ -40,7 +38,8 @@ export async function compileAcceptanceBaseline(
   hypermediaFormat?: HypermediaFormat,
   selection?: ApiSelectionDocument,
 ) {
-  const delivery = await validatedDelivery(model, hypermediaFormat, selection);
+  const delivery = validatedDelivery(model, hypermediaFormat, selection);
+  await assertOpenApiContract(delivery.openapi);
   return projectAcceptanceTests(
     model,
     delivery.routes,
@@ -59,21 +58,20 @@ export async function renderDeliverables(
     bruno?: boolean;
     hypermediaFormat?: HypermediaFormat;
     selection?: ApiSelectionDocument;
-    deploymentOverlay?: DeploymentOverlay;
+    rulePaths?: ReadonlyMap<string, string>;
   },
 ) {
-  const delivery = await validatedDelivery(
+  const delivery = validatedDelivery(
     model,
     options.hypermediaFormat,
     options.selection,
   );
   const files: Record<string, string> = {};
-  const deployment =
-    options.deploymentOverlay &&
-    projectDeployment(delivery, model, options.deploymentOverlay);
+  const split = splitOpenApiContract(delivery.openapi);
+  await assertOpenApiContract(split.files);
   const releaseFiles = options.openapi
     ? Object.fromEntries(
-        releaseFilesOf(delivery, deployment).map(({ path, content }) => [
+        releaseFilesOf(delivery, split).map(({ path, content }) => [
           path,
           content,
         ]),
@@ -93,7 +91,7 @@ export async function renderDeliverables(
       files,
       renderAcceptanceSuite(projection, {
         ...options,
-        indexContext: { delivery, model, deployment },
+        indexContext: { delivery, model, split, rulePaths: options.rulePaths },
       }),
     );
   const warnings: Diagnostic[] = delivery.diagnostics.filter(

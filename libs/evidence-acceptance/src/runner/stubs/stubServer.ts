@@ -20,17 +20,19 @@ import type { SuiteFlow, SuiteStep } from '../../compiler/types.js';
 import { domainSeedResourceId } from '../../pathValues.js';
 import { field } from '../../pathValues.js';
 import { webUrl } from '../webUrl.js';
-import type { StubContext, StubContracts } from './loadStubContracts.js';
+import type { StubContract } from './loadStubContracts.js';
 import { bindEvidenceIds } from '../../suite/evidenceIds.js';
 
 /** Each HTTP request replays its flow step's clock, capability results and causal captures. */
 export async function startContractStubs(
-  contracts: StubContracts,
+  source: StubContract | undefined,
   flow: Pick<SuiteFlow, 'domainSeeds' | 'steps'>,
-  destination: (step: SuiteStep) => string = (step) => step.contextRef,
   evidenceIds: ReadonlyMap<string, string> = new Map(),
 ) {
-  const source = contracts.values().next().value;
+  const contexts = new Set(source?.contextIds);
+  const routesByOperation = new Map(
+    source?.routes.map((route) => [route.operationId, route]),
+  );
   const fixtures = new AsyncLocalStorage<
     NonNullable<SuiteStep['capabilityResults']>
   >();
@@ -56,11 +58,11 @@ export async function startContractStubs(
     createHttpDispatcher({
       document: source.model,
       runtime,
-      routes: source.projection.routes,
-      format: source.projection.hypermediaFormat,
+      routes: source.routes,
+      format: source.hypermediaFormat,
       hypermedia: {
-        links: source.projection.hypermedia,
-        affordances: source.projection.affordances,
+        links: source.hypermedia,
+        affordances: source.affordances,
       },
     });
   const ids = new Map<string, string>();
@@ -88,18 +90,18 @@ export async function startContractStubs(
       .writeHead(status, headers)
       .end(status === 304 ? undefined : JSON.stringify(body));
   }
-  const backends = new Map<string, OpenAPIBackend>();
-  if (dispatcher && runtime) {
+  let backend: OpenAPIBackend | undefined;
+  if (source && dispatcher && runtime) {
     function handle(
       context: Context<unknown>,
       req: IncomingMessage,
       res: ServerResponse,
-      source: StubContext,
       contextId: string,
       pathname: string,
     ) {
-      const route = source.routes.get(context.operation.operationId ?? '');
-      if (!route) return reply(res, 404, { code: 'route.missing' });
+      const route = routesByOperation.get(context.operation.operationId ?? '');
+      if (!route || route.contextRef !== contextId)
+        return reply(res, 404, { code: 'route.missing' });
       // The backend validates the JSON schema but does not reject unsupported
       // media types. Keep that transport error separate from domain input errors.
       const json = () => {
@@ -131,7 +133,7 @@ export async function startContractStubs(
       const body = route.method === 'POST' ? context.request.requestBody : {};
       const candidates = flow.steps.filter(
         (step) =>
-          destination(step) === contextId &&
+          step.contextRef === contextId &&
           step.route.method === req.method &&
           step.route.path === route.path &&
           step.actingRoleRef === role &&
@@ -169,37 +171,33 @@ export async function startContractStubs(
       }
       return reply(res, response.status, response.body, response.headers);
     }
-    for (const [id, contract] of contracts) {
-      const backend = new OpenAPIBackend({
-        definition: contract.document as Document,
-        quick: true,
-        validate: true,
-        ignoreTrailingSlashes: false,
-        ajvOpts: { strict: false, allErrors: true },
-        customizeAjv: (_original, options) =>
-          addFormats.default(new Ajv2020(options)),
-        handlers: {
-          notFound: (_context, _req, res) =>
-            reply(res, 404, { code: 'route.missing' }),
-          notImplemented: handle,
-          validationFail: handle,
-        },
-      });
-      await backend.init();
-      if (backend.getOperations().length !== contract.routes.size)
-        throw new Error(`OpenAPI routing is incomplete for ${id}`);
-      backends.set(id, backend);
-    }
+    backend = new OpenAPIBackend({
+      definition: source.document as Document,
+      quick: true,
+      validate: true,
+      ignoreTrailingSlashes: false,
+      ajvOpts: { strict: false, allErrors: true },
+      customizeAjv: (_original, options) =>
+        addFormats.default(new Ajv2020(options)),
+      handlers: {
+        notFound: (_context, _req, res) =>
+          reply(res, 404, { code: 'route.missing' }),
+        notImplemented: handle,
+        validationFail: handle,
+      },
+    });
+    await backend.init();
+    if (backend.getOperations().length !== source.routes.length)
+      throw new Error('OpenAPI stub routing is incomplete');
   }
-  const server = backends.size
+  const server = backend
     ? createServer(async (req, res) => {
         try {
           const url = webUrl(req.url ?? '/', 'http://localhost');
           const slash = url.pathname.indexOf('/', 1);
           const contextId = url.pathname.slice(1, slash);
           const pathname = url.pathname.slice(slash);
-          const backend = backends.get(contextId);
-          if (slash === -1 || !backend)
+          if (slash === -1 || !backend || !contexts.has(contextId))
             return reply(res, 404, { code: 'route.missing' });
           return await backend.handleRequest(
             {
@@ -215,7 +213,6 @@ export async function startContractStubs(
             },
             req,
             res,
-            contracts.get(contextId),
             contextId,
             pathname,
           );
@@ -242,7 +239,7 @@ export async function startContractStubs(
         ids.has(step.ref)
       )
         return;
-      const route = source.projection.routes.find(
+      const route = source.routes.find(
         (r) =>
           r.method === step.route.method &&
           r.path === step.route.path &&
@@ -270,7 +267,7 @@ export async function startContractStubs(
     },
     address(contextId: string, pathname: string, search: string) {
       const address = server?.address() as AddressInfo | undefined;
-      if (!address || !contracts.has(contextId))
+      if (!address || !contexts.has(contextId))
         throw new Error(`Missing HTTP stub for ${contextId}`);
       return new URL(
         `http://127.0.0.1:${address.port}/${contextId}${pathname}${search}`,

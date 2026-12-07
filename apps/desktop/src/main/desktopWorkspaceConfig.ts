@@ -16,7 +16,6 @@ import type { openWorkspace } from '@evidence-poc/evidence-model-io';
 export function resolveDesktopWorkspaceConfig(
   workspace: ReturnType<typeof openWorkspace>,
   config: WorkspaceConfig,
-  hasOverlay: boolean,
 ) {
   const { root, acceptance } = workspace;
   const resolved = resolveWorkspaceConfig(config);
@@ -27,7 +26,7 @@ export function resolveDesktopWorkspaceConfig(
     return Boolean(lstatSync(file, { throwIfNoEntry: false }));
   };
   const hasWorkflows = () => {
-    const generated = renderGithubWorkflows({ contexts: [] });
+    const generated = renderGithubWorkflows();
     const { missing } = checkManagedFiles(root, generated);
     return missing.length < Object.keys(generated).length;
   };
@@ -42,7 +41,6 @@ export function resolveDesktopWorkspaceConfig(
         (!acceptanceFileExists(suiteManifest) ||
           acceptanceFileExists('bruno.json')),
       githubWorkflows: delivery?.githubWorkflows ?? hasWorkflows(),
-      deploymentOverlay: delivery?.deploymentOverlay ?? hasOverlay,
     },
   };
 }

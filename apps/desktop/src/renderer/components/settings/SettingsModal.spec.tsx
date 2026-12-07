@@ -318,7 +318,7 @@ it('opens the three local tabs without a workspace and saves machine preferences
 
 it('previews HAL-FORMS, warns before saving and notifies the workspace after IPC succeeds', async () => {
   const { update, saved } = setupWorkspace();
-  expect(screen.getAllByRole('tab')).toHaveLength(6);
+  expect(screen.getAllByRole('tab')).toHaveLength(5);
   fireEvent.click(await screen.findByRole('radio', { name: 'HAL-FORMS' }));
   expect(screen.getByText(/Breaking Change/)).toBeVisible();
   expect(
@@ -366,42 +366,6 @@ it('retains workspace edits across tabs and focuses an out-of-range field withou
       config: expect.objectContaining({
         acceptance: expect.objectContaining({ concurrency: 8 }),
       }),
-    }),
-  );
-});
-
-it('sends a structured deployment map with the workspace save', async () => {
-  const { update } = setupWorkspace();
-  expect(
-    await screen.findByRole('radio', { name: 'HAL（默认）' }),
-  ).toBeChecked();
-  selectTab('部署单元切分');
-  fireEvent.click(screen.getByRole('switch', { name: '启用部署单元切分' }));
-  fireEvent.click(screen.getByRole('button', { name: '新增部署单元' }));
-  fireEvent.change(screen.getByLabelText('单元 ID'), {
-    target: { value: 'orders' },
-  });
-  fireEvent.change(screen.getByLabelText('包含的上下文'), {
-    target: { value: 'context.orders\ncontext.billing' },
-  });
-  fireEvent.keyDown(screen.getByRole('combobox', { name: '默认归属单元' }), {
-    key: 'Enter',
-  });
-  fireEvent.click(await screen.findByRole('option', { name: 'orders' }));
-  fireEvent.click(save());
-  expect(await screen.findByText(/工作区设置已保存/)).toBeVisible();
-  expect(update).toHaveBeenCalledExactlyOnceWith(
-    expect.objectContaining({
-      deploymentOverlay: {
-        schemaVersion: '1.0',
-        defaultUnit: 'orders',
-        units: [
-          {
-            id: 'orders',
-            includeContexts: ['context.orders', 'context.billing'],
-          },
-        ],
-      },
     }),
   );
 });

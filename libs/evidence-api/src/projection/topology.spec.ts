@@ -10,8 +10,6 @@ import {
 
 import { API_FIXTURES } from '../testing/fixtures.js';
 import { sharedConfirmationModel } from '../testing/fulfillment.js';
-import { contextContractsOf } from '../openapi/contractSlice.js';
-import { assertOpenApiContract } from '../openapi/validateContract.js';
 
 import { buildSelectedDelivery } from '../testing/selectedRoutes.js';
 import { buildDeliveryTopology } from './topology.js';
@@ -169,9 +167,7 @@ describe('buildDeliveryTopology', () => {
 
 it('keeps shared confirmation creation and reverse lookup with their owner', async () => {
   const delivery = buildSelectedDelivery(await sharedConfirmationModel());
-  const { contract } = contextContractsOf(delivery).find(
-    ({ contextId }) => contextId === 'b42f9151-623d-5450-b4a0-8d9713d923bf',
-  )!;
+  const contract = delivery.openapi;
   expect(
     contract.paths['/product-procurements/{contractId}/confirmations/payments'],
   ).toHaveProperty('post');
@@ -185,40 +181,43 @@ it('keeps shared confirmation creation and reverse lookup with their owner', asy
   ).toHaveProperty('get');
 });
 
-it('exports valid context contracts whose unchanged operations partition the public API', async () => {
-  const delivery = buildSelectedDelivery(await model());
-  const seen = new Set<string>();
-  for (const { contextId, contract } of contextContractsOf(delivery)) {
-    const usedTags = new Set<string>();
-    await assertOpenApiContract(contract);
-    for (const [path, entry] of Object.entries(contract.paths)) {
-      for (const [method, operation] of Object.entries(entry)) {
-        if (method !== 'get' && method !== 'post')
-          throw new Error(`Unexpected method: ${method}`);
-        expect(seen.has(method + path)).toBe(false);
-        seen.add(method + path);
-        expect(operation).toEqual(delivery.openapi.paths[path]![method]);
-        expect(
-          delivery.routes.find(
-            (route) => route.operationId === operation.operationId,
-          )?.contextRef,
-        ).toBe(contextId);
-        expect(operation.tags?.length).toBeGreaterThan(0);
-        for (const tag of operation.tags!) usedTags.add(tag);
-      }
-    }
-    expect(new Set(contract.tags?.map(({ name }) => name))).toEqual(usedTags);
-    expect(
-      new Set(contract['x-tagGroups']?.flatMap(({ tags }) => tags)),
-    ).toEqual(usedTags);
-    expect(contract['x-tagGroups']?.every(({ tags }) => tags.length > 0)).toBe(
-      true,
-    );
-  }
-  expect(seen.size).toBe(delivery.routes.length);
-  const signing = delivery.routes.find(({ id }) =>
-    id.startsWith('route.sign-from-'),
+it('projects fulfillment responses, inquiry handoffs and replaceable providers from the selected routes', async () => {
+  const document = await model();
+  const routes = buildSelectedDelivery(document).routes;
+  const { asyncSeams, variationPoints } = buildDeliveryTopology(
+    document,
+    routes,
+  );
+  const request = routes.find(
+    ({ purpose, entityKey }) =>
+      purpose === 'request' && entityKey === 'request.payment',
   )!;
-  expect(signing.path.startsWith('/product-inquiries/')).toBe(true);
-  expect(signing.contextRef).toBe('b42f9151-623d-5450-b4a0-8d9713d923bf');
+  const seam = asyncSeams.find(
+    ({ requestRouteId }) => requestRouteId === request.id,
+  )!;
+  expect(seam).toMatchObject({
+    kind: 'fulfillment',
+    httpAsyncAcceptance: false,
+  });
+  expect(seam.confirmRouteIds.length).toBeGreaterThan(0);
+  const inquiry = asyncSeams.find(({ kind }) => kind === 'pre_contract')!;
+  const routeById = new Map(routes.map((route) => [route.id, route]));
+  expect(
+    inquiry.confirmRouteIds.map((id) => routeById.get(id)!.purpose).sort(),
+  ).toEqual(['propose', 'sign']);
+  expect(variationPoints).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        kind: 'capability_socket',
+        providerContextRefs: ['c5bedf93-d5a9-597b-83b4-dd0597ac2c92'],
+      }),
+      expect.objectContaining({
+        kind: 'pre_contract_channel',
+        asyncSeamIds: [inquiry.id],
+      }),
+    ]),
+  );
+  expect(buildDeliveryTopology(document, [...routes].reverse())).toEqual(
+    buildDeliveryTopology(document, routes),
+  );
 });

@@ -42,9 +42,8 @@ export function renderAcceptanceSuite(
   // always agree, including the order of keys in rendered request bodies.
   const text = canonical(snapshot);
   const parsed = parseSuite(text);
-  return {
-    ...(bruno && {
-      ...renderBruno(parsed, {
+  const brunoFiles = bruno
+    ? renderBruno(parsed, {
         // Project the final cache contract without repeating it in the execution manifest.
         cacheByPath: new Map(
           (
@@ -56,10 +55,12 @@ export function renderAcceptanceSuite(
             .filter(({ cacheContract }) => cacheContract)
             .map(({ path, cacheContract }) => [path, cacheContract]),
         ),
-      }),
-      // Keep delivery metadata that the execution manifest intentionally strips.
-      ...renderBrunoContractIndex(projection, indexContext),
-    }),
+      })
+    : {};
+  return {
+    ...brunoFiles,
+    ...(bruno &&
+      renderBrunoContractIndex(projection, indexContext, brunoFiles)),
     [suiteManifest]: `${JSON.stringify(JSON.parse(text), null, 2)}\n`,
   };
 }

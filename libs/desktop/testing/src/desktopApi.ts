@@ -368,7 +368,6 @@ export const installDesktopApi = ({
 
   let workspaceSettings: WorkspaceSettingsSnapshot = {
     revision: 'initial',
-    deploymentOverlay: null,
     acceptanceLimits: {
       timeoutMs: { min: 500, max: 120000 },
       concurrency: { min: 1, max: 32 },
@@ -379,7 +378,6 @@ export const installDesktopApi = ({
         hypermediaFormat: 'hal',
         bruno: true,
         githubWorkflows: true,
-        deploymentOverlay: false,
       },
       acceptance: {
         timeoutMs: 5000,
@@ -419,12 +417,10 @@ export const installDesktopApi = ({
     },
     settings: {
       getWorkspace: async () => ({ success: true, data: workspaceSettings }),
-      updateWorkspace: async ({ config, deploymentOverlay }) => {
+      updateWorkspace: async ({ config }) => {
         workspaceSettings = {
           ...workspaceSettings,
           config,
-          deploymentOverlay:
-            deploymentOverlay ?? workspaceSettings.deploymentOverlay,
           revision: `${workspaceSettings.revision}-saved`,
         };
         return { success: true, data: workspaceSettings };

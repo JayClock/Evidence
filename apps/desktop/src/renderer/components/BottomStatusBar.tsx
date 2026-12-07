@@ -18,7 +18,7 @@ import type { DomainGraphLayout } from '@evidence-poc/evidence-canvas-interactio
 import type { SensorReport } from '@evidence-poc/evidence-agent-sensors/browser';
 import type {
   AcceptanceSyncStatus,
-  ContextDeliveryStatus,
+  DeliverySyncStatus,
 } from '@evidence-poc/desktop-contracts/delivery';
 
 interface BottomStatusBarProps {
@@ -32,7 +32,7 @@ interface BottomStatusBarProps {
   diagnosticsOpen: boolean;
   onToggleDiagnostics: () => void;
   onRerunSensors: () => void;
-  deliverySync: ContextDeliveryStatus | null;
+  deliverySync: DeliverySyncStatus | null;
   acceptanceSync: AcceptanceSyncStatus | null;
   onOpenDelivery: () => void;
   persistence: import('@evidence-poc/desktop-contracts/projects').PersistenceState;
@@ -193,7 +193,7 @@ export const BottomStatusBar = ({
         title="查看接口交付详情"
       >
         {deliverySync?.kind === 'synced'
-          ? `接口草稿：${deliverySync.synced} 已更新${deliverySync.blocked ? ` · ${deliverySync.blocked} 待完善` : ''}`
+          ? '接口草稿：已同步'
           : deliverySync?.kind === 'failed'
             ? '接口草稿更新失败'
             : deliverySync?.kind === 'blocked'

@@ -1,4 +1,4 @@
-import { mkdtemp, rm, mkdir } from 'node:fs/promises';
+import { mkdtemp, rm, mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { it, expect } from 'vitest';
@@ -51,16 +51,18 @@ it('handles unscripted HTTP commands in causal order and rechecks guards, roles 
   try {
     const workspace = await initializeWorkspace(root, document);
     const routes = buildDeliveryRoutes(document);
+    const selection = {
+      schemaVersion: '1.0' as const,
+      selectedOptionalRouteIds: routes.map(({ id }) => id),
+    };
     const release = await renderDeliverables(document, {
       openapi: true,
       tests: false,
       hypermediaFormat: 'hal-forms',
-      selection: {
-        schemaVersion: '1.0',
-        selectedOptionalRouteIds: routes.map((r) => r.id),
-      },
+      selection,
     });
     await mkdir(workspace.delivery, { recursive: true });
+    await writeFile(workspace.deliverySelection, JSON.stringify(selection));
     writeOutput(workspace.release, release.releaseFiles);
     const contracts = await loadStubContracts(
       root,

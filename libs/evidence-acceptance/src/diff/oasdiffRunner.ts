@@ -1,11 +1,11 @@
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdtemp, writeFile, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { canonicalJson } from '@evidence-poc/evidence-api';
+import { canonicalJson, type DeliveryFile } from '@evidence-poc/evidence-api';
 
 const execute = promisify(execFile);
 export const OASDIFF_VERSION = '1.38.0';
@@ -90,7 +90,7 @@ const changesOf = (output: string): OasdiffChange[] => {
   return value;
 };
 
-/** Runs local, self-contained contracts with no shell or external reference resolution. */
+/** Runs local contracts in a private directory without a shell. */
 export class OasdiffRunner {
   private readonly binary: string;
   private readonly timeout: number;
@@ -121,8 +121,8 @@ export class OasdiffRunner {
   }
 
   async compare(
-    base: Record<string, unknown>,
-    target: Record<string, unknown>,
+    base: Record<string, unknown> | readonly DeliveryFile[],
+    target: Record<string, unknown> | readonly DeliveryFile[],
   ): Promise<OasdiffComparison> {
     const directory = await mkdtemp(path.join(tmpdir(), 'evidence-oasdiff-'));
     try {
@@ -132,11 +132,32 @@ export class OasdiffRunner {
         throw new OasdiffError(
           `Expected oasdiff ${OASDIFF_VERSION}, received ${version.trim()}.`,
         );
-      await Promise.all([
-        writeFile(path.join(directory, 'base.json'), canonicalJson(base)),
-        writeFile(path.join(directory, 'target.json'), canonicalJson(target)),
+      async function stage(side: string, input: typeof base) {
+        const files = Array.isArray(input)
+          ? (input as readonly DeliveryFile[])
+          : [{ path: 'openapi.json', content: canonicalJson(input) }];
+        for (const file of files) {
+          if (
+            !/^(?:openapi\.json|(?:paths|components\/(?:schemas|examples))\/[a-z0-9_.-]+\.json)$/i.test(
+              file.path,
+            )
+          )
+            throw new OasdiffError('Unsafe OpenAPI unit path: ' + file.path);
+          const dest = path.join(directory, side, file.path);
+          await mkdir(path.dirname(dest), { recursive: true });
+          await writeFile(dest, file.content);
+        }
+        return side + '/openapi.json';
+      }
+      const [before, after] = await Promise.all([
+        stage('base', base),
+        stage('target', target),
       ]);
-      const args = ['base.json', 'target.json', '--allow-external-refs=false'];
+      const args = [
+        before,
+        after,
+        `--allow-external-refs=${Array.isArray(base) || Array.isArray(target)}`,
+      ];
       // Sequential execution guarantees cleanup only after each process exits.
       const changes = changesOf(
         await this.run(['changelog', ...args, '--format', 'json'], directory),

@@ -2,12 +2,16 @@ import {
   allowedCallerRoleRefs,
   digestBytes,
   type DeliveryBundle,
-  type DeploymentProjection,
+  contractReferenceTarget,
+  mapUnitReferences,
+  splitOpenApiContract,
+  type SplitOpenApiContract,
 } from '@evidence-poc/evidence-api';
 import {
   HYPERMEDIA_MEDIA_TYPES,
   type DeliveryRoute,
 } from '@evidence-poc/evidence-api/delivery';
+import { modelSourcePaths } from '@evidence-poc/evidence-model-io';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import {
   acceptanceTiers,
@@ -23,6 +27,7 @@ import {
   brunoFlowFolders,
   brunoRequestPath,
   brunoStages,
+  renderBruno,
 } from './brunoRenderer.js';
 import {
   brunoCommand,
@@ -42,10 +47,14 @@ export interface BrunoIndexContext {
     | 'hypermedia'
     | 'affordances'
     | 'limitations'
+    | 'openapi'
+    | 'asyncSeams'
+    | 'variationPoints'
   > &
     Partial<Pick<DeliveryBundle, 'digests'>>;
   model?: Pick<DomainModelDocument, 'rules'>;
-  deployment?: DeploymentProjection;
+  split?: SplitOpenApiContract;
+  rulePaths?: ReadonlyMap<string, string>;
 }
 
 const routeKey = ({ method, path }: SuiteStep['route']) => `${method} ${path}`;
@@ -118,43 +127,10 @@ function collectDomainSeeds(
   };
 }
 
-function readContract(route: DeliveryRoute, deploymentUnit?: string) {
-  const {
-    id,
-    method,
-    path,
-    entityRef,
-    contextRef,
-    responseShape,
-    cacheContract,
-  } = route;
-  return {
-    id,
-    method,
-    path,
-    entityRef,
-    contextRef,
-    responseShape,
-    allowedRoles: allowedCallerRoleRefs(route),
-    ...(cacheContract && { cacheContract }),
-    ...(deploymentUnit && { deploymentUnit }),
-  };
-}
+const releasePath = (file: string) => indexPaths.releaseDir + '/' + file;
 
-function postContract(route: DeliveryRoute) {
-  const {
-    id,
-    method,
-    path,
-    itemPath,
-    entityRef,
-    contextRef,
-    purpose,
-    shape,
-    summary,
-    breachBranch,
-  } = route;
-  const forbiddenFields = new Map(
+function runtimeOf(route: DeliveryRoute) {
+  const forbidden = new Map(
     [
       ...route.serviceIds,
       ...route.serviceValues,
@@ -162,50 +138,72 @@ function postContract(route: DeliveryRoute) {
       ...route.derived,
     ].map(({ name, reason }) => [name, { name, reason }]),
   );
-  if (!forbiddenFields.has('id'))
-    forbiddenFields.set('id', { name: 'id', reason: 'service-id' });
+  if (!forbidden.has('id'))
+    forbidden.set('id', { name: 'id', reason: 'service-id' });
   return {
-    id,
-    method,
-    path,
-    itemPath,
-    entityRef,
-    contextRef,
-    purpose,
-    shape,
-    summary,
+    entityRef: route.entityRef,
+    contextRef: route.contextRef,
+    purpose: route.purpose,
     allowedRoles: allowedCallerRoleRefs(route),
-    callerFields: route.fields.map(({ name, required, valueType }) => ({
-      name,
-      required,
-      type: valueType,
-    })),
-    forbiddenFields: [...forbiddenFields.values()],
-    breachBranch: breachBranch ?? null,
+    forbiddenFields: [...forbidden.values()],
+    breachBranch: route.breachBranch ?? null,
+    concurrency: {
+      shape: route.shape,
+      ...(route.uniquenessScope && { uniquenessScope: route.uniquenessScope }),
+    },
+    lineageRefs: route.lineageRefs ?? [],
+    causalPredecessors: route.causalPredecessors ?? [],
+    capabilities: route.capabilities,
   };
 }
 
-function rulesFor(route: DeliveryRoute, model?: BrunoIndexContext['model']) {
-  const ids = new Set([
-    ...route.rules.map(({ id }) => id),
-    ...Object.values(route.operation).flat(),
-  ]);
-  const rules = new Map(
-    route.rules.map((rule) => [
-      rule.id,
-      { ...rule, label: null as string | null },
+function contractNavigator(split?: SplitOpenApiContract) {
+  const files = new Map(
+    split?.files.map(({ path, content }) => [path, content]),
+  );
+  const units = new Map(
+    [...files].map(([file, content]) => [
+      file,
+      JSON.parse(content) as Record<string, unknown>,
     ]),
   );
-  for (const rule of model?.rules ?? []) {
-    if (ids.has(rule.id)) rules.set(rule.id, rule);
-  }
-  return [...rules.values()].map(({ id, kind, label, target, expression }) => ({
-    id,
-    kind,
-    label,
-    targetAttr: target?.attribute ?? null,
-    expression,
-  }));
+  return ({ method, path, id }: DeliveryRoute) => {
+    const file = split?.pathFileByPath.get(path);
+    if (!file) {
+      if (split) throw new Error('OpenAPI Path Item missing for ' + id);
+      return null;
+    }
+    const verb = method.toLowerCase();
+    const operation = units.get(file)?.[verb];
+    if (!operation) throw new Error('OpenAPI operation missing for ' + id);
+    const seen = new Set([file]);
+    function visit(owner: string, object: unknown) {
+      mapUnitReferences(owner, object, (ref) => {
+        const target = contractReferenceTarget(owner, ref).file;
+        if (!seen.has(target)) {
+          const unit = units.get(target);
+          if (!unit) throw new Error('OpenAPI unit missing: ' + target);
+          seen.add(target);
+          visit(target, unit);
+        }
+        return ref;
+      });
+    }
+    visit(file, operation);
+    return {
+      refs: {
+        routeId: id,
+        operation: releasePath(file) + '#/' + verb,
+        schemas: [...seen]
+          .filter((file) => file.startsWith('components/schemas/'))
+          .sort()
+          .map(releasePath),
+      },
+      dependencies: [...seen]
+        .sort()
+        .map((file) => [releasePath(file), digestBytes(files.get(file)!)]),
+    };
+  };
 }
 
 function outgoingFor(
@@ -241,10 +239,14 @@ function outgoingFor(
           : []),
       ]),
     ],
-    outgoingAffordances: affordances.map((action) => ({
-      ...action,
-      conditional: Boolean(action.breachBranch),
-    })),
+    targetRouteIds: [
+      ...new Set([
+        ...(delivery?.hypermedia ?? [])
+          .filter(({ sourceRouteId }) => routeIds.has(sourceRouteId))
+          .map(({ targetRouteId }) => targetRouteId),
+        ...affordances.map(({ targetRouteId }) => targetRouteId),
+      ]),
+    ],
   };
 }
 
@@ -337,7 +339,8 @@ function sliceKeys(routes: ReadonlyMap<string, SuiteStep['route']>) {
 
 function buildContractIndex(
   projection: SuiteProjection,
-  { delivery, model, deployment }: BrunoIndexContext,
+  { delivery, model, split, rulePaths }: BrunoIndexContext,
+  brunoFiles: Readonly<Record<string, string>>,
 ) {
   const { modelId, hypermediaFormat: format } = projection;
   const flows = indexFlows(projection);
@@ -350,11 +353,12 @@ function buildContractIndex(
   for (const route of delivery?.routes ?? [])
     byOperation.set(routeKey(route), route);
   const routes = delivery?.routes ?? [...byOperation.values()];
-  const unitsByRoute = new Map(
-    deployment?.units.flatMap(({ id, routes }) =>
-      routes.map((routeId) => [routeId, id] as const),
-    ),
+  const operationOf = contractNavigator(
+    split ?? (delivery && splitOpenApiContract(delivery.openapi)),
   );
+  const sourceRules = new Map(model?.rules.map((rule) => [rule.id, rule]));
+  const sourcePaths = rulePaths ?? modelSourcePaths(model?.rules ?? []);
+  const derivedById = new Map(derived.map((entry) => [entry.flow.id, entry]));
   const canonicalReads = new Map(
     routes
       .filter(
@@ -371,14 +375,16 @@ function buildContractIndex(
   const domainResources = {
     ...domain,
     routes: domain.routes.map((route) => ({
-      ...readContract(route, unitsByRoute.get(route.id)),
-      ...outgoingFor(
+      routeId: route.id,
+      refs: { operation: operationOf(route)?.refs.operation ?? null },
+      allowedRoles: allowedCallerRoleRefs(route),
+      outgoingLinks: outgoingFor(
         new Set([routeKey(route)]),
         new Set([route.id]),
         allSteps,
         format,
         delivery,
-      ),
+      ).outgoingLinks,
     })),
   };
   const domainReads = new Set(domain.routes.map(routeKey));
@@ -394,6 +400,19 @@ function buildContractIndex(
   const slices = [];
 
   const sliceByRoute = new Map<string, string>();
+  const pendingCards: {
+    file: string;
+    card: { sliceKey: string; navigation: { targetSlices: string[] } };
+    targets: readonly string[];
+    inputs: unknown[];
+    entry: { digest: string };
+  }[] = [];
+  const fileDigest = (file: string) => {
+    const content = brunoFiles[file];
+    if (content === undefined)
+      throw new Error('Bruno dependency missing: ' + file);
+    return [file, digestBytes(content)];
+  };
   let missingRouteMetadata = false;
   for (const { flow, folder, requestPaths } of authored) {
     const seenSteps = new Map<string, SuiteStep>();
@@ -433,8 +452,44 @@ function buildContractIndex(
       const route = byOperation.get(key);
       if (!route) missingRouteMetadata = true;
       const getRoute = route && canonicalGet(route);
-      const deploymentUnit = route && unitsByRoute.get(route.id);
-      const scope = route?.uniquenessScope;
+      const routeIds = new Set([route?.id, getRoute?.id]);
+      const relatedSeams = (delivery?.asyncSeams ?? []).filter(
+        (seam) =>
+          seam.requestEntityRef === route?.entityRef ||
+          [
+            ...seam.confirmRouteIds,
+            ...seam.breachRouteIds,
+            seam.requestRouteId,
+          ].some((id) => routeIds.has(id)),
+      );
+      const seamIds = new Set(relatedSeams.map(({ id }) => id));
+      const relatedVariations = (delivery?.variationPoints ?? []).filter(
+        (point) =>
+          point.asyncSeamIds.some((id) => seamIds.has(id)) ||
+          (point.kind === 'pre_contract_channel' &&
+            point.providerContextRefs.includes(route?.contextRef ?? '')),
+      );
+      const rules = [
+        ...new Set(
+          route
+            ? [
+                ...route.rules.map(({ id }) => id),
+                ...Object.values(route.operation).flat(),
+                ...(getRoute?.rules ?? []).map(({ id }) => id),
+                ...Object.values(getRoute?.operation ?? {}).flat(),
+              ]
+            : [],
+        ),
+      ]
+        .sort()
+        .flatMap((id) => {
+          const file = sourcePaths.get(id);
+          if (!file && model)
+            throw new Error('Model rule source missing: ' + id);
+          return file ? [{ id, file: '.evidence/model/' + file }] : [];
+        });
+      const post = route ? operationOf(route) : null;
+      const get = getRoute ? operationOf(getRoute) : null;
       const outgoing = outgoingFor(
         new Set([key, getRoute && routeKey(getRoute)]),
         new Set([route?.id, getRoute?.id]),
@@ -469,6 +524,7 @@ function buildContractIndex(
         );
       }
       const card = {
+        schemaVersion: contractIndexVersion,
         sliceKey,
         tier: flow.tier,
         ...dependencies,
@@ -481,28 +537,31 @@ function buildContractIndex(
           expectedStatus: step.status,
           asyncPoll: step.asyncPoll ?? null,
         },
-        postRoute: route
-          ? postContract(route)
-          : { method, path, contextRef: step.contextRef },
-        getRoute: getRoute
-          ? readContract(getRoute, unitsByRoute.get(getRoute.id))
-          : null,
-        ...(deploymentUnit && { deploymentUnit }),
-        ...(route && {
-          concurrency: {
-            shape: route.shape,
-            ...(scope && {
-              uniquenessScope: scope,
-              conflictStatus: scope.conflictStatus,
-              conflictCode: scope.conflictCode,
-            }),
-          },
-          lineageRefs: route.lineageRefs,
-          causalPredecessors: route.causalPredecessors,
-          capabilities: route.capabilities,
-        }),
-        ...outgoing,
-        rules: route ? rulesFor(route, model) : [],
+        refs: {
+          post: post?.refs ?? null,
+          get: get?.refs ?? null,
+          rules,
+          topology: delivery
+            ? {
+                file: indexPaths.topologyFile,
+                asyncSeamIds: relatedSeams.map(({ id }) => id),
+                variationPointIds: relatedVariations.map(({ id }) => id),
+              }
+            : null,
+        },
+        runtime: route
+          ? {
+              ...runtimeOf(route),
+              ...(getRoute && {
+                readAllowedRoles: allowedCallerRoleRefs(getRoute),
+              }),
+            }
+          : { contextRef: step.contextRef },
+        navigation: {
+          outgoingLinks: outgoing.outgoingLinks,
+          outgoingTemplates: outgoing.outgoingTemplates,
+          targetSlices: [] as string[],
+        },
         inlineNegativeSteps,
         bruno: {
           cwd: indexPaths.acceptanceDir,
@@ -514,20 +573,52 @@ function buildContractIndex(
         },
       };
       const file = `index/slices/${sliceKey}.json`;
-      cards[file] = card;
-      slices.push({
+      const entry = {
         sliceKey,
         routeId: route?.id ?? null,
         method,
         path,
         contextRef: route?.contextRef ?? step.contextRef,
-        ...(deploymentUnit && { deploymentUnit }),
         tier: flow.tier,
         ...dependencies,
-        digest: `sha256:${digestBytes(canonical(card))}`,
+        digest: '',
         file: `${indexPaths.acceptanceDir}/${file}`,
+      };
+      slices.push(entry);
+      pendingCards.push({
+        file,
+        card,
+        entry,
+        targets: outgoing.targetRouteIds,
+        inputs: [
+          [...(post?.dependencies ?? []), ...(get?.dependencies ?? [])],
+          rules.map(({ id, file }) => [file, sourceRules.get(id)]),
+          [relatedSeams, relatedVariations],
+          prefixFiles.map(fileDigest),
+          inPlaceDerived
+            .flatMap(({ id, folder }) => [
+              `${folder}/folder.bru`,
+              ...derivedById.get(id)!.requestPaths,
+            ])
+            .map(fileDigest),
+        ],
       });
     }
+  }
+
+  const routesById = new Map(routes.map((route) => [route.id, route]));
+  for (const { file, card, entry, targets, inputs } of pendingCards) {
+    card.navigation.targetSlices = [
+      ...new Set(
+        targets.flatMap((id) => {
+          const route = routesById.get(id);
+          const target = route && sliceByRoute.get(routeKey(route));
+          return target && target !== card.sliceKey ? [target] : [];
+        }),
+      ),
+    ].sort();
+    cards[file] = card;
+    entry.digest = `sha256:${digestBytes(canonical([card, ...inputs]))}`;
   }
 
   const tierCounts = {
@@ -563,9 +654,8 @@ function buildContractIndex(
       .map((route) => ({
         id: route.id,
         path: route.path,
-        summary: route.summary,
         purpose: route.purpose,
-        canonicalGet: canonicalGet(route)?.path ?? null,
+        refs: operationOf(route)?.refs ?? null,
       })),
     limitations: [
       ...(delivery?.limitations ?? []),
@@ -618,9 +708,10 @@ function buildContractIndex(
 export function renderBrunoContractIndex(
   projection: SuiteProjection,
   context: BrunoIndexContext = {},
+  brunoFiles: Readonly<Record<string, string>> = renderBruno(projection),
 ): Record<string, string> {
   return Object.fromEntries(
-    Object.entries(buildContractIndex(projection, context)).map(
+    Object.entries(buildContractIndex(projection, context, brunoFiles)).map(
       ([file, value]) => [file, `${JSON.stringify(value, null, 2)}\n`],
     ),
   );

@@ -6,7 +6,7 @@ import type {
   DeliveryDomainContextMeta,
   LiveDeliveryInput,
   LiveDeliveryPreview,
-  ContextDeliveryStatus,
+  DeliverySyncStatus,
 } from '@evidence-poc/desktop-contracts/delivery';
 import {
   createDomainGraph,
@@ -32,15 +32,15 @@ import {
   readPublishedContract,
   reviewExamplesOf,
   type DeliveryBundle,
-  type ContextDeliveryPlan,
-  type ContextSyncResult,
+  type DeliveryPlan,
+  type DeliverySyncResult,
 } from '@evidence-poc/evidence-api';
 
 /**
  * Turning a project's model into the documents a delivery hand-off consists of.
  *
  * Live previews show the authoring revision; saved MCP hand-offs read disk.
- * Automatic draft delivery writes a separate, validated subset.
+ * Automatic draft delivery writes a single validated contract.
  */
 
 export const previewOf = (bundle: DeliveryBundle): DeliveryPreview => {
@@ -65,20 +65,13 @@ export const previewOf = (bundle: DeliveryBundle): DeliveryPreview => {
 };
 
 export function savedDeliveryStatus(
-  plan: ContextDeliveryPlan,
-  result: ContextSyncResult,
-): ContextDeliveryStatus {
-  return {
-    kind: 'synced',
-    directory: result.directory,
-    synced: result.synced,
-    blocked: result.blocked,
-    contexts: plan.contexts.map(({ contextId, status, issues }) => ({
-      contextId,
-      status: status === 'ready' ? 'synced' : status,
-      issues: issues.map((issue) => issue.message),
-    })),
-  };
+  plan: DeliveryPlan,
+  result: DeliverySyncResult,
+): DeliverySyncStatus {
+  const issues = plan.issues.map(({ message }) => message);
+  return result.status === 'blocked'
+    ? { kind: 'blocked', error: issues.join('；') }
+    : { kind: 'synced', directory: result.directory, issues };
 }
 
 /** Validates the transport envelope without treating an incomplete model as released. */

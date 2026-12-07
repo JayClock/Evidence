@@ -5,7 +5,7 @@ import {
 import { createAcceptanceModel } from '../testing/acceptance.js';
 import { buildSelectedDelivery } from '../testing/selectedRoutes.js';
 import { validateApiNetwork } from '../diagnostics.js';
-import { validateProjection } from '../model/publishedProjection.js';
+import { validateProjection } from '../testing/validateProjection.js';
 import type { HypermediaAffordance, HypermediaGraph } from './format.js';
 import { queryApiNetwork } from './networkQuery.js';
 import { buildApiNetwork } from './network.js';

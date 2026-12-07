@@ -487,21 +487,24 @@ it('keeps the fulfillment ledger contextual and embeds canonical confirmation li
   });
 });
 
-it('publishes the capability contract and preserves upstream failures on the wire', () => {
+it('keeps capability metadata in memory and publishes upstream failures on the wire', () => {
   const document = createCapabilityModel();
   const routes = buildDeliveryRoutes(document);
   const route = routes.find((r) => r.purpose === 'sign')!;
   const { openapi } = generateDeliveryContract(document, routes);
+  expect(route.capabilities).toMatchObject([
+    {
+      operation: 'assess',
+      bindings: [
+        { attribute: 'quantity', output: 'units' },
+        { attribute: 'assessment', output: 'reference' },
+      ],
+    },
+  ]);
+  expect(openapi.paths[route.path]!.post).not.toHaveProperty(
+    'x-evidence-capabilities',
+  );
   expect(openapi.paths[route.path]!.post).toMatchObject({
-    'x-evidence-capabilities': [
-      {
-        operation: 'assess',
-        bindings: [
-          { attribute: 'quantity', output: 'units' },
-          { attribute: 'assessment', output: 'reference' },
-        ],
-      },
-    ],
     responses: { '502': {}, '503': {} },
   });
   const runtime = createFulfillmentRuntime(document, {

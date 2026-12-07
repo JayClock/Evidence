@@ -43,6 +43,7 @@ it.each([
   { version: 1, other: true },
   { version: 1, delivery: { bruno: 'false' } },
   { version: 1, delivery: { agentsMd: 'false' } },
+  { version: 1, delivery: { unknownSetting: true } },
   { version: 1, delivery: [] },
   { version: 1, acceptance: { timeoutMs: 499 } },
   { version: 1, acceptance: { concurrency: 33 } },

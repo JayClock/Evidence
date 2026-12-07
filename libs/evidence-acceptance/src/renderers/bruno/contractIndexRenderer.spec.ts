@@ -1,6 +1,9 @@
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
-import { buildDelivery, digestBytes } from '@evidence-poc/evidence-api';
+import {
+  buildDelivery,
+  splitOpenApiContract,
+} from '@evidence-poc/evidence-api';
 import { createAcceptanceModel } from '@evidence-poc/evidence-api/testing';
 import {
   readDeliverySelection,
@@ -12,7 +15,6 @@ import type { SuiteProjection, SuiteStep } from '../../compiler/types.js';
 import { renderAcceptanceSuite } from '../suiteRenderer.js';
 import { renderBruno } from './brunoRenderer.js';
 import { renderBrunoContractIndex as renderIndex } from './contractIndexRenderer.js';
-import { canonical } from '../../suite/selection.js';
 
 interface Entry {
   sliceKey: string;
@@ -32,8 +34,11 @@ interface Slice {
     bruFile: string;
     expectedStatus: number;
   };
-  postRoute: { id: string; path: string; itemPath: string };
-  getRoute: { path: string } | null;
+  refs: {
+    post: { routeId: string; operation: string; schemas: string[] };
+    get: { routeId: string; operation: string; schemas: string[] } | null;
+    rules: { id: string; file: string }[];
+  };
   bruno: {
     cwd: string;
     flowFolder: string;
@@ -76,8 +81,15 @@ function project(
 
 it('emits only byte-stable contract cards, a manifest and separate triage with Bruno', () => {
   const { projection, context } = project();
-  const files = renderIndex(projection, context);
-  expect(files).toEqual(renderIndex(projection, context));
+  const rendered = renderAcceptanceSuite(projection, { indexContext: context });
+  const indexFiles = (result: Record<string, string>) =>
+    Object.fromEntries(
+      Object.entries(result).filter(([key]) => key.startsWith('index/')),
+    );
+  const files = indexFiles(rendered);
+  expect(files).toEqual(
+    indexFiles(renderAcceptanceSuite(projection, { indexContext: context })),
+  );
   expect(Object.keys(files).sort()).toEqual([
     'index/manifest.json',
     ...entriesOf(files).map(cardKey),
@@ -85,7 +97,7 @@ it('emits only byte-stable contract cards, a manifest and separate triage with B
   ]);
   expect(indexOf(files)).not.toHaveProperty('queue');
   expect(indexOf(files)).toMatchObject({
-    schemaVersion: '1.0',
+    schemaVersion: '2.0',
     model: {
       id: projection.modelId,
       name: context.delivery.modelName,
@@ -107,34 +119,28 @@ it('emits only byte-stable contract cards, a manifest and separate triage with B
   );
   for (const [i, slice] of slicesOf(files).entries()) {
     const entry = entriesOf(files)[i]!;
-    const post = byId.get(slice.postRoute.id)!;
+    const post = byId.get(slice.refs.post.routeId)!;
     expect(slice.sliceKey).toBe(post.operationId);
-    expect(entry.digest).toBe(`sha256:${digestBytes(canonical(slice))}`);
+    expect(entry.digest).toMatch(/^sha256:[0-9a-f]{64}$/);
     for (const taskField of ['id', 'kind', 'title'])
       expect(slice).not.toHaveProperty(taskField);
     expect(slice).toMatchObject({
-      capabilities: post.capabilities,
-      lineageRefs: post.lineageRefs,
-      causalPredecessors: post.causalPredecessors,
-      concurrency: {
-        shape: post.shape,
-        ...(post.uniquenessScope && {
-          uniquenessScope: post.uniquenessScope,
-          conflictStatus: 409,
-          conflictCode: 'state.conflict',
-        }),
+      schemaVersion: '2.0',
+      runtime: {
+        capabilities: post.capabilities,
+        lineageRefs: post.lineageRefs ?? [],
+        causalPredecessors: post.causalPredecessors ?? [],
+        concurrency: { shape: post.shape },
       },
-      getRoute: {
-        cacheContract: context.delivery.routes.find(
-          ({ method, path }) => method === 'GET' && path === post.itemPath,
-        )!.cacheContract,
+      refs: {
+        post: { operation: expect.stringMatching(/paths\/.+\.json#\/post$/) },
       },
     });
   }
   expect(indexOf(files)).not.toHaveProperty('triage');
   expect(indexOf(files).contract).not.toHaveProperty('triage');
   expect(JSON.parse(files['index/triage.json']!)).toMatchObject({
-    schemaVersion: '1.0',
+    schemaVersion: '2.0',
     cases: expect.arrayContaining([
       expect.objectContaining({ id: 'auth-after-validation' }),
       expect.objectContaining({ id: 'unsafe-get-cache' }),
@@ -146,9 +152,6 @@ it('emits only byte-stable contract cards, a manifest and separate triage with B
         `${JSON.stringify(JSON.parse(content), null, 2)}\n`,
       );
   }
-  expect(
-    renderAcceptanceSuite(projection, { indexContext: context }),
-  ).toMatchObject(files);
   expect(
     Object.keys(
       renderAcceptanceSuite(projection, {
@@ -180,7 +183,7 @@ it.each([
     const slices = slicesOf(files);
     expect(slices.length).toBeGreaterThan(0);
     for (const slice of slices) {
-      expect(slice.getRoute?.path).toBe(slice.postRoute.itemPath);
+      expect(slice.refs.get?.operation).toMatch(/paths\/.+\.json#\/get$/);
     }
     expect(indexOf(files).domainResources).toEqual({
       contexts: [],
@@ -190,43 +193,52 @@ it.each([
   },
 );
 
-it('uses the same winning route owner for slices and deployment views without moving their URIs', async () => {
-  const model = createAcceptanceModel();
-  const { routes, contexts } = buildDelivery(model);
-  const post = routes.find(({ purpose }) => purpose === 'request')!;
-  const options = { openapi: true, tests: true };
-  const base = await renderDeliverables(model, options);
-  const projected = await renderDeliverables(model, {
-    ...options,
-    deploymentOverlay: {
-      schemaVersion: '1.0',
-      units: [
-        { id: 'core', includeContexts: contexts.map(({ id }) => id) },
-        { id: 'requests', includeRoutes: [post.id] },
-      ],
-    },
-  });
-  expect(projected.releaseFiles['openapi.json']).toBe(
-    base.releaseFiles['openapi.json'],
+it('changes the slice digest for a referenced schema, rule or Bruno edit without changing its card', async () => {
+  const { projection, context } = project();
+  const split = splitOpenApiContract(context.delivery.openapi);
+  const bruno = renderBruno(projection);
+  const before = renderIndex(projection, { ...context, split }, bruno);
+  const entry = entriesOf(before).find(
+    (entry) => JSON.parse(before[cardKey(entry)]!).refs.rules.length,
+  )!;
+  expect(entry).toBeDefined();
+  const card: Slice = JSON.parse(before[cardKey(entry)]!);
+  const schema = card.refs.post.schemas[0]!.replace(
+    '.evidence/delivery/release/',
+    '',
   );
-  expect(
-    JSON.parse(projected.releaseFiles['deployments/requests/openapi.json']!)
-      .paths,
-  ).toEqual({
-    [post.path]: {
-      post: JSON.parse(base.releaseFiles['openapi.json']!).paths[post.path]
-        .post,
-    },
+  const update = (next: Record<string, string>) => {
+    expect(next[cardKey(entry)]).toBe(before[cardKey(entry)]);
+    expect(
+      entriesOf(next).find(({ sliceKey }) => sliceKey === entry.sliceKey)
+        ?.digest,
+    ).not.toBe(entry.digest);
+  };
+  const files = split.files.map((file) =>
+    file.path === schema
+      ? { ...file, content: file.content.replace(/\n$/, ' \n') }
+      : file,
+  );
+  update(
+    renderIndex(projection, { ...context, split: { ...split, files } }, bruno),
+  );
+  const next = structuredClone(context.model);
+  next.rules.find(({ id }) => id === card.refs.rules[0]!.id)!.expression =
+    'false';
+  update(renderIndex(projection, { ...context, model: next, split }, bruno));
+  const request = card.bruno.prefixFiles[0]!;
+  update(
+    renderIndex(
+      projection,
+      { ...context, split },
+      { ...bruno, [request]: bruno[request] + '\n' },
+    ),
+  );
+  const output = await renderDeliverables(context.model, {
+    openapi: true,
+    tests: true,
   });
-  expect(
-    slicesOf(base.files).find(({ postRoute }) => postRoute.id === post.id),
-  ).not.toHaveProperty('deploymentUnit');
-  expect(
-    slicesOf(projected.files).find(({ postRoute }) => postRoute.id === post.id),
-  ).toMatchObject({
-    deploymentUnit: 'requests',
-    getRoute: { path: post.itemPath, deploymentUnit: 'core' },
-  });
+  expect(indexOf(output.files).schemaVersion).toBe('2.0');
 });
 
 const shellFixture = (
@@ -341,7 +353,7 @@ it('keeps slice keys stable across story reordering and disambiguates path slugs
   expect(new Set(ordered.map(({ file }) => file)).size).toBe(3);
 });
 
-it('changes only the digest of a changed slice card', () => {
+it('changes the digest of later slices that reuse a changed verification prefix', () => {
   const a = shellFixture('/a');
   const b = shellFixture('/b');
   const before = entriesOf(renderIndex(syntheticProjection([a, b])));
@@ -350,7 +362,7 @@ it('changes only the digest of a changed slice card', () => {
   );
   expect(after[0]?.sliceKey).toBe(before[0]?.sliceKey);
   expect(after[0]?.digest).not.toBe(before[0]?.digest);
-  expect(after[1]).toEqual(before[1]);
+  expect(after[1]?.digest).not.toBe(before[1]?.digest);
 });
 
 it('folds inline rejections into a successful prefix, but never skips required earlier requests', () => {
@@ -364,7 +376,10 @@ it('folds inline rejections into a successful prefix, but never skips required e
   ]);
   expect(folded[0]?.bruno.prefixFiles).toHaveLength(2);
   const separate = slicesOf(renderIndex(syntheticProjection([reject, b, a])));
-  expect(separate.map(({ postRoute }) => postRoute.path)).toEqual(['/a', '/b']);
+  expect(separate.map(({ sliceKey }) => sliceKey)).toEqual([
+    'post-a',
+    'post-b',
+  ]);
   expect(separate[0]?.introducedIn.expectedStatus).toBe(422);
 });
 
@@ -432,25 +447,25 @@ it.each([
       ),
     );
     const slices = slicesOf(files);
-    expect(slices.map(({ postRoute }) => postRoute.id).sort()).toEqual(
+    expect(slices.map(({ refs }) => refs.post.routeId).sort()).toEqual(
       [...expectedPostIds].sort(),
     );
     let inPlaceCount = 0;
-    for (const { bruno: slice, introducedIn, postRoute, getRoute } of slices) {
+    for (const { bruno: slice, introducedIn, refs } of slices) {
       expect(slice.prefixFiles).toHaveLength(introducedIn.stepSeq);
       expect(slice.prefixFiles.at(-1)).toBe(introducedIn.bruFile);
       for (const [i, file] of slice.prefixFiles.entries()) {
         expect(bruno[file], file).toContain(`seq: ${i + 1}`);
         expect(slice.prefixCommand).toContain(file);
       }
-      if (getRoute) expect(getRoute.path).toBe(postRoute.itemPath);
+      if (refs.get) expect(refs.get.operation).toMatch(/#\/get$/);
       for (const candidate of [
         ...slice.inPlaceDerived,
         ...slice.otherDerived,
       ]) {
         expect(bruno[`${candidate.folder}/folder.bru`]).toBeDefined();
         const flow = projection.flows.find(({ id }) => id === candidate.id)!;
-        expect(flow.steps.at(-1)?.route.id).toBe(postRoute.id);
+        expect(flow.steps.at(-1)?.route.id).toBe(refs.post.routeId);
       }
       for (const candidate of slice.inPlaceDerived) {
         expect(candidate.sourceFlowId).toBe(introducedIn.flowId);

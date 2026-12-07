@@ -1,4 +1,3 @@
-import { scopeRouting, type ScopeRouting } from './deploymentScope.js';
 import path from 'node:path';
 import { z } from 'zod';
 import { acceptanceTiers, type AcceptanceTier } from '../compiler/types.js';
@@ -134,46 +133,25 @@ export async function runAcceptanceSuite(
   const current = await readAcceptanceSuite(suitePath);
   const root = options.workspaceRoot ?? path.resolve(suitePath, '../..');
   const baselineRoot = options.baselineWorkspaceRoot ?? root;
-  const routing = scope
-    ? scopeRouting(root, current.modelId, scope, stubMap)
-    : undefined;
-  const baselineRouting =
-    scope && options.baseline
-      ? scopeRouting(baselineRoot, options.baseline.modelId, scope, stubMap)
-      : routing;
-  const resultRefs = (flow: (typeof current.flows)[number]) =>
-    new Set(
-      flow.steps.flatMap(
-        (step) =>
-          step.asyncPoll?.results.map((result) => result.afterStepRef) ?? [],
-      ),
-    );
-  const slice = (suite: typeof current, routing?: ScopeRouting) =>
-    routing
+  const slice = (suite: typeof current) =>
+    scope
       ? {
           ...suite,
           flows: suite.flows
             .filter(
               (flow) =>
                 flow.origin === 'authored' ||
-                routing.destination(flow.steps.at(-1)!) === scope,
+                flow.steps.at(-1)!.contextRef === scope,
             )
             .map((flow) => {
               if (flow.origin === 'derived') return flow;
-              const results = resultRefs(flow);
-              return sliceFlow(
-                flow,
-                (step) =>
-                  routing.destination(step) === scope ||
-                  ((!!step.asyncPoll || results.has(step.ref)) &&
-                    routing.destination(step, true) === scope),
-              );
+              return sliceFlow(flow, (step) => step.contextRef === scope);
             })
             .filter((flow) => flow.steps.length),
         }
       : suite;
-  const currentSlice = slice(current, routing);
-  const baseline = options.baseline && slice(options.baseline, baselineRouting);
+  const currentSlice = slice(current);
+  const baseline = options.baseline && slice(options.baseline);
   const regression = options.gate === 'regression' && !!baseline;
   if (scope && !(regression ? baseline : currentSlice).flows.length)
     throw new Error(`No acceptance steps for scope '${scope}'`);
@@ -189,7 +167,6 @@ export async function runAcceptanceSuite(
     },
     parents,
   );
-  const selectedRouting = regression ? baselineRouting : routing;
   const selectedFlowCount = projection.flows.length;
   const summary = {
     suitePath,
@@ -220,28 +197,23 @@ export async function runAcceptanceSuite(
         : 'No incremental flows; baseline and current acceptance requirements are identical.',
     };
   const external = new Set<string>();
-  if (selectedRouting) {
-    const add = (destination: string) => {
-      if (destination !== scope && !stubMap.has(destination))
-        external.add(destination);
-    };
-
+  if (scope) {
     for (const flow of projection.flows) {
-      const results = resultRefs(flow);
       for (const step of flow.steps) {
-        add(selectedRouting.destination(step));
-        if (step.asyncPoll || results.has(step.ref))
-          add(selectedRouting.destination(step, true));
+        const id = step.contextRef;
+        if (id !== scope && !stubMap.has(id)) external.add(id);
       }
     }
   }
-  const stubContracts = await loadStubContracts(
+  const stubContract = await loadStubContracts(
     regression ? baselineRoot : root,
     [...external],
     projection.modelId,
     projection.hypermediaFormat,
   );
-  const openApi = await readDriftContract(regression ? baselineRoot : root);
+  const openApi = stubContract
+    ? undefined
+    : readDriftContract(regression ? baselineRoot : root);
   await options.preflight?.();
   const started = performance.now();
   const steps = await runPlaywrightSuite(projection, {
@@ -254,8 +226,7 @@ export async function runAcceptanceSuite(
     strictDrift: options.strictDrift ?? true,
     hypermediaFormat: projection.hypermediaFormat,
     stubMap,
-    stubContracts,
-    destination: selectedRouting?.destination,
+    stubContract,
     ...(asOf && { asOf }),
     ...(scope && { scope }),
   });

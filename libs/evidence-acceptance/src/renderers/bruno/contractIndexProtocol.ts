@@ -5,11 +5,15 @@ import {
 } from '@evidence-poc/evidence-api/delivery';
 import { brunoContextHeaders, brunoEnvironment } from './brunoRenderer.js';
 
-export const contractIndexVersion = '1.0';
+export const contractIndexVersion = '2.0';
 export const indexPaths = {
   workspaceIndexFile: '.evidence/INDEX.md',
   acceptanceDir: '.evidence/acceptance',
   releaseDir: '.evidence/delivery/release',
+  openapiEntryFile: '.evidence/delivery/release/openapi.json',
+  openapiPathsDir: '.evidence/delivery/release/paths',
+  openapiSchemasDir: '.evidence/delivery/release/components/schemas',
+  topologyFile: '.evidence/delivery/release/topology.json',
   rulesDir: '.evidence/model/rules',
   manifestFile: '.evidence/acceptance/index/manifest.json',
   triageFile: '.evidence/acceptance/index/triage.json',
@@ -24,8 +28,8 @@ export function renderWorkspaceIndex() {
 
 | Need | Read First (paths from the project root) | Avoid Preloading |
 | --- | --- | --- |
-| API topology, context or deployment OpenAPI | \`${indexPaths.releaseDir}/topology.json\` → target \`openapi.json\` | \`${indexPaths.releaseDir}/projection.json\` |
-| Endpoint contract, rules and Bruno commands | \`${indexPaths.manifestFile}\` → one \`index/slices/<sliceKey>.json\` | All slice cards at once |
+| OpenAPI entry or business async seams and variation points | \`${indexPaths.openapiEntryFile}\` or \`${indexPaths.topologyFile}\` | Unrelated Path Items and schemas |
+| Endpoint contract, rules and Bruno commands | \`${indexPaths.manifestFile}\` → one \`index/slices/<sliceKey>.json\` → its \`refs\` | All slice cards at once |
 | Scope incremental API changes (C ∪ D) | Compare \`slices[].digest\` and follow reverse \`dependsOn\` edges; use \`evidence diff\` for API compatibility | Full Bruno on every edit |
 | Diagnose a failing Bruno check | \`${indexPaths.triageFile}\` | Guessing protocol error codes |
 | Inspect model rules or domain stories | \`.evidence/model/\` and \`.evidence/stories/\` (published story reports) | \`.evidence/cache/\` |
@@ -49,9 +53,10 @@ export function renderAgentsEntryBlock() {
 
 This repository maintains its domain model, OpenAPI contracts, and Bruno acceptance suite under \`.evidence/\`. Treat it as just-in-time reference context, not required startup reading.
 
-- Do not recursively scan or preload \`.evidence/\` at task start. Avoid large snapshots (\`${indexPaths.releaseDir}/projection.json\`, \`${indexPaths.acceptanceDir}/evidence-acceptance.json\`, \`.evidence/cache/\`).
+- Do not recursively scan or preload \`.evidence/\` at task start. Avoid preloading \`${indexPaths.acceptanceDir}/evidence-acceptance.json\` or \`.evidence/cache/\`.
 - Start at \`${indexPaths.workspaceIndexFile}\` to find the exact OpenAPI contract, a single slice card (\`${indexPaths.acceptanceDir}/index/slices/<sliceKey>.json\`), or the triage table (\`${indexPaths.triageFile}\`).
-- Treat OpenAPI contracts and real Bruno acceptance runs as authoritative over prose or prior notes. When changing endpoints, run only affected slices (C ∪ D) before wider gates.
+- Follow a slice’s \`refs\` to the exact OpenAPI operation and schemas, the original rule files, and async seam or variation point IDs in \`${indexPaths.topologyFile}\`.
+- Treat the OpenAPI contract and real Bruno acceptance runs as authoritative over prose or prior notes. When changing endpoints, run only affected slices (C ∪ D) before wider gates.
 - Do not hand-edit generated files under \`.evidence/delivery/\` or \`.evidence/acceptance/\`; update the model and regenerate with \`evidence export\`.
 
 <!-- EVIDENCE:END -->`;
@@ -62,7 +67,6 @@ export function protocolContract(format: HypermediaFormat) {
   return {
     readOnlyPaths: ['.evidence/'],
     avoidLoadingFullFiles: [
-      `${indexPaths.releaseDir}/projection.json`,
       `${indexPaths.acceptanceDir}/evidence-acceptance.json`,
     ],
     requestContextHeaders: brunoContextHeaders,
@@ -136,9 +140,9 @@ export function protocolContract(format: HypermediaFormat) {
       atomicity:
         'Commit evidence and the resulting parent requestState together, enforcing any singleton slot atomically. Failed checks and capability calls leave no partial writes.',
       contextBoundaries:
-        'Treat domain contexts as read-only. Signing does not write back to the channel. When deployed separately, follow deployment-topology.json without changing public addresses.',
+        'Treat domain contexts as read-only. Signing does not write back to the channel. Use topology.json to identify business seams without changing public addresses.',
       httpCaching:
-        'Follow the GET cacheContract and OpenAPI headers. Never use public caching for role-scoped or state-dependent navigation; authorize before checking If-None-Match.',
+        'Follow the GET operation’s OpenAPI headers. Never use public caching for role-scoped or state-dependent navigation; authorize before checking If-None-Match.',
       flowIsolation:
         'Reset or isolate the test ledger before each independent flow (including retries and derived flows), reloading its domain fixtures. Preserve state within a flow.',
     },
@@ -166,7 +170,7 @@ export const triageCatalog = {
       symptom: 'Expected 422 input.forbiddenField got 201',
       cause:
         'Server-owned fields were ignored or additionalProperties: false was not enforced.',
-      fix: 'Reject postRoute.forbiddenFields with HTTP 422, code input.forbiddenField and error INVALID_INPUT.',
+      fix: 'Reject runtime.forbiddenFields with HTTP 422, code input.forbiddenField and error INVALID_INPUT.',
     },
     {
       id: 'cross-flow-state-conflict',
@@ -180,7 +184,7 @@ export const triageCatalog = {
       symptom:
         'Cache-Control header violation on GET, missing Vary field or missing ETag',
       cause:
-        'The response does not follow the GET cacheContract and may be reused in the wrong caller or representation context.',
+        'The response does not follow the GET operation’s OpenAPI headers and may be reused in the wrong caller or representation context.',
       fix: 'Send Cache-Control: private, no-cache with the declared Vary fields. Where supported, return ETag and honor If-None-Match after authorization.',
     },
     {

@@ -116,7 +116,7 @@ export interface DeliveryFuzzReadiness {
 }
 
 export interface LiveDeliveryPreview {
-  savedDelivery?: ContextDeliveryStatus;
+  savedDelivery?: DeliverySyncStatus;
   revision: number;
   modelDigest: string;
   baseModelDigest: string | null;
@@ -127,7 +127,7 @@ export interface LiveDeliveryPreview {
     >;
     readonly fuzzReadiness: DeliveryFuzzReadiness;
   };
-  /** Full authoring preview. Automatic sync writes only validated contexts. */
+  /** Full authoring preview. Automatic sync writes only a valid contract. */
   openapi: DeliveryContract;
   hypermediaFormat: HypermediaFormat;
   diff: ContractComparison | null;
@@ -149,19 +149,9 @@ export type LiveDeliveryResult =
 
 type ProjectionProblem = { kind: 'blocked' | 'failed'; error: string };
 
-export type ContextDeliveryStatus =
+export type DeliverySyncStatus =
   | { kind: 'running' }
-  | {
-      kind: 'synced';
-      directory: string;
-      synced: number;
-      blocked: number;
-      contexts: readonly {
-        contextId: string;
-        status: 'synced' | 'blocked' | 'empty';
-        issues: readonly string[];
-      }[];
-    }
+  | { kind: 'synced'; directory: string; issues: readonly string[] }
   | ProjectionProblem;
 
 export type AcceptanceSyncStatus =
@@ -173,7 +163,7 @@ export interface ArtifactStatus {
   persistenceId: string;
   revision: number;
   sourceDigest: string;
-  delivery: ContextDeliveryStatus;
+  delivery: DeliverySyncStatus;
   acceptance: AcceptanceSyncStatus;
   sensors:
     | { kind: 'running' }

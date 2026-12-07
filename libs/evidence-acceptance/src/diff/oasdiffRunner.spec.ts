@@ -21,7 +21,9 @@ beforeEach(() => {
     if (args[0] === '--version')
       return response(`oasdiff version ${OASDIFF_VERSION}\n`);
     expect(
-      JSON.parse(readFileSync(path.join(directory, 'base.json'), 'utf8')),
+      JSON.parse(
+        readFileSync(path.join(directory, 'base/openapi.json'), 'utf8'),
+      ),
     ).toEqual({ paths: {} });
     expect(args).toContain('--allow-external-refs=false');
     return response(

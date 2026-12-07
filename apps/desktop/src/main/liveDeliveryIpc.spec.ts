@@ -435,7 +435,7 @@ describe('live delivery IPC', () => {
 });
 
 it('persists optional IDs with the draft contracts and compares deselection with the published API', async () => {
-  const { cp, copyFile, mkdtemp, readFile, realpath, rm } = await import(
+  const { cp, mkdtemp, readFile, realpath, rm } = await import(
     'node:fs/promises'
   );
   const { tmpdir } = await import('node:os');
@@ -491,26 +491,21 @@ it('persists optional IDs with the draft contracts and compares deselection with
     if (!selected.success) throw new Error(selected.error);
     expect(selected.analysis.savedDelivery).toMatchObject({
       kind: 'synced',
-      synced: 3,
-      blocked: 0,
     });
     expect(selected.analysis.selection.selectedOptionalRouteIds).toEqual([
       internal.id,
     ]);
     const draft = path.join(rootPath, '.evidence/delivery');
-    const contract = path.join(
-      draft,
-      'contexts',
-      internal.contextRef,
-      'openapi.json',
+    const entry = JSON.parse(
+      await readFile(path.join(draft, 'openapi.json'), 'utf8'),
     );
-    expect(
-      JSON.parse(await readFile(contract, 'utf8')).paths['/skus'].get,
-    ).toBeDefined();
-    await copyFile(
-      path.join(draft, 'openapi.json'),
-      path.join(draft, 'release/openapi.json'),
-    );
+    const ref = entry.paths['/skus'].$ref;
+    const contract = path.join(draft, ref);
+    expect(JSON.parse(await readFile(contract, 'utf8')).get).toBeDefined();
+    for (const file of ['openapi.json', 'paths', 'components'])
+      await cp(path.join(draft, file), path.join(draft, 'release', file), {
+        recursive: true,
+      });
     const stale = await handlers.get(
       EVIDENCE_IPC_CHANNELS.updateDeliverySelection,
     )!(

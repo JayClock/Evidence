@@ -1,6 +1,5 @@
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import {
-  Boxes,
   CircleAlert,
   CircleCheck,
   Code2,
@@ -43,11 +42,6 @@ import { BuiltinModelSettings } from './BuiltinModelSettings';
 import { ExternalAcpSettings } from './ExternalAcpSettings';
 import { DeliverySettings } from './DeliverySettings';
 import {
-  editOverlay,
-  overlayDocument,
-  DeploymentOverlaySettings,
-} from './DeploymentOverlaySettings';
-import {
   AcceptanceSettings,
   acceptanceFields,
   acceptanceNumbers,
@@ -60,7 +54,6 @@ import { loadAppPreferences } from '../../state/appPreferences';
 
 const workspaceTabs = [
   { id: 'delivery', label: '交付与契约', Icon: FileText },
-  { id: 'deployment', label: '部署单元切分', Icon: Boxes },
   { id: 'acceptance', label: '验收与门禁', Icon: ShieldCheck },
 ] as const;
 const localTabs = [
@@ -87,8 +80,6 @@ const draftOf = (snapshot: WorkspaceSettingsSnapshot) => ({
   snapshot,
   config: snapshot.config,
   numbers: toNumbers(snapshot.config),
-  overlay: editOverlay(snapshot.deploymentOverlay),
-  overlayChanged: false,
 });
 
 export const SettingsModal = ({
@@ -203,8 +194,7 @@ export const SettingsModal = ({
   };
   const workspaceDirty =
     draft &&
-    (JSON.stringify(draftedConfig) !== JSON.stringify(draft.snapshot.config) ||
-      draft.overlayChanged);
+    JSON.stringify(draftedConfig) !== JSON.stringify(draft.snapshot.config);
   const localDirty =
     localDraft &&
     JSON.stringify(localDraft) !== JSON.stringify(local?.preferences);
@@ -236,19 +226,11 @@ export const SettingsModal = ({
         concurrency: Number(draft.numbers.concurrency),
       },
     };
-    const overlay = overlayDocument(draft.overlay);
-    if (config.delivery.deploymentOverlay && overlay.units.length === 0) {
-      setTab('deployment');
-      setFeedback({ tone: 'destructive', title: '请先添加至少一个部署单元。' });
-      return;
-    }
     void run('apply', async () => {
       const result = await settings.updateWorkspace({
         rootPath,
         config,
         expectedRevision: draft.snapshot.revision,
-        ...(config.delivery.deploymentOverlay &&
-          draft.overlayChanged && { deploymentOverlay: overlay }),
       });
       if (!result.success) throw new Error(result.error);
       setDraft(draftOf(result.data));
@@ -404,33 +386,6 @@ export const SettingsModal = ({
                         ...draft,
                         config: { ...draft.config, delivery },
                       })
-                    }
-                  />
-                ),
-              )}
-            </TabsContent>
-            <TabsContent value="deployment" className={panel}>
-              {workspacePanel(
-                '部署单元切分',
-                draft && (
-                  <DeploymentOverlaySettings
-                    enabled={draft.config.delivery.deploymentOverlay}
-                    draft={draft.overlay}
-                    error={draft.snapshot.deploymentOverlayError}
-                    onToggle={(deploymentOverlay) =>
-                      setDraft({
-                        ...draft,
-                        config: {
-                          ...draft.config,
-                          delivery: {
-                            ...draft.config.delivery,
-                            deploymentOverlay,
-                          },
-                        },
-                      })
-                    }
-                    onChange={(overlay) =>
-                      setDraft({ ...draft, overlay, overlayChanged: true })
                     }
                   />
                 ),

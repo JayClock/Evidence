@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
-import type { AcceptanceTier, SuiteStep } from '../../compiler/types.js';
+import type { AcceptanceTier } from '../../compiler/types.js';
 import { createSuiteDrift } from '../suiteDrift.js';
 import { startContractStubs } from '../stubs/stubServer.js';
 import { executeFlow } from './flowSteps.js';
@@ -14,12 +14,6 @@ export function registerAcceptanceTests(file: string, tier: AcceptanceTier) {
   const outcomeFile = (index: number) =>
     path.join(path.dirname(file), `outcome-${index}.json`);
   const stubMap = new Map(plan.stubMap);
-  const stubContracts = new Map(
-    plan.stubContracts.map(([id, contract]) => [
-      id,
-      { ...contract, routes: new Map(contract.routes) },
-    ]),
-  );
   let inspector: ReturnType<typeof createSuiteDrift> | undefined;
 
   for (const [index, flow] of plan.projection.flows.entries()) {
@@ -57,26 +51,18 @@ export function registerAcceptanceTests(file: string, tier: AcceptanceTier) {
         try {
           const inspectDrift = await (inspector ??= createSuiteDrift(
             plan.projection,
-            plan.openApi,
+            plan.openApi ?? plan.stubContract?.document,
           ));
-          const destination = (step: SuiteStep, read = false) => {
-            const entry = selected.destinations[step.ref];
-            return (
-              (read ? (entry?.read ?? entry?.write) : entry?.write) ??
-              step.contextRef
-            );
-          };
           const evidenceIds = new Map<string, string>();
           const stubs = await startContractStubs(
-            stubContracts,
+            plan.stubContract,
             flow,
-            destination,
             evidenceIds,
           );
           try {
             const steps = await executeFlow(
               flow,
-              { ...plan.http, stubMap, destination, inspectDrift },
+              { ...plan.http, stubMap, inspectDrift },
               request,
               stubs,
               evidenceIds,

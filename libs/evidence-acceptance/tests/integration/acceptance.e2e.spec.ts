@@ -16,7 +16,11 @@ import {
   writeModelDirectory,
 } from '@evidence-poc/evidence-model-io';
 import { executeOperator } from '@evidence-poc/evidence-model-core';
-import { writeOutput } from '@evidence-poc/evidence-api';
+import {
+  writeOutput,
+  readPublishedContract,
+  assertOpenApiContract,
+} from '@evidence-poc/evidence-api';
 import { renderDeliverables } from '../../src/pipelines/renderDeliverables.js';
 
 const model = fileURLToPath(
@@ -237,29 +241,72 @@ it.each(['hal', 'hal-forms'] as const)(
       });
     }
     modelDailyDeadlines(document);
-    const workspaceRoot = path.join(root, 'deployment');
+    const workspaceRoot = path.join(root, 'workspace');
     mkdirSync(workspaceRoot);
     const workspace = await initializeWorkspace(workspaceRoot, document);
     const { files, releaseFiles } = await renderDeliverables(document, {
       openapi: true,
       tests: true,
-      bruno: false,
-      deploymentOverlay: {
-        schemaVersion: '1.0',
-        defaultUnit: 'order',
-        units: [
-          { id: 'order' },
-          {
-            id: 'channel',
-            includeContexts: ['7729f3f7-03ac-55fe-afff-acf04129682d'],
-          },
-        ],
-      },
+      bruno: true,
       hypermediaFormat,
     });
     mkdirSync(path.dirname(workspace.release), { recursive: true });
     writeOutput(workspace.release, releaseFiles);
     writeOutput(workspace.acceptance, files);
+    const split = Object.entries(releaseFiles)
+      .filter(([file]) => file !== 'topology.json')
+      .map(([path, content]) => ({ path, content }));
+    await assertOpenApiContract(split);
+    const topology = JSON.parse(releaseFiles['topology.json']!);
+    expect(topology.asyncSeams).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: 'fulfillment',
+          httpAsyncAcceptance: true,
+        }),
+        expect.objectContaining({
+          kind: 'pre_contract',
+          httpAsyncAcceptance: false,
+        }),
+      ]),
+    );
+    expect(topology.variationPoints).toContainEqual(
+      expect.objectContaining({ kind: 'pre_contract_channel' }),
+    );
+    const manifest = JSON.parse(files['index/manifest.json']!);
+    expect(manifest.schemaVersion).toBe('2.0');
+    for (const { file } of manifest.slices) {
+      const { refs } = JSON.parse(
+        readFileSync(path.join(workspaceRoot, file), 'utf8'),
+      );
+      for (const ref of [refs.post, refs.get].filter(Boolean)) {
+        const [operationFile, verb] = ref.operation.split('#/');
+        expect(
+          JSON.parse(
+            readFileSync(path.join(workspaceRoot, operationFile), 'utf8'),
+          )[verb],
+        ).toHaveProperty('operationId');
+        for (const schema of ref.schemas)
+          expect(
+            readFileSync(path.join(workspaceRoot, schema), 'utf8'),
+          ).toBeTruthy();
+      }
+      for (const { id, file: ruleFile } of refs.rules)
+        expect(
+          JSON.parse(readFileSync(path.join(workspaceRoot, ruleFile), 'utf8'))
+            .id,
+        ).toBe(id);
+      for (const id of refs.topology.asyncSeamIds)
+        expect(
+          topology.asyncSeams.some((item: { id: string }) => item.id === id),
+        ).toBe(true);
+      for (const id of refs.topology.variationPointIds)
+        expect(
+          topology.variationPoints.some(
+            (item: { id: string }) => item.id === id,
+          ),
+        ).toBe(true);
+    }
     const options = { suitePath: workspace.acceptance, workspaceRoot };
     const baseline = readFileSync(
       path.join(workspace.acceptance, 'evidence-acceptance.json'),
@@ -317,12 +364,6 @@ it.each(['hal', 'hal-forms'] as const)(
     await withPaymentServer(
       'none',
       (_host, services) =>
-        verify(services.procurement, 'order', { channel: services.sourcing }),
-      { split: true, asynchronous: true, hypermediaFormat },
-    );
-    await withPaymentServer(
-      'none',
-      (_host, services) =>
         verify(services.procurement, '49eed369-c00a-5d32-a50b-e138642ff58b', {
           '7729f3f7-03ac-55fe-afff-acf04129682d': services.sourcing,
         }),
@@ -341,44 +382,6 @@ it.each(['hal', 'hal-forms'] as const)(
         expect(sliced.steps.map(({ name }) => name)).toEqual([
           'payment#opened',
           'payment#offered',
-        ]);
-      },
-      { split: true, asynchronous: true, hypermediaFormat },
-    );
-    const sign = story!.steps.find((step) => step.id === 'signed')!;
-    const carved = await renderDeliverables(document, {
-      openapi: true,
-      tests: false,
-      hypermediaFormat,
-      deploymentOverlay: {
-        schemaVersion: '1.0',
-        defaultUnit: 'core',
-        units: [
-          { id: 'core' },
-          {
-            id: 'signature',
-            includeRoutes: [
-              `route.sign-from-61cc152a-7cfe-57ec-8c7c-b8e09b22707e.${sign.workObjectRef}`,
-            ],
-          },
-        ],
-      },
-    });
-    writeOutput(workspace.release, carved.releaseFiles);
-    await withPaymentServer(
-      'none',
-      async (_host, services) => {
-        const report = await runAcceptanceSuite({
-          tiers: ['smoke', 'happy', 'authored_negative'],
-          ...options,
-          targetUrl: services.procurement,
-          scope: 'signature',
-        });
-        expect(report.passed, JSON.stringify(report.steps)).toBe(true);
-        expect(report.steps.map((step) => step.name)).toEqual([
-          'payment#opened',
-          'payment#offered',
-          'payment#signed',
         ]);
       },
       { split: true, asynchronous: true, hypermediaFormat },
@@ -406,16 +409,18 @@ it('runs both commodity stories over HTTP using the required writes and canonica
       bruno: false,
     });
   expect(endpointCount).toBe(19);
-  const openapi = releaseFiles['openapi.json'];
-  const paths = Object.entries<{ get?: unknown; post?: unknown }>(
-    JSON.parse(openapi!).paths,
+  mkdirSync(workspace.delivery, { recursive: true });
+  writeOutput(workspace.release, releaseFiles);
+  const paths = Object.entries(
+    readPublishedContract(workspace.root)!.paths as Record<
+      string,
+      { get?: unknown; post?: unknown }
+    >,
   );
   expect(paths.filter(([, operations]) => operations.post)).toHaveLength(10);
   const reads = paths.filter(([, operations]) => operations.get);
   expect(reads).toHaveLength(9);
   expect(reads.some(([path]) => !path.includes('{'))).toBe(false);
-  mkdirSync(workspace.delivery, { recursive: true });
-  writeOutput(workspace.release, releaseFiles);
   writeOutput(workspace.acceptance, files);
   const suite = await readAcceptanceSuite(workspace.acceptance);
   const steps = (

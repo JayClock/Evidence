@@ -31,6 +31,21 @@ it('validates OpenAPI from a standalone CommonJS bundle', async () => {
       paths: {},
     };
     await assertOpenApiContract(contract);
+    await assertOpenApiContract([
+      {
+        path: 'openapi.json',
+        content: JSON.stringify({
+          ...contract,
+          paths: { '/orders': { $ref: './paths/orders.json' } },
+        }),
+      },
+      {
+        path: 'paths/orders.json',
+        content: JSON.stringify({
+          get: { responses: { '200': { description: 'OK' } } },
+        }),
+      },
+    ]);
     await expect(
       assertOpenApiContract({ ...contract, info: { version: '1' } }),
     ).rejects.toThrow(/^OPENAPI_INVALID: .*title/);

@@ -30,7 +30,7 @@ export {
   openWorkspace,
   findWorkspace,
   initializeWorkspace,
-  contextContractPath,
+  entryAt,
   writeWorkspaceFile,
 } from './workspace.js';
 export {

@@ -1,5 +1,5 @@
 import { createAcceptanceModel } from '../testing/acceptance.js';
-import { validateProjection } from '../model/publishedProjection.js';
+import { validateProjection } from '../testing/validateProjection.js';
 import { buildSelectedDelivery } from '../testing/selectedRoutes.js';
 
 const callback = '01000005-0000-5000-8000-000000000000';

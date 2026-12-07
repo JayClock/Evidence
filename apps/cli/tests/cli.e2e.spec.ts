@@ -54,7 +54,7 @@ function invoke(args: string[]) {
   );
 }
 
-it('watches a saved model and repairs a partial aggregate without touching blocked artifacts', async () => {
+it('watches a saved model and retains the last valid contract when the draft is blocked', async () => {
   const source = path.join(root, '.evidence/model');
   // Start the watcher with delivery outputs belonging only to this model.
   rmSync(path.join(root, '.evidence/delivery'), {
@@ -93,10 +93,6 @@ it('watches a saved model and repairs a partial aggregate without touching block
     renameSync(staging, rulePath);
   };
   const aggregate = path.join(root, '.evidence/delivery/openapi.json');
-  const local = path.join(
-    root,
-    '.evidence/delivery/contexts/b42f9151-623d-5450-b4a0-8d9713d923bf/openapi.json',
-  );
   const child = spawn(process.execPath, [cli, 'export', '--watch'], {
     cwd: root,
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -108,24 +104,20 @@ it('watches a saved model and repairs a partial aggregate without touching block
   child.stderr.on('data', (chunk) => {
     output += String(chunk);
   });
-  // Each sync waits for two stable reads and then projects and publishes the contracts.
+  // Each sync waits for two stable reads and writes only the draft.
   const syncTimeout = 8_000;
   const expectAggregate = (state: string) =>
     expect
       .poll(
         () => {
           try {
-            const { contexts } = JSON.parse(
+            const { status } = JSON.parse(
               readFileSync(
                 path.join(root, '.evidence/delivery/delivery-status.json'),
                 'utf8',
               ),
             );
-            return contexts.some(
-              ({ status }: { status: string }) => status === 'blocked',
-            )
-              ? 'partial'
-              : 'complete';
+            return status;
           } catch {
             return undefined;
           }
@@ -134,13 +126,13 @@ it('watches a saved model and repairs a partial aggregate without touching block
       )
       .toBe(state);
   try {
-    await expectAggregate('complete');
-    const previous = readFileSync(local);
+    await expectAggregate('synced');
+    const previous = readFileSync(aggregate);
     writeRule(JSON.stringify({ ...JSON.parse(original), expression: '(' }));
-    await expectAggregate('partial');
-    expect(readFileSync(local)).toEqual(previous);
+    await expectAggregate('blocked');
+    expect(readFileSync(aggregate)).toEqual(previous);
     writeRule(original);
-    await expectAggregate('complete');
+    await expectAggregate('synced');
     select([]);
     await expect
       .poll(() => JSON.parse(readFileSync(aggregate, 'utf8')).paths, {
@@ -148,7 +140,9 @@ it('watches a saved model and repairs a partial aggregate without touching block
       })
       .toEqual({});
   } catch (error) {
-    throw new Error(`Context watcher failed: ${output}`, { cause: error });
+    throw new Error(`OpenAPI draft watcher failed: ${output}`, {
+      cause: error,
+    });
   } finally {
     if (child.exitCode === null && child.signalCode === null) {
       const exit = once(child, 'exit');

@@ -71,13 +71,10 @@ function createCli(context: CommandContext): CAC {
       '--bail, --no-bail',
       'Override whether a failed stage stops later stages',
     )
-    .option(
-      '--scope <id>',
-      'Test one context or published deployment unit against the target',
-    )
+    .option('--scope <id>', 'Test one business context against the target')
     .option(
       '--stub-map <json-or-file>',
-      'Context or deployment unit IDs mapped to HTTP stub URLs',
+      'Business context IDs mapped to HTTP stub URLs',
     )
     .option('--concurrency <n>', 'Maximum parallel flows', { default: '4' })
     .option(
@@ -94,10 +91,6 @@ function createCli(context: CommandContext): CAC {
   cli
     .command('export', 'Export OpenAPI 3.1 and HTTP acceptance suites')
     .ignoreOptionDefaultValue()
-    .option(
-      '--deployment-overlay <path>',
-      'Partition the released operations into deployment units',
-    )
     .option('--openapi', 'Export only the contract')
     .option('--tests', 'Export the HTTP acceptance suite without OpenAPI')
     .option('--hypermedia <format>', 'hal | hal-forms', { default: 'hal' })
@@ -116,18 +109,13 @@ function createCli(context: CommandContext): CAC {
     .option('--github-only', 'Export or verify only generated GitHub workflows')
     .option('--verify', 'Read-only exact byte verification')
     .option(
-      '--only-unblocked',
-      'Sync unblocked business-context OpenAPI drafts',
+      '--watch',
+      'Continuously sync the OpenAPI draft from the saved model',
     )
-    .option('--watch', 'Continuously sync context drafts from the saved model')
     .action((options: CommandOptions) => exportCommand(options, context));
   cli
     .command('diff <base> <target>', 'Compare contracts')
     .option('--format <format>', 'json | markdown (default: markdown)')
-    .option(
-      '--context <contextId>',
-      'Compare a published context contract between workspaces',
-    )
     .action((base: string, target: string, options: CommandOptions) =>
       diffCommand(base, target, options, context),
     );

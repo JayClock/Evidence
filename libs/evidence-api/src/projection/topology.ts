@@ -109,7 +109,9 @@ function businessChanges(
   routes: readonly DeliveryRoute[],
   links: readonly DeliveryLink[],
 ) {
-  const commands = routes.filter(({ method }) => method === 'POST');
+  const commands = routes
+    .filter(({ method }) => method === 'POST')
+    .sort((left, right) => left.id.localeCompare(right.id));
   const byId = new Map(commands.map((route) => [route.id, route]));
   const byEntity = new Map<string, DeliveryRoute[]>();
   for (const route of commands) {
@@ -155,12 +157,10 @@ function businessChanges(
       pair.confirmations.length + pair.confirmationRoles.length === 0
     )
       continue;
-    const roles = new Set(pair.confirmationRoles.map(({ id }) => id));
-    const providers = graph
-      .relationships()
-      .filter(
-        ({ kind, targetRef }) => kind === 'plays_role' && roles.has(targetRef),
-      );
+    const roles = pair.confirmationRoles.map(({ id }) => id);
+    const providers = roles.flatMap((role) =>
+      graph.incoming(role).filter(({ kind }) => kind === 'plays_role'),
+    );
     const answers = [
       ...pair.confirmations.map(({ id }) => id),
       ...providers.map(({ sourceRef }) => sourceRef),
@@ -185,17 +185,20 @@ function businessChanges(
   }
   for (const request of commands.filter(({ purpose }) => purpose === 'open')) {
     if (graph.getEntity(request.entityRef)?.kind !== 'rfp') continue;
-    const proposals = graph
-      .incoming(request.entityRef)
-      .flatMap((edge) =>
-        edge.kind === 'references'
-          ? (byEntity
-              .get(edge.sourceRef)
-              ?.filter(({ purpose }) => purpose === 'propose') ?? [])
-          : [],
-      );
-    if (!proposals.length) continue;
-    const signing = proposals.flatMap(({ entityRef }) =>
+    const proposalRefs = graph.incoming(request.entityRef).flatMap((edge) => {
+      const proposal = graph.getEntity(edge.sourceRef);
+      return edge.kind === 'references' &&
+        proposal?.kind === 'proposal' &&
+        proposal.contextRef === request.contextRef
+        ? [proposal.id]
+        : [];
+    });
+    if (!proposalRefs.length) continue;
+    const proposals = proposalRefs.flatMap(
+      (ref) =>
+        byEntity.get(ref)?.filter(({ purpose }) => purpose === 'propose') ?? [],
+    );
+    const signing = proposalRefs.flatMap((entityRef) =>
       graph.incoming(entityRef).flatMap((edge) => {
         const route =
           edge.kind === 'references'

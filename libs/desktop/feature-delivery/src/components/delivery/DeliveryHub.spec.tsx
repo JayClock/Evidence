@@ -8,7 +8,7 @@ import {
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type {
   AcceptanceSyncStatus,
-  ContextDeliveryStatus,
+  DeliverySyncStatus,
   LiveDeliveryPreview,
 } from '@evidence-poc/desktop-contracts/delivery';
 import type { DeliveryHubController } from '../../state/useDeliveryHub';
@@ -125,7 +125,7 @@ const show = (
   hub = controller(),
   dirty = false,
   externalChange = false,
-  sync: ContextDeliveryStatus | null = null,
+  sync: DeliverySyncStatus | null = null,
   initialStoryId?: string,
   acceptance?: AcceptanceSyncStatus,
 ) => {
@@ -346,24 +346,13 @@ describe('DeliveryHub', () => {
     ).toBeVisible();
   });
 
-  it('shows partial automatic sync without a manual export action', () => {
+  it('shows a blocked draft without a manual export action', () => {
     show(controller(), true, false, {
-      kind: 'synced',
-      directory: '/workspace/delivery',
-      synced: 1,
-      blocked: 1,
-      contexts: [
-        {
-          contextId: 'd70b315b-9ff9-589f-ad0c-ec71e93d3215',
-          status: 'blocked',
-          issues: ['规则未闭环'],
-        },
-      ],
+      kind: 'blocked',
+      error: '规则未闭环',
     });
     expect(screen.getByText('画布预览 · 模型尚未写入磁盘')).toBeVisible();
-    expect(
-      screen.getByText('API 草稿自动同步：1 已同步，1 阻塞'),
-    ).toBeVisible();
+    expect(screen.getByText('API 草稿自动同步受阻')).toBeVisible();
     expect(screen.queryByRole('button', { name: '导出当前草稿' })).toBeNull();
   });
 

@@ -14,9 +14,9 @@ import {
   modelDigestOf,
 } from '@evidence-poc/evidence-model-io';
 import {
-  planContextDelivery,
+  planDelivery,
   readPublishedHypermediaFormat,
-  writeContextDelivery,
+  writeDelivery,
 } from '@evidence-poc/evidence-api';
 import { livePreviewOf, savedDeliveryStatus } from './deliveryProjection';
 
@@ -98,12 +98,12 @@ export function registerDeliveryIpc(
             .map((route) => route.id)
             .sort(),
         };
-        const plan = await planContextDelivery(
+        const plan = await planDelivery(
           saved.document,
           analysis.hypermediaFormat,
           selection,
         );
-        const savedDraft = await writeContextDelivery(
+        const savedDraft = await writeDelivery(
           workspace.delivery,
           plan,
           workspace.model,

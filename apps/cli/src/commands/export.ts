@@ -6,11 +6,7 @@ import {
   suiteManifest,
 } from '@evidence-poc/evidence-acceptance';
 import {
-  readWorkspaceDeploymentOverlay,
   readPublishedHypermediaFormat,
-  buildDeliveryRoutes,
-  resolveEffectiveRoutes,
-  buildDeliveryTopology,
   writeOutput,
 } from '@evidence-poc/evidence-api';
 import {
@@ -24,13 +20,13 @@ import {
   writeWorkspaceFile,
   DEFAULT_WORKSPACE_CONFIG,
 } from '@evidence-poc/evidence-model-io';
-import { exportContexts } from './exportContexts.js';
+import { watchDelivery } from './watchDelivery.js';
 import {
   stringOption,
   type CommandContext,
   type CommandOptions,
 } from '../context.js';
-import { getWorkspace, loadModel } from '../model.js';
+import { getWorkspace, readSourceModel } from '../model.js';
 
 import { verifyDeliverables } from './verifyDeliverables.js';
 export async function exportCommand(
@@ -52,34 +48,21 @@ export async function exportCommand(
   const githubOnly = values.githubOnly === true;
   if (
     githubOnly &&
-    (values.github === false ||
-      values.openapi ||
-      values.tests ||
-      values.onlyUnblocked ||
-      watch)
+    (values.github === false || values.openapi || values.tests || watch)
   )
     throw new Error('--github-only is exclusive with other output selections');
-  const overlayPath = stringOption(values.deploymentOverlay);
-  const explicitFile = overlayPath && path.resolve(context.cwd, overlayPath);
-  if (explicitFile && (githubOnly || (values.tests && !values.openapi)))
-    throw new Error('--deployment-overlay requires OpenAPI output');
-  if (watch || values.onlyUnblocked) {
-    if (values.tests || (watch && verify))
+  if (watch) {
+    if (values.tests || verify)
       throw new Error(
-        'Context API sync cannot be combined with --tests, or --watch with --verify.',
+        '--watch syncs the OpenAPI draft and cannot be combined with --tests or --verify',
       );
-    checkWorkspacePath(workspace.root, workspace.delivery, 'directory');
-    return exportContexts(
-      workspace.root,
-      { verify, watch, explicitFormat, explicitFile },
-      context,
-    );
+    return watchDelivery(workspace.root, explicitFormat, context);
   }
   const hypermediaFormat =
     explicitFormat ??
     configured?.hypermediaFormat ??
     readPublishedHypermediaFormat(workspace.root);
-  const model = await loadModel(workspace.model);
+  const { document: model, rulePaths } = await readSourceModel(workspace.model);
   const openapi = !githubOnly && (values.openapi === true || !values.tests);
   const tests = !githubOnly && (values.tests === true || !values.openapi);
   if (tests)
@@ -115,14 +98,7 @@ export async function exportCommand(
     ? undefined
     : await renderDeliverables(model, {
         openapi,
-        deploymentOverlay:
-          openapi || (tests && bruno)
-            ? readWorkspaceDeploymentOverlay(
-                workspace.root,
-                configured?.deploymentOverlay,
-                explicitFile,
-              )
-            : undefined,
+        rulePaths,
         tests,
         bruno,
         selection,
@@ -133,21 +109,12 @@ export async function exportCommand(
     context.stderr(`${warning.code}: ${warning.message}`);
   const workflows = !github
     ? undefined
-    : renderGithubWorkflows(
-        delivery ??
-          buildDeliveryTopology(
-            model,
-            resolveEffectiveRoutes(model, buildDeliveryRoutes(model), selection)
-              .effectiveRoutes,
-          ),
-        hypermediaFormat,
-        {
-          concurrency: acceptance?.concurrency,
-          bruno,
-          agentsMd,
-          workspaceDelivery: configured,
-        },
-      );
+    : renderGithubWorkflows(hypermediaFormat, {
+        concurrency: acceptance?.concurrency,
+        bruno,
+        agentsMd,
+        workspaceDelivery: configured,
+      });
   const managed =
     workflows &&
     checkManagedFiles(workspace.root, workflows, { forWrite: !verify });

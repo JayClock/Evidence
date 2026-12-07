@@ -13,7 +13,7 @@ import {
 } from '@evidence-poc/desktop-ui-kit';
 import type {
   AcceptanceSyncStatus,
-  ContextDeliveryStatus,
+  DeliverySyncStatus,
 } from '@evidence-poc/desktop-contracts/delivery';
 import type { DeliveryHubController } from '../../state/useDeliveryHub';
 import { DeliveryCopyButton } from './DeliveryCopyButton';
@@ -34,7 +34,7 @@ export interface DeliveryHubProps {
   projectName: string;
   pendingPersistence: boolean;
   externalChange: boolean;
-  sync?: ContextDeliveryStatus | null;
+  sync?: DeliverySyncStatus | null;
   acceptance?: AcceptanceSyncStatus | null;
   renderScenarioAction?: (storyId: string | null) => ReactNode;
   onFocusEntity?: (entityRef: string, lens?: 'engineering') => void;

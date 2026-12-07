@@ -110,8 +110,7 @@ const identityOf = (diagnostic: Diagnostic): string =>
 /**
  * Removes duplicates and orders findings by severity, code, target then message.
  *
- * The order is part of the output: `projection.json` is compared with a saved
- * one, so two runs that found the same things must print them the same way.
+ * The order is part of the output so repeated runs produce identical diagnostics.
  */
 export const normalizeDiagnostics = (
   diagnostics: readonly Diagnostic[],

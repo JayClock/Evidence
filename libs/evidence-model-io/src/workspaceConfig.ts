@@ -10,7 +10,6 @@ export interface WorkspaceDeliveryConfig {
   bruno: boolean;
   agentsMd: boolean;
   githubWorkflows: boolean;
-  deploymentOverlay: boolean;
 }
 
 export interface WorkspaceAcceptanceConfig {
@@ -44,7 +43,6 @@ export const DEFAULT_WORKSPACE_CONFIG = {
     bruno: true,
     agentsMd: true,
     githubWorkflows: true,
-    deploymentOverlay: false,
   },
   acceptance: {
     timeoutMs: 5000,
@@ -105,12 +103,7 @@ export function parseWorkspaceConfig(raw: unknown): WorkspaceConfig {
         return invalid('delivery.hypermediaFormat', 'must be hal or hal-forms');
       parsed.hypermediaFormat = format;
     }
-    for (const key of [
-      'bruno',
-      'agentsMd',
-      'githubWorkflows',
-      'deploymentOverlay',
-    ] as const) {
+    for (const key of ['bruno', 'agentsMd', 'githubWorkflows'] as const) {
       if (Object.hasOwn(delivery, key))
         parsed[key] = boolean(delivery[key], `delivery.${key}`);
     }

@@ -6,7 +6,7 @@ import {
   computeLockedRouteIds,
   resolveEffectiveRoutes,
 } from './routeSelection.js';
-import { planContextDelivery } from '../publish/contextPlan.js';
+import { planDelivery } from '../publish/deliveryPlan.js';
 
 const model = createAcceptanceModel();
 const routes = buildDeliveryRoutes(model);
@@ -145,13 +145,14 @@ describe('route selection', () => {
       }),
     );
   });
-  it('skips empty contexts when there are no bound stories or optional routes', async () => {
-    const plan = await planContextDelivery({ ...model, stories: [] });
-    expect(plan.aggregate.paths).toEqual({});
+  it('syncs a valid empty contract when no routes are selected', async () => {
+    const plan = await planDelivery({ ...model, stories: [] });
+    expect(plan.status).toBe('synced');
+    if (plan.status !== 'synced') throw new Error(JSON.stringify(plan.issues));
     expect(
-      plan.contexts.every(
-        (context) => context.status === 'empty' && !context.contract,
-      ),
-    ).toBe(true);
+      JSON.parse(
+        plan.files.find(({ path }) => path === 'openapi.json')!.content,
+      ).paths,
+    ).toEqual({});
   });
 });

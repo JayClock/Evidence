@@ -1,5 +1,3 @@
-import type { DeploymentOverlay } from '@evidence-poc/evidence-api';
-
 /** Transport shape of the fully resolved settings shown by the desktop. */
 export interface WorkspaceSettingsConfig {
   version: 1;
@@ -9,7 +7,6 @@ export interface WorkspaceSettingsConfig {
     /** CLI export setting passed through unchanged by desktop settings. */
     agentsMd?: boolean;
     githubWorkflows: boolean;
-    deploymentOverlay: boolean;
   };
   acceptance: {
     timeoutMs: number;
@@ -25,8 +22,6 @@ export interface WorkspaceSettingsSnapshot {
     'timeoutMs' | 'concurrency',
     { min: number; max: number }
   >;
-  deploymentOverlay: DeploymentOverlay | null;
-  deploymentOverlayError?: string;
   revision: string;
 }
 
@@ -51,7 +46,6 @@ export interface WorkspaceSettingsUpdate {
   rootPath: string;
   expectedRevision: string;
   config: WorkspaceSettingsConfig;
-  deploymentOverlay?: DeploymentOverlay;
 }
 
 export interface EvidenceSettingsApi {

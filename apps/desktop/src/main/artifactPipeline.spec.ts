@@ -15,8 +15,10 @@ import {
   writeWorkspaceConfig,
 } from '@evidence-poc/evidence-model-io';
 import {
-  planContextDelivery,
-  type ContextDeliveryPlan,
+  planDelivery,
+  buildDelivery,
+  readPublishedHypermediaFormat,
+  type DeliveryPlan,
 } from '@evidence-poc/evidence-api';
 import { createArtifactPipeline } from './artifactPipeline';
 import { createLivePersistence } from './livePersistence';
@@ -42,11 +44,11 @@ it('writes API and Bruno outputs from the same persisted revision, blocks bad CE
     'libs/evidence-model-core/tests/fixtures/models/shared-evidence-performance',
   );
   const workspace = await initializeWorkspace(root, document);
-  const release = await planContextDelivery(document, 'hal-forms');
+  const release = buildDelivery(document, 'hal-forms');
   await mkdir(workspace.release, { recursive: true });
   await writeFile(
     path.join(workspace.release, 'openapi.json'),
-    JSON.stringify(release.aggregate),
+    JSON.stringify(release.openapi),
   );
   const store = createProjectStore({
     recentProjectsFile: path.join(root, 'recents.json'),
@@ -81,7 +83,7 @@ it('writes API and Bruno outputs from the same persisted revision, blocks bad CE
     expect.objectContaining({
       sourceDigest: digest,
       revision: 1,
-      delivery: expect.objectContaining({ kind: 'synced', blocked: 0 }),
+      delivery: expect.objectContaining({ kind: 'synced' }),
       acceptance: expect.objectContaining({ kind: 'synced' }),
       sensors: expect.objectContaining({ kind: 'checked' }),
     }),
@@ -121,8 +123,8 @@ it('writes API and Bruno outputs from the same persisted revision, blocks bad CE
         path.join(workspace.delivery, 'delivery-status.json'),
         'utf8',
       ),
-    ).contexts,
-  ).toContainEqual(expect.objectContaining({ status: 'blocked' }));
+    ).status,
+  ).toBe('blocked');
 
   // An older generated suite must be explicitly re-exported, not overwritten by autosync.
   const outdated = previous
@@ -168,14 +170,13 @@ it('drops the outputs of a superseded pending plan even if it completes', async 
     'libs/evidence-api/tests/fixtures/full-lifecycle/fm',
   );
   await initializeWorkspace(root, document);
-  const projection = await planContextDelivery(document);
+  const projection = await planDelivery(document);
   const writeDelivery = vi.fn(async () => ({
     directory: root,
-    synced: 4,
-    blocked: 0,
+    status: 'synced' as const,
     changedFiles: [],
   }));
-  let completeFirst!: (plan: ContextDeliveryPlan) => void;
+  let completeFirst!: (plan: DeliveryPlan) => void;
   const plan = vi
     .fn(async () => projection)
     .mockImplementationOnce(
@@ -215,7 +216,7 @@ it('drops the outputs of a superseded pending plan even if it completes', async 
   );
 });
 
-it('syncs the release, deployment views and workflow defaults using the same settings as CLI exports', async () => {
+it('syncs the split release and workflow defaults using the same settings as CLI exports', async () => {
   const document = await fixture(
     'libs/evidence-model-core/tests/fixtures/acceptance/procurement/.evidence/model',
   );
@@ -239,21 +240,12 @@ it('syncs the release, deployment views and workflow defaults using the same set
   await sync();
   const bruno = path.join(workspace.acceptance, 'collection.bru');
   const previousBruno = await readFile(bruno, 'utf8');
-  await writeFile(
-    workspace.deploymentOverlay,
-    JSON.stringify({
-      schemaVersion: '1.0',
-      defaultUnit: 'all-units',
-      units: [{ id: 'all-units' }],
-    }),
-  );
   const config = {
     version: 1,
     delivery: {
       hypermediaFormat: 'hal-forms',
       bruno: false,
       githubWorkflows: true,
-      deploymentOverlay: true,
     },
     acceptance: { concurrency: 9 },
   } as const;
@@ -264,11 +256,7 @@ it('syncs the release, deployment views and workflow defaults using the same set
       acceptance: expect.objectContaining({ kind: 'synced' }),
     }),
   );
-  expect(
-    JSON.parse(
-      await readFile(path.join(workspace.release, 'projection.json'), 'utf8'),
-    ).hypermediaFormat,
-  ).toBe('hal-forms');
+  expect(readPublishedHypermediaFormat(root)).toBe('hal-forms');
   expect(
     JSON.parse(
       await readFile(
@@ -279,10 +267,10 @@ it('syncs the release, deployment views and workflow defaults using the same set
   ).toBe('hal-forms');
   expect(
     await readFile(
-      path.join(workspace.release, 'deployments/all-units/openapi.json'),
+      path.join(workspace.release, 'components/schemas/HALFormsTemplates.json'),
       'utf8',
     ),
-  ).toContain('HALFormsTemplates');
+  ).toContain('object');
   expect(await readFile(bruno, 'utf8')).toBe(previousBruno);
   const gate = path.join(workspace.workflows, 'evidence-contract-gate.yml');
   const workflow = await readFile(gate, 'utf8');
@@ -316,7 +304,6 @@ it('syncs the release, deployment views and workflow defaults using the same set
       ...config.delivery,
       hypermediaFormat: 'hal',
       githubWorkflows: false,
-      deploymentOverlay: false,
     },
   });
   await sync();
@@ -324,14 +311,10 @@ it('syncs the release, deployment views and workflow defaults using the same set
   expect(await readFile(gate, 'utf8')).toContain(
     'hypermediaFormat=hal-forms, bruno=true',
   );
-  expect(
-    JSON.parse(
-      await readFile(path.join(workspace.release, 'projection.json'), 'utf8'),
-    ).hypermediaFormat,
-  ).toBe('hal');
+  expect(readPublishedHypermediaFormat(root)).toBe('hal');
   await expect(
     readFile(
-      path.join(workspace.release, 'deployments/all-units/openapi.json'),
+      path.join(workspace.release, 'components/schemas/HALFormsTemplates.json'),
     ),
   ).rejects.toMatchObject({ code: 'ENOENT' });
 });

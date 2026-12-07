@@ -118,7 +118,7 @@ export async function testCommand(
       Object.values(stubMap).some((url) => typeof url !== 'string'))
   )
     throw new Error(
-      '--stub-map must be a JSON object mapping context or deployment unit IDs to HTTP URLs',
+      '--stub-map must be a JSON object mapping business context IDs to HTTP URLs',
     );
   const baselineWorkspace =
     baselinePath && openWorkspace(path.resolve(context.cwd, baselinePath));

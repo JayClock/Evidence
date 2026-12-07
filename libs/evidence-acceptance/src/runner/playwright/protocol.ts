@@ -1,5 +1,5 @@
-import type { SuiteProjection, SuiteStep } from '../../compiler/types.js';
-import type { StubContracts } from '../stubs/loadStubContracts.js';
+import type { SuiteProjection } from '../../compiler/types.js';
+import type { StubContract } from '../stubs/loadStubContracts.js';
 import type { HttpRunOptions } from './flowSteps.js';
 
 export interface PlaywrightRunOptions
@@ -7,7 +7,7 @@ export interface PlaywrightRunOptions
   concurrency: number;
   bail?: boolean;
   openApi?: object;
-  stubContracts: StubContracts;
+  stubContract?: StubContract;
   parents?: ReadonlyMap<string, string | undefined>;
 }
 
@@ -22,9 +22,8 @@ export function planRun(
     bail,
     parents,
     stubMap,
-    stubContracts,
+    stubContract,
     openApi,
-    destination,
     ...http
   } = options;
   const indexes = new Map(projection.flows.map(({ id }, index) => [id, index]));
@@ -47,16 +46,6 @@ export function planRun(
         ]
       : [],
   );
-  function destinations(step: SuiteStep, results: Set<string>) {
-    const read = step.asyncPoll !== undefined || results.has(step.ref);
-    return [
-      step.ref,
-      {
-        write: destination?.(step) ?? step.contextRef,
-        ...(read && { read: destination?.(step, true) ?? step.contextRef }),
-      },
-    ] as const;
-  }
   return {
     projection,
     stages,
@@ -64,23 +53,10 @@ export function planRun(
     http,
     openApi,
     stubMap: [...stubMap],
-    stubContracts: [...stubContracts].map(
-      ([id, value]) => [id, { ...value, routes: [...value.routes] }] as const,
-    ),
-    flows: projection.flows.map((flow) => {
-      const results = new Set(
-        flow.steps.flatMap(
-          ({ asyncPoll }) =>
-            asyncPoll?.results.map(({ afterStepRef }) => afterStepRef) ?? [],
-        ),
-      );
-      return {
-        ancestor: ancestorOf(flow.parentFlowId),
-        destinations: Object.fromEntries(
-          flow.steps.map((step) => destinations(step, results)),
-        ),
-      };
-    }),
+    stubContract,
+    flows: projection.flows.map((flow) => ({
+      ancestor: ancestorOf(flow.parentFlowId),
+    })),
   };
 }
 

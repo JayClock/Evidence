@@ -27,6 +27,15 @@ describe('unified CLI dispatch', () => {
     expect(errors.join('')).toContain('Unknown option');
   });
 
+  it.each([
+    ['export', '--only-unblocked'],
+    ['export', '--deployment-overlay', 'overlay.json'],
+  ])('rejects the retired export selection %j', async (...args) => {
+    const { context, errors } = captureContext();
+    expect(await dispatch(args, context)).toBe(1);
+    expect(errors.join('')).toContain('Unknown option');
+  });
+
   it('discovers the nearest workspace from a project subdirectory', async () => {
     const { context, output } = captureContext(
       new URL(

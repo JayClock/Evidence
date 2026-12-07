@@ -4,8 +4,9 @@ import {
   buildSelectedDelivery,
   buildSelectedProjection,
 } from '../testing/selectedRoutes.js';
+import { splitOpenApiContract } from '../openapi/splitContract.js';
 import { releaseFilesOf } from '../publish/releaseFiles.js';
-import { validateProjection } from '../model/publishedProjection.js';
+import { validateProjection } from '../testing/validateProjection.js';
 import { loadModelFromDocument } from '../model/modelIndex.js';
 import {
   procurementEvolution,
@@ -28,13 +29,9 @@ describe('model-driven snapshots', () => {
     expect(current.openapi.paths[route.path]?.post).toMatchObject({
       summary: route.summary,
     });
-    const files = releaseFilesOf(current);
-    const exported = JSON.parse(
-      files.find(({ path }) => path === 'projection.json')!.content,
-    );
-    expect(exported).toEqual(JSON.parse(JSON.stringify(current)));
-    await assertOpenApiContract(current.openapi);
-    expect(validateProjection(exported)).toEqual([]);
+    const files = splitOpenApiContract(current.openapi).files;
+    await assertOpenApiContract(files);
+    expect(validateProjection(current)).toEqual([]);
   });
   it('uses the same contract for memory, indexed projection and delivery exports', async () => {
     const { document } = await readModelRoot(fullLifecycle().modelRoot);
@@ -66,7 +63,10 @@ describe('model-driven snapshots', () => {
     expect(validateProjection({ ...memory, journeys: [] })).not.toEqual([]);
     const outputs = releaseFilesOf(memory);
     const openapi = outputs.find(({ path }) => path === 'openapi.json')!;
-    expect(JSON.parse(openapi.content)).toEqual(memory.openapi);
+    expect(Object.keys(JSON.parse(openapi.content).paths)).toEqual(
+      Object.keys(memory.openapi.paths).sort(),
+    );
+    await assertOpenApiContract(splitOpenApiContract(memory.openapi).files);
     expect(releaseFilesOf(projected)).toEqual(outputs);
   });
 

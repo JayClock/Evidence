@@ -228,24 +228,9 @@ it('accepts an additive deposit contract and blocks new required caller fields',
     path.join(published[1]!, '.evidence/model/model.json'),
     '{unpublished draft',
   );
-  const service = await invoke([
-    'diff',
-    ...published,
-    '--context',
-    '49eed369-c00a-5d32-a50b-e138642ff58b',
-    '--format',
-    'json',
-  ]);
+  const service = await invoke(['diff', ...published, '--format', 'json']);
   expect(service.code, service.stderr).toBe(0);
   expect(JSON.parse(service.stdout).hasBreakingChanges).toBe(false);
-  const missing = await invoke([
-    'diff',
-    ...published,
-    '--context',
-    '../outside',
-  ]);
-  expect(missing.code).toBe(1);
-  expect(missing.stderr).toContain('Invalid context ID');
   const { document: model } = await readModelDirectory(
     path.join(current, '.evidence/model'),
   );
@@ -282,8 +267,6 @@ it('accepts an additive deposit contract and blocks new required caller fields',
     'diff',
     published[1]!,
     broken,
-    '--context',
-    '49eed369-c00a-5d32-a50b-e138642ff58b',
     '--format',
     'json',
   ]);
@@ -291,19 +274,14 @@ it('accepts an additive deposit contract and blocks new required caller fields',
   expect(JSON.parse(serviceBreaking.stdout).hasBreakingChanges).toBe(true);
 }, 30000);
 
-it('checks published workspace scopes even when operations are otherwise compatible', async () => {
-  const exported = await invoke(['export', '--openapi']);
-  expect(exported.code, exported.stderr).toBe(0);
-  const release = path.join(root, '.evidence/delivery/release');
-  const context = path.join(
-    release,
-    'contexts/49eed369-c00a-5d32-a50b-e138642ff58b/openapi.json',
-  );
+it('rejects the retired context selector', async () => {
   const result = await invoke([
     'diff',
-    context,
-    path.join(release, 'openapi.json'),
+    baseline,
+    current,
+    '--context',
+    'orders',
   ]);
   expect(result.code).toBe(1);
-  expect(result.stderr).toContain('API_SCOPE_MISMATCH');
+  expect(result.stderr).toContain('context');
 });

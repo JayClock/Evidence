@@ -12,10 +12,9 @@ const modelRoot = path.resolve(
 
 describe('live delivery inputs', () => {
   it('builds a deterministic draft snapshot from a model directory', async () => {
-    const files = releaseFilesOf(await readDelivery(modelRoot));
-    expect(releaseFilesOf(await readDelivery(modelRoot))).toEqual(files);
-    const snapshot = JSON.parse(
-      files.find((item) => item.path === 'projection.json')!.content,
+    const snapshot = await readDelivery(modelRoot);
+    expect(releaseFilesOf(await readDelivery(modelRoot))).toEqual(
+      releaseFilesOf(snapshot),
     );
     expect(snapshot.schemaVersion).toBe('14.0');
     expect(snapshot.mode).toBe('draft');

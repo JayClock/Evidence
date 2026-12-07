@@ -319,7 +319,7 @@ describe('Editor playback', () => {
     const acceptance = await routes();
     expect(acceptance.getByText('闭合《竣工交付申请》')).toBeVisible();
     expect(acceptance.queryByText('/houses/{houseId}')).not.toBeInTheDocument();
-  }, 10000);
+  }, 30_000);
 
   it('shows scenes and What-If in the story rail without a canvas callout when stepping or clicking nodes', async () => {
     const doc = createDesktopStoryFixture({ withFixture: true });

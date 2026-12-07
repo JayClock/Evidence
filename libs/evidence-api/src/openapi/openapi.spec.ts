@@ -14,7 +14,6 @@ import {
   buildDeliveryContract,
   itemResponseSchemaOf,
 } from '../projection/modelDelivery.js';
-import { contextContractsOf } from './contractSlice.js';
 import { componentName } from '../shared/primitives.js';
 import { assertOpenApiContract } from './validateContract.js';
 import { createAcceptanceModel } from '../testing/acceptance.js';
@@ -98,7 +97,7 @@ const minimalContract = {
 };
 
 describe('OpenAPI consumer contract', () => {
-  it('publishes the error schema in aggregate and context contracts without fixture headers', () => {
+  it('publishes the error schema in the contract without fixture headers', () => {
     const snapshot = buildSelectedDelivery(createAcceptanceModel());
     const schemas = snapshot.openapi.components.schemas;
     const error = compileSchema(schemas.ErrorResponse!);
@@ -113,10 +112,8 @@ describe('OpenAPI consumer contract', () => {
         capabilityRef: { roleRef: 'provider' },
       }),
     ).toBe(false);
-    for (const contract of [
-      snapshot.openapi,
-      ...contextContractsOf(snapshot).map(({ contract }) => contract),
-    ]) {
+    const contract = snapshot.openapi;
+    {
       for (const methods of Object.values(contract.paths)) {
         if (methods.post) expect(methods.post.responses?.['400']).toBeDefined();
         for (const operation of Object.values(methods)) {

@@ -1,78 +1,42 @@
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
-import {
-  deploymentFilesOf,
-  projectDeployment,
-  type DeploymentOverlay,
-  type DeploymentProjection,
-} from './deploymentOverlay.js';
-import type { EvidenceApiSnapshot as DeliveryBundle } from '../types.js';
+import type { EvidenceApiSnapshot } from '../types.js';
 import { prettyCanonicalJson as canonicalJson } from '@evidence-poc/evidence-schema';
-import { contextContractsOf } from '../openapi/contractSlice.js';
+import {
+  splitOpenApiContract,
+  type SplitOpenApiContract,
+  type DeliveryFile,
+} from '../openapi/splitContract.js';
 
-/** One file a delivery hand-off writes, relative to the chosen directory. */
-export interface DeliveryFile {
-  path: string;
-  content: string;
-}
-
-export interface DeploymentInput {
-  model: DomainModelDocument;
-  overlay: DeploymentOverlay;
-}
-
-/** Serialize the aggregate and its context and optional deployment views together. */
-export const releaseFilesOf = (
-  bundle: DeliveryBundle,
-  deployment?: DeploymentInput | DeploymentProjection,
-): DeliveryFile[] => {
-  const json = canonicalJson;
-  const files: DeliveryFile[] = [
-    { path: 'openapi.json', content: json(bundle.openapi) },
+/** Publish one contract graph and its logical business topology. */
+export function releaseFilesOf(
+  bundle: EvidenceApiSnapshot,
+  split: SplitOpenApiContract = splitOpenApiContract(bundle.openapi),
+): DeliveryFile[] {
+  const {
+    schemaVersion,
+    modelId,
+    modelName,
+    modelVersion,
+    contexts,
+    links,
+    asyncSeams,
+    variationPoints,
+    limitations,
+  } = bundle;
+  return [
+    ...split.files,
     {
       path: 'topology.json',
-      content: json({
-        schemaVersion: bundle.schemaVersion,
-        modelId: bundle.modelId,
-        modelName: bundle.modelName,
-        modelVersion: bundle.modelVersion,
-        contexts: bundle.contexts,
-        links: bundle.links,
-        limitations: bundle.limitations,
+      content: canonicalJson({
+        schemaVersion,
+        modelId,
+        modelName,
+        modelVersion,
+        contexts,
+        links,
+        asyncSeams,
+        variationPoints,
+        limitations,
       }),
     },
-    { path: 'projection.json', content: json(bundle) },
   ];
-
-  for (const { contextId, contract } of contextContractsOf(bundle)) {
-    const directory = `contexts/${contextId}`;
-    const context = bundle.contexts.find(({ id }) => id === contextId);
-    if (context === undefined) throw new Error(`Unknown context: ${contextId}`);
-    files.push({ path: `${directory}/openapi.json`, content: json(contract) });
-    files.push({
-      path: `${directory}/README.md`,
-      content: [
-        `# ${context.name.replace(/[\r\n]+/g, ' ')}`,
-        '',
-        `- 上下文：\`${context.id}\``,
-        `- 能力类型：\`${context.kind}\``,
-        `- 操作数：${context.routes.length}`,
-        '',
-        context.notes,
-        '',
-        '此契约与聚合视图共享 URI，不指定部署方式。',
-        '',
-      ].join('\n'),
-    });
-  }
-
-  if (deployment)
-    files.push(
-      ...deploymentFilesOf(
-        bundle,
-        'overlay' in deployment
-          ? projectDeployment(bundle, deployment.model, deployment.overlay)
-          : deployment,
-      ),
-    );
-  return files;
-};
+}

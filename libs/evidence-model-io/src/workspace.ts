@@ -15,17 +15,6 @@ export const MODEL_DIRECTORY = path.join('.evidence', 'model');
 export const isManagedWorkflow = (name: string): boolean =>
   /^evidence-[a-z0-9][a-z0-9._-]*\.yml$/i.test(name);
 
-export function contextContractPath(root: string, contextId: string): string {
-  if (!/^[a-z0-9][a-z0-9._-]*$/i.test(contextId))
-    throw new Error(`Invalid context ID: ${contextId}`);
-  return path.join(
-    workspacePaths(root).release,
-    'contexts',
-    contextId,
-    'openapi.json',
-  );
-}
-
 export function workspacePaths(rootPath: string) {
   const root = path.resolve(rootPath);
   const evidence = path.join(root, '.evidence');
@@ -41,7 +30,6 @@ export function workspacePaths(rootPath: string) {
     cache,
     manifest: path.join(model, MODEL_MANIFEST_PATH),
     config: path.join(evidence, 'config.json'),
-    deploymentOverlay: path.join(evidence, 'deployment.overlay.json'),
     release: path.join(delivery, 'release'),
     acceptance: path.join(evidence, 'acceptance'),
     derived: path.join(evidence, 'derived'),
@@ -217,7 +205,7 @@ export async function initializeWorkspace(
     await writeModelDirectory(path.join(stage, 'model'), document);
     await writeFile(
       path.join(paths.evidence, '.gitignore'),
-      '/cache/\n/.init-*/\n*.tmp-*\n.sync-*.tmp\n*.stage-*\n*.backup-*\n.context-sync.lock/\n',
+      '/cache/\n/.init-*/\n*.tmp-*\n.sync-*.tmp\n*.stage-*\n*.backup-*\n.delivery-sync.lock/\n',
       { flag: 'wx' },
     );
     await writeFile(paths.config, configBytes, { flag: 'wx' });

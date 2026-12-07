@@ -82,14 +82,10 @@ describe('BottomStatusBar sensor summary', () => {
       deliverySync: {
         kind: 'synced',
         directory: '/delivery',
-        synced: 2,
-        blocked: 1,
-        contexts: [],
+        issues: [],
       },
     });
-    fireEvent.click(
-      screen.getByRole('button', { name: '接口草稿：2 已更新 · 1 待完善' }),
-    );
+    fireEvent.click(screen.getByRole('button', { name: '接口草稿：已同步' }));
     expect(open).toHaveBeenCalledOnce();
   });
   it('never presents an old revision as ready for release', () => {

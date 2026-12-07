@@ -33,7 +33,6 @@ export interface HttpRunOptions {
   hypermediaFormat: HypermediaFormat;
   asOf?: string;
   scope?: string;
-  destination?: (step: SuiteStep, read?: boolean) => string;
   stubMap: ReadonlyMap<string, string>;
   inspectDrift?: SuiteDrift;
 }
@@ -155,7 +154,7 @@ export async function executeFlow(
     let address = url;
     if (scope) {
       const publicPath = publicPathOf(url);
-      const owner = options.destination?.(step, read) ?? step.contextRef;
+      const owner = step.contextRef;
       const mapped = owner === scope ? targetUrl : options.stubMap.get(owner);
       if (mapped) {
         const mappedBase = new URL(mapped);

@@ -4,7 +4,6 @@ import path from 'node:path';
 
 import { serializeDomainModel } from '@evidence-poc/evidence-model-core';
 import { renderGithubWorkflows } from '@evidence-poc/evidence-acceptance';
-import { buildDeliveryTopology } from '@evidence-poc/evidence-api';
 import {
   checkManagedFiles,
   initializeWorkspace,
@@ -128,7 +127,7 @@ export const createProjectStore = ({
     target: string,
     document: DomainModelDocument,
   ): Promise<CreateProjectResult> => {
-    const workflows = renderGithubWorkflows(buildDeliveryTopology(document));
+    const workflows = renderGithubWorkflows();
     checkManagedFiles(target, workflows, { forWrite: true });
     const { root } = await initializeWorkspace(target, document);
     writeManagedFiles(root, workflows);

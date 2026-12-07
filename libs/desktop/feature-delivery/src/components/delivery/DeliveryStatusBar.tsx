@@ -3,7 +3,7 @@ import { deliveryNegativeStats } from '../../model/routeNegativeCases';
 import { DeliveryCopyButton } from './DeliveryCopyButton';
 import type {
   AcceptanceSyncStatus,
-  ContextDeliveryStatus,
+  DeliverySyncStatus,
   LiveDeliveryPreview,
 } from '@evidence-poc/desktop-contracts/delivery';
 import {
@@ -20,11 +20,11 @@ import { IncrementalDiffPanel } from './IncrementalDiffPanel';
 function DraftSyncDetails({
   sync,
 }: {
-  sync: ContextDeliveryStatus | null | undefined;
+  sync: DeliverySyncStatus | null | undefined;
 }) {
   const label =
     sync?.kind === 'synced'
-      ? `：${sync.synced} 已同步，${sync.blocked} 阻塞`
+      ? '：已同步'
       : sync?.kind === 'failed'
         ? '失败'
         : sync?.kind === 'blocked'
@@ -43,28 +43,16 @@ function DraftSyncDetails({
         ) : sync?.kind === 'synced' ? (
           <>
             <p>{sync.directory}</p>
-            <ul>
-              {sync.contexts.map(({ contextId, status, issues }) => (
-                <li key={contextId}>
-                  {contextId} ·{' '}
-                  {status === 'synced'
-                    ? '已同步'
-                    : status === 'blocked'
-                      ? '阻塞（已有文件保留）'
-                      : '无 API'}
-                  {issues.length ? (
-                    <ul>
-                      {issues.map((issue, index) => (
-                        <li key={`${index}:${issue}`}>{issue}</li>
-                      ))}
-                    </ul>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
+            {sync.issues.length > 0 && (
+              <ul>
+                {sync.issues.map((issue, index) => (
+                  <li key={index}>{issue}</li>
+                ))}
+              </ul>
+            )}
           </>
         ) : (
-          <p>通过检查的业务上下文会自动写入项目目录。</p>
+          <p>通过检查的单点 OpenAPI 契约会自动写入项目目录。</p>
         )}
       </div>
     </details>
@@ -115,7 +103,7 @@ export function DeliveryStatusBar({
 }: {
   analysis: LiveDeliveryPreview | null;
   stale: boolean;
-  sync: ContextDeliveryStatus | null | undefined;
+  sync: DeliverySyncStatus | null | undefined;
   acceptance: AcceptanceSyncStatus | null | undefined;
   onFocusEntity:
     | ((entityRef: string, lens?: 'engineering') => void)
