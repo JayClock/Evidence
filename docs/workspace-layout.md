@@ -18,10 +18,12 @@ expose typed functions, not executable entry points.
 
 ## Desktop canvas and playback
 
-The framework-free `evidence-canvas-interaction` package places structural
-nodes in horizontal context bands, groups each fulfillment request with its
-results, and routes relationships around the cards. It also projects flow progress, participant roles,
-branch anchors and the current narrative into canvas overlays. The desktop
+The framework-free `evidence-canvas-interaction` package groups each fulfillment
+request with its results inside contract Contexts. WebCola lays out the contents
+of domain Contexts and arranges Context frames and top-level cards together in
+two dimensions. `libavoid-js` routes relationships around the cards. The package
+also projects flow progress, participant roles, branch anchors and the current
+narrative into canvas overlays. The desktop
 canvas renders these alongside the structural model and follows the selected
 step. The story feature supplies playback, narration and What-If evaluations.
 The editor shares one flow and step selection between the canvas and details rail.
