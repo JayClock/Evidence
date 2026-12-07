@@ -23,7 +23,6 @@ export type {
   ArchitectureRoute,
   ApiNetworkProjection,
   ProjectionHealth,
-  HypermediaStatus,
   ArchitectureTopology,
   DevOverlaySnapshot,
   ElasticityEdgeKind,

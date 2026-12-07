@@ -14,7 +14,7 @@ import { isVocabularyId, vocabularyIds } from '../primitives/vocabulary.js';
 import { JsonObjectSchema } from '../primitives/json.js';
 import { StoryStepIdSchema, StoryStepRefSchema } from './story.js';
 
-export const RuleCounterexampleSchema = z.strictObject({
+const RuleCounterexampleSchema = z.strictObject({
   id: StoryStepIdSchema,
   title: z.string().trim().min(1),
   storyId: DomainIdSchema,

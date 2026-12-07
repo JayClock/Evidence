@@ -97,7 +97,7 @@ export const acceptanceTiers = [
 
 export type AcceptanceTier = (typeof acceptanceTiers)[number];
 
-export interface StagePolicy {
+interface StagePolicy {
   readonly tier: AcceptanceTier;
   readonly bailOnFailure: boolean;
   readonly maxConcurrency?: number;

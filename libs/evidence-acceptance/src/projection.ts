@@ -2,9 +2,6 @@
 export { projectAcceptanceTests } from './compiler/projectSuite.js';
 export { acceptanceTiers, negativeDerivationRules } from './compiler/types.js';
 export type {
-  AcceptanceTier,
-  DerivedRule,
-  StagePolicy,
   AcceptanceProjection,
   NetworkCoverage,
   AcceptanceFlow,
@@ -12,6 +9,4 @@ export type {
   RuleCounterexampleMeta,
   AcceptanceStep,
   DomainSeed,
-  AsyncPollSpec,
-  StepNavigation,
 } from './compiler/types.js';

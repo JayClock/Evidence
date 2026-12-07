@@ -19,7 +19,6 @@ export {
   analyzeCelExpression,
   type CelAnalysis,
   type CelDiagnostic,
-  type CelDiagnosticCode,
 } from './analysis/diagnostics.js';
 export { analyzeRule } from './analysis/ruleTypeCheck.js';
 export {

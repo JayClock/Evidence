@@ -6,6 +6,7 @@ import { build } from 'vite';
 
 it('loads the acceptance renderer from the desktop CommonJS bundle', async () => {
   const root = path.resolve(import.meta.dirname, '..');
+  const require = createRequire(import.meta.url);
   const outDir = await mkdtemp(path.join(tmpdir(), 'desktop-acceptance-'));
   try {
     await build({
@@ -19,10 +20,7 @@ it('loads the acceptance renderer from the desktop CommonJS bundle', async () =>
         outDir,
         minify: false,
         lib: {
-          entry: path.join(
-            import.meta.dirname,
-            'fixtures/acceptance-bundle.ts',
-          ),
+          entry: require.resolve('./fixtures/acceptance-bundle.ts'),
           formats: ['cjs'],
           fileName: () => 'acceptance.cjs',
         },
@@ -30,9 +28,7 @@ it('loads the acceptance renderer from the desktop CommonJS bundle', async () =>
       },
     });
 
-    const bundled = createRequire(import.meta.url)(
-      path.join(outDir, 'acceptance.cjs'),
-    );
+    const bundled = require(path.join(outDir, 'acceptance.cjs'));
     expect(bundled.renderAcceptanceSuite).toBeTypeOf('function');
   } finally {
     await rm(outDir, { recursive: true, force: true });

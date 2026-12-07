@@ -72,7 +72,7 @@ export interface DeliveryLink {
   viaRef: string;
 }
 
-export interface BusinessAsyncSeam {
+interface BusinessAsyncSeam {
   id: string;
   kind: 'fulfillment' | 'pre_contract';
   contextRef: string;
@@ -84,7 +84,7 @@ export interface BusinessAsyncSeam {
   rationale: string;
 }
 
-export interface BusinessVariationPoint {
+interface BusinessVariationPoint {
   id: string;
   kind: 'capability_socket' | 'pre_contract_channel';
   consumerContextRef: string;

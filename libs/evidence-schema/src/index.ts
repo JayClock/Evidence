@@ -56,7 +56,6 @@ export {
   EVIDENCE_KINDS,
   EVIDENCE_KIND_LABELS,
   EVIDENCE_TIME_ATTRIBUTES,
-  FulfillmentActionSchema,
   canonicalTimeAttributeName,
   canonicalTimeRoleForName,
   evidenceTimeRolesOf,
@@ -106,7 +105,6 @@ export {
 export {
   BOOLEAN_RULE_KINDS,
   RuleASTSchema,
-  RuleCounterexampleSchema,
   type RuleCounterexample,
   RuleASTSyntaxSchema,
   type RuleTrigger,

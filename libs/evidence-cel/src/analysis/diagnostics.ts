@@ -6,7 +6,7 @@ import type { CelCandidate } from './types.js';
 
 export type { CelCandidate } from './types.js';
 
-export type CelDiagnosticCode =
+type CelDiagnosticCode =
   | 'cel.empty'
   | 'cel.syntaxError'
   | 'cel.undeclaredIdentifier'

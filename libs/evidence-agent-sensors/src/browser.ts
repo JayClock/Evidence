@@ -1,6 +1,5 @@
 export type {
   ApiCoverageSummary,
-  FmCheckReport,
   KeyDataAuditReport,
   SensorIssue,
   SensorReport,

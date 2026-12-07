@@ -145,7 +145,6 @@ export {
   type RouteAddress,
   type DeliveryBreachBranch,
   type DeliveryRouteMethod,
-  type DeliveryRoutePurpose,
 } from './delivery/routeAddressing.js';
 export {
   indexStoryRoutes,

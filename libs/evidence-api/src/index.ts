@@ -54,9 +54,6 @@ export {
   buildDeliveryTopology,
   type DeliveryLink,
   type ContextBoundary,
-  type DeliveryTopology,
-  type BusinessAsyncSeam,
-  type BusinessVariationPoint,
 } from './projection/topology.js';
 
 export type { DeliveryContract } from './projection/modelDelivery.js';
@@ -69,7 +66,6 @@ export {
   bundleOpenApiContract,
   contractReferenceTarget,
   mapUnitReferences,
-  openApiEntry,
   type DeliveryFile,
   type SplitOpenApiContract,
 } from './openapi/splitContract.js';
