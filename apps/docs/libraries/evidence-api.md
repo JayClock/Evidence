@@ -100,7 +100,7 @@ void projectAndSync();
 
 ### 3.2 交付拓扑、分上下文同步与导出（`@evidence-poc/evidence-api`）
 
-- **逻辑上下文拓扑与分片**：`buildDeliveryTopology`（输出 `ContextBoundary[]` 与跨上下文 `DeliveryLink[]`：`signs`、`capability`、`reads`、`subject`）、`planContextDelivery`（逐上下文隔离校验并沿跨合同依赖迭代收敛出可执行切片）、`ContextDeliveryBlockedError`。
+- **逻辑上下文拓扑与分片**：`buildDeliveryTopology`（输出 `ContextBoundary[]` 与跨上下文 `DeliveryLink[]`：`signs`、`capability`、`reads`、`subject`）、`planContextDelivery`（逐上下文隔离校验，沿跨合同依赖收敛；由 Scalar 收集分片所需的传递引用，输出仍保留 `$ref`）、`ContextDeliveryBlockedError`。
 - **交付目录同步与读取**：`verifyContextDelivery`、`writeContextDelivery`（异步同步，使用带心跳的 `.context-sync.lock` 和逐文件原子替换，阻断上下文保留上一版有效草稿）、`releaseFilesOf(bundle, deployment?)`（生成 `openapi.json`、`topology.json`、`projection.json`、`contexts/<id>/*` 及可选 `deployments/*`）、`writeOutput`、`readPublishedProjection`、`readPublishedContract`、`readPublishedHypermediaFormat`。
 - **部署单元覆盖（`.evidence/deployment.overlay.json`）**：`parseDeploymentOverlay`、`readDeploymentOverlay`、`readWorkspaceDeploymentOverlay`。
 

@@ -16,21 +16,12 @@ import {
   type HypermediaLink,
 } from '../hypermedia/format.js';
 import {
-  examplesForSchemas,
   generateDeliveryContract,
-  methodOf,
   type DeliveryContract,
 } from '../openapi/contractBuilder.js';
-import {
-  collectionName,
-  errorResponseName,
-  hypermediaSchemaNames,
-  schemaRoutesOf,
-  summaryName,
-} from '../openapi/contractSchemas.js';
+import { hypermediaSchemaNames } from '../openapi/contractSchemas.js';
 import { resolveEffectiveRoutes } from './routeSelection.js';
 import { componentName } from '../shared/primitives.js';
-import { metadataForTags } from '../openapi/tagGroups.js';
 import { buildDeliveryRoutes, type DeliveryRoute } from './routes.js';
 import {
   buildDeliveryTopology,
@@ -67,86 +58,6 @@ export function itemResponseSchemaOf(
   if (!schema) throw new Error(`API item schema missing: ${entityKey}`);
   return { ...schema, components: { schemas: hypermediaSchemasOf(contract) } };
 }
-
-const sliceSchemasOf = (
-  openapi: DeliveryContract,
-  owned: readonly DeliveryRoute[],
-  keys: ReadonlyMap<string, string>,
-) => {
-  const schemas: DeliveryContract['components']['schemas'] =
-    hypermediaSchemasOf(openapi);
-  const include = (name: string) => {
-    const schema = openapi.components.schemas[name];
-    if (!schema) throw new Error(`API schema missing from aggregate: ${name}`);
-    schemas[name] = schema;
-  };
-  if (
-    owned.some((route) => route.responses.some(({ status }) => status >= 400))
-  )
-    include(errorResponseName);
-  const { items, collections } = schemaRoutesOf(owned);
-  for (const route of items.values()) include(componentName(route.entityKey));
-  const includeCollection = (entityKey: string) => {
-    include(collectionName(entityKey));
-    include(summaryName(entityKey)); // The only nested named component of a collection.
-  };
-  for (const route of collections.values()) includeCollection(route.entityKey);
-  for (const route of owned) {
-    for (const { status, entityRef } of route.responses) {
-      if (status < 200 || status >= 300 || entityRef === undefined) continue;
-      if (route.responseShape === 'collection' && !collections.has(entityRef))
-        includeCollection(keys.get(entityRef)!);
-      else if (route.responseShape === 'item' && !items.has(entityRef))
-        include(componentName(keys.get(entityRef)!));
-    }
-  }
-  return schemas;
-};
-
-/** Slice final operations and their components without rebuilding public addresses. */
-export const contractSliceOf = (
-  { openapi, routes }: Pick<ModelDelivery, 'openapi' | 'routes'>,
-  owned: readonly DeliveryRoute[],
-  title: string,
-): DeliveryContract => {
-  const keys = new Map(
-    routes.map(({ entityRef, entityKey }) => [entityRef, entityKey]),
-  );
-  const paths: DeliveryContract['paths'] = {};
-  const tags = new Set<string>();
-  for (const route of owned) {
-    const method = methodOf(route.method);
-    const operation = openapi.paths[route.path]?.[method];
-    if (operation === undefined)
-      throw new Error(`API operation missing from aggregate: ${route.id}`);
-    for (const tag of operation.tags ?? []) tags.add(tag);
-    const entry = paths[route.path] ?? {};
-    entry[method] = operation;
-    paths[route.path] = entry;
-  }
-  return {
-    ...openapi,
-    ...metadataForTags(tags),
-    info: { ...openapi.info, title },
-    paths,
-    components: {
-      schemas: sliceSchemasOf(openapi, owned, keys),
-      examples: examplesForSchemas(owned),
-    },
-  };
-};
-
-export const contextContractsOf = (
-  delivery: Pick<ModelDelivery, 'openapi' | 'routes' | 'contexts'>,
-) =>
-  delivery.contexts.map((context) => ({
-    contextId: context.id,
-    contract: contractSliceOf(
-      delivery,
-      delivery.routes.filter((route) => route.contextRef === context.id),
-      context.name,
-    ),
-  }));
 
 /** Example facts must satisfy the same payload contract as a real response. */
 export const validateDeliveryExamples = (

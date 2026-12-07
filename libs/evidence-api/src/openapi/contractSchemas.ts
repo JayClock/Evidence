@@ -11,7 +11,7 @@ export const hypermediaSchemaNames = [
   'HALLinks',
   'HALFormsTemplates',
 ] as const;
-export const errorResponseName = 'ErrorResponse';
+const errorResponseName = 'ErrorResponse';
 
 // Check known fields without forbidding error extensions in the wire contract.
 export const errorResponse = z.object({
@@ -86,7 +86,7 @@ export const requestSchema = (route: DeliveryRoute) => {
 };
 
 /** Retain the same representative for each entity and collection as the public projection. */
-export const schemaRoutesOf = (routes: readonly DeliveryRoute[]) => {
+const schemaRoutesOf = (routes: readonly DeliveryRoute[]) => {
   const items = new Map<string, DeliveryRoute>();
   const collections = new Map<string, DeliveryRoute>();
   for (const route of routes) {
@@ -101,10 +101,9 @@ export const schemaRoutesOf = (routes: readonly DeliveryRoute[]) => {
   return { items, collections };
 };
 
-export const collectionName = (entityKey: string) =>
+const collectionName = (entityKey: string) =>
   `${componentName(entityKey)}Collection`;
-export const summaryName = (entityKey: string) =>
-  `${componentName(entityKey)}Summary`;
+const summaryName = (entityKey: string) => `${componentName(entityKey)}Summary`;
 
 export const collectionRelOf = (route: DeliveryRoute): string => {
   if (route.collectionRel === undefined)

@@ -11,9 +11,9 @@ import {
   procurementEvolution,
   addFulfillmentBranches,
 } from '../testing/procurement.js';
-import { contractProblems } from '../testing/openapi.js';
+import { assertOpenApiContract } from '../openapi/validateContract.js';
 describe('model-driven snapshots', () => {
-  it('projects new model branches while keeping existing generated routes', () => {
+  it('projects new model branches while keeping existing generated routes', async () => {
     const before = procurementEvolution()[2]!;
     const after = addFulfillmentBranches(before);
     const baseline = buildSelectedDelivery(before);
@@ -33,7 +33,7 @@ describe('model-driven snapshots', () => {
       files.find(({ path }) => path === 'projection.json')!.content,
     );
     expect(exported).toEqual(JSON.parse(JSON.stringify(current)));
-    expect(contractProblems(current.openapi)).toEqual([]);
+    await assertOpenApiContract(current.openapi);
     expect(validateProjection(exported)).toEqual([]);
   });
   it('uses the same contract for memory, indexed projection and delivery exports', async () => {

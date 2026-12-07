@@ -14,6 +14,10 @@ import { prettyCanonicalJson as canonicalJson } from '@evidence-poc/evidence-sch
 import { buildDelivery } from '../projection/projector.js';
 import { assertOpenApiContract } from '../openapi/validateContract.js';
 import {
+  contextContractsOf,
+  contractSliceOf,
+} from '../openapi/contractSlice.js';
+import {
   errorDiagnostic,
   normalizeDiagnostics,
   API_NETWORK_DIAGNOSTIC_CODES,
@@ -22,7 +26,6 @@ import {
 } from '../diagnostics.js';
 import {
   buildModelDelivery,
-  contextContractsOf,
   type DeliveryContract,
 } from '../projection/modelDelivery.js';
 import type { DeliveryRoute } from '../projection/routes.js';
@@ -205,11 +208,15 @@ export async function planContextDelivery(
       requireItem(rule.contextRef, binding.ref);
     }
   }
-  const contextViews = contextContractsOf(snapshot);
-  for (const { contextId, contract } of contextViews) {
+  for (const { id: contextId, name } of snapshot.contexts) {
     const issues = byContext.get(contextId)!;
     if (issues.length > 0) continue;
     try {
+      const contract = contractSliceOf(
+        snapshot,
+        ownedRoutes.get(contextId) ?? [],
+        name,
+      );
       await assertOpenApiContract(contract);
     } catch (error) {
       issues.push(

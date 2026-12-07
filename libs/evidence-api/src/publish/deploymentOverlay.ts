@@ -18,7 +18,7 @@ import {
 } from '../schemas/deploymentOverlaySchema.js';
 import { prettyCanonicalJson as canonicalJson } from '@evidence-poc/evidence-schema';
 import type { EvidenceApiSnapshot } from '../types.js';
-import { contractSliceOf } from '../projection/modelDelivery.js';
+import { contractSliceOf } from '../openapi/contractSlice.js';
 import type { DeliveryLink } from '../projection/topology.js';
 import type { DeliveryRoute } from '../projection/routes.js';
 import type { DeliveryFile } from './releaseFiles.js';

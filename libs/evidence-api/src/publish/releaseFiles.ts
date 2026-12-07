@@ -7,7 +7,7 @@ import {
 } from './deploymentOverlay.js';
 import type { EvidenceApiSnapshot as DeliveryBundle } from '../types.js';
 import { prettyCanonicalJson as canonicalJson } from '@evidence-poc/evidence-schema';
-import { contextContractsOf } from '../projection/modelDelivery.js';
+import { contextContractsOf } from '../openapi/contractSlice.js';
 
 /** One file a delivery hand-off writes, relative to the chosen directory. */
 export interface DeliveryFile {

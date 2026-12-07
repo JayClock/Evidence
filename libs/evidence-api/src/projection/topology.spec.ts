@@ -10,9 +10,8 @@ import {
 
 import { API_FIXTURES } from '../testing/fixtures.js';
 import { sharedConfirmationModel } from '../testing/fulfillment.js';
-import { contextContractsOf } from './modelDelivery.js';
+import { contextContractsOf } from '../openapi/contractSlice.js';
 import { assertOpenApiContract } from '../openapi/validateContract.js';
-import { contractProblems } from '../testing/openapi.js';
 
 import { buildSelectedDelivery } from '../testing/selectedRoutes.js';
 import { buildDeliveryTopology } from './topology.js';
@@ -192,7 +191,6 @@ it('exports valid context contracts whose unchanged operations partition the pub
   for (const { contextId, contract } of contextContractsOf(delivery)) {
     const usedTags = new Set<string>();
     await assertOpenApiContract(contract);
-    expect(contractProblems(contract)).toEqual([]);
     for (const [path, entry] of Object.entries(contract.paths)) {
       for (const [method, operation] of Object.entries(entry)) {
         if (method !== 'get' && method !== 'post')

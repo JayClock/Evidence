@@ -1,10 +1,11 @@
-import { methodOf, type DeliveryContract } from '../openapi/contractBuilder.js';
+import { methodOf } from '../openapi/contractBuilder.js';
 import type { EvidenceApiSnapshot } from '../types.js';
 
 export interface Schema {
   $ref?: string;
   type?: string;
   properties?: Record<string, Schema>;
+  items?: Schema;
   required?: string[];
   additionalProperties?: boolean | Schema;
   readOnly?: boolean;
@@ -38,23 +39,4 @@ export const operationFor = (
     snapshot.openapi.paths[route.path]?.[methodOf(route.method)];
   if (operation === undefined) throw new Error(`Missing operation: ${routeId}`);
   return operation as unknown as Operation;
-};
-
-/** Resolve rather than inspecting a response $ref as though it were inline. */
-export const resolveSchema = (
-  contract: DeliveryContract,
-  schema: Schema,
-): Schema => {
-  if (schema.$ref === undefined) return schema;
-  const prefix = '#/components/schemas/';
-  if (!schema.$ref.startsWith(prefix))
-    throw new Error(`Unsupported reference: ${schema.$ref}`);
-  const key = schema.$ref
-    .slice(prefix.length)
-    .replaceAll('~1', '/')
-    .replaceAll('~0', '~');
-  const resolved = contract.components.schemas[key];
-  if (resolved === undefined)
-    throw new Error(`Unresolved reference: ${schema.$ref}`);
-  return resolved as Schema;
 };

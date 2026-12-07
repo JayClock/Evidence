@@ -100,7 +100,7 @@ void projectAndSync();
 
 ### 3.2 Delivery Topology, Per-Context Sync & Export (`@evidence-poc/evidence-api`)
 
-- **Logical Topology & Slicing**: `buildDeliveryTopology` (produces `ContextBoundary[]` and `DeliveryLink[]` of kinds `signs`, `capability`, `reads`, `subject`), `planContextDelivery` (evaluates per-context readiness and fixed-point cross-context dependency closure), `ContextDeliveryBlockedError`.
+- **Logical Topology & Slicing**: `buildDeliveryTopology` (produces `ContextBoundary[]` and `DeliveryLink[]` of kinds `signs`, `capability`, `reads`, `subject`), `planContextDelivery` (evaluates per-context readiness and fixed-point cross-context dependencies; Scalar collects transitive component references without inlining them in the output), `ContextDeliveryBlockedError`.
 - **Sync, Release & Overlay**: `verifyContextDelivery`, `writeContextDelivery` (asynchronous; uses a renewable `.context-sync.lock` and atomic per-file renames while preserving last valid drafts for blocked contexts), `releaseFilesOf(bundle, deployment?)` (emits `openapi.json`, `topology.json`, `projection.json`, `contexts/<id>/*`, and optional `deployments/*`), `writeOutput`, `readPublishedProjection`, `readPublishedContract`, `readPublishedHypermediaFormat`, `parseDeploymentOverlay`, `readDeploymentOverlay`, `readWorkspaceDeploymentOverlay`.
 
 ### 3.3 Hypermedia Network & Runtime Dispatcher (`@evidence-poc/evidence-api`)

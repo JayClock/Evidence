@@ -1,11 +1,8 @@
 import { expect, it } from 'vitest';
 import { createProcurementBaseModel } from '../testing/procurement.js';
 import { buildDeliveryRoutes } from './routes.js';
-import {
-  buildDeliveryContract,
-  buildModelDelivery,
-  contextContractsOf,
-} from './modelDelivery.js';
+import { buildDeliveryContract, buildModelDelivery } from './modelDelivery.js';
+import { contextContractsOf } from '../openapi/contractSlice.js';
 import { weaveHypermedia } from '../hypermedia/weaver.js';
 import { renderHypermedia } from '../hypermedia/format.js';
 

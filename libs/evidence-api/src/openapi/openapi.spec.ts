@@ -1,23 +1,20 @@
+import { dereference } from '@scalar/openapi-parser';
 import openapiTS, { astToString } from 'openapi-typescript';
 import ts from 'typescript';
 
 import { procurementEvolution } from '../testing/procurement.js';
 import { sharedConfirmationModel } from '../testing/fulfillment.js';
 import { compileSchema } from '../schemas/jsonSchema.js';
-import { contractProblems } from '../testing/openapi.js';
-import {
-  operationFor,
-  resolveSchema,
-  type Operation,
-} from '../testing/contract.js';
+import { operationFor, type Operation } from '../testing/contract.js';
+import type { EvidenceApiSnapshot } from '../types.js';
 import { readModelRoot } from '@evidence-poc/evidence-model-io';
 import { fullLifecycle } from '../testing/fixtures.js';
 import { buildSelectedDelivery } from '../testing/selectedRoutes.js';
 import {
   buildDeliveryContract,
-  contextContractsOf,
   itemResponseSchemaOf,
 } from '../projection/modelDelivery.js';
+import { contextContractsOf } from './contractSlice.js';
 import { componentName } from '../shared/primitives.js';
 import { assertOpenApiContract } from './validateContract.js';
 import { createAcceptanceModel } from '../testing/acceptance.js';
@@ -81,6 +78,17 @@ const diagnosticText = (diagnostics: readonly ts.Diagnostic[]): string[] =>
   diagnostics.map((diagnostic) =>
     ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'),
   );
+
+const withResolvedSchemas = (
+  snapshot: EvidenceApiSnapshot,
+): EvidenceApiSnapshot => {
+  const { schema, errors } = dereference({ ...snapshot.openapi });
+  if (!schema || errors?.length) throw new Error(JSON.stringify(errors));
+  return {
+    ...snapshot,
+    openapi: schema as unknown as EvidenceApiSnapshot['openapi'],
+  };
+};
 
 const stages = procurementEvolution();
 const minimalContract = {
@@ -242,13 +250,13 @@ describe('OpenAPI consumer contract', () => {
       const original = JSON.stringify(snapshot);
       await assertOpenApiContract(snapshot.openapi);
       expect(snapshot.openapi.openapi).toMatch(/^3\.1\./);
-      expect(contractProblems(snapshot.openapi)).toEqual([]);
+      const resolved = withResolvedSchemas(snapshot);
       expect(JSON.stringify(snapshot)).toBe(original);
       // The whole generated surface must reject server-owned values, not just one sample route.
       for (const route of snapshot.routes.filter(
         (route) => route.method === 'POST',
       )) {
-        const operation = operationFor(snapshot, route.id);
+        const operation = operationFor(resolved, route.id);
         expect(operation.responses['403']).toMatchObject({
           description: '调用方业务角色无权执行此操作',
         });
@@ -264,11 +272,9 @@ describe('OpenAPI consumer contract', () => {
           ...route.serviceIds,
         ]) {
           expect(input.properties).not.toHaveProperty(field.name);
-          const output = resolveSchema(
-            snapshot.openapi,
+          const output =
             operation.responses['201']!.content!['application/hal+json']!
-              .schema,
-          );
+              .schema;
           expect(output.properties![field.name]).toMatchObject({
             readOnly: true,
           });
@@ -281,7 +287,6 @@ describe('OpenAPI consumer contract', () => {
     const { document } = await readModelRoot(fullLifecycle().modelRoot);
     const contract = buildSelectedDelivery(document).openapi;
     await assertOpenApiContract(contract);
-    expect(contractProblems(contract)).toEqual([]);
   });
 
   it('projects entity examples into request, response and component examples', async () => {
@@ -333,7 +338,6 @@ describe('OpenAPI consumer contract', () => {
       summary: 'sample#standard',
     });
     expect(Object.values(componentExamples)).toHaveLength(1);
-    expect(contractProblems(snapshot.openapi)).toEqual([]);
     await assertOpenApiContract(snapshot.openapi);
   });
   it.each([
@@ -413,7 +417,7 @@ describe('OpenAPI consumer contract', () => {
 
   it.each(['reference', 'duplicate-id', 'path-parameter', 'get-body'] as const)(
     'detects semantic corruption: %s',
-    (kind) => {
+    async (kind) => {
       const contract = structuredClone(
         buildSelectedDelivery(stages[3]!).openapi,
       );
@@ -434,14 +438,16 @@ describe('OpenAPI consumer contract', () => {
       if (kind === 'duplicate-id') get.operationId = post.operationId;
       if (kind === 'path-parameter') get.parameters[0]!.required = false;
       if (kind === 'get-body') get.requestBody = post.requestBody;
-      expect(contractProblems(contract).length).toBeGreaterThan(0);
+      await expect(assertOpenApiContract(contract)).rejects.toThrow(
+        'OPENAPI_INVALID',
+      );
     },
   );
 
   it('generates and strictly compiles real consumer types with no scalar type escape', async () => {
     const contract = buildSelectedDelivery(stages[3]!).openapi;
     // A local object with checked local refs: generation never fetches a document.
-    expect(contractProblems(contract)).toEqual([]);
+    await assertOpenApiContract(contract);
     const original = JSON.stringify(contract);
     const ast = await openapiTS(JSON.stringify(contract), { silent: true });
     const source = astToString(ast);
@@ -495,11 +501,11 @@ it('publishes distinct HAL collection schemas with linked summaries', () => {
   });
   const snapshot = buildSelectedDelivery(model);
   const operation = operationFor(
-    snapshot,
+    withResolvedSchemas(snapshot),
     'route.list.99473381-f84a-57cd-a9e8-8d41c8866698',
   );
   const media = operation.responses['200']!.content!['application/hal+json']!;
-  const schema = resolveSchema(snapshot.openapi, media.schema);
+  const { schema } = media;
   expect(schema.required).toEqual(['_links', '_embedded', 'total']);
   expect(schema.properties!._embedded!.properties).toHaveProperty(
     'ev:agreements',
@@ -516,8 +522,7 @@ it('publishes distinct HAL collection schemas with linked summaries', () => {
     },
   });
   const embedded = schema.properties!._embedded!.properties!['ev:agreements']!;
-  const { items } = embedded as { items?: Parameters<typeof resolveSchema>[1] };
-  const summary = resolveSchema(snapshot.openapi, items!);
+  const summary = embedded.items!;
   expect(summary.required).toEqual(['_links', 'id']);
   expect(summary.properties!.signed_at).toMatchObject({ readOnly: true });
   expect(summary.additionalProperties).toBe(false);
@@ -581,7 +586,7 @@ it.each(['hal', 'hal-forms'] as const)(
   },
 );
 
-it('registers schemas even when an entity key would shadow an object prototype key', () => {
+it('registers schemas even when an entity key would shadow an object prototype key', async () => {
   const model = stages[1]!;
   const snapshot = buildSelectedDelivery(model);
   const entityKey = 'constructor';
@@ -598,7 +603,7 @@ it('registers schemas even when an entity key would shadow an object prototype k
   expect(
     Object.hasOwn(contract.components.schemas, componentName(entityKey)),
   ).toBe(true);
-  expect(contractProblems(contract)).toEqual([]);
+  await assertOpenApiContract(contract);
 });
 
 it('preserves shared-confirmation input constraints and async acceptance headers', async () => {
@@ -629,5 +634,5 @@ it('preserves shared-confirmation input constraints and async acceptance headers
     required: true,
     schema: { type: 'string', format: 'uri-reference' },
   });
-  expect(contractProblems(snapshot.openapi)).toEqual([]);
+  await assertOpenApiContract(snapshot.openapi);
 });

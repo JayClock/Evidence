@@ -1,6 +1,6 @@
 import { validate } from '@scalar/openapi-parser';
 
-/** Validates a local contract against the bundled OpenAPI 3.1 meta-schema. */
+/** Validates a local OpenAPI 3.1 document, its references, and Evidence's read policy. */
 export const assertOpenApiContract = async (
   contract: object,
 ): Promise<void> => {
@@ -22,4 +22,9 @@ export const assertOpenApiContract = async (
     throw new Error(
       `OPENAPI_INVALID: expected OpenAPI 3.1, got ${result.version}`,
     );
+  for (const [path, item] of Object.entries(result.schema.paths ?? {})) {
+    // OpenAPI 3.1 permits a GET body; Evidence read operations never do.
+    if (item?.get && 'requestBody' in item.get)
+      throw new Error(`OPENAPI_INVALID: GET request body: ${path}`);
+  }
 };
