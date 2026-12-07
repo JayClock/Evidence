@@ -110,7 +110,7 @@ describe('EditorScreen', () => {
     const drawer = within(
       screen.getByRole('complementary', { name: '业务流' }),
     );
-    fireEvent.click(drawer.getByRole('button', { name: /采购履约流/ }));
+    fireEvent.click(drawer.getByRole('treeitem', { name: /采购履约流/ }));
     await waitFor(() => expect(scope).toHaveTextContent('全部'));
     const canvas = container.querySelector<HTMLElement>(
       '[data-region="canvas-viewport"]',
@@ -124,7 +124,7 @@ describe('EditorScreen', () => {
       within(canvas).getByRole('button', { name: '步骤 3' }),
     ).toBeVisible();
     chooseOption(scope, /商品采购/);
-    fireEvent.click(drawer.getByRole('button', { name: /逾期交付/ }));
+    fireEvent.click(drawer.getByRole('treeitem', { name: /逾期交付/ }));
     expect(scope).toHaveTextContent(/商品采购/);
     expect(line).toHaveAttribute('data-flow-role', 'breach');
     expect(
@@ -154,7 +154,7 @@ describe('EditorScreen', () => {
     const reopened = within(
       screen.getByRole('complementary', { name: '业务流' }),
     );
-    expect(reopened.queryByRole('button', { name: /拒绝交付/ })).toBeNull();
+    expect(reopened.queryByRole('treeitem', { name: /拒绝交付/ })).toBeNull();
     const node = canvas.querySelector(
       '[data-node-id="6f95bdde-3c9e-530c-a110-0eb3b699638a"]',
     )!;
@@ -179,7 +179,7 @@ describe('EditorScreen', () => {
     const drawer = within(
       screen.getByRole('complementary', { name: '业务流' }),
     );
-    fireEvent.click(drawer.getByRole('button', { name: /采购履约流/ }));
+    fireEvent.click(drawer.getByRole('treeitem', { name: /采购履约流/ }));
     expect(screen.getByRole('group', { name: '当前业务流' })).toBeVisible();
     await act(async () => {
       api.mcpMock.requestWrite(
@@ -196,8 +196,8 @@ describe('EditorScreen', () => {
     fireEvent.click(within(review).getByRole('button', { name: '保留修改' }));
     fireEvent.keyDown(window, { key: 'z', metaKey: true });
     expect(
-      await drawer.findByRole('button', { name: /采购履约流/ }),
-    ).toHaveAttribute('aria-pressed', 'false');
+      await drawer.findByRole('treeitem', { name: /采购履约流/ }),
+    ).toHaveAttribute('aria-selected', 'false');
     expect(container.querySelector('[data-flow-role]')).toBeNull();
   });
 
@@ -227,7 +227,7 @@ describe('EditorScreen', () => {
     fireEvent.click(rail);
     fireEvent.click(
       within(screen.getByRole('complementary', { name: '业务流' })).getByRole(
-        'button',
+        'treeitem',
         { name: /采购履约流/ },
       ),
     );

@@ -1362,12 +1362,6 @@ describe('Editor modeling and patch review', () => {
     expect(within(inspector).getByLabelText('工程指标')).toHaveTextContent(
       '服务端派生',
     );
-    const positionedX = (id: string) =>
-      Number(
-        (
-          container.querySelector(`[data-id="${id}"]`) as HTMLElement
-        ).style.transform.match(/translate\(([-.\d]+)px,/)?.[1],
-      );
     for (const key of [
       'evidence.enquiry',
       'evidence.quotation',
@@ -1408,9 +1402,16 @@ describe('Editor modeling and patch review', () => {
       name: /^付款申请（/,
     });
     expect(request).toBeInTheDocument();
-    expect(positionedX(idOf('request.payment'))).toBeLessThan(
-      positionedX(idOf('evidence.payment')),
+    // Free layout can place the pair in any direction; the causal edge must remain.
+    const pair = document.relationships.find(
+      ({ sourceRef, targetRef, kind }) =>
+        kind === 'references' &&
+        sourceRef === idOf('evidence.payment') &&
+        targetRef === idOf('request.payment'),
     );
+    expect(
+      container.querySelector(`[data-edge-id="${pair?.id}"]`),
+    ).toBeInTheDocument();
     expect(screen.getByRole('region', { name: '选区意图' })).toBeVisible();
     expect(sourcing).toBeInTheDocument();
     expect(screen.getByText('权责履约 1')).toBeInTheDocument();
