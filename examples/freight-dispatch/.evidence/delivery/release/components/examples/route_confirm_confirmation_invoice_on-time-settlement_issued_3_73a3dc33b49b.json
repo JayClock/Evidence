@@ -1,0 +1,7 @@
+{
+  "description": "结算开票方按《运费开票申请》向运费支付方开具《运费发票》。发票号码为 INV-881，票面金额为850元。",
+  "summary": "on-time-settlement#issued",
+  "value": {
+    "invoice_number": "INV-881"
+  }
+}

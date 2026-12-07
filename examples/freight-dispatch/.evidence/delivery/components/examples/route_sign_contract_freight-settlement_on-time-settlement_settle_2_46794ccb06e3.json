@@ -1,0 +1,7 @@
+{
+  "description": "运费支付方（托运货主）核对《货主签收回执》和《卸货送达回执》，向结算开票方（货运撮合平台）签发《运费结算单》。本票按时送达，逾期扣款为0元，应付运费850元。",
+  "summary": "on-time-settlement#settle",
+  "value": {
+    "signoff_id": "on-time-settlement-signed"
+  }
+}

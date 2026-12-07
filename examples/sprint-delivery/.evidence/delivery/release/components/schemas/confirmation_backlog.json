@@ -1,0 +1,52 @@
+{
+  "additionalProperties": false,
+  "description": "读取资源详情",
+  "examples": [
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/backlog-confirmations/{backlogConfirmationId}",
+          "templated": true
+        }
+      },
+      "confirmed_at": "2026-05-04T11:00:00Z",
+      "id": "complete-sprint-stories-committed",
+      "request_id": "complete-sprint-stories-backlog"
+    }
+  ],
+  "properties": {
+    "_links": {
+      "$ref": "./HALLinks.json"
+    },
+    "confirmed_at": {
+      "description": "确认时间",
+      "format": "date-time",
+      "readOnly": true,
+      "type": "string"
+    },
+    "id": {
+      "description": "凭证编号",
+      "readOnly": true,
+      "type": "string"
+    },
+    "request_id": {
+      "description": "清单申请编号",
+      "readOnly": true,
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "confirmed_at",
+    "request_id",
+    "_links"
+  ],
+  "type": "object"
+}

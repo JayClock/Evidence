@@ -1,4 +1,33 @@
 {
+  "asyncSeams": [
+    {
+      "breachRouteIds": [],
+      "confirmRouteIds": [
+        "route.confirm.4bd11717-b411-5def-9ecf-edaeb99ebafe",
+        "route.confirm.6532d0a5-1f5c-5ff1-b883-99ae4fccd044"
+      ],
+      "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+      "httpAsyncAcceptance": false,
+      "id": "seam.fulfillment.87334273-f3cc-5d16-98ea-a9010014d457",
+      "kind": "fulfillment",
+      "rationale": "履约主张与确认之间可独立持久化业务中间态；超时或失败由明确的违约分支处理。",
+      "requestEntityRef": "87334273-f3cc-5d16-98ea-a9010014d457",
+      "requestRouteId": "route.request.87334273-f3cc-5d16-98ea-a9010014d457"
+    },
+    {
+      "breachRouteIds": [],
+      "confirmRouteIds": [
+        "route.confirm.5e4ad518-150f-5d1b-a9d7-4b40b596b95f"
+      ],
+      "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+      "httpAsyncAcceptance": false,
+      "id": "seam.fulfillment.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+      "kind": "fulfillment",
+      "rationale": "履约主张与确认之间可独立持久化业务中间态；超时或失败由明确的违约分支处理。",
+      "requestEntityRef": "b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+      "requestRouteId": "route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6"
+    }
+  ],
   "contexts": [
     {
       "consumes": [],
@@ -49,5 +78,6 @@
   "modelId": "sprint-delivery",
   "modelName": "研发敏捷迭代交付",
   "modelVersion": "1.0.0",
-  "schemaVersion": "14.0"
+  "schemaVersion": "14.0",
+  "variationPoints": []
 }

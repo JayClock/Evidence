@@ -1,0 +1,121 @@
+{
+  "post": {
+    "operationId": "confirmConfirmationQuarterLock",
+    "parameters": [
+      {
+        "in": "path",
+        "name": "quarterlyTargetRequestId",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ],
+    "requestBody": {
+      "content": {
+        "application/json": {
+          "examples": {
+            "route_confirm_confirmation_quarter-lock_credit-quarter-and-year_lock_2": {
+              "$ref": "../components/examples/route_confirm_confirmation_quarter-lock_credit-quarter-and-year_lock_2_1b5acc40ed20.json"
+            },
+            "route_confirm_confirmation_quarter-lock_credit-quarter-and-year_unreviewed-lock_1": {
+              "$ref": "../components/examples/route_confirm_confirmation_quarter-lock_credit-quarter-and-year_unreviewed-lock_1_11ec35535ad6.json"
+            }
+          },
+          "schema": {
+            "additionalProperties": false,
+            "properties": {},
+            "type": "object"
+          }
+        }
+      },
+      "required": true
+    },
+    "responses": {
+      "201": {
+        "content": {
+          "application/hal+json": {
+            "examples": {
+              "route_confirm_confirmation_quarter-lock_credit-quarter-and-year_lock_2": {
+                "$ref": "../components/examples/route_confirm_confirmation_quarter-lock_credit-quarter-and-year_lock_2_02caf64920ed.json"
+              }
+            },
+            "schema": {
+              "$ref": "../components/schemas/confirmation_quarter-lock.json"
+            }
+          }
+        },
+        "description": "登记季度锁账回执",
+        "headers": {
+          "Location": {
+            "description": "新凭证地址",
+            "required": true,
+            "schema": {
+              "format": "uri-reference",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "400": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "请求语法或媒体类型无效"
+      },
+      "403": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "调用方业务角色无权执行此操作"
+      },
+      "404": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "资源不存在"
+      },
+      "409": {
+        "content": {
+          "application/json": {
+            "examples": {
+              "route_confirm_confirmation_quarter-lock_credit-quarter-and-year_unreviewed-lock_1": {
+                "$ref": "../components/examples/route_confirm_confirmation_quarter-lock_credit-quarter-and-year_unreviewed-lock_1_6e0a485dd7d7.json"
+              }
+            },
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "业务窗口已关闭或资源状态冲突"
+      },
+      "422": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "输入内容或业务角色不成立"
+      }
+    },
+    "summary": "登记季度锁账回执",
+    "tags": [
+      "flow:fulfillment"
+    ]
+  }
+}

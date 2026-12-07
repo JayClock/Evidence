@@ -1,0 +1,105 @@
+{
+  "additionalProperties": false,
+  "description": "读取资源详情",
+  "examples": [
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/freight-settlements/{contractId}",
+          "templated": true
+        }
+      },
+      "id": "late-settlement-settle",
+      "payable_minor": 80000,
+      "penalty_minor": 5000,
+      "signed_at": "2026-08-04T13:00:00Z",
+      "signoff_id": "late-settlement-signed"
+    },
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/freight-settlements/{contractId}",
+          "templated": true
+        }
+      },
+      "id": "on-time-settlement-settle",
+      "payable_minor": 85000,
+      "penalty_minor": 0,
+      "signed_at": "2026-08-03T03:00:00Z",
+      "signoff_id": "on-time-settlement-signed"
+    }
+  ],
+  "properties": {
+    "_links": {
+      "$ref": "./HALLinks.json"
+    },
+    "id": {
+      "description": "凭证编号",
+      "readOnly": true,
+      "type": "string"
+    },
+    "payable_minor": {
+      "anyOf": [
+        {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        {
+          "pattern": "^(?:0|-?[1-9][0-9]*)$",
+          "type": "string"
+        }
+      ],
+      "description": "结算应付运费，单位为人民币分",
+      "readOnly": true
+    },
+    "penalty_minor": {
+      "anyOf": [
+        {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        {
+          "pattern": "^(?:0|-?[1-9][0-9]*)$",
+          "type": "string"
+        }
+      ],
+      "description": "实际逾期扣款，单位为人民币分",
+      "readOnly": true
+    },
+    "signed_at": {
+      "description": "签订时间",
+      "format": "date-time",
+      "readOnly": true,
+      "type": "string"
+    },
+    "signoff_id": {
+      "description": "货主签收回执编号",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "signed_at",
+    "signoff_id",
+    "penalty_minor",
+    "payable_minor",
+    "_links"
+  ],
+  "type": "object"
+}

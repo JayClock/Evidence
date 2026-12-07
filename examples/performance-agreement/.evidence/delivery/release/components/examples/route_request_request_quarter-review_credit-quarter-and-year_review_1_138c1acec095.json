@@ -1,0 +1,8 @@
+{
+  "description": "运营核查方将《季度指标申请》和《成果验收确认》一并交给业绩负责人，提交《季度复核申请》。本次要核对仓库交接的首季归属，复核截止时间为3月31日 23:59（UTC）。",
+  "summary": "credit-quarter-and-year#review",
+  "value": {
+    "achievement_id": "credit-quarter-and-year-achieved",
+    "quarter_id": "credit-quarter-and-year-quarter"
+  }
+}

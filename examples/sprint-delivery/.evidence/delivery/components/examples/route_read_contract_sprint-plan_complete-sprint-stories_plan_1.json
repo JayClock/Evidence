@@ -1,0 +1,22 @@
+{
+  "description": "产品负责人（产品经理）与研发团队（工程小组）在5月4日 09:00（UTC）签署《迭代计划》。双方将这轮迭代登记为 SPR-12。",
+  "summary": "complete-sprint-stories#plan",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/sprint-plans/{contractId}",
+        "templated": true
+      }
+    },
+    "id": "complete-sprint-stories-plan",
+    "signed_at": "2026-05-04T09:00:00Z",
+    "sprint_code": "SPR-12"
+  }
+}

@@ -1,4 +1,5 @@
 {
+  "schemaVersion": "2.0",
   "sliceKey": "confirmConfirmationFreightPayment",
   "tier": "smoke",
   "dependsOn": [
@@ -14,20 +15,48 @@
     "expectedStatus": 201,
     "asyncPoll": null
   },
-  "postRoute": {
-    "id": "route.confirm.e3b3cdc3-ec40-5c50-83d4-d102866addd1",
-    "method": "POST",
-    "path": "/freight-settlements/{contractId}/freight-payment/confirmation",
-    "itemPath": "/freight-payment-confirmations/{freightPaymentConfirmationId}",
+  "refs": {
+    "post": {
+      "routeId": "route.confirm.e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+      "operation": ".evidence/delivery/release/paths/freight-settlements--contractId--freight-payment--confirmation.json#/post",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/confirmation_freight-payment.json"
+      ]
+    },
+    "get": {
+      "routeId": "route.read.e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+      "operation": ".evidence/delivery/release/paths/freight-payment-confirmations--freightPaymentConfirmationId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/confirmation_freight-payment.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.freight-paid",
+        "file": ".evidence/model/rules/rule--freight-paid.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [
+        "seam.fulfillment.107e3743-f9cc-5238-808b-121c32be78f7"
+      ],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
     "entityRef": "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
     "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
     "purpose": "confirm",
-    "shape": "singleton",
-    "summary": "登记运费支付回执",
     "allowedRoles": [
       "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8"
     ],
-    "callerFields": [],
     "forbiddenFields": [
       {
         "name": "id",
@@ -42,92 +71,45 @@
         "reason": "derived"
       }
     ],
-    "breachBranch": null
-  },
-  "getRoute": {
-    "id": "route.read.e3b3cdc3-ec40-5c50-83d4-d102866addd1",
-    "method": "GET",
-    "path": "/freight-payment-confirmations/{freightPaymentConfirmationId}",
-    "entityRef": "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
-    "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
-    "responseShape": "item",
-    "allowedRoles": [
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "singleton",
+      "uniquenessScope": {
+        "parentEntityRefs": [
+          "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
+        ],
+        "entityRef": "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+        "conflictStatus": 409,
+        "conflictCode": "state.conflict"
+      }
+    },
+    "lineageRefs": [
+      "107e3743-f9cc-5238-808b-121c32be78f7",
+      "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
+    ],
+    "causalPredecessors": [
+      "107e3743-f9cc-5238-808b-121c32be78f7",
+      "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
+    ],
+    "capabilities": [],
+    "readAllowedRoles": [
       "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
       "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:request-invoice",
+      "ev:request",
+      "ev:contract"
     ],
-    "cacheContract": {
-      "cacheControl": "private, no-cache",
-      "vary": [
-        "Accept",
-        "Authorization",
-        "x-evidence-role"
-      ],
-      "supportsEtag": true
-    }
+    "outgoingTemplates": [],
+    "targetSlices": [
+      "requestRequestInvoice"
+    ]
   },
-  "concurrency": {
-    "shape": "singleton",
-    "uniquenessScope": {
-      "parentEntityRefs": [
-        "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
-      ],
-      "entityRef": "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
-      "conflictStatus": 409,
-      "conflictCode": "state.conflict"
-    },
-    "conflictStatus": 409,
-    "conflictCode": "state.conflict"
-  },
-  "lineageRefs": [
-    "107e3743-f9cc-5238-808b-121c32be78f7",
-    "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
-  ],
-  "causalPredecessors": [
-    "107e3743-f9cc-5238-808b-121c32be78f7",
-    "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
-  ],
-  "capabilities": [],
-  "outgoingLinks": [
-    "self",
-    "curies",
-    "ev:request-invoice",
-    "ev:request",
-    "ev:contract"
-  ],
-  "outgoingTemplates": [],
-  "outgoingAffordances": [
-    {
-      "sourceRouteId": "route.confirm.e3b3cdc3-ec40-5c50-83d4-d102866addd1",
-      "targetRouteId": "route.request.14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
-      "rel": "ev:request-invoice",
-      "templateKey": "request-invoice",
-      "title": "发起运费开票申请，开启一个有截止时间的履约窗口",
-      "target": "/freight-settlements/{contractId}/invoice",
-      "contentType": "application/json",
-      "properties": [],
-      "conditional": false
-    },
-    {
-      "sourceRouteId": "route.read.e3b3cdc3-ec40-5c50-83d4-d102866addd1",
-      "targetRouteId": "route.request.14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
-      "rel": "ev:request-invoice",
-      "templateKey": "request-invoice",
-      "title": "发起运费开票申请，开启一个有截止时间的履约窗口",
-      "target": "/freight-settlements/{contractId}/invoice",
-      "contentType": "application/json",
-      "properties": [],
-      "conditional": false
-    }
-  ],
-  "rules": [
-    {
-      "id": "rule.freight-paid",
-      "kind": "derivation",
-      "label": "按结算单应付运费结清",
-      "targetAttr": "paid_minor",
-      "expression": "statement.payable_minor"
-    }
-  ],
   "inlineNegativeSteps": [
     {
       "seq": 14,

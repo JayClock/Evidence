@@ -1,0 +1,22 @@
+{
+  "description": "撮合服务商核对《撮合确认申请》，向托运方出具《平台撮合回执》。本次派车的流水号为 dispatch-381。",
+  "summary": "on-time-settlement#matched",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/dispatch-confirmations/{dispatchConfirmationId}",
+        "templated": true
+      }
+    },
+    "confirmed_at": "2026-08-01T12:00:00Z",
+    "dispatch_id": "dispatch-381",
+    "id": "on-time-settlement-matched"
+  }
+}

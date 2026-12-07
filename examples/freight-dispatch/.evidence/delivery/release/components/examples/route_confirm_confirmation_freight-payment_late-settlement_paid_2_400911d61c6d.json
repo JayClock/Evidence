@@ -1,0 +1,5 @@
+{
+  "description": "运费支付方按《运费支付申请》向结算开票方付款，并出具《运费支付回执》。回执确认本次实付800元。",
+  "summary": "late-settlement#paid",
+  "value": {}
+}

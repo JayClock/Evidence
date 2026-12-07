@@ -1,0 +1,5 @@
+{
+  "description": "运费支付方凭《运费支付回执》向结算开票方提交《运费开票申请》，请按实付的800元开票。申请有效至8月6日 15:00（UTC）。",
+  "summary": "late-settlement#invoice",
+  "value": {}
+}

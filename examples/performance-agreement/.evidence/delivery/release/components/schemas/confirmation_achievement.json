@@ -1,0 +1,75 @@
+{
+  "additionalProperties": false,
+  "description": "读取资源详情",
+  "examples": [
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/achievements/{achievementId}",
+          "templated": true
+        }
+      },
+      "annual_confirmation_id": "credit-quarter-and-year-annual-confirmed",
+      "confirmed_at": "2026-03-25T09:00:00Z",
+      "id": "credit-quarter-and-year-achieved",
+      "outcome_id": "warehouse-handover",
+      "quarter_confirmation_id": "credit-quarter-and-year-quarter-confirmed",
+      "request_ids": [
+        "credit-quarter-and-year-quarter",
+        "credit-quarter-and-year-annual"
+      ]
+    }
+  ],
+  "properties": {
+    "_links": {
+      "$ref": "./HALLinks.json"
+    },
+    "annual_confirmation_id": {
+      "description": "年度指标确认编号",
+      "readOnly": true,
+      "type": "string"
+    },
+    "confirmed_at": {
+      "description": "确认时间",
+      "format": "date-time",
+      "readOnly": true,
+      "type": "string"
+    },
+    "id": {
+      "description": "凭证编号",
+      "readOnly": true,
+      "type": "string"
+    },
+    "outcome_id": {
+      "description": "已验收的业务成果编号",
+      "type": "string"
+    },
+    "quarter_confirmation_id": {
+      "description": "季度指标确认编号",
+      "readOnly": true,
+      "type": "string"
+    },
+    "request_ids": {
+      "description": "共同核销的指标申请编号",
+      "items": {},
+      "type": "array"
+    }
+  },
+  "required": [
+    "id",
+    "confirmed_at",
+    "outcome_id",
+    "request_ids",
+    "annual_confirmation_id",
+    "quarter_confirmation_id",
+    "_links"
+  ],
+  "type": "object"
+}

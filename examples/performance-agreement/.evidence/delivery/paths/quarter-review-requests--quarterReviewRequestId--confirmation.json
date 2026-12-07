@@ -1,0 +1,113 @@
+{
+  "post": {
+    "operationId": "confirmConfirmationQuarterReview",
+    "parameters": [
+      {
+        "in": "path",
+        "name": "quarterReviewRequestId",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ],
+    "requestBody": {
+      "content": {
+        "application/json": {
+          "examples": {
+            "route_confirm_confirmation_quarter-review_credit-quarter-and-year_reviewed_1": {
+              "$ref": "../components/examples/route_confirm_confirmation_quarter-review_credit-quarter-and-year_reviewed_1_6c47e9748aa0.json"
+            }
+          },
+          "schema": {
+            "additionalProperties": false,
+            "properties": {},
+            "type": "object"
+          }
+        }
+      },
+      "required": true
+    },
+    "responses": {
+      "201": {
+        "content": {
+          "application/hal+json": {
+            "examples": {
+              "route_confirm_confirmation_quarter-review_credit-quarter-and-year_reviewed_1": {
+                "$ref": "../components/examples/route_confirm_confirmation_quarter-review_credit-quarter-and-year_reviewed_1_197103bb6d8e.json"
+              }
+            },
+            "schema": {
+              "$ref": "../components/schemas/confirmation_quarter-review.json"
+            }
+          }
+        },
+        "description": "登记季度复核回执",
+        "headers": {
+          "Location": {
+            "description": "新凭证地址",
+            "required": true,
+            "schema": {
+              "format": "uri-reference",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "400": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "请求语法或媒体类型无效"
+      },
+      "403": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "调用方业务角色无权执行此操作"
+      },
+      "404": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "资源不存在"
+      },
+      "409": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "业务窗口已关闭或资源状态冲突"
+      },
+      "422": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "输入内容或业务角色不成立"
+      }
+    },
+    "summary": "登记季度复核回执",
+    "tags": [
+      "flow:fulfillment"
+    ]
+  }
+}

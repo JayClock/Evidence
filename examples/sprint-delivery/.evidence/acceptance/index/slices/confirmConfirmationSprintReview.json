@@ -1,4 +1,5 @@
 {
+  "schemaVersion": "2.0",
   "sliceKey": "confirmConfirmationSprintReview",
   "tier": "smoke",
   "dependsOn": [
@@ -14,25 +15,42 @@
     "expectedStatus": 201,
     "asyncPoll": null
   },
-  "postRoute": {
-    "id": "route.confirm.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
-    "method": "POST",
-    "path": "/sprint-plans/{contractId}/sprint-review/confirmation",
-    "itemPath": "/sprint-review-confirmations/{sprintReviewConfirmationId}",
+  "refs": {
+    "post": {
+      "routeId": "route.confirm.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+      "operation": ".evidence/delivery/release/paths/sprint-plans--contractId--sprint-review--confirmation.json#/post",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/confirmation_sprint-review.json"
+      ]
+    },
+    "get": {
+      "routeId": "route.read.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+      "operation": ".evidence/delivery/release/paths/sprint-review-confirmations--sprintReviewConfirmationId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/confirmation_sprint-review.json"
+      ]
+    },
+    "rules": [],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [
+        "seam.fulfillment.b62ac868-edc7-5dd9-a788-711fdf29b5b6"
+      ],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
     "entityRef": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
     "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
     "purpose": "confirm",
-    "shape": "singleton",
-    "summary": "登记验收评审确认",
     "allowedRoles": [
       "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
-    ],
-    "callerFields": [
-      {
-        "name": "accepted_count",
-        "required": true,
-        "type": "int"
-      }
     ],
     "forbiddenFields": [
       {
@@ -44,60 +62,42 @@
         "reason": "service-time"
       }
     ],
-    "breachBranch": null
-  },
-  "getRoute": {
-    "id": "route.read.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
-    "method": "GET",
-    "path": "/sprint-review-confirmations/{sprintReviewConfirmationId}",
-    "entityRef": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
-    "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
-    "responseShape": "item",
-    "allowedRoles": [
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "singleton",
+      "uniquenessScope": {
+        "parentEntityRefs": [
+          "add8c65a-297f-5e90-9c89-b9ee9a2df439"
+        ],
+        "entityRef": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+        "conflictStatus": 409,
+        "conflictCode": "state.conflict"
+      }
+    },
+    "lineageRefs": [
+      "add8c65a-297f-5e90-9c89-b9ee9a2df439",
+      "b62ac868-edc7-5dd9-a788-711fdf29b5b6"
+    ],
+    "causalPredecessors": [
+      "add8c65a-297f-5e90-9c89-b9ee9a2df439",
+      "b62ac868-edc7-5dd9-a788-711fdf29b5b6"
+    ],
+    "capabilities": [],
+    "readAllowedRoles": [
       "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
       "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:request",
+      "ev:contract"
     ],
-    "cacheContract": {
-      "cacheControl": "private, no-cache",
-      "vary": [
-        "Accept",
-        "Authorization",
-        "x-evidence-role"
-      ],
-      "supportsEtag": true
-    }
+    "outgoingTemplates": [],
+    "targetSlices": []
   },
-  "concurrency": {
-    "shape": "singleton",
-    "uniquenessScope": {
-      "parentEntityRefs": [
-        "add8c65a-297f-5e90-9c89-b9ee9a2df439"
-      ],
-      "entityRef": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
-      "conflictStatus": 409,
-      "conflictCode": "state.conflict"
-    },
-    "conflictStatus": 409,
-    "conflictCode": "state.conflict"
-  },
-  "lineageRefs": [
-    "add8c65a-297f-5e90-9c89-b9ee9a2df439",
-    "b62ac868-edc7-5dd9-a788-711fdf29b5b6"
-  ],
-  "causalPredecessors": [
-    "add8c65a-297f-5e90-9c89-b9ee9a2df439",
-    "b62ac868-edc7-5dd9-a788-711fdf29b5b6"
-  ],
-  "capabilities": [],
-  "outgoingLinks": [
-    "self",
-    "curies",
-    "ev:request",
-    "ev:contract"
-  ],
-  "outgoingTemplates": [],
-  "outgoingAffordances": [],
-  "rules": [],
   "inlineNegativeSteps": [],
   "bruno": {
     "cwd": ".evidence/acceptance",

@@ -1,0 +1,65 @@
+{
+  "additionalProperties": false,
+  "description": "读取资源详情",
+  "examples": [
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/load-offers/{offerId}",
+          "templated": true
+        }
+      },
+      "destination": "杭州",
+      "expired_at": "2026-08-02T09:00:00Z",
+      "id": "on-time-settlement-post-load",
+      "origin": "宁波",
+      "started_at": "2026-08-01T09:00:00Z"
+    }
+  ],
+  "properties": {
+    "_links": {
+      "$ref": "./HALLinks.json"
+    },
+    "destination": {
+      "description": "卸货地",
+      "type": "string"
+    },
+    "expired_at": {
+      "description": "截止时间",
+      "format": "date-time",
+      "readOnly": true,
+      "type": "string"
+    },
+    "id": {
+      "description": "凭证编号",
+      "readOnly": true,
+      "type": "string"
+    },
+    "origin": {
+      "description": "装货地",
+      "type": "string"
+    },
+    "started_at": {
+      "description": "发起时间",
+      "format": "date-time",
+      "readOnly": true,
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "started_at",
+    "expired_at",
+    "origin",
+    "destination",
+    "_links"
+  ],
+  "type": "object"
+}

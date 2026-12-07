@@ -1,0 +1,7 @@
+{
+  "description": "研发团队向产品负责人登记《用户故事确认》，确认 SEARCH-12 已完成。这条完成记录归在团队已认领的《代办清单确认》下。",
+  "summary": "complete-sprint-stories#search",
+  "value": {
+    "story_key": "SEARCH-12"
+  }
+}

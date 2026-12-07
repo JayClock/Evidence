@@ -1,0 +1,118 @@
+{
+  "post": {
+    "operationId": "signContractFreightSettlement",
+    "parameters": [],
+    "requestBody": {
+      "content": {
+        "application/json": {
+          "examples": {
+            "route_sign_contract_freight-settlement_late-settlement_settle_1": {
+              "$ref": "../components/examples/route_sign_contract_freight-settlement_late-settlement_settle_1_69382b53c4e4.json"
+            },
+            "route_sign_contract_freight-settlement_on-time-settlement_settle_2": {
+              "$ref": "../components/examples/route_sign_contract_freight-settlement_on-time-settlement_settle_2_46794ccb06e3.json"
+            }
+          },
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "signoff_id": {
+                "description": "货主签收回执编号",
+                "type": "string"
+              }
+            },
+            "required": [
+              "signoff_id"
+            ],
+            "type": "object"
+          }
+        }
+      },
+      "required": true
+    },
+    "responses": {
+      "201": {
+        "content": {
+          "application/hal+json": {
+            "examples": {
+              "route_sign_contract_freight-settlement_late-settlement_settle_1": {
+                "$ref": "../components/examples/route_sign_contract_freight-settlement_late-settlement_settle_1_23aa021a0276.json"
+              },
+              "route_sign_contract_freight-settlement_on-time-settlement_settle_2": {
+                "$ref": "../components/examples/route_sign_contract_freight-settlement_on-time-settlement_settle_2_0a2dffe5bce9.json"
+              }
+            },
+            "schema": {
+              "$ref": "../components/schemas/contract_freight-settlement.json"
+            }
+          }
+        },
+        "description": "签署运费结算单，双方权责自此成立",
+        "headers": {
+          "Location": {
+            "description": "新凭证地址",
+            "required": true,
+            "schema": {
+              "format": "uri-reference",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "400": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "请求语法或媒体类型无效"
+      },
+      "403": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "调用方业务角色无权执行此操作"
+      },
+      "404": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "资源不存在"
+      },
+      "409": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "业务窗口已关闭或资源状态冲突"
+      },
+      "422": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "输入内容或业务角色不成立"
+      }
+    },
+    "summary": "签署运费结算单，双方权责自此成立",
+    "tags": [
+      "flow:signing"
+    ]
+  }
+}

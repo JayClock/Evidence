@@ -1,4 +1,5 @@
 {
+  "schemaVersion": "2.0",
   "sliceKey": "signContractFreightSettlement",
   "tier": "smoke",
   "dependsOn": [
@@ -15,26 +16,54 @@
     "expectedStatus": 201,
     "asyncPoll": null
   },
-  "postRoute": {
-    "id": "route.sign.ea172db3-7015-55ca-b76d-eddaadc8c3f8",
-    "method": "POST",
-    "path": "/freight-settlements",
-    "itemPath": "/freight-settlements/{contractId}",
+  "refs": {
+    "post": {
+      "routeId": "route.sign.ea172db3-7015-55ca-b76d-eddaadc8c3f8",
+      "operation": ".evidence/delivery/release/paths/freight-settlements.json#/post",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/contract_freight-settlement.json"
+      ]
+    },
+    "get": {
+      "routeId": "route.read.ea172db3-7015-55ca-b76d-eddaadc8c3f8",
+      "operation": ".evidence/delivery/release/paths/freight-settlements--contractId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/contract_freight-settlement.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.late-deduction",
+        "file": ".evidence/model/rules/rule--late-deduction.json"
+      },
+      {
+        "id": "rule.net-freight",
+        "file": ".evidence/model/rules/rule--net-freight.json"
+      },
+      {
+        "id": "rule.settlement-signoff",
+        "file": ".evidence/model/rules/rule--settlement-signoff.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
     "entityRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
     "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
     "purpose": "sign",
-    "shape": "collection",
-    "summary": "签署运费结算单，双方权责自此成立",
     "allowedRoles": [
       "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
       "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
-    ],
-    "callerFields": [
-      {
-        "name": "signoff_id",
-        "required": true,
-        "type": "id"
-      }
     ],
     "forbiddenFields": [
       {
@@ -54,117 +83,37 @@
         "reason": "derived"
       }
     ],
-    "breachBranch": null
-  },
-  "getRoute": {
-    "id": "route.read.ea172db3-7015-55ca-b76d-eddaadc8c3f8",
-    "method": "GET",
-    "path": "/freight-settlements/{contractId}",
-    "entityRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
-    "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
-    "responseShape": "item",
-    "allowedRoles": [
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [
+      "3197146f-effb-5209-9879-6e8e738f3236",
+      "9e93b844-2d83-5013-92ab-08d5b1963d1b"
+    ],
+    "causalPredecessors": [
+      "3197146f-effb-5209-9879-6e8e738f3236",
+      "9e93b844-2d83-5013-92ab-08d5b1963d1b"
+    ],
+    "capabilities": [],
+    "readAllowedRoles": [
       "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
       "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:request-invoice",
+      "ev:request-freight-payment"
     ],
-    "cacheContract": {
-      "cacheControl": "private, no-cache",
-      "vary": [
-        "Accept",
-        "Authorization",
-        "x-evidence-role"
-      ],
-      "supportsEtag": false
-    }
+    "outgoingTemplates": [],
+    "targetSlices": [
+      "requestRequestFreightPayment",
+      "requestRequestInvoice"
+    ]
   },
-  "concurrency": {
-    "shape": "collection"
-  },
-  "lineageRefs": [
-    "3197146f-effb-5209-9879-6e8e738f3236",
-    "9e93b844-2d83-5013-92ab-08d5b1963d1b"
-  ],
-  "causalPredecessors": [
-    "3197146f-effb-5209-9879-6e8e738f3236",
-    "9e93b844-2d83-5013-92ab-08d5b1963d1b"
-  ],
-  "capabilities": [],
-  "outgoingLinks": [
-    "self",
-    "curies",
-    "ev:request-invoice",
-    "ev:request-freight-payment"
-  ],
-  "outgoingTemplates": [],
-  "outgoingAffordances": [
-    {
-      "sourceRouteId": "route.read.ea172db3-7015-55ca-b76d-eddaadc8c3f8",
-      "targetRouteId": "route.request.107e3743-f9cc-5238-808b-121c32be78f7",
-      "rel": "ev:request-freight-payment",
-      "templateKey": "request-freight-payment",
-      "title": "发起运费支付申请，开启一个有截止时间的履约窗口",
-      "target": "/freight-settlements/{contractId}/freight-payment",
-      "contentType": "application/json",
-      "properties": [],
-      "conditional": false
-    },
-    {
-      "sourceRouteId": "route.read.ea172db3-7015-55ca-b76d-eddaadc8c3f8",
-      "targetRouteId": "route.request.14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
-      "rel": "ev:request-invoice",
-      "templateKey": "request-invoice",
-      "title": "发起运费开票申请，开启一个有截止时间的履约窗口",
-      "target": "/freight-settlements/{contractId}/invoice",
-      "contentType": "application/json",
-      "properties": [],
-      "conditional": false
-    },
-    {
-      "sourceRouteId": "route.sign.ea172db3-7015-55ca-b76d-eddaadc8c3f8",
-      "targetRouteId": "route.request.107e3743-f9cc-5238-808b-121c32be78f7",
-      "rel": "ev:request-freight-payment",
-      "templateKey": "request-freight-payment",
-      "title": "发起运费支付申请，开启一个有截止时间的履约窗口",
-      "target": "/freight-settlements/{contractId}/freight-payment",
-      "contentType": "application/json",
-      "properties": [],
-      "conditional": false
-    },
-    {
-      "sourceRouteId": "route.sign.ea172db3-7015-55ca-b76d-eddaadc8c3f8",
-      "targetRouteId": "route.request.14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
-      "rel": "ev:request-invoice",
-      "templateKey": "request-invoice",
-      "title": "发起运费开票申请，开启一个有截止时间的履约窗口",
-      "target": "/freight-settlements/{contractId}/invoice",
-      "contentType": "application/json",
-      "properties": [],
-      "conditional": false
-    }
-  ],
-  "rules": [
-    {
-      "id": "rule.late-deduction",
-      "kind": "derivation",
-      "label": "按逾期天数扣款，最多扣除本单总运费",
-      "targetAttr": "penalty_minor",
-      "expression": "cel.bind(deduction, arrival.late_days * bill.daily_penalty_minor, deduction < bill.freight_minor ? deduction : bill.freight_minor)"
-    },
-    {
-      "id": "rule.net-freight",
-      "kind": "derivation",
-      "label": "应付运费等于运单总运费减去逾期扣款",
-      "targetAttr": "payable_minor",
-      "expression": "bill.freight_minor - statement.penalty_minor"
-    },
-    {
-      "id": "rule.settlement-signoff",
-      "kind": "precondition",
-      "label": "结算单必须指定货主已签发的本单签收回执",
-      "targetAttr": null,
-      "expression": "statement.signoff_id == signoff.id && signoff.confirmed_at <= statement.signed_at"
-    }
-  ],
   "inlineNegativeSteps": [],
   "bruno": {
     "cwd": ".evidence/acceptance",

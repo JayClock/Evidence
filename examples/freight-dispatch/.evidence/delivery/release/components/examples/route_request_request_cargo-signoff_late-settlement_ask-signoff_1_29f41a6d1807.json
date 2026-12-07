@@ -1,0 +1,5 @@
+{
+  "description": "承运方凭《卸货送达回执》向托运方发出《货物签收申请》，请核对封签并签收。签收申请有效至8月5日 11:00（UTC）。",
+  "summary": "late-settlement#ask-signoff",
+  "value": {}
+}

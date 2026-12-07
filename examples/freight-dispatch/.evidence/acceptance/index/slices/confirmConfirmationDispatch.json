@@ -1,4 +1,5 @@
 {
+  "schemaVersion": "2.0",
   "sliceKey": "confirmConfirmationDispatch",
   "tier": "smoke",
   "dependsOn": [
@@ -14,21 +15,44 @@
     "expectedStatus": 201,
     "asyncPoll": null
   },
-  "postRoute": {
-    "id": "route.confirm.ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
-    "method": "POST",
-    "path": "/waybills/{contractId}/dispatch/confirmation",
-    "itemPath": "/dispatch-confirmations/{dispatchConfirmationId}",
+  "refs": {
+    "post": {
+      "routeId": "route.confirm.ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
+      "operation": ".evidence/delivery/release/paths/waybills--contractId--dispatch--confirmation.json#/post",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/confirmation_dispatch.json"
+      ]
+    },
+    "get": {
+      "routeId": "route.read.ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
+      "operation": ".evidence/delivery/release/paths/dispatch-confirmations--dispatchConfirmationId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/confirmation_dispatch.json"
+      ]
+    },
+    "rules": [],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [
+        "seam.fulfillment.b825defb-c148-50ee-b88f-1ecc27c0f465"
+      ],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
     "entityRef": "ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
     "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
     "purpose": "confirm",
-    "shape": "singleton",
-    "summary": "登记平台撮合回执",
     "allowedRoles": [
       "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
       "aef1158a-db1d-5eee-baea-614152695b54"
     ],
-    "callerFields": [],
     "forbiddenFields": [
       {
         "name": "id",
@@ -43,141 +67,102 @@
         "reason": "service-time"
       }
     ],
-    "breachBranch": null
-  },
-  "getRoute": {
-    "id": "route.read.ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
-    "method": "GET",
-    "path": "/dispatch-confirmations/{dispatchConfirmationId}",
-    "entityRef": "ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
-    "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
-    "responseShape": "item",
-    "allowedRoles": [
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "singleton",
+      "uniquenessScope": {
+        "parentEntityRefs": [
+          "7d907933-1d49-5cf9-938b-3e695b1a4e7b"
+        ],
+        "entityRef": "ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
+        "conflictStatus": 409,
+        "conflictCode": "state.conflict"
+      }
+    },
+    "lineageRefs": [
+      "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
+      "b825defb-c148-50ee-b88f-1ecc27c0f465"
+    ],
+    "causalPredecessors": [
+      "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
+      "b825defb-c148-50ee-b88f-1ecc27c0f465"
+    ],
+    "capabilities": [
+      {
+        "label": "匹配运输运力",
+        "description": "依据货源起讫地和交付期限确认派车流水。",
+        "inputs": [
+          {
+            "name": "origin",
+            "label": "始发地",
+            "valueType": "string",
+            "required": true,
+            "meaning": "始发地"
+          },
+          {
+            "name": "destination",
+            "label": "目的地",
+            "valueType": "string",
+            "required": true,
+            "meaning": "目的地"
+          },
+          {
+            "name": "deliver_by",
+            "label": "送达期限",
+            "valueType": "timestamp",
+            "required": true,
+            "meaning": "送达期限"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "dispatch_id",
+            "label": "平台派车流水号",
+            "valueType": "id",
+            "required": true,
+            "meaning": "平台派车流水号"
+          }
+        ],
+        "errors": [
+          {
+            "code": "NO_CAPACITY",
+            "label": "无可用运力",
+            "httpStatus": 409,
+            "retryable": false
+          }
+        ],
+        "idempotency": "idempotency-key",
+        "operation": "match_capacity",
+        "roleRef": "aef1158a-db1d-5eee-baea-614152695b54",
+        "roleKey": "role.matching-service",
+        "roleKind": "third_party",
+        "bindings": [
+          {
+            "attribute": "dispatch_id",
+            "output": "dispatch_id",
+            "required": true
+          }
+        ]
+      }
+    ],
+    "readAllowedRoles": [
       "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
       "1adcf302-bead-54f7-93cf-98115bcce8a3"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:request",
+      "ev:contract",
+      "ev:request-loading"
     ],
-    "cacheContract": {
-      "cacheControl": "private, no-cache",
-      "vary": [
-        "Accept",
-        "Authorization",
-        "x-evidence-role"
-      ],
-      "supportsEtag": true
-    }
+    "outgoingTemplates": [],
+    "targetSlices": [
+      "requestRequestLoading"
+    ]
   },
-  "concurrency": {
-    "shape": "singleton",
-    "uniquenessScope": {
-      "parentEntityRefs": [
-        "7d907933-1d49-5cf9-938b-3e695b1a4e7b"
-      ],
-      "entityRef": "ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
-      "conflictStatus": 409,
-      "conflictCode": "state.conflict"
-    },
-    "conflictStatus": 409,
-    "conflictCode": "state.conflict"
-  },
-  "lineageRefs": [
-    "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
-    "b825defb-c148-50ee-b88f-1ecc27c0f465"
-  ],
-  "causalPredecessors": [
-    "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
-    "b825defb-c148-50ee-b88f-1ecc27c0f465"
-  ],
-  "capabilities": [
-    {
-      "label": "匹配运输运力",
-      "description": "依据货源起讫地和交付期限确认派车流水。",
-      "inputs": [
-        {
-          "name": "origin",
-          "label": "始发地",
-          "valueType": "string",
-          "required": true,
-          "meaning": "始发地"
-        },
-        {
-          "name": "destination",
-          "label": "目的地",
-          "valueType": "string",
-          "required": true,
-          "meaning": "目的地"
-        },
-        {
-          "name": "deliver_by",
-          "label": "送达期限",
-          "valueType": "timestamp",
-          "required": true,
-          "meaning": "送达期限"
-        }
-      ],
-      "outputs": [
-        {
-          "name": "dispatch_id",
-          "label": "平台派车流水号",
-          "valueType": "id",
-          "required": true,
-          "meaning": "平台派车流水号"
-        }
-      ],
-      "errors": [
-        {
-          "code": "NO_CAPACITY",
-          "label": "无可用运力",
-          "httpStatus": 409,
-          "retryable": false
-        }
-      ],
-      "idempotency": "idempotency-key",
-      "operation": "match_capacity",
-      "roleRef": "aef1158a-db1d-5eee-baea-614152695b54",
-      "roleKey": "role.matching-service",
-      "roleKind": "third_party",
-      "bindings": [
-        {
-          "attribute": "dispatch_id",
-          "output": "dispatch_id",
-          "required": true
-        }
-      ]
-    }
-  ],
-  "outgoingLinks": [
-    "self",
-    "curies",
-    "ev:request",
-    "ev:contract",
-    "ev:request-loading"
-  ],
-  "outgoingTemplates": [],
-  "outgoingAffordances": [
-    {
-      "sourceRouteId": "route.confirm.ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
-      "targetRouteId": "route.request.ebfd2d23-a7e1-5b3b-a521-24583c363d83",
-      "rel": "ev:request-loading",
-      "templateKey": "request-loading",
-      "title": "发起装货申请，开启一个有截止时间的履约窗口",
-      "target": "/waybills/{contractId}/loading",
-      "contentType": "application/json",
-      "properties": [],
-      "conditional": false
-    },
-    {
-      "sourceRouteId": "route.read.ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
-      "targetRouteId": "route.request.ebfd2d23-a7e1-5b3b-a521-24583c363d83",
-      "rel": "ev:request-loading",
-      "templateKey": "request-loading",
-      "title": "发起装货申请，开启一个有截止时间的履约窗口",
-      "target": "/waybills/{contractId}/loading",
-      "contentType": "application/json",
-      "properties": [],
-      "conditional": false
-    }
-  ],
-  "rules": [],
   "inlineNegativeSteps": [],
   "bruno": {
     "cwd": ".evidence/acceptance",

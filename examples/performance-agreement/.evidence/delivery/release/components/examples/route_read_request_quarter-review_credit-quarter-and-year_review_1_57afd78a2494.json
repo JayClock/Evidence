@@ -1,0 +1,44 @@
+{
+  "description": "运营核查方将《季度指标申请》和《成果验收确认》一并交给业绩负责人，提交《季度复核申请》。本次要核对仓库交接的首季归属，复核截止时间为3月31日 23:59（UTC）。",
+  "summary": "credit-quarter-and-year#review",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:confirm-quarter-review": {
+        "href": "/quarter-review-requests/{quarterReviewRequestId}/confirmation",
+        "templated": true
+      },
+      "ev:contract": {
+        "href": "/performance-agreements/{contractId}",
+        "templated": true
+      },
+      "ev:result": [
+        {
+          "href": "/quarter-locks/{quarterLockId}",
+          "name": "confirmation.quarter-lock",
+          "templated": true
+        },
+        {
+          "href": "/quarter-review-confirmations/{quarterReviewConfirmationId}",
+          "name": "confirmation.quarter-review",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/quarter-review-requests/{quarterReviewRequestId}",
+        "templated": true
+      }
+    },
+    "achievement_id": "credit-quarter-and-year-achieved",
+    "expired_at": "2026-03-31T23:59:00Z",
+    "id": "credit-quarter-and-year-review",
+    "quarter_id": "credit-quarter-and-year-quarter",
+    "started_at": "2026-03-28T09:00:00Z"
+  }
+}

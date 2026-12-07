@@ -1,0 +1,112 @@
+{
+  "post": {
+    "operationId": "signContractSprintPlan",
+    "parameters": [],
+    "requestBody": {
+      "content": {
+        "application/json": {
+          "examples": {
+            "route_sign_contract_sprint-plan_complete-sprint-stories_plan_1": {
+              "$ref": "../components/examples/route_sign_contract_sprint-plan_complete-sprint-stories_plan_1_83ab30066cb4.json"
+            }
+          },
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "sprint_code": {
+                "description": "迭代编号",
+                "type": "string"
+              }
+            },
+            "required": [
+              "sprint_code"
+            ],
+            "type": "object"
+          }
+        }
+      },
+      "required": true
+    },
+    "responses": {
+      "201": {
+        "content": {
+          "application/hal+json": {
+            "examples": {
+              "route_sign_contract_sprint-plan_complete-sprint-stories_plan_1": {
+                "$ref": "../components/examples/route_sign_contract_sprint-plan_complete-sprint-stories_plan_1_511f58ae7f93.json"
+              }
+            },
+            "schema": {
+              "$ref": "../components/schemas/contract_sprint-plan.json"
+            }
+          }
+        },
+        "description": "签署迭代计划，双方权责自此成立",
+        "headers": {
+          "Location": {
+            "description": "新凭证地址",
+            "required": true,
+            "schema": {
+              "format": "uri-reference",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "400": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "请求语法或媒体类型无效"
+      },
+      "403": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "调用方业务角色无权执行此操作"
+      },
+      "404": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "资源不存在"
+      },
+      "409": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "业务窗口已关闭或资源状态冲突"
+      },
+      "422": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "输入内容或业务角色不成立"
+      }
+    },
+    "summary": "签署迭代计划，双方权责自此成立",
+    "tags": [
+      "flow:signing"
+    ]
+  }
+}

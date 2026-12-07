@@ -1,0 +1,5 @@
+{
+  "description": "托运方凭《货物运单》向承运方提交《撮合确认申请》，请核实司机接单情况。申请有效至8月2日 12:00（UTC）。",
+  "summary": "on-time-settlement#dispatch",
+  "value": {}
+}

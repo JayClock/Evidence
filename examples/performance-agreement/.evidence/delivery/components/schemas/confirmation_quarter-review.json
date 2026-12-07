@@ -1,0 +1,52 @@
+{
+  "additionalProperties": false,
+  "description": "读取资源详情",
+  "examples": [
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/quarter-review-confirmations/{quarterReviewConfirmationId}",
+          "templated": true
+        }
+      },
+      "achievement_id": "credit-quarter-and-year-achieved",
+      "confirmed_at": "2026-03-29T09:00:00Z",
+      "id": "credit-quarter-and-year-reviewed"
+    }
+  ],
+  "properties": {
+    "_links": {
+      "$ref": "./HALLinks.json"
+    },
+    "achievement_id": {
+      "description": "已核验的成果凭证编号",
+      "readOnly": true,
+      "type": "string"
+    },
+    "confirmed_at": {
+      "description": "确认时间",
+      "format": "date-time",
+      "readOnly": true,
+      "type": "string"
+    },
+    "id": {
+      "description": "凭证编号",
+      "readOnly": true,
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "confirmed_at",
+    "achievement_id",
+    "_links"
+  ],
+  "type": "object"
+}

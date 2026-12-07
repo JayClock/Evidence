@@ -1,4 +1,5 @@
 {
+  "schemaVersion": "2.0",
   "sliceKey": "confirmConfirmationQuarterLock",
   "tier": "smoke",
   "dependsOn": [
@@ -15,20 +16,57 @@
     "expectedStatus": 409,
     "asyncPoll": null
   },
-  "postRoute": {
-    "id": "route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
-    "method": "POST",
-    "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock",
-    "itemPath": "/quarter-locks/{quarterLockId}",
+  "refs": {
+    "post": {
+      "routeId": "route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+      "operation": ".evidence/delivery/release/paths/quarterly-target-requests--quarterlyTargetRequestId--confirmation--quarter-lock.json#/post",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/confirmation_quarter-lock.json"
+      ]
+    },
+    "get": {
+      "routeId": "route.read.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+      "operation": ".evidence/delivery/release/paths/quarter-locks--quarterLockId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/confirmation_quarter-lock.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.lock-review",
+        "file": ".evidence/model/rules/rule--lock-review.json"
+      },
+      {
+        "id": "rule.request.quarterly-target-completed",
+        "file": ".evidence/model/rules/rule--request-quarterly-target-completed.json"
+      },
+      {
+        "id": "rule.review-before-lock",
+        "file": ".evidence/model/rules/rule--review-before-lock.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [
+        "seam.fulfillment.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "seam.fulfillment.29d20be9-ac57-5da7-a5e7-c76a4b1879fd"
+      ],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
     "entityRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
     "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
     "purpose": "confirm",
-    "shape": "singleton",
-    "summary": "登记季度锁账回执",
     "allowedRoles": [
       "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
     ],
-    "callerFields": [],
     "forbiddenFields": [
       {
         "name": "id",
@@ -43,84 +81,44 @@
         "reason": "derived"
       }
     ],
-    "breachBranch": null
-  },
-  "getRoute": {
-    "id": "route.read.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
-    "method": "GET",
-    "path": "/quarter-locks/{quarterLockId}",
-    "entityRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
-    "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
-    "responseShape": "item",
-    "allowedRoles": [
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "singleton",
+      "uniquenessScope": {
+        "parentEntityRefs": [
+          "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
+        ],
+        "entityRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+        "conflictStatus": 409,
+        "conflictCode": "state.conflict"
+      }
+    },
+    "lineageRefs": [
+      "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "67bea59c-949a-5a85-bdf3-ec99da750795",
+      "b0d1975e-f7b6-5b37-8029-887fda4d2ea3"
+    ],
+    "causalPredecessors": [
+      "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "67bea59c-949a-5a85-bdf3-ec99da750795",
+      "b0d1975e-f7b6-5b37-8029-887fda4d2ea3"
+    ],
+    "capabilities": [],
+    "readAllowedRoles": [
       "f5cc0474-23e9-582d-92ba-5c00167d61ef",
       "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:request",
+      "ev:contract"
     ],
-    "cacheContract": {
-      "cacheControl": "private, no-cache",
-      "vary": [
-        "Accept",
-        "Authorization",
-        "x-evidence-role"
-      ],
-      "supportsEtag": true
-    }
+    "outgoingTemplates": [],
+    "targetSlices": []
   },
-  "concurrency": {
-    "shape": "singleton",
-    "uniquenessScope": {
-      "parentEntityRefs": [
-        "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
-      ],
-      "entityRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
-      "conflictStatus": 409,
-      "conflictCode": "state.conflict"
-    },
-    "conflictStatus": 409,
-    "conflictCode": "state.conflict"
-  },
-  "lineageRefs": [
-    "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
-    "67bea59c-949a-5a85-bdf3-ec99da750795",
-    "b0d1975e-f7b6-5b37-8029-887fda4d2ea3"
-  ],
-  "causalPredecessors": [
-    "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
-    "67bea59c-949a-5a85-bdf3-ec99da750795",
-    "b0d1975e-f7b6-5b37-8029-887fda4d2ea3"
-  ],
-  "capabilities": [],
-  "outgoingLinks": [
-    "self",
-    "curies",
-    "ev:request",
-    "ev:contract"
-  ],
-  "outgoingTemplates": [],
-  "outgoingAffordances": [],
-  "rules": [
-    {
-      "id": "rule.lock-review",
-      "kind": "derivation",
-      "label": "锁账须引用本次季度复核回执",
-      "targetAttr": "review_id",
-      "expression": "reviewed.id"
-    },
-    {
-      "id": "rule.request.quarterly-target-completed",
-      "kind": "completion",
-      "label": "季度指标按已签认且在期内登记的不同成果核销",
-      "targetAttr": null,
-      "expression": "confirmed.request_id == goal.id && confirmed.confirmed_at >= goal.started_at && cel.bind(credited, receipts.filter(r, goal.id in r.request_ids && r.quarter_confirmation_id == confirmed.id && r.confirmed_at >= confirmed.confirmed_at && r.confirmed_at <= goal.expired_at), size(credited) >= goal.required_count && credited.all(r, credited.exists_one(other, other.outcome_id == r.outcome_id)))"
-    },
-    {
-      "id": "rule.review-before-lock",
-      "kind": "precondition",
-      "label": "锁账必须有同季度复核回执且已核验该季成果",
-      "targetAttr": null,
-      "expression": "review.quarter_id == quarter.id && reviewed.achievement_id == achievement.id && quarter.id in achievement.request_ids && lock.confirmed_at >= reviewed.confirmed_at"
-    }
-  ],
   "inlineNegativeSteps": [
     {
       "seq": 7,

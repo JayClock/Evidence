@@ -1,21 +1,39 @@
 {
-  "aggregateDigest": "7c0a7df1c1febc2d77c58b1a7e41c22e5ea90b80244f9d48e622c53187664c10",
-  "contexts": [
+  "issues": [
     {
-      "contextId": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
-      "issues": [],
-      "status": "synced"
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "message": "角色「业绩负责人」虽有权执行 /performance-agreements/{contractId}/quarterly-targets，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
     },
     {
-      "contextId": "9c97bf93-415b-569e-8bc7-82a8019811a1",
-      "issues": [],
-      "status": "empty"
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+      "message": "角色「运营核查方」虽有权执行 /performance-agreements/{contractId}/quarter-reviews，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+      "message": "角色「业绩负责人」虽有权执行 /performance-agreements/{contractId}/annual-target，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+      "message": "角色「业绩负责人」虽有权执行 /quarter-review-requests/{quarterReviewRequestId}/confirmation，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3"
     }
   ],
   "mode": "draft",
   "modelDigest": "sha256:3129d78aec7ba148a3b77afe50a321afc7bbd9ed8adeca14659e42a7e485ee37",
   "modelId": "performance-agreement",
   "releaseAuthorized": false,
-  "schemaVersion": 1,
-  "sourceKey": "../model"
+  "schemaVersion": 2,
+  "sourceKey": "../model",
+  "status": "synced"
 }

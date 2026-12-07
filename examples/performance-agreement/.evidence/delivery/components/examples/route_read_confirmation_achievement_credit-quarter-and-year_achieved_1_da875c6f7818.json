@@ -1,0 +1,48 @@
+{
+  "description": "运营核查方对照《季度指标确认》和《年度指标确认》，向业绩负责人出具一份《成果验收确认》。同一次仓库交接关联首季和年度两份指标申请。",
+  "summary": "credit-quarter-and-year#achieved",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:contract": {
+        "href": "/performance-agreements/{contractId}",
+        "templated": true
+      },
+      "ev:request": [
+        {
+          "href": "/annual-target-requests/{annualTargetRequestId}",
+          "name": "request.annual-target",
+          "templated": true
+        },
+        {
+          "href": "/quarterly-target-requests/{quarterlyTargetRequestId}",
+          "name": "request.quarterly-target",
+          "templated": true
+        }
+      ],
+      "ev:request-quarter-review": {
+        "href": "/performance-agreements/{contractId}/quarter-reviews",
+        "templated": true
+      },
+      "self": {
+        "href": "/achievements/{achievementId}",
+        "templated": true
+      }
+    },
+    "annual_confirmation_id": "credit-quarter-and-year-annual-confirmed",
+    "confirmed_at": "2026-03-25T09:00:00Z",
+    "id": "credit-quarter-and-year-achieved",
+    "outcome_id": "warehouse-handover",
+    "quarter_confirmation_id": "credit-quarter-and-year-quarter-confirmed",
+    "request_ids": [
+      "credit-quarter-and-year-quarter",
+      "credit-quarter-and-year-annual"
+    ]
+  }
+}

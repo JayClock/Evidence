@@ -1,0 +1,35 @@
+{
+  "description": "托运方凭《平台撮合回执》向承运方发出《装货申请》，安排司机装货。申请截止时间为8月2日 13:00（UTC）。",
+  "summary": "on-time-settlement#load",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:confirm-loading": {
+        "href": "/waybills/{contractId}/loading/confirmation",
+        "templated": true
+      },
+      "ev:contract": {
+        "href": "/waybills/{contractId}",
+        "templated": true
+      },
+      "ev:result": {
+        "href": "/loading-confirmations/{loadingConfirmationId}",
+        "name": "confirmation.loading",
+        "templated": true
+      },
+      "self": {
+        "href": "/loading-requests/{loadingRequestId}",
+        "templated": true
+      }
+    },
+    "expired_at": "2026-08-02T13:00:00Z",
+    "id": "on-time-settlement-load",
+    "started_at": "2026-08-01T13:00:00Z"
+  }
+}

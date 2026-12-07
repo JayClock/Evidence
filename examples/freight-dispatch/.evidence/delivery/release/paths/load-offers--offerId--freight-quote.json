@@ -1,0 +1,152 @@
+{
+  "post": {
+    "operationId": "proposeProposalFreightQuote",
+    "parameters": [
+      {
+        "in": "path",
+        "name": "offerId",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ],
+    "requestBody": {
+      "content": {
+        "application/json": {
+          "examples": {
+            "route_propose_proposal_freight-quote_on-time-settlement_quote_1": {
+              "$ref": "../components/examples/route_propose_proposal_freight-quote_on-time-settlement_quote_1_446ab372daea.json"
+            }
+          },
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "base_minor": {
+                "anyOf": [
+                  {
+                    "maximum": 9007199254740991,
+                    "minimum": -9007199254740991,
+                    "type": "integer"
+                  },
+                  {
+                    "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                    "type": "string"
+                  }
+                ],
+                "description": "基础运费，单位为人民币分"
+              },
+              "deliver_by": {
+                "description": "约定送达时间",
+                "format": "date-time",
+                "type": "string"
+              },
+              "surcharge_minor": {
+                "anyOf": [
+                  {
+                    "maximum": 9007199254740991,
+                    "minimum": -9007199254740991,
+                    "type": "integer"
+                  },
+                  {
+                    "pattern": "^(?:0|-?[1-9][0-9]*)$",
+                    "type": "string"
+                  }
+                ],
+                "description": "装卸附加费，单位为人民币分"
+              }
+            },
+            "required": [
+              "base_minor",
+              "surcharge_minor",
+              "deliver_by"
+            ],
+            "type": "object"
+          }
+        }
+      },
+      "required": true
+    },
+    "responses": {
+      "201": {
+        "content": {
+          "application/hal+json": {
+            "examples": {
+              "route_propose_proposal_freight-quote_on-time-settlement_quote_1": {
+                "$ref": "../components/examples/route_propose_proposal_freight-quote_on-time-settlement_quote_1_494367fd02cf.json"
+              }
+            },
+            "schema": {
+              "$ref": "../components/schemas/proposal_freight-quote.json"
+            }
+          }
+        },
+        "description": "提交司机运费报价，回应货源询价单",
+        "headers": {
+          "Location": {
+            "description": "新凭证地址",
+            "required": true,
+            "schema": {
+              "format": "uri-reference",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "400": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "请求语法或媒体类型无效"
+      },
+      "403": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "调用方业务角色无权执行此操作"
+      },
+      "404": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "资源不存在"
+      },
+      "409": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "业务窗口已关闭或资源状态冲突"
+      },
+      "422": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "输入内容或业务角色不成立"
+      }
+    },
+    "summary": "提交司机运费报价，回应货源询价单",
+    "tags": [
+      "flow:pre_contract"
+    ]
+  }
+}

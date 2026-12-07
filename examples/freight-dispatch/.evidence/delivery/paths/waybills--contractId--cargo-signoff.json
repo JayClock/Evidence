@@ -1,0 +1,119 @@
+{
+  "post": {
+    "operationId": "requestRequestCargoSignoff",
+    "parameters": [
+      {
+        "in": "path",
+        "name": "contractId",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ],
+    "requestBody": {
+      "content": {
+        "application/json": {
+          "examples": {
+            "route_request_request_cargo-signoff_late-settlement_ask-signoff_1": {
+              "$ref": "../components/examples/route_request_request_cargo-signoff_late-settlement_ask-signoff_1_29f41a6d1807.json"
+            },
+            "route_request_request_cargo-signoff_on-time-settlement_ask-signoff_2": {
+              "$ref": "../components/examples/route_request_request_cargo-signoff_on-time-settlement_ask-signoff_2_86db3be4ba47.json"
+            }
+          },
+          "schema": {
+            "additionalProperties": false,
+            "properties": {},
+            "type": "object"
+          }
+        }
+      },
+      "required": true
+    },
+    "responses": {
+      "201": {
+        "content": {
+          "application/hal+json": {
+            "examples": {
+              "route_request_request_cargo-signoff_late-settlement_ask-signoff_1": {
+                "$ref": "../components/examples/route_request_request_cargo-signoff_late-settlement_ask-signoff_1_7a673c662272.json"
+              },
+              "route_request_request_cargo-signoff_on-time-settlement_ask-signoff_2": {
+                "$ref": "../components/examples/route_request_request_cargo-signoff_on-time-settlement_ask-signoff_2_c30d30e56385.json"
+              }
+            },
+            "schema": {
+              "$ref": "../components/schemas/request_cargo-signoff.json"
+            }
+          }
+        },
+        "description": "发起货物签收申请，开启一个有截止时间的履约窗口",
+        "headers": {
+          "Location": {
+            "description": "新凭证地址",
+            "required": true,
+            "schema": {
+              "format": "uri-reference",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "400": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "请求语法或媒体类型无效"
+      },
+      "403": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "调用方业务角色无权执行此操作"
+      },
+      "404": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "资源不存在"
+      },
+      "409": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "业务窗口已关闭或资源状态冲突"
+      },
+      "422": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "输入内容或业务角色不成立"
+      }
+    },
+    "summary": "发起货物签收申请，开启一个有截止时间的履约窗口",
+    "tags": [
+      "flow:fulfillment"
+    ]
+  }
+}

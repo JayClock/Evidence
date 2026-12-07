@@ -1,0 +1,77 @@
+{
+  "additionalProperties": false,
+  "description": "读取资源详情",
+  "examples": [
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/user-stories/{userStoryId}",
+          "templated": true
+        }
+      },
+      "backlog_id": "complete-sprint-stories-committed",
+      "confirmed_at": "2026-05-09T12:00:00Z",
+      "id": "complete-sprint-stories-search",
+      "story_key": "SEARCH-12"
+    },
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/user-stories/{userStoryId}",
+          "templated": true
+        }
+      },
+      "backlog_id": "complete-sprint-stories-committed",
+      "confirmed_at": "2026-05-13T12:00:00Z",
+      "id": "complete-sprint-stories-save",
+      "story_key": "SAVE-08"
+    }
+  ],
+  "properties": {
+    "_links": {
+      "$ref": "./HALLinks.json"
+    },
+    "backlog_id": {
+      "description": "清单确认编号",
+      "readOnly": true,
+      "type": "string"
+    },
+    "confirmed_at": {
+      "description": "确认时间",
+      "format": "date-time",
+      "readOnly": true,
+      "type": "string"
+    },
+    "id": {
+      "description": "凭证编号",
+      "readOnly": true,
+      "type": "string"
+    },
+    "story_key": {
+      "description": "用户故事编号",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "confirmed_at",
+    "story_key",
+    "backlog_id",
+    "_links"
+  ],
+  "type": "object"
+}

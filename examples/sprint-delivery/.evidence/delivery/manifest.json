@@ -2,26 +2,205 @@
   "mode": "draft",
   "modelId": "sprint-delivery",
   "outputs": {
-    "contexts/0e734d86-6623-589b-8f66-9e064000d5e0/.context-manifest.json": {
-      "bytes": 329,
-      "sha256": "0e6016520cc115b4212cc9b76eb40acef73004be539f331337490b56cf398d0e"
+    "components/examples/route_confirm_confirmation_backlog_complete-sprint-stories_committed_1_1680f124fd2b.json": {
+      "bytes": 242,
+      "sha256": "ba4faa4149a0fbdbab3912f62c5465f4c03e1b56dc96f4bc4c3235761dadf590"
     },
-    "contexts/0e734d86-6623-589b-8f66-9e064000d5e0/README.md": {
-      "bytes": 154,
-      "sha256": "8470b429ff29167937228084fa7c47d092f506b414afb246cbc7b9db76db927a"
+    "components/examples/route_confirm_confirmation_backlog_complete-sprint-stories_committed_1_e9dcc6944cd9.json": {
+      "bytes": 982,
+      "sha256": "836b4643482656db7580dd365cb0759251b664b2cbbb5d19fef8d56930e405cd"
     },
-    "contexts/0e734d86-6623-589b-8f66-9e064000d5e0/openapi.json": {
-      "bytes": 75888,
-      "sha256": "ea4bf7d1d4bf705187fc3b0937c01824fb51197dc8bc86cf73c65482ac13e0f0"
+    "components/examples/route_confirm_confirmation_sprint-review_complete-sprint-stories_accepted_1_233662653c0d.json": {
+      "bytes": 859,
+      "sha256": "8b9ebe7195192b99c8de4c0706f0d73a3b177770c97dd9d7a7ab7efc283edc08"
+    },
+    "components/examples/route_confirm_confirmation_sprint-review_complete-sprint-stories_accepted_1_ad99d1594acd.json": {
+      "bytes": 274,
+      "sha256": "18e55ae84974b8caf40c97746d67173a59b43952b09a08ecf2797e0f09383a2b"
+    },
+    "components/examples/route_confirm_confirmation_user-story_complete-sprint-stories_save_2_910c5f989ba1.json": {
+      "bytes": 273,
+      "sha256": "192be7c1f9f567983d288377539fb9e6a0c8d283d7bb887b7fec80f037c689b8"
+    },
+    "components/examples/route_confirm_confirmation_user-story_complete-sprint-stories_save_2_c6766f99fbb9.json": {
+      "bytes": 993,
+      "sha256": "4b86c1b8d5c213a80b42d05e1bee1389425c0aa3a6ad69e33457ffa2e6d525d6"
+    },
+    "components/examples/route_confirm_confirmation_user-story_complete-sprint-stories_search_1_18f67580d5c9.json": {
+      "bytes": 1004,
+      "sha256": "078246cba0bb33ceb3b2b4b6e674c226f545cec8a144713ce780a0759a5018e1"
+    },
+    "components/examples/route_confirm_confirmation_user-story_complete-sprint-stories_search_1_2eae3a497bd2.json": {
+      "bytes": 282,
+      "sha256": "dcd87c8020555d0367e6b2acac842776f6a0b61389a4a3985d185923e90ee081"
+    },
+    "components/examples/route_read_confirmation_backlog_complete-sprint-stories_committed_1.json": {
+      "bytes": 681,
+      "sha256": "a8895639cb083db2fba8c32c1ae75c7fde85752bd54c0a555bae0ca0411bfb82"
+    },
+    "components/examples/route_read_confirmation_backlog_complete-sprint-stories_committed_1_182be9155e31.json": {
+      "bytes": 1086,
+      "sha256": "a48953e68723a1a865d0ad29f4e0fe2670d07c4fc44e7935c826432e6ab12a43"
+    },
+    "components/examples/route_read_confirmation_sprint-review_complete-sprint-stories_accepted_1.json": {
+      "bytes": 668,
+      "sha256": "5fb5f611e920c188bc4b2458a97ea774195d2df06b6e3ff0f6efa999c0781a5f"
+    },
+    "components/examples/route_read_confirmation_sprint-review_complete-sprint-stories_accepted_1_3ab0e5c0f9d4.json": {
+      "bytes": 963,
+      "sha256": "c51b9280df11acbf361d120afc7cc7588461b82b2abbc176ee50793a57e3c377"
+    },
+    "components/examples/route_read_confirmation_user-story_complete-sprint-stories_save_2.json": {
+      "bytes": 688,
+      "sha256": "322b3d9aac62a86d32ab734e12a044e89b3e9acc9a8574fb617022a07dec3a2d"
+    },
+    "components/examples/route_read_confirmation_user-story_complete-sprint-stories_save_2_3baf344887ce.json": {
+      "bytes": 1097,
+      "sha256": "b0ea96fa108dc4749c455ff148c01a9ebc569387de9f8d3aaf7d4c2f6fd12f58"
+    },
+    "components/examples/route_read_confirmation_user-story_complete-sprint-stories_search_1.json": {
+      "bytes": 699,
+      "sha256": "76cbfe97d508394a29c7c43dafb8abac716a3f9263302c28a952ce9631a41309"
+    },
+    "components/examples/route_read_confirmation_user-story_complete-sprint-stories_search_1_cf6d7e583444.json": {
+      "bytes": 1108,
+      "sha256": "5593afa0a19b29e7544718a54b15125e87284f69e117bc93c7ed7de1efe91b75"
+    },
+    "components/examples/route_read_contract_sprint-plan_complete-sprint-stories_plan_1.json": {
+      "bytes": 630,
+      "sha256": "87cbf03d346f1a5c3ae3ca694b26a3dfade542721a77ef139c43611ba3e795ac"
+    },
+    "components/examples/route_read_contract_sprint-plan_complete-sprint-stories_plan_1_6d3ff695f2ab.json": {
+      "bytes": 880,
+      "sha256": "d61485ef7297dfeef1990fd2a5f9f5c5d743a622c526fd2857db1c9ed1199dc6"
+    },
+    "components/examples/route_read_request_backlog_complete-sprint-stories_backlog_1.json": {
+      "bytes": 691,
+      "sha256": "c566f9b6daaea8b61401b575580e412e47620b00eb340974a517967e7f566927"
+    },
+    "components/examples/route_read_request_backlog_complete-sprint-stories_backlog_1_670811a92197.json": {
+      "bytes": 1258,
+      "sha256": "197e4f181457024eb5b88d2872098b5e0b16dad3ae4eac149f43c6543554f83a"
+    },
+    "components/examples/route_read_request_sprint-review_complete-sprint-stories_review_1.json": {
+      "bytes": 713,
+      "sha256": "1123072abd1b25ff1cab27b3b2683574daa3ea7f5062494739ea5ef81411da44"
+    },
+    "components/examples/route_read_request_sprint-review_complete-sprint-stories_review_1_e7a1f2d20c5d.json": {
+      "bytes": 1140,
+      "sha256": "8e4eb6c6e9149c2c48b4e736e765dd453183b58062a1f23e8d818cc72d3e95e8"
+    },
+    "components/examples/route_request_request_backlog_complete-sprint-stories_backlog_1_358be5b6903b.json": {
+      "bytes": 279,
+      "sha256": "3958cfe47afb21b649e8e9f4dfc6fe2672f3296433268c8570f601d9a303af64"
+    },
+    "components/examples/route_request_request_backlog_complete-sprint-stories_backlog_1_ec54512fcc4a.json": {
+      "bytes": 823,
+      "sha256": "56ebf4025e615d043aa462a0010b9fb8599f33bceb6bc0c93a76cb14549b5f4f"
+    },
+    "components/examples/route_request_request_sprint-review_complete-sprint-stories_review_1_08ed7647816c.json": {
+      "bytes": 857,
+      "sha256": "9d539667e051fa855c866067693ae35ce900a3bf65216b6730b2c926b9951ce1"
+    },
+    "components/examples/route_request_request_sprint-review_complete-sprint-stories_review_1_362605e38f2e.json": {
+      "bytes": 289,
+      "sha256": "d8663299a8346bd40148837a8500b7b3eb482b40543925aa324e78d2803035aa"
+    },
+    "components/examples/route_sign_contract_sprint-plan_complete-sprint-stories_plan_1_511f58ae7f93.json": {
+      "bytes": 880,
+      "sha256": "d61485ef7297dfeef1990fd2a5f9f5c5d743a622c526fd2857db1c9ed1199dc6"
+    },
+    "components/examples/route_sign_contract_sprint-plan_complete-sprint-stories_plan_1_83ab30066cb4.json": {
+      "bytes": 274,
+      "sha256": "c7c1dcf465b754f2a57b1d94c78fa2cc701b9bc033fa0a10793486f2f6f498d1"
+    },
+    "components/schemas/ErrorResponse.json": {
+      "bytes": 719,
+      "sha256": "4b61f7af7d8e9689479bd3400ab6e386556b7e97bf28b7eeaf45c5d6763058bc"
+    },
+    "components/schemas/HALLink.json": {
+      "bytes": 483,
+      "sha256": "b649666745d1e541b17a58bfdf029c6424602bfd11ad877d064ba21ae7419856"
+    },
+    "components/schemas/HALLinks.json": {
+      "bytes": 1171,
+      "sha256": "d956ff89c0c1dcf0684e82a8bf32b0a84b1cb594d8201e09aef0608608302825"
+    },
+    "components/schemas/confirmation_backlog.json": {
+      "bytes": 1117,
+      "sha256": "e4515f2a9abb213c1d694486efba88a4811a73bc3d01a4cffe3b4732633a3484"
+    },
+    "components/schemas/confirmation_sprint-review.json": {
+      "bytes": 1312,
+      "sha256": "5633e659ed1682cda608aceabbf1d5901367c065ca04f26ef107293d690eb637"
+    },
+    "components/schemas/confirmation_user-story.json": {
+      "bytes": 1727,
+      "sha256": "8560df9f0aebf6c1c617f4b79f242ef95a8a6206a5835a5a066369fd344f2f1f"
+    },
+    "components/schemas/contract_sprint-plan.json": {
+      "bytes": 1031,
+      "sha256": "02834f9432e6637048e28efc58144b2949ba73171b385f9ae8b0a720c31b96f9"
+    },
+    "components/schemas/request_backlog.json": {
+      "bytes": 1643,
+      "sha256": "db57d0dc018f84f35f90cdedaf2c798fceacc0b951f78dbb94b61c60e57ccdde"
+    },
+    "components/schemas/request_sprint-review.json": {
+      "bytes": 1278,
+      "sha256": "7855f03f469723742c99a6461972e3ac43f6a3c9186d126dc373f161d0382cb6"
     },
     "openapi.json": {
-      "bytes": 75894,
-      "sha256": "15b1c40cb0d558211d897f60ff158977d1180bc47b25c7cc04a7ee1e5836b8ed"
-    }
-  },
-  "runtime": {
-    "dependencies": {
-      "ajv": "8.20.0"
+      "bytes": 9869,
+      "sha256": "a537e73f022e9e3387aed1be4860a6e182bfba25d6b6830bf9c55426b1af8f2a"
+    },
+    "paths/backlog-confirmations--backlogConfirmationId.json": {
+      "bytes": 3345,
+      "sha256": "776e654eb589e37e20c98b2fa0650239864472d8e4414973ca45b184372c66fb"
+    },
+    "paths/backlog-requests--backlogRequestId.json": {
+      "bytes": 1986,
+      "sha256": "06325f32ca9594665595a95246c9a242ccdaf185f4b621bf70b8888d5a5298b0"
+    },
+    "paths/sprint-plans--contractId--backlog--confirmation.json": {
+      "bytes": 3006,
+      "sha256": "7f6552923d2683010908b17676b02d5d8af11a04553c824ef3014e50d735881f"
+    },
+    "paths/sprint-plans--contractId--backlog.json": {
+      "bytes": 3608,
+      "sha256": "1587c2ec7aa6ad6813c58e0c2eb2f76b998ab8a72621149eed150e3e46032e44"
+    },
+    "paths/sprint-plans--contractId--sprint-review--confirmation.json": {
+      "bytes": 3587,
+      "sha256": "590decda4fad7fbe57cf6721e7437018462c03aa6170aed0a5744964092a9aa8"
+    },
+    "paths/sprint-plans--contractId--sprint-review.json": {
+      "bytes": 3089,
+      "sha256": "c5356d27b36677b2aaf2598ed619431b3870c6f8b0bea1788161eeead1616c27"
+    },
+    "paths/sprint-plans--contractId--user-stories.json": {
+      "bytes": 3698,
+      "sha256": "0e0bdedee1c694aeef6780e4d644ccfa7678ebfb9ef18ca48c58cdd8fa304087"
+    },
+    "paths/sprint-plans--contractId.json": {
+      "bytes": 1993,
+      "sha256": "99e4ee24efd04355fa137c9e7ab28a9323f3910ae6f5afae93aec37e0da294ee"
+    },
+    "paths/sprint-plans.json": {
+      "bytes": 3061,
+      "sha256": "f9cc9b72fb9ec7bbb77afb2deea7a982b0fcd71dee0e3079af72e53380ff4f43"
+    },
+    "paths/sprint-review-confirmations--sprintReviewConfirmationId.json": {
+      "bytes": 3371,
+      "sha256": "7553e45d18b36761412880791771641201f28848b40e4886ad3cd3776bd0e832"
+    },
+    "paths/sprint-review-requests--sprintReviewRequestId.json": {
+      "bytes": 2012,
+      "sha256": "12a37ccaad54ab5062655d336cc65d00404eea1147d139e820264fc75fe4da66"
+    },
+    "paths/user-stories--userStoryId.json": {
+      "bytes": 3575,
+      "sha256": "167ec0d5619f0f1b6f17e9df8143d3f69a4cd2f409cf14f0a0278276da3fd3d4"
     }
   }
 }

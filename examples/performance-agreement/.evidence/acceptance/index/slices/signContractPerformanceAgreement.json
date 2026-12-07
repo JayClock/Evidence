@@ -1,4 +1,5 @@
 {
+  "schemaVersion": "2.0",
   "sliceKey": "signContractPerformanceAgreement",
   "tier": "smoke",
   "dependsOn": [],
@@ -12,36 +13,41 @@
     "expectedStatus": 201,
     "asyncPoll": null
   },
-  "postRoute": {
-    "id": "route.sign.67bea59c-949a-5a85-bdf3-ec99da750795",
-    "method": "POST",
-    "path": "/performance-agreements",
-    "itemPath": "/performance-agreements/{contractId}",
+  "refs": {
+    "post": {
+      "routeId": "route.sign.67bea59c-949a-5a85-bdf3-ec99da750795",
+      "operation": ".evidence/delivery/release/paths/performance-agreements.json#/post",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/contract_performance-agreement.json"
+      ]
+    },
+    "get": {
+      "routeId": "route.read.67bea59c-949a-5a85-bdf3-ec99da750795",
+      "operation": ".evidence/delivery/release/paths/performance-agreements--contractId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/contract_performance-agreement.json"
+      ]
+    },
+    "rules": [],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
     "entityRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
     "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
     "purpose": "sign",
-    "shape": "collection",
-    "summary": "签署年度绩效承诺书，双方权责自此成立",
     "allowedRoles": [
       "f5cc0474-23e9-582d-92ba-5c00167d61ef",
       "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
-    ],
-    "callerFields": [
-      {
-        "name": "fiscal_year",
-        "required": true,
-        "type": "int"
-      },
-      {
-        "name": "annual_deadline",
-        "required": true,
-        "type": "timestamp"
-      },
-      {
-        "name": "quarter_deadlines",
-        "required": true,
-        "type": "list"
-      }
     ],
     "forbiddenFields": [
       {
@@ -53,174 +59,33 @@
         "reason": "service-time"
       }
     ],
-    "breachBranch": null
-  },
-  "getRoute": {
-    "id": "route.read.67bea59c-949a-5a85-bdf3-ec99da750795",
-    "method": "GET",
-    "path": "/performance-agreements/{contractId}",
-    "entityRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
-    "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
-    "responseShape": "item",
-    "allowedRoles": [
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
       "f5cc0474-23e9-582d-92ba-5c00167d61ef",
       "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:request-annual-target",
+      "ev:request-quarterly-target",
+      "ev:request-quarter-review"
     ],
-    "cacheContract": {
-      "cacheControl": "private, no-cache",
-      "vary": [
-        "Accept",
-        "Authorization",
-        "x-evidence-role"
-      ],
-      "supportsEtag": false
-    }
+    "outgoingTemplates": [],
+    "targetSlices": [
+      "requestRequestAnnualTarget",
+      "requestRequestQuarterReview",
+      "requestRequestQuarterlyTarget"
+    ]
   },
-  "concurrency": {
-    "shape": "collection"
-  },
-  "lineageRefs": [],
-  "causalPredecessors": [],
-  "capabilities": [],
-  "outgoingLinks": [
-    "self",
-    "curies",
-    "ev:request-annual-target",
-    "ev:request-quarterly-target",
-    "ev:request-quarter-review"
-  ],
-  "outgoingTemplates": [],
-  "outgoingAffordances": [
-    {
-      "sourceRouteId": "route.read.67bea59c-949a-5a85-bdf3-ec99da750795",
-      "targetRouteId": "route.request.6d76d7fb-564c-5308-98fe-ebb78073a92a",
-      "rel": "ev:request-annual-target",
-      "templateKey": "request-annual-target",
-      "title": "发起年度指标申请，开启一个有截止时间的履约窗口",
-      "target": "/performance-agreements/{contractId}/annual-target",
-      "contentType": "application/json",
-      "properties": [
-        {
-          "name": "required_count",
-          "prompt": "需验收的项目数",
-          "required": true,
-          "type": "number"
-        }
-      ],
-      "conditional": false
-    },
-    {
-      "sourceRouteId": "route.read.67bea59c-949a-5a85-bdf3-ec99da750795",
-      "targetRouteId": "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
-      "rel": "ev:request-quarter-review",
-      "templateKey": "request-quarter-review",
-      "title": "发起季度复核申请，开启一个有截止时间的履约窗口",
-      "target": "/performance-agreements/{contractId}/quarter-reviews",
-      "contentType": "application/json",
-      "properties": [
-        {
-          "name": "quarter_id",
-          "prompt": "待核季度指标编号",
-          "required": true
-        },
-        {
-          "name": "achievement_id",
-          "prompt": "送审的成果凭证编号",
-          "required": true
-        }
-      ],
-      "conditional": false
-    },
-    {
-      "sourceRouteId": "route.read.67bea59c-949a-5a85-bdf3-ec99da750795",
-      "targetRouteId": "route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
-      "rel": "ev:request-quarterly-target",
-      "templateKey": "request-quarterly-target",
-      "title": "发起季度指标申请，开启一个有截止时间的履约窗口",
-      "target": "/performance-agreements/{contractId}/quarterly-targets",
-      "contentType": "application/json",
-      "properties": [
-        {
-          "name": "quarter",
-          "prompt": "季度序号",
-          "required": true,
-          "type": "number"
-        },
-        {
-          "name": "required_count",
-          "prompt": "需验收的项目数",
-          "required": true,
-          "type": "number"
-        }
-      ],
-      "conditional": false
-    },
-    {
-      "sourceRouteId": "route.sign.67bea59c-949a-5a85-bdf3-ec99da750795",
-      "targetRouteId": "route.request.6d76d7fb-564c-5308-98fe-ebb78073a92a",
-      "rel": "ev:request-annual-target",
-      "templateKey": "request-annual-target",
-      "title": "发起年度指标申请，开启一个有截止时间的履约窗口",
-      "target": "/performance-agreements/{contractId}/annual-target",
-      "contentType": "application/json",
-      "properties": [
-        {
-          "name": "required_count",
-          "prompt": "需验收的项目数",
-          "required": true,
-          "type": "number"
-        }
-      ],
-      "conditional": false
-    },
-    {
-      "sourceRouteId": "route.sign.67bea59c-949a-5a85-bdf3-ec99da750795",
-      "targetRouteId": "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
-      "rel": "ev:request-quarter-review",
-      "templateKey": "request-quarter-review",
-      "title": "发起季度复核申请，开启一个有截止时间的履约窗口",
-      "target": "/performance-agreements/{contractId}/quarter-reviews",
-      "contentType": "application/json",
-      "properties": [
-        {
-          "name": "quarter_id",
-          "prompt": "待核季度指标编号",
-          "required": true
-        },
-        {
-          "name": "achievement_id",
-          "prompt": "送审的成果凭证编号",
-          "required": true
-        }
-      ],
-      "conditional": false
-    },
-    {
-      "sourceRouteId": "route.sign.67bea59c-949a-5a85-bdf3-ec99da750795",
-      "targetRouteId": "route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
-      "rel": "ev:request-quarterly-target",
-      "templateKey": "request-quarterly-target",
-      "title": "发起季度指标申请，开启一个有截止时间的履约窗口",
-      "target": "/performance-agreements/{contractId}/quarterly-targets",
-      "contentType": "application/json",
-      "properties": [
-        {
-          "name": "quarter",
-          "prompt": "季度序号",
-          "required": true,
-          "type": "number"
-        },
-        {
-          "name": "required_count",
-          "prompt": "需验收的项目数",
-          "required": true,
-          "type": "number"
-        }
-      ],
-      "conditional": false
-    }
-  ],
-  "rules": [],
   "inlineNegativeSteps": [],
   "bruno": {
     "cwd": ".evidence/acceptance",

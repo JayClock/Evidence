@@ -1,9 +1,13 @@
 {
-  "schemaVersion": "1.0",
+  "schemaVersion": "2.0",
   "paths": {
     "workspaceIndexFile": ".evidence/INDEX.md",
     "acceptanceDir": ".evidence/acceptance",
     "releaseDir": ".evidence/delivery/release",
+    "openapiEntryFile": ".evidence/delivery/release/openapi.json",
+    "openapiPathsDir": ".evidence/delivery/release/paths",
+    "openapiSchemasDir": ".evidence/delivery/release/components/schemas",
+    "topologyFile": ".evidence/delivery/release/topology.json",
     "rulesDir": ".evidence/model/rules",
     "manifestFile": ".evidence/acceptance/index/manifest.json",
     "triageFile": ".evidence/acceptance/index/triage.json"
@@ -39,7 +43,6 @@
       ".evidence/"
     ],
     "avoidLoadingFullFiles": [
-      ".evidence/delivery/release/projection.json",
       ".evidence/acceptance/evidence-acceptance.json"
     ],
     "requestContextHeaders": {
@@ -128,8 +131,8 @@
       "exactArithmetic": "Use exact integer or decimal arithmetic for monetary and quantity derivations.",
       "monotonicClock": "Evaluate business windows and stamp facts in UTC using RequestContext.asOf. An occurrence cannot precede its causal predecessors.",
       "atomicity": "Commit evidence and the resulting parent requestState together, enforcing any singleton slot atomically. Failed checks and capability calls leave no partial writes.",
-      "contextBoundaries": "Treat domain contexts as read-only. Signing does not write back to the channel. When deployed separately, follow deployment-topology.json without changing public addresses.",
-      "httpCaching": "Follow the GET cacheContract and OpenAPI headers. Never use public caching for role-scoped or state-dependent navigation; authorize before checking If-None-Match.",
+      "contextBoundaries": "Treat domain contexts as read-only. Signing does not write back to the channel. Use topology.json to identify business seams without changing public addresses.",
+      "httpCaching": "Follow the GET operation’s OpenAPI headers. Never use public caching for role-scoped or state-dependent navigation; authorize before checking If-None-Match.",
       "flowIsolation": "Reset or isolate the test ledger before each independent flow (including retries and derived flows), reloading its domain fixtures. Preserve state within a flow."
     }
   },
@@ -150,7 +153,7 @@
         "requestRequestBacklog"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:0f4421c2058a796777af368703adae9eaa7bf776c686c00e3beae6f045cde519",
+      "digest": "sha256:5e7cbd25c4d622be3aede5e96f3e09b5f1249929776e39b8b1d07d689c3bd951",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationBacklog.json"
     },
     {
@@ -164,7 +167,7 @@
         "requestRequestSprintReview"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:7ba17244dbb450279f1895b0cfef0bdf03df9cfb8280879ab0716f227f743ce7",
+      "digest": "sha256:b659efcf2697471f5cc2aecbba85e0a7e3f194c7b2eff754300e348cfc75974e",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationSprintReview.json"
     },
     {
@@ -178,7 +181,7 @@
         "confirmConfirmationBacklog"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:bd9721b5ad16b56de6a903f042f9b2da83437cdc781cb3ed11e3a366c090dd89",
+      "digest": "sha256:53015291e6060ea76db115bcaabef6e4370656eeb1e6fd5222d55d4306e27786",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationUserStory.json"
     },
     {
@@ -192,7 +195,7 @@
         "signContractSprintPlan"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:a26e600062de78d23092f685c5ed2fd84340ffee8ffb95f27fc57527e3bb2d9d",
+      "digest": "sha256:649c737e02873a914b008f7d94914d57941362ad1107e7d4c567fc178ff07333",
       "file": ".evidence/acceptance/index/slices/requestRequestBacklog.json"
     },
     {
@@ -206,7 +209,7 @@
         "confirmConfirmationUserStory"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:91ef9399c6ebd0fedd4ee5fef99019e11851bf10454037108d5f6aaeff622277",
+      "digest": "sha256:9791f02eb8aa19637381b2058a78fc39d9eb943dbd697c941d6a401f7e7fff68",
       "file": ".evidence/acceptance/index/slices/requestRequestSprintReview.json"
     },
     {
@@ -218,7 +221,7 @@
       "tier": "smoke",
       "dependsOn": [],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:115e9a095e0f99da40521fb434d7efd7cc875ad2d8359352eb40b435c7a3709f",
+      "digest": "sha256:f645fb6a4f8f3a176eac0dd991871b7f28495c8a48447835b8d8d58ee888de4a",
       "file": ".evidence/acceptance/index/slices/signContractSprintPlan.json"
     }
   ],

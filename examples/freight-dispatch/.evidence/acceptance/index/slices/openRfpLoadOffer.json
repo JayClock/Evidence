@@ -1,4 +1,5 @@
 {
+  "schemaVersion": "2.0",
   "sliceKey": "openRfpLoadOffer",
   "tier": "smoke",
   "dependsOn": [],
@@ -12,30 +13,49 @@
     "expectedStatus": 201,
     "asyncPoll": null
   },
-  "postRoute": {
-    "id": "route.open.bfc51985-7014-55f1-bc0c-b0c7a40126b1",
-    "method": "POST",
-    "path": "/load-offers",
-    "itemPath": "/load-offers/{offerId}",
+  "refs": {
+    "post": {
+      "routeId": "route.open.bfc51985-7014-55f1-bc0c-b0c7a40126b1",
+      "operation": ".evidence/delivery/release/paths/load-offers.json#/post",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/rfp_load-offer.json"
+      ]
+    },
+    "get": {
+      "routeId": "route.read.bfc51985-7014-55f1-bc0c-b0c7a40126b1",
+      "operation": ".evidence/delivery/release/paths/load-offers--offerId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/rfp_load-offer.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.rfp.load-offer-deadline",
+        "file": ".evidence/model/rules/rule--rfp-load-offer-deadline.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [
+        "seam.pre_contract.bfc51985-7014-55f1-bc0c-b0c7a40126b1"
+      ],
+      "variationPointIds": [
+        "vp.channel.b2b61a5c-8988-595a-8ce7-9a393eb19e48.ecd39f3c-6a46-51da-b5b3-598899394175"
+      ]
+    }
+  },
+  "runtime": {
     "entityRef": "bfc51985-7014-55f1-bc0c-b0c7a40126b1",
     "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
     "purpose": "open",
-    "shape": "collection",
-    "summary": "发起货源询价单，向对方征询方案",
     "allowedRoles": [
       "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
-    ],
-    "callerFields": [
-      {
-        "name": "origin",
-        "required": true,
-        "type": "string"
-      },
-      {
-        "name": "destination",
-        "required": true,
-        "type": "string"
-      }
     ],
     "forbiddenFields": [
       {
@@ -51,110 +71,29 @@
         "reason": "derived"
       }
     ],
-    "breachBranch": null
-  },
-  "getRoute": {
-    "id": "route.read.bfc51985-7014-55f1-bc0c-b0c7a40126b1",
-    "method": "GET",
-    "path": "/load-offers/{offerId}",
-    "entityRef": "bfc51985-7014-55f1-bc0c-b0c7a40126b1",
-    "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
-    "responseShape": "item",
-    "allowedRoles": [
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
       "f73c533f-d10a-5c68-a6f0-5ff04dbe1276",
       "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:propose-freight-quote"
     ],
-    "cacheContract": {
-      "cacheControl": "private, no-cache",
-      "vary": [
-        "Accept",
-        "Authorization",
-        "x-evidence-role"
-      ],
-      "supportsEtag": false
-    }
+    "outgoingTemplates": [],
+    "targetSlices": [
+      "proposeProposalFreightQuote"
+    ]
   },
-  "concurrency": {
-    "shape": "collection"
-  },
-  "lineageRefs": [],
-  "causalPredecessors": [],
-  "capabilities": [],
-  "outgoingLinks": [
-    "self",
-    "curies",
-    "ev:propose-freight-quote"
-  ],
-  "outgoingTemplates": [],
-  "outgoingAffordances": [
-    {
-      "sourceRouteId": "route.open.bfc51985-7014-55f1-bc0c-b0c7a40126b1",
-      "targetRouteId": "route.propose.f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
-      "rel": "ev:propose-freight-quote",
-      "templateKey": "propose-freight-quote",
-      "title": "提交司机运费报价，回应货源询价单",
-      "target": "/load-offers/{offerId}/freight-quote",
-      "contentType": "application/json",
-      "properties": [
-        {
-          "name": "base_minor",
-          "prompt": "基础运费",
-          "required": true,
-          "type": "number"
-        },
-        {
-          "name": "surcharge_minor",
-          "prompt": "装卸附加费",
-          "required": true,
-          "type": "number"
-        },
-        {
-          "name": "deliver_by",
-          "prompt": "约定送达时间",
-          "required": true
-        }
-      ],
-      "conditional": false
-    },
-    {
-      "sourceRouteId": "route.read.bfc51985-7014-55f1-bc0c-b0c7a40126b1",
-      "targetRouteId": "route.propose.f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
-      "rel": "ev:propose-freight-quote",
-      "templateKey": "propose-freight-quote",
-      "title": "提交司机运费报价，回应货源询价单",
-      "target": "/load-offers/{offerId}/freight-quote",
-      "contentType": "application/json",
-      "properties": [
-        {
-          "name": "base_minor",
-          "prompt": "基础运费",
-          "required": true,
-          "type": "number"
-        },
-        {
-          "name": "surcharge_minor",
-          "prompt": "装卸附加费",
-          "required": true,
-          "type": "number"
-        },
-        {
-          "name": "deliver_by",
-          "prompt": "约定送达时间",
-          "required": true
-        }
-      ],
-      "conditional": false
-    }
-  ],
-  "rules": [
-    {
-      "id": "rule.rfp.load-offer-deadline",
-      "kind": "derivation",
-      "label": "货源询价单自发起起 24 小时有效",
-      "targetAttr": "expired_at",
-      "expression": "self.started_at + duration(\"24h\")"
-    }
-  ],
   "inlineNegativeSteps": [],
   "bruno": {
     "cwd": ".evidence/acceptance",

@@ -1,4 +1,5 @@
 {
+  "schemaVersion": "2.0",
   "sliceKey": "confirmConfirmationQuarterReview",
   "tier": "smoke",
   "dependsOn": [
@@ -14,20 +15,48 @@
     "expectedStatus": 201,
     "asyncPoll": null
   },
-  "postRoute": {
-    "id": "route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
-    "method": "POST",
-    "path": "/quarter-review-requests/{quarterReviewRequestId}/confirmation",
-    "itemPath": "/quarter-review-confirmations/{quarterReviewConfirmationId}",
+  "refs": {
+    "post": {
+      "routeId": "route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+      "operation": ".evidence/delivery/release/paths/quarter-review-requests--quarterReviewRequestId--confirmation.json#/post",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/confirmation_quarter-review.json"
+      ]
+    },
+    "get": {
+      "routeId": "route.read.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+      "operation": ".evidence/delivery/release/paths/quarter-review-confirmations--quarterReviewConfirmationId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/confirmation_quarter-review.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.reviewed-achievement",
+        "file": ".evidence/model/rules/rule--reviewed-achievement.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [
+        "seam.fulfillment.29d20be9-ac57-5da7-a5e7-c76a4b1879fd"
+      ],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
     "entityRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
     "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
     "purpose": "confirm",
-    "shape": "singleton",
-    "summary": "登记季度复核回执",
     "allowedRoles": [
       "f5cc0474-23e9-582d-92ba-5c00167d61ef"
     ],
-    "callerFields": [],
     "forbiddenFields": [
       {
         "name": "id",
@@ -42,92 +71,45 @@
         "reason": "derived"
       }
     ],
-    "breachBranch": null
-  },
-  "getRoute": {
-    "id": "route.read.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
-    "method": "GET",
-    "path": "/quarter-review-confirmations/{quarterReviewConfirmationId}",
-    "entityRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
-    "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
-    "responseShape": "item",
-    "allowedRoles": [
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "singleton",
+      "uniquenessScope": {
+        "parentEntityRefs": [
+          "29d20be9-ac57-5da7-a5e7-c76a4b1879fd"
+        ],
+        "entityRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+        "conflictStatus": 409,
+        "conflictCode": "state.conflict"
+      }
+    },
+    "lineageRefs": [
+      "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+      "67bea59c-949a-5a85-bdf3-ec99da750795"
+    ],
+    "causalPredecessors": [
+      "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+      "67bea59c-949a-5a85-bdf3-ec99da750795"
+    ],
+    "capabilities": [],
+    "readAllowedRoles": [
       "f5cc0474-23e9-582d-92ba-5c00167d61ef",
       "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:request",
+      "ev:contract",
+      "ev:confirm-quarter-lock"
     ],
-    "cacheContract": {
-      "cacheControl": "private, no-cache",
-      "vary": [
-        "Accept",
-        "Authorization",
-        "x-evidence-role"
-      ],
-      "supportsEtag": true
-    }
+    "outgoingTemplates": [],
+    "targetSlices": [
+      "confirmConfirmationQuarterLock"
+    ]
   },
-  "concurrency": {
-    "shape": "singleton",
-    "uniquenessScope": {
-      "parentEntityRefs": [
-        "29d20be9-ac57-5da7-a5e7-c76a4b1879fd"
-      ],
-      "entityRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
-      "conflictStatus": 409,
-      "conflictCode": "state.conflict"
-    },
-    "conflictStatus": 409,
-    "conflictCode": "state.conflict"
-  },
-  "lineageRefs": [
-    "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
-    "67bea59c-949a-5a85-bdf3-ec99da750795"
-  ],
-  "causalPredecessors": [
-    "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
-    "67bea59c-949a-5a85-bdf3-ec99da750795"
-  ],
-  "capabilities": [],
-  "outgoingLinks": [
-    "self",
-    "curies",
-    "ev:request",
-    "ev:contract",
-    "ev:confirm-quarter-lock"
-  ],
-  "outgoingTemplates": [],
-  "outgoingAffordances": [
-    {
-      "sourceRouteId": "route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
-      "targetRouteId": "route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
-      "rel": "ev:confirm-quarter-lock",
-      "templateKey": "confirm-quarter-lock",
-      "title": "登记季度锁账回执",
-      "target": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock",
-      "contentType": "application/json",
-      "properties": [],
-      "conditional": false
-    },
-    {
-      "sourceRouteId": "route.read.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
-      "targetRouteId": "route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
-      "rel": "ev:confirm-quarter-lock",
-      "templateKey": "confirm-quarter-lock",
-      "title": "登记季度锁账回执",
-      "target": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock",
-      "contentType": "application/json",
-      "properties": [],
-      "conditional": false
-    }
-  ],
-  "rules": [
-    {
-      "id": "rule.reviewed-achievement",
-      "kind": "derivation",
-      "label": "复核回执记录本次核对的成果凭证",
-      "targetAttr": "achievement_id",
-      "expression": "achievement.id"
-    }
-  ],
   "inlineNegativeSteps": [],
   "bruno": {
     "cwd": ".evidence/acceptance",

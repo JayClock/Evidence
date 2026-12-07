@@ -1,0 +1,5 @@
+{
+  "description": "运费支付方凭《运费支付回执》向结算开票方提交《运费开票申请》，请按实付的850元开票。申请有效至8月5日 05:00（UTC）。",
+  "summary": "on-time-settlement#invoice",
+  "value": {}
+}

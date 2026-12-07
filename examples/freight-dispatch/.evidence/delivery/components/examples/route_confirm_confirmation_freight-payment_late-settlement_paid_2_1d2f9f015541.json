@@ -1,0 +1,33 @@
+{
+  "description": "运费支付方按《运费支付申请》向结算开票方付款，并出具《运费支付回执》。回执确认本次实付800元。",
+  "summary": "late-settlement#paid",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:request": [
+        {
+          "href": "/freight-payment-requests/{freightPaymentRequestId}",
+          "name": "request.freight-payment",
+          "templated": true
+        }
+      ],
+      "ev:request-invoice": {
+        "href": "/freight-settlements/{contractId}/invoice",
+        "templated": true
+      },
+      "self": {
+        "href": "/freight-payment-confirmations/{freightPaymentConfirmationId}",
+        "templated": true
+      }
+    },
+    "confirmed_at": "2026-08-04T14:00:00Z",
+    "id": "late-settlement-paid",
+    "paid_minor": 80000
+  }
+}

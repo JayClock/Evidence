@@ -1,0 +1,11 @@
+{
+  "description": "运营核查方对照《季度指标确认》和《年度指标确认》，向业绩负责人出具一份《成果验收确认》。同一次仓库交接关联首季和年度两份指标申请。",
+  "summary": "credit-quarter-and-year#achieved",
+  "value": {
+    "outcome_id": "warehouse-handover",
+    "request_ids": [
+      "credit-quarter-and-year-quarter",
+      "credit-quarter-and-year-annual"
+    ]
+  }
+}

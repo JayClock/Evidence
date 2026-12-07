@@ -1,0 +1,26 @@
+{
+  "description": "结算开票方按《运费结算单》向运费支付方发出《运费支付申请》，请付800元。付款申请有效至8月5日 13:00（UTC）。",
+  "summary": "late-settlement#bill",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:confirm-freight-payment": {
+        "href": "/freight-settlements/{contractId}/freight-payment/confirmation",
+        "templated": true
+      },
+      "self": {
+        "href": "/freight-payment-requests/{freightPaymentRequestId}",
+        "templated": true
+      }
+    },
+    "expired_at": "2026-08-05T13:00:00Z",
+    "id": "late-settlement-bill",
+    "started_at": "2026-08-04T13:00:00Z"
+  }
+}

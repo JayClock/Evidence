@@ -1,0 +1,8 @@
+{
+  "description": "运费支付方收到《运费支付申请》，尝试向结算开票方提交《运费支付回执》。付款方自行填入实付0.01元，这次填报预期不予受理。",
+  "summary": "on-time-settlement#forged-payment",
+  "value": {
+    "code": "input.forbiddenField",
+    "error": "INVALID_INPUT"
+  }
+}

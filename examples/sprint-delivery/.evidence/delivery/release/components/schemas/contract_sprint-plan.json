@@ -1,0 +1,51 @@
+{
+  "additionalProperties": false,
+  "description": "读取资源详情",
+  "examples": [
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/sprint-plans/{contractId}",
+          "templated": true
+        }
+      },
+      "id": "complete-sprint-stories-plan",
+      "signed_at": "2026-05-04T09:00:00Z",
+      "sprint_code": "SPR-12"
+    }
+  ],
+  "properties": {
+    "_links": {
+      "$ref": "./HALLinks.json"
+    },
+    "id": {
+      "description": "凭证编号",
+      "readOnly": true,
+      "type": "string"
+    },
+    "signed_at": {
+      "description": "签订时间",
+      "format": "date-time",
+      "readOnly": true,
+      "type": "string"
+    },
+    "sprint_code": {
+      "description": "迭代编号",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "signed_at",
+    "sprint_code",
+    "_links"
+  ],
+  "type": "object"
+}

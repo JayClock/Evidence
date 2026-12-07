@@ -1,0 +1,22 @@
+{
+  "description": "研发团队凭 SEARCH-12 和 SAVE-08 的两份《用户故事确认》，向产品负责人提交《验收评审申请》。本次评审涵盖这两个故事，申请有效至5月15日 10:00（UTC）。",
+  "summary": "complete-sprint-stories#review",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/sprint-review-requests/{sprintReviewRequestId}",
+        "templated": true
+      }
+    },
+    "expired_at": "2026-05-15T10:00:00Z",
+    "id": "complete-sprint-stories-review",
+    "started_at": "2026-05-14T10:00:00Z"
+  }
+}

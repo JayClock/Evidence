@@ -1,4 +1,49 @@
 {
+  "asyncSeams": [
+    {
+      "breachRouteIds": [],
+      "confirmRouteIds": [
+        "route.confirm.60166131-ac92-54a2-a968-47d514c7fdd8",
+        "route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf"
+      ],
+      "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+      "httpAsyncAcceptance": false,
+      "id": "seam.fulfillment.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "kind": "fulfillment",
+      "rationale": "履约主张与确认之间可独立持久化业务中间态；超时或失败由明确的违约分支处理。",
+      "requestEntityRef": "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "requestRouteId": "route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b"
+    },
+    {
+      "breachRouteIds": [],
+      "confirmRouteIds": [
+        "route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+        "route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf"
+      ],
+      "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+      "httpAsyncAcceptance": false,
+      "id": "seam.fulfillment.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+      "kind": "fulfillment",
+      "rationale": "履约主张与确认之间可独立持久化业务中间态；超时或失败由明确的违约分支处理。",
+      "requestEntityRef": "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+      "requestRouteId": "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd"
+    },
+    {
+      "breachRouteIds": [],
+      "confirmRouteIds": [
+        "route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b",
+        "route.confirm.fed64d3b-b48c-5e9c-8b95-7383e0981360"
+      ],
+      "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+      "httpAsyncAcceptance": false,
+      "id": "seam.fulfillment.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+      "kind": "fulfillment",
+      "rationale": "履约主张与确认之间可独立持久化业务中间态；超时或失败由明确的违约分支处理。",
+      "requestEntityRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
+      "requestRouteId": "route.request.6d76d7fb-564c-5308-98fe-ebb78073a92a"
+    }
+  ],
   "contexts": [
     {
       "consumes": [],
@@ -61,5 +106,6 @@
   "modelId": "performance-agreement",
   "modelName": "组织内部绩效协议",
   "modelVersion": "1.0.0",
-  "schemaVersion": "14.0"
+  "schemaVersion": "14.0",
+  "variationPoints": []
 }

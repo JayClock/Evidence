@@ -1,0 +1,33 @@
+{
+  "description": "运营核查方核对《季度指标申请》，向业绩负责人签发《季度指标确认》。本次签认的指标是第一季度验收1个项目。",
+  "summary": "credit-quarter-and-year#quarter-confirmed",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:confirm-achievement": {
+        "href": "/performance-agreements/{contractId}/confirmations/achievements",
+        "templated": true
+      },
+      "ev:request": [
+        {
+          "href": "/quarterly-target-requests/{quarterlyTargetRequestId}",
+          "name": "request.quarterly-target",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/quarterly-target-confirmations/{quarterlyTargetConfirmationId}",
+        "templated": true
+      }
+    },
+    "confirmed_at": "2026-01-02T09:00:00Z",
+    "id": "credit-quarter-and-year-quarter-confirmed",
+    "request_id": "credit-quarter-and-year-quarter"
+  }
+}

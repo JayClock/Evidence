@@ -1,0 +1,141 @@
+{
+  "post": {
+    "operationId": "confirmConfirmationInvoice",
+    "parameters": [
+      {
+        "in": "path",
+        "name": "contractId",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ],
+    "requestBody": {
+      "content": {
+        "application/json": {
+          "examples": {
+            "route_confirm_confirmation_invoice_late-settlement_duplicate-invoice_2": {
+              "$ref": "../components/examples/route_confirm_confirmation_invoice_late-settlement_duplicate-invoice_2_a1a1e7349fe7.json"
+            },
+            "route_confirm_confirmation_invoice_late-settlement_issued_1": {
+              "$ref": "../components/examples/route_confirm_confirmation_invoice_late-settlement_issued_1_0af55968501c.json"
+            },
+            "route_confirm_confirmation_invoice_on-time-settlement_duplicate-invoice_4": {
+              "$ref": "../components/examples/route_confirm_confirmation_invoice_on-time-settlement_duplicate-invoice_4_38bd03d4986b.json"
+            },
+            "route_confirm_confirmation_invoice_on-time-settlement_issued_3": {
+              "$ref": "../components/examples/route_confirm_confirmation_invoice_on-time-settlement_issued_3_73a3dc33b49b.json"
+            }
+          },
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "invoice_number": {
+                "description": "发票号码",
+                "type": "string"
+              }
+            },
+            "required": [
+              "invoice_number"
+            ],
+            "type": "object"
+          }
+        }
+      },
+      "required": true
+    },
+    "responses": {
+      "201": {
+        "content": {
+          "application/hal+json": {
+            "examples": {
+              "route_confirm_confirmation_invoice_late-settlement_issued_1": {
+                "$ref": "../components/examples/route_confirm_confirmation_invoice_late-settlement_issued_1_012c4e9eaf06.json"
+              },
+              "route_confirm_confirmation_invoice_on-time-settlement_issued_3": {
+                "$ref": "../components/examples/route_confirm_confirmation_invoice_on-time-settlement_issued_3_de46874014f9.json"
+              }
+            },
+            "schema": {
+              "$ref": "../components/schemas/confirmation_invoice.json"
+            }
+          }
+        },
+        "description": "登记运费发票",
+        "headers": {
+          "Location": {
+            "description": "新凭证地址",
+            "required": true,
+            "schema": {
+              "format": "uri-reference",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "400": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "请求语法或媒体类型无效"
+      },
+      "403": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "调用方业务角色无权执行此操作"
+      },
+      "404": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "资源不存在"
+      },
+      "409": {
+        "content": {
+          "application/json": {
+            "examples": {
+              "route_confirm_confirmation_invoice_late-settlement_duplicate-invoice_2": {
+                "$ref": "../components/examples/route_confirm_confirmation_invoice_late-settlement_duplicate-invoice_2_eb39a4a62f45.json"
+              },
+              "route_confirm_confirmation_invoice_on-time-settlement_duplicate-invoice_4": {
+                "$ref": "../components/examples/route_confirm_confirmation_invoice_on-time-settlement_duplicate-invoice_4_8c97c1ff8e21.json"
+              }
+            },
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "业务窗口已关闭或资源状态冲突"
+      },
+      "422": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "输入内容或业务角色不成立"
+      }
+    },
+    "summary": "登记运费发票",
+    "tags": [
+      "flow:fulfillment"
+    ]
+  }
+}

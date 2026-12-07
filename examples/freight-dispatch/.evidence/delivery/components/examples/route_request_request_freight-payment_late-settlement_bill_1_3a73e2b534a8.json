@@ -1,0 +1,5 @@
+{
+  "description": "结算开票方按《运费结算单》向运费支付方发出《运费支付申请》，请付800元。付款申请有效至8月5日 13:00（UTC）。",
+  "summary": "late-settlement#bill",
+  "value": {}
+}

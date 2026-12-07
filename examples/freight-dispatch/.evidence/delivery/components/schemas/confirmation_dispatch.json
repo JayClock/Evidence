@@ -1,0 +1,52 @@
+{
+  "additionalProperties": false,
+  "description": "读取资源详情",
+  "examples": [
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/dispatch-confirmations/{dispatchConfirmationId}",
+          "templated": true
+        }
+      },
+      "confirmed_at": "2026-08-01T12:00:00Z",
+      "dispatch_id": "dispatch-381",
+      "id": "on-time-settlement-matched"
+    }
+  ],
+  "properties": {
+    "_links": {
+      "$ref": "./HALLinks.json"
+    },
+    "confirmed_at": {
+      "description": "确认时间",
+      "format": "date-time",
+      "readOnly": true,
+      "type": "string"
+    },
+    "dispatch_id": {
+      "description": "平台派车流水号",
+      "readOnly": true,
+      "type": "string"
+    },
+    "id": {
+      "description": "凭证编号",
+      "readOnly": true,
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "confirmed_at",
+    "dispatch_id",
+    "_links"
+  ],
+  "type": "object"
+}

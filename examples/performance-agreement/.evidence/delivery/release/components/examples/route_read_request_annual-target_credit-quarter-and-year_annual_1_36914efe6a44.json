@@ -1,0 +1,43 @@
+{
+  "description": "业绩负责人凭《年度绩效承诺书》向运营核查方提交《年度指标申请》。本年度须验收1个项目，截止时间为12月31日 23:59（UTC）。",
+  "summary": "credit-quarter-and-year#annual",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:confirm-annual-target": {
+        "href": "/performance-agreements/{contractId}/annual-target/confirmation",
+        "templated": true
+      },
+      "ev:contract": {
+        "href": "/performance-agreements/{contractId}",
+        "templated": true
+      },
+      "ev:result": [
+        {
+          "href": "/achievements/{achievementId}",
+          "name": "confirmation.achievement",
+          "templated": true
+        },
+        {
+          "href": "/annual-target-confirmations/{annualTargetConfirmationId}",
+          "name": "confirmation.annual-target",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/annual-target-requests/{annualTargetRequestId}",
+        "templated": true
+      }
+    },
+    "expired_at": "2026-12-31T23:59:00Z",
+    "id": "credit-quarter-and-year-annual",
+    "required_count": 1,
+    "started_at": "2026-01-01T10:00:00Z"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "description": "业绩负责人按《年度绩效承诺书》向运营核查方提交《季度指标申请》。第一季度须验收1个项目，截止时间为3月31日 23:59（UTC）。",
+  "summary": "credit-quarter-and-year#quarter",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:confirm-quarter-lock": {
+        "href": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock",
+        "templated": true
+      },
+      "ev:confirm-quarterly-target": {
+        "href": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarterly-target",
+        "templated": true
+      },
+      "ev:request-quarter-review": {
+        "href": "/performance-agreements/{contractId}/quarter-reviews",
+        "templated": true
+      },
+      "self": {
+        "href": "/quarterly-target-requests/{quarterlyTargetRequestId}",
+        "templated": true
+      }
+    },
+    "expired_at": "2026-03-31T23:59:00Z",
+    "id": "credit-quarter-and-year-quarter",
+    "quarter": 1,
+    "required_count": 1,
+    "started_at": "2026-01-01T10:00:00Z"
+  }
+}

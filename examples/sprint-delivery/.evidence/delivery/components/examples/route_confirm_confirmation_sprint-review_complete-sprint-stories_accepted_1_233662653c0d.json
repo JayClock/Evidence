@@ -1,0 +1,29 @@
+{
+  "description": "产品负责人按《验收评审申请》核对送审的用户故事，向研发团队出具《验收评审确认》。本次通过验收的故事共两个。",
+  "summary": "complete-sprint-stories#accepted",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:request": [
+        {
+          "href": "/sprint-review-requests/{sprintReviewRequestId}",
+          "name": "request.sprint-review",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/sprint-review-confirmations/{sprintReviewConfirmationId}",
+        "templated": true
+      }
+    },
+    "accepted_count": 2,
+    "confirmed_at": "2026-05-14T11:00:00Z",
+    "id": "complete-sprint-stories-accepted"
+  }
+}

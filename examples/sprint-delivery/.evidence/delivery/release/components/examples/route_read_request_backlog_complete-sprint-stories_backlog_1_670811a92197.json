@@ -1,0 +1,43 @@
+{
+  "description": "产品负责人按《迭代计划》向研发团队提交《代办清单申请》。本轮要求交付两个用户故事，截止时间为5月18日 10:00（UTC）。",
+  "summary": "complete-sprint-stories#backlog",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:confirm-backlog": {
+        "href": "/sprint-plans/{contractId}/backlog/confirmation",
+        "templated": true
+      },
+      "ev:contract": {
+        "href": "/sprint-plans/{contractId}",
+        "templated": true
+      },
+      "ev:result": [
+        {
+          "href": "/backlog-confirmations/{backlogConfirmationId}",
+          "name": "confirmation.backlog",
+          "templated": true
+        },
+        {
+          "href": "/user-stories/{userStoryId}",
+          "name": "confirmation.user-story",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/backlog-requests/{backlogRequestId}",
+        "templated": true
+      }
+    },
+    "expired_at": "2026-05-18T10:00:00Z",
+    "id": "complete-sprint-stories-backlog",
+    "required_count": 2,
+    "started_at": "2026-05-04T10:00:00Z"
+  }
+}

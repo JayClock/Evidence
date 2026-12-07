@@ -1,4 +1,5 @@
 {
+  "schemaVersion": "2.0",
   "sliceKey": "requestRequestInvoice",
   "tier": "smoke",
   "dependsOn": [
@@ -14,20 +15,48 @@
     "expectedStatus": 201,
     "asyncPoll": null
   },
-  "postRoute": {
-    "id": "route.request.14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
-    "method": "POST",
-    "path": "/freight-settlements/{contractId}/invoice",
-    "itemPath": "/invoice-requests/{invoiceRequestId}",
+  "refs": {
+    "post": {
+      "routeId": "route.request.14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
+      "operation": ".evidence/delivery/release/paths/freight-settlements--contractId--invoice.json#/post",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/request_invoice.json"
+      ]
+    },
+    "get": {
+      "routeId": "route.read.14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
+      "operation": ".evidence/delivery/release/paths/invoice-requests--invoiceRequestId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/request_invoice.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.request.invoice-deadline",
+        "file": ".evidence/model/rules/rule--request-invoice-deadline.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [
+        "seam.fulfillment.14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf"
+      ],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
     "entityRef": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
     "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
     "purpose": "request",
-    "shape": "singleton",
-    "summary": "发起运费开票申请，开启一个有截止时间的履约窗口",
     "allowedRoles": [
       "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8"
     ],
-    "callerFields": [],
     "forbiddenFields": [
       {
         "name": "id",
@@ -42,104 +71,45 @@
         "reason": "derived"
       }
     ],
-    "breachBranch": null
-  },
-  "getRoute": {
-    "id": "route.read.14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
-    "method": "GET",
-    "path": "/invoice-requests/{invoiceRequestId}",
-    "entityRef": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
-    "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
-    "responseShape": "item",
-    "allowedRoles": [
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "singleton",
+      "uniquenessScope": {
+        "parentEntityRefs": [
+          "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
+        ],
+        "entityRef": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
+        "conflictStatus": 409,
+        "conflictCode": "state.conflict"
+      }
+    },
+    "lineageRefs": [
+      "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+      "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
+    ],
+    "causalPredecessors": [
+      "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+      "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
+    ],
+    "capabilities": [],
+    "readAllowedRoles": [
       "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
       "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:contract",
+      "ev:result",
+      "ev:confirm-invoice"
     ],
-    "cacheContract": {
-      "cacheControl": "private, no-cache",
-      "vary": [
-        "Accept",
-        "Authorization",
-        "x-evidence-role"
-      ],
-      "supportsEtag": false
-    }
+    "outgoingTemplates": [],
+    "targetSlices": [
+      "confirmConfirmationInvoice"
+    ]
   },
-  "concurrency": {
-    "shape": "singleton",
-    "uniquenessScope": {
-      "parentEntityRefs": [
-        "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
-      ],
-      "entityRef": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
-      "conflictStatus": 409,
-      "conflictCode": "state.conflict"
-    },
-    "conflictStatus": 409,
-    "conflictCode": "state.conflict"
-  },
-  "lineageRefs": [
-    "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
-    "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
-  ],
-  "causalPredecessors": [
-    "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
-    "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
-  ],
-  "capabilities": [],
-  "outgoingLinks": [
-    "self",
-    "curies",
-    "ev:contract",
-    "ev:result",
-    "ev:confirm-invoice"
-  ],
-  "outgoingTemplates": [],
-  "outgoingAffordances": [
-    {
-      "sourceRouteId": "route.read.14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
-      "targetRouteId": "route.confirm.a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
-      "rel": "ev:confirm-invoice",
-      "templateKey": "confirm-invoice",
-      "title": "登记运费发票",
-      "target": "/freight-settlements/{contractId}/invoice/confirmation",
-      "contentType": "application/json",
-      "properties": [
-        {
-          "name": "invoice_number",
-          "prompt": "发票号码",
-          "required": true
-        }
-      ],
-      "conditional": false
-    },
-    {
-      "sourceRouteId": "route.request.14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
-      "targetRouteId": "route.confirm.a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
-      "rel": "ev:confirm-invoice",
-      "templateKey": "confirm-invoice",
-      "title": "登记运费发票",
-      "target": "/freight-settlements/{contractId}/invoice/confirmation",
-      "contentType": "application/json",
-      "properties": [
-        {
-          "name": "invoice_number",
-          "prompt": "发票号码",
-          "required": true
-        }
-      ],
-      "conditional": false
-    }
-  ],
-  "rules": [
-    {
-      "id": "rule.request.invoice-deadline",
-      "kind": "derivation",
-      "label": "运费开票申请自发起起 48 小时有效",
-      "targetAttr": "expired_at",
-      "expression": "self.started_at + duration(\"48h\")"
-    }
-  ],
   "inlineNegativeSteps": [],
   "bruno": {
     "cwd": ".evidence/acceptance",

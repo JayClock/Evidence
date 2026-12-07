@@ -1,41 +1,123 @@
 {
-  "aggregateDigest": "0847c390868895ed30a08f06a8b349bcb9f14d7689159b4344af68008e407e4e",
-  "contexts": [
+  "issues": [
     {
-      "contextId": "43ec4caf-34c8-5975-871e-19be2c2d5788",
-      "issues": [],
-      "status": "empty"
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.00b1db17-3200-570d-b681-29c7953cbfb9",
+      "message": "角色「托运方」虽有权执行 /waybills/{contractId}/unloading，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "00b1db17-3200-570d-b681-29c7953cbfb9"
     },
     {
-      "contextId": "64b75f4b-1884-59ab-ba74-7d3881f438f9",
-      "issues": [],
-      "status": "empty"
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.107e3743-f9cc-5238-808b-121c32be78f7",
+      "message": "角色「结算开票方」虽有权执行 /freight-settlements/{contractId}/freight-payment，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "107e3743-f9cc-5238-808b-121c32be78f7"
     },
     {
-      "contextId": "87f91851-6897-5d43-b4a9-d658f6e2e7f9",
-      "issues": [],
-      "status": "empty"
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
+      "message": "角色「运费支付方」虽有权执行 /freight-settlements/{contractId}/invoice，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf"
     },
     {
-      "contextId": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
-      "issues": [],
-      "status": "synced"
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.sign-from-f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b.7d907933-1d49-5cf9-938b-3e695b1a4e7b",
+      "message": "角色「托运方」虽有权执行 /load-offers/{offerId}/freight-quote/waybills，但无法从其可见的上游资源获取到该动作入口。",
+      "severity": "warning",
+      "targetRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b"
     },
     {
-      "contextId": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
-      "issues": [],
-      "status": "synced"
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.sign-from-f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b.7d907933-1d49-5cf9-938b-3e695b1a4e7b",
+      "message": "角色「承运方」虽有权执行 /load-offers/{offerId}/freight-quote/waybills，但无法从其可见的上游资源获取到该动作入口。",
+      "severity": "warning",
+      "targetRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b"
     },
     {
-      "contextId": "ecd39f3c-6a46-51da-b5b3-598899394175",
-      "issues": [],
-      "status": "synced"
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.confirm.95cd5e52-866e-57cf-8a99-44af5f80a176",
+      "message": "角色「承运方」虽有权执行 /waybills/{contractId}/loading/confirmation，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "95cd5e52-866e-57cf-8a99-44af5f80a176"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.confirm.9e93b844-2d83-5013-92ab-08d5b1963d1b",
+      "message": "角色「托运方」虽有权执行 /waybills/{contractId}/cargo-signoff/confirmation，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "9e93b844-2d83-5013-92ab-08d5b1963d1b"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.confirm.ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
+      "message": "角色「承运方」虽有权执行 /waybills/{contractId}/dispatch/confirmation，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "ad64a27d-3b6a-5a6a-97a3-d6b63a273792"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.confirm.ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
+      "message": "角色「撮合服务商」虽有权执行 /waybills/{contractId}/dispatch/confirmation，但无法从其可见的上游资源获取到该动作入口。",
+      "severity": "warning",
+      "targetRef": "ad64a27d-3b6a-5a6a-97a3-d6b63a273792"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.b825defb-c148-50ee-b88f-1ecc27c0f465",
+      "message": "角色「托运方」虽有权执行 /waybills/{contractId}/dispatch，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "b825defb-c148-50ee-b88f-1ecc27c0f465"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.open.bfc51985-7014-55f1-bc0c-b0c7a40126b1",
+      "message": "角色「托运需求方」虽有权执行 /load-offers，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "bfc51985-7014-55f1-bc0c-b0c7a40126b1"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.sign.ea172db3-7015-55ca-b76d-eddaadc8c3f8",
+      "message": "角色「结算开票方」虽有权执行 /freight-settlements，但无法从其可见的上游资源获取到该动作入口。",
+      "severity": "warning",
+      "targetRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.sign.ea172db3-7015-55ca-b76d-eddaadc8c3f8",
+      "message": "角色「运费支付方」虽有权执行 /freight-settlements，但无法从其可见的上游资源获取到该动作入口。",
+      "severity": "warning",
+      "targetRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.ebfd2d23-a7e1-5b3b-a521-24583c363d83",
+      "message": "角色「托运方」虽有权执行 /waybills/{contractId}/loading，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "ebfd2d23-a7e1-5b3b-a521-24583c363d83"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.f312814a-0c0f-5f33-ba5c-c46243a90158",
+      "message": "角色「承运方」虽有权执行 /waybills/{contractId}/cargo-signoff，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "f312814a-0c0f-5f33-ba5c-c46243a90158"
+    },
+    {
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.propose.f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
+      "message": "角色「承运报价方」虽有权执行 /load-offers/{offerId}/freight-quote，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b"
     }
   ],
   "mode": "draft",
   "modelDigest": "sha256:2b20d4a08fd987623b4718504b4b553a8d3fd9a43f7962fa605afd551ecf144b",
   "modelId": "freight-dispatch",
   "releaseAuthorized": false,
-  "schemaVersion": 1,
-  "sourceKey": "../model"
+  "schemaVersion": 2,
+  "sourceKey": "../model",
+  "status": "synced"
 }

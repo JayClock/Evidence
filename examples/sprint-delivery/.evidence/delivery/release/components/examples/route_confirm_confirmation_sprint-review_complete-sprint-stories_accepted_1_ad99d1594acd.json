@@ -1,0 +1,7 @@
+{
+  "description": "产品负责人按《验收评审申请》核对送审的用户故事，向研发团队出具《验收评审确认》。本次通过验收的故事共两个。",
+  "summary": "complete-sprint-stories#accepted",
+  "value": {
+    "accepted_count": 2
+  }
+}

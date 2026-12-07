@@ -1,0 +1,133 @@
+{
+  "post": {
+    "operationId": "confirmConfirmationFreightPayment",
+    "parameters": [
+      {
+        "in": "path",
+        "name": "contractId",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ],
+    "requestBody": {
+      "content": {
+        "application/json": {
+          "examples": {
+            "route_confirm_confirmation_freight-payment_late-settlement_forged-payment_1": {
+              "$ref": "../components/examples/route_confirm_confirmation_freight-payment_late-settlement_forged-payment_1_7e0c8c1bc424.json"
+            },
+            "route_confirm_confirmation_freight-payment_late-settlement_paid_2": {
+              "$ref": "../components/examples/route_confirm_confirmation_freight-payment_late-settlement_paid_2_400911d61c6d.json"
+            },
+            "route_confirm_confirmation_freight-payment_on-time-settlement_forged-payment_3": {
+              "$ref": "../components/examples/route_confirm_confirmation_freight-payment_on-time-settlement_forged-payment_3_be3b0ae83db7.json"
+            },
+            "route_confirm_confirmation_freight-payment_on-time-settlement_paid_4": {
+              "$ref": "../components/examples/route_confirm_confirmation_freight-payment_on-time-settlement_paid_4_3f60de9bc2e2.json"
+            }
+          },
+          "schema": {
+            "additionalProperties": false,
+            "properties": {},
+            "type": "object"
+          }
+        }
+      },
+      "required": true
+    },
+    "responses": {
+      "201": {
+        "content": {
+          "application/hal+json": {
+            "examples": {
+              "route_confirm_confirmation_freight-payment_late-settlement_paid_2": {
+                "$ref": "../components/examples/route_confirm_confirmation_freight-payment_late-settlement_paid_2_1d2f9f015541.json"
+              },
+              "route_confirm_confirmation_freight-payment_on-time-settlement_paid_4": {
+                "$ref": "../components/examples/route_confirm_confirmation_freight-payment_on-time-settlement_paid_4_57220ef898c1.json"
+              }
+            },
+            "schema": {
+              "$ref": "../components/schemas/confirmation_freight-payment.json"
+            }
+          }
+        },
+        "description": "登记运费支付回执",
+        "headers": {
+          "Location": {
+            "description": "新凭证地址",
+            "required": true,
+            "schema": {
+              "format": "uri-reference",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "400": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "请求语法或媒体类型无效"
+      },
+      "403": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "调用方业务角色无权执行此操作"
+      },
+      "404": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "资源不存在"
+      },
+      "409": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "业务窗口已关闭或资源状态冲突"
+      },
+      "422": {
+        "content": {
+          "application/json": {
+            "examples": {
+              "route_confirm_confirmation_freight-payment_late-settlement_forged-payment_1": {
+                "$ref": "../components/examples/route_confirm_confirmation_freight-payment_late-settlement_forged-payment_1_2030e1578a85.json"
+              },
+              "route_confirm_confirmation_freight-payment_on-time-settlement_forged-payment_3": {
+                "$ref": "../components/examples/route_confirm_confirmation_freight-payment_on-time-settlement_forged-payment_3_b988bddb59f5.json"
+              }
+            },
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "输入内容或业务角色不成立"
+      }
+    },
+    "summary": "登记运费支付回执",
+    "tags": [
+      "flow:fulfillment"
+    ]
+  }
+}

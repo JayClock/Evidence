@@ -1,4 +1,5 @@
 {
+  "schemaVersion": "2.0",
   "sliceKey": "proposeProposalFreightQuote",
   "tier": "smoke",
   "dependsOn": [
@@ -14,35 +15,49 @@
     "expectedStatus": 201,
     "asyncPoll": null
   },
-  "postRoute": {
-    "id": "route.propose.f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
-    "method": "POST",
-    "path": "/load-offers/{offerId}/freight-quote",
-    "itemPath": "/freight-quotes/{freightQuoteId}",
+  "refs": {
+    "post": {
+      "routeId": "route.propose.f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
+      "operation": ".evidence/delivery/release/paths/load-offers--offerId--freight-quote.json#/post",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/proposal_freight-quote.json"
+      ]
+    },
+    "get": {
+      "routeId": "route.read.f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
+      "operation": ".evidence/delivery/release/paths/freight-quotes--freightQuoteId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/proposal_freight-quote.json"
+      ]
+    },
+    "rules": [
+      {
+        "id": "rule.proposal.freight-quote-deadline",
+        "file": ".evidence/model/rules/rule--proposal-freight-quote-deadline.json"
+      }
+    ],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [
+        "seam.pre_contract.bfc51985-7014-55f1-bc0c-b0c7a40126b1"
+      ],
+      "variationPointIds": [
+        "vp.channel.b2b61a5c-8988-595a-8ce7-9a393eb19e48.ecd39f3c-6a46-51da-b5b3-598899394175"
+      ]
+    }
+  },
+  "runtime": {
     "entityRef": "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
     "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
     "purpose": "propose",
-    "shape": "singleton",
-    "summary": "提交司机运费报价，回应货源询价单",
     "allowedRoles": [
       "f73c533f-d10a-5c68-a6f0-5ff04dbe1276"
-    ],
-    "callerFields": [
-      {
-        "name": "base_minor",
-        "required": true,
-        "type": "int"
-      },
-      {
-        "name": "surcharge_minor",
-        "required": true,
-        "type": "int"
-      },
-      {
-        "name": "deliver_by",
-        "required": true,
-        "type": "timestamp"
-      }
     ],
     "forbiddenFields": [
       {
@@ -58,137 +73,42 @@
         "reason": "derived"
       }
     ],
-    "breachBranch": null
-  },
-  "getRoute": {
-    "id": "route.read.f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
-    "method": "GET",
-    "path": "/freight-quotes/{freightQuoteId}",
-    "entityRef": "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
-    "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
-    "responseShape": "item",
-    "allowedRoles": [
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "singleton",
+      "uniquenessScope": {
+        "parentEntityRefs": [
+          "bfc51985-7014-55f1-bc0c-b0c7a40126b1"
+        ],
+        "entityRef": "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
+        "conflictStatus": 409,
+        "conflictCode": "state.conflict"
+      }
+    },
+    "lineageRefs": [
+      "bfc51985-7014-55f1-bc0c-b0c7a40126b1"
+    ],
+    "causalPredecessors": [
+      "bfc51985-7014-55f1-bc0c-b0c7a40126b1"
+    ],
+    "capabilities": [],
+    "readAllowedRoles": [
       "f73c533f-d10a-5c68-a6f0-5ff04dbe1276",
       "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:rfp",
+      "ev:sign-waybill"
     ],
-    "cacheContract": {
-      "cacheControl": "private, no-cache",
-      "vary": [
-        "Accept",
-        "Authorization",
-        "x-evidence-role"
-      ],
-      "supportsEtag": false
-    }
+    "outgoingTemplates": [],
+    "targetSlices": [
+      "sign-from-proposal.freight-quoteContractWaybill"
+    ]
   },
-  "concurrency": {
-    "shape": "singleton",
-    "uniquenessScope": {
-      "parentEntityRefs": [
-        "bfc51985-7014-55f1-bc0c-b0c7a40126b1"
-      ],
-      "entityRef": "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
-      "conflictStatus": 409,
-      "conflictCode": "state.conflict"
-    },
-    "conflictStatus": 409,
-    "conflictCode": "state.conflict"
-  },
-  "lineageRefs": [
-    "bfc51985-7014-55f1-bc0c-b0c7a40126b1"
-  ],
-  "causalPredecessors": [
-    "bfc51985-7014-55f1-bc0c-b0c7a40126b1"
-  ],
-  "capabilities": [],
-  "outgoingLinks": [
-    "self",
-    "curies",
-    "ev:rfp",
-    "ev:sign-waybill"
-  ],
-  "outgoingTemplates": [],
-  "outgoingAffordances": [
-    {
-      "sourceRouteId": "route.propose.f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
-      "targetRouteId": "route.sign-from-f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b.7d907933-1d49-5cf9-938b-3e695b1a4e7b",
-      "rel": "ev:sign-waybill",
-      "templateKey": "sign-waybill",
-      "title": "接受司机运费报价并签署货物运单",
-      "target": "/load-offers/{offerId}/freight-quote/waybills",
-      "contentType": "application/json",
-      "properties": [
-        {
-          "name": "base_minor",
-          "prompt": "基础运费",
-          "required": true,
-          "type": "number"
-        },
-        {
-          "name": "surcharge_minor",
-          "prompt": "装卸附加费",
-          "required": true,
-          "type": "number"
-        },
-        {
-          "name": "deliver_by",
-          "prompt": "约定送达时间",
-          "required": true
-        },
-        {
-          "name": "daily_penalty_minor",
-          "prompt": "每逾期一天的扣款",
-          "required": true,
-          "type": "number"
-        }
-      ],
-      "conditional": false
-    },
-    {
-      "sourceRouteId": "route.read.f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
-      "targetRouteId": "route.sign-from-f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b.7d907933-1d49-5cf9-938b-3e695b1a4e7b",
-      "rel": "ev:sign-waybill",
-      "templateKey": "sign-waybill",
-      "title": "接受司机运费报价并签署货物运单",
-      "target": "/load-offers/{offerId}/freight-quote/waybills",
-      "contentType": "application/json",
-      "properties": [
-        {
-          "name": "base_minor",
-          "prompt": "基础运费",
-          "required": true,
-          "type": "number"
-        },
-        {
-          "name": "surcharge_minor",
-          "prompt": "装卸附加费",
-          "required": true,
-          "type": "number"
-        },
-        {
-          "name": "deliver_by",
-          "prompt": "约定送达时间",
-          "required": true
-        },
-        {
-          "name": "daily_penalty_minor",
-          "prompt": "每逾期一天的扣款",
-          "required": true,
-          "type": "number"
-        }
-      ],
-      "conditional": false
-    }
-  ],
-  "rules": [
-    {
-      "id": "rule.proposal.freight-quote-deadline",
-      "kind": "derivation",
-      "label": "司机运费报价自发起起 12 小时有效",
-      "targetAttr": "expired_at",
-      "expression": "self.started_at + duration(\"12h\")"
-    }
-  ],
   "inlineNegativeSteps": [],
   "bruno": {
     "cwd": ".evidence/acceptance",

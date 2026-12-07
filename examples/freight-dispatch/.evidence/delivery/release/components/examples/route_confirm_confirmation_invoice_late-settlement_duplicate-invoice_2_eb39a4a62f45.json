@@ -1,0 +1,7 @@
+{
+  "description": "结算开票方尝试就同一笔运费再次向运费支付方开具《运费发票》。这笔运费已有发票 INV-882，重复开票预期不予受理。",
+  "summary": "late-settlement#duplicate-invoice",
+  "value": {
+    "code": "state.conflict"
+  }
+}

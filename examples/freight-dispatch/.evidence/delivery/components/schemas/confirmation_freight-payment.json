@@ -1,0 +1,80 @@
+{
+  "additionalProperties": false,
+  "description": "读取资源详情",
+  "examples": [
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/freight-payment-confirmations/{freightPaymentConfirmationId}",
+          "templated": true
+        }
+      },
+      "confirmed_at": "2026-08-04T14:00:00Z",
+      "id": "late-settlement-paid",
+      "paid_minor": 80000
+    },
+    {
+      "_links": {
+        "curies": [
+          {
+            "href": "https://evidence.local/rels/{rel}",
+            "name": "ev",
+            "templated": true
+          }
+        ],
+        "self": {
+          "href": "/freight-payment-confirmations/{freightPaymentConfirmationId}",
+          "templated": true
+        }
+      },
+      "confirmed_at": "2026-08-03T04:00:00Z",
+      "id": "on-time-settlement-paid",
+      "paid_minor": 85000
+    }
+  ],
+  "properties": {
+    "_links": {
+      "$ref": "./HALLinks.json"
+    },
+    "confirmed_at": {
+      "description": "确认时间",
+      "format": "date-time",
+      "readOnly": true,
+      "type": "string"
+    },
+    "id": {
+      "description": "凭证编号",
+      "readOnly": true,
+      "type": "string"
+    },
+    "paid_minor": {
+      "anyOf": [
+        {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        },
+        {
+          "pattern": "^(?:0|-?[1-9][0-9]*)$",
+          "type": "string"
+        }
+      ],
+      "description": "结清运费，单位为人民币分",
+      "readOnly": true
+    }
+  },
+  "required": [
+    "id",
+    "confirmed_at",
+    "paid_minor",
+    "_links"
+  ],
+  "type": "object"
+}

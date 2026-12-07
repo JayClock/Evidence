@@ -1,0 +1,7 @@
+{
+  "description": "托运方按《货物签收申请》核对封签 seal-381，向承运方签发《货主签收回执》。签收时间为8月3日 02:00（UTC）。",
+  "summary": "on-time-settlement#signed",
+  "value": {
+    "seal_id": "seal-381"
+  }
+}

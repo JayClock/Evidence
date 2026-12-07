@@ -1,0 +1,33 @@
+{
+  "description": "研发团队向产品负责人签发《代办清单确认》，认领《代办清单申请》中列出的工作。团队本轮承接两个用户故事。",
+  "summary": "complete-sprint-stories#committed",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:confirm-user-story": {
+        "href": "/sprint-plans/{contractId}/user-stories",
+        "templated": true
+      },
+      "ev:request": [
+        {
+          "href": "/backlog-requests/{backlogRequestId}",
+          "name": "request.backlog",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/backlog-confirmations/{backlogConfirmationId}",
+        "templated": true
+      }
+    },
+    "confirmed_at": "2026-05-04T11:00:00Z",
+    "id": "complete-sprint-stories-committed",
+    "request_id": "complete-sprint-stories-backlog"
+  }
+}

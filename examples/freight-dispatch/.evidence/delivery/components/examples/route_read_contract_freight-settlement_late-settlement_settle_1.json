@@ -1,0 +1,24 @@
+{
+  "description": "运费支付方（托运货主）核对《货主签收回执》和《卸货送达回执》，向结算开票方（货运撮合平台）签发《运费结算单》。本票逾期2天，扣款50元，应付运费800元。",
+  "summary": "late-settlement#settle",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/freight-settlements/{contractId}",
+        "templated": true
+      }
+    },
+    "id": "late-settlement-settle",
+    "payable_minor": 80000,
+    "penalty_minor": 5000,
+    "signed_at": "2026-08-04T13:00:00Z",
+    "signoff_id": "late-settlement-signed"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "description": "研发团队向产品负责人登记《用户故事确认》，确认 SAVE-08 已完成。这条完成记录引用了团队认领的《代办清单确认》。",
+  "summary": "complete-sprint-stories#save",
+  "value": {
+    "story_key": "SAVE-08"
+  }
+}

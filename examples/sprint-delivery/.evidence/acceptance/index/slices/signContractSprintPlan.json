@@ -1,4 +1,5 @@
 {
+  "schemaVersion": "2.0",
   "sliceKey": "signContractSprintPlan",
   "tier": "smoke",
   "dependsOn": [],
@@ -12,26 +13,41 @@
     "expectedStatus": 201,
     "asyncPoll": null
   },
-  "postRoute": {
-    "id": "route.sign.add8c65a-297f-5e90-9c89-b9ee9a2df439",
-    "method": "POST",
-    "path": "/sprint-plans",
-    "itemPath": "/sprint-plans/{contractId}",
+  "refs": {
+    "post": {
+      "routeId": "route.sign.add8c65a-297f-5e90-9c89-b9ee9a2df439",
+      "operation": ".evidence/delivery/release/paths/sprint-plans.json#/post",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/contract_sprint-plan.json"
+      ]
+    },
+    "get": {
+      "routeId": "route.read.add8c65a-297f-5e90-9c89-b9ee9a2df439",
+      "operation": ".evidence/delivery/release/paths/sprint-plans--contractId.json#/get",
+      "schemas": [
+        ".evidence/delivery/release/components/schemas/ErrorResponse.json",
+        ".evidence/delivery/release/components/schemas/HALLink.json",
+        ".evidence/delivery/release/components/schemas/HALLinks.json",
+        ".evidence/delivery/release/components/schemas/contract_sprint-plan.json"
+      ]
+    },
+    "rules": [],
+    "topology": {
+      "file": ".evidence/delivery/release/topology.json",
+      "asyncSeamIds": [],
+      "variationPointIds": []
+    }
+  },
+  "runtime": {
     "entityRef": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
     "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
     "purpose": "sign",
-    "shape": "collection",
-    "summary": "签署迭代计划，双方权责自此成立",
     "allowedRoles": [
       "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
       "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
-    ],
-    "callerFields": [
-      {
-        "name": "sprint_code",
-        "required": true,
-        "type": "string"
-      }
     ],
     "forbiddenFields": [
       {
@@ -43,103 +59,31 @@
         "reason": "service-time"
       }
     ],
-    "breachBranch": null
-  },
-  "getRoute": {
-    "id": "route.read.add8c65a-297f-5e90-9c89-b9ee9a2df439",
-    "method": "GET",
-    "path": "/sprint-plans/{contractId}",
-    "entityRef": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
-    "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
-    "responseShape": "item",
-    "allowedRoles": [
+    "breachBranch": null,
+    "concurrency": {
+      "shape": "collection"
+    },
+    "lineageRefs": [],
+    "causalPredecessors": [],
+    "capabilities": [],
+    "readAllowedRoles": [
       "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
       "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+    ]
+  },
+  "navigation": {
+    "outgoingLinks": [
+      "self",
+      "curies",
+      "ev:request-backlog",
+      "ev:request-sprint-review"
     ],
-    "cacheContract": {
-      "cacheControl": "private, no-cache",
-      "vary": [
-        "Accept",
-        "Authorization",
-        "x-evidence-role"
-      ],
-      "supportsEtag": false
-    }
+    "outgoingTemplates": [],
+    "targetSlices": [
+      "requestRequestBacklog",
+      "requestRequestSprintReview"
+    ]
   },
-  "concurrency": {
-    "shape": "collection"
-  },
-  "lineageRefs": [],
-  "causalPredecessors": [],
-  "capabilities": [],
-  "outgoingLinks": [
-    "self",
-    "curies",
-    "ev:request-backlog",
-    "ev:request-sprint-review"
-  ],
-  "outgoingTemplates": [],
-  "outgoingAffordances": [
-    {
-      "sourceRouteId": "route.read.add8c65a-297f-5e90-9c89-b9ee9a2df439",
-      "targetRouteId": "route.request.87334273-f3cc-5d16-98ea-a9010014d457",
-      "rel": "ev:request-backlog",
-      "templateKey": "request-backlog",
-      "title": "发起代办清单申请，开启一个有截止时间的履约窗口",
-      "target": "/sprint-plans/{contractId}/backlog",
-      "contentType": "application/json",
-      "properties": [
-        {
-          "name": "required_count",
-          "prompt": "约定完成的故事数",
-          "required": true,
-          "type": "number"
-        }
-      ],
-      "conditional": false
-    },
-    {
-      "sourceRouteId": "route.read.add8c65a-297f-5e90-9c89-b9ee9a2df439",
-      "targetRouteId": "route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
-      "rel": "ev:request-sprint-review",
-      "templateKey": "request-sprint-review",
-      "title": "发起验收评审申请，开启一个有截止时间的履约窗口",
-      "target": "/sprint-plans/{contractId}/sprint-review",
-      "contentType": "application/json",
-      "properties": [],
-      "conditional": false
-    },
-    {
-      "sourceRouteId": "route.sign.add8c65a-297f-5e90-9c89-b9ee9a2df439",
-      "targetRouteId": "route.request.87334273-f3cc-5d16-98ea-a9010014d457",
-      "rel": "ev:request-backlog",
-      "templateKey": "request-backlog",
-      "title": "发起代办清单申请，开启一个有截止时间的履约窗口",
-      "target": "/sprint-plans/{contractId}/backlog",
-      "contentType": "application/json",
-      "properties": [
-        {
-          "name": "required_count",
-          "prompt": "约定完成的故事数",
-          "required": true,
-          "type": "number"
-        }
-      ],
-      "conditional": false
-    },
-    {
-      "sourceRouteId": "route.sign.add8c65a-297f-5e90-9c89-b9ee9a2df439",
-      "targetRouteId": "route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
-      "rel": "ev:request-sprint-review",
-      "templateKey": "request-sprint-review",
-      "title": "发起验收评审申请，开启一个有截止时间的履约窗口",
-      "target": "/sprint-plans/{contractId}/sprint-review",
-      "contentType": "application/json",
-      "properties": [],
-      "conditional": false
-    }
-  ],
-  "rules": [],
   "inlineNegativeSteps": [],
   "bruno": {
     "cwd": ".evidence/acceptance",

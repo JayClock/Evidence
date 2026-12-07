@@ -1,0 +1,29 @@
+{
+  "description": "运营核查方核对首季《季度指标申请》和《季度复核回执》，向业绩负责人签发《季度锁账回执》。本季账目已锁定，回执记载了所依据的复核记录。",
+  "summary": "credit-quarter-and-year#lock",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:request": [
+        {
+          "href": "/quarterly-target-requests/{quarterlyTargetRequestId}",
+          "name": "request.quarterly-target",
+          "templated": true
+        }
+      ],
+      "self": {
+        "href": "/quarter-locks/{quarterLockId}",
+        "templated": true
+      }
+    },
+    "confirmed_at": "2026-03-30T09:00:00Z",
+    "id": "credit-quarter-and-year-lock",
+    "review_id": "credit-quarter-and-year-reviewed"
+  }
+}

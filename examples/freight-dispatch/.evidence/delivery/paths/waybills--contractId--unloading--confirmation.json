@@ -1,0 +1,127 @@
+{
+  "post": {
+    "operationId": "confirmConfirmationUnloading",
+    "parameters": [
+      {
+        "in": "path",
+        "name": "contractId",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      }
+    ],
+    "requestBody": {
+      "content": {
+        "application/json": {
+          "examples": {
+            "route_confirm_confirmation_unloading_late-settlement_arrived_1": {
+              "$ref": "../components/examples/route_confirm_confirmation_unloading_late-settlement_arrived_1_f8f5f057c474.json"
+            },
+            "route_confirm_confirmation_unloading_on-time-settlement_arrived_2": {
+              "$ref": "../components/examples/route_confirm_confirmation_unloading_on-time-settlement_arrived_2_563e6dee2316.json"
+            }
+          },
+          "schema": {
+            "additionalProperties": false,
+            "properties": {
+              "seal_id": {
+                "description": "卸货核验的封签号",
+                "type": "string"
+              }
+            },
+            "required": [
+              "seal_id"
+            ],
+            "type": "object"
+          }
+        }
+      },
+      "required": true
+    },
+    "responses": {
+      "201": {
+        "content": {
+          "application/hal+json": {
+            "examples": {
+              "route_confirm_confirmation_unloading_late-settlement_arrived_1": {
+                "$ref": "../components/examples/route_confirm_confirmation_unloading_late-settlement_arrived_1_f1b51bf78052.json"
+              },
+              "route_confirm_confirmation_unloading_on-time-settlement_arrived_2": {
+                "$ref": "../components/examples/route_confirm_confirmation_unloading_on-time-settlement_arrived_2_56eb8b51c029.json"
+              }
+            },
+            "schema": {
+              "$ref": "../components/schemas/confirmation_unloading.json"
+            }
+          }
+        },
+        "description": "登记卸货送达回执",
+        "headers": {
+          "Location": {
+            "description": "新凭证地址",
+            "required": true,
+            "schema": {
+              "format": "uri-reference",
+              "type": "string"
+            }
+          }
+        }
+      },
+      "400": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "请求语法或媒体类型无效"
+      },
+      "403": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "调用方业务角色无权执行此操作"
+      },
+      "404": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "资源不存在"
+      },
+      "409": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "业务窗口已关闭或资源状态冲突"
+      },
+      "422": {
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "../components/schemas/ErrorResponse.json"
+            }
+          }
+        },
+        "description": "输入内容或业务角色不成立"
+      }
+    },
+    "summary": "登记卸货送达回执",
+    "tags": [
+      "flow:fulfillment"
+    ]
+  }
+}

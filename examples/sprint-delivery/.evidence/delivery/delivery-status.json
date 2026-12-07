@@ -1,21 +1,25 @@
 {
-  "aggregateDigest": "15b1c40cb0d558211d897f60ff158977d1180bc47b25c7cc04a7ee1e5836b8ed",
-  "contexts": [
+  "issues": [
     {
-      "contextId": "0e734d86-6623-589b-8f66-9e064000d5e0",
-      "issues": [],
-      "status": "synced"
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.87334273-f3cc-5d16-98ea-a9010014d457",
+      "message": "角色「产品负责人」虽有权执行 /sprint-plans/{contractId}/backlog，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "87334273-f3cc-5d16-98ea-a9010014d457"
     },
     {
-      "contextId": "5563f47b-d6b3-5e85-8a1b-2b89146f068b",
-      "issues": [],
-      "status": "empty"
+      "code": "API_ROLE_ISOLATED_STEP",
+      "location": "route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+      "message": "角色「研发团队」虽有权执行 /sprint-plans/{contractId}/sprint-review，但无法从执行结果推进任何下游动作。",
+      "severity": "warning",
+      "targetRef": "b62ac868-edc7-5dd9-a788-711fdf29b5b6"
     }
   ],
   "mode": "draft",
   "modelDigest": "sha256:89a71a113da678c6c81c8f95cf559822e31fc08e6fd56cd1cb5a9de3b4bcdda3",
   "modelId": "sprint-delivery",
   "releaseAuthorized": false,
-  "schemaVersion": 1,
-  "sourceKey": "../model"
+  "schemaVersion": 2,
+  "sourceKey": "../model",
+  "status": "synced"
 }
