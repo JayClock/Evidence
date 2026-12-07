@@ -25016,164 +25016,211 @@
                   "id": "esRoC",
                   "name": "AcpRegistryToolbar",
                   "width": "fill_container",
+                  "layout": "vertical",
                   "gap": 6,
-                  "alignItems": "center",
                   "children": [
                     {
                       "type": "frame",
-                      "id": "bMkIG",
-                      "name": "RegistrySearchInput",
+                      "id": "MzNal",
+                      "name": "RegistrySearchFilterRow",
                       "width": "fill_container",
-                      "fill": "$background",
-                      "cornerRadius": 6,
-                      "stroke": "$border",
-                      "strokeWidth": 1,
-                      "strokeAlignment": "inner",
                       "gap": 6,
-                      "padding": [
-                        5,
-                        8
-                      ],
                       "alignItems": "center",
                       "children": [
                         {
-                          "type": "icon",
-                          "id": "LPnvV",
-                          "name": "SearchIcon",
-                          "width": 12,
-                          "height": 12,
-                          "icon": "search",
-                          "library": "lucide",
-                          "fill": "$muted-foreground"
+                          "type": "frame",
+                          "id": "bMkIG",
+                          "name": "RegistrySearchInput",
+                          "width": "fill_container",
+                          "fill": "$background",
+                          "cornerRadius": 6,
+                          "stroke": "$border",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "gap": 6,
+                          "padding": [
+                            5,
+                            8
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "LPnvV",
+                              "name": "SearchIcon",
+                              "width": 12,
+                              "height": 12,
+                              "icon": "search",
+                              "library": "lucide",
+                              "fill": "$muted-foreground"
+                            },
+                            {
+                              "type": "text",
+                              "id": "g6pfl",
+                              "name": "SearchPlaceholder",
+                              "fill": "$muted-foreground",
+                              "content": "搜索名称、ID 或简介…",
+                              "fontFamily": "Inter",
+                              "fontSize": 10,
+                              "fontWeight": "normal"
+                            }
+                          ]
                         },
                         {
-                          "type": "text",
-                          "id": "g6pfl",
-                          "name": "SearchPlaceholder",
-                          "fill": "$muted-foreground",
-                          "content": "搜索 Agent 名称或 ID…",
-                          "fontFamily": "Inter",
-                          "fontSize": 10,
-                          "fontWeight": "normal"
+                          "type": "frame",
+                          "id": "XNKbg",
+                          "name": "RegistryStatusFilter",
+                          "fill": "$muted",
+                          "cornerRadius": 6,
+                          "gap": 2,
+                          "padding": 2,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "Q9B6U",
+                              "name": "Filter_全部",
+                              "fill": "$surface",
+                              "cornerRadius": 4,
+                              "padding": [
+                                3,
+                                7
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "Ztt1X",
+                                  "name": "FilterTxt_全部",
+                                  "fill": "$foreground",
+                                  "content": "全部",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 10,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "RmaSK",
+                              "name": "Filter_已就绪",
+                              "fill": "#00000000",
+                              "cornerRadius": 4,
+                              "padding": [
+                                3,
+                                7
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "bg5SP",
+                                  "name": "FilterTxt_已就绪",
+                                  "fill": "$muted-foreground",
+                                  "content": "已就绪",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 10,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "dMEb5",
+                              "name": "Filter_可安装",
+                              "fill": "#00000000",
+                              "cornerRadius": 4,
+                              "padding": [
+                                3,
+                                7
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "VXYZo",
+                                  "name": "FilterTxt_可安装",
+                                  "fill": "$muted-foreground",
+                                  "content": "可安装",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 10,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            }
+                          ]
                         }
                       ]
                     },
                     {
                       "type": "frame",
-                      "id": "XNKbg",
-                      "name": "RegistryStatusFilter",
-                      "fill": "$muted",
-                      "cornerRadius": 6,
-                      "gap": 2,
-                      "padding": 2,
+                      "id": "JjXWS",
+                      "name": "RegistrySyncRow",
+                      "width": "fill_container",
+                      "justifyContent": "space_between",
                       "alignItems": "center",
                       "children": [
                         {
                           "type": "frame",
-                          "id": "Q9B6U",
-                          "name": "Filter_全部",
+                          "id": "F5rKf",
+                          "name": "RegistrySyncStatus",
+                          "gap": 6,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "ellipse",
+                              "id": "TYqwJ",
+                              "name": "SyncDot",
+                              "fill": "$success",
+                              "width": 6,
+                              "height": 6
+                            },
+                            {
+                              "type": "text",
+                              "id": "vfc4r",
+                              "name": "SyncText",
+                              "fill": "$muted-foreground",
+                              "content": "已同步 · 42 个助手 · 12:30",
+                              "fontFamily": "Inter",
+                              "fontSize": 10,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "Mr6VT",
+                          "name": "BtnRefreshRegistry",
                           "fill": "$surface",
-                          "cornerRadius": 4,
+                          "cornerRadius": 6,
+                          "stroke": "$border",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "gap": 4,
                           "padding": [
-                            3,
-                            7
+                            5,
+                            8
                           ],
+                          "alignItems": "center",
                           "children": [
                             {
+                              "type": "icon",
+                              "id": "e1Kzs",
+                              "name": "RefreshRegistryIcon",
+                              "width": 11,
+                              "height": 11,
+                              "icon": "refresh-cw",
+                              "library": "lucide",
+                              "fill": "$foreground"
+                            },
+                            {
                               "type": "text",
-                              "id": "Ztt1X",
-                              "name": "FilterTxt_全部",
+                              "id": "dxYDX",
+                              "name": "RefreshRegistryTxt",
                               "fill": "$foreground",
-                              "content": "全部",
+                              "content": "刷新列表",
                               "fontFamily": "Inter",
                               "fontSize": 10,
-                              "fontWeight": "600"
+                              "fontWeight": "500"
                             }
                           ]
-                        },
-                        {
-                          "type": "frame",
-                          "id": "RmaSK",
-                          "name": "Filter_已就绪",
-                          "fill": "#00000000",
-                          "cornerRadius": 4,
-                          "padding": [
-                            3,
-                            7
-                          ],
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "bg5SP",
-                              "name": "FilterTxt_已就绪",
-                              "fill": "$muted-foreground",
-                              "content": "已就绪",
-                              "fontFamily": "Inter",
-                              "fontSize": 10,
-                              "fontWeight": "normal"
-                            }
-                          ]
-                        },
-                        {
-                          "type": "frame",
-                          "id": "dMEb5",
-                          "name": "Filter_未安装",
-                          "fill": "#00000000",
-                          "cornerRadius": 4,
-                          "padding": [
-                            3,
-                            7
-                          ],
-                          "children": [
-                            {
-                              "type": "text",
-                              "id": "VXYZo",
-                              "name": "FilterTxt_未安装",
-                              "fill": "$muted-foreground",
-                              "content": "未安装",
-                              "fontFamily": "Inter",
-                              "fontSize": 10,
-                              "fontWeight": "normal"
-                            }
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "type": "frame",
-                      "id": "Mr6VT",
-                      "name": "BtnRefreshRegistry",
-                      "fill": "$surface",
-                      "cornerRadius": 6,
-                      "stroke": "$border",
-                      "strokeWidth": 1,
-                      "strokeAlignment": "inner",
-                      "gap": 4,
-                      "padding": [
-                        5,
-                        8
-                      ],
-                      "alignItems": "center",
-                      "children": [
-                        {
-                          "type": "icon",
-                          "id": "e1Kzs",
-                          "name": "RefreshRegistryIcon",
-                          "width": 11,
-                          "height": 11,
-                          "icon": "refresh-cw",
-                          "library": "lucide",
-                          "fill": "$foreground"
-                        },
-                        {
-                          "type": "text",
-                          "id": "dxYDX",
-                          "name": "RefreshRegistryTxt",
-                          "fill": "$foreground",
-                          "content": "刷新目录",
-                          "fontFamily": "Inter",
-                          "fontSize": 10,
-                          "fontWeight": "500"
                         }
                       ]
                     }
@@ -25268,7 +25315,33 @@
                                       "id": "n2mkhX",
                                       "name": "StateBadge_Txt",
                                       "fill": "$success",
-                                      "content": "托管已安装",
+                                      "content": "已安装",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 9,
+                                      "fontWeight": "500"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "RF7yC",
+                                  "name": "UpdateBadge",
+                                  "fill": "$info-subtle",
+                                  "cornerRadius": 999,
+                                  "stroke": "$info-border",
+                                  "strokeWidth": 1,
+                                  "strokeAlignment": "inner",
+                                  "padding": [
+                                    2,
+                                    6
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "pCd4t",
+                                      "name": "UpdateBadge_Txt",
+                                      "fill": "$info",
+                                      "content": "可更新",
                                       "fontFamily": "Inter",
                                       "fontSize": 9,
                                       "fontWeight": "500"
@@ -25353,7 +25426,7 @@
                                       "id": "NSdwB",
                                       "name": "BtnUpgrade_Txt",
                                       "fill": "$info",
-                                      "content": "升级 v0.15.0",
+                                      "content": "更新 v0.15.0",
                                       "fontFamily": "Inter",
                                       "fontSize": 10,
                                       "fontWeight": "600"
@@ -25680,7 +25753,33 @@
                                       "id": "Kc6bb",
                                       "name": "StateBadge_Txt",
                                       "fill": "$success",
-                                      "content": "系统 PATH",
+                                      "content": "npx 就绪",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 9,
+                                      "fontWeight": "500"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "e3iO6B",
+                                  "name": "DistBadge",
+                                  "fill": "$muted",
+                                  "cornerRadius": 999,
+                                  "stroke": "$border",
+                                  "strokeWidth": 1,
+                                  "strokeAlignment": "inner",
+                                  "padding": [
+                                    2,
+                                    6
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "j9ocS",
+                                      "name": "DistBadge_Txt",
+                                      "fill": "$muted-foreground",
+                                      "content": "npx",
                                       "fontFamily": "Inter",
                                       "fontSize": 9,
                                       "fontWeight": "500"
@@ -25694,7 +25793,7 @@
                               "id": "XOmhf",
                               "name": "Cmd",
                               "fill": "$muted-foreground",
-                              "content": "opencode · 已在系统 PATH 就绪 ↗",
+                              "content": "opencode · npx -y opencode-ai ↗",
                               "fontFamily": "Inter",
                               "fontSize": 10,
                               "fontWeight": "normal"
@@ -25873,7 +25972,7 @@
                                       "id": "ZndxO",
                                       "name": "DistBadge_Txt",
                                       "fill": "$muted-foreground",
-                                      "content": "npx",
+                                      "content": "binary",
                                       "fontFamily": "Inter",
                                       "fontSize": 9,
                                       "fontWeight": "500"
@@ -25887,7 +25986,7 @@
                               "id": "I9wF6",
                               "name": "Cmd",
                               "fill": "$muted-foreground",
-                              "content": "gemini-cli · Google 官方代理（需 Node.js） ↗",
+                              "content": "gemini-cli · Google 官方 ACP 代理 ↗",
                               "fontFamily": "Inter",
                               "fontSize": 10,
                               "fontWeight": "normal"
@@ -25920,6 +26019,146 @@
                               "fontWeight": "600"
                             }
                           ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "TYl9b",
+                      "name": "RegistryItem_kimi_cli",
+                      "opacity": 0.72,
+                      "width": "fill_container",
+                      "fill": "$muted",
+                      "cornerRadius": 8,
+                      "stroke": "$border",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "padding": [
+                        8,
+                        12
+                      ],
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "QHMUu",
+                          "name": "Left",
+                          "layout": "vertical",
+                          "gap": 3,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "wWDJJ",
+                              "name": "TitleGroup",
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "icon",
+                                  "id": "vLq96",
+                                  "name": "Icon",
+                                  "width": 13,
+                                  "height": 13,
+                                  "icon": "terminal",
+                                  "library": "lucide",
+                                  "fill": "$muted-foreground"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "Sce4o",
+                                  "name": "Name",
+                                  "fill": "$muted-foreground",
+                                  "content": "Kimi CLI",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 12,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "SO1D2",
+                                  "name": "Ver",
+                                  "fill": "$muted-foreground",
+                                  "content": "v0.3.0",
+                                  "fontFamily": "JetBrains Mono",
+                                  "fontSize": 10,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "L7Gfl",
+                                  "name": "StateBadge",
+                                  "fill": "$surface",
+                                  "cornerRadius": 999,
+                                  "stroke": "$border",
+                                  "strokeWidth": 1,
+                                  "strokeAlignment": "inner",
+                                  "padding": [
+                                    2,
+                                    6
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "imiTV",
+                                      "name": "StateBadge_Txt",
+                                      "fill": "$muted-foreground",
+                                      "content": "未安装",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 9,
+                                      "fontWeight": "500"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "u5ODpQ",
+                                  "name": "DistBadge",
+                                  "fill": "$surface",
+                                  "cornerRadius": 999,
+                                  "stroke": "$border",
+                                  "strokeWidth": 1,
+                                  "strokeAlignment": "inner",
+                                  "padding": [
+                                    2,
+                                    6
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "y6XTY",
+                                      "name": "DistBadge_Txt",
+                                      "fill": "$muted-foreground",
+                                      "content": "uvx",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 9,
+                                      "fontWeight": "500"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "ioDyt",
+                              "name": "Cmd",
+                              "fill": "$muted-foreground",
+                              "content": "kimi-cli · 需先安装 uv 运行时 ↗",
+                              "fontFamily": "Inter",
+                              "fontSize": 10,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "j99Mb",
+                          "name": "MissingRuntimeHint",
+                          "fill": "$muted-foreground",
+                          "content": "缺少 uvx",
+                          "fontFamily": "Inter",
+                          "fontSize": 10,
+                          "fontWeight": "500"
                         }
                       ]
                     }
@@ -26158,7 +26397,7 @@
                           "id": "F8Cnt",
                           "name": "BtnCliRefreshTxt",
                           "fill": "$foreground",
-                          "content": "目录同步于 12:30",
+                          "content": "刷新配置",
                           "fontFamily": "Inter",
                           "fontSize": 11,
                           "fontWeight": "normal"
