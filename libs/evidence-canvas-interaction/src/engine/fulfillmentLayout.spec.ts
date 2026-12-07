@@ -99,9 +99,15 @@ describe('fulfillment topology', () => {
       const layout = computeFulfillmentLayout(graph, mode);
       const context = (id: string) => layout.contextGroupById.get(id)!.worldBox;
       const node = (id: string) => layout.nodeById.get(id)!.worldBox;
-      const frames = layout.contextGroups.map((c) => c.worldBox);
-      expect(new Set(frames.map((box) => box.x)).size).toBeGreaterThan(1);
-      expect(new Set(frames.map((box) => box.y)).size).toBeGreaterThan(1);
+      const fulfillmentFrames = layout.contextGroups
+        .filter((group) => group.entity.kind !== 'domain')
+        .map((group) => group.worldBox);
+      expect(
+        new Set(fulfillmentFrames.map((box) => box.x)).size,
+      ).toBeGreaterThan(1);
+      expect(
+        new Set(fulfillmentFrames.map((box) => box.y)).size,
+      ).toBeGreaterThan(1);
       const macroBoxes = [
         ...layout.contextGroups.map(
           (c) => boundsOfRects([c.worldBox, ...c.nodeIds.map(node)])!,
@@ -534,8 +540,22 @@ describe('fulfillment topology', () => {
     });
     const layout = computeFulfillmentLayout(createDomainGraph(doc));
     expect(layout.contextGroups).toHaveLength(1);
+    expect(layout.contextGroups[0]!.nodeIds).toEqual([]);
+    expect(layout.nodes).toHaveLength(doc.entities.length - 1);
     expect(layout.nodes.every((n) => n.contextId === null)).toBe(true);
     expect(layout.edgeById.has('dangling')).toBe(false);
+    const played = layout.edges.find(
+      (edge) =>
+        edge.kind === 'plays_role' &&
+        layout.nodeById.get(edge.sourceRef)?.entity.category === 'participant',
+    );
+    expect(played).toBeDefined();
+    expect(
+      rectContainsPoint(
+        layout.nodeById.get(played!.sourceRef)!.worldBox,
+        played!.points[0]!,
+      ),
+    ).toBe(true);
     const empty = computeFulfillmentLayout(
       createDomainGraph({ ...doc, entities: [], relationships: [] }),
     );
