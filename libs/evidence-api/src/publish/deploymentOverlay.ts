@@ -12,8 +12,10 @@ import {
   isAttributeSourceReference,
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
-import { DEPLOYMENT_OVERLAY_SCHEMA_TEXT } from '../schemas/deploymentOverlaySchema.js';
-import { compileSchema, type CompiledSchema } from '../schemas/jsonSchema.js';
+import {
+  deploymentOverlaySchema,
+  type DeploymentOverlay,
+} from '../schemas/deploymentOverlaySchema.js';
 import { prettyCanonicalJson as canonicalJson } from '@evidence-poc/evidence-schema';
 import type { EvidenceApiSnapshot } from '../types.js';
 import { contractSliceOf } from '../projection/modelDelivery.js';
@@ -21,25 +23,15 @@ import type { DeliveryLink } from '../projection/topology.js';
 import type { DeliveryRoute } from '../projection/routes.js';
 import type { DeliveryFile } from './releaseFiles.js';
 
-export interface DeploymentOverlay {
-  schemaVersion: '1.0';
-  defaultUnit?: string;
-  units: readonly {
-    id: string;
-    label?: string;
-    includeContexts?: readonly string[];
-    includeRoutes?: readonly string[];
-  }[];
-}
+export type { DeploymentOverlay } from '../schemas/deploymentOverlaySchema.js';
 
-let validator: CompiledSchema | undefined;
 export function parseDeploymentOverlay(data: unknown): DeploymentOverlay {
-  validator ??= compileSchema(JSON.parse(DEPLOYMENT_OVERLAY_SCHEMA_TEXT));
-  if (!validator.validate(data))
+  const result = deploymentOverlaySchema.safeParse(data);
+  if (!result.success)
     throw new Error(
-      `DEPLOYMENT_OVERLAY_INVALID: ${JSON.stringify(validator.errors())}`,
+      `DEPLOYMENT_OVERLAY_INVALID: ${JSON.stringify(result.error.issues)}`,
     );
-  return data as DeploymentOverlay;
+  return result.data;
 }
 
 export function readDeploymentOverlay(

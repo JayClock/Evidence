@@ -1,27 +1,78 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://evidence.local/deployment-overlay/v1",
   "type": "object",
-  "required": ["schemaVersion", "units"],
-  "additionalProperties": false,
-  "$defs": {
-    "unitId": { "type": "string", "maxLength": 255, "pattern": "^(?!deployment-topology\\.json$)[a-z0-9]+(?:[.-][a-z0-9]+)*$", "not": { "pattern": "^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\\.|$)" } },
-    "references": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } }
-  },
   "properties": {
-    "schemaVersion": { "const": "1.0" },
-    "defaultUnit": { "$ref": "#/$defs/unitId" },
+    "schemaVersion": {
+      "$ref": "#/$defs/__schema0"
+    },
+    "defaultUnit": {
+      "$ref": "#/$defs/__schema1"
+    },
     "units": {
-      "type": "array", "minItems": 1,
-      "items": {
-        "type": "object", "required": ["id"], "additionalProperties": false,
-        "properties": {
-          "id": { "$ref": "#/$defs/unitId" },
-          "label": { "type": "string", "minLength": 1 },
-          "includeContexts": { "$ref": "#/$defs/references" },
-          "includeRoutes": { "$ref": "#/$defs/references" }
-        }
+      "$ref": "#/$defs/__schema3"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "units"
+  ],
+  "additionalProperties": false,
+  "$id": "https://evidence.local/deployment-overlay/v1",
+  "$defs": {
+    "__schema0": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "__schema1": {
+      "$ref": "#/$defs/__schema2"
+    },
+    "__schema2": {
+      "type": "string",
+      "maxLength": 255,
+      "pattern": "^(?!(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\\.|$))[a-z0-9]+(?:[.-][a-z0-9]+)*$",
+      "not": {
+        "const": "deployment-topology.json"
       }
+    },
+    "__schema3": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/__schema4"
+      }
+    },
+    "__schema4": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/__schema2"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "includeContexts": {
+          "$ref": "#/$defs/__schema5"
+        },
+        "includeRoutes": {
+          "$ref": "#/$defs/__schema5"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "__schema5": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/__schema6"
+      },
+      "uniqueItems": true
+    },
+    "__schema6": {
+      "type": "string",
+      "minLength": 1
     }
   }
 }

@@ -6,8 +6,7 @@ import {
   workspacePaths,
 } from '@evidence-poc/evidence-model-io';
 
-import { API_PROJECTION_SCHEMA } from '../schemas/apiProjectionSchema.js';
-import { compileSchema, type CompiledSchema } from '../schemas/jsonSchema.js';
+import { apiProjectionSchema } from '../schemas/apiProjectionSchema.js';
 import { errorDiagnostic, type Diagnostic } from '../diagnostics.js';
 import {
   hypermediaFormatOf,
@@ -47,55 +46,21 @@ export function readPublishedProjection(root: string): EvidenceApiSnapshot {
   return data as EvidenceApiSnapshot;
 }
 
-let projectionValidator: CompiledSchema | undefined;
-
-/** `$` plus `["items"][0]["id"]`, the location form the reports print. */
-const pointerOf = (instancePath: string): string => {
-  if (instancePath === '') {
-    return '$';
-  }
-
-  const parts = instancePath
-    .split('/')
-    .slice(1)
-    .map((part) => part.replaceAll('~1', '/').replaceAll('~0', '~'));
-
-  return `$${parts
-    .map((part) =>
-      /^\d+$/.test(part) ? `[${part}]` : `[${JSON.stringify(part)}]`,
-    )
-    .join('')}`;
-};
-
-const messagesOf = (
-  validator: CompiledSchema,
-): { message: string; location: string }[] =>
-  validator
-    .errors()
-    .map((item) => ({
-      message: item.message ?? 'invalid',
-      location: pointerOf(item.instancePath),
-    }))
-    .sort((left, right) => left.location.localeCompare(right.location));
-
 /** Validates a produced document against the projection contract. */
 export const validateProjection = (
   document: unknown,
 ): readonly Diagnostic[] => {
-  const validate = (projectionValidator ??= compileSchema(
-    API_PROJECTION_SCHEMA,
-  ));
-
-  if (validate.validate(document)) {
-    return [];
-  }
-
-  return messagesOf(validate).map((item) =>
-    errorDiagnostic(
-      'PROJECTION_INVALID',
-      item.message,
-      undefined,
-      item.location,
-    ),
-  );
+  const result = apiProjectionSchema.safeParse(document);
+  if (result.success) return [];
+  return result.error.issues
+    .map(({ path, message }) => {
+      const location = `$${path.map((key) => `[${JSON.stringify(typeof key === 'symbol' ? String(key) : key)}]`).join('')}`;
+      return errorDiagnostic(
+        'PROJECTION_INVALID',
+        message,
+        undefined,
+        location,
+      );
+    })
+    .sort((left, right) => left.location!.localeCompare(right.location!));
 };
