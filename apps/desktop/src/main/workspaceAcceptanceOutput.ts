@@ -129,7 +129,7 @@ export async function prepareAcceptanceOutput(
       throw new Error('验收目录含外部修改或非生成文件，未替换。');
     mkdirSync(path.dirname(directory), { recursive: true });
     writeOutput(directory, files);
-    // Bruno plan files depend on release metadata intentionally absent from v15.
+    // Contract index cards depend on release metadata intentionally absent from v15.
     await writeBrunoProof(workspace.root, retainedBruno, files);
   };
 }

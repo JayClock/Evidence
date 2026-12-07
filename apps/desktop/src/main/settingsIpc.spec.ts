@@ -7,6 +7,7 @@ import type { WorkspaceSettingsSnapshot } from '@evidence-poc/desktop-contracts/
 import {
   initializeWorkspace,
   readWorkspaceConfig,
+  writeWorkspaceConfig,
 } from '@evidence-poc/evidence-model-io';
 import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
 import { createAppPreferences } from './appPreferences';
@@ -92,6 +93,29 @@ it('guards workspace reads and writes and regenerates artifacts after saving res
   ]);
   expect(readWorkspaceConfig(workspace.root)).toEqual(config);
   expect(regenerate).toHaveBeenCalledExactlyOnceWith(owner, workspace.root);
+});
+
+it('preserves the CLI agent entry opt-out when saving desktop settings', async () => {
+  await writeWorkspaceConfig(workspace.root, {
+    version: 1,
+    delivery: { agentsMd: false },
+  });
+  const previous = await snapshot();
+  expect(previous.config.delivery.agentsMd).toBe(false);
+  await expect(
+    invoke(channels.workspaceSettingsUpdate, {
+      rootPath: workspace.root,
+      expectedRevision: previous.revision,
+      config: {
+        ...previous.config,
+        delivery: { ...previous.config.delivery, bruno: false },
+      },
+    }),
+  ).resolves.toMatchObject({ success: true });
+  expect(readWorkspaceConfig(workspace.root).delivery).toMatchObject({
+    agentsMd: false,
+    bruno: false,
+  });
 });
 
 it('validates overlays and never overwrites malformed config from an external editor', async () => {

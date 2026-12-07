@@ -34,6 +34,7 @@ export function resolveDesktopWorkspaceConfig(
   return {
     ...resolved,
     delivery: {
+      ...resolved.delivery,
       hypermediaFormat:
         delivery?.hypermediaFormat ?? readPublishedHypermediaFormat(root),
       bruno:

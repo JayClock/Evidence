@@ -6,6 +6,8 @@ export interface WorkspaceSettingsConfig {
   delivery: {
     hypermediaFormat: 'hal' | 'hal-forms';
     bruno: boolean;
+    /** CLI export setting passed through unchanged by desktop settings. */
+    agentsMd?: boolean;
     githubWorkflows: boolean;
     deploymentOverlay: boolean;
   };
