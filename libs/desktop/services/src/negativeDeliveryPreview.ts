@@ -68,6 +68,7 @@ function negativeDefensesOf(
       const items = byRoute.get(route.id) ?? [];
       items.push({
         id,
+        derivation,
         status,
         title: defenseTitle[derivation.rule](derivation.distinguishingKey),
         actingRoleLabel: labels.get(actingRoleRef) ?? '未授权角色',

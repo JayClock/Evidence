@@ -1,4 +1,5 @@
 import type { ContractComparison } from '@evidence-poc/evidence-acceptance';
+import type { DerivedFlowMeta } from '@evidence-poc/evidence-acceptance/projection';
 import type {
   DomainModelDocument,
   EvidenceKind,
@@ -93,6 +94,7 @@ export interface DeliveryStoryFlow
 
 export interface DerivedNegativeDefenseItem {
   readonly id: string;
+  readonly derivation: DerivedFlowMeta;
   readonly status: 403 | 422 | 409;
   readonly title: string;
   readonly actingRoleLabel: string;

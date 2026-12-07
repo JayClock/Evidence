@@ -158,6 +158,12 @@ export function candidateRoute(
 
 export const forbiddenRoleDefense = {
   id: 'refund-permission',
+  derivation: {
+    rule: 'auth.forbidden_role',
+    distinguishingKey: 'role.visitor',
+    sourceFlowId: 'purchase',
+    sourceStepRef: 'purchase#ship',
+  },
   status: 403,
   title: '无权角色尝试调用',
   actingRoleLabel: '访客',
