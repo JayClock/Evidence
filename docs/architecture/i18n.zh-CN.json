@@ -64,7 +64,7 @@
     "target-service": {
       "title": "被测 HTTP 服务 (SUT)",
       "technology": "HTTP / JSON + HAL / HAL-FORMS",
-      "summary": "任意语言实现的后端服务，由 evidence test 与 fuzz 进行黑盒验收"
+      "summary": "任意语言实现的后端服务，由 evidence test 与契约 CI 验收"
     },
     "telemetry-backend": {
       "title": "OTLP / Langfuse 可观测后端",
@@ -73,8 +73,8 @@
     },
     "external-tooling": {
       "title": "oasdiff 与 Schemathesis",
-      "technology": "原生二进制 + Python CLI",
-      "summary": "固定版本 oasdiff 1.38.0 用于契约对比，Schemathesis 用于模糊测试"
+      "technology": "原生二进制 + GitHub Actions",
+      "summary": "本地 oasdiff 1.38.0 与契约对比、模糊测试的官方 Actions"
     },
     "evidence": {
       "title": "Evidence Framework",
@@ -93,7 +93,7 @@
     "evidence.cli": {
       "title": "Evidence 统一 CLI",
       "technology": "Node.js / cac (apps/cli)",
-      "summary": "薄命令入口：封装 init、check、story、export、test、fuzz、diff、compile、inspect 与 lineage"
+      "summary": "薄命令入口：封装 init、check、story、export、test、diff、compile、inspect 与 lineage"
     },
     "evidence.docs-site": {
       "title": "中英双语文档站",
@@ -156,8 +156,8 @@
     },
     "evidence.libs.evidence-acceptance": {
       "title": "evidence-acceptance",
-      "technology": "Node.js + Browser-Safe / HTTP + oasdiff",
-      "summary": "编译主流程与负向派生套件，执行 HTTP 黑盒验收、契约比对与模糊测试"
+      "technology": "Node.js + Browser-Safe / Playwright + Prism + oasdiff",
+      "summary": "编译 v15 验收套件，执行 Playwright API 验收与 Prism 漂移检查，生成契约 CI"
     },
     "evidence.libs.evidence-agent-sensors": {
       "title": "evidence-agent-sensors",
@@ -280,10 +280,10 @@
     "Emits opt-in OTLP turn and tool traces": "发送按需开启的 OTLP 轮次与工具轨迹",
     "Evaluates modeling prompts against in-memory MCP": "基于内存 MCP 评测建模提示词效果",
     "Evaluates step-time CEL example expectations": "在步骤业务时标下求值 CEL 预期结果",
-    "Executes compiled HTTP acceptance & fuzz suites": "执行编译后的 HTTP 验收与模糊测试套件",
-    "Executes compiled HTTP black-box test and fuzz runs": "执行编译后的 HTTP 黑盒测试与 Fuzz 检验",
+    "Runs compiled HTTP acceptance": "执行编译后的 HTTP 验收",
+    "Runs compiled HTTP black-box tests": "执行编译后的 HTTP 黑盒测试",
     "Executes domain mutator & guards on current mirror": "在当前模型镜像上执行领域变更与业务守卫",
-    "Executes evidence test --target <url> or diff/fuzz": "执行 evidence test --target <url> 或 diff/fuzz",
+    "Executes evidence test --target <url> or diff": "执行 evidence test --target <url> 或 diff",
     "Exports OpenAPI 3.1 contracts and runs HTTP acceptance": "导出 OpenAPI 3.1 契约并执行 HTTP 验收",
     "Exports opt-in turn and MCP spans": "导出按需开启的轮次与 MCP Span",
     "Exports opt-in turn/MCP telemetry and imports traces": "导出轮次/MCP 遥测并回流轨迹至评测集",
@@ -303,10 +303,10 @@
     "Inspects field origins and projected routes": "检查字段来源与投影路由",
     "Inspects live delivery preview snapshots": "检查实时交付预览快照",
     "Inspects rule derivations for readOnly field origins": "解析派生规则以识别只读字段来源",
-    "Invokes oasdiff 1.38.0 / Schemathesis when diffing or fuzzing": "对比契约或模糊测试时调用 oasdiff 1.38.0 / Schemathesis",
-    "Invokes oasdiff 1.38.0 and Schemathesis CLI": "调用固定版本 oasdiff 1.38.0 与 Schemathesis CLI",
-    "Invokes oasdiff for breaking checks and Schemathesis for fuzzing": "调用 oasdiff 检查破坏性变更并运行 Schemathesis 模糊测试",
-    "Invokes pinned oasdiff and Schemathesis binaries": "调用固定版本 oasdiff 与 Schemathesis 二进制",
+    "Invokes oasdiff 1.38.0 for native diff": "调用 oasdiff 1.38.0 执行原生契约比对",
+    "Runs oasdiff 1.38.0 for compatibility": "用 oasdiff 1.38.0 检查兼容性",
+    "Invokes native oasdiff for breaking checks": "调用原生 oasdiff 检查破坏性变更",
+    "Invokes pinned oasdiff locally": "在本地调用固定版本 oasdiff",
     "Links issues to model entities": "将诊断问题关联至对应模型实体",
     "Loads example benchmark fixtures": "加载示例基准评测夹具",
     "Loads route selection and workspace models": "加载路由选区与工作区模型",
@@ -363,23 +363,24 @@
     "Replays transaction into ModelSession undo/redo stack": "将事务重放入 ModelSession 统一撤销/重做栈",
     "Requests approval & prepares PatchTransaction": "请求批准并构造 PatchTransaction",
     "Resolves field origins (derived/service-time/caller)": "判定字段来源（derived / service-time / caller）",
-    "Resolves stories, step hashes, and drift": "解析故事流程、步骤哈希与漂移",
+    "Resolves story flows, domain fixtures, and acceptance assertions": "解析故事流程、领域桩状态与验收断言",
     "Resolves story traces and What-If triggers": "解析故事轨迹与 What-If 异常触发器",
     "Returns HTTP status & JSON responses": "返回 HTTP 状态码与 JSON 响应体",
     "Returns OpenAPI 3.1 + HAL/HAL-FORMS routes & topology": "返回 OpenAPI 3.1 与 HAL/HAL-FORMS 路由及拓扑",
     "Returns files + SHA-256 model digest": "返回模型文件与 SHA-256 内容摘要",
     "Reuses routeNegativeCasesOf & route views": "复用 routeNegativeCasesOf 与路由视图",
     "Runs FM check v6, compile, and lineage": "运行 FM 检查 v6、编译快照与属性溯源",
-    "Runs HTTP acceptance steps and Schemathesis fuzz traffic": "发送 HTTP 验收步骤并运行 Schemathesis 模糊流量",
+    "Runs Playwright HTTP acceptance steps": "通过 Playwright 运行 HTTP 验收步骤",
     "Runs Pi / ACP agent runtime": "运行 Pi 与 ACP Agent 运行时",
     "Runs Pi modeling provider against benchmarks": "在基准集上运行 Pi 建模评测提供者",
     "Runs Pi modeling turns and serves MCP tools": "执行 Pi 建模轮次并提供 MCP 工具",
     "Runs buildFmCheckReport v6 and key-data ledger": "运行 buildFmCheckReport v6 与关键数据台账审计",
     "Runs bundled oasdiff for contract diffing": "调用内置 oasdiff 执行契约差异对比",
     "Runs check / story / export / test": "执行 check / story / export / test 命令",
-    "Runs check, export --verify, diff, and fuzz gates": "执行 check、export --verify、diff 与 fuzz 门禁",
-    "Runs check, story, export, test, fuzz, and diff": "执行 check、story、export、test、fuzz 与 diff",
-    "Runs diff, fuzz, test, and deliverable rendering": "执行 diff、fuzz、test 与交付产物渲染",
+    "Runs check, export --verify, and test gates": "执行 check、export --verify 与 test 门禁",
+    "Runs managed contract CI workflows": "执行受管的契约 CI 工作流",
+    "Runs check, story, export, test, and diff": "执行 check、story、export、test 与 diff",
+    "Runs diff, test, and deliverable rendering": "执行 diff、test 与交付产物渲染",
     "Runs guarded draft mutator & computes RFC 6902 patch": "执行受控草稿变更并计算 RFC 6902 补丁",
     "Runs guarded mutators and prepares patches": "运行受控领域变更并构造补丁",
     "Runs native sensors on saved workspace models": "对已保存的工作区模型执行原生传感器",

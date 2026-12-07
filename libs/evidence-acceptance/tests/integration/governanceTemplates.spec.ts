@@ -22,7 +22,10 @@ it('runs contract fuzzing in CI against local example fixtures', () => {
   ).toJS();
   expect(ci.jobs['contract-fuzz'].steps).toEqual(
     expect.arrayContaining([
-      expect.objectContaining({ run: 'pnpm fuzz:setup' }),
+      expect.objectContaining({
+        uses: expect.stringMatching(/^astral-sh\/setup-uv@/),
+      }),
+      expect.objectContaining({ run: 'pnpm nx build evidence-acceptance' }),
       expect.objectContaining({ run: 'pnpm examples:fuzz' }),
     ]),
   );

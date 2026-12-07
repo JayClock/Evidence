@@ -26,7 +26,7 @@ model {
   target-service = externalSystem 'Target HTTP Service (SUT)' {
     #external
     technology 'HTTP / JSON + HAL / HAL-FORMS'
-    summary 'Any backend implementation verified black-box by evidence test and fuzz'
+    summary 'Any backend implementation verified by evidence test and contract CI'
   }
 
   telemetry-backend = externalSystem 'OTLP / Langfuse Backend' {
@@ -37,8 +37,8 @@ model {
 
   external-tooling = externalSystem 'oasdiff & Schemathesis' {
     #external
-    technology 'Native Binary + Python CLI'
-    summary 'Pinned oasdiff 1.38.0 for contract diffs and Schemathesis for OpenAPI fuzzing'
+    technology 'Native Binary + GitHub Actions'
+    summary 'Local oasdiff 1.38.0 and official Actions for contract diff and fuzzing'
   }
 
   evidence = system 'Evidence Framework' {
@@ -74,7 +74,7 @@ model {
       #container
       #layer-app
       technology 'Node.js / cac (apps/cli)'
-      summary 'Thin command shell for init, check, story, export, test, fuzz, diff, compile, inspect, and lineage'
+      summary 'Thin command shell for init, check, story, export, test, diff, compile, inspect, and lineage'
       metadata {
         nxProject 'cli'
         layer 'app'
@@ -126,17 +126,18 @@ model {
   // L1 & L2 external interactions
   modeler -> evidence 'Authors fulfillment models visually or via CLI'
   engineer -> evidence 'Exports OpenAPI 3.1 contracts and runs HTTP acceptance'
-  ci-maintainer -> evidence 'Runs check, export --verify, diff, and fuzz gates'
+  ci-maintainer -> evidence 'Runs check, export --verify, and test gates'
+  ci-maintainer -> external-tooling 'Runs managed contract CI workflows'
 
   evidence -[fs]-> workspace-fs 'Reads/writes .evidence/model and derived artifacts'
   evidence -[llm]-> llm-providers 'Runs Pi modeling turns and serves MCP tools'
-  evidence -[http]-> target-service 'Executes compiled HTTP acceptance & fuzz suites'
+  evidence -[http]-> target-service 'Runs compiled HTTP acceptance'
   evidence -[otlp]-> telemetry-backend 'Exports opt-in turn/MCP telemetry and imports traces'
-  evidence -[subprocess]-> external-tooling 'Invokes oasdiff for breaking checks and Schemathesis for fuzzing'
+  evidence -[subprocess]-> external-tooling 'Invokes native oasdiff for breaking checks'
 
   modeler -> evidence.desktop-renderer 'Edits models, plays stories, reviews AI patch turns'
   modeler -> evidence.docs-site 'Reads bilingual modeling guides and architecture docs'
-  engineer -> evidence.cli 'Runs check, story, export, test, fuzz, and diff'
+  engineer -> evidence.cli 'Runs check, story, export, test, and diff'
   ci-maintainer -> evidence.cli 'Runs non-interactive verification in CI workflows'
 
   evidence.desktop-host -[fs]-> workspace-fs 'Reads/watches .evidence/model and writes atomic files'
@@ -145,8 +146,8 @@ model {
   evidence.desktop-host -[subprocess]-> external-tooling 'Runs bundled oasdiff for contract diffing'
 
   evidence.cli -[fs]-> workspace-fs 'Reads .evidence/model and writes release/ & acceptance/ outputs'
-  evidence.cli -[http]-> target-service 'Executes compiled HTTP black-box test and fuzz runs'
-  evidence.cli -[subprocess]-> external-tooling 'Invokes pinned oasdiff and Schemathesis binaries'
+  evidence.cli -[http]-> target-service 'Runs compiled HTTP black-box tests'
+  evidence.cli -[subprocess]-> external-tooling 'Invokes pinned oasdiff locally'
 
   evidence.eval-harness -[llm]-> llm-providers 'Evaluates modeling prompts against in-memory MCP'
   evidence.eval-harness -[otlp]-> telemetry-backend 'Imports Langfuse traces into regression suites'

@@ -117,10 +117,10 @@ views {
     evidence.cli -> evidence.libs.evidence-acceptance 'Calls renderDeliverables / projectAcceptanceTests'
     evidence.libs.evidence-acceptance -> evidence.libs.evidence-acceptance 'Compiles authored stories + derived 403/409/422 negative flows'
     evidence.cli -> workspace-fs 'Atomically writes release/, acceptance/, and workflows'
-    evidence.cli -> evidence.libs.evidence-acceptance 'Executes evidence test --target <url> or diff/fuzz'
+    evidence.cli -> evidence.libs.evidence-acceptance 'Executes evidence test --target <url> or diff'
     evidence.libs.evidence-acceptance -> target-service 'Sends HTTP requests, follows Location/HAL, checks drift'
     evidence.libs.evidence-acceptance <- target-service 'Returns HTTP status & JSON responses'
-    evidence.libs.evidence-acceptance -> external-tooling 'Invokes oasdiff 1.38.0 / Schemathesis when diffing or fuzzing'
+    evidence.libs.evidence-acceptance -> external-tooling 'Invokes oasdiff 1.38.0 for native diff'
   }
 
   // Dynamic View 2: Desktop + MCP Single-Transaction Write Invariant

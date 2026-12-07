@@ -239,7 +239,7 @@ export function createArtifactPipeline({
             writeOutput(workspace.release, releaseFiles);
           }
         }
-        commit();
+        await commit();
         if (workflows) writeManagedFiles(workspace.root, workflows);
         update({
           acceptance: flows ? { kind: 'synced', flows } : { kind: 'empty' },

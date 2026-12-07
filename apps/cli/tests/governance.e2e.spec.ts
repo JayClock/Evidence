@@ -138,6 +138,8 @@ it('selects baseline and incremental flows and records pending and unchanged DoD
       '--tier',
       'authored_negative',
       '--allow-pending',
+      // The empty 404 is also OpenAPI drift, which is separately blocking.
+      '--allow-drift',
     );
     expect(pending.code, pending.stderr).toBe(0);
     expect(JSON.parse(pending.stdout)).toMatchObject({

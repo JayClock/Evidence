@@ -1,5 +1,10 @@
 import { assertOpenApiContract } from '@evidence-poc/evidence-api';
-import { getHttpOperationsFromSpec } from '@stoplight/prism-http';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import {
+  checkWorkspacePath,
+  workspacePaths,
+} from '@evidence-poc/evidence-model-io';
 
 const dialect = 'https://json-schema.org/draft/2020-12/schema';
 
@@ -27,6 +32,7 @@ export function assertLocalReferences(document: object): void {
 export async function prismOperations(document: object) {
   assertLocalReferences(document);
   await assertOpenApiContract(document);
+  const { getHttpOperationsFromSpec } = await import('@stoplight/prism-http');
   const operations = await getHttpOperationsFromSpec({
     jsonSchemaDialect: dialect,
     ...structuredClone(document),
@@ -34,4 +40,15 @@ export async function prismOperations(document: object) {
   if (!operations.length)
     throw new Error('OpenAPI document has no HTTP operations');
   return operations;
+}
+
+export async function readDriftContract(root: string) {
+  const file = path.join(workspacePaths(root).release, 'openapi.json');
+  try {
+    checkWorkspacePath(root, file, 'file');
+    return JSON.parse(await readFile(file, 'utf8')) as object;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+    throw error;
+  }
 }

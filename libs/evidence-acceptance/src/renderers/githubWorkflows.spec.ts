@@ -37,9 +37,16 @@ describe('generated GitHub workflows', () => {
           },
           steps: expect.arrayContaining([
             expect.objectContaining({
-              run: expect.stringContaining(
-                'diff .evidence-baseline . --context "$CONTEXT_ID"',
-              ),
+              uses: 'oasdiff/oasdiff-action/breaking@v0',
+              if: expect.stringContaining('hashFiles(format('),
+              with: {
+                base: '.evidence-baseline/.evidence/delivery/release/contexts/${{ matrix.context }}/openapi.json',
+                revision:
+                  '.evidence/delivery/release/contexts/${{ matrix.context }}/openapi.json',
+                review: false,
+                'fail-on': 'WARN',
+                'allow-external-refs': false,
+              },
             }),
           ]),
         },
@@ -124,15 +131,24 @@ describe('generated GitHub workflows', () => {
         auth_header: { type: 'string' },
       });
     }
-    const [install, run, upload] =
+    const [prepare, run, upload] =
       workflow.jobs['contract-fuzz'].steps.slice(-3);
-    expect(install.run).toBe('pnpm fuzz:setup');
-    expect(run.env.AUTH_HEADER).toBe(
+    expect(prepare.env.AUTH_HEADER).toBe(
       '${{ secrets.EVIDENCE_FUZZ_AUTH_HEADER || inputs.auth_header }}',
     );
-    expect(run.run).toContain('fuzz "${args[@]}" --junit');
-    expect(run.run).toContain('--json > contract-fuzz-report/summary.json');
-    expect(run.run).not.toContain('${{');
+    expect(prepare.run).not.toContain('${{');
+    expect(run).toMatchObject({
+      uses: 'schemathesis/action@v3',
+      with: {
+        schema: '${{ steps.contract.outputs.schema }}',
+        'base-url': '${{ inputs.target_url }}',
+        args: expect.stringContaining(
+          '--report-junit-path contract-fuzz-report/junit.xml',
+        ),
+      },
+    });
+    expect(run.with.args).not.toContain('${{');
+    expect(content).not.toContain('.evidence-toolchain');
     expect(upload).toMatchObject({
       if: 'always()',
       uses: 'actions/upload-artifact@v4',

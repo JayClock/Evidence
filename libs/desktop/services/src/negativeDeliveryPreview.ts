@@ -115,7 +115,8 @@ function fuzzReadinessOf(openapi: DeliveryContract): DeliveryFuzzReadiness {
     ready: errorSchemaDeclared && badRequestDeclared,
     errorSchemaDeclared,
     badRequestDeclared,
-    recommendedCommand: 'evidence fuzz --target http://localhost:3000',
+    recommendedCommand:
+      'uvx schemathesis run .evidence/delivery/release/openapi.json --url http://localhost:3000',
   };
 }
 

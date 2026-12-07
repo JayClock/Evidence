@@ -90,20 +90,18 @@ Set the repository variable `EVIDENCE_ACCEPTANCE_TARGET_URL` to run the PR gate 
   ```sh
   pnpm evidence test --workspace "$MODEL_DIR" --scope 3cfa87d0-ea5c-5e09-8f99-f72ccd3f5bc6 --stub-map ./stubs.json --target "$TEST_URL"
   ```
-- **Relaxation Flags**: By default, response schema drift fails the gate. Pass `--allow-drift` to report drift as warnings, or `--allow-pending` (DoD only) to report unfinished flows as pending without turning execution errors green.
+- **Relaxation Flags**: By default, response contract drift (status, media type, headers, or body schema) fails the gate. Pass `--allow-drift` to report drift as warnings, or `--allow-pending` (DoD only) to report unfinished flows as pending without turning execution errors green.
 - **Reports**: Pass `--report junit` for CI-ready XML on stdout, or `--write-reports` to save JSON, Markdown, and JUnit XML under `.evidence/reports/`.
 
 ## OpenAPI contract fuzzing
 
-Run `pnpm fuzz:setup`, then check a test deployment against negative inputs from the published OpenAPI schema.
+Run Schemathesis directly against an authorized test deployment and the published OpenAPI contract.
 
 ```sh
-pnpm evidence fuzz --workspace "$MODEL_DIR" --target "$TEST_URL" --seed 42 --junit fuzz.xml --json
+uvx schemathesis run "$MODEL_DIR/.evidence/delivery/release/openapi.json" --url "$TEST_URL" --mode negative --seed 42
 ```
 
-The command reads the aggregate contract by default. Use `--context <id>` for a single context, `--mode all` to include valid inputs, and repeatable `--header 'Name: Value'` options for runtime authentication.
-
-Run `evidence-contract-fuzz.yml` manually or call it after deployment. Set `target_url` and optionally `context`, `max_examples`, `seed`, and `mode`. Pass an authentication header through the `EVIDENCE_FUZZ_AUTH_HEADER` secret. The workflow uploads the JSON summary and JUnit XML.
+Use the published `contexts/<id>/openapi.json` for a single context or `--mode all` to include valid inputs. The managed `evidence-contract-fuzz.yml` uses `schemathesis/action@v3`, takes `target_url` and optional `context`, `max_examples`, `seed`, and `mode`, and uploads JSON and JUnit reports. Set `EVIDENCE_FUZZ_AUTH_HEADER` to `Authorization: Bearer …` for an authenticated deployment.
 
 ## Bridging Frontend & Backend Coding: From OpenAPI 3.1 to the E2E Repair Loop
 

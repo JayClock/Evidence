@@ -82,7 +82,21 @@ describe('native story acceptance projection', () => {
         }),
       );
     const [smoke, parent, child] = projection.flows;
-    expect(parse(projection.flows).stages[0]).toEqual({
+    const parsed = parse(projection.flows);
+    const repeated = parsed.flows.map(({ steps }) => steps[0]);
+    const key = repeated[0]!.responseSchemaRef!;
+    expect(parsed.responseSchemas?.[key]).toEqual(expect.any(Object));
+    for (const step of repeated) {
+      expect(step).toMatchObject({
+        responseSchemaRef: key,
+        route: { operationId: expect.any(String) },
+      });
+      expect(step).not.toHaveProperty('responseSchema');
+    }
+    const missing = structuredClone(projection.flows);
+    missing[0]!.steps[0]!.responseSchemaRef = 'missing';
+    expect(() => parse(missing)).toThrow("Unknown response schema 'missing'");
+    expect(parsed.stages[0]).toEqual({
       tier: 'smoke',
       bailOnFailure: true,
     });

@@ -5,6 +5,7 @@
     ".": {
       "entry": [".github/scripts/*.mjs", "tools/**/*.mjs"],
       "project": [".github/scripts/*.mjs", "tools/**/*.mjs"],
+      "ignoreBinaries": ["promptfoo"],
       "ignoreDependencies": [
         "@eslint/js",
         "eslint-plugin-import",

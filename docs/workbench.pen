@@ -48283,7 +48283,7 @@
                               "type": "text",
                               "id": "OyXMA",
                               "fill": "#334155",
-                              "content": "evidence fuzz --target http://localhost:3000",
+                              "content": "uvx schemathesis run .evidence/delivery/release/openapi.json --url http://localhost:3000",
                               "fontFamily": "JetBrains Mono",
                               "fontSize": 11,
                               "fontWeight": "normal"

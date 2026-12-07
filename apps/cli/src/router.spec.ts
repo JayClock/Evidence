@@ -1,19 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { fileURLToPath } from 'node:url';
-import path from 'node:path';
-import { runFuzz } from '@evidence-poc/evidence-acceptance/commands';
 import { dispatch } from './router.js';
 import type { CommandContext } from './context.js';
-
-vi.mock(
-  '@evidence-poc/evidence-acceptance/commands',
-  async (importOriginal) => ({
-    ...(await importOriginal<
-      typeof import('@evidence-poc/evidence-acceptance/commands')
-    >()),
-    runFuzz: vi.fn(),
-  }),
-);
 
 const cwd = fileURLToPath(new URL('../../../', import.meta.url));
 export function captureContext(root = cwd) {
@@ -61,61 +49,9 @@ describe('unified CLI dispatch', () => {
     expect(JSON.parse(output[1]!).error).toContain('Duplicate');
   });
 
-  it('routes fuzz options, repeated headers and a failing result through the CLI', async () => {
-    const { context, output, errors } = captureContext();
-    const report = { passed: false, exitCode: 1, seed: 42 };
-    vi.mocked(runFuzz).mockResolvedValueOnce(
-      report as Awaited<ReturnType<typeof runFuzz>>,
-    );
-    expect(
-      await dispatch(
-        [
-          'fuzz',
-          '--workspace',
-          'examples/performance-agreement',
-          '--target',
-          'http://127.0.0.1:1234',
-          '--context',
-          'context-id',
-          '--header',
-          'Authorization: Bearer test',
-          '--header',
-          'X-Request: test',
-          '--mode',
-          'all',
-          '--max-examples',
-          '10',
-          '--seed',
-          '42',
-          '--junit',
-          'fuzz.xml',
-          '--json',
-        ],
-        context,
-      ),
-    ).toBe(1);
-    expect(runFuzz).toHaveBeenCalledWith({
-      workspaceRoot: path.join(context.cwd, 'examples/performance-agreement'),
-      targetUrl: 'http://127.0.0.1:1234',
-      context: 'context-id',
-      headers: ['Authorization: Bearer test', 'X-Request: test'],
-      mode: 'all',
-      maxExamples: 10,
-      seed: 42,
-      junit: path.join(context.cwd, 'fuzz.xml'),
-    });
-    expect(JSON.parse(output[0]!)).toEqual(report);
-    expect(errors).toEqual([]);
-  });
-
-  it('requires a target and rejects invalid fuzz modes and budgets', async () => {
+  it('no longer exposes a local fuzz command', async () => {
     const { context, output } = captureContext();
     expect(await dispatch(['fuzz', '--json'], context)).toBe(1);
-    expect(JSON.parse(output[0]!).error).toContain('--target is required');
-    const args = ['fuzz', '--json', '--target', 'http://127.0.0.1:1234'];
-    expect(await dispatch([...args, '--mode', 'positive'], context)).toBe(1);
-    expect(JSON.parse(output[1]!).error).toContain('--mode');
-    expect(await dispatch([...args, '--max-examples', '0'], context)).toBe(1);
-    expect(JSON.parse(output[2]!).error).toContain('--max-examples');
+    expect(JSON.parse(output[0]!).error).toContain('Unknown command');
   });
 });

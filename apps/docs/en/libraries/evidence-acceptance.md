@@ -21,9 +21,9 @@ covers:
 
 # `evidence-acceptance` Library
 
-`@evidence-poc/evidence-acceptance` is the black-box acceptance orchestration and contract evolution library of Evidence Framework (`layer:orchestration`, `platform:node`, `surface:browser-safe`, `scope:acceptance`). It compiles domain models and OpenAPI 3.1 projections into **v14 HTTP acceptance manifests and optional Bruno debugging collections, a concurrent HTTP runner (with Regression/DoD gates and scoped contract stubs), native `oasdiff 1.38.0` compatibility diffing, and optional Schemathesis fuzzing**.
+`@evidence-poc/evidence-acceptance` is the black-box acceptance orchestration and contract evolution library of Evidence Framework (`layer:orchestration`, `platform:node`, `surface:browser-safe`, `scope:acceptance`). It compiles domain models and OpenAPI 3.1 projections into **v15 HTTP acceptance manifests and optional Bruno debugging collections, a concurrent HTTP runner (with Regression/DoD gates and scoped contract stubs), native `oasdiff 1.38.0` compatibility diffing, and optional Schemathesis fuzzing**.
 
-- **Subpath Architecture**: The root `.` entrypoint re-exports compiler, renderer, runner, and diff APIs; `./projection` isolates browser-safe compilation (zero disk I/O or subprocesses); `./runner` owns HTTP execution; `./commands` exposes typed `runDiff` and `runFuzz` CLI handlers; `./fuzz` provides Schemathesis runners and local OpenAPI fuzz stubs.
+- **Subpath architecture**: `./projection` is browser-safe; `./runner` runs Playwright API tests; `./commands` exposes `runDiff`; `./fuzz` exposes only the stateless `startLocalFuzzStub`.
 - **Source**: [`libs/evidence-acceptance`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-acceptance) · public exports live at `.`, `./commands`, `./runner`, `./fuzz`, and `./projection`.
 
 ### Explicit Non-Goals
@@ -32,7 +32,7 @@ To preserve its role as an external black-box test suite, this package **deliber
 
 - **Mutating domain model ASTs**: Only consumes validated `DomainModelDocument` inputs; never modifies `.evidence/model/`.
 - **Built-in production backend or database mocks**: `./runner` provisions local HTTP contract stubs only for external prerequisite contexts in `--scope` mode; the system under test runs separately.
-- **Implicit tool downloads or fallback diffs**: Native diffing requires running `pnpm api:setup` for pinned `oasdiff 1.38.0`, and OpenAPI fuzzing (`./fuzz`) is opt-in via `pnpm fuzz:setup`.
+- **Tool setup**: use `pnpm api:setup` for native `oasdiff 1.38.0`. Acceptance needs no browser binaries. The generated fuzz workflow runs the official Schemathesis Action.
 
 ## 1. Minimal Runnable Loop
 
@@ -53,7 +53,7 @@ async function compileAndVerifyAcceptance() {
   const baseline = await compileAcceptanceBaseline(model);
   console.log('Compiled flows:', baseline.flows.length);
 
-  // 2) Render OpenAPI release files, v14 manifest (evidence-acceptance.json), and Bruno files
+  // 2) Render OpenAPI release files, v15 manifest (evidence-acceptance.json), and Bruno files
   const deliverables = await renderDeliverables(model, {
     openapi: true,
     tests: true,
@@ -98,7 +98,7 @@ async function compileAndVerifyAcceptance() {
 void compileAndVerifyAcceptance();
 ```
 
-> **Strict Drift Gate**: `runAcceptanceSuite` defaults to `strictDrift: true`, checking every response payload against JSON Schema 2020-12 via `inspectPayloadDrift`. Missing required properties, type mismatches, or extraneous fields fail the step even when status codes pass.
+> **Strict drift gate**: by default Prism checks status, media type, headers and body against published OpenAPI. If no release contract is present, v15 resolves `responseSchemaRef` against the deduplicated `responseSchemas` table. `strictDrift: false` makes drift advisory; story assertions still fail independently.
 
 ## 2. Common Pitfalls (Do / Don't)
 
@@ -120,20 +120,19 @@ void compileAndVerifyAcceptance();
 ### 3.2 Suite Rendering & IO (`@evidence-poc/evidence-acceptance`)
 
 - **`compileAcceptanceBaseline(model, hypermediaFormat?, selection?)`**: Runs `buildDelivery` + `assertOpenApiContract` before projecting the acceptance baseline for `regression` / `dod` gates.
-- **`renderDeliverables(model, options)`**: Atomically compiles both `releaseFiles` (OpenAPI 3.1 deliverables) and `files` (v14 manifest + optional Bruno `.bru` collection), aborting on any error diagnostic.
-- **`renderAcceptanceSuite` / `renderGithubWorkflows` / `readAcceptanceSuite` / `suiteManifest`**: Canonical v14 serialization (`evidence-acceptance.json`), managed `.github/workflows/evidence-*.yml` generation, and manifest validation.
+- **`renderDeliverables(model, options)`**: Atomically compiles both `releaseFiles` (OpenAPI 3.1 deliverables) and `files` (v15 manifest + optional Bruno `.bru` collection), aborting on any error diagnostic.
+- **`renderAcceptanceSuite` / `renderGithubWorkflows` / `readAcceptanceSuite` / `suiteManifest`**: Canonical v15 serialization (`evidence-acceptance.json`), managed `.github/workflows/evidence-*.yml` generation, and manifest validation.
 
 ### 3.3 HTTP Runner & Drift Detection (`@evidence-poc/evidence-acceptance/runner` & `.`)
 
 - **`runAcceptanceSuite(options)`**: Tier-ordered concurrent runner (default concurrency `4`, `--bail` ancestor/stage pruning), supporting `gate: 'regression' | 'dod'`, `scope` + `stubMap` contract stubs, `asyncPoll` polling, and HAL / HAL-FORMS navigation.
 - **`validateAsOf` / `validateTargetUrl`**: Strict UTC RFC 3339 timestamp validation and credential/query-free HTTP(S) target URL validation.
-- **`inspectPayloadDrift(schema, payload)`**: AJV 2020-12 validator emitting structured `DriftReport` findings (`extraneous_field`, `missing_required`, `type_mismatch`, `schema_mismatch`).
 
 ### 3.4 Contract Diffing, Commands & OpenAPI Fuzzing (`.`, `./commands`, `./fuzz`)
 
 - **Diffing (`.`)**: `compareContracts(baseSnapshot, targetSnapshot, runner?)` (checks matching `modelId`, clean diagnostics, and hypermedia media type changes), `compareOpenApiContracts(base, target, runner?)`, `OasdiffRunner`, `OasdiffError`, `OASDIFF_VERSION` (`'1.38.0'`).
-- **CLI Handlers (`@evidence-poc/evidence-acceptance/commands`)**: `runDiff` (returns exit code `0` compatible / `1` breaking / `2` invalid input or tool error), `runFuzz`, `SchemathesisRunner`, `SCHEMATHESIS_VERSION`.
-- **Fuzzing (`@evidence-poc/evidence-acceptance/fuzz`)**: `runFuzz`, `startLocalFuzzStub`, `SchemathesisRunner`, `SCHEMATHESIS_VERSION`, `FuzzOptions`, `FuzzResult`.
+- **CLI Handlers (`@evidence-poc/evidence-acceptance/commands`)**: `runDiff` (returns exit code `0` compatible / `1` breaking / `2` invalid input or tool error).
+- **Contract mock (`@evidence-poc/evidence-acceptance/fuzz`)**: `startLocalFuzzStub` starts a stateless Prism mock of the published contract.
 
 ## 4. Common Errors & Troubleshooting
 

@@ -81,7 +81,8 @@ const controller = (
 it('opens the route review from the candidate list and copies the ready contract command', async () => {
   const writeText = vi.fn(async () => undefined);
   vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
-  const command = 'evidence fuzz --target http://localhost:3000';
+  const command =
+    'uvx schemathesis run .evidence/delivery/release/openapi.json --url http://localhost:3000';
   show(
     controller({
       analysis: {

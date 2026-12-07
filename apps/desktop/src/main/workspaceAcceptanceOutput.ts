@@ -63,6 +63,20 @@ export const generatedOutputMatches = (
   return walk(directory) && count === Object.keys(expected).length;
 };
 
+function writeBrunoProof(
+  root: string,
+  proofFile: string,
+  files: Record<string, string>,
+) {
+  if (!Object.hasOwn(files, 'bruno.json')) return;
+  const proof = Object.fromEntries(
+    Object.entries(files)
+      .filter(([name]) => name !== suiteManifest)
+      .map(([name, bytes]) => [name, digest(bytes)]),
+  );
+  return writeWorkspaceFile(root, proofFile, JSON.stringify(proof) + '\n');
+}
+
 /** Never replace hand-maintained files in the automatic export path. */
 export async function prepareAcceptanceOutput(
   workspace: ReturnType<typeof workspacePaths>,
@@ -73,7 +87,8 @@ export async function prepareAcceptanceOutput(
   const retainedBruno = path.join(workspace.cache, 'retained-bruno.json');
   if (preserveBruno)
     return prepareManifest(workspace, retainedBruno, files[suiteManifest]);
-  if (generatedOutputMatches(directory, files)) return () => undefined;
+  if (generatedOutputMatches(directory, files))
+    return () => writeBrunoProof(workspace.root, retainedBruno, files);
   const hasNative = Boolean(
     lstatSync(path.join(directory, suiteManifest), { throwIfNoEntry: false }),
   );
@@ -105,12 +120,17 @@ export async function prepareAcceptanceOutput(
       digest,
     );
   };
-  return () => {
-    if (generatedOutputMatches(directory, files)) return;
+  return async () => {
+    if (generatedOutputMatches(directory, files)) {
+      await writeBrunoProof(workspace.root, retainedBruno, files);
+      return;
+    }
     if (!generatedOutputMatches(directory, previous) && !matchesRetained())
       throw new Error('验收目录含外部修改或非生成文件，未替换。');
     mkdirSync(path.dirname(directory), { recursive: true });
     writeOutput(directory, files);
+    // Bruno plan files depend on release metadata intentionally absent from v15.
+    await writeBrunoProof(workspace.root, retainedBruno, files);
   };
 }
 
@@ -143,18 +163,8 @@ async function prepareManifest(
     ) {
       try {
         const generated = renderAcceptanceSuite(projection);
-        if (generatedOutputMatches(directory, generated)) {
-          const proof = Object.fromEntries(
-            Object.entries(generated)
-              .filter(([name]) => name !== suiteManifest)
-              .map(([name, bytes]) => [name, digest(bytes)]),
-          );
-          await writeWorkspaceFile(
-            workspace.root,
-            retainedBruno,
-            JSON.stringify(proof) + '\n',
-          );
-        }
+        if (generatedOutputMatches(directory, generated))
+          await writeBrunoProof(workspace.root, retainedBruno, generated);
       } catch {
         // A paused Bruno collection must never prevent native suite updates.
       }

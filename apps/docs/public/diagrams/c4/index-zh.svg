@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2128 1038" width="2128" height="1038" role="img" aria-label="L1 · 系统上下文（System Context）">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2128 1021" width="2128" height="1021" role="img" aria-label="L1 · 系统上下文（System Context）">
   <title>L1 · 系统上下文（System Context）</title>
   <defs>
     <marker id="arrow-primary" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/></marker>
@@ -16,138 +16,141 @@
       text { font-family: system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif; }
     </style>
   </defs>
-  <rect width="2128" height="1038" rx="16" fill="#0b1220"/>
+  <rect width="2128" height="1021" rx="16" fill="#0b1220"/>
   <text x="44" y="38" fill="#f8fafc" font-size="24" font-weight="700">L1 · 系统上下文（System Context）</text>
   <text x="44" y="66" fill="#94a3b8" font-size="15">与 Evidence Framework 交互的外部角色与外部系统</text>
   <line x1="44" y1="84" x2="2084" y2="84" stroke="#1e293b" stroke-width="1.5"/>
   
   <g class="c4-node" data-id="modeler">
-    <rect x="474" y="104" width="320" height="180" rx="20" fill="#0c231c" stroke="#34d399" stroke-width="2"/>
-    <rect x="488" y="114" width="76" height="20" rx="6" fill="#10b981" fill-opacity="0.22" stroke="#34d399" stroke-opacity="0.5"/>
-    <text x="526" y="128" text-anchor="middle" fill="#34d399" font-size="10.5" font-weight="700" letter-spacing="0.05em">角色</text>
-    <circle cx="766" cy="120" r="6" fill="none" stroke="#34d399" stroke-width="1.8"/>
-    <path d="M 756 134 C 756 127, 776 127, 776 134" fill="none" stroke="#34d399" stroke-width="1.8"/>
-    <text x="634" y="160" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">业务建模师与架构师</text>
-    <text x="634" y="189" text-anchor="middle" fill="#94a3b8" font-size="12.5">在桌面端或 .evidence/ 文件中编写 FM v10 模</text>
-    <text x="634" y="206" text-anchor="middle" fill="#94a3b8" font-size="12.5">型、CEL 规则与领域故事</text>
+    <rect x="681" y="104" width="320" height="180" rx="20" fill="#0c231c" stroke="#34d399" stroke-width="2"/>
+    <rect x="695" y="114" width="76" height="20" rx="6" fill="#10b981" fill-opacity="0.22" stroke="#34d399" stroke-opacity="0.5"/>
+    <text x="733" y="128" text-anchor="middle" fill="#34d399" font-size="10.5" font-weight="700" letter-spacing="0.05em">角色</text>
+    <circle cx="973" cy="120" r="6" fill="none" stroke="#34d399" stroke-width="1.8"/>
+    <path d="M 963 134 C 963 127, 983 127, 983 134" fill="none" stroke="#34d399" stroke-width="1.8"/>
+    <text x="841" y="160" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">业务建模师与架构师</text>
+    <text x="841" y="189" text-anchor="middle" fill="#94a3b8" font-size="12.5">在桌面端或 .evidence/ 文件中编写 FM v10 模</text>
+    <text x="841" y="206" text-anchor="middle" fill="#94a3b8" font-size="12.5">型、CEL 规则与领域故事</text>
   </g>
   <g class="c4-node" data-id="engineer">
-    <rect x="904" y="104" width="320" height="180" rx="20" fill="#0c231c" stroke="#34d399" stroke-width="2"/>
-    <rect x="918" y="114" width="76" height="20" rx="6" fill="#10b981" fill-opacity="0.22" stroke="#34d399" stroke-opacity="0.5"/>
-    <text x="956" y="128" text-anchor="middle" fill="#34d399" font-size="10.5" font-weight="700" letter-spacing="0.05em">角色</text>
-    <circle cx="1196" cy="120" r="6" fill="none" stroke="#34d399" stroke-width="1.8"/>
-    <path d="M 1186 134 C 1186 127, 1206 127, 1206 134" fill="none" stroke="#34d399" stroke-width="1.8"/>
-    <text x="1064" y="160" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">后端与 QA 工程师</text>
-    <text x="1064" y="189" text-anchor="middle" fill="#94a3b8" font-size="12.5">依据 OpenAPI 3.1 实现后端服务并执行黑盒</text>
-    <text x="1064" y="206" text-anchor="middle" fill="#94a3b8" font-size="12.5">HTTP 验收套件</text>
+    <rect x="1111" y="104" width="320" height="180" rx="20" fill="#0c231c" stroke="#34d399" stroke-width="2"/>
+    <rect x="1125" y="114" width="76" height="20" rx="6" fill="#10b981" fill-opacity="0.22" stroke="#34d399" stroke-opacity="0.5"/>
+    <text x="1163" y="128" text-anchor="middle" fill="#34d399" font-size="10.5" font-weight="700" letter-spacing="0.05em">角色</text>
+    <circle cx="1403" cy="120" r="6" fill="none" stroke="#34d399" stroke-width="1.8"/>
+    <path d="M 1393 134 C 1393 127, 1413 127, 1413 134" fill="none" stroke="#34d399" stroke-width="1.8"/>
+    <text x="1271" y="160" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">后端与 QA 工程师</text>
+    <text x="1271" y="189" text-anchor="middle" fill="#94a3b8" font-size="12.5">依据 OpenAPI 3.1 实现后端服务并执行黑盒</text>
+    <text x="1271" y="206" text-anchor="middle" fill="#94a3b8" font-size="12.5">HTTP 验收套件</text>
   </g>
   <g class="c4-node" data-id="ci-maintainer">
-    <rect x="1334" y="104" width="320" height="180" rx="20" fill="#0c231c" stroke="#34d399" stroke-width="2"/>
-    <rect x="1348" y="114" width="76" height="20" rx="6" fill="#10b981" fill-opacity="0.22" stroke="#34d399" stroke-opacity="0.5"/>
-    <text x="1386" y="128" text-anchor="middle" fill="#34d399" font-size="10.5" font-weight="700" letter-spacing="0.05em">角色</text>
-    <circle cx="1626" cy="120" r="6" fill="none" stroke="#34d399" stroke-width="1.8"/>
-    <path d="M 1616 134 C 1616 127, 1636 127, 1636 134" fill="none" stroke="#34d399" stroke-width="1.8"/>
-    <text x="1494" y="160" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">CI 与仓库维护者</text>
-    <text x="1494" y="189" text-anchor="middle" fill="#94a3b8" font-size="12.5">在流水线运行静态检查、export --verify、</text>
-    <text x="1494" y="206" text-anchor="middle" fill="#94a3b8" font-size="12.5">oasdiff 兼容性与架构漂移门禁</text>
+    <rect x="1653" y="104" width="320" height="180" rx="20" fill="#0c231c" stroke="#34d399" stroke-width="2"/>
+    <rect x="1667" y="114" width="76" height="20" rx="6" fill="#10b981" fill-opacity="0.22" stroke="#34d399" stroke-opacity="0.5"/>
+    <text x="1705" y="128" text-anchor="middle" fill="#34d399" font-size="10.5" font-weight="700" letter-spacing="0.05em">角色</text>
+    <circle cx="1945" cy="120" r="6" fill="none" stroke="#34d399" stroke-width="1.8"/>
+    <path d="M 1935 134 C 1935 127, 1955 127, 1955 134" fill="none" stroke="#34d399" stroke-width="1.8"/>
+    <text x="1813" y="160" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">CI 与仓库维护者</text>
+    <text x="1813" y="189" text-anchor="middle" fill="#94a3b8" font-size="12.5">在流水线运行静态检查、export --verify、</text>
+    <text x="1813" y="206" text-anchor="middle" fill="#94a3b8" font-size="12.5">oasdiff 兼容性与架构漂移门禁</text>
   </g>
   <g class="c4-node" data-id="evidence">
-    <rect x="904" y="446" width="320" height="180" rx="12" fill="#0f1d36" stroke="#38bdf8" stroke-width="2"/>
-    <rect x="918" y="456" width="76" height="20" rx="6" fill="#0ea5e9" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
-    <text x="956" y="470" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">软件系统</text>
-    <text x="1064" y="502" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">Evidence Framework</text>
-    <text x="1064" y="531" text-anchor="middle" fill="#94a3b8" font-size="12.5">AI 原生履约建模工作台：沉淀 Schema 模型并投</text>
-    <text x="1064" y="548" text-anchor="middle" fill="#94a3b8" font-size="12.5">影 OpenAPI 3.1 与 HTTP 黑盒验收</text>
+    <rect x="1069" y="446" width="320" height="180" rx="12" fill="#0f1d36" stroke="#38bdf8" stroke-width="2"/>
+    <rect x="1083" y="456" width="76" height="20" rx="6" fill="#0ea5e9" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="1121" y="470" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">软件系统</text>
+    <text x="1229" y="502" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">Evidence Framework</text>
+    <text x="1229" y="531" text-anchor="middle" fill="#94a3b8" font-size="12.5">AI 原生履约建模工作台：沉淀 Schema 模型并投</text>
+    <text x="1229" y="548" text-anchor="middle" fill="#94a3b8" font-size="12.5">影 OpenAPI 3.1 与 HTTP 黑盒验收</text>
   </g>
   <g class="c4-node" data-id="workspace-fs">
-    <rect x="44" y="818" width="320" height="180" rx="12" fill="#111827" stroke="#64748b" stroke-width="2"/>
-    <rect x="58" y="828" width="76" height="20" rx="6" fill="#475569" fill-opacity="0.22" stroke="#64748b" stroke-opacity="0.5"/>
-    <text x="96" y="842" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="700" letter-spacing="0.05em">外部系统</text>
-    <text x="204" y="874" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">业务工作区 (.evidence/)</text>
-    <text x="204" y="901" text-anchor="middle" fill="#64748b" font-size="13" font-weight="600">[Git 托管的 JSON AST 与交付产物]</text>
-    <text x="204" y="924" text-anchor="middle" fill="#94a3b8" font-size="12.5">存储 .evidence/model/ 模型源、release/</text>
-    <text x="204" y="941" text-anchor="middle" fill="#94a3b8" font-size="12.5">OpenAPI 3.1、验收套件与故事报告</text>
+    <rect x="44" y="801" width="320" height="180" rx="12" fill="#111827" stroke="#64748b" stroke-width="2"/>
+    <rect x="58" y="811" width="76" height="20" rx="6" fill="#475569" fill-opacity="0.22" stroke="#64748b" stroke-opacity="0.5"/>
+    <text x="96" y="825" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="700" letter-spacing="0.05em">外部系统</text>
+    <text x="204" y="857" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">业务工作区 (.evidence/)</text>
+    <text x="204" y="884" text-anchor="middle" fill="#64748b" font-size="13" font-weight="600">[Git 托管的 JSON AST 与交付产物]</text>
+    <text x="204" y="907" text-anchor="middle" fill="#94a3b8" font-size="12.5">存储 .evidence/model/ 模型源、release/</text>
+    <text x="204" y="924" text-anchor="middle" fill="#94a3b8" font-size="12.5">OpenAPI 3.1、验收套件与故事报告</text>
   </g>
   <g class="c4-node" data-id="llm-providers">
-    <rect x="474" y="818" width="320" height="180" rx="12" fill="#111827" stroke="#64748b" stroke-width="2"/>
-    <rect x="488" y="828" width="76" height="20" rx="6" fill="#475569" fill-opacity="0.22" stroke="#64748b" stroke-opacity="0.5"/>
-    <text x="526" y="842" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="700" letter-spacing="0.05em">外部系统</text>
-    <text x="634" y="874" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">LLM 与 ACP Agent 运行时</text>
-    <text x="634" y="901" text-anchor="middle" fill="#64748b" font-size="13" font-weight="600">[Pi SDK / ACP / MCP 客户端]</text>
-    <text x="634" y="924" text-anchor="middle" fill="#94a3b8" font-size="12.5">内置 Pi 助手与外部 IDE 客户端（Claude</text>
-    <text x="634" y="941" text-anchor="middle" fill="#94a3b8" font-size="12.5">Desktop、Cursor、Codex）</text>
+    <rect x="474" y="801" width="320" height="180" rx="12" fill="#111827" stroke="#64748b" stroke-width="2"/>
+    <rect x="488" y="811" width="76" height="20" rx="6" fill="#475569" fill-opacity="0.22" stroke="#64748b" stroke-opacity="0.5"/>
+    <text x="526" y="825" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="700" letter-spacing="0.05em">外部系统</text>
+    <text x="634" y="857" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">LLM 与 ACP Agent 运行时</text>
+    <text x="634" y="884" text-anchor="middle" fill="#64748b" font-size="13" font-weight="600">[Pi SDK / ACP / MCP 客户端]</text>
+    <text x="634" y="907" text-anchor="middle" fill="#94a3b8" font-size="12.5">内置 Pi 助手与外部 IDE 客户端（Claude</text>
+    <text x="634" y="924" text-anchor="middle" fill="#94a3b8" font-size="12.5">Desktop、Cursor、Codex）</text>
   </g>
   <g class="c4-node" data-id="target-service">
-    <rect x="904" y="818" width="320" height="180" rx="12" fill="#111827" stroke="#64748b" stroke-width="2"/>
-    <rect x="918" y="828" width="76" height="20" rx="6" fill="#475569" fill-opacity="0.22" stroke="#64748b" stroke-opacity="0.5"/>
-    <text x="956" y="842" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="700" letter-spacing="0.05em">外部系统</text>
-    <text x="1064" y="874" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">被测 HTTP 服务 (SUT)</text>
-    <text x="1064" y="901" text-anchor="middle" fill="#64748b" font-size="13" font-weight="600">[HTTP / JSON + HAL / HAL-FORMS]</text>
-    <text x="1064" y="924" text-anchor="middle" fill="#94a3b8" font-size="12.5">任意语言实现的后端服务，由 evidence test 与</text>
-    <text x="1064" y="941" text-anchor="middle" fill="#94a3b8" font-size="12.5">fuzz 进行黑盒验收</text>
+    <rect x="904" y="801" width="320" height="180" rx="12" fill="#111827" stroke="#64748b" stroke-width="2"/>
+    <rect x="918" y="811" width="76" height="20" rx="6" fill="#475569" fill-opacity="0.22" stroke="#64748b" stroke-opacity="0.5"/>
+    <text x="956" y="825" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="700" letter-spacing="0.05em">外部系统</text>
+    <text x="1064" y="857" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">被测 HTTP 服务 (SUT)</text>
+    <text x="1064" y="884" text-anchor="middle" fill="#64748b" font-size="13" font-weight="600">[HTTP / JSON + HAL / HAL-FORMS]</text>
+    <text x="1064" y="907" text-anchor="middle" fill="#94a3b8" font-size="12.5">任意语言实现的后端服务，由 evidence test 与</text>
+    <text x="1064" y="924" text-anchor="middle" fill="#94a3b8" font-size="12.5">契约 CI 验收</text>
   </g>
   <g class="c4-node" data-id="telemetry-backend">
-    <rect x="1334" y="818" width="320" height="180" rx="12" fill="#111827" stroke="#64748b" stroke-width="2"/>
-    <rect x="1348" y="828" width="76" height="20" rx="6" fill="#475569" fill-opacity="0.22" stroke="#64748b" stroke-opacity="0.5"/>
-    <text x="1386" y="842" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="700" letter-spacing="0.05em">外部系统</text>
-    <text x="1494" y="874" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">OTLP / Langfuse 可观测后</text>
-    <text x="1494" y="899" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">端</text>
-    <text x="1494" y="926" text-anchor="middle" fill="#64748b" font-size="13" font-weight="600">[OTLP HTTP / Langfuse Traces]</text>
-    <text x="1494" y="949" text-anchor="middle" fill="#94a3b8" font-size="12.5">按需开启的轨迹接收端，用于收集 Agent 轮次、</text>
-    <text x="1494" y="966" text-anchor="middle" fill="#94a3b8" font-size="12.5">MCP 调用与评测回流</text>
+    <rect x="1334" y="801" width="320" height="180" rx="12" fill="#111827" stroke="#64748b" stroke-width="2"/>
+    <rect x="1348" y="811" width="76" height="20" rx="6" fill="#475569" fill-opacity="0.22" stroke="#64748b" stroke-opacity="0.5"/>
+    <text x="1386" y="825" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="700" letter-spacing="0.05em">外部系统</text>
+    <text x="1494" y="857" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">OTLP / Langfuse 可观测后</text>
+    <text x="1494" y="882" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">端</text>
+    <text x="1494" y="909" text-anchor="middle" fill="#64748b" font-size="13" font-weight="600">[OTLP HTTP / Langfuse Traces]</text>
+    <text x="1494" y="932" text-anchor="middle" fill="#94a3b8" font-size="12.5">按需开启的轨迹接收端，用于收集 Agent 轮次、</text>
+    <text x="1494" y="949" text-anchor="middle" fill="#94a3b8" font-size="12.5">MCP 调用与评测回流</text>
   </g>
   <g class="c4-node" data-id="external-tooling">
-    <rect x="1764" y="818" width="320" height="180" rx="12" fill="#111827" stroke="#64748b" stroke-width="2"/>
-    <rect x="1778" y="828" width="76" height="20" rx="6" fill="#475569" fill-opacity="0.22" stroke="#64748b" stroke-opacity="0.5"/>
-    <text x="1816" y="842" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="700" letter-spacing="0.05em">外部系统</text>
-    <text x="1924" y="874" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">oasdiff 与 Schemathesis</text>
-    <text x="1924" y="901" text-anchor="middle" fill="#64748b" font-size="13" font-weight="600">[原生二进制 + Python CLI]</text>
-    <text x="1924" y="924" text-anchor="middle" fill="#94a3b8" font-size="12.5">固定版本 oasdiff 1.38.0 用于契约对比，</text>
-    <text x="1924" y="941" text-anchor="middle" fill="#94a3b8" font-size="12.5">Schemathesis 用于模糊测试</text>
+    <rect x="1764" y="801" width="320" height="180" rx="12" fill="#111827" stroke="#64748b" stroke-width="2"/>
+    <rect x="1778" y="811" width="76" height="20" rx="6" fill="#475569" fill-opacity="0.22" stroke="#64748b" stroke-opacity="0.5"/>
+    <text x="1816" y="825" text-anchor="middle" fill="#64748b" font-size="10.5" font-weight="700" letter-spacing="0.05em">外部系统</text>
+    <text x="1924" y="857" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">oasdiff 与 Schemathesis</text>
+    <text x="1924" y="884" text-anchor="middle" fill="#64748b" font-size="13" font-weight="600">[原生二进制 + GitHub Actions]</text>
+    <text x="1924" y="907" text-anchor="middle" fill="#94a3b8" font-size="12.5">本地 oasdiff 1.38.0 与契约对比、模糊测试的官</text>
+    <text x="1924" y="924" text-anchor="middle" fill="#94a3b8" font-size="12.5">方 Actions</text>
   </g>
   <g class="c4-edge" data-id="9lxxq9">
-    <path d="M 740 284 C 779 316, 824 353, 866 386 C 888 404, 912 422, 936 440" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#arrow-gray)"/>
-    <rect x="831.5" y="350" width="242" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="952.5" y="368" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">通过桌面画布或 CLI 编写履约模型</text>
+    <path d="M 936 284 C 971 317, 1012 353, 1049 386 C 1069 403, 1091 422, 1112 439" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#arrow-gray)"/>
+    <rect x="1014.5" y="350" width="242" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1135.5" y="368" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">通过桌面画布或 CLI 编写履约模型</text>
   </g>
   <g class="c4-edge" data-id="b2hudc">
-    <path d="M 1064 284 C 1064 330, 1064 388, 1064 436" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#arrow-gray)"/>
-    <rect x="1058.5" y="341" width="220" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1168.5" y="359" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">导出 OpenAPI 3.1 契约并执行</text>
-    <text x="1168.5" y="377" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">HTTP 验收</text>
+    <path d="M 1260 284 C 1254 330, 1247 388, 1241 436" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#arrow-gray)"/>
+    <rect x="1246.5" y="341" width="220" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1356.5" y="359" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">导出 OpenAPI 3.1 契约并执行</text>
+    <text x="1356.5" y="377" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">HTTP 验收</text>
   </g>
   <g class="c4-edge" data-id="1qsw568">
-    <path d="M 1411 284 C 1377 317, 1337 355, 1298 386 C 1274 405, 1248 423, 1223 440" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#arrow-gray)"/>
-    <rect x="1312.5" y="341" width="234" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1429.5" y="359" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">执行 check、export --verify、</text>
-    <text x="1429.5" y="377" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">diff 与 fuzz 门禁</text>
+    <path d="M 1662 284 C 1607 316, 1544 353, 1487 386 C 1456 404, 1424 423, 1392 441" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#arrow-gray)"/>
+    <rect x="1511.5" y="341" width="242" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1632.5" y="359" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">执行 check、export --verify 与</text>
+    <text x="1632.5" y="377" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">test 门禁</text>
   </g>
   <g class="c4-edge" data-id="5hw204">
-    <path d="M 904 574 C 805 599, 676 638, 567 686 C 489 721, 407 770, 341 812" fill="none" stroke="#818cf8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-indigo)"/>
-    <rect x="546" y="707.5" width="246" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="669" y="725.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">读写 .evidence/model 与派生产物</text>
+    <path d="M 1069 557 C 928 578, 719 618, 547 686 C 475 714, 401 757, 339 796" fill="none" stroke="#818cf8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-indigo)"/>
+    <rect x="526" y="699.5" width="246" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="649" y="717.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">读写 .evidence/model 与派生产物</text>
   </g>
   <g class="c4-edge" data-id="1ng7kzv">
-    <path d="M 952 626 C 928 645, 903 666, 880 686 C 833 726, 782 772, 738 811" fill="none" stroke="#a78bfa" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-secondary)"/>
-    <rect x="836.5" y="707.5" width="246" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="959.5" y="725.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">执行 Pi 建模轮次并提供 MCP 工具</text>
+    <path d="M 1069 585 C 999 609, 917 643, 850 686 C 803 716, 758 757, 720 794" fill="none" stroke="#a78bfa" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-secondary)"/>
+    <rect x="806.5" y="699.5" width="246" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="929.5" y="717.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">执行 Pi 建模轮次并提供 MCP 工具</text>
   </g>
   <g class="c4-edge" data-id="1qqma9k">
-    <path d="M 1064 626 C 1064 680, 1064 751, 1064 808" fill="none" stroke="#34d399" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-green)"/>
-    <rect x="1024" y="698.5" width="251" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1149.5" y="716.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">执行编译后的 HTTP 验收与模糊测试</text>
-    <text x="1149.5" y="734.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">套件</text>
+    <path d="M 1091 626 C 1073 644, 1058 664, 1047 686 C 1032 718, 1031 756, 1036 791" fill="none" stroke="#34d399" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-green)"/>
+    <rect x="1066.5" y="699" width="182" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1157.5" y="717" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">执行编译后的 HTTP 验收</text>
   </g>
   <g class="c4-edge" data-id="19b1h33">
-    <path d="M 1185 626 C 1210 645, 1236 666, 1260 686 C 1306 725, 1356 771, 1397 811" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-slate)"/>
-    <rect x="1309.5" y="698.5" width="256" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1437.5" y="716.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">导出轮次/MCP 遥测并回流轨迹至评测</text>
-    <text x="1437.5" y="734.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">集</text>
+    <path d="M 1295 626 C 1322 662, 1353 703, 1381 741 C 1394 758, 1407 775, 1420 793" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-slate)"/>
+    <rect x="1351.5" y="690.5" width="256" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1479.5" y="708.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">导出轮次/MCP 遥测并回流轨迹至评测</text>
+    <text x="1479.5" y="726.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">集</text>
+  </g>
+  <g class="c4-edge" data-id="17r0gmj">
+    <path d="M 1827 284 C 1848 414, 1887 655, 1908 791" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#arrow-gray)"/>
+    <rect x="1859.5" y="521" width="193" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1956" y="539" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">执行受管的契约 CI 工作流</text>
   </g>
   <g class="c4-edge" data-id="1adbe9d">
-    <path d="M 1224 574 C 1323 599, 1452 638, 1561 686 C 1639 721, 1721 770, 1787 812" fill="none" stroke="#fbbf24" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#arrow-amber)"/>
-    <rect x="1653" y="698" width="255" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1780.5" y="716" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">调用 oasdiff 检查破坏性变更并运行</text>
-    <text x="1780.5" y="734" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Schemathesis 模糊测试</text>
+    <path d="M 1389 594 C 1455 620, 1532 652, 1599 686 C 1618 696, 1700 747, 1776 796" fill="none" stroke="#fbbf24" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="7 5" marker-end="url(#arrow-amber)"/>
+    <rect x="1640.5" y="699.5" width="241" height="30" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1761" y="717.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">调用原生 oasdiff 检查破坏性变更</text>
   </g>
 </svg>

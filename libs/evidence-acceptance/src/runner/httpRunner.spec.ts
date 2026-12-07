@@ -281,7 +281,7 @@ it('keeps default and strict schema validation blocking, with opt-in advisory dr
       ).toBe(true);
     },
   );
-}, 15_000);
+});
 
 it('follows relative Location and expands a HAL link from captures with exact literals and clocks', async () => {
   let location: string | undefined = 'receipts/receipt-01';
@@ -363,7 +363,7 @@ it('follows relative Location and expands a HAL link from captures with exact li
       expect(broken.steps[1]).toMatchObject({ skipped: true, passed: false });
     },
   );
-}, 15_000);
+});
 
 it('runs baseline flows, skips an unchanged DoD, ignores Bruno files and rejects a legacy manifest', async () => {
   await fixture(

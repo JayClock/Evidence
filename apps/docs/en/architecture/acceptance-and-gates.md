@@ -61,15 +61,15 @@ This module occupies `layer:orchestration` (`scope:acceptance`), compiling model
 
 ## 4. Runtime HTTP Runner, Dual Gates & Compatibility Tools
 
-1. **Black-Box HTTP Runner (`httpRunner.ts` & `flowExecutor.ts`)**
-   - Sends live HTTP requests, follows `Location` headers and HAL/HAL-FORMS links dynamically, polls `ev:result` on `asyncAcceptance` requests, and runs `driftInspector.ts` against every response schema.
-   - Supports `--scope` + `--stub-map` for testing a single Context or deployment unit with stubbed upstream services.
-2. **Regression & DoD Gates (`suiteSelection.ts`)**
-   - **`regression`**: executes baseline-present flows against `--baseline-workspace`.
-   - **`dod`**: executes newly added flows, flows whose `computeStepHash` changed, or `dod`-tagged flows.
-3. **Contract Diff & Fuzzing (`oasdiffRunner.ts` & `schemathesisRunner.ts`)**
-   - `compareContracts` runs pinned native **`oasdiff 1.38.0`** (installed via `pnpm api:setup`; `level >= 2` is breaking) without falling back to ad-hoc JSON comparisons.
-   - `runFuzz` drives **Schemathesis** (provisioned via `pnpm fuzz:setup`) against released OpenAPI 3.1 contracts.
+1. **Black-box HTTP runner (`runner/playwright/`)**
+   - Playwright API Testing runs isolated flows and tier dependencies without installing browsers. It follows `Location` and HAL/HAL-FORMS links and polls `ev:result` with `expect.poll`.
+   - Prism validates status, media type, headers and body against the published OpenAPI document. Without it, v15 resolves the deduplicated `responseSchemas` table for payload checks.
+   - Scoped dependencies use stateful OpenAPIBackend stubs unless addressed through `--stub-map`.
+2. **Regression & DoD gates (`suite/selection.ts`)**
+   - **`regression`** runs the baseline flows. **`dod`** runs new or changed flows and flows tagged `dod`, using wire fingerprints that include resolved response schemas.
+3. **Contract compatibility and fuzzing**
+   - Local CLI and desktop comparison use native `oasdiff 1.38.0` from `pnpm api:setup`. Generated CI uses the oasdiff breaking-change Action.
+   - The managed fuzz workflow uses the official Schemathesis Action. The local examples use a stateless Prism mock, not the stateful scoped stubs.
 
 ---
 

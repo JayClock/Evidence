@@ -90,20 +90,18 @@ pnpm evidence test --workspace "$MODEL_DIR" --gate dod --baseline-workspace "$BA
   ```sh
   pnpm evidence test --workspace "$MODEL_DIR" --scope 3cfa87d0-ea5c-5e09-8f99-f72ccd3f5bc6 --stub-map ./stubs.json --target "$TEST_URL"
   ```
-- **放宽选项**：默认情况下，响应体 Schema 漂移会导致门禁失败。可按需传入 `--allow-drift`（将漂移降为报告提醒），或在 `dod` 门禁传入 `--allow-pending`（容许尚在开发中的断言保持 pending，但执行异常或严格漂移依然阻断）。
+- **放宽选项**：默认情况下，响应契约漂移（状态码、媒体类型、响应头或响应体 Schema）会导致门禁失败。可按需传入 `--allow-drift`（将漂移降为报告提醒），或在 `dod` 门禁传入 `--allow-pending`（容许尚在开发中的断言保持 pending，但执行异常或严格漂移依然阻断）。
 - **报告导出**：添加 `--report junit` 在标准输出生成 JUnit XML，或加 `--write-reports` 将 JSON、Markdown 与 JUnit 三份报告一并写入 `.evidence/reports/`。
 
 ## OpenAPI 契约模糊测试
 
-先执行 `pnpm fuzz:setup`，再针对测试部署运行发布契约的负向 Schema 测试。
+使用 Schemathesis 直接对已授权的测试部署验证发布契约。
 
 ```sh
-pnpm evidence fuzz --workspace "$MODEL_DIR" --target "$TEST_URL" --seed 42 --junit fuzz.xml --json
+uvx schemathesis run "$MODEL_DIR/.evidence/delivery/release/openapi.json" --url "$TEST_URL" --mode negative --seed 42
 ```
 
-默认读取聚合契约。用 `--context <id>` 检查单个上下文，用 `--mode all` 加入合法输入。`--header 'Name: Value'` 可重复传入运行时认证请求头。
-
-受管工作流 `evidence-contract-fuzz.yml` 支持手动调度和部署后复用。传入 `target_url`，按需指定 `context`、`max_examples`、`seed` 和 `mode`。可通过 `EVIDENCE_FUZZ_AUTH_HEADER` secret 传入认证请求头。工作流会上传 JSON 摘要和 JUnit XML。
+若只检查一个上下文，改用发布的 `contexts/<id>/openapi.json`；用 `--mode all` 纳入合法输入。受管 `evidence-contract-fuzz.yml` 通过 `schemathesis/action@v3` 支持手动调度或部署后复用，参数包括 `target_url` 及可选的 `context`、`max_examples`、`seed`、`mode`，并上传 JSON 与 JUnit 报告。认证凭据请通过 `EVIDENCE_FUZZ_AUTH_HEADER` secret 传入完整的 `Authorization: Bearer …`。
 
 ## 衔接前后端编码：从 OpenAPI 3.1 到端到端验证闭环
 

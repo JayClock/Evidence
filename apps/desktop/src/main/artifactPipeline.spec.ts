@@ -87,9 +87,13 @@ it('writes API and Bruno outputs from the same persisted revision, blocks bad CE
     }),
   );
   const previous = await readFile(manifest);
-  expect(JSON.parse(previous.toString()).projection.hypermediaFormat).toBe(
-    'hal-forms',
-  );
+  expect(JSON.parse(previous.toString())).toMatchObject({
+    version: 15,
+    projection: {
+      hypermediaFormat: 'hal-forms',
+      responseSchemas: expect.any(Object),
+    },
+  });
   expect(
     JSON.parse(await readFile(aggregate, 'utf8')).components.schemas,
   ).toHaveProperty('HALFormsTemplates');
@@ -120,17 +124,37 @@ it('writes API and Bruno outputs from the same persisted revision, blocks bad CE
     ).contexts,
   ).toContainEqual(expect.objectContaining({ status: 'blocked' }));
 
-  // A user-created file in the generated tree must never disappear during autosync.
-  await writeFile(
-    path.join(workspace.acceptance, 'notes.md'),
-    'hand-maintained',
-  );
+  // An older generated suite must be explicitly re-exported, not overwritten by autosync.
+  const outdated = previous
+    .toString()
+    .replace('"version": 15', '"version": 14');
+  await writeFile(manifest, outdated);
   editor.enqueue({ persistenceId: 'editor', revision: 3, document });
   expect(await editor.flush()).toEqual({ success: true });
   await pipeline.drain();
   expect(status).toHaveBeenLastCalledWith(
     expect.objectContaining({
       revision: 3,
+      acceptance: expect.objectContaining({
+        kind: 'failed',
+        error: expect.stringContaining('Run evidence export --tests'),
+      }),
+    }),
+  );
+  expect(await readFile(manifest, 'utf8')).toBe(outdated);
+  await writeFile(manifest, previous);
+
+  // A user-created file in the generated tree must never disappear during autosync.
+  await writeFile(
+    path.join(workspace.acceptance, 'notes.md'),
+    'hand-maintained',
+  );
+  editor.enqueue({ persistenceId: 'editor', revision: 4, document });
+  expect(await editor.flush()).toEqual({ success: true });
+  await pipeline.drain();
+  expect(status).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      revision: 4,
       acceptance: expect.objectContaining({ kind: 'failed' }),
     }),
   );

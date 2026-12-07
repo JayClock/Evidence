@@ -21,9 +21,9 @@ covers:
 
 # `evidence-acceptance` 黑盒验收与契约比对库
 
-`@evidence-poc/evidence-acceptance` 是 Evidence Framework 的黑盒验收编排与契约演进库（`layer:orchestration`、`platform:node`、`surface:browser-safe`、`scope:acceptance`），把领域模型与 OpenAPI 3.1 投影编译为**不可篡改的 v14 HTTP 验收套件与 Bruno 调试集合、并发隔离执行器（支持 Regression / DoD 双门禁与按作用域 Stub 隔离）、原生 `oasdiff 1.38.0` 契约兼容性检查与 Schemathesis 模糊测试**。
+`@evidence-poc/evidence-acceptance` 是 Evidence Framework 的黑盒验收编排与契约演进库（`layer:orchestration`、`platform:node`、`surface:browser-safe`、`scope:acceptance`），把领域模型与 OpenAPI 3.1 投影编译为**不可篡改的 v15 HTTP 验收套件与 Bruno 调试集合、并发隔离执行器（支持 Regression / DoD 双门禁与按作用域 Stub 隔离）、原生 `oasdiff 1.38.0` 契约兼容性检查与 Schemathesis 模糊测试**。
 
-- **多子入口分层**：根入口 `.` 汇总编译器、渲染器与对比能力；`./projection` 仅含浏览器安全编译器（零磁盘 I/O 与进程调用）；`./runner` 负责并发 HTTP 执行与报告；`./commands` 供 CLI 复用 `runDiff` / `runFuzz`；`./fuzz` 提供 Schemathesis 模糊测试与本地 OpenAPI Stub。
+- **多子入口分层**：`./projection` 保持浏览器安全；`./runner` 负责 Playwright API 执行与报告；`./commands` 导出 `runDiff`；`./fuzz` 只导出无状态 `startLocalFuzzStub`。
 - **源码位置**：[`libs/evidence-acceptance`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-acceptance) · 公开导出路径为 `.`、`./commands`、`./runner`、`./fuzz`、`./projection`。
 
 ### 明确非目标（Non-Goals）
@@ -32,7 +32,7 @@ covers:
 
 - **修改领域模型 AST**：验收编译器仅消费通过校验的 `DomainModelDocument`，不回写 `.evidence/model/`。
 - **内置生产级业务后端或持久化数据库**：`./runner` 只在 `--scope` 模式下为**外部依赖上下文**提供契约 Stub；目标服务必须由被测系统独立运行。
-- **跳过外部 CLI 配置静默降级**：原生契约比对（`./diff`）要求先通过 `pnpm api:setup` 配置 `oasdiff 1.38.0`，OpenAPI Fuzzing（`./fuzz`）为可选能力且需先执行 `pnpm fuzz:setup` 安装 Schemathesis。
+- **工具配置**：`pnpm api:setup` 仅安装原生 `oasdiff 1.38.0`。HTTP 验收无需浏览器二进制，生成的模糊测试工作流使用官方 Schemathesis Action。
 
 ## 1. 最小可运行闭环
 
@@ -53,7 +53,7 @@ async function compileAndVerifyAcceptance() {
   const baseline = await compileAcceptanceBaseline(model);
   console.log('Compiled flows:', baseline.flows.length);
 
-  // 2) 渲染 OpenAPI 发布物、v14 验收清单（evidence-acceptance.json）与 Bruno 调试集合
+  // 2) 渲染 OpenAPI 发布物、v15 验收清单（evidence-acceptance.json）与 Bruno 调试集合
   const deliverables = await renderDeliverables(model, {
     openapi: true,
     tests: true,
@@ -98,7 +98,7 @@ async function compileAndVerifyAcceptance() {
 void compileAndVerifyAcceptance();
 ```
 
-> **响应漂移默认阻断**：`runAcceptanceSuite` 默认开启 `strictDrift: true`，通过 `inspectPayloadDrift` 按 JSON Schema 2020-12 校验每个响应体；即使 HTTP 状态码与业务字段断言通过，缺少必填字段、类型错误或未声明的额外字段仍会导致步骤失败。
+> **响应漂移默认阻断**：Prism 按发布的 OpenAPI 检查状态码、媒体类型、响应头和响应体。缺少发布契约时，v15 用 `responseSchemaRef` 查 `responseSchemas` 去重表；`strictDrift: false` 仅将漂移降为提醒，不放宽业务断言。
 
 ## 2. 常见误用对比（Do / Don't）
 
@@ -120,26 +120,25 @@ void compileAndVerifyAcceptance();
 ### 3.2 产物渲染与套件读取（`@evidence-poc/evidence-acceptance`）
 
 - **`compileAcceptanceBaseline(model, hypermediaFormat?, selection?)`**：先执行 `buildDelivery` + `assertOpenApiContract` 再编译验收基线，供 `regression` / `dod` 门禁或内存预览使用。
-- **`renderDeliverables(model, options)`**：一次性产出 `releaseFiles`（OpenAPI 3.1 交付树）与 `files`（v14 清单与可选 Bruno `.bru` 集合），任一静态或契约报错即中止。
-- **`renderAcceptanceSuite` / `renderGithubWorkflows` / `readAcceptanceSuite` / `suiteManifest`**：分别负责 v14 套件规范化序列化（`evidence-acceptance.json`）、受管 `.github/workflows/evidence-*.yml` 生成与磁盘套件解析校验。
+- **`renderDeliverables(model, options)`**：一次性产出 `releaseFiles`（OpenAPI 3.1 交付树）与 `files`（v15 清单与可选 Bruno `.bru` 集合），任一静态或契约报错即中止。
+- **`renderAcceptanceSuite` / `renderGithubWorkflows` / `readAcceptanceSuite` / `suiteManifest`**：分别负责 v15 套件规范化序列化（`evidence-acceptance.json`）、受管 `.github/workflows/evidence-*.yml` 生成与磁盘套件解析校验。
 
 ### 3.3 HTTP 执行器与漂移检测（`@evidence-poc/evidence-acceptance/runner` & `.`）
 
 - **`runAcceptanceSuite(options)`**：按 Tier 顺序并发执行（默认并发 `4`、`--bail` 失败剪枝祖先/后续阶段），支持 `gate: 'regression' | 'dod'`、`scope` + `stubMap` 外部契约 Stub 路由、`asyncPoll` 异步结果轮询与超媒体跟踪。
 - **`validateAsOf` / `validateTargetUrl`**：严格校验 UTC RFC 3339 时间戳与无 query/fragment/凭据的 HTTP(S) URL。
-- **`inspectPayloadDrift(schema, payload)`**：基于 AJV 2020-12 产出结构化 `DriftReport`（`extraneous_field` / `missing_required` / `type_mismatch` / `schema_mismatch`）。
 
 ### 3.4 契约比对、命令与 OpenAPI Fuzzing（`.`、`./commands`、`./fuzz`）
 
 - **契约比对（`.`）**：`compareContracts(baseSnapshot, targetSnapshot, runner?)`（校验同 `modelId`、无契约报错与超媒体格式变更检测）、`compareOpenApiContracts(base, target, runner?)`、`OasdiffRunner`、`OasdiffError`、`OASDIFF_VERSION`（`'1.38.0'`）。
-- **CLI 命令封装（`@evidence-poc/evidence-acceptance/commands`）**：`runDiff`（返回 `exitCode` `0` 兼容 / `1` 破坏 / `2` 输入或工具错误）、`runFuzz`、`SchemathesisRunner`、`SCHEMATHESIS_VERSION`。
-- **模糊测试（`@evidence-poc/evidence-acceptance/fuzz`）**：`runFuzz`、`startLocalFuzzStub`、`SchemathesisRunner`、`SCHEMATHESIS_VERSION`、`FuzzOptions`、`FuzzResult`。
+- **CLI 命令封装（`@evidence-poc/evidence-acceptance/commands`）**：`runDiff`（返回 `exitCode` `0` 兼容 / `1` 破坏 / `2` 输入或工具错误）.
+- **契约 Mock（`@evidence-poc/evidence-acceptance/fuzz`）**：`startLocalFuzzStub` 按发布契约启动无状态 Prism Mock。
 
 ## 4. 常见错误与诊断排查表
 
 | 错误 / 报错信息                                                 | 典型触发原因                                                                               | 修复方向                                                                       |
 | :-------------------------------------------------------------- | :----------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
-| `Invalid generated acceptance suite`                            | 目录下缺少 `evidence-acceptance.json`，或清单结构不符合 v14 Schema / 步骤捕获顺序有误      | 重新执行 `pnpm evidence export --tests` 刷新交付物                             |
+| `Invalid generated acceptance suite`                            | 目录下缺少 `evidence-acceptance.json`，或清单结构不符合 v15 Schema / 步骤捕获顺序有误      | 重新执行 `pnpm evidence export --tests` 刷新交付物                             |
 | `validateAsOf` / `validateTargetUrl` 抛错                       | `--as-of` 非严格 UTC `Z` 时间戳（如无效日历日期或带偏移），或 `--target` 含 query/fragment | 传入合法 UTC 时间（如 `2026-03-31T10:00:00Z`）与纯净基础 URL                   |
 | `OasdiffError`                                                  | 未运行 `pnpm api:setup`、本地 `oasdiff` 版本不是 `1.38.0`，或契约比较超时                  | 先执行 `pnpm api:setup` 或通过 `EVIDENCE_OASDIFF_BIN` 指定 `1.38.0` 可执行文件 |
 | `API_MODEL_MISMATCH` / `API_SCOPE_MISMATCH`                     | `compareContracts` / `runDiff` 对比的两个工作区 `modelId` 不同，或聚合与单上下文范围混用   | 确认基线与目标属于同一模型且双方使用一致的 `--context`                         |

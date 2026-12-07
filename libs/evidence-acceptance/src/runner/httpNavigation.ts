@@ -1,5 +1,7 @@
 import { Client, resolve } from 'ketting';
 import { expandPath, field } from '../pathValues.js';
+import { webUrl } from './webUrl.js';
+export { webUrl } from './webUrl.js';
 export { expandPath, field, responseValue } from '../pathValues.js';
 
 function isAddress(value: unknown): value is string {
@@ -71,20 +73,6 @@ export async function parseNavigation(body: unknown, base: URL) {
       return action && target ? { target } : undefined;
     },
   };
-}
-
-export function webUrl(href: string, base?: string): URL {
-  const url = new URL(href, base);
-  if (
-    /[{}\\\s]/.test(href) ||
-    !['http:', 'https:'].includes(url.protocol) ||
-    url.username ||
-    url.password ||
-    url.hash ||
-    href.includes('#')
-  )
-    throw new Error('Expected an HTTP(S) URI without credentials or fragment');
-  return url;
 }
 
 function follow(href: string, base: URL): URL {

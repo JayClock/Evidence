@@ -53,19 +53,33 @@ export function mapReport(
   const stageBails = new Set(
     plan.stages.filter(({ bail }) => bail).map(({ tier }) => tier),
   );
-  let bailReason: string | undefined;
-  // Canonical order makes reports deterministic independently of worker completion order.
-  return plan.projection.flows.flatMap((flow, index) => {
+  const entries = plan.projection.flows.map((flow, index) => {
     const result = results.get(testTitle(index));
     const source = attachment(result, 'evidence-steps');
     const error = attachment(result, 'evidence-error');
-    if (source !== undefined && error === undefined) {
-      const steps = JSON.parse(source) as StepExecutionResult[];
-      if (steps.some(({ passed, skipped }) => !passed && !skipped)) {
-        failures.set(index, flow.id);
-        if (stageBails.has(flow.tier))
-          bailReason ??= `stage ${flow.tier} failed: ${flow.id}`;
-      }
+    const steps =
+      source === undefined
+        ? undefined
+        : (JSON.parse(source) as StepExecutionResult[]);
+    const failed =
+      steps?.some((step) => !step.passed && !step.skipped) ?? false;
+    return { flow, result, steps, failed, error };
+  });
+  // Establish the bail trigger before mapping cancelled siblings. A faster
+  // worker can fail after a slower, earlier flow has already started.
+  const trigger = entries.find(
+    ({ flow, result }) =>
+      stageBails.has(flow.tier) && result?.status === 'failed',
+  );
+  const bailReason =
+    trigger && `stage ${trigger.flow.tier} failed: ${trigger.flow.id}`;
+  return entries.flatMap(({ flow, result, steps, failed, error }, index) => {
+    if (
+      steps &&
+      error === undefined &&
+      (failed || result?.status === 'passed')
+    ) {
+      if (failed) failures.set(index, flow.id);
       return steps;
     }
     const ancestor = plan.flows[index]?.ancestor;
@@ -90,8 +104,6 @@ export function mapReport(
       return skipped(flow, targetUrl, `upstream failed: ${upstream}`);
     }
     failures.set(index, flow.id);
-    if (stageBails.has(flow.tier))
-      bailReason ??= `stage ${flow.tier} failed: ${flow.id}`;
     const [first, ...rest] = skipped(
       flow,
       targetUrl,

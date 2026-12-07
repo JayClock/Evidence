@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { readFile } from 'node:fs/promises';
 import { text } from 'node:stream/consumers';
+import { MIMEType } from 'node:util';
 import path from 'node:path';
 import { createLogger } from '@stoplight/prism-core';
 import {
@@ -19,9 +20,9 @@ import { prismOperations } from '../runner/localOpenApi.js';
 export async function startLocalFuzzStub(workspaceRoot: string) {
   const file = path.join(workspacePaths(workspaceRoot).release, 'openapi.json');
   checkWorkspacePath(workspaceRoot, file, 'file');
-  const operations = await prismOperations(
-    JSON.parse(await readFile(file, 'utf8')),
-  );
+  const operations = (
+    await prismOperations(JSON.parse(await readFile(file, 'utf8')))
+  ).map((operation) => ({ ...operation, callbacks: undefined }));
   const logger = createLogger('evidence-contract-mock');
   logger.level = 'silent';
   const prism = createInstance(
@@ -44,18 +45,26 @@ export async function startLocalFuzzStub(workspaceRoot: string) {
         const values = url.searchParams.getAll(key);
         query[key] = values.length === 1 ? values[0]! : values;
       }
+      const malformed = () =>
+        res
+          .writeHead(400, { 'content-type': 'application/json' })
+          .end(JSON.stringify({ code: 'request.malformed' }));
+      const type = req.headers['content-type'];
+      let mediaType: string | undefined;
+      try {
+        if (type !== undefined) mediaType = new MIMEType(type).essence;
+      } catch {
+        req.resume();
+        malformed();
+        return;
+      }
       const bodyText = await text(req);
       let body: unknown = bodyText || undefined;
-      if (
-        bodyText &&
-        /(?:\/json|\+json)(?:;|$)/i.test(req.headers['content-type'] ?? '')
-      ) {
+      if (bodyText && /(?:\/json|\+json)$/.test(mediaType ?? '')) {
         try {
           body = JSON.parse(bodyText);
         } catch {
-          res
-            .writeHead(400, { 'content-type': 'application/json' })
-            .end(JSON.stringify({ code: 'request.malformed' }));
+          malformed();
           return;
         }
       }

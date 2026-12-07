@@ -122,8 +122,8 @@ model {
     evidence-acceptance = component 'evidence-acceptance' {
       #layer-orchestration
       #browser-safe
-      technology 'Node.js + Browser-Safe / HTTP + oasdiff + Schemathesis'
-      summary 'Compiles authored + derived negative suites, runs HTTP black-box gates, oasdiff, and fuzzing'
+      technology 'Node.js + Browser-Safe / Playwright + Prism + oasdiff'
+      summary 'Compiles v15 acceptance, runs Playwright API gates and Prism drift checks, and renders contract CI'
       metadata {
         nxProject 'evidence-acceptance'
         layer 'orchestration'
@@ -134,11 +134,11 @@ model {
       -[inproc]-> evidence.libs.evidence-api 'Consumes projected routes, hypermedia, and OpenAPI'
       -[inproc]-> evidence.libs.evidence-canvas-interaction 'Projects step navigation metadata'
       -[inproc]-> evidence.libs.evidence-cel 'Evaluates step-time CEL example expectations'
-      -[inproc]-> evidence.libs.evidence-model-core 'Resolves stories, step hashes, and drift'
+      -[inproc]-> evidence.libs.evidence-model-core 'Resolves story flows, domain fixtures, and acceptance assertions'
       -[inproc]-> evidence.libs.evidence-model-io 'Reads acceptance suites and config defaults'
       -[inproc]-> evidence.libs.evidence-schema 'Validates suite manifests and HTTP value schemas'
-      -[http]-> target-service 'Runs HTTP acceptance steps and Schemathesis fuzz traffic'
-      -[subprocess]-> external-tooling 'Invokes oasdiff 1.38.0 and Schemathesis CLI'
+      -[http]-> target-service 'Runs Playwright HTTP acceptance steps'
+      -[subprocess]-> external-tooling 'Runs oasdiff 1.38.0 for compatibility'
     }
 
     evidence-agent-sensors = component 'evidence-agent-sensors' {
@@ -200,7 +200,7 @@ model {
   }
 
   // CLI composition links into workspace libraries
-  evidence.cli -[inproc]-> evidence.libs.evidence-acceptance 'Runs diff, fuzz, test, and deliverable rendering'
+  evidence.cli -[inproc]-> evidence.libs.evidence-acceptance 'Runs diff, test, and deliverable rendering'
   evidence.cli -[inproc]-> evidence.libs.evidence-agent 'Projects offline business stories'
   evidence.cli -[inproc]-> evidence.libs.evidence-api 'Inspects and projects OpenAPI 3.1 contracts'
   evidence.cli -[inproc]-> evidence.libs.evidence-model-core 'Runs FM check v6, compile, and lineage'

@@ -1,9 +1,3 @@
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
-import {
-  checkWorkspacePath,
-  workspacePaths,
-} from '@evidence-poc/evidence-model-io';
 import { HYPERMEDIA_MEDIA_TYPES } from '@evidence-poc/evidence-api/delivery';
 import type { IHttpResponse } from '@stoplight/prism-http';
 import prismRouter from '@stoplight/prism-http/dist/router/index.js';
@@ -18,17 +12,6 @@ import {
 
 const route: typeof prismRouter.default =
   typeof prismRouter === 'function' ? prismRouter : prismRouter.default;
-
-export async function readDriftContract(root: string) {
-  const file = path.join(workspacePaths(root).release, 'openapi.json');
-  try {
-    checkWorkspacePath(root, file, 'file');
-    return JSON.parse(await readFile(file, 'utf8')) as object;
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
-    throw error;
-  }
-}
 
 export async function createSuiteDrift(
   projection: SuiteProjection,

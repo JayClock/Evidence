@@ -188,7 +188,9 @@ export async function executeFlow(
       timeout: options.timeoutMs,
     });
     const status = response.status();
-    const headers = new Headers(response.headers());
+    const headers = new Headers();
+    for (const { name, value } of response.headersArray())
+      headers.append(name, value);
     const text = await response.text().finally(() => response.dispose());
     let body: unknown;
     let invalidJson = false;

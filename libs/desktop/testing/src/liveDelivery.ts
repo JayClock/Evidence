@@ -107,7 +107,8 @@ export const liveDeliveryPreview = (
       ready: false,
       errorSchemaDeclared: false,
       badRequestDeclared: false,
-      recommendedCommand: 'evidence fuzz --target http://localhost:3000',
+      recommendedCommand:
+        'uvx schemathesis run .evidence/delivery/release/openapi.json --url http://localhost:3000',
     },
   },
   hypermediaFormat: 'hal',

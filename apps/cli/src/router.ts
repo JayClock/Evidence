@@ -4,7 +4,6 @@ import { testCommand } from './commands/test.js';
 import { exportCommand } from './commands/export.js';
 import { checkCommand } from './commands/check.js';
 import { diffCommand } from './commands/diff.js';
-import { fuzzCommand } from './commands/fuzz.js';
 import { modelCommand } from './commands/model.js';
 import { storyCommand } from './commands/story.js';
 import {
@@ -92,21 +91,6 @@ export function createCli(context: CommandContext = defaultContext()): CAC {
     .option('--report <format>', 'markdown | junit')
     .option('--write-reports', 'Write reports to .evidence/reports')
     .action((options: CommandOptions) => testCommand(options, context));
-  cli
-    .command('fuzz', 'Check an API against its released OpenAPI contract')
-    .option('--target <url>', 'Test deployment base URL (required)')
-    .option('--context <id>', 'Use a published context contract')
-    .option('--header <header>', 'Runtime request header (repeatable)', {
-      type: [],
-    })
-    .option('--mode <mode>', 'negative | all', { default: 'negative' })
-    .option('--max-examples <n>', 'Fuzzing examples per operation', {
-      default: '25',
-    })
-    .option('--seed <n>', 'Seed for reproducible generation')
-    .option('--junit <path>', 'Write a JUnit XML report')
-    .option('--json', 'Machine-readable summary')
-    .action((options: CommandOptions) => fuzzCommand(options, context));
   cli
     .command('export', 'Export OpenAPI 3.1 and HTTP acceptance suites')
     .ignoreOptionDefaultValue()

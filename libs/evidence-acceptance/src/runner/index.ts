@@ -11,8 +11,8 @@ import type { DriftIssue } from './driftInspector.js';
 import { runPlaywrightSuite } from './playwright/configBuilder.js';
 import { sliceFlow } from './flowIsolation.js';
 import { loadStubContracts } from './stubs/loadStubContracts.js';
-import { webUrl } from './httpNavigation.js';
-import { readDriftContract } from './suiteDrift.js';
+import { webUrl } from './webUrl.js';
+import { readDriftContract } from './localOpenApi.js';
 export type { AcceptanceGate } from '../suite/selection.js';
 export type { DriftIssue } from './driftInspector.js';
 

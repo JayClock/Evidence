@@ -63,7 +63,7 @@ refresh just the workflows, `--no-github` to skip them, and `--no-bruno` to omit
 optional Bruno debugging files from the suite. The reusable acceptance workflow can be
 called after deployment with `target_url`, and optionally `scope`, `gate`, and `concurrency`.
 
-`test` runs the manifest with Node's native HTTP client. `--json` emits a machine-readable report.
+`test` runs the v15 manifest with Playwright API Testing (no browser download). `--json` emits a machine-readable evidence report. Re-export older suites before running the gate.
 
 Generated requests use the business clock declared on each story step. `test --as-of <UTC>`
 overrides request clocks, **not the compiled expected values**. Only trusted test
@@ -82,22 +82,18 @@ on `PATH`. `EVIDENCE_OASDIFF_BIN` takes precedence to select an explicitly insta
 matching binary. Missing/incompatible tools fail closed with full diagnostics;
 comparison never downloads a binary.
 
-`pnpm fuzz:setup` provisions the pinned Schemathesis CLI in an isolated cache
-under `node_modules/.cache/evidence/schemathesis`. It uses `uv` when available or
-Python 3.11+ with `venv`. Only OpenAPI fuzzing needs this tool. The CLI resolves
-`EVIDENCE_SCHEMATHESIS_BIN`, the package-relative cache, then `PATH`, and checks
-the version before starting a run.
+The generated CI workflows use the official oasdiff and Schemathesis Actions.
+For local example contract checks, install `uv`, build the acceptance library,
+and run against stateless loopback Prism mocks:
 
 ```bash
-pnpm fuzz:setup
-pnpm evidence fuzz --workspace examples/commodity-rfp --target "$TEST_URL" --seed 42 --junit fuzz.xml --json
+pnpm nx build evidence-acceptance
 pnpm examples:fuzz
 ```
 
-The example command uses local loopback fixtures and scans each released
-aggregate with seed `1` and 10 fuzzing examples per operation. The managed
-`evidence-contract-fuzz.yml` workflow can run manually or after a test
-deployment and uploads the JSON summary and JUnit XML.
+Use `--example <name>` to select an example or `--schemathesis /path/to/schemathesis`
+to use an independently installed CLI instead of `uvx`. The managed
+`evidence-contract-fuzz.yml` workflow uploads a JSON summary and JUnit XML.
 
 ## Fixtures and pins
 

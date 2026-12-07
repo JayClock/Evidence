@@ -1,4 +1,6 @@
 import { expect, it } from 'vitest';
+import { fileURLToPath } from 'node:url';
+import { loadStubContracts } from '../../src/runner/stubs/loadStubContracts.js';
 import { operationFor } from '@evidence-poc/evidence-api/testing';
 import { startContractStubs } from '../../src/runner/stubs/stubServer.js';
 import { loadExample, step } from '../support/fulfillmentExamples.js';
@@ -434,20 +436,16 @@ it('preloads nested domain details into each local HTTP stub', async () => {
   const route = snapshot.routes.find(
     ({ id }) => id === `route.read.${chapter.entityRef}`,
   )!;
-  const context = {
-    model: document,
-    projection: snapshot,
-    operations: [
-      {
-        route,
-        pattern: /^\/publishers\/[^/]+\/columns\/[^/]+\/chapters\/[^/]+$/,
-      },
-    ],
-  };
-  const stubs = await startContractStubs(
-    new Map([[route.contextRef, context]]),
-    paid,
+  const workspace = fileURLToPath(
+    new URL('../../../../examples/column-subscription', import.meta.url),
   );
+  const contracts = await loadStubContracts(
+    workspace,
+    [route.contextRef],
+    document.manifest.id,
+    snapshot.hypermediaFormat,
+  );
+  const stubs = await startContractStubs(contracts, paid);
   try {
     const address = (path: string) => stubs.address(route.contextRef, path, '');
     const response = await fetch(address(chapter.path!));

@@ -61,16 +61,15 @@ import { withBase } from 'vitepress'
 
 ## 4. 运行时 HTTP 执行、双门禁与契约校验（`runner/` & `diff/` & `fuzz/`）
 
-1. **黑盒 HTTP 执行器（`httpRunner.ts` & `flowExecutor.ts`）**
-   - 真实发送 HTTP 请求，动态追踪响应头 `Location` 与 HAL / HAL-FORMS 超媒体链接，对 `asyncAcceptance` 端点自动轮询 `ev:result`；
-   - 通过 `driftInspector.ts` 对每次响应执行契约 Schema 校验，捕获字段缺失、类型漂移或额外字段。
-   - `--scope` 与 `--stub-map` 支持按单个 Context 或部署单元隔离测试外部依赖。
-2. **Regression / DoD 双门禁（`suiteSelection.ts`）**
-   - **`regression`**：对比 `--baseline-workspace`，回归执行基线已存在的流程；
-   - **`dod`**：仅运行新增、步骤哈希（`computeStepHash`）发生变化或带 `dod` 标签的增量流程。
-3. **原生契约 Diff 与 Fuzz（`oasdiffRunner.ts` & `schemathesisRunner.ts`）**
-   - `compareContracts` 调用由 `pnpm api:setup` 安装的固定版本原生 **`oasdiff 1.38.0`**（`level >= 2` 判定为 breaking change），不降级为简化对比器；
-   - `runFuzz` 调用由 `pnpm fuzz:setup` 安装的 **Schemathesis** 对已发布 OpenAPI 3.1 执行负向或全量模糊测试。
+1. **黑盒 HTTP 执行器（`runner/playwright/`）**
+   - Playwright API Testing 负责流程隔离和阶段依赖，无需浏览器二进制；跟随 `Location` 与 HAL/HAL-FORMS，使用 `expect.poll` 轮询 `ev:result`。
+   - Prism 按已发布 OpenAPI 校验响应状态码、媒体类型、响应头和响应体；缺少发布契约时，按 v15 清单的去重表 `responseSchemas` 校验响应体。
+   - `--scope` 内未用 `--stub-map` 映射的依赖由 OpenAPIBackend 有状态桩接管。
+2. **Regression / DoD 双门禁（`suite/selection.ts`）**
+   - **`regression`** 执行基线流程；**`dod`** 选择新增、线协议指纹变化或标记 `dod` 的流程。指纹包含解析后的响应 Schema。
+3. **契约兼容性与模糊测试**
+   - 本地 CLI 与桌面继续使用 `pnpm api:setup` 安装的 `oasdiff 1.38.0`。生成的 CI 使用官方 oasdiff breaking Action。
+   - 受管 fuzz 工作流改用官方 Schemathesis Action；示例测试使用无状态 Prism 契约 Mock，而非作用域有状态领域桩。
 
 ---
 
