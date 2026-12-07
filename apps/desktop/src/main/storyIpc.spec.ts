@@ -58,17 +58,10 @@ describe('story IPC', () => {
     const window = sender();
     const document = model();
     const primary = document.stories[0];
-    document.stories.push({
-      ...primary,
-      id: 'denied',
-      kind: 'negative',
-      forkedFrom: { storyId: primary.id, stepId: 'requested' },
-      steps: [{ ...primary.steps[2], basedOn: ['payment#requested'] }],
-    });
     const input = {
       rootPath: '/models/p',
       document,
-      preferredFlowId: 'denied',
+      preferredFlowId: primary.id,
     };
     const first = await invoke<StorySnapshot>(
       STORY_IPC_CHANNELS.LOAD,

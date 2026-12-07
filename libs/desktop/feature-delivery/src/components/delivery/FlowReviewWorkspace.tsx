@@ -252,7 +252,8 @@ export function FlowReviewWorkspace({
             className="shrink-0 data-[state=active]:underline"
             value="derived"
           >
-            自动派生校验 ({tree.negativeStats.derived})
+            异常校验 · 自动派生 {tree.negativeStats.derived} · 规则反例{' '}
+            {tree.negativeStats.ruleCounterexamples}
           </TabsTrigger>
         </TabsList>
       </div>

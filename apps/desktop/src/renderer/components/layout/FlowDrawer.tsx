@@ -1,11 +1,9 @@
 import type { DeliveryStoryFlow } from '@evidence-poc/desktop-contracts/delivery';
 import { useMemo } from 'react';
-import type { DomainStoryAST } from '@evidence-poc/evidence-schema';
+import type { DomainStoryAST, EntityAST } from '@evidence-poc/evidence-schema';
 import type { FlowHighlightResult } from '@evidence-poc/evidence-canvas-interaction';
 import {
   groupStoryTree,
-  isBusinessStory,
-  isBusinessStep,
   type StoryTreeNode,
 } from '@evidence-poc/evidence-model-core';
 import {
@@ -15,13 +13,13 @@ import {
   FLOW_HIGHLIGHT_STYLES,
   FLOW_KIND_TO_ROLE,
   FLOW_KIND_SHORT_LABELS,
-  FLOW_SEGMENT_LABELS,
   FlowDot,
 } from '@evidence-poc/desktop-ui-kit';
 
 type FlowDrawerProps = {
   coverage?: readonly DeliveryStoryFlow[];
   stories: readonly DomainStoryAST[];
+  contexts?: readonly EntityAST[];
   flow: FlowHighlightResult | null;
   activeStep: number | null;
   canPlay?: boolean;
@@ -48,7 +46,9 @@ function FlowRow({
   entry: StoryTreeNode;
 }) {
   const { story, children, forkSequence } = entry;
-  const projected = coverage?.find((item) => item.storyId === story.id);
+  const projected = coverage
+    ?.find((item) => item.storyId === story.id)
+    ?.steps.filter(({ origin }) => origin === 'local');
   const selected = flow?.storyId === story.id;
   return (
     <li>
@@ -69,7 +69,7 @@ function FlowRow({
           <span className="text-[10px] font-normal text-secondary-foreground">
             {FLOW_KIND_SHORT_LABELS[story.kind]}
             {projected &&
-              ` · 验收覆盖 ${projected.steps.filter((step) => step.routeId).length}/${projected.steps.length}`}
+              ` · 验收覆盖 ${projected.filter((step) => step.routeId).length}/${projected.length}`}
             {forkSequence !== undefined && ` · 从第 ${forkSequence} 步转入`}
           </span>
         </span>
@@ -101,61 +101,58 @@ function FlowRow({
             </Button>
           )}
           <ol aria-label={`${story.title}的步骤`} className="my-1">
-            {flow.orderedSteps.map((step) => (
-              <li key={step.sequence}>
-                <button
-                  type="button"
-                  aria-current={
-                    activeStep === step.sequence ? 'step' : undefined
-                  }
-                  disabled={step.progressState === 'blocked'}
-                  title={step.summary}
-                  onMouseEnter={() => onPreviewStep(step.sequence)}
-                  onMouseLeave={() => onPreviewStep(null)}
-                  onFocus={() => onPreviewStep(step.sequence)}
-                  onBlur={() => onPreviewStep(null)}
-                  onClick={() => onSelectStep(step.sequence)}
-                  className={cn(
-                    rowClass,
-                    'flex gap-2 text-secondary-foreground aria-[current=step]:bg-accent',
-                  )}
-                >
-                  <span
-                    className="inline-flex shrink-0 items-baseline gap-1 self-start rounded bg-surface px-1 font-semibold tabular-nums"
-                    style={{ color: FLOW_HIGHLIGHT_STYLES[step.role] }}
+            {flow.orderedSteps
+              .filter(({ inherited }) => !inherited)
+              .map((step, index) => (
+                <li key={step.sequence}>
+                  <button
+                    type="button"
+                    aria-current={
+                      activeStep === step.sequence ? 'step' : undefined
+                    }
+                    disabled={step.progressState === 'blocked'}
+                    title={step.summary}
+                    onMouseEnter={() => onPreviewStep(step.sequence)}
+                    onMouseLeave={() => onPreviewStep(null)}
+                    onFocus={() => onPreviewStep(step.sequence)}
+                    onBlur={() => onPreviewStep(null)}
+                    onClick={() => onSelectStep(step.sequence)}
+                    className={cn(
+                      rowClass,
+                      'flex gap-2 text-secondary-foreground aria-[current=step]:bg-accent',
+                    )}
                   >
-                    <FlowDot role={step.role} />
-                    {step.label}
-                  </span>
-                  <span className="min-w-0">
-                    <span className="line-clamp-2 break-words">
-                      {step.summary}
+                    <span
+                      className="inline-flex shrink-0 items-baseline gap-1 self-start rounded bg-surface px-1 font-semibold tabular-nums"
+                      style={{ color: FLOW_HIGHLIGHT_STYLES[step.role] }}
+                    >
+                      <FlowDot role={step.role} />
+                      {index + 1}
                     </span>
-                    <span className="flex flex-wrap items-center gap-1 empty:hidden">
-                      {flow.stepParticipants.get(step.sequence)?.roleifyEdgeIds
-                        .length ? (
-                        <small className="rounded border px-1">
-                          跨合同变化点
-                        </small>
-                      ) : null}
-                      {step.inherited && (
-                        <small className="rounded border px-1">
-                          {FLOW_SEGMENT_LABELS.shared}
-                        </small>
-                      )}
-                      {step.breached && (
-                        <small className="rounded bg-destructive-subtle px-1 text-destructive">
-                          触发违约
-                        </small>
-                      )}
-                      {step.progressState === 'blocked' && (
-                        <small className="rounded border px-1">已冻结</small>
-                      )}
+                    <span className="min-w-0">
+                      <span className="line-clamp-2 break-words">
+                        {step.summary}
+                      </span>
+                      <span className="flex flex-wrap items-center gap-1 empty:hidden">
+                        {flow.stepParticipants.get(step.sequence)
+                          ?.roleifyEdgeIds.length ? (
+                          <small className="rounded border px-1">
+                            跨合同变化点
+                          </small>
+                        ) : null}
+                        {step.breached && (
+                          <small className="rounded bg-destructive-subtle px-1 text-destructive">
+                            触发违约
+                          </small>
+                        )}
+                        {step.progressState === 'blocked' && (
+                          <small className="rounded border px-1">已冻结</small>
+                        )}
+                      </span>
                     </span>
-                  </span>
-                </button>
-              </li>
-            ))}
+                  </button>
+                </li>
+              ))}
           </ol>
         </>
       )}
@@ -184,17 +181,28 @@ function FlowRow({
   );
 }
 
-export function FlowDrawer({ stories, ...controls }: FlowDrawerProps) {
-  const { entries, count } = useMemo(() => {
-    const visible = stories.filter(isBusinessStory);
-    return {
-      entries: groupStoryTree(visible, isBusinessStep),
-      count: visible.length,
-    };
-  }, [stories]);
-  const projectedSteps = controls.coverage
-    ?.filter(isBusinessStory)
-    .flatMap((item) => item.steps);
+export function FlowDrawer({
+  stories,
+  contexts,
+  ...controls
+}: FlowDrawerProps) {
+  const groups = useMemo(() => {
+    const byContext = new Map<string, DomainStoryAST[]>();
+    for (const story of stories) {
+      const group = byContext.get(story.primaryContextRef) ?? [];
+      group.push(story);
+      byContext.set(story.primaryContextRef, group);
+    }
+    const labels = new Map(contexts?.map(({ id, label }) => [id, label]));
+    return [...byContext].map(([id, group]) => ({
+      id,
+      label: labels.get(id) ?? id,
+      entries: groupStoryTree(group),
+    }));
+  }, [stories, contexts]);
+  const projectedSteps = controls.coverage?.flatMap((item) =>
+    item.steps.filter(({ origin }) => origin === 'local'),
+  );
 
   return (
     <aside
@@ -204,7 +212,7 @@ export function FlowDrawer({ stories, ...controls }: FlowDrawerProps) {
     >
       <header className="flex h-9 shrink-0 items-center justify-between gap-1 border-b border-border px-3">
         <h2 className="text-xs font-semibold text-foreground">
-          业务流 ({count})
+          业务流 ({stories.length})
         </h2>
         {projectedSteps && (
           <Badge title="所有业务流中已绑定接口的验收步骤">
@@ -214,12 +222,19 @@ export function FlowDrawer({ stories, ...controls }: FlowDrawerProps) {
         )}
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
-        {entries.length ? (
-          <ul>
-            {entries.map((entry) => (
-              <FlowRow key={entry.story.id} entry={entry} {...controls} />
-            ))}
-          </ul>
+        {groups.length ? (
+          groups.map(({ id, label, entries }) => (
+            <details key={id} open className="mb-1">
+              <summary className="cursor-pointer rounded px-2 py-1 text-xs font-semibold">
+                {label}
+              </summary>
+              <ul>
+                {entries.map((entry) => (
+                  <FlowRow key={entry.story.id} entry={entry} {...controls} />
+                ))}
+              </ul>
+            </details>
+          ))
         ) : (
           <p className="px-1.5 py-1 text-xs text-muted-foreground">
             暂无业务流

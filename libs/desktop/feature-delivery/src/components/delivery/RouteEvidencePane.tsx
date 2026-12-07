@@ -9,7 +9,6 @@ import {
   Badge,
   FlowDot,
   FLOW_KIND_SHORT_LABELS,
-  FLOW_SEGMENT_LABELS,
 } from '@evidence-poc/desktop-ui-kit';
 import { storyStepRole } from '@evidence-poc/evidence-model-core';
 import { canonicalStepRef } from '@evidence-poc/evidence-schema';
@@ -24,8 +23,7 @@ const evidenceTabs = { examples: '场景示例', findings: '本次变更与诊�
 type Example = DeliveryReviewRoute['examples'][number];
 const exampleRole = (example: Example) =>
   storyStepRole(example.storyKind, {
-    inherited: false,
-    expectedStatus: example.expectedStatus,
+    origin: 'local',
   });
 
 interface ExampleFocus {
@@ -75,11 +73,8 @@ function RouteExamples({
                   <span className="inline-flex max-w-full items-center gap-1.5">
                     <FlowDot role={role} />
                     <span className="truncate">
-                      {FLOW_KIND_SHORT_LABELS[option.storyKind]}
-                      {role === 'negative' && option.storyKind !== 'negative'
-                        ? ` · ${FLOW_SEGMENT_LABELS.negative}`
-                        : ''}{' '}
-                      · {option.expectedStatus} · {option.label}
+                      {FLOW_KIND_SHORT_LABELS[option.storyKind]}·{' '}
+                      {option.expectedStatus} · {option.label}
                     </span>
                   </span>
                 </SelectItem>
@@ -102,12 +97,12 @@ function RouteExamples({
       {example.responseBody !== undefined ? (
         <ExampleBody
           key={`response:${example.label}`}
-          label={example.expectedStatus >= 400 ? '拒绝响应体' : 'HAL 响应体'}
+          label="HAL 响应体"
           body={example.responseBody}
           stale={stale}
         />
       ) : example.expect && Object.keys(example.expect).length ? (
-        <ExampleBody label="拒绝响应断言" body={example.expect} stale={stale} />
+        <ExampleBody label="响应断言" body={example.expect} stale={stale} />
       ) : (
         <p className="text-muted-foreground">
           预期 HTTP {example.expectedStatus}，该步骤未声明响应体。

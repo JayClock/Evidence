@@ -4,11 +4,7 @@ import type {
   FlowSimulationSnapshot,
 } from '@evidence-poc/evidence-canvas-interaction';
 import type { FlowPlaybackControls } from '@evidence-poc/desktop-feature-canvas';
-import {
-  businessStorySteps,
-  isBusinessStory,
-  resolveStorySteps,
-} from '@evidence-poc/evidence-model-core';
+import { resolveStorySteps } from '@evidence-poc/evidence-model-core';
 import { useStoryPlayback } from '@evidence-poc/desktop-feature-story';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
@@ -29,10 +25,7 @@ export const useEditorPlayback = (
     cameraFollowMode,
     setCameraFollowMode,
   } = surfaces;
-  const businessStories = useMemo(
-    () => state.document.stories.filter(isBusinessStory),
-    [state.document.stories],
-  );
+  const businessStories = state.document.stories;
   const selectFlow = useCallback(
     (id: string | null, step: number | null = null) => {
       if (businessStories.some((story) => story.id === id)) setFlow(id, step);
@@ -65,11 +58,9 @@ export const useEditorPlayback = (
   const openStory = useCallback(
     (id: string) => {
       try {
-        const steps = businessStorySteps(
-          resolveStorySteps(state.document, id),
-          state.document.stories,
+        const start = resolveStorySteps(state.document, id).find(
+          ({ origin }) => origin === 'local',
         );
-        const start = steps.find((step) => !step.inherited) ?? steps[0];
         selectFlow(id, start?.sequence ?? null);
       } catch {
         selectFlow(id);

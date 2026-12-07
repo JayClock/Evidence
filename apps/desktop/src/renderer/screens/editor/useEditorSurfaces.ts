@@ -9,7 +9,6 @@ import {
 import type { ImperativePanelHandle } from 'react-resizable-panels';
 import type { CameraFollowMode } from '@evidence-poc/evidence-canvas-interaction';
 import {
-  businessStorySteps,
   resolveStorySteps,
   type ModelSession,
 } from '@evidence-poc/evidence-model-core';
@@ -36,11 +35,7 @@ const stepWorkObject = (
 ) => {
   const document = session.getDocument();
   try {
-    return (
-      businessStorySteps(resolveStorySteps(document, flowId), document.stories)[
-        step - 1
-      ]?.workObjectRef ?? null
-    );
+    return resolveStorySteps(document, flowId)[step - 1]?.workObjectRef ?? null;
   } catch {
     // A draft can remove the flow or its fork anchor between interactions.
     return null;

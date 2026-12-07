@@ -66,6 +66,7 @@ describe('story playback', () => {
       type: 'story',
       id: 'alternative',
       title: '另一种交付',
+      primaryContextRef: parent.primaryContextRef,
       kind: 'breach_branch',
       forkedFrom: { storyId: parent.id, stepId: parent.steps[0]!.id },
       steps: parent.steps.slice(1).map((step) => ({ ...step, basedOn: [] })),
@@ -75,7 +76,7 @@ describe('story playback', () => {
     );
     hook.rerender({ document, enabled: true });
     await tick();
-    expect(hook.result.current.stepCount).toBe(3);
+    expect(hook.result.current.stepCount).toBe(2);
     expect(hook.result.current.step).toMatchObject({
       storyId: 'alternative',
       stepId: 'step-2',
@@ -195,6 +196,7 @@ describe('story playback', () => {
     const repeated = {
       ...flow.steps[1],
       stepId: 'second-request',
+      ref: `${flow.flowId}#second-request`,
       sequence: 4,
     };
     const parent = { ...flow, steps: [...flow.steps, repeated] };
@@ -203,7 +205,10 @@ describe('story playback', () => {
     const child = {
       ...storyFlow('remedy'),
       forkedFrom,
-      steps: [...parent.steps.map((s) => ({ ...s, inherited: true })), local],
+      steps: [
+        ...parent.steps.map((s) => ({ ...s, origin: 'fork_prefix' as const })),
+        local,
+      ],
     };
     load.mockImplementation(async ({ preferredFlowId }) =>
       storySnapshot([parent, child], preferredFlowId),
@@ -222,13 +227,12 @@ describe('story playback', () => {
     act(() => hook.result.current.selectFlow(child.flowId, local));
     await tick();
     expect(hook.result.current.forkedFrom).toEqual(forkedFrom);
-    expect(
-      hook.result.current.scenes.filter((scene) => scene.inherited),
-    ).toHaveLength(4);
+    expect(hook.result.current.stepCount).toBe(1);
+    expect(hook.result.current.stepNumber).toBe(1);
     expect(hook.result.current.scene).toMatchObject({
       stepIndex: 5,
       stepId: local.stepId,
-      inherited: false,
+      origin: 'local',
     });
   });
 

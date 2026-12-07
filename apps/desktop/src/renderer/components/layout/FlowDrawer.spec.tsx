@@ -25,20 +25,7 @@ describe('FlowDrawer', () => {
       forkedFrom: { storyId: main.id, stepId: 'step-2' },
       steps: [{ ...main.steps[2]!, activity: '赔付' }],
     };
-    const negative: DomainStoryAST = {
-      ...branch,
-      id: 'denied',
-      title: '拒绝赔付',
-      kind: 'negative',
-      forkedFrom: { storyId: 'late', stepId: 'step-3' },
-    };
-    const separate: DomainStoryAST = {
-      ...main,
-      kind: 'negative',
-      id: 'standalone',
-      title: '独立拒绝',
-    };
-    doc.stories = [separate, negative, branch, main];
+    doc.stories = [branch, main];
     const graph = createDomainGraph(doc);
     const flow = computeFlowHighlight({
       graph,
@@ -65,9 +52,9 @@ describe('FlowDrawer', () => {
     expect(
       within(root).getByRole('heading', { name: '业务流 (2)' }),
     ).toBeVisible();
-    expect(within(root).queryByRole('button', { name: /拒收场景/ })).toBeNull();
-    expect(within(root).queryByText(negative.title)).toBeNull();
-    expect(within(root).queryByText(separate.title)).toBeNull();
+    const group = root.querySelector('details')!;
+    expect(group).toHaveAttribute('open');
+    expect(group.querySelector('summary')).toBeVisible();
     for (const [name, role] of [
       [main.title, 'primary'],
       [branch.title, 'breach'],
@@ -88,42 +75,23 @@ describe('FlowDrawer', () => {
     const rows = within(
       screen.getByRole('list', { name: '逾期交货的步骤' }),
     ).getAllByRole('button');
-    expect(rows).toHaveLength(3);
-    expect(rows[1]).toHaveTextContent('前置步骤');
-    expect(rows[2]).toHaveAttribute('aria-current', 'step');
-    for (const [index, role] of (
-      ['shared', 'shared', 'breach'] as const
-    ).entries()) {
-      const number = within(rows[index]!).getByText(String(index + 1));
-      const color = FLOW_HIGHLIGHT_STYLES[role];
-      expect(number).toHaveStyle({ color });
-      expect(number.querySelector('[aria-hidden="true"]')).toHaveStyle({
-        backgroundColor: color,
-      });
-    }
-    fireEvent.mouseEnter(rows[1]!);
-    fireEvent.mouseLeave(rows[1]!);
-    expect(onPreviewStep.mock.calls).toEqual([[2], [null]]);
-    fireEvent.click(rows[2]!);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toHaveAttribute('aria-current', 'step');
+    const number = within(rows[0]!).getByText('1');
+    expect(number).toHaveStyle({ color: FLOW_HIGHLIGHT_STYLES.breach });
+    fireEvent.mouseEnter(rows[0]!);
+    fireEvent.mouseLeave(rows[0]!);
+    expect(onPreviewStep.mock.calls).toEqual([[3], [null]]);
+    fireEvent.click(rows[0]!);
     expect(onSelectStep).toHaveBeenCalledWith(3);
     fireEvent.click(branchButton);
     expect(onSelectFlow).toHaveBeenLastCalledWith(null);
   });
 
-  it.each([
-    { stories: [] },
-    {
-      stories: [
-        {
-          ...createDesktopStoryFixture().stories[0],
-          kind: 'negative' as const,
-        },
-      ],
-    },
-  ])('has an empty state without business stories', ({ stories }) => {
+  it('has an empty state without business stories', () => {
     render(
       <FlowDrawer
-        stories={stories}
+        stories={[]}
         flow={null}
         activeStep={null}
         onSelectFlow={vi.fn()}

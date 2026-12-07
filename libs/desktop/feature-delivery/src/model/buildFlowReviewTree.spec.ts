@@ -18,34 +18,12 @@ const ids = (nodes: readonly FlowReviewNode[]) =>
 describe('business flow review tree', () => {
   it('indexes memberships by story and role while retaining repeated visits and unbound steps in order', () => {
     const tree = buildFlowReviewTree(flowReviewPreview());
-    expect(tree.byStoryId.get('denied')?.forkSequence).toBe(3);
-    expect(tree.byRouteId.get('refund')?.storyRefs).toEqual([
-      { storyId: 'late', kind: 'breach_branch', role: 'breach' },
-      { storyId: 'denied', kind: 'negative', role: 'shared' },
-      { storyId: 'denied', kind: 'negative', role: 'negative' },
+    expect(tree.byStoryId.has('denied')).toBe(false);
+    expect(tree.byRouteId.get('refund')?.negativeCases).toMatchObject([
+      { origin: 'rule_counterexample', status: 409 },
     ]);
-    const refs = (
-      story: string,
-      filter: Parameters<typeof filterFlowSpine>[1],
-    ) => filterFlowSpine(tree, filter, story).steps.map((s) => s.ref);
-    expect(refs('denied', 'all')).toEqual([
-      'purchase#sign',
-      'purchase#ship',
-      'late#1',
-      'denied#1',
-      'denied#draft',
-    ]);
-    expect(refs('late', 'branches')).toEqual(['late#1', 'late#3']);
-    expect(refs('denied', 'branches')).toEqual(['denied#1']);
-    expect(refs('denied', 'changes')).toEqual(['late#1', 'denied#1']);
-    expect(refs('denied', 'blocks')).toEqual([
-      'late#1',
-      'denied#1',
-      'denied#draft',
-    ]);
-    expect(filterFlowSpine(tree, 'all', 'deleted-story').matches.size).toBe(
-      tree.byRouteId.size,
-    );
+    const result = filterFlowSpine(tree, 'branches', 'late');
+    expect(result.steps.map(({ ref }) => ref)).toEqual(['late#1', 'late#3']);
   });
   it('keeps every domain operation under its aggregate and only independent evidence in the query fallback', () => {
     const input = columnSubscriptionReviewPreview();

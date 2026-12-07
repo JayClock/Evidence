@@ -40,21 +40,25 @@ describe('Editor playback', () => {
   it('opens the selected branch from the business overview and uses the same inspector for its document', async () => {
     const doc = createDesktopStoryFixture({ withFixture: true });
     const [primary] = doc.stories;
-    doc.stories.push(
-      {
-        type: 'story',
-        id: 'late-delivery',
-        kind: 'breach_branch',
-        title: '逾期交付',
-        forkedFrom: { storyId: primary.id, stepId: primary.steps[0].id },
-        steps: [{ ...primary.steps[1]!, sequence: 1 }],
-      },
-      { ...primary, id: 'rejected', kind: 'negative', title: '被拒请求' },
-    );
+    doc.stories.push({
+      type: 'story',
+      id: 'late-delivery',
+      kind: 'breach_branch',
+      title: '逾期交付',
+      primaryContextRef: primary.primaryContextRef,
+      forkedFrom: { storyId: primary.id, stepId: primary.steps[0].id },
+      steps: [{ ...primary.steps[1]!, sequence: 1 }],
+    });
     const api = readyProject(doc);
-    api.story.load = vi.fn(async ({ preferredFlowId }) =>
-      storySnapshot(resolveStoryTraces(doc), preferredFlowId),
-    );
+    api.story.load = vi.fn(async ({ preferredFlowId }) => {
+      const snapshot = storySnapshot(resolveStoryTraces(doc), preferredFlowId);
+      if (snapshot.selected)
+        snapshot.selected.projection = projectStoryFacts(
+          snapshot.selected.flow,
+          doc,
+        );
+      return snapshot;
+    });
     const { container } = render(
       <EditorScreen rootPath="/models/procurement" />,
     );
@@ -63,13 +67,16 @@ describe('Editor playback', () => {
     expect(
       overview.getByRole('button', { name: /采购履约流/ }),
     ).toHaveTextContent('3 步');
-    expect(overview.queryByText('被拒请求')).toBeNull();
     fireEvent.click(overview.getByRole('button', { name: /逾期交付.*分支/ }));
     const drawer = within(
       await screen.findByRole('region', { name: '业务故事' }),
     );
     expect(drawer.getByRole('heading', { name: '逾期交付' })).toBeVisible();
-    expect(await drawer.findByText('第 2 / 2 步')).toBeVisible();
+    expect(await drawer.findByText('第 1 / 1 步')).toBeVisible();
+    const facts = drawer
+      .getByText('前置已达成事实', { exact: false })
+      .closest('details');
+    expect(facts).not.toHaveAttribute('open');
     await waitFor(() =>
       expect(api.story.load).toHaveBeenCalledWith(
         expect.objectContaining({ preferredFlowId: 'late-delivery' }),
@@ -86,7 +93,7 @@ describe('Editor playback', () => {
     expect(screen.queryByRole('region', { name: '业务故事' })).toBeNull();
     expect(
       screen.getByRole('button', { name: '返回业务流全景' }),
-    ).toHaveTextContent('2/2');
+    ).toHaveTextContent('1/1');
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('group', { name: '当前业务流' })).toBeNull();
@@ -95,7 +102,7 @@ describe('Editor playback', () => {
     expect(screen.getByRole('region', { name: '交付请求' })).toBeVisible();
     expect(
       screen.getByRole('button', { name: '返回业务流全景' }),
-    ).toHaveTextContent('2/2');
+    ).toHaveTextContent('1/1');
   });
 
   it('keeps the engineering overlay active and follows the current step in the shared inspector', async () => {
@@ -221,10 +228,7 @@ describe('Editor playback', () => {
     expect(issues).toEqual([]);
     const api = readyProject(document);
     api.story.load = async ({ preferredFlowId }) =>
-      storySnapshot(
-        resolveStoryTraces(document, undefined, 'business'),
-        preferredFlowId,
-      );
+      storySnapshot(resolveStoryTraces(document), preferredFlowId);
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
       async (input) => ({
         success: true,
@@ -642,7 +646,7 @@ describe('Editor playback', () => {
     ).toHaveTextContent('仲裁移交');
     expect(
       screen.getByRole('list', { name: '仲裁移交的步骤' }),
-    ).toHaveTextContent('前置步骤');
+    ).toHaveTextContent('1供应方 · 提交《仲裁移交》');
     fireEvent.click(parent);
     expect(
       await sandbox.findByRole('article', { name: '业务单据' }),

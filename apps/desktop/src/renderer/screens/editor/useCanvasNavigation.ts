@@ -111,7 +111,7 @@ export const useCanvasNavigation = (
   );
   const resolvedFlow = useMemo(() => {
     const story = state.document.stories.find((s) => s.id === selectedFlowId);
-    if (!story || story.kind === 'negative') return null;
+    if (!story) return null;
     // A draft edit can temporarily remove a parent or its fork anchor.
     try {
       return {

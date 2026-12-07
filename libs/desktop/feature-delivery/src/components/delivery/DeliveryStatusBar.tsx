@@ -268,7 +268,7 @@ export function DeliveryStatusBar({
           className="flex min-h-6 flex-wrap items-center gap-1.5"
         >
           <Badge variant="warning">
-            业务反例 · {negativeStats?.authored ?? '—'}
+            规则反例 · {negativeStats?.ruleCounterexamples ?? '—'}
           </Badge>
           <Badge variant="info">
             自动派生校验 · {negativeStats?.derived ?? '—'}

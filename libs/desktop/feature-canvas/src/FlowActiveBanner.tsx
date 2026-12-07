@@ -57,20 +57,22 @@ export function FlowActiveBanner({
   shortcuts?: boolean;
   playback?: FlowPlaybackControls;
 }) {
-  const count = flow.orderedSteps.length;
-  const sequence = activeStep ?? previewStep;
+  const local = flow.orderedSteps.filter(({ inherited }) => !inherited);
+  const count = local.length;
   const parent = playback?.parent;
-  const step = sequence === null ? null : flow.orderedSteps[sequence - 1];
-  const allowed = (sequence: number) =>
-    flow.orderedSteps[sequence - 1]?.progressState !== 'blocked';
-  const previous =
-    activeStep !== null && activeStep > 1 && allowed(activeStep - 1)
-      ? activeStep - 1
-      : null;
-  const next =
-    (activeStep ?? 0) < count && allowed((activeStep ?? 0) + 1)
-      ? (activeStep ?? 0) + 1
-      : null;
+  const position =
+    local.findIndex(
+      ({ sequence }) => sequence === (activeStep ?? previewStep),
+    ) + 1;
+  const activeIndex = local.findIndex(
+    ({ sequence }) => sequence === activeStep,
+  );
+  const playableSequence = (index: number) => {
+    const step = local[index];
+    return step && step.progressState !== 'blocked' ? step.sequence : null;
+  };
+  const previous = playableSequence(activeIndex - 1);
+  const next = playableSequence(activeIndex + 1);
   const handleKey = useEffectEvent((event: KeyboardEvent) => {
     if (
       event.defaultPrevented ||
@@ -142,7 +144,7 @@ export function FlowActiveBanner({
         <strong className="min-w-0 truncate" title={flow.storyTitle}>
           {flow.storyTitle}
         </strong>
-        {step && activeStep !== null ? (
+        {position > 0 && activeStep !== null ? (
           <Button
             variant="ghost"
             size="xs"
@@ -150,11 +152,11 @@ export function FlowActiveBanner({
             title="返回业务流全景"
             onClick={() => onSelectStep(null)}
           >
-            {step.label}/{count}
+            {position}/{count}
           </Button>
         ) : (
           <span className="shrink-0 text-muted-foreground tabular-nums">
-            {step ? `${step.label}/${count}` : `${count} 步`}
+            {position > 0 ? `${position}/${count}` : `${count} 步`}
           </span>
         )}
         <Button

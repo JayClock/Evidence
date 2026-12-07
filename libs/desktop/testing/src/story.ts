@@ -9,6 +9,7 @@ export const storyFlow = (flowId = 'procurement'): FlowScenarioTrace => ({
   flowId,
   flowTitle: flowId === 'procurement' ? '采购履约流' : flowId,
   kind: 'primary',
+  primaryContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
   traceDigest: 'trace-1',
   involvedContextRefs: ['e0d0675e-06b3-5915-af89-0107287723fe'],
   involvedRoleRefs: ['60db6e9d-fb72-5844-a565-ecfdfeabe61b'],
@@ -35,7 +36,8 @@ export const storyFlow = (flowId = 'procurement'): FlowScenarioTrace => ({
     stepHash: `step-${index}`,
     storyId: flowId,
     stepId: `step-${index + 1}`,
-    inherited: false,
+    origin: 'local',
+    ref: `${flowId}#step-${index + 1}`,
     activity: ['签署', '发起', '确认'][index]!,
     actorRef:
       index === 1
@@ -73,6 +75,7 @@ export const createDesktopStoryFixture = ({ withFixture = false } = {}) => {
     type: 'story',
     id: flow.flowId,
     kind: 'primary',
+    primaryContextRef: flow.primaryContextRef,
     title: flow.flowTitle,
     ...(withFixture &&
       inventory && {
@@ -162,7 +165,7 @@ const storyResult = (flow = storyFlow()): StoryProjectResult => ({
         stepIndex: step.sequence,
         stepId: step.stepId,
         storyId: step.storyId,
-        inherited: step.inherited,
+        origin: step.origin,
         stepHash: step.stepHash,
         timing: { rawIso: step.asOf, displayDate: '2026年11月11日 08:00 UTC' },
         activity: {

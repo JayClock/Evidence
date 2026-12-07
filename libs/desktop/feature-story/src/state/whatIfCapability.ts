@@ -89,7 +89,9 @@ function requestTarget(
     }
     const priorRequests = requests
       .filter((candidate) => candidate.sequence < step.sequence)
-      .sort((a, b) => Number(a.inherited) - Number(b.inherited));
+      .sort(
+        (a, b) => Number(a.origin !== 'local') - Number(b.origin !== 'local'),
+      );
     const isAncestor = (candidate: FlowStepTrace) =>
       ancestors.has(stepRef(candidate));
     const ownsEvidence = (candidate: FlowStepTrace) => {
@@ -106,7 +108,9 @@ function requestTarget(
       priorRequests.find(ownsEvidence);
     if (related) return targetOf(related);
   } else {
-    requests.sort((a, b) => Number(a.inherited) - Number(b.inherited));
+    requests.sort(
+      (a, b) => Number(a.origin !== 'local') - Number(b.origin !== 'local'),
+    );
   }
   let first: WhatIfTarget | undefined;
   for (const request of requests) {

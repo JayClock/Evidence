@@ -38,7 +38,7 @@ it('keeps small responsibility labels legible on amber', () => {
   ).toBeGreaterThanOrEqual(8);
 });
 
-it.each(['primary', 'shared', 'breach', 'negative'] as const)(
+it.each(['primary', 'shared', 'breach'] as const)(
   'keeps white step numbers legible on the %s flow color',
   (role) => {
     expect(

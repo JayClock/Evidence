@@ -11,7 +11,6 @@ export const StorySandboxPane = ({
   reviewPending,
   onOpenBranchEntity,
   onPlayBranch,
-  onOpenRejection,
   onDiscussWhatIf,
   onConfigureAi,
 }: {
@@ -21,7 +20,6 @@ export const StorySandboxPane = ({
   reviewPending: boolean;
   onOpenBranchEntity?: (nodeId: string) => void;
   onPlayBranch: StoryPlaybackController['selectFlow'];
-  onOpenRejection?: ((storyId: string) => void) | undefined;
   onDiscussWhatIf?: (focus: WhatIfFocus) => void;
   onConfigureAi?: () => void;
 }) => {
@@ -42,16 +40,11 @@ export const StorySandboxPane = ({
   }, [headingRef, sequence]);
   if (!capability || !step) return null;
   const availableForks = playback.forksByStep?.get(step.sequence) ?? [];
-  const rejectionForks = playback.rejectionStories.filter(
-    ({ forkedFrom }) =>
-      forkedFrom?.storyId === step.storyId && forkedFrom.stepId === step.stepId,
-  );
   const target = capability.status === 'not_applicable' && capability.target;
   const jumpOnly =
     capability.status === 'not_applicable' &&
     !modeledOutcomes.length &&
-    !availableForks.length &&
-    !rejectionForks.length;
+    !availableForks.length;
   const setFocusTarget = (node: HTMLElement | null) => {
     headingRef.current = node;
   };
@@ -112,12 +105,10 @@ export const StorySandboxPane = ({
         playback={playback}
         capability={capability}
         availableForks={availableForks}
-        rejectionForks={rejectionForks}
         aiConfigured={aiConfigured}
         onDiscussWhatIf={reviewPending ? undefined : onDiscussWhatIf}
         onConfigureAi={onConfigureAi}
         onPlayBranch={reviewPending ? undefined : onPlayBranch}
-        onOpenRejection={reviewPending ? undefined : onOpenRejection}
         onOpenEntity={reviewPending ? undefined : onOpenBranchEntity}
       />
     </section>

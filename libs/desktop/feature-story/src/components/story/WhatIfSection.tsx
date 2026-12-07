@@ -5,7 +5,6 @@ import type { WhatIfTrigger } from '@evidence-poc/evidence-model-core';
 import type { StoryPlaybackController } from '../../state/useStoryPlayback';
 import type { StoryFork } from '../../state/storyForks';
 import type { WhatIfCapability } from '../../state/whatIfCapability';
-import type { RejectionStory } from '../../state/rejectionStories';
 
 function TriggerCard({
   trigger,
@@ -35,38 +34,6 @@ function TriggerCard({
   );
 }
 
-function RejectionLinks({
-  stories,
-  onOpen,
-}: {
-  stories: readonly RejectionStory[];
-  onOpen: ((id: string) => void) | undefined;
-}) {
-  if (!stories.length) return null;
-  return (
-    <ul className="flex flex-col gap-1.5">
-      {stories.map(({ id, title }) => (
-        <li
-          key={id}
-          className="flex flex-wrap items-center justify-between gap-1.5 text-muted-foreground"
-        >
-          <span>已记录「{title}」</span>
-          {onOpen ? (
-            <Button
-              type="button"
-              size="xs"
-              aria-label={`查看拒收场景「${title}」`}
-              onClick={() => onOpen(id)}
-            >
-              查看拒收场景 <span aria-hidden="true">→</span>
-            </Button>
-          ) : null}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 type OutcomeProps = {
   availableForks: readonly StoryFork[];
   onOpenEntity?: (id: string) => void;
@@ -86,7 +53,7 @@ function AgreedOutcomes({
       text: condition ? `${condition} → ${disposition}` : disposition,
       entity,
       flow: fork,
-      step: fork?.steps.find((step) => !step.inherited),
+      step: fork?.steps.find((step) => step.origin === 'local'),
     }),
   );
   const otherForks = availableForks.filter(
@@ -150,14 +117,10 @@ export function WhatIfSection({
   aiConfigured,
   onDiscussWhatIf,
   onConfigureAi,
-  rejectionForks,
-  onOpenRejection,
   ...outcomes
 }: OutcomeProps & {
   playback: StoryPlaybackController;
   capability: WhatIfCapability;
-  rejectionForks: readonly RejectionStory[];
-  onOpenRejection: ((id: string) => void) | undefined;
   aiConfigured: boolean;
   onDiscussWhatIf?: (focus: WhatIfFocus) => void;
   onConfigureAi?: () => void;
@@ -165,16 +128,6 @@ export function WhatIfSection({
   const { activeEvaluation, blockedScenes } = playback;
   const openEnded = capability.status === 'eligible' && !activeEvaluation;
   const triggers = capability.status === 'eligible' ? capability.triggers : [];
-  const byTrigger = new Map<string | undefined, RejectionStory[]>();
-  for (const story of rejectionForks) {
-    const rule = story.forkedFrom?.triggerRuleRef;
-    const target = rule
-      ? triggers.findLast(({ targetedRuleId }) => targetedRuleId === rule)?.id
-      : undefined;
-    const matches = byTrigger.get(target) ?? [];
-    matches.push(story);
-    byTrigger.set(target, matches);
-  }
   return (
     <>
       {capability.status === 'eligible' && (
@@ -188,19 +141,11 @@ export function WhatIfSection({
                   selected={trigger.id === activeEvaluation?.trigger.id}
                   onSelect={playback.selectWhatIfTrigger}
                 />
-                <RejectionLinks
-                  stories={byTrigger.get(trigger.id) ?? []}
-                  onOpen={onOpenRejection}
-                />
               </div>
             ))}
           </div>
         </fieldset>
       )}
-      <RejectionLinks
-        stories={byTrigger.get(undefined) ?? []}
-        onOpen={onOpenRejection}
-      />
       {playback.evaluationError && (
         <p role="alert">
           当前示例无法计算全部判定规则，请在画布核对相关规则与前序凭证。
@@ -214,11 +159,14 @@ export function WhatIfSection({
           <h4 className="font-semibold">后续故事中断</h4>
           {blockedScenes.size ? (
             <ul className="list-disc ps-4">
-              {[...blockedScenes.values()].map(({ stepIndex, activity }) => (
-                <li key={stepIndex}>
-                  第 {stepIndex} 步 · {activity.workObject.entityLabel}
-                </li>
-              ))}
+              {[...blockedScenes.values()].map(
+                ({ stepIndex, localStepIndex, activity }) => (
+                  <li key={stepIndex}>
+                    第 {localStepIndex ?? stepIndex} 步 ·{' '}
+                    {activity.workObject.entityLabel}
+                  </li>
+                ),
+              )}
             </ul>
           ) : (
             <p>本流程后续步骤不受影响</p>

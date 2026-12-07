@@ -1,5 +1,8 @@
 import type { ContractComparison } from '@evidence-poc/evidence-acceptance';
-import type { DerivedFlowMeta } from '@evidence-poc/evidence-acceptance/projection';
+import type {
+  DerivedFlowMeta,
+  RuleCounterexampleMeta,
+} from '@evidence-poc/evidence-acceptance/projection';
 import type {
   DomainModelDocument,
   EvidenceKind,
@@ -92,10 +95,9 @@ export interface DeliveryStoryFlow
   readonly steps: readonly DeliveryStoryStepBinding[];
 }
 
-export interface DerivedNegativeDefenseItem {
+interface NegativeDefenseEvidence {
   readonly id: string;
-  readonly derivation: DerivedFlowMeta;
-  readonly status: 403 | 422 | 409;
+  readonly status: number;
   readonly title: string;
   readonly actingRoleLabel: string;
   readonly reusedSteps: readonly {
@@ -105,8 +107,21 @@ export interface DerivedNegativeDefenseItem {
     readonly path: string;
   }[];
   readonly requestBody: Readonly<Record<string, unknown>>;
-  readonly responseBody: { readonly code: string };
+  readonly responseBody: {
+    readonly code: string;
+    readonly failedRuleRef?: string;
+  };
+  readonly assertions?: Readonly<Record<string, unknown>>;
 }
+
+export type NegativeDefenseItem = NegativeDefenseEvidence &
+  (
+    | { readonly origin: 'derived'; readonly derivation: DerivedFlowMeta }
+    | {
+        readonly origin: 'rule_counterexample';
+        readonly counterexample: RuleCounterexampleMeta;
+      }
+  );
 
 export interface DeliveryFuzzReadiness {
   readonly ready: boolean;
@@ -123,7 +138,7 @@ export interface LiveDeliveryPreview {
   preview: DeliveryPreview & {
     readonly network: ApiNetwork;
     readonly negativeDefenses: Readonly<
-      Partial<Record<string, readonly DerivedNegativeDefenseItem[]>>
+      Partial<Record<string, readonly NegativeDefenseItem[]>>
     >;
     readonly fuzzReadiness: DeliveryFuzzReadiness;
   };

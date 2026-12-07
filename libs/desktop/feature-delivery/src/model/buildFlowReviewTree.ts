@@ -4,7 +4,7 @@ import type {
   DeliveryDomainResourceMeta,
   DeliveryReviewRoute,
   DeliveryStoryFlow,
-  DerivedNegativeDefenseItem,
+  NegativeDefenseItem,
   LiveDeliveryPreview,
 } from '@evidence-poc/desktop-contracts/delivery';
 import { stableTopologicalOrder } from '@evidence-poc/evidence-model-core';
@@ -38,7 +38,7 @@ export type FlowReviewStageKey = 'pre_contract' | 'signing' | 'fulfillment';
 export interface FlowReviewNode {
   readonly route: DeliveryReviewRoute;
   readonly storyRefs: readonly RouteStoryRef[];
-  readonly derivedDefenses: readonly DerivedNegativeDefenseItem[];
+  readonly derivedDefenses: readonly NegativeDefenseItem[];
   readonly negativeCases: readonly RouteNegativeCase[];
   readonly flowLane: 'primary' | 'breach_compensation' | 'escalation';
   readonly attachedReads: readonly DeliveryReviewRoute[];
@@ -445,7 +445,7 @@ export function buildFlowReviewTree(input: ReviewInput): FlowReviewTree {
       route,
       storyRefs: stories.get(route.id) ?? [],
       derivedDefenses,
-      negativeCases: routeNegativeCasesOf(route, byStoryId, derivedDefenses),
+      negativeCases: routeNegativeCasesOf(route, derivedDefenses),
       flowLane: 'primary',
       attachedReads: [],
       confirmations: [],

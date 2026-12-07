@@ -62,7 +62,7 @@ it('follows local rule verdicts and cross-contract evidence through the projecte
     '32b3582c-a7d1-550b-9161-da2a03f4647a',
   );
   expect(hook.result.current.journeyPreview?.flowKind).toBe('escalation');
-  act(() => hook.result.current.selectFlow('happy-path'));
+  act(() => hook.result.current.selectFlow('escrow-release'));
   await load();
   await advanceTo('771bdaaa-13ed-5bf4-bad4-5e4f05a713db');
   expect(hook.result.current.journeyPreview?.flowKind).toBe('primary');

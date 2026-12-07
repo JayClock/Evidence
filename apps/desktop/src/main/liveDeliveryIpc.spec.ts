@@ -335,12 +335,12 @@ describe('live delivery IPC', () => {
           expect.objectContaining({
             storyId: 'late-delivery',
             kind: 'breach_branch',
-            forkSequence: 7,
+            forkSequence: 3,
             steps: expect.arrayContaining([
               expect.objectContaining({
                 ref: 'happy-path#step-7',
                 sequence: 7,
-                inherited: true,
+                origin: 'fork_prefix',
                 role: 'shared',
               }),
               expect.objectContaining({

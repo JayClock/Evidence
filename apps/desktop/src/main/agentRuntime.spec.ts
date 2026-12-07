@@ -264,7 +264,9 @@ describe('ACP editor runtime', () => {
     expect(fake.prompt.mock.calls[0][0]).toContain('`narration`');
     expect(fake.prompt.mock.calls[0][0]).toContain('确认前禁止调用写入算子');
     expect(fake.prompt.mock.calls[0][0]).toContain('询价或独立报价');
-    expect(fake.prompt.mock.calls[0][0]).toContain('`expectedStatus >= 400`');
+    expect(fake.prompt.mock.calls[0][0]).toContain(
+      '禁止把 HTTP 4xx/5xx 的技术拒收写入领域故事',
+    );
     expect(committed).toEqual(patches);
     expect(patches).toEqual([
       expect.objectContaining({

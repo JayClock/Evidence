@@ -104,6 +104,7 @@ function story(
   const flow: DomainStoryAST = {
     type: 'story',
     kind: 'primary',
+    primaryContextRef: doc.manifest.entryContextRefs[0]!,
     id,
     title: id,
     steps,
@@ -288,36 +289,6 @@ describe('computeFlowHighlight', () => {
         { sequence: 3, reversed: false },
       ],
     });
-  });
-
-  it('excludes a negative story including its successful setup', () => {
-    const doc = model();
-    const flow = story(doc, 'denied', ['request', 'confirmation', 'unlinked'], {
-      kind: 'negative',
-    });
-    flow.steps[1].expectedStatus = 409;
-    flow.steps[2].expectedStatus = 422;
-    expect(projectFlow(doc, flow)).toBeNull();
-  });
-
-  it('skips a rejected attempt inside a primary story and numbers its next receipt consistently', () => {
-    const doc = model();
-    const flow = story(doc, 'main', ['request', 'unlinked', 'confirmation']);
-    flow.steps[1].expectedStatus = 409;
-    flow.steps[1].actorRef = 'other-actor';
-    const result = highlight(doc, flow);
-    expect(result.nodeIds.has('unlinked')).toBe(false);
-    expect(result.orderedSteps.map((s) => [s.stepId, s.sequence])).toEqual([
-      ['s1', 1],
-      ['s3', 2],
-    ]);
-    expect([...result.stepParticipants.keys()]).toEqual([1, 2]);
-    expect(result.stepParticipants.get(2)?.actorId).toBe(
-      '0dc43dae-9d64-5a47-a45a-83ae2520b774',
-    );
-    expect(
-      result.edgeOverlays.get('confirmation-request')?.badges,
-    ).toMatchObject([{ sequence: 2, role: 'primary' }]);
   });
 
   it.each(['contract', 'socket'] as const)(

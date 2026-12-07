@@ -24,9 +24,7 @@ export const previewJourneyStep = (
   flow: FlowScenarioTrace,
   step: FlowStepTrace,
 ) => {
-  const prefix = flow.steps.filter(
-    (s) => s.sequence <= step.sequence && (s.expectedStatus ?? 200) < 400,
-  );
+  const prefix = flow.steps.filter((s) => s.sequence <= step.sequence);
   const established = new Set<string>();
   const fixtures = flow.fixtures.filter(({ ref, dependsOn }) => {
     if (!dependsOn.every((dependency) => established.has(dependency)))

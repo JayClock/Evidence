@@ -17,10 +17,7 @@ import {
   candidateRoute,
   reviewRoute,
 } from '@evidence-poc/desktop-testing/liveDelivery';
-import {
-  createProcurementModel,
-  createPaymentStory,
-} from '@evidence-poc/evidence-model-core/testing';
+import { createProcurementModel } from '@evidence-poc/evidence-model-core/testing';
 import { livePreviewOf } from '../../main/deliveryProjection';
 import { EditorScreen } from './EditorScreen';
 import {
@@ -103,13 +100,7 @@ describe('EditorScreen', () => {
       forkedFrom: { storyId: main.id, stepId: 'step-2' },
       steps: [{ ...main.steps[2]!, activity: '记录逾期' }],
     };
-    doc.stories.push(branch, {
-      ...branch,
-      id: 'denied',
-      title: '拒绝交付',
-      kind: 'negative',
-      steps: [{ ...branch.steps[0]!, expectedStatus: 409 }],
-    });
+    doc.stories.push(branch);
     const api = readyProject(doc);
     const { container } = render(<EditorScreen rootPath="/models/flow" />);
     await readyCanvas();
@@ -146,18 +137,21 @@ describe('EditorScreen', () => {
         '[data-node-id="9f790b4d-f91f-59f1-afa0-5408679f49dd"]',
       ),
     ).toHaveTextContent('从第 2 步转入');
-    const row = drawer.getByRole('button', { name: /3.*记录逾期/ });
+    const row = drawer.getByRole('button', { name: /1.*记录逾期/ });
     fireEvent.focus(row);
     expect(
       within(canvas).getByRole('group', { name: '当前业务流' }),
-    ).toHaveTextContent('3/3');
+    ).toHaveTextContent('1/1');
     fireEvent.click(row);
     fireEvent.click(rail);
     expect(screen.queryByRole('complementary', { name: '业务流' })).toBeNull();
     const banner = within(canvas).getByRole('group', { name: '当前业务流' });
-    expect(banner).toHaveTextContent('逾期交付3/3');
+    expect(banner).toHaveTextContent('逾期交付1/1');
+    expect(
+      within(banner).getByRole('button', { name: '上一步' }),
+    ).toBeDisabled();
     fireEvent.keyDown(window, { key: 'ArrowLeft' });
-    expect(banner).toHaveTextContent('2/3');
+    expect(banner).toHaveTextContent('1/1');
     fireEvent.keyDown(window, { key: '3', ctrlKey: true });
     const reopened = within(
       screen.getByRole('complementary', { name: '业务流' }),
@@ -168,7 +162,7 @@ describe('EditorScreen', () => {
     )!;
     expect(node).not.toHaveTextContent('409');
     fireEvent.click(node);
-    expect(banner).toHaveTextContent('3/3');
+    expect(banner).toHaveTextContent('1/1');
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(
       within(canvas).queryByRole('group', { name: '当前业务流' }),
@@ -676,15 +670,12 @@ describe('EditorScreen', () => {
     expect(screen.queryByLabelText('模型检查结果')).toBeNull();
   });
 
-  it('opens the matching business step from a deadline coverage finding', async () => {
+  it('opens a rule-counterexample authoring prompt from a coverage finding', async () => {
     const model = createDesktopStoryFixture();
     const request = model.stories[0]!.steps[1]!;
     const api = readyProject(model);
     api.story.load = async ({ preferredFlowId }) =>
-      storySnapshot(
-        resolveStoryTraces(model, undefined, 'business'),
-        preferredFlowId,
-      );
+      storySnapshot(resolveStoryTraces(model), preferredFlowId);
     render(<EditorScreen rootPath="/models/procurement" />);
     await readyCanvas();
     act(() =>
@@ -703,11 +694,12 @@ describe('EditorScreen', () => {
                 issueId: 'deadline',
                 severity: 'info',
                 source: 'audit_negative_coverage',
-                code: 'NEGATIVE_DEADLINE_UNCOVERED',
+                code: 'NEGATIVE_GUARD_UNCOVERED',
                 targetNodeId: request.workObjectRef,
-                title: '「交付请求」超时后尚未明确处理方式',
-                message: '尚未记录超期后的处理方式。',
-                suggestion: '去异常探问补充',
+                title: '交付规则缺少拒收反例',
+                message: '用正向故事步骤验证 CEL 拒收。',
+                suggestion: '补充规则反例',
+                negativeCoverage: { ruleRef: 'rule.delivery-guard' },
               },
             ],
           }),
@@ -716,15 +708,15 @@ describe('EditorScreen', () => {
     );
     fireEvent.keyDown(window, { code: 'KeyX', altKey: true });
     fireEvent.click(
-      await screen.findByRole('button', { name: '去异常探问补充' }),
+      await screen.findByRole('button', { name: '补充规则反例' }),
     );
-    const heading = await screen.findByRole('heading', {
-      name: '如果这一步没按约定发生？',
-    });
-    expect(heading).toHaveFocus();
-    expect(screen.getByText('第 2 / 3 步')).toBeVisible();
+    await waitFor(() =>
+      expect(api.calls.prompt[0]).toMatchObject({
+        focus: { kind: 'entities', nodeIds: [request.workObjectRef] },
+        text: expect.stringContaining('rule.delivery-guard'),
+      }),
+    );
     expect(screen.queryByLabelText('模型检查结果')).toBeNull();
-    expect(api.calls.prompt).toHaveLength(0);
   });
 
   it('collapses and reopens the inspector without a tab switch', async () => {
@@ -865,89 +857,6 @@ describe('EditorScreen', () => {
     expect(
       await screen.findByRole('dialog', { name: '快速命令' }),
     ).toBeInTheDocument();
-  });
-
-  it('opens a rejection from its What-If step and keeps it available for API review', async () => {
-    const doc = createProcurementModel();
-    const primary = createPaymentStory();
-    doc.stories.push(primary);
-    doc.stories.push({
-      ...primary,
-      id: 'denied',
-      title: '拒绝付款',
-      kind: 'negative',
-      forkedFrom: { storyId: primary.id, stepId: 'request' },
-      steps: [
-        {
-          ...primary.steps[2]!,
-          basedOn: ['payment#request'],
-          expectedStatus: 422,
-          inputs: { total_amount: -1 },
-          expect: { '$.error': 'INVALID_INPUT' },
-        },
-      ],
-    });
-    const api = readyProject(doc);
-    api.story.load = async ({ preferredFlowId }) =>
-      storySnapshot(
-        resolveStoryTraces(doc, undefined, 'business'),
-        preferredFlowId,
-      );
-    vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
-      async (input) => ({
-        success: true,
-        analysis: await livePreviewOf(input),
-      }),
-    );
-    render(<EditorScreen rootPath="/models/payment" />);
-    await readyCanvas();
-    const drawer = await selectCanvasFlow(/正常付款/);
-    expect((await drawer.findAllByText(/验收覆盖/)).length).toBeGreaterThan(0);
-    const stepsInFlow = within(
-      drawer.getByRole('list', { name: '正常付款的步骤' }),
-    );
-    fireEvent.click(stepsInFlow.getByRole('button', { name: /^2\b/ }));
-    fireEvent.click(
-      await screen.findByRole('button', { name: '查看拒收场景「拒绝付款」' }),
-    );
-    expect(screen.getByRole('note', { name: '拒收场景' })).toHaveTextContent(
-      '第 2 步分叉',
-    );
-    expect(screen.getByText('预期 HTTP 422')).toBeVisible();
-    expect(screen.getByText('INVALID_INPUT')).toBeVisible();
-    expect(
-      document.querySelector('[data-region="canvas-viewport"]'),
-    ).toHaveAttribute('data-flow-id', primary.id);
-    fireEvent.click(screen.getByRole('button', { name: '关闭拒收场景' }));
-    fireEvent.keyDown(window, { code: 'KeyD', altKey: true });
-    const hub = within(
-      await screen.findByRole('dialog', { name: '交付与导出中枢' }),
-    );
-    expect(
-      await hub.findByRole('table', { name: 'API 候选清单' }),
-    ).toBeVisible();
-    fireEvent.click(hub.getByRole('button', { name: 'denied#confirm' }));
-    const steps = within(
-      hub.getByRole('list', { name: '拒绝付款的 API 步骤' }),
-    );
-    expect(steps.getByRole('button', { name: /#1.*前置步骤/ })).toHaveAttribute(
-      'aria-current',
-      'step',
-    );
-    fireEvent.click(steps.getByRole('button', { name: /#3.*业务反例 · 422/ }));
-    expect(hub.getByRole('combobox', { name: '命名示例' })).toHaveTextContent(
-      'denied#confirm',
-    );
-    expect(hub.getByLabelText('拒绝响应体')).toHaveTextContent('INVALID_INPUT');
-    fireEvent.click(hub.getByRole('button', { name: 'AI 生成验收场景' }));
-    expect(screen.queryByRole('dialog')).toBeNull();
-    await waitFor(() =>
-      expect(api.calls.prompt[0]).toMatchObject({
-        focus: { kind: 'canvas' },
-        text: expect.stringMatching(/拒绝付款.*denied.*负向边界/),
-      }),
-    );
-    expect(api.calls.persistence).toHaveLength(0);
   });
 
   it('opens the delivery hub from its chord', async () => {

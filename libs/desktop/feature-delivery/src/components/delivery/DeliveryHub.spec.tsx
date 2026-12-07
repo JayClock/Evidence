@@ -112,9 +112,12 @@ it('opens the route review from the candidate list and copies the ready contract
   expect(
     screen.getByRole('tab', { name: '按接口浏览', selected: true }),
   ).toBeVisible();
-  fireEvent.mouseDown(screen.getByRole('tab', { name: '自动派生校验 (1)' }), {
-    button: 0,
-  });
+  fireEvent.mouseDown(
+    screen.getByRole('tab', { name: '异常校验 · 自动派生 1 · 规则反例 0' }),
+    {
+      button: 0,
+    },
+  );
   expect(
     screen.getByRole('region', { name: '自动派生校验清单' }),
   ).toHaveTextContent(forbiddenRoleDefense.title);

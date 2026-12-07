@@ -1,5 +1,4 @@
 import {
-  businessStorySteps,
   resolveStoryFixtures,
   type FlowSegmentRole,
   type DomainGraph,
@@ -243,21 +242,22 @@ export function computeFlowHighlight({
   story: DomainStoryAST;
   resolvedSteps: readonly ResolvedStoryStep[];
 }): FlowHighlightResult | null {
-  if (story.kind === 'negative') return null;
-  const visibleSteps = businessStorySteps(
-    resolvedSteps.filter(({ workObjectRef }) => {
-      const entity = graph.getEntity(workObjectRef);
-      return entity === undefined || isStoryWorkObject(entity);
-    }),
-    graph.document.stories,
-  );
+  const visibleSteps = resolvedSteps.filter(({ workObjectRef }) => {
+    const entity = graph.getEntity(workObjectRef);
+    return entity === undefined || isStoryWorkObject(entity);
+  });
   // A caller can supply authored steps against a graph that predates the story.
   const fixtureModel = graph.document.stories.some(({ id }) => id === story.id)
     ? graph.document
-    : { ...graph.document, stories: [{ ...story, forkedFrom: undefined }] };
+    : {
+        ...graph.document,
+        stories: [
+          { ...story, forkedFrom: undefined, prerequisites: undefined },
+        ],
+      };
   const fixtures = resolveStoryFixtures(fixtureModel, story.id);
   const findRoute = routeFinder(graph, layout, projection);
-  const steps = visibleSteps.map((step) => {
+  const steps = visibleSteps.map((step, index) => {
     const actorLabel = graph.getEntity(step.actorRef)?.label ?? step.actorRef;
     const objectLabel =
       graph.getEntity(step.workObjectRef)?.label ?? step.workObjectRef;
@@ -267,19 +267,20 @@ export function computeFlowHighlight({
       owner: projection?.hiddenOwners.get(step.workObjectRef),
       nodes: new Set<string>(),
       badge: {
-        sequence: step.sequence,
-        label: String(step.sequence),
+        sequence: index + 1,
+        label: String(index + 1),
         stepId: step.id,
         storyId: step.storyId,
         activity: step.activity,
         actorLabel,
         summary: `${actorLabel} · ${step.activity}《${objectLabel}》`,
         asOf: step.asOf,
-        role: step.inherited
-          ? 'shared'
-          : story.kind === 'breach_branch'
-            ? 'breach'
-            : 'primary',
+        role:
+          step.origin !== 'local'
+            ? 'shared'
+            : story.kind === 'breach_branch'
+              ? 'breach'
+              : 'primary',
       } satisfies FlowStepBadge,
     };
   });
@@ -442,7 +443,7 @@ export function computeFlowHighlight({
         ...badge,
         workObjectRef: source.workObjectRef,
         workObjectLabel: objectLabel,
-        inherited: source.inherited,
+        inherited: source.origin !== 'local',
         nodeId: targets.values().next().value ?? null,
         collapsedContextId: owner,
       };

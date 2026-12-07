@@ -1,7 +1,7 @@
 import type {
   DeliveryReviewRoute,
   DeliveryStoryStepBinding,
-  DerivedNegativeDefenseItem,
+  NegativeDefenseItem,
   LiveDeliveryPreview,
 } from '@evidence-poc/desktop-contracts/delivery';
 import type { DeliveryPreview } from '@evidence-poc/desktop-contracts/projects';
@@ -159,6 +159,7 @@ export function candidateRoute(
 
 export const forbiddenRoleDefense = {
   id: 'refund-permission',
+  origin: 'derived',
   derivation: {
     rule: 'auth.forbidden_role',
     distinguishingKey: 'role.visitor',
@@ -184,7 +185,7 @@ export const forbiddenRoleDefense = {
   ],
   requestBody: { days: 3 },
   responseBody: { code: 'role.forbidden' },
-} satisfies DerivedNegativeDefenseItem;
+} satisfies NegativeDefenseItem;
 
 function withCandidates(preview: LiveDeliveryPreview): LiveDeliveryPreview {
   return {
@@ -273,14 +274,14 @@ export function flowReviewPreview(): LiveDeliveryPreview {
     workObjectRef: routeId ?? 'draft',
     workObjectLabel: routeId ?? '待建模凭证',
     expectedStatus,
-    inherited: role === 'shared',
+    origin: role === 'shared' ? 'fork_prefix' : 'local',
   });
   const sign = step('purchase', 'sign', 1, 'agreement', 'primary');
   const ship = step('purchase', 'ship', 2, 'ship', 'primary');
   const prefix = [sign, ship].map((s) => ({
     ...s,
     role: 'shared' as const,
-    inherited: true,
+    origin: 'fork_prefix' as const,
   }));
   const refund = reviewRoute('refund', 'compensate', {
     summary: '发起退款',
@@ -344,17 +345,6 @@ export function flowReviewPreview(): LiveDeliveryPreview {
           _links: { self: { href: '/refund' } },
         },
       })),
-      {
-        label: 'denied#1',
-        storyId: 'denied',
-        storyKind: 'negative',
-        stepId: '1',
-        expectedStatus: 409,
-        description: '买家在退款窗口关闭后提交退款申请，服务拒收。',
-        value: {},
-        requestBody: { days: 0 },
-        responseBody: { error: 'REFUND_CLOSED' },
-      },
     ],
   });
   const escalation = reviewRoute('dispute', 'escalate', {
@@ -371,6 +361,28 @@ export function flowReviewPreview(): LiveDeliveryPreview {
     ...preview,
     preview: {
       ...preview.preview,
+      negativeDefenses: {
+        ...preview.preview.negativeDefenses,
+        refund: [
+          {
+            id: 'rule.refund-window/closed',
+            origin: 'rule_counterexample',
+            status: 409,
+            title: '退款时效已过',
+            actingRoleLabel: '采购方',
+            reusedSteps: [],
+            counterexample: {
+              ruleRef: 'rule.refund-window',
+              counterexampleId: 'closed',
+              title: '退款时效已过',
+              sourceFlowId: 'late',
+              sourceStepRef: 'late#1',
+            },
+            requestBody: { days: 0 },
+            responseBody: { code: 'REFUND_CLOSED' },
+          },
+        ],
+      },
       network: {
         ...preview.preview.network,
         edges: [
@@ -395,34 +407,22 @@ export function flowReviewPreview(): LiveDeliveryPreview {
         storyId: 'purchase',
         title: '采购履约',
         kind: 'primary',
+        primaryContextRef: 'context.trade',
+        prerequisiteRefs: [],
         steps: [sign, ship],
       },
       {
         storyId: 'late',
         title: '逾期退款',
         kind: 'breach_branch',
+        primaryContextRef: 'context.trade',
+        prerequisiteRefs: [],
         forkedFrom: { storyId: 'purchase', stepId: 'ship' },
         forkSequence: 2,
         steps: [
           ...prefix,
           step('late', '1', 3, 'refund', 'breach', 202),
           step('late', '3', 4, 'refund', 'breach', 202),
-        ],
-      },
-      {
-        storyId: 'denied',
-        title: '退款时效已过',
-        kind: 'negative',
-        forkedFrom: { storyId: 'late', stepId: '1' },
-        forkSequence: 3,
-        steps: [
-          ...prefix,
-          step('late', '1', 3, 'refund', 'shared', 202),
-          step('denied', '1', 4, 'refund', 'negative', 409),
-          {
-            ...step('denied', 'draft', 5, null, 'primary'),
-            bindingError: 'requires exactly one modeled POST route',
-          },
         ],
       },
     ],
@@ -745,6 +745,8 @@ export function homeRenovationReviewPreview(): LiveDeliveryPreview {
         storyId: 'custom-design',
         title: '定制装修',
         kind: 'primary',
+        primaryContextRef: 'context.trade',
+        prerequisiteRefs: [],
         steps: routes.map((route, index) => ({
           ref: `custom-design#${index + 1}`,
           storyId: 'custom-design',
@@ -757,7 +759,7 @@ export function homeRenovationReviewPreview(): LiveDeliveryPreview {
           workObjectLabel: route.entityLabel,
           expectedStatus: 201,
           role: 'primary',
-          inherited: false,
+          origin: 'local',
           routeId: route.id,
         })),
       },

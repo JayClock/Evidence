@@ -4,7 +4,7 @@ import type {
 } from '@evidence-poc/evidence-api/delivery';
 import type {
   DeliveryFuzzReadiness,
-  DerivedNegativeDefenseItem,
+  NegativeDefenseItem,
   LiveDeliveryPreview,
 } from '@evidence-poc/desktop-contracts/delivery';
 import {
@@ -26,6 +26,8 @@ const defenseTitle = {
   'input.forbidden_field': (field: string) => `提交只读字段「${field}」`,
   'state.duplicate_singleton': () => '重复提交同一业务请求',
   'state.breach_not_open': () => '违约处置尚未开放时尝试提交',
+  'state.deadline_expired': () => '超过履约期限后尝试提交确认',
+  'capability.error': (error: string) => `外部能力错误 ${error}`,
 } satisfies Record<DerivedFlowMeta['rule'], (key: string) => string>;
 
 function negativeDefensesOf(
@@ -41,7 +43,7 @@ function negativeDefensesOf(
     return {};
 
   const labels = new Map(document.entities.map(({ id, label }) => [id, label]));
-  const byRoute = new Map<string, DerivedNegativeDefenseItem[]>();
+  const byRoute = new Map<string, NegativeDefenseItem[]>();
   try {
     const { flows } = projectAcceptanceTests(
       document,
@@ -53,24 +55,30 @@ function negativeDefensesOf(
         delivery,
       },
     );
-    for (const { id, origin, derivation, steps } of flows) {
-      if (origin !== 'derived' || !derivation) continue;
+    for (const { id, origin, derivation, counterexample, steps } of flows) {
+      if (origin === 'authored') continue;
+      const meta = derivation
+        ? {
+            origin: 'derived' as const,
+            derivation,
+            title: defenseTitle[derivation.rule](derivation.distinguishingKey),
+          }
+        : counterexample && {
+            origin: 'rule_counterexample' as const,
+            counterexample,
+            title: counterexample.title,
+          };
+      if (!meta) continue;
       const step = steps.at(-1);
       if (!step) continue;
       const { status, route, assertions, inputs, actingRoleRef } = step;
       const code = assertions['$.code'];
-      if (
-        (status !== 403 && status !== 422 && status !== 409) ||
-        typeof code !== 'string'
-      )
-        continue;
-
+      if (typeof code !== 'string') continue;
       const items = byRoute.get(route.id) ?? [];
       items.push({
         id,
-        derivation,
+        ...meta,
         status,
-        title: defenseTitle[derivation.rule](derivation.distinguishingKey),
         actingRoleLabel: labels.get(actingRoleRef) ?? '未授权角色',
         reusedSteps: steps
           .slice(0, -1)
@@ -81,7 +89,11 @@ function negativeDefensesOf(
             path,
           })),
         requestBody: inputs,
-        responseBody: { code },
+        responseBody: {
+          code,
+          ...(counterexample && { failedRuleRef: counterexample.ruleRef }),
+        },
+        assertions,
       });
       byRoute.set(route.id, items);
     }

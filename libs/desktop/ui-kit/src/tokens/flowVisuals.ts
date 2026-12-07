@@ -4,14 +4,12 @@ const segmentColors = {
   primary: '#2563eb',
   shared: '#64748b',
   breach: '#c2410c',
-  negative: '#dc2626',
 } as const;
 
 export const FLOW_HIGHLIGHT_STYLES = {
   ...segmentColors,
   haloWidth: 5.5,
   breachDash: '8 4',
-  negativeDash: '4 4',
   dimOpacity: 0.15,
   flowStepDimOpacity: 0.55,
   completed: 0.65,
@@ -29,26 +27,22 @@ export const FLOW_HIGHLIGHT_STYLES = {
 export const FLOW_KIND_TO_ROLE = {
   primary: 'primary',
   breach_branch: 'breach',
-  negative: 'negative',
 } as const satisfies Record<StoryKind, keyof typeof segmentColors>;
 
 export function flowStrokeDasharray(
   role: keyof typeof segmentColors,
 ): string | undefined {
   if (role === 'breach') return FLOW_HIGHLIGHT_STYLES.breachDash;
-  if (role === 'negative') return FLOW_HIGHLIGHT_STYLES.negativeDash;
   return undefined;
 }
 
 export const FLOW_KIND_SHORT_LABELS = {
   primary: '主流程',
   breach_branch: '违约处置',
-  negative: '拒收场景',
 } as const satisfies Record<StoryKind, string>;
 
 export const FLOW_SEGMENT_LABELS = {
   primary: FLOW_KIND_SHORT_LABELS.primary,
   shared: '前置步骤',
   breach: FLOW_KIND_SHORT_LABELS.breach_branch,
-  negative: '业务反例',
 } as const satisfies Record<keyof typeof segmentColors, string>;

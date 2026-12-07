@@ -21,11 +21,9 @@ function responseField(item: RouteNegativeCase, field: string) {
   return (
     fieldOf(item.responseBody, field) ??
     fieldOf(details, field) ??
-    (item.origin === 'authored'
-      ? (item.assertions?.[`$.${field}`] ??
-        item.assertions?.[`$["${field}"]`] ??
-        item.assertions?.[`$.details.${field}`])
-      : undefined)
+    item.assertions?.[`$.${field}`] ??
+    item.assertions?.[`$["${field}"]`] ??
+    item.assertions?.[`$.details.${field}`]
   );
 }
 
@@ -107,20 +105,23 @@ export function buildNegativeSpecRows(
     });
   } else if (item.status === 409 && currentState === undefined) {
     rows.push({ label: '前置状态', value: '存在业务状态冲突' });
-  } else if (item.origin === 'derived' && item.reusedSteps.length > 0) {
+  } else if (item.reusedSteps && item.reusedSteps.length > 0) {
     rows.push({
       label: '前置状态',
       value: `复用 ${item.reusedSteps.length} 个前置步骤`,
     });
   }
 
-  const resultFields = ['field', 'missing', 'current_state'].flatMap(
-    (field) => {
-      const value =
-        field === 'current_state' ? currentState : responseField(item, field);
-      return value === undefined ? [] : [{ field, value: inlineValue(value) }];
-    },
-  );
+  const resultFields = [
+    'field',
+    'missing',
+    'current_state',
+    'failedRuleRef',
+  ].flatMap((field) => {
+    const value =
+      field === 'current_state' ? currentState : responseField(item, field);
+    return value === undefined ? [] : [{ field, value: inlineValue(value) }];
+  });
   if (resultFields.length > 0) {
     rows.push(
       ...resultFields.map((result) => ({

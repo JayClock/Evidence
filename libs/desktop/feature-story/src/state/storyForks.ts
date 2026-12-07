@@ -5,8 +5,7 @@ import type {
 } from '@evidence-poc/evidence-model-core';
 import { TERMINAL_REMEDY_LABELS } from '@evidence-poc/evidence-schema';
 
-export const stepRef = (step: FlowStepTrace) =>
-  `${step.storyId}#${step.stepId}`;
+export const stepRef = (step: FlowStepTrace) => step.ref;
 export interface StoryFork {
   flow: FlowScenarioTrace;
   step: FlowStepTrace;
@@ -26,7 +25,7 @@ export function modeledStoryOutcomes(
     const forks = flows.filter(
       ({ forkedFrom, steps }) =>
         forkedFrom &&
-        steps.find((s) => !s.inherited)?.entityId === entity.id &&
+        steps.find((s) => s.origin === 'local')?.entityId === entity.id &&
         steps.some(
           (s) =>
             s.storyId === forkedFrom.storyId &&
@@ -61,13 +60,13 @@ export function storyForks(
   const forks = new Map<number, StoryFork[]>();
   const anchors = new Map(
     current.steps
-      .filter((s) => !s.inherited)
+      .filter((s) => s.origin === 'local')
       .map((s) => [s.stepId, s.sequence]),
   );
   for (const flow of flows) {
     if (flow.forkedFrom?.storyId !== current.flowId) continue;
     const sequence = anchors.get(flow.forkedFrom.stepId);
-    const step = flow.steps.find((s) => !s.inherited);
+    const step = flow.steps.find((s) => s.origin === 'local');
     if (sequence !== undefined && step)
       forks.set(sequence, [...(forks.get(sequence) ?? []), { flow, step }]);
   }

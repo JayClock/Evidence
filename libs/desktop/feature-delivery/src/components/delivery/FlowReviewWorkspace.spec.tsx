@@ -58,24 +58,28 @@ it('shows only authored stories in the story bar and previews derived checks by 
     ...analysis,
     preview: {
       ...analysis.preview,
-      negativeDefenses: { refund: [forbiddenRoleDefense] },
+      negativeDefenses: {
+        refund: [
+          forbiddenRoleDefense,
+          ...(analysis.preview.negativeDefenses.refund ?? []),
+        ],
+      },
     },
   });
   const stories = within(screen.getByRole('group', { name: '审核业务流' }));
   expect(stories.queryByText(forbiddenRoleDefense.title)).toBeNull();
   const authored = inspector().getByRole('button', {
-    name: /业务反例 退款时效已过 REFUND_CLOSED/,
+    name: /规则反例 退款时效已过 REFUND_CLOSED/,
   });
   fireEvent.click(authored);
-  expect(evidence.getByText('自「逾期退款」 #3 分叉')).toBeVisible();
-  expect(
-    evidence.getByText('买家在退款窗口关闭后提交退款申请，服务拒收。'),
-  ).toBeVisible();
+  expect(evidence.getByText('rule.refund-window')).toBeVisible();
   expect(evidence.getByLabelText('预期 ErrorResponse')).toHaveTextContent(
     'REFUND_CLOSED',
   );
 
-  const derived = screen.getByRole('tab', { name: '自动派生校验 (1)' });
+  const derived = screen.getByRole('tab', {
+    name: '异常校验 · 自动派生 1 · 规则反例 1',
+  });
   fireEvent.mouseDown(derived, { button: 0 });
   expect(derived).toHaveAttribute('aria-selected', 'true');
   expect(
@@ -187,7 +191,7 @@ it('shows a standalone Proposal anchor and jumps to its domain detail', () => {
   ).toHaveAttribute('aria-current', 'true');
 });
 
-it('follows each story visit to its own wire example, including equal step IDs in nested forks', () => {
+it('follows each successful visit to its own wire example and lists the counterexample on the route', () => {
   const { spine, inspector, evidence } = show();
   const stories = within(screen.getByRole('group', { name: '审核业务流' }));
   fireEvent.click(stories.getByRole('button', { name: '逾期退款' }));
@@ -195,46 +199,10 @@ it('follows each story visit to its own wire example, including equal step IDs i
   fireEvent.click(late.getByRole('button', { name: /#4/ }));
   expect(evidence.getByRole('combobox')).toHaveTextContent('late#3');
   expect(evidence.getByLabelText('HAL 响应体')).toHaveTextContent('30');
-  fireEvent.click(
-    within(inspector().getByRole('group', { name: '所属业务流' })).getByRole(
-      'button',
-      { name: /退款时效已过 · 业务反例/ },
-    ),
-  );
-  expect(stories.getByRole('button', { name: '退款时效已过' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  const denied = within(
-    spine.getByRole('list', { name: '退款时效已过的 API 步骤' }),
-  );
+  expect(stories.queryByRole('button', { name: '退款时效已过' })).toBeNull();
   expect(
-    denied.getAllByRole('button').map((b) => b.textContent?.match(/#\d+/)?.[0]),
-  ).toEqual(['#1', '#2', '#3', '#4', '#5']);
-  expect(
-    denied.getByRole('button', { name: /#4.*业务反例 · 409/ }),
-  ).toHaveAttribute('aria-current', 'step');
-  expect(evidence.getByRole('combobox')).toHaveTextContent(
-    /拒收场景 · 409 · denied#1/,
-  );
-  expect(evidence.getByRole('combobox')).toHaveTextContent('denied#1');
-  expect(
-    JSON.parse(evidence.getByLabelText('拒绝响应体').textContent!),
-  ).toEqual({ error: 'REFUND_CLOSED' });
-  expect(JSON.parse(evidence.getByLabelText('请求体').textContent!)).toEqual({
-    days: 0,
-  });
-  fireEvent.click(denied.getByRole('button', { name: /#3.*前置步骤/ }));
-  expect(evidence.getByRole('combobox')).toHaveTextContent('late#1');
-  fireEvent.click(screen.getByRole('radio', { name: '异常分支' }));
-  expect(denied.getAllByRole('button')).toHaveLength(1);
-  expect(evidence.getByRole('combobox')).toHaveTextContent('denied#1');
-  fireEvent.click(screen.getByRole('radio', { name: '阻断项' }));
-  fireEvent.click(denied.getByRole('button', { name: /#5.*未绑定路由/ }));
-  expect(
-    screen.getByText('requires exactly one modeled POST route'),
+    inspector().getByRole('button', { name: /规则反例 退款时效已过/ }),
   ).toBeVisible();
-  expect(screen.queryByRole('region', { name: '契约边界审核' })).toBeNull();
 });
 
 it('reviews separate contract sections in business order and follows HAL links between them', () => {

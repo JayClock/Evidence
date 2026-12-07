@@ -41,7 +41,7 @@ export function filterFlowSpine(
         step.routeId === null ? undefined : tree.byRouteId.get(step.routeId);
       switch (filter) {
         case 'branches':
-          return step.role === 'breach' || step.role === 'negative';
+          return step.role === 'breach';
         case 'changes':
           return !!node?.diffBadge;
         case 'blocks':
@@ -68,9 +68,7 @@ export function filterFlowSpine(
       filter === 'contract' ||
       (filter === 'branches' &&
         (node.flowLane !== 'primary' ||
-          node.storyRefs.some(
-            ({ role }) => role === 'negative' || role === 'breach',
-          ))) ||
+          node.storyRefs.some(({ role }) => role === 'breach'))) ||
       (filter === 'changes' && node.diffBadge) ||
       (filter === 'blocks' && node.issueSeverity === 'block')
     ) {

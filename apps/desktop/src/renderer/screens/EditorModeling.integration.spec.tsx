@@ -192,7 +192,11 @@ describe('Editor modeling and patch review', () => {
     }));
     const patch = commandPatch(document, {
       operator: 'create_scenario',
-      input: { title: storyTitle, steps },
+      input: {
+        title: storyTitle,
+        primaryContextRef: createPaymentStory().primaryContextRef,
+        steps,
+      },
     });
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
       async (input) => ({
@@ -1253,6 +1257,7 @@ describe('Editor modeling and patch review', () => {
                 id: flowId,
                 title: '买卖付款',
                 kind: 'primary',
+                primaryContextRef: sale.contextRef!,
                 steps: [
                   {
                     id: 'sign',

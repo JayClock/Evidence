@@ -95,9 +95,6 @@ export function EntityInspectorPane({
   }, [entity.id, preview]);
   const negativeChecks = useMemo(() => {
     if (!preview) return [];
-    const stories = new Map(
-      preview.storyFlows.map((flow) => [flow.storyId, flow]),
-    );
     return preview.candidateRoutes
       .filter(
         (route) => route.entityRef === entity.id && route.method === 'POST',
@@ -106,7 +103,6 @@ export function EntityInspectorPane({
         route,
         cases: routeNegativeCasesOf(
           route,
-          stories,
           preview.preview.negativeDefenses[route.id] ?? [],
         ),
       }));

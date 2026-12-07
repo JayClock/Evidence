@@ -67,7 +67,7 @@ export const registerStoryIpc = ({
           throw new Error('业务流快照已过期。');
         const model = DomainModelDocumentSchema.parse(source);
         const { report } = buildFmCheckReport({ model });
-        const flows = resolveStoryTraces(model, report, 'business');
+        const flows = resolveStoryTraces(model, report);
         const flow =
           flows.find(({ flowId }) => flowId === preferredFlowId) ??
           flows.find(

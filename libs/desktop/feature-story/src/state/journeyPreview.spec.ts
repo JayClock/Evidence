@@ -57,8 +57,11 @@ describe('journey step preview', () => {
     const before = JSON.stringify(model);
     expect(flows.map((f) => f.flowId)).toEqual([
       'defect-escalation',
+      'escrow-release',
+      'escrow-signing',
       'happy-path',
       'late-delivery',
+      'procurement-signing',
     ]);
     for (const flow of flows)
       for (const step of flow.steps) {

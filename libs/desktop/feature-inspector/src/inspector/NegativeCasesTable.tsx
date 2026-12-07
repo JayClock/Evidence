@@ -37,9 +37,9 @@ const columns = specColumns(['来源', '场景', '错误码']);
 const detailColumns = specColumns(['类别', '字段', '值 / 规则']);
 
 const originLabel = (item: RouteNegativeCase) =>
-  item.origin === 'authored' ? '业务反例' : '自动派生';
+  item.origin === 'rule_counterexample' ? '规则反例' : '自动派生';
 const originVariant = (item: RouteNegativeCase) =>
-  item.origin === 'authored' ? 'warning' : 'info';
+  item.origin === 'rule_counterexample' ? 'warning' : 'info';
 
 function tableCases(items: readonly RouteNegativeCase[]) {
   const missingByCode = new Map<string, CaseRow>();
@@ -75,14 +75,13 @@ function detailRows(
     ({ expectedStatus }) => expectedStatus >= 200 && expectedStatus < 300,
   );
   const rows = (item: RouteNegativeCase) => {
+    const source =
+      item.origin === 'derived' ? item.derivation : item.counterexample;
     const baseline =
-      item.origin === 'derived'
-        ? successful.find(
-            ({ storyId, stepId }) =>
-              canonicalStepRef(storyId, stepId) ===
-              item.derivation.sourceStepRef,
-          )
-        : successful[0];
+      successful.find(
+        ({ storyId, stepId }) =>
+          canonicalStepRef(storyId, stepId) === source.sourceStepRef,
+      ) ?? successful[0];
     return buildNegativeSpecRows(
       item,
       baseline?.requestBody,
@@ -122,7 +121,7 @@ function ExpandedCase({
   onShowJson: () => void;
 }) {
   const [item] = items;
-  const authored = item.origin === 'authored';
+  const authored = item.origin === 'rule_counterexample';
   return (
     <FullRow
       className={cn(
@@ -131,13 +130,11 @@ function ExpandedCase({
       )}
     >
       <div className="flex flex-col gap-1.5">
-        <p className="text-muted-foreground">
-          ↳ 分叉自 · ② 核心提交
-          {authored && item.forkAnchor ? ` · ${item.forkAnchor}` : ''}
-        </p>
-        {authored && item.narration && item.narration !== item.title && (
-          <p className="whitespace-pre-wrap">{item.narration}</p>
-        )}
+        {item.origin === 'rule_counterexample' ? (
+          <p className="text-muted-foreground">
+            {item.counterexample.ruleRef} · {item.counterexample.sourceStepRef}
+          </p>
+        ) : null}
         <RouteTable
           label="用例校验明细"
           columns={detailColumns}
@@ -170,7 +167,7 @@ function ExpandedCase({
 }
 
 function JsonCase({ item }: { item: RouteNegativeCase }) {
-  const assertions = item.origin === 'authored' && item.assertions;
+  const assertions = item.assertions;
   return (
     <FullRow>
       <div className="flex flex-col gap-2">
@@ -184,9 +181,7 @@ function JsonCase({ item }: { item: RouteNegativeCase }) {
           )}
         </div>
         <JsonExample label="Request Body" body={item.requestBody} />
-        {item.responseBody === undefined &&
-        assertions &&
-        Object.keys(assertions).length ? (
+        {assertions && Object.keys(assertions).length ? (
           <JsonExample label="拒收响应断言" body={assertions} />
         ) : (
           <JsonExample label="预期 ErrorResponse" body={item.responseBody} />

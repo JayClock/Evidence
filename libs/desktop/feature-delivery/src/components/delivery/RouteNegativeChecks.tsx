@@ -10,8 +10,10 @@ function CaseLabel({ item }: { item: RouteNegativeCase }) {
   const code = negativeErrorCode(item);
   return (
     <>
-      <Badge variant={item.origin === 'authored' ? 'warning' : 'info'}>
-        {item.origin === 'authored' ? '业务反例' : '自动派生'}
+      <Badge
+        variant={item.origin === 'rule_counterexample' ? 'warning' : 'info'}
+      >
+        {item.origin === 'rule_counterexample' ? '规则反例' : '自动派生'}
       </Badge>{' '}
       <span>{item.title}</span>{' '}
       {code ? <code className="text-muted-foreground">{code}</code> : null}
@@ -31,33 +33,21 @@ export function NegativeCaseEvidence({
       <div className="flex flex-wrap items-center gap-1.5">
         <CaseLabel item={item} />
       </div>
-      {item.origin === 'authored' ? (
-        <>
-          {item.forkAnchor ? (
-            <p className="text-muted-foreground">{item.forkAnchor}</p>
-          ) : null}
-          {item.narration ? (
-            <p className="whitespace-pre-wrap">{item.narration}</p>
-          ) : null}
-        </>
+      {item.origin === 'rule_counterexample' ? (
+        <p className="text-muted-foreground">
+          <code>{item.counterexample.ruleRef}</code> ·{' '}
+          <code>{item.counterexample.sourceStepRef}</code>
+        </p>
       ) : null}
       <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1">
         <dt>预期状态</dt>
         <dd>HTTP {item.status}</dd>
-        {item.actingRoleLabel ? (
-          <>
-            <dt>模拟角色</dt>
-            <dd>{item.actingRoleLabel}</dd>
-          </>
-        ) : null}
-        {item.origin === 'derived' ? (
-          <>
-            <dt>复用前置步骤</dt>
-            <dd>{item.reusedSteps.length} 步</dd>
-          </>
-        ) : null}
+        <dt>模拟角色</dt>
+        <dd>{item.actingRoleLabel}</dd>
+        <dt>复用前置步骤</dt>
+        <dd>{item.reusedSteps.length} 步</dd>
       </dl>
-      {item.origin === 'derived' && item.reusedSteps.length > 0 ? (
+      {item.reusedSteps.length > 0 ? (
         <details className="rounded-md border border-border px-2 py-1.5">
           <summary className="cursor-pointer font-medium focus-visible:outline-2 focus-visible:outline-ring">
             查看前置步骤
@@ -74,26 +64,20 @@ export function NegativeCaseEvidence({
           </ol>
         </details>
       ) : null}
-      {item.requestBody !== undefined ? (
-        <ExampleBody label="请求体" body={item.requestBody} stale={stale} />
-      ) : null}
-      {item.responseBody !== undefined ? (
-        <ExampleBody
-          label="预期 ErrorResponse"
-          body={item.responseBody}
-          stale={stale}
-        />
-      ) : item.origin === 'authored' &&
-        item.assertions &&
-        Object.keys(item.assertions).length ? (
+      <ExampleBody label="请求体" body={item.requestBody} stale={stale} />
+      <ExampleBody
+        label="预期 ErrorResponse"
+        body={item.responseBody}
+        stale={stale}
+      />
+      {item.assertions &&
+      Object.keys(item.assertions).some((path) => path !== '$.code') ? (
         <ExampleBody
           label="拒绝响应断言"
           body={item.assertions}
           stale={stale}
         />
-      ) : (
-        <p className="text-muted-foreground">该场景未声明响应体。</p>
-      )}
+      ) : null}
     </div>
   );
 }

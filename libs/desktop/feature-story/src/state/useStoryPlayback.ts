@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   createDomainGraph,
-  businessStorySteps,
-  isBusinessStory,
-  isBusinessStep,
   resolveStorySteps,
   evaluateWhatIfTrigger,
   type WhatIfTriggerEvaluation,
@@ -18,7 +15,6 @@ import type {
 } from '@evidence-poc/evidence-schema';
 import { previewJourneyStep } from './journeyPreview';
 import { modeledStoryOutcomes, stepRef, storyForks } from './storyForks';
-import { rejectionStoriesOf } from './rejectionStories';
 import {
   blockedStoryScenes,
   evaluateWhatIfCapability,
@@ -35,8 +31,8 @@ export const STORY_REFRESH_DELAY = 180;
 export const STORY_STEP_DURATION = 4500;
 const EMPTY_FLOWS: readonly FlowScenarioTrace[] = [];
 const EMPTY_SCENES: readonly StoryScene[] = [];
-const firstLocalStepIndex = (flow: FlowScenarioTrace | undefined) =>
-  Math.max(0, flow?.steps.findIndex((step) => !step.inherited) ?? 0);
+const localStepsOf = (flow: FlowScenarioTrace | undefined) =>
+  (flow?.steps ?? []).filter(({ origin }) => origin === 'local');
 
 export interface StoryPlaybackOptions {
   api: EvidenceStoryApi;
@@ -101,16 +97,17 @@ export const useStoryPlayback = ({
   const matchesFlow = !controlled || selected?.flow.flowId === flowId;
   const flow = matchesFlow ? selected?.flow : undefined;
   const projection = matchesFlow ? selected?.projection : undefined;
+  const localSteps = useMemo(() => localStepsOf(flow), [flow]);
   const matchingIndex =
     position.ref === undefined
       ? -1
-      : (flow?.steps.findIndex((step) => stepRef(step) === position.ref) ?? -1);
+      : (localSteps.findIndex((step) => stepRef(step) === position.ref) ?? -1);
   const index = controlled
-    ? (flow?.steps.findIndex((step) => step.sequence === stepSequence) ?? -1)
+    ? (localSteps.findIndex((step) => step.sequence === stepSequence) ?? -1)
     : matchingIndex >= 0
       ? matchingIndex
-      : Math.min(position.index, Math.max(0, (flow?.steps.length ?? 0) - 1));
-  const step = flow?.steps[index];
+      : Math.min(position.index, Math.max(0, localSteps.length - 1));
+  const step = localSteps[index];
   const nextIndex = index + 1;
   const previousIndex = index - 1;
   const scenes = projection?.scenes ?? EMPTY_SCENES;
@@ -120,10 +117,6 @@ export const useStoryPlayback = ({
   const forksByStep = useMemo(
     () => (flow ? storyForks(flows, flow) : undefined),
     [flows, flow],
-  );
-  const rejectionStories = useMemo(
-    () => rejectionStoriesOf(document),
-    [document],
   );
   const flowReady =
     enabled && !loading && !error && !stale && flow !== undefined;
@@ -155,7 +148,7 @@ export const useStoryPlayback = ({
                 ? current
                 : {
                     flowId,
-                    index: firstLocalStepIndex(result.selected?.flow),
+                    index: 0,
                   },
             );
           projectedFlowId.current = flowId;
@@ -191,8 +184,8 @@ export const useStoryPlayback = ({
 
   const moveTo = useCallback(
     (nextIndex: number) => {
-      const next = flow?.steps[nextIndex];
-      if (next) {
+      const next = localSteps[nextIndex];
+      if (next && flow) {
         if (controlled) {
           onPositionChange?.(flow.flowId, next.sequence);
           return;
@@ -204,7 +197,7 @@ export const useStoryPlayback = ({
         });
       }
     },
-    [flow, controlled, onPositionChange],
+    [flow, localSteps, controlled, onPositionChange],
   );
 
   const whatIfCapability = useMemo(
@@ -218,7 +211,7 @@ export const useStoryPlayback = ({
         const target =
           step.entityId === entityId
             ? index
-            : flow.steps.findIndex(
+            : localSteps.findIndex(
                 (candidate) => candidate.entityId === entityId,
               );
         if (target >= 0) {
@@ -228,9 +221,9 @@ export const useStoryPlayback = ({
         }
       }
       const matchesEntity = (step: StoryStepAST) =>
-        step.workObjectRef === entityId && isBusinessStep(step);
+        step.workObjectRef === entityId;
       const hasStep = (story: DomainModelDocument['stories'][number]) =>
-        isBusinessStory(story) && story.steps.some(matchesEntity);
+        story.steps.some(matchesEntity);
       const story =
         document.stories.find((s) => s.id === activeFlowId && hasStep(s)) ??
         document.stories.find(hasStep);
@@ -240,10 +233,9 @@ export const useStoryPlayback = ({
       setIsPlaying(false);
       if (controlled) {
         try {
-          const target = businessStorySteps(
-            resolveStorySteps(document, flowId),
-            document.stories,
-          ).find((step) => step.storyId === flowId && step.id === selected.id);
+          const target = resolveStorySteps(document, flowId).find(
+            (step) => step.origin === 'local' && step.id === selected.id,
+          );
           if (!target) return false;
           onPositionChange?.(flowId, target.sequence);
           return true;
@@ -257,7 +249,7 @@ export const useStoryPlayback = ({
     },
     [
       ready,
-      flow,
+      localSteps,
       step,
       index,
       moveTo,
@@ -339,14 +331,36 @@ export const useStoryPlayback = ({
     () => blockedStoryScenes(scenes, breachedStep),
     [scenes, breachedStep],
   );
+  const selectFlow = (flowId: string, atStep?: FlowStepTrace) => {
+    setIsPlaying(false);
+    const targetFlow = flows.find((flow) => flow.flowId === flowId);
+    const start =
+      atStep?.origin === 'local' ? atStep : localStepsOf(targetFlow)[0];
+    if (controlled) {
+      onPositionChange?.(flowId, start?.sequence ?? 1);
+      return;
+    }
+    setPosition({ flowId, ref: start && stepRef(start), index: 0 });
+    setPreferredFlowId(flowId);
+  };
   const jumpToStep = (sequence: number) => {
     if (!flowReady || blockedScenes.has(sequence)) return;
-    const target = flow.steps.findIndex((step) => step.sequence === sequence);
-    if (target < 0) return;
-    setIsPlaying(false);
-    moveTo(target);
+    const target = localSteps.findIndex((step) => step.sequence === sequence);
+    if (target >= 0) {
+      setIsPlaying(false);
+      moveTo(target);
+      return;
+    }
+    const prerequisite = flow.steps.find((step) => step.sequence === sequence);
+    const source =
+      prerequisite &&
+      flows.find(({ flowId }) => flowId === prerequisite.storyId);
+    const original =
+      source &&
+      localStepsOf(source).find(({ stepId }) => stepId === prerequisite.stepId);
+    if (source && original) selectFlow(source.flowId, original);
   };
-  const nextStep = flow?.steps[nextIndex];
+  const nextStep = localSteps[nextIndex];
   const nextBlocked =
     nextStep !== undefined && blockedScenes.has(nextStep.sequence);
   const canNext = flowReady && nextStep !== undefined && !nextBlocked;
@@ -354,10 +368,10 @@ export const useStoryPlayback = ({
     breachedStep !== undefined || !!journeyPreview?.triggeredRuleIds.length;
   const canPlay =
     flowReady &&
-    flow.steps.length > 0 &&
+    localSteps.length > 0 &&
     !nextBlocked &&
     !stopAtBreach &&
-    (!step || flow.steps.length > 1);
+    (!step || localSteps.length > 1);
   useEffect(() => {
     if (!isPlaying) return;
     if (!ready || !canNext || stopAtBreach) {
@@ -398,7 +412,6 @@ export const useStoryPlayback = ({
     scene,
     scenes,
     forksByStep,
-    rejectionStories,
     forkedFrom: flow?.forkedFrom,
     journeyPreview,
     projection,
@@ -407,23 +420,12 @@ export const useStoryPlayback = ({
     stale,
     ready,
     isPlaying: ready && isPlaying,
-    stepCount: flow?.steps.length ?? 0,
+    stepCount: localSteps.length,
     stepNumber: step ? index + 1 : 0,
     canPrevious: ready && previousIndex >= 0,
     canNext,
     canPlay,
-    selectFlow: (flowId: string, atStep?: FlowStepTrace) => {
-      setIsPlaying(false);
-      const targetFlow = flows.find((flow) => flow.flowId === flowId);
-      const startIndex = firstLocalStepIndex(targetFlow);
-      const start = atStep ?? targetFlow?.steps[startIndex];
-      if (controlled) {
-        onPositionChange?.(flowId, start?.sequence ?? 1);
-        return;
-      }
-      setPosition({ flowId, ref: start && stepRef(start), index: startIndex });
-      setPreferredFlowId(flowId);
-    },
+    selectFlow,
     openAtEntityExample,
     previous: () => {
       if (ready && previousIndex >= 0) {
@@ -443,12 +445,13 @@ export const useStoryPlayback = ({
         return;
       }
       if (!canPlay) return;
-      if (!step || !nextStep) moveTo(firstLocalStepIndex(flow));
-      setIsPlaying(flow.steps.length > 1);
+      if (!step || !nextStep) moveTo(0);
+      setIsPlaying(localSteps.length > 1);
     },
     retry: () => setRefresh((value) => value + 1),
     whatIfCapability,
     jumpToStep,
+    firstStepSequence: localSteps[0]?.sequence,
     selectWhatIfTrigger,
     activeEvaluation,
     evaluationError: activeTrial?.error,

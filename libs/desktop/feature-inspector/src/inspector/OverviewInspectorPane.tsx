@@ -3,7 +3,6 @@ import { Badge, Button, Card } from '@evidence-poc/desktop-ui-kit';
 import { isContractContext } from '@evidence-poc/evidence-schema';
 import {
   inspectModelHealth,
-  isBusinessStory,
   relationshipCapabilities,
   buildKeyDataLedger,
 } from '@evidence-poc/evidence-model-core';
@@ -32,7 +31,7 @@ export function OverviewInspectorPane({
   const routes = delivery?.preview?.candidateRoutes;
   const { issues } = useMemo(() => inspectModelHealth(graph), [graph]);
   const contexts = graph.entities().filter(isContractContext);
-  const stories = graph.document.stories.filter(isBusinessStory);
+  const stories = graph.document.stories;
   const exposedCouplingCount = useMemo(
     () =>
       graph

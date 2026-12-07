@@ -83,7 +83,12 @@ describe('What-If capability', () => {
       targetRef: confirmation!.entityId,
     });
     const graph = createDomainGraph(model);
-    const later = { ...request!, sequence: 4, stepId: 'again' };
+    const later = {
+      ...request!,
+      sequence: 4,
+      stepId: 'again',
+      ref: 'procurement#again',
+    };
     const proof = {
       ...confirmation!,
       entityId: receipt.id,
@@ -91,6 +96,7 @@ describe('What-If capability', () => {
       entityLabel: receipt.label,
       sequence: 5,
       stepId: 'receipt',
+      ref: 'procurement#receipt',
       basedOn: ['procurement#step-3'],
     };
     const flow = { ...baseFlow, steps: [...steps, later, proof] };
@@ -102,8 +108,17 @@ describe('What-If capability', () => {
       });
 
     // The local repeat shares the inherited request's step ID, but only the parent story is cited.
-    const inherited = { ...request!, storyId: 'parent', inherited: true };
-    const local = { ...later, stepId: inherited.stepId };
+    const inherited = {
+      ...request!,
+      storyId: 'parent',
+      origin: 'fork_prefix' as const,
+      ref: 'parent#step-2',
+    };
+    const local = {
+      ...later,
+      stepId: inherited.stepId,
+      ref: 'procurement#step-2',
+    };
     const inheritedConfirmation = {
       ...confirmation!,
       basedOn: ['parent#step-2'],
@@ -149,7 +164,8 @@ describe('What-If capability', () => {
     const inherited = {
       ...steps[1]!,
       storyId: 'parent',
-      inherited: true,
+      origin: 'fork_prefix' as const,
+      ref: 'parent#step-2',
       sequence: 3,
     };
     const proof = {
@@ -159,7 +175,12 @@ describe('What-If capability', () => {
       basedOn: [],
       sequence: 5,
     };
-    const local = { ...steps[1]!, stepId: 'again', sequence: 6 };
+    const local = {
+      ...steps[1]!,
+      stepId: 'again',
+      ref: 'procurement#again',
+      sequence: 6,
+    };
     const flow = {
       ...baseFlow,
       steps: [contract, unruled, inherited, proof, local],

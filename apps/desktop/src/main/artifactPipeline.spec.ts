@@ -90,7 +90,7 @@ it('writes API and Bruno outputs from the same persisted revision, blocks bad CE
   );
   const previous = await readFile(manifest);
   expect(JSON.parse(previous.toString())).toMatchObject({
-    version: 15,
+    version: 16,
     projection: {
       hypermediaFormat: 'hal-forms',
       responseSchemas: expect.any(Object),
@@ -129,7 +129,7 @@ it('writes API and Bruno outputs from the same persisted revision, blocks bad CE
   // An older generated suite must be explicitly re-exported, not overwritten by autosync.
   const outdated = previous
     .toString()
-    .replace('"version": 15', '"version": 14');
+    .replace('"version": 16', '"version": 15');
   await writeFile(manifest, outdated);
   editor.enqueue({ persistenceId: 'editor', revision: 3, document });
   expect(await editor.flush()).toEqual({ success: true });

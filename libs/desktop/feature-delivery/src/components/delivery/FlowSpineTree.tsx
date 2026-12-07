@@ -84,13 +84,8 @@ function StorySteps({ nav }: { nav: Navigation }) {
                 {step.activity}《{step.workObjectLabel}》
               </span>
               <span className="text-secondary-foreground">
-                {step.actorLabel} ·{' '}
-                {step.inherited &&
-                  step.role !== 'shared' &&
-                  `${FLOW_SEGMENT_LABELS.shared} · `}
-                {FLOW_SEGMENT_LABELS[step.role]}
-                {(route || step.role === 'negative') &&
-                  ` · ${step.expectedStatus}`}
+                {step.actorLabel} · {FLOW_SEGMENT_LABELS[step.role]}
+                {route && ` · ${step.expectedStatus}`}
               </span>
               {route ? (
                 <code className="text-[11px]">

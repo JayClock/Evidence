@@ -116,24 +116,7 @@ const EditorWorkspace = ({
   ]);
   const playback = useEditorPlayback(state, surfaces);
   const { story } = playback;
-  const [rejection, setRejection] = useState<{
-    id: string;
-    flowId: string | null;
-  }>();
-  const rejectionId =
-    rejection?.flowId === selectedFlowId &&
-    story.rejectionStories.some(({ id }) => id === rejection.id)
-      ? rejection.id
-      : undefined;
-  const openRejection = (id: string) => {
-    story.pause();
-    surfaces.expandRightRail();
-    setRejection({ id, flowId: selectedFlowId });
-  };
-  const closeRejection = () => {
-    setRejection(undefined);
-    surfaces.returnToCanvas();
-  };
+
   const navigation = useCanvasNavigation(state, surfaces, playback.simulation);
   const quickMutate = useCanvasQuickMutations(
     state.session,
@@ -182,8 +165,8 @@ const EditorWorkspace = ({
   const generateScenario = (storyId: string | null) => {
     const story = state.document.stories.find(({ id }) => id === storyId);
     const prompt = story
-      ? `请以所选验收场景「${story.title}」（故事 ID ${story.id}）为依据，核对异常处置和负向边界。为已确认的边界补充可验证的请求输入、预期 HTTP 状态与因果步骤。用 create_story 提交 kind 为 negative 的场景，或用 copy_scenario 复用步骤后修订副本。`
-      : '请根据当前模型的核心合同与履约对，核对端到端主流程所需的当事人、请求、确认与因果步骤。为已确认的业务流程用 create_scenario 提交可投影为 HTTP / Bruno 用例的验收场景。';
+      ? `请以所选验收场景「${story.title}」（故事 ID ${story.id}）为依据，核对异常处置和负向边界。业务违约用 fork_story 续写完整补偿；纯技术拒收由验收层派生，CEL 门槛反例用 update_rule 写入 counterexamples 并引用故事步骤，不要写进领域故事。`
+      : '请根据当前模型的核心合同与履约对，核对端到端主流程所需的当事人、请求、确认与因果步骤。为已确认的业务流程用 create_scenario 指定合同 primaryContextRef 并提交可投影为 HTTP / Bruno 用例的验收场景。';
     playback.story.pause();
     layout.closeDelivery();
     workspaceView.returnToGraph();
@@ -199,25 +182,12 @@ const EditorWorkspace = ({
       issue.targetNodeId && state.graph.getEntity(issue.targetNodeId);
     if (!target) return;
     story.pause();
-    closeRejection();
     layout.closeProblemsPanel();
     workspaceView.returnToGraph();
-    if (
-      issue.code !== 'NEGATIVE_CAPABILITY_UNCOVERED' &&
-      story.openAtEntityExample(target.id)
-    ) {
-      surfaces.openWhatIf();
-      return;
-    }
-    const { ruleRef, capabilityOperation } = issue.negativeCoverage ?? {};
-    const detail = capabilityOperation
-      ? `外部操作 ${capabilityOperation}。`
-      : ruleRef
-        ? `相关规则 ${ruleRef}。`
-        : '';
+    const ruleRef = issue.negativeCoverage?.ruleRef;
     void modeling.dispatchIntent({
       focus: { kind: 'entities', nodeIds: [target.id] },
-      prompt: `请为「${target.label}」起草一条可以验证的业务反例。${issue.title ? `${issue.title}。` : ''}${detail}${issue.message} 请记录触发条件、拒收结果和相关业务步骤。`,
+      prompt: `请为「${target.label}」起草一条 CEL 规则反例。${ruleRef ? `相关规则 ${ruleRef}。` : ''}${issue.message} 请引用正向故事步骤，并核对触发条件和拒收结果。`,
       sketch: false,
     });
   };
@@ -299,6 +269,7 @@ const EditorWorkspace = ({
 
           {flowsVisible && (
             <FlowDrawer
+              contexts={state.document.entities}
               coverage={delivery.analysis?.storyFlows}
               stories={state.document.stories}
               flow={navigation.flowHighlight}
@@ -374,9 +345,6 @@ const EditorWorkspace = ({
                   surfaces={surfaces}
                   modeling={modeling}
                   story={story}
-                  rejectionId={rejectionId}
-                  onOpenRejection={openRejection}
-                  onCloseRejection={closeRejection}
                   quickMutate={quickMutate}
                   revealOnGraph={revealOnGraph}
                   gateReport={diagnosticsStale ? null : sensors.report}

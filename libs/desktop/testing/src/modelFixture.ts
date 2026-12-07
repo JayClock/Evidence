@@ -18,7 +18,7 @@ const timestamp = (
 export const createDesktopFixture = (): DomainModelDocument => ({
   manifest: {
     type: 'fm_model',
-    schemaVersion: '10.0',
+    schemaVersion: '11.0',
     id: 'desktop-fixture',
     name: '桌面端夹具（Desktop Fixture）',
     version: '1.0.0',
