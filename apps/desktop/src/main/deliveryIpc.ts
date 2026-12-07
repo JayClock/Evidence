@@ -103,20 +103,24 @@ export function registerDeliveryIpc(
           analysis.hypermediaFormat,
           selection,
         );
-        const current = await readModelDirectory(workspace.model);
-        if (
-          !ownsProject(sender, workspace.root) ||
-          format() !== hypermediaFormat ||
-          modelDigestOf(current.files) !== modelDigestOf(saved.files) ||
-          JSON.stringify(previous) !==
-            JSON.stringify(readDeliverySelection(workspace.root))
-        )
-          throw new Error('工作区已变更，请刷新接口清单。');
-        const savedDraft = writeContextDelivery(
+        const savedDraft = await writeContextDelivery(
           workspace.delivery,
           plan,
           workspace.model,
-          selection,
+          {
+            selection,
+            beforeCommit: async () => {
+              const current = await readModelDirectory(workspace.model);
+              if (
+                !ownsProject(sender, workspace.root) ||
+                format() !== hypermediaFormat ||
+                modelDigestOf(current.files) !== modelDigestOf(saved.files) ||
+                JSON.stringify(previous) !==
+                  JSON.stringify(readDeliverySelection(workspace.root))
+              )
+                throw new Error('工作区已变更，请刷新接口清单。');
+            },
+          },
         );
         regenerate?.(sender, workspace.root);
         return {

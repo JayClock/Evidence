@@ -1,24 +1,26 @@
 import type { ApiSelectionDocument } from '@evidence-poc/evidence-model-io';
 import ajvPackage from 'ajv/package.json' with { type: 'json' };
-import { randomUUID } from 'node:crypto';
 import {
-  closeSync,
-  fsyncSync,
   lstatSync,
   mkdirSync,
-  openSync,
   readFileSync,
   readdirSync,
   renameSync,
   rmSync,
   rmdirSync,
-  writeFileSync,
 } from 'node:fs';
+import { mkdtemp } from 'node:fs/promises';
 import path from 'node:path';
+import lockfile from 'proper-lockfile';
+import writeFileAtomic from 'write-file-atomic';
 
 import { digestBytes } from '../model/modelIndex.js';
 import { prettyCanonicalJson as canonicalJson } from '@evidence-poc/evidence-schema';
 import type { ContextDeliveryPlan } from './contextPlan.js';
+import { outputIdPattern } from '../shared/outputPaths.js';
+
+const contextIdPattern = new RegExp(outputIdPattern.source, 'i');
+const staleLockMs = 60_000;
 
 export interface ContextSyncResult {
   directory: string;
@@ -44,7 +46,14 @@ function checkDirectory(dir: string, create: boolean): void {
       throw new Error(`DELIVERY_UNSAFE_OUTPUT: ${dir} is not a directory`);
     return;
   }
-  if (create) mkdirSync(dir);
+  if (create) {
+    try {
+      mkdirSync(dir);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+      checkDirectory(dir, false);
+    }
+  }
 }
 
 /** Generated files only. The manifest is the commit marker for each context. */
@@ -54,10 +63,7 @@ export function contextDeliveryFiles(
 ): ReadonlyMap<string, string> {
   const files = new Map<string, string>();
   for (const { contextId, contract } of plan.contexts) {
-    if (
-      !/^[a-z0-9]+(?:[.-][a-z0-9]+)*$/i.test(contextId) ||
-      /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(contextId)
-    )
+    if (!contextIdPattern.test(contextId))
       throw new Error(
         `DELIVERY_UNSAFE_OUTPUT: invalid context path ${contextId}`,
       );
@@ -246,26 +252,46 @@ export function verifyContextDelivery(
  * not across files: replace each manifest after its artifacts, and status last.
  * A later run repairs interrupted output by comparing actual bytes, not markers.
  */
-export function writeContextDelivery(
+export async function writeContextDelivery(
   out: string,
   plan: ContextDeliveryPlan,
   modelSource?: string,
-  selection?: ApiSelectionDocument,
-): ContextSyncResult {
+  {
+    selection,
+    beforeCommit,
+  }: {
+    selection?: ApiSelectionDocument;
+    beforeCommit?: () => void | Promise<void>;
+  } = {},
+): Promise<ContextSyncResult> {
   const sourceKey = sourceKeyOf(out, modelSource);
   const files = new Map<string, string>();
   if (selection) files.set('selection.json', canonicalJson(selection));
   for (const [file, content] of contextDeliveryFiles(plan, sourceKey))
     files.set(file, content);
   directoriesTo(out, true);
-  const lock = path.join(out, '.context-sync.lock');
+  const lockfilePath = path.join(out, '.context-sync.lock');
+  checkDirectory(lockfilePath, false);
+  let compromised: Error | undefined;
+  let release: () => Promise<void>;
   try {
-    mkdirSync(lock);
+    release = await lockfile.lock(out, {
+      realpath: false,
+      lockfilePath,
+      stale: staleLockMs,
+      onCompromised: (error) => {
+        compromised = error;
+      },
+    });
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'EEXIST')
-      throw new Error('DELIVERY_BUSY: another sync owns this output directory');
+    if ((error as NodeJS.ErrnoException).code === 'ELOCKED')
+      throw new Error(
+        'DELIVERY_BUSY: another sync owns this output directory',
+        { cause: error },
+      );
     throw error;
   }
+  const stages = new Map<string, string>();
   const pending: { relative: string; file: string; temp: string }[] = [];
   try {
     checkOwner(out, plan.modelId, sourceKey);
@@ -273,20 +299,33 @@ export function writeContextDelivery(
       const file = filePath(out, relative, true);
       const bytes = Buffer.from(content);
       if (readRegular(file)?.equals(bytes)) continue;
-      const temp = path.join(path.dirname(file), `.sync-${randomUUID()}.tmp`);
-      const fd = openSync(temp, 'wx');
-      pending.push({ relative, file, temp });
-      try {
-        writeFileSync(fd, bytes);
-        fsyncSync(fd);
-      } finally {
-        closeSync(fd);
+      const parent = path.dirname(file);
+      let stage = stages.get(parent);
+      if (stage === undefined) {
+        stage = await mkdtemp(path.join(parent, '.context-stage-'));
+        stages.set(parent, stage);
       }
+      const temp = path.join(stage, path.basename(file));
+      await writeFileAtomic(temp, bytes);
+      pending.push({ relative, file, temp });
+    }
+    await beforeCommit?.();
+    if (compromised) throw compromised;
+    directoriesTo(out, false);
+    checkOwner(out, plan.modelId, sourceKey);
+    for (const { relative, temp } of pending) {
+      readRegular(filePath(out, relative, false));
+      checkDirectory(path.dirname(temp), false);
     }
     const removed = emptyContextFiles(out, plan);
     const legacy = legacyDraftFiles(out, plan);
     for (const relative of removed) rmSync(filePath(out, relative, false));
-    for (const { temp, file } of pending) renameSync(temp, file);
+    const status = pending.find(
+      ({ relative }) => relative === 'delivery-status.json',
+    );
+    for (const entry of pending) {
+      if (entry !== status) renameSync(entry.temp, entry.file);
+    }
     for (const relative of legacy) rmSync(path.join(out, relative));
     if (legacy.length) {
       const directories = new Set(
@@ -296,6 +335,7 @@ export function writeContextDelivery(
       for (const directory of directories)
         if (!readdirSync(directory).length) rmdirSync(directory);
     }
+    if (status) renameSync(status.temp, status.file);
     return {
       directory: out,
       changedFiles: [
@@ -309,9 +349,10 @@ export function writeContextDelivery(
     };
   } finally {
     try {
-      for (const { temp } of pending) rmSync(temp, { force: true });
+      for (const stage of stages.values())
+        rmSync(stage, { recursive: true, force: true });
     } finally {
-      rmdirSync(lock);
+      if (!compromised) await release();
     }
   }
 }

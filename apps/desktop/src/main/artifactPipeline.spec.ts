@@ -145,7 +145,7 @@ it('drops the outputs of a superseded pending plan even if it completes', async 
   );
   await initializeWorkspace(root, document);
   const projection = await planContextDelivery(document);
-  const writeDelivery = vi.fn(() => ({
+  const writeDelivery = vi.fn(async () => ({
     directory: root,
     synced: 4,
     blocked: 0,

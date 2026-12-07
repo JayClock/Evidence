@@ -17,6 +17,9 @@ it('publishes nested files and rejects traversal without replacing the previous 
       '/absolute',
       'a\\b',
       'C:/absolute',
+      'a/AUX.json',
+      'a/b?.json',
+      'a/next.',
     ]) {
       expect(() =>
         writeOutput(out, { 'replacement.json': '{}', [bad]: 'x' }),

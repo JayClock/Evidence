@@ -1,23 +1,19 @@
 import {
-  closeSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
-  openSync,
   renameSync,
   rmSync,
-  statSync,
-  writeSync,
+  writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
 
 import { compareText } from '../shared/primitives.js';
+import { outputPathSegments } from '../shared/outputPaths.js';
 
 /**
- * Atomic directory publishing for generated delivery trees.
- *
- * Writing is all-or-nothing. A half-replaced directory would let a consumer read
- * a new `projection.json` beside a stale `openapi.json`, which is worse than the
- * previous version staying in place.
+ * Publish fully staged delivery trees. The two renames may briefly leave the
+ * destination absent; this is not a filesystem transaction.
  */
 
 /** Writes one generated file, flushed so a crash cannot leave a torn tail. */
@@ -26,27 +22,10 @@ const writeFileDurably = (
   name: string,
   content: string,
 ): void => {
-  const segments = name.split('/');
-  if (
-    segments.some(
-      (segment) =>
-        !segment ||
-        segment.endsWith('.') ||
-        segment.trimEnd() !== segment ||
-        /[\\:\0]/.test(segment),
-    )
-  ) {
-    throw new Error('OUTPUT_NAME_INVALID: 输出必须是安全的相对文件路径');
-  }
-  const destination = path.join(directory, ...segments);
+  const destination = path.join(directory, ...outputPathSegments(name));
   mkdirSync(path.dirname(destination), { recursive: true });
-  const descriptor = openSync(destination, 'wx');
-
-  try {
-    writeSync(descriptor, content);
-  } finally {
-    closeSync(descriptor);
-  }
+  // Only the staged directory is private; file-level rename here would be redundant.
+  writeFileSync(destination, content, { flag: 'wx', flush: true });
 };
 
 /**
@@ -70,7 +49,10 @@ export const writeOutput = (
       writeFileDurably(stage, name, outputs[name] as string);
     }
 
-    if (exists(out)) {
+    const previous = lstatSync(out, { throwIfNoEntry: false });
+    if (previous) {
+      if (!previous.isDirectory())
+        throw new Error(`DELIVERY_UNSAFE_OUTPUT: ${out} is not a directory`);
       backup = mkdtempSync(path.join(parent, `.${path.basename(out)}.backup-`));
       rmSync(backup, { recursive: true, force: true });
       renameSync(out, backup);
@@ -79,7 +61,7 @@ export const writeOutput = (
     try {
       renameSync(stage, out);
     } catch (error) {
-      if (backup !== null && !exists(out)) {
+      if (backup !== null && !lstatSync(out, { throwIfNoEntry: false })) {
         renameSync(backup, out);
         backup = null;
       }
@@ -93,15 +75,5 @@ export const writeOutput = (
     }
   } finally {
     rmSync(stage, { recursive: true, force: true });
-  }
-};
-
-const exists = (target: string): boolean => {
-  try {
-    statSync(target);
-
-    return true;
-  } catch {
-    return false;
   }
 };

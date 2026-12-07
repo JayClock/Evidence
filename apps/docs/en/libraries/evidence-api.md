@@ -61,7 +61,7 @@ async function projectAndSync() {
   const outDir = mkdtempSync(path.join(tmpdir(), 'evidence-api-demo-'));
   try {
     const plan = await planContextDelivery(model, 'hal');
-    const sync = writeContextDelivery(outDir, plan);
+    const sync = await writeContextDelivery(outDir, plan);
     console.log('Synced contexts:', sync.synced, 'Changed files:', sync.changedFiles.length);
 
     // 4) Byte-verify that synced files match the current model
@@ -101,7 +101,7 @@ void projectAndSync();
 ### 3.2 Delivery Topology, Per-Context Sync & Export (`@evidence-poc/evidence-api`)
 
 - **Logical Topology & Slicing**: `buildDeliveryTopology` (produces `ContextBoundary[]` and `DeliveryLink[]` of kinds `signs`, `capability`, `reads`, `subject`), `planContextDelivery` (evaluates per-context readiness and fixed-point cross-context dependency closure), `ContextDeliveryBlockedError`.
-- **Sync, Release & Overlay**: `verifyContextDelivery`, `writeContextDelivery` (uses `.context-sync.lock` and atomic per-file renames while preserving last valid drafts for blocked contexts), `releaseFilesOf(bundle, deployment?)` (emits `openapi.json`, `topology.json`, `projection.json`, `contexts/<id>/*`, and optional `deployments/*`), `writeOutput`, `readPublishedProjection`, `readPublishedContract`, `readPublishedHypermediaFormat`, `parseDeploymentOverlay`, `readDeploymentOverlay`, `readWorkspaceDeploymentOverlay`.
+- **Sync, Release & Overlay**: `verifyContextDelivery`, `writeContextDelivery` (asynchronous; uses a renewable `.context-sync.lock` and atomic per-file renames while preserving last valid drafts for blocked contexts), `releaseFilesOf(bundle, deployment?)` (emits `openapi.json`, `topology.json`, `projection.json`, `contexts/<id>/*`, and optional `deployments/*`), `writeOutput`, `readPublishedProjection`, `readPublishedContract`, `readPublishedHypermediaFormat`, `parseDeploymentOverlay`, `readDeploymentOverlay`, `readWorkspaceDeploymentOverlay`.
 
 ### 3.3 Hypermedia Network & Runtime Dispatcher (`@evidence-poc/evidence-api`)
 
@@ -115,16 +115,16 @@ void projectAndSync();
 
 ## 4. Common Errors & Diagnostics
 
-| Error Class / Diagnostic Code                              | Typical Cause                                                                                          | How to Fix                                                                       |
-| :--------------------------------------------------------- | :----------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------- |
-| `ContextDeliveryBlockedError`                              | Global unattributable errors prevent forming any valid delivery plan                                   | Fix the underlying `FM_INVALID` / `FM_INCOMPLETE` issues listed in the error     |
-| `FM_CHECK_INVALID` / `FM_CHECK_STALE`                      | Supplied check report failed validation or its `modelDigest` no longer matches the current model       | Re-run `buildFmCheckReport` or `evidence check` against the current model        |
-| `API_ROUTE_COLLISION`                                      | Two entities map to the same normalized `METHOD + path` after stripping context prefixes               | Update one entity's business `key` via `rename_entity` or verify hierarchy       |
-| `API_DEPENDENCY_BLOCKED` / `API_CONTEXT_INVALID`           | A context depends on a blocked capability/domain provider, or its slice OpenAPI contract failed checks | Resolve blockers in the referenced upstream context first                        |
-| `API_OVERLAY_BROKEN_CHAIN` / `API_ROUTE_UNREACHABLE`       | Route selection pruned an intermediate transition, or an active route is unreachable from entrypoints  | Restore required upstream routes in `selection.json` or connect navigation links |
-| `API_DEAD_END_REQUEST` / `API_BREACH_UNWIRED`              | A fulfillment request lacks downstream confirmation/remedy routes, or a breach link is not wired       | Include the missing confirmation/remedy routes in the effective selection        |
-| `DELIVERY_BUSY` / `DELIVERY_MODEL_MISMATCH`                | Another sync holds `.context-sync.lock`, or `delivery-status.json` belongs to another `modelId`        | Wait for the active sync or target a dedicated delivery output directory         |
-| `DEPLOYMENT_OVERLAY_INVALID` / `DEPLOYMENT_ROUTE_CONFLICT` | `.evidence/deployment.overlay.json` fails schema validation or assigns a route to multiple units       | Validate via `parseDeploymentOverlay` and remove overlapping unit claims         |
+| Error Class / Diagnostic Code                              | Typical Cause                                                                                          | How to Fix                                                                                                                            |
+| :--------------------------------------------------------- | :----------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------ |
+| `ContextDeliveryBlockedError`                              | Global unattributable errors prevent forming any valid delivery plan                                   | Fix the underlying `FM_INVALID` / `FM_INCOMPLETE` issues listed in the error                                                          |
+| `FM_CHECK_INVALID` / `FM_CHECK_STALE`                      | Supplied check report failed validation or its `modelDigest` no longer matches the current model       | Re-run `buildFmCheckReport` or `evidence check` against the current model                                                             |
+| `API_ROUTE_COLLISION`                                      | Two entities map to the same normalized `METHOD + path` after stripping context prefixes               | Update one entity's business `key` via `rename_entity` or verify hierarchy                                                            |
+| `API_DEPENDENCY_BLOCKED` / `API_CONTEXT_INVALID`           | A context depends on a blocked capability/domain provider, or its slice OpenAPI contract failed checks | Resolve blockers in the referenced upstream context first                                                                             |
+| `API_OVERLAY_BROKEN_CHAIN` / `API_ROUTE_UNREACHABLE`       | Route selection pruned an intermediate transition, or an active route is unreachable from entrypoints  | Restore required upstream routes in `selection.json` or connect navigation links                                                      |
+| `API_DEAD_END_REQUEST` / `API_BREACH_UNWIRED`              | A fulfillment request lacks downstream confirmation/remedy routes, or a breach link is not wired       | Include the missing confirmation/remedy routes in the effective selection                                                             |
+| `DELIVERY_BUSY` / `DELIVERY_MODEL_MISMATCH`                | Another sync holds `.context-sync.lock`, or `delivery-status.json` belongs to another `modelId`        | Wait for the active sync (a lock with no heartbeat for 60 seconds is reclaimed on the next sync), or use a dedicated output directory |
+| `DEPLOYMENT_OVERLAY_INVALID` / `DEPLOYMENT_ROUTE_CONFLICT` | `.evidence/deployment.overlay.json` fails schema validation or assigns a route to multiple units       | Validate via `parseDeploymentOverlay` and remove overlapping unit claims                                                              |
 
 ## 5. Development & Verification Commands
 

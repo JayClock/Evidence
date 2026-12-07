@@ -83,10 +83,13 @@ export async function exportContexts(
           hypermediaFormat,
           selection,
         );
-        if ((await read()).key !== key)
-          throw new Error(
-            'SOURCE_CHANGED: model changed while projecting API contracts',
-          );
+        const ensureCurrent = async () => {
+          if ((await read()).key !== key)
+            throw new Error(
+              'SOURCE_CHANGED: model changed while projecting API contracts',
+            );
+        };
+        await ensureCurrent();
         for (const { code, message } of plan.warnings)
           context.stderr(`${code}: ${message}`);
         const {
@@ -123,7 +126,9 @@ export async function exportContexts(
             );
           return stale.length ? 1 : 0;
         }
-        const result = writeContextDelivery(out, plan, model);
+        const result = await writeContextDelivery(out, plan, model, {
+          beforeCommit: ensureCurrent,
+        });
         if (!releaseStatus.synchronized) writeOutput(release, files);
         context.stdout(
           `Context API drafts: ${result.synced} synced, ${result.blocked} blocked (${result.changedFiles.length} files updated).`,

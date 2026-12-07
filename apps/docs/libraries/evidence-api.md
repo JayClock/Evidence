@@ -61,7 +61,7 @@ async function projectAndSync() {
   const outDir = mkdtempSync(path.join(tmpdir(), 'evidence-api-demo-'));
   try {
     const plan = await planContextDelivery(model, 'hal');
-    const sync = writeContextDelivery(outDir, plan);
+    const sync = await writeContextDelivery(outDir, plan);
     console.log('Synced contexts:', sync.synced, 'Changed files:', sync.changedFiles.length);
 
     // 4) 字节级校验交付目录是否与当前模型保持同步
@@ -101,7 +101,7 @@ void projectAndSync();
 ### 3.2 交付拓扑、分上下文同步与导出（`@evidence-poc/evidence-api`）
 
 - **逻辑上下文拓扑与分片**：`buildDeliveryTopology`（输出 `ContextBoundary[]` 与跨上下文 `DeliveryLink[]`：`signs`、`capability`、`reads`、`subject`）、`planContextDelivery`（逐上下文隔离校验并沿跨合同依赖迭代收敛出可执行切片）、`ContextDeliveryBlockedError`。
-- **交付目录同步与读取**：`verifyContextDelivery`、`writeContextDelivery`（带 `.context-sync.lock` 目录锁与按文件原子替换，阻断上下文保留上一版有效草稿）、`releaseFilesOf(bundle, deployment?)`（生成 `openapi.json`、`topology.json`、`projection.json`、`contexts/<id>/*` 及可选 `deployments/*`）、`writeOutput`、`readPublishedProjection`、`readPublishedContract`、`readPublishedHypermediaFormat`。
+- **交付目录同步与读取**：`verifyContextDelivery`、`writeContextDelivery`（异步同步，使用带心跳的 `.context-sync.lock` 和逐文件原子替换，阻断上下文保留上一版有效草稿）、`releaseFilesOf(bundle, deployment?)`（生成 `openapi.json`、`topology.json`、`projection.json`、`contexts/<id>/*` 及可选 `deployments/*`）、`writeOutput`、`readPublishedProjection`、`readPublishedContract`、`readPublishedHypermediaFormat`。
 - **部署单元覆盖（`.evidence/deployment.overlay.json`）**：`parseDeploymentOverlay`、`readDeploymentOverlay`、`readWorkspaceDeploymentOverlay`。
 
 ### 3.3 超媒体网络与运行时分发（`@evidence-poc/evidence-api`）
@@ -124,7 +124,7 @@ void projectAndSync();
 | `API_DEPENDENCY_BLOCKED` / `API_CONTEXT_INVALID`           | 当前上下文依赖的能力提供方或领域上下文自身被阻断，或分片 OpenAPI 校验失败                 | 先排查提示中引用的上游上下文阻断诊断，保证依赖链路闭环                           |
 | `API_OVERLAY_BROKEN_CHAIN` / `API_ROUTE_UNREACHABLE`       | 路由选区裁剪了关键中间动作导致下游超媒体迁移边断裂，或某非入口路由无法从入口 HATEOAS 到达 | 在 `selection.json` 中恢复必需的上游前置路由，或补齐入口与导航链                 |
 | `API_DEAD_END_REQUEST` / `API_BREACH_UNWIRED`              | 履约请求路由缺少确认/补偿/升级下游入口，或模型已建违约分支但在当前投影中未接通超媒体跳转  | 补齐对应确认或违约处置路由并保留在选区中                                         |
-| `DELIVERY_BUSY` / `DELIVERY_MODEL_MISMATCH`                | 另一同步进程持有 `.context-sync.lock`，或输出目录的 `delivery-status.json` 属于其他模型   | 等待并发同步完成或清理残留锁目录；切勿把不同模型的交付物写进同一目录             |
+| `DELIVERY_BUSY` / `DELIVERY_MODEL_MISMATCH`                | 另一同步进程持有 `.context-sync.lock`，或输出目录的 `delivery-status.json` 属于其他模型   | 等待并发同步完成；超过 60 秒未续租的锁可由下次同步回收。不同模型应写入不同目录   |
 | `DEPLOYMENT_OVERLAY_INVALID` / `DEPLOYMENT_ROUTE_CONFLICT` | `.evidence/deployment.overlay.json` 格式不合法，或同一个路由被多个部署单元同时声明        | 用 `parseDeploymentOverlay` 校验并消除重叠的 `includeContexts` / `includeRoutes` |
 
 ## 5. 开发与验证命令

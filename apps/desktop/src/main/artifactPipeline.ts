@@ -117,10 +117,16 @@ export function createArtifactPipeline({
         const projection = await planned;
         if (!(await stillOnDisk())) return;
         checkWorkspacePath(workspace.root, workspace.delivery, 'directory');
-        const result = writeDelivery(
+        const result = await writeDelivery(
           workspace.delivery,
           projection,
           workspace.model,
+          {
+            beforeCommit: async () => {
+              if (!(await stillOnDisk()))
+                throw new Error('工作区已变更，未写入交付草稿。');
+            },
+          },
         );
         update({ delivery: savedDeliveryStatus(projection, result) });
       } catch (error) {
