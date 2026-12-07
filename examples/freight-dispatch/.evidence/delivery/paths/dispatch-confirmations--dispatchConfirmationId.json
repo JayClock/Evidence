@@ -24,8 +24,8 @@
         "content": {
           "application/hal+json": {
             "examples": {
-              "route_read_confirmation_dispatch_on-time-settlement_matched_1": {
-                "$ref": "../components/examples/route_read_confirmation_dispatch_on-time-settlement_matched_1_0510976b37c0.json"
+              "route_read_confirmation_dispatch_waybill-fulfillment_matched_1": {
+                "$ref": "../components/examples/route_read_confirmation_dispatch_waybill-fulfillment_matched_1_fdc75893cd06.json"
               }
             },
             "schema": {

@@ -1,0 +1,41 @@
+{
+  "description": "承运方按《卸货送达申请》核对封签 seal-381，在8月3日 01:00（UTC）向托运方出具《卸货送达回执》。实际卸货时间早于申请截止时间，回执记为逾期0天。",
+  "summary": "waybill-fulfillment#arrived",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:contract": {
+        "href": "/waybills/{contractId}",
+        "templated": true
+      },
+      "ev:request": [
+        {
+          "href": "/unloading-requests/{unloadingRequestId}",
+          "name": "request.unloading",
+          "templated": true
+        }
+      ],
+      "ev:request-cargo-signoff": {
+        "href": "/waybills/{contractId}/cargo-signoff",
+        "templated": true
+      },
+      "ev:sign-freight-settlement": {
+        "href": "/freight-settlements"
+      },
+      "self": {
+        "href": "/unloading-confirmations/{unloadingConfirmationId}",
+        "templated": true
+      }
+    },
+    "confirmed_at": "2026-08-03T01:00:00Z",
+    "id": "on-time-settlement-arrived",
+    "late_days": 0,
+    "seal_id": "seal-381"
+  }
+}

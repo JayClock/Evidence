@@ -15,8 +15,8 @@
       "content": {
         "application/json": {
           "examples": {
-            "route_sign-from-proposal_freight-quote_contract_waybill_on-time-settlement_waybill_1": {
-              "$ref": "../components/examples/route_sign-from-proposal_freight-quote_contract_waybill_on-time-settlement_waybill_1_709d5e228528.json"
+            "route_sign-from-proposal_freight-quote_contract_waybill_waybill-fulfillment_waybill_1": {
+              "$ref": "../components/examples/route_sign-from-proposal_freight-quote_contract_waybill_waybill-fulfillment_waybill_1_ebd81d1f3874.json"
             }
           },
           "schema": {
@@ -87,8 +87,8 @@
         "content": {
           "application/hal+json": {
             "examples": {
-              "route_sign-from-proposal_freight-quote_contract_waybill_on-time-settlement_waybill_1": {
-                "$ref": "../components/examples/route_sign-from-proposal_freight-quote_contract_waybill_on-time-settlement_waybill_1_89c885aef423.json"
+              "route_sign-from-proposal_freight-quote_contract_waybill_waybill-fulfillment_waybill_1": {
+                "$ref": "../components/examples/route_sign-from-proposal_freight-quote_contract_waybill_waybill-fulfillment_waybill_1_0f025dc8ab91.json"
               }
             },
             "schema": {

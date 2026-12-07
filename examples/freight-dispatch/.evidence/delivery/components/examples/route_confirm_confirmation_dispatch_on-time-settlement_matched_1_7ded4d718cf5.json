@@ -1,5 +1,0 @@
-{
-  "description": "撮合服务商核对《撮合确认申请》，向托运方出具《平台撮合回执》。本次派车的流水号为 dispatch-381。",
-  "summary": "on-time-settlement#matched",
-  "value": {}
-}

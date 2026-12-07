@@ -6,8 +6,8 @@
       "content": {
         "application/json": {
           "examples": {
-            "route_open_rfp_load-offer_on-time-settlement_post-load_1": {
-              "$ref": "../components/examples/route_open_rfp_load-offer_on-time-settlement_post-load_1_1972ed1aec5b.json"
+            "route_open_rfp_load-offer_waybill-fulfillment_post-load_1": {
+              "$ref": "../components/examples/route_open_rfp_load-offer_waybill-fulfillment_post-load_1_ce76a3de0aa2.json"
             }
           },
           "schema": {
@@ -37,8 +37,8 @@
         "content": {
           "application/hal+json": {
             "examples": {
-              "route_open_rfp_load-offer_on-time-settlement_post-load_1": {
-                "$ref": "../components/examples/route_open_rfp_load-offer_on-time-settlement_post-load_1_dff584fe3719.json"
+              "route_open_rfp_load-offer_waybill-fulfillment_post-load_1": {
+                "$ref": "../components/examples/route_open_rfp_load-offer_waybill-fulfillment_post-load_1_67155ce27568.json"
               }
             },
             "schema": {

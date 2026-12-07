@@ -15,8 +15,8 @@
       "content": {
         "application/json": {
           "examples": {
-            "route_propose_proposal_freight-quote_on-time-settlement_quote_1": {
-              "$ref": "../components/examples/route_propose_proposal_freight-quote_on-time-settlement_quote_1_446ab372daea.json"
+            "route_propose_proposal_freight-quote_waybill-fulfillment_quote_1": {
+              "$ref": "../components/examples/route_propose_proposal_freight-quote_waybill-fulfillment_quote_1_328f0aacdfde.json"
             }
           },
           "schema": {
@@ -72,8 +72,8 @@
         "content": {
           "application/hal+json": {
             "examples": {
-              "route_propose_proposal_freight-quote_on-time-settlement_quote_1": {
-                "$ref": "../components/examples/route_propose_proposal_freight-quote_on-time-settlement_quote_1_494367fd02cf.json"
+              "route_propose_proposal_freight-quote_waybill-fulfillment_quote_1": {
+                "$ref": "../components/examples/route_propose_proposal_freight-quote_waybill-fulfillment_quote_1_dd969758c840.json"
               }
             },
             "schema": {

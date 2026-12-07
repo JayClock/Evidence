@@ -1,0 +1,5 @@
+{
+  "description": "托运方凭《装货打卡凭证》向承运方提交《卸货送达申请》。这票货物须在8月3日 09:00（UTC）前送达卸货。",
+  "summary": "waybill-fulfillment#unload",
+  "value": {}
+}

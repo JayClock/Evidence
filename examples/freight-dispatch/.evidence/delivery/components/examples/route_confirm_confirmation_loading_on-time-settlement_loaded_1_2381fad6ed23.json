@@ -1,7 +1,0 @@
-{
-  "description": "承运方按《装货申请》装货，向托运方出具《装货打卡凭证》。凭证记录了封签 seal-381 和装货时间8月1日 14:00（UTC）。",
-  "summary": "on-time-settlement#loaded",
-  "value": {
-    "seal_id": "seal-381"
-  }
-}

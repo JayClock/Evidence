@@ -15,8 +15,8 @@
       "content": {
         "application/json": {
           "examples": {
-            "route_confirm_confirmation_dispatch_on-time-settlement_matched_1": {
-              "$ref": "../components/examples/route_confirm_confirmation_dispatch_on-time-settlement_matched_1_7ded4d718cf5.json"
+            "route_confirm_confirmation_dispatch_waybill-fulfillment_matched_1": {
+              "$ref": "../components/examples/route_confirm_confirmation_dispatch_waybill-fulfillment_matched_1_b0760be9abc1.json"
             }
           },
           "schema": {
@@ -33,8 +33,8 @@
         "content": {
           "application/hal+json": {
             "examples": {
-              "route_confirm_confirmation_dispatch_on-time-settlement_matched_1": {
-                "$ref": "../components/examples/route_confirm_confirmation_dispatch_on-time-settlement_matched_1_44dd114932ad.json"
+              "route_confirm_confirmation_dispatch_waybill-fulfillment_matched_1": {
+                "$ref": "../components/examples/route_confirm_confirmation_dispatch_waybill-fulfillment_matched_1_f98ed8107721.json"
               }
             },
             "schema": {

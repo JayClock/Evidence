@@ -15,8 +15,8 @@
       "content": {
         "application/json": {
           "examples": {
-            "route_request_request_loading_on-time-settlement_load_1": {
-              "$ref": "../components/examples/route_request_request_loading_on-time-settlement_load_1_b865c1b3886c.json"
+            "route_request_request_loading_waybill-fulfillment_load_1": {
+              "$ref": "../components/examples/route_request_request_loading_waybill-fulfillment_load_1_52c96db4939b.json"
             }
           },
           "schema": {
@@ -33,8 +33,8 @@
         "content": {
           "application/hal+json": {
             "examples": {
-              "route_request_request_loading_on-time-settlement_load_1": {
-                "$ref": "../components/examples/route_request_request_loading_on-time-settlement_load_1_51e38003af3d.json"
+              "route_request_request_loading_waybill-fulfillment_load_1": {
+                "$ref": "../components/examples/route_request_request_loading_waybill-fulfillment_load_1_3761750b42c3.json"
               }
             },
             "schema": {

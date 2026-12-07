@@ -1,0 +1,46 @@
+{
+  "description": "托运方（托运货主）依《司机运费报价》向承运方（承运司机）签发《货物运单》，运费合计850元。运单约定8月3日 09:00（UTC）前送达，每逾期一天扣25元。",
+  "summary": "waybill-fulfillment#waybill",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:proposal": {
+        "href": "/freight-quotes/{freightQuoteId}",
+        "templated": true
+      },
+      "ev:request-cargo-signoff": {
+        "href": "/waybills/{contractId}/cargo-signoff",
+        "templated": true
+      },
+      "ev:request-dispatch": {
+        "href": "/waybills/{contractId}/dispatch",
+        "templated": true
+      },
+      "ev:request-loading": {
+        "href": "/waybills/{contractId}/loading",
+        "templated": true
+      },
+      "ev:request-unloading": {
+        "href": "/waybills/{contractId}/unloading",
+        "templated": true
+      },
+      "self": {
+        "href": "/waybills/{contractId}",
+        "templated": true
+      }
+    },
+    "base_minor": 80000,
+    "daily_penalty_minor": 2500,
+    "deliver_by": "2026-08-03T09:00:00Z",
+    "freight_minor": 85000,
+    "id": "on-time-settlement-waybill",
+    "signed_at": "2026-08-01T11:00:00Z",
+    "surcharge_minor": 5000
+  }
+}

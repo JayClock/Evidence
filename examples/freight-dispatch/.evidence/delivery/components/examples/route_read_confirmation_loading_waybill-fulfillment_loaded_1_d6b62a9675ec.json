@@ -1,0 +1,37 @@
+{
+  "description": "承运方按《装货申请》装货，向托运方出具《装货打卡凭证》。凭证记录了封签 seal-381 和装货时间8月1日 14:00（UTC）。",
+  "summary": "waybill-fulfillment#loaded",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:contract": {
+        "href": "/waybills/{contractId}",
+        "templated": true
+      },
+      "ev:request": [
+        {
+          "href": "/loading-requests/{loadingRequestId}",
+          "name": "request.loading",
+          "templated": true
+        }
+      ],
+      "ev:request-unloading": {
+        "href": "/waybills/{contractId}/unloading",
+        "templated": true
+      },
+      "self": {
+        "href": "/loading-confirmations/{loadingConfirmationId}",
+        "templated": true
+      }
+    },
+    "confirmed_at": "2026-08-01T14:00:00Z",
+    "id": "on-time-settlement-loaded",
+    "seal_id": "seal-381"
+  }
+}

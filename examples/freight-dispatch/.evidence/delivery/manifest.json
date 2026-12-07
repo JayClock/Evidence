@@ -2,69 +2,45 @@
   "mode": "draft",
   "modelId": "freight-dispatch",
   "outputs": {
-    "components/examples/route_confirm_confirmation_cargo-signoff_late-settlement_signed_1_6d1e09c4ed7a.json": {
-      "bytes": 914,
-      "sha256": "6dc69dfe5d1d22ea3b4c0b44c9f5b7497436dfea9dd6406cda1a5f9edca43f40"
+    "components/examples/route_confirm_confirmation_cargo-signoff_late-waybill-fulfillment_signed_1_445b489fb90b.json": {
+      "bytes": 262,
+      "sha256": "aaa31d054ab80818dfcd505ca765ee64a6ec75fa642babcb849b44c9187362ec"
     },
-    "components/examples/route_confirm_confirmation_cargo-signoff_late-settlement_signed_1_e16abb2515d2.json": {
-      "bytes": 253,
-      "sha256": "d770a3bf4674f0bfc76ee7a8ba953e3d412e3a94229bebcc02046d97ef32f4b9"
+    "components/examples/route_confirm_confirmation_cargo-signoff_late-waybill-fulfillment_signed_1_4e33e4a6bbec.json": {
+      "bytes": 923,
+      "sha256": "0031a7f490a4e235c19929f8fbafd87db997197129203ab0dcfe175b9b97d318"
     },
-    "components/examples/route_confirm_confirmation_cargo-signoff_on-time-settlement_signed_2_2deb73314ced.json": {
-      "bytes": 256,
-      "sha256": "7f759092916a3ed5ec1fb89f197ca572fee535309d4d91eae7a4f427f5c125bb"
+    "components/examples/route_confirm_confirmation_cargo-signoff_waybill-fulfillment_signed_2_2e347e8ad930.json": {
+      "bytes": 921,
+      "sha256": "c1de64fcc670b98a27dc867730e2b941da87aae55ac110d9ffa9a9978d777b44"
     },
-    "components/examples/route_confirm_confirmation_cargo-signoff_on-time-settlement_signed_2_56298c1cb754.json": {
-      "bytes": 920,
-      "sha256": "52da47b94230643c11fbdde514b826965d9a55564d4306b31a301e8ec50a4386"
+    "components/examples/route_confirm_confirmation_cargo-signoff_waybill-fulfillment_signed_2_8512a4db5521.json": {
+      "bytes": 257,
+      "sha256": "8c5cf02849704f56a94e447b1731590225de09aeaf72fe9bef06298b49bda8b7"
     },
-    "components/examples/route_confirm_confirmation_dispatch_on-time-settlement_matched_1_44dd114932ad.json": {
-      "bytes": 926,
-      "sha256": "c223203a7b2946a5b37fdc720fa53df27490cf1feef503f75b533e3860ed4c55"
+    "components/examples/route_confirm_confirmation_dispatch_waybill-fulfillment_matched_1_b0760be9abc1.json": {
+      "bytes": 219,
+      "sha256": "e8aa776518b7ec8ee52715957fd780087da3669206e678f56a59c161cf4cdd63"
     },
-    "components/examples/route_confirm_confirmation_dispatch_on-time-settlement_matched_1_7ded4d718cf5.json": {
-      "bytes": 218,
-      "sha256": "77193a91bc92df01acb2cd947b82e857e10071fb0caaab28845284a38dee8cc4"
+    "components/examples/route_confirm_confirmation_dispatch_waybill-fulfillment_matched_1_f98ed8107721.json": {
+      "bytes": 927,
+      "sha256": "889fb6c15327deb328101a5159570eae888e58405db9f462bfd60b692f8adc55"
     },
-    "components/examples/route_confirm_confirmation_freight-payment_late-settlement_forged-payment_1_2030e1578a85.json": {
-      "bytes": 329,
-      "sha256": "eff510d734cf58e76226e557d2d8e9cefa97319d3f0ff16735613d9fea4fbaeb"
-    },
-    "components/examples/route_confirm_confirmation_freight-payment_late-settlement_forged-payment_1_7e0c8c1bc424.json": {
-      "bytes": 284,
-      "sha256": "a3b86f95ca891f0484eb99886b87cf0ece8a424b8108607b96ee6a9c91284c15"
-    },
-    "components/examples/route_confirm_confirmation_freight-payment_late-settlement_paid_2_1d2f9f015541.json": {
-      "bytes": 950,
-      "sha256": "af4dbc9179055e8ecdba1a2b81ce65c6c9360258da65a5d4ddd3d5edc67da688"
-    },
-    "components/examples/route_confirm_confirmation_freight-payment_late-settlement_paid_2_400911d61c6d.json": {
+    "components/examples/route_confirm_confirmation_freight-payment_late-settlement_paid_1_70172f272805.json": {
       "bytes": 214,
       "sha256": "d54229dc082e6c8903ab754f5b933028561ef5fc85bf430513c204b5e744fe2c"
     },
-    "components/examples/route_confirm_confirmation_freight-payment_on-time-settlement_forged-payment_3_b988bddb59f5.json": {
-      "bytes": 332,
-      "sha256": "bd3e2760126a6722f290ae363a950d30e84a2747630584dbf325e0953d4b5b00"
+    "components/examples/route_confirm_confirmation_freight-payment_late-settlement_paid_1_f75d03c7f59c.json": {
+      "bytes": 950,
+      "sha256": "af4dbc9179055e8ecdba1a2b81ce65c6c9360258da65a5d4ddd3d5edc67da688"
     },
-    "components/examples/route_confirm_confirmation_freight-payment_on-time-settlement_forged-payment_3_be3b0ae83db7.json": {
-      "bytes": 287,
-      "sha256": "09b8f3d994ea333dd8aed579364d046eb203bdbf9faa7998dd2ce1bf09838084"
-    },
-    "components/examples/route_confirm_confirmation_freight-payment_on-time-settlement_paid_4_3f60de9bc2e2.json": {
-      "bytes": 217,
-      "sha256": "97caa413a238ac7a7465e31bcca53a1d91e8725ac47a1d25e721ea0a58dc4f20"
-    },
-    "components/examples/route_confirm_confirmation_freight-payment_on-time-settlement_paid_4_57220ef898c1.json": {
+    "components/examples/route_confirm_confirmation_freight-payment_on-time-settlement_paid_2_7cce36b00f94.json": {
       "bytes": 956,
       "sha256": "afe312d40817eaef56315ee5b617e33cc95fce827004e04438275d6773281b73"
     },
-    "components/examples/route_confirm_confirmation_invoice_late-settlement_duplicate-invoice_2_a1a1e7349fe7.json": {
-      "bytes": 288,
-      "sha256": "975c0acf39833e3981b5c0bdd7e945ebf2911d4484843f57603c9ccf7939ac8c"
-    },
-    "components/examples/route_confirm_confirmation_invoice_late-settlement_duplicate-invoice_2_eb39a4a62f45.json": {
-      "bytes": 279,
-      "sha256": "a38622943ead4d9535c187b0b3e12693cf2bfef70af19978e86eaacb1cfe9a89"
+    "components/examples/route_confirm_confirmation_freight-payment_on-time-settlement_paid_2_fdb3f7e911ac.json": {
+      "bytes": 217,
+      "sha256": "97caa413a238ac7a7465e31bcca53a1d91e8725ac47a1d25e721ea0a58dc4f20"
     },
     "components/examples/route_confirm_confirmation_invoice_late-settlement_issued_1_012c4e9eaf06.json": {
       "bytes": 826,
@@ -74,85 +50,77 @@
       "bytes": 250,
       "sha256": "668936c94222b77720c71eb186571553a8f9f367102e93021ef7e1837c1bc40f"
     },
-    "components/examples/route_confirm_confirmation_invoice_on-time-settlement_duplicate-invoice_4_38bd03d4986b.json": {
-      "bytes": 291,
-      "sha256": "25f5cbab598eb8a5017a8b490ceba5c347e988849bf990cbdacd9dc44cd0819c"
-    },
-    "components/examples/route_confirm_confirmation_invoice_on-time-settlement_duplicate-invoice_4_8c97c1ff8e21.json": {
-      "bytes": 282,
-      "sha256": "431c007b3d2cb6fea326115c103d6b90d4d9b2b8aef082c3b2e83ebc8a0f3fca"
-    },
-    "components/examples/route_confirm_confirmation_invoice_on-time-settlement_issued_3_73a3dc33b49b.json": {
+    "components/examples/route_confirm_confirmation_invoice_on-time-settlement_issued_2_5a7f4194a5b4.json": {
       "bytes": 253,
       "sha256": "11b0e48e1db49c43e29a50d13752c9bd7d87d0ffdc728bc2a2693b636a947787"
     },
-    "components/examples/route_confirm_confirmation_invoice_on-time-settlement_issued_3_de46874014f9.json": {
+    "components/examples/route_confirm_confirmation_invoice_on-time-settlement_issued_2_da3981a49d25.json": {
       "bytes": 832,
       "sha256": "cf7d97a1b7978fbcf480b12604dc84fddaa6ff354c4f81db33c509bf24d32235"
     },
-    "components/examples/route_confirm_confirmation_loading_on-time-settlement_loaded_1_2381fad6ed23.json": {
-      "bytes": 266,
-      "sha256": "94dfd32fc4449843768059ca9ef712488b38a7b6713f72ee00fc52f4331cb1bd"
+    "components/examples/route_confirm_confirmation_loading_waybill-fulfillment_loaded_1_20aed37e8e35.json": {
+      "bytes": 936,
+      "sha256": "ad193712bbfcdd7ca890d7bf23b45750664eb9bafee09d160b48e733e2b8e7fb"
     },
-    "components/examples/route_confirm_confirmation_loading_on-time-settlement_loaded_1_27873b0c4672.json": {
-      "bytes": 935,
-      "sha256": "ae69121ecf7c574a6870795a72588ff822e0b4468d5a8323cc7d0f77af516b47"
+    "components/examples/route_confirm_confirmation_loading_waybill-fulfillment_loaded_1_d1ba3f0f87c9.json": {
+      "bytes": 267,
+      "sha256": "4173167a3a5013fe4a030f19803efb98e084ef07f66589be91af22e1fa352a3b"
     },
-    "components/examples/route_confirm_confirmation_unloading_late-settlement_arrived_1_f1b51bf78052.json": {
-      "bytes": 1138,
-      "sha256": "aef7601bca7a590b91abb9d571ef63df1218978722e2e25f754da43bdfd089a3"
+    "components/examples/route_confirm_confirmation_unloading_late-waybill-fulfillment_arrived_1_3db2500d0850.json": {
+      "bytes": 1147,
+      "sha256": "cda89aca32af4c1343ee586c1096a8e9b8be6afe4c3ec2591d0666f79fbfcbf8"
     },
-    "components/examples/route_confirm_confirmation_unloading_late-settlement_arrived_1_f8f5f057c474.json": {
-      "bytes": 347,
-      "sha256": "3603678f63d5453df618c190b590515de9efcb2b9bf13dbb13d40259a6c5cd90"
+    "components/examples/route_confirm_confirmation_unloading_late-waybill-fulfillment_arrived_1_4363bfe48b22.json": {
+      "bytes": 356,
+      "sha256": "6bc8854b2460c12e3f3f3d6d1ca0e37190407d3e11cdc21ff85462fa29a72536"
     },
-    "components/examples/route_confirm_confirmation_unloading_on-time-settlement_arrived_2_563e6dee2316.json": {
-      "bytes": 312,
-      "sha256": "dd137182d4c6a85e47eb399952066521586cc9a9598c3ea521a12384a09aeb1c"
+    "components/examples/route_confirm_confirmation_unloading_waybill-fulfillment_arrived_2_426e384985f4.json": {
+      "bytes": 313,
+      "sha256": "74dbfffe78be1585d026b5b5dc224d92961281cfc681553fe253db1d21d7f3e7"
     },
-    "components/examples/route_confirm_confirmation_unloading_on-time-settlement_arrived_2_56eb8b51c029.json": {
-      "bytes": 1106,
-      "sha256": "b24f48976559321b581e2e43e31b1ab9d4edf449f3f161dc1b0010fe29084714"
+    "components/examples/route_confirm_confirmation_unloading_waybill-fulfillment_arrived_2_ec57971fa224.json": {
+      "bytes": 1107,
+      "sha256": "8863f27fc01b5764e1b44e83c6cb7d4411b2e3e5de397529d6c139c8cda5ccb8"
     },
-    "components/examples/route_open_rfp_load-offer_on-time-settlement_post-load_1_1972ed1aec5b.json": {
-      "bytes": 312,
-      "sha256": "09f67626ef87d05dcb881e4b032f58fa17e80ec0738491b6c425823532560c69"
+    "components/examples/route_open_rfp_load-offer_waybill-fulfillment_post-load_1_67155ce27568.json": {
+      "bytes": 835,
+      "sha256": "329decfa3ea15df6ad45a9dd446688c40fe5589c5928b144a2bada0bd89b983a"
     },
-    "components/examples/route_open_rfp_load-offer_on-time-settlement_post-load_1_dff584fe3719.json": {
-      "bytes": 834,
-      "sha256": "9a1f1634cfc7154afcefa7cd81defc4169ec7a31639a5b75450bd3fe1a6527c4"
+    "components/examples/route_open_rfp_load-offer_waybill-fulfillment_post-load_1_ce76a3de0aa2.json": {
+      "bytes": 313,
+      "sha256": "37f73b7fb75a5758c9ab6ed55b3764bd145cf829cccaf1cae434024453b33d36"
     },
-    "components/examples/route_propose_proposal_freight-quote_on-time-settlement_quote_1_446ab372daea.json": {
-      "bytes": 400,
-      "sha256": "59ed162bc245f5434f18bdedcbffab0c0f5e0fac8e5c2e905b9e01cefd13b695"
+    "components/examples/route_propose_proposal_freight-quote_waybill-fulfillment_quote_1_328f0aacdfde.json": {
+      "bytes": 401,
+      "sha256": "8e05f5fd04c5b69e821dce222fbba22162b69358cfdb1778a5d734c9c13af4af"
     },
-    "components/examples/route_propose_proposal_freight-quote_on-time-settlement_quote_1_494367fd02cf.json": {
-      "bytes": 928,
-      "sha256": "bf449b87c75ded55356b19f721c41c4a47bac7a2f6535ed5c5aa221f3645da81"
+    "components/examples/route_propose_proposal_freight-quote_waybill-fulfillment_quote_1_dd969758c840.json": {
+      "bytes": 929,
+      "sha256": "75cab1dd0c32328eb17101386c91c8eaf827e88e7968123ec2974685bf5f3cfb"
     },
-    "components/examples/route_read_confirmation_cargo-signoff_late-settlement_signed_1.json": {
-      "bytes": 637,
-      "sha256": "f725aaaed0b19b4cced68c18b64dcc57c53d4f27acedcc8abae8a0eb8ea3fc63"
+    "components/examples/route_read_confirmation_cargo-signoff_late-waybill-fulfillment_signed_1.json": {
+      "bytes": 646,
+      "sha256": "556844bb236f7ae3387d3134dd2ee5c56997354b9dce48631e35d4413355b7da"
     },
-    "components/examples/route_read_confirmation_cargo-signoff_late-settlement_signed_1_cc7e032410bd.json": {
-      "bytes": 1014,
-      "sha256": "e2530599f6bfd31014ac1ba0fce0a0ab6f3debddedc407b555091e43befddc7d"
+    "components/examples/route_read_confirmation_cargo-signoff_late-waybill-fulfillment_signed_1_953677caab6c.json": {
+      "bytes": 1023,
+      "sha256": "db056cbd997c93cb4c37652d6a3434a7c0f2f917ac9e8516f3efad40ec9d9da5"
     },
-    "components/examples/route_read_confirmation_cargo-signoff_on-time-settlement_signed_2.json": {
-      "bytes": 643,
-      "sha256": "885e566cfeabbeda7d1984574dde4bb5137ef8c7c6f61f102442a2f9dcd7b3e1"
+    "components/examples/route_read_confirmation_cargo-signoff_waybill-fulfillment_signed_2.json": {
+      "bytes": 644,
+      "sha256": "ce8952c594e938394c52ec5d3426c4f1d16ab256bcd7c3d77aa2db571c96eed9"
     },
-    "components/examples/route_read_confirmation_cargo-signoff_on-time-settlement_signed_2_696bc811f6a6.json": {
-      "bytes": 1020,
-      "sha256": "34d8cf77c674b1f6b58d5c7b6175333ddb0966cb26aadd860c50b68c48ccbd81"
+    "components/examples/route_read_confirmation_cargo-signoff_waybill-fulfillment_signed_2_214326e1371d.json": {
+      "bytes": 1021,
+      "sha256": "bf5bdad91359f779f8789bfe91cc7d2eabfe704513dd54d1cf4f2d351c585b1d"
     },
-    "components/examples/route_read_confirmation_dispatch_on-time-settlement_matched_1.json": {
-      "bytes": 634,
-      "sha256": "14054a95c5b8fc68447743ba8764b322068476112736aaf15158ab6a5d6e8d54"
+    "components/examples/route_read_confirmation_dispatch_waybill-fulfillment_matched_1.json": {
+      "bytes": 635,
+      "sha256": "1553b0e37256f098bb7ed01ba47d748c54bd6b6948536e37c719d20dab800eb0"
     },
-    "components/examples/route_read_confirmation_dispatch_on-time-settlement_matched_1_0510976b37c0.json": {
-      "bytes": 1026,
-      "sha256": "1f5fe863cd72f9a4017ac4ce8ea77295ad536a98e2be8da3bbee2455670f0f0e"
+    "components/examples/route_read_confirmation_dispatch_waybill-fulfillment_matched_1_fdc75893cd06.json": {
+      "bytes": 1027,
+      "sha256": "6339e235a5c0903101a9796be305faa3c95db8cc967976a8e8505623629f1770"
     },
     "components/examples/route_read_confirmation_freight-payment_late-settlement_paid_1.json": {
       "bytes": 627,
@@ -186,29 +154,29 @@
       "bytes": 943,
       "sha256": "c5e39a67c8cc7180cee14ff3de3223e0998fb281f3fc2428830df7d91942f1c6"
     },
-    "components/examples/route_read_confirmation_loading_on-time-settlement_loaded_1.json": {
-      "bytes": 642,
-      "sha256": "2f88d295f542413806301344de48a613c4151ef67fae8edef631b12137f5436a"
+    "components/examples/route_read_confirmation_loading_waybill-fulfillment_loaded_1.json": {
+      "bytes": 643,
+      "sha256": "6d56da5116c7a3989b50451eb80ce80b1efcec16ea3f5e281a2b8465d6789779"
     },
-    "components/examples/route_read_confirmation_loading_on-time-settlement_loaded_1_9aca2399d673.json": {
-      "bytes": 1035,
-      "sha256": "ae063b6a3cc45a6c64d2a56f4b3c820d6f5fe4a6b931e35290b370a2efaf9948"
+    "components/examples/route_read_confirmation_loading_waybill-fulfillment_loaded_1_d6b62a9675ec.json": {
+      "bytes": 1036,
+      "sha256": "2500057ac7317003c5b91f324edb916429a62518a56a5d1233f0c6a57fe1d7fd"
     },
-    "components/examples/route_read_confirmation_unloading_late-settlement_arrived_1.json": {
-      "bytes": 745,
-      "sha256": "7c8ffcdf83ae7cce13936d8a72d4c3b3677b0ffa271b094522a69a9df7ec85ab"
+    "components/examples/route_read_confirmation_unloading_late-waybill-fulfillment_arrived_1.json": {
+      "bytes": 754,
+      "sha256": "0257dbf801c70c932a8b6da748c556e4f14b0c6e5a7a4110e817d4bba240ab7e"
     },
-    "components/examples/route_read_confirmation_unloading_late-settlement_arrived_1_3296cf5c3f18.json": {
-      "bytes": 1238,
-      "sha256": "09aaf8d3675488e05dfcfc4acc9e7627d4cce7c941d2f55bd3fb3a7579d50d84"
+    "components/examples/route_read_confirmation_unloading_late-waybill-fulfillment_arrived_1_f2eee45e6bd2.json": {
+      "bytes": 1247,
+      "sha256": "2d878f91a3591513ab10501f6d24454f4b51287936d149c5ca4e1cb2527c135d"
     },
-    "components/examples/route_read_confirmation_unloading_on-time-settlement_arrived_2.json": {
-      "bytes": 713,
-      "sha256": "ec657b195b80cafe3986e356b213af9142109df53384432ec7084f48f34de4af"
+    "components/examples/route_read_confirmation_unloading_waybill-fulfillment_arrived_2.json": {
+      "bytes": 714,
+      "sha256": "062dd22dc218a1ccec1b776c518a6ae08837e876bc489abb729630aae0f63c52"
     },
-    "components/examples/route_read_confirmation_unloading_on-time-settlement_arrived_2_633514beabe0.json": {
-      "bytes": 1206,
-      "sha256": "a865efd75172c5da0580df4bf7556419f3986ac823fc8965aa8408633e53a519"
+    "components/examples/route_read_confirmation_unloading_waybill-fulfillment_arrived_2_2a794e136520.json": {
+      "bytes": 1207,
+      "sha256": "14a037123761ac925d3d4e657bb994afef49c096c192154c8f0a1569173f722b"
     },
     "components/examples/route_read_contract_freight-settlement_late-settlement_settle_1.json": {
       "bytes": 755,
@@ -226,45 +194,45 @@
       "bytes": 1039,
       "sha256": "05ef314e6306fc9b333a48908230c96d2752ec81046d9769dddce3324ae7e6bd"
     },
-    "components/examples/route_read_contract_waybill_on-time-settlement_waybill_1.json": {
-      "bytes": 796,
-      "sha256": "d717fe6156306da61d6091137ab3d30f097dbddb737b662ac626ef36255517d1"
+    "components/examples/route_read_contract_waybill_waybill-fulfillment_waybill_1.json": {
+      "bytes": 797,
+      "sha256": "5e716ac737a2c1eac78df776ea9cb37ce584cfe0e58dd68920ae52c874dd9519"
     },
-    "components/examples/route_read_contract_waybill_on-time-settlement_waybill_1_706c799f014e.json": {
-      "bytes": 1384,
-      "sha256": "bb8979b5bfc3cc951c0b6cf7bbee285b8c68a9680e02fd92e31d0055ba3c11b8"
+    "components/examples/route_read_contract_waybill_waybill-fulfillment_waybill_1_4bfa762fd659.json": {
+      "bytes": 1385,
+      "sha256": "96d0e738792143341f143a2e782de1d45da1b5f46e99f3111ff8684077494145"
     },
-    "components/examples/route_read_proposal_freight-quote_on-time-settlement_quote_1.json": {
-      "bytes": 801,
-      "sha256": "f484276c60cd77636095203a973518315b0381f9795130cfd379b70583ef24fd"
+    "components/examples/route_read_proposal_freight-quote_waybill-fulfillment_quote_1.json": {
+      "bytes": 802,
+      "sha256": "93db31bde212a987007a94f5c50975cb3462231a8cf8428a1bbffd41e5c60d66"
     },
-    "components/examples/route_read_proposal_freight-quote_on-time-settlement_quote_1_3b5a9d1cb4d9.json": {
-      "bytes": 1023,
-      "sha256": "d2fa5a86569a56e19f0e2bac33aeb9390d279524633bf445fca8eac45a849e3d"
+    "components/examples/route_read_proposal_freight-quote_waybill-fulfillment_quote_1_fcc11bdc51a2.json": {
+      "bytes": 1024,
+      "sha256": "c453e9179389f3fe99f19d579ddd1ac31ed9695acede1c910310b1e7899981ec"
     },
-    "components/examples/route_read_request_cargo-signoff_late-settlement_ask-signoff_1.json": {
-      "bytes": 659,
-      "sha256": "3ba4ba8534145c5c65ea2149b2d71af70ff60e4257085c81a2a63f4b20404002"
+    "components/examples/route_read_request_cargo-signoff_late-waybill-fulfillment_ask-signoff_1.json": {
+      "bytes": 668,
+      "sha256": "e0c2fa42165a22261f96a4411be21db492d3955cc2c0a115fecdd8f1890d9fe5"
     },
-    "components/examples/route_read_request_cargo-signoff_late-settlement_ask-signoff_1_6215207fbdaa.json": {
-      "bytes": 1078,
-      "sha256": "f43495403b686d68e56bba4cdb5214d0122325b882bccd0c21f2999f99a6bf63"
+    "components/examples/route_read_request_cargo-signoff_late-waybill-fulfillment_ask-signoff_1_825d82b8a557.json": {
+      "bytes": 1087,
+      "sha256": "5388543270c9166ba043e290bd16e26431f4495b7766aa9c8c3b917ccb82ee86"
     },
-    "components/examples/route_read_request_cargo-signoff_on-time-settlement_ask-signoff_2.json": {
-      "bytes": 665,
-      "sha256": "3aa2569df988c25fac4b9a5068ac213b3aa0a02d2718044cc5141ae85dbdb90d"
+    "components/examples/route_read_request_cargo-signoff_waybill-fulfillment_ask-signoff_2.json": {
+      "bytes": 666,
+      "sha256": "81448ffe55bd3d7b986370b4ab9bb2ea59f998adc2b891060e53490824d7b2b3"
     },
-    "components/examples/route_read_request_cargo-signoff_on-time-settlement_ask-signoff_2_9b1e3ad1679e.json": {
-      "bytes": 1084,
-      "sha256": "4b6d276e77fa4f805de3c73430e172a4f9e1c2c57e56066f1d388325c913fb26"
+    "components/examples/route_read_request_cargo-signoff_waybill-fulfillment_ask-signoff_2_99d1e3f66f89.json": {
+      "bytes": 1085,
+      "sha256": "899d3f43930f5f102b257e2403599ab7f53e2e732c1e285697ffe7da161081ee"
     },
-    "components/examples/route_read_request_dispatch_on-time-settlement_dispatch_1.json": {
-      "bytes": 641,
-      "sha256": "fda1301ec572eb09d49dc1f414e39bc3f18f1e8432c129ded0bad27aa54d34b2"
+    "components/examples/route_read_request_dispatch_waybill-fulfillment_dispatch_1.json": {
+      "bytes": 642,
+      "sha256": "486c4f33c3f07c3b480f3127d890535f2bebea1294fbff8cabd82c4a900c7cf8"
     },
-    "components/examples/route_read_request_dispatch_on-time-settlement_dispatch_1_11776ba49bc1.json": {
-      "bytes": 1036,
-      "sha256": "83ea172697ae047780a61ffc437adfaff500551ad0442f152d876c55d92db1c6"
+    "components/examples/route_read_request_dispatch_waybill-fulfillment_dispatch_1_7eb090cca6b9.json": {
+      "bytes": 1037,
+      "sha256": "343642d3463bf1d77610d1e1b7b76737e784bed04265a53e9a27481fbe448f80"
     },
     "components/examples/route_read_request_freight-payment_late-settlement_bill_1.json": {
       "bytes": 646,
@@ -298,53 +266,53 @@
       "bytes": 1067,
       "sha256": "0220633ff8d44fa7fc3b2d09972d03c3d44848bd3e5285bbdf86d69f245b4f93"
     },
-    "components/examples/route_read_request_loading_on-time-settlement_load_1.json": {
-      "bytes": 628,
-      "sha256": "7c976da604293047c0a37eaa61dcb7511a0e7a531f7d3209447c77480168086f"
+    "components/examples/route_read_request_loading_waybill-fulfillment_load_1.json": {
+      "bytes": 629,
+      "sha256": "783e65471aac884dfe533b10545d41b1c11a442a50a82ae94e3857e61b446ad3"
     },
-    "components/examples/route_read_request_loading_on-time-settlement_load_1_f18aec26ccc1.json": {
-      "bytes": 1018,
-      "sha256": "fdbe274f7fd4b903a25582fe4f98fae9c1fdb3444358edd5510d87b57b1ed23d"
+    "components/examples/route_read_request_loading_waybill-fulfillment_load_1_a54baf5250c6.json": {
+      "bytes": 1019,
+      "sha256": "503ebd913451172548cf2fe4dc0fbdb51b3c698af55d98b25c180ad2fab8376f"
     },
-    "components/examples/route_read_request_unloading_on-time-settlement_unload_1.json": {
-      "bytes": 633,
-      "sha256": "c2cd28c580155ba64649f108234be5958a96628578fc483bd6e958e3d30cb045"
+    "components/examples/route_read_request_unloading_waybill-fulfillment_unload_1.json": {
+      "bytes": 634,
+      "sha256": "e721f37f7e46e84331e022c34c038b5cd05c776b8d141d071f807e572622bb64"
     },
-    "components/examples/route_read_request_unloading_on-time-settlement_unload_1_0118949d6c20.json": {
-      "bytes": 1033,
-      "sha256": "ef31e3a56d23e8f25cc907fec6bcea3e143fa211e693108ebe2d8e9afcc217ea"
+    "components/examples/route_read_request_unloading_waybill-fulfillment_unload_1_993cb12d2615.json": {
+      "bytes": 1034,
+      "sha256": "1321e6ccc63a9139aca05479caf382476c6c5a8bb803441d610cf32049bf2f68"
     },
-    "components/examples/route_read_rfp_load-offer_on-time-settlement_post-load_1.json": {
-      "bytes": 707,
-      "sha256": "9ac4c28bedd559c23e556d991841286b1f901158fca7d61fd2f27cb6c3ef508a"
+    "components/examples/route_read_rfp_load-offer_waybill-fulfillment_post-load_1.json": {
+      "bytes": 708,
+      "sha256": "55f71ea69bf3da82007ba03de52b6e22a4fac037868ad1882394b1b3f18ade7f"
     },
-    "components/examples/route_read_rfp_load-offer_on-time-settlement_post-load_1_612db543d40c.json": {
-      "bytes": 834,
-      "sha256": "9a1f1634cfc7154afcefa7cd81defc4169ec7a31639a5b75450bd3fe1a6527c4"
+    "components/examples/route_read_rfp_load-offer_waybill-fulfillment_post-load_1_480dde2071e1.json": {
+      "bytes": 835,
+      "sha256": "329decfa3ea15df6ad45a9dd446688c40fe5589c5928b144a2bada0bd89b983a"
     },
-    "components/examples/route_request_request_cargo-signoff_late-settlement_ask-signoff_1_29f41a6d1807.json": {
-      "bytes": 238,
-      "sha256": "db4d3a25951647368f550cb6aaddb94a5be687dd7dedcd61a19ba804382fd786"
+    "components/examples/route_request_request_cargo-signoff_late-waybill-fulfillment_ask-signoff_1_b7f5d43416ef.json": {
+      "bytes": 808,
+      "sha256": "0b09aeffadc6e2f0749b2659f688df8b8acc83c185cc91be2ee31fd283743f0a"
     },
-    "components/examples/route_request_request_cargo-signoff_late-settlement_ask-signoff_1_7a673c662272.json": {
-      "bytes": 799,
-      "sha256": "19bb262291cf01c7dd3f5d3a26cd4a3a08412afc8b8daeb62bcce33c779f778e"
+    "components/examples/route_request_request_cargo-signoff_late-waybill-fulfillment_ask-signoff_1_c4f05af40eaa.json": {
+      "bytes": 247,
+      "sha256": "afaf7d017c192b758c1b543d07193abef24594b27e62128bfaa06e1c73e9dcbf"
     },
-    "components/examples/route_request_request_cargo-signoff_on-time-settlement_ask-signoff_2_86db3be4ba47.json": {
-      "bytes": 241,
-      "sha256": "02701cbad61dd501384d91281b350ce41bc9c08c09474a6ca8f764858b9eb54e"
+    "components/examples/route_request_request_cargo-signoff_waybill-fulfillment_ask-signoff_2_a8f07ee4c98d.json": {
+      "bytes": 242,
+      "sha256": "bed62ea4c29c61da131235e9ea6928c1ed3d6316c5b7e0b8890914b1baab32ff"
     },
-    "components/examples/route_request_request_cargo-signoff_on-time-settlement_ask-signoff_2_c30d30e56385.json": {
-      "bytes": 805,
-      "sha256": "2714683668c05ac03a56c299cd67a078537b21774b4801505b87c9ec01464a2f"
+    "components/examples/route_request_request_cargo-signoff_waybill-fulfillment_ask-signoff_2_e8a2edd6d94b.json": {
+      "bytes": 806,
+      "sha256": "c08e6c9720cbfb9e73f2c7545a5341b7662934582bad52ebcf22a26cc33fa6d7"
     },
-    "components/examples/route_request_request_dispatch_on-time-settlement_dispatch_1_711316952a20.json": {
-      "bytes": 229,
-      "sha256": "6c0643a86b3d12225219390567876dcc8ad1b5749b936b4caaa837b4e07f08fa"
+    "components/examples/route_request_request_dispatch_waybill-fulfillment_dispatch_1_71473406569f.json": {
+      "bytes": 772,
+      "sha256": "3ac96e7a56d8e5380969ed6fd853a5d016af662f68b65b8652b5f43b6cf85927"
     },
-    "components/examples/route_request_request_dispatch_on-time-settlement_dispatch_1_be44873392cf.json": {
-      "bytes": 771,
-      "sha256": "3917ab59b8137dc86094b4cbf34ee1c83215857207cf15ae03a0d8474f70ecf6"
+    "components/examples/route_request_request_dispatch_waybill-fulfillment_dispatch_1_e6687149d724.json": {
+      "bytes": 230,
+      "sha256": "f603bea7c4a8852eac332ab4b14ff6474602ac711ed3eb491b7042267a5dedaf"
     },
     "components/examples/route_request_request_freight-payment_late-settlement_bill_1_3a73e2b534a8.json": {
       "bytes": 228,
@@ -378,29 +346,29 @@
       "bytes": 246,
       "sha256": "025b1d314b1faf43db05735e917767d4e1f8f93e5bc0d2427e824ce2dbd8f837"
     },
-    "components/examples/route_request_request_loading_on-time-settlement_load_1_51e38003af3d.json": {
-      "bytes": 756,
-      "sha256": "f17bd509a79e50404e1c1f2afe79c4dbf901ab13cfe2e364268ed16d4bf5f280"
+    "components/examples/route_request_request_loading_waybill-fulfillment_load_1_3761750b42c3.json": {
+      "bytes": 757,
+      "sha256": "81d64c43db2df805282ceef7de5c4cbae04db0aaf5ff0ced4b48d758b44389dc"
     },
-    "components/examples/route_request_request_loading_on-time-settlement_load_1_b865c1b3886c.json": {
+    "components/examples/route_request_request_loading_waybill-fulfillment_load_1_52c96db4939b.json": {
+      "bytes": 223,
+      "sha256": "ddf63674961b37e79ccfd734702d5c2f63ff62d80056f80549fed15ee3584393"
+    },
+    "components/examples/route_request_request_unloading_waybill-fulfillment_unload_1_83cc94c4c600.json": {
+      "bytes": 766,
+      "sha256": "4846d1d265523d845dea3faac82f64d3d317d3afb419dee6c2d24ab49282d9c8"
+    },
+    "components/examples/route_request_request_unloading_waybill-fulfillment_unload_1_9200bb0febdc.json": {
       "bytes": 222,
-      "sha256": "7b5bfe3e888188cafe0ed46b336df5587d0638f1fad0385bf393d6f12c59a529"
+      "sha256": "66907b717f2daaf853a62db6c9cfeb2775c2ae019c0fe4ff05fbb762660bd59b"
     },
-    "components/examples/route_request_request_unloading_on-time-settlement_unload_1_a49b609a769f.json": {
-      "bytes": 221,
-      "sha256": "a79d1469c77428d8206065cc5eb84a6db7150fb3ba60b36694d0fb8f698a2dfe"
+    "components/examples/route_sign-from-proposal_freight-quote_contract_waybill_waybill-fulfillment_waybill_1_0f025dc8ab91.json": {
+      "bytes": 1275,
+      "sha256": "5ce48efb8047a95b645296721739d59e766a32bf2130af346cca74df8ded7012"
     },
-    "components/examples/route_request_request_unloading_on-time-settlement_unload_1_f9bc78912971.json": {
-      "bytes": 765,
-      "sha256": "a62bd94f9ebbd06d3d7294342830aedbeb89b55a1516ab69a961290fd0f81d9d"
-    },
-    "components/examples/route_sign-from-proposal_freight-quote_contract_waybill_on-time-settlement_waybill_1_709d5e228528.json": {
-      "bytes": 418,
-      "sha256": "4a73b38052d6857594c0441d3b7967adc353291e824a1dd0cb0ff1fc7a542b1b"
-    },
-    "components/examples/route_sign-from-proposal_freight-quote_contract_waybill_on-time-settlement_waybill_1_89c885aef423.json": {
-      "bytes": 1274,
-      "sha256": "d392135431cb10d6c0227e75c001b601bbb4506105adf4102e0dff2b6141c27e"
+    "components/examples/route_sign-from-proposal_freight-quote_contract_waybill_waybill-fulfillment_waybill_1_ebd81d1f3874.json": {
+      "bytes": 419,
+      "sha256": "cfaf1d7fa3e2c02800c416846e600607a228f60068b9e5b70ffbb1214a89fd00"
     },
     "components/examples/route_sign_contract_freight-settlement_late-settlement_settle_1_23aa021a0276.json": {
       "bytes": 1023,
@@ -495,24 +463,24 @@
       "sha256": "066970723321e59f14e0268892c5ba55b01ff9a5d924f1faa67199c0c255bc96"
     },
     "openapi.json": {
-      "bytes": 29531,
-      "sha256": "405a788d64337dcae52b2440418cac667e9db693217997ae910eeb349761b6e8"
+      "bytes": 27907,
+      "sha256": "dd1db321e46150c9ccda5b080a6508cef60f27037fd66340ca313c1caf1145f5"
     },
     "paths/cargo-signoff-confirmations--cargoSignoffConfirmationId.json": {
-      "bytes": 3586,
-      "sha256": "51181d8c8012177f682832a2b69539dfc852d4f8a1a3bdd11a5921e04fb66911"
+      "bytes": 3606,
+      "sha256": "f708e4bb0a38f005ba986a8e71b972910fb0f44a5fd29e3a4e062e67cdaa07e9"
     },
     "paths/cargo-signoff-requests--cargoSignoffRequestId.json": {
-      "bytes": 2241,
-      "sha256": "ebbfcbb6277e63bdcf995eb691f945ba4993756360584d3ce1bed283a893bd14"
+      "bytes": 2261,
+      "sha256": "c3a13d88d167ad32ea0180fc15a5c647fd93c750570e5914567d77f871165f3d"
     },
     "paths/dispatch-confirmations--dispatchConfirmationId.json": {
-      "bytes": 3336,
-      "sha256": "5c90f938cdd27ea11df7c985bd2de98aed2400278d30ca86086cb10caf3fb7c9"
+      "bytes": 3338,
+      "sha256": "0d520c6edba6568b388e2450e8f76b7dedcf458ee165df2b546549da54cf37e8"
     },
     "paths/dispatch-requests--dispatchRequestId.json": {
-      "bytes": 1983,
-      "sha256": "03ce5577e7a137b2b0387364e94671a792b1ed5624d354b72df72f95486a873e"
+      "bytes": 1985,
+      "sha256": "a4287da3c80db44fffc1e8d4e1037b62f694fe447552c71aeab1e3c9aa4076f0"
     },
     "paths/freight-payment-confirmations--freightPaymentConfirmationId.json": {
       "bytes": 3592,
@@ -523,20 +491,20 @@
       "sha256": "28bbb51ace7732bb5248c60b4a8dfa48a729e6e89af5a3e8f6f65612133b2ce5"
     },
     "paths/freight-quotes--freightQuoteId.json": {
-      "bytes": 1997,
-      "sha256": "f11bd3eb7fe42bc409ed9559f6f55448a6692f09650dcdc6436fff751b983223"
+      "bytes": 1999,
+      "sha256": "0b7de486e16e9df4d5b6342486b47b85b2b76ecbad2a0abda3d2713cc13abb5a"
     },
     "paths/freight-settlements--contractId--freight-payment--confirmation.json": {
-      "bytes": 4537,
-      "sha256": "4ec57057adb51f06c602ce6e0cd3c8b02c6a4533e8ef667d90b71a6b407b6167"
+      "bytes": 3477,
+      "sha256": "28fe5e20468fb46f35c0fed297f6a4c7a867965bf56a298b5dd1b204ca604971"
     },
     "paths/freight-settlements--contractId--freight-payment.json": {
       "bytes": 3517,
       "sha256": "4c6511f98d0ecbaed3739ab310761768ba64169ab5007bb162dcccf5b227d190"
     },
     "paths/freight-settlements--contractId--invoice--confirmation.json": {
-      "bytes": 4637,
-      "sha256": "f93ca3d10775ba849df7d934e353db39cacc0aa03316b75a0bbb555f413aa682"
+      "bytes": 3617,
+      "sha256": "90f913f595cab9bfebba5881bbd6002dadd3c7aa23c7a9674416b9bcf61e99b2"
     },
     "paths/freight-settlements--contractId--invoice.json": {
       "bytes": 3462,
@@ -559,72 +527,72 @@
       "sha256": "a31728a0c58ec40c1c2298306e55a29afb56222e9f227a76b66eca5915b3c868"
     },
     "paths/load-offers--offerId--freight-quote--waybills.json": {
-      "bytes": 4915,
-      "sha256": "de715ea26bdcc8819c1a9e252951b29c0386be9d22621df19b19cc386cdd7632"
+      "bytes": 4919,
+      "sha256": "49051553b7bd1e61e8b0de33074e6a8cdf216f8639dcb45898d63afeec68cb85"
     },
     "paths/load-offers--offerId--freight-quote.json": {
-      "bytes": 4296,
-      "sha256": "f94c48691d4b7293e3d7961367718f228b92333e22e7ea6ef733b4f4e5536742"
+      "bytes": 4300,
+      "sha256": "d2f2d4c3d00aba483392f29e9cb21dafc422cfd48811bfac3a1ba48b8f38c8c0"
     },
     "paths/load-offers--offerId.json": {
-      "bytes": 1966,
-      "sha256": "c2274a64877034732d29e5a0842abca85055815b229400b990ff3eafd4ed1b5a"
+      "bytes": 1968,
+      "sha256": "a0e20bc32d0272cc246780a15f9febbae3d41cb1611b72eb68a20848492d3bc4"
     },
     "paths/load-offers.json": {
-      "bytes": 2900,
-      "sha256": "067f20bd951496e19d3e38f94c520800f30c32559bf4c6e051f84e3d1b172cae"
+      "bytes": 2904,
+      "sha256": "3c5189dda20c4593feb3443b5199e970b3a1551f1e4e5857f4de82625787d343"
     },
     "paths/loading-confirmations--loadingConfirmationId.json": {
-      "bytes": 3329,
-      "sha256": "3e95ea950bc524edd6655cf4fdfc7e8a13beff119e087d52aabd13bf508ff7dd"
+      "bytes": 3331,
+      "sha256": "737bf95817d0582b0209ac99477d12918126da4743dfc95ebd6c0331cd53b8c9"
     },
     "paths/loading-requests--loadingRequestId.json": {
-      "bytes": 1970,
-      "sha256": "ce6163a2f2fc0ada547442ae6b8d30a5a076a1edccdd288caa683f5f8c946345"
+      "bytes": 1972,
+      "sha256": "4e948b146c44f9f1668cb79ea69dc1320277db7c523ae0a8ded860550b109ffe"
     },
     "paths/unloading-confirmations--unloadingConfirmationId.json": {
-      "bytes": 3564,
-      "sha256": "5042b2fbc6a64d61167c525b285ecd8401a05c59b7f2791876880acc1625e7b5"
+      "bytes": 3584,
+      "sha256": "2b88486f09e9674ed18c5b0450198727aa1bedfd6e73e7f8726bb827d5003e43"
     },
     "paths/unloading-requests--unloadingRequestId.json": {
-      "bytes": 1984,
-      "sha256": "1e882495bfd5d6e2f6a8ea74e297f0b75281968aceb0555b39024adbbc7a22b5"
+      "bytes": 1986,
+      "sha256": "cd7214d7cb64dd59c8479807d6ce2c923e8596b808e453f1492ec53d5bd824a5"
     },
     "paths/waybills--contractId--cargo-signoff--confirmation.json": {
-      "bytes": 3686,
-      "sha256": "f7d44680cbdf531cb75e09184a2ff6a6847849458053de57c8e87db66df09432"
+      "bytes": 3726,
+      "sha256": "a393d2173972708b43f806fb9ed982581c5d1cab13e5c1976bf40c61b622ec68"
     },
     "paths/waybills--contractId--cargo-signoff.json": {
-      "bytes": 3553,
-      "sha256": "1f282f12ea1aaf31b9b50ba84ba54a3a1dfa304ec11a22e2502d2d4bfa062778"
+      "bytes": 3593,
+      "sha256": "e615ba30d6d92632e1c4cf4f4b29815113522eff2b274ff3b97203721912ecc6"
     },
     "paths/waybills--contractId--dispatch--confirmation.json": {
-      "bytes": 3514,
-      "sha256": "2f9e9a60773da2bcda1bf0a4bef7aa66b1e36745e6fea29e72db69bbb2608766"
+      "bytes": 3518,
+      "sha256": "5192e7b695048e616792de3f90b095240cf56618d40aedd8d57fc25b0dd3042b"
     },
     "paths/waybills--contractId--dispatch.json": {
-      "bytes": 3048,
-      "sha256": "f4f4dcb0388cf9aeae8a51bf97c4ecb24c8490f91925fee205061f01af4e34e1"
+      "bytes": 3052,
+      "sha256": "b91c0b59cc13eb7e06a212388d47b4ff21d5f37b2586bf98a1b83d811c2bd7c0"
     },
     "paths/waybills--contractId--loading--confirmation.json": {
-      "bytes": 3178,
-      "sha256": "2f67a97495d970cd85d9b5f2560897c00efa196d64287b50d0434dd38b0943b5"
+      "bytes": 3182,
+      "sha256": "fc686aed8671ecc88077ef394315cb2908d642654f89b99112f3fe56d0c34475"
     },
     "paths/waybills--contractId--loading.json": {
-      "bytes": 3014,
-      "sha256": "532185f4c79c36b3f58bbf3b585af3b4f64b7d0e97531e5c301b3f26aba2d003"
+      "bytes": 3018,
+      "sha256": "bdefc3ca30aa124b474952af259522488d39db7c2a0570c5e4aa4c5bc6047989"
     },
     "paths/waybills--contractId--unloading--confirmation.json": {
-      "bytes": 3655,
-      "sha256": "6fdfefa502878f4a6fbd8a094a2452b4e3dd29322558b5e9f388f5d60835543b"
+      "bytes": 3695,
+      "sha256": "a59e33ff102828b7b57e36d2597e30192266cd99d73c8200b1a8dd0bb3fcfd61"
     },
     "paths/waybills--contractId--unloading.json": {
-      "bytes": 3046,
-      "sha256": "00a96a4d9d0aa3d8e347aab9f15b8bf46ecb2dc4e620fa2b25bb3f6c65f6d8f6"
+      "bytes": 3050,
+      "sha256": "c1c2638bc8daccdcf81b768fcdc99da745e061a75997b3fb90bff012cb9c5cdb"
     },
     "paths/waybills--contractId.json": {
-      "bytes": 1974,
-      "sha256": "3b9bea89a7cb043dc63b431e22b4fef96dd51f33092973f0b410690afef75fe6"
+      "bytes": 1976,
+      "sha256": "fa5e95c97168ca8ace4ce0df5a1b98566ea91eb6f0a36dfd7b38f2ee24200805"
     }
   }
 }

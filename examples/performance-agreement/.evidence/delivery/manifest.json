@@ -18,21 +18,13 @@
       "bytes": 247,
       "sha256": "7d6d1f82edc741bf905dc45204416c35428e657344e839601e8158718da73fb2"
     },
-    "components/examples/route_confirm_confirmation_quarter-lock_credit-quarter-and-year_lock_2_02caf64920ed.json": {
-      "bytes": 900,
-      "sha256": "bca7e33b318f9b70978b06068cf5f95da2d07cfabe4a4c412e2a47d7f07e5f36"
-    },
-    "components/examples/route_confirm_confirmation_quarter-lock_credit-quarter-and-year_lock_2_1b5acc40ed20.json": {
+    "components/examples/route_confirm_confirmation_quarter-lock_credit-quarter-and-year_lock_1_9919daa56d47.json": {
       "bytes": 282,
       "sha256": "d9ec2ebcd21945fc4ef6ffa76f5e83ae4c60791c4c61f0c1710272c357e86fd0"
     },
-    "components/examples/route_confirm_confirmation_quarter-lock_credit-quarter-and-year_unreviewed-lock_1_11ec35535ad6.json": {
-      "bytes": 290,
-      "sha256": "9458b6db2318e34d7473c1557f1d5fec64c34da4ce9e16709217a5fd5041bcbc"
-    },
-    "components/examples/route_confirm_confirmation_quarter-lock_credit-quarter-and-year_unreviewed-lock_1_6e0a485dd7d7.json": {
-      "bytes": 370,
-      "sha256": "d28efe26a9f7d120505ddd98814fe4484fb0a06b9b8b35a9d90b326f916a73bc"
+    "components/examples/route_confirm_confirmation_quarter-lock_credit-quarter-and-year_lock_1_b52baad9735a.json": {
+      "bytes": 900,
+      "sha256": "bca7e33b318f9b70978b06068cf5f95da2d07cfabe4a4c412e2a47d7f07e5f36"
     },
     "components/examples/route_confirm_confirmation_quarter-review_credit-quarter-and-year_reviewed_1_197103bb6d8e.json": {
       "bytes": 1084,
@@ -203,8 +195,8 @@
       "sha256": "41654c7bc05aa2cefe95dcaacc49e0cd06862979b053ab4982e374f6570f92b1"
     },
     "openapi.json": {
-      "bytes": 14260,
-      "sha256": "f584c2450450601006f2a5945900baaf2581e9ee32b13a7d9e746240802fb6d7"
+      "bytes": 13750,
+      "sha256": "a20a4b6f9dff4fa8928cd50bd1de00970d3e4ea3131e5b74ba3e4c59d5822426"
     },
     "paths/achievements--achievementId.json": {
       "bytes": 3351,
@@ -267,8 +259,8 @@
       "sha256": "92eb7ad8a2198b76ad57935d2924f4c86375d8ffab12be8ec1e6ea344b983eb2"
     },
     "paths/quarterly-target-requests--quarterlyTargetRequestId--confirmation--quarter-lock.json": {
-      "bytes": 3597,
-      "sha256": "68456a99b4ab5a68a832ef7123559df46ef4eb5476688ca856baed5e6a0eb3c5"
+      "bytes": 3029,
+      "sha256": "e7d183de5827bb5e62bf39b80f94ca192e48162676e8bfe38f4168555b3a6bc2"
     },
     "paths/quarterly-target-requests--quarterlyTargetRequestId--confirmation--quarterly-target.json": {
       "bytes": 3105,

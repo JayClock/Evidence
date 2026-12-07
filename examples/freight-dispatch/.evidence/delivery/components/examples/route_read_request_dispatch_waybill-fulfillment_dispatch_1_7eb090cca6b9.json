@@ -1,0 +1,35 @@
+{
+  "description": "托运方凭《货物运单》向承运方提交《撮合确认申请》，请核实司机接单情况。申请有效至8月2日 12:00（UTC）。",
+  "summary": "waybill-fulfillment#dispatch",
+  "value": {
+    "_links": {
+      "curies": [
+        {
+          "href": "https://evidence.local/rels/{rel}",
+          "name": "ev",
+          "templated": true
+        }
+      ],
+      "ev:confirm-dispatch": {
+        "href": "/waybills/{contractId}/dispatch/confirmation",
+        "templated": true
+      },
+      "ev:contract": {
+        "href": "/waybills/{contractId}",
+        "templated": true
+      },
+      "ev:result": {
+        "href": "/dispatch-confirmations/{dispatchConfirmationId}",
+        "name": "confirmation.dispatch",
+        "templated": true
+      },
+      "self": {
+        "href": "/dispatch-requests/{dispatchRequestId}",
+        "templated": true
+      }
+    },
+    "expired_at": "2026-08-02T12:00:00Z",
+    "id": "on-time-settlement-dispatch",
+    "started_at": "2026-08-01T12:00:00Z"
+  }
+}

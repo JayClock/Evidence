@@ -1,53 +1,35 @@
 {
   "components": {
     "examples": {
-      "route_confirm_confirmation_cargo-signoff_late-settlement_signed_1_6d1e09c4ed7a": {
-        "$ref": "./components/examples/route_confirm_confirmation_cargo-signoff_late-settlement_signed_1_6d1e09c4ed7a.json"
+      "route_confirm_confirmation_cargo-signoff_late-waybill-fulfillment_signed_1_445b489fb90b": {
+        "$ref": "./components/examples/route_confirm_confirmation_cargo-signoff_late-waybill-fulfillment_signed_1_445b489fb90b.json"
       },
-      "route_confirm_confirmation_cargo-signoff_late-settlement_signed_1_e16abb2515d2": {
-        "$ref": "./components/examples/route_confirm_confirmation_cargo-signoff_late-settlement_signed_1_e16abb2515d2.json"
+      "route_confirm_confirmation_cargo-signoff_late-waybill-fulfillment_signed_1_4e33e4a6bbec": {
+        "$ref": "./components/examples/route_confirm_confirmation_cargo-signoff_late-waybill-fulfillment_signed_1_4e33e4a6bbec.json"
       },
-      "route_confirm_confirmation_cargo-signoff_on-time-settlement_signed_2_2deb73314ced": {
-        "$ref": "./components/examples/route_confirm_confirmation_cargo-signoff_on-time-settlement_signed_2_2deb73314ced.json"
+      "route_confirm_confirmation_cargo-signoff_waybill-fulfillment_signed_2_2e347e8ad930": {
+        "$ref": "./components/examples/route_confirm_confirmation_cargo-signoff_waybill-fulfillment_signed_2_2e347e8ad930.json"
       },
-      "route_confirm_confirmation_cargo-signoff_on-time-settlement_signed_2_56298c1cb754": {
-        "$ref": "./components/examples/route_confirm_confirmation_cargo-signoff_on-time-settlement_signed_2_56298c1cb754.json"
+      "route_confirm_confirmation_cargo-signoff_waybill-fulfillment_signed_2_8512a4db5521": {
+        "$ref": "./components/examples/route_confirm_confirmation_cargo-signoff_waybill-fulfillment_signed_2_8512a4db5521.json"
       },
-      "route_confirm_confirmation_dispatch_on-time-settlement_matched_1_44dd114932ad": {
-        "$ref": "./components/examples/route_confirm_confirmation_dispatch_on-time-settlement_matched_1_44dd114932ad.json"
+      "route_confirm_confirmation_dispatch_waybill-fulfillment_matched_1_b0760be9abc1": {
+        "$ref": "./components/examples/route_confirm_confirmation_dispatch_waybill-fulfillment_matched_1_b0760be9abc1.json"
       },
-      "route_confirm_confirmation_dispatch_on-time-settlement_matched_1_7ded4d718cf5": {
-        "$ref": "./components/examples/route_confirm_confirmation_dispatch_on-time-settlement_matched_1_7ded4d718cf5.json"
+      "route_confirm_confirmation_dispatch_waybill-fulfillment_matched_1_f98ed8107721": {
+        "$ref": "./components/examples/route_confirm_confirmation_dispatch_waybill-fulfillment_matched_1_f98ed8107721.json"
       },
-      "route_confirm_confirmation_freight-payment_late-settlement_forged-payment_1_2030e1578a85": {
-        "$ref": "./components/examples/route_confirm_confirmation_freight-payment_late-settlement_forged-payment_1_2030e1578a85.json"
+      "route_confirm_confirmation_freight-payment_late-settlement_paid_1_70172f272805": {
+        "$ref": "./components/examples/route_confirm_confirmation_freight-payment_late-settlement_paid_1_70172f272805.json"
       },
-      "route_confirm_confirmation_freight-payment_late-settlement_forged-payment_1_7e0c8c1bc424": {
-        "$ref": "./components/examples/route_confirm_confirmation_freight-payment_late-settlement_forged-payment_1_7e0c8c1bc424.json"
+      "route_confirm_confirmation_freight-payment_late-settlement_paid_1_f75d03c7f59c": {
+        "$ref": "./components/examples/route_confirm_confirmation_freight-payment_late-settlement_paid_1_f75d03c7f59c.json"
       },
-      "route_confirm_confirmation_freight-payment_late-settlement_paid_2_1d2f9f015541": {
-        "$ref": "./components/examples/route_confirm_confirmation_freight-payment_late-settlement_paid_2_1d2f9f015541.json"
+      "route_confirm_confirmation_freight-payment_on-time-settlement_paid_2_7cce36b00f94": {
+        "$ref": "./components/examples/route_confirm_confirmation_freight-payment_on-time-settlement_paid_2_7cce36b00f94.json"
       },
-      "route_confirm_confirmation_freight-payment_late-settlement_paid_2_400911d61c6d": {
-        "$ref": "./components/examples/route_confirm_confirmation_freight-payment_late-settlement_paid_2_400911d61c6d.json"
-      },
-      "route_confirm_confirmation_freight-payment_on-time-settlement_forged-payment_3_b988bddb59f5": {
-        "$ref": "./components/examples/route_confirm_confirmation_freight-payment_on-time-settlement_forged-payment_3_b988bddb59f5.json"
-      },
-      "route_confirm_confirmation_freight-payment_on-time-settlement_forged-payment_3_be3b0ae83db7": {
-        "$ref": "./components/examples/route_confirm_confirmation_freight-payment_on-time-settlement_forged-payment_3_be3b0ae83db7.json"
-      },
-      "route_confirm_confirmation_freight-payment_on-time-settlement_paid_4_3f60de9bc2e2": {
-        "$ref": "./components/examples/route_confirm_confirmation_freight-payment_on-time-settlement_paid_4_3f60de9bc2e2.json"
-      },
-      "route_confirm_confirmation_freight-payment_on-time-settlement_paid_4_57220ef898c1": {
-        "$ref": "./components/examples/route_confirm_confirmation_freight-payment_on-time-settlement_paid_4_57220ef898c1.json"
-      },
-      "route_confirm_confirmation_invoice_late-settlement_duplicate-invoice_2_a1a1e7349fe7": {
-        "$ref": "./components/examples/route_confirm_confirmation_invoice_late-settlement_duplicate-invoice_2_a1a1e7349fe7.json"
-      },
-      "route_confirm_confirmation_invoice_late-settlement_duplicate-invoice_2_eb39a4a62f45": {
-        "$ref": "./components/examples/route_confirm_confirmation_invoice_late-settlement_duplicate-invoice_2_eb39a4a62f45.json"
+      "route_confirm_confirmation_freight-payment_on-time-settlement_paid_2_fdb3f7e911ac": {
+        "$ref": "./components/examples/route_confirm_confirmation_freight-payment_on-time-settlement_paid_2_fdb3f7e911ac.json"
       },
       "route_confirm_confirmation_invoice_late-settlement_issued_1_012c4e9eaf06": {
         "$ref": "./components/examples/route_confirm_confirmation_invoice_late-settlement_issued_1_012c4e9eaf06.json"
@@ -55,65 +37,59 @@
       "route_confirm_confirmation_invoice_late-settlement_issued_1_0af55968501c": {
         "$ref": "./components/examples/route_confirm_confirmation_invoice_late-settlement_issued_1_0af55968501c.json"
       },
-      "route_confirm_confirmation_invoice_on-time-settlement_duplicate-invoice_4_38bd03d4986b": {
-        "$ref": "./components/examples/route_confirm_confirmation_invoice_on-time-settlement_duplicate-invoice_4_38bd03d4986b.json"
+      "route_confirm_confirmation_invoice_on-time-settlement_issued_2_5a7f4194a5b4": {
+        "$ref": "./components/examples/route_confirm_confirmation_invoice_on-time-settlement_issued_2_5a7f4194a5b4.json"
       },
-      "route_confirm_confirmation_invoice_on-time-settlement_duplicate-invoice_4_8c97c1ff8e21": {
-        "$ref": "./components/examples/route_confirm_confirmation_invoice_on-time-settlement_duplicate-invoice_4_8c97c1ff8e21.json"
+      "route_confirm_confirmation_invoice_on-time-settlement_issued_2_da3981a49d25": {
+        "$ref": "./components/examples/route_confirm_confirmation_invoice_on-time-settlement_issued_2_da3981a49d25.json"
       },
-      "route_confirm_confirmation_invoice_on-time-settlement_issued_3_73a3dc33b49b": {
-        "$ref": "./components/examples/route_confirm_confirmation_invoice_on-time-settlement_issued_3_73a3dc33b49b.json"
+      "route_confirm_confirmation_loading_waybill-fulfillment_loaded_1_20aed37e8e35": {
+        "$ref": "./components/examples/route_confirm_confirmation_loading_waybill-fulfillment_loaded_1_20aed37e8e35.json"
       },
-      "route_confirm_confirmation_invoice_on-time-settlement_issued_3_de46874014f9": {
-        "$ref": "./components/examples/route_confirm_confirmation_invoice_on-time-settlement_issued_3_de46874014f9.json"
+      "route_confirm_confirmation_loading_waybill-fulfillment_loaded_1_d1ba3f0f87c9": {
+        "$ref": "./components/examples/route_confirm_confirmation_loading_waybill-fulfillment_loaded_1_d1ba3f0f87c9.json"
       },
-      "route_confirm_confirmation_loading_on-time-settlement_loaded_1_2381fad6ed23": {
-        "$ref": "./components/examples/route_confirm_confirmation_loading_on-time-settlement_loaded_1_2381fad6ed23.json"
+      "route_confirm_confirmation_unloading_late-waybill-fulfillment_arrived_1_3db2500d0850": {
+        "$ref": "./components/examples/route_confirm_confirmation_unloading_late-waybill-fulfillment_arrived_1_3db2500d0850.json"
       },
-      "route_confirm_confirmation_loading_on-time-settlement_loaded_1_27873b0c4672": {
-        "$ref": "./components/examples/route_confirm_confirmation_loading_on-time-settlement_loaded_1_27873b0c4672.json"
+      "route_confirm_confirmation_unloading_late-waybill-fulfillment_arrived_1_4363bfe48b22": {
+        "$ref": "./components/examples/route_confirm_confirmation_unloading_late-waybill-fulfillment_arrived_1_4363bfe48b22.json"
       },
-      "route_confirm_confirmation_unloading_late-settlement_arrived_1_f1b51bf78052": {
-        "$ref": "./components/examples/route_confirm_confirmation_unloading_late-settlement_arrived_1_f1b51bf78052.json"
+      "route_confirm_confirmation_unloading_waybill-fulfillment_arrived_2_426e384985f4": {
+        "$ref": "./components/examples/route_confirm_confirmation_unloading_waybill-fulfillment_arrived_2_426e384985f4.json"
       },
-      "route_confirm_confirmation_unloading_late-settlement_arrived_1_f8f5f057c474": {
-        "$ref": "./components/examples/route_confirm_confirmation_unloading_late-settlement_arrived_1_f8f5f057c474.json"
+      "route_confirm_confirmation_unloading_waybill-fulfillment_arrived_2_ec57971fa224": {
+        "$ref": "./components/examples/route_confirm_confirmation_unloading_waybill-fulfillment_arrived_2_ec57971fa224.json"
       },
-      "route_confirm_confirmation_unloading_on-time-settlement_arrived_2_563e6dee2316": {
-        "$ref": "./components/examples/route_confirm_confirmation_unloading_on-time-settlement_arrived_2_563e6dee2316.json"
+      "route_open_rfp_load-offer_waybill-fulfillment_post-load_1_67155ce27568": {
+        "$ref": "./components/examples/route_open_rfp_load-offer_waybill-fulfillment_post-load_1_67155ce27568.json"
       },
-      "route_confirm_confirmation_unloading_on-time-settlement_arrived_2_56eb8b51c029": {
-        "$ref": "./components/examples/route_confirm_confirmation_unloading_on-time-settlement_arrived_2_56eb8b51c029.json"
+      "route_open_rfp_load-offer_waybill-fulfillment_post-load_1_ce76a3de0aa2": {
+        "$ref": "./components/examples/route_open_rfp_load-offer_waybill-fulfillment_post-load_1_ce76a3de0aa2.json"
       },
-      "route_open_rfp_load-offer_on-time-settlement_post-load_1_1972ed1aec5b": {
-        "$ref": "./components/examples/route_open_rfp_load-offer_on-time-settlement_post-load_1_1972ed1aec5b.json"
+      "route_propose_proposal_freight-quote_waybill-fulfillment_quote_1_328f0aacdfde": {
+        "$ref": "./components/examples/route_propose_proposal_freight-quote_waybill-fulfillment_quote_1_328f0aacdfde.json"
       },
-      "route_open_rfp_load-offer_on-time-settlement_post-load_1_dff584fe3719": {
-        "$ref": "./components/examples/route_open_rfp_load-offer_on-time-settlement_post-load_1_dff584fe3719.json"
+      "route_propose_proposal_freight-quote_waybill-fulfillment_quote_1_dd969758c840": {
+        "$ref": "./components/examples/route_propose_proposal_freight-quote_waybill-fulfillment_quote_1_dd969758c840.json"
       },
-      "route_propose_proposal_freight-quote_on-time-settlement_quote_1_446ab372daea": {
-        "$ref": "./components/examples/route_propose_proposal_freight-quote_on-time-settlement_quote_1_446ab372daea.json"
+      "route_read_confirmation_cargo-signoff_late-waybill-fulfillment_signed_1": {
+        "$ref": "./components/examples/route_read_confirmation_cargo-signoff_late-waybill-fulfillment_signed_1.json"
       },
-      "route_propose_proposal_freight-quote_on-time-settlement_quote_1_494367fd02cf": {
-        "$ref": "./components/examples/route_propose_proposal_freight-quote_on-time-settlement_quote_1_494367fd02cf.json"
+      "route_read_confirmation_cargo-signoff_late-waybill-fulfillment_signed_1_953677caab6c": {
+        "$ref": "./components/examples/route_read_confirmation_cargo-signoff_late-waybill-fulfillment_signed_1_953677caab6c.json"
       },
-      "route_read_confirmation_cargo-signoff_late-settlement_signed_1": {
-        "$ref": "./components/examples/route_read_confirmation_cargo-signoff_late-settlement_signed_1.json"
+      "route_read_confirmation_cargo-signoff_waybill-fulfillment_signed_2": {
+        "$ref": "./components/examples/route_read_confirmation_cargo-signoff_waybill-fulfillment_signed_2.json"
       },
-      "route_read_confirmation_cargo-signoff_late-settlement_signed_1_cc7e032410bd": {
-        "$ref": "./components/examples/route_read_confirmation_cargo-signoff_late-settlement_signed_1_cc7e032410bd.json"
+      "route_read_confirmation_cargo-signoff_waybill-fulfillment_signed_2_214326e1371d": {
+        "$ref": "./components/examples/route_read_confirmation_cargo-signoff_waybill-fulfillment_signed_2_214326e1371d.json"
       },
-      "route_read_confirmation_cargo-signoff_on-time-settlement_signed_2": {
-        "$ref": "./components/examples/route_read_confirmation_cargo-signoff_on-time-settlement_signed_2.json"
+      "route_read_confirmation_dispatch_waybill-fulfillment_matched_1": {
+        "$ref": "./components/examples/route_read_confirmation_dispatch_waybill-fulfillment_matched_1.json"
       },
-      "route_read_confirmation_cargo-signoff_on-time-settlement_signed_2_696bc811f6a6": {
-        "$ref": "./components/examples/route_read_confirmation_cargo-signoff_on-time-settlement_signed_2_696bc811f6a6.json"
-      },
-      "route_read_confirmation_dispatch_on-time-settlement_matched_1": {
-        "$ref": "./components/examples/route_read_confirmation_dispatch_on-time-settlement_matched_1.json"
-      },
-      "route_read_confirmation_dispatch_on-time-settlement_matched_1_0510976b37c0": {
-        "$ref": "./components/examples/route_read_confirmation_dispatch_on-time-settlement_matched_1_0510976b37c0.json"
+      "route_read_confirmation_dispatch_waybill-fulfillment_matched_1_fdc75893cd06": {
+        "$ref": "./components/examples/route_read_confirmation_dispatch_waybill-fulfillment_matched_1_fdc75893cd06.json"
       },
       "route_read_confirmation_freight-payment_late-settlement_paid_1": {
         "$ref": "./components/examples/route_read_confirmation_freight-payment_late-settlement_paid_1.json"
@@ -139,23 +115,23 @@
       "route_read_confirmation_invoice_on-time-settlement_issued_2_1e02d4a70aac": {
         "$ref": "./components/examples/route_read_confirmation_invoice_on-time-settlement_issued_2_1e02d4a70aac.json"
       },
-      "route_read_confirmation_loading_on-time-settlement_loaded_1": {
-        "$ref": "./components/examples/route_read_confirmation_loading_on-time-settlement_loaded_1.json"
+      "route_read_confirmation_loading_waybill-fulfillment_loaded_1": {
+        "$ref": "./components/examples/route_read_confirmation_loading_waybill-fulfillment_loaded_1.json"
       },
-      "route_read_confirmation_loading_on-time-settlement_loaded_1_9aca2399d673": {
-        "$ref": "./components/examples/route_read_confirmation_loading_on-time-settlement_loaded_1_9aca2399d673.json"
+      "route_read_confirmation_loading_waybill-fulfillment_loaded_1_d6b62a9675ec": {
+        "$ref": "./components/examples/route_read_confirmation_loading_waybill-fulfillment_loaded_1_d6b62a9675ec.json"
       },
-      "route_read_confirmation_unloading_late-settlement_arrived_1": {
-        "$ref": "./components/examples/route_read_confirmation_unloading_late-settlement_arrived_1.json"
+      "route_read_confirmation_unloading_late-waybill-fulfillment_arrived_1": {
+        "$ref": "./components/examples/route_read_confirmation_unloading_late-waybill-fulfillment_arrived_1.json"
       },
-      "route_read_confirmation_unloading_late-settlement_arrived_1_3296cf5c3f18": {
-        "$ref": "./components/examples/route_read_confirmation_unloading_late-settlement_arrived_1_3296cf5c3f18.json"
+      "route_read_confirmation_unloading_late-waybill-fulfillment_arrived_1_f2eee45e6bd2": {
+        "$ref": "./components/examples/route_read_confirmation_unloading_late-waybill-fulfillment_arrived_1_f2eee45e6bd2.json"
       },
-      "route_read_confirmation_unloading_on-time-settlement_arrived_2": {
-        "$ref": "./components/examples/route_read_confirmation_unloading_on-time-settlement_arrived_2.json"
+      "route_read_confirmation_unloading_waybill-fulfillment_arrived_2": {
+        "$ref": "./components/examples/route_read_confirmation_unloading_waybill-fulfillment_arrived_2.json"
       },
-      "route_read_confirmation_unloading_on-time-settlement_arrived_2_633514beabe0": {
-        "$ref": "./components/examples/route_read_confirmation_unloading_on-time-settlement_arrived_2_633514beabe0.json"
+      "route_read_confirmation_unloading_waybill-fulfillment_arrived_2_2a794e136520": {
+        "$ref": "./components/examples/route_read_confirmation_unloading_waybill-fulfillment_arrived_2_2a794e136520.json"
       },
       "route_read_contract_freight-settlement_late-settlement_settle_1": {
         "$ref": "./components/examples/route_read_contract_freight-settlement_late-settlement_settle_1.json"
@@ -169,35 +145,35 @@
       "route_read_contract_freight-settlement_on-time-settlement_settle_2_9b42e210b885": {
         "$ref": "./components/examples/route_read_contract_freight-settlement_on-time-settlement_settle_2_9b42e210b885.json"
       },
-      "route_read_contract_waybill_on-time-settlement_waybill_1": {
-        "$ref": "./components/examples/route_read_contract_waybill_on-time-settlement_waybill_1.json"
+      "route_read_contract_waybill_waybill-fulfillment_waybill_1": {
+        "$ref": "./components/examples/route_read_contract_waybill_waybill-fulfillment_waybill_1.json"
       },
-      "route_read_contract_waybill_on-time-settlement_waybill_1_706c799f014e": {
-        "$ref": "./components/examples/route_read_contract_waybill_on-time-settlement_waybill_1_706c799f014e.json"
+      "route_read_contract_waybill_waybill-fulfillment_waybill_1_4bfa762fd659": {
+        "$ref": "./components/examples/route_read_contract_waybill_waybill-fulfillment_waybill_1_4bfa762fd659.json"
       },
-      "route_read_proposal_freight-quote_on-time-settlement_quote_1": {
-        "$ref": "./components/examples/route_read_proposal_freight-quote_on-time-settlement_quote_1.json"
+      "route_read_proposal_freight-quote_waybill-fulfillment_quote_1": {
+        "$ref": "./components/examples/route_read_proposal_freight-quote_waybill-fulfillment_quote_1.json"
       },
-      "route_read_proposal_freight-quote_on-time-settlement_quote_1_3b5a9d1cb4d9": {
-        "$ref": "./components/examples/route_read_proposal_freight-quote_on-time-settlement_quote_1_3b5a9d1cb4d9.json"
+      "route_read_proposal_freight-quote_waybill-fulfillment_quote_1_fcc11bdc51a2": {
+        "$ref": "./components/examples/route_read_proposal_freight-quote_waybill-fulfillment_quote_1_fcc11bdc51a2.json"
       },
-      "route_read_request_cargo-signoff_late-settlement_ask-signoff_1": {
-        "$ref": "./components/examples/route_read_request_cargo-signoff_late-settlement_ask-signoff_1.json"
+      "route_read_request_cargo-signoff_late-waybill-fulfillment_ask-signoff_1": {
+        "$ref": "./components/examples/route_read_request_cargo-signoff_late-waybill-fulfillment_ask-signoff_1.json"
       },
-      "route_read_request_cargo-signoff_late-settlement_ask-signoff_1_6215207fbdaa": {
-        "$ref": "./components/examples/route_read_request_cargo-signoff_late-settlement_ask-signoff_1_6215207fbdaa.json"
+      "route_read_request_cargo-signoff_late-waybill-fulfillment_ask-signoff_1_825d82b8a557": {
+        "$ref": "./components/examples/route_read_request_cargo-signoff_late-waybill-fulfillment_ask-signoff_1_825d82b8a557.json"
       },
-      "route_read_request_cargo-signoff_on-time-settlement_ask-signoff_2": {
-        "$ref": "./components/examples/route_read_request_cargo-signoff_on-time-settlement_ask-signoff_2.json"
+      "route_read_request_cargo-signoff_waybill-fulfillment_ask-signoff_2": {
+        "$ref": "./components/examples/route_read_request_cargo-signoff_waybill-fulfillment_ask-signoff_2.json"
       },
-      "route_read_request_cargo-signoff_on-time-settlement_ask-signoff_2_9b1e3ad1679e": {
-        "$ref": "./components/examples/route_read_request_cargo-signoff_on-time-settlement_ask-signoff_2_9b1e3ad1679e.json"
+      "route_read_request_cargo-signoff_waybill-fulfillment_ask-signoff_2_99d1e3f66f89": {
+        "$ref": "./components/examples/route_read_request_cargo-signoff_waybill-fulfillment_ask-signoff_2_99d1e3f66f89.json"
       },
-      "route_read_request_dispatch_on-time-settlement_dispatch_1": {
-        "$ref": "./components/examples/route_read_request_dispatch_on-time-settlement_dispatch_1.json"
+      "route_read_request_dispatch_waybill-fulfillment_dispatch_1": {
+        "$ref": "./components/examples/route_read_request_dispatch_waybill-fulfillment_dispatch_1.json"
       },
-      "route_read_request_dispatch_on-time-settlement_dispatch_1_11776ba49bc1": {
-        "$ref": "./components/examples/route_read_request_dispatch_on-time-settlement_dispatch_1_11776ba49bc1.json"
+      "route_read_request_dispatch_waybill-fulfillment_dispatch_1_7eb090cca6b9": {
+        "$ref": "./components/examples/route_read_request_dispatch_waybill-fulfillment_dispatch_1_7eb090cca6b9.json"
       },
       "route_read_request_freight-payment_late-settlement_bill_1": {
         "$ref": "./components/examples/route_read_request_freight-payment_late-settlement_bill_1.json"
@@ -223,41 +199,41 @@
       "route_read_request_invoice_on-time-settlement_invoice_2_7725260b4776": {
         "$ref": "./components/examples/route_read_request_invoice_on-time-settlement_invoice_2_7725260b4776.json"
       },
-      "route_read_request_loading_on-time-settlement_load_1": {
-        "$ref": "./components/examples/route_read_request_loading_on-time-settlement_load_1.json"
+      "route_read_request_loading_waybill-fulfillment_load_1": {
+        "$ref": "./components/examples/route_read_request_loading_waybill-fulfillment_load_1.json"
       },
-      "route_read_request_loading_on-time-settlement_load_1_f18aec26ccc1": {
-        "$ref": "./components/examples/route_read_request_loading_on-time-settlement_load_1_f18aec26ccc1.json"
+      "route_read_request_loading_waybill-fulfillment_load_1_a54baf5250c6": {
+        "$ref": "./components/examples/route_read_request_loading_waybill-fulfillment_load_1_a54baf5250c6.json"
       },
-      "route_read_request_unloading_on-time-settlement_unload_1": {
-        "$ref": "./components/examples/route_read_request_unloading_on-time-settlement_unload_1.json"
+      "route_read_request_unloading_waybill-fulfillment_unload_1": {
+        "$ref": "./components/examples/route_read_request_unloading_waybill-fulfillment_unload_1.json"
       },
-      "route_read_request_unloading_on-time-settlement_unload_1_0118949d6c20": {
-        "$ref": "./components/examples/route_read_request_unloading_on-time-settlement_unload_1_0118949d6c20.json"
+      "route_read_request_unloading_waybill-fulfillment_unload_1_993cb12d2615": {
+        "$ref": "./components/examples/route_read_request_unloading_waybill-fulfillment_unload_1_993cb12d2615.json"
       },
-      "route_read_rfp_load-offer_on-time-settlement_post-load_1": {
-        "$ref": "./components/examples/route_read_rfp_load-offer_on-time-settlement_post-load_1.json"
+      "route_read_rfp_load-offer_waybill-fulfillment_post-load_1": {
+        "$ref": "./components/examples/route_read_rfp_load-offer_waybill-fulfillment_post-load_1.json"
       },
-      "route_read_rfp_load-offer_on-time-settlement_post-load_1_612db543d40c": {
-        "$ref": "./components/examples/route_read_rfp_load-offer_on-time-settlement_post-load_1_612db543d40c.json"
+      "route_read_rfp_load-offer_waybill-fulfillment_post-load_1_480dde2071e1": {
+        "$ref": "./components/examples/route_read_rfp_load-offer_waybill-fulfillment_post-load_1_480dde2071e1.json"
       },
-      "route_request_request_cargo-signoff_late-settlement_ask-signoff_1_29f41a6d1807": {
-        "$ref": "./components/examples/route_request_request_cargo-signoff_late-settlement_ask-signoff_1_29f41a6d1807.json"
+      "route_request_request_cargo-signoff_late-waybill-fulfillment_ask-signoff_1_b7f5d43416ef": {
+        "$ref": "./components/examples/route_request_request_cargo-signoff_late-waybill-fulfillment_ask-signoff_1_b7f5d43416ef.json"
       },
-      "route_request_request_cargo-signoff_late-settlement_ask-signoff_1_7a673c662272": {
-        "$ref": "./components/examples/route_request_request_cargo-signoff_late-settlement_ask-signoff_1_7a673c662272.json"
+      "route_request_request_cargo-signoff_late-waybill-fulfillment_ask-signoff_1_c4f05af40eaa": {
+        "$ref": "./components/examples/route_request_request_cargo-signoff_late-waybill-fulfillment_ask-signoff_1_c4f05af40eaa.json"
       },
-      "route_request_request_cargo-signoff_on-time-settlement_ask-signoff_2_86db3be4ba47": {
-        "$ref": "./components/examples/route_request_request_cargo-signoff_on-time-settlement_ask-signoff_2_86db3be4ba47.json"
+      "route_request_request_cargo-signoff_waybill-fulfillment_ask-signoff_2_a8f07ee4c98d": {
+        "$ref": "./components/examples/route_request_request_cargo-signoff_waybill-fulfillment_ask-signoff_2_a8f07ee4c98d.json"
       },
-      "route_request_request_cargo-signoff_on-time-settlement_ask-signoff_2_c30d30e56385": {
-        "$ref": "./components/examples/route_request_request_cargo-signoff_on-time-settlement_ask-signoff_2_c30d30e56385.json"
+      "route_request_request_cargo-signoff_waybill-fulfillment_ask-signoff_2_e8a2edd6d94b": {
+        "$ref": "./components/examples/route_request_request_cargo-signoff_waybill-fulfillment_ask-signoff_2_e8a2edd6d94b.json"
       },
-      "route_request_request_dispatch_on-time-settlement_dispatch_1_711316952a20": {
-        "$ref": "./components/examples/route_request_request_dispatch_on-time-settlement_dispatch_1_711316952a20.json"
+      "route_request_request_dispatch_waybill-fulfillment_dispatch_1_71473406569f": {
+        "$ref": "./components/examples/route_request_request_dispatch_waybill-fulfillment_dispatch_1_71473406569f.json"
       },
-      "route_request_request_dispatch_on-time-settlement_dispatch_1_be44873392cf": {
-        "$ref": "./components/examples/route_request_request_dispatch_on-time-settlement_dispatch_1_be44873392cf.json"
+      "route_request_request_dispatch_waybill-fulfillment_dispatch_1_e6687149d724": {
+        "$ref": "./components/examples/route_request_request_dispatch_waybill-fulfillment_dispatch_1_e6687149d724.json"
       },
       "route_request_request_freight-payment_late-settlement_bill_1_3a73e2b534a8": {
         "$ref": "./components/examples/route_request_request_freight-payment_late-settlement_bill_1_3a73e2b534a8.json"
@@ -283,23 +259,23 @@
       "route_request_request_invoice_on-time-settlement_invoice_2_e14e2b8d4340": {
         "$ref": "./components/examples/route_request_request_invoice_on-time-settlement_invoice_2_e14e2b8d4340.json"
       },
-      "route_request_request_loading_on-time-settlement_load_1_51e38003af3d": {
-        "$ref": "./components/examples/route_request_request_loading_on-time-settlement_load_1_51e38003af3d.json"
+      "route_request_request_loading_waybill-fulfillment_load_1_3761750b42c3": {
+        "$ref": "./components/examples/route_request_request_loading_waybill-fulfillment_load_1_3761750b42c3.json"
       },
-      "route_request_request_loading_on-time-settlement_load_1_b865c1b3886c": {
-        "$ref": "./components/examples/route_request_request_loading_on-time-settlement_load_1_b865c1b3886c.json"
+      "route_request_request_loading_waybill-fulfillment_load_1_52c96db4939b": {
+        "$ref": "./components/examples/route_request_request_loading_waybill-fulfillment_load_1_52c96db4939b.json"
       },
-      "route_request_request_unloading_on-time-settlement_unload_1_a49b609a769f": {
-        "$ref": "./components/examples/route_request_request_unloading_on-time-settlement_unload_1_a49b609a769f.json"
+      "route_request_request_unloading_waybill-fulfillment_unload_1_83cc94c4c600": {
+        "$ref": "./components/examples/route_request_request_unloading_waybill-fulfillment_unload_1_83cc94c4c600.json"
       },
-      "route_request_request_unloading_on-time-settlement_unload_1_f9bc78912971": {
-        "$ref": "./components/examples/route_request_request_unloading_on-time-settlement_unload_1_f9bc78912971.json"
+      "route_request_request_unloading_waybill-fulfillment_unload_1_9200bb0febdc": {
+        "$ref": "./components/examples/route_request_request_unloading_waybill-fulfillment_unload_1_9200bb0febdc.json"
       },
-      "route_sign-from-proposal_freight-quote_contract_waybill_on-time-settlement_waybill_1_709d5e228528": {
-        "$ref": "./components/examples/route_sign-from-proposal_freight-quote_contract_waybill_on-time-settlement_waybill_1_709d5e228528.json"
+      "route_sign-from-proposal_freight-quote_contract_waybill_waybill-fulfillment_waybill_1_0f025dc8ab91": {
+        "$ref": "./components/examples/route_sign-from-proposal_freight-quote_contract_waybill_waybill-fulfillment_waybill_1_0f025dc8ab91.json"
       },
-      "route_sign-from-proposal_freight-quote_contract_waybill_on-time-settlement_waybill_1_89c885aef423": {
-        "$ref": "./components/examples/route_sign-from-proposal_freight-quote_contract_waybill_on-time-settlement_waybill_1_89c885aef423.json"
+      "route_sign-from-proposal_freight-quote_contract_waybill_waybill-fulfillment_waybill_1_ebd81d1f3874": {
+        "$ref": "./components/examples/route_sign-from-proposal_freight-quote_contract_waybill_waybill-fulfillment_waybill_1_ebd81d1f3874.json"
       },
       "route_sign_contract_freight-settlement_late-settlement_settle_1_23aa021a0276": {
         "$ref": "./components/examples/route_sign_contract_freight-settlement_late-settlement_settle_1_23aa021a0276.json"

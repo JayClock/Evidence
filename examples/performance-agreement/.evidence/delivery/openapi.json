@@ -13,17 +13,11 @@
       "route_confirm_confirmation_annual-target_credit-quarter-and-year_annual-confirmed_1_fafd353054fe": {
         "$ref": "./components/examples/route_confirm_confirmation_annual-target_credit-quarter-and-year_annual-confirmed_1_fafd353054fe.json"
       },
-      "route_confirm_confirmation_quarter-lock_credit-quarter-and-year_lock_2_02caf64920ed": {
-        "$ref": "./components/examples/route_confirm_confirmation_quarter-lock_credit-quarter-and-year_lock_2_02caf64920ed.json"
+      "route_confirm_confirmation_quarter-lock_credit-quarter-and-year_lock_1_9919daa56d47": {
+        "$ref": "./components/examples/route_confirm_confirmation_quarter-lock_credit-quarter-and-year_lock_1_9919daa56d47.json"
       },
-      "route_confirm_confirmation_quarter-lock_credit-quarter-and-year_lock_2_1b5acc40ed20": {
-        "$ref": "./components/examples/route_confirm_confirmation_quarter-lock_credit-quarter-and-year_lock_2_1b5acc40ed20.json"
-      },
-      "route_confirm_confirmation_quarter-lock_credit-quarter-and-year_unreviewed-lock_1_11ec35535ad6": {
-        "$ref": "./components/examples/route_confirm_confirmation_quarter-lock_credit-quarter-and-year_unreviewed-lock_1_11ec35535ad6.json"
-      },
-      "route_confirm_confirmation_quarter-lock_credit-quarter-and-year_unreviewed-lock_1_6e0a485dd7d7": {
-        "$ref": "./components/examples/route_confirm_confirmation_quarter-lock_credit-quarter-and-year_unreviewed-lock_1_6e0a485dd7d7.json"
+      "route_confirm_confirmation_quarter-lock_credit-quarter-and-year_lock_1_b52baad9735a": {
+        "$ref": "./components/examples/route_confirm_confirmation_quarter-lock_credit-quarter-and-year_lock_1_b52baad9735a.json"
       },
       "route_confirm_confirmation_quarter-review_credit-quarter-and-year_reviewed_1_197103bb6d8e": {
         "$ref": "./components/examples/route_confirm_confirmation_quarter-review_credit-quarter-and-year_reviewed_1_197103bb6d8e.json"

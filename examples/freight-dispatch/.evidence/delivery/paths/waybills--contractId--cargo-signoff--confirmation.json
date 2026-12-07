@@ -15,11 +15,11 @@
       "content": {
         "application/json": {
           "examples": {
-            "route_confirm_confirmation_cargo-signoff_late-settlement_signed_1": {
-              "$ref": "../components/examples/route_confirm_confirmation_cargo-signoff_late-settlement_signed_1_e16abb2515d2.json"
+            "route_confirm_confirmation_cargo-signoff_late-waybill-fulfillment_signed_1": {
+              "$ref": "../components/examples/route_confirm_confirmation_cargo-signoff_late-waybill-fulfillment_signed_1_445b489fb90b.json"
             },
-            "route_confirm_confirmation_cargo-signoff_on-time-settlement_signed_2": {
-              "$ref": "../components/examples/route_confirm_confirmation_cargo-signoff_on-time-settlement_signed_2_2deb73314ced.json"
+            "route_confirm_confirmation_cargo-signoff_waybill-fulfillment_signed_2": {
+              "$ref": "../components/examples/route_confirm_confirmation_cargo-signoff_waybill-fulfillment_signed_2_8512a4db5521.json"
             }
           },
           "schema": {
@@ -44,11 +44,11 @@
         "content": {
           "application/hal+json": {
             "examples": {
-              "route_confirm_confirmation_cargo-signoff_late-settlement_signed_1": {
-                "$ref": "../components/examples/route_confirm_confirmation_cargo-signoff_late-settlement_signed_1_6d1e09c4ed7a.json"
+              "route_confirm_confirmation_cargo-signoff_late-waybill-fulfillment_signed_1": {
+                "$ref": "../components/examples/route_confirm_confirmation_cargo-signoff_late-waybill-fulfillment_signed_1_4e33e4a6bbec.json"
               },
-              "route_confirm_confirmation_cargo-signoff_on-time-settlement_signed_2": {
-                "$ref": "../components/examples/route_confirm_confirmation_cargo-signoff_on-time-settlement_signed_2_56298c1cb754.json"
+              "route_confirm_confirmation_cargo-signoff_waybill-fulfillment_signed_2": {
+                "$ref": "../components/examples/route_confirm_confirmation_cargo-signoff_waybill-fulfillment_signed_2_2e347e8ad930.json"
               }
             },
             "schema": {
