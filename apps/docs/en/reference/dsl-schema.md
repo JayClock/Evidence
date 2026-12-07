@@ -1,6 +1,6 @@
 ---
-title: DSL & JSON Schemas (FM v10)
-description: Reference for FM v10 workspace AST files (model.json, entities, relationships, rules, stories) and the 7 published JSON Schema contracts.
+title: DSL & JSON Schemas (FM v11)
+description: Reference for FM v11 workspace AST files (model.json, entities, relationships, rules, stories) and the 7 published JSON Schema contracts.
 docType: reference
 nxProjects:
   - evidence-schema
@@ -11,9 +11,9 @@ covers:
   - libs/evidence-schema/src/model/*.ts
 ---
 
-# DSL & JSON Schemas (FM v10)
+# DSL & JSON Schemas (FM v11)
 
-Evidence captures business agreements in a language-independent JSON AST (`schemaVersion: "10.0"`, `ruleLanguage: "CEL"`). All 7 official JSON Schema Draft 2020-12 specifications live in `libs/evidence-schema/schemas/`:
+Evidence captures business agreements in a language-independent JSON AST (`schemaVersion: "11.0"`, `ruleLanguage: "CEL"`). All 7 official JSON Schema Draft 2020-12 specifications live in `libs/evidence-schema/schemas/`:
 
 - [`model.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/model.schema.json)
 - [`entity.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/schemas/entity.schema.json)
@@ -30,7 +30,7 @@ Declares the model ID, name, version, rule language, and required verification e
 ```json
 {
   "type": "fm_model",
-  "schemaVersion": "10.0",
+  "schemaVersion": "11.0",
   "id": "commodity-rfp",
   "name": "商品询价与订单签约",
   "version": "1.0.0",
@@ -85,12 +85,15 @@ Example `plays_role` binding from `examples/video-vip-membership`:
 
 Supported `kind` values: `derivation`, `precondition`, `invariant`, `eligibility`, `completion`, `breach`. `derivation` rules require a `target` (`entityRef` + `attribute`). `bindings` map CEL identifiers to either single (`one`) or collection (`many`) entities or typed values. Supported `resultType`s: `bool`, `int`, `uint`, `double`, `decimal`, `string`, `bytes`, `timestamp`, `duration`, `date`, `money`, `enum`, `id`, `list`, `map`, `dynamic`.
 
+Rules can declare `counterexamples` with `id`, `title`, `storyId`, `atStepId`, and `expectedStatus` (400–499). Optional `inputs`, `basedOn`, and `expect` define the input overrides, causal dependencies, and response assertions. Acceptance replays the positive prefix and verifies the target rule rejected the attempt.
+
 ## 5. Domain Stories (`stories/*.json`)
 
-- **`kind`**: `primary`, `breach_branch` (requires `forkedFrom: { storyId, stepId }`, with optional `asOf`, `triggerRuleRef`, `reason`), or `negative`.
+- **`kind`** is `primary` or `breach_branch`. Both require a contract context UUID in `primaryContextRef`. Breach branches require `forkedFrom: { storyId, stepId }` and can also record `asOf`, `triggerRuleRef`, and `reason`.
+- **`prerequisites`** contains `{ storyId, stepId?, alias? }` entries. `stepId` includes the source story through that step. Omit it to reuse the entire story. Use `alias` for independent replay instances.
 - **`fixtures`** declare read-only seeds for domain-owned parties and things. Use `dependsOn` for seed dependencies and `pathParameters` (`stepRef` + `jsonpath`) to read values from earlier seeds. Use `storyId#id` for cross-branch references.
 - **`steps`**: Each step holds `sequence`, `actorRef`, verb `activity`, concrete document `workObjectRef` (never split into abstract `role.evidence` steps), optional `targetActorRef`, business clock `asOf`, `basedOn`, `values`, and offline `narration`.
-- **Negative & Capability Error Assertions**: Supplying adversarial `inputs` or `expect.capabilityError` (`{ roleKey, operation, errorCode }`) requires `expectedStatus >= 400`. `capabilityError` must match an operation bound on the step's evidence, its declared error code, and HTTP status. `expect` also supports `$`-prefixed JSONPath assertions.
+- **`expect`** supports `$`-prefixed JSONPath assertions on success responses.
 
 ## Related Reading
 

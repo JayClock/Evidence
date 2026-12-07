@@ -45,17 +45,20 @@ import { withBase } from 'vitepress'
 
 ---
 
-## 3. 用例编译与五类确定性负向派生（`compiler/`）
+## 3. 履约流、派生校验与规则反例编译
 
-`projectAcceptanceTests`（[`projectSuite.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-acceptance/src/compiler/projectSuite.ts)）把业务流程编译成两类测试流：
+`projectAcceptanceTests` 按依赖拓扑展开 `prerequisites` 和违约分叉前缀，并用独立路径变量绑定真实凭证 ID。
 
-1. **手工编写流程（`origin: "authored"`）**：`storyCompiler.ts` 解析 `stories/` 里的 `primary`、`breach_branch` 与 `negative` 流程，绑定 `fixtures` 数据种子与前置步骤的 `stepRef` / JSONPath 路径参数。
-2. **自动派生负向流程（`origin: "derived"`）**：`deriveNegativeFlows.ts` 扫描所有写接口并剔除作者已覆盖的断言，自动补齐五类负向拒收用例（外加声明了 `expect.capabilityError` 的外部能力错误场景）：
+1. **故事流程（`origin: "authored"`）** 编译主故事和违约处置分支。
+2. **自动派生（`origin: "derived"`）** 从成功调用的前缀验证技术拒收：
    - `auth.forbidden_role` → 期望 `403`（`role.forbidden`）
    - `input.missing_required` → 期望 `422`（`input.invalid`）
    - `input.forbidden_field` → 期望 `422`（`input.forbiddenField`，验证服务端拒绝客户端伪造派生/时标字段）
    - `state.duplicate_singleton` → 期望 `409`（`state.conflict`）
    - `state.breach_not_open` → 期望 `409`（`state.conflict`）
+   - `state.deadline_expired` → 期望 `409`，将业务时钟推过履约截止时间
+   - `capability.error` → 期望 `502` 或 `503`，按角色能力声明的错误推导
+3. **规则反例（`origin: "rule_counterexample"`）** 使用 `rule.counterexamples` 变更目标步骤的输入或因果依赖，并验证实际拒绝来自指定规则。
 
 ---
 
@@ -63,7 +66,7 @@ import { withBase } from 'vitepress'
 
 1. **黑盒 HTTP 执行器（`runner/playwright/`）**
    - Playwright API Testing 负责流程隔离和阶段依赖，无需浏览器二进制；跟随 `Location` 与 HAL/HAL-FORMS，使用 `expect.poll` 轮询 `ev:result`。
-   - Prism 按已发布 OpenAPI 校验响应状态码、媒体类型、响应头和响应体；缺少发布契约时，按 v15 清单的去重表 `responseSchemas` 校验响应体。
+   - Prism 按已发布 OpenAPI 校验响应状态码、媒体类型、响应头和响应体；缺少发布契约时，按 v16 清单的去重表 `responseSchemas` 校验响应体。
    - `--scope` 内未用 `--stub-map` 映射的依赖由 OpenAPIBackend 有状态桩接管。
 2. **Regression / DoD 双门禁（`suite/selection.ts`）**
    - **`regression`** 执行基线流程；**`dod`** 选择新增、线协议指纹变化或标记 `dod` 的流程。指纹包含解析后的响应 Schema。

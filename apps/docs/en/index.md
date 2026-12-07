@@ -25,7 +25,7 @@ features:
     details: Stop talking past dashboards, forms, and DB tables. Start with "Agreement → Evidence → Reference & Calculation" using Domain Storytelling and FM—without generating app code.
     link: /en/concepts/domain-storytelling-and-fm
   - title: React Flow Overview & AI Turn Gate
-    details: An FM v10 Schema core keeps data unambiguous while a deterministic React Flow canvas renders the business overview for conversational AI modeling and atomic Keep/Revert review.
+    details: An FM v11 Schema core keeps data unambiguous while a deterministic React Flow canvas renders the business overview for conversational AI modeling and atomic Keep/Revert review.
     link: /en/concepts/philosophy
   - title: CEL Derivation & Capability Contracts
     details: Evaluate totals, deadlines, and cross-period references via CEL rules or capability outputs; strip derived fields from request inputs and verify HTTP 422 rejections.

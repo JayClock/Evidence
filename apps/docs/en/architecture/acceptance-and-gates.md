@@ -45,17 +45,20 @@ This module occupies `layer:orchestration` (`scope:acceptance`), compiling model
 
 ---
 
-## 3. Suite Compilation & Derived Negative Flows (`compiler/`)
+## 3. Story Flows, Derived Checks, and Rule Counterexamples
 
-`projectAcceptanceTests` ([`projectSuite.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-acceptance/src/compiler/projectSuite.ts)) compiles two kinds of flows:
+`projectAcceptanceTests` expands prerequisite stories and breach prefixes in dependency order and binds IDs from the backend using independent captures.
 
-1. **Authored Flows (`origin: "authored"`)**: `storyCompiler.ts` resolves `primary`, `breach_branch`, and `negative` stories from `stories/`, resolving `fixtures` seeds and `stepRef`/JSONPath parameters across steps.
-2. **Derived Negative Flows (`origin: "derived"`)**: `deriveNegativeFlows.ts` inspects every write endpoint and fills uncovered rejection cases across five deterministic rules (plus `expect.capabilityError` scenarios):
+1. **Story flows (`origin: "authored"`)** compile primary stories and breach branches.
+2. **Derived checks (`origin: "derived"`)** verify protocol and state rejections from successful scenario prefixes:
    - `auth.forbidden_role` → `403` (`role.forbidden`)
    - `input.missing_required` → `422` (`input.invalid`)
    - `input.forbidden_field` → `422` (`input.forbiddenField`, proving derived/stamped fields cannot be forged by callers)
    - `state.duplicate_singleton` → `409` (`state.conflict`)
    - `state.breach_not_open` → `409` (`state.conflict`)
+   - `state.deadline_expired` → `409` after moving the clock past the fulfillment deadline
+   - `capability.error` → `502` or `503` for declared capability errors
+3. **Rule counterexamples (`origin: "rule_counterexample"`)** change inputs or dependencies at the designated step and verify the rejection comes from the named rule.
 
 ---
 
@@ -63,7 +66,7 @@ This module occupies `layer:orchestration` (`scope:acceptance`), compiling model
 
 1. **Black-box HTTP runner (`runner/playwright/`)**
    - Playwright API Testing runs isolated flows and tier dependencies without installing browsers. It follows `Location` and HAL/HAL-FORMS links and polls `ev:result` with `expect.poll`.
-   - Prism validates status, media type, headers and body against the published OpenAPI document. Without it, v15 resolves the deduplicated `responseSchemas` table for payload checks.
+   - Prism validates status, media type, headers and body against the published OpenAPI document. Without it, v16 resolves the deduplicated `responseSchemas` table for payload checks.
    - Scoped dependencies use stateful OpenAPIBackend stubs unless addressed through `--stub-map`.
 2. **Regression & DoD gates (`suite/selection.ts`)**
    - **`regression`** runs the baseline flows. **`dod`** runs new or changed flows and flows tagged `dod`, using wire fingerprints that include resolved response schemas.

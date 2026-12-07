@@ -112,7 +112,7 @@ console.log('Route count:', routes.length);
 
 ### 3.4 故事回放、What-If 与交付寻址
 
-- **故事与 What-If 推演**：`resolveStoryTraces`、`resolveStorySteps`、`resolveStoryFixtures`、`businessStorySteps`、`groupStoryTree`、`evaluateScenario`、`createFulfillmentRuntime`、`buildDeterministicWhatIfTriggers`、`evaluateWhatIfTrigger`、`createWhatIfScenario`、`whatIfRulesForStep`。
+- **故事与 What-If 推演**：`resolveStoryTraces`、`resolveStorySteps`、`resolveStoryFixtures`、`resolveStory`、`groupStoryTree`、`evaluateScenario`、`createFulfillmentRuntime`、`buildDeterministicWhatIfTriggers`、`evaluateWhatIfTrigger`、`createWhatIfScenario`、`whatIfRulesForStep`。
 - **交付寻址与字段归属**：`buildRouteAddresses`（生成与部署边界解耦的规范 `RouteAddress`）、`indexStoryRoutes`、`selectStepRoute`、`fieldFor`（判定 `caller` / `derived` / `service-time` / `service-id` / `service-value`）、`createSegmentAllocator`、`createEntitySegmentAllocator`、`pluralSegmentOf`、`rawSegmentOf`。
 
 ### 3.5 测试夹具（子路径 `@evidence-poc/evidence-model-core/testing`）

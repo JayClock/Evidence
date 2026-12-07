@@ -70,4 +70,4 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 pnpm evidence test --workspace examples/commodity-rfp --filter direct-order --target "$TEST_URL"
 ```
 
-Both `derivedByRuleRef` and `capability-output` attributes are omitted from caller request inputs (and capability-backed endpoints automatically document `502`/`503` responses). If the test backend accepts client overrides or ignores capability error contracts (asserted via `expect.capabilityError`), the acceptance runner fails immediately at that step. See [DSL & JSON Schemas](../reference/dsl-schema) for all rule kinds and capability options.
+Both `derivedByRuleRef` and `capability-output` attributes are omitted from caller request inputs (and capability-backed endpoints automatically document `502`/`503` responses). If the test backend accepts client overrides or ignores capability error contracts (asserted via derived capability error cases), the acceptance runner fails immediately at that step. See [DSL & JSON Schemas](../reference/dsl-schema) for all rule kinds and capability options.

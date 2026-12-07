@@ -25,12 +25,13 @@ import { withBase } from 'vitepress'
 
 - 用 `fixtures` 声明故事开始前已存在的领域资源。步骤可通过 `pathParameters`（`stepRef` 和 `jsonpath`）读取种子中的资源 ID。
 - **步内元素与 `narration`**：`activity` 只填简短纯动词，`workObjectRef` 只填具体凭证（不为 `plays_role` 拆分虚拟步骤）；每个新增或修订步骤都应附带 2–3 句基于本步 `values` 与 `basedOn` 的纯业务中文 `narration`，不出现 UUID 或字段名。
-- **负向与拒收步骤**：需要验证 422/409 或能力错误拦截时，在步骤写入 `inputs` 或 `expect.capabilityError` 并声明 `expectedStatus >= 400`，`narration` 写明「尝试……，预期不予受理」。
+- 用 `primaryContextRef` 指定主合同，用 `prerequisites` 引用前置故事及可选的截断步骤。同一前置故事的多次实例用不同 `alias` 区分。业务违约要从 `forkedFrom` 触发点续写到处置闭环。
+- HTTP 拒收由验收层自动派生。CEL 资格、数值门槛等反例在相应规则的 `counterexamples` 中声明。
 
 ## 播放故事与核对跨合同 `plays_role`
 
 1. 打开任意工作区（如 `examples/freight-dispatch` 或 `examples/video-vip-membership`），按 `Cmd/Ctrl+3` 打开左侧 **「业务流」** 面板。
-2. 选择一条故事后，点击 **「播放模拟」**（支持调整倍速）或直接点击步骤序号定位。
+2. 选择一条故事后，点击 **「播放模拟」**（支持调整倍速）或直接点击步骤序号定位。 列表按合同分组，回放默认只显示本故事自有步骤，之前达成的凭证可在「前置已达成事实」展开查看。
 3. **观察旁白与计算依据**：
    - 右侧「剧情演进」会优先显示步骤中记录的 `narration` 旁白（缺省时由本地事实自动生成），并展开「系统自动核定 / 带出」逐项对照计算规则或来源凭证。
    - 若模型包含 `plays_role`（如 `examples/video-vip-membership`），步内标题自动展示 `个人会员（订阅用户） → 会员服务商（视频服务商）` 等参与方归属；凭证据扮演跨合同插槽时，单据头直接标注 `自动代扣确认（扮演：充值确认）`，画布仅高亮对应因果期次的 `party_link` 与 `roleify_link`，不额外拆出虚拟步骤。
@@ -67,7 +68,7 @@ import { withBase } from 'vitepress'
 
 ### 衔接交付中心：按故事流逐幕审阅 API
 
-故事在桌面端不仅是回放工具，也是交付审阅的骨架：按 `Alt+D` 打开交付中心后，可以从「API 候选清单」切入 **「审核业务流」**，沿每条故事逐幕检查绑定的 OpenAPI 端点、请求入参剥离与 `422` / `409` / `capabilityError` 断言样例。
+故事在桌面端不仅是回放工具，也是交付审阅的骨架：按 `Alt+D` 打开交付中心后，可以从「API 候选清单」切入 **「审核业务流」**，沿每条故事逐幕检查绑定的 OpenAPI 端点、请求入参剥离与 `403` / `409` / `422` / `502` / `503` 断言样例。
 
 ## 演示 · 从卸货申请推演逾期分支
 

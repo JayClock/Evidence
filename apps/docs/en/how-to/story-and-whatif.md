@@ -25,7 +25,8 @@ When authoring or refining `stories/*.json` (see [Domain Storytelling & Fulfillm
 
 - Declare existing domain resources in `fixtures`. `pathParameters` can bind their IDs from the seed values. Steps begin with cross-role evidence such as an RFP, a standalone proposal or a contract.
 - **Keep steps crisp and grounded**: `activity` is a concise verb, `workObjectRef` points to concrete evidence (never split `plays_role` into virtual steps), and `narration` uses 2–3 sentences of pure business prose grounded in `values` and `basedOn` without leaking UUIDs or JSON keys.
-- **Record negative probes in the flow**: When testing `422` / `409` or capability rejections, declare `inputs` or `expect.capabilityError` alongside `expectedStatus >= 400`, and write `narration` as an attempted submission expected to be rejected.
+- Set `primaryContextRef` to the governing contract and use `prerequisites` to identify earlier stories and optional cutoffs. Give repeated instances distinct aliases. Start breach handling at `forkedFrom` and continue through closure.
+- Acceptance derives HTTP rejections. Declare CEL eligibility or numeric boundary cases in the relevant rule's `counterexamples`.
 
 ## Replay Flows & Inspect `plays_role` Collaborations
 
@@ -67,7 +68,7 @@ The **What if this step fails to happen as agreed?** panel displays only the hyp
 
 ### Bridge to Delivery Center: Flow-by-Flow API Review
 
-Press `Alt+D` to open the **Delivery Center** and jump from the candidate checklist into **Flow Review** to inspect how each story step maps to its OpenAPI route, stripped derived inputs, and `422` / `409` / `capabilityError` acceptance examples.
+Press `Alt+D` to open the **Delivery Center** and jump from the candidate checklist into **Flow Review** to inspect how each story step maps to its OpenAPI route, stripped derived inputs, and `403` / `409` / `422` / `502` / `503` acceptance examples.
 
 ## Walkthrough · Simulating Late Delivery from Unloading
 

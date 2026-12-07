@@ -1,6 +1,6 @@
 ---
 title: evidence-acceptance 黑盒验收与契约比对库
-description: 领域故事与五类确定性负向验收编译、Node HTTP 黑盒执行与 Schema 漂移检测、原生 oasdiff 契约比对以及受管 GitHub 工作流。
+description: 领域故事与确定性技术拒收与规则反例编译、Node HTTP 黑盒执行与 Schema 漂移检测、原生 oasdiff 契约比对以及受管 GitHub 工作流。
 docType: library
 nxProjects:
   - evidence-acceptance
@@ -20,7 +20,7 @@ covers:
 
 # `evidence-acceptance` 黑盒验收与契约比对库
 
-`@evidence-poc/evidence-acceptance` 是 Evidence Framework 的黑盒验收编排与契约演进库（`layer:orchestration`、`platform:node`、`surface:browser-safe`、`scope:acceptance`），把领域模型与 OpenAPI 3.1 投影编译为**不可篡改的 v15 HTTP 验收套件与 Bruno 调试集合、并发隔离执行器（支持 Regression / DoD 双门禁与按作用域 Stub 隔离）、原生 `oasdiff 1.38.0` 契约兼容性检查与受管 GitHub 工作流生成**。
+`@evidence-poc/evidence-acceptance` 是 Evidence Framework 的黑盒验收编排与契约演进库（`layer:orchestration`、`platform:node`、`surface:browser-safe`、`scope:acceptance`），把领域模型与 OpenAPI 3.1 投影编译为**不可篡改的 v16 HTTP 验收套件与 Bruno 调试集合、并发隔离执行器（支持 Regression / DoD 双门禁与按作用域 Stub 隔离）、原生 `oasdiff 1.38.0` 契约兼容性检查与受管 GitHub 工作流生成**。
 
 - **多子入口分层**：`./projection` 保持浏览器安全；`./runner` 负责 Playwright API 执行与报告；`./commands` 导出 `runDiff`。
 - **源码位置**：[`libs/evidence-acceptance`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-acceptance) · 公开导出路径为 `.`、`./commands`、`./runner`、`./projection`。
@@ -48,11 +48,11 @@ async function compileAndVerifyAcceptance() {
   const model = createProcurementModel();
   model.stories.push(createPaymentStory());
 
-  // 1) 校验交付并编译验收基线（含 authored 主流与五类 derived 负向用例）
+  // 1) 校验交付并编译验收基线（含 authored 主流与规则反例与自动派生校验）
   const baseline = await compileAcceptanceBaseline(model);
   console.log('Compiled flows:', baseline.flows.length);
 
-  // 2) 渲染 OpenAPI 发布物、v15 验收清单（evidence-acceptance.json）与 Bruno 调试集合
+  // 2) 渲染 OpenAPI 发布物、v16 验收清单（evidence-acceptance.json）与 Bruno 调试集合
   const deliverables = await renderDeliverables(model, {
     openapi: true,
     tests: true,
@@ -97,7 +97,7 @@ async function compileAndVerifyAcceptance() {
 void compileAndVerifyAcceptance();
 ```
 
-> **响应漂移默认阻断**：Prism 按发布的 OpenAPI 检查状态码、媒体类型、响应头和响应体。缺少发布契约时，v15 用 `responseSchemaRef` 查 `responseSchemas` 去重表；`strictDrift: false` 仅将漂移降为提醒，不放宽业务断言。
+> **响应漂移默认阻断**：Prism 按发布的 OpenAPI 检查状态码、媒体类型、响应头和响应体。缺少发布契约时，v16 用 `responseSchemaRef` 查 `responseSchemas` 去重表；`strictDrift: false` 仅将漂移降为提醒，不放宽业务断言。
 
 ## 2. 常见误用对比（Do / Don't）
 
@@ -113,14 +113,14 @@ void compileAndVerifyAcceptance();
 
 ### 3.1 浏览器安全编译（`@evidence-poc/evidence-acceptance/projection`）
 
-- **`projectAcceptanceTests(model, routes?, storyId?, contract?, options?)`**：展开故事 `forkedFrom` 继承步骤、计算 `networkCoverage` 并派生五类负向拒收测试流，产出 `AcceptanceProjection`。
-- **常量与类型**：`acceptanceTiers`（`smoke` / `happy` / `authored_negative` / `derived_negative`）、`negativeDerivationRules`（`auth.forbidden_role`、`input.missing_required`、`input.forbidden_field`、`state.duplicate_singleton`、`state.breach_not_open`）、`AcceptanceFlow`、`AcceptanceStep`、`DomainSeed`、`NetworkCoverage`。
+- **`projectAcceptanceTests(model, routes?, storyId?, contract?, options?)`**：按故事 `prerequisites` / `forkedFrom` 依赖展开验收序列，计算 `networkCoverage`，再编译规则反例并自动派生技术拒收用例，产出 `AcceptanceProjection`。
+- **常量与类型**：`acceptanceTiers`（`smoke` / `happy` / `rule_counterexample` / `derived_negative`）、`negativeDerivationRules`（`auth.forbidden_role`、`input.missing_required`、`input.forbidden_field`、`state.duplicate_singleton`、`state.breach_not_open`、`state.deadline_expired`、`capability.error`）、`AcceptanceFlow`、`AcceptanceStep`、`DomainSeed`、`NetworkCoverage`。
 
 ### 3.2 产物渲染与套件读取（`@evidence-poc/evidence-acceptance`）
 
 - **`compileAcceptanceBaseline(model, hypermediaFormat?, selection?)`**：先执行 `buildDelivery` + `assertOpenApiContract` 再编译验收基线，供 `regression` / `dod` 门禁或内存预览使用。
-- **`renderDeliverables(model, options)`**：一次性产出 `releaseFiles`（OpenAPI 3.1 交付树）与 `files`（v15 清单与可选 Bruno `.bru` 集合和契约索引），并渲染 `workspaceIndex` 与 `agentsEntryBlock`；任一静态或契约报错即中止。
-- **`renderAcceptanceSuite` / `renderGithubWorkflows` / `readAcceptanceSuite` / `suiteManifest`**：分别负责 v15 套件规范化序列化（`evidence-acceptance.json`）、受管 `.github/workflows/evidence-*.yml` 生成与磁盘套件解析校验。
+- **`renderDeliverables(model, options)`**：一次性产出 `releaseFiles`（OpenAPI 3.1 交付树）与 `files`（v16 清单与可选 Bruno `.bru` 集合和契约索引），并渲染 `workspaceIndex` 与 `agentsEntryBlock`；任一静态或契约报错即中止。
+- **`renderAcceptanceSuite` / `renderGithubWorkflows` / `readAcceptanceSuite` / `suiteManifest`**：分别负责 v16 套件规范化序列化（`evidence-acceptance.json`）、受管 `.github/workflows/evidence-*.yml` 生成与磁盘套件解析校验。
 
 ### 3.3 HTTP 执行器与漂移检测（`@evidence-poc/evidence-acceptance/runner` & `.`）
 
@@ -136,7 +136,7 @@ void compileAndVerifyAcceptance();
 
 | 错误 / 报错信息                                                 | 典型触发原因                                                                               | 修复方向                                                                       |
 | :-------------------------------------------------------------- | :----------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
-| `Invalid generated acceptance suite`                            | 目录下缺少 `evidence-acceptance.json`，或清单结构不符合 v15 Schema / 步骤捕获顺序有误      | 重新执行 `pnpm evidence export --tests` 刷新交付物                             |
+| `Invalid generated acceptance suite`                            | 目录下缺少 `evidence-acceptance.json`，或清单结构不符合 v16 Schema / 步骤捕获顺序有误      | 重新执行 `pnpm evidence export --tests` 刷新交付物                             |
 | `validateAsOf` / `validateTargetUrl` 抛错                       | `--as-of` 非严格 UTC `Z` 时间戳（如无效日历日期或带偏移），或 `--target` 含 query/fragment | 传入合法 UTC 时间（如 `2026-03-31T10:00:00Z`）与纯净基础 URL                   |
 | `OasdiffError`                                                  | 未运行 `pnpm api:setup`、本地 `oasdiff` 版本不是 `1.38.0`，或契约比较超时                  | 先执行 `pnpm api:setup` 或通过 `EVIDENCE_OASDIFF_BIN` 指定 `1.38.0` 可执行文件 |
 | `API_MODEL_MISMATCH` / `API_SCOPE_MISMATCH`                     | `compareContracts` / `runDiff` 对比的两个工作区 `modelId` 不同，或聚合与单上下文范围混用   | 确认基线与目标属于同一模型且双方使用一致的 `--context`                         |

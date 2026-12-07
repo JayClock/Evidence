@@ -1,6 +1,6 @@
 ---
 title: Stability Policy & Schema Versioning
-description: Compatibility guarantees and evolution tiers for FM v10 (schemaVersion 10.0), API projections (14.0), extension-free OpenAPI 3.1, and CLI exit codes.
+description: Compatibility guarantees and evolution tiers for FM v11 (schemaVersion 11.0), API projections (14.0), extension-free OpenAPI 3.1, and CLI exit codes.
 docType: reference
 nxProjects:
   - evidence-schema
@@ -21,16 +21,18 @@ Each layer pins its own explicit format version:
 
 | Layer                           | Constant / Field                             | Current Version         | Source Location                                                                                                                                               |
 | :------------------------------ | :------------------------------------------- | :---------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **FM Source AST**               | `FM_SCHEMA_VERSION` / `ruleLanguage`         | `"10.0"` / `"CEL"`      | [`libs/evidence-schema/src/model/document.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/src/model/document.ts)                     |
+| **FM Source AST**               | `FM_SCHEMA_VERSION` / `ruleLanguage`         | `"11.0"` / `"CEL"`      | [`libs/evidence-schema/src/model/document.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/src/model/document.ts)                     |
 | **Business Model Version**      | `manifest.version` (`MODEL_VERSION_PATTERN`) | SemVer (e.g. `"1.0.0"`) | [`libs/evidence-schema/src/primitives/identifiers.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/src/primitives/identifiers.ts)     |
 | **Static Check Report**         | `FM_CHECK_VERSION`                           | `6`                     | [`libs/evidence-model-core/src/validation/fmCheck.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-model-core/src/validation/fmCheck.ts)     |
 | **API Projection & Acceptance** | `schemaVersion`                              | `"14.0"`                | [`libs/evidence-api/schemas/api-projection.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-api/schemas/api-projection.schema.json) |
 
 ### Backward-Compatible Additions vs. Breaking Upgrades
 
-- **Additive changes (stay within `schemaVersion: "10.0"`)**: introducing optional entity/attribute fields, adding new `ValidationCode` checks or non-blocking `ModelAdvisoryCode` hints, and adding new typed operators or read-only queries—existing valid `.evidence/model/` trees remain valid without migration.
+- **Additive changes (stay within `schemaVersion: "11.0"`)**: introducing optional entity/attribute fields, adding new `ValidationCode` checks or non-blocking `ModelAdvisoryCode` hints, and adding new typed operators or read-only queries—existing valid `.evidence/model/` trees remain valid without migration.
 - **Breaking changes (bump the explicit version constant)**: removing or renaming required fields, tightening existing enum/endpoint semantics, changing the `FmCheckReport` shape (bumps `FM_CHECK_VERSION`), or altering projected snapshot structure (bumps projection `schemaVersion`).
 - **Locked rule language**: model rules always use native `CEL` (`FM_RULE_LANGUAGE = "CEL"`), preventing cross-runtime expression drift.
+
+To migrate FM v10 models to FM v11, add a `primaryContextRef` to each story, split upstream work into `prerequisites`, and move authored rejections to derived checks or rule `counterexamples`. Update `schemaVersion` in `model.json` and regenerate the acceptance suite.
 
 ## 2. Stability Tiers
 
@@ -81,5 +83,5 @@ pnpm examples:verify
 ## Related Reading
 
 - [`evidence-schema` Library](/en/libraries/evidence-schema) — `FM_SCHEMA_VERSION`, AST types, and static validation APIs.
-- [DSL & JSON Schemas (FM v10)](/en/reference/dsl-schema) — all 7 formal JSON Schema specifications.
+- [DSL & JSON Schemas (FM v11)](/en/reference/dsl-schema) — all 7 formal JSON Schema specifications.
 - [CI Contract & Acceptance Gates](/en/how-to/ci-gates) — pinning framework versions and running `oasdiff` plus Regression/DoD gates in CI.

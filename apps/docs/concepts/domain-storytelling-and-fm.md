@@ -62,12 +62,13 @@ Evidence 把**领域故事法**与**履约建模法（Fulfillment Modeling，简
 - 充当跨合同凭据的确认单据（如 `examples/video-vip-membership` 中的《自动代扣确认》）在单据头直接标注 `扮演：充值确认`；
 - 故事步骤通过 `basedOn` 与 `values` 中的关联编号闭合对应期次的履约请求，画布同步点亮对应期次的 `party_link` 与 `roleify_link`。
 
-### 4. 负向试探也是故事的一等公民
+### 4. 合同主线、业务违约与技术拒收
 
-合规的业务故事不仅包含“开心路径”，也应当把**预期会被服务端拒绝的尝试**记录进故事中：
+主故事用 `primaryContextRef` 锚定一个合同上下文。它可以内联导向该合同的签约前步骤，以及通过 `plays_role` 提供即时凭据所需的最少步骤。已完成的其他合同用 `prerequisites` 引用，按 `storyId#stepId` 或 `alias#stepId` 引用前置凭证。建议每条主故事有 6–12 个自有步骤，超过 14 步会提示拆分。
 
-- 传入刻意错误或越权字段的 `inputs` 时，必须声明 `expectedStatus >= 400`（如客户端手填总价返回 `422`、超期确认返回 `409`），并可用 `expect` 对响应 JSONPath 或 `expect.capabilityError` 断言；
-- 对应的 `narration` 必须写成“尝试……，预期不予受理”，不能写成动作已完成。
+业务违约用 `breach_branch` 在 `forkedFrom` 的触发点分叉，并走到补偿回执或追责闭环。桌面端和故事报告会折叠前置事实，Bruno 会按依赖顺序执行并绑定后端实际生成的凭证 ID。
+
+技术拒收由验收层自动派生。要验证 CEL 资格、金额或其他业务门槛，在相应规则的 `counterexamples` 中指定正向故事、目标步骤和输入或因果依赖的变异。
 
 ### 5. `narration` 业务白话纪律
 

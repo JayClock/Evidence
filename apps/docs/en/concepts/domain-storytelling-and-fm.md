@@ -62,12 +62,13 @@ Both `Party → role.party` and `Evidence → role.evidence` are **structural bi
 - A confirmation fulfilling a foreign slot (such as `自动代扣确认` in `examples/video-vip-membership`) carries an inline role badge (`扮演：充值确认`) on its document card;
 - Causal references in `basedOn` and step `values` close each cycle's request independently, lighting up the exact `party_link` and `roleify_link` edges on the canvas.
 
-### 4. Negative Probes as First-Class Story Steps
+### 4. Contract Stories, Breach Branches, and Technical Rejections
 
-Adversarial and rejected attempts belong inside stories rather than external test scripts:
+Anchor each primary story to one contract context with `primaryContextRef`. A story can include the signing steps that lead into that contract and the minimum supporting steps that supply an immediate receipt through `plays_role`. Declare completed work from other contracts in `prerequisites` and refer to its facts as `storyId#stepId` or `alias#stepId`. Aim for 6–12 local steps. A primary story with more than 14 local steps triggers a modeling warning.
 
-- Steps carrying invalid or tampered `inputs` must declare `expectedStatus >= 400` (e.g., `422` for client total overrides, `409` for expired windows) and optional JSONPath or `expect.capabilityError` assertions;
-- Their `narration` must describe an **attempted submission expected to be rejected**, never a completed fact.
+Use `breach_branch` with `forkedFrom` at the trigger, then carry the branch through a compensation receipt or escalation. The desktop and reports collapse earlier facts. Bruno replays those facts in dependency order and binds the IDs returned by the backend.
+
+Acceptance derives technical rejections. To verify a CEL eligibility, amount, or other decision boundary, add `counterexamples` to the rule and specify the positive story, target step, and input or causal dependency changes.
 
 ### 5. Business-Language `narration` Discipline
 

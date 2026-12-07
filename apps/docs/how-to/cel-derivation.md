@@ -70,4 +70,4 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 pnpm evidence test --workspace examples/commodity-rfp --filter direct-order --target "$TEST_URL"
 ```
 
-导出后，`total_amount_minor` 以及绑定了 `capability-output` 的字段都不会出现在请求入参中（后者还会为接口契约补上 `502` / `503` 能力异常响应）。如果测试服务没有拒绝手填的总价或违背能力契约，黑盒验收会立即在该步骤亮红灯（对能力错误可使用 `expect.capabilityError` 断言）。状态派生（例如凭确认记录与实际交付件数判定是否履约完成）同样适用这一纪律。更多规则语法详见 [DSL 与 JSON Schema 参考](../reference/dsl-schema)。
+导出后，`total_amount_minor` 以及绑定了 `capability-output` 的字段都不会出现在请求入参中（后者还会为接口契约补上 `502` / `503` 能力异常响应）。如果测试服务没有拒绝手填的总价或违背能力契约，黑盒验收会立即在该步骤亮红灯（对能力错误可使用 能力错误派生用例 断言）。状态派生（例如凭确认记录与实际交付件数判定是否履约完成）同样适用这一纪律。更多规则语法详见 [DSL 与 JSON Schema 参考](../reference/dsl-schema)。

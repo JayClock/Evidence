@@ -110,7 +110,7 @@ All symbols below except the testing fixture subpath are exported from `@evidenc
 
 ### 3.4 Story Replay, What-If & Delivery Addressing
 
-- **Stories & What-If**: `resolveStoryTraces`, `resolveStorySteps`, `resolveStoryFixtures`, `businessStorySteps`, `groupStoryTree`, `evaluateScenario`, `createFulfillmentRuntime`, `buildDeterministicWhatIfTriggers`, `evaluateWhatIfTrigger`, `createWhatIfScenario`, `whatIfRulesForStep`.
+- **Stories & What-If**: `resolveStoryTraces`, `resolveStorySteps`, `resolveStoryFixtures`, `resolveStory`, `groupStoryTree`, `evaluateScenario`, `createFulfillmentRuntime`, `buildDeterministicWhatIfTriggers`, `evaluateWhatIfTrigger`, `createWhatIfScenario`, `whatIfRulesForStep`.
 - **Delivery Addressing**: `buildRouteAddresses` (canonical deployment-independent `RouteAddress[]`), `indexStoryRoutes`, `selectStepRoute`, `fieldFor` (`caller`, `derived`, `service-time`, `service-id`, `service-value`), `createSegmentAllocator`, `createEntitySegmentAllocator`, `pluralSegmentOf`, `rawSegmentOf`.
 
 ### 3.5 Test Fixtures (`@evidence-poc/evidence-model-core/testing`)
