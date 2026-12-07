@@ -11,6 +11,11 @@ import {
   releaseFilesOf,
 } from '@evidence-poc/evidence-api';
 import { projectAcceptanceTests } from '../compiler/projectSuite.js';
+import {
+  indexPaths,
+  renderAgentsEntryBlock,
+  renderWorkspaceIndex,
+} from '../renderers/bruno/contractIndexProtocol.js';
 import { renderAcceptanceSuite } from '../renderers/suiteRenderer.js';
 
 async function validatedDelivery(
@@ -88,7 +93,7 @@ export async function renderDeliverables(
       files,
       renderAcceptanceSuite(projection, {
         ...options,
-        planContext: { delivery, model, deployment },
+        indexContext: { delivery, model, deployment },
       }),
     );
   const warnings: Diagnostic[] = delivery.diagnostics.filter(
@@ -97,6 +102,11 @@ export async function renderDeliverables(
   return {
     files,
     releaseFiles,
+    workspaceIndex: {
+      path: indexPaths.workspaceIndexFile,
+      content: renderWorkspaceIndex(),
+    },
+    agentsEntryBlock: renderAgentsEntryBlock(),
     contexts: delivery.contexts,
     warnings,
     endpointCount: delivery.routes.length,

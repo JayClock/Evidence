@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
-import { buildDelivery } from '@evidence-poc/evidence-api';
+import { buildDelivery, digestBytes } from '@evidence-poc/evidence-api';
 import { createAcceptanceModel } from '@evidence-poc/evidence-api/testing';
 import {
   readDeliverySelection,
@@ -11,19 +11,21 @@ import { renderDeliverables } from '../../pipelines/renderDeliverables.js';
 import type { SuiteProjection, SuiteStep } from '../../compiler/types.js';
 import { renderAcceptanceSuite } from '../suiteRenderer.js';
 import { renderBruno } from './brunoRenderer.js';
-import { renderBrunoPlan } from './planRenderer.js';
+import { renderBrunoContractIndex as renderIndex } from './contractIndexRenderer.js';
+import { canonical } from '../../suite/selection.js';
 
 interface Entry {
-  id: string;
-  kind: string;
-  tier?: string;
-  title: string;
+  sliceKey: string;
+  routeId: string | null;
+  path: string;
   dependsOn: string[];
+  dependsOnDomainSeeds: boolean;
+  digest: string;
   file: string;
 }
 
 interface Slice {
-  id: string;
+  sliceKey: string;
   introducedIn: {
     flowId: string;
     stepSeq: number;
@@ -49,15 +51,13 @@ interface Slice {
 }
 
 const indexOf = (files: Record<string, string>) =>
-  JSON.parse(files['plan/index.json']!);
-const taskKey = ({ file }: Entry) =>
+  JSON.parse(files['index/manifest.json']!);
+const cardKey = ({ file }: Entry) =>
   file.replace(/^\.evidence\/acceptance\//, '');
-const queueOf = (files: Record<string, string>): Entry[] =>
-  indexOf(files).queue;
+const entriesOf = (files: Record<string, string>): Entry[] =>
+  indexOf(files).slices;
 const slicesOf = (files: Record<string, string>): Slice[] =>
-  queueOf(files)
-    .filter(({ kind }) => kind === 'slice')
-    .map((entry) => JSON.parse(files[taskKey(entry)]!));
+  entriesOf(files).map((entry) => JSON.parse(files[cardKey(entry)]!));
 
 function project(
   model = createAcceptanceModel(),
@@ -74,17 +74,23 @@ function project(
   return { projection, context: { delivery, model } };
 }
 
-it('emits byte-stable JSON, a fixed guide, and standalone triage only with Bruno', () => {
+it('emits only byte-stable contract cards, a manifest and separate triage with Bruno', () => {
   const { projection, context } = project();
-  const files = renderBrunoPlan(projection, context);
-  expect(files).toEqual(renderBrunoPlan(projection, context));
-  expect(files['PLAN.md']!.split('\n').length).toBeLessThanOrEqual(31);
+  const files = renderIndex(projection, context);
+  expect(files).toEqual(renderIndex(projection, context));
+  expect(Object.keys(files).sort()).toEqual([
+    'index/manifest.json',
+    ...entriesOf(files).map(cardKey),
+    'index/triage.json',
+  ]);
+  expect(indexOf(files)).not.toHaveProperty('queue');
   expect(indexOf(files)).toMatchObject({
-    schemaVersion: '2.0',
+    schemaVersion: '1.0',
     model: {
       id: projection.modelId,
       name: context.delivery.modelName,
       version: context.delivery.modelVersion,
+      digest: context.delivery.digests.model,
     },
   });
   expect(indexOf(files).contract.pipelineOrder).toHaveLength(6);
@@ -99,8 +105,13 @@ it('emits byte-stable JSON, a fixed guide, and standalone triage only with Bruno
   const byId = new Map(
     context.delivery.routes.map((route) => [route.id, route]),
   );
-  for (const slice of slicesOf(files)) {
+  for (const [i, slice] of slicesOf(files).entries()) {
+    const entry = entriesOf(files)[i]!;
     const post = byId.get(slice.postRoute.id)!;
+    expect(slice.sliceKey).toBe(post.operationId);
+    expect(entry.digest).toBe(`sha256:${digestBytes(canonical(slice))}`);
+    for (const taskField of ['id', 'kind', 'title'])
+      expect(slice).not.toHaveProperty(taskField);
     expect(slice).toMatchObject({
       capabilities: post.capabilities,
       lineageRefs: post.lineageRefs,
@@ -122,8 +133,8 @@ it('emits byte-stable JSON, a fixed guide, and standalone triage only with Bruno
   }
   expect(indexOf(files)).not.toHaveProperty('triage');
   expect(indexOf(files).contract).not.toHaveProperty('triage');
-  expect(JSON.parse(files['plan/triage.json']!)).toMatchObject({
-    schemaVersion: '2.0',
+  expect(JSON.parse(files['index/triage.json']!)).toMatchObject({
+    schemaVersion: '1.0',
     cases: expect.arrayContaining([
       expect.objectContaining({ id: 'auth-after-validation' }),
       expect.objectContaining({ id: 'unsafe-get-cache' }),
@@ -136,11 +147,14 @@ it('emits byte-stable JSON, a fixed guide, and standalone triage only with Bruno
       );
   }
   expect(
-    renderAcceptanceSuite(projection, { planContext: context }),
+    renderAcceptanceSuite(projection, { indexContext: context }),
   ).toMatchObject(files);
   expect(
     Object.keys(
-      renderAcceptanceSuite(projection, { bruno: false, planContext: context }),
+      renderAcceptanceSuite(projection, {
+        bruno: false,
+        indexContext: context,
+      }),
     ),
   ).toEqual(['evidence-acceptance.json']);
 });
@@ -152,7 +166,7 @@ it.each([
   'specializes the shared contract for %s',
   (format, mediaType, actionContainer) => {
     const { projection, context } = project(undefined, format);
-    const files = renderBrunoPlan(projection, context);
+    const files = renderIndex(projection, context);
     expect(indexOf(files)).toMatchObject({
       model: { hypermediaFormat: format, mediaType },
       contract: {
@@ -168,7 +182,11 @@ it.each([
     for (const slice of slices) {
       expect(slice.getRoute?.path).toBe(slice.postRoute.itemPath);
     }
-    expect(queueOf(files).some(({ id }) => id === 'T01')).toBe(false);
+    expect(indexOf(files).domainResources).toEqual({
+      contexts: [],
+      routes: [],
+      seeds: [],
+    });
   },
 );
 
@@ -274,35 +292,78 @@ it('maps dependencies through a read and direct navigation, not unrelated prior 
       captures: {},
     },
   ];
-  const files = renderBrunoPlan(projection);
-  expect(queueOf(files).map(({ id, dependsOn }) => [id, dependsOn])).toEqual([
-    ['T00', []],
-    ['T01', ['T00']],
-    ['S01', ['T01']],
-    ['S02', ['T01']],
-    ['S03', ['T01', 'S01']],
-    ['G99', ['S01', 'S02', 'S03']],
-  ]);
+  const files = renderIndex(projection);
   expect(
-    JSON.parse(files['plan/tasks/T01-domain-seeds.json']!).seeds,
-  ).toMatchObject([
+    entriesOf(files).map(({ sliceKey, dependsOn, dependsOnDomainSeeds }) => [
+      sliceKey,
+      dependsOn,
+      dependsOnDomainSeeds,
+    ]),
+  ).toEqual([
+    ['post-a', [], false],
+    ['post-b', [], false],
+    ['post-c', ['post-a'], true],
+  ]);
+  expect(indexOf(files).model.digest).toBeNull();
+  expect(indexOf(files).limitations).toContainEqual(
+    expect.stringContaining('Delivery metadata'),
+  );
+  expect(indexOf(files).domainResources.seeds).toMatchObject([
     { ref: 'seed', values: { id: '1' }, instanceId: '1', flowIds: ['smoke'] },
   ]);
+});
+
+it('keeps slice keys stable across story reordering and disambiguates path slugs', () => {
+  const first = syntheticProjection([
+    shellFixture('/a', 'a', {
+      route: { method: 'POST', path: '/a', operationId: 'openA' },
+    }),
+  ]);
+  const second = syntheticProjection([
+    shellFixture('/b/c'),
+    shellFixture('/b-c'),
+  ]).flows[0]!;
+  const both = {
+    ...first,
+    flows: [...first.flows, { ...second, id: 'other' }],
+  };
+  const ordered = entriesOf(renderIndex(both));
+  expect(ordered.map(({ sliceKey }) => sliceKey)).toEqual(
+    entriesOf(renderIndex({ ...both, flows: [...both.flows].reverse() })).map(
+      ({ sliceKey }) => sliceKey,
+    ),
+  );
+  expect(ordered[0]?.sliceKey).toBe('openA');
+  expect(ordered.slice(1).map(({ sliceKey }) => sliceKey)).toEqual([
+    expect.stringMatching(/^post-b-c~/),
+    expect.stringMatching(/^post-b-c~/),
+  ]);
+  expect(new Set(ordered.map(({ file }) => file)).size).toBe(3);
+});
+
+it('changes only the digest of a changed slice card', () => {
+  const a = shellFixture('/a');
+  const b = shellFixture('/b');
+  const before = entriesOf(renderIndex(syntheticProjection([a, b])));
+  const after = entriesOf(
+    renderIndex(syntheticProjection([{ ...a, status: 202 }, b])),
+  );
+  expect(after[0]?.sliceKey).toBe(before[0]?.sliceKey);
+  expect(after[0]?.digest).not.toBe(before[0]?.digest);
+  expect(after[1]).toEqual(before[1]);
 });
 
 it('folds inline rejections into a successful prefix, but never skips required earlier requests', () => {
   const reject = shellFixture('/a', 'reject-a', { status: 422 });
   const a = shellFixture('/a');
   const b = shellFixture('/b');
-  const folded = slicesOf(renderBrunoPlan(syntheticProjection([reject, a, b])));
+  const folded = slicesOf(renderIndex(syntheticProjection([reject, a, b])));
   expect(folded[0]?.introducedIn.expectedStatus).toBe(201);
   expect(folded[0]?.inlineNegativeSteps).toMatchObject([
     { ref: 'reject-a', seq: 1 },
   ]);
   expect(folded[0]?.bruno.prefixFiles).toHaveLength(2);
-  const separate = slicesOf(
-    renderBrunoPlan(syntheticProjection([reject, b, a])),
-  );
+  const separate = slicesOf(renderIndex(syntheticProjection([reject, b, a])));
   expect(separate.map(({ postRoute }) => postRoute.path)).toEqual(['/a', '/b']);
   expect(separate[0]?.introducedIn.expectedStatus).toBe(422);
 });
@@ -316,7 +377,7 @@ it.each([
   'sprint-delivery',
   'video-vip-membership',
 ])(
-  'references only rendered Bruno files in causal queue order for %s',
+  'references only rendered Bruno files and resolvable causal dependencies for %s',
   async (example) => {
     const root = fileURLToPath(
       new URL(`../../../../../examples/${example}`, import.meta.url),
@@ -338,32 +399,28 @@ it.each([
       { delivery },
     );
     const bruno = renderBruno(projection);
-    const files = renderBrunoPlan(projection, { delivery, model });
-    const queue = queueOf(files);
-    expect(queue[0]?.id).toBe('T00');
-    expect(queue.at(-1)?.id).toBe('G99');
-    const seen = new Set<string>();
-    for (const entry of queue) {
-      expect(Object.keys(entry).sort()).toEqual([
-        'dependsOn',
-        'file',
-        'id',
-        'kind',
-        ...(entry.tier ? ['tier'] : []),
-        'title',
-      ]);
-      expect(seen.has(entry.id)).toBe(false);
+    const files = renderIndex(projection, { delivery, model });
+    const entries = entriesOf(files);
+    const byKey = new Map(entries.map((entry) => [entry.sliceKey, entry]));
+    expect(byKey.size).toBe(entries.length);
+    function checkDeps(key: string, visiting: Set<string>) {
+      expect(visiting.has(key), `Cyclic dependency: ${key}`).toBe(false);
+      const entry = byKey.get(key)!;
+      expect(entry).toBeDefined();
       for (const dep of entry.dependsOn)
-        expect(seen.has(dep), `${entry.id} depends on ${dep}`).toBe(true);
-      seen.add(entry.id);
-      expect(JSON.parse(files[taskKey(entry)]!)).toMatchObject({
-        id: entry.id,
+        checkDeps(dep, new Set([...visiting, key]));
+    }
+    for (const entry of entries) {
+      checkDeps(entry.sliceKey, new Set());
+      expect(JSON.parse(files[cardKey(entry)]!)).toMatchObject({
+        sliceKey: entry.sliceKey,
         dependsOn: entry.dependsOn,
+        dependsOnDomainSeeds: entry.dependsOnDomainSeeds,
       });
     }
     expect(
-      Object.keys(files).filter((key) => key.startsWith('plan/tasks/')),
-    ).toHaveLength(queue.length);
+      Object.keys(files).filter((key) => key.startsWith('index/slices/')),
+    ).toHaveLength(entries.length);
     const authored = projection.flows.filter(
       ({ origin }) => origin === 'authored',
     );

@@ -1,5 +1,6 @@
 import {
   allowedCallerRoleRefs,
+  digestBytes,
   type DeliveryBundle,
   type DeploymentProjection,
 } from '@evidence-poc/evidence-api';
@@ -25,15 +26,13 @@ import {
 } from './brunoRenderer.js';
 import {
   brunoCommand,
-  foundation,
-  planContract,
-  planGuide,
-  planPaths,
-  planTriage,
-  planVersion,
-} from './planProtocol.js';
+  contractIndexVersion,
+  indexPaths,
+  protocolContract,
+  triageCatalog,
+} from './contractIndexProtocol.js';
 
-export interface BrunoPlanContext {
+export interface BrunoIndexContext {
   delivery?: Pick<
     DeliveryBundle,
     | 'modelName'
@@ -43,18 +42,10 @@ export interface BrunoPlanContext {
     | 'hypermedia'
     | 'affordances'
     | 'limitations'
-  >;
+  > &
+    Partial<Pick<DeliveryBundle, 'digests'>>;
   model?: Pick<DomainModelDocument, 'rules'>;
   deployment?: DeploymentProjection;
-}
-
-interface QueueEntry {
-  id: string;
-  kind: 'foundation' | 'domain_seed' | 'slice' | 'gate';
-  tier?: AcceptanceTier;
-  title: string;
-  dependsOn: readonly string[];
-  file: string;
 }
 
 const routeKey = ({ method, path }: SuiteStep['route']) => `${method} ${path}`;
@@ -63,7 +54,7 @@ function hasDeliveryRoute(route: SuiteStep['route']): route is DeliveryRoute {
   return 'id' in route && 'fields' in route;
 }
 
-function planFlows({ flows }: SuiteProjection) {
+function indexFlows({ flows }: SuiteProjection) {
   const folders = brunoFlowFolders(flows);
   return flows.map((flow, index) => {
     const { folder } = folders[index]!;
@@ -77,12 +68,12 @@ function planFlows({ flows }: SuiteProjection) {
   });
 }
 
-type PlanFlow = ReturnType<typeof planFlows>[number];
+type IndexFlow = ReturnType<typeof indexFlows>[number];
 
 function collectDomainSeeds(
-  flows: PlanFlow[],
+  flows: IndexFlow[],
   routes: readonly DeliveryRoute[],
-  delivery?: BrunoPlanContext['delivery'],
+  delivery?: BrunoIndexContext['delivery'],
 ) {
   const contexts = (delivery?.contexts ?? [])
     .filter(({ kind }) => kind === 'domain')
@@ -194,7 +185,7 @@ function postContract(route: DeliveryRoute) {
   };
 }
 
-function rulesFor(route: DeliveryRoute, model?: BrunoPlanContext['model']) {
+function rulesFor(route: DeliveryRoute, model?: BrunoIndexContext['model']) {
   const ids = new Set([
     ...route.rules.map(({ id }) => id),
     ...Object.values(route.operation).flat(),
@@ -222,7 +213,7 @@ function outgoingFor(
   routeIds: ReadonlySet<string | undefined>,
   steps: readonly SuiteStep[],
   format: SuiteProjection['hypermediaFormat'],
-  delivery?: BrunoPlanContext['delivery'],
+  delivery?: BrunoIndexContext['delivery'],
 ) {
   const declarations = steps.filter(({ route }) =>
     routeKeys.has(routeKey(route)),
@@ -269,30 +260,32 @@ function sliceDependencies(
   sliceByRoute: ReadonlyMap<string, string>,
   seedRefs: ReadonlySet<string>,
   domainReads: ReadonlySet<string>,
-  baseId: string,
 ) {
   const found = new Set<string>();
   const visited = new Set<string>();
+  let dependsOnDomainSeeds = false;
   function visit(ref: string) {
     if (visited.has(ref)) return;
     visited.add(ref);
     if (seedRefs.has(ref)) {
-      found.add('T01');
+      dependsOnDomainSeeds = true;
       return;
     }
     const prior = seenSteps.get(ref);
     if (!prior) return;
     const key = routeKey(prior.route);
-    const id = sliceByRoute.get(key);
-    if (id) found.add(id);
-    else if (domainReads.has(key)) found.add('T01');
-    else stepDependencies(prior).forEach(visit);
+    const sliceKey = sliceByRoute.get(key);
+    if (sliceKey) found.add(sliceKey);
+    else {
+      if (domainReads.has(key)) dependsOnDomainSeeds = true;
+      stepDependencies(prior).forEach(visit);
+    }
   }
   steps.flatMap(stepDependencies).forEach(visit);
-  return found.size ? [...found] : [baseId];
+  return { dependsOn: [...found].sort(), dependsOnDomainSeeds };
 }
 
-function describeDerived({ flow, folder }: PlanFlow) {
+function describeDerived({ flow, folder }: IndexFlow) {
   const {
     rule,
     distinguishingKey: key,
@@ -311,12 +304,43 @@ function describeDerived({ flow, folder }: PlanFlow) {
   };
 }
 
-function buildBrunoPlanQueue(
+function sliceKeys(routes: ReadonlyMap<string, SuiteStep['route']>) {
+  const counts = new Map<string, number>();
+  const bases = new Map<string, string>();
+  for (const [key, { method, path, operationId }] of routes) {
+    if (method !== 'POST') continue;
+    const slug = path
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .slice(0, 80)
+      .replace(/^-|-$/g, '');
+    const safeId =
+      operationId &&
+      /^[a-z0-9_][a-z0-9_.-]{0,99}$/i.test(operationId) &&
+      !/[.]$/.test(operationId) &&
+      !/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:[.]|$)/i.test(operationId);
+    const base = safeId ? operationId : `post-${slug || 'root'}`;
+    bases.set(key, base);
+    const folded = base.toLowerCase();
+    counts.set(folded, (counts.get(folded) ?? 0) + 1);
+  }
+  // Disambiguate case-insensitive collisions without using flow enumeration.
+  return new Map(
+    [...bases].map(([key, base]) => [
+      key,
+      counts.get(base.toLowerCase()) === 1
+        ? base
+        : `${base}~${digestBytes(key)}`,
+    ]),
+  );
+}
+
+function buildContractIndex(
   projection: SuiteProjection,
-  { delivery, model, deployment }: BrunoPlanContext,
+  { delivery, model, deployment }: BrunoIndexContext,
 ) {
   const { modelId, hypermediaFormat: format } = projection;
-  const flows = planFlows(projection);
+  const flows = indexFlows(projection);
   const authored = flows.filter(({ flow }) => flow.tier !== 'derived_negative');
   const derived = flows.filter(({ flow }) => flow.derivation !== undefined);
   const allSteps = projection.flows.flatMap(({ steps }) => steps);
@@ -343,54 +367,31 @@ function buildBrunoPlanQueue(
     const read = canonicalReads.get(route.itemPath);
     return read?.entityRef === route.entityRef ? read : undefined;
   };
-  const tasks: Record<string, object> = {};
-  const queue: QueueEntry[] = [];
-  function addTask<Task extends Omit<QueueEntry, 'file'>>(
-    task: Task,
-    slug: string,
-  ) {
-    const file = `plan/tasks/${task.id}-${slug}.json`;
-    const { id, kind, tier, title, dependsOn } = task;
-    queue.push({
-      id,
-      kind,
-      ...(tier && { tier }),
-      title,
-      dependsOn,
-      file: `${planPaths.acceptanceDir}/${file}`,
-    });
-    tasks[file] = task;
-  }
-  addTask(foundation, 'foundation');
-
   const domain = collectDomainSeeds(authored, routes, delivery);
-  const needsSeeds = domain.seeds.length > 0;
-  if (needsSeeds)
-    addTask(
-      {
-        id: 'T01',
-        kind: 'domain_seed',
-        title: 'Implement read-only domain resources and seed fixtures',
-        dependsOn: ['T00'],
-        ...domain,
-        routes: domain.routes.map((route) => ({
-          ...readContract(route, unitsByRoute.get(route.id)),
-          ...outgoingFor(
-            new Set([routeKey(route)]),
-            new Set([route.id]),
-            allSteps,
-            format,
-            delivery,
-          ),
-        })),
-        doneCriteria: [
-          'Load the fixtures for each flow in dependency order and serve the listed read-only routes.',
-        ],
-      },
-      'domain-seeds',
-    );
-  const baseId = needsSeeds ? 'T01' : 'T00';
-  const domainReads = new Set(needsSeeds ? domain.routes.map(routeKey) : []);
+  const domainResources = {
+    ...domain,
+    routes: domain.routes.map((route) => ({
+      ...readContract(route, unitsByRoute.get(route.id)),
+      ...outgoingFor(
+        new Set([routeKey(route)]),
+        new Set([route.id]),
+        allSteps,
+        format,
+        delivery,
+      ),
+    })),
+  };
+  const domainReads = new Set(domain.routes.map(routeKey));
+  const keys = sliceKeys(
+    new Map([
+      ...authored.flatMap(({ flow }) =>
+        flow.steps.map(({ route }) => [routeKey(route), route] as const),
+      ),
+      ...byOperation,
+    ]),
+  );
+  const cards: Record<string, object> = {};
+  const slices = [];
 
   const sliceByRoute = new Map<string, string>();
   let missingRouteMetadata = false;
@@ -419,17 +420,16 @@ function buildBrunoPlanQueue(
         if (next && routeKey(next.route) === key) continue;
       }
 
-      const id = `S${String(sliceByRoute.size + 1).padStart(2, '0')}`;
+      const sliceKey = keys.get(key)!;
       const prefixSteps = flow.steps.slice(0, index + 1);
-      const dependsOn = sliceDependencies(
+      const dependencies = sliceDependencies(
         prefixSteps.filter((prior) => routeKey(prior.route) === key),
         seenSteps,
         sliceByRoute,
         seedRefs,
         domainReads,
-        baseId,
       );
-      sliceByRoute.set(key, id);
+      sliceByRoute.set(key, sliceKey);
       const route = byOperation.get(key);
       if (!route) missingRouteMetadata = true;
       const getRoute = route && canonicalGet(route);
@@ -468,12 +468,10 @@ function buildBrunoPlanQueue(
           describeDerived(candidate),
         );
       }
-      const task = {
-        id,
-        kind: 'slice' as const,
+      const card = {
+        sliceKey,
         tier: flow.tier,
-        title: `Implement POST ${path}`,
-        dependsOn,
+        ...dependencies,
         introducedIn: {
           flowId: flow.id,
           flowFolder: folder,
@@ -507,7 +505,7 @@ function buildBrunoPlanQueue(
         rules: route ? rulesFor(route, model) : [],
         inlineNegativeSteps,
         bruno: {
-          cwd: planPaths.acceptanceDir,
+          cwd: indexPaths.acceptanceDir,
           flowFolder: folder,
           prefixFiles,
           prefixCommand: brunoCommand(prefixFiles, { bail: true }),
@@ -515,12 +513,20 @@ function buildBrunoPlanQueue(
           otherDerived,
         },
       };
-      const slug = path
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .slice(0, 64)
-        .replace(/^-|-$/g, '');
-      addTask(task, slug || route?.purpose || 'root');
+      const file = `index/slices/${sliceKey}.json`;
+      cards[file] = card;
+      slices.push({
+        sliceKey,
+        routeId: route?.id ?? null,
+        method,
+        path,
+        contextRef: route?.contextRef ?? step.contextRef,
+        ...(deploymentUnit && { deploymentUnit }),
+        tier: flow.tier,
+        ...dependencies,
+        digest: `sha256:${digestBytes(canonical(card))}`,
+        file: `${indexPaths.acceptanceDir}/${file}`,
+      });
     }
   }
 
@@ -540,11 +546,7 @@ function buildBrunoPlanQueue(
         )
       : null;
   }
-  const gateTask = {
-    id: 'G99',
-    kind: 'gate' as const,
-    title: 'Run the layered acceptance gates',
-    dependsOn: sliceByRoute.size ? [...sliceByRoute.values()] : [baseId],
+  const verification = {
     gates: {
       smoke: gate(['smoke'], true),
       happy: gate(['happy']),
@@ -567,9 +569,9 @@ function buildBrunoPlanQueue(
       })),
     limitations: [
       ...(delivery?.limitations ?? []),
-      ...(missingRouteMetadata
+      ...(!delivery || missingRouteMetadata
         ? [
-            'This suite was rendered without delivery metadata for some POST routes; regenerate from the model for a complete contract.',
+            'Delivery metadata is missing or incomplete; regenerate from the model for a complete contract.',
           ]
         : []),
       ...(allSteps.some(({ asyncPoll }) => asyncPoll)
@@ -579,15 +581,15 @@ function buildBrunoPlanQueue(
         : []),
     ],
   };
-  addTask(gateTask, 'gates');
   return {
-    'plan/index.json': {
-      schemaVersion: planVersion,
-      paths: planPaths,
+    'index/manifest.json': {
+      schemaVersion: contractIndexVersion,
+      paths: indexPaths,
       model: {
         id: modelId,
         name: delivery?.modelName ?? modelId,
         version: delivery?.modelVersion ?? null,
+        digest: delivery?.digests?.model ?? null,
         hypermediaFormat: format,
         mediaType: HYPERMEDIA_MEDIA_TYPES[format],
       },
@@ -601,23 +603,25 @@ function buildBrunoPlanQueue(
         }),
       ),
       tierCounts,
-      contract: planContract(format),
-      queue,
+      contract: protocolContract(format),
+      domainResources,
+      slices: slices.sort((a, b) =>
+        a.sliceKey < b.sliceKey ? -1 : a.sliceKey === b.sliceKey ? 0 : 1,
+      ),
+      ...verification,
     },
-    'plan/triage.json': planTriage,
-    ...tasks,
+    'index/triage.json': triageCatalog,
+    ...cards,
   };
 }
 
-export function renderBrunoPlan(
+export function renderBrunoContractIndex(
   projection: SuiteProjection,
-  context: BrunoPlanContext = {},
+  context: BrunoIndexContext = {},
 ): Record<string, string> {
-  const files: Record<string, string> = { 'PLAN.md': planGuide };
-  for (const [path, value] of Object.entries(
-    buildBrunoPlanQueue(projection, context),
-  )) {
-    files[path] = `${JSON.stringify(value, null, 2)}\n`;
-  }
-  return files;
+  return Object.fromEntries(
+    Object.entries(buildContractIndex(projection, context)).map(
+      ([file, value]) => [file, `${JSON.stringify(value, null, 2)}\n`],
+    ),
+  );
 }

@@ -3,16 +3,19 @@ import { parseSuite, suiteManifest, suiteVersion } from '../suite/schema.js';
 import { canonical } from '../suite/selection.js';
 import { renderBruno } from './bruno/brunoRenderer.js';
 import {
-  renderBrunoPlan,
-  type BrunoPlanContext,
-} from './bruno/planRenderer.js';
+  renderBrunoContractIndex,
+  type BrunoIndexContext,
+} from './bruno/contractIndexRenderer.js';
 
 export function renderAcceptanceSuite(
   projection: SuiteProjection,
   {
     bruno = true,
-    planContext,
-  }: { readonly bruno?: boolean; readonly planContext?: BrunoPlanContext } = {},
+    indexContext,
+  }: {
+    readonly bruno?: boolean;
+    readonly indexContext?: BrunoIndexContext;
+  } = {},
 ): Record<string, string> {
   const snapshot = {
     version: suiteVersion,
@@ -45,7 +48,7 @@ export function renderAcceptanceSuite(
         // Project the final cache contract without repeating it in the execution manifest.
         cacheByPath: new Map(
           (
-            planContext?.delivery?.routes ??
+            indexContext?.delivery?.routes ??
             projection.flows.flatMap(({ steps }) =>
               steps.map(({ route }) => route),
             )
@@ -55,7 +58,7 @@ export function renderAcceptanceSuite(
         ),
       }),
       // Keep delivery metadata that the execution manifest intentionally strips.
-      ...renderBrunoPlan(projection, planContext),
+      ...renderBrunoContractIndex(projection, indexContext),
     }),
     [suiteManifest]: `${JSON.stringify(JSON.parse(text), null, 2)}\n`,
   };
