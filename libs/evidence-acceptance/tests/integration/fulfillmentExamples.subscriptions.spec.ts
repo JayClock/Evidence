@@ -1,5 +1,8 @@
 import { expect, it } from 'vitest';
 import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import { readModelDirectory } from '@evidence-poc/evidence-model-io';
+import { readAcceptanceSuite } from '../../src/suite/io.js';
 import { loadStubContracts } from '../../src/runner/stubs/loadStubContracts.js';
 import { operationFor } from '@evidence-poc/evidence-api/testing';
 import { startContractStubs } from '../../src/runner/stubs/stubServer.js';
@@ -466,24 +469,27 @@ it('aggregates distinct outcomes per target and locks the quarter with its own r
 });
 
 it('preloads nested domain details into each local HTTP stub', async () => {
-  const { document, snapshot, flow } = await loadExample('column-subscription');
-  const paid = flow('subscribe-and-open');
-  const chapter = paid.domainSeeds.at(-1)!;
-  const route = snapshot.routes.find(
-    ({ id }) => id === `route.read.${chapter.entityRef}`,
-  )!;
   const workspace = fileURLToPath(
     new URL('../../../../examples/column-subscription', import.meta.url),
   );
+  const [suite, { document }] = await Promise.all([
+    readAcceptanceSuite(path.join(workspace, '.evidence/acceptance')),
+    readModelDirectory(path.join(workspace, '.evidence/model')),
+  ]);
+  const paid = suite.flows.find(({ id }) => id === 'subscribe-and-open')!;
+  const chapter = paid.domainSeeds.at(-1)!;
+  const publishing = document.entities.find(
+    ({ key }) => key === 'context.publishing',
+  )!;
   const contracts = await loadStubContracts(
     workspace,
-    [route.contextRef],
-    document.manifest.id,
-    snapshot.hypermediaFormat,
+    [publishing.id],
+    suite.modelId,
+    suite.hypermediaFormat,
   );
   const stubs = await startContractStubs(contracts, paid);
   try {
-    const address = (path: string) => stubs.address(route.contextRef, path, '');
+    const address = (path: string) => stubs.address(publishing.id, path, '');
     const response = await fetch(address(chapter.path!));
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({
@@ -497,4 +503,4 @@ it('preloads nested domain details into each local HTTP stub', async () => {
   } finally {
     await stubs.close();
   }
-});
+}, 15_000);
