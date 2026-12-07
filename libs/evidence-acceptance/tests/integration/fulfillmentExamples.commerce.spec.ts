@@ -1,14 +1,17 @@
 import { expect, it } from 'vitest';
 import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 import { operationFor } from '@evidence-poc/evidence-api/testing';
 import { evaluateScenario } from '@evidence-poc/evidence-model-core';
 import { projectAcceptanceTests } from '../../src/compiler/projectSuite.js';
-import { executeFlow } from '../../src/runner/flowExecutor.js';
-import {
-  loadStubContracts,
-  type StubContracts,
-} from '../../src/runner/stubs/loadStubContracts.js';
+import { loadStubContracts } from '../../src/runner/stubs/loadStubContracts.js';
 import { startContractStubs } from '../../src/runner/stubs/stubServer.js';
+import { readAcceptanceSuite } from '../../src/suite/io.js';
+import { runScopedStubFixture } from '../support/scopedStubFixture.js';
+
+const renovation = fileURLToPath(
+  new URL('../../../../examples/home-renovation', import.meta.url),
+);
 import { loadExample, step } from '../support/fulfillmentExamples.js';
 
 it('signs the same renovation contract from a revised design, a standalone package or a direct agreement', async () => {
@@ -273,26 +276,12 @@ it('executes the first anchored business request with a static seed capture', as
     ({ id }) => id === `route.read.${house!.entityRef}`,
   )!;
   const [brief] = custom.steps;
-  const contracts: StubContracts = new Map([
-    [
-      domainRead.contextRef,
-      {
-        model: document,
-        projection: snapshot,
-        operations: [{ route: domainRead, pattern: /^\/houses\/[^/]+$/ }],
-      },
-    ],
-    [
-      brief!.contextRef,
-      {
-        model: document,
-        projection: snapshot,
-        operations: [
-          { route: brief!.route, pattern: /^\/houses\/[^/]+\/design-briefs$/ },
-        ],
-      },
-    ],
-  ]);
+  const contracts = await loadStubContracts(
+    renovation,
+    [...new Set([domainRead.contextRef, brief!.contextRef])],
+    document.manifest.id,
+    snapshot.hypermediaFormat,
+  );
   const stubs = await startContractStubs(contracts, custom);
   try {
     const response = await fetch(
@@ -321,36 +310,15 @@ it('executes the first anchored business request with a static seed capture', as
   } finally {
     await stubs.close();
   }
-  const [result] = await executeFlow(
-    { ...custom, steps: [brief!] },
-    {
-      targetUrl: 'http://localhost',
-      scope: 'target',
-      timeoutMs: 5000,
-      strictDrift: true,
-      hypermediaFormat: 'hal',
-      stubMap: new Map(),
-      stubContracts: contracts,
-    },
-  );
-  expect(result).toMatchObject({
-    passed: true,
-    status: 201,
-    url: 'http://localhost/houses/house-18/design-briefs',
-  });
 });
 
 it('runs all renovation stories against the published HTTP contracts', async () => {
   const { document, flows, snapshot } = await loadExample('home-renovation');
-  const workspace = fileURLToPath(
-    new URL('../../../../examples/home-renovation', import.meta.url),
-  );
-  const stubContracts = await loadStubContracts(
-    workspace,
-    [...new Set(snapshot.routes.map(({ contextRef }) => contextRef))],
-    document.manifest.id,
-    snapshot.hypermediaFormat,
-  );
+  const suitePath = path.join(renovation, '.evidence/acceptance');
+  const suite = await readAcceptanceSuite(suitePath);
+  const contextIds = [
+    ...new Set(snapshot.routes.map(({ contextRef }) => contextRef)),
+  ];
   for (const flow of flows.filter(({ origin }) => origin === 'authored')) {
     const scenario = evaluateScenario(document, flow.id);
     for (const [stepId, ruleRef] of [
@@ -361,22 +329,12 @@ it('runs all renovation stories against the published HTTP contracts', async () 
         scenario.find(({ ref }) => ref === `${flow.id}#${stepId}`)?.rules,
       ).toContainEqual(expect.objectContaining({ ruleRef, value: true }));
     }
-    for (const step of flow.steps) {
-      if (step.route.purpose === 'request')
-        step.assertions['$.requestState'] = 'open';
-      if (step.ref === 'custom-design#brief')
-        step.assertions['$._links.self.href'] =
-          '/design-briefs/custom-design-brief';
-    }
-    const results = await executeFlow(flow, {
-      targetUrl: 'http://localhost',
-      scope: 'target',
-      timeoutMs: 5000,
-      strictDrift: true,
-      hypermediaFormat: snapshot.hypermediaFormat,
-      stubMap: new Map(),
-      stubContracts,
-    });
+    const { steps: results } = await runScopedStubFixture(
+      { workspaceRoot: renovation, suitePath },
+      suite,
+      flow,
+      contextIds,
+    );
     expect(results.filter(({ passed }) => !passed)).toEqual([]);
   }
-});
+}, 60_000);

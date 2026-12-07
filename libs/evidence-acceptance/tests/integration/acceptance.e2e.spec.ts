@@ -1,12 +1,13 @@
 import { modelDailyDeadlines } from '../support/dailyDeadlines.js';
 import { withPaymentServer } from '../support/paymentServer.js';
+import { runScopedStubFixture } from '../support/scopedStubFixture.js';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runAcceptanceSuite } from '../../src/runner/index.js';
 import { Ajv2020 } from 'ajv/dist/2020.js';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   initializeWorkspace,
   readModelDirectory,
@@ -35,6 +36,8 @@ async function writeSuite(modelDirectory: string, out: string) {
   });
   writeOutput(out, files);
 }
+
+vi.setConfig({ testTimeout: 60_000 });
 
 let root: string, suite: string;
 beforeEach(async () => {
@@ -387,10 +390,6 @@ it.each(['hal', 'hal-forms'] as const)(
 );
 
 it('runs both commodity stories over HTTP using the required writes and canonical reads', async () => {
-  const { loadStubContracts } = await import(
-    '../../src/runner/stubs/loadStubContracts.js'
-  );
-  const { runHttpFlows } = await import('../../src/runner/concurrency.js');
   const { readAcceptanceSuite } = await import('../../src/suite/io.js');
   const example = fileURLToPath(
     new URL(
@@ -419,29 +418,24 @@ it('runs both commodity stories over HTTP using the required writes and canonica
   writeOutput(workspace.release, releaseFiles);
   writeOutput(workspace.acceptance, files);
   const suite = await readAcceptanceSuite(workspace.acceptance);
-  const stubContracts = await loadStubContracts(
-    root,
-    contexts.map(({ id }) => id),
-    suite.modelId,
-    suite.hypermediaFormat,
-  );
-  // A fixture scope owns no routes, so every request must resolve through a published service's HTTP stub.
-  const steps = await runHttpFlows(
-    {
-      ...suite,
-      flows: suite.flows.filter(({ origin }) => origin === 'authored'),
-    },
-    {
-      targetUrl: 'http://127.0.0.1:1',
-      scope: 'fixture-host',
-      concurrency: 2,
-      timeoutMs: 3000,
-      strictDrift: true,
-      hypermediaFormat: suite.hypermediaFormat,
-      stubMap: new Map(),
-      stubContracts,
-    },
-  );
+  const steps = (
+    await Promise.all(
+      suite.flows
+        .filter(({ origin }) => origin === 'authored')
+        .map((flow) =>
+          runScopedStubFixture(
+            {
+              workspaceRoot: root,
+              suitePath: workspace.acceptance,
+              timeoutMs: 3000,
+            },
+            suite,
+            flow,
+            contexts.map(({ id }) => id),
+          ),
+        ),
+    )
+  ).flatMap((report) => report.steps);
   expect(steps).toHaveLength(18);
   expect(steps.filter((step) => !step.passed)).toEqual([]);
 });

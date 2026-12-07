@@ -1,50 +1,76 @@
+import { Client, resolve } from 'ketting';
 import { expandPath, field } from '../pathValues.js';
 export { expandPath, field, responseValue } from '../pathValues.js';
-
-export interface HalLink {
-  href: string;
-  templated: boolean;
-}
 
 function isAddress(value: unknown): value is string {
   return typeof value === 'string' && value !== '' && !/[\\\s]/.test(value);
 }
-
-export function halLink(
-  body: unknown,
-  rel: string,
-  name?: string,
-): HalLink | undefined {
-  const value = field(field(body, '_links'), rel);
-  const links = Array.isArray(value) ? value : [value];
-  for (const link of links) {
-    if (name !== undefined && field(link, 'name') !== name) continue;
-    const href = field(link, 'href');
-    if (isAddress(href))
-      return { href, templated: field(link, 'templated') === true };
-  }
-  return undefined;
+function entries(value: unknown): [string, unknown][] {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? Object.entries(value)
+    : [];
 }
 
-interface HalTemplate {
-  target: string;
-  contentType: 'application/json';
-}
+const client = new Client('http://localhost');
 
-export function halTemplate(
-  body: unknown,
-  key: string,
-): HalTemplate | undefined {
-  const template = field(field(body, '_templates'), key);
-  const target = field(template, 'target');
-  const contentType = field(template, 'contentType');
-  if (
-    field(template, 'method') === 'POST' &&
-    contentType === 'application/json' &&
-    isAddress(target)
-  )
-    return { target, contentType };
-  return undefined;
+/** Parse only navigation; Ketting never sends requests or loads embedded resources. */
+export async function parseNavigation(body: unknown, base: URL) {
+  const templates = new Map<string, string>();
+  const links = Object.fromEntries(
+    entries(field(body, '_links')).map(([rel, value]) => [
+      rel,
+      (Array.isArray(value) ? value : [value]).flatMap((entry) => {
+        const href = field(entry, 'href');
+        return isAddress(href)
+          ? [
+              {
+                href,
+                name: field(entry, 'name'),
+                templated: field(entry, 'templated') === true,
+              },
+            ]
+          : [];
+      }),
+    ]),
+  );
+  const actions = Object.fromEntries(
+    entries(field(body, '_templates')).flatMap(([name, value]) => {
+      const target = field(value, 'target');
+      const method = field(value, 'method');
+      const contentType = field(value, 'contentType');
+      if (
+        !isAddress(target) ||
+        method !== 'POST' ||
+        contentType !== 'application/json'
+      )
+        return [];
+      templates.set(name, target);
+      // Resolve the real target only after parameter substitution and URI checks.
+      return [[name, { target: '/', method, contentType }]];
+    }),
+  );
+  const state = await client.getStateForResponse(
+    base.href,
+    Response.json(
+      { _links: links, _templates: actions },
+      {
+        headers: { 'content-type': 'application/prs.hal-forms+json' },
+      },
+    ),
+  );
+  return {
+    link(rel: string, name?: string) {
+      const link = state.links
+        .getMany(rel)
+        .find((entry) => name === undefined || entry.name === name);
+      return link && { href: link.href, templated: link.templated === true };
+    },
+    template(key: string) {
+      const action = state.findAction(key);
+      const target = templates.get(key);
+      return action && target ? { target } : undefined;
+    },
+  };
 }
 
 export function webUrl(href: string, base?: string): URL {
@@ -54,27 +80,34 @@ export function webUrl(href: string, base?: string): URL {
     !['http:', 'https:'].includes(url.protocol) ||
     url.username ||
     url.password ||
-    url.hash
+    url.hash ||
+    href.includes('#')
   )
     throw new Error('Expected an HTTP(S) URI without credentials or fragment');
   return url;
 }
 
+function follow(href: string, base: URL): URL {
+  // Check the original reference before a URL resolver can normalize it.
+  webUrl(href, base.href);
+  return webUrl(resolve(base.href, href), base.href);
+}
+
 export function followHal(
-  link: HalLink,
+  link: { href: string; templated: boolean },
   base: URL,
   variables: ReadonlyMap<string, unknown>,
 ): URL {
-  return webUrl(
+  return follow(
     link.templated ? expandPath(link.href, variables) : link.href,
-    base.href,
+    base,
   );
 }
 
 export function followTemplate(
-  template: HalTemplate,
+  template: { target: string },
   base: URL,
   variables: ReadonlyMap<string, unknown>,
 ): URL {
-  return webUrl(expandPath(template.target, variables), base.href);
+  return follow(expandPath(template.target, variables), base);
 }

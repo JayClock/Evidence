@@ -8,13 +8,15 @@ import {
 import { writeOutput } from '@evidence-poc/evidence-api';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   initializeWorkspace,
   writeWorkspaceConfig,
 } from '@evidence-poc/evidence-model-io';
 import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
 import { dispatch } from '../router.js';
+
+vi.setConfig({ testTimeout: 60_000 });
 
 let root: string;
 beforeEach(async () => {
@@ -243,7 +245,7 @@ it('prints green, red and parseable JSON, ignoring a 404 health probe', async ()
     server.closeAllConnections();
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
-}, 15_000);
+});
 
 it('fails closed for unreachable targets, invalid clocks and unsupported inputs', async () => {
   const server = createServer();

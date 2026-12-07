@@ -8,7 +8,7 @@ import {
   type SuiteSelection,
 } from '../suite/selection.js';
 import type { DriftIssue } from './driftInspector.js';
-import { runHttpFlows } from './concurrency.js';
+import { runPlaywrightSuite } from './playwright/configBuilder.js';
 import { sliceFlow } from './flowIsolation.js';
 import { loadStubContracts } from './stubs/loadStubContracts.js';
 import { webUrl } from './httpNavigation.js';
@@ -105,7 +105,7 @@ export function validateAsOf(value: string): string {
   return value;
 }
 
-/** Select flows and run their HTTP steps in memory. */
+/** Select flows and run their HTTP steps in isolated Playwright API tests. */
 export async function runAcceptanceSuite(
   options: AcceptanceRunOptions,
 ): Promise<AcceptanceRunReport> {
@@ -244,7 +244,7 @@ export async function runAcceptanceSuite(
   const openApi = await readDriftContract(regression ? baselineRoot : root);
   await options.preflight?.();
   const started = performance.now();
-  const steps = await runHttpFlows(projection, {
+  const steps = await runPlaywrightSuite(projection, {
     openApi,
     targetUrl,
     timeoutMs,

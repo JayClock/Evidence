@@ -11,8 +11,7 @@ import {
   resolveStoryTraces,
 } from '@evidence-poc/evidence-model-core';
 import { projectAcceptanceTests } from '../../src/compiler/projectSuite.js';
-import { runHttpFlows } from '../../src/runner/concurrency.js';
-import { loadStubContracts } from '../../src/runner/stubs/loadStubContracts.js';
+import { runScopedStubFixture } from '../support/scopedStubFixture.js';
 import { readAcceptanceSuite } from '../../src/suite/io.js';
 import { loadExample, step } from '../support/fulfillmentExamples.js';
 
@@ -25,7 +24,7 @@ it.each([
   'sprint-delivery',
   'video-vip-membership',
 ])(
-  'projects immutable evidence and ships a deployment-independent v14 suite for %s',
+  'projects immutable evidence and ships a deployment-independent v15 suite for %s',
   async (name) => {
     const { document, snapshot, flows } = await loadExample(name);
     const graph = createDomainGraph(document);
@@ -52,21 +51,22 @@ it.each([
           ).toBe(true);
       }
     }
-    const published = await readAcceptanceSuite(
-      fileURLToPath(
-        new URL(
-          `../../../../examples/${name}/.evidence/acceptance`,
-          import.meta.url,
-        ),
-      ),
+    const workspaceRoot = fileURLToPath(
+      new URL(`../../../../examples/${name}`, import.meta.url),
     );
+    const suitePath = path.join(workspaceRoot, '.evidence/acceptance');
+    const published = await readAcceptanceSuite(suitePath);
     expect(published.hypermediaFormat).toBe('hal');
     expect(published.flows).toEqual(
       flows.map((flow) => ({
         ...flow,
         steps: flow.steps.map(({ route, ...step }) => ({
           ...step,
-          route: { method: route.method, path: route.path },
+          route: {
+            method: route.method,
+            path: route.path,
+            operationId: route.operationId,
+          },
         })),
       })),
     );
@@ -79,22 +79,12 @@ it.each([
           expect(path.isAbsolute(step.navigation.path)).toBe(true);
       }
     }
-    const contracts = await loadStubContracts(
-      fileURLToPath(new URL(`../../../../examples/${name}`, import.meta.url)),
+    const { steps: results } = await runScopedStubFixture(
+      { workspaceRoot, suitePath, concurrency: 1 },
+      published,
+      published.flows[0]!,
       [...new Set(snapshot.routes.map(({ contextRef }) => contextRef))],
-      document.manifest.id,
-      published.hypermediaFormat,
     );
-    const results = await runHttpFlows(published, {
-      targetUrl: 'http://127.0.0.1:1',
-      scope: 'all-stubs',
-      timeoutMs: 5000,
-      concurrency: 4,
-      strictDrift: true,
-      hypermediaFormat: published.hypermediaFormat,
-      stubMap: new Map(),
-      stubContracts: contracts,
-    });
     expect(
       results
         .filter(({ passed }) => !passed)

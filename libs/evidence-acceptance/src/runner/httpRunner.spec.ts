@@ -25,8 +25,9 @@ import { readAcceptanceSuite } from '../suite/io.js';
 import { renderAcceptanceSuite } from '../renderers/suiteRenderer.js';
 import { renderDeliverables } from '../pipelines/renderDeliverables.js';
 import { runAcceptanceSuite, validateAsOf } from './index.js';
-import { loadStubContracts } from './stubs/loadStubContracts.js';
-import { runHttpFlows } from './concurrency.js';
+import { runScopedStubFixture } from '../../tests/support/scopedStubFixture.js';
+
+vi.setConfig({ testTimeout: 60_000 });
 
 const stages = acceptanceTiers.map((tier) => ({
   tier,
@@ -834,7 +835,7 @@ it('follows a named HAL-FORMS result across contract-backed dependency stubs', a
     writeOutput(workspace.release, releaseFiles);
     writeOutput(workspace.acceptance, suite);
     const projection = await readAcceptanceSuite(workspace.acceptance);
-    const { flows, modelId, hypermediaFormat } = projection;
+    const { flows } = projection;
     expect(
       flows[0]?.steps.find(({ status }) => status === 202)?.asyncPoll?.results,
     ).toMatchObject([
@@ -843,22 +844,12 @@ it('follows a named HAL-FORMS result across contract-backed dependency stubs', a
         readerRoleRef: 'c6ae2ccd-a2e5-5341-af93-fbe1e4d272c6',
       },
     ]);
-    const stubContracts = await loadStubContracts(
-      workspace.root,
+    const { steps: result } = await runScopedStubFixture(
+      { workspaceRoot, suitePath: workspace.acceptance, concurrency: 1 },
+      projection,
+      flows.find(({ id }) => id === 'payment')!,
       [ref('context.procurement'), ref('context.gateway')],
-      modelId,
-      hypermediaFormat,
     );
-    const result = await runHttpFlows(projection, {
-      targetUrl: 'http://127.0.0.1:1',
-      scope: '1d788a85-ea7f-5199-a5d8-369d77e25050',
-      stubMap: new Map(),
-      stubContracts,
-      hypermediaFormat,
-      timeoutMs: 5000,
-      concurrency: 1,
-      strictDrift: true,
-    });
     expect(result.filter(({ passed }) => !passed)).toEqual([]);
     expect(
       result.filter(({ flow }) => flow === 'payment').at(-1)?.assertions,

@@ -12,7 +12,7 @@ import { renderDeliverables } from '../../pipelines/renderDeliverables.js';
 import { loadStubContracts } from './loadStubContracts.js';
 import { startContractStubs } from './stubServer.js';
 import { startLocalFuzzStub } from '../../fuzz/localFuzzStub.js';
-import { field, halTemplate } from '../httpNavigation.js';
+import { field, parseNavigation } from '../httpNavigation.js';
 
 it('handles unscripted HTTP commands in causal order and rechecks guards, roles and closed requests', async () => {
   const document = createAcceptanceModel();
@@ -148,7 +148,11 @@ it('handles unscripted HTTP commands in causal order and rechecks guards, roles 
       const read = () =>
         call(location, receipt!.actorRef).then((r) => r.json());
       const ready = await read();
-      const target = halTemplate(ready, 'confirm-payment')!.target;
+      const navigation = await parseNavigation(
+        ready,
+        stubs.address(contextRef, location, ''),
+      );
+      const target = navigation.template('confirm-payment')!.target;
       expect(
         (
           await call(target, receipt!.actorRef, {

@@ -1,0 +1,120 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { text } from 'node:stream/consumers';
+import type { SuiteFlow, SuiteProjection } from '../../src/compiler/types.js';
+import {
+  runAcceptanceSuite,
+  type AcceptanceRunOptions,
+} from '../../src/runner/index.js';
+import { scopeRouting } from '../../src/runner/deploymentScope.js';
+import { sliceFlow } from '../../src/runner/flowIsolation.js';
+import { loadStubContracts } from '../../src/runner/stubs/loadStubContracts.js';
+import { startContractStubs } from '../../src/runner/stubs/stubServer.js';
+
+/** Expose one flow's isolated domain runtime as a loopback deployment. */
+export async function runScopedStubFixture(
+  options: Omit<
+    AcceptanceRunOptions,
+    'targetUrl' | 'scope' | 'stubMap' | 'filter'
+  > & { workspaceRoot: string },
+  suite: SuiteProjection,
+  flow: SuiteFlow,
+  contextIds: string[],
+) {
+  const scope = flow.steps.at(-1)!.contextRef;
+  const contracts = await loadStubContracts(
+    options.workspaceRoot,
+    contextIds,
+    suite.modelId,
+    suite.hypermediaFormat,
+  );
+  const stubs = await startContractStubs(contracts, flow);
+  const resultRefs = new Set(
+    flow.steps.flatMap(
+      ({ asyncPoll }) =>
+        asyncPoll?.results.map(({ afterStepRef }) => afterStepRef) ?? [],
+    ),
+  );
+  const { destination } = scopeRouting(
+    options.workspaceRoot,
+    suite.modelId,
+    scope,
+    new Map(),
+  );
+  const writes = sliceFlow(
+    flow,
+    (step) =>
+      destination(step) === scope ||
+      ((!!step.asyncPoll || resultRefs.has(step.ref)) &&
+        destination(step, true) === scope),
+  )
+    .steps.filter(({ route }) => route.method === 'POST')
+    .map((step) => ({
+      step,
+      segments: step.route.path.split('/'),
+    }));
+  let cursor = 0;
+  const proxy = createServer(async (req, res) => {
+    try {
+      const url = new URL(req.url ?? '/', 'http://localhost');
+      const [, context = '', ...segments] = url.pathname.split('/');
+      const headers = new Headers();
+      for (const [key, value] of Object.entries(req.headers))
+        if (value !== undefined && key !== 'host' && key !== 'connection')
+          headers.set(key, Array.isArray(value) ? value.join(', ') : value);
+      if (req.method === 'POST') {
+        const match = writes.findIndex(
+          ({ step, segments: template }, index) =>
+            index >= cursor &&
+            step.contextRef === context &&
+            template.length === segments.length + 1 &&
+            template
+              .slice(1)
+              .every((part, i) => part.startsWith('{') || part === segments[i]),
+        );
+        if (match !== -1) {
+          headers.set('x-evidence-step', writes[match]!.step.ref);
+          cursor = match + 1;
+        }
+      }
+      const response = await fetch(
+        stubs.address(context, `/${segments.join('/')}`, url.search),
+        {
+          method: req.method,
+          headers,
+          redirect: 'manual',
+          ...(req.method === 'POST' && { body: await text(req) }),
+        },
+      );
+      res
+        .writeHead(response.status, Object.fromEntries(response.headers))
+        .end(await response.text());
+    } catch {
+      res.writeHead(500).end();
+    }
+  });
+  try {
+    await new Promise<void>((resolve, reject) => {
+      proxy.once('error', reject);
+      proxy.listen(0, '127.0.0.1', resolve);
+    });
+    const address = (context: string) =>
+      `http://127.0.0.1:${(proxy.address() as AddressInfo).port}/${context}`;
+    return await runAcceptanceSuite({
+      ...options,
+      scope,
+      targetUrl: address(scope),
+      stubMap: Object.fromEntries(
+        contextIds
+          .filter((context) => context !== scope)
+          .map((context) => [context, address(context)]),
+      ),
+      filter: flow.id,
+      tiers: [flow.tier],
+    });
+  } finally {
+    proxy.closeAllConnections();
+    await new Promise<void>((resolve) => proxy.close(() => resolve()));
+    await stubs.close();
+  }
+}
