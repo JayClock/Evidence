@@ -20,7 +20,9 @@ covers:
 
 ```text
 my-business-project/
+├── AGENTS.md                           # 受管 Evidence 区块；CLAUDE.md 仅在已有时同步
 ├── .evidence/
+│   ├── INDEX.md                        # 生成的工作区导航
 │   ├── config.json                     # 工作区配置
 │   ├── deployment.overlay.json         # [可选] 部署单元划分规则
 │   ├── model/                          # 领域模型唯一真相源（Git 必提交）
@@ -35,7 +37,8 @@ my-business-project/
 │   │   └── release/                    # 生成的发布契约与拓扑（Git 必提交）
 │   ├── acceptance/
 │   │   ├── evidence-acceptance.json    # 编译后的 HTTP 黑盒验收清单（Git 必提交）
-│   │   └── bruno.json / *.bru          # 可选 Bruno 调试集合
+│   │   ├── bruno.json / *.bru          # 可选 Bruno 调试集合
+│   │   └── index/                      # 启用 Bruno 时生成的契约索引
 │   ├── stories/                        # evidence story --export 生成的故事报告
 │   ├── derived/                        # compile / lineage 生成的快照与溯源图
 │   ├── reports/                        # test --write-reports 写出的测试报告
@@ -56,6 +59,7 @@ my-business-project/
   "delivery": {
     "hypermediaFormat": "hal",
     "bruno": true,
+    "agentsMd": true,
     "githubWorkflows": true,
     "deploymentOverlay": false
   },
@@ -73,6 +77,8 @@ my-business-project/
 部署单元开关启用时，需要提供有效的 `.evidence/deployment.overlay.json`。可在设置的「部署单元切分」页编辑默认单元、上下文和路由映射。接口勾选仍在「交付中心」，记录于 `.evidence/delivery/selection.json`。
 
 CLI 显式参数优先于共享设置。旧文件 `{"version":1}` 仍可使用，缺省的超媒体格式从现有发布契约读取，缺省部署开关沿用映射文件探测。桌面端对缺省的 Bruno 与工作流开关沿用产物探测，CLI 默认生成工作流，并在校验旧验收目录时识别是否已生成 Bruno。`evidence init --no-github` 会写入工作流关闭设置。
+
+将 `delivery.agentsMd` 设为 `false` 可关闭 CLI 对根目录 Agent 文件中 Evidence 区块的同步和校验；仍会生成工作区索引。
 
 关闭 Bruno 或 GitHub Actions 工作流会停止该类文件的同步与校验，已有文件可按需从 Git 手动移除。GitHub 会继续识别已提交的工作流。桌面端保存显式的超媒体或部署设置后，会从已落盘的模型同步发布契约和验收产物。API 草稿阻断时保留上一版发布契约与验收套件。
 

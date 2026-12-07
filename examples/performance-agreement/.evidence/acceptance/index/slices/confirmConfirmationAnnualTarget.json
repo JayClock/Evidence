@@ -1,0 +1,198 @@
+{
+  "sliceKey": "confirmConfirmationAnnualTarget",
+  "tier": "smoke",
+  "dependsOn": [
+    "requestRequestAnnualTarget"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "credit-quarter-and-year",
+    "flowFolder": "00-smoke/flow-001",
+    "stepSeq": 4,
+    "stepRef": "credit-quarter-and-year#annual-confirmed",
+    "bruFile": "00-smoke/flow-001/004-annual-confirmed.bru",
+    "expectedStatus": 201,
+    "asyncPoll": null
+  },
+  "postRoute": {
+    "id": "route.confirm.fed64d3b-b48c-5e9c-8b95-7383e0981360",
+    "method": "POST",
+    "path": "/performance-agreements/{contractId}/annual-target/confirmation",
+    "itemPath": "/annual-target-confirmations/{annualTargetConfirmationId}",
+    "entityRef": "fed64d3b-b48c-5e9c-8b95-7383e0981360",
+    "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+    "purpose": "confirm",
+    "shape": "singleton",
+    "summary": "登记年度指标确认",
+    "allowedRoles": [
+      "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+    ],
+    "callerFields": [],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "confirmed_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "request_id",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null
+  },
+  "getRoute": {
+    "id": "route.read.fed64d3b-b48c-5e9c-8b95-7383e0981360",
+    "method": "GET",
+    "path": "/annual-target-confirmations/{annualTargetConfirmationId}",
+    "entityRef": "fed64d3b-b48c-5e9c-8b95-7383e0981360",
+    "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+    "responseShape": "item",
+    "allowedRoles": [
+      "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+      "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+    ],
+    "cacheContract": {
+      "cacheControl": "private, no-cache",
+      "vary": [
+        "Accept",
+        "Authorization",
+        "x-evidence-role"
+      ],
+      "supportsEtag": true
+    }
+  },
+  "concurrency": {
+    "shape": "singleton",
+    "uniquenessScope": {
+      "parentEntityRefs": [
+        "67bea59c-949a-5a85-bdf3-ec99da750795"
+      ],
+      "entityRef": "fed64d3b-b48c-5e9c-8b95-7383e0981360",
+      "conflictStatus": 409,
+      "conflictCode": "state.conflict"
+    },
+    "conflictStatus": 409,
+    "conflictCode": "state.conflict"
+  },
+  "lineageRefs": [
+    "67bea59c-949a-5a85-bdf3-ec99da750795",
+    "6d76d7fb-564c-5308-98fe-ebb78073a92a"
+  ],
+  "causalPredecessors": [
+    "67bea59c-949a-5a85-bdf3-ec99da750795",
+    "6d76d7fb-564c-5308-98fe-ebb78073a92a"
+  ],
+  "capabilities": [],
+  "outgoingLinks": [
+    "self",
+    "curies",
+    "ev:confirm-achievement",
+    "ev:request",
+    "ev:contract"
+  ],
+  "outgoingTemplates": [],
+  "outgoingAffordances": [
+    {
+      "sourceRouteId": "route.confirm.fed64d3b-b48c-5e9c-8b95-7383e0981360",
+      "targetRouteId": "route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b",
+      "rel": "ev:confirm-achievement",
+      "templateKey": "confirm-achievement",
+      "title": "登记成果验收确认",
+      "target": "/performance-agreements/{contractId}/confirmations/achievements",
+      "contentType": "application/json",
+      "properties": [
+        {
+          "name": "outcome_id",
+          "prompt": "已验收的业务成果编号",
+          "required": true
+        },
+        {
+          "name": "request_ids",
+          "prompt": "关联履约请求",
+          "required": true
+        }
+      ],
+      "conditional": false
+    },
+    {
+      "sourceRouteId": "route.read.fed64d3b-b48c-5e9c-8b95-7383e0981360",
+      "targetRouteId": "route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b",
+      "rel": "ev:confirm-achievement",
+      "templateKey": "confirm-achievement",
+      "title": "登记成果验收确认",
+      "target": "/performance-agreements/{contractId}/confirmations/achievements",
+      "contentType": "application/json",
+      "properties": [
+        {
+          "name": "outcome_id",
+          "prompt": "已验收的业务成果编号",
+          "required": true
+        },
+        {
+          "name": "request_ids",
+          "prompt": "关联履约请求",
+          "required": true
+        }
+      ],
+      "conditional": false
+    }
+  ],
+  "rules": [
+    {
+      "id": "rule.annual-request",
+      "kind": "derivation",
+      "label": "年度指标确认记录对应的申请编号",
+      "targetAttr": "request_id",
+      "expression": "goal.id"
+    }
+  ],
+  "inlineNegativeSteps": [],
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "00-smoke/flow-001",
+    "prefixFiles": [
+      "00-smoke/flow-001/001-agree.bru",
+      "00-smoke/flow-001/002-annual.bru",
+      "00-smoke/flow-001/003-quarter.bru",
+      "00-smoke/flow-001/004-annual-confirmed.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-agree.bru 00-smoke/flow-001/002-annual.bru 00-smoke/flow-001/003-quarter.bru 00-smoke/flow-001/004-annual-confirmed.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "credit-quarter-and-year__neg__annual-confirmed__auth-forbidden-role",
+        "folder": "30-derived-neg/credit-quarter-and-year__neg__annual-confirmed__auth-forbidden-role",
+        "rule": "auth.forbidden_role",
+        "key": "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+        "sourceFlowId": "credit-quarter-and-year",
+        "sourceStepRef": "credit-quarter-and-year#annual-confirmed",
+        "stepCount": 4,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__neg__annual-confirmed__auth-forbidden-role --env test --bail)"
+      },
+      {
+        "id": "credit-quarter-and-year__neg__annual-confirmed__input-forbidden-field-request_id",
+        "folder": "30-derived-neg/credit-quarter-and-year__neg__annual-confirmed__input-forbidden-field-request_id",
+        "rule": "input.forbidden_field",
+        "key": "request_id",
+        "sourceFlowId": "credit-quarter-and-year",
+        "sourceStepRef": "credit-quarter-and-year#annual-confirmed",
+        "stepCount": 4,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__neg__annual-confirmed__input-forbidden-field-request_id --env test --bail)"
+      },
+      {
+        "id": "credit-quarter-and-year__neg__annual-confirmed__state-duplicate-singleton",
+        "folder": "30-derived-neg/credit-quarter-and-year__neg__annual-confirmed__state-duplicate-singleton",
+        "rule": "state.duplicate_singleton",
+        "key": "fed64d3b-b48c-5e9c-8b95-7383e0981360",
+        "sourceFlowId": "credit-quarter-and-year",
+        "sourceStepRef": "credit-quarter-and-year#annual-confirmed",
+        "stepCount": 5,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__neg__annual-confirmed__state-duplicate-singleton --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

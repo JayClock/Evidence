@@ -120,7 +120,7 @@ void compileAndVerifyAcceptance();
 ### 3.2 Suite Rendering & IO (`@evidence-poc/evidence-acceptance`)
 
 - **`compileAcceptanceBaseline(model, hypermediaFormat?, selection?)`**: Runs `buildDelivery` + `assertOpenApiContract` before projecting the acceptance baseline for `regression` / `dod` gates.
-- **`renderDeliverables(model, options)`**: Atomically compiles both `releaseFiles` (OpenAPI 3.1 deliverables) and `files` (v15 manifest + optional Bruno `.bru` collection), aborting on any error diagnostic.
+- **`renderDeliverables(model, options)`**: Atomically compiles both `releaseFiles` (OpenAPI 3.1 deliverables) and `files` (v15 manifest + optional Bruno `.bru` collection and contract index), and renders `workspaceIndex` and `agentsEntryBlock`, aborting on any error diagnostic.
 - **`renderAcceptanceSuite` / `renderGithubWorkflows` / `readAcceptanceSuite` / `suiteManifest`**: Canonical v15 serialization (`evidence-acceptance.json`), managed `.github/workflows/evidence-*.yml` generation, and manifest validation.
 
 ### 3.3 HTTP Runner & Drift Detection (`@evidence-poc/evidence-acceptance/runner` & `.`)

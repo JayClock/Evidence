@@ -1,0 +1,159 @@
+{
+  "sliceKey": "confirmConfirmationSprintReview",
+  "tier": "smoke",
+  "dependsOn": [
+    "requestRequestSprintReview"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "complete-sprint-stories",
+    "flowFolder": "00-smoke/flow-001",
+    "stepSeq": 7,
+    "stepRef": "complete-sprint-stories#accepted",
+    "bruFile": "00-smoke/flow-001/007-accepted.bru",
+    "expectedStatus": 201,
+    "asyncPoll": null
+  },
+  "postRoute": {
+    "id": "route.confirm.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+    "method": "POST",
+    "path": "/sprint-plans/{contractId}/sprint-review/confirmation",
+    "itemPath": "/sprint-review-confirmations/{sprintReviewConfirmationId}",
+    "entityRef": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+    "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+    "purpose": "confirm",
+    "shape": "singleton",
+    "summary": "登记验收评审确认",
+    "allowedRoles": [
+      "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+    ],
+    "callerFields": [
+      {
+        "name": "accepted_count",
+        "required": true,
+        "type": "int"
+      }
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "confirmed_at",
+        "reason": "service-time"
+      }
+    ],
+    "breachBranch": null
+  },
+  "getRoute": {
+    "id": "route.read.5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+    "method": "GET",
+    "path": "/sprint-review-confirmations/{sprintReviewConfirmationId}",
+    "entityRef": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+    "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+    "responseShape": "item",
+    "allowedRoles": [
+      "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+      "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+    ],
+    "cacheContract": {
+      "cacheControl": "private, no-cache",
+      "vary": [
+        "Accept",
+        "Authorization",
+        "x-evidence-role"
+      ],
+      "supportsEtag": true
+    }
+  },
+  "concurrency": {
+    "shape": "singleton",
+    "uniquenessScope": {
+      "parentEntityRefs": [
+        "add8c65a-297f-5e90-9c89-b9ee9a2df439"
+      ],
+      "entityRef": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+      "conflictStatus": 409,
+      "conflictCode": "state.conflict"
+    },
+    "conflictStatus": 409,
+    "conflictCode": "state.conflict"
+  },
+  "lineageRefs": [
+    "add8c65a-297f-5e90-9c89-b9ee9a2df439",
+    "b62ac868-edc7-5dd9-a788-711fdf29b5b6"
+  ],
+  "causalPredecessors": [
+    "add8c65a-297f-5e90-9c89-b9ee9a2df439",
+    "b62ac868-edc7-5dd9-a788-711fdf29b5b6"
+  ],
+  "capabilities": [],
+  "outgoingLinks": [
+    "self",
+    "curies",
+    "ev:request",
+    "ev:contract"
+  ],
+  "outgoingTemplates": [],
+  "outgoingAffordances": [],
+  "rules": [],
+  "inlineNegativeSteps": [],
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "00-smoke/flow-001",
+    "prefixFiles": [
+      "00-smoke/flow-001/001-plan.bru",
+      "00-smoke/flow-001/002-backlog.bru",
+      "00-smoke/flow-001/003-committed.bru",
+      "00-smoke/flow-001/004-search.bru",
+      "00-smoke/flow-001/005-save.bru",
+      "00-smoke/flow-001/006-review.bru",
+      "00-smoke/flow-001/007-accepted.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-plan.bru 00-smoke/flow-001/002-backlog.bru 00-smoke/flow-001/003-committed.bru 00-smoke/flow-001/004-search.bru 00-smoke/flow-001/005-save.bru 00-smoke/flow-001/006-review.bru 00-smoke/flow-001/007-accepted.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "complete-sprint-stories__neg__accepted__auth-forbidden-role",
+        "folder": "30-derived-neg/complete-sprint-stories__neg__accepted__auth-forbidden-role",
+        "rule": "auth.forbidden_role",
+        "key": "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+        "sourceFlowId": "complete-sprint-stories",
+        "sourceStepRef": "complete-sprint-stories#accepted",
+        "stepCount": 7,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__neg__accepted__auth-forbidden-role --env test --bail)"
+      },
+      {
+        "id": "complete-sprint-stories__neg__accepted__input-missing-required-accepted_count",
+        "folder": "30-derived-neg/complete-sprint-stories__neg__accepted__input-missing-required-accepted_count",
+        "rule": "input.missing_required",
+        "key": "accepted_count",
+        "sourceFlowId": "complete-sprint-stories",
+        "sourceStepRef": "complete-sprint-stories#accepted",
+        "stepCount": 7,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__neg__accepted__input-missing-required-accepted_count --env test --bail)"
+      },
+      {
+        "id": "complete-sprint-stories__neg__accepted__input-forbidden-field-confirmed_at",
+        "folder": "30-derived-neg/complete-sprint-stories__neg__accepted__input-forbidden-field-confirmed_at",
+        "rule": "input.forbidden_field",
+        "key": "confirmed_at",
+        "sourceFlowId": "complete-sprint-stories",
+        "sourceStepRef": "complete-sprint-stories#accepted",
+        "stepCount": 7,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__neg__accepted__input-forbidden-field-confirmed_at --env test --bail)"
+      },
+      {
+        "id": "complete-sprint-stories__neg__accepted__state-duplicate-singleton",
+        "folder": "30-derived-neg/complete-sprint-stories__neg__accepted__state-duplicate-singleton",
+        "rule": "state.duplicate_singleton",
+        "key": "5e4ad518-150f-5d1b-a9d7-4b40b596b95f",
+        "sourceFlowId": "complete-sprint-stories",
+        "sourceStepRef": "complete-sprint-stories#accepted",
+        "stepCount": 8,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__neg__accepted__state-duplicate-singleton --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

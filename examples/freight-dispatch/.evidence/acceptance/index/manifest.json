@@ -1,0 +1,389 @@
+{
+  "schemaVersion": "1.0",
+  "paths": {
+    "workspaceIndexFile": ".evidence/INDEX.md",
+    "acceptanceDir": ".evidence/acceptance",
+    "releaseDir": ".evidence/delivery/release",
+    "rulesDir": ".evidence/model/rules",
+    "manifestFile": ".evidence/acceptance/index/manifest.json",
+    "triageFile": ".evidence/acceptance/index/triage.json"
+  },
+  "model": {
+    "id": "freight-dispatch",
+    "name": "三方货运调度与托运履约",
+    "version": "1.0.0",
+    "digest": "sha256:2b20d4a08fd987623b4718504b4b553a8d3fd9a43f7962fa605afd551ecf144b",
+    "hypermediaFormat": "hal",
+    "mediaType": "application/hal+json"
+  },
+  "env": {
+    "host": "http://localhost:8080",
+    "environment": "test"
+  },
+  "contexts": [
+    {
+      "id": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
+      "kind": "channel",
+      "name": "货源撮合询价",
+      "routeCount": 4
+    },
+    {
+      "id": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "kind": "fulfillment",
+      "name": "运费结算与开票",
+      "routeCount": 10
+    },
+    {
+      "id": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "kind": "fulfillment",
+      "name": "货物托运合同",
+      "routeCount": 18
+    }
+  ],
+  "tierCounts": {
+    "smoke": 1,
+    "happy": 1,
+    "authored_negative": 0,
+    "derived_negative": 42
+  },
+  "contract": {
+    "readOnlyPaths": [
+      ".evidence/"
+    ],
+    "avoidLoadingFullFiles": [
+      ".evidence/delivery/release/projection.json",
+      ".evidence/acceptance/evidence-acceptance.json"
+    ],
+    "requestContextHeaders": {
+      "role": "x-evidence-role",
+      "asOf": "x-evidence-asof"
+    },
+    "pipelineOrder": [
+      {
+        "step": 1,
+        "check": "route_match",
+        "status": 404,
+        "code": "route.missing"
+      },
+      {
+        "step": 2,
+        "check": "role_auth",
+        "status": 403,
+        "code": "role.forbidden",
+        "error": "role.forbidden"
+      },
+      {
+        "step": 3,
+        "check": "forbidden_fields",
+        "status": 422,
+        "code": "input.forbiddenField",
+        "error": "INVALID_INPUT"
+      },
+      {
+        "step": 4,
+        "check": "schema_validation",
+        "status": 422,
+        "code": "input.invalid",
+        "error": "INVALID_INPUT"
+      },
+      {
+        "step": 5,
+        "check": "parent_and_state",
+        "status": [
+          404,
+          409
+        ],
+        "codes": [
+          "resource.missing",
+          "state.conflict"
+        ]
+      },
+      {
+        "step": 6,
+        "check": "rules_and_capabilities",
+        "status": [
+          409,
+          422,
+          502,
+          503
+        ],
+        "codes": [
+          "guard.rejected",
+          "invariant.violated",
+          "derivation.failed",
+          "capability.rejected",
+          "capability.contractViolation",
+          "capability.missingProvider"
+        ]
+      }
+    ],
+    "hypermedia": {
+      "format": "hal",
+      "mediaType": "application/hal+json",
+      "actionContainer": "_links",
+      "curie": {
+        "name": "ev",
+        "href": "https://evidence.local/rels/{rel}",
+        "templated": true
+      },
+      "invariants": [
+        "Use the declared media type for successful representations; always emit _links.self and _links.curies.",
+        "On 201/202, publish the concrete itemPath in Location; the decoded leaf of Location and _links.self.href must equal the generated body.id.",
+        "Emit modeled structural links and select available actions using resource state, caller role and asOf.",
+        "Emit POST actions as _links[rel] with href and templated: true when the URI requires bindings.",
+        "On 202, Location addresses the request item; its GET exposes ev:result when the result becomes available."
+      ]
+    },
+    "backend": {
+      "immutability": "Append immutable business evidence. Record exceptions as new compensation or handoff facts, never edits to history.",
+      "instanceOwnership": "Bind the authenticated caller to the parties of the specific contract or inquiry. Verify parent-child ownership and keep causal parent instance IDs for navigation.",
+      "exactArithmetic": "Use exact integer or decimal arithmetic for monetary and quantity derivations.",
+      "monotonicClock": "Evaluate business windows and stamp facts in UTC using RequestContext.asOf. An occurrence cannot precede its causal predecessors.",
+      "atomicity": "Commit evidence and the resulting parent requestState together, enforcing any singleton slot atomically. Failed checks and capability calls leave no partial writes.",
+      "contextBoundaries": "Treat domain contexts as read-only. Signing does not write back to the channel. When deployed separately, follow deployment-topology.json without changing public addresses.",
+      "httpCaching": "Follow the GET cacheContract and OpenAPI headers. Never use public caching for role-scoped or state-dependent navigation; authorize before checking If-None-Match.",
+      "flowIsolation": "Reset or isolate the test ledger before each independent flow (including retries and derived flows), reloading its domain fixtures. Preserve state within a flow."
+    }
+  },
+  "domainResources": {
+    "contexts": [],
+    "routes": [],
+    "seeds": []
+  },
+  "slices": [
+    {
+      "sliceKey": "confirmConfirmationCargoSignoff",
+      "routeId": "route.confirm.9e93b844-2d83-5013-92ab-08d5b1963d1b",
+      "method": "POST",
+      "path": "/waybills/{contractId}/cargo-signoff/confirmation",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "tier": "smoke",
+      "dependsOn": [
+        "requestRequestCargoSignoff"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:54e9bf0f69fda06dbcee52eeb7fe0a558dea17818b7b067365e2b70628a73904",
+      "file": ".evidence/acceptance/index/slices/confirmConfirmationCargoSignoff.json"
+    },
+    {
+      "sliceKey": "confirmConfirmationDispatch",
+      "routeId": "route.confirm.ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
+      "method": "POST",
+      "path": "/waybills/{contractId}/dispatch/confirmation",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "tier": "smoke",
+      "dependsOn": [
+        "requestRequestDispatch"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:24ed9e0549c5a0fb55b4d1049d1807f97eceb13712217a7b1e83ed4a6b4b0a1a",
+      "file": ".evidence/acceptance/index/slices/confirmConfirmationDispatch.json"
+    },
+    {
+      "sliceKey": "confirmConfirmationFreightPayment",
+      "routeId": "route.confirm.e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+      "method": "POST",
+      "path": "/freight-settlements/{contractId}/freight-payment/confirmation",
+      "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "tier": "smoke",
+      "dependsOn": [
+        "requestRequestFreightPayment"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:70730c45a08b164f50f100c4d7378382e855b47f1c6ef47d5ccf7ef4fa98189f",
+      "file": ".evidence/acceptance/index/slices/confirmConfirmationFreightPayment.json"
+    },
+    {
+      "sliceKey": "confirmConfirmationInvoice",
+      "routeId": "route.confirm.a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
+      "method": "POST",
+      "path": "/freight-settlements/{contractId}/invoice/confirmation",
+      "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "tier": "smoke",
+      "dependsOn": [
+        "requestRequestInvoice"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:902a189a8b7ac9af9556b91bc8d9e250eeaa0aef54379214b1183adbc668de2d",
+      "file": ".evidence/acceptance/index/slices/confirmConfirmationInvoice.json"
+    },
+    {
+      "sliceKey": "confirmConfirmationLoading",
+      "routeId": "route.confirm.95cd5e52-866e-57cf-8a99-44af5f80a176",
+      "method": "POST",
+      "path": "/waybills/{contractId}/loading/confirmation",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "tier": "smoke",
+      "dependsOn": [
+        "requestRequestLoading"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:e016343b79f9926c53b727918a3493430788c14bcfc56a9487c185f36c2a3feb",
+      "file": ".evidence/acceptance/index/slices/confirmConfirmationLoading.json"
+    },
+    {
+      "sliceKey": "confirmConfirmationUnloading",
+      "routeId": "route.confirm.3197146f-effb-5209-9879-6e8e738f3236",
+      "method": "POST",
+      "path": "/waybills/{contractId}/unloading/confirmation",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "tier": "smoke",
+      "dependsOn": [
+        "requestRequestUnloading"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:ee6d9f863dd3f73a975210f036c807d0876beb7a9b7e279d02e1ec436f7fcc28",
+      "file": ".evidence/acceptance/index/slices/confirmConfirmationUnloading.json"
+    },
+    {
+      "sliceKey": "openRfpLoadOffer",
+      "routeId": "route.open.bfc51985-7014-55f1-bc0c-b0c7a40126b1",
+      "method": "POST",
+      "path": "/load-offers",
+      "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
+      "tier": "smoke",
+      "dependsOn": [],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:29001dd2b6a5c79cd895a3351195c61c405194cfc1e4f46bd77e20d13e89d649",
+      "file": ".evidence/acceptance/index/slices/openRfpLoadOffer.json"
+    },
+    {
+      "sliceKey": "proposeProposalFreightQuote",
+      "routeId": "route.propose.f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
+      "method": "POST",
+      "path": "/load-offers/{offerId}/freight-quote",
+      "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
+      "tier": "smoke",
+      "dependsOn": [
+        "openRfpLoadOffer"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:ee0f64c5bff9e8ac411f7d98b55314b58a9455814d1c29f47158521477a464ca",
+      "file": ".evidence/acceptance/index/slices/proposeProposalFreightQuote.json"
+    },
+    {
+      "sliceKey": "requestRequestCargoSignoff",
+      "routeId": "route.request.f312814a-0c0f-5f33-ba5c-c46243a90158",
+      "method": "POST",
+      "path": "/waybills/{contractId}/cargo-signoff",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "tier": "smoke",
+      "dependsOn": [
+        "confirmConfirmationUnloading"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:cd59639ab924b6a108b58d15b647f9f763e323cfa225cafa18c8c190e60530df",
+      "file": ".evidence/acceptance/index/slices/requestRequestCargoSignoff.json"
+    },
+    {
+      "sliceKey": "requestRequestDispatch",
+      "routeId": "route.request.b825defb-c148-50ee-b88f-1ecc27c0f465",
+      "method": "POST",
+      "path": "/waybills/{contractId}/dispatch",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "tier": "smoke",
+      "dependsOn": [
+        "sign-from-proposal.freight-quoteContractWaybill"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:45d5be57c028d70165b363dd4d2065fb595cd82ffed27af6524e72007bab14ec",
+      "file": ".evidence/acceptance/index/slices/requestRequestDispatch.json"
+    },
+    {
+      "sliceKey": "requestRequestFreightPayment",
+      "routeId": "route.request.107e3743-f9cc-5238-808b-121c32be78f7",
+      "method": "POST",
+      "path": "/freight-settlements/{contractId}/freight-payment",
+      "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "tier": "smoke",
+      "dependsOn": [
+        "signContractFreightSettlement"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:00785e3c39726eb963b201bc6569115e8a58a66b5534b5515d4a69dce7f976e3",
+      "file": ".evidence/acceptance/index/slices/requestRequestFreightPayment.json"
+    },
+    {
+      "sliceKey": "requestRequestInvoice",
+      "routeId": "route.request.14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
+      "method": "POST",
+      "path": "/freight-settlements/{contractId}/invoice",
+      "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "tier": "smoke",
+      "dependsOn": [
+        "confirmConfirmationFreightPayment"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:897c8fe1424e223282df2de479bfffdbfe6b3c8dd48a3b974094d5b710d1f92b",
+      "file": ".evidence/acceptance/index/slices/requestRequestInvoice.json"
+    },
+    {
+      "sliceKey": "requestRequestLoading",
+      "routeId": "route.request.ebfd2d23-a7e1-5b3b-a521-24583c363d83",
+      "method": "POST",
+      "path": "/waybills/{contractId}/loading",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "tier": "smoke",
+      "dependsOn": [
+        "confirmConfirmationDispatch"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:6cebe141f0a98a44edd23b99a4d78c01a4e688c24f2378cec344746a1e9db2b5",
+      "file": ".evidence/acceptance/index/slices/requestRequestLoading.json"
+    },
+    {
+      "sliceKey": "requestRequestUnloading",
+      "routeId": "route.request.00b1db17-3200-570d-b681-29c7953cbfb9",
+      "method": "POST",
+      "path": "/waybills/{contractId}/unloading",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "tier": "smoke",
+      "dependsOn": [
+        "confirmConfirmationLoading"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:07667d30145720995124b9cf7afcd95d0771a7ea816794407f2eafcb86dd4c2e",
+      "file": ".evidence/acceptance/index/slices/requestRequestUnloading.json"
+    },
+    {
+      "sliceKey": "sign-from-proposal.freight-quoteContractWaybill",
+      "routeId": "route.sign-from-f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b.7d907933-1d49-5cf9-938b-3e695b1a4e7b",
+      "method": "POST",
+      "path": "/load-offers/{offerId}/freight-quote/waybills",
+      "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+      "tier": "smoke",
+      "dependsOn": [
+        "proposeProposalFreightQuote"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:bb8105d717587038b292cc089c83057f81f37250910db1abc5e0222c421c1536",
+      "file": ".evidence/acceptance/index/slices/sign-from-proposal.freight-quoteContractWaybill.json"
+    },
+    {
+      "sliceKey": "signContractFreightSettlement",
+      "routeId": "route.sign.ea172db3-7015-55ca-b76d-eddaadc8c3f8",
+      "method": "POST",
+      "path": "/freight-settlements",
+      "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+      "tier": "smoke",
+      "dependsOn": [
+        "confirmConfirmationCargoSignoff",
+        "confirmConfirmationUnloading"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:dcbd4d91a007f6070f0b17744f22a84cb279f64db28fe1fc45924f7de472ddd8",
+      "file": ".evidence/acceptance/index/slices/signContractFreightSettlement.json"
+    }
+  ],
+  "gates": {
+    "smoke": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke -r --env test --bail)",
+    "happy": "(cd .evidence/acceptance && npx @usebruno/cli run 10-happy-path -r --env test)",
+    "authoredNegative": null,
+    "full": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke 10-happy-path 30-derived-neg -r --env test)"
+  },
+  "flowIsolation": "Tier commands require per-flow ledger isolation. If isolation is manual, run one generated flow folder at a time with --env test and reset the ledger before the next folder. A null command means no flows in that gate.",
+  "unexercisedPostRoutes": [],
+  "limitations": [
+    "派生属性 rfp.load-offer.expired_at、proposal.freight-quote.expired_at、confirmation.freight-payment.paid_minor、confirmation.invoice.invoiced_minor、contract.freight-settlement.penalty_minor、contract.freight-settlement.payable_minor、request.freight-payment.expired_at、request.invoice.expired_at、confirmation.unloading.late_days、contract.waybill.freight_minor、request.cargo-signoff.expired_at、request.dispatch.expired_at、request.loading.expired_at、request.unloading.expired_at 需要服务端的规则运行时求值，本契约只声明其来源。"
+  ]
+}

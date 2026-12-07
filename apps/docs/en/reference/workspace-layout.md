@@ -20,7 +20,9 @@ Every Evidence business project keeps its model and projected artifacts under `.
 
 ```text
 my-business-project/
+├── AGENTS.md                           # Managed Evidence block; CLAUDE.md only if already present
 ├── .evidence/
+│   ├── INDEX.md                        # Generated workspace navigation
 │   ├── config.json                     # Workspace configuration
 │   ├── deployment.overlay.json         # [Optional] Deployment unit partitioning
 │   ├── model/                          # Authoritative model sources (commit to Git)
@@ -35,7 +37,8 @@ my-business-project/
 │   │   └── release/                    # Released contracts & topology (commit to Git)
 │   ├── acceptance/
 │   │   ├── evidence-acceptance.json    # Compiled HTTP acceptance manifest (commit to Git)
-│   │   └── bruno.json / *.bru          # Optional Bruno collection
+│   │   ├── bruno.json / *.bru          # Optional Bruno collection
+│   │   └── index/                      # Contract index, generated with Bruno
 │   ├── stories/                        # Rendered story reports from `story --export`
 │   ├── derived/                        # Snapshots & lineage from `compile` / `lineage`
 │   ├── reports/                        # Test reports written by `test --write-reports`
@@ -56,6 +59,7 @@ With a workspace open in the desktop app, press `Cmd/Ctrl+,` and choose **项目
   "delivery": {
     "hypermediaFormat": "hal",
     "bruno": true,
+    "agentsMd": true,
     "githubWorkflows": true,
     "deploymentOverlay": false
   },
@@ -73,6 +77,8 @@ With a workspace open in the desktop app, press `Cmd/Ctrl+,` and choose **项目
 Enabling deployment units requires a valid `.evidence/deployment.overlay.json`. Edit the default unit, context mappings, and route mappings under **部署单元切分** (Deployment Units). Use the Delivery Hub to select optional API routes. Their selection lives in `.evidence/delivery/selection.json`.
 
 Explicit CLI flags override shared settings. The legacy file `{"version":1}` is still supported. Omitted format and overlay settings fall back to the existing published contract and overlay file. The desktop detects existing Bruno and workflow outputs for omitted switches. The CLI generates workflows by default and detects Bruno when verifying a legacy acceptance directory. `evidence init --no-github` records the workflow opt-out.
+
+Set `delivery.agentsMd` to `false` to disable synchronization and verification of the root agent sections in the CLI. The workspace index is still generated.
 
 Turning off Bruno or GitHub workflows stops updating and verifying those files. You can remove the existing files from Git manually. GitHub continues to recognize any committed workflow. With an explicit hypermedia or deployment setting, the desktop refreshes the release contracts and acceptance suite from the saved model. Blocked API drafts preserve the last release contracts and acceptance suite.
 

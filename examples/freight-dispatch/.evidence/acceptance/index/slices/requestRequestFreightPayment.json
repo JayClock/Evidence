@@ -1,0 +1,183 @@
+{
+  "sliceKey": "requestRequestFreightPayment",
+  "tier": "smoke",
+  "dependsOn": [
+    "signContractFreightSettlement"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "on-time-settlement",
+    "flowFolder": "00-smoke/flow-001",
+    "stepSeq": 13,
+    "stepRef": "on-time-settlement#bill",
+    "bruFile": "00-smoke/flow-001/013-bill.bru",
+    "expectedStatus": 201,
+    "asyncPoll": null
+  },
+  "postRoute": {
+    "id": "route.request.107e3743-f9cc-5238-808b-121c32be78f7",
+    "method": "POST",
+    "path": "/freight-settlements/{contractId}/freight-payment",
+    "itemPath": "/freight-payment-requests/{freightPaymentRequestId}",
+    "entityRef": "107e3743-f9cc-5238-808b-121c32be78f7",
+    "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+    "purpose": "request",
+    "shape": "singleton",
+    "summary": "发起运费支付申请，开启一个有截止时间的履约窗口",
+    "allowedRoles": [
+      "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
+    ],
+    "callerFields": [],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "started_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "expired_at",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null
+  },
+  "getRoute": {
+    "id": "route.read.107e3743-f9cc-5238-808b-121c32be78f7",
+    "method": "GET",
+    "path": "/freight-payment-requests/{freightPaymentRequestId}",
+    "entityRef": "107e3743-f9cc-5238-808b-121c32be78f7",
+    "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+    "responseShape": "item",
+    "allowedRoles": [
+      "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+      "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
+    ],
+    "cacheContract": {
+      "cacheControl": "private, no-cache",
+      "vary": [
+        "Accept",
+        "Authorization",
+        "x-evidence-role"
+      ],
+      "supportsEtag": false
+    }
+  },
+  "concurrency": {
+    "shape": "singleton",
+    "uniquenessScope": {
+      "parentEntityRefs": [
+        "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
+      ],
+      "entityRef": "107e3743-f9cc-5238-808b-121c32be78f7",
+      "conflictStatus": 409,
+      "conflictCode": "state.conflict"
+    },
+    "conflictStatus": 409,
+    "conflictCode": "state.conflict"
+  },
+  "lineageRefs": [
+    "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
+  ],
+  "causalPredecessors": [
+    "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
+  ],
+  "capabilities": [],
+  "outgoingLinks": [
+    "self",
+    "curies",
+    "ev:contract",
+    "ev:result",
+    "ev:confirm-freight-payment"
+  ],
+  "outgoingTemplates": [],
+  "outgoingAffordances": [
+    {
+      "sourceRouteId": "route.read.107e3743-f9cc-5238-808b-121c32be78f7",
+      "targetRouteId": "route.confirm.e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+      "rel": "ev:confirm-freight-payment",
+      "templateKey": "confirm-freight-payment",
+      "title": "登记运费支付回执",
+      "target": "/freight-settlements/{contractId}/freight-payment/confirmation",
+      "contentType": "application/json",
+      "properties": [],
+      "conditional": false
+    },
+    {
+      "sourceRouteId": "route.request.107e3743-f9cc-5238-808b-121c32be78f7",
+      "targetRouteId": "route.confirm.e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+      "rel": "ev:confirm-freight-payment",
+      "templateKey": "confirm-freight-payment",
+      "title": "登记运费支付回执",
+      "target": "/freight-settlements/{contractId}/freight-payment/confirmation",
+      "contentType": "application/json",
+      "properties": [],
+      "conditional": false
+    }
+  ],
+  "rules": [
+    {
+      "id": "rule.request.freight-payment-deadline",
+      "kind": "derivation",
+      "label": "运费支付申请自发起起 24 小时有效",
+      "targetAttr": "expired_at",
+      "expression": "self.started_at + duration(\"24h\")"
+    }
+  ],
+  "inlineNegativeSteps": [],
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "00-smoke/flow-001",
+    "prefixFiles": [
+      "00-smoke/flow-001/001-post-load.bru",
+      "00-smoke/flow-001/002-quote.bru",
+      "00-smoke/flow-001/003-waybill.bru",
+      "00-smoke/flow-001/004-dispatch.bru",
+      "00-smoke/flow-001/005-matched.bru",
+      "00-smoke/flow-001/006-load.bru",
+      "00-smoke/flow-001/007-loaded.bru",
+      "00-smoke/flow-001/008-unload.bru",
+      "00-smoke/flow-001/009-arrived.bru",
+      "00-smoke/flow-001/010-ask-signoff.bru",
+      "00-smoke/flow-001/011-signed.bru",
+      "00-smoke/flow-001/012-settle.bru",
+      "00-smoke/flow-001/013-bill.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-post-load.bru 00-smoke/flow-001/002-quote.bru 00-smoke/flow-001/003-waybill.bru 00-smoke/flow-001/004-dispatch.bru 00-smoke/flow-001/005-matched.bru 00-smoke/flow-001/006-load.bru 00-smoke/flow-001/007-loaded.bru 00-smoke/flow-001/008-unload.bru 00-smoke/flow-001/009-arrived.bru 00-smoke/flow-001/010-ask-signoff.bru 00-smoke/flow-001/011-signed.bru 00-smoke/flow-001/012-settle.bru 00-smoke/flow-001/013-bill.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "on-time-settlement__neg__bill__auth-forbidden-role",
+        "folder": "30-derived-neg/on-time-settlement__neg__bill__auth-forbidden-role",
+        "rule": "auth.forbidden_role",
+        "key": "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+        "sourceFlowId": "on-time-settlement",
+        "sourceStepRef": "on-time-settlement#bill",
+        "stepCount": 13,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__bill__auth-forbidden-role --env test --bail)"
+      },
+      {
+        "id": "on-time-settlement__neg__bill__input-forbidden-field-expired_at",
+        "folder": "30-derived-neg/on-time-settlement__neg__bill__input-forbidden-field-expired_at",
+        "rule": "input.forbidden_field",
+        "key": "expired_at",
+        "sourceFlowId": "on-time-settlement",
+        "sourceStepRef": "on-time-settlement#bill",
+        "stepCount": 13,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__bill__input-forbidden-field-expired_at --env test --bail)"
+      },
+      {
+        "id": "on-time-settlement__neg__bill__state-duplicate-singleton",
+        "folder": "30-derived-neg/on-time-settlement__neg__bill__state-duplicate-singleton",
+        "rule": "state.duplicate_singleton",
+        "key": "107e3743-f9cc-5238-808b-121c32be78f7",
+        "sourceFlowId": "on-time-settlement",
+        "sourceStepRef": "on-time-settlement#bill",
+        "stepCount": 14,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__bill__state-duplicate-singleton --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

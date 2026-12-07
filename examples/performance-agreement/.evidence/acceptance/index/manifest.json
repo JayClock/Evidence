@@ -1,0 +1,281 @@
+{
+  "schemaVersion": "1.0",
+  "paths": {
+    "workspaceIndexFile": ".evidence/INDEX.md",
+    "acceptanceDir": ".evidence/acceptance",
+    "releaseDir": ".evidence/delivery/release",
+    "rulesDir": ".evidence/model/rules",
+    "manifestFile": ".evidence/acceptance/index/manifest.json",
+    "triageFile": ".evidence/acceptance/index/triage.json"
+  },
+  "model": {
+    "id": "performance-agreement",
+    "name": "组织内部绩效协议",
+    "version": "1.0.0",
+    "digest": "sha256:3129d78aec7ba148a3b77afe50a321afc7bbd9ed8adeca14659e42a7e485ee37",
+    "hypermediaFormat": "hal",
+    "mediaType": "application/hal+json"
+  },
+  "env": {
+    "host": "http://localhost:8080",
+    "environment": "test"
+  },
+  "contexts": [
+    {
+      "id": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+      "kind": "fulfillment",
+      "name": "年度与季度绩效协议",
+      "routeCount": 18
+    }
+  ],
+  "tierCounts": {
+    "smoke": 1,
+    "happy": 0,
+    "authored_negative": 0,
+    "derived_negative": 19
+  },
+  "contract": {
+    "readOnlyPaths": [
+      ".evidence/"
+    ],
+    "avoidLoadingFullFiles": [
+      ".evidence/delivery/release/projection.json",
+      ".evidence/acceptance/evidence-acceptance.json"
+    ],
+    "requestContextHeaders": {
+      "role": "x-evidence-role",
+      "asOf": "x-evidence-asof"
+    },
+    "pipelineOrder": [
+      {
+        "step": 1,
+        "check": "route_match",
+        "status": 404,
+        "code": "route.missing"
+      },
+      {
+        "step": 2,
+        "check": "role_auth",
+        "status": 403,
+        "code": "role.forbidden",
+        "error": "role.forbidden"
+      },
+      {
+        "step": 3,
+        "check": "forbidden_fields",
+        "status": 422,
+        "code": "input.forbiddenField",
+        "error": "INVALID_INPUT"
+      },
+      {
+        "step": 4,
+        "check": "schema_validation",
+        "status": 422,
+        "code": "input.invalid",
+        "error": "INVALID_INPUT"
+      },
+      {
+        "step": 5,
+        "check": "parent_and_state",
+        "status": [
+          404,
+          409
+        ],
+        "codes": [
+          "resource.missing",
+          "state.conflict"
+        ]
+      },
+      {
+        "step": 6,
+        "check": "rules_and_capabilities",
+        "status": [
+          409,
+          422,
+          502,
+          503
+        ],
+        "codes": [
+          "guard.rejected",
+          "invariant.violated",
+          "derivation.failed",
+          "capability.rejected",
+          "capability.contractViolation",
+          "capability.missingProvider"
+        ]
+      }
+    ],
+    "hypermedia": {
+      "format": "hal",
+      "mediaType": "application/hal+json",
+      "actionContainer": "_links",
+      "curie": {
+        "name": "ev",
+        "href": "https://evidence.local/rels/{rel}",
+        "templated": true
+      },
+      "invariants": [
+        "Use the declared media type for successful representations; always emit _links.self and _links.curies.",
+        "On 201/202, publish the concrete itemPath in Location; the decoded leaf of Location and _links.self.href must equal the generated body.id.",
+        "Emit modeled structural links and select available actions using resource state, caller role and asOf.",
+        "Emit POST actions as _links[rel] with href and templated: true when the URI requires bindings.",
+        "On 202, Location addresses the request item; its GET exposes ev:result when the result becomes available."
+      ]
+    },
+    "backend": {
+      "immutability": "Append immutable business evidence. Record exceptions as new compensation or handoff facts, never edits to history.",
+      "instanceOwnership": "Bind the authenticated caller to the parties of the specific contract or inquiry. Verify parent-child ownership and keep causal parent instance IDs for navigation.",
+      "exactArithmetic": "Use exact integer or decimal arithmetic for monetary and quantity derivations.",
+      "monotonicClock": "Evaluate business windows and stamp facts in UTC using RequestContext.asOf. An occurrence cannot precede its causal predecessors.",
+      "atomicity": "Commit evidence and the resulting parent requestState together, enforcing any singleton slot atomically. Failed checks and capability calls leave no partial writes.",
+      "contextBoundaries": "Treat domain contexts as read-only. Signing does not write back to the channel. When deployed separately, follow deployment-topology.json without changing public addresses.",
+      "httpCaching": "Follow the GET cacheContract and OpenAPI headers. Never use public caching for role-scoped or state-dependent navigation; authorize before checking If-None-Match.",
+      "flowIsolation": "Reset or isolate the test ledger before each independent flow (including retries and derived flows), reloading its domain fixtures. Preserve state within a flow."
+    }
+  },
+  "domainResources": {
+    "contexts": [],
+    "routes": [],
+    "seeds": []
+  },
+  "slices": [
+    {
+      "sliceKey": "confirmConfirmationAchievement",
+      "routeId": "route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b",
+      "method": "POST",
+      "path": "/performance-agreements/{contractId}/confirmations/achievements",
+      "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+      "tier": "smoke",
+      "dependsOn": [
+        "confirmConfirmationAnnualTarget",
+        "confirmConfirmationQuarterlyTarget"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:80fef0b8580136a5baef5c5d261836d6029b091e9bd9a85bccb5c0c06423a5f5",
+      "file": ".evidence/acceptance/index/slices/confirmConfirmationAchievement.json"
+    },
+    {
+      "sliceKey": "confirmConfirmationAnnualTarget",
+      "routeId": "route.confirm.fed64d3b-b48c-5e9c-8b95-7383e0981360",
+      "method": "POST",
+      "path": "/performance-agreements/{contractId}/annual-target/confirmation",
+      "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+      "tier": "smoke",
+      "dependsOn": [
+        "requestRequestAnnualTarget"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:712d4327726f38ce106ab570b27a3beb07e7c750e0be205ef9f0343d341bf962",
+      "file": ".evidence/acceptance/index/slices/confirmConfirmationAnnualTarget.json"
+    },
+    {
+      "sliceKey": "confirmConfirmationQuarterLock",
+      "routeId": "route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+      "method": "POST",
+      "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock",
+      "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+      "tier": "smoke",
+      "dependsOn": [
+        "confirmConfirmationAchievement",
+        "requestRequestQuarterlyTarget"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:e995755e9adac2823f1d2c3d81224624a88006c26a38021a6e7932166b6dc0a6",
+      "file": ".evidence/acceptance/index/slices/confirmConfirmationQuarterLock.json"
+    },
+    {
+      "sliceKey": "confirmConfirmationQuarterReview",
+      "routeId": "route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+      "method": "POST",
+      "path": "/quarter-review-requests/{quarterReviewRequestId}/confirmation",
+      "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+      "tier": "smoke",
+      "dependsOn": [
+        "requestRequestQuarterReview"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:5ad6e641fd66fd59cc55beab0021d04057bd185a86c1a322c41e9a20bd62c8de",
+      "file": ".evidence/acceptance/index/slices/confirmConfirmationQuarterReview.json"
+    },
+    {
+      "sliceKey": "confirmConfirmationQuarterlyTarget",
+      "routeId": "route.confirm.60166131-ac92-54a2-a968-47d514c7fdd8",
+      "method": "POST",
+      "path": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarterly-target",
+      "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+      "tier": "smoke",
+      "dependsOn": [
+        "requestRequestQuarterlyTarget"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:526bf9d1cdf4b75d7d49de326253b6526898ee508bc4ae8a144136c209b07954",
+      "file": ".evidence/acceptance/index/slices/confirmConfirmationQuarterlyTarget.json"
+    },
+    {
+      "sliceKey": "requestRequestAnnualTarget",
+      "routeId": "route.request.6d76d7fb-564c-5308-98fe-ebb78073a92a",
+      "method": "POST",
+      "path": "/performance-agreements/{contractId}/annual-target",
+      "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+      "tier": "smoke",
+      "dependsOn": [
+        "signContractPerformanceAgreement"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:d736342c415eb97662ac1360794d9a19b6a161663531c640501c1193e64b46d8",
+      "file": ".evidence/acceptance/index/slices/requestRequestAnnualTarget.json"
+    },
+    {
+      "sliceKey": "requestRequestQuarterReview",
+      "routeId": "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+      "method": "POST",
+      "path": "/performance-agreements/{contractId}/quarter-reviews",
+      "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+      "tier": "smoke",
+      "dependsOn": [
+        "confirmConfirmationAchievement",
+        "requestRequestQuarterlyTarget"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:18264a46c8d436baf107591b30d8c2acd548ad8b17bdd2ff602110e717d6908e",
+      "file": ".evidence/acceptance/index/slices/requestRequestQuarterReview.json"
+    },
+    {
+      "sliceKey": "requestRequestQuarterlyTarget",
+      "routeId": "route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+      "method": "POST",
+      "path": "/performance-agreements/{contractId}/quarterly-targets",
+      "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+      "tier": "smoke",
+      "dependsOn": [
+        "signContractPerformanceAgreement"
+      ],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:8af441f1280bf7a1df3907972a2a6b17bcef7bdf1453213f4c7c60445f426231",
+      "file": ".evidence/acceptance/index/slices/requestRequestQuarterlyTarget.json"
+    },
+    {
+      "sliceKey": "signContractPerformanceAgreement",
+      "routeId": "route.sign.67bea59c-949a-5a85-bdf3-ec99da750795",
+      "method": "POST",
+      "path": "/performance-agreements",
+      "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+      "tier": "smoke",
+      "dependsOn": [],
+      "dependsOnDomainSeeds": false,
+      "digest": "sha256:ee5372d4b8c043ea954572ef54af0232465cdb08c6b37f92c373f3db140cf55e",
+      "file": ".evidence/acceptance/index/slices/signContractPerformanceAgreement.json"
+    }
+  ],
+  "gates": {
+    "smoke": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke -r --env test --bail)",
+    "happy": null,
+    "authoredNegative": null,
+    "full": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke 30-derived-neg -r --env test)"
+  },
+  "flowIsolation": "Tier commands require per-flow ledger isolation. If isolation is manual, run one generated flow folder at a time with --env test and reset the ledger before the next folder. A null command means no flows in that gate.",
+  "unexercisedPostRoutes": [],
+  "limitations": [
+    "派生属性 confirmation.achievement.annual_confirmation_id、confirmation.achievement.quarter_confirmation_id、confirmation.annual-target.request_id、confirmation.quarter-lock.review_id、confirmation.quarter-review.achievement_id、confirmation.quarterly-target.request_id、request.annual-target.expired_at、request.quarter-review.expired_at、request.quarterly-target.expired_at 需要服务端的规则运行时求值，本契约只声明其来源。"
+  ]
+}

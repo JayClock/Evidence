@@ -2,22 +2,43 @@
 
 FM source documents use schema version 10.0. API snapshots use schema version
 14.0. Refresh an older release snapshot with `evidence export`. Generated HTTP
-acceptance suites use version 14. The manifest records the execution tier and
+acceptance suites use version 15. The manifest records the execution tier and
 parent for each flow. Select authored flows with
 `--tier smoke --tier happy --tier authored_negative` and derived flows with
 `--tier derived_negative`. The Bruno collection places derived requests under
 `30-derived-neg/` (Derived negative).
 
-Bruno exports also include `.evidence/acceptance/PLAN.md` and `plan/`. Start
-with the guide and open `plan/index.json` once, then read one queued task at
-a time from `plan/tasks/`. The task describes the endpoint slice and gives
-project-root-relative Bruno commands. Open `plan/triage.json` only when a
-check fails. The plan and collection are generated from the same model.
+`evidence export` writes `.evidence/INDEX.md`, a map to the model, story
+reports, OpenAPI release, and acceptance artifacts. It also creates or
+updates the Evidence sentinel block in root `AGENTS.md`, and does the same
+for `CLAUDE.md` only if that file already exists. Text outside the block is
+left untouched. Set `delivery.agentsMd: false` in `.evidence/config.json`
+or pass `--no-agents-md` to skip both agent files. This does not disable the
+workspace index.
 
-Re-run `evidence export` with Bruno enabled to update older collections:
-`evidence export --verify` now reports missing plan files. `--no-bruno`
-leaves any existing collection and plan in place and excludes both from
-verification.
+With Bruno enabled, `.evidence/acceptance/index/manifest.json` records the
+model digest, shared protocol, domain resources, slice dependencies and
+acceptance gates. Read the one `index/slices/<sliceKey>.json` card relevant
+to your change for its contract and project-root-relative Bruno commands.
+Keys normally come from the operation ID, with a path-based fallback. The
+index does not prescribe implementation order. Open `index/triage.json`
+only when a check fails.
+
+For incremental changes, compare the old and new `slices[].digest` values
+by `sliceKey` and follow reverse `dependsOn` edges to find affected downstream
+slices. Check both graphs for removed slices. The digest covers the canonical
+JSON card, including its Bruno references; use `evidence diff` separately
+for API compatibility. Run each affected slice's `bruno.prefixCommand` and
+`bruno.inPlaceDerived[].command`, then `gates.smoke` before committing and
+`gates.full` for release checks. Keep each flow isolated when running Bruno.
+
+`evidence export --verify` checks the exact bytes of the workspace index and
+selected generated artifacts, and compares only the managed sections of the
+agent files. Re-export with Bruno enabled to replace older collections with
+the contract index and remove retired files reported as `EXTRA`. `--no-bruno`
+leaves existing `.bru` files, `bruno.json`, and `index/` untouched and skips
+them during verification.
+
 The generated contract uses OpenAPI 3.1 with the business model's version in
 `info.version`. The aggregate and all slices contain zero `x-evidence-*` extensions.
 

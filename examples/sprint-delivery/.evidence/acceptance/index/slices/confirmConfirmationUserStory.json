@@ -1,0 +1,181 @@
+{
+  "sliceKey": "confirmConfirmationUserStory",
+  "tier": "smoke",
+  "dependsOn": [
+    "confirmConfirmationBacklog"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "complete-sprint-stories",
+    "flowFolder": "00-smoke/flow-001",
+    "stepSeq": 4,
+    "stepRef": "complete-sprint-stories#search",
+    "bruFile": "00-smoke/flow-001/004-search.bru",
+    "expectedStatus": 201,
+    "asyncPoll": null
+  },
+  "postRoute": {
+    "id": "route.confirm.4bd11717-b411-5def-9ecf-edaeb99ebafe",
+    "method": "POST",
+    "path": "/sprint-plans/{contractId}/user-stories",
+    "itemPath": "/user-stories/{userStoryId}",
+    "entityRef": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
+    "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+    "purpose": "confirm",
+    "shape": "collection",
+    "summary": "登记用户故事确认",
+    "allowedRoles": [
+      "6d80047d-f18e-5648-8a0e-ed97af2a7ca5"
+    ],
+    "callerFields": [
+      {
+        "name": "story_key",
+        "required": true,
+        "type": "string"
+      }
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "confirmed_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "backlog_id",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null
+  },
+  "getRoute": {
+    "id": "route.read.4bd11717-b411-5def-9ecf-edaeb99ebafe",
+    "method": "GET",
+    "path": "/user-stories/{userStoryId}",
+    "entityRef": "4bd11717-b411-5def-9ecf-edaeb99ebafe",
+    "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
+    "responseShape": "item",
+    "allowedRoles": [
+      "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
+      "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
+    ],
+    "cacheContract": {
+      "cacheControl": "private, no-cache",
+      "vary": [
+        "Accept",
+        "Authorization",
+        "x-evidence-role"
+      ],
+      "supportsEtag": true
+    }
+  },
+  "concurrency": {
+    "shape": "collection"
+  },
+  "lineageRefs": [
+    "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+    "87334273-f3cc-5d16-98ea-a9010014d457",
+    "add8c65a-297f-5e90-9c89-b9ee9a2df439"
+  ],
+  "causalPredecessors": [
+    "6532d0a5-1f5c-5ff1-b883-99ae4fccd044",
+    "87334273-f3cc-5d16-98ea-a9010014d457",
+    "add8c65a-297f-5e90-9c89-b9ee9a2df439"
+  ],
+  "capabilities": [],
+  "outgoingLinks": [
+    "self",
+    "curies",
+    "ev:request-sprint-review",
+    "ev:request",
+    "ev:contract"
+  ],
+  "outgoingTemplates": [],
+  "outgoingAffordances": [
+    {
+      "sourceRouteId": "route.confirm.4bd11717-b411-5def-9ecf-edaeb99ebafe",
+      "targetRouteId": "route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+      "rel": "ev:request-sprint-review",
+      "templateKey": "request-sprint-review",
+      "title": "发起验收评审申请，开启一个有截止时间的履约窗口",
+      "target": "/sprint-plans/{contractId}/sprint-review",
+      "contentType": "application/json",
+      "properties": [],
+      "conditional": false
+    },
+    {
+      "sourceRouteId": "route.read.4bd11717-b411-5def-9ecf-edaeb99ebafe",
+      "targetRouteId": "route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+      "rel": "ev:request-sprint-review",
+      "templateKey": "request-sprint-review",
+      "title": "发起验收评审申请，开启一个有截止时间的履约窗口",
+      "target": "/sprint-plans/{contractId}/sprint-review",
+      "contentType": "application/json",
+      "properties": [],
+      "conditional": false
+    }
+  ],
+  "rules": [
+    {
+      "id": "rule.backlog-completed",
+      "kind": "completion",
+      "label": "已认领的清单须在迭代窗口内完成足量且编号各异的用户故事",
+      "targetAttr": null,
+      "expression": "backlog.request_id == request.id && backlog.confirmed_at >= request.started_at && cel.bind(done, stories.filter(s, s.backlog_id == backlog.id && s.confirmed_at >= backlog.confirmed_at && s.confirmed_at <= request.expired_at), done.size() >= request.required_count && done.all(s, done.exists_one(t, t.story_key == s.story_key)))"
+    },
+    {
+      "id": "rule.story-backlog",
+      "kind": "derivation",
+      "label": "用户故事登记在已认领的清单下",
+      "targetAttr": "backlog_id",
+      "expression": "backlog.id"
+    }
+  ],
+  "inlineNegativeSteps": [],
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "00-smoke/flow-001",
+    "prefixFiles": [
+      "00-smoke/flow-001/001-plan.bru",
+      "00-smoke/flow-001/002-backlog.bru",
+      "00-smoke/flow-001/003-committed.bru",
+      "00-smoke/flow-001/004-search.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-plan.bru 00-smoke/flow-001/002-backlog.bru 00-smoke/flow-001/003-committed.bru 00-smoke/flow-001/004-search.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "complete-sprint-stories__neg__search__auth-forbidden-role",
+        "folder": "30-derived-neg/complete-sprint-stories__neg__search__auth-forbidden-role",
+        "rule": "auth.forbidden_role",
+        "key": "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db",
+        "sourceFlowId": "complete-sprint-stories",
+        "sourceStepRef": "complete-sprint-stories#search",
+        "stepCount": 4,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__neg__search__auth-forbidden-role --env test --bail)"
+      },
+      {
+        "id": "complete-sprint-stories__neg__search__input-missing-required-story_key",
+        "folder": "30-derived-neg/complete-sprint-stories__neg__search__input-missing-required-story_key",
+        "rule": "input.missing_required",
+        "key": "story_key",
+        "sourceFlowId": "complete-sprint-stories",
+        "sourceStepRef": "complete-sprint-stories#search",
+        "stepCount": 4,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__neg__search__input-missing-required-story_key --env test --bail)"
+      },
+      {
+        "id": "complete-sprint-stories__neg__search__input-forbidden-field-backlog_id",
+        "folder": "30-derived-neg/complete-sprint-stories__neg__search__input-forbidden-field-backlog_id",
+        "rule": "input.forbidden_field",
+        "key": "backlog_id",
+        "sourceFlowId": "complete-sprint-stories",
+        "sourceStepRef": "complete-sprint-stories#search",
+        "stepCount": 4,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__neg__search__input-forbidden-field-backlog_id --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

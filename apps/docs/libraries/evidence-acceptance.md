@@ -120,7 +120,7 @@ void compileAndVerifyAcceptance();
 ### 3.2 产物渲染与套件读取（`@evidence-poc/evidence-acceptance`）
 
 - **`compileAcceptanceBaseline(model, hypermediaFormat?, selection?)`**：先执行 `buildDelivery` + `assertOpenApiContract` 再编译验收基线，供 `regression` / `dod` 门禁或内存预览使用。
-- **`renderDeliverables(model, options)`**：一次性产出 `releaseFiles`（OpenAPI 3.1 交付树）与 `files`（v15 清单与可选 Bruno `.bru` 集合），任一静态或契约报错即中止。
+- **`renderDeliverables(model, options)`**：一次性产出 `releaseFiles`（OpenAPI 3.1 交付树）与 `files`（v15 清单与可选 Bruno `.bru` 集合和契约索引），并渲染 `workspaceIndex` 与 `agentsEntryBlock`；任一静态或契约报错即中止。
 - **`renderAcceptanceSuite` / `renderGithubWorkflows` / `readAcceptanceSuite` / `suiteManifest`**：分别负责 v15 套件规范化序列化（`evidence-acceptance.json`）、受管 `.github/workflows/evidence-*.yml` 生成与磁盘套件解析校验。
 
 ### 3.3 HTTP 执行器与漂移检测（`@evidence-poc/evidence-acceptance/runner` & `.`）

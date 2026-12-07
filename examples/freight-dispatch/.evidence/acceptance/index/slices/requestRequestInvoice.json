@@ -1,0 +1,169 @@
+{
+  "sliceKey": "requestRequestInvoice",
+  "tier": "smoke",
+  "dependsOn": [
+    "confirmConfirmationFreightPayment"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "on-time-settlement",
+    "flowFolder": "00-smoke/flow-001",
+    "stepSeq": 16,
+    "stepRef": "on-time-settlement#invoice",
+    "bruFile": "00-smoke/flow-001/016-invoice.bru",
+    "expectedStatus": 201,
+    "asyncPoll": null
+  },
+  "postRoute": {
+    "id": "route.request.14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
+    "method": "POST",
+    "path": "/freight-settlements/{contractId}/invoice",
+    "itemPath": "/invoice-requests/{invoiceRequestId}",
+    "entityRef": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
+    "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+    "purpose": "request",
+    "shape": "singleton",
+    "summary": "发起运费开票申请，开启一个有截止时间的履约窗口",
+    "allowedRoles": [
+      "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8"
+    ],
+    "callerFields": [],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "started_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "expired_at",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null
+  },
+  "getRoute": {
+    "id": "route.read.14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
+    "method": "GET",
+    "path": "/invoice-requests/{invoiceRequestId}",
+    "entityRef": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
+    "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
+    "responseShape": "item",
+    "allowedRoles": [
+      "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
+      "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
+    ],
+    "cacheContract": {
+      "cacheControl": "private, no-cache",
+      "vary": [
+        "Accept",
+        "Authorization",
+        "x-evidence-role"
+      ],
+      "supportsEtag": false
+    }
+  },
+  "concurrency": {
+    "shape": "singleton",
+    "uniquenessScope": {
+      "parentEntityRefs": [
+        "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
+      ],
+      "entityRef": "14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
+      "conflictStatus": 409,
+      "conflictCode": "state.conflict"
+    },
+    "conflictStatus": 409,
+    "conflictCode": "state.conflict"
+  },
+  "lineageRefs": [
+    "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+    "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
+  ],
+  "causalPredecessors": [
+    "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+    "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
+  ],
+  "capabilities": [],
+  "outgoingLinks": [
+    "self",
+    "curies",
+    "ev:contract",
+    "ev:result",
+    "ev:confirm-invoice"
+  ],
+  "outgoingTemplates": [],
+  "outgoingAffordances": [
+    {
+      "sourceRouteId": "route.read.14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
+      "targetRouteId": "route.confirm.a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
+      "rel": "ev:confirm-invoice",
+      "templateKey": "confirm-invoice",
+      "title": "登记运费发票",
+      "target": "/freight-settlements/{contractId}/invoice/confirmation",
+      "contentType": "application/json",
+      "properties": [
+        {
+          "name": "invoice_number",
+          "prompt": "发票号码",
+          "required": true
+        }
+      ],
+      "conditional": false
+    },
+    {
+      "sourceRouteId": "route.request.14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
+      "targetRouteId": "route.confirm.a8a02748-5b96-5a8c-a0c5-c486d7d9e858",
+      "rel": "ev:confirm-invoice",
+      "templateKey": "confirm-invoice",
+      "title": "登记运费发票",
+      "target": "/freight-settlements/{contractId}/invoice/confirmation",
+      "contentType": "application/json",
+      "properties": [
+        {
+          "name": "invoice_number",
+          "prompt": "发票号码",
+          "required": true
+        }
+      ],
+      "conditional": false
+    }
+  ],
+  "rules": [
+    {
+      "id": "rule.request.invoice-deadline",
+      "kind": "derivation",
+      "label": "运费开票申请自发起起 48 小时有效",
+      "targetAttr": "expired_at",
+      "expression": "self.started_at + duration(\"48h\")"
+    }
+  ],
+  "inlineNegativeSteps": [],
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "00-smoke/flow-001",
+    "prefixFiles": [
+      "00-smoke/flow-001/001-post-load.bru",
+      "00-smoke/flow-001/002-quote.bru",
+      "00-smoke/flow-001/003-waybill.bru",
+      "00-smoke/flow-001/004-dispatch.bru",
+      "00-smoke/flow-001/005-matched.bru",
+      "00-smoke/flow-001/006-load.bru",
+      "00-smoke/flow-001/007-loaded.bru",
+      "00-smoke/flow-001/008-unload.bru",
+      "00-smoke/flow-001/009-arrived.bru",
+      "00-smoke/flow-001/010-ask-signoff.bru",
+      "00-smoke/flow-001/011-signed.bru",
+      "00-smoke/flow-001/012-settle.bru",
+      "00-smoke/flow-001/013-bill.bru",
+      "00-smoke/flow-001/014-forged-payment.bru",
+      "00-smoke/flow-001/015-paid.bru",
+      "00-smoke/flow-001/016-invoice.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-post-load.bru 00-smoke/flow-001/002-quote.bru 00-smoke/flow-001/003-waybill.bru 00-smoke/flow-001/004-dispatch.bru 00-smoke/flow-001/005-matched.bru 00-smoke/flow-001/006-load.bru 00-smoke/flow-001/007-loaded.bru 00-smoke/flow-001/008-unload.bru 00-smoke/flow-001/009-arrived.bru 00-smoke/flow-001/010-ask-signoff.bru 00-smoke/flow-001/011-signed.bru 00-smoke/flow-001/012-settle.bru 00-smoke/flow-001/013-bill.bru 00-smoke/flow-001/014-forged-payment.bru 00-smoke/flow-001/015-paid.bru 00-smoke/flow-001/016-invoice.bru --env test --bail)",
+    "inPlaceDerived": [],
+    "otherDerived": []
+  }
+}

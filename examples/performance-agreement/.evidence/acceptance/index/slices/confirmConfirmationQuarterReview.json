@@ -1,0 +1,150 @@
+{
+  "sliceKey": "confirmConfirmationQuarterReview",
+  "tier": "smoke",
+  "dependsOn": [
+    "requestRequestQuarterReview"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "credit-quarter-and-year",
+    "flowFolder": "00-smoke/flow-001",
+    "stepSeq": 9,
+    "stepRef": "credit-quarter-and-year#reviewed",
+    "bruFile": "00-smoke/flow-001/009-reviewed.bru",
+    "expectedStatus": 201,
+    "asyncPoll": null
+  },
+  "postRoute": {
+    "id": "route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+    "method": "POST",
+    "path": "/quarter-review-requests/{quarterReviewRequestId}/confirmation",
+    "itemPath": "/quarter-review-confirmations/{quarterReviewConfirmationId}",
+    "entityRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+    "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+    "purpose": "confirm",
+    "shape": "singleton",
+    "summary": "登记季度复核回执",
+    "allowedRoles": [
+      "f5cc0474-23e9-582d-92ba-5c00167d61ef"
+    ],
+    "callerFields": [],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "confirmed_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "achievement_id",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null
+  },
+  "getRoute": {
+    "id": "route.read.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+    "method": "GET",
+    "path": "/quarter-review-confirmations/{quarterReviewConfirmationId}",
+    "entityRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+    "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
+    "responseShape": "item",
+    "allowedRoles": [
+      "f5cc0474-23e9-582d-92ba-5c00167d61ef",
+      "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
+    ],
+    "cacheContract": {
+      "cacheControl": "private, no-cache",
+      "vary": [
+        "Accept",
+        "Authorization",
+        "x-evidence-role"
+      ],
+      "supportsEtag": true
+    }
+  },
+  "concurrency": {
+    "shape": "singleton",
+    "uniquenessScope": {
+      "parentEntityRefs": [
+        "29d20be9-ac57-5da7-a5e7-c76a4b1879fd"
+      ],
+      "entityRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+      "conflictStatus": 409,
+      "conflictCode": "state.conflict"
+    },
+    "conflictStatus": 409,
+    "conflictCode": "state.conflict"
+  },
+  "lineageRefs": [
+    "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+    "67bea59c-949a-5a85-bdf3-ec99da750795"
+  ],
+  "causalPredecessors": [
+    "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+    "67bea59c-949a-5a85-bdf3-ec99da750795"
+  ],
+  "capabilities": [],
+  "outgoingLinks": [
+    "self",
+    "curies",
+    "ev:request",
+    "ev:contract",
+    "ev:confirm-quarter-lock"
+  ],
+  "outgoingTemplates": [],
+  "outgoingAffordances": [
+    {
+      "sourceRouteId": "route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+      "targetRouteId": "route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+      "rel": "ev:confirm-quarter-lock",
+      "templateKey": "confirm-quarter-lock",
+      "title": "登记季度锁账回执",
+      "target": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock",
+      "contentType": "application/json",
+      "properties": [],
+      "conditional": false
+    },
+    {
+      "sourceRouteId": "route.read.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+      "targetRouteId": "route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+      "rel": "ev:confirm-quarter-lock",
+      "templateKey": "confirm-quarter-lock",
+      "title": "登记季度锁账回执",
+      "target": "/quarterly-target-requests/{quarterlyTargetRequestId}/confirmation/quarter-lock",
+      "contentType": "application/json",
+      "properties": [],
+      "conditional": false
+    }
+  ],
+  "rules": [
+    {
+      "id": "rule.reviewed-achievement",
+      "kind": "derivation",
+      "label": "复核回执记录本次核对的成果凭证",
+      "targetAttr": "achievement_id",
+      "expression": "achievement.id"
+    }
+  ],
+  "inlineNegativeSteps": [],
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "00-smoke/flow-001",
+    "prefixFiles": [
+      "00-smoke/flow-001/001-agree.bru",
+      "00-smoke/flow-001/002-annual.bru",
+      "00-smoke/flow-001/003-quarter.bru",
+      "00-smoke/flow-001/004-annual-confirmed.bru",
+      "00-smoke/flow-001/005-quarter-confirmed.bru",
+      "00-smoke/flow-001/006-achieved.bru",
+      "00-smoke/flow-001/007-unreviewed-lock.bru",
+      "00-smoke/flow-001/008-review.bru",
+      "00-smoke/flow-001/009-reviewed.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-agree.bru 00-smoke/flow-001/002-annual.bru 00-smoke/flow-001/003-quarter.bru 00-smoke/flow-001/004-annual-confirmed.bru 00-smoke/flow-001/005-quarter-confirmed.bru 00-smoke/flow-001/006-achieved.bru 00-smoke/flow-001/007-unreviewed-lock.bru 00-smoke/flow-001/008-review.bru 00-smoke/flow-001/009-reviewed.bru --env test --bail)",
+    "inPlaceDerived": [],
+    "otherDerived": []
+  }
+}

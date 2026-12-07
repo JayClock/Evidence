@@ -1,0 +1,199 @@
+{
+  "sliceKey": "confirmConfirmationCargoSignoff",
+  "tier": "smoke",
+  "dependsOn": [
+    "requestRequestCargoSignoff"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "on-time-settlement",
+    "flowFolder": "00-smoke/flow-001",
+    "stepSeq": 11,
+    "stepRef": "on-time-settlement#signed",
+    "bruFile": "00-smoke/flow-001/011-signed.bru",
+    "expectedStatus": 201,
+    "asyncPoll": null
+  },
+  "postRoute": {
+    "id": "route.confirm.9e93b844-2d83-5013-92ab-08d5b1963d1b",
+    "method": "POST",
+    "path": "/waybills/{contractId}/cargo-signoff/confirmation",
+    "itemPath": "/cargo-signoff-confirmations/{cargoSignoffConfirmationId}",
+    "entityRef": "9e93b844-2d83-5013-92ab-08d5b1963d1b",
+    "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+    "purpose": "confirm",
+    "shape": "singleton",
+    "summary": "登记货主签收回执",
+    "allowedRoles": [
+      "1adcf302-bead-54f7-93cf-98115bcce8a3"
+    ],
+    "callerFields": [
+      {
+        "name": "seal_id",
+        "required": true,
+        "type": "id"
+      }
+    ],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "confirmed_at",
+        "reason": "service-time"
+      }
+    ],
+    "breachBranch": null
+  },
+  "getRoute": {
+    "id": "route.read.9e93b844-2d83-5013-92ab-08d5b1963d1b",
+    "method": "GET",
+    "path": "/cargo-signoff-confirmations/{cargoSignoffConfirmationId}",
+    "entityRef": "9e93b844-2d83-5013-92ab-08d5b1963d1b",
+    "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+    "responseShape": "item",
+    "allowedRoles": [
+      "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+      "1adcf302-bead-54f7-93cf-98115bcce8a3"
+    ],
+    "cacheContract": {
+      "cacheControl": "private, no-cache",
+      "vary": [
+        "Accept",
+        "Authorization",
+        "x-evidence-role"
+      ],
+      "supportsEtag": true
+    }
+  },
+  "concurrency": {
+    "shape": "singleton",
+    "uniquenessScope": {
+      "parentEntityRefs": [
+        "7d907933-1d49-5cf9-938b-3e695b1a4e7b"
+      ],
+      "entityRef": "9e93b844-2d83-5013-92ab-08d5b1963d1b",
+      "conflictStatus": 409,
+      "conflictCode": "state.conflict"
+    },
+    "conflictStatus": 409,
+    "conflictCode": "state.conflict"
+  },
+  "lineageRefs": [
+    "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
+    "f312814a-0c0f-5f33-ba5c-c46243a90158"
+  ],
+  "causalPredecessors": [
+    "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
+    "f312814a-0c0f-5f33-ba5c-c46243a90158"
+  ],
+  "capabilities": [],
+  "outgoingLinks": [
+    "self",
+    "curies",
+    "ev:request",
+    "ev:contract",
+    "ev:sign-freight-settlement"
+  ],
+  "outgoingTemplates": [],
+  "outgoingAffordances": [
+    {
+      "sourceRouteId": "route.confirm.9e93b844-2d83-5013-92ab-08d5b1963d1b",
+      "targetRouteId": "route.sign.ea172db3-7015-55ca-b76d-eddaadc8c3f8",
+      "rel": "ev:sign-freight-settlement",
+      "templateKey": "sign-freight-settlement",
+      "title": "签署运费结算单，双方权责自此成立",
+      "target": "/freight-settlements",
+      "contentType": "application/json",
+      "properties": [
+        {
+          "name": "signoff_id",
+          "prompt": "货主签收回执编号",
+          "required": true
+        }
+      ],
+      "conditional": false
+    },
+    {
+      "sourceRouteId": "route.read.9e93b844-2d83-5013-92ab-08d5b1963d1b",
+      "targetRouteId": "route.sign.ea172db3-7015-55ca-b76d-eddaadc8c3f8",
+      "rel": "ev:sign-freight-settlement",
+      "templateKey": "sign-freight-settlement",
+      "title": "签署运费结算单，双方权责自此成立",
+      "target": "/freight-settlements",
+      "contentType": "application/json",
+      "properties": [
+        {
+          "name": "signoff_id",
+          "prompt": "货主签收回执编号",
+          "required": true
+        }
+      ],
+      "conditional": false
+    }
+  ],
+  "rules": [],
+  "inlineNegativeSteps": [],
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "00-smoke/flow-001",
+    "prefixFiles": [
+      "00-smoke/flow-001/001-post-load.bru",
+      "00-smoke/flow-001/002-quote.bru",
+      "00-smoke/flow-001/003-waybill.bru",
+      "00-smoke/flow-001/004-dispatch.bru",
+      "00-smoke/flow-001/005-matched.bru",
+      "00-smoke/flow-001/006-load.bru",
+      "00-smoke/flow-001/007-loaded.bru",
+      "00-smoke/flow-001/008-unload.bru",
+      "00-smoke/flow-001/009-arrived.bru",
+      "00-smoke/flow-001/010-ask-signoff.bru",
+      "00-smoke/flow-001/011-signed.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-post-load.bru 00-smoke/flow-001/002-quote.bru 00-smoke/flow-001/003-waybill.bru 00-smoke/flow-001/004-dispatch.bru 00-smoke/flow-001/005-matched.bru 00-smoke/flow-001/006-load.bru 00-smoke/flow-001/007-loaded.bru 00-smoke/flow-001/008-unload.bru 00-smoke/flow-001/009-arrived.bru 00-smoke/flow-001/010-ask-signoff.bru 00-smoke/flow-001/011-signed.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "on-time-settlement__neg__signed__auth-forbidden-role",
+        "folder": "30-derived-neg/on-time-settlement__neg__signed__auth-forbidden-role",
+        "rule": "auth.forbidden_role",
+        "key": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+        "sourceFlowId": "on-time-settlement",
+        "sourceStepRef": "on-time-settlement#signed",
+        "stepCount": 11,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__signed__auth-forbidden-role --env test --bail)"
+      },
+      {
+        "id": "on-time-settlement__neg__signed__input-missing-required-seal_id",
+        "folder": "30-derived-neg/on-time-settlement__neg__signed__input-missing-required-seal_id",
+        "rule": "input.missing_required",
+        "key": "seal_id",
+        "sourceFlowId": "on-time-settlement",
+        "sourceStepRef": "on-time-settlement#signed",
+        "stepCount": 11,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__signed__input-missing-required-seal_id --env test --bail)"
+      },
+      {
+        "id": "on-time-settlement__neg__signed__input-forbidden-field-confirmed_at",
+        "folder": "30-derived-neg/on-time-settlement__neg__signed__input-forbidden-field-confirmed_at",
+        "rule": "input.forbidden_field",
+        "key": "confirmed_at",
+        "sourceFlowId": "on-time-settlement",
+        "sourceStepRef": "on-time-settlement#signed",
+        "stepCount": 11,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__signed__input-forbidden-field-confirmed_at --env test --bail)"
+      },
+      {
+        "id": "on-time-settlement__neg__signed__state-duplicate-singleton",
+        "folder": "30-derived-neg/on-time-settlement__neg__signed__state-duplicate-singleton",
+        "rule": "state.duplicate_singleton",
+        "key": "9e93b844-2d83-5013-92ab-08d5b1963d1b",
+        "sourceFlowId": "on-time-settlement",
+        "sourceStepRef": "on-time-settlement#signed",
+        "stepCount": 12,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__signed__state-duplicate-singleton --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

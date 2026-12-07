@@ -1,0 +1,174 @@
+{
+  "sliceKey": "requestRequestDispatch",
+  "tier": "smoke",
+  "dependsOn": [
+    "sign-from-proposal.freight-quoteContractWaybill"
+  ],
+  "dependsOnDomainSeeds": false,
+  "introducedIn": {
+    "flowId": "on-time-settlement",
+    "flowFolder": "00-smoke/flow-001",
+    "stepSeq": 4,
+    "stepRef": "on-time-settlement#dispatch",
+    "bruFile": "00-smoke/flow-001/004-dispatch.bru",
+    "expectedStatus": 201,
+    "asyncPoll": null
+  },
+  "postRoute": {
+    "id": "route.request.b825defb-c148-50ee-b88f-1ecc27c0f465",
+    "method": "POST",
+    "path": "/waybills/{contractId}/dispatch",
+    "itemPath": "/dispatch-requests/{dispatchRequestId}",
+    "entityRef": "b825defb-c148-50ee-b88f-1ecc27c0f465",
+    "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+    "purpose": "request",
+    "shape": "singleton",
+    "summary": "发起撮合确认申请，开启一个有截止时间的履约窗口",
+    "allowedRoles": [
+      "1adcf302-bead-54f7-93cf-98115bcce8a3"
+    ],
+    "callerFields": [],
+    "forbiddenFields": [
+      {
+        "name": "id",
+        "reason": "service-id"
+      },
+      {
+        "name": "started_at",
+        "reason": "service-time"
+      },
+      {
+        "name": "expired_at",
+        "reason": "derived"
+      }
+    ],
+    "breachBranch": null
+  },
+  "getRoute": {
+    "id": "route.read.b825defb-c148-50ee-b88f-1ecc27c0f465",
+    "method": "GET",
+    "path": "/dispatch-requests/{dispatchRequestId}",
+    "entityRef": "b825defb-c148-50ee-b88f-1ecc27c0f465",
+    "contextRef": "ecd39f3c-6a46-51da-b5b3-598899394175",
+    "responseShape": "item",
+    "allowedRoles": [
+      "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+      "1adcf302-bead-54f7-93cf-98115bcce8a3"
+    ],
+    "cacheContract": {
+      "cacheControl": "private, no-cache",
+      "vary": [
+        "Accept",
+        "Authorization",
+        "x-evidence-role"
+      ],
+      "supportsEtag": false
+    }
+  },
+  "concurrency": {
+    "shape": "singleton",
+    "uniquenessScope": {
+      "parentEntityRefs": [
+        "7d907933-1d49-5cf9-938b-3e695b1a4e7b"
+      ],
+      "entityRef": "b825defb-c148-50ee-b88f-1ecc27c0f465",
+      "conflictStatus": 409,
+      "conflictCode": "state.conflict"
+    },
+    "conflictStatus": 409,
+    "conflictCode": "state.conflict"
+  },
+  "lineageRefs": [
+    "7d907933-1d49-5cf9-938b-3e695b1a4e7b"
+  ],
+  "causalPredecessors": [
+    "7d907933-1d49-5cf9-938b-3e695b1a4e7b"
+  ],
+  "capabilities": [],
+  "outgoingLinks": [
+    "self",
+    "curies",
+    "ev:contract",
+    "ev:result",
+    "ev:confirm-dispatch"
+  ],
+  "outgoingTemplates": [],
+  "outgoingAffordances": [
+    {
+      "sourceRouteId": "route.read.b825defb-c148-50ee-b88f-1ecc27c0f465",
+      "targetRouteId": "route.confirm.ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
+      "rel": "ev:confirm-dispatch",
+      "templateKey": "confirm-dispatch",
+      "title": "登记平台撮合回执",
+      "target": "/waybills/{contractId}/dispatch/confirmation",
+      "contentType": "application/json",
+      "properties": [],
+      "conditional": false
+    },
+    {
+      "sourceRouteId": "route.request.b825defb-c148-50ee-b88f-1ecc27c0f465",
+      "targetRouteId": "route.confirm.ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
+      "rel": "ev:confirm-dispatch",
+      "templateKey": "confirm-dispatch",
+      "title": "登记平台撮合回执",
+      "target": "/waybills/{contractId}/dispatch/confirmation",
+      "contentType": "application/json",
+      "properties": [],
+      "conditional": false
+    }
+  ],
+  "rules": [
+    {
+      "id": "rule.request.dispatch-deadline",
+      "kind": "derivation",
+      "label": "撮合确认申请自发起起 24 小时有效",
+      "targetAttr": "expired_at",
+      "expression": "self.started_at + duration(\"24h\")"
+    }
+  ],
+  "inlineNegativeSteps": [],
+  "bruno": {
+    "cwd": ".evidence/acceptance",
+    "flowFolder": "00-smoke/flow-001",
+    "prefixFiles": [
+      "00-smoke/flow-001/001-post-load.bru",
+      "00-smoke/flow-001/002-quote.bru",
+      "00-smoke/flow-001/003-waybill.bru",
+      "00-smoke/flow-001/004-dispatch.bru"
+    ],
+    "prefixCommand": "(cd .evidence/acceptance && npx @usebruno/cli run 00-smoke/flow-001/001-post-load.bru 00-smoke/flow-001/002-quote.bru 00-smoke/flow-001/003-waybill.bru 00-smoke/flow-001/004-dispatch.bru --env test --bail)",
+    "inPlaceDerived": [
+      {
+        "id": "on-time-settlement__neg__dispatch__auth-forbidden-role",
+        "folder": "30-derived-neg/on-time-settlement__neg__dispatch__auth-forbidden-role",
+        "rule": "auth.forbidden_role",
+        "key": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
+        "sourceFlowId": "on-time-settlement",
+        "sourceStepRef": "on-time-settlement#dispatch",
+        "stepCount": 4,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__dispatch__auth-forbidden-role --env test --bail)"
+      },
+      {
+        "id": "on-time-settlement__neg__dispatch__input-forbidden-field-expired_at",
+        "folder": "30-derived-neg/on-time-settlement__neg__dispatch__input-forbidden-field-expired_at",
+        "rule": "input.forbidden_field",
+        "key": "expired_at",
+        "sourceFlowId": "on-time-settlement",
+        "sourceStepRef": "on-time-settlement#dispatch",
+        "stepCount": 4,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__dispatch__input-forbidden-field-expired_at --env test --bail)"
+      },
+      {
+        "id": "on-time-settlement__neg__dispatch__state-duplicate-singleton",
+        "folder": "30-derived-neg/on-time-settlement__neg__dispatch__state-duplicate-singleton",
+        "rule": "state.duplicate_singleton",
+        "key": "b825defb-c148-50ee-b88f-1ecc27c0f465",
+        "sourceFlowId": "on-time-settlement",
+        "sourceStepRef": "on-time-settlement#dispatch",
+        "stepCount": 5,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__dispatch__state-duplicate-singleton --env test --bail)"
+      }
+    ],
+    "otherDerived": []
+  }
+}

@@ -87,12 +87,15 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 | `--openapi` / `--tests`                      | 仅导出 OpenAPI 契约，或仅导出 HTTP 验收套件（默认同时导出）。                                      |
 | `--deployment-overlay <path>`                | 从 JSON 覆盖文件加载部署单元划分，为已发布操作生成分服务 OpenAPI（须包含 OpenAPI 输出）。          |
 | `--hypermedia <format>`                      | 指定 `hal` 或 `hal-forms`，覆盖共享配置。                                                          |
-| `--bruno` / `--no-bruno`                     | 启用或跳过 Bruno 集合及开发计划的生成与校验。跳过时保留已有文件。                                  |
+| `--bruno` / `--no-bruno`                     | 启用或跳过 Bruno 集合和契约索引。跳过时保留已有文件并不校验。                                      |
+| `--agents-md` / `--no-agents-md`             | 启用或跳过同步与校验根目录 Agent 文件中的 Evidence 区块（默认启用）。                              |
 | `--github` / `--no-github` / `--github-only` | 启用或跳过受管工作流。`--github-only` 仅生成或校验工作流。                                         |
 | `--only-unblocked`                           | 仅同步可交付上下文的 OpenAPI 草稿及对应发布契约（可与 `--verify` 配合）。                          |
 | `--watch`                                    | 监听模型保存事件持续刷新上下文草稿（不可与 `--verify` 或 `--tests` 组合）。                        |
 
-启用 Bruno 时，从 `.evidence/acceptance/PLAN.md` 进入增量开发计划，按 `plan/index.json` 的队列逐个读取任务。验收失败时再查看 `plan/triage.json`。旧版集合缺少计划时，`export --verify` 会报告 `MISSING`；重新执行 `evidence export` 即可刷新。
+从 `.evidence/INDEX.md` 按需查阅。启用 Bruno 时，通过 `.evidence/acceptance/index/manifest.json` 定位单个端点卡片，验收失败时再查看 `.evidence/acceptance/index/triage.json`。索引记录依赖和 Bruno 命令，不规定实现顺序。旧版集合请重新运行 `evidence export` 以迁移并清除废弃文件。
+
+导出会在需要时创建 `AGENTS.md`，仅当 `CLAUDE.md` 已存在时同步其中的区块。`--verify` 只比较这两个文件中的受管区块；`--no-agents-md` 不影响对 `.evidence/INDEX.md` 的校验。
 
 ---
 
