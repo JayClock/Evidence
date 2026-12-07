@@ -1,29 +1,41 @@
 import { expect, it } from 'vitest';
-import { createDriftInspector, inspectPayloadDrift } from './driftInspector.js';
+import {
+  inspectResponseDrift,
+  loadResponseOperations,
+  responseSchemaDocument,
+} from './driftInspector.js';
 
-it('reports nested extra fields, missing required values and types without mutation', () => {
+async function inspector(schema: Record<string, unknown>) {
+  const [operation] = await loadResponseOperations(
+    responseSchemaDocument(schema, 200, 'application/json'),
+  );
+  return (body: unknown) =>
+    inspectResponseDrift(operation!, {
+      statusCode: 200,
+      headers: { 'content-type': 'application/json' },
+      body,
+    });
+}
+
+it('reports nested extra fields, missing required values and types without mutation', async () => {
   const payload = { items: [{ 'secret/key': 1, amount: '12' }] };
   const before = structuredClone(payload);
-  const report = inspectPayloadDrift(
-    {
-      type: 'object',
-      additionalProperties: false,
-      properties: {
+  const inspect = await inspector({
+    type: 'object',
+    additionalProperties: false,
+    properties: {
+      items: {
+        type: 'array',
         items: {
-          type: 'array',
-          items: {
-            type: 'object',
-            additionalProperties: false,
-            required: ['id', 'amount'],
-            properties: { id: { type: 'string' }, amount: { type: 'number' } },
-          },
+          type: 'object',
+          additionalProperties: false,
+          required: ['id', 'amount'],
+          properties: { id: { type: 'string' }, amount: { type: 'number' } },
         },
       },
     },
-    payload,
-  );
-  expect(report.hasDrift).toBe(true);
-  expect(report.issues).toEqual(
+  });
+  expect(inspect(payload).issues).toEqual(
     expect.arrayContaining([
       expect.objectContaining({
         type: 'extraneous_field',
@@ -41,8 +53,9 @@ it('reports nested extra fields, missing required values and types without mutat
   );
   expect(payload).toEqual(before);
 });
-it('honors open maps, nullable values, local refs and composition', () => {
-  const inspect = createDriftInspector({
+
+it('honors 2020-12 open maps, nullable values and local refs', async () => {
+  const inspect = await inspector({
     $defs: { amount: { type: ['number', 'null'] } },
     allOf: [{ properties: { amount: { $ref: '#/$defs/amount' } } }],
     type: 'object',
@@ -51,32 +64,66 @@ it('honors open maps, nullable values, local refs and composition', () => {
   expect(inspect({ amount: null }).hasDrift).toBe(false);
   expect(inspect({ amount: 12 }).hasDrift).toBe(false);
   expect(inspect({ extra: 1 }).issues[0]?.type).toBe('extraneous_field');
-  expect(
-    inspectPayloadDrift(
-      { type: 'object', additionalProperties: { type: 'integer' } },
-      { arbitrary: 1 },
-    ).hasDrift,
-  ).toBe(false);
-  expect(
-    inspectPayloadDrift({ type: 'object' }, { arbitrary: 1 }).hasDrift,
-  ).toBe(false);
-  expect(
-    inspectPayloadDrift(
-      { oneOf: [{ type: 'string' }, { type: 'integer' }] },
-      false,
-    ).hasDrift,
-  ).toBe(true);
+  const open = await inspector({
+    type: 'object',
+    additionalProperties: { type: 'integer' },
+  });
+  expect(open({ arbitrary: 1 }).hasDrift).toBe(false);
+  expect(open({ arbitrary: '1' }).hasDrift).toBe(true);
 });
-it('checks formats and constraints, and fails closed for invalid or remote schemas', () => {
+
+it('fails closed for invalid schemas and non-local references', async () => {
   expect(
-    inspectPayloadDrift({ type: 'string', format: 'date-time' }, 'not-a-time')
+    (await inspector({ type: 'string', format: 'date-time' }))('not-a-time')
       .hasDrift,
   ).toBe(true);
   expect(
-    inspectPayloadDrift({ type: 'number', minimum: 1 }, 0).issues[0]?.keyword,
+    (await inspector({ type: 'number', minimum: 1 }))(0).issues[0]?.keyword,
   ).toBe('minimum');
-  expect(() =>
-    createDriftInspector({ $ref: 'https://invalid.test/schema' }),
-  ).toThrow();
-  expect(() => createDriftInspector({ type: 'not-a-type' })).toThrow();
+  await expect(
+    inspector({ $ref: 'https://invalid.test/schema' }),
+  ).rejects.toThrow('document-local');
+  await expect(inspector({ type: 'not-a-type' })).rejects.toThrow();
+  await expect(inspector({ $ref: '#/$defs/missing' })).rejects.toThrow();
+});
+
+it('validates the response status, media type, required headers and payload together', async () => {
+  const document = responseSchemaDocument(
+    { type: 'object' },
+    201,
+    'application/json',
+  );
+  const response = document.paths['/response'].get.responses[201]!;
+  Object.assign(response, {
+    headers: {
+      Location: {
+        required: true,
+        schema: { type: 'string', pattern: '^/items/' },
+      },
+    },
+  });
+  const [operation] = await loadResponseOperations(document);
+  const check = (statusCode: number, headers: Record<string, string>) =>
+    inspectResponseDrift(operation!, { statusCode, headers, body: {} });
+  expect(
+    check(201, {
+      'Content-Type': 'application/json; charset=utf-8',
+      Location: '/items/1',
+    }).hasDrift,
+  ).toBe(false);
+  expect(
+    check(200, { 'content-type': 'application/json', location: '/items/1' })
+      .issues[0]?.keyword,
+  ).toBe('status');
+  expect(
+    check(201, { 'content-type': 'text/plain', location: '/items/1' }).issues[0]
+      ?.keyword,
+  ).toBe('content-type');
+  expect(check(201, { 'content-type': 'application/json' }).hasDrift).toBe(
+    true,
+  );
+  expect(
+    check(201, { 'content-type': 'application/json', location: '/wrong' })
+      .hasDrift,
+  ).toBe(true);
 });

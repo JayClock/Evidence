@@ -1,10 +1,12 @@
 import type { SuiteFlow, SuiteProjection } from '../compiler/types.js';
 import { executeFlow, type HttpRunOptions } from './flowExecutor.js';
+import { createSuiteDrift } from './suiteDrift.js';
 import type { StepExecutionResult } from './index.js';
 
 interface SchedulingOptions extends HttpRunOptions {
   concurrency: number;
   bail?: boolean;
+  openApi?: object;
   /** Full lineage, including flows omitted by selection or deployment scope. */
   parents?: ReadonlyMap<string, string | undefined>;
 }
@@ -31,13 +33,11 @@ function skipFlow(
 }
 
 export async function runHttpFlows(
-  {
-    flows,
-    stages,
-    responseSchemas,
-  }: Pick<SuiteProjection, 'flows' | 'stages' | 'responseSchemas'>,
+  projection: SuiteProjection,
   options: SchedulingOptions,
 ): Promise<StepExecutionResult[]> {
+  const { flows, stages } = projection;
+  const inspectDrift = await createSuiteDrift(projection, options.openApi);
   const reports: StepExecutionResult[][] = [];
   const outcomes = new Map<string, Promise<string | undefined>>();
   const selected = new Set(flows.map(({ id }) => id));
@@ -75,7 +75,7 @@ export async function runHttpFlows(
             }
             const steps = await executeFlow(flow, {
               ...options,
-              responseSchemas,
+              inspectDrift,
             });
             reports[index] = steps;
             return steps.some(({ passed, skipped }) => !passed && !skipped)

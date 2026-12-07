@@ -10,7 +10,6 @@ export { renderGithubWorkflows } from './renderers/githubWorkflows.js';
 export { renderAcceptanceSuite } from './renderers/suiteRenderer.js';
 
 // runner
-export { inspectPayloadDrift } from './runner/driftInspector.js';
 export { runAcceptanceSuite, validateAsOf } from './runner/index.js';
 
 // diff

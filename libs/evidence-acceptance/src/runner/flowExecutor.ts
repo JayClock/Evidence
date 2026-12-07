@@ -9,14 +9,10 @@ import type {
   AsyncPollResult,
   AsyncPollSpec,
   SuiteFlow,
-  SuiteProjection,
   SuiteStep,
 } from '../compiler/types.js';
-import {
-  createDriftInspector,
-  type DriftIssue,
-  type DriftReport,
-} from './driftInspector.js';
+import type { DriftIssue } from './driftInspector.js';
+import type { SuiteDrift } from './suiteDrift.js';
 import {
   expandPath,
   field,
@@ -42,7 +38,7 @@ export interface HttpRunOptions {
   destination?: (step: SuiteStep, read?: boolean) => string;
   stubMap: ReadonlyMap<string, string>;
   stubContracts: StubContracts;
-  responseSchemas?: SuiteProjection['responseSchemas'];
+  inspectDrift?: SuiteDrift;
 }
 
 interface HttpResponse {
@@ -81,13 +77,6 @@ export async function executeFlow(
       ),
     ),
   );
-  const inspectors = new Map<string, (body: unknown) => DriftReport>();
-  for (const step of flow.steps) {
-    const schema =
-      step.responseSchemaRef &&
-      options.responseSchemas?.[step.responseSchemaRef];
-    if (schema) inspectors.set(step.ref, createDriftInspector(schema));
-  }
   const results = new Map<
     string,
     { request: SuiteStep; result: AsyncPollResult }[]
@@ -231,13 +220,33 @@ export async function executeFlow(
       status: number;
       requiredLinkRels: readonly string[];
       requiredTemplateKeys?: readonly string[];
-      schemaRef: string;
+      step: SuiteStep;
+      read?: boolean;
       requiresLocation?: true;
       prefix?: string;
     },
   ): void {
     const { prefix = '' } = spec;
-    if (!check(`${prefix}res.status`, spec.status, response.status)) return;
+    const statusMatches = check(
+      `${prefix}res.status`,
+      spec.status,
+      response.status,
+    );
+    const contractIssues = options.inspectDrift?.(
+      spec.step,
+      {
+        statusCode: response.status,
+        headers: Object.fromEntries(response.headers),
+        body: response.body,
+      },
+      publicPathOf(response.url),
+      spec.status,
+      spec.read ?? false,
+    );
+    if (!statusMatches) {
+      drift.push(...(contractIssues ?? []));
+      return;
+    }
     if ([200, 201, 202].includes(spec.status)) {
       check(
         `${prefix}content-type`,
@@ -291,7 +300,7 @@ export async function executeFlow(
               message: 'Response is not valid JSON',
             } satisfies DriftIssue,
           ]
-        : inspectors.get(spec.schemaRef)?.(response.body).issues;
+        : contractIssues;
     if (report) {
       drift.push(...report);
       if (options.strictDrift)
@@ -346,7 +355,8 @@ export async function executeFlow(
         validate(response, expectations(attemptChecks), attemptDrift, {
           ...pollSpec,
           status: 200,
-          schemaRef: request.ref,
+          step: request,
+          read: true,
           prefix: 'poll.',
         });
         if (
@@ -360,7 +370,8 @@ export async function executeFlow(
       validate(response, check, drift, {
         ...pollSpec,
         status: 200,
-        schemaRef: request.ref,
+        step: request,
+        read: true,
         prefix: 'poll.',
       });
       if (request.generatedId !== undefined)
@@ -401,7 +412,8 @@ export async function executeFlow(
       validate(resultResponse, check, drift, {
         status: 200,
         requiredLinkRels: ['self'],
-        schemaRef: confirmation.ref,
+        step: confirmation,
+        read: true,
         prefix: `result.ev:result[${resultName}].`,
       });
       for (const [path, expected] of Object.entries(
@@ -436,7 +448,7 @@ export async function executeFlow(
           const response = await send(step, address);
           url = response.url.href;
           status = response.status;
-          validate(response, check, drift, { ...step, schemaRef: step.ref });
+          validate(response, check, drift, { ...step, step });
           if (step.generatedId !== undefined && canContinue()) {
             const id = field(response.body, 'id');
             const location = locationOf(response);

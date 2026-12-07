@@ -12,6 +12,7 @@ import { runHttpFlows } from './concurrency.js';
 import { sliceFlow } from './flowIsolation.js';
 import { loadStubContracts } from './stubs/loadStubContracts.js';
 import { webUrl } from './httpNavigation.js';
+import { readDriftContract } from './suiteDrift.js';
 export type { AcceptanceGate } from '../suite/selection.js';
 export type { DriftIssue } from './driftInspector.js';
 
@@ -240,9 +241,11 @@ export async function runAcceptanceSuite(
     projection.modelId,
     projection.hypermediaFormat,
   );
+  const openApi = await readDriftContract(regression ? baselineRoot : root);
   await options.preflight?.();
   const started = performance.now();
   const steps = await runHttpFlows(projection, {
+    openApi,
     targetUrl,
     timeoutMs,
     concurrency,

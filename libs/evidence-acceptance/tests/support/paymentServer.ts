@@ -58,6 +58,12 @@ export async function withPaymentServer<T>(
       res
         .writeHead(status, {
           'content-type': status < 400 ? mediaType : 'application/json',
+          ...(req.method === 'GET' &&
+            status === 200 && {
+              'cache-control': 'private, no-cache',
+              vary: 'authorization, accept, x-evidence-role',
+              etag: 'W/"payment-fixture"',
+            }),
         })
         .end(JSON.stringify(body));
     const representation = (
@@ -213,7 +219,7 @@ export async function withPaymentServer<T>(
       payments.has(`/payment-requests/${resource}`)
     ) {
       if ('total_amount' in body && fault !== 'accept-derived') {
-        reply(422, { error: 'INVALID_INPUT' });
+        reply(422, { code: 'input.forbiddenField', error: 'INVALID_INPUT' });
         return;
       }
       const payment = payments.get(`/payment-requests/${resource}`)!;
