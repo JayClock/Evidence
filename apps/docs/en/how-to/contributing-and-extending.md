@@ -108,5 +108,6 @@ pnpm docs:build
 ## Related Reading
 
 - [Living C4 & Anti-Drift Governance](/en/architecture/living-docs) — how `c4:sync`, `c4:check`, and the four-layer anti-drift system work.
+- [Agent Harness & Self-Evolution Loop](/en/architecture/agent-harness) — runtime agent isolation, Promptfoo regression/ablation gates, and repository-wide `boundary-drill` governance.
 - [MCP Tools & Write Boundaries](/en/reference/mcp-tools) — complete inventory of read-only and write MCP tools.
 - [Trace Modeling Turns with OTLP & Langfuse](/en/how-to/observability) — enable tracing and import candidate traces for evals.

@@ -207,6 +207,10 @@ export default defineConfig({
                 text: '活架构治理与防漂移（Living C4）',
                 link: '/architecture/living-docs',
               },
+              {
+                text: 'Agent 驾驭架构与自进化闭环',
+                link: '/architecture/agent-harness',
+              },
             ],
           },
         ],
@@ -394,6 +398,10 @@ export default defineConfig({
               {
                 text: 'Living C4 & Anti-Drift Governance',
                 link: '/en/architecture/living-docs',
+              },
+              {
+                text: 'Agent Harness & Self-Evolution Loop',
+                link: '/en/architecture/agent-harness',
               },
             ],
           },

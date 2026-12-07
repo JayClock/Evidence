@@ -108,5 +108,6 @@ pnpm docs:build
 ## 延伸阅读
 
 - [活架构治理与防漂移机制（Living C4）](/architecture/living-docs) — 了解 `c4:sync`、`c4:check` 与四层防漂移架构。
+- [Agent 驾驭架构与自进化闭环（Agent Harness）](/architecture/agent-harness) — 了解建模 Agent 运行时约束、Promptfoo 回归/消融门禁与仓库级 `boundary-drill` 治理。
 - [MCP 工具清单与写入边界](/reference/mcp-tools) — 查看现有全部 MCP 工具名称与只读/写入语义。
 - [采集 OTLP / Langfuse 建模轨迹与评测回流](/how-to/observability) — 配置追踪采集并回流评测草稿。

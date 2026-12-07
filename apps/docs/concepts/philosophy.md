@@ -65,6 +65,8 @@ AI 原生交互的核心难点在于「指代消歧」与「变更可控」：
   - 按 `Cmd/Ctrl+Enter` **保留修改** 后，整轮作为单一撤销单元进入 `Cmd/Ctrl+Z` 历史并持久化到磁盘；
   - 按 `Cmd/Ctrl+Backspace` **撤销修改**，工作区立即无损回滚到本轮前的快照。
 
+**为什么靠确定性 Harness 而非纯 Prompt 约束建模 Agent？** 只靠系统提示词反复叮嘱“别改 JSON”“修改后记得检查”，在复杂长对话或注入干扰下依然会漂移。Evidence 通过运行时驾驭架构把确定性职责收归代码：Pi 会话显式禁用内置文件/Shell 工具（`noTools: 'builtin'`）与外部工作区发现（`noSkills` / `noContextFiles`），所有模型写入必须经由 `.strict()` Zod 契约与类型化算子提交，再由进程内原生传感器校验模型一致性与交付门禁，并把人类 `Keep`/`Revert` 与手动覆盖反馈持续回流到离线回归与消融评测中——完整机制见 [Agent 驾驭架构与自进化闭环（Agent Harness）](/architecture/agent-harness)。
+
 ## 为什么用 API 设计作 Coding 验收条件，而不是自然语言 Spec？
 
 在 AI Coding 工作流中，常见做法是把需求写成几千字的自然语言 Spec（Markdown / PRD）交给编码助手，再让助手顺便写出实现与单元测试。这种方式有四个难以根治的缺陷：
