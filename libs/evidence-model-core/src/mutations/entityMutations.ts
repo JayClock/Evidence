@@ -15,11 +15,7 @@ import {
   type RenameEntityInput,
 } from '../operators/inputSchemas.js';
 import { migrateStoryPathParameters } from './storyPathParameters.js';
-import {
-  slugify,
-  uniqueId,
-  evidenceIdPrefix,
-} from '@evidence-poc/evidence-ingestion';
+import { uniqueId } from '@evidence-poc/evidence-ingestion';
 import { assertEntityEdits } from './entityEdits.js';
 import {
   assertEntityInsertable,
@@ -55,33 +51,6 @@ export const uniqueEntityKey = (
   businessName: string,
   taken: Set<EntityKey>,
 ): EntityKey => uniqueId(prefix, businessName, taken);
-
-export function deriveRenamedEntityKey(
-  entity: EntityAST,
-  nextName: string,
-  entities: readonly EntityAST[],
-): EntityKey | undefined {
-  const slug = slugify(nextName);
-  if (!slug) return undefined;
-  const taken = new Set(
-    entities.filter(({ id }) => id !== entity.id).map(({ key }) => key),
-  );
-  const lastDot = entity.key.lastIndexOf('.');
-  if (lastDot > 0)
-    return uniqueEntityKey(entity.key.slice(0, lastDot), nextName, taken);
-  if (!/^[a-z]/.test(slug)) {
-    const prefix =
-      entity.category === 'evidence'
-        ? evidenceIdPrefix(entity.kind)
-        : entity.category === 'participant'
-          ? entity.kind
-          : entity.category;
-    return uniqueEntityKey(prefix, nextName, taken);
-  }
-  let key = slug;
-  for (let suffix = 2; taken.has(key); suffix++) key = `${slug}-${suffix}`;
-  return key;
-}
 
 export function renameEntityMutator(
   draft: DomainModelDocument,

@@ -6,7 +6,7 @@ import {
   type EvidenceKind,
   type EvidenceStage,
 } from '../model/entity.js';
-import { isVocabularyId, vocabularyIds } from '../primitives/vocabulary.js';
+import { vocabularyIds } from '../primitives/vocabulary.js';
 
 /**
  * The four lifecycle stages in 履约建模法.
@@ -73,9 +73,6 @@ const EVIDENCE_STAGE: Partial<Record<EvidenceKind, LifecycleStage>> = {
   fulfillment_request: 'fulfillment',
   fulfillment_confirmation: 'fulfillment',
 };
-
-export const isLifecycleStage = (value: unknown): value is LifecycleStage =>
-  isVocabularyId(LIFECYCLE_STAGE_DEFINITIONS, value);
 
 /** Position of a stage in the reading order; used to compare two stages. */
 export const lifecycleStageRank = (stage: LifecycleStage): number =>

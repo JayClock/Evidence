@@ -15,7 +15,6 @@ export const AI_ENDPOINT_APIS = [
 export const BUILTIN_AGENT_ID = 'builtin' as const;
 export const CUSTOM_AGENT_ID = 'custom' as const;
 export type AiThinkingLevel = (typeof AI_THINKING_LEVELS)[number];
-export type AiSettingsTab = 'builtin' | 'external';
 
 export interface AiModelDescriptor {
   provider: string;

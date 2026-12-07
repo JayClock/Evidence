@@ -129,7 +129,6 @@ export type {
 export {
   LIFECYCLE_STAGES,
   evidenceStageOf,
-  isLifecycleStage,
   lifecycleStageOf,
 } from './queries/lifecycle.js';
 export {

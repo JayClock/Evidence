@@ -33,7 +33,6 @@ export {
 export { negativeCoverageGaps } from './model/negativeCoverage.js';
 
 export * from './model/selectionContext.js';
-export { deriveRenamedEntityKey } from './mutations/entityMutations.js';
 export { ModelMutationError } from './mutations/errors.js';
 export {
   MODEL_OPERATORS,

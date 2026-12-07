@@ -7,5 +7,3 @@ export {
   type SensorOutcome,
   type SensorsEngine,
 } from './sensors/sensorsEngine.js';
-
-export { runNativeKeyDataAudit } from './sensors/native/nativeKeyDataAudit.js';

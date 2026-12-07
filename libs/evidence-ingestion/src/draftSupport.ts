@@ -4,7 +4,7 @@ import type {
 } from '@evidence-poc/evidence-schema';
 
 /** Latin slug a schema id can be built from; empty when the label is not ASCII. */
-export const slugify = (text: string): string =>
+const slugify = (text: string): string =>
   text
     .toLowerCase()
     .replaceAll(/[^a-z0-9]+/g, '-')

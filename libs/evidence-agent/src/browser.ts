@@ -10,4 +10,3 @@ export type { AgentStreamEvent } from './client/streamEvents.js';
 export type { StoryScene, DocumentCardField } from './story/types.js';
 export { projectStoryFacts } from './story/flowStoryProjector.js';
 export { storyRoleLabel } from './story/storyRoleLabel.js';
-export { describeStoryExpectation } from './story/storyExpectation.js';

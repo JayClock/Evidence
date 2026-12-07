@@ -19,7 +19,7 @@ const defaultContext = (): CommandContext => ({
   color: Boolean(process.stdout.isTTY) && !('NO_COLOR' in process.env),
 });
 
-export function createCli(context: CommandContext = defaultContext()): CAC {
+function createCli(context: CommandContext): CAC {
   const cli = cac('evidence');
   cli.option(
     '--workspace <dir>',

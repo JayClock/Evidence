@@ -26,7 +26,7 @@ export function canonical(value: unknown): string {
 }
 
 /** Strip annotations only at schema nodes, never from property names or const data. */
-export function validationSchema(value: unknown): unknown {
+function validationSchema(value: unknown): unknown {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
   return Object.fromEntries(
     Object.entries(value)

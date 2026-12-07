@@ -1,3 +1,5 @@
+import { compareText } from '@evidence-poc/evidence-api/delivery';
+
 export const ordinal = (index: number) => String(index + 1).padStart(3, '0');
 
 export const normalizeTag = (tag: string) =>
@@ -5,9 +7,6 @@ export const normalizeTag = (tag: string) =>
     .replace(/[^\p{L}\p{N}_-]+/gu, '-')
     .replace(/-{2,}/g, '-')
     .replace(/^-|-$/g, '');
-
-export const compareText = (a: string, b: string) =>
-  a < b ? -1 : a > b ? 1 : 0;
 
 export const entries = <T>(record: Record<string, T>) =>
   Object.entries(record).sort(([a], [b]) => compareText(a, b));

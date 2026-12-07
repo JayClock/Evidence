@@ -10,7 +10,6 @@ import {
   LIFECYCLE_STAGES,
   evidenceStageOf,
   furthestLifecycleStage,
-  isLifecycleStage,
   lifecycleStageOf,
   lifecycleStageOfContext,
   lifecycleStageRank,
@@ -56,12 +55,6 @@ describe('lifecycle vocabulary', () => {
     expect(lifecycleStageRank('contract')).toBeLessThan(
       lifecycleStageRank('fulfillment'),
     );
-  });
-
-  it('rejects anything outside the four stages', () => {
-    expect(isLifecycleStage('contract')).toBe(true);
-    expect(isLifecycleStage('signed')).toBe(false);
-    expect(isLifecycleStage(undefined)).toBe(false);
   });
 });
 

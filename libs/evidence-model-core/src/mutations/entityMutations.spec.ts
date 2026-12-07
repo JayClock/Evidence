@@ -12,7 +12,6 @@ import {
 import {
   createContractMutator,
   renameEntityMutator,
-  deriveRenamedEntityKey,
   createEntityMutator,
   deleteEntityMutator,
   deleteEntitiesMutator,
@@ -825,32 +824,4 @@ describe('renameEntityMutator', () => {
       unresolvedId: confirmation,
     });
   });
-});
-
-describe('deriveRenamedEntityKey', () => {
-  it.each([
-    ['thing.service', 'Service', [], 'thing.service'],
-    [
-      'context.wallet.agreement',
-      'New Agreement',
-      ['context.wallet.new-agreement'],
-      'context.wallet.new-agreement-2',
-    ],
-    ['service', 'User', ['user', 'user-2'], 'user-3'],
-    ['service', '123', [], 'thing.n-123'],
-    ['thing.service', '用户！', [], undefined],
-  ] as const)(
-    'derives %s from %s, excluding the current identity',
-    (key, name, taken, expected) => {
-      const entity = { ...newThing(), key };
-      const others = taken.map((key, index) => ({
-        ...entity,
-        id: String(index),
-        key,
-      }));
-      expect(deriveRenamedEntityKey(entity, name, [entity, ...others])).toBe(
-        expected,
-      );
-    },
-  );
 });
