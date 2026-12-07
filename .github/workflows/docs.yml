@@ -5,13 +5,14 @@ on:
     branches: [main]
   pull_request:
     paths:
-      - 'apps/docs/**'
-      - 'apps/cli/**'
-      - 'docs/architecture/**'
+      - 'apps/**'
+      - 'docs/**'
       - 'examples/**'
       - 'libs/**'
       - 'README*.md'
       - 'CONTRIBUTING*.md'
+      - 'AGENTS.md'
+      - 'ENVIRONMENT.md'
       - 'CHANGELOG.md'
       - 'ROADMAP.md'
       - 'CODE_OF_CONDUCT.md'
@@ -20,6 +21,9 @@ on:
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
+      - 'nx.json'
+      - 'tsconfig*.json'
+      - 'tools/eslint/**'
       - 'tools/architecture/**'
       - 'tools/docs/**'
       - 'tools/check-domain-naming.mjs'
@@ -46,9 +50,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm c4:check
       - run: pnpm docs:check && pnpm docs:test
-      - run: pnpm nx build cli
-      - run: pnpm examples:verify
-      - run: pnpm example:commodity-rfp:accept
+      - name: Verify tutorial examples and published artifacts
+        run: |
+          pnpm nx build cli
+          pnpm examples:verify
+      - name: Verify the quickstart against its reference server
+        run: pnpm example:commodity-rfp:accept
       - name: Read the Pages site path
         id: pages
         if: github.event_name == 'push'

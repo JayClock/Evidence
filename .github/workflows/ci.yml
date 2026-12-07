@@ -38,8 +38,6 @@ jobs:
         run: pnpm boundaries:drill
       - name: Verify Living C4 architecture parity
         run: pnpm c4:check && pnpm c4:test
-      - name: Verify documentation anti-drift gate
-        run: pnpm docs:check && pnpm docs:test
       - name: Check formatting (Nx)
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -71,34 +69,11 @@ jobs:
       - name: Run workspace tests
         run: pnpm nx run-many -t test --all
 
-  examples-matrix:
-    name: Verify ${{ matrix.example }}
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        example:
-          - column-subscription
-          - commodity-rfp
-          - freight-dispatch
-          - home-renovation
-          - performance-agreement
-          - sprint-delivery
-          - video-vip-membership
-    steps:
-      - *checkout
-      - *pnpm
-      - *node
-      - *install
-      - name: Build and verify the CLI
+      # cli:test already builds the CLI binary.
+      - name: Smoke test the built CLI
         run: |
-          pnpm nx build cli
           pnpm evidence --help
           pnpm evidence --version
-      - name: Verify model and generated artifacts
-        env:
-          EXAMPLE: ${{ matrix.example }}
-        run: pnpm examples:verify --example "$EXAMPLE"
 
   desktop-build:
     runs-on: ubuntu-latest
