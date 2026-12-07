@@ -1,27 +1,118 @@
-import { readPublishedProjection } from '@evidence-poc/evidence-api';
-import { loadStubContracts } from '../runner/stubs/loadStubContracts.js';
-import { startContractStubs } from '../runner/stubs/stubServer.js';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { readFile } from 'node:fs/promises';
+import { text } from 'node:stream/consumers';
+import path from 'node:path';
+import { createLogger } from '@stoplight/prism-core';
+import {
+  createInstance,
+  ProblemJsonError,
+  type IHttpRequest,
+} from '@stoplight/prism-http';
+import {
+  checkWorkspacePath,
+  workspacePaths,
+} from '@evidence-poc/evidence-model-io';
+import { prismOperations } from '../runner/localOpenApi.js';
 
-/** Starts the aggregate API on loopback with route-derived roles for schema tests. */
+/** A loopback-only, stateless mock of the aggregate release contract. */
 export async function startLocalFuzzStub(workspaceRoot: string) {
-  const { routes, modelId, hypermediaFormat } =
-    readPublishedProjection(workspaceRoot);
-  const contexts = [...new Set(routes.map(({ contextRef }) => contextRef))];
-  const [first] = contexts;
-  if (first === undefined)
-    throw new Error(`No released operations in ${workspaceRoot}.`);
-  const contracts = await loadStubContracts(
-    workspaceRoot,
-    contexts,
-    modelId,
-    hypermediaFormat,
+  const file = path.join(workspacePaths(workspaceRoot).release, 'openapi.json');
+  checkWorkspacePath(workspaceRoot, file, 'file');
+  const operations = await prismOperations(
+    JSON.parse(await readFile(file, 'utf8')),
   );
-  const stub = await startContractStubs(
-    contracts,
-    { domainSeeds: [], steps: [] },
-    undefined,
-    undefined,
-    { defaultTestRole: true, mountAggregate: true },
+  const logger = createLogger('evidence-contract-mock');
+  logger.level = 'silent';
+  const prism = createInstance(
+    {
+      mock: { dynamic: false },
+      validateRequest: true,
+      validateResponse: true,
+      checkSecurity: false,
+      errors: true,
+      isProxy: false,
+      upstreamProxy: undefined,
+    },
+    { logger },
   );
-  return { targetUrl: stub.address(first, '', '').origin, close: stub.close };
+  const server = createServer(async (req, res) => {
+    try {
+      const url = new URL(req.url ?? '/', 'http://localhost');
+      const query: Record<string, string | string[]> = Object.create(null);
+      for (const key of url.searchParams.keys()) {
+        const values = url.searchParams.getAll(key);
+        query[key] = values.length === 1 ? values[0]! : values;
+      }
+      const bodyText = await text(req);
+      let body: unknown = bodyText || undefined;
+      if (
+        bodyText &&
+        /(?:\/json|\+json)(?:;|$)/i.test(req.headers['content-type'] ?? '')
+      ) {
+        try {
+          body = JSON.parse(bodyText);
+        } catch {
+          res
+            .writeHead(400, { 'content-type': 'application/json' })
+            .end(JSON.stringify({ code: 'request.malformed' }));
+          return;
+        }
+      }
+      const result = await prism.request(
+        {
+          method: req.method?.toLowerCase() as IHttpRequest['method'],
+          url: { path: url.pathname, query },
+          headers: Object.fromEntries(
+            Object.entries(req.headers).flatMap(([name, value]) =>
+              value === undefined
+                ? []
+                : [[name, Array.isArray(value) ? value.join(', ') : value]],
+            ),
+          ),
+          body,
+        },
+        operations,
+      )();
+      if (result._tag === 'Left') {
+        const problem =
+          result.left instanceof ProblemJsonError
+            ? ProblemJsonError.toProblemJson(result.left)
+            : { status: 500, title: 'Contract mock failed' };
+        res
+          .writeHead(problem.status, {
+            'content-type': 'application/problem+json',
+          })
+          .end(JSON.stringify(problem));
+        return;
+      }
+      const output = result.right.output;
+      const contentType = new Headers(output.headers).get('content-type') ?? '';
+      res
+        .writeHead(output.statusCode, output.headers)
+        .end(
+          output.body === undefined
+            ? undefined
+            : /(?:\/json|\+json)(?:;|$)/i.test(contentType)
+              ? JSON.stringify(output.body)
+              : String(output.body),
+        );
+    } catch {
+      if (!res.headersSent) res.writeHead(500);
+      res.end();
+    }
+  });
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  return {
+    targetUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+    async close() {
+      server.closeAllConnections();
+      await new Promise<void>((resolve, reject) =>
+        server.close((error) => (error ? reject(error) : resolve())),
+      );
+    },
+  };
 }

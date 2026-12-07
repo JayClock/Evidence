@@ -16,24 +16,16 @@ import {
   contextContractPath,
   workspacePaths,
 } from '@evidence-poc/evidence-model-io';
-import { createDriftInspector } from '../driftInspector.js';
-import { field } from '../httpNavigation.js';
-
-export interface StubOperation {
-  route: DeliveryRoute;
-  pattern: RegExp;
-  inspect?: ReturnType<typeof createDriftInspector>;
-}
+import { assertLocalReferences } from '../localOpenApi.js';
 
 export interface StubContext {
   model: DomainModelDocument;
   projection: EvidenceApiSnapshot;
-  operations: StubOperation[];
+  document: DeliveryContract;
+  routes: Map<string, DeliveryRoute>;
 }
 
 export type StubContracts = ReadonlyMap<string, StubContext>;
-
-const segments = (template: string) => template.split(/\{([^{}]+)\}/g);
 
 export async function loadStubContracts(
   workspaceRoot: string,
@@ -71,6 +63,7 @@ export async function loadStubContracts(
           document = JSON.parse(
             await readFile(file, 'utf8'),
           ) as DeliveryContract;
+          assertLocalReferences(document);
           await assertOpenApiContract(document);
         } catch (error) {
           throw new Error(
@@ -88,9 +81,8 @@ export async function loadStubContracts(
             .map((route) => [`${route.method} ${route.path}`, route]),
         );
 
-        const operations: StubOperation[] = [];
+        const routes = new Map<string, DeliveryRoute>();
         for (const [route, methods] of Object.entries(document.paths)) {
-          const parts = segments(route);
           for (const verb of ['get', 'post'] as const) {
             const contract = methods[verb];
             if (!contract) continue;
@@ -100,30 +92,14 @@ export async function loadStubContracts(
               throw new Error(
                 `Stub operation ${method} ${route} disagrees with projection.json`,
               );
-            const schema = field(
-              field(field(contract.requestBody, 'content'), 'application/json'),
-              'schema',
-            );
-            operations.push({
-              route: metadata,
-              pattern: new RegExp(
-                `^${parts.map((part, index) => (index % 2 ? '([^/]+)' : part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).join('')}$`,
-              ),
-              ...(schema !== null &&
-                typeof schema === 'object' && {
-                  inspect: createDriftInspector({
-                    ...schema,
-                    components: document.components,
-                  }),
-                }),
-            });
+            routes.set(contract.operationId, metadata);
           }
         }
-        if (operations.length !== owned.size)
+        if (routes.size !== owned.size)
           throw new Error(`Incomplete stub contract for ${contextId}`);
         return [
           contextId,
-          { model: index.document, projection, operations },
+          { model: index.document, projection, document, routes },
         ] as const;
       }),
     ),
