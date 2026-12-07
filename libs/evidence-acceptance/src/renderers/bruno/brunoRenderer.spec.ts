@@ -210,8 +210,8 @@ it('projects tier, story kind and rule tags, adapting business labels only in Br
     {
       ...smoke,
       id: 'negative',
-      tier: 'authored_negative',
-      storyKind: 'negative',
+      tier: 'rule_counterexample',
+      storyKind: 'primary',
       tags: [],
     },
   );
@@ -222,7 +222,7 @@ it('projects tier, story kind and rule tags, adapting business labels only in Br
   for (const [index, [folder, name]] of [
     ['00-smoke', 'Smoke'],
     ['10-happy-path', 'Happy path'],
-    ['20-authored-neg', 'Authored negative'],
+    ['20-rule-counterexamples', 'Rule counterexamples'],
     ['30-derived-neg', 'Derived negative'],
   ].entries()) {
     expect(collectionBruToJson(files[`${folder}/folder.bru`]!)).toMatchObject({
@@ -241,9 +241,9 @@ it('projects tier, story kind and rule tags, adapting business labels only in Br
     meta: { tags: ['tier-happy', 'sync', 'breach-branch'] },
   });
   expect(
-    collectionBruToJson(files['20-authored-neg/flow-001/folder.bru']!),
+    collectionBruToJson(files['20-rule-counterexamples/flow-001/folder.bru']!),
   ).toMatchObject({
-    meta: { tags: ['tier-neg-authored', 'sync'] },
+    meta: { tags: ['tier-rule-counterexample', 'sync'] },
   });
   expect(
     collectionBruToJson(

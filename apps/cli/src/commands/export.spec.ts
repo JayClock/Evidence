@@ -53,12 +53,14 @@ it('exports validated contracts and native acceptance together, deterministicall
   expect(
     await dispatch(args, { ...context(), stdout: (msg) => output.push(msg) }),
   ).toBe(0);
-  expect(output.join('\n')).toMatch(/\(Authored: \d+, Derived: \d+\)/);
+  expect(output.join('\n')).toMatch(
+    /\(Authored: \d+, Rule counterexamples: \d+, Derived: \d+\)/,
+  );
   const out = paths.acceptance;
   expect(readdirSync(out).sort()).toEqual([
     '00-smoke',
     '10-happy-path',
-    '20-authored-neg',
+    '20-rule-counterexamples',
     '30-derived-neg',
     'bruno.json',
     'collection.bru',
@@ -97,7 +99,7 @@ it('selects individual artifacts without stale mixed generations', async () => {
   expect(readdirSync(paths.acceptance).sort()).toEqual([
     '00-smoke',
     '10-happy-path',
-    '20-authored-neg',
+    '20-rule-counterexamples',
     '30-derived-neg',
     'bruno.json',
     'collection.bru',
@@ -125,7 +127,7 @@ it('exports and verifies HAL-FORMS contracts, acceptance and the generated workf
     'application/prs.hal-forms+json',
   ]);
   expect(suite).toMatchObject({
-    version: 15,
+    version: 16,
     projection: { hypermediaFormat: 'hal-forms' },
   });
   expect(suite.projection.flows[0].steps[1].navigation).toMatchObject({

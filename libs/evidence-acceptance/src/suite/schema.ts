@@ -8,7 +8,7 @@ import {
 } from '../compiler/types.js';
 
 export const suiteManifest = 'evidence-acceptance.json';
-export const suiteVersion = 15;
+export const suiteVersion = 16;
 
 const data = z.custom<Record<string, unknown>>(
   (value) =>
@@ -94,7 +94,8 @@ const manifest = z.object({
       .array(
         z.object({
           id: z.string().min(1),
-          origin: z.enum(['authored', 'derived']),
+          origin: z.enum(['authored', 'derived', 'rule_counterexample']),
+          primaryContextRef: name.optional(),
           storyKind: StoryKindSchema,
           tier: z.enum(acceptanceTiers),
           parentFlowId: name.optional(),
@@ -104,6 +105,15 @@ const manifest = z.object({
               sourceFlowId: name,
               sourceStepRef: name,
               distinguishingKey: name,
+            })
+            .optional(),
+          counterexample: z
+            .object({
+              ruleRef: name,
+              counterexampleId: name,
+              title: name,
+              sourceFlowId: name,
+              sourceStepRef: name,
             })
             .optional(),
           tags: z.array(z.string()).optional(),

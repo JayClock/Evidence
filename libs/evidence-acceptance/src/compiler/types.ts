@@ -82,6 +82,8 @@ export const negativeDerivationRules = [
   'input.forbidden_field',
   'state.duplicate_singleton',
   'state.breach_not_open',
+  'state.deadline_expired',
+  'capability.error',
 ] as const;
 
 export type DerivedRule = (typeof negativeDerivationRules)[number];
@@ -89,7 +91,7 @@ export type DerivedRule = (typeof negativeDerivationRules)[number];
 export const acceptanceTiers = [
   'smoke',
   'happy',
-  'authored_negative',
+  'rule_counterexample',
   'derived_negative',
 ] as const;
 
@@ -108,13 +110,23 @@ export interface DerivedFlowMeta {
   distinguishingKey: string;
 }
 
+export interface RuleCounterexampleMeta {
+  ruleRef: string;
+  counterexampleId: string;
+  title: string;
+  sourceFlowId: string;
+  sourceStepRef: string;
+}
+
 export interface AcceptanceFlow {
   id: string;
-  origin: 'authored' | 'derived';
+  origin: 'authored' | 'derived' | 'rule_counterexample';
+  primaryContextRef?: string;
   storyKind: StoryKind;
   tier: AcceptanceTier;
   parentFlowId?: string;
   derivation?: DerivedFlowMeta;
+  counterexample?: RuleCounterexampleMeta;
   tags?: string[];
   domainSeeds: readonly DomainSeed[];
   steps: AcceptanceStep[];

@@ -50,6 +50,7 @@ it('signs the same renovation contract from a revised design, a standalone packa
           id: 'alternative-design',
           title: '另一版设计',
           kind: 'breach_branch',
+          primaryContextRef: parent.primaryContextRef,
           forkedFrom: { storyId: parent.id, stepId: authoredBrief.id },
           steps: [
             {
@@ -124,7 +125,8 @@ it('signs the same renovation contract from a revised design, a standalone packa
 });
 
 it('signs commodity orders directly and from a quotation while keeping the total server-derived', async () => {
-  const { document, snapshot, flow } = await loadExample('commodity-rfp');
+  const { document, snapshot, flow, flows } =
+    await loadExample('commodity-rfp');
   for (const [kind, sourceRef, targetRef] of [
     [
       'references',
@@ -182,9 +184,14 @@ it('signs commodity orders directly and from a quotation while keeping the total
       'application/json'
     ]!.schema;
     expect(input.properties).not.toHaveProperty('total_amount_minor');
-    expect(step(order, `${id}#reject-price-override`)).toMatchObject({
+    const forbidden = flows.find(
+      ({ derivation, steps }) =>
+        derivation?.rule === 'input.forbidden_field' &&
+        steps.at(-1)?.route.id === sign.route.id,
+    );
+    expect(forbidden?.steps.at(-1)).toMatchObject({
       status: 422,
-      inputs: { total_amount_minor: 1 },
+      inputs: { total_amount_minor: expect.anything() },
     });
     expect(step(order, `${id}#pay`).assertions['$["payment_proof_id"]']).toBe(
       `${id}-payment-trace`,
@@ -216,31 +223,33 @@ it('signs commodity orders directly and from a quotation while keeping the total
 });
 
 it('carries actual unloading time through signoff, settlement and invoicing in both freight stories', async () => {
-  const { document, flow, evaluate } = await loadExample('freight-dispatch');
+  const { document, flow, flows, evaluate } =
+    await loadExample('freight-dispatch');
   expect(
     document.entities.filter((entity) => entity.category === 'participant'),
   ).toHaveLength(3);
   expect(
-    document.stories.find(({ id }) => id === 'late-settlement')?.forkedFrom,
+    document.stories.find(({ id }) => id === 'late-waybill-fulfillment')
+      ?.forkedFrom,
   ).toMatchObject({
-    storyId: 'on-time-settlement',
+    storyId: 'waybill-fulfillment',
     stepId: 'unload',
     triggerRuleRef: 'rule.late-arrival',
   });
-  for (const [id, days, net] of [
-    ['on-time-settlement', 0, 85000],
-    ['late-settlement', 2, 80000],
+  for (const [id, upstream, days, net] of [
+    ['on-time-settlement', 'waybill-fulfillment', 0, 85000],
+    ['late-settlement', 'late-waybill-fulfillment', 2, 80000],
   ] as const) {
     const journey = flow(id);
-    expect(step(journey, 'on-time-settlement#matched').actingRoleRef).toBe(
+    expect(step(journey, 'waybill-fulfillment#matched').actingRoleRef).toBe(
       'aef1158a-db1d-5eee-baea-614152695b54',
     );
-    expect(step(journey, `${id}#arrived`).assertions['$["late_days"]']).toBe(
-      days,
-    );
+    expect(
+      step(journey, `${upstream}#arrived`).assertions['$["late_days"]'],
+    ).toBe(days);
     const settle = step(journey, `${id}#settle`);
     expect(settle.inputs.signoff_id).toBe(
-      step(journey, `${id}#signed`).generatedId,
+      step(journey, `${upstream}#signed`).generatedId,
     );
     expect(settle.assertions).toMatchObject({
       '$["penalty_minor"]': 85000 - net,
@@ -250,11 +259,24 @@ it('carries actual unloading time through signoff, settlement and invoicing in b
     expect(
       step(journey, `${id}#issued`).assertions['$["invoiced_minor"]'],
     ).toBe(net);
+    expect(journey.steps.every(({ status }) => status < 400)).toBe(true);
+  }
+  for (const [rule, target, status] of [
+    ['input.forbidden_field', 'paid', 422],
+    ['state.duplicate_singleton', 'issued', 409],
+  ] as const) {
+    const routeId = step(
+      flow('on-time-settlement'),
+      `on-time-settlement#${target}`,
+    ).route.id;
     expect(
-      journey.steps
-        .filter(({ status }) => status >= 400)
-        .map(({ status }) => status),
-    ).toEqual([422, 409]);
+      flows
+        .find(
+          ({ derivation, steps }) =>
+            derivation?.rule === rule && steps.at(-1)?.route.id === routeId,
+        )
+        ?.steps.at(-1)?.status,
+    ).toBe(status);
   }
   expect(
     evaluate(

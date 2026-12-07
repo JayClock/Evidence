@@ -56,10 +56,10 @@ export const brunoContextHeaders = {
 export const brunoStages = {
   smoke: { folder: '00-smoke', name: 'Smoke', tag: 'tier-smoke' },
   happy: { folder: '10-happy-path', name: 'Happy path', tag: 'tier-happy' },
-  authored_negative: {
-    folder: '20-authored-neg',
-    name: 'Authored negative',
-    tag: 'tier-neg-authored',
+  rule_counterexample: {
+    folder: '20-rule-counterexamples',
+    name: 'Rule counterexamples',
+    tag: 'tier-rule-counterexample',
   },
   derived_negative: {
     folder: '30-derived-neg',

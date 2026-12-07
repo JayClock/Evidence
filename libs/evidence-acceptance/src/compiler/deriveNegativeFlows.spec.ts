@@ -40,6 +40,7 @@ it('derives each structural rejection with a causal prefix, stable identity and 
       'input.forbidden_field',
       'state.duplicate_singleton',
       'state.breach_not_open',
+      'state.deadline_expired',
     ]),
   );
   expect(new Set(flows.map(({ id }) => id)).size).toBe(flows.length);
@@ -78,13 +79,57 @@ it('derives each structural rejection with a causal prefix, stable identity and 
     projection.flows.length,
   );
   expect(() =>
-    parseSuite(files[suiteManifest]!.replace('"version": 15', '"version": 14')),
+    parseSuite(files[suiteManifest]!.replace('"version": 16', '"version": 15')),
   ).toThrow();
   expect(files['30-derived-neg/folder.bru']).toBeDefined();
   expect(
     files[`30-derived-neg/${encodeURIComponent(flows[0]!.id)}/folder.bru`],
   ).toBeDefined();
 }, 15_000);
+
+it('compiles a case for each declared capability error, including 502 and 503', async () => {
+  const { document } = await readModelDirectory(
+    fileURLToPath(
+      new URL(
+        '../../../../examples/video-vip-membership/.evidence/model',
+        import.meta.url,
+      ),
+    ),
+  );
+  const role = document.entities.find(
+    ({ key }) => key === 'role.payment-channel',
+  );
+  if (role?.category !== 'role') throw new Error('Missing payment channel');
+  const operation = role.capabilities!.find(
+    ({ name }) => name === 'execute_auto_debit',
+  )!;
+  const timeout = operation.errors.find(
+    ({ code }) => code === 'CHANNEL_TIMEOUT',
+  )!;
+  operation.errors.push({ ...timeout, code: 'BAD_GATEWAY', httpStatus: 502 });
+  const flows = projectAcceptanceTests(document).flows.filter(
+    ({ derivation }) =>
+      derivation?.rule === 'capability.error' &&
+      derivation.distinguishingKey.startsWith(`${role.key}.${operation.name}.`),
+  );
+  expect(flows.map(({ steps }) => steps.at(-1))).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        status: 502,
+        assertions: expect.objectContaining({
+          '$.capabilityRef.errorCode': 'BAD_GATEWAY',
+        }),
+      }),
+      expect.objectContaining({
+        status: 503,
+        assertions: expect.objectContaining({
+          '$.capabilityRef.errorCode': 'CHANNEL_TIMEOUT',
+        }),
+      }),
+    ]),
+  );
+  expect(new Set(flows.map(({ id }) => id)).size).toBe(operation.errors.length);
+});
 
 it('derives only one representative per route and rule across positive stories', () => {
   const model = createAcceptanceModel();
@@ -114,69 +159,6 @@ it('derives only one representative per route and rule across positive stories',
       derivation.sourceStepRef === 'payment#confirmed',
   );
   expect(forbidden?.derivation?.distinguishingKey).toBe('total_amount');
-});
-
-it.each([{}, { quantity: 10 }])(
-  'lets authored missing-field rejections cover the entire rule (%j)',
-  (inputs) => {
-    const model = createAcceptanceModel();
-    const original = model.stories[0]!;
-    const request = original.steps[1]!;
-    model.stories.push({
-      ...original,
-      id: 'missing-quantity',
-      kind: 'negative',
-      steps: [
-        original.steps[0]!,
-        {
-          ...request,
-          values: {},
-          inputs,
-          expectedStatus: 422,
-          expect: { '$.code': 'input.invalid' },
-        },
-      ],
-    });
-    const flows = projectAcceptanceTests(model).flows.filter(
-      ({ origin }) => origin === 'derived',
-    );
-    const missing = flows.filter(
-      ({ derivation }) =>
-        derivation?.rule === 'input.missing_required' &&
-        derivation.sourceStepRef === 'payment#requested',
-    );
-    expect(missing).toEqual([]);
-  },
-);
-
-it('lets an authored server-field rejection replace the derived-field example', () => {
-  const model = createAcceptanceModel();
-  const original = model.stories[0]!;
-  const confirmation = original.steps[2]!;
-  model.stories.push({
-    ...original,
-    id: 'forbidden-confirmation-id',
-    kind: 'negative',
-    steps: [
-      ...original.steps.slice(0, 2),
-      {
-        ...confirmation,
-        values: {},
-        inputs: { id: 'forged' },
-        expectedStatus: 422,
-        expect: { '$.code': 'input.forbiddenField' },
-      },
-    ],
-  });
-  const flows = projectAcceptanceTests(model).flows;
-  expect(flows.some(({ id }) => id === 'forbidden-confirmation-id')).toBe(true);
-  expect(
-    flows.some(
-      ({ derivation }) =>
-        derivation?.rule === 'input.forbidden_field' &&
-        derivation.sourceStepRef === 'payment#confirmed',
-    ),
-  ).toBe(false);
 });
 
 it('does not emit a duplicate rejection when the modeled runtime allows another request', () => {
@@ -216,39 +198,4 @@ it('does not emit a duplicate rejection when the modeled runtime allows another 
       includeDerivedNegative: true,
     }).flows.some(({ origin }) => origin === 'derived'),
   ).toBe(true);
-});
-
-it('honors an explicitly authored role rejection before deriving the same role', () => {
-  const model = createAcceptanceModel();
-  const primary = projectAcceptanceTests(model);
-  const forbidden = primary.flows.find(
-    ({ derivation }) =>
-      derivation?.rule === 'auth.forbidden_role' &&
-      derivation.sourceStepRef === 'payment#requested',
-  )!;
-  const role = forbidden.steps.at(-1)!.actingRoleRef;
-  const original = model.stories[0]!;
-  const request = original.steps[1]!;
-  model.stories.push({
-    ...original,
-    id: 'forbidden-request',
-    kind: 'negative',
-    steps: [
-      original.steps[0]!,
-      {
-        ...request,
-        actorRef: role,
-        values: {},
-        expectedStatus: 403,
-        inputs: forbidden.steps.at(-1)!.inputs,
-        expect: { '$.code': 'role.forbidden' },
-      },
-    ],
-  });
-  const projected = projectAcceptanceTests(model);
-  expect(
-    projected.flows.find(({ id }) => id === 'forbidden-request')?.steps.at(-1)
-      ?.status,
-  ).toBe(403);
-  expect(projected.flows.some(({ id }) => id === forbidden.id)).toBe(false);
 });

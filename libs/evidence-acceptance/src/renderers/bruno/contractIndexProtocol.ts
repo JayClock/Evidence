@@ -5,7 +5,7 @@ import {
 } from '@evidence-poc/evidence-api/delivery';
 import { brunoContextHeaders, brunoEnvironment } from './brunoRenderer.js';
 
-export const contractIndexVersion = '2.0';
+export const contractIndexVersion = '3.0';
 export const indexPaths = {
   workspaceIndexFile: '.evidence/INDEX.md',
   acceptanceDir: '.evidence/acceptance',

@@ -61,7 +61,7 @@ it('records multiple distinct user stories under one backlog without publishing 
 });
 
 it('seeds the publishing aggregate before crediting the originating transfer receipt', async () => {
-  const { document, snapshot, flow, evaluate } = await loadExample(
+  const { document, snapshot, flow, flows, evaluate } = await loadExample(
     'column-subscription',
   );
   expect(document.relationships).toEqual(
@@ -113,7 +113,29 @@ it('seeds the publishing aggregate before crediting the originating transfer rec
   expect(paid.steps.at(-1)?.route.entityRef).toBe(
     'afbb9745-6e02-5c5f-aeee-9dde7d8063e9',
   );
-  const overdue = flow('unpaid-at-deadline');
+  const royalty = flow('monthly-author-royalty');
+  const receipts = ['sub1#paid-1', 'sub2#paid-1'].map((ref) =>
+    step(royalty, ref),
+  );
+  expect(new Set(receipts.map(({ generatedId }) => generatedId)).size).toBe(2);
+  expect(
+    new Set(receipts.flatMap(({ captures }) => Object.keys(captures))).size,
+  ).toBe(receipts.flatMap(({ captures }) => Object.keys(captures)).length);
+  expect(royalty.steps.at(-2)).toMatchObject({
+    ref: 'monthly-author-royalty#request-royalty',
+    dependencies: expect.arrayContaining(receipts.map(({ ref }) => ref)),
+    assertions: {
+      '$["gross_royalty_minor"]': 2340,
+      '$["advance_offset_minor"]': 1500,
+      '$["net_payout_minor"]': 840,
+    },
+  });
+  const overdue = flows.find(
+    ({ derivation, steps }) =>
+      derivation?.rule === 'state.deadline_expired' &&
+      steps.at(-1)?.route.path ===
+        '/subscriptions/{contractId}/subscription-payment/confirmation',
+  )!;
   expect(overdue.steps.at(-1)).toMatchObject({
     status: 409,
     assertions: { '$.code': 'state.conflict' },
@@ -136,21 +158,20 @@ it('seeds the publishing aggregate before crediting the originating transfer rec
 });
 
 it('branches after membership activation and refunds only the original payment during the cooling period', async () => {
-  const { document, snapshot, flow, evaluate } = await loadExample(
+  const { document, snapshot, flow, flows, evaluate } = await loadExample(
     'video-vip-membership',
   );
   const purchase = flow('purchase-and-activate');
+  const renewal = flow('renew-membership');
   const fork = flow('cooling-off-refund');
   const activation = step(purchase, `${purchase.id}#activated`);
   const prefix = purchase.steps.slice(
     0,
     purchase.steps.indexOf(activation) + 1,
   );
-  expect(
-    fork.steps
-      .filter(({ ref }) => ref.startsWith(purchase.id + '#'))
-      .map(({ ref }) => ref),
-  ).toEqual(prefix.map(({ ref }) => ref));
+  expect(fork.steps.slice(0, prefix.length).map(({ ref }) => ref)).toEqual(
+    prefix.map(({ ref }) => ref),
+  );
   expect(document.relationships).toEqual(
     expect.arrayContaining([
       expect.objectContaining({
@@ -197,17 +218,17 @@ it('branches after membership activation and refunds only the original payment d
       message.startsWith('request.recharge '),
     ),
   ).toBe(false);
-  const join = step(purchase, `${purchase.id}#join`);
-  expect(step(purchase, `${purchase.id}#terms`).inputs).toMatchObject({
+  const join = step(purchase, 'membership-agreement#join');
+  expect(step(purchase, 'auto-renewal-enrollment#terms').inputs).toMatchObject({
     membership_id: join.generatedId,
     plan_code: join.inputs.plan_code,
   });
   const payment = step(fork, 'purchase-and-activate#paid');
-  const nextPayment = step(purchase, `${purchase.id}#next-paid`);
+  const nextPayment = step(renewal, `${renewal.id}#next-paid`);
   const firstBill = step(purchase, `${purchase.id}#charge`);
   for (const [bill, receipt] of [
     [firstBill, payment],
-    [step(purchase, `${purchase.id}#next-charge`), nextPayment],
+    [step(renewal, `${renewal.id}#next-charge`), nextPayment],
   ] as const) {
     expect(bill.route.contextRef).toBe('4bedbc80-0c2a-5cdd-83ba-79a773c95fbb');
     expect(receipt.route.contextRef).toBe(
@@ -241,12 +262,12 @@ it('branches after membership activation and refunds only the original payment d
   expect(activation.assertions['$["active_until"]']).toBe(
     '2026-07-01T10:00:00Z',
   );
-  expect(purchase.steps.at(-1)?.assertions).toMatchObject({
+  expect(renewal.steps.at(-1)?.assertions).toMatchObject({
     '$["active_until"]': '2026-07-31T10:00:00Z',
     '$["transaction_id"]': nextPayment.assertions['$["transaction_id"]'],
     '$["paid_minor"]': nextPayment.assertions['$["paid_minor"]'],
   });
-  const authorization = step(purchase, `${purchase.id}#enabled`);
+  const authorization = step(purchase, 'auto-renewal-enrollment#enabled');
   const closure = step(fork, `${fork.id}#stopped`);
   expect(closure.assertions['$["authorization_id"]']).toBe(
     authorization.generatedId,
@@ -276,9 +297,24 @@ it('branches after membership activation and refunds only the original payment d
       },
     ]),
   ).toBe(false);
-  expect(step(fork, 'cooling-off-refund#excess-refund')).toMatchObject({
+  expect(
+    flow('rule__rule.refund-eligible__excess-refund').steps.at(-1),
+  ).toMatchObject({
     status: 422,
     inputs: { requested_minor: 3500 },
+    assertions: { '$.failedRuleRef': 'rule.refund-eligible' },
+  });
+  expect(
+    flows
+      .find(
+        ({ derivation }) =>
+          derivation?.rule === 'capability.error' &&
+          derivation.distinguishingKey.endsWith('.CHANNEL_TIMEOUT'),
+      )
+      ?.steps.at(-1),
+  ).toMatchObject({
+    status: 503,
+    assertions: { '$.capabilityRef.errorCode': 'CHANNEL_TIMEOUT' },
   });
   expect(fork.steps.at(-1)?.assertions).toMatchObject({
     '$["original_transaction_id"]': payment.assertions['$["transaction_id"]'],
@@ -416,7 +452,7 @@ it('aggregates distinct outcomes per target and locks the quarter with its own r
     ).toBe(false);
   }
   expect(
-    step(journey, 'credit-quarter-and-year#unreviewed-lock'),
+    flow('rule__rule.review-before-lock__unreviewed-lock').steps.at(-1),
   ).toMatchObject({
     status: 409,
     assertions: {

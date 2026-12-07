@@ -240,7 +240,7 @@ export function renderGithubWorkflows(
     },
     tier: {
       description:
-        'smoke, happy, authored_negative or derived_negative (empty for all tiers)',
+        'smoke, happy, rule_counterexample or derived_negative (empty for all tiers)',
       type: 'string',
     },
     bail: {
@@ -310,13 +310,13 @@ export function renderGithubWorkflows(
             'Run the DoD gate',
             "env.GATE == 'dod' && env.TIER != 'smoke'",
             tiers(
-              '--tier happy --tier authored_negative --tier derived_negative',
+              '--tier happy --tier rule_counterexample --tier derived_negative',
             ),
           ),
           acceptanceStep(
             'Run authored acceptance',
             "env.GATE != 'dod' && env.TIER != 'derived_negative'",
-            tiers('--tier smoke --tier happy --tier authored_negative'),
+            tiers('--tier smoke --tier happy --tier rule_counterexample'),
           ),
           acceptanceStep(
             'Run derived acceptance',

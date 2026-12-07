@@ -9,7 +9,6 @@ import {
   deriveExampleValues,
   exampleCapabilityResults,
   storyStepInstanceId,
-  storyResponseAssertions,
 } from '@evidence-poc/evidence-model-core';
 import {
   type BoundStoryFlow,
@@ -35,7 +34,7 @@ interface Case {
   ref: string;
   source: Pick<
     BoundStoryStep['source'],
-    'values' | 'pathParameters' | 'inputs' | 'expect' | 'asOf' | 'actorRef'
+    'values' | 'pathParameters' | 'expect' | 'asOf' | 'actorRef'
   >;
   status: number;
   route: DeliveryRoute;
@@ -94,7 +93,8 @@ export function projectStory(
     id: story.storyId,
     origin: 'authored',
     storyKind: story.kind,
-    tier: story.kind === 'negative' ? 'authored_negative' : 'happy',
+    tier: 'happy',
+    primaryContextRef: story.primaryContextRef,
     ...(story.forkedFrom && { parentFlowId: story.forkedFrom.storyId }),
     ...(tags && { tags: [...tags] }),
     domainSeeds: [],
@@ -193,7 +193,6 @@ export function projectStory(
     const { ref, route, source: test, status, dependencies } = item;
     if (!route.responses.some((response) => response.status === status))
       compilerFail(ref, `status ${status} is not declared by ${route.id}`);
-    const positive = status < 400;
     const fields = new Set(route.outputFields.map((field) => field.name));
     for (const name of Object.keys(test.values))
       if (!fields.has(name))
@@ -201,7 +200,7 @@ export function projectStory(
     const values = structuredClone(test.values);
     const instanceIdForWrite = storyStepInstanceId(ref, test.values);
     const generatedId =
-      positive && route.method === 'POST' && route.serviceIds.length
+      route.method === 'POST' && route.serviceIds.length
         ? instanceIdForWrite
         : undefined;
     if (generatedId !== undefined) values.id = generatedId;
@@ -218,58 +217,45 @@ export function projectStory(
         compilerFail(ref, `missing derivation for '${field.name}'`);
       return rule!;
     });
-    if (positive) {
-      // Clear asserted derived values first: the oracle may not read its own expected answer.
-      for (const field of route.derived) delete values[field.name];
-      const causalFacts = upstreamRefs
-        .filter((ref) => entityOf(ref) !== route.entityRef)
-        .map((ref) => ({ entityRef: entityOf(ref)!, values: facts.get(ref)! }));
-      const error = deriveExampleValues(
-        graph,
-        { entityRef: route.entityRef, emittedAt: test.asOf },
-        [...causalFacts, { entityRef: route.entityRef, values }],
-        values,
-        [],
-      );
-      if (error)
-        compilerFail(ref, `cannot evaluate derivations: ${error.error}`);
-      for (const rule of rules) {
-        const name = rule.target!.attribute;
-        if (
-          Object.hasOwn(test.values, name) &&
-          canonicalize(test.values[name]) !== canonicalize(values[name])
-        )
-          compilerFail(
-            ref,
-            `expected '${name}' disagrees with ${rule.id}: ${canonicalize(values[name])}`,
-          );
-      }
+    // Clear asserted derived values first: the oracle may not read its own expected answer.
+    for (const field of route.derived) delete values[field.name];
+    const causalFacts = upstreamRefs
+      .filter((ref) => entityOf(ref) !== route.entityRef)
+      .map((ref) => ({ entityRef: entityOf(ref)!, values: facts.get(ref)! }));
+    const error = deriveExampleValues(
+      graph,
+      { entityRef: route.entityRef, emittedAt: test.asOf },
+      [...causalFacts, { entityRef: route.entityRef, values }],
+      values,
+      [],
+    );
+    if (error) compilerFail(ref, `cannot evaluate derivations: ${error.error}`);
+    for (const rule of rules) {
+      const name = rule.target!.attribute;
+      if (
+        Object.hasOwn(test.values, name) &&
+        canonicalize(test.values[name]) !== canonicalize(values[name])
+      )
+        compilerFail(
+          ref,
+          `expected '${name}' disagrees with ${rule.id}: ${canonicalize(values[name])}`,
+        );
     }
     const inputs =
       route.method === 'GET'
         ? {}
-        : test.inputs === undefined
-          ? Object.fromEntries(
-              route.fields
-                .filter((field) => Object.hasOwn(values, field.name))
-                .map((field) => [field.name, values[field.name]]),
-            )
-          : structuredClone(test.inputs);
-    if (positive)
-      for (const field of route.fields)
-        if (field.required && !Object.hasOwn(inputs, field.name))
-          compilerFail(ref, `missing required input '${field.name}'`);
-    const assertions: Record<string, unknown> = positive
-      ? Object.fromEntries(
-          Object.entries(values).map(([name, value]) => [
-            fieldPath(name),
-            value,
-          ]),
-        )
-      : {};
-    for (const [path, value] of Object.entries(
-      storyResponseAssertions(test.expect, route.capabilities),
-    )) {
+        : Object.fromEntries(
+            route.fields
+              .filter((field) => Object.hasOwn(values, field.name))
+              .map((field) => [field.name, values[field.name]]),
+          );
+    for (const field of route.fields)
+      if (field.required && !Object.hasOwn(inputs, field.name))
+        compilerFail(ref, `missing required input '${field.name}'`);
+    const assertions: Record<string, unknown> = Object.fromEntries(
+      Object.entries(values).map(([name, value]) => [fieldPath(name), value]),
+    );
+    for (const [path, value] of Object.entries(test.expect ?? {})) {
       if (
         Object.hasOwn(assertions, path) &&
         canonicalize(assertions[path]) !== canonicalize(value)
@@ -287,7 +273,6 @@ export function projectStory(
     const capabilityResults = exampleCapabilityResults(
       route.capabilities,
       values,
-      test.expect,
     );
     if (route.method === 'POST') {
       const call = runtime.dispatch({
@@ -299,37 +284,12 @@ export function projectStory(
         injectedInstanceId: instanceIdForWrite,
         injectedCapabilityResults: capabilityResults,
       });
-      if (!positive) {
-        if (call.ok)
-          return compilerFail(
-            ref,
-            `Runtime accepted a step expected to fail with status ${status}`,
-          );
-        if (status < 500 && call.status !== status)
-          compilerFail(
-            ref,
-            `Runtime rejected with status ${call.status}, expected ${status}`,
-          );
-        const code = assertions['$.code'];
-        if (typeof code === 'string' && call.code !== code)
-          compilerFail(
-            ref,
-            `Runtime rejected with code '${call.code}', expected '${code}'`,
-          );
-      }
-      if (
-        test.expect?.capabilityError &&
-        (call.ok ||
-          call.code !== 'capability.rejected' ||
-          call.status !== status ||
-          call.capabilityRef?.errorCode !==
-            test.expect.capabilityError.errorCode)
-      )
-        compilerFail(
+      if (!call.ok)
+        return compilerFail(
           ref,
-          'Runtime did not produce the expected capability rejection',
+          `Runtime rejected with ${call.status} ${call.code}: ${call.message}`,
         );
-      if (call.ok) instanceId = call.instance.instanceId;
+      instanceId = call.instance.instanceId;
     }
     const possible = navigationOf(route.id);
     const lineage = instanceId
@@ -352,9 +312,7 @@ export function projectStory(
     };
     available.set(ref, navigation);
     if (instanceId) emitted.set(ref, instanceId);
-    const responseSchemaRef = positive
-      ? responseSchemaOf(route.entityKey)
-      : undefined;
+    const responseSchemaRef = responseSchemaOf(route.entityKey);
     const step: AcceptanceStep = {
       ref,
       contextRef: route.contextRef,

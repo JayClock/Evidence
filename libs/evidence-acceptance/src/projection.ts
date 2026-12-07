@@ -9,6 +9,7 @@ export type {
   NetworkCoverage,
   AcceptanceFlow,
   DerivedFlowMeta,
+  RuleCounterexampleMeta,
   AcceptanceStep,
   DomainSeed,
   AsyncPollSpec,

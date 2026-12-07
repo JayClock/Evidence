@@ -24,7 +24,7 @@ it.each([
   'sprint-delivery',
   'video-vip-membership',
 ])(
-  'projects immutable evidence and ships a deployment-independent v15 suite for %s',
+  'projects immutable evidence and ships a deployment-independent v16 suite for %s',
   async (name) => {
     const { document, snapshot, flows } = await loadExample(name);
     const graph = createDomainGraph(document);
@@ -34,7 +34,7 @@ it.each([
       );
       expect(gaps).toEqual([]);
     }
-    for (const flow of resolveStoryTraces(document, undefined, 'business')) {
+    for (const flow of resolveStoryTraces(document)) {
       for (const step of flow.steps.filter(
         (s) => s.entityKind === 'fulfillment_request',
       )) {

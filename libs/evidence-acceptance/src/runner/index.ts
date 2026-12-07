@@ -144,7 +144,7 @@ export async function runAcceptanceSuite(
                 flow.steps.at(-1)!.contextRef === scope,
             )
             .map((flow) => {
-              if (flow.origin === 'derived') return flow;
+              if (flow.origin !== 'authored') return flow;
               return sliceFlow(flow, (step) => step.contextRef === scope);
             })
             .filter((flow) => flow.steps.length),
@@ -182,6 +182,7 @@ export async function runAcceptanceSuite(
   ) as Record<AcceptanceTier, TierCounts>;
   const origins = {
     authored: { passed: 0, total: 0 },
+    rule_counterexample: { passed: 0, total: 0 },
     derived: { passed: 0, total: 0 },
   };
   if (!selectedFlowCount)

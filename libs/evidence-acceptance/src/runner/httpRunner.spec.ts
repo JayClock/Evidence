@@ -130,8 +130,8 @@ it('enforces stage barriers and prunes the full selected lineage after a failure
       parentFlowId,
       origin: tier === 'derived_negative' ? 'derived' : 'authored',
       storyKind:
-        tier === 'authored_negative'
-          ? 'negative'
+        tier === 'rule_counterexample'
+          ? 'breach_branch'
           : parentFlowId
             ? 'breach_branch'
             : 'primary',
@@ -143,7 +143,7 @@ it('enforces stage barriers and prunes the full selected lineage after a failure
     flow('smoke', 'smoke'),
     flow('root', 'happy'),
     flow('branch', 'happy', 'root'),
-    flow('rejection', 'authored_negative', 'branch'),
+    flow('rejection', 'rule_counterexample', 'branch'),
     flow('defense-root', 'derived_negative', 'branch'),
     flow('independent', 'derived_negative'),
   ];
@@ -196,7 +196,7 @@ it('enforces stage barriers and prunes the full selected lineage after a failure
           .map(({ tier, flow, skipReason }) => [tier, flow, skipReason]),
       ).toEqual([
         ['happy', 'branch', 'upstream failed: root'],
-        ['authored_negative', 'rejection', 'upstream failed: root'],
+        ['rule_counterexample', 'rejection', 'upstream failed: root'],
         ['derived_negative', 'defense-root', 'upstream failed: root'],
       ]);
       expect(continued.tiers.derived_negative).toEqual({
@@ -788,8 +788,22 @@ it('follows a named HAL-FORMS result across contract-backed dependency stubs', a
       targetRef: ref(`role.${role}`),
     });
   }
-  const steps = model.stories[0]!.steps;
-  steps.pop();
+  const payment = model.stories[0]!;
+  const upstream = {
+    ...payment,
+    id: 'payment-request',
+    steps: payment.steps.slice(0, 2),
+  };
+  const steps: typeof payment.steps = [];
+  model.stories = [
+    upstream,
+    {
+      ...payment,
+      primaryContextRef: ref('context.gateway'),
+      prerequisites: [{ storyId: upstream.id }],
+      steps,
+    },
+  ];
   steps.push(
     {
       id: 'processor-signed',
@@ -798,7 +812,7 @@ it('follows a named HAL-FORMS result across contract-backed dependency stubs', a
       actorRef: ref('role.payer'),
       activity: '签署处理合同',
       asOf: EXAMPLE_AS_OF,
-      basedOn: ['requested'],
+      basedOn: ['payment-request#requested'],
       values: { id: 'gateway-agreement', signed_at: EXAMPLE_AS_OF },
     },
     {
@@ -848,7 +862,9 @@ it('follows a named HAL-FORMS result across contract-backed dependency stubs', a
     const projection = await readAcceptanceSuite(workspace.acceptance);
     const { flows } = projection;
     expect(
-      flows[0]?.steps.find(({ status }) => status === 202)?.asyncPoll?.results,
+      flows
+        .find(({ id }) => id === 'payment')
+        ?.steps.find(({ status }) => status === 202)?.asyncPoll?.results,
     ).toMatchObject([
       {
         name: 'confirmation.processing',

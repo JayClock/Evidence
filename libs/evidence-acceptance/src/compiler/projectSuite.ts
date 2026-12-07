@@ -37,7 +37,7 @@ function selectSmokeFlows(flows: readonly AcceptanceFlow[]) {
       flow.parentFlowId
     )
       continue;
-    const context = flow.steps[0]!.contextRef;
+    const context = flow.primaryContextRef ?? flow.steps[0]!.contextRef;
     const selected = byContext.get(context);
     if (!selected || compareCost(flow, selected) < 0)
       byContext.set(context, flow);
@@ -185,11 +185,10 @@ export function projectAcceptanceTests(
     );
   };
   sortFlows();
-  if (includeDerivedNegative) {
-    // Prefer a representative from the same prefix that introduces the route.
-    flows.push(...deriveNegativeFlows(model, flows, routes));
-    sortFlows();
-  }
+  flows.push(
+    ...deriveNegativeFlows(model, flows, routes, includeDerivedNegative),
+  );
+  sortFlows();
   const responseSchemas = Object.fromEntries(
     [...schemas].filter(
       (entry): entry is [string, Record<string, unknown>] =>

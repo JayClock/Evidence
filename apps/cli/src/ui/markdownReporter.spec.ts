@@ -20,7 +20,7 @@ it('escapes report data and preserves pending failures and drift in machine repo
         tiers: {
           smoke: { passed: 0, failed: 1, skipped: 0, total: 1 },
           happy: { passed: 0, failed: 0, skipped: 1, total: 1 },
-          authored_negative: { passed: 0, failed: 0, skipped: 0, total: 0 },
+          rule_counterexample: { passed: 0, failed: 0, skipped: 0, total: 0 },
           derived_negative: { passed: 0, failed: 0, skipped: 0, total: 0 },
         },
         steps: [

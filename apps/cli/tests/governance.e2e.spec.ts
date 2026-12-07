@@ -110,7 +110,7 @@ it('selects baseline and incremental flows and records pending and unchanged DoD
         '--tier',
         'happy',
         '--tier',
-        'authored_negative',
+        'rule_counterexample',
         '--write-reports',
       );
       expect(red.code, red.stderr).toBe(1);
@@ -136,7 +136,7 @@ it('selects baseline and incremental flows and records pending and unchanged DoD
       '--tier',
       'happy',
       '--tier',
-      'authored_negative',
+      'rule_counterexample',
       '--allow-pending',
       // The empty 404 is also OpenAPI drift, which is separately blocking.
       '--allow-drift',

@@ -13,7 +13,7 @@ import { renderDeliverables } from '../../src/pipelines/renderDeliverables.js';
 import { fullSpectrumModel } from '../support/fullSpectrumModel.js';
 
 describe('full-spectrum model lifecycle acceptance', () => {
-  it('keeps schema, fmCheck, source tree roundtrip and all three causal scenes valid', () => {
+  it('keeps schema, fmCheck, source tree roundtrip and all causal stories valid', () => {
     const model = fullSpectrumModel();
     expect(strictValidateDomainModel(model).issues).toEqual([]);
     const { report } = buildFmCheckReport({ model });
@@ -29,8 +29,11 @@ describe('full-spectrum model lifecycle acceptance', () => {
     const flows = resolveStoryTraces(model);
     expect(flows.map((f) => f.flowId)).toEqual([
       'defect-escalation',
+      'escrow-release',
+      'escrow-signing',
       'happy-path',
       'late-delivery',
+      'procurement-signing',
     ]);
     for (const flow of flows) {
       const completed = new Set<string>();
@@ -41,7 +44,7 @@ describe('full-spectrum model lifecycle acceptance', () => {
       }
     }
     expect(
-      flows.find((f) => f.flowId === 'happy-path')!.steps.at(-1)?.entityId,
+      flows.find((f) => f.flowId === 'escrow-release')!.steps.at(-1)?.entityId,
     ).toBe('771bdaaa-13ed-5bf4-bad4-5e4f05a713db');
     expect(
       flows.find((f) => f.flowId === 'defect-escalation')!.steps.at(-1)
@@ -56,9 +59,17 @@ describe('full-spectrum model lifecycle acceptance', () => {
       expect(
         values.get('c3745721-6290-50f0-9f79-e429d096c364')?.penalty_daily_rate,
       ).toBe(0.0005);
-      expect(
-        values.get('58e3b3d7-1505-556a-b5f1-fd1b86e5d899')?.iso_standard_code,
-      ).toBe('ISO-10218');
+      if (
+        [
+          'happy-path',
+          'escrow-release',
+          'late-delivery',
+          'defect-escalation',
+        ].includes(flow.flowId)
+      )
+        expect(
+          values.get('58e3b3d7-1505-556a-b5f1-fd1b86e5d899')?.iso_standard_code,
+        ).toBe('ISO-10218');
       for (const rule of model.rules) {
         const bindings = Object.fromEntries(
           Object.entries(rule.bindings).flatMap(([alias, binding]) =>

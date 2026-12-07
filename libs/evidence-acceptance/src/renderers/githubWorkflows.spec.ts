@@ -67,7 +67,7 @@ describe('generated GitHub workflows', () => {
     expect(dod.run).toContain('--gate "$GATE"');
     expect(dod.run).toContain('--baseline-workspace .evidence-baseline');
     expect(authored.run).toContain(
-      '--tier smoke --tier happy --tier authored_negative',
+      '--tier smoke --tier happy --tier rule_counterexample',
     );
     expect(derived.run).toContain('--tier derived_negative');
     expect(derived.run).toContain('--no-bail');

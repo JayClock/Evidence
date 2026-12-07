@@ -112,6 +112,9 @@ export async function renderDeliverables(
     authoredFlowCount:
       projection?.flows.filter(({ origin }) => origin === 'authored').length ??
       0,
+    ruleCounterexampleFlowCount:
+      projection?.flows.filter(({ origin }) => origin === 'rule_counterexample')
+        .length ?? 0,
     derivedFlowCount:
       projection?.flows.filter(({ origin }) => origin === 'derived').length ??
       0,

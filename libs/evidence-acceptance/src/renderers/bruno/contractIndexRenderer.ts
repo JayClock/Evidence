@@ -288,17 +288,21 @@ function sliceDependencies(
 }
 
 function describeDerived({ flow, folder }: IndexFlow) {
-  const {
-    rule,
-    distinguishingKey: key,
-    sourceFlowId,
-    sourceStepRef,
-  } = flow.derivation!;
+  const { sourceFlowId, sourceStepRef } = (flow.derivation ??
+    flow.counterexample)!;
   return {
     id: flow.id,
     folder,
-    rule,
-    key,
+    origin: flow.origin,
+    ...(flow.derivation && {
+      rule: flow.derivation.rule,
+      key: flow.derivation.distinguishingKey,
+    }),
+    ...(flow.counterexample && {
+      ruleRef: flow.counterexample.ruleRef,
+      key: flow.counterexample.counterexampleId,
+      title: flow.counterexample.title,
+    }),
     sourceFlowId,
     sourceStepRef,
     stepCount: flow.steps.length,
@@ -344,8 +348,8 @@ function buildContractIndex(
 ) {
   const { modelId, hypermediaFormat: format } = projection;
   const flows = indexFlows(projection);
-  const authored = flows.filter(({ flow }) => flow.tier !== 'derived_negative');
-  const derived = flows.filter(({ flow }) => flow.derivation !== undefined);
+  const authored = flows.filter(({ flow }) => flow.origin === 'authored');
+  const derived = flows.filter(({ flow }) => flow.origin !== 'authored');
   const allSteps = projection.flows.flatMap(({ steps }) => steps);
   const byOperation = new Map<string, DeliveryRoute>();
   for (const { route } of allSteps)
@@ -498,24 +502,13 @@ function buildContractIndex(
         delivery,
       );
       const prefixFiles = requestPaths.slice(0, index + 1);
-      const inlineNegativeSteps = prefixSteps.flatMap((prior, i) =>
-        routeKey(prior.route) === key && prior.status >= 400
-          ? [
-              {
-                seq: i + 1,
-                ref: prior.ref,
-                status: prior.status,
-                bruFile: requestPaths[i]!,
-              },
-            ]
-          : [],
-      );
       const inPlaceDerived: ReturnType<typeof describeDerived>[] = [];
       const otherDerived: ReturnType<typeof describeDerived>[] = [];
       for (const candidate of derived) {
         const reject = candidate.flow.steps.at(-1);
         if (!reject || routeKey(reject.route) !== key) continue;
-        const { sourceFlowId, sourceStepRef } = candidate.flow.derivation!;
+        const { sourceFlowId, sourceStepRef } = (candidate.flow.derivation ??
+          candidate.flow.counterexample)!;
         const inPlace =
           sourceFlowId === flow.id &&
           (indexes.get(sourceStepRef) ?? Infinity) <= index;
@@ -562,7 +555,6 @@ function buildContractIndex(
           outgoingTemplates: outgoing.outgoingTemplates,
           targetSlices: [] as string[],
         },
-        inlineNegativeSteps,
         bruno: {
           cwd: indexPaths.acceptanceDir,
           flowFolder: folder,
@@ -624,7 +616,7 @@ function buildContractIndex(
   const tierCounts = {
     smoke: 0,
     happy: 0,
-    authored_negative: 0,
+    rule_counterexample: 0,
     derived_negative: 0,
   };
   for (const { flow } of flows) tierCounts[flow.tier] += 1;
@@ -641,7 +633,7 @@ function buildContractIndex(
     gates: {
       smoke: gate(['smoke'], true),
       happy: gate(['happy']),
-      authoredNegative: gate(['authored_negative']),
+      ruleCounterexamples: gate(['rule_counterexample']),
       full: gate(acceptanceTiers),
     },
     flowIsolation:

@@ -27,7 +27,7 @@ describe('native story acceptance projection', () => {
       (route) => route.purpose !== 'request',
     );
     expect(() => projectAcceptanceTests(model, routes)).toThrow(
-      'ACCEPTANCE_INVALID: payment#requested: requires exactly one modeled POST route',
+      'ACCEPTANCE_INVALID: payment#requested: requires exactly one modeled command route',
     );
     expect(
       projectAcceptanceTests(model, routes, 'sign-only').flows[0]!.steps,
@@ -50,6 +50,7 @@ describe('native story acceptance projection', () => {
       {
         ...primary,
         id: 'a-fork',
+        kind: 'breach_branch',
         forkedFrom: { storyId: primary.id, stepId: 'requested' },
         steps: [{ ...primary.steps[2]!, basedOn: ['payment#requested'] }],
       },
@@ -139,35 +140,6 @@ describe('native story acceptance projection', () => {
     expect(model).toEqual(before);
     expect(projectAcceptanceTests(model)).toEqual(projection);
   });
-  it('follows the Location of the explicitly captured request when several instances share a canonical detail', () => {
-    const model = createAcceptanceModel();
-    const flow = model.stories[0]!;
-    const request = flow.steps[1]!;
-    flow.steps.push(
-      {
-        ...request,
-        id: 'another-request',
-        sequence: 4,
-        values: { ...request.values, id: 'request-002' },
-      },
-      {
-        ...request,
-        id: 'read',
-        sequence: 5,
-        expectedStatus: 200,
-        basedOn: ['another-request', request.id],
-        pathParameters: {
-          paymentRequestId: { stepRef: request.id, jsonpath: '$.id' },
-        },
-      },
-    );
-    const read = projectAcceptanceTests(model).flows[0]!.steps.at(-1)!;
-    expect(read.route.path).toBe('/payment-requests/{paymentRequestId}');
-    expect(read.navigation).toEqual({
-      kind: 'follow-location',
-      fromStepRef: 'payment#requested',
-    });
-  });
   it('projects a delegated callback without giving it the request action', () => {
     const model = createAcceptanceModel();
     const confirmation = model.entities.find(
@@ -219,6 +191,7 @@ describe('native story acceptance projection', () => {
     let model = createAcceptanceModel();
     const asOf = '2026-04-02T10:00:00Z';
     const expiredAt = '2026-04-04T10:00:00Z';
+    const requestId = '186b3e07-8be8-5cea-ad93-f899c416d066';
     model = structuredClone(
       executeOperator(
         model,
@@ -227,6 +200,14 @@ describe('native story acceptance projection', () => {
           input: {
             requestRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
             condition: '未按期付款',
+            breachRule: {
+              id: 'rule.overdue-payment',
+              label: '超期未付款',
+              description: '超期未付款',
+              expression: 'true',
+              bindings: {},
+              trigger: { event: 'on_deadline', subjectRef: requestId },
+            },
             forkSource: {
               storyId: 'payment',
               stepId: 'requested',
@@ -285,44 +266,51 @@ describe('native story acceptance projection', () => {
       'requires one breach branch',
     );
   });
-  it('preserves explicitly modeled negative steps and their assertions', () => {
+  it('replays a rule counterexample with the same positive prefix and verifies the exact rule', () => {
     const model = createAcceptanceModel();
-    model.stories[0]!.steps.push({
-      ...structuredClone(getStep(model)),
-      id: 'bad',
-      sequence: 4,
-      expectedStatus: 422,
-      inputs: { total_amount: 1 },
-      expect: { '$.code': 'input.forbiddenField' },
-    });
-    const steps = projectAcceptanceTests(model).flows[0]!.steps;
-    const bad = steps.find((step) => step.ref.endsWith('#bad'))!;
-    expect(bad.status).toBe(422);
-    expect(bad.inputs).toEqual({ total_amount: 1 });
-    expect(bad.assertions).toEqual({ '$.code': 'input.forbiddenField' });
-  });
-  it.each([
-    [
-      { expectedStatus: 409 },
-      'Runtime accepted a step expected to fail with status 409',
-    ],
-    [
-      { expectedStatus: 409, inputs: { total_amount: 1 } },
-      'Runtime rejected with status 422, expected 409',
-    ],
-    [
-      {
-        expectedStatus: 422,
-        inputs: { total_amount: 1 },
-        expect: { '$.code': 'guard.rejected' },
+    const step = model.stories[0]!.steps[1]!;
+    const rule = {
+      type: 'rule' as const,
+      id: 'rule.minimum-quantity',
+      kind: 'eligibility' as const,
+      label: '最小订购量',
+      description: '数量必须大于零',
+      contextRef: model.stories[0]!.primaryContextRef,
+      trigger: {
+        event: 'before_emit' as const,
+        subjectRef: step.workObjectRef,
       },
-      "Runtime rejected with code 'input.forbiddenField', expected 'guard.rejected'",
-    ],
-  ])('validates the runtime rejection for %j', (overrides, message) => {
-    const model = createAcceptanceModel();
-    Object.assign(getStep(model), overrides);
+      bindings: { request: { ref: step.workObjectRef } },
+      expression: 'request.quantity > 0',
+      resultType: 'bool' as const,
+      counterexamples: [
+        {
+          id: 'zero',
+          title: '拒绝零数量',
+          storyId: 'payment',
+          atStepId: step.id,
+          expectedStatus: 422,
+          inputs: { quantity: 0 },
+        },
+      ],
+    };
+    model.rules.push(rule);
+    const projection = projectAcceptanceTests(model);
+    const example = projection.flows.find(
+      ({ origin }) => origin === 'rule_counterexample',
+    )!;
+    expect(example.steps.map(({ status }) => status)).toEqual([201, 422]);
+    expect(example.steps.at(-1)?.assertions).toMatchObject({
+      '$.code': 'guard.rejected',
+      '$.failedRuleRef': rule.id,
+    });
+    rule.counterexamples[0]!.inputs.quantity = 1;
     expect(() => projectAcceptanceTests(model)).toThrow(
-      `ACCEPTANCE_INVALID: payment#confirmed: ${message}`,
+      'runtime accepted the counterexample',
+    );
+    rule.counterexamples[0]!.atStepId = 'renamed';
+    expect(() => projectAcceptanceTests(model)).toThrow(
+      'unknown counterexample target',
     );
   });
   it('does not turn documentation-only examples into executable tests', () => {
@@ -362,10 +350,10 @@ describe('native story acceptance projection', () => {
       'cannot call',
     ],
     [
-      'unmodeled status',
+      'obsolete status override',
       (model: ReturnType<typeof createAcceptanceModel>) =>
         Object.assign(getStep(model), { expectedStatus: 418 }),
-      'not declared',
+      'Unrecognized key',
     ],
     [
       'oracle mismatch',
@@ -405,6 +393,10 @@ describe('native story acceptance projection', () => {
     model.stories[0]!.steps.push({
       ...getStep(model, '186b3e07-8be8-5cea-ad93-f899c416d066'),
       id: 'another',
+      values: {
+        ...getStep(model, '186b3e07-8be8-5cea-ad93-f899c416d066').values,
+        id: 'request-002',
+      },
       sequence: 3,
     });
     getStep(model).sequence = 4;
@@ -509,25 +501,16 @@ it('selects proposal signing from example causality and captures business-named 
   ).toContain('Missing ev:sign-agreement target');
 });
 
-it('compiles mandatory hypermedia, Location reads and a confirmation-bound async result', () => {
+it('compiles mandatory hypermedia and a confirmation-bound async result', () => {
   const model = createAcceptanceModel();
   const request = model.entities.find(
     ({ id }) => id === '186b3e07-8be8-5cea-ad93-f899c416d066',
   );
   if (request?.category !== 'evidence') throw new Error('Missing request');
   request.asyncAcceptance = true;
-  const original = getStep(model, request.id);
-  getStep(model).sequence += 1;
-  model.stories[0]!.steps.push({
-    ...structuredClone(original),
-    id: 'read-request',
-    sequence: 3,
-    expectedStatus: 200,
-    basedOn: ['requested'],
-  });
   const smoke = projectAcceptanceTests(model).flows[0]!;
   expect(smoke.tier).toBe('smoke');
-  const [sign, submitted, detail, confirm] = smoke.steps;
+  const [sign, submitted, confirm] = smoke.steps;
   expect(sign).toMatchObject({
     status: 201,
     requiresLocation: true,
@@ -550,10 +533,6 @@ it('compiles mandatory hypermedia, Location reads and a confirmation-bound async
         },
       ],
     },
-  });
-  expect(detail).toMatchObject({
-    navigation: { kind: 'follow-location', fromStepRef: 'payment#requested' },
-    contextRef: submitted!.contextRef,
   });
   expect(confirm!.requiredLinkRels).toContain('self');
   const primary = model.stories[0]!;

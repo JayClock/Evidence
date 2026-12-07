@@ -18,6 +18,7 @@ describe('scenario studio to standard acceptance', () => {
       input: {
         id: 'branch',
         title: '采购分支',
+        primaryContextRef: parent.primaryContextRef,
         forkedFrom: { storyId: parent.id, stepId: 'requested' },
         steps: [
           {

@@ -51,10 +51,13 @@ beforeEach(async () => {
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
-function execute(fault = 'none') {
+function execute(fault = 'none', negative = false) {
   return withPaymentServer(fault, (host) =>
     runAcceptanceSuite({
-      tiers: ['smoke', 'happy', 'authored_negative'],
+      tiers: negative ? ['derived_negative'] : ['smoke', 'happy'],
+      ...(negative && {
+        filter: 'payment__neg__confirmed__input-forbidden-field*',
+      }),
       suitePath: suite,
       targetUrl: host,
     }),
@@ -77,16 +80,16 @@ describe(
       ).toBe(true);
       const steps = report.steps;
       expect(report.selectedFlowCount).toBe(1);
-      expect(steps).toHaveLength(4);
+      expect(steps).toHaveLength(3);
       expect(steps.every((step) => !step.errored && !step.skipped)).toBe(true);
-      expect(
-        steps.find((step) => step.name === 'payment#bad-input'),
-      ).toMatchObject({ status: 422 });
+      const negative = await execute('none', true);
+      expect(negative.passed, JSON.stringify(negative.steps)).toBe(true);
+      expect(negative.steps.at(-1)).toMatchObject({ status: 422 });
     });
     it('runs a selected fork on a fresh service using only its own prefix captures', async () => {
       let { document } = await readModelDirectory(model);
       const parent = document.stories.find((story) => story.id === 'payment')!;
-      const [agreement, request, , confirmation] = parent.steps;
+      const [agreement, request, confirmation] = parent.steps;
       document = executeOperator(
         document,
         {
@@ -94,6 +97,7 @@ describe(
           input: {
             id: 'payment-review',
             title: '复核付款',
+            primaryContextRef: parent.primaryContextRef,
             forkedFrom: { storyId: parent.id, stepId: request!.id },
             steps: [
               {
@@ -144,11 +148,9 @@ describe(
       expect((await execute()).passed).toBe(true);
     });
     it('goes red if a backend accepts caller-supplied derived fields', async () => {
-      const broken = await execute('accept-derived');
+      const broken = await execute('accept-derived', true);
       expect(broken.passed).toBe(false);
-      const step = broken.steps.find(
-        (step) => step.name === 'payment#bad-input',
-      )!;
+      const step = broken.steps.at(-1)!;
       expect(step.assertions).toContainEqual({
         path: 'res.status',
         actual: 201,
@@ -274,7 +276,7 @@ it.each(['hal', 'hal-forms'] as const)(
       expect.objectContaining({ kind: 'pre_contract_channel' }),
     );
     const manifest = JSON.parse(files['index/manifest.json']!);
-    expect(manifest.schemaVersion).toBe('2.0');
+    expect(manifest.schemaVersion).toBe('3.0');
     for (const { file } of manifest.slices) {
       const { refs } = JSON.parse(
         readFileSync(path.join(workspaceRoot, file), 'utf8'),
@@ -317,7 +319,7 @@ it.each(['hal', 'hal-forms'] as const)(
       stubMap?: Record<string, string>,
     ) => {
       const report = await runAcceptanceSuite({
-        tiers: ['smoke', 'happy', 'authored_negative'],
+        tiers: ['smoke', 'happy', 'rule_counterexample'],
         ...options,
         targetUrl,
         ...(scope && { scope }),
@@ -373,7 +375,7 @@ it.each(['hal', 'hal-forms'] as const)(
       'none',
       async (_host, services) => {
         const sliced = await runAcceptanceSuite({
-          tiers: ['smoke', 'happy', 'authored_negative'],
+          tiers: ['smoke', 'happy', 'rule_counterexample'],
           ...options,
           targetUrl: services.sourcing,
           scope: '7729f3f7-03ac-55fe-afff-acf04129682d',
@@ -441,6 +443,6 @@ it('runs both commodity stories over HTTP using the required writes and canonica
         ),
     )
   ).flatMap((report) => report.steps);
-  expect(steps).toHaveLength(18);
+  expect(steps).toHaveLength(16);
   expect(steps.filter((step) => !step.passed)).toEqual([]);
 });

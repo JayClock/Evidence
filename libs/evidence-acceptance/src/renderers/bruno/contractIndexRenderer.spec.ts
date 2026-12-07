@@ -97,7 +97,7 @@ it('emits only byte-stable contract cards, a manifest and separate triage with B
   ]);
   expect(indexOf(files)).not.toHaveProperty('queue');
   expect(indexOf(files)).toMatchObject({
-    schemaVersion: '2.0',
+    schemaVersion: '3.0',
     model: {
       id: projection.modelId,
       name: context.delivery.modelName,
@@ -125,7 +125,7 @@ it('emits only byte-stable contract cards, a manifest and separate triage with B
     for (const taskField of ['id', 'kind', 'title'])
       expect(slice).not.toHaveProperty(taskField);
     expect(slice).toMatchObject({
-      schemaVersion: '2.0',
+      schemaVersion: '3.0',
       runtime: {
         capabilities: post.capabilities,
         lineageRefs: post.lineageRefs ?? [],
@@ -140,7 +140,7 @@ it('emits only byte-stable contract cards, a manifest and separate triage with B
   expect(indexOf(files)).not.toHaveProperty('triage');
   expect(indexOf(files).contract).not.toHaveProperty('triage');
   expect(JSON.parse(files['index/triage.json']!)).toMatchObject({
-    schemaVersion: '2.0',
+    schemaVersion: '3.0',
     cases: expect.arrayContaining([
       expect.objectContaining({ id: 'auth-after-validation' }),
       expect.objectContaining({ id: 'unsafe-get-cache' }),
@@ -238,7 +238,7 @@ it('changes the slice digest for a referenced schema, rule or Bruno edit without
     openapi: true,
     tests: true,
   });
-  expect(indexOf(output.files).schemaVersion).toBe('2.0');
+  expect(indexOf(output.files).schemaVersion).toBe('3.0');
 });
 
 const shellFixture = (
@@ -363,24 +363,6 @@ it('changes the digest of later slices that reuse a changed verification prefix'
   expect(after[0]?.sliceKey).toBe(before[0]?.sliceKey);
   expect(after[0]?.digest).not.toBe(before[0]?.digest);
   expect(after[1]?.digest).not.toBe(before[1]?.digest);
-});
-
-it('folds inline rejections into a successful prefix, but never skips required earlier requests', () => {
-  const reject = shellFixture('/a', 'reject-a', { status: 422 });
-  const a = shellFixture('/a');
-  const b = shellFixture('/b');
-  const folded = slicesOf(renderIndex(syntheticProjection([reject, a, b])));
-  expect(folded[0]?.introducedIn.expectedStatus).toBe(201);
-  expect(folded[0]?.inlineNegativeSteps).toMatchObject([
-    { ref: 'reject-a', seq: 1 },
-  ]);
-  expect(folded[0]?.bruno.prefixFiles).toHaveLength(2);
-  const separate = slicesOf(renderIndex(syntheticProjection([reject, b, a])));
-  expect(separate.map(({ sliceKey }) => sliceKey)).toEqual([
-    'post-a',
-    'post-b',
-  ]);
-  expect(separate[0]?.introducedIn.expectedStatus).toBe(422);
 });
 
 it.each([
