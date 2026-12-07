@@ -16,7 +16,12 @@ const SOURCE_CONDITIONS = [
 ];
 
 export default defineConfig({
-  resolve: { conditions: SOURCE_CONDITIONS },
+  resolve: {
+    conditions: SOURCE_CONDITIONS,
+    // Bruno calls require('ohm-js').grammar, but Ohm 16's `module` entry
+    // only exposes grammar on the default export. Bundle its CommonJS entry.
+    alias: [{ find: /^ohm-js$/, replacement: 'ohm-js/index.js' }],
+  },
   build: {
     // `@electron-forge/plugin-vite` emits CJS without `build.ssr: true`, so
     // Vite 8's Rolldown defaults to `platform: 'browser'` and turns
