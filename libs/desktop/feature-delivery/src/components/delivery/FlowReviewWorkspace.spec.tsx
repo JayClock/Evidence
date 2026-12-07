@@ -22,6 +22,7 @@ function show(
     const [id, setId] = useState(initial);
     const [step, setStep] = useState<string>();
     const [story, setStory] = useState<string | null>(null);
+    const [focusSelectedRoute, setFocusSelectedRoute] = useState(false);
     return (
       <FlowReviewWorkspace
         analysis={analysis}
@@ -30,9 +31,11 @@ function show(
         selectedRouteId={id}
         selectedStepRef={step}
         onReturnToCandidates={() => setStory(null)}
-        onSelectRoute={(id, ref) => {
+        focusSelectedRoute={focusSelectedRoute}
+        onSelectRoute={(id, ref, focus = false) => {
           setId(id);
           setStep(ref);
+          setFocusSelectedRoute(focus);
         }}
         stale={stale}
         onFocusEntity={focus}
@@ -107,7 +110,8 @@ it('nests three domain levels, exposes read-only roots and shows their aggregate
     false,
     columnSubscriptionReviewPreview(),
   );
-  const domain = within(spine.getByRole('region', { name: '专栏出版' }));
+  const domain = within(spine.getByRole('region', { name: '领域资源' }));
+  expect(domain.queryByRole('heading', { name: '专栏出版' })).toBeNull();
   const publisher = domain
     .getByRole('button', { name: /^发布者.*独立根/ })
     .closest('li')!;
@@ -141,8 +145,8 @@ it('isolates interface filters and jumps from the anchored RFP to the canonical 
   const { spine, inspector } = show(null, false, homeRenovationReviewPreview());
   expect(screen.getByRole('button', { name: '返回候选清单' })).toBeVisible();
   fireEvent.click(screen.getByRole('radio', { name: '领域资源' }));
-  expect(spine.getByRole('region', { name: '房屋资料' })).toBeVisible();
-  expect(spine.queryByRole('region', { name: '业务契约流' })).toBeNull();
+  expect(spine.getByRole('region', { name: '领域资源' })).toBeVisible();
+  expect(spine.queryByRole('region', { name: '业务履约' })).toBeNull();
   fireEvent.click(screen.getByRole('radio', { name: '契约与履约' }));
   expect(spine.queryByRole('region', { name: '领域资源' })).toBeNull();
   const channel = spine.getByRole('button', { name: /发起设计需求/ });
@@ -205,21 +209,10 @@ it('follows each successful visit to its own wire example and lists the countere
   ).toBeVisible();
 });
 
-it('reviews separate contract sections in business order and follows HAL links between them', () => {
+it('reviews contracts in one business timeline and follows HAL links across contracts', () => {
   const preview = multiContractReviewPreview();
   const { spine, inspector } = show(null, false, {
     ...preview,
-    contractFlows: [
-      ...preview.contractFlows,
-      {
-        contextId: '70f69b30-a97d-58ed-aa20-54a86b540d1c',
-        contractRef: null,
-        label: '租赁合同',
-        isEntry: false,
-        dependsOnContextIds: [],
-        preContractContextIds: [],
-      },
-    ],
     reviewRoutes: [
       ...preview.reviewRoutes,
       reviewRoute('draft-quote', 'propose', {
@@ -229,49 +222,97 @@ it('reviews separate contract sections in business order and follows HAL links b
       }),
     ],
   });
+  const business = within(spine.getByRole('region', { name: '业务履约' }));
   expect(
-    within(spine.getByRole('region', { name: '业务契约流' }))
+    business
       .getAllByRole('heading', { level: 4 })
       .map((heading) => heading.textContent),
-  ).toEqual(['采购合同', '支付服务合同', '租赁合同']);
-  const trade = within(spine.getByRole('region', { name: '采购合同' }));
-  const bank = within(spine.getByRole('region', { name: '支付服务合同' }));
-  expect(trade.getByText('核心合同')).toBeVisible();
-  expect(bank.getByText('支撑合同')).toBeVisible();
+  ).toEqual(['签约前', '契约签署', '正常履约']);
+  expect(business.queryByRole('heading', { name: '采购合同' })).toBeNull();
   expect(
-    trade
-      .getAllByRole('heading', { level: 5 })
-      .map((heading) => heading.textContent),
-  ).toEqual(['签约前征询与提案', '契约签署', '正常履约']);
-  expect(
-    bank
-      .getAllByRole('heading', { level: 5 })
-      .map((heading) => heading.textContent),
-  ).toEqual(['契约签署', '正常履约']);
-  expect(
-    within(spine.getByRole('region', { name: '租赁合同' })).getByText(
-      '并列合同',
-    ),
-  ).toBeVisible();
-  expect(
-    within(spine.getByRole('region', { name: '未归属上下文的草稿' })).getByRole(
+    within(business.getByRole('region', { name: '签约前' })).getByRole(
       'button',
       { name: /提交待归属报价/ },
     ),
   ).toBeVisible();
-  fireEvent.click(trade.getByRole('button', { name: /确认发货/ }));
+  fireEvent.click(business.getByRole('button', { name: /确认发货/ }));
   fireEvent.click(inspector().getByRole('button', { name: 'POST 发起转账' }));
-  expect(bank.getByRole('button', { name: /发起转账/ })).toHaveAttribute(
-    'aria-current',
-    'true',
-  );
+  const transfer = business.getByRole('button', { name: /发起转账/ });
+  expect(transfer).toHaveAttribute('aria-current', 'true');
+  expect(transfer).toHaveTextContent('支付服务合同');
   fireEvent.click(screen.getByRole('radio', { name: '阻断项' }));
-  expect(trade.getByRole('button', { name: /发起退款/ })).toBeVisible();
+  expect(business.getByRole('button', { name: /发起退款/ })).toBeVisible();
   expect(
-    spine
+    business
       .getAllByRole('heading', { level: 4 })
       .map((heading) => heading.textContent),
-  ).toEqual(['采购合同']);
+  ).toEqual(['正常履约']);
+});
+
+it('separates the confirmation and breach slots and jumps to the first shared terminal', () => {
+  const preview = multiContractReviewPreview();
+  const terminal = preview.reviewRoutes.find(({ id }) => id === 'dispute')!;
+  const refund = preview.reviewRoutes.find(({ id }) => id === 'refund')!;
+  const bank = preview.contractFlows[1]!;
+  const alternate = reviewRoute('alternate', 'compensate', {
+    contextRef: bank.contextId,
+    contractRef: bank.contractRef,
+    breachBranch: {
+      kind: 'breach_compensation',
+      breachedRequestRef: 'refund',
+      relationshipRef: 'rule.alternate',
+    },
+  });
+  const { spine, inspector } = show(null, false, {
+    ...preview,
+    reviewRoutes: [
+      ...preview.reviewRoutes.filter(({ id }) => id !== refund.id),
+      { ...refund, contextRef: bank.contextId },
+      alternate,
+      {
+        ...terminal,
+        id: 'dispute-from-transfer',
+        path: '/transfer/handoffs/dispute',
+        breachBranch: {
+          ...terminal.breachBranch!,
+          breachedRequestRef: 'bank-transfer',
+          relationshipRef: 'rule.transfer',
+        },
+      },
+    ],
+  });
+  const ship = within(
+    spine.getByRole('button', { name: /发起发货/ }).closest('li')!,
+  );
+  const confirmation = within(
+    ship.getByRole('region', { name: '正常闭环确认' }),
+  );
+  expect(confirmation.getByRole('button', { name: /确认发货/ })).toBeVisible();
+  expect(confirmation.queryByRole('button', { name: /退款/ })).toBeNull();
+  const chain = within(ship.getByRole('region', { name: '异常处置链' }));
+  expect(chain.getByText('跨合同 · 支付服务合同')).toBeVisible();
+  expect(chain.getByText('规则 rule.alternate →')).toBeVisible();
+  expect(
+    within(chain.getByRole('region', { name: '本级止损闭环' })).getByRole(
+      'button',
+      { name: /登记退款结果/ },
+    ),
+  ).toBeVisible();
+  const card = chain.getByRole('button', { name: /争议升级 · 终局/ });
+  expect(spine.getAllByRole('button', { name: /争议升级 · 终局/ })).toEqual([
+    card,
+  ]);
+  fireEvent.click(spine.getByRole('button', { name: /审阅此入口/ }));
+  expect(
+    inspector().getByText('POST /transfer/handoffs/dispute'),
+  ).toBeVisible();
+  const jump = spine.getByRole('button', { name: /转入共享终局.*一键定位/ });
+  fireEvent.click(jump);
+  expect(card).toHaveAttribute('aria-current', 'true');
+  expect(card).toHaveFocus();
+  jump.focus();
+  fireEvent.click(jump);
+  expect(card).toHaveFocus();
 });
 
 it('follows remedies through contract ownership, examples, field changes and HAL transitions', async () => {
@@ -312,7 +353,7 @@ it('follows remedies through contract ownership, examples, field changes and HAL
   );
 });
 
-it('filters nested branches, changed operations and blockers while retaining the originating request', () => {
+it('filters flat branches, changed operations and blockers while retaining the originating request', () => {
   const { spine, inspector } = show();
   fireEvent.click(screen.getByRole('radio', { name: '异常分支' }));
   expect(spine.getByText('发起发货')).toBeVisible();

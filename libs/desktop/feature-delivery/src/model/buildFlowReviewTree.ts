@@ -1,5 +1,4 @@
 import type {
-  DeliveryContractFlowMeta,
   DeliveryDomainContextMeta,
   DeliveryDomainResourceMeta,
   DeliveryReviewRoute,
@@ -43,7 +42,7 @@ export interface FlowReviewNode {
   readonly flowLane: 'primary' | 'breach_compensation' | 'escalation';
   readonly attachedReads: readonly DeliveryReviewRoute[];
   readonly confirmations: readonly FlowReviewNode[];
-  readonly breachBranches: readonly FlowReviewNode[];
+  readonly breachChain: readonly FlattenedBreachNode[];
   readonly hasBreachCoverage?: boolean;
   readonly nextEdges: readonly ApiNetworkEdge[];
   readonly diffChanges: readonly Change[];
@@ -53,16 +52,20 @@ export interface FlowReviewNode {
   readonly issueSeverity: Issue['severity'] | null;
 }
 
+export interface FlattenedBreachNode {
+  readonly node: FlowReviewNode;
+  readonly depth: number;
+  readonly breachedRequestRef: string;
+  readonly parentRouteId: string;
+  readonly isRuleBranch: boolean;
+  readonly crossContextFromParent: boolean;
+  readonly sharedReferenceOfRouteId?: string;
+}
+
 export interface FlowReviewStage {
   readonly key: FlowReviewStageKey;
   readonly label: string;
   readonly nodes: readonly FlowReviewNode[];
-}
-
-export interface ContractFlowReview
-  extends Omit<DeliveryContractFlowMeta, 'preContractContextIds'> {
-  readonly stages: readonly FlowReviewStage[];
-  readonly unlinkedChannel?: boolean;
 }
 
 export interface DomainResourceNode {
@@ -76,20 +79,14 @@ export interface DomainResourceNode {
   readonly breadcrumb: readonly string[];
 }
 
-export interface DomainContextReview {
-  readonly contextId: string;
-  readonly label: string;
-  readonly roots: readonly DomainResourceNode[];
-}
-
 export interface FlowReviewTree {
   readonly storyFlows: readonly DeliveryStoryFlow[];
   readonly byStoryId: ReadonlyMap<string, DeliveryStoryFlow>;
-  readonly domainContexts: readonly DomainContextReview[];
+  readonly domainResources: readonly DomainResourceNode[];
   readonly domainNodeByEntityRef: ReadonlyMap<string, DomainResourceNode>;
   readonly domainNodeByRouteId: ReadonlyMap<string, DomainResourceNode>;
-  readonly flows: readonly ContractFlowReview[];
-  readonly ungroupedStages: readonly FlowReviewStage[];
+  readonly stages: readonly FlowReviewStage[];
+  readonly contractLabels: ReadonlyMap<string, string>;
   readonly standaloneReads: readonly FlowReviewNode[];
   readonly byRouteId: ReadonlyMap<string, FlowReviewNode>;
   readonly negativeStats: ReturnType<typeof deliveryNegativeStats>;
@@ -208,11 +205,11 @@ const stageOf = ({
 type ReviewRoute = (route: DeliveryReviewRoute) => FlowReviewNode;
 
 function buildDomainContext(
-  { contextId, label, resources }: DeliveryDomainContextMeta,
+  { resources }: DeliveryDomainContextMeta,
   routes: readonly DeliveryReviewRoute[],
   review: ReviewRoute,
   index: (resource: DomainResourceNode) => void,
-): DomainContextReview {
+): DomainResourceNode[] {
   const routesByEntity = groupBy(routes, (route) => route.entityRef);
   const resourcesByParent = groupBy(
     resources,
@@ -249,16 +246,10 @@ function buildDomainContext(
     index(node);
     return [node];
   }
-  return {
-    contextId,
-    label,
-    roots: (resourcesByParent.get(null) ?? []).flatMap((root) =>
-      build(root, []),
-    ),
-  };
+  return (resourcesByParent.get(null) ?? []).flatMap((root) => build(root, []));
 }
 
-/** Within one contract an upstream request (or its confirmation) can enable a later request. */
+/** An upstream request or its confirmation can enable a later request, even across contracts. */
 function orderFulfillment(
   roots: readonly FlowReviewNode[],
   byId: ReadonlyMap<string, FlowReviewNode>,
@@ -291,7 +282,10 @@ function orderFulfillment(
   );
 }
 
-function buildRouteGroup(
+const isRequest = (route: DeliveryReviewRoute) =>
+  route.purpose === 'request' || route.purpose === 'compensate';
+
+function buildBusinessStages(
   routes: readonly DeliveryReviewRoute[],
   review: ReviewRoute,
 ) {
@@ -303,10 +297,8 @@ function buildRouteGroup(
     writes,
     (route) => route.breachBranch?.breachedRequestRef,
   );
-  const parents = groupBy(
-    writes.filter(
-      (route) => route.purpose === 'request' || route.purpose === 'compensate',
-    ),
+  const requests = groupBy(
+    writes.filter(isRequest),
     (route) => route.entityRef,
   );
   const confirmations = groupBy(
@@ -315,77 +307,70 @@ function buildRouteGroup(
       .flatMap((route) => requestRefs(route).map((ref) => ({ ref, route }))),
     (entry) => entry.ref,
   );
-  const byRouteId = new Map<string, FlowReviewNode>();
-  const visiting = new Set<string>();
-
-  function build(route: DeliveryReviewRoute): FlowReviewNode {
-    const existing = byRouteId.get(route.id);
-    if (existing) return existing;
-    visiting.add(route.id);
-    const isRequest =
-      route.purpose === 'request' || route.purpose === 'compensate';
-    const breachBranches = isRequest
-      ? (causes.get(route.entityRef) ?? [])
-          .filter((child) => !visiting.has(child.id))
-          .map(build)
-      : [];
-    const owners = requestRefs(route).flatMap((ref) => parents.get(ref) ?? []);
-    const compensationResult =
-      route.purpose === 'confirm' &&
-      owners.length > 0 &&
-      owners.every((owner) => owner.purpose === 'compensate');
-    const node: FlowReviewNode = {
-      ...review(route),
-      flowLane:
-        route.breachBranch?.kind ??
-        (compensationResult ? 'breach_compensation' : 'primary'),
-      attachedReads:
-        route.purpose === 'read'
-          ? []
-          : (readsByEntity.get(route.entityRef) ?? []),
-      confirmations: isRequest
-        ? (confirmations.get(route.entityRef) ?? []).map((entry) =>
-            build(entry.route),
-          )
-        : [],
-      breachBranches,
-      ...(route.purpose === 'request'
-        ? { hasBreachCoverage: breachBranches.length > 0 }
-        : {}),
-    };
-    byRouteId.set(route.id, node);
-    visiting.delete(route.id);
-    return node;
+  const byRouteId = new Map(
+    routes.map((route): [string, FlowReviewNode] => {
+      const owners = requestRefs(route).flatMap(
+        (ref) => requests.get(ref) ?? [],
+      );
+      const compensationResult =
+        route.purpose === 'confirm' &&
+        owners.length > 0 &&
+        owners.every((owner) => owner.purpose === 'compensate');
+      return [
+        route.id,
+        {
+          ...review(route),
+          flowLane:
+            route.breachBranch?.kind ??
+            (compensationResult ? 'breach_compensation' : 'primary'),
+          attachedReads:
+            route.purpose === 'read'
+              ? []
+              : (readsByEntity.get(route.entityRef) ?? []),
+          ...(route.purpose === 'request'
+            ? { hasBreachCoverage: causes.has(route.entityRef) }
+            : {}),
+        },
+      ];
+    }),
+  );
+  for (const route of writes.filter(isRequest)) {
+    byRouteId.set(route.id, {
+      ...byRouteId.get(route.id)!,
+      confirmations: (confirmations.get(route.entityRef) ?? []).map(
+        ({ route }) => byRouteId.get(route.id)!,
+      ),
+    });
   }
 
-  const roots = writes
-    .filter((route) => {
+  const rootRoutes = [
+    ...writes.filter((route) => {
       if (route.breachBranch)
-        return !parents.has(route.breachBranch.breachedRequestRef);
+        return !requests.has(route.breachBranch.breachedRequestRef);
       return (
         route.purpose !== 'confirm' ||
-        !requestRefs(route).some((ref) => parents.has(ref))
+        !requestRefs(route).some((ref) => requests.has(ref))
       );
-    })
-    .map(build);
-  // Invalid drafts can contain a cycle with no root. Keep its operations reviewable once.
-  for (const route of writes)
-    if (!byRouteId.has(route.id)) roots.push(build(route));
-  for (const route of reads) {
-    const node = build(route);
-    if (!entitiesWithWrites.has(route.entityRef)) roots.push(node);
-  }
-  const grouped = groupBy(roots, (node) => stageOf(node.route));
-  const preContract = grouped.get('pre_contract') ?? [];
-  const stages: FlowReviewStage[] = [
+    }),
+    ...reads.filter((route) => !entitiesWithWrites.has(route.entityRef)),
+  ];
+  const grouped = groupBy(
+    rootRoutes.map((route) => byRouteId.get(route.id)!),
+    (node) => stageOf(node.route),
+  );
+  const preContractOrder = (node: FlowReviewNode) =>
+    node.route.purpose === 'open'
+      ? 0
+      : node.route.purpose === 'propose'
+        ? 1
+        : 2;
+  const stages = [
     {
       key: 'pre_contract',
-      label: '签约前征询与提案',
-      nodes: [
-        ...preContract.filter((n) => n.route.purpose === 'open'),
-        ...preContract.filter((n) => n.route.purpose === 'propose'),
-        ...preContract.filter((n) => n.route.purpose === 'read'),
-      ],
+      label: '签约前',
+      nodes: (grouped.get('pre_contract') ?? []).sort(
+        (a, b) => preContractOrder(a) - preContractOrder(b),
+      ),
     },
     { key: 'signing', label: '契约签署', nodes: grouped.get('signing') ?? [] },
     {
@@ -393,19 +378,86 @@ function buildRouteGroup(
       label: '正常履约',
       nodes: orderFulfillment(grouped.get('fulfillment') ?? [], byRouteId),
     },
-  ];
-  return { stages, byRouteId };
+  ] satisfies FlowReviewStage[];
+
+  const placed = new Set(rootRoutes.map(({ id }) => id));
+  for (const entries of confirmations.values())
+    for (const { ref, route } of entries)
+      if (requests.has(ref)) placed.add(route.id);
+
+  // A modeled terminal is an entity; separate breach edges may project different
+  // HTTP entrances to it. Keep each route indexed for route-specific review.
+  const terminalRoutes = new Map<string, string>();
+  function buildChain(root: FlowReviewNode): FlowReviewNode {
+    if (!isRequest(root.route)) return root;
+    const chain: FlattenedBreachNode[] = [];
+    const expanded = new Set([root.route.id]);
+    type Entry = {
+      parent: DeliveryReviewRoute;
+      route: DeliveryReviewRoute;
+      depth: number;
+      isRuleBranch: boolean;
+    };
+    function outgoing(parent: DeliveryReviewRoute, depth: number): Entry[] {
+      const branches = causes.get(parent.entityRef) ?? [];
+      return branches
+        .map((route) => ({
+          parent,
+          route,
+          depth,
+          isRuleBranch: branches.length > 1,
+        }))
+        .reverse();
+    }
+    const pending = outgoing(root.route, 1);
+    while (pending.length) {
+      const { parent, route, depth, isRuleBranch } = pending.pop()!;
+      const node = byRouteId.get(route.id)!;
+      const canContinue = isRequest(route);
+      if (canContinue && expanded.has(route.id)) continue;
+      let sharedReferenceOfRouteId: string | undefined;
+      if (node.flowLane === 'escalation') {
+        sharedReferenceOfRouteId = terminalRoutes.get(route.entityRef);
+        if (!sharedReferenceOfRouteId)
+          terminalRoutes.set(route.entityRef, route.id);
+      }
+      chain.push({
+        node,
+        depth,
+        parentRouteId: parent.id,
+        breachedRequestRef: parent.entityRef,
+        isRuleBranch,
+        // A branch's contractRef can describe the upstream URL scope.
+        crossContextFromParent: route.contextRef !== parent.contextRef,
+        sharedReferenceOfRouteId,
+      });
+      placed.add(route.id);
+      if (canContinue) {
+        expanded.add(route.id);
+        for (const entry of outgoing(route, depth + 1)) pending.push(entry);
+      }
+    }
+    if (!chain.length) return root;
+    const node = { ...root, breachChain: chain };
+    byRouteId.set(root.route.id, node);
+    return node;
+  }
+  const withChains = stages.map((stage) => ({
+    ...stage,
+    nodes: stage.nodes.map(buildChain),
+  }));
+  // Cyclic drafts have no entry request. Pick one starting point and visit once.
+  for (const route of writes) {
+    if (placed.has(route.id)) continue;
+    placed.add(route.id);
+    withChains
+      .find(({ key }) => key === stageOf(route))!
+      .nodes.push(buildChain(byRouteId.get(route.id)!));
+  }
+  return { stages: withChains, byRouteId };
 }
 
 export function buildFlowReviewTree(input: ReviewInput): FlowReviewTree {
-  const byContract = new Map<string, string>();
-  const flowContexts = new Set<string>();
-  for (const flow of input.contractFlows) {
-    if (flow.contractRef !== null)
-      byContract.set(flow.contractRef, flow.contextId);
-    flowContexts.add(flow.contextId);
-    for (const channel of flow.preContractContextIds) flowContexts.add(channel);
-  }
   const routes = [...input.reviewRoutes].sort((a, b) =>
     a.id.localeCompare(b.id),
   );
@@ -422,15 +474,13 @@ export function buildFlowReviewTree(input: ReviewInput): FlowReviewTree {
   const otherRoutes = routes.filter(
     (route) => !domainIds.has(route.contextRef),
   );
-  const buckets = groupBy(
-    otherRoutes.filter((route) => !isIndependentRead(route)),
-    (route) =>
-      flowContexts.has(route.contextRef)
-        ? route.contextRef
-        : ((route.contractRef !== null
-            ? byContract.get(route.contractRef)
-            : undefined) ?? null),
-  );
+  const contractLabels = new Map<string, string>();
+  for (const context of input.preview.contexts)
+    contractLabels.set(context.id, context.name);
+  for (const { contextId, contractRef, label } of input.contractFlows) {
+    contractLabels.set(contextId, label);
+    if (contractRef !== null) contractLabels.set(contractRef, label);
+  }
   const { outgoing: next } = indexApiNetwork(input.preview.network);
   const stories = storyRefsByRoute(input.storyFlows, (step) => step.routeId);
   const byStoryId = new Map(
@@ -449,82 +499,25 @@ export function buildFlowReviewTree(input: ReviewInput): FlowReviewTree {
       flowLane: 'primary',
       attachedReads: [],
       confirmations: [],
-      breachBranches: [],
+      breachChain: [],
       nextEdges: next.get(route.id) ?? [],
       ...findingsFor(route),
     };
   };
-  const byRouteId = new Map<string, FlowReviewNode>();
-  const stagesFor = (routes: readonly DeliveryReviewRoute[]) => {
-    const group = buildRouteGroup(routes, review);
-    for (const [id, node] of group.byRouteId) byRouteId.set(id, node);
-    return group.stages;
-  };
-  const flows: ContractFlowReview[] = input.contractFlows.map(
-    ({
-      contextId,
-      contractRef,
-      label,
-      isEntry,
-      dependsOnContextIds,
-      preContractContextIds,
-    }) => ({
-      contextId,
-      contractRef,
-      label,
-      isEntry,
-      dependsOnContextIds,
-      stages: stagesFor([
-        ...(buckets.get(contextId) ?? []),
-        ...preContractContextIds.flatMap((id) => buckets.get(id) ?? []),
-      ]),
-    }),
+  const { stages, byRouteId } = buildBusinessStages(
+    otherRoutes.filter((route) => !isIndependentRead(route)),
+    review,
   );
-
-  const unassigned = groupBy(
-    buckets.get(null) ?? [],
-    (route) => route.contextRef,
-  );
-  const channelLabels = new Map(
-    input.preview.contexts
-      .filter(({ kind }) => kind === 'channel')
-      .map(({ id, name }) => [id, name]),
-  );
-  // A modeled negotiation channel can have routes before an agreement adopts it.
-  for (const [contextId, label] of channelLabels) {
-    const routes = unassigned.get(contextId);
-    if (!routes) continue;
-    flows.push({
-      contextId,
-      label,
-      contractRef: null,
-      isEntry: false,
-      dependsOnContextIds: [],
-      unlinkedChannel: true,
-      stages: stagesFor(routes),
-    });
-    unassigned.delete(contextId);
-  }
   const contractWrites = [...byRouteId.values()].filter(
     ({ route }) => route.method === 'POST',
   );
-
-  const fallback = [...unassigned]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([, routes]) => stagesFor(routes));
-  const ungroupedStages = (fallback[0] ?? [])
-    .map((stage, index) => ({
-      ...stage,
-      nodes: fallback.flatMap((stages) => stages[index]?.nodes ?? []),
-    }))
-    .filter((stage) => stage.nodes.length > 0);
 
   const standaloneReads = otherRoutes.filter(isIndependentRead).map(review);
   for (const node of standaloneReads) byRouteId.set(node.route.id, node);
 
   const domainNodeByEntityRef = new Map<string, DomainResourceNode>();
   const domainNodeByRouteId = new Map<string, DomainResourceNode>();
-  const domainContexts = input.domainContexts.map((context) =>
+  const domainResources = input.domainContexts.flatMap((context) =>
     buildDomainContext(
       context,
       domainRoutes.get(context.contextId) ?? [],
@@ -540,13 +533,13 @@ export function buildFlowReviewTree(input: ReviewInput): FlowReviewTree {
   );
   const nodes = [...byRouteId.values()];
   return {
-    domainContexts,
+    domainResources,
     domainNodeByEntityRef,
     domainNodeByRouteId,
-    flows,
+    stages,
+    contractLabels,
     storyFlows: input.storyFlows,
     byStoryId,
-    ungroupedStages,
     standaloneReads,
     byRouteId,
     negativeStats: deliveryNegativeStats(input),

@@ -295,7 +295,6 @@ export function FlowReviewWorkspace({
         <div className={reviewColumns}>
           <FlowSpineTree
             tree={tree}
-            filter={filter}
             result={result}
             selectedId={selectedId}
             focusSelectedRoute={

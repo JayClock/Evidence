@@ -11,23 +11,22 @@ import type { DeliveryStoryStepBinding } from '@evidence-poc/desktop-contracts/d
 import type { FlowSegmentRole } from '@evidence-poc/evidence-model-core';
 import { useEffect, useId, useRef } from 'react';
 import type {
-  DomainContextReview,
+  FlattenedBreachNode,
   DomainResourceNode,
   FlowReviewNode,
   FlowReviewStage,
   FlowReviewTree,
 } from '../../model/buildFlowReviewTree';
-import type { FlowFilter, filterFlowSpine } from '../../model/filterFlowSpine';
+import type { filterFlowSpine } from '../../model/filterFlowSpine';
 
 type Navigation = {
   tree: FlowReviewTree;
-  filter: FlowFilter;
   result: ReturnType<typeof filterFlowSpine>;
   selectedId: string | undefined;
   selectedStep: DeliveryStoryStepBinding | undefined;
   onSelectStep: (step: DeliveryStoryStepBinding) => void;
   showAttachedReads: boolean;
-  onSelect: (id: string) => void;
+  onSelect: (id: string, focus?: boolean) => void;
 };
 
 function SegmentLine({ role }: { role: FlowSegmentRole }) {
@@ -137,6 +136,16 @@ function RouteCard({
     >
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="font-semibold">{label}</span>
+        {!resource &&
+        route.contractRef &&
+        nav.tree.contractLabels.has(route.contractRef) ? (
+          <Badge
+            variant="outline"
+            className="max-w-full shrink whitespace-normal"
+          >
+            {nav.tree.contractLabels.get(route.contractRef)}
+          </Badge>
+        ) : null}
         {resource ? (
           <>
             <Badge variant="participant">
@@ -220,37 +229,179 @@ function RouteCard({
   );
 }
 
+function AttachedReads({
+  node,
+  nav,
+}: {
+  node: FlowReviewNode;
+  nav: Navigation;
+}) {
+  if (!nav.showAttachedReads) return null;
+  const reads = node.attachedReads.filter(({ id }) =>
+    nav.result.visible.has(id),
+  );
+  return reads.length ? (
+    <ul aria-label="附属查询" className="flex flex-col gap-1.5">
+      {reads.map(({ id }) => (
+        <li key={id}>
+          <RouteCard node={nav.tree.byRouteId.get(id)!} nav={nav} />
+        </li>
+      ))}
+    </ul>
+  ) : null;
+}
+
+function ConfirmationSlot({
+  node,
+  nav,
+  title,
+}: {
+  node: FlowReviewNode;
+  nav: Navigation;
+  title: string;
+}) {
+  const confirmations = node.confirmations.filter(({ route }) =>
+    nav.result.visible.has(route.id),
+  );
+  if (!confirmations.length) return null;
+  return (
+    <section
+      aria-label={title}
+      className="flex flex-col gap-1.5 rounded-md border border-success-border bg-success-subtle p-2"
+    >
+      <p className="font-semibold text-success">{title}</p>
+      <ul className="flex flex-col gap-1.5">
+        {confirmations.map((confirmation) => (
+          <li
+            key={confirmation.route.id}
+            className="flex min-w-0 flex-col gap-1.5"
+          >
+            <RouteCard node={confirmation} nav={nav} />
+            <AttachedReads node={confirmation} nav={nav} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function BreachEntry({
+  entry,
+  nav,
+}: {
+  entry: FlattenedBreachNode;
+  nav: Navigation;
+}) {
+  const {
+    node,
+    depth,
+    parentRouteId,
+    isRuleBranch,
+    crossContextFromParent,
+    sharedReferenceOfRouteId,
+  } = entry;
+  const { route } = node;
+  const branch = route.breachBranch!;
+  const parent = nav.tree.byRouteId.get(parentRouteId)?.route.entityLabel;
+  const context =
+    nav.tree.contractLabels.get(route.contextRef) ??
+    (route.contractRef
+      ? nav.tree.contractLabels.get(route.contractRef)
+      : undefined);
+  const hasSeparateEntrance =
+    sharedReferenceOfRouteId && route.id !== sharedReferenceOfRouteId;
+  return (
+    <li className="flex min-w-0 flex-col gap-1.5">
+      <div className="flex flex-wrap items-baseline gap-1 text-[11px] text-secondary-foreground">
+        <Badge
+          variant={node.flowLane === 'escalation' ? 'destructive' : 'warning'}
+        >
+          L{depth}
+        </Badge>
+        {parent ? <span>接续 · {parent}</span> : null}
+        {isRuleBranch ? (
+          <span className="font-medium text-warning">
+            规则 {branch.condition ?? branch.relationshipRef} →
+          </span>
+        ) : null}
+        {crossContextFromParent ? (
+          <Badge variant="info" className="max-w-full shrink whitespace-normal">
+            跨合同{context ? ' · ' + context : ''}
+          </Badge>
+        ) : null}
+      </div>
+      {sharedReferenceOfRouteId ? (
+        <div className="flex flex-col gap-1 rounded-md border border-info-border bg-info-subtle p-1">
+          <button
+            type="button"
+            onClick={(event) => {
+              // A repeated jump must also move focus when selection doesn't change.
+              if (nav.selectedId === sharedReferenceOfRouteId)
+                event.currentTarget
+                  .closest('nav')
+                  ?.querySelector<HTMLButtonElement>(
+                    'button[aria-current="true"]',
+                  )
+                  ?.focus();
+              nav.onSelect(sharedReferenceOfRouteId, true);
+            }}
+            className="rounded p-1 text-start text-info hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+          >
+            <span aria-hidden="true">↗ </span>转入共享终局：{route.entityLabel}{' '}
+            · 一键定位
+          </button>
+          {hasSeparateEntrance && nav.result.matches.has(route.id) ? (
+            <button
+              type="button"
+              aria-current={nav.selectedId === route.id ? 'true' : undefined}
+              className="rounded p-1 text-start text-secondary-foreground hover:underline focus-visible:outline-2 focus-visible:outline-primary aria-[current=true]:bg-accent"
+              onClick={() => nav.onSelect(route.id)}
+            >
+              审阅此入口 ·{' '}
+              <code>
+                {route.method} {route.path}
+              </code>
+            </button>
+          ) : null}
+        </div>
+      ) : (
+        <>
+          <RouteCard node={node} nav={nav} />
+          <ConfirmationSlot node={node} nav={nav} title="本级止损闭环" />
+          <AttachedReads node={node} nav={nav} />
+        </>
+      )}
+    </li>
+  );
+}
+
 function SpineItem({ node, nav }: { node: FlowReviewNode; nav: Navigation }) {
   if (!nav.result.visible.has(node.route.id)) return null;
-  const reads = nav.showAttachedReads ? node.attachedReads : [];
+  const chain = node.breachChain.filter(({ node }) =>
+    nav.result.visible.has(node.route.id),
+  );
   return (
-    <li
-      className={cn(
-        'relative min-w-0',
-        node.flowLane !== 'primary' && 'ps-1.5',
-      )}
-    >
-      {node.flowLane !== 'primary' ? <SegmentLine role="breach" /> : null}
+    <li className="flex min-w-0 flex-col gap-1.5">
       <RouteCard node={node} nav={nav} />
-      {node.confirmations.length ||
-      node.breachBranches.length ||
-      reads.length ? (
-        <ul className="ms-2 mt-1 flex flex-col gap-1.5 border-s-2 border-border ps-2 empty:hidden">
-          {node.confirmations.map((child) => (
-            <SpineItem key={child.route.id} node={child} nav={nav} />
-          ))}
-          {node.breachBranches.map((child) => (
-            <SpineItem key={child.route.id} node={child} nav={nav} />
-          ))}
-          {reads.map((read) => (
-            <SpineItem
-              key={read.id}
-              node={nav.tree.byRouteId.get(read.id)!}
-              nav={nav}
-            />
-          ))}
-        </ul>
+      <ConfirmationSlot node={node} nav={nav} title="正常闭环确认" />
+      {chain.length ? (
+        <section
+          aria-label="异常处置链"
+          className="flex flex-col gap-1.5 rounded-md border border-warning-border bg-warning-subtle p-2"
+        >
+          <p className="font-semibold text-warning">异常处置链</p>
+          <ol className="flex flex-col gap-2">
+            {chain.map((entry) => (
+              <BreachEntry
+                key={entry.parentRouteId + ':' + entry.node.route.id}
+                entry={entry}
+                nav={nav}
+              />
+            ))}
+          </ol>
+        </section>
       ) : null}
+      <AttachedReads node={node} nav={nav} />
     </li>
   );
 }
@@ -289,82 +440,43 @@ function DomainResourceItem({
   );
 }
 
-function DomainSection({
-  context,
-  nav,
-}: {
-  context: DomainContextReview;
-  nav: Navigation;
-}) {
-  const id = useId();
-  return (
-    <section aria-labelledby={id} className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <h4 id={id} className="font-semibold">
-          {context.label}
-        </h4>
-        <Badge variant="participant">领域资源</Badge>
-      </div>
-      <ul className="flex flex-col gap-2">
-        {context.roots.map((resource) => (
-          <DomainResourceItem
-            key={resource.entityRef}
-            resource={resource}
-            nav={nav}
-          />
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function FlowSection({
-  label,
-  roleLabel,
+function BusinessStages({
   stages,
   nav,
 }: {
-  label: string;
-  roleLabel?: string;
   stages: readonly FlowReviewStage[];
   nav: Navigation;
 }) {
   const headingId = useId();
-  const visibleStages = stages
+  const visible = stages
     .map((stage) => ({
       ...stage,
-      nodes: stage.nodes.filter((node) =>
-        nav.result.visible.has(node.route.id),
+      nodes: stage.nodes.filter(({ route }) =>
+        nav.result.visible.has(route.id),
       ),
     }))
-    .filter((stage) => stage.nodes.length > 0);
-  if (!visibleStages.length && (!roleLabel || nav.filter !== 'all'))
-    return null;
-  const Heading = roleLabel ? 'h4' : 'h3';
-  const StageHeading = roleLabel ? 'h5' : 'h4';
+    .filter(({ nodes }) => nodes.length);
+  if (!visible.length) return null;
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-baseline gap-2">
-        <Heading id={headingId} className="font-semibold">
-          {label}
-        </Heading>
-        {roleLabel ? <Badge variant="outline">{roleLabel}</Badge> : null}
-      </div>
-      {visibleStages.map((stage) => (
-        <section key={stage.key}>
-          <StageHeading className="mb-1.5 text-[11px] font-medium text-secondary-foreground">
-            {stage.label}
-          </StageHeading>
+    <section
+      aria-labelledby={headingId}
+      className="flex flex-col gap-2 border-t border-border pt-3"
+    >
+      <h3 id={headingId} className="font-semibold">
+        业务履约
+      </h3>
+      {visible.map(({ key, label, nodes }) => (
+        <section key={key} aria-label={label}>
+          <h4 className="mb-1.5 text-[11px] font-medium text-secondary-foreground">
+            {label}
+          </h4>
           <ol className="flex flex-col gap-2">
-            {stage.nodes.map((node) => (
+            {nodes.map((node) => (
               <SpineItem key={node.route.id} node={node} nav={nav} />
             ))}
           </ol>
         </section>
       ))}
-      {!visibleStages.length ? (
-        <p className="text-muted-foreground">尚无投影接口。</p>
-      ) : null}
     </section>
   );
 }
@@ -379,7 +491,7 @@ export function FlowSpineTree({
   showReads: boolean;
   onShowReads: (show: boolean) => void;
 }) {
-  const { tree, filter, result } = nav;
+  const { tree, result } = nav;
   const navRef = useRef<HTMLElement>(null);
   const focusedRoute = useRef<string | undefined>(undefined);
   useEffect(() => {
@@ -410,18 +522,8 @@ export function FlowSpineTree({
   const standalone = tree.standaloneReads.filter((node) =>
     result.visible.has(node.route.id),
   );
-  const domains = tree.domainContexts.filter(({ roots }) =>
-    roots.some(({ primaryRoute: { route } }) => result.visible.has(route.id)),
-  );
-  const flows = tree.flows.filter(
-    ({ stages }) =>
-      filter === 'all' ||
-      stages.some(({ nodes }) =>
-        nodes.some(({ route }) => result.visible.has(route.id)),
-      ),
-  );
-  const providers = new Set(
-    tree.flows.flatMap((flow) => flow.dependsOnContextIds),
+  const resources = tree.domainResources.filter(({ primaryRoute }) =>
+    result.visible.has(primaryRoute.route.id),
   );
   return (
     <nav
@@ -452,57 +554,24 @@ export function FlowSpineTree({
         <StorySteps nav={nav} />
       ) : (
         <>
-          {domains.length ? (
+          {resources.length ? (
             <section
               aria-label="领域资源"
-              className="flex flex-col gap-3 border-t border-border pt-3"
+              className="flex flex-col gap-2 border-t border-border pt-3"
             >
-              <h3 className="text-[11px] font-semibold text-muted-foreground">
-                领域资源
-              </h3>
-              {domains.map((context) => (
-                <DomainSection
-                  key={context.contextId}
-                  context={context}
-                  nav={nav}
-                />
-              ))}
+              <h3 className="font-semibold">领域资源</h3>
+              <ul className="flex flex-col gap-2">
+                {resources.map((resource) => (
+                  <DomainResourceItem
+                    key={resource.entityRef}
+                    resource={resource}
+                    nav={nav}
+                  />
+                ))}
+              </ul>
             </section>
           ) : null}
-          {flows.length ? (
-            <section
-              aria-label="业务契约流"
-              className="flex flex-col gap-3 border-t border-border pt-3"
-            >
-              <h3 className="text-[11px] font-semibold text-muted-foreground">
-                业务契约流
-              </h3>
-              {flows.map((flow) => (
-                <FlowSection
-                  key={flow.contextId}
-                  label={flow.label}
-                  stages={flow.stages}
-                  nav={nav}
-                  roleLabel={
-                    flow.unlinkedChannel
-                      ? '签约前渠道'
-                      : providers.has(flow.contextId)
-                        ? '支撑合同'
-                        : flow.isEntry || flow.dependsOnContextIds.length
-                          ? '核心合同'
-                          : '并列合同'
-                  }
-                />
-              ))}
-            </section>
-          ) : null}
-          {tree.ungroupedStages.length ? (
-            <FlowSection
-              label="未归属上下文的草稿"
-              stages={tree.ungroupedStages}
-              nav={nav}
-            />
-          ) : null}
+          <BusinessStages nav={nav} stages={tree.stages} />
           {standalone.length ? (
             <details open={nav.showAttachedReads}>
               <summary className="cursor-pointer font-semibold text-secondary-foreground">
@@ -521,7 +590,7 @@ export function FlowSpineTree({
         !result.steps.length && (
           <p className="text-muted-foreground">当前筛选没有匹配的步骤。</p>
         )
-      ) : !result.matches.size && (filter !== 'all' || !tree.flows.length) ? (
+      ) : !result.matches.size ? (
         <p className="text-muted-foreground">
           {tree.byRouteId.size ? '当前筛选没有匹配的接口。' : '尚无投影路由。'}
         </p>

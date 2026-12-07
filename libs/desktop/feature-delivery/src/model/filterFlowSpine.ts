@@ -86,27 +86,34 @@ export function filterFlowSpine(
     for (const child of node.children) if (visitDomain(child)) visible.add(id);
     return visible.has(id);
   }
-  const visited = new Set<string>();
-  function visit(node: FlowReviewNode) {
-    const id = node.route.id;
-    if (visited.has(id)) return visible.has(id);
-    visited.add(id);
+  function visitCard(node: FlowReviewNode) {
     match(node);
-    for (const child of [...node.confirmations, ...node.breachBranches])
-      if (visit(child)) visible.add(id);
-    for (const read of node.attachedReads)
-      if (visit(tree.byRouteId.get(read.id)!)) visible.add(id);
-    return visible.has(id);
+    for (const read of node.attachedReads) {
+      match(tree.byRouteId.get(read.id)!);
+      if (visible.has(read.id)) visible.add(node.route.id);
+    }
+    return visible.has(node.route.id);
   }
-  if (filter !== 'contract')
-    for (const context of tree.domainContexts)
-      context.roots.forEach(visitDomain);
-  if (filter !== 'domain')
-    for (const flow of tree.flows)
-      for (const stage of flow.stages) stage.nodes.forEach(visit);
-  if (filter !== 'domain' && filter !== 'contract') {
-    for (const stage of tree.ungroupedStages) stage.nodes.forEach(visit);
-    tree.standaloneReads.forEach(visit);
+  function visitRequest(node: FlowReviewNode) {
+    visitCard(node);
+    for (const confirm of node.confirmations)
+      if (visitCard(confirm)) visible.add(node.route.id);
+  }
+  if (filter !== 'contract') tree.domainResources.forEach(visitDomain);
+  if (filter !== 'domain') {
+    for (const stage of tree.stages) {
+      for (const root of stage.nodes) {
+        visitRequest(root);
+        for (const { node } of root.breachChain) visitRequest(node);
+        // A descendant match retains its causal path, without promoting those
+        // context-only rows to selectable matches.
+        for (let index = root.breachChain.length - 1; index >= 0; index--) {
+          const { node, parentRouteId } = root.breachChain[index]!;
+          if (visible.has(node.route.id)) visible.add(parentRouteId);
+        }
+      }
+    }
+    if (filter !== 'contract') tree.standaloneReads.forEach(visitCard);
   }
   return {
     story,
