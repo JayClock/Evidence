@@ -2,6 +2,7 @@
   "type": "story",
   "id": "payment",
   "kind": "primary",
+  "primaryContextRef": "49eed369-c00a-5d32-a50b-e138642ff58b",
   "title": "payment",
   "steps": [
     {
@@ -36,30 +37,8 @@
       }
     },
     {
-      "id": "bad-input",
-      "sequence": 3,
-      "actorRef": "30a2ee1f-84fe-5db7-ac65-7756fceccf88",
-      "activity": "出具",
-      "workObjectRef": "0d5bc716-32b6-5c74-ac1c-902d0b6b31cb",
-      "targetActorRef": "68efe1ca-1d31-507a-a39a-f8edbd4afa1a",
-      "asOf": "2026-03-31T10:00:00Z",
-      "basedOn": ["requested"],
-      "values": {
-        "id": "confirmation-001",
-        "total_amount": 500,
-        "confirmed_at": "2026-03-31T10:00:00Z"
-      },
-      "expectedStatus": 422,
-      "inputs": {
-        "total_amount": 1
-      },
-      "expect": {
-        "$.error": "INVALID_INPUT"
-      }
-    },
-    {
       "id": "confirmed",
-      "sequence": 4,
+      "sequence": 3,
       "actorRef": "30a2ee1f-84fe-5db7-ac65-7756fceccf88",
       "activity": "出具",
       "workObjectRef": "0d5bc716-32b6-5c74-ac1c-902d0b6b31cb",

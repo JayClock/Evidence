@@ -2,6 +2,7 @@
   "type": "story",
   "id": "defect-escalation",
   "kind": "breach_branch",
+  "primaryContextRef": "a61db0cc-296c-553a-8614-66972d4c340a",
   "title": "质检争议",
   "steps": [
     {
@@ -41,7 +42,7 @@
       "workObjectRef": "32b3582c-a7d1-550b-9161-da2a03f4647a",
       "targetActorRef": "75c8786d-be26-5d21-9761-1475db2b21ad",
       "asOf": "2026-02-12T10:00:00Z",
-      "basedOn": ["step-9", "happy-path#step-4", "step-8"],
+      "basedOn": ["step-9", "escrow-signing#step-4", "step-8"],
       "values": {
         "started_at": "2026-02-12T10:00:00Z",
         "expired_at": "2026-02-15T10:00:00Z"

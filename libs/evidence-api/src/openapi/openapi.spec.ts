@@ -17,7 +17,6 @@ import {
 import { componentName } from '../shared/primitives.js';
 import { assertOpenApiContract } from './validateContract.js';
 import { createAcceptanceModel } from '../testing/acceptance.js';
-import { reviewExamplesOf } from './contractBuilder.js';
 import {
   EVIDENCE_CURIE,
   HYPERMEDIA_MEDIA_TYPES,
@@ -35,6 +34,7 @@ const addSample = (
     id: 'sample',
     title: '样例',
     kind: 'primary',
+    primaryContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
     steps: [
       {
         id,
@@ -141,104 +141,33 @@ describe('OpenAPI consumer contract', () => {
     }
   });
 
-  it('keeps shared story membership and projects rejection inputs and responses under their own status', async () => {
+  it('documents protocol errors while projecting only successful story examples', async () => {
     const model = createAcceptanceModel();
-    const primary = model.stories[0]!;
-    const confirmation = primary.steps[2]!;
-    const rejection = (status: number) => ({
-      ...confirmation,
-      id: `deny-${status}`,
-      sequence: status,
-      values: {},
-      expectedStatus: status,
-      basedOn: ['payment#requested'],
-      inputs: { total_amount: -status },
-      expect: {
-        '$.code': `rejection.${status}`,
-        '$.error': `DENIED_${status}`,
-        '$.details[0].field': 'total_amount',
-      },
-    });
-    model.stories.push({
-      ...primary,
-      id: 'denied',
-      kind: 'negative',
-      forkedFrom: { storyId: primary.id, stepId: 'requested' },
-      steps: [
-        rejection(409),
-        rejection(422),
-        {
-          ...rejection(422),
-          id: 'partial',
-          sequence: 423,
-          expect: { '$.error': 'DENIED' },
-        },
-      ],
-    });
     const snapshot = buildSelectedDelivery(model);
     const route = snapshot.routes.find((r) => r.purpose === 'confirm')!;
     const operation = operationFor(snapshot, route.id);
-    expect(
-      snapshot.diagnostics.filter(({ severity }) => severity === 'error'),
-    ).toEqual([]);
     await assertOpenApiContract(snapshot.openapi);
-    const ok = Object.values(
-      operation.responses['201']!.content!['application/hal+json']!.examples!,
-    );
-    expect(ok).toMatchObject([
-      { summary: 'payment#confirmed', value: { _links: expect.any(Object) } },
-    ]);
-    const review = reviewExamplesOf(route, {
-      links: snapshot.hypermedia,
-      affordances: snapshot.affordances,
-    });
-    for (const status of [409, 422]) {
-      const label = `denied#deny-${status}`;
-      const body = {
-        code: `rejection.${status}`,
-        error: `DENIED_${status}`,
-        details: [{ field: 'total_amount' }],
-      };
-      expect(
-        Object.values(
-          operation.responses[status]!.content!['application/json']!.examples!,
-        ),
-      ).toContainEqual(
-        expect.objectContaining({ summary: label, value: body }),
-      );
-      expect(
-        Object.values(
-          operation.requestBody!.content['application/json']!.examples!,
-        ),
-      ).toContainEqual(
-        expect.objectContaining({
-          summary: label,
-          value: { total_amount: -status },
-        }),
-      );
-      expect(review.find((e) => e.label === label)).toMatchObject({
-        storyId: 'denied',
-        storyKind: 'negative',
-        stepId: `deny-${status}`,
-        expectedStatus: status,
-        requestBody: { total_amount: -status },
-        responseBody: body,
-      });
-    }
     expect(
       Object.values(
-        operation.responses['422']!.content!['application/json']!.examples!,
-      ).find(
-        (entry) => (entry as { summary: string }).summary === 'denied#partial',
+        operation.responses['201']!.content!['application/hal+json']!.examples!,
       ),
-    ).not.toHaveProperty('value');
-    expect(JSON.stringify(snapshot.openapi.components)).not.toContain('deny-');
+    ).toMatchObject([
+      { summary: 'payment#confirmed', value: { _links: expect.any(Object) } },
+    ]);
+    for (const status of [409, 422]) {
+      expect(
+        operation.responses[status]!.content!['application/json'],
+      ).toHaveProperty('schema');
+      expect(
+        operation.responses[status]!.content!['application/json'],
+      ).not.toHaveProperty('examples');
+    }
     const read = snapshot.routes.find(
       (r) => r.id === `route.read.${route.entityRef}`,
     )!;
-    expect(read.examples.map((e) => [e.label, e.expectedStatus])).toEqual([
-      ['payment#confirmed', 200],
-    ]);
+    expect(
+      read.examples.map(({ label, expectedStatus }) => [label, expectedStatus]),
+    ).toEqual([['payment#confirmed', 200]]);
   });
   it.each(stages.map((document, index) => [index + 1, document] as const))(
     'validates lifecycle stage %s with the bundled OpenAPI 3.1 meta-schema',

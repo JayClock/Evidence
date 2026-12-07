@@ -167,6 +167,7 @@ describe('loadModelFromDocument', () => {
       id: 'signing',
       title: '签约',
       kind: 'primary',
+      primaryContextRef: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
       steps: [
         {
           id: 'signed',

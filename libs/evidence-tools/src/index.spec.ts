@@ -7,10 +7,7 @@ import {
   MODEL_OPERATORS,
   ModelMutationError,
 } from '@evidence-poc/evidence-model-core';
-import {
-  createCapabilityModel,
-  createProcurementModel,
-} from '@evidence-poc/evidence-model-core/testing';
+import { createProcurementModel } from '@evidence-poc/evidence-model-core/testing';
 import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
 import {
   createModelTools,
@@ -271,10 +268,26 @@ describe('shared model tool registry', () => {
   });
 
   it('rechecks a negative coverage notice by its health finding ID', async () => {
-    const model = createCapabilityModel();
-    const role = model.entities.find(({ key }) => key === 'role.pricing')!;
+    const model = createProcurementModel();
+    const request = model.entities.find(
+      ({ key }) => key === 'request.payment',
+    )!;
+    if (request.category !== 'evidence')
+      throw new Error('Expected payment request');
+    model.rules.push({
+      type: 'rule',
+      id: 'rule.payment-guard',
+      kind: 'precondition',
+      label: '核对货款',
+      description: '验证货款门槛',
+      contextRef: request.contextRef!,
+      bindings: {},
+      expression: 'true',
+      resultType: 'bool',
+      trigger: { event: 'before_emit', subjectRef: request.id },
+    });
     const { tool } = setup(model);
-    const issueId = `negative_capability_uncovered:${role.id}:assess:PRICE_EXPIRED`;
+    const issueId = 'negative_guard_uncovered:rule.payment-guard';
     const { value } = await tool(names.scanModelHealth).run({ issueId });
     expect(value).toMatchObject({
       matchedIssueCount: 1,
@@ -282,7 +295,7 @@ describe('shared model tool registry', () => {
         {
           id: issueId,
           severity: 'notice',
-          targetNodeId: role.id,
+          targetNodeId: request.id,
           question: expect.any(String),
         },
       ],
@@ -686,6 +699,7 @@ it('applies story tools through the host patch and history boundary', async () =
       key: 'evidence.receipt',
       name: 'Receipt',
       label: '回执',
+      contextRef: '5e286d70-dd98-5604-a5ba-485d0a9c3c71',
     },
   );
   const { session, tool } = setup(document);
@@ -705,6 +719,7 @@ it('applies story tools through the host patch and history boundary', async () =
       kind: 'primary',
       id: 'normal',
       title: '登记',
+      primaryContextRef: '5e286d70-dd98-5604-a5ba-485d0a9c3c71',
       steps: [step],
     },
   });
@@ -715,6 +730,7 @@ it('applies story tools through the host patch and history boundary', async () =
   await tool('fork_story').run({
     id: 'review',
     title: '复核',
+    primaryContextRef: '5e286d70-dd98-5604-a5ba-485d0a9c3c71',
     forkedFrom: { storyId: 'normal', stepId: 'record' },
     steps: [{ ...step, basedOn: ['normal#record'] }],
   });

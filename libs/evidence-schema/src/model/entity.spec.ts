@@ -202,7 +202,7 @@ describe('empty document factory', () => {
     first.entities.push(contract);
 
     expect(second.entities).toEqual([]);
-    expect(first.manifest.schemaVersion).toBe('10.0');
+    expect(first.manifest.schemaVersion).toBe('11.0');
   });
 
   it('accepts manifest overrides', () => {

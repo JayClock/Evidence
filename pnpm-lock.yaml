@@ -165,6 +165,9 @@ settings:
 overrides:
   libavoid-js: https://codeload.github.com/Aksem/libavoid-js/tar.gz/ffbcb73f25c3dedb9f0b4c2c2f26fd96d4c48b74
 
+patchedDependencies:
+  graphology@0.26.0: 7374b1daa31c83af7142f0050cd2261a09ebf691eed952e48d89acae5e442875
+
 importers:
 
   .:
@@ -1282,7 +1285,7 @@ importers:
         version: 2.1.0
       graphology:
         specifier: ^0.26.0
-        version: 0.26.0(graphology-types@0.24.8)
+        version: 0.26.0(patch_hash=7374b1daa31c83af7142f0050cd2261a09ebf691eed952e48d89acae5e442875)(graphology-types@0.24.8)
       graphology-dag:
         specifier: ^0.4.1
         version: 0.4.1(graphology-types@0.24.8)
@@ -21209,7 +21212,7 @@ snapshots:
     dependencies:
       graphology-types: 0.24.8
 
-  graphology@0.26.0(graphology-types@0.24.8):
+  graphology@0.26.0(patch_hash=7374b1daa31c83af7142f0050cd2261a09ebf691eed952e48d89acae5e442875)(graphology-types@0.24.8):
     dependencies:
       events: 3.3.0
       graphology-types: 0.24.8

@@ -38,6 +38,7 @@ it('renames a domain party and keeps authored captures, inherited bindings and s
       type: 'story',
       id: 'main',
       kind: 'primary',
+      primaryContextRef: identities['contract-context']!,
       title: '签约',
       fixtures: [
         {
@@ -58,6 +59,7 @@ it('renames a domain party and keeps authored captures, inherited bindings and s
       type: 'story',
       id: 'late',
       kind: 'breach_branch',
+      primaryContextRef: identities['contract-context']!,
       title: '再次征询',
       forkedFrom: { storyId: 'main', stepId: brief.id },
       steps: [
@@ -118,7 +120,9 @@ it('renames a domain party and keeps authored captures, inherited bindings and s
     userId: { ...capture, stepRef: 'main#register' },
   });
   const flows = bindStoryFlowsToRoutes(renamed, routes);
-  expect(flows[1]!.fixtures.every(({ inherited }) => inherited)).toBe(true);
+  expect(flows[1]!.fixtures.every(({ origin }) => origin !== 'local')).toBe(
+    true,
+  );
   for (const flow of flows)
     for (const call of flow.steps)
       expect(call.route, call.bindingError).not.toBeNull();

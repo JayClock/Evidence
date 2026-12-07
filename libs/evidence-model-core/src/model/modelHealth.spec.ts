@@ -180,6 +180,7 @@ describe('履约建模法 health advisories', () => {
         id: 'delivery',
         title: '交付',
         kind: 'primary',
+        primaryContextRef: request.contextRef!,
         steps: [
           {
             id: 'start',

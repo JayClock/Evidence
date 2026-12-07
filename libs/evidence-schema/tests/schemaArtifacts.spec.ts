@@ -7,7 +7,7 @@ import { loadFixtureModel } from './support/fixtures.js';
 const readSchema = (file: string) =>
   readFileSync(new URL(`../schemas/${file}`, import.meta.url), 'utf8');
 const schemaId = (name: string) =>
-  `https://jayclock.dev/fm/v10/${name}.schema.json`;
+  `https://jayclock.dev/fm/v11/${name}.schema.json`;
 const artifacts = generateSchemaArtifacts();
 const ajv = new Ajv2020({ strict: false, validateFormats: false });
 for (const file of Object.keys(artifacts))
@@ -31,6 +31,7 @@ const story = {
   id: 'story.example',
   title: 'Example',
   kind: 'primary',
+  primaryContextRef: entity.id,
   steps: [step],
 };
 
@@ -47,7 +48,7 @@ describe('published FM JSON Schemas', () => {
     const { manifest: model, ...collections } = document;
     expect(
       validate({
-        schemaVersion: '10.0',
+        schemaVersion: '11.0',
         model,
         ...collections,
         stories: [story],
@@ -55,7 +56,7 @@ describe('published FM JSON Schemas', () => {
     ).toBe(true);
     expect(
       validate({
-        schemaVersion: '10.0',
+        schemaVersion: '11.0',
         model,
         ...collections,
         rules: [
@@ -68,7 +69,7 @@ describe('published FM JSON Schemas', () => {
     ).toBe(false);
   });
 
-  it('preserves story input defaults and JSONPath/rejection constraints', () => {
+  it('preserves story input defaults and story dependency and JSONPath constraints', () => {
     const validate = validatorFor('story');
     const withStep = (override: object) => ({
       ...story,
@@ -78,7 +79,7 @@ describe('published FM JSON Schemas', () => {
     expect(validate(withStep({ expect: { items: 1 } }))).toBe(false);
     expect(validate(withStep({ values: [] }))).toBe(false);
     expect(validate(withStep({ inputs: {} }))).toBe(false);
-    expect(validate(withStep({ inputs: {}, expectedStatus: 422 }))).toBe(true);
+    expect(validate(withStep({ inputs: {}, expectedStatus: 422 }))).toBe(false);
     expect(validate(withStep({ asOf: '2026-01-15T09:30Z' }))).toBe(false);
     expect(validate({ ...story, kind: 'breach_branch' })).toBe(false);
   });
@@ -95,7 +96,7 @@ describe('published FM JSON Schemas', () => {
     };
     const edge = { source: path, target: path, ruleRef: 'rule.total' };
     const report = {
-      schemaVersion: '10.0',
+      schemaVersion: '11.0',
       modelId: document.manifest.id,
       nodes: [{ ...node, derivedByRuleRef: 'rule.total' }],
       edges: [edge],

@@ -20,46 +20,6 @@ import {
 } from '../mutations/storyMutations.js';
 import { evaluateScenario } from './scenarioStudio.js';
 
-it('maps authored evidence IDs across a read step and its causal descendants', () => {
-  const model = createProcurementModel();
-  const story = createPaymentStory();
-  const [sign, request, receipt] = story.steps;
-  for (const step of story.steps) {
-    model.entities
-      .find(({ id }) => id === step.workObjectRef)!
-      .attributes!.push({
-        name: 'id',
-        label: '主键',
-        meaning: '实例标识',
-        valueType: 'id',
-        required: true,
-      });
-    step.values.id = `sample-${step.id}`;
-  }
-  story.steps.splice(1, 0, {
-    ...sign!,
-    id: 'read',
-    sequence: 2,
-    expectedStatus: 200,
-    basedOn: [sign!.id],
-  });
-  request!.sequence = 3;
-  request!.basedOn = ['read'];
-  delete request!.values.expired_at;
-  receipt!.sequence = 4;
-  model.stories.push(story);
-  const evaluated = evaluateScenario(model, story.id);
-  expect(evaluated.map(({ status, gaps }) => ({ status, gaps }))).toEqual(
-    [201, 200, 201, 201].map((status) => ({ status, gaps: [] })),
-  );
-  expect(evaluated.map(({ values }) => values.id)).toEqual([
-    sign!.values.id,
-    sign!.values.id,
-    request!.values.id,
-    receipt!.values.id,
-  ]);
-});
-
 it('evaluates inherited facts, late confirmation, and missing or inconsistent oracle inputs', () => {
   const model = createProcurementModel(),
     story = createPaymentStory();
@@ -87,6 +47,7 @@ it('evaluates inherited facts, late confirmation, and missing or inconsistent or
   forkStory(model, {
     id: 'late',
     title: '逾期付款',
+    primaryContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
     forkedFrom: { storyId: story.id, stepId: 'request' },
     steps: [
       {
@@ -162,6 +123,7 @@ it.each(['basedOn', 'pathParameters'] as const)(
         operator: 'create_scenario',
         input: {
           title: story.id,
+          primaryContextRef: story.primaryContextRef,
           steps: authored.steps,
           fixtures: authored.fixtures,
         },
@@ -181,6 +143,7 @@ it.each(['basedOn', 'pathParameters'] as const)(
     forkStory(copied, {
       id: 'branch',
       title: '分支',
+      primaryContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       forkedFrom: { storyId: story.id, stepId: sign.id },
       steps: [{ ...sign, id: 'branch-sign', basedOn: ['payment#register'] }],
     });
@@ -225,6 +188,7 @@ it('rolls back broken dependencies and fork anchors and records edits in session
       input: {
         id: 'child',
         title: '子故事',
+        primaryContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
         forkedFrom: {
           storyId: story.id,
           stepId: 'confirm',
@@ -290,7 +254,7 @@ it('rolls back broken dependencies and fork anchors and records edits in session
   expect(session.getDocument().stories[0].steps).toHaveLength(2);
 });
 
-it('executes negative guard attempts locally and compares rejection assertions', () => {
+it('reports a rejected draft fact as a rehearsal gap', () => {
   const model = createProcurementModel();
   const story = createPaymentStory();
   const sign = story.steps[0]!;
@@ -306,45 +270,29 @@ it('executes negative guard attempts locally and compares rejection assertions',
   story.steps = [
     {
       ...sign,
-      inputs: { quantity: 0 },
-      expectedStatus: 422,
+      values: { ...sign.values, quantity: 0 },
       expect: { '$.failedRuleRef': guard.id },
     },
   ];
   model.stories = [story];
   expect(evaluateScenario(model, story.id)).toMatchObject([
-    { status: 422, rejectedByRuleRef: guard.id, values: {}, gaps: [] },
+    {
+      status: 422,
+      rejectedByRuleRef: guard.id,
+      values: {},
+      gaps: [expect.stringContaining('HTTP 422')],
+    },
   ]);
-  guard.expression = 'true';
-  expect(evaluateScenario(model, story.id)[0]?.gaps.join()).toContain(
-    '模型缺少对应前置守卫规则',
-  );
 });
 
-it('replays operation outputs and checks the identity of an expected capability rejection', () => {
+it('replays operation outputs through the declared capability', () => {
   const model = createCapabilityModel();
   const story = createPaymentStory();
   const sign = story.steps[0]!;
   sign.values.assessment = 'price-a';
-  story.steps = [
-    {
-      ...sign,
-      id: 'expired',
-      expectedStatus: 409,
-      expect: {
-        capabilityError: {
-          roleKey: 'role.pricing',
-          operation: 'assess',
-          errorCode: 'PRICE_EXPIRED',
-        },
-      },
-      values: {},
-    },
-    { ...sign, sequence: 2 },
-  ];
+  story.steps = [sign];
   model.stories = [story];
   expect(evaluateScenario(model, story.id)).toMatchObject([
-    { status: 409, values: {}, gaps: [] },
     {
       status: 201,
       values: { quantity: 2, assessment: 'price-a', total_minor_units: 200 },

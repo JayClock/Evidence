@@ -1,0 +1,69 @@
+{
+  "type": "story",
+  "id": "procurement-signing",
+  "title": "采购询价报价与签约",
+  "kind": "primary",
+  "primaryContextRef": "a61db0cc-296c-553a-8614-66972d4c340a",
+  "steps": [
+    {
+      "id": "step-1",
+      "sequence": 1,
+      "actorRef": "75358671-1001-5c0d-bdf3-4e8adb59c601",
+      "activity": "发出",
+      "workObjectRef": "bc6efebc-98f8-52ad-a860-c006e1c9db5e",
+      "targetActorRef": "59726e06-c14e-5ed8-bbb3-e7b79749f5be",
+      "asOf": "2026-01-01T09:00:00Z",
+      "basedOn": [],
+      "values": {
+        "rfp_budget_ceiling": {
+          "minorUnits": 120000000,
+          "currency": "CNY"
+        },
+        "started_at": "2026-01-01T09:00:00Z",
+        "expired_at": "2026-01-02T18:00:00Z"
+      }
+    },
+    {
+      "id": "step-2",
+      "sequence": 2,
+      "actorRef": "59726e06-c14e-5ed8-bbb3-e7b79749f5be",
+      "activity": "提交",
+      "workObjectRef": "c751ec83-0d18-52e6-8341-cf40402fbde8",
+      "targetActorRef": "75358671-1001-5c0d-bdf3-4e8adb59c601",
+      "asOf": "2026-01-02T09:00:00Z",
+      "basedOn": [
+        "step-1"
+      ],
+      "values": {
+        "quoted_total_price": {
+          "minorUnits": 100000000,
+          "currency": "CNY"
+        },
+        "started_at": "2026-01-02T09:00:00Z",
+        "expired_at": "2026-01-04T18:00:00Z"
+      }
+    },
+    {
+      "id": "step-3",
+      "sequence": 3,
+      "actorRef": "b56e5141-d902-5a05-a3f8-c809ad9b0c88",
+      "activity": "签署",
+      "workObjectRef": "c3745721-6290-50f0-9f79-e429d096c364",
+      "targetActorRef": "cc200709-d1f7-567e-b2c6-1f37e64be6fe",
+      "asOf": "2026-01-03T09:00:00Z",
+      "basedOn": [
+        "step-2"
+      ],
+      "values": {
+        "contract_total_amount": {
+          "minorUnits": 100000000,
+          "currency": "CNY"
+        },
+        "down_payment_rate": 0.3,
+        "delivery_deadline_days": 35,
+        "signed_at": "2026-01-03T09:00:00Z",
+        "penalty_daily_rate": 0.0005
+      }
+    }
+  ]
+}

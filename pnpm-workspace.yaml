@@ -42,3 +42,6 @@ minimumReleaseAgeExclude:
   - '@earendil-works/pi-schema@1.5.2'
   - '@earendil-works/pi-telemetry@1.5.2'
   - '@earendil-works/pi-tui@1.5.2'
+
+patchedDependencies:
+  graphology@0.26.0: patches/graphology@0.26.0.patch

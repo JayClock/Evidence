@@ -91,6 +91,7 @@ export function validateStories(
         `expected a Contract Context at '${story.primaryContextRef}'`,
       );
     const permittedContexts = new Set([story.primaryContextRef]);
+    const supportingEvidence = new Set<string>();
     if (story.kind === 'primary') {
       for (const edge of document.relationships) {
         const signing = signingContextsOf(edge, (id) => entities.get(id));
@@ -107,7 +108,7 @@ export function validateStories(
           source.contextRef &&
           isContractContext(entities.get(source.contextRef))
         )
-          permittedContexts.add(source.contextRef);
+          supportingEvidence.add(source.id);
       }
     }
     let lineage: ReturnType<typeof storyLineage>;
@@ -120,6 +121,44 @@ export function validateStories(
         String(error),
       );
       continue;
+    }
+    // A plays_role relationship does not license replaying the supporting
+    // contract. Inline only the supplied credential and the steps it needs.
+    const local = lineage.steps.filter(({ origin }) => origin === 'local');
+    const byRef = new Map(local.map((fact) => [fact.ref, fact]));
+    const closure = (roots: string[]) => {
+      const reachable = new Set(roots);
+      for (const ref of reachable) {
+        const fact = byRef.get(ref);
+        if (!fact) continue;
+        const { step, resolveRef } = fact;
+        for (const dependency of step.basedOn)
+          reachable.add(resolveRef(dependency));
+        for (const capture of Object.values(step.pathParameters ?? {}))
+          reachable.add(resolveRef(capture.stepRef));
+      }
+      return reachable;
+    };
+    const contextOf = (id: string) => {
+      const entity = entities.get(id);
+      return isStoryWorkObject(entity) ? entity.contextRef : undefined;
+    };
+    const usedByPrimary = closure(
+      local.flatMap(({ ref, step }) =>
+        contextOf(step.workObjectRef) === story.primaryContextRef ? [ref] : [],
+      ),
+    );
+    const witnesses = local.filter(
+      ({ ref, step }) =>
+        usedByPrimary.has(ref) && supportingEvidence.has(step.workObjectRef),
+    );
+    const support = new Set<string>();
+    for (const witness of witnesses) {
+      const context = contextOf(witness.step.workObjectRef);
+      for (const ref of closure([witness.ref])) {
+        const workObject = byRef.get(ref)?.step.workObjectRef;
+        if (workObject && contextOf(workObject) === context) support.add(ref);
+      }
     }
     const preceding = new Map<string, StoryStepAST | StoryFixtureAST>();
     for (const { origin, fixture, ref, resolveRef } of lineage.fixtures) {
@@ -176,7 +215,8 @@ export function validateStories(
           validateValues(entity, step.values, issue);
           if (
             story.kind === 'primary' &&
-            !permittedContexts.has(entity.contextRef ?? '')
+            !permittedContexts.has(entity.contextRef ?? '') &&
+            !support.has(ref)
           )
             issue(
               'story.reference',

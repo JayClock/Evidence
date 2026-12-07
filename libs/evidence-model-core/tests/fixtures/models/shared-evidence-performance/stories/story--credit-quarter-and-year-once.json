@@ -2,6 +2,7 @@
   "type": "story",
   "id": "credit-quarter-and-year-once",
   "kind": "primary",
+  "primaryContextRef": "87b7b16e-9f46-580c-b6ff-d44767ed3d42",
   "title": "季度与年度共用一笔结算凭证",
   "steps": [
     {

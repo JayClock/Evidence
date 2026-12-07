@@ -49,13 +49,6 @@ describe('buildDeliveryContract', () => {
         },
         {
           ...signed,
-          sequence: 2,
-          basedOn: ['offer'],
-          expectedStatus: 422,
-          inputs: { amount: -1 },
-        },
-        {
-          ...signed,
           id: 'accept',
           sequence: 3,
           basedOn: ['offer'],
@@ -78,12 +71,6 @@ describe('buildDeliveryContract', () => {
           'route.sign-from-0d26abae-2c9c-5122-a989-fc0c6f98f345.99473381-f84a-57cd-a9e8-8d41c8866698',
       )!.examples,
     ).toMatchObject([
-      {
-        storyId: 'quote',
-        storyKind: 'primary',
-        stepId: 'signed',
-        expectedStatus: 422,
-      },
       { storyId: 'quote', stepId: 'accept', expectedStatus: 201 },
     ]);
     const schema = buildDeliveryContract(model, routes).components.schemas[
@@ -197,7 +184,7 @@ describe('buildDeliveryContract', () => {
 const openEndedModel = (): DomainModelDocument => ({
   manifest: {
     type: 'fm_model',
-    schemaVersion: '10.0',
+    schemaVersion: '11.0',
     id: 'open-ended',
     name: '未闭合模型',
     version: '1.0.0',

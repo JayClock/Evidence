@@ -3,10 +3,10 @@ import { createAcceptanceModel } from '../testing/acceptance.js';
 import { buildDeliveryRoutes } from './routes.js';
 import { bindStoryFlowsToRoutes } from './storyBinding.js';
 
-it('binds inherited calls, a breached request capture and a repeated rejection to their commands', () => {
+it('binds inherited calls, and a breached request capture to their commands', () => {
   let model = createAcceptanceModel();
   const primary = model.stories[0]!;
-  const [signed, requested, confirmed] = primary.steps;
+  const [, requested, confirmed] = primary.steps;
   model = structuredClone(
     executeOperator(
       model,
@@ -35,38 +35,28 @@ it('binds inherited calls, a breached request capture and a repeated rejection t
       { source: 'ui' },
     ).document,
   );
-  model.stories.unshift(
-    {
-      ...primary,
-      id: 'late',
-      kind: 'breach_branch',
-      forkedFrom: { storyId: primary.id, stepId: requested!.id },
-      steps: [
-        {
-          ...requested!,
-          values: {},
-          workObjectRef: model.entities.find(({ key }) => key === 'penalty')!
-            .id,
-          basedOn: [],
-          pathParameters: {
-            paymentRequestId: {
-              stepRef: 'payment#requested',
-              jsonpath: '$.id',
-            },
+  model.stories.unshift({
+    ...primary,
+    id: 'late',
+    kind: 'breach_branch',
+    forkedFrom: { storyId: primary.id, stepId: requested!.id },
+    steps: [
+      {
+        ...requested!,
+        values: {},
+        workObjectRef: model.entities.find(({ key }) => key === 'penalty')!.id,
+        basedOn: [],
+        pathParameters: {
+          paymentRequestId: {
+            stepRef: 'payment#requested',
+            jsonpath: '$.id',
           },
         },
-      ],
-    },
-    {
-      ...primary,
-      id: 'rejected',
-      kind: 'negative',
-      forkedFrom: { storyId: primary.id, stepId: signed!.id },
-      steps: [{ ...signed!, expectedStatus: 409 }],
-    },
-  );
+      },
+    ],
+  });
   const routes = buildDeliveryRoutes(model);
-  const [main, late, rejected] = bindStoryFlowsToRoutes(model, routes);
+  const [main, late] = bindStoryFlowsToRoutes(model, routes);
   expect(main!.steps.map((s) => s.route?.purpose)).toEqual([
     'sign',
     'request',
@@ -75,7 +65,12 @@ it('binds inherited calls, a breached request capture and a repeated rejection t
   expect(late).toMatchObject({
     forkSequence: 2,
     steps: [
-      { storyId: 'payment', stepId: 'signed', role: 'shared', inherited: true },
+      {
+        storyId: 'payment',
+        stepId: 'signed',
+        role: 'shared',
+        origin: 'fork_prefix',
+      },
       { ref: 'payment#requested', role: 'shared', expectedStatus: 201 },
       {
         ref: 'late#requested',
@@ -88,12 +83,6 @@ it('binds inherited calls, a breached request capture and a repeated rejection t
         },
       },
     ],
-  });
-  expect(rejected!.steps[1]).toMatchObject({
-    ref: 'rejected#signed',
-    role: 'negative',
-    expectedStatus: 409,
-    route: { id: main!.steps[0]!.route!.id },
   });
   const { document: renamed } = executeOperator(
     model,
@@ -182,8 +171,8 @@ it('keeps gaps for missing routes, ambiguous commands, unauthorized callers and 
   });
   const [main, draft] = bindStoryFlowsToRoutes(model, routes);
   expect(main!.steps.map((s) => [s.route, s.bindingError])).toEqual([
-    [null, 'requires exactly one modeled POST route'],
-    [null, 'requires exactly one modeled POST route'],
+    [null, 'requires exactly one modeled command route'],
+    [null, 'requires exactly one modeled command route'],
     [
       null,
       "role '49cf3b57-b5d5-5982-a5a6-dda759fc3da4' cannot call route.confirm.462c8452-5d3d-53b2-a9a6-e4450c3c83f1",

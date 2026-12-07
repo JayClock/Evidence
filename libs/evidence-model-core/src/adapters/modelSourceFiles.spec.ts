@@ -150,6 +150,7 @@ describe('parseModelSourceFiles', () => {
       id: 'payment',
       title: '付款',
       kind: 'primary',
+      primaryContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       steps: [
         {
           id: 'pay',

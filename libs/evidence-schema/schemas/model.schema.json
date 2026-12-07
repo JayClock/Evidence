@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://jayclock.dev/fm/v10/model.schema.json",
+  "$id": "https://jayclock.dev/fm/v11/model.schema.json",
   "type": "object",
   "properties": {
     "type": {
@@ -9,7 +9,7 @@
     },
     "schemaVersion": {
       "type": "string",
-      "const": "10.0"
+      "const": "11.0"
     },
     "id": {
       "type": "string",

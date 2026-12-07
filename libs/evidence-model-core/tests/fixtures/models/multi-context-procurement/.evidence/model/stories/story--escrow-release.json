@@ -1,0 +1,54 @@
+{
+  "type": "story",
+  "id": "escrow-release",
+  "title": "验收后解付尾款",
+  "kind": "primary",
+  "primaryContextRef": "361a1a86-fd12-54ab-94b2-31aba914b6e7",
+  "steps": [
+    {
+      "id": "step-10",
+      "sequence": 1,
+      "actorRef": "2acaf861-6307-539c-983a-3c7704345c3a",
+      "activity": "就「释放托管尾款」发起",
+      "workObjectRef": "64406d9e-7a06-5a59-8317-c95c75e1096c",
+      "targetActorRef": "75c8786d-be26-5d21-9761-1475db2b21ad",
+      "asOf": "2026-02-11T09:00:00Z",
+      "basedOn": [
+        "happy-path#step-9",
+        "escrow-signing#step-4"
+      ],
+      "values": {
+        "release_amount": {
+          "minorUnits": 70000000,
+          "currency": "CNY"
+        },
+        "started_at": "2026-02-11T09:00:00Z",
+        "expired_at": "2026-02-15T18:00:00Z"
+      }
+    },
+    {
+      "id": "step-11",
+      "sequence": 2,
+      "actorRef": "75c8786d-be26-5d21-9761-1475db2b21ad",
+      "activity": "就「释放托管尾款」出具",
+      "workObjectRef": "771bdaaa-13ed-5bf4-bad4-5e4f05a713db",
+      "targetActorRef": "2acaf861-6307-539c-983a-3c7704345c3a",
+      "asOf": "2026-02-11T10:00:00Z",
+      "basedOn": [
+        "step-10"
+      ],
+      "values": {
+        "released_amount": {
+          "minorUnits": 70000000,
+          "currency": "CNY"
+        },
+        "confirmed_at": "2026-02-11T10:00:00Z"
+      }
+    }
+  ],
+  "prerequisites": [
+    {
+      "storyId": "happy-path"
+    }
+  ]
+}

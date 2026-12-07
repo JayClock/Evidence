@@ -30,8 +30,8 @@ const field = (name: string): AttributeAST => ({
 });
 
 describe('detectStoryDrift', () => {
-  it('groups newly required caller inputs and leaves stamped, derived, GET and rejection examples alone', () => {
-    const { before, after, story, sign, contract } = setup();
+  it('groups newly required caller inputs and leaves stamped, derived examples alone', () => {
+    const { before, after, sign, contract } = setup();
     before.entities
       .find((entity) => entity.id === contract.id)!
       .attributes!.push({ ...field('currency'), required: false });
@@ -40,14 +40,6 @@ describe('detectStoryDrift', () => {
       field('memo'),
       { ...field('rate'), derivedByRuleRef: 'rule.rate' },
       { ...field('created_at'), timeRole: 'occurrence' },
-    );
-    story.steps.push(
-      ...[200, 422].map((expectedStatus, i) => ({
-        ...sign,
-        id: `attempt-${i}`,
-        sequence: 4 + i,
-        expectedStatus,
-      })),
     );
     const items = detectStoryDrift(
       before,

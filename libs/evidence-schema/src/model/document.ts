@@ -10,7 +10,7 @@ import { RuleASTSchema } from './rule.js';
 import { ContractSourceDocumentSchema } from './provenance.js';
 
 /** FM schema version emitted by this package. */
-export const FM_SCHEMA_VERSION = '10.0' as const;
+export const FM_SCHEMA_VERSION = '11.0' as const;
 export const FM_RULE_LANGUAGE = 'CEL' as const;
 
 export const DomainModelManifestSchema = z

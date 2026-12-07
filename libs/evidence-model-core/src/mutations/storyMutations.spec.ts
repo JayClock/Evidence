@@ -10,7 +10,7 @@ import {
 import { storyStepRole } from '../trace/storyTree.js';
 import { createStory, forkStory, requireStory } from './storyMutations.js';
 
-it('forks a negative story with inherited fixtures and a shared causal prefix', () => {
+it('forks a breach story with inherited fixtures and a shared causal prefix', () => {
   const model = createProcurementModel();
   const primary = createPaymentStory();
   const product = model.entities.find(({ key }) => key === 'thing.product')!;
@@ -22,17 +22,15 @@ it('forks a negative story with inherited fixtures and a shared causal prefix', 
   forkStory(model, {
     id: 'rejection',
     title: '拒绝确认',
-    kind: 'negative',
+    primaryContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
     forkedFrom: { storyId: primary.id, stepId: 'request' },
-    steps: [
-      { ...confirmation, basedOn: ['payment#request'], expectedStatus: 409 },
-    ],
+    steps: [{ ...confirmation, basedOn: ['payment#request'] }],
   });
 
   const { kind } = requireStory(model, 'rejection');
-  expect(kind).toBe('negative');
+  expect(kind).toBe('breach_branch');
   expect(resolveStoryFixtures(model, 'rejection')).toMatchObject([
-    { ref: 'payment#product', inherited: true },
+    { ref: 'payment#product', origin: 'fork_prefix' },
   ]);
   const steps = resolveStorySteps(model, 'rejection');
   expect(steps.map(({ ref }) => ref)).toEqual([
@@ -43,6 +41,6 @@ it('forks a negative story with inherited fixtures and a shared causal prefix', 
   expect(steps.map((step) => storyStepRole(kind, step))).toEqual([
     'shared',
     'shared',
-    'negative',
+    'breach',
   ]);
 });

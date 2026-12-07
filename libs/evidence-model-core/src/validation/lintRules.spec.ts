@@ -36,7 +36,7 @@ const resource = (id: string, name: string, label: string): EntityAST => ({
 const modelWith = (entities: readonly EntityAST[]): DomainModelDocument => ({
   manifest: {
     type: 'fm_model',
-    schemaVersion: '10.0',
+    schemaVersion: '11.0',
     id: 'advisory-fixture',
     name: '命名建议样例',
     version: '1.0.0',

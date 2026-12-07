@@ -10,42 +10,34 @@ import {
 } from './storyResolver.js';
 import { createStory, forkStory } from '../mutations/storyMutations.js';
 
-it('numbers successful visits in business stories and keeps the full acceptance trace', () => {
+it('resolves prerequisite and fork visits with their source and keeps only one instance per alias', () => {
   const model = createProcurementModel();
   const primary = createPaymentStory();
-  const rejected = { ...primary.steps[2], id: 'denied', expectedStatus: 422 };
-  primary.steps.splice(2, 0, rejected);
-  primary.steps[3].sequence = 4;
-  model.stories.push(
-    primary,
-    {
-      ...primary,
-      id: 'rejection',
-      kind: 'negative',
-      steps: [rejected],
-      forkedFrom: { storyId: primary.id, stepId: 'request' },
-    },
-    {
-      ...primary,
-      id: 'late',
-      kind: 'breach_branch',
-      steps: [{ ...rejected, id: 'remedy', expectedStatus: 201 }],
-      forkedFrom: { storyId: primary.id, stepId: 'confirm' },
-    },
-  );
-  const flows = resolveStoryTraces(model, undefined, 'business');
-  expect(flows.map((flow) => flow.flowId)).toEqual(['late', 'payment']);
-  expect(flows[0].steps.map((step) => [step.stepId, step.sequence])).toEqual([
-    ['sign', 1],
-    ['request', 2],
-    ['confirm', 3],
-    ['remedy', 4],
+  const dependency = {
+    ...primary,
+    id: 'external',
+    steps: primary.steps.slice(0, 1),
+  };
+  model.stories.push(primary, dependency);
+  forkStory(model, {
+    id: 'late',
+    title: '逾期',
+    primaryContextRef: primary.primaryContextRef,
+    prerequisites: [{ storyId: dependency.id, alias: 'approval' }],
+    forkedFrom: { storyId: primary.id, stepId: 'request' },
+    steps: [
+      { ...primary.steps[2]!, basedOn: ['payment#request', 'approval#sign'] },
+    ],
+  });
+  const flow = resolveStoryTraces(model).find(
+    ({ flowId }) => flowId === 'late',
+  )!;
+  expect(flow.steps.map(({ ref, origin }) => [ref, origin])).toEqual([
+    ['approval#sign', 'prerequisite'],
+    ['payment#sign', 'fork_prefix'],
+    ['payment#request', 'fork_prefix'],
+    ['late#confirm', 'local'],
   ]);
-  const all = resolveStoryTraces(model);
-  expect(all.map((flow) => flow.flowId)).toContain('rejection');
-  expect(all.find((flow) => flow.flowId === 'payment')?.steps[2]).toMatchObject(
-    { stepId: 'denied', expectedStatus: 422, sequence: 3 },
-  );
 });
 
 it('pins the fingerprints of v9 evidence steps', () => {
@@ -83,6 +75,7 @@ it('includes inherited fixtures in the trace and its digest while numbering only
   forkStory(model, {
     id: 'branch',
     title: '分支',
+    primaryContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
     forkedFrom: { storyId: story.id, stepId: 'sign' },
     fixtures: [
       { ...fixture, id: 'variant', dependsOn: ['payment#register'] },
@@ -95,25 +88,25 @@ it('includes inherited fixtures in the trace and its digest while numbering only
     steps: [{ ...story.steps[1], basedOn: ['payment#sign', 'detail'] }],
   });
   expect(resolveStoryFixtures(model, 'branch')).toMatchObject([
-    { ref: 'payment#register', inherited: true, dependsOn: [] },
+    { ref: 'payment#register', origin: 'fork_prefix', dependsOn: [] },
     {
       ref: 'branch#variant',
-      inherited: false,
+      origin: 'local',
       dependsOn: ['payment#register'],
     },
     {
       ref: 'branch#detail',
-      inherited: false,
+      origin: 'local',
       pathParameters: { variantId: { stepRef: 'branch#variant' } },
     },
   ]);
-  const [trace] = resolveStoryTraces(model, undefined, 'business');
+  const [trace] = resolveStoryTraces(model);
   expect(trace.fixtures).toMatchObject([
     {
       storyId: 'payment',
       fixtureId: 'register',
       ref: 'payment#register',
-      inherited: true,
+      origin: 'fork_prefix',
       entityId: workObjectRef,
       entityLabel: '目录条目',
       dependsOn: [],
@@ -121,10 +114,10 @@ it('includes inherited fixtures in the trace and its digest while numbering only
     },
     {
       ref: 'branch#variant',
-      inherited: false,
+      origin: 'local',
       dependsOn: ['payment#register'],
     },
-    { ref: 'branch#detail', inherited: false },
+    { ref: 'branch#detail', origin: 'local' },
   ]);
   expect(trace.steps[1].basedOn).toContain(trace.fixtures[2].ref);
   expect(trace.steps.map(({ stepId, sequence }) => [stepId, sequence])).toEqual(
@@ -136,7 +129,7 @@ it('includes inherited fixtures in the trace and its digest while numbering only
   model.stories.find(({ id }) => id === 'payment')!.fixtures![0]!.values = {
     name: '新版',
   };
-  const [updated] = resolveStoryTraces(model, undefined, 'business');
+  const [updated] = resolveStoryTraces(model);
   expect(updated.traceDigest).not.toBe(trace.traceDigest);
   expect(updated.steps).toEqual(trace.steps);
   expect(trace.fixtures[0].values).toEqual({});
@@ -179,21 +172,23 @@ it('expands nested forks through their exact anchor, including local ID reuse', 
   forkStory(model, {
     id: 'child',
     title: '分期',
+    primaryContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
     forkedFrom: { storyId: parent.id, stepId: 'request' },
     steps: [{ ...parent.steps[2], basedOn: ['payment#request'] }],
   });
   forkStory(model, {
     id: 'grandchild',
     title: '复核',
+    primaryContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
     forkedFrom: { storyId: 'child', stepId: 'confirm' },
     steps: [{ ...parent.steps[2], basedOn: ['child#confirm'] }],
   });
   const steps = resolveStorySteps(model, 'grandchild');
-  expect(steps.map((s) => [s.ref, s.sequence, s.inherited])).toEqual([
-    ['payment#sign', 1, true],
-    ['payment#request', 2, true],
-    ['child#confirm', 3, true],
-    ['grandchild#confirm', 4, false],
+  expect(steps.map((s) => [s.ref, s.sequence, s.origin])).toEqual([
+    ['payment#sign', 1, 'fork_prefix'],
+    ['payment#request', 2, 'fork_prefix'],
+    ['child#confirm', 3, 'fork_prefix'],
+    ['grandchild#confirm', 4, 'local'],
   ]);
   const trace = resolveStoryTraces(model, {
     gaps: ['186b3e07-8be8-5cea-ad93-f899c416d066: missing confirmation'],

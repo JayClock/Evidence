@@ -542,6 +542,7 @@ describe('structural entity edits', () => {
       id: 'service',
       title: '创建服务',
       kind: 'primary',
+      primaryContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       fixtures: [{ id: 'create', workObjectRef: id, values: {} }],
       steps: createPaymentStory().steps,
     });
@@ -791,37 +792,17 @@ describe('renameEntityMutator', () => {
     expect(document).toEqual(original);
   });
 
-  it('retains contractId on a root contract and migrates a confirmation detail using the full business name', () => {
+  it('retains the root contract capture after a business key rename', () => {
     const model = base();
     const story = createPaymentStory();
-    const [signed, requested, confirmed] = story.steps;
+    const [signed, requested] = story.steps;
     const contract = { stepRef: signed!.id, jsonpath: '$.id' };
-    const confirmation = { stepRef: confirmed!.id, jsonpath: '$.id' };
     requested!.pathParameters = { contractId: contract };
-    story.steps.push({
-      ...confirmed!,
-      id: 'read',
-      sequence: 4,
-      expectedStatus: 200,
-      basedOn: [confirmed!.id],
-      pathParameters: {
-        paymentConfirmationId: confirmation,
-        unresolvedId: confirmation,
-      },
-    });
     model.stories.push(story);
     renameEntityMutator(model, {
       entityId: signed!.workObjectRef,
       key: 'contract.membership',
     });
     expect(requested!.pathParameters).toEqual({ contractId: contract });
-    renameEntityMutator(model, {
-      entityId: confirmed!.workObjectRef,
-      key: 'confirmation.payment-receipt',
-    });
-    expect(story.steps.at(-1)?.pathParameters).toEqual({
-      paymentReceiptId: confirmation,
-      unresolvedId: confirmation,
-    });
   });
 });

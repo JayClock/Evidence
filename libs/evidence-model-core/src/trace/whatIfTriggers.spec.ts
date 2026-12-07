@@ -49,7 +49,8 @@ const step: FlowStepTrace = {
   entityLabel: '付款请求',
   storyId: 'payment',
   stepId: 'pay',
-  inherited: false,
+  ref: 'payment#pay',
+  origin: 'local',
   actorRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
   activity: '发起',
   asOf: '2026-12-31T00:30:00+08:00',
@@ -60,66 +61,12 @@ const step: FlowStepTrace = {
 
 const trace = { steps: [step], fixtures: [] };
 
-it('replays an authored evidence ID through a preceding read in What-If', () => {
-  const model = createProcurementModel();
-  const contract = model.entities.find(
-    ({ kind, category }) => category === 'evidence' && kind === 'contract',
-  )!;
-  const identity = {
-    name: 'id',
-    label: '主键',
-    meaning: '凭证标识',
-    valueType: 'id',
-  } as const;
-  contract.attributes!.push(identity);
-  model.entities
-    .find(({ id }) => id === step.entityId)!
-    .attributes!.push(identity);
-  const sign: FlowStepTrace = {
-    ...step,
-    entityId: contract.id,
-    entityKind: 'contract',
-    entityLabel: contract.label,
-    actorRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
-    stepId: 'sign',
-    values: { id: 'authored-contract', quantity: 2 },
-  };
-  const read: FlowStepTrace = {
-    ...sign,
-    stepId: 'read',
-    sequence: 2,
-    expectedStatus: 200,
-    basedOn: ['payment#sign'],
-  };
-  const current: FlowStepTrace = {
-    ...step,
-    sequence: 3,
-    basedOn: ['payment#read'],
-    values: { ...step.values, id: 'authored-payment' },
-  };
-  const scenario = createWhatIfScenario(
-    createDomainGraph(model),
-    { fixtures: [], steps: [sign, read, current] },
-    current,
-    [],
-  );
-  const result = scenario.apply();
-  expect(result.valuesOf(read)).toMatchObject({ id: 'authored-contract' });
-  expect(result.valuesOf(current)).toMatchObject({
-    id: 'authored-payment',
-    expired_at: expect.any(String),
-  });
-  expect(() => scenario.apply({ values: { id: 'hack' } })).toThrow(
-    /cannot override.*'id'/,
-  );
-});
-
 describe('fixture dependencies in What-If scenarios', () => {
   const product: FlowFixtureTrace = {
     storyId: 'catalogue',
     fixtureId: 'register',
     ref: 'catalogue#register',
-    inherited: true,
+    origin: 'prerequisite',
     entityId: 'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
     entityLabel: '商品',
     dependsOn: [],
@@ -130,7 +77,7 @@ describe('fixture dependencies in What-If scenarios', () => {
     storyId: 'payment',
     fixtureId: 'variant',
     ref: 'payment#variant',
-    inherited: false,
+    origin: 'local',
     dependsOn: [product.ref],
     values: { product_code: 'SKU-2' },
   };
@@ -138,7 +85,12 @@ describe('fixture dependencies in What-If scenarios', () => {
   const graph = createDomainGraph(createProcurementModel());
 
   it('binds only causal fixtures, including shared transitive prerequisites in authored order', () => {
-    const prior = { ...step, stepId: 'previous', basedOn: [variant.ref] };
+    const prior = {
+      ...step,
+      stepId: 'previous',
+      ref: 'payment#previous',
+      basedOn: [variant.ref],
+    };
     const request = {
       ...step,
       sequence: 2,
@@ -183,6 +135,7 @@ describe('fixture dependencies in What-If scenarios', () => {
       entityId: derivation.target!.entityRef,
       entityKind: 'contract' as const,
       stepId: 'sign',
+      ref: 'payment#sign',
       basedOn: [product.ref],
       values: {},
     };
@@ -249,7 +202,7 @@ describe('fixture dependencies in What-If scenarios', () => {
       );
       expect(issues).toEqual([]);
       const graph = createDomainGraph(document);
-      const flow = resolveStoryTraces(document, undefined, 'business').find(
+      const flow = resolveStoryTraces(document).find(
         (flow) => flow.flowId === flowId,
       )!;
       for (const stepId of stepIds) {
@@ -540,13 +493,19 @@ describe('deterministic What-If triggers', () => {
       ))
         expect(trigger.triggerSummary).toContain(`《${label}》`);
     }
-    const earlier = { ...step, stepId: 'previous-request', sequence: 0 };
+    const earlier = {
+      ...step,
+      stepId: 'previous-request',
+      ref: 'payment#previous-request',
+      sequence: 0,
+    };
     const prior = {
       ...step,
       basedOn: ['payment#previous-request'],
       actorRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
       entityId: confirmation.id,
       stepId: 'previous-receipt',
+      ref: 'payment#previous-receipt',
       entityKind: 'fulfillment_confirmation' as const,
     };
     const current = {

@@ -332,7 +332,7 @@ export function parseModelSourceFiles(
       issues.push({
         path: MODEL_MANIFEST_PATH,
         code: MODEL_VERSION_ISSUE_CODE,
-        message: `FM schemaVersion must be '${FM_SCHEMA_VERSION}', found ${JSON.stringify(manifest.schemaVersion)}.`,
+        message: `FM schemaVersion must be '${FM_SCHEMA_VERSION}', found ${JSON.stringify(manifest.schemaVersion)}. Migrate each story to primaryContextRef and move technical rejections to acceptance or rule counterexamples.`,
       });
   }
 

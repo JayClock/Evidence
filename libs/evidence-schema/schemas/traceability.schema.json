@@ -1,11 +1,11 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://jayclock.dev/fm/v10/traceability.schema.json",
+  "$id": "https://jayclock.dev/fm/v11/traceability.schema.json",
   "type": "object",
   "properties": {
     "schemaVersion": {
       "type": "string",
-      "const": "10.0"
+      "const": "11.0"
     },
     "modelId": {
       "type": "string",

@@ -1,0 +1,32 @@
+diff --git a/dist/graphology.cjs.js b/dist/graphology.cjs.js
+index 2269606a19ae588c7b3b6e7b4d8ae9ecc59201e1..eda6e4c6ced3005d8c930e59ad704c766f54e7ef 100644
+--- a/dist/graphology.cjs.js
++++ b/dist/graphology.cjs.js
+@@ -1,6 +1,6 @@
+ 'use strict';
+ 
+-var events = require('events');
++var events = require('events/events.js');
+ 
+ function _assertThisInitialized(e) {
+   if (void 0 === e) throw new ReferenceError("this hasn't been initialised - super() hasn't been called");
+diff --git a/dist/graphology.esm.js b/dist/graphology.esm.js
+index 8365f38795796d9a86cbe4db160f71a2cd9231bf..b731c2f0a53500be0441542cf26d992a0d5a7348 100644
+--- a/dist/graphology.esm.js
++++ b/dist/graphology.esm.js
+@@ -1,4 +1,4 @@
+-import { EventEmitter } from 'events';
++import EventEmitter from 'events/events.js';
+ 
+ /**
+  * Graphology Utilities
+diff --git a/dist/graphology.mjs b/dist/graphology.mjs
+index d24c6d9ce8df892f57a6af558f127a07763a7743..e77f571d54a6fdeef68a136508b78ec89e2e9a2a 100644
+--- a/dist/graphology.mjs
++++ b/dist/graphology.mjs
+@@ -1,4 +1,4 @@
+-import { EventEmitter } from 'events';
++import EventEmitter from 'events/events.js';
+ 
+ /**
+  * Graphology Utilities

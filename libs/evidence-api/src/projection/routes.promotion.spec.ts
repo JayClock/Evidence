@@ -59,6 +59,7 @@ it('projects explicit roots, nested collections and singletons, and internal rea
     id: 'registration',
     title: 'Registration',
     kind: 'primary',
+    primaryContextRef: 'ac99d2a1-a0e9-5a55-a0e1-ee84206513e1',
     fixtures: fixtures.map((fixture) => ({ ...fixture, values: {} })),
     steps: [
       {
