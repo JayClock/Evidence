@@ -1,3 +1,4 @@
+import canonicalize from 'canonicalize';
 import type {
   DomainModelDocument,
   RuleAST,
@@ -52,15 +53,6 @@ const fieldPath = (name: string): string => `$[${JSON.stringify(name)}]`;
 
 const hasRepresentation = (status: number): boolean =>
   [200, 201, 202].includes(status);
-
-const stable = (value: unknown): string =>
-  JSON.stringify(value, (_key, item: unknown) =>
-    item !== null && typeof item === 'object' && !Array.isArray(item)
-      ? Object.fromEntries(
-          Object.entries(item).sort(([a], [b]) => compareText(a, b)),
-        )
-      : item,
-  );
 
 export function projectStory(
   model: DomainModelDocument,
@@ -248,11 +240,11 @@ export function projectStory(
         const name = rule.target!.attribute;
         if (
           Object.hasOwn(test.values, name) &&
-          stable(test.values[name]) !== stable(values[name])
+          canonicalize(test.values[name]) !== canonicalize(values[name])
         )
           compilerFail(
             ref,
-            `expected '${name}' disagrees with ${rule.id}: ${stable(values[name])}`,
+            `expected '${name}' disagrees with ${rule.id}: ${canonicalize(values[name])}`,
           );
       }
     }
@@ -283,7 +275,7 @@ export function projectStory(
     )) {
       if (
         Object.hasOwn(assertions, path) &&
-        stable(assertions[path]) !== stable(value)
+        canonicalize(assertions[path]) !== canonicalize(value)
       )
         compilerFail(ref, `conflicting assertion '${path}'`);
       assertions[path] = value;

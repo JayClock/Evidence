@@ -1,5 +1,9 @@
 import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
+import {
+  bruToJsonV2,
+  bruToEnvJsonV2,
+  collectionBruToJson,
+} from '@usebruno/lang';
 import { runInNewContext } from 'node:vm';
 import { expect, it } from 'vitest';
 import { createAcceptanceModel } from '@evidence-poc/evidence-api/testing';
@@ -8,15 +12,6 @@ import { readModelDirectory } from '@evidence-poc/evidence-model-io';
 import { projectAcceptanceTests } from '../../compiler/projectSuite.js';
 import { renderBruno } from './brunoRenderer.js';
 import { renderAcceptanceSuite } from '../suiteRenderer.js';
-
-// Bruno's official parser currently ships no TypeScript declarations.
-const { bruToJsonV2, bruToEnvJsonV2, collectionBruToJson } = createRequire(
-  import.meta.url,
-)('@usebruno/lang') as {
-  bruToJsonV2(source: string): { body: { json: string }; tests?: string };
-  bruToEnvJsonV2(source: string): unknown;
-  collectionBruToJson(source: string): unknown;
-};
 
 it('renders a deterministic native collection with ordered requests, tags and isolated captures', () => {
   const projection = projectAcceptanceTests(

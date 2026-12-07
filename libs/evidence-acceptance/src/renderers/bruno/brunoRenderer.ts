@@ -1,3 +1,8 @@
+import {
+  envJsonToBruV2,
+  jsonToBruV2,
+  jsonToCollectionBru,
+} from '@usebruno/lang';
 import { HYPERMEDIA_MEDIA_TYPES } from '@evidence-poc/evidence-api/delivery';
 import { responseValue } from '../../pathValues.js';
 import type {
@@ -17,15 +22,26 @@ import {
 } from './expressions.js';
 import {
   assertLiteralData,
-  block,
   entries,
-  file,
   literal,
   normalizeTag,
   ordinal,
-  singleLine,
   unsupported,
 } from './literals.js';
+
+// Bruno emits meta values verbatim; validate inline fields even when using its writer.
+function inline(value: string, label: string, ref: string): string {
+  if (
+    !value ||
+    value.trim() !== value ||
+    /[\r\n\t\u2028\u2029]/.test(value) ||
+    value.startsWith("'''")
+  )
+    unsupported(ref, `${label} must be a Bru single-line value`);
+  return value;
+}
+
+const pair = (name: string, value: string) => ({ name, value, enabled: true });
 
 export const brunoEnvironment = {
   host: 'http://localhost:8080',
@@ -120,37 +136,29 @@ export function renderBruno(
   const override =
     options.asOf === undefined
       ? undefined
-      : singleLine(options.asOf, 'clock override', projection.modelId);
+      : inline(options.asOf, 'clock override', projection.modelId);
   const clocks = new Map<string, string>();
   const files: Record<string, string> = {
     'bruno.json': `${JSON.stringify({ version: '1', name: `${projection.modelId} acceptance`, type: 'collection' }, null, 2)}\n`,
-    'collection.bru': file(
-      block('docs', [
-        'Generated from domain stories. Do not edit. Test environment only.',
-      ]),
-    ),
+    'collection.bru': jsonToCollectionBru({
+      docs: 'Generated from domain stories. Do not edit. Test environment only.',
+    }),
   };
   projection.stages.forEach(({ tier }, index) => {
     const { folder, name } = brunoStages[tier];
-    files[`${folder}/folder.bru`] = file(
-      block('meta', [`name: ${name}`, `seq: ${index + 1}`]),
-    );
+    files[`${folder}/folder.bru`] = jsonToCollectionBru({
+      meta: { name, seq: index + 1 },
+    });
   });
   const folders = brunoFlowFolders(projection.flows);
   projection.flows.forEach((flow, flowIndex) => {
     const { folder, seq } = folders[flowIndex]!;
     const { tags, omitted } = renderBrunoTags(flow);
     assertLiteralData(flow.id, '{{', flow.id);
-    files[`${folder}/folder.bru`] = file(
-      block('meta', [
-        `name: ${singleLine(flow.id, 'flow name', flow.id)}`,
-        `seq: ${seq}`,
-        'tags: [',
-        ...tags.map((tag) => `  ${tag}`),
-        ']',
-      ]),
-      ...(omitted.length ? [block('docs', omitted)] : []),
-    );
+    files[`${folder}/folder.bru`] = jsonToCollectionBru({
+      meta: { name: inline(flow.id, 'flow name', flow.id), seq, tags },
+      ...(omitted.length && { docs: omitted.join('\n') }),
+    });
     // Bru runtime variables are collection-wide; every flow owns a unique namespace.
     const variables = new Map<string, string>();
     const evidenceIds = new Map<string, string>();
@@ -200,13 +208,13 @@ export function renderBruno(
       let clock = clocks.get(step.asOf);
       if (!clock) {
         clock = clocks.size === 0 ? 'asOf' : `asOf_${clocks.size + 1}`;
-        singleLine(step.asOf, 'clock', step.ref);
+        inline(step.asOf, 'clock', step.ref);
         clocks.set(step.asOf, clock);
       }
       const { navigation } = step;
       const route =
         navigation.kind === 'entry'
-          ? singleLine(navigation.path, 'route path', step.ref).replace(
+          ? inline(navigation.path, 'route path', step.ref).replace(
               /\{([^{}]+)\}/g,
               (_match, parameter: string) => {
                 const capture = step.parameters[parameter];
@@ -290,66 +298,67 @@ export function renderBruno(
       const captures = entries(step.captures).map(([name, path], index) => {
         const variable = `capture_${flowIndex + 1}_${stepIndex + 1}_${index + 1}`;
         variables.set(name, variable);
-        return `${variable}: ${responseExpression(path, step.ref)}`;
+        return pair(variable, responseExpression(path, step.ref));
       });
       const linkCaptures = outgoing.get(step.ref);
       if (linkCaptures) {
-        captures.push(`${addressOf.get(step.ref)}: req.getUrl()`);
+        captures.push(pair(addressOf.get(step.ref)!, 'req.getUrl()'));
         for (const { navigation, variable } of linkCaptures.values())
-          captures.push(`${variable}: ${addressExpression(navigation)}`);
+          captures.push(pair(variable, addressExpression(navigation)));
       }
       const assertionIds = new Map(evidenceIds);
       if (step.generatedId !== undefined) {
         const variable = `identity_${flowIndex + 1}_${stepIndex + 1}`;
-        captures.push(`${variable}: res.body?.id`);
+        captures.push(pair(variable, 'res.body?.id'));
         evidenceIds.set(
           step.generatedId,
           `bru.getVar(${JSON.stringify(variable)})`,
         );
         assertionIds.set(step.generatedId, 'res.body?.id');
       }
-      files[brunoRequestPath(folder, stepIndex, step.ref)] = file(
-        block('meta', [
-          `name: ${singleLine(step.ref, 'step name', step.ref)}`,
-          'type: http',
-          `seq: ${stepIndex + 1}`,
-        ]),
-        block(step.route.method.toLowerCase(), [
-          `url: {{host}}${route}`,
-          `body: ${step.route.method === 'GET' ? 'none' : 'json'}`,
-          'auth: none',
-        ]),
-        block('headers', [
-          `Accept: ${mediaType}, application/json`,
-          'Content-Type: application/json',
-          `${brunoContextHeaders.role}: ${singleLine(step.actingRoleRef, 'acting role', step.ref)}`,
-          `${brunoContextHeaders.asOf}: {{${clock}}}`,
-        ]),
-        ...(step.route.method === 'GET'
-          ? []
-          : [
-              block('body:json', literal(step.inputs, step.ref, 2).split('\n')),
-            ]),
-        ...(script.length ? [block('script:pre-request', script)] : []),
-        ...(captures.length ? [block('vars:post-response', captures)] : []),
+      const isGet = step.route.method === 'GET';
+      files[brunoRequestPath(folder, stepIndex, step.ref)] = jsonToBruV2({
+        meta: {
+          name: inline(step.ref, 'step name', step.ref),
+          type: 'http',
+          seq: stepIndex + 1,
+        },
+        http: {
+          method: step.route.method.toLowerCase(),
+          url: `{{host}}${route}`,
+          body: isGet ? 'none' : 'json',
+          auth: 'none',
+        },
+        headers: [
+          pair('Accept', `${mediaType}, application/json`),
+          pair('Content-Type', 'application/json'),
+          pair(
+            brunoContextHeaders.role,
+            inline(step.actingRoleRef, 'acting role', step.ref),
+          ),
+          pair(brunoContextHeaders.asOf, `{{${clock}}}`),
+        ],
+        ...(!isGet && { body: { json: literal(step.inputs, step.ref, 2) } }),
+        ...(script.length && { script: { req: script.join('\n') } }),
+        ...(captures.length && { vars: { res: captures } }),
         ...checks(
           step,
           mediaType,
           assertionIds,
           options.cacheByPath?.get(step.route.path),
         ),
-        block('settings', [
-          'followRedirects: false',
-          `timeout: ${options.timeoutMs ?? 5000}`,
-        ]),
-      );
+        settings: {
+          followRedirects: false,
+          timeout: options.timeoutMs ?? 5000,
+        },
+      });
     });
   });
-  files[`environments/${environment}.bru`] = file(
-    block('vars', [
-      `host: ${host}`,
-      ...[...clocks].map(([asOf, name]) => `${name}: ${override ?? asOf}`),
-    ]),
-  );
+  files[`environments/${environment}.bru`] = envJsonToBruV2({
+    variables: [
+      pair('host', host),
+      ...[...clocks].map(([asOf, name]) => pair(name, override ?? asOf)),
+    ],
+  });
   return files;
 }

@@ -1,5 +1,6 @@
 import { scopeRouting, type ScopeRouting } from './deploymentScope.js';
 import path from 'node:path';
+import { z } from 'zod';
 import { acceptanceTiers, type AcceptanceTier } from '../compiler/types.js';
 import { readAcceptanceSuite } from '../suite/io.js';
 import {
@@ -89,14 +90,14 @@ export function validateTargetUrl(value: string): string {
   return url.href.replace(/\/$/, '');
 }
 
+const asOfTimestamp = z.union([
+  z.iso.datetime({ precision: 0 }),
+  z.iso.datetime({ precision: 3 }),
+]);
+
 /** Strict UTC RFC3339, rejecting normalized dates such as February 30. */
 export function validateAsOf(value: string): string {
-  if (
-    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(value) ||
-    !Number.isFinite(Date.parse(value)) ||
-    new Date(value).toISOString().replace('.000Z', 'Z') !==
-      value.replace('.000Z', 'Z')
-  )
+  if (!asOfTimestamp.safeParse(value).success)
     throw new Error(
       '--as-of must be a valid UTC timestamp, e.g. 2026-03-31T10:00:00Z',
     );

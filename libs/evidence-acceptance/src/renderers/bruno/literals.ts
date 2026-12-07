@@ -12,11 +12,6 @@ export const compareText = (a: string, b: string) =>
 export const entries = <T>(record: Record<string, T>) =>
   Object.entries(record).sort(([a], [b]) => compareText(a, b));
 
-export const block = (name: string, lines: readonly string[]) =>
-  `${name} {\n${lines.map((line) => `  ${line}`).join('\n')}\n}`;
-
-export const file = (...blocks: string[]) => `${blocks.join('\n\n')}\n`;
-
 export const unsupported = (ref: string, reason: string): never => {
   throw new Error(`BRUNO_UNSUPPORTED: ${ref}: ${reason}`);
 };
@@ -32,18 +27,6 @@ export function assertLiteralData(
       `TEST_TEMPLATE_UNSUPPORTED: ${ref}: literal data contains reserved delimiter '${delimiter}'`,
     );
   }
-}
-
-// Inline Bru values must not be able to create another line/block or silently trim data.
-export function singleLine(value: string, label: string, ref: string): string {
-  if (
-    !value ||
-    value.trim() !== value ||
-    /[\r\n\t\u2028\u2029]/.test(value) ||
-    value.startsWith("'''")
-  )
-    unsupported(ref, `${label} must be a Bru single-line value`);
-  return value;
 }
 
 export function literal(value: unknown, ref: string, indent?: number): string {

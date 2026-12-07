@@ -30,8 +30,7 @@
       "project": ["src/**/*.ts!", "!src/**/*.spec.ts!", "tests/**/*.ts"]
     },
     "libs/evidence-acceptance": {
-      "project": ["src/**/*.ts!", "!src/**/*.spec.ts!", "tests/**/*.ts"],
-      "ignoreDependencies": ["@usebruno/lang"]
+      "project": ["src/**/*.ts!", "!src/**/*.spec.ts!", "tests/**/*.ts"]
     },
     "libs/evidence-api": {
       "project": ["src/**/*.ts!", "!src/**/*.spec.ts!", "!src/testing/**!"]

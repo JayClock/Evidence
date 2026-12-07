@@ -1,15 +1,17 @@
 import { EVIDENCE_CURIE } from '@evidence-poc/evidence-api/delivery';
 import type { SuiteStep } from '../../compiler/types.js';
 import { boundValueExpression, responseExpression } from './expressions.js';
-import { block, entries, literal } from './literals.js';
+import { entries, literal } from './literals.js';
 
 export function checks(
   step: SuiteStep,
   mediaType: string,
   ids: ReadonlyMap<string, string>,
   cache: SuiteStep['route']['cacheContract'] = step.route.cacheContract,
-): string[] {
-  const assertions = [`res.status: eq ${step.status}`];
+) {
+  const assertions = [
+    { name: 'res.status', value: `eq ${step.status}`, enabled: true },
+  ];
   const asserted = new Set<string>();
   const tests: string[] = [];
   if ([200, 201, 202].includes(step.status)) {
@@ -96,7 +98,7 @@ export function checks(
         /^[\w./:\- ]+$/.test(expected) &&
         expected.trim() === expected);
     if (native && !expression.includes(':') && !asserted.has(expression)) {
-      assertions.push(`${expression}: eq ${json}`);
+      assertions.push({ name: expression, value: `eq ${json}`, enabled: true });
       asserted.add(expression);
     } else {
       const deep = expected !== null && typeof expected === 'object';
@@ -108,8 +110,5 @@ export function checks(
       );
     }
   }
-  return [
-    block('assert', assertions),
-    ...(tests.length ? [block('tests', tests)] : []),
-  ];
+  return { assertions, ...(tests.length && { tests: tests.join('\n') }) };
 }

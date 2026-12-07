@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto';
+import canonicalize from 'canonicalize';
+import picomatch from 'picomatch';
 import type {
   AcceptanceTier,
   DerivedRule,
@@ -17,14 +19,11 @@ export interface SuiteSelection {
   readonly baseline?: SuiteProjection;
 }
 
-export const canonical = (value: unknown): string =>
-  JSON.stringify(value, (_key, item: unknown) =>
-    item && typeof item === 'object' && !Array.isArray(item)
-      ? Object.fromEntries(
-          Object.entries(item).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
-        )
-      : item,
-  );
+export function canonical(value: unknown): string {
+  const result = canonicalize(value);
+  if (result === undefined) throw new Error('Expected a JSON value');
+  return result;
+}
 
 /** Strip annotations only at schema nodes, never from property names or const data. */
 export function validationSchema(value: unknown): unknown {
@@ -179,21 +178,6 @@ export function fingerprintFlow(flow: SuiteFlow): string {
     .digest('hex');
 }
 
-function matches(name: string, pattern: string): boolean {
-  if (!/[?*]/.test(pattern)) return name.includes(pattern);
-  const expression = pattern
-    .split(/([?*])/)
-    .map((part) =>
-      part === '*'
-        ? '.*'
-        : part === '?'
-          ? '.'
-          : part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
-    )
-    .join('');
-  return new RegExp(`^${expression}$`).test(name);
-}
-
 function indexFlows(projection: SuiteProjection): Map<string, SuiteFlow> {
   const indexed = new Map<string, SuiteFlow>();
   for (const flow of projection.flows) {
@@ -215,8 +199,20 @@ export function selectAcceptanceFlows(
   const currentById = indexFlows(current);
   const previous = baseline && indexFlows(baseline);
   const changed = new Set<string>();
+  const matches =
+    filter === undefined
+      ? undefined
+      : /[?*]/.test(filter)
+        ? picomatch(filter, {
+            dot: true,
+            bash: true,
+            nobrace: true,
+            noextglob: true,
+            nonegate: true,
+          })
+        : (name: string) => name.includes(filter);
   const selected = source.flows.filter((flow) => {
-    if (filter !== undefined && !matches(flow.id, filter)) return false;
+    if (matches && !matches(flow.id)) return false;
     if (tags?.some((tag) => !flow.tags?.includes(tag))) return false;
     if (tiers?.length && !tiers.includes(flow.tier)) return false;
     if (

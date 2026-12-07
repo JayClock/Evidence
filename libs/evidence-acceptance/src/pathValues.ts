@@ -1,4 +1,5 @@
 import { parseResponsePath } from '@evidence-poc/evidence-api/delivery';
+import { parseTemplate } from 'url-template';
 
 export function field(value: unknown, key: string | number): unknown {
   return value !== null &&
@@ -12,10 +13,14 @@ export function responseValue(body: unknown, path: string): unknown {
   return parseResponsePath(path).reduce(field, body);
 }
 
+const pathSegment = parseTemplate('{value}');
+
 export function expandPath(
   template: string,
   variables: ReadonlyMap<string, unknown>,
 ): string {
+  // Evidence placeholders stand for one encoded segment, never RFC 6570
+  // operators that could inject reserved delimiters into the request URL.
   return template.replace(/\{([^{}]+)\}/g, (_, name: string) => {
     const value = variables.get(name);
     if (
@@ -25,7 +30,7 @@ export function expandPath(
       value === '..'
     )
       throw new Error(`Missing or invalid URI variable '${name}'`);
-    return encodeURIComponent(value);
+    return pathSegment.expand({ value });
   });
 }
 
