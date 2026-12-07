@@ -1,25 +1,44 @@
 import type { ApiNetworkNode } from '@evidence-poc/evidence-api/delivery';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import type { DeliveryCandidateRoute } from '@evidence-poc/desktop-contracts/delivery';
-import { Badge, cn } from '@evidence-poc/desktop-ui-kit';
+import { Badge, Button, cn } from '@evidence-poc/desktop-ui-kit';
 
 export const routeCell = 'px-2 py-1.5 align-top wrap-anywhere';
 
 type RouteColumn = { label: string; width: string };
 
+export function specColumns([first, second, third]: readonly [
+  string,
+  string,
+  string,
+]): RouteColumn[] {
+  return [
+    { label: first, width: 'w-[22%]' },
+    { label: second, width: 'w-[36%]' },
+    { label: third, width: 'w-[42%]' },
+  ];
+}
+
 export function RouteTable({
   columns,
   label,
   showHeaders = true,
+  spec = false,
   children,
 }: {
   columns: readonly RouteColumn[];
   label?: string;
   showHeaders?: boolean;
+  spec?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div className="overflow-hidden rounded-md border border-border bg-surface">
+    <div
+      className={cn(
+        'overflow-hidden rounded-md border bg-surface',
+        spec ? 'border-dev-border' : 'border-border',
+      )}
+    >
       <table
         aria-label={label}
         className="w-full table-fixed border-collapse text-xs"
@@ -47,6 +66,164 @@ export function RouteTable({
         {children}
       </table>
     </div>
+  );
+}
+
+export function JsonExample({ label, body }: { label: string; body: unknown }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <p className="font-medium text-secondary-foreground">{label}</p>
+      {body === undefined ? (
+        <p className="text-muted-foreground">暂无样例报文</p>
+      ) : (
+        <pre
+          role="region"
+          aria-label={label}
+          tabIndex={0}
+          className="max-h-48 overflow-auto overscroll-contain rounded bg-code-surface p-2 text-[11px] wrap-anywhere whitespace-pre-wrap text-code-foreground"
+        >
+          <code>{JSON.stringify(body, null, 2)}</code>
+        </pre>
+      )}
+    </div>
+  );
+}
+
+export const routeButton =
+  'h-auto min-h-6 max-w-full wrap-anywhere whitespace-normal';
+
+export function StageHeader({
+  title,
+  route,
+  action,
+  highlighted,
+}: {
+  title?: string;
+  route?: DeliveryCandidateRoute;
+  action?: ReactNode;
+  highlighted?: boolean;
+}) {
+  const content = (
+    <>
+      {(title || action) && (
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+          {title && <h4 className="font-semibold">{title}</h4>}
+          {action}
+        </div>
+      )}
+      {route && (
+        <p
+          className={cn(
+            'font-mono text-muted-foreground',
+            !route.selected && 'opacity-75',
+          )}
+        >
+          {route.method} <code>{route.path}</code>
+          {!route.selected && (
+            <Badge variant="outline" className="ms-1">
+              未导出
+            </Badge>
+          )}
+        </p>
+      )}
+    </>
+  );
+  const Cell = title ? 'th' : 'td';
+  return (
+    <tr
+      className={cn(
+        'border-t border-border',
+        highlighted ? 'bg-info-subtle' : 'bg-background',
+      )}
+    >
+      <Cell
+        colSpan={3}
+        scope={title ? 'rowgroup' : undefined}
+        className={cn(routeCell, 'text-left font-normal')}
+      >
+        {content}
+      </Cell>
+    </tr>
+  );
+}
+
+export function FullRow({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <tr className="border-t border-border">
+      <td colSpan={3} className={cn(routeCell, className)}>
+        {children}
+      </td>
+    </tr>
+  );
+}
+
+export function DisclosureRow({
+  open,
+  onToggle,
+  children,
+}: {
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <FullRow className="bg-background px-1 py-0">
+      <Button
+        type="button"
+        variant="ghost"
+        size="xs"
+        aria-expanded={open}
+        className={cn(routeButton, 'w-full justify-start text-left')}
+        onClick={onToggle}
+      >
+        {children} <span aria-hidden="true">{open ? '▴' : '▾'}</span>
+      </Button>
+    </FullRow>
+  );
+}
+
+export function SpecRow({
+  owner,
+  variant = 'outline',
+  field,
+  sample,
+  rule,
+  attributeName,
+  selectedRow,
+}: {
+  owner: string;
+  variant?: 'outline' | 'info' | 'success' | 'warning' | 'secondary';
+  field: ReactNode;
+  sample?: unknown;
+  rule?: ReactNode;
+  attributeName?: string;
+  selectedRow?: Ref<HTMLTableRowElement>;
+}) {
+  const example = JSON.stringify(sample);
+  return (
+    <tr
+      ref={selectedRow}
+      data-attribute-name={attributeName}
+      aria-current={selectedRow ? true : undefined}
+      className={cn('border-t border-border', selectedRow && 'bg-accent')}
+    >
+      <td className={routeCell}>
+        <Badge variant={variant} className="max-w-full whitespace-normal">
+          {owner}
+        </Badge>
+      </td>
+      <td className={routeCell}>{field}</td>
+      <td className={routeCell}>
+        {example !== undefined && <code>{example}</code>}
+        {rule && <div className="text-muted-foreground">{rule}</div>}
+      </td>
+    </tr>
   );
 }
 

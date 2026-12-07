@@ -1,12 +1,4 @@
-import {
-  Fragment,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-  type Ref,
-} from 'react';
-import type { DeliveryCandidateRoute } from '@evidence-poc/desktop-contracts/delivery';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Badge, Button, cn } from '@evidence-poc/desktop-ui-kit';
 import type { HypermediaFormat } from '@evidence-poc/evidence-api/delivery';
 import {
@@ -19,131 +11,18 @@ import type {
   PostReadItem,
   RouteAffordance,
 } from './resolveEntityApiView';
-import { RouteTable, routeCell } from './RouteTable';
+import {
+  DisclosureRow,
+  FullRow,
+  JsonExample,
+  RouteTable,
+  SpecRow,
+  StageHeader,
+  routeButton,
+  specColumns,
+} from './RouteTable';
 
-const flowColumns = [
-  { label: '归属', width: 'w-[21%]' },
-  { label: '字段 / 入口', width: 'w-[37%]' },
-  { label: '样例值 / 规则', width: 'w-[42%]' },
-];
-
-function JsonExample({ label, body }: { label: string; body: unknown }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <p className="font-medium text-secondary-foreground">{label}</p>
-      {body === undefined ? (
-        <p className="text-muted-foreground">暂无样例报文</p>
-      ) : (
-        <pre
-          role="region"
-          aria-label={label}
-          tabIndex={0}
-          className="max-h-48 overflow-auto overscroll-contain rounded bg-code-surface p-2 text-[11px] wrap-anywhere whitespace-pre-wrap text-code-foreground"
-        >
-          <code>{JSON.stringify(body, null, 2)}</code>
-        </pre>
-      )}
-    </div>
-  );
-}
-
-const routeButton = 'h-auto min-h-6 max-w-full wrap-anywhere whitespace-normal';
-
-function StageHeader({
-  title,
-  route,
-  action,
-  highlighted,
-}: {
-  title?: string;
-  route?: DeliveryCandidateRoute;
-  action?: ReactNode;
-  highlighted?: boolean;
-}) {
-  const content = (
-    <>
-      {(title || action) && (
-        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
-          {title && <h4 className="font-semibold">{title}</h4>}
-          {action}
-        </div>
-      )}
-      {route && (
-        <p
-          className={cn(
-            'font-mono text-muted-foreground',
-            !route.selected && 'opacity-75',
-          )}
-        >
-          {route.method} <code>{route.path}</code>
-          {!route.selected && (
-            <Badge variant="outline" className="ms-1">
-              未导出
-            </Badge>
-          )}
-        </p>
-      )}
-    </>
-  );
-  const Cell = title ? 'th' : 'td';
-  return (
-    <tr
-      className={cn(
-        'border-t border-border',
-        highlighted ? 'bg-info-subtle' : 'bg-background',
-      )}
-    >
-      <Cell
-        colSpan={3}
-        scope={title ? 'rowgroup' : undefined}
-        className={cn(routeCell, 'text-left font-normal')}
-      >
-        {content}
-      </Cell>
-    </tr>
-  );
-}
-
-function FullRow({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <tr className="border-t border-border">
-      <td colSpan={3} className={cn(routeCell, className)}>
-        {children}
-      </td>
-    </tr>
-  );
-}
-
-function DisclosureRow({
-  open,
-  onToggle,
-  children,
-}: {
-  open: boolean;
-  onToggle: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <FullRow className="bg-background px-1 py-0">
-      <Button
-        type="button"
-        variant="ghost"
-        size="xs"
-        aria-expanded={open}
-        className={cn(routeButton, 'w-full justify-start text-left')}
-        onClick={onToggle}
-      >
-        {children} <span aria-hidden="true">{open ? '▴' : '▾'}</span>
-      </Button>
-    </FullRow>
-  );
-}
+const flowColumns = specColumns(['归属', '字段 / 入口', '样例值 / 规则']);
 
 function FieldName({
   field,
@@ -162,45 +41,6 @@ function FieldName({
         <div className="text-muted-foreground">{field.label}</div>
       )}
     </>
-  );
-}
-
-function SpecRow({
-  owner,
-  variant = 'outline',
-  field,
-  sample,
-  rule,
-  attributeName,
-  selectedRow,
-}: {
-  owner: string;
-  variant?: 'outline' | 'info' | 'success' | 'warning' | 'secondary';
-  field: ReactNode;
-  sample?: unknown;
-  rule?: ReactNode;
-  attributeName?: string;
-  selectedRow?: Ref<HTMLTableRowElement>;
-}) {
-  const example = JSON.stringify(sample);
-  return (
-    <tr
-      ref={selectedRow}
-      data-attribute-name={attributeName}
-      aria-current={selectedRow ? true : undefined}
-      className={cn('border-t border-border', selectedRow && 'bg-accent')}
-    >
-      <td className={routeCell}>
-        <Badge variant={variant} className="max-w-full whitespace-normal">
-          {owner}
-        </Badge>
-      </td>
-      <td className={routeCell}>{field}</td>
-      <td className={routeCell}>
-        {example !== undefined && <code>{example}</code>}
-        {rule && <div className="text-muted-foreground">{rule}</div>}
-      </td>
-    </tr>
   );
 }
 
@@ -339,7 +179,12 @@ export function FlowChainTable({
   });
 
   return (
-    <RouteTable columns={flowColumns} label="接口调用链" showHeaders={!json}>
+    <RouteTable
+      columns={flowColumns}
+      label="接口调用链"
+      showHeaders={!json}
+      spec
+    >
       <tbody>
         {preReads.length === 0 && (
           <>
@@ -416,15 +261,14 @@ export function FlowChainTable({
           route={write.route}
           highlighted={json}
           action={
-            <div className="flex flex-wrap items-center gap-1.5">
-              {!json && preHandoff && (
-                <span className="text-dev-accent">HATEOAS 接力 ↓</span>
-              )}
+            json && write.exampleStatus === write.expectedStatus ? (
+              write.isAsyncAccepted && <Badge variant="info">异步受理</Badge>
+            ) : (
               <Badge variant="info">
                 {write.expectedStatus}
                 {write.isAsyncAccepted && ' 异步受理'}
               </Badge>
-            </div>
+            )
           }
         />
         {json ? (
