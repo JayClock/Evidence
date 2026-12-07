@@ -42,6 +42,7 @@ it.each([
   { version: 2 },
   { version: 1, other: true },
   { version: 1, delivery: { bruno: 'false' } },
+  { version: 1, delivery: { agentsMd: 'false' } },
   { version: 1, delivery: [] },
   { version: 1, acceptance: { timeoutMs: 499 } },
   { version: 1, acceptance: { concurrency: 33 } },
@@ -58,7 +59,7 @@ it('replaces the file atomically, with no staging files left behind', async () =
   );
   const config = {
     version: 1,
-    delivery: { bruno: false },
+    delivery: { bruno: false, agentsMd: false },
     acceptance: { concurrency: 32 },
   } as const;
   try {

@@ -8,6 +8,7 @@ import {
 export interface WorkspaceDeliveryConfig {
   hypermediaFormat: 'hal' | 'hal-forms';
   bruno: boolean;
+  agentsMd: boolean;
   githubWorkflows: boolean;
   deploymentOverlay: boolean;
 }
@@ -41,6 +42,7 @@ export const DEFAULT_WORKSPACE_CONFIG = {
   delivery: {
     hypermediaFormat: 'hal',
     bruno: true,
+    agentsMd: true,
     githubWorkflows: true,
     deploymentOverlay: false,
   },
@@ -105,6 +107,7 @@ export function parseWorkspaceConfig(raw: unknown): WorkspaceConfig {
     }
     for (const key of [
       'bruno',
+      'agentsMd',
       'githubWorkflows',
       'deploymentOverlay',
     ] as const) {

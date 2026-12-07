@@ -143,10 +143,12 @@ export function renderGithubWorkflows(
     .hypermediaFormat,
   {
     bruno,
+    agentsMd,
     workspaceDelivery,
     concurrency = DEFAULT_WORKSPACE_CONFIG.acceptance.concurrency,
   }: {
     bruno?: boolean;
+    agentsMd?: boolean;
     workspaceDelivery?: Partial<WorkspaceDeliveryConfig>;
     concurrency?: number;
   } = {},
@@ -157,6 +159,7 @@ export function renderGithubWorkflows(
     .sort();
   const configuredFormat = workspaceDelivery?.hypermediaFormat;
   const configuredBruno = workspaceDelivery?.bruno;
+  const configuredAgentsMd = workspaceDelivery?.agentsMd;
   const exportFlags = [
     ...(hypermediaFormat !== (configuredFormat ?? 'hal')
       ? [`--hypermedia ${hypermediaFormat}`]
@@ -166,10 +169,16 @@ export function renderGithubWorkflows(
     bruno !== configuredBruno
       ? [bruno ? '--bruno' : '--no-bruno']
       : []),
+    ...(agentsMd !== undefined &&
+    agentsMd !==
+      (configuredAgentsMd ?? DEFAULT_WORKSPACE_CONFIG.delivery.agentsMd)
+      ? [agentsMd ? '--agents-md' : '--no-agents-md']
+      : []),
   ];
   const verifySettings = Object.entries({
     hypermediaFormat: configuredFormat,
     bruno: configuredBruno,
+    agentsMd: configuredAgentsMd,
     deploymentOverlay: workspaceDelivery?.deploymentOverlay,
   }).flatMap(([key, value]) =>
     value === undefined ? [] : [`${key}=${value}`],

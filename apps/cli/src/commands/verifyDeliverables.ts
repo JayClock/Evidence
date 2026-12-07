@@ -38,8 +38,8 @@ export function verifyDeliverables(
     skipBruno &&
     (name === 'bruno.json' ||
       name.endsWith('.bru') ||
-      name === 'PLAN.md' ||
-      name.startsWith('plan/'));
+      name === 'index' ||
+      name.startsWith('index/'));
   const missingFiles: string[] = [],
     staleFiles: string[] = [];
   for (const [name, content] of Object.entries(expected)) {

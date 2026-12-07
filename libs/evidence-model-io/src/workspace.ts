@@ -110,6 +110,9 @@ export function checkWorkspacePath(
   kind: 'file' | 'directory',
 ): void {
   const { evidence, workflows } = workspacePaths(root);
+  const rootFile = path.relative(root, target);
+  const agentEntry =
+    kind === 'file' && (rootFile === 'AGENTS.md' || rootFile === 'CLAUDE.md');
   const workflow = path.relative(workflows, target);
   const relative = path.relative(evidence, target);
   const managed = !workflow
@@ -117,16 +120,19 @@ export function checkWorkspacePath(
     : kind === 'file' && isManagedWorkflow(workflow);
   if (
     !managed &&
+    !agentEntry &&
     (path.isAbsolute(relative) ||
       relative === '..' ||
       relative.startsWith(`..${path.sep}`))
   )
     throw new Error(
-      'WORKSPACE_UNSAFE_PATH: expected .evidence or a managed GitHub workflow path',
+      'WORKSPACE_UNSAFE_PATH: expected .evidence, a managed GitHub workflow or a root agent entry file',
     );
   const segments = managed
     ? ['.github', 'workflows', ...(workflow ? [workflow] : [])]
-    : ['.evidence', ...(relative ? relative.split(path.sep) : [])];
+    : agentEntry
+      ? [rootFile]
+      : ['.evidence', ...(relative ? relative.split(path.sep) : [])];
   let cursor = root;
   for (const [index, segment] of segments.entries()) {
     cursor = path.join(cursor, segment);
@@ -175,14 +181,15 @@ export function findWorkspace(from: string) {
 export async function writeWorkspaceFile(
   root: string,
   file: string,
-  content: string,
+  content: string | Buffer,
 ) {
   checkWorkspacePath(root, file, 'file');
-  if (entryAt(file) && readFileSync(file, 'utf8') === content) return;
+  const bytes = typeof content === 'string' ? Buffer.from(content) : content;
+  if (entryAt(file) && readFileSync(file).equals(bytes)) return;
   await mkdir(path.dirname(file), { recursive: true });
   const temp = `${file}.tmp-${randomUUID()}`;
   try {
-    await writeFile(temp, content, { flag: 'wx' });
+    await writeFile(temp, bytes, { flag: 'wx' });
     checkWorkspacePath(root, file, 'file');
     await rename(temp, file);
   } finally {

@@ -1,4 +1,4 @@
-import { lstatSync, mkdirSync } from 'node:fs';
+import { lstatSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import {
   renderDeliverables,
@@ -17,6 +17,8 @@ import {
   readDeliverySelection,
   checkManagedFiles,
   checkWorkspacePath,
+  mergeManagedSection,
+  verifyManagedSection,
   writeManagedFiles,
   readWorkspaceConfig,
   writeWorkspaceFile,
@@ -98,6 +100,10 @@ export async function exportCommand(
             throwIfNoEntry: false,
           }),
         )));
+  const agentsMd =
+    typeof values.agentsMd === 'boolean'
+      ? values.agentsMd
+      : (configured?.agentsMd ?? DEFAULT_WORKSPACE_CONFIG.delivery.agentsMd);
   const github =
     typeof values.github === 'boolean'
       ? values.github
@@ -138,6 +144,7 @@ export async function exportCommand(
         {
           concurrency: acceptance?.concurrency,
           bruno,
+          agentsMd,
           workspaceDelivery: configured,
         },
       );
@@ -150,6 +157,39 @@ export async function exportCommand(
   if (tests) outputs.push([workspace.acceptance, acceptanceFiles, !bruno]);
   for (const [directory] of outputs)
     checkWorkspacePath(workspace.root, directory, 'directory');
+  const workspaceIndex = delivery && {
+    ...delivery.workspaceIndex,
+    file: path.join(workspace.root, delivery.workspaceIndex.path),
+  };
+  if (workspaceIndex)
+    checkWorkspacePath(workspace.root, workspaceIndex.file, 'file');
+  const agentEntries = [];
+  if (delivery && agentsMd) {
+    const block = delivery.agentsEntryBlock;
+    for (const name of ['AGENTS.md', 'CLAUDE.md']) {
+      const file = path.join(workspace.root, name);
+      checkWorkspacePath(workspace.root, file, 'file');
+      const exists = lstatSync(file, { throwIfNoEntry: false });
+      if (!exists && name === 'CLAUDE.md') continue;
+      const bytes = exists ? readFileSync(file) : Buffer.alloc(0);
+      const status = verifyManagedSection(bytes, block);
+      if (verify) agentEntries.push({ name, status });
+      else if (status !== 'synchronized') {
+        try {
+          agentEntries.push({
+            name,
+            status,
+            content: mergeManagedSection(bytes, block),
+          });
+        } catch (error) {
+          throw new Error(
+            `${name}: ${error instanceof Error ? error.message : String(error)}`,
+            { cause: error },
+          );
+        }
+      }
+    }
+  }
   if (verify) {
     const differences = outputs.flatMap(([directory, expected, skipBruno]) => {
       const result = verifyDeliverables(directory, expected, { skipBruno });
@@ -171,6 +211,19 @@ export async function exportCommand(
         ...describe(managed.missing, 'MISSING'),
         ...describe(managed.stale, 'MODIFIED'),
       );
+    if (workspaceIndex) {
+      const { file, content, path: relativePath } = workspaceIndex;
+      if (!lstatSync(file, { throwIfNoEntry: false }))
+        differences.push(`MISSING: ${relativePath}`);
+      else if (!readFileSync(file).equals(Buffer.from(content)))
+        differences.push(`MODIFIED: ${relativePath}`);
+    }
+    for (const { name, status } of agentEntries) {
+      if (status === 'missing')
+        differences.push(`MISSING: ${name} (Evidence section)`);
+      if (status === 'stale')
+        differences.push(`MODIFIED: ${name} (Evidence section)`);
+    }
     if (differences.length) {
       context.stderr(differences.join('\n'));
       return 1;
@@ -194,6 +247,19 @@ export async function exportCommand(
     mkdirSync(path.dirname(directory), { recursive: true });
     writeOutput(directory, expected);
   }
+  if (workspaceIndex)
+    await writeWorkspaceFile(
+      workspace.root,
+      workspaceIndex.file,
+      workspaceIndex.content,
+    );
+  for (const { name, content } of agentEntries)
+    if (content)
+      await writeWorkspaceFile(
+        workspace.root,
+        path.join(workspace.root, name),
+        content,
+      );
   if (workflows) writeManagedFiles(workspace.root, workflows);
   if (delivery)
     context.stdout(

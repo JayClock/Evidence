@@ -2,6 +2,7 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
+  existsSync,
   rmSync,
   writeFileSync,
   symlinkSync,
@@ -61,13 +62,19 @@ it('exports validated contracts and native acceptance together, deterministicall
     '10-happy-path',
     '20-authored-neg',
     '30-derived-neg',
-    'PLAN.md',
     'bruno.json',
     'collection.bru',
     'environments',
     'evidence-acceptance.json',
-    'plan',
+    'index',
   ]);
+  expect(readFileSync(path.join(paths.evidence, 'INDEX.md'), 'utf8')).toContain(
+    '.evidence/acceptance/index/manifest.json',
+  );
+  expect(readFileSync(path.join(root, 'AGENTS.md'), 'utf8')).toContain(
+    '<!-- EVIDENCE:START -->',
+  );
+  expect(existsSync(path.join(root, 'CLAUDE.md'))).toBe(false);
   const before = readFileSync(path.join(paths.release, 'openapi.json'), 'utf8');
   expect(JSON.parse(before)).toMatchObject({
     openapi: '3.1.0',
@@ -94,12 +101,11 @@ it('selects individual artifacts without stale mixed generations', async () => {
     '10-happy-path',
     '20-authored-neg',
     '30-derived-neg',
-    'PLAN.md',
     'bruno.json',
     'collection.bru',
     'environments',
     'evidence-acceptance.json',
-    'plan',
+    'index',
   ]);
 });
 
@@ -192,26 +198,137 @@ it('verifies exact artifacts without writes and diagnoses missing, changed and o
   expect(await dispatch([...args, '--verify'], ctx)).toBe(1);
 });
 
-it('requires regenerating legacy Bruno exports without a plan', async () => {
+it('requires regenerating legacy Bruno exports and removes their retired artifacts', async () => {
   const messages: string[] = [];
   const ctx = {
     ...context(),
     stderr: (message: string) => messages.push(message),
   };
   expect(await dispatch(['export'], ctx)).toBe(0);
-  rmSync(path.join(paths.acceptance, 'PLAN.md'));
-  rmSync(path.join(paths.acceptance, 'plan'), { recursive: true });
+  rmSync(path.join(paths.acceptance, 'index'), { recursive: true });
   expect(await dispatch(['export', '--verify'], ctx)).toBe(1);
-  expect(messages.at(-1)).toContain('MISSING: .evidence/acceptance/PLAN.md');
   expect(messages.at(-1)).toContain(
-    'MISSING: .evidence/acceptance/plan/index.json',
+    'MISSING: .evidence/acceptance/index/manifest.json',
   );
   expect(messages.at(-1)).toContain(
-    'MISSING: .evidence/acceptance/plan/triage.json',
+    'MISSING: .evidence/acceptance/index/triage.json',
   );
   expect(await dispatch(['export', '--verify', '--no-bruno'], ctx)).toBe(0);
+  const legacyGuide = path.join(paths.acceptance, 'PLAN.md');
+  const legacyPlan = path.join(paths.acceptance, 'plan');
+  writeFileSync(legacyGuide, 'legacy guide');
+  mkdirSync(legacyPlan);
+  writeFileSync(path.join(legacyPlan, 'index.json'), '{}');
+  expect(await dispatch(['export', '--verify'], ctx)).toBe(1);
+  expect(messages.at(-1)).toContain('EXTRA: .evidence/acceptance/PLAN.md');
+  expect(messages.at(-1)).toContain(
+    'EXTRA: .evidence/acceptance/plan/index.json',
+  );
   expect(await dispatch(['export'], ctx)).toBe(0);
+  expect(existsSync(legacyGuide)).toBe(false);
+  expect(existsSync(legacyPlan)).toBe(false);
   expect(await dispatch(['export', '--verify'], ctx)).toBe(0);
+});
+
+it('merges both agent files, preserving surrounding bytes and verifying only the Evidence section', async () => {
+  const args = ['export', '--no-github'];
+  const agents = path.join(root, 'AGENTS.md');
+  const claude = path.join(root, 'CLAUDE.md');
+  const start = '<!-- EVIDENCE:START -->';
+  const end = '<!-- EVIDENCE:END -->';
+  const prefix = Buffer.concat([
+    Buffer.from([0xef, 0xbb, 0xbf, 0xff]),
+    Buffer.from('# Agent guide\r\n\r\n'),
+  ]);
+  const suffix = Buffer.from('\r\n\r\nKeep this too.');
+  writeFileSync(
+    agents,
+    Buffer.concat([prefix, Buffer.from(`${start}\r\nold\r\n${end}`), suffix]),
+  );
+  writeFileSync(claude, 'Claude guide');
+  expect(await dispatch(args, context())).toBe(0);
+  const merged = readFileSync(agents);
+  expect(merged.subarray(0, prefix.length)).toEqual(prefix);
+  expect(merged.subarray(-suffix.length)).toEqual(suffix);
+  const block = merged.subarray(prefix.length, -suffix.length);
+  expect(readFileSync(claude)).toEqual(
+    Buffer.concat([Buffer.from('Claude guide\n\n'), block, Buffer.from('\n')]),
+  );
+  expect(await dispatch(args, context())).toBe(0);
+  expect(readFileSync(agents)).toEqual(merged);
+  writeFileSync(
+    claude,
+    Buffer.concat([Buffer.from('Changed user instructions\n'), block]),
+  );
+  expect(await dispatch([...args, '--verify'], context())).toBe(0);
+  writeFileSync(claude, `${start}\nOld\n${end}`);
+  const errors: string[] = [];
+  const ctx = { ...context(), stderr: (msg: string) => errors.push(msg) };
+  expect(await dispatch([...args, '--verify'], ctx)).toBe(1);
+  expect(errors.at(-1)).toContain('MODIFIED: CLAUDE.md (Evidence section)');
+  rmSync(agents);
+  expect(await dispatch([...args, '--verify'], ctx)).toBe(1);
+  expect(errors.at(-1)).toContain('MISSING: AGENTS.md (Evidence section)');
+  expect(await dispatch([...args, '--verify', '--no-agents-md'], ctx)).toBe(0);
+  expect(existsSync(agents)).toBe(false);
+  expect(readFileSync(claude, 'utf8')).toContain('Old');
+});
+
+it('verifies the workspace index even when agent entries are disabled', async () => {
+  const args = ['export', '--openapi', '--no-agents-md', '--no-github'];
+  expect(await dispatch(args, context())).toBe(0);
+  expect(existsSync(path.join(root, 'AGENTS.md'))).toBe(false);
+  const index = path.join(paths.evidence, 'INDEX.md');
+  const verify = [...args, '--verify'];
+  const errors: string[] = [];
+  const ctx = { ...context(), stderr: (msg: string) => errors.push(msg) };
+  expect(await dispatch(verify, ctx)).toBe(0);
+  writeFileSync(index, 'stale');
+  expect(await dispatch(verify, ctx)).toBe(1);
+  expect(errors.at(-1)).toBe('MODIFIED: .evidence/INDEX.md');
+  rmSync(index);
+  expect(await dispatch(verify, ctx)).toBe(1);
+  expect(errors.at(-1)).toBe('MISSING: .evidence/INDEX.md');
+  expect(existsSync(index)).toBe(false);
+});
+
+it('respects configured agent opt-out and carries explicit overrides into the contract gate', async () => {
+  const agents = path.join(root, 'AGENTS.md');
+  const gate = path.join(paths.workflows, 'evidence-contract-gate.yml');
+  const args = ['export', '--no-agents-md'];
+  expect(await dispatch(args, context())).toBe(0);
+  expect(readFileSync(gate, 'utf8')).toContain(
+    'export --verify --no-agents-md',
+  );
+  expect(await dispatch([...args, '--verify'], context())).toBe(0);
+  await writeWorkspaceConfig(root, {
+    version: 1,
+    delivery: { agentsMd: false },
+  });
+  expect(await dispatch(['export'], context())).toBe(0);
+  expect(await dispatch(['export', '--verify'], context())).toBe(0);
+  expect(existsSync(agents)).toBe(false);
+  expect(await dispatch(['export', '--agents-md'], context())).toBe(0);
+  expect(readFileSync(agents, 'utf8')).toContain('<!-- EVIDENCE:START -->');
+  expect(readFileSync(gate, 'utf8')).toContain('export --verify --agents-md');
+  expect(await dispatch(['export', '--agents-md', '--verify'], context())).toBe(
+    0,
+  );
+});
+
+it('refuses symlinked agent entries and does not publish artifacts over a malformed section', async () => {
+  const agents = path.join(root, 'AGENTS.md');
+  const other = path.join(root, 'user.md');
+  writeFileSync(other, 'user file');
+  symlinkSync(other, agents);
+  expect(await dispatch(['export'], context())).toBe(1);
+  expect(readFileSync(other, 'utf8')).toBe('user file');
+  expect(existsSync(paths.release)).toBe(false);
+  rmSync(agents);
+  writeFileSync(agents, '<!-- EVIDENCE:START -->\nDo not replace');
+  expect(await dispatch(['export'], context())).toBe(1);
+  expect(existsSync(paths.release)).toBe(false);
+  expect(readFileSync(agents, 'utf8')).toContain('Do not replace');
 });
 
 it('syncs and verifies context API drafts without replacing the directory as a tree', async () => {
@@ -400,17 +517,14 @@ it('diffs each workspace selection independently and detects stale exported byte
   expect(await dispatch([...args, '--verify'], context())).toBe(0);
 });
 
-it('discovers, overrides, verifies and removes deployment views and plan labels together', async () => {
+it('discovers, overrides, verifies and removes deployment views and slice labels together', async () => {
   const args = ['export', '--openapi', '--tests', '--bruno', '--no-github'];
-  const planUnits = () => {
-    const tasks = path.join(paths.acceptance, 'plan/tasks');
-    return readdirSync(tasks)
-      .filter((file) => file.startsWith('S'))
-      .map(
-        (file) =>
-          JSON.parse(readFileSync(path.join(tasks, file), 'utf8'))
-            .deploymentUnit,
-      );
+  const sliceUnits = () => {
+    const cards = path.join(paths.acceptance, 'index/slices');
+    return readdirSync(cards).map(
+      (file) =>
+        JSON.parse(readFileSync(path.join(cards, file), 'utf8')).deploymentUnit,
+    );
   };
   const config = path.join(paths.evidence, 'deployment.overlay.json');
   const topology = path.join(
@@ -424,7 +538,7 @@ it('discovers, overrides, verifies and removes deployment views and plan labels 
   const aggregate = readFileSync(path.join(paths.release, 'openapi.json'));
   const initial = readFileSync(topology);
   expect(JSON.parse(initial.toString()).units[0].id).toBe('monolith');
-  expect(new Set(planUnits())).toEqual(new Set(['monolith']));
+  expect(new Set(sliceUnits())).toEqual(new Set(['monolith']));
   const custom = path.join(root, 'custom.json');
   writeFileSync(custom, unit('custom'));
   const explicit = [...args, '--deployment-overlay', 'custom.json'];
@@ -433,7 +547,7 @@ it('discovers, overrides, verifies and removes deployment views and plan labels 
   expect(await dispatch(explicit, context())).toBe(0);
   expect(await dispatch([...explicit, '--verify'], context())).toBe(0);
   expect(JSON.parse(readFileSync(topology, 'utf8')).units[0].id).toBe('custom');
-  expect(new Set(planUnits())).toEqual(new Set(['custom']));
+  expect(new Set(sliceUnits())).toEqual(new Set(['custom']));
   expect(readFileSync(path.join(paths.release, 'openapi.json'))).toEqual(
     aggregate,
   );
@@ -443,23 +557,24 @@ it('discovers, overrides, verifies and removes deployment views and plan labels 
   rmSync(config);
   expect(await dispatch(args, context())).toBe(0);
   expect(readdirSync(paths.release)).not.toContain('deployments');
-  expect(new Set(planUnits())).toEqual(new Set([undefined]));
-  writeFileSync(config, unit('plan-only'));
+  expect(new Set(sliceUnits())).toEqual(new Set([undefined]));
+  writeFileSync(config, unit('index-only'));
   expect(
     await dispatch(['export', '--tests', '--bruno', '--no-github'], context()),
   ).toBe(0);
-  expect(new Set(planUnits())).toEqual(new Set(['plan-only']));
+  expect(new Set(sliceUnits())).toEqual(new Set(['index-only']));
   expect(readdirSync(paths.release)).not.toContain('deployments');
 });
 
 it('uses configured deliverables, preserves disabled files and accepts explicit overrides', async () => {
   expect(await dispatch(['export'], context())).toBe(0);
   const bruno = path.join(paths.acceptance, 'collection.bru');
-  const guide = path.join(paths.acceptance, 'PLAN.md');
-  const plan = path.join(paths.acceptance, 'plan/index.json');
+  const manifest = path.join(paths.acceptance, 'index/manifest.json');
+  const triage = path.join(paths.acceptance, 'index/triage.json');
   const workflow = path.join(paths.workflows, 'evidence-contract-gate.yml');
   const previous = readFileSync(workflow, 'utf8');
-  for (const file of [bruno, guide, plan]) writeFileSync(file, 'owner edit');
+  for (const file of [bruno, manifest, triage])
+    writeFileSync(file, 'owner edit');
   await writeWorkspaceConfig(root, {
     version: 1,
     delivery: {
@@ -471,7 +586,7 @@ it('uses configured deliverables, preserves disabled files and accepts explicit 
   });
   expect(await dispatch(['export'], context())).toBe(0);
   expect(await dispatch(['export', '--verify'], context())).toBe(0);
-  for (const file of [bruno, guide, plan])
+  for (const file of [bruno, manifest, triage])
     expect(readFileSync(file, 'utf8')).toBe('owner edit');
   expect(readFileSync(workflow, 'utf8')).toBe(previous);
   expect(

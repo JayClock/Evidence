@@ -106,6 +106,10 @@ function createCli(context: CommandContext): CAC {
       'Enable or skip the Bruno debugging collection',
     )
     .option(
+      '--agents-md, --no-agents-md',
+      'Synchronize the root AGENTS.md evidence entry (default: enabled)',
+    )
+    .option(
       '--github, --no-github',
       'Enable or skip generated GitHub workflows',
     )
