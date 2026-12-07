@@ -44,11 +44,11 @@
       "completedRunId": "16f3f2dc-0289-4041-8cdb-24fb0b1cbd23"
     },
     "/openwiki/contracts/delivery-routes-and-diff.md": {
-      "pageVersion": "sha256:a35420d3fce27bf23c1b8360b2d00b40878eaaf255b67b803ea4e31539fc0dc6",
+      "pageVersion": "sha256:ff2b8b1dddfb155db97d7b1d4d53df13f148813af3f7b022473db83b35a7742f",
       "completedBy": "pi",
-      "completedRunId": "fdb22450-cdf0-4ae2-b20c-41bb1ce55d67",
-      "gitHead": "da34a85c9beff6e829f10e00c6cca053805fa51a",
-      "sourceFingerprint": "sha256:ffffa78d204160dce9e60ec424e993684e2ae9edc2a637a3936835d729b67dac"
+      "completedRunId": "ade21278-6b25-415e-8059-e01d86d387d3",
+      "gitHead": "399031cec8b21fd1aa061c26477d23de3f6e9c9a",
+      "sourceFingerprint": "sha256:e602b47de95625d5d2470b18f828bd462a043c6901c40cafbf6daf5f93a6ad75"
     },
     "/openwiki/desktop/app-shell.md": {
       "gitHead": "feff654be09fec0b7f817ac5584a40a704c52243",
@@ -149,11 +149,11 @@
       "completedRunId": "16f3f2dc-0289-4041-8cdb-24fb0b1cbd23"
     },
     "/openwiki/workflows/cli-governance.md": {
-      "pageVersion": "sha256:7617acf4c06cfdc9e98e231206e47a33e63d8f82b62c8cef439e71527e12c006",
+      "pageVersion": "sha256:eb6c3c1d3990fc64dc825ed94bb2481a7363ef746fc53885eaf8e46de885c9c9",
       "completedBy": "pi",
-      "completedRunId": "fdb22450-cdf0-4ae2-b20c-41bb1ce55d67",
-      "gitHead": "da34a85c9beff6e829f10e00c6cca053805fa51a",
-      "sourceFingerprint": "sha256:ffffa78d204160dce9e60ec424e993684e2ae9edc2a637a3936835d729b67dac"
+      "completedRunId": "ade21278-6b25-415e-8059-e01d86d387d3",
+      "gitHead": "399031cec8b21fd1aa061c26477d23de3f6e9c9a",
+      "sourceFingerprint": "sha256:e602b47de95625d5d2470b18f828bd462a043c6901c40cafbf6daf5f93a6ad75"
     }
   }
 }

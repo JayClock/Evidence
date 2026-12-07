@@ -5,7 +5,7 @@ description: 业务聚合根如何成为公共 URI、Context 如何归属服务�
 tags: [delivery, topology, routing, openapi, field-origin, deployment-overlay, api-diff, breaking-changes, desktop]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-07T00:59:31.371Z
+    at: 2026-12-07T05:09:43.050Z
 sources:
   - id: openwiki-source-19442573d926816973f7a35a
     resource: repo://apps/cli/src/commands/diff.ts
@@ -23,16 +23,16 @@ sources:
     resource: repo://libs/desktop/services/src/mcpDeliveryService.ts
   - id: openwiki-source-57110244e247dc01b14ea0b1
     resource: repo://libs/desktop/services/src/readDelivery.ts
-  - id: openwiki-source-00036286abae2d8c898e2cef
-    resource: repo://libs/evidence-acceptance/src/commands.ts
   - id: openwiki-source-d0f0c50af79c1c9e74ccaeb4
     resource: repo://libs/evidence-acceptance/src/diff/compareContracts.ts
+  - id: openwiki-source-2676f3406a1dbecfad9d3f33
+    resource: repo://libs/evidence-acceptance/src/diff/diffCommand.ts
   - id: openwiki-source-d7e13f22c3acec1fe75d3f7c
     resource: repo://libs/evidence-acceptance/src/diff/oasdiffRunner.ts
   - id: openwiki-source-754dc32516e89c8397127a98
     resource: repo://libs/evidence-acceptance/src/pipelines/renderDeliverables.ts
-  - id: openwiki-source-25ac3bcf0690b0e7a81c416a
-    resource: repo://libs/evidence-acceptance/src/renderers/bruno/planRenderer.spec.ts
+  - id: openwiki-source-6ba5f007a712040f96721d99
+    resource: repo://libs/evidence-acceptance/src/renderers/bruno/contractIndexRenderer.spec.ts
   - id: openwiki-source-c04eb3f2becdc2db18da73a3
     resource: repo://libs/evidence-agent-sensors/src/sensors/native/nativeApiSensor.ts
   - id: openwiki-source-d85d1f03fc22d2651660a34c
@@ -67,7 +67,7 @@ sources:
     resource: repo://libs/evidence-model-core/src/delivery/segments.ts
   - id: openwiki-source-e8a639f5189ba0922f28dd2a
     resource: repo://libs/evidence-model-core/src/delivery/storyRouteSelection.ts
-generated: { by: "pi", at: "2026-12-07T00:59:31.371Z" }
+generated: { by: "pi", at: "2026-12-07T05:09:43.050Z" }
 ---
 
 # 交付路由、快照与契约差异
@@ -103,7 +103,7 @@ Domain 规则或属性引用投影为 `reads` 连边，anchor 或凭证引用投
 
 可选 `.evidence/deployment.overlay.json`（`publish/deploymentOverlay.ts`，schemaVersion `'1.0'`）按 `includeRoutes` > `includeContexts` > `defaultUnit` 将生效路由划分到多个逻辑部署单元；未知目标报 `DEPLOYMENT_TARGET_NOT_FOUND`、重叠归属报 `DEPLOYMENT_ROUTE_CONFLICT`、遗漏路由报 `DEPLOYMENT_ROUTE_UNASSIGNED`，通过后输出 `deployments/<unitId>/openapi.json` 与 `deployments/deployment-topology.json` 跨单元依赖图。
 
-`releaseFilesOf` 产出聚合 OpenAPI、`topology.json`、`projection.json` 和各 `contexts/<contextId>/openapi.json`。部署切片复用同一聚合操作与 schema，不改变 URI、超媒体或 HTTP 缓存约束。验收导出复用同一个部署归属投影标注 Bruno 切片，写入和规范 GET 可以属于不同单元。
+`releaseFilesOf` 产出聚合 OpenAPI、`topology.json`、`projection.json` 和各 `contexts/<contextId>/openapi.json`。部署切片复用同一聚合操作与 schema，不改变 URI、超媒体或 HTTP 缓存约束。验收导出复用同一个部署归属投影标注契约索引：`index/manifest.json` 记录 POST 的部署单元，`index/slices/<sliceKey>.json` 中的写入与规范 GET 可以属于不同单元。
 
 ## GET 缓存契约
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:a35420d3fce27bf23c1b8360b2d00b40878eaaf255b67b803ea4e31539fc0dc6",
+  "pageVersion": "sha256:ff2b8b1dddfb155db97d7b1d4d53df13f148813af3f7b022473db83b35a7742f",
   "claims": [
     {
       "id": "claim_5a482b78f8f34865acfedfb1f251ddba",
@@ -8,7 +8,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-api/src/projection/modelDelivery.ts",
-          "version": "repo-file-v1:sha256:f438e1ad2028558be24d370416afd1083ad04c23fd9b7fa040e37619ece5d672"
+          "version": "repo-file-v1:sha256:20d1a395dc93352076041019f98dd86c74efafc0d5c039c05d0861212b946e88"
         },
         {
           "resource": "repo://libs/evidence-api/src/projection/topology.ts#L170-L240",
@@ -69,7 +69,7 @@
       "statement": "预合约入口可锚在本域资源；应征提案通过 references 嵌套；FM v10 下持久 Domain Thing 与本域 Party 仅暴露只读内部 GET 契约（已移除注册 POST）。",
       "evidence": [
         {
-          "resource": "repo://docs/api-projection-v6.md#L49-L106",
+          "resource": "repo://docs/api-projection-v6.md#L70-L127",
           "version": "repo-lines-v1:sha256:c75c479833fc5cac9404ccebed46f1c79a480912d41b882fcd4212a3507d5d3b:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1MDEyZTA0ZWNiMGZiNWI2NThiMzA1NTYzMDIwZGNkN2E0ZTc1MWM0M2ZkZmEzNTM2NDJjMWE4NDA0MDNmYTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjNDgyMzVmYzYwOTcwZTM0MDQwN2Y5ZmQ2M2E3OWViYThiY2I1NTEzMmZjZGU4NGZkMWE2NWNlMTA3Zjc1MmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ5NzNkNDVlYjJhM2Q5OTQ4M2EwNzZlMGVjZWIyMmQzZDYwMDdiZTgwOGMxNWVjNDQ4NDVlMmMxNjc3Y2I2NzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY1MzU3ODk4NDg2M2M4YWRiNjBiMGRmMWY3YmIwZmE4NWE0NjAzZjA2MzQ5YzRlOTcxNjc0M2Y3YzcxMDAxYjIifQ"
         },
         {
@@ -138,7 +138,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-api/src/publish/releaseFiles.ts",
-          "version": "repo-file-v1:sha256:f198bfb341131634d92dea48fce412fad42de5e4611a59e0c692c3ec12bc2ca8"
+          "version": "repo-file-v1:sha256:f30b1394eca6f9f6127702b891584a6fc0dcb9d8fa9f2fcaa87a6923fdce82e7"
         }
       ]
     },
@@ -158,15 +158,15 @@
     },
     {
       "id": "claim_fede28319cd2440593e2301f785af7b1",
-      "statement": "CLI diff 默认 Markdown，支持工作区或 JSON 契约路径；库用不同结果码区分通过、破坏性变更和执行失败。",
+      "statement": "CLI diff 默认 Markdown，接受工作区或 OpenAPI JSON；库用 0、1、2 分别区分通过、破坏性变更和执行失败。",
       "evidence": [
         {
           "resource": "repo://apps/cli/src/commands/diff.ts",
           "version": "repo-file-v1:sha256:f6a20368c3767cdc15213b1bdb733da090dd2e277d302ae227eb2192edb80b31"
         },
         {
-          "resource": "repo://libs/evidence-acceptance/src/commands.ts",
-          "version": "repo-file-v1:sha256:20de4bd2b188cb52604d9ab64829bd2bfcc2423054e5d023345aa50444348227"
+          "resource": "repo://libs/evidence-acceptance/src/diff/diffCommand.ts",
+          "version": "repo-file-v1:sha256:f61ac9f68c1f8c51528b0ce5b55caa7bc906649522a0314c9615b50977dca3e5"
         }
       ]
     },
@@ -256,7 +256,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/main/artifactPipeline.ts",
-          "version": "repo-file-v1:sha256:e410a53b882a81e88e60a47a7c944d918fa3b5de4ad372b1434fcf8b85d27bd7"
+          "version": "repo-file-v1:sha256:8071d448ab0fe1fee59b4168c7241cd5e6997c980827121416ce733b7d388258"
         }
       ]
     },
@@ -265,12 +265,8 @@
       "statement": "可选 deploymentOverlay（schemaVersion 1.0）按 includeRoutes、includeContexts、defaultUnit 将有效路由划分至逻辑部署单元，缺目标、冲突或未分配均阻断发布，并生成 deployments/deployment-topology.json 与各单元 OpenAPI 切片。",
       "evidence": [
         {
-          "resource": "repo://docs/api-projection-v6.md#L266-L306",
-          "version": "repo-lines-v1:sha256:7c7083a7bb5b819c37b97831d4db307ae388b97a8716df93d5c462502ea9d2d2:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM1ZTk4MDc1MTU4YzEwZWJjOTEwMjg5ZmVjZWQ5ZGZjMzFhNjE3ZjA3N2Y3ZGY0MjFiM2M0NmNkODJiOGYwZmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzMmYyZmNmMWJkMjc5NWJmMDdjYjdhZTkxZjA0MGE2MDM5YjZmMDc0ZTAyODFmNGUzOGY1OWY4M2JkYmJlNmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU4MjI2MWI3ZWZlZmMzYzg0NWVkZmRhMjRkNTczZDdkMDNmYTg5NzJiYzYxYWZjODY0ZWE0NWFmODlmODlhNjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA4MDI2Njg4NGRiMjlmNWExNTdiN2RiNDFkYzk2NzE1MDU2YjhlZGY1MWYzMTBiZDljZjBjYTk5ZTgwYTk4MDkifQ"
-        },
-        {
-          "resource": "repo://libs/evidence-api/src/publish/deploymentOverlay.ts#L45-L281",
-          "version": "repo-lines-v1:sha256:416f08caeb45fc81a21ae4c9c3af7ac66d7206797095aebfea86ff9b9e26ebf2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjM3LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI0ODg4MDc5YzM2ODY5NzMwMTQwMWViY2E4ZWMxNDRkMzdjYWEzOTZkMDU3NDA1YzcwNjBmNDNmNDczMDU5YmRmIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJjM2FiN2YyMTI2MTBkYmNlNTVmMGE2M2ZlOTljMWZhMDYwMjIwYThmOWI1MzUzNTMzMjU3OWFhZmUyZWQ1YTUyIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+          "resource": "repo://libs/evidence-api/src/publish/deploymentOverlay.ts",
+          "version": "repo-file-v1:sha256:f1c272c8c2c96f2a5417913123766d9d47c7f4bcdb71a42a38157f0f380096b3"
         }
       ]
     },
@@ -311,12 +307,8 @@
       "statement": "成功 GET 要求私有重验证和 Vary；领域 GET 与终态凭证详情支持对完整响应表示的 ETag 验证，匹配时在鉴权后返回 304。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-api/src/hypermedia/runtime/dispatcher.ts#L130-L234",
-          "version": "repo-lines-v1:sha256:7ffcbc16a478b77eaf6f9d7b17fbeda2d83f13f1e521369d406352735f39845f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA1LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI3MjQxZDNhMThjYThhZDIwZDQ0NDFkOTA1NTJkNDNiYmZiMDliOGYzNmRlZDA1Y2IyOTYwMzdmZDQ3NDFjNzUwIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJmNWMxZjY5NjE5MGEzYjM2OWRlNTcwMmNjZWU0ZTNiNWYwNzU2NmE4Zjg2NjdhNGJjYjBkMzhmMDRmMDE4Y2ExIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJhZTI5ODlhY2E1M2U4NzE3YWU1MTVmZmNhZmE4ODc1MzZjYWU5OTIxM2Y4NDZkYTA0YzAyNzQzMWQyZTNkYzRlIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIwZTQ0M2Q0OTE2N2UyZmQzZDEzMGRmY2E3NjJjM2FiMjAyM2FlNzJmMTJjNTc0ZTNhZjdhMjBjMjNlY2FkNDEwIn0"
-        },
-        {
-          "resource": "repo://libs/evidence-api/src/openapi/contractBuilder.ts#L207-L228",
-          "version": "repo-lines-v1:sha256:04f4387a29aef4a628ac4385df26bbb931e03e4af38fb111847a7ce2042825a3:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxNmYxYWI4ZGNhZjhmMWMwMGM0MzViMWUxOTgyMjBlZDcwM2E1ODdjZTE3MjZhNGQ3ZTQ5ODI1Y2I3MzIwNTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQyZTZmY2RkNGQ3Mjc0ODdlOGI4ZDdhNDM3N2YwNjJjZDFiY2U1OTQ0NGQ2ZDczYWE4OGNhNTg0OGY5NGI0ZTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ4Y2MzMzdkZWFkYzAzNWZhYjJkMWU5Yzk1NWQ0MGNkNWYzNGNiOGJkMmIwNzBmY2RlMWM4NWUxMjcxMTY0NzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3OGVkMDVmNDkyNGNjOTJjZmQ4YWQ5MWIxYjg3NGY4YjE4YThkMjAyNzI0MGIzMGI0ZDliODc5YmZmMWY5ZDEifQ"
+          "resource": "repo://libs/evidence-api/src/hypermedia/runtime/dispatcher.ts#L149-L257",
+          "version": "repo-lines-v1:sha256:ff9463e6d18d66db4a15c77221eae30bd2360b9ba914dfe6ae2de5a83cdcae3e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTA5LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJlYmM3MGVjMTc5MzdjZTc2ZWZmNTJmNWFhMGFmMWUwMDBlNmZlZmQxMjBhY2IxZGM1ZWEyYWNjYWYzZjdkOTc2IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJlNmIwNDQ5MTQ2OTcyMmU4MzYzYTk0ZTQwNDQ1MzhlMDEzYTJhMjE3ZTM2YjFlNTY4YmE2MGFjYjdiNGM4ZjJlIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI3YzhkZjY1YzM5NjVkMDRhNTFiYTFlOWEzNTQ4NmNlMTRkNTM1NDU1NzAxNTBmNTkzMjdjZTgzZjAxNGQyMjQ1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlMzk5ZDczMWY1MTg2MGZmZWJmMDMxZGI0OGE1NGE5MWZlNmM5N2RkYjc1MzZiYWMwMDgwYjMwMThhYzJjN2I4In0"
         },
         {
           "resource": "repo://libs/evidence-api/src/projection/cacheContract.ts",
@@ -326,29 +318,21 @@
     },
     {
       "id": "claim_d9b816647235401f83c7e6175fbd21b8",
-      "statement": "分单元 OpenAPI 和 Bruno 任务共用部署所有权投影；拆分部署不更改公开 URI。",
+      "statement": "分单元 OpenAPI 和 Bruno 契约索引共用部署所有权投影；拆分不改变公开 URI，POST 与规范 GET 可以分属不同单元。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-acceptance/src/pipelines/renderDeliverables.ts#L60-L92",
-          "version": "repo-lines-v1:sha256:cce00a065866d603790ad1156baba8275ab32b9b1c963fa4f2320c6f66d7e635:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4OTllZmQ1NzNhMjM1YTEwNjllMmRlODYwMzU4MzkwOTNlYjQzZjUyNjA2MDY1NzY3MTVhYmE4NjYzOTYzODEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0ZTQyMDhjZDZmZmI4YzRhMzU0N2IyZjU0YWRhMTk5NzhjM2YzNjVlNzhmOTUwMmVmNTE0NWNkZDJhYTg1NDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcyNzdmZWUzNDM5MTFlNGEzYmRiNTJlMTY3ZTI5NTJmYjU0NjQyMmNkNGU0NDRmYzE1MzgwZWIyZTY5ZmEwNTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImExMjE3NWIzMmE3YjAzNzUzNzk1Mzg4YzlhNDkyZjE5YzRjMjljYjE2Y2U0OWMwOGZiMTVlNzAxZWY1NDRhNGQifQ"
+          "resource": "repo://libs/evidence-acceptance/src/pipelines/renderDeliverables.ts#L69-L97",
+          "version": "repo-lines-v1:sha256:599067bba7a92071624ef76a831bd291a7fd26e0c41f8cf1f292a6ddd8d74202:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1ZWYwMWJjMDhkYmMzYjYzZTRlNzVlYTNkMjZhNWI5NDE4OTE4NzdlMjdhZDg5MTMyOWM4NDExZDdkOGRjNGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2NzdkMmYwMzFlOThiNWU5MTFjNWFkNGZiOWIyMTg2YTkzMjUyMmU4ZjQ2ZWU0MGJhYmZhZTNkYTAwZmMxMjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYzYjdiOTcwNGEyYmJjY2Q3NTY1OWEzMTFkMGExYTZlYmVmNGMwMzNjMzMxMDJiZGIwOGFlNjQ0NmQ0YWQ5NjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc1ZDdiNzdiMzY1N2YzM2M1YWVmMjU1MDc1ODNjMzljMGRkMzdmYjYxN2U2OGYzYmRhMDZkOGJkY2Q1M2JkODEifQ"
         },
         {
-          "resource": "repo://libs/evidence-acceptance/src/renderers/bruno/planRenderer.spec.ts",
-          "version": "repo-file-v1:sha256:d84916ee9f5659688b60fbf8fc3596f42c2ba8ecc17b1ab5704818e5c47de796"
-        },
-        {
-          "resource": "repo://libs/evidence-api/src/projection/modelDelivery.ts#L113-L145",
-          "version": "repo-lines-v1:sha256:b826d230ab3517bab77c5bc491f7c5839a74c595129b26d628c0348b13438300:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwN2FhYmRhNjFhM2M3NjE5ZTA0OTE5ZDdiODM1NjVjNjRkNTRkYWM3Yzc2MjY4NDI1ZDAyZmYxYTFlNmIwNmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5Zjc1OTU2NjA3MTQ1OWVjNzQyYmMwZTk2ZTc3NGYzZjc2NmU0YzFlMWRjZGU5OGE4OTc2ZGQzMTkxMzZlYmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA3YmRkYzQ0MzRjZTUwNDAwOTBhOTA5YjNiMWYzMDI1MTFjNjc3MGYxMDM2NThmYjgyMzFjOGZjOWQyNjg2NzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZkOTllNDZlNzFiYmVmYTIwMTBjOGQ4NWFjOTgxODA3MTJlMzk4OWQzZWEyOGMzNzgxYTRhNTMxZjRhMmMxY2YifQ"
-        },
-        {
-          "resource": "repo://libs/evidence-api/src/publish/deploymentOverlay.ts#L212-L281",
-          "version": "repo-lines-v1:sha256:1b882d8db0136e7c886e957bd3f94304157d13a75c0beedc7067eedb185c2ea1:eyJzZWxlY3RlZExpbmVDb3VudCI6NzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzYTk2NGRlMzM5M2U4NjcyNTczY2U3MmEwZjYyNmQzZmQ3OWI0NmM0YzZkY2Q3MGYwMTM2MWU1ZjNmZGE3MTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU0MDA1MjRmZDJjOWUwNzVhNzQ2YjM3MTc0M2EwMjFmNDY0ODlkNjYwYTMxNjA1YjkzNTA2MjcyODZjM2M2OGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://libs/evidence-acceptance/src/renderers/bruno/contractIndexRenderer.spec.ts#L193-L230",
+          "version": "repo-lines-v1:sha256:f5f735f7200f1e6ff08d9986ebd8bf848142228e524b7c0f6e69c8076752f661:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2MGNlY2VkNTQxMjIyMDMwMWFkZjVmNDQ4OTIxODFiMDE3MjEyN2RjNzY5MGE0NjQ3MmQ0YzU2YjBiYmQzMWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ZjViNDBiMTU4NDU3ZDE3ODY0ZjIxNzkwNzg2ZGQ1YTJlY2RiNjRiNjZhNjUxZjc4OGQ0ZTI1Y2QzMzAzZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMwYWE2MTVkMDkwNGZlOTQ2NTlkNjk1MTMzNWY3MTFkNTBlODQ1MmNiMDRlOGExZjI5ZDZiYWQ4MWY1ZTllZGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg4ZDVlNGFmY2ZmZDlhZjk0Mjg0NDVlZDk2MzdhYTBlYzNmZGExNzQxYTAxYmVmYmIyN2ZlOWUyMmU2ZTdlNjkifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T00:59:31.371Z"
+    "at": "2026-12-07T05:09:43.050Z"
   }
 }

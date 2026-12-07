@@ -1,46 +1,46 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7617acf4c06cfdc9e98e231206e47a33e63d8f82b62c8cef439e71527e12c006",
+  "pageVersion": "sha256:eb6c3c1d3990fc64dc825ed94bb2481a7363ef746fc53885eaf8e46de885c9c9",
   "claims": [
     {
       "id": "claim_2e23d63c615949bcbde260388194c88b",
-      "statement": "统一 evidence CLI 用 cac 注册 init/check/compile/inspect/lineage/story/export/test/fuzz/diff，注入调用者工作目录和输出函数，并校验重复参数与选项约束。",
+      "statement": "统一 evidence CLI 用 cac 注册 init/check/compile/inspect/lineage/story/export/test/diff，注入调用者工作目录和输出函数，并校验重复参数与选项约束。",
       "evidence": [
         {
-          "resource": "repo://apps/cli/src/model.ts",
-          "version": "repo-file-v1:sha256:77f8a055a8085cd5c5d6e653bfb65c135fa05a074417a35ef534ed46a36e28fb"
-        },
-        {
           "resource": "repo://apps/cli/src/router.ts",
-          "version": "repo-file-v1:sha256:39047aab28b3ae3bbd97b16efb8c0e0182b60aaee33163c9cc7dfddee5eee901"
+          "version": "repo-file-v1:sha256:692d6a3bf00080c9b438767b9c06e6c27235e365b3d733a0f8c63ba592111b16"
         }
       ]
     },
     {
       "id": "claim_f581e7088738492b8dafbdd5585db989",
-      "statement": "全量 export 完成编译后分别替换固定发布契约目录及验收目录；verify 精确比较缺失、改动和额外文件，不写入也不跟随输出中的符号链接。",
+      "statement": "全量 export 完成编译后分别替换固定发布契约目录及验收目录，生成工作区总索引及默认同步根 Agent 文件的 Evidence 区块；verify 精确比较产物，对 Agent 文件只比较块内字节，不写入也不跟随符号链接。",
       "evidence": [
         {
           "resource": "repo://apps/cli/src/commands/export.spec.ts",
-          "version": "repo-file-v1:sha256:f4f5ee00e1bfd56ac32ff8657f2162930f6532fc4c334a6134eff2f8173ab1ac"
+          "version": "repo-file-v1:sha256:c350ae340513143d0e20fe9f8491800d3c965a67b04121a14b628518c0afb05b"
         },
         {
           "resource": "repo://apps/cli/src/commands/export.ts",
-          "version": "repo-file-v1:sha256:511bdfd9e66917525c46bcc382ef61a310ee75a1748c346132c3ebe2bf9c3dab"
+          "version": "repo-file-v1:sha256:3a597e249d62b1ef24fc49bb7a55973fb5315d8c5ba3858f4d13b6c7679b6d27"
+        },
+        {
+          "resource": "repo://libs/evidence-model-io/src/managedSections.ts",
+          "version": "repo-file-v1:sha256:90586133a0d9229afabcc1ccb16d3ac1290acf69f8a0486e26a382917b08198a"
         }
       ]
     },
     {
       "id": "claim_0c31c496b0264958b6bba762706e9d5f",
-      "statement": "test 读取验收 manifest 并用 Node 原生 HTTP 执行；全局先 HEAD 探活，限定 scope 时可切片部署单元并绑定外部服务 stub-map 或契约 stub。",
+      "statement": "test 读取验收 manifest 并用隔离的 Playwright API 测试执行 HTTP 请求；全局先 HEAD 探活，限定 scope 时可切片部署单元并绑定外部服务 stub-map 或契约 stub。",
       "evidence": [
         {
           "resource": "repo://apps/cli/src/commands/test.ts",
           "version": "repo-file-v1:sha256:065c6ea8e108130d53c1edfe58220dd0612b8c50d0ecd0d8a6d58151efee24e0"
         },
         {
-          "resource": "repo://libs/evidence-acceptance/src/runner/index.ts#L90-L200",
-          "version": "repo-lines-v1:sha256:2537e4c449d2b3d20bfd706c645164efe58636a0f7ebefd3e2454f5181bc2169:eyJzZWxlY3RlZExpbmVDb3VudCI6MTExLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI0MTJjYTM0NWNjZjc1YmY5YzA4MDZiY2U2OTViZThkZTgwOGI3OTk4NDI1MWE3YTU0ZDIwMmNmNjEwMWRkNDUxIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI2YTIwMDU2YzE2MzJlMmE0YmM2NTllNmQ5YTNlOWE0ZmYyOGFkODMxZDYwM2NmNDliZmNjN2M0NmMyODMyNGE0IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJkNzZiNTlkZDcwODVhM2RkMTMwMzdhMTc0NDYzNjcwZWZlMWJmMGQ5OWUyNDA0NWJiMjk4NGU3NjY0NjljYjViIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI0ZmMwNDVkZmE2MDYzODI4YWY5Mjg5Y2NhNmJiYzBiYjVmOTA4NWZjYTBhYWU2M2ZkYjNjZWY5NTNkOWFmZTA4In0"
+          "resource": "repo://libs/evidence-acceptance/src/runner/index.ts#L108-L264",
+          "version": "repo-lines-v1:sha256:3e13f0e229114129affcabb162a56c786046388e2c708cacad1aac23e39ef0bd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTU3LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIyNjM1N2I0YTU5ODg3ZGM5YjAxNTIzNTM4NjA0NDU4ZWFkZTA1NWQxNjgxNjBjZDNkMjkyZTk4ZjU2NWZmNzIwIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI0ZGZjMWI5NGU4ZjM5OWZmZWNhYTA4MWFjZDNlN2Q4MWYwYTJmYmI4NzI5NTllZmQwMjRmODkwMzYzYTM2MzAzIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI3MTg4NzBhODA0MDlmOGM0Yzk5NDgwN2FmODI1OWNjMDRiZDBjNWNhMmU5ZjFjM2IxM2RlZjEwYjE2Mjc4NmQ2IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI0MWNjMmY0NmM5ZTJkYWY5ZmE4YjI5ODg5NjdlNjg5MmEzMjA4OGFkNWZiNjNjZDc3MmI4MzcyNjYyOGRhNzFlIn0"
         }
       ]
     },
@@ -50,11 +50,11 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-acceptance/src/runner/index.ts",
-          "version": "repo-file-v1:sha256:7b86c50ee2342fd53dd664784f5198467c4d51b2d085602929dd38266e423927"
+          "version": "repo-file-v1:sha256:e4cc583286a855fa5ecbe3a562ee54910ba25ad569e31ade22e59dc9b45b1584"
         },
         {
           "resource": "repo://libs/evidence-acceptance/src/suite/selection.ts",
-          "version": "repo-file-v1:sha256:aeae3fb74fad3342220362b2164a6c547e6a4f8c4de703a55939dedc81c19089"
+          "version": "repo-file-v1:sha256:8958c9cfc4502cff92c6f557235a0f1a8dcd72636d5435c7b5defc0c73925a25"
         }
       ]
     },
@@ -68,57 +68,53 @@
         },
         {
           "resource": "repo://apps/cli/tests/governance.e2e.spec.ts",
-          "version": "repo-file-v1:sha256:3ba77d91f95a901b2ed1f2275d03b8b050da0a6f55124ab0b8e3170076558d4e"
+          "version": "repo-file-v1:sha256:e049de427f97efa3d61c9dbc75680b1c07e9dfeee0da89260d8d1d9c9bfe726b"
         }
       ]
     },
     {
       "id": "claim_68574727728f47958d25f816d7a81856",
-      "statement": "HTTP flowExecutor 通过 driftInspector 校验真实响应 JSON Schema，默认漂移阻断，--allow-drift 可降级报告但不覆盖业务断言失败。",
+      "statement": "HTTP 验收按发布的 OpenAPI 或套件响应 Schema 检查契约漂移，默认漂移阻断，--allow-drift 可降级报告但不豁免业务断言。",
       "evidence": [
         {
           "resource": "repo://apps/cli/src/commands/test.ts",
           "version": "repo-file-v1:sha256:065c6ea8e108130d53c1edfe58220dd0612b8c50d0ecd0d8a6d58151efee24e0"
         },
         {
-          "resource": "repo://libs/evidence-acceptance/src/runner/driftInspector.ts",
-          "version": "repo-file-v1:sha256:9bf9439ab951662c35f2136456aa7c9d237af58e42d3b49bfbc65161c10d0791"
+          "resource": "repo://libs/evidence-acceptance/src/runner/playwright/flowSteps.ts#L209-L305",
+          "version": "repo-lines-v1:sha256:428fe35696d333b57e14a4430379e883791fafd74b31333b0cf529a8aca19cea:eyJzZWxlY3RlZExpbmVDb3VudCI6OTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmZjM5MTZiZThkNTI5YWVkNGY4YWE1NmQ5YjM0NmVkN2VmZWY3NTFlNzdiZWFiM2Y2MTM2NGM4MjQ1NGM0OTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiMDk1ZTM1ZWJlNmU0ZjdjMjZiZmYzYzY3ZjllNmRiMWQ5YTBiODZhYmU4NDNjMjM1MmJmN2FhYTUwNzFkZjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmMTA0NDk2ZGNmZTBiMTI2NGRkYzIwMmIzYzJjZWEyNzJiNDY0ZDg5YTBkYTFlZWJhMDg0Y2VlYmMzZjEwNmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3ZDg2MzJlNTRlOTI5OGFiYjk1ODcyN2UyZDUxNDA4YWJhZjEzNjYwMzUzNzkxMDE0MGFiZjY1YjMwYWI2MTMifQ"
         },
         {
-          "resource": "repo://libs/evidence-acceptance/src/runner/flowExecutor.ts",
-          "version": "repo-file-v1:sha256:94cc6e4b0fce3b816a566e685dd495e5e59fe5038e2a09b5a3d8a1e761ec0a64"
+          "resource": "repo://libs/evidence-acceptance/src/runner/suiteDrift.ts",
+          "version": "repo-file-v1:sha256:c0ccb8e9c94ee7f723b7bc661eff25bc26f36465363ffa88967b177c03c50594"
         }
       ]
     },
     {
       "id": "claim_a7c29cac5a0d4549a5aae8a070ff6728",
-      "statement": "githubWorkflows 生成 evidence-contract-gate.yml、evidence-acceptance.yml（分阶段 Smoke/DoD/Authored/Derived 并联动 contract-fuzz）与 evidence-contract-fuzz.yml 三份工作流，GitLab 参考模板在 templates/ci。",
+      "statement": "githubWorkflows 生成 evidence-contract-gate.yml、evidence-acceptance.yml（分阶段 Smoke/DoD/Authored/Derived 并联动 contract-fuzz）与基于 Schemathesis action 的 evidence-contract-fuzz.yml。",
       "evidence": [
         {
           "resource": "repo://libs/evidence-acceptance/src/renderers/githubWorkflows.ts",
-          "version": "repo-file-v1:sha256:7af4ece6e0f40a4714ae063e21bb6e0dbe0389c204c1778d64cc96dddfd744eb"
-        },
-        {
-          "resource": "repo://templates/ci/evidence-ci.gitlab-ci.yml",
-          "version": "repo-file-v1:sha256:4adf779afd8d6ba62daa8088cb43bcb1a2d981784e0fa8bfdf0febbb233ab8c2"
+          "version": "repo-file-v1:sha256:6575d67b2b2593e84707a96410ddafa4e69ed0354c827119fe44b29be71fe0d8"
         }
       ]
     },
     {
       "id": "claim_acc2c45f55414e74ad50cbd76cc4a623",
-      "statement": "examples:verify 对多个履约模型运行 export --verify，校验已提交的 OpenAPI 与 Bruno 产物，不重写生成目录。",
+      "statement": "examples:verify 对七个履约模型执行 export --verify，校验 OpenAPI、Bruno、契约索引及其工作区入口，不重写生成目录。",
       "evidence": [
         {
           "resource": "repo://.github/workflows/ci.yml",
-          "version": "repo-file-v1:sha256:d6421267c660562073e8b3a61fa6c41f7465edeb2a51bf934906ed0ba267dd6f"
+          "version": "repo-file-v1:sha256:5dc57344048dae2c1ec55491a64250bb69e97729d2dfe15ec50201fcd7904ef4"
         },
         {
-          "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:21fd8ec0177504af944b1da1dcd6e78fc51d26f69dcf10df6c7b882870ec1efd"
+          "resource": "repo://apps/cli/src/commands/export.ts",
+          "version": "repo-file-v1:sha256:3a597e249d62b1ef24fc49bb7a55973fb5315d8c5ba3858f4d13b6c7679b6d27"
         },
         {
-          "resource": "repo://tools/verify-fulfillment-examples.mjs",
-          "version": "repo-file-v1:sha256:56c5efd2e649be1e645092d1f3396b35417d5040a839bc17fdf092ac4fba87f0"
+          "resource": "repo://tools/verify-fulfillment-examples.mjs#L26-L68",
+          "version": "repo-lines-v1:sha256:b161b5fa7ea35ab125b08bc0545255456a88d04455d9885d76eb6cd543dcb2f9:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyZjdlZTY5MmMwZWViMTIyZjE0NGQwNDBlNGM2YzAyZDkwMDZmYmRlZmZkNzUxMzliMzAyNzdkM2RmYTkyZGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRhNTQwMWY3OTgwMWEyM2IxZmNlMDgyZTBlNGE2OGIxOTY2YmJhOGZhYTlkYTZiMGY2NzFmYzk4NTliNjkzOGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBkYTNkZTYwM2MwZjMyYmYyOWZkYzc0NjUyNWMzMjcyODk0YThmY2Y5ZmZmOGM5NTQ0NGFlNmJjZmUwMGU4YmIifQ"
         }
       ]
     },
@@ -142,15 +138,15 @@
     },
     {
       "id": "claim_d89119d25c134f68a2af1b270164cc7a",
-      "statement": "export 的 hypermedia 格式同时用于 OpenAPI 和验收，可省略 Bruno 调试输出或同步上下文草稿；--verify 须使用一致配置核对精确字节。",
+      "statement": "export 的 hypermedia 格式同时用于 OpenAPI 和验收，可省略 Bruno 调试输出或同步上下文草稿；--verify 须使用一致配置核对精确字节，--no-agents-md 跳过 Agent 文件而不跳过总索引。",
       "evidence": [
         {
           "resource": "repo://apps/cli/src/commands/export.ts",
-          "version": "repo-file-v1:sha256:511bdfd9e66917525c46bcc382ef61a310ee75a1748c346132c3ebe2bf9c3dab"
+          "version": "repo-file-v1:sha256:3a597e249d62b1ef24fc49bb7a55973fb5315d8c5ba3858f4d13b6c7679b6d27"
         },
         {
-          "resource": "repo://apps/cli/src/router.ts#L110-L150",
-          "version": "repo-lines-v1:sha256:c8c0bc6e47e13d684117a290eb8e3162edd012815c20f1e0da7572b268902020:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3NzdiYWQzMmFjNmJmMzViYWEzNzA3N2FmMjRkYmJhYTMyZDRmODE5NjM2ODhhOWI1NzgwNzUyZTM3Zjg1MDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMzNTRiNGI2YWE1ZjdkYWI2YzE0ZjI4M2FmNzFiYTFiYzZmMWYzMGY3OWQ1MjY4ZjkwMTA4MjM2OWE3MWU1N2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0MTc4MTA5NWY0OTVjMGQ2ODgxNzc1MzdjNDY3ZGZhZjM5ZWVjMDBiZWZjMGUzMDFhMTgwZjg4OTcxYTM4ODAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBlYzQ1MjliY2YzNDM1ZGQyYmQ5ZDNiMTMyMGVlNzljOTFmZWYzYjNiODdhNmJkOGQyNmRkNDI1NDk2MGIwZjUifQ"
+          "resource": "repo://apps/cli/src/router.ts#L92-L128",
+          "version": "repo-lines-v1:sha256:c5f4f6d0c00c7c5dc7b14494285728bf420bd138ff8e184d7c707237d52c796f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5MzNkZTJiYmZmOTI2ZTRhOWU0YzBlM2FiZTA5NzI1MTA1NThkMDFhZGZkOTdlMjYyZjYyNzg5NDgwN2E2ZjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5NDllYzZjOWNhNTJkNmIyOTAwMWZjM2Y2OThjNTk1ZjcwNDI5OGU5ZjE1YjgwOWEwNGFhOTRlMWFlNTA0MGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk1YmMyZjM5ZjIwMjZjNzQ4ZjhkMWYwNjgzY2YwMmM2Nzc5YWJkNGI5MzI0MGNhZDkyZjk1MDI0MmNjODhjMDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZmODY5ZmI1YTlmM2M3NWE2MzRkNDdlYjI1ZGEzMWI5ZTFmYzNiNGRhYzlkYzdjYTYwODZhN2NmZWY0NDczMGUifQ"
         }
       ]
     },
@@ -174,33 +170,37 @@
     },
     {
       "id": "claim_92461527334b446e981ebb37b9535ab8",
-      "statement": "Acceptance v14 按 smoke、happy、authored_negative、derived_negative 四级分阶段编排并计算 networkCoverage；runHttpFlows 按 Tier 屏障推进，smoke 失败默认中止后续阶段，任意祖先失败则剪枝跳过所有后代分支。",
+      "statement": "Acceptance v15 将流程分为 smoke、happy、authored_negative、derived_negative 并计算 networkCoverage；Playwright 依照各 Tier 项目依赖执行，smoke 失败默认中止后续阶段，已选流程会被失败的祖先阻断。",
       "evidence": [
         {
           "resource": "repo://libs/evidence-acceptance/src/compiler/projectSuite.ts",
-          "version": "repo-file-v1:sha256:e7407687dda0abba97240e4ae7a3ab371ec9d996fd3c6e1aec661abc6a00450e"
+          "version": "repo-file-v1:sha256:a2fd925799b17147a1891debdac792a244cef8a30df3cb2b5b830619423168c6"
         },
         {
-          "resource": "repo://libs/evidence-acceptance/src/compiler/types.ts",
-          "version": "repo-file-v1:sha256:d9ac44bea037f407d02bf078a3aafc46e42051214c9e507a9e414a6ccc110559"
+          "resource": "repo://libs/evidence-acceptance/src/runner/playwright/configBuilder.ts",
+          "version": "repo-file-v1:sha256:683dc3b9f7537d8702124ea9710f59a9a1399c93ae3ebf53a2ab7f6660bfd3ef"
         },
         {
-          "resource": "repo://libs/evidence-acceptance/src/runner/concurrency.ts",
-          "version": "repo-file-v1:sha256:ede869bd5b67dedbca4caeb764571017de5e69c1d8c031f87580b561d2f13b09"
+          "resource": "repo://libs/evidence-acceptance/src/runner/playwright/specEntry.ts",
+          "version": "repo-file-v1:sha256:d3102269a629a6b98054bc53c9aaf193e59da8ff34af5f7fc45ae8eb4e67f61b"
+        },
+        {
+          "resource": "repo://libs/evidence-acceptance/src/suite/schema.ts#L11-L11",
+          "version": "repo-lines-v1:sha256:24f452d7eb7388fb42e8d084836066ef44a849d196dd625d4c390aa62f7ceae1:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjRmNDUyZDdlYjczODhmYjQyZThkMDg0ODM2MDY2ZWY0NGE4NDlkMTk2ZGQ2MjVkNGMzOTBhYTYyZjdjZWFlMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjRmNDUyZDdlYjczODhmYjQyZThkMDg0ODM2MDY2ZWY0NGE4NDlkMTk2ZGQ2MjVkNGMzOTBhYTYyZjdjZWFlMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjlkNWZiMjVmOGMwNGRiNGUzMjUzMmQzYmM5ZjExYWQ3YjRkNTBmOTVmN2RiNTEwMmMyNzI5MGM2OTJjYWRjYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTVjNWY0N2IyNDI2YTc5NjFmODY1YjkxNjUwYWEyMDkwYjBjM2Q0NTQ1MGEzZDZlMjM4N2M0OGJhMjljNjk0NCJ9"
         }
       ]
     },
     {
       "id": "claim_d34200601eb84fe489ea8cfed30deef5",
-      "statement": "evidence fuzz 通过 SchemathesisRunner 校验固定 Schemathesis CLI 版本、生成脱敏 schemathesis.toml 配置并在 negative/all 模式下扫描已发布 OpenAPI 3.1 契约，产出 JSON 与 JUnit 报告。",
+      "statement": "受管模糊测试工作流调用 Schemathesis action 生成 JSON 和 JUnit；仓库的示例契约测试通过 uvx 运行固定版本的 Schemathesis 对本地 mock 验证。",
       "evidence": [
         {
-          "resource": "repo://apps/cli/src/commands/fuzz.ts",
-          "version": "repo-file-v1:sha256:7724a74fdd843e4852df348afcc7ddabdbb2eaf33db7230668026659213d3c11"
+          "resource": "repo://libs/evidence-acceptance/src/renderers/githubWorkflows.ts#L415-L475",
+          "version": "repo-lines-v1:sha256:45d5dfe108eebf7595e1002c380244f8811f1c134d40a7d8dd2448c8820aef46:eyJzZWxlY3RlZExpbmVDb3VudCI6NjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3YmE3M2NhYjBhNWZhMGRmODZlNzY3Yjc2YTFhNmQxOWNlZDEzZTY5MWY4N2Y4MGUxMGNmZWE2ZDY3OWYyODgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5NzhlMjUwM2I4Y2YzN2EwNmY3ZDZmMGEzYTZiNmZlMzU2OTFmYmNhYjUwYjg3NzVjYWI2ZmFiYzcxYzU5MmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQxNDBjNTk5NTE1MWFhYjdhNzIyNDliYzQzZjU0MTI1YmZhNjQ1M2FiMDhlODdhMzFlMjM0NjkxMzUwMzlmMjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU5ZjJkNDc5NzhlM2EyYTlmYjk1MTU4NTZkMDgyMGM5OWVkZTRiZTVlZGUxM2RhYTc1OGMyZTE0NzM5MTczOTcifQ"
         },
         {
-          "resource": "repo://libs/evidence-acceptance/src/fuzz/schemathesisRunner.ts",
-          "version": "repo-file-v1:sha256:d1a367948f67ca508056adb9c9764641eb8d4e33f40141724f91ff9c1e8ed5e3"
+          "resource": "repo://tools/verify-example-contracts.mjs",
+          "version": "repo-file-v1:sha256:8fc67d7e0433d8b682a85f760924482eedcd5b0e3e6acd4ff08aba573dd71282"
         }
       ]
     },
@@ -209,7 +209,7 @@
       "statement": "Bruno 将 derived_negative 渲染到 30-derived-neg/，显示为 Derived negative；启用 Bruno 重新导出会替换旧生成目录，HTTP 验收的 --tier derived_negative 不变。",
       "evidence": [
         {
-          "resource": "repo://apps/cli/src/commands/export.ts#L183-L196",
+          "resource": "repo://apps/cli/src/commands/export.ts#L236-L249",
           "version": "repo-lines-v1:sha256:d550658ad07963145443f46576429c1c698bb165d1bf3def0db449a91990fe6a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1MGE5ZTAzNGVlNjhiNDllYmNhOGFiOTg5YmJlOTY1ZjBlYmI2M2RhMjIxODk3ZWU0MzdlMmQ3NjAzODZhNTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg4YjZkYTgzMzc2YjRhNmViYjJiMDNjMGRhNzk0OGQ1MDcwZTZlM2Q3NWRmMDJjMzViYjlhM2JlZWI4MzVhNjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc4NzNmMjVkOWY2ODc5ZGU1M2Q4YmFkMmE5NWNhNWJiNDI3ODc1NTkxZTM2ZWE2YmI2YjJmODg0MTI5YjA4OWUifQ"
         },
         {
@@ -217,50 +217,50 @@
           "version": "repo-lines-v1:sha256:6ec46c516166a566eda510365b680ab0d0bb5bd10b9e62648981e57c2b73c784:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDZkZjdiYTUwMGRlMzhiZTQ4ZmE1NTQyZmUzMWQ2NTlmMzA2NTFmMTdmNWNkYjEwYjZlYjFjNTYwMWRlMjZlNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYThkNDAzMjkwOTQ3NTE4NTBlYWIxOTliYWExZmI3MDhkMWQwMTllZTQ3ZDc3ZTRjNDEzZjQ5MjlmOWE1MTRhMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGZjMmE5ZWU3M2EyNmE3MzQ2NzYyYjgwYWMxN2IzOWRlYzI5NTIzZWU4MDAxZmRmNmI3ZWE3ODJkMDE2N2MwMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDNkN2JlMTgyZjFhZjVlMWY2ODQyMTA2Zjc2YzIzY2U3NmY0ZTRjMGYxMzRjNjliYTgxOGY2MjY0OTRlYzYwZCJ9"
         },
         {
-          "resource": "repo://libs/evidence-acceptance/src/renderers/bruno/brunoRenderer.ts#L30-L55",
+          "resource": "repo://libs/evidence-acceptance/src/renderers/bruno/brunoRenderer.ts#L46-L71",
           "version": "repo-lines-v1:sha256:47699d75877c0086747746c914d0b80d6a286d8c61b0259df2e860df00dfcecd:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiZWIwNzc3YzgwNjdkNTE0ZGI3NmZkNDc3MWFkNTQ4YjkyNjJlNDBlY2M4OGVmMTBhOWI3OGU3MGY4ZmFjNjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwYzhmNmE1ODZmNGRlNjMxMGYyZGNjODQ5YTBmNTFiYzFmYTk2NDU0ZWQ5YWM4MjAzODYyMDc0ZWNmZDAwZWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2N2ZkMjFkNTBiMjc3MGExYzNlN2Y1MWRhZjNhYWU3NTExMjYwZGI4NDE5MjdjNzg2YzMzZjQ5MTI2MTRmY2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYxM2Q4Yjk1NjE0ZGMyYzljOTQ2NGFlZWMxNzNiOTcwODkyN2RiNWRkZTkwNjZhMjQ1YzRhMzA1MTQwMTdjNWIifQ"
         }
       ]
     },
     {
       "id": "claim_60adcc3dda6f4071950fcfdd64f4cf04",
-      "statement": "Bruno 启用时才导出 PLAN.md 和任务队列；verify 检查缺失文件，禁用时保留既有 Bruno 文件。",
+      "statement": "Bruno 启用时才生成契约索引；verify 检查缺失与废弃文件，禁用时不覆盖也不比较既有集合与索引。",
       "evidence": [
         {
           "resource": "repo://apps/cli/src/commands/export.spec.ts",
-          "version": "repo-file-v1:sha256:f4f5ee00e1bfd56ac32ff8657f2162930f6532fc4c334a6134eff2f8173ab1ac"
+          "version": "repo-file-v1:sha256:c350ae340513143d0e20fe9f8491800d3c965a67b04121a14b628518c0afb05b"
         },
         {
           "resource": "repo://apps/cli/src/commands/verifyDeliverables.ts",
-          "version": "repo-file-v1:sha256:b9a5eecef37d856ba05fe66e27fd7b54a21a2b78b5aa53e7708a1462ae43856e"
+          "version": "repo-file-v1:sha256:7fdaadd7599da01fc0e262dc82fa8566230ff14d1a0f318d1595b8b441ac0e4d"
         },
         {
           "resource": "repo://libs/evidence-acceptance/src/renderers/suiteRenderer.ts",
-          "version": "repo-file-v1:sha256:8f23399d17dca66ee090f8df8bce046ad7d59a9eace4313d40a2d4ea4b578ee7"
+          "version": "repo-file-v1:sha256:25119b38798ff8db3e057ba70f1a9692919f5fc5b0b37967f0ef19a03e9b9d49"
         }
       ]
     },
     {
       "id": "claim_2447bc4ffcdc4ab99518cfe78335ceb5",
-      "statement": "开发队列从共同的验收投影复用 Bruno 路径编号，按底座、可选种子、POST+规范 GET 切片和最终门禁推进，仅失败时加载 triage，独立流程之间隔离账本。",
+      "statement": "契约索引从验收投影产生稳定切片键、摘要、因果依赖与精确 Bruno 命令，不规定开发顺序；独立流程之间需隔离账本。",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-acceptance/src/renderers/bruno/planProtocol.ts",
-          "version": "repo-file-v1:sha256:5bdead23fd040a3dd07b0698e42af8151cc9d72de8fb8b4ffbe0b89b0b7eab44"
+          "resource": "repo://libs/evidence-acceptance/src/renderers/bruno/contractIndexProtocol.ts",
+          "version": "repo-file-v1:sha256:4fd832578f1f90c40b7eca3a4a9f883c4439f8e066b9b12304e4c6cc53f851ab"
         },
         {
-          "resource": "repo://libs/evidence-acceptance/src/renderers/bruno/planRenderer.spec.ts",
-          "version": "repo-file-v1:sha256:d84916ee9f5659688b60fbf8fc3596f42c2ba8ecc17b1ab5704818e5c47de796"
+          "resource": "repo://libs/evidence-acceptance/src/renderers/bruno/contractIndexRenderer.spec.ts",
+          "version": "repo-file-v1:sha256:5fe663b9bd07bc8822ce6a170f182f211499476970eb0e806f6f67b9768e20ef"
         },
         {
-          "resource": "repo://libs/evidence-acceptance/src/renderers/bruno/planRenderer.ts",
-          "version": "repo-file-v1:sha256:6b39ff1b57b98904ed1de76defa48beb6b6f74e5beb1140dd6b6e9a8d2670924"
+          "resource": "repo://libs/evidence-acceptance/src/renderers/bruno/contractIndexRenderer.ts",
+          "version": "repo-file-v1:sha256:37b3fa38a2917a6a224b8be847f64cb69716f4a419307c74749aa9761e3c51b8"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-07T00:59:31.371Z"
+    "at": "2026-12-07T05:09:43.050Z"
   }
 }
