@@ -53,12 +53,28 @@
     "method": "GET",
     "path": "/sprint-plans/{contractId}",
     "entityRef": "add8c65a-297f-5e90-9c89-b9ee9a2df439",
+    "contextRef": "0e734d86-6623-589b-8f66-9e064000d5e0",
     "responseShape": "item",
     "allowedRoles": [
       "6d80047d-f18e-5648-8a0e-ed97af2a7ca5",
       "72f5ec6e-678d-5ec2-b2a5-74d1260cf7db"
-    ]
+    ],
+    "cacheContract": {
+      "cacheControl": "private, no-cache",
+      "vary": [
+        "Accept",
+        "Authorization",
+        "x-evidence-role"
+      ],
+      "supportsEtag": false
+    }
   },
+  "concurrency": {
+    "shape": "collection"
+  },
+  "lineageRefs": [],
+  "causalPredecessors": [],
+  "capabilities": [],
   "outgoingLinks": [
     "self",
     "curies",

@@ -3708,6 +3708,14 @@
               "schema": {
                 "type": "string"
               }
+            },
+            {
+              "description": "如果当前表示的 ETag 匹配，则返回 304。",
+              "in": "header",
+              "name": "If-None-Match",
+              "schema": {
+                "type": "string"
+              }
             }
           ],
           "responses": {
@@ -3769,7 +3777,60 @@
                   }
                 }
               },
-              "description": "读取资源详情"
+              "description": "读取资源详情",
+              "headers": {
+                "Cache-Control": {
+                  "description": "私有缓存必须在重用前验证；不允许共享缓存。",
+                  "required": true,
+                  "schema": {
+                    "const": "private, no-cache",
+                    "type": "string"
+                  }
+                },
+                "ETag": {
+                  "description": "表示验证器；可在 If-None-Match 中使用。",
+                  "required": true,
+                  "schema": {
+                    "type": "string"
+                  }
+                },
+                "Vary": {
+                  "description": "影响响应选择的请求头（字段名不区分大小写）。",
+                  "required": true,
+                  "schema": {
+                    "example": "Accept, Authorization, x-evidence-role",
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "304": {
+              "description": "表示未修改；不返回响应体",
+              "headers": {
+                "Cache-Control": {
+                  "description": "私有缓存必须在重用前验证；不允许共享缓存。",
+                  "required": true,
+                  "schema": {
+                    "const": "private, no-cache",
+                    "type": "string"
+                  }
+                },
+                "ETag": {
+                  "description": "表示验证器；可在 If-None-Match 中使用。",
+                  "required": true,
+                  "schema": {
+                    "type": "string"
+                  }
+                },
+                "Vary": {
+                  "description": "影响响应选择的请求头（字段名不区分大小写）。",
+                  "required": true,
+                  "schema": {
+                    "example": "Accept, Authorization, x-evidence-role",
+                    "type": "string"
+                  }
+                }
+              }
             },
             "403": {
               "content": {
@@ -3806,6 +3867,14 @@
               "in": "path",
               "name": "annualTargetConfirmationId",
               "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "description": "如果当前表示的 ETag 匹配，则返回 304。",
+              "in": "header",
+              "name": "If-None-Match",
               "schema": {
                 "type": "string"
               }
@@ -3859,7 +3928,60 @@
                   }
                 }
               },
-              "description": "读取资源详情"
+              "description": "读取资源详情",
+              "headers": {
+                "Cache-Control": {
+                  "description": "私有缓存必须在重用前验证；不允许共享缓存。",
+                  "required": true,
+                  "schema": {
+                    "const": "private, no-cache",
+                    "type": "string"
+                  }
+                },
+                "ETag": {
+                  "description": "表示验证器；可在 If-None-Match 中使用。",
+                  "required": true,
+                  "schema": {
+                    "type": "string"
+                  }
+                },
+                "Vary": {
+                  "description": "影响响应选择的请求头（字段名不区分大小写）。",
+                  "required": true,
+                  "schema": {
+                    "example": "Accept, Authorization, x-evidence-role",
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "304": {
+              "description": "表示未修改；不返回响应体",
+              "headers": {
+                "Cache-Control": {
+                  "description": "私有缓存必须在重用前验证；不允许共享缓存。",
+                  "required": true,
+                  "schema": {
+                    "const": "private, no-cache",
+                    "type": "string"
+                  }
+                },
+                "ETag": {
+                  "description": "表示验证器；可在 If-None-Match 中使用。",
+                  "required": true,
+                  "schema": {
+                    "type": "string"
+                  }
+                },
+                "Vary": {
+                  "description": "影响响应选择的请求头（字段名不区分大小写）。",
+                  "required": true,
+                  "schema": {
+                    "example": "Accept, Authorization, x-evidence-role",
+                    "type": "string"
+                  }
+                }
+              }
             },
             "403": {
               "content": {
@@ -3955,7 +4077,25 @@
                   }
                 }
               },
-              "description": "读取资源详情"
+              "description": "读取资源详情",
+              "headers": {
+                "Cache-Control": {
+                  "description": "私有缓存必须在重用前验证；不允许共享缓存。",
+                  "required": true,
+                  "schema": {
+                    "const": "private, no-cache",
+                    "type": "string"
+                  }
+                },
+                "Vary": {
+                  "description": "影响响应选择的请求头（字段名不区分大小写）。",
+                  "required": true,
+                  "schema": {
+                    "example": "Accept, Authorization, x-evidence-role",
+                    "type": "string"
+                  }
+                }
+              }
             },
             "403": {
               "content": {
@@ -4232,7 +4372,25 @@
                   }
                 }
               },
-              "description": "读取资源详情"
+              "description": "读取资源详情",
+              "headers": {
+                "Cache-Control": {
+                  "description": "私有缓存必须在重用前验证；不允许共享缓存。",
+                  "required": true,
+                  "schema": {
+                    "const": "private, no-cache",
+                    "type": "string"
+                  }
+                },
+                "Vary": {
+                  "description": "影响响应选择的请求头（字段名不区分大小写）。",
+                  "required": true,
+                  "schema": {
+                    "example": "Accept, Authorization, x-evidence-role",
+                    "type": "string"
+                  }
+                }
+              }
             },
             "403": {
               "content": {
@@ -5097,6 +5255,14 @@
               "schema": {
                 "type": "string"
               }
+            },
+            {
+              "description": "如果当前表示的 ETag 匹配，则返回 304。",
+              "in": "header",
+              "name": "If-None-Match",
+              "schema": {
+                "type": "string"
+              }
             }
           ],
           "responses": {
@@ -5143,7 +5309,60 @@
                   }
                 }
               },
-              "description": "读取资源详情"
+              "description": "读取资源详情",
+              "headers": {
+                "Cache-Control": {
+                  "description": "私有缓存必须在重用前验证；不允许共享缓存。",
+                  "required": true,
+                  "schema": {
+                    "const": "private, no-cache",
+                    "type": "string"
+                  }
+                },
+                "ETag": {
+                  "description": "表示验证器；可在 If-None-Match 中使用。",
+                  "required": true,
+                  "schema": {
+                    "type": "string"
+                  }
+                },
+                "Vary": {
+                  "description": "影响响应选择的请求头（字段名不区分大小写）。",
+                  "required": true,
+                  "schema": {
+                    "example": "Accept, Authorization, x-evidence-role",
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "304": {
+              "description": "表示未修改；不返回响应体",
+              "headers": {
+                "Cache-Control": {
+                  "description": "私有缓存必须在重用前验证；不允许共享缓存。",
+                  "required": true,
+                  "schema": {
+                    "const": "private, no-cache",
+                    "type": "string"
+                  }
+                },
+                "ETag": {
+                  "description": "表示验证器；可在 If-None-Match 中使用。",
+                  "required": true,
+                  "schema": {
+                    "type": "string"
+                  }
+                },
+                "Vary": {
+                  "description": "影响响应选择的请求头（字段名不区分大小写）。",
+                  "required": true,
+                  "schema": {
+                    "example": "Accept, Authorization, x-evidence-role",
+                    "type": "string"
+                  }
+                }
+              }
             },
             "403": {
               "content": {
@@ -5180,6 +5399,14 @@
               "in": "path",
               "name": "quarterReviewConfirmationId",
               "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "description": "如果当前表示的 ETag 匹配，则返回 304。",
+              "in": "header",
+              "name": "If-None-Match",
               "schema": {
                 "type": "string"
               }
@@ -5233,7 +5460,60 @@
                   }
                 }
               },
-              "description": "读取资源详情"
+              "description": "读取资源详情",
+              "headers": {
+                "Cache-Control": {
+                  "description": "私有缓存必须在重用前验证；不允许共享缓存。",
+                  "required": true,
+                  "schema": {
+                    "const": "private, no-cache",
+                    "type": "string"
+                  }
+                },
+                "ETag": {
+                  "description": "表示验证器；可在 If-None-Match 中使用。",
+                  "required": true,
+                  "schema": {
+                    "type": "string"
+                  }
+                },
+                "Vary": {
+                  "description": "影响响应选择的请求头（字段名不区分大小写）。",
+                  "required": true,
+                  "schema": {
+                    "example": "Accept, Authorization, x-evidence-role",
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "304": {
+              "description": "表示未修改；不返回响应体",
+              "headers": {
+                "Cache-Control": {
+                  "description": "私有缓存必须在重用前验证；不允许共享缓存。",
+                  "required": true,
+                  "schema": {
+                    "const": "private, no-cache",
+                    "type": "string"
+                  }
+                },
+                "ETag": {
+                  "description": "表示验证器；可在 If-None-Match 中使用。",
+                  "required": true,
+                  "schema": {
+                    "type": "string"
+                  }
+                },
+                "Vary": {
+                  "description": "影响响应选择的请求头（字段名不区分大小写）。",
+                  "required": true,
+                  "schema": {
+                    "example": "Accept, Authorization, x-evidence-role",
+                    "type": "string"
+                  }
+                }
+              }
             },
             "403": {
               "content": {
@@ -5330,7 +5610,25 @@
                   }
                 }
               },
-              "description": "读取资源详情"
+              "description": "读取资源详情",
+              "headers": {
+                "Cache-Control": {
+                  "description": "私有缓存必须在重用前验证；不允许共享缓存。",
+                  "required": true,
+                  "schema": {
+                    "const": "private, no-cache",
+                    "type": "string"
+                  }
+                },
+                "Vary": {
+                  "description": "影响响应选择的请求头（字段名不区分大小写）。",
+                  "required": true,
+                  "schema": {
+                    "example": "Accept, Authorization, x-evidence-role",
+                    "type": "string"
+                  }
+                }
+              }
             },
             "403": {
               "content": {
@@ -5515,6 +5813,14 @@
               "schema": {
                 "type": "string"
               }
+            },
+            {
+              "description": "如果当前表示的 ETag 匹配，则返回 304。",
+              "in": "header",
+              "name": "If-None-Match",
+              "schema": {
+                "type": "string"
+              }
             }
           ],
           "responses": {
@@ -5565,7 +5871,60 @@
                   }
                 }
               },
-              "description": "读取资源详情"
+              "description": "读取资源详情",
+              "headers": {
+                "Cache-Control": {
+                  "description": "私有缓存必须在重用前验证；不允许共享缓存。",
+                  "required": true,
+                  "schema": {
+                    "const": "private, no-cache",
+                    "type": "string"
+                  }
+                },
+                "ETag": {
+                  "description": "表示验证器；可在 If-None-Match 中使用。",
+                  "required": true,
+                  "schema": {
+                    "type": "string"
+                  }
+                },
+                "Vary": {
+                  "description": "影响响应选择的请求头（字段名不区分大小写）。",
+                  "required": true,
+                  "schema": {
+                    "example": "Accept, Authorization, x-evidence-role",
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "304": {
+              "description": "表示未修改；不返回响应体",
+              "headers": {
+                "Cache-Control": {
+                  "description": "私有缓存必须在重用前验证；不允许共享缓存。",
+                  "required": true,
+                  "schema": {
+                    "const": "private, no-cache",
+                    "type": "string"
+                  }
+                },
+                "ETag": {
+                  "description": "表示验证器；可在 If-None-Match 中使用。",
+                  "required": true,
+                  "schema": {
+                    "type": "string"
+                  }
+                },
+                "Vary": {
+                  "description": "影响响应选择的请求头（字段名不区分大小写）。",
+                  "required": true,
+                  "schema": {
+                    "example": "Accept, Authorization, x-evidence-role",
+                    "type": "string"
+                  }
+                }
+              }
             },
             "403": {
               "content": {
@@ -5675,7 +6034,25 @@
                   }
                 }
               },
-              "description": "读取资源详情"
+              "description": "读取资源详情",
+              "headers": {
+                "Cache-Control": {
+                  "description": "私有缓存必须在重用前验证；不允许共享缓存。",
+                  "required": true,
+                  "schema": {
+                    "const": "private, no-cache",
+                    "type": "string"
+                  }
+                },
+                "Vary": {
+                  "description": "影响响应选择的请求头（字段名不区分大小写）。",
+                  "required": true,
+                  "schema": {
+                    "example": "Accept, Authorization, x-evidence-role",
+                    "type": "string"
+                  }
+                }
+              }
             },
             "403": {
               "content": {
@@ -6045,6 +6422,13 @@
         "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
       ],
       "capabilities": [],
+      "causalPredecessors": [
+        "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "60166131-ac92-54a2-a968-47d514c7fdd8",
+        "67bea59c-949a-5a85-bdf3-ec99da750795",
+        "6d76d7fb-564c-5308-98fe-ebb78073a92a",
+        "fed64d3b-b48c-5e9c-8b95-7383e0981360"
+      ],
       "confirmationRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
       "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
       "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
@@ -6114,6 +6498,13 @@
       ],
       "id": "route.confirm.9c9ffc88-9178-535c-8a57-455e218ad34b",
       "itemPath": "/achievements/{achievementId}",
+      "lineageRefs": [
+        "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "60166131-ac92-54a2-a968-47d514c7fdd8",
+        "67bea59c-949a-5a85-bdf3-ec99da750795",
+        "6d76d7fb-564c-5308-98fe-ebb78073a92a",
+        "fed64d3b-b48c-5e9c-8b95-7383e0981360"
+      ],
       "method": "POST",
       "namingId": "route.confirm.confirmation.achievement",
       "operation": {
@@ -6306,6 +6697,10 @@
         "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
       ],
       "capabilities": [],
+      "causalPredecessors": [
+        "67bea59c-949a-5a85-bdf3-ec99da750795",
+        "6d76d7fb-564c-5308-98fe-ebb78073a92a"
+      ],
       "confirmationRef": "fed64d3b-b48c-5e9c-8b95-7383e0981360",
       "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
       "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
@@ -6342,6 +6737,10 @@
       "fields": [],
       "id": "route.confirm.fed64d3b-b48c-5e9c-8b95-7383e0981360",
       "itemPath": "/annual-target-confirmations/{annualTargetConfirmationId}",
+      "lineageRefs": [
+        "67bea59c-949a-5a85-bdf3-ec99da750795",
+        "6d76d7fb-564c-5308-98fe-ebb78073a92a"
+      ],
       "method": "POST",
       "namingId": "route.confirm.confirmation.annual-target",
       "operation": {
@@ -6456,13 +6855,26 @@
           "valueType": "timestamp"
         }
       ],
-      "summary": "登记年度指标确认"
+      "summary": "登记年度指标确认",
+      "uniquenessScope": {
+        "conflictCode": "state.conflict",
+        "conflictStatus": 409,
+        "entityRef": "fed64d3b-b48c-5e9c-8b95-7383e0981360",
+        "parentEntityRefs": [
+          "67bea59c-949a-5a85-bdf3-ec99da750795"
+        ]
+      }
     },
     {
       "allowedPartyRoleRefs": [
         "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
       ],
       "capabilities": [],
+      "causalPredecessors": [
+        "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "67bea59c-949a-5a85-bdf3-ec99da750795",
+        "b0d1975e-f7b6-5b37-8029-887fda4d2ea3"
+      ],
       "confirmationRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
       "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
       "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
@@ -6516,6 +6928,11 @@
       "fields": [],
       "id": "route.confirm.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
       "itemPath": "/quarter-locks/{quarterLockId}",
+      "lineageRefs": [
+        "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "67bea59c-949a-5a85-bdf3-ec99da750795",
+        "b0d1975e-f7b6-5b37-8029-887fda4d2ea3"
+      ],
       "method": "POST",
       "namingId": "route.confirm.confirmation.quarter-lock",
       "operation": {
@@ -6684,13 +7101,25 @@
           "valueType": "timestamp"
         }
       ],
-      "summary": "登记季度锁账回执"
+      "summary": "登记季度锁账回执",
+      "uniquenessScope": {
+        "conflictCode": "state.conflict",
+        "conflictStatus": 409,
+        "entityRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
+        "parentEntityRefs": [
+          "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
+        ]
+      }
     },
     {
       "allowedPartyRoleRefs": [
         "f5cc0474-23e9-582d-92ba-5c00167d61ef"
       ],
       "capabilities": [],
+      "causalPredecessors": [
+        "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "67bea59c-949a-5a85-bdf3-ec99da750795"
+      ],
       "confirmationRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
       "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
       "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
@@ -6727,6 +7156,10 @@
       "fields": [],
       "id": "route.confirm.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
       "itemPath": "/quarter-review-confirmations/{quarterReviewConfirmationId}",
+      "lineageRefs": [
+        "29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
+        "67bea59c-949a-5a85-bdf3-ec99da750795"
+      ],
       "method": "POST",
       "namingId": "route.confirm.confirmation.quarter-review",
       "operation": {
@@ -6841,13 +7274,25 @@
           "valueType": "timestamp"
         }
       ],
-      "summary": "登记季度复核回执"
+      "summary": "登记季度复核回执",
+      "uniquenessScope": {
+        "conflictCode": "state.conflict",
+        "conflictStatus": 409,
+        "entityRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
+        "parentEntityRefs": [
+          "29d20be9-ac57-5da7-a5e7-c76a4b1879fd"
+        ]
+      }
     },
     {
       "allowedPartyRoleRefs": [
         "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
       ],
       "capabilities": [],
+      "causalPredecessors": [
+        "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "67bea59c-949a-5a85-bdf3-ec99da750795"
+      ],
       "confirmationRef": "60166131-ac92-54a2-a968-47d514c7fdd8",
       "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
       "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
@@ -6884,6 +7329,10 @@
       "fields": [],
       "id": "route.confirm.60166131-ac92-54a2-a968-47d514c7fdd8",
       "itemPath": "/quarterly-target-confirmations/{quarterlyTargetConfirmationId}",
+      "lineageRefs": [
+        "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "67bea59c-949a-5a85-bdf3-ec99da750795"
+      ],
       "method": "POST",
       "namingId": "route.confirm.confirmation.quarterly-target",
       "operation": {
@@ -6998,14 +7447,32 @@
           "valueType": "timestamp"
         }
       ],
-      "summary": "登记季度指标确认"
+      "summary": "登记季度指标确认",
+      "uniquenessScope": {
+        "conflictCode": "state.conflict",
+        "conflictStatus": 409,
+        "entityRef": "60166131-ac92-54a2-a968-47d514c7fdd8",
+        "parentEntityRefs": [
+          "1b3d9a74-e6a5-5817-bc97-ea16691e706b"
+        ]
+      }
     },
     {
       "allowedPartyRoleRefs": [
         "f5cc0474-23e9-582d-92ba-5c00167d61ef",
         "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
       ],
+      "cacheContract": {
+        "cacheControl": "private, no-cache",
+        "supportsEtag": true,
+        "vary": [
+          "Accept",
+          "Authorization",
+          "x-evidence-role"
+        ]
+      },
       "capabilities": [],
+      "causalPredecessors": [],
       "confirmationRef": "9c9ffc88-9178-535c-8a57-455e218ad34b",
       "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
       "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
@@ -7058,6 +7525,7 @@
       "fields": [],
       "id": "route.read.9c9ffc88-9178-535c-8a57-455e218ad34b",
       "itemPath": "/achievements/{achievementId}",
+      "lineageRefs": [],
       "method": "GET",
       "namingId": "route.read.confirmation.achievement",
       "operation": {
@@ -7147,6 +7615,10 @@
         {
           "description": "资源不存在",
           "status": 404
+        },
+        {
+          "description": "表示未修改；不返回响应体",
+          "status": 304
         }
       ],
       "rules": [
@@ -7233,7 +7705,17 @@
         "f5cc0474-23e9-582d-92ba-5c00167d61ef",
         "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
       ],
+      "cacheContract": {
+        "cacheControl": "private, no-cache",
+        "supportsEtag": true,
+        "vary": [
+          "Accept",
+          "Authorization",
+          "x-evidence-role"
+        ]
+      },
       "capabilities": [],
+      "causalPredecessors": [],
       "confirmationRef": "fed64d3b-b48c-5e9c-8b95-7383e0981360",
       "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
       "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
@@ -7270,6 +7752,7 @@
       "fields": [],
       "id": "route.read.fed64d3b-b48c-5e9c-8b95-7383e0981360",
       "itemPath": "/annual-target-confirmations/{annualTargetConfirmationId}",
+      "lineageRefs": [],
       "method": "GET",
       "namingId": "route.read.confirmation.annual-target",
       "operation": {
@@ -7330,6 +7813,10 @@
         {
           "description": "资源不存在",
           "status": 404
+        },
+        {
+          "description": "表示未修改；不返回响应体",
+          "status": 304
         }
       ],
       "rules": [
@@ -7378,7 +7865,17 @@
         "f5cc0474-23e9-582d-92ba-5c00167d61ef",
         "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
       ],
+      "cacheContract": {
+        "cacheControl": "private, no-cache",
+        "supportsEtag": true,
+        "vary": [
+          "Accept",
+          "Authorization",
+          "x-evidence-role"
+        ]
+      },
       "capabilities": [],
+      "causalPredecessors": [],
       "confirmationRef": "b1d8609e-b088-5f32-b71c-17d8cdb739bf",
       "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
       "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
@@ -7415,6 +7912,7 @@
       "fields": [],
       "id": "route.read.b1d8609e-b088-5f32-b71c-17d8cdb739bf",
       "itemPath": "/quarter-locks/{quarterLockId}",
+      "lineageRefs": [],
       "method": "GET",
       "namingId": "route.read.confirmation.quarter-lock",
       "operation": {
@@ -7479,6 +7977,10 @@
         {
           "description": "资源不存在",
           "status": 404
+        },
+        {
+          "description": "表示未修改；不返回响应体",
+          "status": 304
         }
       ],
       "rules": [
@@ -7577,7 +8079,17 @@
         "f5cc0474-23e9-582d-92ba-5c00167d61ef",
         "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
       ],
+      "cacheContract": {
+        "cacheControl": "private, no-cache",
+        "supportsEtag": true,
+        "vary": [
+          "Accept",
+          "Authorization",
+          "x-evidence-role"
+        ]
+      },
       "capabilities": [],
+      "causalPredecessors": [],
       "confirmationRef": "b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
       "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
       "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
@@ -7614,6 +8126,7 @@
       "fields": [],
       "id": "route.read.b0d1975e-f7b6-5b37-8029-887fda4d2ea3",
       "itemPath": "/quarter-review-confirmations/{quarterReviewConfirmationId}",
+      "lineageRefs": [],
       "method": "GET",
       "namingId": "route.read.confirmation.quarter-review",
       "operation": {
@@ -7674,6 +8187,10 @@
         {
           "description": "资源不存在",
           "status": 404
+        },
+        {
+          "description": "表示未修改；不返回响应体",
+          "status": 304
         }
       ],
       "rules": [
@@ -7722,7 +8239,17 @@
         "f5cc0474-23e9-582d-92ba-5c00167d61ef",
         "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
       ],
+      "cacheContract": {
+        "cacheControl": "private, no-cache",
+        "supportsEtag": true,
+        "vary": [
+          "Accept",
+          "Authorization",
+          "x-evidence-role"
+        ]
+      },
       "capabilities": [],
+      "causalPredecessors": [],
       "confirmationRef": "60166131-ac92-54a2-a968-47d514c7fdd8",
       "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
       "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
@@ -7759,6 +8286,7 @@
       "fields": [],
       "id": "route.read.60166131-ac92-54a2-a968-47d514c7fdd8",
       "itemPath": "/quarterly-target-confirmations/{quarterlyTargetConfirmationId}",
+      "lineageRefs": [],
       "method": "GET",
       "namingId": "route.read.confirmation.quarterly-target",
       "operation": {
@@ -7819,6 +8347,10 @@
         {
           "description": "资源不存在",
           "status": 404
+        },
+        {
+          "description": "表示未修改；不返回响应体",
+          "status": 304
         }
       ],
       "rules": [
@@ -7867,7 +8399,17 @@
         "f5cc0474-23e9-582d-92ba-5c00167d61ef",
         "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
       ],
+      "cacheContract": {
+        "cacheControl": "private, no-cache",
+        "supportsEtag": false,
+        "vary": [
+          "Accept",
+          "Authorization",
+          "x-evidence-role"
+        ]
+      },
       "capabilities": [],
+      "causalPredecessors": [],
       "confirmationRef": null,
       "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
       "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
@@ -7900,6 +8442,7 @@
       "fields": [],
       "id": "route.read.67bea59c-949a-5a85-bdf3-ec99da750795",
       "itemPath": "/performance-agreements/{contractId}",
+      "lineageRefs": [],
       "method": "GET",
       "namingId": "route.read.contract.performance-agreement",
       "operation": {
@@ -8004,7 +8547,17 @@
         "f5cc0474-23e9-582d-92ba-5c00167d61ef",
         "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
       ],
+      "cacheContract": {
+        "cacheControl": "private, no-cache",
+        "supportsEtag": false,
+        "vary": [
+          "Accept",
+          "Authorization",
+          "x-evidence-role"
+        ]
+      },
       "capabilities": [],
+      "causalPredecessors": [],
       "confirmationRef": null,
       "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
       "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
@@ -8042,6 +8595,7 @@
       "fields": [],
       "id": "route.read.6d76d7fb-564c-5308-98fe-ebb78073a92a",
       "itemPath": "/annual-target-requests/{annualTargetRequestId}",
+      "lineageRefs": [],
       "method": "GET",
       "namingId": "route.read.request.annual-target",
       "operation": {
@@ -8158,7 +8712,17 @@
         "f5cc0474-23e9-582d-92ba-5c00167d61ef",
         "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
       ],
+      "cacheContract": {
+        "cacheControl": "private, no-cache",
+        "supportsEtag": false,
+        "vary": [
+          "Accept",
+          "Authorization",
+          "x-evidence-role"
+        ]
+      },
       "capabilities": [],
+      "causalPredecessors": [],
       "confirmationRef": null,
       "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
       "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
@@ -8197,6 +8761,7 @@
       "fields": [],
       "id": "route.read.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
       "itemPath": "/quarter-review-requests/{quarterReviewRequestId}",
+      "lineageRefs": [],
       "method": "GET",
       "namingId": "route.read.request.quarter-review",
       "operation": {
@@ -8344,7 +8909,17 @@
         "f5cc0474-23e9-582d-92ba-5c00167d61ef",
         "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
       ],
+      "cacheContract": {
+        "cacheControl": "private, no-cache",
+        "supportsEtag": false,
+        "vary": [
+          "Accept",
+          "Authorization",
+          "x-evidence-role"
+        ]
+      },
       "capabilities": [],
+      "causalPredecessors": [],
       "confirmationRef": null,
       "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
       "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
@@ -8383,6 +8958,7 @@
       "fields": [],
       "id": "route.read.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
       "itemPath": "/quarterly-target-requests/{quarterlyTargetRequestId}",
+      "lineageRefs": [],
       "method": "GET",
       "namingId": "route.read.request.quarterly-target",
       "operation": {
@@ -8530,6 +9106,9 @@
         "f5cc0474-23e9-582d-92ba-5c00167d61ef"
       ],
       "capabilities": [],
+      "causalPredecessors": [
+        "67bea59c-949a-5a85-bdf3-ec99da750795"
+      ],
       "confirmationRef": null,
       "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
       "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
@@ -8576,6 +9155,9 @@
       ],
       "id": "route.request.6d76d7fb-564c-5308-98fe-ebb78073a92a",
       "itemPath": "/annual-target-requests/{annualTargetRequestId}",
+      "lineageRefs": [
+        "67bea59c-949a-5a85-bdf3-ec99da750795"
+      ],
       "method": "POST",
       "namingId": "route.request.request.annual-target",
       "operation": {
@@ -8698,13 +9280,26 @@
           "valueType": "timestamp"
         }
       ],
-      "summary": "发起年度指标申请，开启一个有截止时间的履约窗口"
+      "summary": "发起年度指标申请，开启一个有截止时间的履约窗口",
+      "uniquenessScope": {
+        "conflictCode": "state.conflict",
+        "conflictStatus": 409,
+        "entityRef": "6d76d7fb-564c-5308-98fe-ebb78073a92a",
+        "parentEntityRefs": [
+          "67bea59c-949a-5a85-bdf3-ec99da750795"
+        ]
+      }
     },
     {
       "allowedPartyRoleRefs": [
         "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
       ],
       "capabilities": [],
+      "causalPredecessors": [
+        "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "67bea59c-949a-5a85-bdf3-ec99da750795",
+        "9c9ffc88-9178-535c-8a57-455e218ad34b"
+      ],
       "confirmationRef": null,
       "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
       "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
@@ -8760,6 +9355,11 @@
       ],
       "id": "route.request.29d20be9-ac57-5da7-a5e7-c76a4b1879fd",
       "itemPath": "/quarter-review-requests/{quarterReviewRequestId}",
+      "lineageRefs": [
+        "1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "67bea59c-949a-5a85-bdf3-ec99da750795",
+        "9c9ffc88-9178-535c-8a57-455e218ad34b"
+      ],
       "method": "POST",
       "namingId": "route.request.request.quarter-review",
       "operation": {
@@ -8920,6 +9520,9 @@
         "f5cc0474-23e9-582d-92ba-5c00167d61ef"
       ],
       "capabilities": [],
+      "causalPredecessors": [
+        "67bea59c-949a-5a85-bdf3-ec99da750795"
+      ],
       "confirmationRef": null,
       "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
       "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
@@ -8975,6 +9578,9 @@
       ],
       "id": "route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
       "itemPath": "/quarterly-target-requests/{quarterlyTargetRequestId}",
+      "lineageRefs": [
+        "67bea59c-949a-5a85-bdf3-ec99da750795"
+      ],
       "method": "POST",
       "namingId": "route.request.request.quarterly-target",
       "operation": {
@@ -9136,6 +9742,7 @@
         "f3d051e1-89c9-5d27-929c-aa59a7d6b877"
       ],
       "capabilities": [],
+      "causalPredecessors": [],
       "confirmationRef": null,
       "contextRef": "74f8c0ab-3650-5e30-9442-246de9b6f9d3",
       "contractRef": "67bea59c-949a-5a85-bdf3-ec99da750795",
@@ -9193,6 +9800,7 @@
       ],
       "id": "route.sign.67bea59c-949a-5a85-bdf3-ec99da750795",
       "itemPath": "/performance-agreements/{contractId}",
+      "lineageRefs": [],
       "method": "POST",
       "namingId": "route.sign.contract.performance-agreement",
       "operation": {

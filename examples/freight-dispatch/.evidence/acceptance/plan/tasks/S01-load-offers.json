@@ -61,12 +61,28 @@
     "method": "GET",
     "path": "/load-offers/{offerId}",
     "entityRef": "bfc51985-7014-55f1-bc0c-b0c7a40126b1",
+    "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
     "responseShape": "item",
     "allowedRoles": [
       "f73c533f-d10a-5c68-a6f0-5ff04dbe1276",
       "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
-    ]
+    ],
+    "cacheContract": {
+      "cacheControl": "private, no-cache",
+      "vary": [
+        "Accept",
+        "Authorization",
+        "x-evidence-role"
+      ],
+      "supportsEtag": false
+    }
   },
+  "concurrency": {
+    "shape": "collection"
+  },
+  "lineageRefs": [],
+  "causalPredecessors": [],
+  "capabilities": [],
   "outgoingLinks": [
     "self",
     "curies",

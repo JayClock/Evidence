@@ -50,12 +50,44 @@
     "method": "GET",
     "path": "/freight-payment-confirmations/{freightPaymentConfirmationId}",
     "entityRef": "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+    "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
     "responseShape": "item",
     "allowedRoles": [
       "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
       "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
-    ]
+    ],
+    "cacheContract": {
+      "cacheControl": "private, no-cache",
+      "vary": [
+        "Accept",
+        "Authorization",
+        "x-evidence-role"
+      ],
+      "supportsEtag": true
+    }
   },
+  "concurrency": {
+    "shape": "singleton",
+    "uniquenessScope": {
+      "parentEntityRefs": [
+        "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
+      ],
+      "entityRef": "e3b3cdc3-ec40-5c50-83d4-d102866addd1",
+      "conflictStatus": 409,
+      "conflictCode": "state.conflict"
+    },
+    "conflictStatus": 409,
+    "conflictCode": "state.conflict"
+  },
+  "lineageRefs": [
+    "107e3743-f9cc-5238-808b-121c32be78f7",
+    "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
+  ],
+  "causalPredecessors": [
+    "107e3743-f9cc-5238-808b-121c32be78f7",
+    "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
+  ],
+  "capabilities": [],
   "outgoingLinks": [
     "self",
     "curies",

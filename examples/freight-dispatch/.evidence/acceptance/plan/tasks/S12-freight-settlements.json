@@ -62,12 +62,34 @@
     "method": "GET",
     "path": "/freight-settlements/{contractId}",
     "entityRef": "ea172db3-7015-55ca-b76d-eddaadc8c3f8",
+    "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
     "responseShape": "item",
     "allowedRoles": [
       "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
       "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
-    ]
+    ],
+    "cacheContract": {
+      "cacheControl": "private, no-cache",
+      "vary": [
+        "Accept",
+        "Authorization",
+        "x-evidence-role"
+      ],
+      "supportsEtag": false
+    }
   },
+  "concurrency": {
+    "shape": "collection"
+  },
+  "lineageRefs": [
+    "3197146f-effb-5209-9879-6e8e738f3236",
+    "9e93b844-2d83-5013-92ab-08d5b1963d1b"
+  ],
+  "causalPredecessors": [
+    "3197146f-effb-5209-9879-6e8e738f3236",
+    "9e93b844-2d83-5013-92ab-08d5b1963d1b"
+  ],
+  "capabilities": [],
   "outgoingLinks": [
     "self",
     "curies",

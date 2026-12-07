@@ -66,12 +66,42 @@
     "method": "GET",
     "path": "/freight-quotes/{freightQuoteId}",
     "entityRef": "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
+    "contextRef": "b2b61a5c-8988-595a-8ce7-9a393eb19e48",
     "responseShape": "item",
     "allowedRoles": [
       "f73c533f-d10a-5c68-a6f0-5ff04dbe1276",
       "9bfdd829-3221-5ac9-9792-868e13a5c3c5"
-    ]
+    ],
+    "cacheContract": {
+      "cacheControl": "private, no-cache",
+      "vary": [
+        "Accept",
+        "Authorization",
+        "x-evidence-role"
+      ],
+      "supportsEtag": false
+    }
   },
+  "concurrency": {
+    "shape": "singleton",
+    "uniquenessScope": {
+      "parentEntityRefs": [
+        "bfc51985-7014-55f1-bc0c-b0c7a40126b1"
+      ],
+      "entityRef": "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
+      "conflictStatus": 409,
+      "conflictCode": "state.conflict"
+    },
+    "conflictStatus": 409,
+    "conflictCode": "state.conflict"
+  },
+  "lineageRefs": [
+    "bfc51985-7014-55f1-bc0c-b0c7a40126b1"
+  ],
+  "causalPredecessors": [
+    "bfc51985-7014-55f1-bc0c-b0c7a40126b1"
+  ],
+  "capabilities": [],
   "outgoingLinks": [
     "self",
     "curies",

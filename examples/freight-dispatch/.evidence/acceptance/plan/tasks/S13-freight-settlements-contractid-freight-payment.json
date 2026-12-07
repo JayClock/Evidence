@@ -50,12 +50,42 @@
     "method": "GET",
     "path": "/freight-payment-requests/{freightPaymentRequestId}",
     "entityRef": "107e3743-f9cc-5238-808b-121c32be78f7",
+    "contextRef": "9f3d2feb-1bfc-565e-b476-fe3ab2c1ab0f",
     "responseShape": "item",
     "allowedRoles": [
       "871c5a2c-b0c9-5f61-9078-4da07a1ee1f8",
       "ef095a9a-2db3-590f-b86d-a379cc9b5b4a"
-    ]
+    ],
+    "cacheContract": {
+      "cacheControl": "private, no-cache",
+      "vary": [
+        "Accept",
+        "Authorization",
+        "x-evidence-role"
+      ],
+      "supportsEtag": false
+    }
   },
+  "concurrency": {
+    "shape": "singleton",
+    "uniquenessScope": {
+      "parentEntityRefs": [
+        "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
+      ],
+      "entityRef": "107e3743-f9cc-5238-808b-121c32be78f7",
+      "conflictStatus": 409,
+      "conflictCode": "state.conflict"
+    },
+    "conflictStatus": 409,
+    "conflictCode": "state.conflict"
+  },
+  "lineageRefs": [
+    "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
+  ],
+  "causalPredecessors": [
+    "ea172db3-7015-55ca-b76d-eddaadc8c3f8"
+  ],
+  "capabilities": [],
   "outgoingLinks": [
     "self",
     "curies",
