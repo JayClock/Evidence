@@ -162,7 +162,7 @@ describe('direct manipulation in the desktop editor', () => {
     fireEvent.click(
       within(relation).getByRole('button', { name: '交付确认（商品采购）' }),
     );
-    const inspector = within(screen.getByRole('region', { name: '对象详情' }));
+    const inspector = within(screen.getByRole('region', { name: '交付确认' }));
     expect(inspector.getByRole('textbox', { name: '业务名称' })).toHaveValue(
       '交付确认',
     );

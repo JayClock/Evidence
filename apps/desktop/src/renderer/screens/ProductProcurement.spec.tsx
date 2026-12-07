@@ -184,7 +184,9 @@ describe('EditorScreen with product-procurement', () => {
     ) as HTMLElement;
 
     fireEvent.click(contract);
-    const inspector = within(screen.getByRole('region', { name: '对象详情' }));
+    const inspector = within(
+      screen.getByRole('region', { name: '商品采购协议' }),
+    );
     const summary = within(inspector.getByRole('region', { name: '对象摘要' }));
     expect(summary.getByText('合同')).toBeVisible();
     expect(summary.getByText('商品采购协议上下文')).toBeVisible();

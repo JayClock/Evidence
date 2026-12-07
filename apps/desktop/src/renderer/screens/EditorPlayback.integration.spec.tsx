@@ -92,9 +92,7 @@ describe('Editor playback', () => {
     expect(screen.queryByRole('group', { name: '当前业务流' })).toBeNull();
     fireEvent.click(container.querySelector('.react-flow__pane')!);
     fireEvent.click(screen.getByRole('button', { name: /逾期交付.*分支/ }));
-    expect(screen.getByRole('region', { name: '对象摘要' })).toHaveTextContent(
-      '交付请求',
-    );
+    expect(screen.getByRole('region', { name: '交付请求' })).toBeVisible();
     expect(
       screen.getByRole('button', { name: '返回业务流全景' }),
     ).toHaveTextContent('2/2');
@@ -133,9 +131,7 @@ describe('Editor playback', () => {
     expect(inspector).toHaveAccessibleName('模型总览');
     const next = screen.getByRole('button', { name: '下一步' });
     fireEvent.click(next);
-    expect(
-      within(inspector).getByRole('region', { name: '对象摘要' }),
-    ).toHaveTextContent('采购协议');
+    expect(inspector).toHaveAccessibleName('采购协议');
 
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
     expect(viewport).toHaveAttribute('data-dev-overlay', 'false');
@@ -144,18 +140,21 @@ describe('Editor playback', () => {
     const reopened = container.querySelector<HTMLElement>(
       '[data-region="right-inspector"]',
     )!;
-    expect(
-      within(reopened).getByRole('region', { name: '对象摘要' }),
-    ).toHaveTextContent('采购协议');
+    expect(reopened).toHaveAccessibleName('采购协议');
     fireEvent.click(next);
-    expect(
-      within(reopened).getByRole('region', { name: '对象摘要' }),
-    ).toHaveTextContent('交付请求');
+    expect(reopened).toHaveAccessibleName('交付请求');
     const routes = within(
       await within(reopened).findByRole('region', {
         name: '完成本业务所需接口',
       }),
     );
+    const heading = within(reopened).getByRole('heading', { name: '交付请求' });
+    expect(heading.parentElement).toHaveTextContent(
+      '履约请求交付请求·商品采购',
+    );
+    expect(
+      within(reopened).queryByRole('region', { name: '对象摘要' }),
+    ).toBeNull();
     expect(routes.getByRole('heading', { name: /前置读取/ })).toBeVisible();
     expect(routes.getByRole('heading', { name: /核心提交/ })).toBeVisible();
     expect(routes.getByRole('heading', { name: /结果回查/ })).toBeVisible();
@@ -401,7 +400,7 @@ describe('Editor playback', () => {
       '交付确认',
     );
     fireEvent.click(confirmation, { altKey: true });
-    expect(screen.getByRole('region', { name: '对象详情' })).toBeVisible();
+    expect(screen.getByRole('region', { name: '交付确认' })).toBeVisible();
     fireEvent.click(confirmation);
     expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
     expect(canvas.queryByRole('region', { name: '当前步叙事' })).toBeNull();
@@ -422,7 +421,7 @@ describe('Editor playback', () => {
     await selectCanvasFlow();
     const request = screen.getByRole('button', { name: /^交付请求（/ });
     fireEvent.doubleClick(request);
-    const inspector = within(screen.getByRole('region', { name: '对象详情' }));
+    const inspector = within(screen.getByRole('region', { name: '交付请求' }));
     const returnToCanvas = inspector.getByRole('button', { name: '返回画布' });
     act(() => returnToCanvas.focus());
     fireEvent.keyDown(returnToCanvas, { key: 'Escape' });
@@ -996,7 +995,7 @@ describe('Editor playback', () => {
       '[data-node-id="35f8cb1d-50ea-5a11-a3d0-20b967bfd12a"]',
     )!;
     fireEvent.click(node);
-    const inspector = screen.getByRole('region', { name: '对象详情' });
+    const inspector = screen.getByRole('region', { name: '采购协议' });
     fireEvent.keyDown(node, { key: 'i', metaKey: true });
     expect(inspector).toHaveAttribute('inert');
     fireEvent.click(screen.getByRole('button', { name: '打开快速命令' }));
@@ -1040,7 +1039,7 @@ describe('Editor playback', () => {
       target: { value: '交付确认' },
     });
     fireEvent.click(screen.getByRole('option', { name: /交付确认/ }));
-    const inspector = await screen.findByRole('region', { name: '对象详情' });
+    const inspector = await screen.findByRole('region', { name: '交付确认' });
     expect(inspector).not.toHaveAttribute('inert');
     expect(
       within(inspector).getByRole('region', { name: '对象摘要' }),

@@ -133,7 +133,7 @@ export const EditorDetailsRail = ({
   const header = resolveInspectorHeaderMeta(state.selection, state.graph);
   return (
     <InspectorShell
-      title={header.title}
+      header={header}
       moreActions={
         quickMutate &&
         header.deleteLabel && (

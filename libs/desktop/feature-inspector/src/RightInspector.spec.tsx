@@ -14,6 +14,7 @@ import {
 } from '@evidence-poc/desktop-testing';
 import {
   candidateRoute,
+  forbiddenRoleDefense,
   liveDeliveryPreview,
   reviewRoute,
 } from '@evidence-poc/desktop-testing/liveDelivery';
@@ -159,6 +160,7 @@ describe('RightInspector', () => {
     const write = candidateRoute(
       reviewRoute('request', 'request', { entityRef, stamped: [field] }),
     );
+    const preview = liveDeliveryPreview();
     const props = {
       graph: session.getGraph(),
       selection: {
@@ -169,7 +171,14 @@ describe('RightInspector', () => {
       },
       delivery: {
         engineeringLens: true,
-        preview: { ...liveDeliveryPreview(), candidateRoutes: [write] },
+        preview: {
+          ...preview,
+          candidateRoutes: [write],
+          preview: {
+            ...preview.preview,
+            negativeDefenses: { [write.id]: [forbiddenRoleDefense] },
+          },
+        },
         flowStepRoute: {
           storyId: 'procurement',
           stepId: 'request',
@@ -183,6 +192,12 @@ describe('RightInspector', () => {
       },
     } satisfies RightInspectorProps;
     const { rerender } = render(<RightInspector {...props} />);
+    expect(resolveInspectorHeaderMeta(props.selection, props.graph)).toEqual({
+      title: '交付请求',
+      badge: { variant: 'evidence', label: '履约请求' },
+      subtitle: '商品采购',
+    });
+    expect(screen.queryByRole('region', { name: '对象摘要' })).toBeNull();
     const api = within(screen.getByRole('table', { name: '接口调用链' }));
     expect(screen.queryByRole('region', { name: '字段清单' })).toBeNull();
     expect(api.getByText('无前置读取端点')).toBeVisible();
@@ -198,6 +213,34 @@ describe('RightInspector', () => {
     expect(row).toHaveAttribute('aria-current', 'true');
     expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
 
+    const openNegativeTab = () =>
+      fireEvent.mouseDown(screen.getByRole('tab', { name: /负向用例.*1/ }), {
+        button: 0,
+      });
+    openNegativeTab();
+    fireEvent.click(screen.getByRole('radio', { name: '403·1' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: forbiddenRoleDefense.title }),
+    );
+    rerender(
+      <RightInspector
+        {...props}
+        selection={selection}
+        delivery={{
+          ...props.delivery,
+          flowStepRoute: {
+            ...props.delivery.flowStepRoute,
+            stepId: 'request-again',
+          },
+        }}
+      />,
+    );
+    openNegativeTab();
+    expect(screen.getByRole('radio', { name: '全部 1' })).toBeChecked();
+    expect(
+      screen.getByRole('button', { name: forbiddenRoleDefense.title }),
+    ).toHaveAttribute('aria-expanded', 'false');
+
     rerender(
       <RightInspector
         {...props}
@@ -206,6 +249,9 @@ describe('RightInspector', () => {
       />,
     );
     expect(screen.queryByRole('table', { name: '接口调用链' })).toBeNull();
+    expect(screen.getByRole('region', { name: '对象摘要' })).toHaveTextContent(
+      '交付请求',
+    );
     const list = within(screen.getByRole('region', { name: '字段清单' }));
     const trigger = list.getByRole('button', { name: 'started_at 字段详情' });
     expect(trigger.closest('li')).toHaveAttribute('aria-current', 'true');
@@ -488,9 +534,8 @@ describe('RightInspector', () => {
       },
       { kind: 'relationship', edgeId: 'gone' },
     ] as const) {
-      expect(resolveInspectorHeaderMeta(selection, graph)).toMatchObject({
+      expect(resolveInspectorHeaderMeta(selection, graph)).toEqual({
         title: '模型总览',
-        deleteLabel: undefined,
       });
       const view = render(
         <RightInspector graph={graph} selection={selection} />,

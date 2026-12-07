@@ -132,31 +132,35 @@ export function EntityInspectorPane({
   const invariants = boundRules.filter((rule) => rule.kind === 'invariant');
   return (
     <>
-      <Card asChild className="flex flex-col gap-2 bg-background p-2.5">
-        <section aria-label="对象摘要">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Badge
-              variant={entity.category === 'context' ? 'info' : entity.category}
-            >
-              {entityKindLabel(entity)}
-            </Badge>
-            {context?.category === 'context' && (
-              <span className="text-muted-foreground">{context.label}</span>
+      {apiView?.kind !== 'flow_chain' && (
+        <Card asChild className="flex flex-col gap-2 bg-background p-2.5">
+          <section aria-label="对象摘要">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Badge
+                variant={
+                  entity.category === 'context' ? 'info' : entity.category
+                }
+              >
+                {entityKindLabel(entity)}
+              </Badge>
+              {context?.category === 'context' && (
+                <span className="text-muted-foreground">{context.label}</span>
+              )}
+            </div>
+            {quickMutate ? (
+              <InlineName
+                label="业务名称"
+                value={entity.label}
+                commit={(text) =>
+                  quickMutate.renameEntity({ entityId: entity.id, label: text })
+                }
+              />
+            ) : (
+              <h3 className="font-semibold">{entity.label}</h3>
             )}
-          </div>
-          {quickMutate ? (
-            <InlineName
-              label="业务名称"
-              value={entity.label}
-              commit={(text) =>
-                quickMutate.renameEntity({ entityId: entity.id, label: text })
-              }
-            />
-          ) : (
-            <h3 className="font-semibold">{entity.label}</h3>
-          )}
-        </section>
-      </Card>
+          </section>
+        </Card>
+      )}
       {preview && apiView && (
         <EntityRoutesSection
           key={JSON.stringify([

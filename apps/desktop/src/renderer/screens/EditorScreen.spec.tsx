@@ -755,7 +755,7 @@ describe('EditorScreen', () => {
       '[data-node-id="35f8cb1d-50ea-5a11-a3d0-20b967bfd12a"]',
     )!;
     fireEvent.click(node);
-    const pane = screen.getByRole('region', { name: '对象详情' });
+    const pane = screen.getByRole('region', { name: '采购协议' });
     const back = within(pane).getByRole('button', { name: '返回画布' });
     back.focus();
     fireEvent.keyDown(back, { key: 'Escape' });

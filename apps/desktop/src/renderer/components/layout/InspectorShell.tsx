@@ -1,7 +1,9 @@
 import { useId, type ReactNode } from 'react';
 import { ArrowLeft, MoreHorizontal } from 'lucide-react';
+import type { InspectorHeaderMeta } from '@evidence-poc/desktop-feature-inspector';
 
 import {
+  Badge,
   Button,
   DropdownMenu,
   DropdownMenuContent,
@@ -10,7 +12,7 @@ import {
 } from '@evidence-poc/desktop-ui-kit';
 
 interface InspectorShellProps {
-  title: string;
+  header: InspectorHeaderMeta;
   moreActions?: ReactNode;
   collapsed: boolean;
   onReturnToCanvas: () => void;
@@ -19,7 +21,7 @@ interface InspectorShellProps {
 }
 
 export const InspectorShell = ({
-  title,
+  header: { badge, title, subtitle },
   moreActions,
   collapsed,
   onReturnToCanvas,
@@ -53,10 +55,32 @@ export const InspectorShell = ({
         data-workbench-chrome=""
         className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-3"
       >
-        <div className="flex min-w-0 items-center gap-2">
-          <h2 id={headingId} className="truncate text-xs font-semibold">
+        <div className="flex min-w-0 items-center gap-1.5">
+          {badge && (
+            <Badge variant={badge.variant} className="shrink-0">
+              {badge.label}
+            </Badge>
+          )}
+          <h2
+            id={headingId}
+            title={title}
+            className="min-w-0 truncate text-xs font-semibold"
+          >
             {title}
           </h2>
+          {subtitle && (
+            <>
+              <span aria-hidden="true" className="text-muted-foreground">
+                ·
+              </span>
+              <span
+                title={subtitle}
+                className="min-w-0 truncate text-xs text-muted-foreground"
+              >
+                {subtitle}
+              </span>
+            </>
+          )}
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {moreActions && (

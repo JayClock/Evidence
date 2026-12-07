@@ -2,11 +2,22 @@ import type {
   DomainGraph,
   ModelSelection,
 } from '@evidence-poc/evidence-model-core';
+import { entityKindLabel, type EntityAST } from '@evidence-poc/evidence-schema';
+
+export interface InspectorHeaderMeta {
+  title: string;
+  badge?: {
+    variant: Exclude<EntityAST['category'], 'context'> | 'info';
+    label: string;
+  };
+  subtitle?: string;
+  deleteLabel?: string;
+}
 
 export function resolveInspectorHeaderMeta(
   selection: ModelSelection,
   graph: DomainGraph,
-) {
+): InspectorHeaderMeta {
   if (
     selection.kind === 'relationship' &&
     graph.getRelationship(selection.edgeId)
@@ -16,15 +27,24 @@ export function resolveInspectorHeaderMeta(
       deleteLabel: '删除关系',
     };
   }
-  if (selection.kind === 'entities' && graph.getEntity(selection.primaryId)) {
-    const count = selection.nodeIds.length;
-    return {
-      title: count > 1 ? `已选 ${count} 个对象` : '对象详情',
-      deleteLabel: undefined,
-    };
+  if (selection.kind === 'entities') {
+    const entity = graph.getEntity(selection.primaryId);
+    if (entity) {
+      const count = selection.nodeIds.length;
+      if (count > 1) return { title: `已选 ${count} 个对象` };
+      const context =
+        entity.category !== 'context' && entity.contextRef
+          ? graph.getEntity(entity.contextRef)
+          : undefined;
+      return {
+        title: entity.label,
+        badge: {
+          variant: entity.category === 'context' ? 'info' : entity.category,
+          label: entityKindLabel(entity),
+        },
+        ...(context?.category === 'context' ? { subtitle: context.label } : {}),
+      };
+    }
   }
-  return {
-    title: '模型总览',
-    deleteLabel: undefined,
-  };
+  return { title: '模型总览' };
 }
