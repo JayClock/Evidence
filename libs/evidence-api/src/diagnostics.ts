@@ -103,10 +103,6 @@ export const hasContractErrors = (
       severity === 'error' && code !== 'API_OVERLAY_BROKEN_CHAIN',
   );
 
-/** True when any question is still open. */
-export const hasGaps = (diagnostics: readonly Diagnostic[]): boolean =>
-  diagnostics.some((diagnostic) => diagnostic.severity === 'gap');
-
 /** Stable text for one finding, used to dedupe without collapsing variants. */
 const identityOf = (diagnostic: Diagnostic): string =>
   JSON.stringify(diagnosticToJson(diagnostic));

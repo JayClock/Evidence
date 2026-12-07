@@ -57,7 +57,7 @@ function checkDirectory(dir: string, create: boolean): void {
 }
 
 /** Generated files only. The manifest is the commit marker for each context. */
-export function contextDeliveryFiles(
+function contextDeliveryFiles(
   plan: ContextDeliveryPlan,
   sourceKey?: string,
 ): ReadonlyMap<string, string> {

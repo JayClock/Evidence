@@ -88,7 +88,7 @@ void projectAndSync();
 | **Extension-free OpenAPI SSOT**    | Generate OpenAPI 3.1 via `buildProjection` / `releaseFilesOf` and validate with `assertOpenApiContract` | Hand-edit `.evidence/delivery/release/openapi.json` or inject custom `x-evidence-*` keys | `evidence export --verify` failure                  |
 | **Respect delivery gate blockers** | Inspect `planContextDelivery` issues and resolve model blockers before publishing                       | Bypass `ContextDeliveryBlockedError` or hand-edit `delivery-status.json`                 | `ContextDeliveryBlockedError`, `FM_INCOMPLETE`      |
 | **Browser-safe subpath isolation** | Import `@evidence-poc/evidence-api/delivery` in renderer/browser code                                   | Import `@evidence-poc/evidence-api` root (which pulls in `node:fs` publishers)           | ESLint boundary & bundle errors                     |
-| **Runtime hypermedia links**       | Use `resolveRuntimeHypermedia` and `validateApiNetwork` to gate transitions by live state and role      | Hardcode downstream URIs or ignore `API_OVERLAY_BROKEN_CHAIN` / unreachable diagnostics  | `API_OVERLAY_BROKEN_CHAIN`, `API_ROUTE_UNREACHABLE` |
+| **Runtime hypermedia links**       | Inspect `buildProjection` findings; the reference dispatcher gates actions by live state and role       | Hardcode downstream URIs or ignore `API_OVERLAY_BROKEN_CHAIN` / unreachable diagnostics  | `API_OVERLAY_BROKEN_CHAIN`, `API_ROUTE_UNREACHABLE` |
 | **Shared test fixtures**           | Import cross-library test helpers from `@evidence-poc/evidence-api/testing`                             | Deep-import private files under `libs/evidence-api/tests/fixtures/`                      | Module boundary violations                          |
 
 ## 3. Core API Quick Reference
@@ -96,17 +96,17 @@ void projectAndSync();
 ### 3.1 Model Loading & Projection Core (`@evidence-poc/evidence-api`)
 
 - **Loading & Validation**: `loadModel(modelDirectory, checkReport?)` (detects concurrent disk edits via `SOURCE_CHANGED`), `loadModelFromDocument(document, options?)`, `digestBytes`, `assertOpenApiContract`, `reviewExamplesOf`, `diagnosticToJson`, `hasErrors`, `hasContractErrors`.
-- **Projection & Contracts**: `buildProjection({ index, selection, hypermediaFormat })`, `buildDelivery(document, hypermediaFormat?, selection?)`, `buildDeliveryRoutes`, `buildDeliveryContract`, `resolveEffectiveRoutes`, `allowedCallerRoleRefs`, `bindStoryFlowsToRoutes`, `fieldFor`, `canonicalJson`.
+- **Projection & Contracts**: `buildProjection({ index, selection, hypermediaFormat })`, `buildDelivery(document, hypermediaFormat?, selection?)`, `buildDeliveryRoutes`, `resolveEffectiveRoutes`, `allowedCallerRoleRefs`, `bindStoryFlowsToRoutes`, `canonicalJson`.
 
 ### 3.2 Delivery Topology, Per-Context Sync & Export (`@evidence-poc/evidence-api`)
 
 - **Logical Topology & Slicing**: `buildDeliveryTopology` (produces `ContextBoundary[]` and `DeliveryLink[]` of kinds `signs`, `capability`, `reads`, `subject`), `planContextDelivery` (evaluates per-context readiness and fixed-point cross-context dependencies; Scalar collects transitive component references without inlining them in the output), `ContextDeliveryBlockedError`.
-- **Sync, Release & Overlay**: `verifyContextDelivery`, `writeContextDelivery` (asynchronous; uses a renewable `.context-sync.lock` and atomic per-file renames while preserving last valid drafts for blocked contexts), `releaseFilesOf(bundle, deployment?)` (emits `openapi.json`, `topology.json`, `projection.json`, `contexts/<id>/*`, and optional `deployments/*`), `writeOutput`, `readPublishedProjection`, `readPublishedContract`, `readPublishedHypermediaFormat`, `parseDeploymentOverlay`, `readDeploymentOverlay`, `readWorkspaceDeploymentOverlay`.
+- **Sync, Release & Overlay**: `verifyContextDelivery`, `writeContextDelivery` (asynchronous; uses a renewable `.context-sync.lock` and atomic per-file renames while preserving last valid drafts for blocked contexts), `releaseFilesOf(bundle, deployment?)` (emits `openapi.json`, `topology.json`, `projection.json`, `contexts/<id>/*`, and optional `deployments/*`), `writeOutput`, `readPublishedProjection`, `readPublishedContract`, `readPublishedHypermediaFormat`, `parseDeploymentOverlay`, `readWorkspaceDeploymentOverlay`.
 
 ### 3.3 Hypermedia Network & Runtime Dispatcher (`@evidence-poc/evidence-api`)
 
-- **API Network & Diagnostics**: `buildApiNetwork`, `indexApiNetwork`, `validateApiNetwork`, `API_NETWORK_DIAGNOSTIC_CODES`, `queryApiNetwork`.
-- **Runtime Formatting & Dispatch**: `hypermediaFormatOf`, `HYPERMEDIA_MEDIA_TYPES` (`application/hal+json` and `application/prs.hal-forms+json`), `EVIDENCE_CURIE`, `resolveRuntimeHypermedia`, `createHttpDispatcher` (in-memory HTTP dispatcher backed by `FulfillmentRuntime`, with Hono route matching and `fresh` for conditional GET).
+- **API Network & Diagnostics**: `API_NETWORK_DIAGNOSTIC_CODES`, `queryApiNetwork` (graph construction and indexing are in `./delivery`).
+- **Runtime Formatting & Dispatch**: `hypermediaFormatOf`, `HYPERMEDIA_MEDIA_TYPES` (`application/hal+json` and `application/prs.hal-forms+json`), `createHttpDispatcher` (in-memory HTTP dispatcher backed by `FulfillmentRuntime`, with Hono route matching and `fresh` for conditional GET).
 
 ### 3.4 Browser-Safe & Testing Subpaths
 

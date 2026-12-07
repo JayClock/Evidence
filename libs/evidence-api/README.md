@@ -4,6 +4,8 @@
 
 完整文档：[`apps/docs/libraries/evidence-api.md`](../../apps/docs/libraries/evidence-api.md) · [English](../../apps/docs/en/libraries/evidence-api.md)
 
+`schemas/` 由 `src/schemas/` 中的 Zod 契约生成；修改后运行 `pnpm schemas:generate`。
+
 ```sh
 pnpm nx run-many -t build,test,typecheck,lint -p evidence-api
 ```

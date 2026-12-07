@@ -15,10 +15,7 @@ export {
   itemResponseSchemaOf,
 } from './projection/modelDelivery.js';
 export { compareText } from './shared/primitives.js';
-export type {
-  DeliveryRoute,
-  DeliveryCapabilityRequirement,
-} from './projection/routes.js';
+export type { DeliveryRoute } from './projection/routes.js';
 
 export {
   bindStoryFlowsToRoutes,
@@ -34,7 +31,6 @@ export {
   hypermediaFormatOf,
   HYPERMEDIA_MEDIA_TYPES,
   type HypermediaFormat,
-  type HypermediaAffordance,
   type HypermediaLink,
   type HypermediaGraph,
 } from './hypermedia/format.js';

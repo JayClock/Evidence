@@ -83,31 +83,31 @@ void projectAndSync();
 
 ## 2. 常见误用对比（Do / Don't）
 
-| 主题                        | 推荐写法（Do）                                                                                   | 避免写法（Don't）                                                                 | 对应守卫 / 报错                                     |
-| :-------------------------- | :----------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- | :-------------------------------------------------- |
-| **零扩展 OpenAPI 单一来源** | 通过 `buildProjection` / `releaseFilesOf` 生成标准 OpenAPI 3.1 并经 `assertOpenApiContract` 校验 | 手工编辑 `.evidence/delivery/release/openapi.json` 或注入 `x-evidence-*` 私有扩展 | `evidence export --verify` 失败                     |
-| **尊重交付阻断门禁**        | 先调用 `planContextDelivery` 处理全局与单上下文阻断项，修复后再同步交付目录                      | 绕过 `ContextDeliveryBlockedError` 或篡改 `delivery-status.json` 状态             | `ContextDeliveryBlockedError`、`FM_INCOMPLETE`      |
-| **浏览器安全子路径隔离**    | 在桌面渲染进程或前端组件中导入 `@evidence-poc/evidence-api/delivery`                             | 在浏览器代码中导入 `@evidence-poc/evidence-api` 根入口（含 `node:fs` 写入器）     | ESLint 边界检查 & 打包错误                          |
-| **运行时超媒体动态决议**    | 结合 `resolveRuntimeHypermedia` 与 `validateApiNetwork` 根据实例状态与角色裁剪动作链接           | 在客户端硬编码下游业务路径，或忽略 `API_OVERLAY_BROKEN_CHAIN` 等网络断链诊断      | `API_OVERLAY_BROKEN_CHAIN`、`API_ROUTE_UNREACHABLE` |
-| **跨库夹具复用**            | 跨库单测夹具从 `@evidence-poc/evidence-api/testing` 导入                                         | 从 `libs/evidence-api/tests/fixtures/` 深链内部私有路径                           | ESLint / TS 路径边界违规                            |
+| 主题                        | 推荐写法（Do）                                                                                    | 避免写法（Don't）                                                                 | 对应守卫 / 报错                                     |
+| :-------------------------- | :------------------------------------------------------------------------------------------------ | :-------------------------------------------------------------------------------- | :-------------------------------------------------- |
+| **零扩展 OpenAPI 单一来源** | 通过 `buildProjection` / `releaseFilesOf` 生成标准 OpenAPI 3.1 并经 `assertOpenApiContract` 校验  | 手工编辑 `.evidence/delivery/release/openapi.json` 或注入 `x-evidence-*` 私有扩展 | `evidence export --verify` 失败                     |
+| **尊重交付阻断门禁**        | 先调用 `planContextDelivery` 处理全局与单上下文阻断项，修复后再同步交付目录                       | 绕过 `ContextDeliveryBlockedError` 或篡改 `delivery-status.json` 状态             | `ContextDeliveryBlockedError`、`FM_INCOMPLETE`      |
+| **浏览器安全子路径隔离**    | 在桌面渲染进程或前端组件中导入 `@evidence-poc/evidence-api/delivery`                              | 在浏览器代码中导入 `@evidence-poc/evidence-api` 根入口（含 `node:fs` 写入器）     | ESLint 边界检查 & 打包错误                          |
+| **运行时超媒体动态决议**    | 通过 `buildProjection` 检查断链；参考分发器 `createHttpDispatcher` 根据实例状态与角色裁剪动作链接 | 在客户端硬编码下游业务路径，或忽略 `API_OVERLAY_BROKEN_CHAIN` 等网络断链诊断      | `API_OVERLAY_BROKEN_CHAIN`、`API_ROUTE_UNREACHABLE` |
+| **跨库夹具复用**            | 跨库单测夹具从 `@evidence-poc/evidence-api/testing` 导入                                          | 从 `libs/evidence-api/tests/fixtures/` 深链内部私有路径                           | ESLint / TS 路径边界违规                            |
 
 ## 3. 核心 API 速查
 
 ### 3.1 投影核心与模型加载（`@evidence-poc/evidence-api`）
 
 - **索引与校验**：`loadModel(modelDirectory, checkReport?)`（读取磁盘源树并校验读取期间未发生外部变更）、`loadModelFromDocument(document, options?)`、`digestBytes`、`assertOpenApiContract`、`reviewExamplesOf`、`diagnosticToJson`、`hasErrors`、`hasContractErrors`。
-- **投影与契约构造**：`buildProjection({ index, selection, hypermediaFormat })`、`buildDelivery(document, hypermediaFormat?, selection?)`、`buildDeliveryRoutes`、`buildDeliveryContract`、`resolveEffectiveRoutes`、`allowedCallerRoleRefs`、`bindStoryFlowsToRoutes`、`fieldFor`、`canonicalJson`。
+- **投影与契约构造**：`buildProjection({ index, selection, hypermediaFormat })`、`buildDelivery(document, hypermediaFormat?, selection?)`、`buildDeliveryRoutes`、`resolveEffectiveRoutes`、`allowedCallerRoleRefs`、`bindStoryFlowsToRoutes`、`canonicalJson`。
 
 ### 3.2 交付拓扑、分上下文同步与导出（`@evidence-poc/evidence-api`）
 
 - **逻辑上下文拓扑与分片**：`buildDeliveryTopology`（输出 `ContextBoundary[]` 与跨上下文 `DeliveryLink[]`：`signs`、`capability`、`reads`、`subject`）、`planContextDelivery`（逐上下文隔离校验，沿跨合同依赖收敛；由 Scalar 收集分片所需的传递引用，输出仍保留 `$ref`）、`ContextDeliveryBlockedError`。
 - **交付目录同步与读取**：`verifyContextDelivery`、`writeContextDelivery`（异步同步，使用带心跳的 `.context-sync.lock` 和逐文件原子替换，阻断上下文保留上一版有效草稿）、`releaseFilesOf(bundle, deployment?)`（生成 `openapi.json`、`topology.json`、`projection.json`、`contexts/<id>/*` 及可选 `deployments/*`）、`writeOutput`、`readPublishedProjection`、`readPublishedContract`、`readPublishedHypermediaFormat`。
-- **部署单元覆盖（`.evidence/deployment.overlay.json`）**：`parseDeploymentOverlay`、`readDeploymentOverlay`、`readWorkspaceDeploymentOverlay`。
+- **部署单元覆盖（`.evidence/deployment.overlay.json`）**：`parseDeploymentOverlay`、`readWorkspaceDeploymentOverlay`。
 
 ### 3.3 超媒体网络与运行时分发（`@evidence-poc/evidence-api`）
 
-- **网络图与静态诊断**：`buildApiNetwork`、`indexApiNetwork`、`validateApiNetwork`、`API_NETWORK_DIAGNOSTIC_CODES`、`queryApiNetwork`。
-- **超媒体格式与运行时**：`hypermediaFormatOf`、`HYPERMEDIA_MEDIA_TYPES`（`application/hal+json` 与 `application/prs.hal-forms+json`）、`EVIDENCE_CURIE`、`resolveRuntimeHypermedia`、`createHttpDispatcher`（基于 `FulfillmentRuntime` 的内存 HTTP 分发器，使用 Hono 匹配路由、`fresh` 处理条件 GET，供参考服务与测试桩复用）。
+- **网络图与静态诊断**：`API_NETWORK_DIAGNOSTIC_CODES`、`queryApiNetwork`（构建与索引见 `./delivery`）。
+- **超媒体格式与运行时**：`hypermediaFormatOf`、`HYPERMEDIA_MEDIA_TYPES`（`application/hal+json` 与 `application/prs.hal-forms+json`）、`createHttpDispatcher`（基于 `FulfillmentRuntime` 的内存 HTTP 分发器，使用 Hono 匹配路由、`fresh` 处理条件 GET，供参考服务与测试桩复用）。
 
 ### 3.4 浏览器安全子入口与测试子入口
 

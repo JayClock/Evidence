@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { createDomainGraph } from '@evidence-poc/evidence-model-core';
-import { fieldFor } from '../index.js';
+import { fieldFor } from '../delivery.js';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import { createProcurementModel } from '@evidence-poc/evidence-model-core/testing';
 

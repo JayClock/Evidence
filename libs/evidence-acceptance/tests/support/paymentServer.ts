@@ -5,7 +5,7 @@ import {
   EVIDENCE_CURIE,
   HYPERMEDIA_MEDIA_TYPES,
   type HypermediaFormat,
-} from '@evidence-poc/evidence-api';
+} from '@evidence-poc/evidence-api/delivery';
 
 async function listen(handler: RequestListener) {
   const server = createServer(handler);

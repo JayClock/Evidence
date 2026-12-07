@@ -34,7 +34,7 @@ export function parseDeploymentOverlay(data: unknown): DeploymentOverlay {
   return result.data;
 }
 
-export function readDeploymentOverlay(
+function readDeploymentOverlay(
   root: string,
   explicitFile?: string,
 ): DeploymentOverlay | undefined {

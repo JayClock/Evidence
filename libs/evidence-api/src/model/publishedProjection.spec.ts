@@ -7,7 +7,6 @@ import {
   errorDiagnostic,
   gapDiagnostic,
   hasErrors,
-  hasGaps,
   normalizeDiagnostics,
 } from '../diagnostics.js';
 import { validateProjection } from './publishedProjection.js';
@@ -100,16 +99,14 @@ describe('diagnostics', () => {
     ).toMatchObject({ gapKey: 'resource.a.thing', category: 'business' });
   });
 
-  it('answers the two questions the exit status depends on', () => {
+  it('distinguishes blocking errors from other findings', () => {
     const findings = [
       errorDiagnostic('A', 'a'),
       gapDiagnostic('B', 'b', 'design', 'b'),
     ];
 
     expect(hasErrors(findings)).toBe(true);
-    expect(hasGaps(findings)).toBe(true);
-    expect(hasErrors([findings[1] as never])).toBe(false);
-    expect(hasGaps([findings[0] as never])).toBe(false);
+    expect(hasErrors(findings.slice(1))).toBe(false);
   });
 
   it('orders by severity then code and never repeats a finding', () => {

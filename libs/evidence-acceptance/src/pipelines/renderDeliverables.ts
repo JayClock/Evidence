@@ -5,10 +5,11 @@ import {
   type HypermediaFormat,
   type DeploymentOverlay,
   type ApiSelectionDocument,
+  type Diagnostic,
+  hasErrors,
+  assertOpenApiContract,
+  releaseFilesOf,
 } from '@evidence-poc/evidence-api';
-import { hasErrors } from '@evidence-poc/evidence-api';
-import { assertOpenApiContract } from '@evidence-poc/evidence-api';
-import { releaseFilesOf } from '@evidence-poc/evidence-api';
 import { projectAcceptanceTests } from '../compiler/projectSuite.js';
 import { renderAcceptanceSuite } from '../renderers/suiteRenderer.js';
 
@@ -90,13 +91,14 @@ export async function renderDeliverables(
         planContext: { delivery, model, deployment },
       }),
     );
+  const warnings: Diagnostic[] = delivery.diagnostics.filter(
+    (issue) => issue.severity === 'warning',
+  );
   return {
     files,
     releaseFiles,
     contexts: delivery.contexts,
-    warnings: delivery.diagnostics.filter(
-      (issue) => issue.severity === 'warning',
-    ),
+    warnings,
     endpointCount: delivery.routes.length,
     flowCount: projection?.flows.length ?? 0,
     authoredFlowCount:

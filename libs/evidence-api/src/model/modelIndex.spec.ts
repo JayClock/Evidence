@@ -17,7 +17,6 @@ import {
   digestBytes,
   loadModel,
   loadModelFromDocument,
-  partyRolesPlayedByParticipants,
 } from './modelIndex.js';
 
 const modelDirectory = fileURLToPath(
@@ -216,26 +215,5 @@ describe('loadModelFromDocument', () => {
     } finally {
       spy.mockRestore();
     }
-  });
-});
-
-describe('partyRolesPlayedByParticipants', () => {
-  it('counts only Party Roles an actual Participant Party plays', async () => {
-    const { index } = await loadModel(
-      modelDirectory,
-      await checkReportOf(modelDirectory),
-    );
-    const played = partyRolesPlayedByParticipants(
-      index as NonNullable<typeof index>,
-    );
-
-    expect(new Set(played)).toEqual(
-      new Set([
-        '9e7cfa2e-e7ed-5fc0-8b6a-750c12ec6634',
-        '27e04af5-c639-590b-b968-20a97d292cbf',
-        '676e68c5-dc75-5cbd-a85f-2328158acb85',
-        '22667a55-c54f-56d5-a518-5e0c4b24d730',
-      ]),
-    );
   });
 });

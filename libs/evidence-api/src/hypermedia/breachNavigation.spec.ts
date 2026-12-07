@@ -3,8 +3,7 @@ import { validateProjection } from '../model/publishedProjection.js';
 import { buildSelectedDelivery } from '../testing/selectedRoutes.js';
 import { operationFor } from '../testing/contract.js';
 import { procurementEvolution } from '../testing/procurement.js';
-import { EVIDENCE_CURIE, halLinksFor, halTemplatesFor } from './format.js';
-import { resolveRuntimeHypermedia } from './runtime/links.js';
+import { halLinksFor, halTemplatesFor } from './format.js';
 
 const modeledBranches = () => {
   let model = procurementEvolution()[3]!;
@@ -146,7 +145,7 @@ it('projects each confirmed branch once and records legal hand-off rather than f
   expect(validateProjection(snapshot)).toEqual([]);
 });
 
-it('publishes conditional templates but exposes only bound branches the owner declares available', () => {
+it('omits conditional links from static examples unless explicitly requested', () => {
   const snapshot = modeledBranches();
   const source = 'route.read.56f272c4-3923-57fe-a3a8-63d6189daea8';
   const candidates = snapshot.affordances.filter(
@@ -169,54 +168,4 @@ it('publishes conditional templates but exposes only bound branches the owner de
   expect(
     halTemplatesFor(candidates, source, true)[branch.templateKey],
   ).toMatchObject({ target: branch.target, method: 'POST' });
-  const parameters = Object.fromEntries(
-    [...branch.target.matchAll(/\{([^{}]+)\}/g)].map(([, name]) => [
-      name!,
-      'id/1',
-    ]),
-  );
-  const options = {
-    links: [],
-    affordances: candidates,
-    routeId: source,
-    decideLink: () => ({ available: false as const }),
-  };
-  for (const available of [false, 'unknown'] as const) {
-    expect(
-      resolveRuntimeHypermedia({
-        ...options,
-        decideAffordance: () => ({ available }),
-      }),
-    ).toEqual({ _links: { curies: [EVIDENCE_CURIE] } });
-  }
-  expect(
-    resolveRuntimeHypermedia({
-      ...options,
-      decideAffordance: () => ({
-        available: true,
-        parameters: {},
-      }),
-    })._links,
-  ).not.toHaveProperty([branch.rel]);
-  const decideAffordance = (action: typeof branch) =>
-    action === branch
-      ? { available: true as const, parameters }
-      : { available: false as const };
-  expect(
-    resolveRuntimeHypermedia({ ...options, decideAffordance })._links[
-      branch.rel
-    ],
-  ).toEqual({
-    href: expect.stringMatching(/id%2F1.*\/compensations\//),
-  });
-  const forms = resolveRuntimeHypermedia({
-    ...options,
-    format: 'hal-forms',
-    decideAffordance,
-  });
-  expect(forms._links).not.toHaveProperty([branch.rel]);
-  expect(forms._templates?.[branch.templateKey]).toMatchObject({
-    method: 'POST',
-    target: expect.stringMatching(/id%2F1.*\/compensations\//),
-  });
 });

@@ -6,7 +6,6 @@ import {
 } from '../testing/selectedRoutes.js';
 import { loadModelFromDocument } from '../model/modelIndex.js';
 import { EVIDENCE_CURIE, halLinksFor } from './format.js';
-import { resolveRuntimeHypermedia } from './runtime/links.js';
 
 const linksFor = (
   { hypermedia, affordances }: ReturnType<typeof buildSelectedDelivery>,
@@ -304,30 +303,4 @@ it('tracks routine local results and keeps cross-contract socket relations stabl
     { name: 'confirmation.wechat-charge' },
     { name: 'confirmation.wechat-payment' },
   ]);
-  for (const format of ['hal', 'hal-forms'] as const) {
-    const actual = resolveRuntimeHypermedia({
-      links: hypermedia,
-      affordances,
-      routeId: request,
-      format,
-      decideLink: (link) =>
-        link.name === 'confirmation.wechat-payment'
-          ? {
-              available: true,
-              parameters: {
-                wechatPaymentConfirmationId: 'paid/1',
-              },
-            }
-          : { available: 'unknown' },
-      decideAffordance: () => ({ available: false }),
-    });
-    expect(actual._links['ev:result']).toEqual([
-      {
-        href: '/wechat-payment-confirmations/paid%2F1',
-        name: 'confirmation.wechat-payment',
-      },
-    ]);
-    expect(actual._links.curies).toEqual([EVIDENCE_CURIE]);
-    expect(actual).not.toHaveProperty('_templates');
-  }
 });

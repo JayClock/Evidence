@@ -6,10 +6,8 @@ export type { ApiSelectionDocument } from '@evidence-poc/evidence-model-io';
 export {
   hypermediaFormatOf,
   HYPERMEDIA_MEDIA_TYPES,
-  EVIDENCE_CURIE,
   type HypermediaFormat,
 } from './hypermedia/format.js';
-export { resolveRuntimeHypermedia } from './hypermedia/runtime/links.js';
 
 export {
   ContextDeliveryBlockedError,
@@ -50,14 +48,9 @@ export { writeOutput } from './publish/atomicWriter.js';
 
 export { buildProjection } from './projection/projector.js';
 
-export { fieldFor } from '@evidence-poc/evidence-model-core';
 export {
   buildDeliveryRoutes,
-  type DeliveryBreachBranch,
   type DeliveryRoute,
-  type DeliveryRouteMethod,
-  type DeliveryCapabilityRequirement,
-  type DeliveryRouteResponse,
 } from './projection/routes.js';
 
 export { releaseFilesOf } from './publish/releaseFiles.js';
@@ -69,10 +62,7 @@ export {
   type DeliveryTopology,
 } from './projection/topology.js';
 
-export {
-  buildDeliveryContract,
-  type DeliveryContract,
-} from './projection/modelDelivery.js';
+export type { DeliveryContract } from './projection/modelDelivery.js';
 export { buildDelivery } from './projection/projector.js';
 export type { EvidenceApiSnapshot as DeliveryBundle } from './types.js';
 
@@ -87,7 +77,6 @@ export {
 
 export {
   parseDeploymentOverlay,
-  readDeploymentOverlay,
   readWorkspaceDeploymentOverlay,
   projectDeployment,
   type DeploymentOverlay,
@@ -95,18 +84,8 @@ export {
 } from './publish/deploymentOverlay.js';
 export { createHttpDispatcher } from './hypermedia/runtime/dispatcher.js';
 
-export {
-  buildApiNetwork,
-  indexApiNetwork,
-  type ApiNetwork,
-  type ApiNetworkNode,
-  type ApiNetworkEdge,
-  type ApiNetworkEdgeLayer,
-} from './hypermedia/network.js';
-export {
-  API_NETWORK_DIAGNOSTIC_CODES,
-  validateApiNetwork,
-} from './diagnostics.js';
+export type { ApiNetwork } from './hypermedia/network.js';
+export { API_NETWORK_DIAGNOSTIC_CODES } from './diagnostics.js';
 export {
   queryApiNetwork,
   type ApiNetworkQuery,

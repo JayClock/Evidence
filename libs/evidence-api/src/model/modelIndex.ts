@@ -151,27 +151,6 @@ export const loadModelFromDocument = (
   };
 };
 
-/** Party Roles a Participant Party actually plays. This is not an authorization grant. */
-export const partyRolesPlayedByParticipants = (
-  index: ModelIndex,
-): Set<string> => {
-  const played = new Set<string>();
-  for (const relationship of index.relationships.values()) {
-    if (relationship.kind !== 'plays_role') continue;
-    const source = index.entities.get(relationship.sourceRef);
-    const target = index.entities.get(relationship.targetRef);
-    if (
-      source?.category === 'participant' &&
-      source.kind === 'party' &&
-      target?.category === 'role' &&
-      target.kind === 'party'
-    ) {
-      played.add(target.id);
-    }
-  }
-  return played;
-};
-
 /** Reads a model directory. Concurrent input changes invalidate the read. */
 export const loadModel = async (
   modelDirectory: string,
