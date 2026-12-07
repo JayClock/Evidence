@@ -8,7 +8,7 @@ import {
 } from '../compiler/types.js';
 
 export const suiteManifest = 'evidence-acceptance.json';
-export const suiteVersion = 14;
+export const suiteVersion = 15;
 
 const data = z.custom<Record<string, unknown>>(
   (value) =>
@@ -68,6 +68,7 @@ const manifest = z.object({
   version: z.literal(suiteVersion),
   projection: z.object({
     modelId: z.string().min(1),
+    responseSchemas: z.record(z.string(), data).optional(),
     hypermediaFormat: z.enum(['hal', 'hal-forms']),
     networkCoverage: z
       .object({
@@ -127,6 +128,7 @@ const manifest = z.object({
                 route: z.object({
                   method: z.enum(['GET', 'POST']),
                   path: entryPath,
+                  operationId: name.optional(),
                 }),
                 asOf: z.iso.datetime({ offset: true }),
                 actingRoleRef: z.string().min(1),
@@ -159,7 +161,7 @@ const manifest = z.object({
                     ]),
                   )
                   .optional(),
-                responseSchema: data.optional(),
+                responseSchemaRef: name.optional(),
                 parameters: bindings,
                 captures: bindings,
               }),
@@ -223,7 +225,14 @@ export function parseSuite(text: string): SuiteProjection {
         (capture) => (captures.get(capture) ?? Infinity) < before,
       );
     for (const [index, step] of steps.entries()) {
-      const { navigation, asyncPoll } = step;
+      const { navigation, asyncPoll, responseSchemaRef } = step;
+      if (
+        responseSchemaRef !== undefined &&
+        !Object.hasOwn(projection.responseSchemas ?? {}, responseSchemaRef)
+      )
+        throw new Error(
+          `Unknown response schema '${responseSchemaRef}' in ${step.ref}`,
+        );
       const dependencies =
         navigation.kind === 'entry'
           ? step.dependencies

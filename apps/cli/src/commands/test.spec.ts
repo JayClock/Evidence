@@ -32,6 +32,17 @@ beforeEach(async () => {
         tier,
         bailOnFailure: tier === 'smoke',
       })),
+      responseSchemas: {
+        payment: {
+          type: 'object',
+          required: ['amount'],
+          additionalProperties: false,
+          properties: {
+            amount: { type: 'number' },
+            _links: { type: 'object' },
+          },
+        },
+      },
       flows: [
         {
           id: 'flow',
@@ -47,15 +58,7 @@ beforeEach(async () => {
               navigation: { kind: 'entry', path: '/pay' },
               dependencies: [],
               requiredLinkRels: ['self'],
-              responseSchema: {
-                type: 'object',
-                required: ['amount'],
-                additionalProperties: false,
-                properties: {
-                  amount: { type: 'number' },
-                  _links: { type: 'object' },
-                },
-              },
+              responseSchemaRef: 'payment',
               route: { method: 'GET', path: '/pay' },
               asOf: '2026-03-31T10:00:00Z',
               actingRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',

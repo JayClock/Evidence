@@ -70,6 +70,21 @@ async function fixture(
         modelId: 'smoke',
         stages,
         hypermediaFormat: 'hal',
+        ...(steps.some(
+          ({ responseSchemaRef }) => responseSchemaRef === 'amount',
+        ) && {
+          responseSchemas: {
+            amount: {
+              type: 'object',
+              required: ['amount'],
+              additionalProperties: false,
+              properties: {
+                amount: { type: 'number' },
+                _links: { type: 'object' },
+              },
+            },
+          },
+        }),
         flows: [
           {
             id: 'flow',
@@ -232,15 +247,7 @@ it('keeps default and strict schema validation blocking, with opt-in advisory dr
     [
       request({
         assertions: { '$.amount': 500 },
-        responseSchema: {
-          type: 'object',
-          required: ['amount'],
-          additionalProperties: false,
-          properties: {
-            amount: { type: 'number' },
-            _links: { type: 'object' },
-          },
-        },
+        responseSchemaRef: 'amount',
       }),
     ],
     (_req, res) =>

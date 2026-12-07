@@ -27,13 +27,13 @@ body:json {
   }
 }
 
-script:pre-request {
-  req.setBody(Object.fromEntries([["outcome_id", JSON.parse("\"warehouse-handover\"")], ["request_ids", [bru.getVar("identity_17_3"), bru.getVar("identity_17_2")]]]));
-}
-
 assert {
   res.status: eq 403
   res.body?.code: eq "role.forbidden"
+}
+
+script:pre-request {
+  req.setBody(Object.fromEntries([["outcome_id", JSON.parse("\"warehouse-handover\"")], ["request_ids", [bru.getVar("identity_17_3"), bru.getVar("identity_17_2")]]]));
 }
 
 settings {

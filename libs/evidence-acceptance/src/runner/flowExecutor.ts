@@ -9,6 +9,7 @@ import type {
   AsyncPollResult,
   AsyncPollSpec,
   SuiteFlow,
+  SuiteProjection,
   SuiteStep,
 } from '../compiler/types.js';
 import {
@@ -41,6 +42,7 @@ export interface HttpRunOptions {
   destination?: (step: SuiteStep, read?: boolean) => string;
   stubMap: ReadonlyMap<string, string>;
   stubContracts: StubContracts;
+  responseSchemas?: SuiteProjection['responseSchemas'];
 }
 
 interface HttpResponse {
@@ -80,9 +82,12 @@ export async function executeFlow(
     ),
   );
   const inspectors = new Map<string, (body: unknown) => DriftReport>();
-  for (const step of flow.steps)
-    if (step.responseSchema)
-      inspectors.set(step.ref, createDriftInspector(step.responseSchema));
+  for (const step of flow.steps) {
+    const schema =
+      step.responseSchemaRef &&
+      options.responseSchemas?.[step.responseSchemaRef];
+    if (schema) inspectors.set(step.ref, createDriftInspector(schema));
+  }
   const results = new Map<
     string,
     { request: SuiteStep; result: AsyncPollResult }[]

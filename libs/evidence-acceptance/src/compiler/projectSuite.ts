@@ -9,6 +9,7 @@ import {
   buildDeliveryRoutes,
   compareText,
   hypermediaFormatOf,
+  itemResponseSchemaOf,
   resolveEffectiveRoutes,
   weaveHypermedia,
   type ApiNetwork,
@@ -149,6 +150,12 @@ export function projectAcceptanceTests(
       : bound.filter((flow) => flow.storyId === storyId);
   if (!selected.length) compilerFail(storyId!, 'unknown story');
   const tags = new Map(model.stories.map((story) => [story.id, story.tags]));
+  const schemas = new Map<string, Record<string, unknown> | undefined>();
+  const responseSchemaOf = (entityKey: string) => {
+    if (!schemas.has(entityKey))
+      schemas.set(entityKey, itemResponseSchemaOf(contract, entityKey));
+    return schemas.get(entityKey) === undefined ? undefined : entityKey;
+  };
   const flows = selected
     .sort((a, b) => compareText(a.storyId, b.storyId))
     .map((flow) =>
@@ -156,7 +163,7 @@ export function projectAcceptanceTests(
         model,
         flow,
         tags.get(flow.storyId),
-        contract,
+        responseSchemaOf,
         navigationOf,
         readRoutes,
         seedRoutes,
@@ -183,7 +190,14 @@ export function projectAcceptanceTests(
     flows.push(...deriveNegativeFlows(model, flows, routes));
     sortFlows();
   }
+  const responseSchemas = Object.fromEntries(
+    [...schemas].filter(
+      (entry): entry is [string, Record<string, unknown>] =>
+        entry[1] !== undefined,
+    ),
+  );
   return {
+    ...(Object.keys(responseSchemas).length && { responseSchemas }),
     modelId: model.manifest.id,
     hypermediaFormat: format,
     stages: acceptanceTiers.map((tier) => ({

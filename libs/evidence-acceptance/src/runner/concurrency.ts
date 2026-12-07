@@ -31,7 +31,11 @@ function skipFlow(
 }
 
 export async function runHttpFlows(
-  { flows, stages }: Pick<SuiteProjection, 'flows' | 'stages'>,
+  {
+    flows,
+    stages,
+    responseSchemas,
+  }: Pick<SuiteProjection, 'flows' | 'stages' | 'responseSchemas'>,
   options: SchedulingOptions,
 ): Promise<StepExecutionResult[]> {
   const reports: StepExecutionResult[][] = [];
@@ -69,7 +73,10 @@ export async function runHttpFlows(
               reports[index] = skipFlow(flow, options.targetUrl, reason);
               return failedAncestor;
             }
-            const steps = await executeFlow(flow, options);
+            const steps = await executeFlow(flow, {
+              ...options,
+              responseSchemas,
+            });
             reports[index] = steps;
             return steps.some(({ passed, skipped }) => !passed && !skipped)
               ? flow.id

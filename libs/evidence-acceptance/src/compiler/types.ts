@@ -58,7 +58,7 @@ export interface AcceptanceStep extends HypermediaRequirements {
   inputs: Record<string, unknown>;
   assertions: Record<string, unknown>;
   capabilityResults?: Record<string, CapabilityCallResult>;
-  responseSchema?: Record<string, unknown>;
+  responseSchemaRef?: string;
   /** Path placeholder -> captured variable name. */
   parameters: Record<string, string>;
   /** Captured variable -> JSONPath in this response. */
@@ -138,6 +138,7 @@ export interface NetworkCoverage {
 }
 
 export interface AcceptanceProjection {
+  responseSchemas?: Record<string, Record<string, unknown>>;
   modelId: string;
   hypermediaFormat: HypermediaFormat;
   stages: readonly StagePolicy[];
@@ -147,7 +148,8 @@ export interface AcceptanceProjection {
 
 /** The persisted runner manifest only needs the HTTP method and path. */
 export type SuiteStep = Omit<AcceptanceStep, 'route'> & {
-  route: Pick<DeliveryRoute, 'method' | 'path' | 'cacheContract'>;
+  route: Pick<DeliveryRoute, 'method' | 'path' | 'cacheContract'> &
+    Partial<Pick<DeliveryRoute, 'operationId'>>;
 };
 
 export type SuiteFlow = Omit<AcceptanceFlow, 'steps'> & { steps: SuiteStep[] };

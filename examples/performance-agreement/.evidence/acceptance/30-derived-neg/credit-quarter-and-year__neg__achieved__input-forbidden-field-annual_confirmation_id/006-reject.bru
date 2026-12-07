@@ -28,13 +28,13 @@ body:json {
   }
 }
 
-script:pre-request {
-  req.setBody(Object.fromEntries([["annual_confirmation_id", JSON.parse("\"forged-value\"")], ["outcome_id", JSON.parse("\"warehouse-handover\"")], ["request_ids", [bru.getVar("identity_19_3"), bru.getVar("identity_19_2")]]]));
-}
-
 assert {
   res.status: eq 422
   res.body?.code: eq "input.forbiddenField"
+}
+
+script:pre-request {
+  req.setBody(Object.fromEntries([["annual_confirmation_id", JSON.parse("\"forged-value\"")], ["outcome_id", JSON.parse("\"warehouse-handover\"")], ["request_ids", [bru.getVar("identity_19_3"), bru.getVar("identity_19_2")]]]));
 }
 
 settings {

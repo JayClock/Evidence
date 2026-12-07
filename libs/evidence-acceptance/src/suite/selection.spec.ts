@@ -137,12 +137,15 @@ it('ignores mapping ordinals and documentation, but detects a changed capture pr
       name === variable ? 'renumbered' : name,
     ]),
   );
-  first!.responseSchema = {
-    ...first!.responseSchema,
-    description: 'docs',
-    'x-author': 'docs',
+  const schemas = fixture().responseSchemas!;
+  const key = first!.responseSchemaRef!;
+  const annotated = {
+    ...schemas,
+    [key]: { ...schemas[key], description: 'docs', 'x-author': 'docs' },
   };
-  expect(fingerprintFlow(changed)).toBe(fingerprintFlow(baseline));
+  expect(fingerprintFlow(changed, annotated)).toBe(
+    fingerprintFlow(baseline, schemas),
+  );
   producer!.captures.renumbered = '$.newId';
   expect(fingerprintFlow(changed)).not.toBe(fingerprintFlow(baseline));
   first!.captures.renumbered = path;
@@ -173,14 +176,17 @@ it('treats clocks, roles, statuses, route templates, inputs and typed assertions
 it('strips only schema-node annotations, not business property names and const data', () => {
   const prior = fixture();
   const first = prior.flows[0]!.steps[0]!;
-  first.responseSchema = {
-    properties: {
-      description: { type: 'string', description: 'annotation' },
-      default: { const: { description: 'business data' } },
+  first.responseSchemaRef = 'deduped';
+  prior.responseSchemas = {
+    deduped: {
+      properties: {
+        description: { type: 'string', description: 'annotation' },
+        default: { const: { description: 'business data' } },
+      },
     },
   };
   const head = structuredClone(prior);
-  head.flows[0]!.steps[0]!.responseSchema = {
+  head.responseSchemas!.deduped = {
     properties: {
       default: { const: { description: 'business data' } },
       description: { type: 'string', title: 'new docs' },
@@ -189,7 +195,7 @@ it('strips only schema-node annotations, not business property names and const d
   expect(
     selectAcceptanceFlows(head, { baseline: prior, gate: 'dod' }).flows,
   ).toEqual([]);
-  head.flows[0]!.steps[0]!.responseSchema = {
+  head.responseSchemas!.deduped = {
     properties: {
       default: { const: { description: 'changed' } },
       description: { type: 'string' },

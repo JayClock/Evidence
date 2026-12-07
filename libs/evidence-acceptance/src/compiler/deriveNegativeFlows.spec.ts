@@ -78,7 +78,7 @@ it('derives each structural rejection with a causal prefix, stable identity and 
     projection.flows.length,
   );
   expect(() =>
-    parseSuite(files[suiteManifest]!.replace('"version": 14', '"version": 13')),
+    parseSuite(files[suiteManifest]!.replace('"version": 15', '"version": 14')),
   ).toThrow();
   expect(files['30-derived-neg/folder.bru']).toBeDefined();
   expect(

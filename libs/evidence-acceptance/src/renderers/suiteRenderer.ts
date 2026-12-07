@@ -20,15 +20,18 @@ export function renderAcceptanceSuite(
       modelId: projection.modelId,
       hypermediaFormat: projection.hypermediaFormat,
       stages: projection.stages,
+      responseSchemas: projection.responseSchemas,
       ...(projection.networkCoverage && {
         networkCoverage: projection.networkCoverage,
       }),
       flows: projection.flows.map((flow) => ({
         ...flow,
-        steps: flow.steps.map(({ route: { method, path }, ...step }) => ({
-          ...step,
-          route: { method, path },
-        })),
+        steps: flow.steps.map(
+          ({ route: { method, path, operationId }, ...step }) => ({
+            ...step,
+            route: { method, path, ...(operationId && { operationId }) },
+          }),
+        ),
       })),
     },
   };

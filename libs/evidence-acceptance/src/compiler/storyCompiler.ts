@@ -14,9 +14,6 @@ import {
 import {
   type BoundStoryFlow,
   type BoundStoryStep,
-  compareText,
-  itemResponseSchemaOf,
-  type DeliveryContract,
   type DeliveryRoute,
   type HypermediaFormat,
   type HypermediaGraph,
@@ -58,7 +55,7 @@ export function projectStory(
   model: DomainModelDocument,
   story: BoundStoryFlow,
   tags: readonly string[] | undefined,
-  contract: DeliveryContract,
+  responseSchemaOf: (entityKey: string) => string | undefined,
   navigationOf: (routeId: string) => HypermediaGraph,
   readRoutes: ReadonlyMap<string, DeliveryRoute>,
   seedRoutes: ReadonlyMap<string, DeliveryRoute>,
@@ -355,6 +352,9 @@ export function projectStory(
     };
     available.set(ref, navigation);
     if (instanceId) emitted.set(ref, instanceId);
+    const responseSchemaRef = positive
+      ? responseSchemaOf(route.entityKey)
+      : undefined;
     const step: AcceptanceStep = {
       ref,
       contextRef: route.contextRef,
@@ -373,11 +373,7 @@ export function projectStory(
       inputs,
       assertions,
       ...(route.capabilities.length > 0 && { capabilityResults }),
-      ...(positive
-        ? {
-            responseSchema: itemResponseSchemaOf(contract, route.entityKey),
-          }
-        : {}),
+      ...(responseSchemaRef !== undefined && { responseSchemaRef }),
       parameters: {},
       captures: {},
     };

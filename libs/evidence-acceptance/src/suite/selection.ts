@@ -92,7 +92,10 @@ export function validationSchema(value: unknown): unknown {
 }
 
 /** Wire semantics only: a variable name is replaced by its producer and JSONPath. */
-export function fingerprintFlow(flow: SuiteFlow): string {
+export function fingerprintFlow(
+  flow: SuiteFlow,
+  responseSchemas?: SuiteProjection['responseSchemas'],
+): string {
   const captures = new Map<string, { producer: number; path: string }>();
   const indexes = new Map(flow.steps.map(({ ref }, index) => [ref, index]));
   const seedIndexes = new Map(
@@ -170,7 +173,11 @@ export function fingerprintFlow(flow: SuiteFlow): string {
       ...(step.capabilityResults && {
         capabilityResults: step.capabilityResults,
       }),
-      responseSchema: validationSchema(step.responseSchema),
+      responseSchema: validationSchema(
+        step.responseSchemaRef === undefined
+          ? undefined
+          : responseSchemas?.[step.responseSchemaRef],
+      ),
     };
   });
   return createHash('sha256')
@@ -226,7 +233,8 @@ export function selectAcceptanceFlows(
       if (
         !prior ||
         source.hypermediaFormat !== baseline?.hypermediaFormat ||
-        fingerprintFlow(flow) !== fingerprintFlow(prior)
+        fingerprintFlow(flow, source.responseSchemas) !==
+          fingerprintFlow(prior, baseline?.responseSchemas)
       ) {
         changed.add(flow.id);
         return true;

@@ -24,13 +24,13 @@ body:json {
   }
 }
 
-script:pre-request {
-  req.setBody(Object.fromEntries([["penalty_minor", JSON.parse("\"forged-value\"")], ["signoff_id", bru.getVar("identity_40_11")]]));
-}
-
 assert {
   res.status: eq 422
   res.body?.code: eq "input.forbiddenField"
+}
+
+script:pre-request {
+  req.setBody(Object.fromEntries([["penalty_minor", JSON.parse("\"forged-value\"")], ["signoff_id", bru.getVar("identity_40_11")]]));
 }
 
 settings {
