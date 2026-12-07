@@ -326,7 +326,7 @@ export function createFulfillmentRuntime(
       if (
         contract &&
         routes.some(
-          (r) => r.entityRef === entityRef && r.shape === 'singleton',
+          (r) => r.entityRef === entityRef && r.uniquenessScope !== undefined,
         ) &&
         nearestOfType(parentInstanceIds, contract.id).some((owner) =>
           alreadyEmitted(entityRef, owner),

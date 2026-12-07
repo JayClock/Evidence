@@ -38,6 +38,14 @@ export type DeliveryBreachBranch = {
   | { kind: 'escalation'; remedyKind: TerminalRemedyKind }
 );
 
+export interface RouteUniquenessScope {
+  /** Parent instance types, in creation-path parameter order. An empty list is a global slot. */
+  parentEntityRefs: readonly string[];
+  entityRef: string;
+  conflictStatus: 409;
+  conflictCode: 'state.conflict';
+}
+
 export interface RouteAddress {
   id: string;
   /** Stable business naming input; never used to resolve a reference. */
@@ -61,6 +69,12 @@ export interface RouteAddress {
   accepted: boolean;
   /** Creation cardinality for POST; address shape for GET. */
   shape: 'singleton' | 'collection';
+  /** Atomic uniqueness of a singleton creation; absent for reads and append collections. */
+  uniquenessScope?: RouteUniquenessScope;
+  /** Model entity IDs of causal parents to persist with this write. */
+  lineageRefs: readonly string[];
+  /** Evidence parents whose business times must not follow this write. */
+  causalPredecessors: readonly string[];
   /** A collection read returns HAL summaries rather than one entity. */
   responseShape: 'item' | 'collection';
   /** HAL embedding name for collection responses. */
@@ -223,10 +237,13 @@ export const buildRouteAddresses = (
   );
   const routes: RouteAddress[] = [];
   type Address = {
+    entityRef: string;
     path: string;
     itemPath: string;
     shape: RouteAddress['shape'];
     parameterEntityRefs: Record<string, string>;
+    /** Includes singleton parents whose IDs do not occur in the URI. */
+    ancestors: readonly string[];
   };
   const address = (
     path: string,
@@ -254,6 +271,8 @@ export const buildRouteAddresses = (
         ...parent?.parameterEntityRefs,
         ...(shape === 'collection' ? { [parameter]: entityRef } : {}),
       },
+      ancestors: parent ? [...parent.ancestors, parent.entityRef] : [],
+      entityRef,
     };
   };
   const add = (
@@ -302,6 +321,49 @@ export const buildRouteAddresses = (
     const identity =
       typeof suffix === 'object' ? suffix.identity : (suffix ?? purpose);
     const name = typeof suffix === 'object' ? suffix.name : (suffix ?? purpose);
+    const lineageRefs = reading
+      ? []
+      : [
+          ...new Set([
+            ...location.ancestors,
+            refs.contractRef,
+            refs.requestRef,
+            ...(refs.requestRefs ?? []),
+            breachBranch?.breachedRequestRef,
+            ...(entity.category === 'evidence' ? [entity.anchorRef] : []),
+            ...graph.outgoing(entityRef).flatMap((edge) => {
+              if (
+                edge.kind !== 'references' ||
+                (edge.flowKind ?? 'primary') !== 'primary'
+              )
+                return [];
+              const target = graph.getEntity(edge.targetRef);
+              // Proposal entrances are alternatives, not prerequisites of direct signing
+              // or of signing from a different proposal. The address carries the selected one.
+              if (purpose === 'sign' && target?.kind === 'proposal') return [];
+              return target?.category === 'evidence' ||
+                target?.category === 'participant'
+                ? [target.id]
+                : [];
+            }),
+          ]),
+        ]
+          .filter(
+            (ref): ref is string => ref !== undefined && ref !== entityRef,
+          )
+          .sort();
+    const uniquenessScope: RouteUniquenessScope | undefined =
+      !reading && location.shape === 'singleton'
+        ? {
+            parentEntityRefs: Array.from(
+              path.matchAll(/\{([^{}]+)\}/g),
+              ([, name]) => parameterEntityRefs[name!]!,
+            ),
+            entityRef,
+            conflictStatus: 409,
+            conflictCode: 'state.conflict',
+          }
+        : undefined;
     routes.push({
       id: 'route.' + identity + '.' + entityRef,
       namingId: 'route.' + name + '.' + entity.key,
@@ -322,6 +384,11 @@ export const buildRouteAddresses = (
       summary,
       accepted,
       shape: location.shape,
+      ...(uniquenessScope && { uniquenessScope }),
+      lineageRefs,
+      causalPredecessors: lineageRefs.filter(
+        (ref) => graph.getEntity(ref)?.category === 'evidence',
+      ),
       itemPath: item.itemPath,
       responseShape: collectionRead ? 'collection' : 'item',
       ...(collectionRead

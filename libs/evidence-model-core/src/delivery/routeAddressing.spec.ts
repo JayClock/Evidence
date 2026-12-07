@@ -7,15 +7,29 @@ it('allocates independent payment details and keeps the creation cardinality', (
   const routes = buildRouteAddresses(document);
   const request = routes.find(({ purpose }) => purpose === 'request')!;
   const confirmation = routes.find(({ purpose }) => purpose === 'confirm')!;
+  const contract = routes.find(({ purpose }) => purpose === 'sign')!;
+  const uniquenessScope = {
+    parentEntityRefs: [contract.entityRef],
+    conflictStatus: 409,
+    conflictCode: 'state.conflict',
+  };
+  expect(contract.uniquenessScope).toBeUndefined();
   expect(request).toMatchObject({
     shape: 'singleton',
     path: '/procurements/{contractId}/payment',
     itemPath: '/payment-requests/{paymentRequestId}',
+    uniquenessScope: { ...uniquenessScope, entityRef: request.entityRef },
+    lineageRefs: [contract.entityRef],
+    causalPredecessors: [contract.entityRef],
   });
   expect(confirmation).toMatchObject({
     shape: 'singleton',
     path: '/procurements/{contractId}/payment/confirmation',
     itemPath: '/payment-confirmations/{paymentConfirmationId}',
+    uniquenessScope: { ...uniquenessScope, entityRef: confirmation.entityRef },
+    // The request is the implicit parent even though its ID is absent from this URI.
+    lineageRefs: [request.entityRef, contract.entityRef],
+    causalPredecessors: [request.entityRef, contract.entityRef],
   });
   for (const write of [request, confirmation]) {
     expect(routes).toContainEqual(
