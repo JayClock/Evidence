@@ -1,17 +1,15 @@
 import { z, type RefinementCtx } from 'zod';
 import type { DomainModelDocument } from '../model/document.js';
-import type { EntityAST } from '../model/entity.js';
+import { isContractContext, type EntityAST } from '../model/entity.js';
 import { HTTP_VALUE_SCHEMAS } from '../primitives/httpValueSchemas.js';
 import { isDomainParticipant } from '../queries/domainParticipant.js';
 import { isStoryWorkObject } from '../queries/storyWorkObject.js';
 import { type StoryFixtureAST, type StoryStepAST } from '../model/story.js';
 import {
-  canonicalStepRef,
-  storyLineageFixtures,
-  storyLineageSteps,
-  type OwnedStoryFixture,
-  type OwnedStoryStep,
+  buildStoryDependencyGraph,
+  storyLineage,
 } from '../queries/storyLineage.js';
+import { signingContextsOf } from './validateRelationship.js';
 import { TimestampSchema } from '../primitives/json.js';
 import type { ValidationCode } from './errors.js';
 
@@ -67,6 +65,7 @@ export function validateStories(
     document.entities.map((entity) => [entity.id, entity]),
   );
   const rules = new Map(document.rules.map((rule) => [rule.id, rule]));
+  const dependencyGraph = buildStoryDependencyGraph(document.stories);
   for (const [position, story] of document.stories.entries()) {
     const report: Report = (code, path, message) =>
       ctx.addIssue({
@@ -85,21 +84,49 @@ export function validateStories(
         ['forkedFrom', 'triggerRuleRef'],
         `expected a breach or completion rule at '${trigger}'`,
       );
-    let lineage: OwnedStoryStep[];
-    let fixtures: OwnedStoryFixture[];
+    if (!isContractContext(entities.get(story.primaryContextRef)))
+      report(
+        'story.reference',
+        ['primaryContextRef'],
+        `expected a Contract Context at '${story.primaryContextRef}'`,
+      );
+    const permittedContexts = new Set([story.primaryContextRef]);
+    if (story.kind === 'primary') {
+      for (const edge of document.relationships) {
+        const signing = signingContextsOf(edge, (id) => entities.get(id));
+        if (signing?.contractContextId === story.primaryContextRef)
+          permittedContexts.add(signing.channelId);
+        if (edge.kind !== 'plays_role') continue;
+        const target = entities.get(edge.targetRef);
+        const source = entities.get(edge.sourceRef);
+        if (
+          target?.category === 'role' &&
+          target.kind === 'evidence' &&
+          target.contextRef === story.primaryContextRef &&
+          source?.category === 'evidence' &&
+          source.contextRef &&
+          isContractContext(entities.get(source.contextRef))
+        )
+          permittedContexts.add(source.contextRef);
+      }
+    }
+    let lineage: ReturnType<typeof storyLineage>;
     try {
-      lineage = storyLineageSteps(stories, story.id);
-      fixtures = storyLineageFixtures(stories, story.id);
+      lineage = storyLineage(stories, story.id, dependencyGraph);
     } catch (error) {
-      report('story.fork', ['forkedFrom'], String(error));
+      report(
+        'story.fork',
+        [story.prerequisites?.length ? 'prerequisites' : 'forkedFrom'],
+        String(error),
+      );
       continue;
     }
     const preceding = new Map<string, StoryStepAST | StoryFixtureAST>();
-    for (const { storyId, fixture } of fixtures) {
+    for (const { origin, fixture, ref, resolveRef } of lineage.fixtures) {
       let valid = true;
       const issue: Report = (code, path, message) => {
         valid = false;
-        if (storyId === story.id)
+        if (origin === 'local')
           report(
             code,
             ['fixtures', story.fixtures!.indexOf(fixture), ...path],
@@ -115,7 +142,7 @@ export function validateStories(
         );
       else validateValues(entity, fixture.values, issue);
       const check = (ref: string, location: (string | number)[]) => {
-        const source = preceding.get(canonicalStepRef(storyId, ref));
+        const source = preceding.get(resolveRef(ref));
         if (!source)
           issue(
             'story.dependency',
@@ -126,10 +153,10 @@ export function validateStories(
       fixture.dependsOn?.forEach((ref, i) => check(ref, ['dependsOn', i]));
       for (const [name, source] of Object.entries(fixture.pathParameters ?? {}))
         check(source.stepRef, ['pathParameters', name, 'stepRef']);
-      if (valid) preceding.set(canonicalStepRef(storyId, fixture.id), fixture);
+      if (valid) preceding.set(ref, fixture);
     }
-    for (const { storyId, step } of lineage) {
-      if (storyId === story.id) {
+    for (const { origin, step, ref, resolveRef } of lineage.steps) {
+      if (origin === 'local') {
         const path = ['steps', story.steps.indexOf(step)];
         const issue: Report = (code, location, message) =>
           report(code, [...path, ...location], message);
@@ -147,49 +174,30 @@ export function validateStories(
           );
         else {
           validateValues(entity, step.values, issue);
-          const rejected = step.expect?.capabilityError;
-          if (rejected) {
-            const role = document.entities.find(
-              (e) => e.key === rejected.roleKey,
+          if (
+            story.kind === 'primary' &&
+            !permittedContexts.has(entity.contextRef ?? '')
+          )
+            issue(
+              'story.reference',
+              ['workObjectRef'],
+              `evidence '${entity.id}' is outside the primary contract and its signing or supporting contexts; reference an upstream story as a prerequisite`,
             );
-            const op =
-              role?.category === 'role' &&
-              role.capabilities?.find((o) => o.name === rejected.operation);
-            const error =
-              op && op.errors.find((e) => e.code === rejected.errorCode);
-            const bound = entity.attributes?.some(
-              ({ source }) =>
-                source?.kind === 'capability-output' &&
-                source.roleRef === role?.id &&
-                source.operation === rejected.operation,
-            );
-            if (!bound || !error || error.httpStatus !== step.expectedStatus)
-              issue(
-                'story.reference',
-                ['expect', 'capabilityError'],
-                'Expected capability error must match a bound operation, declared code and HTTP status.',
-              );
-          }
         }
         const check = (ref: string, location: (string | number)[]) => {
-          const source = preceding.get(canonicalStepRef(storyId, ref));
-          if (
-            !source ||
-            ('sequence' in source &&
-              ((source.expectedStatus ?? 200) >= 400 ||
-                !isEarlier(source, step)))
-          )
+          const source = preceding.get(resolveRef(ref));
+          if (!source || ('sequence' in source && !isEarlier(source, step)))
             issue(
               'story.dependency',
               location,
-              `'${ref}' must reference a preceding fixture or successful step at or before this business clock`,
+              `'${ref}' must reference a preceding fixture or step at or before this business clock`,
             );
         };
         step.basedOn.forEach((ref, i) => check(ref, ['basedOn', i]));
         for (const [name, source] of Object.entries(step.pathParameters ?? {}))
           check(source.stepRef, ['pathParameters', name, 'stepRef']);
       }
-      preceding.set(canonicalStepRef(storyId, step.id), step);
+      preceding.set(ref, step);
     }
   }
 }

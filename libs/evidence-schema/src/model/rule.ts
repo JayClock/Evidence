@@ -11,6 +11,21 @@ import {
 } from '../primitives/valueTypes.js';
 import { isVocabularyId, vocabularyIds } from '../primitives/vocabulary.js';
 
+import { JsonObjectSchema } from '../primitives/json.js';
+import { StoryStepIdSchema, StoryStepRefSchema } from './story.js';
+
+export const RuleCounterexampleSchema = z.strictObject({
+  id: StoryStepIdSchema,
+  title: z.string().trim().min(1),
+  storyId: DomainIdSchema,
+  atStepId: StoryStepIdSchema,
+  inputs: JsonObjectSchema.optional(),
+  basedOn: z.array(StoryStepRefSchema).optional(),
+  expectedStatus: z.number().int().min(400).max(499),
+  expect: JsonObjectSchema.optional(),
+});
+export type RuleCounterexample = z.infer<typeof RuleCounterexampleSchema>;
+
 export const RULE_TRIGGER_EVENT_DEFINITIONS = {
   before_emit: { label: '凭证发出前（Before Emit）' },
   on_emit: { label: '凭证发出时（On Emit）' },
@@ -98,11 +113,22 @@ export const RuleASTSyntaxSchema = z
     resultType: ValueTypeSchema,
     target: RuleTargetSchema.optional(),
     trigger: RuleTriggerSchema.optional(),
+    counterexamples: z.array(RuleCounterexampleSchema).optional(),
     notes: z.string().min(1).optional(),
   })
   .strict();
 
 export const RuleASTSchema = RuleASTSyntaxSchema.superRefine((rule, ctx) => {
+  const counterexampleIds = new Set<string>();
+  for (const [index, example] of (rule.counterexamples ?? []).entries()) {
+    if (counterexampleIds.has(example.id))
+      ctx.addIssue({
+        code: 'custom',
+        path: ['counterexamples', index, 'id'],
+        message: `duplicate counterexample id '${example.id}'`,
+      });
+    counterexampleIds.add(example.id);
+  }
   const { kind, trigger } = rule;
   if (kind === 'derivation') {
     if (trigger !== undefined)

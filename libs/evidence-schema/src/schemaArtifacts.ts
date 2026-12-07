@@ -21,7 +21,7 @@ import { RelationshipASTSchema } from './model/relationship.js';
 import { RuleASTSchema, RULE_TRIGGER_EVENTS_BY_KIND } from './model/rule.js';
 import {
   DomainStoryASTSchema,
-  StoryExpectationFieldsSchema,
+  StoryExpectationSchema,
   StoryFixtureASTSchema,
   StoryStepASTSchema,
 } from './model/story.js';
@@ -203,23 +203,12 @@ const contractMetadata = () => {
   });
   metadata.add(DomainStoryASTSchema, {
     ...whenKind('breach_branch', has('forkedFrom')),
+    else: forbids('forkedFrom'),
   });
   metadata.add(DomainStoryASTSchema.shape.tags, { uniqueItems: true });
   metadata.add(StoryFixtureASTSchema.shape.dependsOn, { uniqueItems: true });
   metadata.add(StoryStepASTSchema.shape.basedOn, { uniqueItems: true });
-  metadata.add(StoryStepASTSchema, {
-    if: {
-      anyOf: [
-        has('inputs'),
-        { ...has('expect'), ...fields({ expect: has('capabilityError') }) },
-      ],
-    },
-    then: {
-      ...has('expectedStatus'),
-      ...fields({ expectedStatus: { minimum: 400 } }),
-    },
-  });
-  metadata.add(StoryExpectationFieldsSchema, {
+  metadata.add(StoryExpectationSchema, {
     patternProperties: { '^\\$': {} },
     additionalProperties: false,
   });

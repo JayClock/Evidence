@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   strictValidateDomainModel,
   storyLineageFixtures,
+  storyLineageSteps,
   StoryStepASTSchema,
   type StoryStepAST,
   type DomainStoryAST,
@@ -27,6 +28,7 @@ const parent: DomainStoryAST = {
   id: 'payment',
   title: '付款',
   kind: 'primary',
+  primaryContextRef: 'b42f9151-623d-5450-b4a0-8d9713d923bf',
   steps: [step, { ...step, id: 'finish', sequence: 2, basedOn: ['pay'] }],
 };
 const child: DomainStoryAST = {
@@ -38,9 +40,6 @@ const child: DomainStoryAST = {
     {
       ...step,
       basedOn: ['payment#pay'],
-      expectedStatus: 422,
-      inputs: { amount: -1 },
-      expect: { '$.error': 'INVALID' },
     },
   ],
 };
@@ -51,19 +50,18 @@ describe('domain story validation', () => {
   it('scopes equal step IDs to their owner and permits inherited inputs', () => {
     expect(validate(parent, child).issues).toEqual([]);
   });
-  it('refuses a missing anchor, sibling, forward, rejected, or later dependency', () => {
+  it('refuses a missing anchor, sibling, forward, or later dependency', () => {
     for (const ref of ['payment#finish', 'unknown', 'pay', 'other#pay'])
       expect(
         validate(parent, { ...child, steps: [{ ...step, basedOn: [ref] }] })
           .issues[0]?.code,
       ).toBe('story.dependency');
-    for (const source of [
-      { ...step, expectedStatus: 400 },
-      { ...step, asOf: '2027-01-01T00:00:00Z' },
-    ])
-      expect(
-        validate({ ...parent, steps: [source] }, child).issues[0]?.code,
-      ).toBe('story.dependency');
+    expect(
+      validate(
+        { ...parent, steps: [{ ...step, asOf: '2027-01-01T00:00:00Z' }] },
+        child,
+      ).issues[0]?.code,
+    ).toBe('story.dependency');
     expect(
       validate(parent, {
         ...child,
@@ -72,10 +70,51 @@ describe('domain story validation', () => {
     ).toBe('story.fork');
     expect(
       validate(
-        { ...parent, forkedFrom: { storyId: 'late', stepId: 'pay' } },
+        { ...parent, prerequisites: [{ storyId: 'late', stepId: 'pay' }] },
         child,
       ).issues[0]?.code,
     ).toBe('story.fork');
+  });
+  it('replays distinct aliases and their transitive dependencies, with independent cutoffs', () => {
+    const base = { ...parent, id: 'base' };
+    const upstream = {
+      ...parent,
+      prerequisites: [{ storyId: 'base' }],
+      steps: [{ ...step, basedOn: ['base#pay'] }, parent.steps[1]!],
+    };
+    const consumer = {
+      ...parent,
+      id: 'join',
+      prerequisites: [
+        { storyId: 'payment', stepId: 'pay', alias: 'left' },
+        { storyId: 'payment', alias: 'right' },
+      ],
+      steps: [{ ...step, basedOn: ['left#pay', 'right#finish'] }],
+    };
+    expect(validate(base, upstream, consumer).issues).toEqual([]);
+    const byId = new Map(
+      [base, upstream, consumer].map((story) => [story.id, story]),
+    );
+    const facts = storyLineageSteps(byId, 'join');
+    expect(facts.map(({ ref }) => ref)).toEqual([
+      'left/base#pay',
+      'left/base#finish',
+      'right/base#pay',
+      'right/base#finish',
+      'left#pay',
+      'right#pay',
+      'right#finish',
+      'join#pay',
+    ]);
+    expect(
+      facts.find(({ ref }) => ref === 'left#pay')?.resolveRef('base#pay'),
+    ).toBe('left/base#pay');
+    expect(
+      validate(base, upstream, {
+        ...consumer,
+        steps: [{ ...step, basedOn: ['left#finish'] }],
+      }).valid,
+    ).toBe(false);
   });
   it('validates roles, evidence, values, trigger rules and capture sources', () => {
     for (const patch of [

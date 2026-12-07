@@ -16,6 +16,7 @@ export const validateRules = (
   index: ModelIndex,
   ctx: RefinementCtx,
 ): void => {
+  const stories = new Map(document.stories.map((story) => [story.id, story]));
   for (const [position, rule] of document.rules.entries()) {
     const path = ['rules', position] as Path;
     if (!isContextEntity(entityOf(index, rule.contextRef))) {
@@ -54,6 +55,17 @@ export const validateRules = (
         issue.message,
         rule.id,
       );
+    }
+    for (const [index, example] of (rule.counterexamples ?? []).entries()) {
+      const story = stories.get(example.storyId);
+      if (!story?.steps.some(({ id }) => id === example.atStepId))
+        addIssue(
+          ctx,
+          'rule.counterexample.unresolved',
+          [...path, 'counterexamples', index, story ? 'atStepId' : 'storyId'],
+          `unknown counterexample target '${example.storyId}#${example.atStepId}'`,
+          rule.id,
+        );
     }
     if (rule.kind !== 'derivation' || rule.target === undefined) continue;
     const entity = entityOf(index, rule.target.entityRef);

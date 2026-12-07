@@ -106,6 +106,8 @@ export {
 export {
   BOOLEAN_RULE_KINDS,
   RuleASTSchema,
+  RuleCounterexampleSchema,
+  type RuleCounterexample,
   RuleASTSyntaxSchema,
   type RuleTrigger,
   isBooleanRuleKind,
@@ -140,7 +142,10 @@ export {
 export { domainHierarchy } from './queries/domainHierarchy.js';
 export { isDomainParticipant } from './queries/domainParticipant.js';
 export {
+  buildStoryDependencyGraph,
+  storyLineage,
   storyLineageFixtures,
+  type StoryFactOrigin,
   storyLineageSteps,
   canonicalStepRef,
 } from './queries/storyLineage.js';

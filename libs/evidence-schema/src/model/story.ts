@@ -1,16 +1,12 @@
 import { z } from 'zod';
 import { EntityIdSchema } from './entity.js';
-import { CapabilityErrorCodeSchema } from './capability.js';
-import {
-  AttributeNameSchema,
-  DomainIdSchema,
-} from '../primitives/identifiers.js';
+import { DomainIdSchema } from '../primitives/identifiers.js';
 import { JsonObjectSchema, TimestampSchema } from '../primitives/json.js';
 import { vocabularyIds } from '../primitives/vocabulary.js';
 
 const nonEmptyText = z.string().regex(/\S/u, 'must be a non-empty string');
 export const StoryNarrationSchema = nonEmptyText.describe(
-  '仅基于本步事实（经办方、动作、单据、接收方、时点、values）与 basedOn 直接引用的前置单据，用 2–3 句中文记录此刻的业务动作与关键数值。预期拒绝的情形写明尝试与预期不予受理。',
+  '仅基于本步事实（经办方、动作、单据、接收方、时点、values）与 basedOn 直接引用的前置单据，用 2–3 句中文记录此刻的业务动作与关键数值。',
 );
 const uniqueTexts = z
   .array(nonEmptyText)
@@ -19,7 +15,7 @@ const uniqueTexts = z
     'must contain unique non-empty strings',
   );
 
-/** Local fact ID or canonical `storyId#id` across the fork parent chain. */
+/** Local fact ID or canonical `storyId#id` across story dependencies. */
 export const StoryStepIdSchema = z.string().regex(/^[a-z0-9][a-z0-9._-]*$/u);
 export const StoryStepRefSchema = z
   .string()
@@ -41,7 +37,6 @@ const storyPathParameters = z.record(
 export const STORY_KIND_DEFINITIONS = {
   primary: { label: '主履约故事（Primary）' },
   breach_branch: { label: '违约处置分支（Breach Branch）' },
-  negative: { label: '负向拒绝场景（Negative）' },
 } as const satisfies Record<string, { readonly label: string }>;
 
 export type StoryKind = keyof typeof STORY_KIND_DEFINITIONS;
@@ -74,25 +69,17 @@ export const StoryFixtureASTSchema = z
   .strict();
 export type StoryFixtureAST = z.infer<typeof StoryFixtureASTSchema>;
 
-export const StoryExpectationFieldsSchema = z.looseObject({
-  capabilityError: z
-    .object({
-      roleKey: DomainIdSchema,
-      operation: AttributeNameSchema,
-      errorCode: CapabilityErrorCodeSchema,
-    })
-    .strict()
-    .optional(),
-});
-const StoryExpectationSchema = JsonObjectSchema.and(
-  StoryExpectationFieldsSchema,
-).refine(
-  (value) =>
-    Object.keys(value).every(
-      (key) => key === 'capabilityError' || key.startsWith('$'),
-    ),
-  'expect keys must be JSONPath expressions or capabilityError',
+export const StoryExpectationSchema = JsonObjectSchema.refine(
+  (value) => Object.keys(value).every((key) => key.startsWith('$')),
+  'expect keys must be JSONPath expressions',
 );
+
+export const StoryPrerequisiteSchema = z.strictObject({
+  storyId: DomainIdSchema,
+  stepId: StoryStepIdSchema.optional(),
+  alias: StoryStepIdSchema.optional(),
+});
+export type StoryPrerequisite = z.infer<typeof StoryPrerequisiteSchema>;
 
 /** One Domain Storytelling sentence bound to formal evidence facts and HTTP assertions. */
 export const StoryStepASTSchema = z
@@ -109,30 +96,10 @@ export const StoryStepASTSchema = z
     basedOn: storyDependencies.default([]),
     values: JsonObjectSchema,
     narration: StoryNarrationSchema.optional(),
-    expectedStatus: z.number().int().min(200).max(599).optional(),
-    inputs: JsonObjectSchema.optional(),
     pathParameters: storyPathParameters.optional(),
     expect: StoryExpectationSchema.optional(),
   })
-  .strict()
-  .superRefine((step, ctx) => {
-    if (step.expect?.capabilityError && (step.expectedStatus ?? 0) < 400)
-      ctx.addIssue({
-        code: 'custom',
-        path: ['expect', 'capabilityError'],
-        message: 'A capability rejection needs an explicit error status.',
-      });
-    if (
-      step.inputs !== undefined &&
-      !(step.expectedStatus !== undefined && step.expectedStatus >= 400)
-    ) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['inputs'],
-        message: 'inputs override is only allowed for explicit negative steps',
-      });
-    }
-  });
+  .strict();
 export type StoryStepAST = z.infer<typeof StoryStepASTSchema>;
 
 export const DomainStoryASTSyntaxSchema = z
@@ -141,6 +108,8 @@ export const DomainStoryASTSyntaxSchema = z
     id: DomainIdSchema,
     title: nonEmptyText,
     kind: StoryKindSchema,
+    primaryContextRef: EntityIdSchema,
+    prerequisites: z.array(StoryPrerequisiteSchema).optional(),
     tags: uniqueTexts.optional(),
     description: nonEmptyText.optional(),
     forkedFrom: StoryForkAnchorSchema.optional(),
@@ -152,12 +121,27 @@ export const DomainStoryASTSyntaxSchema = z
 
 export const DomainStoryASTSchema = DomainStoryASTSyntaxSchema.superRefine(
   (story, ctx) => {
-    if (story.kind === 'breach_branch' && story.forkedFrom === undefined) {
+    if ((story.kind === 'breach_branch') !== (story.forkedFrom !== undefined)) {
       ctx.addIssue({
         code: 'custom',
         path: ['forkedFrom'],
-        message: 'a breach_branch story must declare forkedFrom',
+        message:
+          story.kind === 'breach_branch'
+            ? 'a breach_branch story must declare forkedFrom'
+            : 'forkedFrom is only allowed on breach_branch stories',
       });
+    }
+    const prefixes = new Set([story.id]);
+    if (story.forkedFrom) prefixes.add(story.forkedFrom.storyId);
+    for (const [index, dependency] of (story.prerequisites ?? []).entries()) {
+      const prefix = dependency.alias ?? dependency.storyId;
+      if (prefixes.has(prefix))
+        ctx.addIssue({
+          code: 'custom',
+          path: ['prerequisites', index],
+          message: `duplicate or reserved dependency prefix '${prefix}'`,
+        });
+      prefixes.add(prefix);
     }
     const sequences = new Set<number>();
     const seenIds = new Set<string>();
