@@ -96,8 +96,8 @@ the local installer, version preview and GitHub release commands.
   single-click a step node to return to the story. An object’s summary
   and field list appear together. Expand a field to see its source and derivation
   formula. Below the fields, review business constraints, fulfillment conditions
-  and modeled remedies, followed by any source clause and notes. To change the
-  responsible role, open the role badge on the canvas node.
+  and modeled remedies, followed by any source clause and notes. The canvas
+  node’s responsibility badge shows the assigned role without editing it.
   **返回画布** restores keyboard focus to the selection. **Cmd/Ctrl+Shift+R** reruns model checks.
   Automatic checks run after edits reach disk.
 
@@ -264,9 +264,9 @@ a library's `/browser` entry whenever a Node-only adapter exists.
   **Cmd/Ctrl+click** to add or remove cards from the selection. Click a
   relationship to inspect its endpoints. Click empty canvas to clear the selection.
 - With **工程透视** enabled, click an endpoint's cardinality to cycle through its four presets.
-  The inspector also lets you choose or clear the value. Click a responsibility
-  badge to change the assigned role. **Delete** or **Backspace** on the canvas
-  deletes the selection when its references allow it. **Cmd/Ctrl+Z** undoes the edit.
+  The inspector also lets you choose or clear the value. **Delete** or
+  **Backspace** on the canvas deletes a selected relationship when its
+  references allow it. **Cmd/Ctrl+Z** undoes the edit.
 
 Type a business example on an empty canvas to sketch evidence cards in
 lifecycle order. Command search is available from the header or **Cmd/Ctrl+K**.

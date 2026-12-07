@@ -20,7 +20,7 @@ export function resolveInspectorHeaderMeta(
     const count = selection.nodeIds.length;
     return {
       title: count > 1 ? `已选 ${count} 个对象` : '对象详情',
-      deleteLabel: '删除对象',
+      deleteLabel: undefined,
     };
   }
   return {

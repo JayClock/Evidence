@@ -42,7 +42,6 @@ interface NodeCardProps {
   stepMuted?: boolean;
   sequenceBadge?: ReactNode;
   primarySelected?: boolean;
-  roleControl?: ReactNode;
   virtual?: boolean;
   onSelect: (nodeId: string, additive: boolean) => void;
   onDoubleClick?: (nodeId: string) => void;
@@ -165,7 +164,6 @@ export const NodeCard = ({
   stepMuted = false,
   sequenceBadge,
   primarySelected = selected,
-  roleControl,
   virtual = false,
   onSelect,
   onDoubleClick,
@@ -343,7 +341,7 @@ export const NodeCard = ({
             {flowOverlay.isEnd && <span>终</span>}
           </span>
         )}
-      {roleBadge && !roleControl && (
+      {roleBadge && (
         <span
           data-responsible-role={summary.responsibilityRef}
           aria-label={`责任角色：${roleBadge}`}
@@ -367,7 +365,7 @@ export const NodeCard = ({
           variant="info"
           className={cn(
             'pointer-events-none absolute right-1 z-1',
-            roleBadge || roleControl ? '-top-6' : '-top-2',
+            roleBadge ? '-top-6' : '-top-2',
           )}
           data-architecture-node-badge=""
         >
@@ -577,7 +575,6 @@ export const NodeCard = ({
   return (
     <>
       {card}
-      {roleControl}
       {sequenceBadge && (
         <div
           className="absolute -top-2 -left-2 z-2"

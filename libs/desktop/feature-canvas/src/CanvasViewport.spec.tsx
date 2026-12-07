@@ -245,7 +245,10 @@ describe('CanvasViewport', () => {
     expect(within(dock).getByText('已核对交付期限。')).toBeVisible();
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getAllByRole('textbox')).toEqual([input]);
-    expect(screen.getByRole('group', { name: '直接编辑' })).toBeVisible();
+    const bar = within(screen.getByRole('region', { name: '选区意图' }));
+    expect(bar.queryByRole('group', { name: '直接编辑' })).toBeNull();
+    expect(bar.queryByRole('button', { name: '删除对象' })).toBeNull();
+    expect(bar.queryByRole('button', { name: /切换责任角色/ })).toBeNull();
     fireEvent.click(within(dock).getByRole('button', { name: '收起' }));
     expect(dock).not.toBeVisible();
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -577,13 +580,8 @@ describe('CanvasViewport', () => {
     rerender(<Harness enabled />);
     expect(screen.getByRole('region', { name: '选区意图' })).toBeVisible();
   });
-  it('offers only batch deletion and focused AI intents for a multi-selection', () => {
-    const dispatch = vi.fn();
-    const quick = quickActions();
-    const { container } = setup({
-      onDispatchIntent: dispatch,
-      onQuickMutate: quick,
-    });
+  it('offers focused AI intents without batch deletion for a multi-selection', () => {
+    const { container } = setup({ onQuickMutate: quickActions() });
     const node = (id: string) =>
       container.querySelector(`[data-node-id="${id}"]`)!;
     fireEvent.click(node('9f790b4d-f91f-59f1-afa0-5408679f49dd'));
@@ -599,16 +597,13 @@ describe('CanvasViewport', () => {
       'aria-pressed',
       'true',
     );
-    const direct = within(screen.getByRole('group', { name: '直接编辑' }));
-    expect(direct.getAllByRole('button')).toHaveLength(1);
-    fireEvent.click(direct.getByRole('button', { name: '批量删除' }));
+    const bar = within(screen.getByRole('region', { name: '选区意图' }));
+    expect(bar.queryByRole('group', { name: '直接编辑' })).toBeNull();
+    expect(bar.queryByRole('button', { name: '批量删除' })).toBeNull();
     const nodeIds = [
       '9f790b4d-f91f-59f1-afa0-5408679f49dd',
       '6f95bdde-3c9e-530c-a110-0eb3b699638a',
     ];
-    expect(quick.deleteSelection).toHaveBeenCalledWith(
-      expect.objectContaining({ kind: 'entities', nodeIds }),
-    );
     expect(
       canvasSuggestionsFor(graph, { kind: 'entities', nodeIds }, true),
     ).toContainEqual({

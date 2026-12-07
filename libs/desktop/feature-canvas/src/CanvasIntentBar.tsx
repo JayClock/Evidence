@@ -36,7 +36,6 @@ import {
   type EntityAST,
 } from '@evidence-poc/evidence-schema';
 import type { ReactNode } from 'react';
-import { ResponsibleRoleMenu } from './ResponsibleRoleMenu';
 
 export interface SelectionActionsProps {
   engineeringLens: boolean;
@@ -53,23 +52,16 @@ function CanvasSelectionActions({
   onQuickMutate: quick,
   onViewLedger,
 }: SelectionActionsProps) {
-  const remove = (label: string) => (
-    <Button
-      type="button"
-      variant="ghost"
-      size="xs"
-      disabled={!quick}
-      onClick={() => quick?.deleteSelection(selection)}
-    >
-      {label}
-    </Button>
-  );
   if (selection.kind === 'relationship') {
     const edge = graph.getRelationship(selection.edgeId);
     if (!edge) return null;
     const { canSetCardinality } = relationshipCapabilities(graph, edge);
     return (
-      <>
+      <div
+        role="group"
+        aria-label="直接编辑"
+        className="flex flex-wrap items-center gap-1"
+      >
         {engineeringLens && canSetCardinality && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -108,35 +100,38 @@ function CanvasSelectionActions({
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-        {remove('删除关系')}
-      </>
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          disabled={!quick}
+          onClick={() => quick?.deleteSelection(selection)}
+        >
+          删除关系
+        </Button>
+      </div>
     );
   }
-  if (selection.kind !== 'entities') return null;
-  const entities = selection.nodeIds.flatMap((id) => graph.getEntity(id) ?? []);
-  if (entities.length > 1) return remove('批量删除');
-  const entity = entities[0];
-  if (!entity) return null;
+  if (
+    selection.kind !== 'entities' ||
+    selection.nodeIds.length !== 1 ||
+    !engineeringLens ||
+    !onViewLedger
+  )
+    return null;
+  const entity = graph.getEntity(selection.primaryId);
+  if (
+    !entity ||
+    !(
+      entity.attributes?.some((attr) => attr.derivedByRuleRef) ||
+      (entity.category === 'participant' && entity.kind === 'thing')
+    )
+  )
+    return null;
   return (
-    <>
-      {isEvidenceEntity(entity) && entity.kind !== 'contract' && (
-        <ResponsibleRoleMenu graph={graph} evidence={entity} quick={quick} />
-      )}
-      {engineeringLens &&
-        onViewLedger &&
-        (entity.attributes?.some((attr) => attr.derivedByRuleRef) ||
-          (entity.category === 'participant' && entity.kind === 'thing')) && (
-          <Button
-            type="button"
-            variant="outline"
-            size="xs"
-            onClick={onViewLedger}
-          >
-            查看台账
-          </Button>
-        )}
-      {remove('删除对象')}
-    </>
+    <Button type="button" variant="outline" size="xs" onClick={onViewLedger}>
+      查看台账
+    </Button>
   );
 }
 
@@ -442,13 +437,7 @@ export function CanvasIntentBar({
               )}
             </Badge>
             {focus && focus.kind !== 'what_if' && (
-              <div
-                role="group"
-                aria-label="直接编辑"
-                className="flex flex-wrap items-center gap-1"
-              >
-                <CanvasSelectionActions {...actions} />
-              </div>
+              <CanvasSelectionActions {...actions} />
             )}
           </div>
           {(hasMessages || threadOpen || activeWhatIfFocus) &&

@@ -143,7 +143,7 @@ describe('direct manipulation in the desktop editor', () => {
     ).toHaveTextContent('能力插槽');
   });
 
-  it('navigates a business relationship by its labeled endpoint and deletes the selected object from the header', async () => {
+  it('inspects an endpoint without offering manual object deletion or role rebinding', async () => {
     const doc = createDesktopFixture();
     const edge = doc.relationships.find((edge) => edge.kind === 'references');
     if (!edge)
@@ -166,19 +166,18 @@ describe('direct manipulation in the desktop editor', () => {
     expect(inspector.getByRole('textbox', { name: '业务名称' })).toHaveValue(
       '交付确认',
     );
-    expect(inspector.queryByRole('button', { name: '删除对象' })).toBeNull();
-    fireEvent.keyDown(inspector.getByRole('button', { name: '更多操作' }), {
-      key: 'ArrowDown',
-    });
-    fireEvent.click(screen.getByRole('menuitem', { name: '删除对象' }));
-    expect(
-      api.calls.persistence.at(-1)?.document.entities.map((e) => e.id),
-    ).not.toContain(edge.sourceRef);
-    expect(screen.getByRole('region', { name: '模型总览' })).toBeVisible();
-    fireEvent.keyDown(window, { key: 'z', metaKey: true });
-    expect(
-      container.querySelector(`[data-node-id="${edge.sourceRef}"]`),
-    ).toBeInTheDocument();
+    expect(inspector.queryByRole('button', { name: '更多操作' })).toBeNull();
+    const node = screen.getByRole('button', { name: '交付确认（履约确认）' });
+    for (const key of ['Delete', 'Backspace']) fireEvent.keyDown(node, { key });
+    expect(node).toHaveAttribute('aria-pressed', 'true');
+    expect(api.calls.persistence).toHaveLength(0);
+    fireEvent.contextMenu(node);
+    const menu = within(
+      await screen.findByRole('menu', { name: '交付确认的操作' }),
+    );
+    expect(menu.getAllByRole('menuitem')).toEqual([
+      menu.getByRole('menuitem', { name: '查看对象详情' }),
+    ]);
   });
 
   it('routes edge labels, cardinality and deletion through the same undo stack and restores the route', async () => {
@@ -237,9 +236,14 @@ describe('direct manipulation in the desktop editor', () => {
     fireEvent.keyDown(window, { key: 'z', metaKey: true, shiftKey: true });
     expect(edge()).toBeNull();
     expect(api.calls.persistence).toHaveLength(7);
+    fireEvent.keyDown(window, { key: 'z', metaKey: true });
+    fireEvent.click(hit());
+    fireEvent.keyDown(hit(), { key: 'Delete' });
+    expect(edge()).toBeNull();
+    expect(api.calls.persistence).toHaveLength(9);
   });
 
-  it('edits names and field sources in the inspector and rebinds roles on the canvas', async () => {
+  it('edits names and field sources in the inspector and shows the assigned role read-only', async () => {
     const fixture = createDesktopFixture();
     const request = fixture.entities.find(
       (e) => e.id === '9f790b4d-f91f-59f1-afa0-5408679f49dd',
@@ -287,29 +291,15 @@ describe('direct manipulation in the desktop editor', () => {
     fireEvent.keyDown(window, { key: 'z', metaKey: true, shiftKey: true });
     expect(savedRequest().label).toBe('设备交付请求');
     expect(name).toHaveValue('设备交付请求');
-    const renameWrites = api.calls.persistence.length;
     expect(details().queryByRole('combobox', { name: /经办角色/ })).toBeNull();
-    const badge = within(screen.getByLabelText('履约模型画布')).getByRole(
-      'button',
-      {
-        name: '切换责任角色：设备交付请求',
-      },
-    );
-    const chooseRole = (name: string) => {
-      fireEvent.keyDown(badge, { key: 'ArrowDown' });
-      fireEvent.click(screen.getByRole('menuitemradio', { name }));
-    };
-    chooseRole('采购方');
-    expect(badge).toHaveTextContent('供应方');
-    expect(api.calls.persistence).toHaveLength(renameWrites);
-    chooseRole('未绑定');
-    expect(badge).toHaveTextContent('+ 责任角色');
-    expect(savedRequest()).not.toHaveProperty('responsibleRoleRef');
-    chooseRole('供应方');
-    expect(badge).toHaveTextContent('供应方');
-    expect(savedRequest()).toMatchObject({
-      responsibleRoleRef: 'd3b950a6-2c37-5e79-ab67-bf0d3bcf8f05',
+    const canvas = within(screen.getByLabelText('履约模型画布'));
+    const node = canvas.getByRole('button', {
+      name: '设备交付请求（履约请求）',
     });
+    const badge = within(node).getByLabelText('责任角色：供应方');
+    expect(badge).toHaveTextContent('供应方');
+    expect(badge).not.toHaveAttribute('tabindex');
+    expect(canvas.queryByRole('button', { name: /切换责任角色/ })).toBeNull();
     fireEvent.click(details().getByRole('button', { name: 'due_at 字段详情' }));
     const derived = saved();
     const id = savedRequest().attributes!.find(
@@ -419,10 +409,9 @@ describe('direct manipulation in the desktop editor', () => {
         },
         selectedEntities: [{ nodeId: proposalRef }, { nodeId: rfpRef }],
       });
-      const remove = () =>
-        intentBar().getByRole('button', { name: '批量删除' });
-      expect(remove()).toBeDisabled();
-      fireEvent.keyDown(proposal, { key: 'Delete' });
+      expect(
+        intentBar().queryByRole('button', { name: '批量删除' }),
+      ).toBeNull();
       expect(api.calls.persistence).toHaveLength(0);
       const linkProposal = commandPatch(document, {
         operator: 'link_proposal_to_rfp',
@@ -473,8 +462,6 @@ describe('direct manipulation in the desktop editor', () => {
       expect(
         intentBar().getByRole('textbox', { name: '业务场景' }),
       ).toHaveAttribute('readonly');
-      expect(remove()).toBeDisabled();
-      fireEvent.keyDown(proposal, { key: 'Delete' });
       fireEvent.keyDown(window, { key: 'z', metaKey: true });
       expect(api.calls.persistence).toHaveLength(0);
       focusChip.focus();
@@ -482,7 +469,8 @@ describe('direct manipulation in the desktop editor', () => {
         key: decision === '保留修改' ? 'Enter' : 'Backspace',
         metaKey: true,
       });
-      expect(remove()).toBeEnabled();
+      for (const key of ['Delete', 'Backspace'])
+        fireEvent.keyDown(proposal, { key });
       expect(viewport).toHaveAttribute('data-dev-overlay', 'true');
       expect(viewport).not.toHaveAttribute('data-architecture-suspended');
       expect(container.querySelector('[data-overlay-node-id]')).toBeNull();

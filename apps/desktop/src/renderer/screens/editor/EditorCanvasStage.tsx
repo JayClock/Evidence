@@ -365,9 +365,10 @@ export const EditorCanvasStage = ({
               )
             )
               return;
-            if (state.selection.kind !== 'none' && quickMutate) {
+            const selection = state.session.getSelection();
+            if (selection.kind === 'relationship' && quickMutate) {
               event.preventDefault();
-              quickMutate.deleteSelection(state.session.getSelection());
+              quickMutate.deleteSelection(selection);
             }
           }}
           className="relative flex h-full min-h-0 flex-1 flex-col"

@@ -44,14 +44,14 @@ In the tables below, `Cmd/Ctrl` refers to `Command (⌘)` on macOS and `Control 
 
 ## Canvas Navigation & Direct Manipulation
 
-| Gesture / Key                            | Behavior                                                                                    |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `Cmd/Ctrl+0` / `Shift+1`                 | Reset zoom to 100% / fit the entire model in view.                                          |
-| Drag empty canvas / `Space+drag` / Wheel | Pan the canvas (left, middle, or right drag and two-finger scroll).                         |
-| Pinch / `Cmd/Ctrl+wheel`                 | Zoom centered at the cursor.                                                                |
-| Click card / `Cmd/Ctrl+click`            | Select an entity and highlight its causal chain; toggle multi-selection with `Cmd/Ctrl`.    |
-| Click corner badge / cardinality label   | Rebind the responsible role badge or cycle relationship cardinality under Engineering Lens. |
-| `Delete` / `Backspace`                   | Delete selected objects or relationships when unreferenced and no AI turn is pending.       |
+| Gesture / Key                            | Behavior                                                                                 |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `Cmd/Ctrl+0` / `Shift+1`                 | Reset zoom to 100% / fit the entire model in view.                                       |
+| Drag empty canvas / `Space+drag` / Wheel | Pan the canvas (left, middle, or right drag and two-finger scroll).                      |
+| Pinch / `Cmd/Ctrl+wheel`                 | Zoom centered at the cursor.                                                             |
+| Click card / `Cmd/Ctrl+click`            | Select an entity and highlight its causal chain; toggle multi-selection with `Cmd/Ctrl`. |
+| Click a cardinality label                | Cycle relationship cardinality under Engineering Lens.                                   |
+| `Delete` / `Backspace`                   | Delete a selected relationship when references allow it and no AI turn is pending.       |
 
 ::: tip Turn Review Lock
 While an AI turn awaits Keep (`Cmd/Ctrl+Enter`) or Revert (`Cmd/Ctrl+Backspace`), manual canvas edits, the ledger, and the delivery center remain paused until the turn is settled.

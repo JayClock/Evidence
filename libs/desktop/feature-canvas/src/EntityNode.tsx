@@ -1,5 +1,4 @@
 import { EVOLUTION_TIER_LABELS } from '@evidence-poc/evidence-canvas-interaction';
-import { useState } from 'react';
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import {
   Button,
@@ -15,7 +14,6 @@ import { useCanvasInteraction } from './CanvasInteractionContext';
 import { useDevOverlay } from './DevOverlayContext';
 import { ARCHITECTURE_CONTEXTS } from './architectureStyles';
 import { NodeCard } from './NodeCard';
-import { ResponsibleRoleMenu } from './ResponsibleRoleMenu';
 import { FlowSequenceBadge } from './FlowSequenceBadge';
 import { flowNodeOpacity, FLOW_HIGHLIGHT_STYLES } from './colors';
 import type { ContextFlowNode, EntityFlowNode } from './useReactFlowAdapter';
@@ -42,9 +40,7 @@ const EdgeHandles = () => (
 export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
   const {
     viewMode,
-    graph,
     onSelectNode,
-    onQuickMutate,
     onInspect,
     placeholders,
 
@@ -78,25 +74,6 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
     ? () => onPreviewFlowStep(currentStep ?? null)
     : undefined;
   const clearPreview = canPreview ? () => onPreviewFlowStep(null) : undefined;
-  const [roleOpen, setRoleOpen] = useState(false);
-  const quick = flowActive || data.outOfScope ? undefined : onQuickMutate;
-  const responsible =
-    entity.category === 'evidence' && entity.kind !== 'contract'
-      ? entity
-      : undefined;
-  const roleControl =
-    quick &&
-    responsible &&
-    (data.selected || responsible.responsibleRoleRef || roleOpen) ? (
-      <ResponsibleRoleMenu
-        graph={graph}
-        evidence={responsible}
-        quick={quick}
-        badge
-        open={roleOpen}
-        onOpenChange={setRoleOpen}
-      />
-    ) : undefined;
   const card = (
     <NodeCard
       node={data.node}
@@ -125,7 +102,6 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
       }
       outOfScope={data.outOfScope}
       primarySelected={data.primarySelected}
-      roleControl={roleControl}
       virtual={virtual}
       onSelect={(id, additive) => {
         if (currentStep !== undefined && !additive) {
@@ -231,32 +207,6 @@ export const EntityNode = ({ data }: NodeProps<EntityFlowNode>) => {
             }}
           >
             查看对象详情
-          </ContextMenuItem>
-          {responsible && (
-            <ContextMenuItem
-              disabled={!quick}
-              onSelect={() => {
-                onSelectNode(entity.id, false);
-                setRoleOpen(true);
-              }}
-            >
-              切换责任角色
-            </ContextMenuItem>
-          )}
-        </ContextMenuGroup>
-        <ContextMenuGroup className="mt-1 border-t border-border pt-1">
-          <ContextMenuItem
-            disabled={!quick}
-            onSelect={() =>
-              quick?.deleteSelection({
-                kind: 'entities',
-                primaryId: entity.id,
-                nodeIds: [entity.id],
-                attributeName: null,
-              })
-            }
-          >
-            删除对象
           </ContextMenuItem>
         </ContextMenuGroup>
       </ContextMenuContent>
