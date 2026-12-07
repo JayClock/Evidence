@@ -24,7 +24,6 @@ my-business-project/
 ├── .evidence/
 │   ├── INDEX.md                        # Generated workspace navigation
 │   ├── config.json                     # Workspace configuration
-│   ├── deployment.overlay.json         # [Optional] Deployment unit partitioning
 │   ├── model/                          # Authoritative model sources (commit to Git)
 │   │   ├── model.json                  # Manifest, entryContextRefs, and source clauses
 │   │   ├── entities/*.json             # Contexts, participants, roles, and evidence
@@ -33,7 +32,8 @@ my-business-project/
 │   │   └── stories/*.json              # Primary flows, breach branches & negative steps
 │   ├── delivery/
 │   │   ├── selection.json              # [Optional] Explicit delivery route selections
-│   │   ├── openapi.json / contexts/    # Auto-refreshed desktop drafts & block status
+│   │   ├── openapi.json, paths/, components/  # Split draft contract
+│   │   ├── manifest.json, delivery-status.json  # Draft digests and diagnostics
 │   │   └── release/                    # Released contracts & topology (commit to Git)
 │   ├── acceptance/
 │   │   ├── evidence-acceptance.json    # Compiled HTTP acceptance manifest (commit to Git)
@@ -60,8 +60,7 @@ With a workspace open in the desktop app, press `Cmd/Ctrl+,` and choose **项目
     "hypermediaFormat": "hal",
     "bruno": true,
     "agentsMd": true,
-    "githubWorkflows": true,
-    "deploymentOverlay": false
+    "githubWorkflows": true
   },
   "acceptance": {
     "timeoutMs": 5000,
@@ -74,26 +73,26 @@ With a workspace open in the desktop app, press `Cmd/Ctrl+,` and choose **项目
 
 `timeoutMs` accepts integers from 500 to 120000 and `concurrency` accepts integers from 1 to 32. `allowPending` applies only to the `dod` gate. `hypermediaFormat` accepts `hal` and `hal-forms`. Switching formats changes the response media type, so review clients and downstream contracts when you save it.
 
-Enabling deployment units requires a valid `.evidence/deployment.overlay.json`. Edit the default unit, context mappings, and route mappings under **部署单元切分** (Deployment Units). Use the Delivery Hub to select optional API routes. Their selection lives in `.evidence/delivery/selection.json`.
+Use the Delivery Hub to select optional API routes in `.evidence/delivery/selection.json`. The release contains one `openapi.json` entry with relative references to `paths/` and `components/`. `topology.json` identifies business context links, async seams and variation points.
 
-Explicit CLI flags override shared settings. The legacy file `{"version":1}` is still supported. Omitted format and overlay settings fall back to the existing published contract and overlay file. The desktop detects existing Bruno and workflow outputs for omitted switches. The CLI generates workflows by default and detects Bruno when verifying a legacy acceptance directory. `evidence init --no-github` records the workflow opt-out.
+Explicit CLI flags override shared settings. The legacy file `{"version":1}` is still supported. Omitted format falls back to the existing published contract. The desktop detects existing Bruno and workflow outputs for omitted switches. The CLI generates workflows by default and detects Bruno when verifying a legacy acceptance directory. `evidence init --no-github` records the workflow opt-out.
 
 Set `delivery.agentsMd` to `false` to disable synchronization and verification of the root agent sections in the CLI. The workspace index is still generated.
 
-Turning off Bruno or GitHub workflows stops updating and verifying those files. You can remove the existing files from Git manually. GitHub continues to recognize any committed workflow. With an explicit hypermedia or deployment setting, the desktop refreshes the release contracts and acceptance suite from the saved model. Blocked API drafts preserve the last release contracts and acceptance suite.
+Turning off Bruno or GitHub workflows stops updating and verifying those files. You can remove the existing files from Git manually. GitHub continues to recognize any committed workflow. The desktop refreshes the release contract and acceptance suite from valid saved models. A blocked draft preserves the last valid outputs.
 
 ## What to Commit vs. Ignore
 
-| Path                                                                     | Role & Git Policy                                                                                                                |
-| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `.evidence/config.json`                                                  | Delivery and acceptance settings shared by the desktop, CLI, and CI. Commit with the model.                                      |
-| `.evidence/model/`                                                       | Single source of truth. Always review and commit with business changes.                                                          |
-| `.evidence/deployment.overlay.json`, `.evidence/delivery/selection.json` | Controls deployment partitioning and optional routes; commit alongside the model for reproducible exports.                       |
-| `.evidence/delivery/release/`, `.evidence/acceptance/`                   | Released contracts and acceptance suites for implementers and CI diffing. Verify parity via `export --verify` before committing. |
-| `.github/workflows/evidence-*.yml`                                       | Managed CI workflows placed at the business repo root (skip with `--no-github`).                                                 |
-| `.evidence/stories/`                                                     | Offline human-readable story reports; sync via `story --export` when enforced by CI.                                             |
-| Root drafts under `.evidence/delivery/`                                  | Live desktop previews reflecting block status; do not replace `release/`.                                                        |
-| `.evidence/cache/`, `.evidence/reports/`                                 | Local sessions and run artifacts; keep gitignored.                                                                               |
+| Path                                                   | Role & Git Policy                                                                                                                |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `.evidence/config.json`                                | Delivery and acceptance settings shared by the desktop, CLI, and CI. Commit with the model.                                      |
+| `.evidence/model/`                                     | Single source of truth. Always review and commit with business changes.                                                          |
+| `.evidence/delivery/selection.json`                    | Optional API route selection; commit with the model for reproducible exports.                                                    |
+| `.evidence/delivery/release/`, `.evidence/acceptance/` | Released contracts and acceptance suites for implementers and CI diffing. Verify parity via `export --verify` before committing. |
+| `.github/workflows/evidence-*.yml`                     | Managed CI workflows placed at the business repo root (skip with `--no-github`).                                                 |
+| `.evidence/stories/`                                   | Offline human-readable story reports; sync via `story --export` when enforced by CI.                                             |
+| Root drafts under `.evidence/delivery/`                | Live desktop previews reflecting block status; do not replace `release/`.                                                        |
+| `.evidence/cache/`, `.evidence/reports/`               | Local sessions and run artifacts; keep gitignored.                                                                               |
 
 ## Persistence & External Conflict Detection
 

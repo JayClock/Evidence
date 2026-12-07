@@ -1,6 +1,6 @@
 ---
 title: 'Module 3: OpenAPI 3.1 & Hypermedia Projection'
-description: 'How layer:projection (evidence-api) deterministically projects models and deployment overlays into extension-free OpenAPI 3.1, hypermedia, and topology.'
+description: 'How layer:projection (evidence-api) deterministically projects models into extension-free OpenAPI 3.1, hypermedia, and topology.'
 docType: architecture
 nxProjects:
   - evidence-api
@@ -13,7 +13,7 @@ covers:
 
 # Module 3: OpenAPI 3.1 & Hypermedia Projection
 
-This module occupies `layer:projection` (`scope:api`), deterministically projecting a domain model—plus optional route selection and deployment overlays—into OpenAPI 3.1 contracts, HAL/HAL-FORMS affordances, and logical service topology.
+This module occupies `layer:projection` (`scope:api`), deterministically projecting a domain model—plus optional route selection—into OpenAPI 3.1 contracts, HAL/HAL-FORMS affordances, and logical service topology.
 
 - **Source Package**: [`libs/evidence-api`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-api)
 - **Boundary Discipline**: Marked `surface:browser-safe` so the Desktop Delivery Hub shares the exact same projection engine as the CLI; never depends on `evidence-acceptance`, `@usebruno/lang`, or `oasdiff`.
@@ -24,7 +24,7 @@ This module occupies `layer:projection` (`scope:api`), deterministically project
 
 | Boundary       | Details                                                                                                                                                                                           |
 | :------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Inputs**     | Loaded `ModelIndex` (`loadModel` / `loadModelFromDocument`), optional `ApiSelectionDocument`, optional hypermedia format, and optional `DeploymentOverlay`.                                       |
+| **Inputs**     | Loaded `ModelIndex` (`loadModel` / `loadModelFromDocument`), optional `ApiSelectionDocument`, optional hypermedia format.                                                                         |
 | **Outputs**    | `EvidenceApiSnapshot` (`routes`, `topology`, `hypermedia`, `openapi`, `limitations`, sorted `diagnostics`) and publishable files via `releaseFilesOf`.                                            |
 | **Invariants** | Draft projections still surface diagnostics when issues exist, while `renderDeliverables` blocks formal release output on errors; `POST` schemas exclude all `derived` and `service-time` fields. |
 
@@ -39,7 +39,7 @@ Files under `projection/` (`addressing.ts`, `routes.ts`, `topology.ts`) govern h
    - Child endpoint cardinality along `references` edges selects singleton (`/payment`) vs collection (`/payments/{paymentId}`) addressing, with deterministic disambiguation suffixes when names collide.
 2. **Context Service Boundaries (`buildDeliveryTopology`)**
    - Each `Context` maps to one logical service (`channel`, `domain`, `fulfillment`, or `capability`), avoiding distributed transactions per evidence table; cross-contract `plays_role` links project as `supplies`/`consumes` service links.
-   - Optional `.evidence/deployment.overlay.json` (`parseDeploymentOverlay`) partitions selected operations into deployment units while preserving semantic URIs.
+   - `asyncSeams` distinguish business request/confirmation and inquiry/proposal handoffs from HTTP 202. `variationPoints` locate replaceable providers of evidence roles and signing channels. Neither determines runtime deployment.
 
 ---
 
@@ -66,7 +66,11 @@ Projection follows a fixed order.
 
 ---
 
-## 5. Minimal Verification
+## 5. Single contract and slice references
+
+The only entry, `openapi.json`, references separate Path Item, Schema and Example files using standard relative `$ref`s. The v2 contract index points directly to those files, original model rules and business topology IDs. Slice digests include verification inputs as well as the card.
+
+## 6. Minimal Verification
 
 ```sh
 pnpm nx test evidence-api

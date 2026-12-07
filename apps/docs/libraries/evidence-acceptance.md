@@ -107,7 +107,7 @@ void compileAndVerifyAcceptance();
 | **严格校验 UTC `asOf`**    | 业务时钟先经过 `validateAsOf`（严格 UTC RFC 3339）后再传给 `runAcceptanceSuite`                             | 省略 `asOf` 依赖本机本地时间，或传入 `2026-02-30` 等非法日历日期             | `validateAsOf` 抛错                    |
 | **使用固定版本 `oasdiff`** | 运行 `compareContracts` / `OasdiffRunner` 前先执行 `pnpm api:setup` 配置 `oasdiff 1.38.0`                   | 缺失工具时用简单 JSON 对比冒充兼容性检查，或混用不兼容版本的 `oasdiff`       | `OasdiffError`（版本校验 fail-closed） |
 | **按运行环境选子路径**     | 桌面渲染端预览仅导入 `@evidence-poc/evidence-acceptance/projection`；执行端按需导 `./runner` / `./commands` | 在浏览器或渲染进程直接导入根入口或 `./runner`（引入 `node:fs` 与子进程执行） | 打包失败 & ESLint 边界错误             |
-| **作用域验收配 `--scope`** | 传 `--stub-map` 映射外部依赖地址时必须同时传 `--scope <id>` 隔离单上下文或部署单元                          | 不传 `--scope` 却指定 `--stub-map`，或在跨轮验收间不重置测试服务状态         | `--stub-map requires --scope`          |
+| **作用域验收配 `--scope`** | 传 `--stub-map` 映射外部依赖地址时必须同时传 `--scope <id>` 隔离单一业务上下文                              | 不传 `--scope` 却指定 `--stub-map`，或在跨轮验收间不重置测试服务状态         | `--stub-map requires --scope`          |
 
 ## 3. 核心 API 速查
 
@@ -141,7 +141,7 @@ void compileAndVerifyAcceptance();
 | `OasdiffError`                                                  | 未运行 `pnpm api:setup`、本地 `oasdiff` 版本不是 `1.38.0`，或契约比较超时                  | 先执行 `pnpm api:setup` 或通过 `EVIDENCE_OASDIFF_BIN` 指定 `1.38.0` 可执行文件 |
 | `API_MODEL_MISMATCH` / `API_SCOPE_MISMATCH`                     | `compareContracts` / `runDiff` 对比的两个工作区 `modelId` 不同，或聚合与单上下文范围混用   | 确认基线与目标属于同一模型且双方使用一致的 `--context`                         |
 | `DriftIssue`（`extraneous_field` / `missing_required`）         | 测试服务响应多出未建模字段（如手填或泄漏内部字段）、缺失必填字段或类型不符合 Schema        | 对照 `DriftIssue.path` 修正后端响应序列化并重新运行 `runAcceptanceSuite`       |
-| `--stub-map requires --scope` / `No acceptance steps for scope` | 传入 `stubMap` 时未指定 `scope`，或所选 `scope`（上下文/部署单元）内没有任何可执行步骤     | 同步传入 `--scope <id>`，并核对 `scope` ID 是否对应有效上下文或部署单元        |
+| `--stub-map requires --scope` / `No acceptance steps for scope` | 传入 `stubMap` 时未指定 `scope`，或所选 `scope`（上下文）内没有任何可执行步骤              | 同步传入 `--scope <id>`，并核对 `scope` ID 是否对应有效上下文                  |
 
 ## 5. 开发与验证命令
 

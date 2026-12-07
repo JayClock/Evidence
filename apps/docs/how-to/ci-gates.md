@@ -33,7 +33,7 @@ pnpm evidence export --workspace "$MODEL_DIR"
 将以下目录随模型改动一并审阅并提交到业务仓库：
 
 - `.evidence/model/`：领域模型源文件；
-- `.evidence/delivery/selection.json`（如有）与 `.evidence/delivery/release/`：已发布的聚合契约、按 Context 拆分契约与部署单元契约；
+- `.evidence/delivery/selection.json`（如有）和 `.evidence/delivery/release/`：OpenAPI 入口、被引用的契约单元及业务拓扑；
 - `.evidence/acceptance/`：编译后的 HTTP 验收清单与可选 Bruno 调试集合；
 - `.github/workflows/evidence-*.yml`：受管 CI 工作流（仅刷新工作流可加 `--github-only`）。
 
@@ -43,7 +43,9 @@ pnpm evidence export --workspace "$MODEL_DIR"
 
 1. `evidence check`（静态一致性检查）；
 2. `evidence export --verify`（防止改了模型却忘了重新导出）；
-3. PR 阶段逐上下文运行原生 `oasdiff` 契约兼容性检查与已移除上下文检测。
+3. PR 阶段通过原生 `oasdiff` 比较单点 OpenAPI 入口，开启相对引用解析。
+
+首次从单文件发布迁移时，可用 `evidence diff` 比较新旧入口，或先把基线重新导出为拆分结构。CLI 会归一化混合结构，避免文件名差异被误判为 Schema 变更。
 
 ::: tip 固定工具链版本
 可以在业务仓库的变量中配置 `EVIDENCE_FRAMEWORK_REPOSITORY` 和 `EVIDENCE_FRAMEWORK_REF`，把 CI 使用的工具链固定到生成导出物时的同一提交。
@@ -81,7 +83,7 @@ pnpm evidence test --workspace "$MODEL_DIR" --gate dod --baseline-workspace "$BA
 ## 第三步：分服务验收、Stub 映射与 CI 报告
 
 - **分服务验收（`--scope` + `--stub-map`）**：
-  当只需验收某一个 Context 或部署单元时，使用 `--scope <context-or-unit-id>`，并通过 JSON 文件把依赖服务映射到对应的 HTTP stub 地址：
+  验收单一业务上下文时使用 `--scope <context-id>`，并将依赖上下文映射到 HTTP stub 地址：
   ```json
   {
     "85fe38d7-592d-58c1-b742-015d970fd273": "http://127.0.0.1:8081"
@@ -101,7 +103,7 @@ pnpm evidence test --workspace "$MODEL_DIR" --gate dod --baseline-workspace "$BA
 uvx schemathesis run "$MODEL_DIR/.evidence/delivery/release/openapi.json" --url "$TEST_URL" --mode negative --seed 42
 ```
 
-若只检查一个上下文，改用发布的 `contexts/<id>/openapi.json`；用 `--mode all` 纳入合法输入。受管 `evidence-contract-fuzz.yml` 通过 `schemathesis/action@v3` 支持手动调度或部署后复用，参数包括 `target_url` 及可选的 `context`、`max_examples`、`seed`、`mode`，并上传 JSON 与 JUnit 报告。认证凭据请通过 `EVIDENCE_FUZZ_AUTH_HEADER` secret 传入完整的 `Authorization: Bearer …`。
+始终使用单点 OpenAPI 入口；用 `--mode all` 同时验证合法输入。受管 `evidence-contract-fuzz.yml` 通过 `schemathesis/action@v3` 支持手动调度或部署后复用，参数包括 `target_url` 及可选的 `max_examples`、`seed`、`mode`，并上传 JSON 与 JUnit 报告。认证凭据请通过 `EVIDENCE_FUZZ_AUTH_HEADER` secret 传入完整的 `Authorization: Bearer …`。
 
 ## 衔接前后端编码：从 OpenAPI 3.1 到端到端验证闭环
 

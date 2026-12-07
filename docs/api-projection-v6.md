@@ -172,7 +172,7 @@ acceptance responses identify the canonical GET through `Location` and
 
 The action key combines the operation purpose and evidence segment, for example
 `confirm-payment`. When keys collide on a resource, the projector adds a
-deterministic suffix. `projection.json` records route-keyed `hypermedia` links and `affordances`.
+deterministic suffix. The in-memory projection records route-keyed links and affordances.
 The HTTP stubs render these as HAL links or HAL-FORMS action templates.
 Error example bodies use `application/json`.
 
@@ -254,122 +254,59 @@ request GET exposes `ev:result` once the associated result exists. The runner
 selects the result link by `name` and reads it with a role bound to the result's
 contract. The service checks the request–result instance association.
 
-## Published contracts and context ownership
+## Published contract and business topology
 
-`evidence export --openapi` writes the authoritative `openapi.json` under
-`.evidence/delivery/release/`. Each active context gets `contexts/<contextId>/openapi.json`
-and a README. Operations are selected by identity and retain the exact HTTP method,
-URI, request and response schemas, examples and hypermedia of the aggregate.
-A proposal-signing URI can sit under the channel's business root and still belong
-to the Contract Context.
+`evidence export --openapi` publishes one OpenAPI 3.1 contract at
+`.evidence/delivery/release/openapi.json`. Keep the whole release tree together:
 
-`topology.json` lists contexts, their routes and links. `projection.json` supplies
-route ownership, the navigation graph and generated metadata to the tools. Use the
-model in `.evidence/model/` for rules, roles and stories. The desktop's context
-boundary view and the MCP tool `read_context_topology` use the same context IDs.
-The separate MCP tool `parse_service_blueprint` parses a business blueprint table.
+- The entry owns metadata, tags, and the indexes of Path Items, Schemas and Examples.
+- Standard relative `$ref` values lead to `paths/*.json`,
+  `components/schemas/*.json` and `components/examples/*.json`.
+- `topology.json` records business contexts and links, `asyncSeams` for fulfillment
+  and inquiry/proposal handoffs, and `variationPoints` for replaceable capabilities
+  (evidence roles supplied via `plays_role`) and signing channels. A business
+  seam is not a deployment decision; `httpAsyncAcceptance` separately marks HTTP 202.
+
+Start at `.evidence/INDEX.md` to find a v2 contract index slice. Its `refs` lead to
+an OpenAPI operation via a JSON Pointer, referenced schema units, original model
+rules, and business seam/variation IDs. Runtime-only instructions and Bruno commands
+remain in the card. Its digest covers the card, referenced contract bytes, relevant
+rule and topology content, and the Bruno prefix and in-place derived files.
+
+Run `evidence diff` on the entry file or its workspace; oasdiff resolves the relative
+references. For a scoped HTTP acceptance run, use `evidence test --scope <contextId>`
+with an optional `--stub-map` of dependency context IDs to HTTP URLs. Built-in
+stubs use the same contract, bundled in memory, and the current model.
 
 ### Migrating FM v9 workspaces to FM v10
 
 Update the model manifest to version 10.0. Remove `lifecycle` from participants
-and remove `actorRef` and `asOf` from story `fixtures`. Keep the seed values and
-any `dependsOn` or `pathParameters` bindings. Remove any explicit business `stage`
-from supporting evidence owned by a Domain Context. Remove references to registration
-operations from route selections and deployment overlays. Select the internal
-read operations you want to publish for domain resources.
+and remove `actorRef` and `asOf` from story `fixtures`. Keep seed values and
+any `dependsOn` or `pathParameters` bindings. Remove explicit business `stage`
+from supporting evidence owned by a Domain Context and registration operations
+from route selections. Select the internal reads you want to publish.
 
-Regenerate the release, acceptance suite and managed workflows with
-`evidence export`. Compare the prior and current aggregate `openapi.json` files
-with `evidence diff` to review the removed operations. A scoped comparison of
-published workspaces uses `--context <contextId>` and the same context UUID on
-both sides.
-
-### Optional deployment overlay
-
-Save `.evidence/deployment.overlay.json` in the workspace, or pass
-`evidence export --deployment-overlay <path>`. An explicit file takes precedence.
-This example assigns the inquiry context and a single payment confirmation from
-`examples/commodity-rfp` to separate units. The unit owns both the callback POST
-and the independent payment confirmation GET. All other operations belong to `core`.
-
-```json
-{
-  "schemaVersion": "1.0",
-  "defaultUnit": "core",
-  "units": [
-    { "id": "core" },
-    { "id": "inquiry", "includeContexts": ["ea3e7c8c-c206-54ff-9e24-23a1437d3789"] },
-    {
-      "id": "payment-callback",
-      "includeRoutes": ["route.confirm.bbe6000e-09f7-5523-bd9c-5882059d572f", "route.read.bbe6000e-09f7-5523-bd9c-5882059d572f"]
-    }
-  ]
-}
-```
-
-`includeRoutes` takes precedence over `includeContexts`, followed by `defaultUnit`.
-Each effective operation must have exactly one owner. Unknown references produce
-`DEPLOYMENT_TARGET_NOT_FOUND`, overlapping claims produce `DEPLOYMENT_ROUTE_CONFLICT`,
-and missing assignments produce `DEPLOYMENT_ROUTE_UNASSIGNED`. Validation precedes
-publication. The [overlay schema](../libs/evidence-api/schemas/deployment-overlay.schema.json)
-defines the accepted fields and unit IDs.
-
-Configured releases also contain `deployments/<unitId>/openapi.json` and
-`deployments/deployment-topology.json`. The topology records route membership and
-cross-unit `signs`, `capability`, `reads` and `subject` dependencies. A release
-without an overlay contains only the aggregate, context views and their metadata.
-
-To test a unit, run `evidence test --scope <unitId> --target <url>` against its
-implementation. The runner selects its story steps and prerequisites, including
-polling and result reads. `--stub-map` accepts a JSON object or file mapping
-context UUIDs or deployment unit IDs to HTTP URLs. A mapped unit takes precedence
-over its context for external calls. Unmapped prerequisites use local contract
-stubs. The full suite can also run against one deployment URL.
+Regenerate with `evidence export`. Use `evidence diff` to compare old and new entry
+files and `evidence export --verify` to check the generated tree.
 
 ## Automatic API draft sync
 
-The desktop automatically syncs drafts from the latest verified disk revision.
-The main process debounces editor writes by 400 ms; edits that are still waiting
-to be written are not inputs to draft sync. The same public URI rules apply to
-monoliths and multiple deployment units.
+The desktop synchronizes the latest verified disk revision. The CLI command
+`evidence export --watch` waits for a stable saved model and writes drafts only.
+Both use the single split contract layout under `.evidence/delivery/`. Selection in
+`selection.json` applies after allocating the full candidate URI space; without a
+selection file, bound story operations, their canonical GETs, and required
+seed/poll/result reads are locked automatically.
 
-The export locks each bound story operation, its canonical detail GET and each
-story seed's domain detail GET. An asynchronous request also locks its polling
-GET and the canonical GETs reached through `ev:result`. Collection lists and
-operations outside the story flow remain optional. Domain support routes remain
-read-only and publish independently of the business contexts that reference them.
-
-- Draft output is fixed at `<projectRoot>/.evidence/delivery/`.
-- A business Context is the unit of validation and sync. Contract files contain
-  the exact operations owned by that Context, not everything under a URI prefix.
-  A blocked Context's existing `contexts/<contextId>/` files are retained.
-  Contexts with required HTTP dependencies in blocked scopes also wait; optional
-  navigation to excluded routes is not emitted.
-- The generated `openapi.json` includes the currently ready subset. `delivery-status.json` identifies any blocked contexts. On recovery
-  it automatically includes the repaired Context. An ambiguous model-level
-  failure, such as duplicate IDs, leaves the previous output intact.
-- Draft and release projections use `.evidence/config.json` for the hypermedia format and deployment switch. A legacy workspace falls back to the published aggregate format and an existing deployment overlay. CLI `--hypermedia` and `--deployment-overlay` flags override those settings.
-- `delivery-status.json` records the model digest, included/blocked/empty
-  contexts, and `aggregateDigest`. Context manifests record their file digests.
-  Files are replaced atomically one by one, with the context manifest and status
-  placed last. Consumers that need a consistent multi-file read should verify
-  the digests and retry on mismatch. No history or backup is generated.
-
-For the equivalent **saved-model** CLI workflow:
-
-```bash
-pnpm evidence export --only-unblocked
-pnpm evidence export --only-unblocked --verify
-pnpm evidence export --watch
-```
-
-Desktop changes to the API checklist write `.evidence/delivery/selection.json`
-and regenerate the draft contracts immediately. All exports allocate the full
-candidate URI space before applying the selection. A missing selection file
-exports the locked routes. CLI `--only-unblocked` and `--watch` also refresh the
-release tree with the selected operations from ready contexts. Full export writes
-the aggregate and context contracts under `.evidence/delivery/release/`, the HTTP
-suite under `.evidence/acceptance/`, and enabled workflows under `.github/workflows/`. When a workspace declares an explicit hypermedia or deployment setting, successful desktop synchronization refreshes those release contracts as well. Run `evidence export --verify` to compare the generated bytes with the current settings.
+- Any blocking issue retains the last valid draft and writes `delivery-status.json`
+  with `status: blocked`, the current model digest and diagnostics.
+- A successful sync stages all changes, then replaces files atomically one by
+  one, with the file digest/size manifest and status last. Consumers that need a
+  consistent multi-file read should verify the digests and retry on mismatch.
+- Release and acceptance artifacts are refreshed by `evidence export` and valid
+  saved desktop revisions. A blocked desktop sync retains the last release and
+  acceptance suite. The declared hypermedia format comes from workspace config
+  or the last release; `--hypermedia` explicitly overrides it in the CLI.
 
 ## Verification and generated documents
 

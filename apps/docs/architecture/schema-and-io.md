@@ -55,7 +55,7 @@ covers:
 磁盘适应层由 `evidence-model-io` 与 `evidence-model-core/adapters` 协同完成：
 
 1. **工作区发现与安全边界**
-   - `workspacePaths(root)` 解析 `.evidence/`、`model/`、`delivery/`、`config.json` 与 `deployment.overlay.json`。
+   - `workspacePaths(root)` 解析 `.evidence/`、`model/`、`delivery/`与 `config.json`。
    - CLI 默认从当前目录向上查找最近的 `.evidence` 目录，**不跨越 Git 仓库边界**；同时对读取与写入路径校验 `realpath` / `lstat`，阻止符号链接逃逸。
 2. **确定性解析与摘要**
    - `readModelDirectory` / `readModelRoot` 仅读取受管文件清单与四类源树（忽略其它目录及派生产物），随后交给 `parseModelSourceFiles` 按固定命名约定解析。

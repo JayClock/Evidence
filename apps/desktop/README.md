@@ -103,7 +103,7 @@ the local installer, version preview and GitHub release commands.
 
 ## Settings
 
-Open **设置** from the gear in the header or press **Cmd/Ctrl+,**. With a project open, **项目与交付** edits the shared `.evidence/config.json` and the optional deployment overlay. The footer previews the pending JSON before saving. Saving schedules a refresh of the release contracts, acceptance suite, and enabled workflows from the latest saved model. The Delivery Hub still owns optional API route selection. See the [workspace settings reference](../docs/en/reference/workspace-layout.md#shared-settings).
+Open **设置** from the gear in the header or press **Cmd/Ctrl+,**. With a project open, **项目与交付** edits the shared settings in `.evidence/config.json`. The footer previews the pending JSON before saving. Saving schedules a refresh of the release contracts, acceptance suite, and enabled workflows from the latest saved model. The Delivery Hub still owns optional API route selection. See the [workspace settings reference](../docs/en/reference/workspace-layout.md#shared-settings).
 
 **本机与应用** is also available on the dashboard. **工作台与通用** stores the default canvas lens and automatic-update preference in `userData/preferences.json`. Canvas lens changes take effect across open windows. Automatic-update changes apply after restart on supported packaged builds. `EVIDENCE_DISABLE_AUTO_UPDATE` takes precedence when present.
 

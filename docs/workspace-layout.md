@@ -26,10 +26,9 @@ canvas renders these alongside the structural model and follows the selected
 step. The story feature supplies playback, narration and What-If evaluations.
 The editor shares one flow and step selection between the canvas and details rail.
 
-`evidence-api` owns `topology.json`, which lists logical context ownership and
-cross-context dependencies. An optional workspace deployment overlay groups selected
-operations into deployment units and writes their cross-unit topology alongside the
-release contracts. See the [API delivery guide](api-projection-v6.md) for the file
+`evidence-api` publishes one OpenAPI entry with relative references to Path Item,
+Schema and Example files. Its companion `topology.json` records context
+ownership, business async seams and variation points, independently of deployment. See the [API delivery guide](api-projection-v6.md) for the file
 layout and the [desktop navigation guide](../apps/desktop/README.md#editor-navigation)
 for the current controls.
 

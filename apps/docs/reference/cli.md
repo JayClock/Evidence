@@ -40,7 +40,7 @@ pnpm evidence --version   # evidence/0.0.1
 | `story`                | `--flow <id>`、`--format markdown\|json\|text`、`--export`、`--compact` | 离线投影故事时间线、旁白与跨合同 `plays_role` 标注。                              |
 | `test`                 | 详见 [`test`](#test)                                                    | 针对运行中的服务执行已导出的黑盒 HTTP 验收套件。                                  |
 | `export`               | 详见 [`export`](#export)                                                | 生成或逐字节校验 OpenAPI 3.1、HTTP 验收清单与受管工作流。                         |
-| `diff <base> <target>` | `--format markdown\|json`、`--context <contextId>`                      | 比较两个工作区或两个 OpenAPI JSON 文件的接口兼容性（需先运行 `pnpm api:setup`）。 |
+| `diff <base> <target>` | `--format markdown\|json`                                               | 比较两个工作区或两个 OpenAPI JSON 文件的接口兼容性（需先运行 `pnpm api:setup`）。 |
 | `compile`              | `--compact`                                                             | 校验并写出 `.evidence/derived/model.json` 编译快照。                              |
 | `inspect`              | `--json`                                                                | 打印模型名称与实体、关系、规则计数。                                              |
 | `lineage`              | `--compact`                                                             | 写出 `.evidence/derived/lineage.json` 关键属性溯源图。                            |
@@ -85,13 +85,11 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 | -------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | `--verify`                                   | 只读校验模式：在内存中重新投影并与已提交交付物逐字节比对，有缺失、差异或工作流过期时退出码为 `1`。 |
 | `--openapi` / `--tests`                      | 仅导出 OpenAPI 契约，或仅导出 HTTP 验收套件（默认同时导出）。                                      |
-| `--deployment-overlay <path>`                | 从 JSON 覆盖文件加载部署单元划分，为已发布操作生成分服务 OpenAPI（须包含 OpenAPI 输出）。          |
 | `--hypermedia <format>`                      | 指定 `hal` 或 `hal-forms`，覆盖共享配置。                                                          |
 | `--bruno` / `--no-bruno`                     | 启用或跳过 Bruno 集合和契约索引。跳过时保留已有文件并不校验。                                      |
 | `--agents-md` / `--no-agents-md`             | 启用或跳过同步与校验根目录 Agent 文件中的 Evidence 区块（默认启用）。                              |
 | `--github` / `--no-github` / `--github-only` | 启用或跳过受管工作流。`--github-only` 仅生成或校验工作流。                                         |
-| `--only-unblocked`                           | 仅同步可交付上下文的 OpenAPI 草稿及对应发布契约（可与 `--verify` 配合）。                          |
-| `--watch`                                    | 监听模型保存事件持续刷新上下文草稿（不可与 `--verify` 或 `--tests` 组合）。                        |
+| `--watch`                                    | 持续将磁盘模型同步为单点 OpenAPI 草稿，不发布正式契约；不可与 `--verify` 或 `--tests` 组合。       |
 
 从 `.evidence/INDEX.md` 按需查阅。启用 Bruno 时，通过 `.evidence/acceptance/index/manifest.json` 定位单个端点卡片，验收失败时再查看 `.evidence/acceptance/index/triage.json`。索引记录依赖和 Bruno 命令，不规定实现顺序。旧版集合请重新运行 `evidence export` 以迁移并清除废弃文件。
 
@@ -116,8 +114,8 @@ pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --ver
 | `--tag <label>`                          | 可重复传入多个标签过滤，要求故事同时匹配全部标签。                                                          |
 | `--gate <gate>`                          | 指定 `regression` 或 `dod` 门禁。                                                                           |
 | `--baseline-workspace <dir>`             | 指定基线工作区供 `regression` / `dod` 对比流程指纹；未传基线时按同名标签筛选。                              |
-| `--scope <id>`                           | 仅对单个 Context UUID 或已发布部署单元 ID 运行验收。                                                        |
-| `--stub-map <json-or-file>`              | 将依赖 Context 或部署单元 ID 映射到 HTTP stub URL（可传 JSON 字符串或文件路径）。                           |
+| `--scope <id>`                           | 仅对指定业务上下文运行验收。                                                                                |
+| `--stub-map <json-or-file>`              | 将依赖业务上下文 ID 映射到 HTTP stub URL，支持 JSON 或文件路径。                                            |
 | `--allow-drift` / `--no-allow-drift`     | 报告响应体 Schema 漂移但不使门禁失败。                                                                      |
 | `--allow-pending` / `--no-allow-pending` | 仅限 `dod` 门禁：容许未完成的符合条件断言保留 `pending` 状态，但执行报错或严格漂移仍会失败。                |
 | `--verbose` / `--json`                   | 输出每步请求/断言失败明细，或输出结构化 JSON 报告。                                                         |
@@ -131,9 +129,8 @@ pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --ver
 ```sh
 pnpm api:setup
 pnpm evidence diff ./baseline-workspace ./target-workspace --format markdown
-pnpm evidence diff ./baseline-workspace ./target-workspace --context <contextId>
 ```
 
 - 接受两个位置参数 `<base> <target>`，可以是业务工作区目录或两个 OpenAPI JSON 文件路径。
 - `--format json|markdown`：输出结构化增量或 Markdown 兼容性摘要（默认 `markdown`）。
-- `--context <contextId>`：只比对两个工作区中指定 Context UUID 的已发布契约。
+- 存在正式发布时以工作区内的 `openapi.json` 为入口，否则比较模型投影。保留入口旁的引用文件供 oasdiff 解析。

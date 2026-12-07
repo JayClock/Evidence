@@ -33,7 +33,7 @@ pnpm evidence export --workspace "$MODEL_DIR"
 Review and commit these paths together in your business repository:
 
 - `.evidence/model/` — domain model sources;
-- `.evidence/delivery/selection.json` (when present) and `.evidence/delivery/release/` — aggregate, per-context, and deployment-unit OpenAPI 3.1 contracts;
+- `.evidence/delivery/selection.json` (when present) and `.evidence/delivery/release/` — the OpenAPI entry, its referenced files, and business topology;
 - `.evidence/acceptance/` — compiled HTTP acceptance manifest and optional Bruno collection;
 - `.github/workflows/evidence-*.yml` — managed CI workflows (use `--github-only` to refresh workflows alone).
 
@@ -43,7 +43,9 @@ Runs automatically on pushes and pull requests:
 
 1. `evidence check` (static consistency check);
 2. `evidence export --verify` (ensures generated artifacts match the model byte-for-byte);
-3. Per-context `oasdiff` compatibility checks and removed-context detection on pull requests.
+3. One pull-request `oasdiff` compatibility check on the published OpenAPI entries, with relative references enabled.
+
+On the first migration from a bundled release, use `evidence diff` to review the legacy entry against the split entry, or regenerate the baseline in the split layout. The CLI normalizes mixed layouts so reference names do not look like schema changes.
 
 ::: tip Pin the Toolchain Revision
 Configure repository variables `EVIDENCE_FRAMEWORK_REPOSITORY` and `EVIDENCE_FRAMEWORK_REF` in your target repo to pin CI runs to the exact framework revision used at export time.
@@ -81,7 +83,7 @@ Set the repository variable `EVIDENCE_ACCEPTANCE_TARGET_URL` to run the PR gate 
 ## Step 3: Per-Service Testing, Stub Maps, and Reports
 
 - **Targeted Scope (`--scope` + `--stub-map`)**:
-  Test a single context or deployment unit against `--target`, mapping external dependency IDs to HTTP stub URLs in JSON:
+  Test one business context against `--target`, mapping dependency context IDs to HTTP stub URLs in JSON:
   ```json
   {
     "85fe38d7-592d-58c1-b742-015d970fd273": "http://127.0.0.1:8081"
@@ -101,7 +103,7 @@ Run Schemathesis directly against an authorized test deployment and the publishe
 uvx schemathesis run "$MODEL_DIR/.evidence/delivery/release/openapi.json" --url "$TEST_URL" --mode negative --seed 42
 ```
 
-Use the published `contexts/<id>/openapi.json` for a single context or `--mode all` to include valid inputs. The managed `evidence-contract-fuzz.yml` uses `schemathesis/action@v3`, takes `target_url` and optional `context`, `max_examples`, `seed`, and `mode`, and uploads JSON and JUnit reports. Set `EVIDENCE_FUZZ_AUTH_HEADER` to `Authorization: Bearer …` for an authenticated deployment.
+Use the single OpenAPI entry; `--mode all` also includes valid inputs. The managed `evidence-contract-fuzz.yml` uses `schemathesis/action@v3`, takes `target_url` and optional `max_examples`, `seed`, and `mode`, and uploads JSON and JUnit reports. Set `EVIDENCE_FUZZ_AUTH_HEADER` to `Authorization: Bearer …` for an authenticated deployment.
 
 ## Bridging Frontend & Backend Coding: From OpenAPI 3.1 to the E2E Repair Loop
 

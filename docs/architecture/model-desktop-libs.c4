@@ -107,7 +107,7 @@ model {
     desktop-feature-delivery = component 'desktop-feature-delivery' {
       #layer-feature
       technology 'React / Delivery Hub'
-      summary 'Browse OpenAPI 3.1 endpoints, route negative cases, hypermedia, and deployment units'
+      summary 'Browse OpenAPI 3.1 endpoints, route negative cases, hypermedia, and business seams'
       metadata {
         nxProject 'desktop-feature-delivery'
         layer 'feature'

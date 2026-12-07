@@ -1,6 +1,6 @@
 ---
 title: 模块三：OpenAPI 3.1 与超媒体投影
-description: 解析 layer:projection (evidence-api) 如何把模型与部署覆盖确定性投影为零扩展 OpenAPI 3.1、超媒体链路与服务拓扑。
+description: 解析 layer:projection (evidence-api) 如何把模型确定性投影为零扩展 OpenAPI 3.1、超媒体链路与服务拓扑。
 docType: architecture
 nxProjects:
   - evidence-api
@@ -13,7 +13,7 @@ covers:
 
 # 模块三：OpenAPI 3.1 与超媒体投影
 
-本模块位于 `layer:projection`（`scope:api`），负责把领域模型与可选选区/部署覆盖配置**确定性地投影为可审查的 HTTP 契约、超媒体导航与服务拓扑**，并且绝不反向依赖验收执行层或捏造模型之外的接口。
+本模块位于 `layer:projection`（`scope:api`），负责把领域模型与可选路由选区**确定性地投影为可审查的 HTTP 契约、超媒体导航与服务拓扑**，并且绝不反向依赖验收执行层或捏造模型之外的接口。
 
 - **源码位置**：[`libs/evidence-api`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-api)
 - **边界约束**：标记 `surface:browser-safe`，允许桌面端交付中心直接导入投影逻辑进行实时预览；禁止依赖 `evidence-acceptance`、`@usebruno/lang` 或原生 `oasdiff`。
@@ -24,7 +24,7 @@ covers:
 
 | 维度           | 说明                                                                                                                                                                  |
 | :------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **输入**       | `loadModel` / `loadModelFromDocument` 产出的索引、可选 `ApiSelectionDocument`（选定发布路由）、可选超媒体格式及可选 `DeploymentOverlay`。                             |
+| **输入**       | `loadModel` / `loadModelFromDocument` 产出的索引、可选 `ApiSelectionDocument`（选定发布路由）、可选超媒体格式。                                                       |
 | **输出**       | `EvidenceApiSnapshot`（含规范化 `routes`、`topology`、`hypermedia`、`openapi`、`limitations` 与有序 `diagnostics`），以及通过 `releaseFilesOf` 生成的静态发布文件树。 |
 | **关键不变量** | 投影草稿在存在静态警告或阻断时仍可返回诊断，但 `renderDeliverables` 在有 error 诊断时拒绝发布正式交付物；`POST` 请求体严格剔除派生字段与服务端时间字段。              |
 
@@ -39,7 +39,7 @@ covers:
    - 嵌套资源依据 `references` 关系的子端基数（`childShape`）区分单例（全部声明 `max = 1`，如 `/payment`）与集合（如 `/payments/{paymentId}`）；冲突名称通过稳定身份后缀消歧。
 2. **Context 逻辑服务拓扑（`buildDeliveryTopology`）**
    - 每个 `Context` 映射为一个逻辑服务单元，并按能力/前置协商/领域/履约自动分类；跨合同 `plays_role` 投影为服务间供应与消费边界，而非把每张凭证表拆成微服务。
-   - 如提供 `.evidence/deployment.overlay.json`（`parseDeploymentOverlay`），则在保留业务语义路径的前提下把选定操作聚合成部署单元并输出跨单元拓扑。
+   - `asyncSeams` 投影履约主张/确认与征询/提案的业务异步缝隙，并独立标识 HTTP 202。`variationPoints` 指向可替换的证据角色提供方与签约渠道，不决定物理部署。
 
 ---
 
@@ -66,7 +66,11 @@ covers:
 
 ---
 
-## 5. 最小验证命令
+## 5. 单点契约与切片引用
+
+唯一入口 `openapi.json` 通过标准相对 `$ref` 引用 Path Item、Schema 与 Example 文件。v2 契约索引直接指向契约单元、原始模型规则与业务拓扑 ID；切片摘要同时覆盖卡片和验证依赖。
+
+## 6. 最小验证命令
 
 ```sh
 pnpm nx test evidence-api

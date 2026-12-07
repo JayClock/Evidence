@@ -53,7 +53,7 @@ This module forms the foundational `layer:schema` and `layer:io` boundary of Evi
 ## 3. Workspace Discovery & Atomic Persistence (`evidence-model-io`)
 
 1. **Discovery & Boundary Checks**
-   - `workspacePaths(root)` resolves `.evidence/`, `model/`, `delivery/`, `config.json`, and `deployment.overlay.json`.
+   - `workspacePaths(root)` resolves `.evidence/`, `model/`, `delivery/`, and `config.json`.
    - CLI discovery walks upward to the nearest `.evidence` directory without crossing Git repository boundaries and rejects symlink escapes on reads and writes.
 2. **Deterministic Loading & Digests**
    - `readModelDirectory` / `readModelRoot` reads only the manifest and the four managed model subtrees, leaving derived directories untouched, and delegates parsing to `parseModelSourceFiles`.

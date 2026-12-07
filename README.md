@@ -75,7 +75,7 @@ flowchart LR
 - **AI 原生工作台与受控算子**：支持内置 Pi（云端模型或无 Key 本地 Ollama 等 OpenAI 兼容端点）、本地 ACP CLI（`claude-agent-acp`、`codex-acp`、`opencode acp`），以及 Cursor / Claude Desktop 通过 `--mcp-stdio` 连接当前选区。所有写入均为原子补丁，支持逐轮审阅与撤销。[配置 AI 与 MCP](https://jayclock.github.io/Evidence/how-to/ai-and-mcp)
 - **故事回放与 What-If 异常推演**：离线重放带业务时钟和旁白（`narration`）的领域故事；在任意履约请求处推演 5 类本地异常假设（到期未交 / 超时确认 / 量额不足 / 结果不达标 / 缺少佐证），直观查看被冻结的下游步骤并与 AI 续写补救分支。[故事与异常推演](https://jayclock.github.io/Evidence/how-to/story-and-whatif)
 - **CEL 派生与能力输出纪律**：通过 Google CEL 或边界角色 `capability-output` 声明金额、期限、数量和状态规则；模型投影自动将派生与能力输出字段移出接口入参，并支持显式编写 HTTP 422 / 409 与 `capabilityError` 负向验收场景。[锁定派生与能力输出](https://jayclock.github.io/Evidence/how-to/cel-derivation)
-- **OpenAPI 3.1 投影与双门禁验收**：导出零私有扩展的标准 OpenAPI 3.1 契约（聚合 / 按 Context / 按部署单元，含 HAL / HAL-FORMS），可直接对接 `openapi-typescript`、`orval`、Prism 等工具衍生前后端类型与 Mock 数据；同时编译出类似 Hurl 声明式验证思路的 HTTP 验收清单，通过 `evidence test` 运行 `regression` 与 `dod` 黑盒门禁及 `--stub-map` 分服务测试，并用固定版本 `oasdiff` 检查契约兼容性。[接入 CI 门禁](https://jayclock.github.io/Evidence/how-to/ci-gates)
+- **OpenAPI 3.1 投影与双门禁验收**：导出零私有扩展的标准 OpenAPI 3.1 单点契约（标准相对 `$ref`，含 HAL / HAL-FORMS），可直接对接 `openapi-typescript`、`orval`、Prism 等工具衍生前后端类型与 Mock 数据；同时编译出类似 Hurl 声明式验证思路的 HTTP 验收清单，通过 `evidence test` 运行 `regression` 与 `dod` 黑盒门禁及 `--stub-map` 分服务测试，并用固定版本 `oasdiff` 检查契约兼容性。[接入 CI 门禁](https://jayclock.github.io/Evidence/how-to/ci-gates)
 - **可选 OTLP / Langfuse 观测与 Promptfoo 评测**：默认关闭遥测，支持按 `gen_ai.conversation.id` 与 `evidence.turn.id` 追踪内置 Pi 用量和工具轨迹，将审阅撤回、撤销、覆盖等隐式反馈回流至 Promptfoo 评测套件。[可观测性说明](https://jayclock.github.io/Evidence/how-to/observability)
 
 ---

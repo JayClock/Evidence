@@ -90,8 +90,8 @@ void updateModelName(process.cwd(), 'Commodity Order v2');
 
 ### 3.1 工作区发现、初始化与路径守卫
 
-- **工作区定位与初始化**：`workspacePaths`（返回 `.evidence/`、`model/`、`delivery/`、`release/`、`acceptance/`、`config.json`、`deployment.overlay.json` 等规范路径）、`openWorkspace`（校验目录、符号链接与合法 `config.json`）、`findWorkspace`（自底向上定位最近工作区，遇 `.git` 即止）、`initializeWorkspace`（独占创建 `.evidence/`、`.gitignore`、`config.json` 与初始 `model/`）。
-- **路径与原子文件写入**：`checkWorkspacePath`（确保路径位于 `.evidence/` 或受管 `evidence-*.yml` 内且沿途无符号链接逃逸）、`writeWorkspaceFile`（字节相同时跳过、否则经临时文件原子替换）、`contextContractPath`（安全拼接并校验 `contexts/<contextId>/openapi.json`）。
+- **工作区定位与初始化**：`workspacePaths`（返回 `.evidence/`、`model/`、`delivery/`、`release/`、`acceptance/`、`config.json` 等规范路径）、`openWorkspace`（校验目录、符号链接与合法 `config.json`）、`findWorkspace`（自底向上定位最近工作区，遇 `.git` 即止）、`initializeWorkspace`（独占创建 `.evidence/`、`.gitignore`、`config.json` 与初始 `model/`）。
+- **路径与原子文件写入**：`checkWorkspacePath`（确保路径位于 `.evidence/` 或受管 `evidence-*.yml` 内且沿途无符号链接逃逸）、`writeWorkspaceFile`（字节相同时跳过、否则经临时文件原子替换）、`modelSourcePaths`（确定性映射规则等模型源文件路径）。
 
 ### 3.2 模型源树读写与指纹
 

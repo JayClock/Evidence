@@ -24,7 +24,6 @@ my-business-project/
 ├── .evidence/
 │   ├── INDEX.md                        # 生成的工作区导航
 │   ├── config.json                     # 工作区配置
-│   ├── deployment.overlay.json         # [可选] 部署单元划分规则
 │   ├── model/                          # 领域模型唯一真相源（Git 必提交）
 │   │   ├── model.json                  # 清单、entryContextRefs 与来源文本
 │   │   ├── entities/*.json             # 上下文、参与方、角色与业务凭证
@@ -33,7 +32,8 @@ my-business-project/
 │   │   └── stories/*.json              # 主流程、违约分支与负向场景
 │   ├── delivery/
 │   │   ├── selection.json              # [可选] 显式选择的发布路由
-│   │   ├── openapi.json / contexts/    # 桌面自动刷新的上下文草稿与阻塞状态
+│   │   ├── openapi.json、paths/、components/  # 单点草稿契约
+│   │   ├── manifest.json、delivery-status.json  # 草稿摘要与诊断
 │   │   └── release/                    # 生成的发布契约与拓扑（Git 必提交）
 │   ├── acceptance/
 │   │   ├── evidence-acceptance.json    # 编译后的 HTTP 黑盒验收清单（Git 必提交）
@@ -60,8 +60,7 @@ my-business-project/
     "hypermediaFormat": "hal",
     "bruno": true,
     "agentsMd": true,
-    "githubWorkflows": true,
-    "deploymentOverlay": false
+    "githubWorkflows": true
   },
   "acceptance": {
     "timeoutMs": 5000,
@@ -74,26 +73,26 @@ my-business-project/
 
 `timeoutMs` 必须为 500–120000 的整数，`concurrency` 必须为 1–32 的整数。`allowPending` 仅作用于 `dod` 门禁。`hypermediaFormat` 支持 `hal` 和 `hal-forms`。更改格式会改变响应媒体类型，保存后请核对客户端和下游契约。
 
-部署单元开关启用时，需要提供有效的 `.evidence/deployment.overlay.json`。可在设置的「部署单元切分」页编辑默认单元、上下文和路由映射。接口勾选仍在「交付中心」，记录于 `.evidence/delivery/selection.json`。
+在「交付中心」勾选可选接口，选区记录于 `.evidence/delivery/selection.json`。发布使用单点 `openapi.json` 入口，相对引用 `paths/` 和 `components/` 文件；`topology.json` 记录业务上下文连接、异步缝隙与变化点。
 
-CLI 显式参数优先于共享设置。旧文件 `{"version":1}` 仍可使用，缺省的超媒体格式从现有发布契约读取，缺省部署开关沿用映射文件探测。桌面端对缺省的 Bruno 与工作流开关沿用产物探测，CLI 默认生成工作流，并在校验旧验收目录时识别是否已生成 Bruno。`evidence init --no-github` 会写入工作流关闭设置。
+CLI 显式参数优先于共享设置。旧文件 `{"version":1}` 仍可使用，缺省的超媒体格式从现有发布契约读取。桌面端对缺省的 Bruno 与工作流开关沿用产物探测，CLI 默认生成工作流，并在校验旧验收目录时识别是否已生成 Bruno。`evidence init --no-github` 会写入工作流关闭设置。
 
 将 `delivery.agentsMd` 设为 `false` 可关闭 CLI 对根目录 Agent 文件中 Evidence 区块的同步和校验；仍会生成工作区索引。
 
-关闭 Bruno 或 GitHub Actions 工作流会停止该类文件的同步与校验，已有文件可按需从 Git 手动移除。GitHub 会继续识别已提交的工作流。桌面端保存显式的超媒体或部署设置后，会从已落盘的模型同步发布契约和验收产物。API 草稿阻断时保留上一版发布契约与验收套件。
+关闭 Bruno 或 GitHub Actions 工作流会停止该类文件的同步与校验，已有文件可按需从 Git 手动移除。GitHub 会继续识别已提交的工作流。桌面端在已保存模型通过校验后刷新发布契约与验收产物。API 草稿阻断时保留上一版发布契约与验收套件。
 
 ## Git 提交与忽略边界
 
-| 路径                                                                     | 职责与提交建议                                                                              |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| `.evidence/config.json`                                                  | 桌面端、CLI 与 CI 共同读取的交付和验收设置，随模型提交。                                    |
-| `.evidence/model/`                                                       | 业务真相源，每次模型修改后随 PR 一并提交与评审。                                            |
-| `.evidence/deployment.overlay.json`、`.evidence/delivery/selection.json` | 影响部署单元与路由选择的配置，需随模型提交以保证导出可复现。                                |
-| `.evidence/delivery/release/`、`.evidence/acceptance/`                   | 供后端实现、CI 核对与 `oasdiff` 基线对比的正式交付物；提交前用 `export --verify` 核对一致。 |
-| `.github/workflows/evidence-*.yml`                                       | `export` 托管的 CI 工作流，置于业务仓库根目录（跳过可传 `--no-github`）。                   |
-| `.evidence/stories/`                                                     | 离线可读故事报告；若接入类似 `examples:verify` 的一致校验，须用 `story --export` 同步提交。 |
-| `.evidence/delivery/` 根部草稿                                           | 桌面端按已保存模型实时刷新以显示阻塞原因，无需替代 `release/` 提交。                        |
-| `.evidence/cache/`、`.evidence/reports/`                                 | 运行时本地会话与单次测试报告，建议保留在 `.gitignore` 中。                                  |
+| 路径                                                   | 职责与提交建议                                                                              |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| `.evidence/config.json`                                | 桌面端、CLI 与 CI 共同读取的交付和验收设置，随模型提交。                                    |
+| `.evidence/model/`                                     | 业务真相源，每次模型修改后随 PR 一并提交与评审。                                            |
+| `.evidence/delivery/selection.json`                    | 可选路由选区，随模型提交以保证导出可复现。                                                  |
+| `.evidence/delivery/release/`、`.evidence/acceptance/` | 供后端实现、CI 核对与 `oasdiff` 基线对比的正式交付物；提交前用 `export --verify` 核对一致。 |
+| `.github/workflows/evidence-*.yml`                     | `export` 托管的 CI 工作流，置于业务仓库根目录（跳过可传 `--no-github`）。                   |
+| `.evidence/stories/`                                   | 离线可读故事报告；若接入类似 `examples:verify` 的一致校验，须用 `story --export` 同步提交。 |
+| `.evidence/delivery/` 根部草稿                         | 桌面端按已保存模型实时刷新以显示阻塞原因，无需替代 `release/` 提交。                        |
+| `.evidence/cache/`、`.evidence/reports/`               | 运行时本地会话与单次测试报告，建议保留在 `.gitignore` 中。                                  |
 
 ## 持久化与冲突检测
 

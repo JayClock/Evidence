@@ -40,7 +40,7 @@ pnpm evidence --version   # evidence/0.0.1
 | `story`                | `--flow <id>`, `--format markdown\|json\|text`, `--export`, `--compact` | Project declared stories, narration, and `plays_role` metadata offline.                   |
 | `test`                 | See [`test`](#test)                                                     | Execute exported black-box HTTP acceptance suites against `--target`.                     |
 | `export`               | See [`export`](#export)                                                 | Generate or byte-verify OpenAPI 3.1 contracts, acceptance suites, and managed workflows.  |
-| `diff <base> <target>` | `--format markdown\|json`, `--context <contextId>`                      | Compare two workspaces or OpenAPI specs via pinned `oasdiff` (requires `pnpm api:setup`). |
+| `diff <base> <target>` | `--format markdown\|json`                                               | Compare two workspaces or OpenAPI specs via pinned `oasdiff` (requires `pnpm api:setup`). |
 | `compile`              | `--compact`                                                             | Check and write `.evidence/derived/model.json`.                                           |
 | `inspect`              | `--json`                                                                | Print model name and entity, relationship, and rule counts.                               |
 | `lineage`              | `--compact`                                                             | Write `.evidence/derived/lineage.json` attribute provenance report.                       |
@@ -81,17 +81,15 @@ pnpm evidence export --workspace examples/commodity-rfp
 pnpm evidence export --workspace examples/commodity-rfp --verify
 ```
 
-| Flag                                         | Effect                                                                                                                          |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `--verify`                                   | Read-only byte comparison against committed deliverables; exits `1` on missing, stale, or modified files.                       |
-| `--openapi` / `--tests`                      | Export only OpenAPI contracts or only the HTTP acceptance suite (default exports both).                                         |
-| `--deployment-overlay <path>`                | Load a JSON deployment overlay partitioning released operations across deployment units (requires OpenAPI output).              |
-| `--hypermedia <format>`                      | Choose `hal` or `hal-forms` to override the shared setting.                                                                     |
-| `--bruno` / `--no-bruno`                     | Enable or skip the Bruno collection and contract index. Skipping leaves existing Bruno files and index in place and unverified. |
-| `--agents-md` / `--no-agents-md`             | Enable or skip synchronizing and verifying the Evidence sections in root agent files (enabled by default).                      |
-| `--github` / `--no-github` / `--github-only` | Enable or skip managed workflows. Use `--github-only` to generate or verify workflows alone.                                    |
-| `--only-unblocked`                           | Sync unblocked business-context OpenAPI drafts and matching released contracts (supports `--verify`).                           |
-| `--watch`                                    | Continuously sync context drafts when source files save (cannot combine with `--verify` or `--tests`).                          |
+| Flag                                         | Effect                                                                                                                              |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `--verify`                                   | Read-only byte comparison against committed deliverables; exits `1` on missing, stale, or modified files.                           |
+| `--openapi` / `--tests`                      | Export only OpenAPI contracts or only the HTTP acceptance suite (default exports both).                                             |
+| `--hypermedia <format>`                      | Choose `hal` or `hal-forms` to override the shared setting.                                                                         |
+| `--bruno` / `--no-bruno`                     | Enable or skip the Bruno collection and contract index. Skipping leaves existing Bruno files and index in place and unverified.     |
+| `--agents-md` / `--no-agents-md`             | Enable or skip synchronizing and verifying the Evidence sections in root agent files (enabled by default).                          |
+| `--github` / `--no-github` / `--github-only` | Enable or skip managed workflows. Use `--github-only` to generate or verify workflows alone.                                        |
+| `--watch`                                    | Continuously sync the saved model into the single OpenAPI draft. Does not publish a release or combine with `--verify` / `--tests`. |
 
 Start at `.evidence/INDEX.md`. With Bruno enabled, find a single endpoint card via `.evidence/acceptance/index/manifest.json` and open `.evidence/acceptance/index/triage.json` only when a check fails. The index lists dependencies and Bruno commands, not an implementation order. Run `evidence export` to migrate older collections and remove retired artifacts.
 
@@ -116,8 +114,8 @@ pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --ver
 | `--tag <label>`                          | Repeatable tag filter; flows must match all specified tags.                                                                                             |
 | `--gate <gate>`                          | Run `regression` or `dod` acceptance gate.                                                                                                              |
 | `--baseline-workspace <dir>`             | Baseline workspace used with `--gate` to diff flow fingerprints; falls back to story tags when omitted.                                                 |
-| `--scope <id>`                           | Test a single Context UUID or published deployment unit ID against `--target`.                                                                          |
-| `--stub-map <json-or-file>`              | Map external context/unit IDs to HTTP stub URLs via inline JSON or file path.                                                                           |
+| `--scope <id>`                           | Test one business context against `--target`.                                                                                                           |
+| `--stub-map <json-or-file>`              | Map dependency context IDs to HTTP stub URLs via inline JSON or a file.                                                                                 |
 | `--allow-drift` / `--no-allow-drift`     | Report response schema drift without failing the gate.                                                                                                  |
 | `--allow-pending` / `--no-allow-pending` | `dod` gate only: allow qualifying unfinished flows to report `pending`; execution errors and strict drift still fail.                                   |
 | `--verbose` / `--json`                   | Print detailed step diagnostics or machine-readable JSON output.                                                                                        |
@@ -131,9 +129,8 @@ pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --ver
 ```sh
 pnpm api:setup
 pnpm evidence diff ./baseline-workspace ./target-workspace --format markdown
-pnpm evidence diff ./baseline-workspace ./target-workspace --context <contextId>
 ```
 
 - Compares two workspace directories or two OpenAPI JSON files.
 - `--format json|markdown`: Output format (default `markdown`).
-- `--context <contextId>`: Compare a single published Context contract across two workspaces.
+- A workspace resolves to its published `openapi.json` entry when present, otherwise to its model. Keep split units beside the entry so oasdiff can resolve relative references.

@@ -90,8 +90,8 @@ All symbols below are exported from the root entrypoint `@evidence-poc/evidence-
 
 ### 3.1 Workspace Discovery, Initialization & Path Guards
 
-- **Discovery & Initialization**: `workspacePaths` (computes canonical paths for `.evidence/`, `model/`, `delivery/`, `release/`, `acceptance/`, `config.json`, `deployment.overlay.json`, and `.github/workflows`), `openWorkspace` (validates directory, symlink safety, and `config.json`), `findWorkspace` (walks upward until `.evidence` or `.git`), `initializeWorkspace` (exclusively initializes `.evidence/`, `.gitignore`, `config.json`, and `model/`).
-- **Safe File Operations**: `checkWorkspacePath` (asserts paths reside under `.evidence/` or managed `evidence-*.yml` without symlinks), `writeWorkspaceFile` (no-op on identical bytes; atomic temp-file rename otherwise), `contextContractPath` (safely resolves `contexts/<contextId>/openapi.json`).
+- **Discovery & Initialization**: `workspacePaths` (computes canonical paths for `.evidence/`, `model/`, `delivery/`, `release/`, `acceptance/`, `config.json`, and `.github/workflows`), `openWorkspace` (validates directory, symlink safety, and `config.json`), `findWorkspace` (walks upward until `.evidence` or `.git`), `initializeWorkspace` (exclusively initializes `.evidence/`, `.gitignore`, `config.json`, and `model/`).
+- **Safe File Operations**: `checkWorkspacePath` (asserts paths reside under `.evidence/` or managed `evidence-*.yml` without symlinks), `writeWorkspaceFile` (no-op on identical bytes; atomic temp-file rename otherwise), `modelSourcePaths` (deterministic paths for model sources, including rules).
 
 ### 3.2 Model Tree I/O & Digests
 

@@ -207,7 +207,7 @@
     "evidence.libs.desktop-feature-delivery": {
       "title": "desktop-feature-delivery",
       "technology": "React / 交付中心",
-      "summary": "浏览 OpenAPI 3.1 接口、正负向用例、超媒体链路与部署单元划分"
+      "summary": "浏览 OpenAPI 3.1 接口、正负向用例、超媒体链路与业务异步缝隙"
     },
     "evidence.libs.desktop-feature-agent": {
       "title": "desktop-feature-agent",
