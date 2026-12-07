@@ -1,15 +1,16 @@
 import {
-  canonicalStepRef,
   isDomainParticipant,
+  equalJsonData,
   isStoryWorkObject,
-  storyLineageFixtures,
-  storyLineageSteps,
+  storyLineage,
+  buildStoryDependencyGraph,
+  type StoryFactOrigin,
   type DomainModelDocument,
   type DomainStoryAST,
-  type StoryKind,
   type StoryFixtureAST,
   type StoryStepAST,
 } from '@evidence-poc/evidence-schema';
+import { storyStepInstanceId } from '../scenario/storyStepInstanceId.js';
 import { digestOf } from '../validation/modelDigest.js';
 import type { FmCheckReport } from '../validation/fmCheck.js';
 import type {
@@ -29,7 +30,6 @@ export const computeStepHash = ({
   basedOn,
   values,
   derivedAssertions,
-  expectedStatus,
 }: StepFingerprintInput): string =>
   digestOf({
     entityId,
@@ -41,23 +41,24 @@ export const computeStepHash = ({
     basedOn,
     values,
     derivedAssertions,
-    expectedStatus,
   });
 export interface ResolvedStoryStep extends StoryStepAST {
   storyId: string;
   ref: string;
-  inherited: boolean;
+  origin: StoryFactOrigin;
+  prerequisiteAlias?: string;
 }
 
 export interface ResolvedStoryFixture extends StoryFixtureAST {
   storyId: string;
   ref: string;
-  inherited: boolean;
+  origin: StoryFactOrigin;
+  prerequisiteAlias?: string;
   dependsOn: string[];
 }
 
 function canonicalPathParameters(
-  storyId: string,
+  resolveRef: (ref: string) => string,
   pathParameters: StoryStepAST['pathParameters'],
 ): StoryStepAST['pathParameters'] {
   return (
@@ -65,72 +66,122 @@ function canonicalPathParameters(
     Object.fromEntries(
       Object.entries(pathParameters).map(([name, source]) => [
         name,
-        { ...source, stepRef: canonicalStepRef(storyId, source.stepRef) },
+        { ...source, stepRef: resolveRef(source.stepRef) },
       ]),
     )
   );
 }
 
+function replaceReplayIds(
+  value: unknown,
+  ids: ReadonlyMap<string, string>,
+): unknown {
+  if (typeof value === 'string') return ids.get(value) ?? value;
+  if (Array.isArray(value))
+    return value.map((item) => replaceReplayIds(item, ids));
+  if (value && typeof value === 'object')
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [
+        key,
+        replaceReplayIds(item, ids),
+      ]),
+    );
+  return value;
+}
+
 function expand(
   stories: ReadonlyMap<string, DomainStoryAST>,
   id: string,
-): ResolvedStoryStep[] {
-  return storyLineageSteps(stories, id).map(({ storyId, step }, index) => ({
-    ...structuredClone(step),
-    storyId,
-    ref: canonicalStepRef(storyId, step.id),
-    inherited: storyId !== id,
-    sequence: index + 1,
-    basedOn: (step.basedOn ?? []).map((ref) => canonicalStepRef(storyId, ref)),
-    ...(step.pathParameters && {
-      pathParameters: canonicalPathParameters(storyId, step.pathParameters),
-    }),
-  }));
+  graph?: ReturnType<typeof buildStoryDependencyGraph>,
+): { steps: ResolvedStoryStep[]; fixtures: ResolvedStoryFixture[] } {
+  const lineage = storyLineage(stories, id, graph);
+  const sharedSeeds = new Map<string, ResolvedStoryFixture>();
+  const redirects = new Map<string, string>();
+  const replayIds = new Map<string, Map<string, string>>();
+  const idsFor = (alias: string) => {
+    if (!replayIds.has(alias)) replayIds.set(alias, new Map());
+    return replayIds.get(alias)!;
+  };
+  const fixtures: ResolvedStoryFixture[] = [];
+  for (const { fixture, resolveRef, ...owner } of lineage.fixtures) {
+    const resolve = (ref: string) =>
+      redirects.get(resolveRef(ref)) ?? resolveRef(ref);
+    const seed = {
+      ...structuredClone(fixture),
+      ...owner,
+      dependsOn: (fixture.dependsOn ?? []).map(resolve),
+      ...(fixture.pathParameters && {
+        pathParameters: canonicalPathParameters(
+          resolve,
+          fixture.pathParameters,
+        ),
+      }),
+    };
+    const authoredId = seed.values.id;
+    const previous =
+      typeof authoredId === 'string' ? sharedSeeds.get(authoredId) : undefined;
+    if (
+      previous &&
+      previous.workObjectRef === seed.workObjectRef &&
+      equalJsonData(seed.values, previous.values) &&
+      equalJsonData(seed.dependsOn, previous.dependsOn) &&
+      equalJsonData(seed.pathParameters, previous.pathParameters)
+    ) {
+      redirects.set(seed.ref, previous.ref);
+      continue;
+    }
+    if (typeof authoredId === 'string') {
+      if (previous && owner.prerequisiteAlias) {
+        const replayId = storyStepInstanceId(seed.ref, {});
+        idsFor(owner.prerequisiteAlias).set(authoredId, replayId);
+        seed.values.id = replayId;
+      } else sharedSeeds.set(authoredId, seed);
+    }
+    fixtures.push(seed);
+  }
+  // Rewrite echoed IDs as well as the producer's identity. The runner binds these
+  // projected IDs to the actual response IDs, including IDs sent in request bodies.
+  for (const { step, ref, prerequisiteAlias } of lineage.steps)
+    if (prerequisiteAlias && typeof step.values.id === 'string')
+      idsFor(prerequisiteAlias).set(
+        step.values.id,
+        storyStepInstanceId(ref, {}),
+      );
+  const steps = lineage.steps.map(({ step, resolveRef, ...owner }, index) => {
+    const resolve = (ref: string) =>
+      redirects.get(resolveRef(ref)) ?? resolveRef(ref);
+    const ids =
+      owner.prerequisiteAlias && replayIds.get(owner.prerequisiteAlias);
+    return {
+      ...structuredClone(step),
+      ...owner,
+      sequence: index + 1,
+      values: ids
+        ? (replaceReplayIds(step.values, ids) as StoryStepAST['values'])
+        : structuredClone(step.values),
+      basedOn: (step.basedOn ?? []).map(resolve),
+      ...(step.expect &&
+        ids && {
+          expect: replaceReplayIds(step.expect, ids) as StoryStepAST['expect'],
+        }),
+      ...(step.pathParameters && {
+        pathParameters: canonicalPathParameters(resolve, step.pathParameters),
+      }),
+    };
+  });
+  return { steps, fixtures };
 }
 
+export const resolveStory = (model: DomainModelDocument, storyId: string) =>
+  expand(new Map(model.stories.map((story) => [story.id, story])), storyId);
 export const resolveStorySteps = (
   model: DomainModelDocument,
   storyId: string,
-) => expand(new Map(model.stories.map((story) => [story.id, story])), storyId);
-
-export function resolveStoryFixtures(
+) => resolveStory(model, storyId).steps;
+export const resolveStoryFixtures = (
   model: DomainModelDocument,
-  id: string,
-): ResolvedStoryFixture[] {
-  const stories = new Map(model.stories.map((story) => [story.id, story]));
-  return storyLineageFixtures(stories, id).map(({ storyId, fixture }) => ({
-    ...structuredClone(fixture),
-    storyId,
-    ref: canonicalStepRef(storyId, fixture.id),
-    inherited: storyId !== id,
-    dependsOn: (fixture.dependsOn ?? []).map((ref) =>
-      canonicalStepRef(storyId, ref),
-    ),
-    ...(fixture.pathParameters && {
-      pathParameters: canonicalPathParameters(storyId, fixture.pathParameters),
-    }),
-  }));
-}
-
-export const isBusinessStory = (story: { kind: StoryKind }) =>
-  story.kind !== 'negative';
-
-export const isBusinessStep = (step: Pick<StoryStepAST, 'expectedStatus'>) =>
-  (step.expectedStatus ?? 200) < 400;
-
-/** A rejected attempt creates no business facts. Keep authored refs, but number only
- * the steps that can be visited on the business canvas and in its script. */
-export function businessStorySteps(
-  steps: readonly ResolvedStoryStep[],
-  stories: readonly DomainStoryAST[],
-) {
-  const excluded = new Set(
-    stories.filter((s) => !isBusinessStory(s)).map((s) => s.id),
-  );
-  return steps
-    .filter((step) => isBusinessStep(step) && !excluded.has(step.storyId))
-    .map((step, i) => ({ ...step, sequence: i + 1 }));
-}
+  storyId: string,
+) => resolveStory(model, storyId).fixtures;
 
 const unique = (values: (string | undefined)[]): string[] =>
   [
@@ -139,7 +190,6 @@ const unique = (values: (string | undefined)[]): string[] =>
 export function resolveStoryTraces(
   model: DomainModelDocument,
   report?: Pick<FmCheckReport, 'gaps'>,
-  scope: 'all' | 'business' = 'all',
 ): FlowScenarioTrace[] {
   const stories = new Map(model.stories.map((story) => [story.id, story]));
   const entities = new Map(model.entities.map((entity) => [entity.id, entity]));
@@ -151,42 +201,36 @@ export function resolveStoryTraces(
   const ordered = [...stories.values()].sort((a, b) =>
     a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
   );
-  const visible =
-    scope === 'business' ? ordered.filter(isBusinessStory) : ordered;
-  return visible.map((story) => {
+  const graph = buildStoryDependencyGraph(ordered);
+  return ordered.map((story) => {
     const flowId = story.id;
-    const fixtures = resolveStoryFixtures(model, flowId).map(
-      (fixture): FlowFixtureTrace => {
-        const entity = entities.get(fixture.workObjectRef);
-        if (!isDomainParticipant(entity, entities))
-          throw new Error(
-            `Unknown fixture work object '${fixture.workObjectRef}' at '${fixture.ref}'`,
-          );
-        return {
-          storyId: fixture.storyId,
-          fixtureId: fixture.id,
-          ref: fixture.ref,
-          inherited: fixture.inherited,
-          entityId: entity.id,
-          entityLabel: entity.label,
-          dependsOn: [
-            ...new Set([
-              ...fixture.dependsOn,
-              ...Object.values(fixture.pathParameters ?? {}).map(
-                (p) => p.stepRef,
-              ),
-            ]),
-          ],
-          values: fixture.values,
-        };
-      },
-    );
-    const resolved = expand(stories, flowId);
-    const visits =
-      scope === 'business'
-        ? businessStorySteps(resolved, model.stories)
-        : resolved;
-    const steps = visits.map((step): FlowStepTrace => {
+    const resolved = expand(stories, flowId, graph);
+    const fixtures = resolved.fixtures.map((fixture): FlowFixtureTrace => {
+      const entity = entities.get(fixture.workObjectRef);
+      if (!isDomainParticipant(entity, entities))
+        throw new Error(
+          `Unknown fixture work object '${fixture.workObjectRef}' at '${fixture.ref}'`,
+        );
+      return {
+        storyId: fixture.storyId,
+        fixtureId: fixture.id,
+        ref: fixture.ref,
+        origin: fixture.origin,
+        prerequisiteAlias: fixture.prerequisiteAlias,
+        entityId: entity.id,
+        entityLabel: entity.label,
+        dependsOn: [
+          ...new Set([
+            ...fixture.dependsOn,
+            ...Object.values(fixture.pathParameters ?? {}).map(
+              (p) => p.stepRef,
+            ),
+          ]),
+        ],
+        values: fixture.values,
+      };
+    });
+    const steps = resolved.steps.map((step): FlowStepTrace => {
       const entity = entities.get(step.workObjectRef);
       if (!isStoryWorkObject(entity))
         throw new Error(
@@ -207,7 +251,6 @@ export function resolveStoryTraces(
         ],
         values: step.values,
         derivedAssertions: step.expect,
-        expectedStatus: step.expectedStatus,
       };
       const subjects = unique([
         entity.id,
@@ -219,7 +262,9 @@ export function resolveStoryTraces(
         sequence: step.sequence,
         storyId: step.storyId,
         stepId: step.id,
-        inherited: step.inherited,
+        ref: step.ref,
+        origin: step.origin,
+        prerequisiteAlias: step.prerequisiteAlias,
         stepHash: computeStepHash(input),
         entityLabel: entity.label,
         contextRef: entity.contextRef,
@@ -232,6 +277,8 @@ export function resolveStoryTraces(
       flowId,
       flowTitle: story.title,
       kind: story.kind,
+      primaryContextRef: story.primaryContextRef,
+      prerequisites: story.prerequisites,
       forkedFrom: story.forkedFrom,
       involvedContextRefs: unique(steps.map((s) => s.contextRef)),
       involvedRoleRefs: unique(
@@ -253,7 +300,7 @@ export function resolveStoryTraces(
             values,
           ],
         ),
-        steps: steps.map((s) => [s.storyId, s.stepId, s.stepHash]),
+        steps: steps.map((s) => [s.ref, s.stepHash]),
       }),
     };
   });

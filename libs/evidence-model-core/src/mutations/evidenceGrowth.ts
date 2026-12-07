@@ -340,9 +340,8 @@ export const recordBreachOutcomeMutator = (
   const createBranch = (evidence: EvidenceEntityAST): string[] => {
     if (!forkSource) return [];
     const { storyId, stepId, asOf, narration } = forkSource;
-    const anchor = requireStory(draft, storyId).steps.find(
-      (step) => step.id === stepId,
-    );
+    const sourceStory = requireStory(draft, storyId);
+    const anchor = sourceStory.steps.find((step) => step.id === stepId);
     if (!anchor) throw new Error(`Unknown fork anchor '${stepId}'`);
     const branchAsOf = asOf ?? anchor.asOf;
     const branchTime = Date.parse(branchAsOf);
@@ -369,6 +368,7 @@ export const recordBreachOutcomeMutator = (
     forkStory(draft, {
       id,
       title: evidence.label,
+      primaryContextRef: sourceStory.primaryContextRef,
       forkedFrom: {
         storyId,
         stepId,

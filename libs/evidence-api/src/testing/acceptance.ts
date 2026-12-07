@@ -39,6 +39,7 @@ export const createAcceptanceModel = (): DomainModelDocument => {
     type: 'story',
     id: 'payment',
     kind: 'primary',
+    primaryContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
     title: '采购付款',
     steps: [
       step(

@@ -11,7 +11,6 @@ import type {
 import {
   buildRouteAddresses,
   capabilityRequirements,
-  storyResponseAssertions,
   type DeliveryCapabilityRequirement,
   createDomainGraph,
   storyStepInstanceId,
@@ -115,7 +114,7 @@ function examplesOf(
   for (const story of stories) {
     const flow = byStory.get(story.id)!;
     for (const seed of flow.fixtures) {
-      if (seed.inherited) continue;
+      if (seed.origin !== 'local') continue;
       append(byEntity, seed.workObjectRef, {
         storyId: seed.storyId,
         storyKind: flow.kind,
@@ -126,8 +125,8 @@ function examplesOf(
       });
     }
     for (const step of flow.steps) {
-      if (step.inherited) continue;
-      const { narration, inputs, expect } = step.source;
+      if (step.origin !== 'local') continue;
+      const { narration } = step.source;
       const example: DeliveryExample = {
         storyId: step.storyId,
         storyKind: flow.kind,
@@ -136,29 +135,18 @@ function examplesOf(
         label: step.ref,
         description: narration,
         value:
-          step.expectedStatus < 400 &&
-          step.route?.method === 'POST' &&
-          step.route.serviceIds.length
+          step.route?.method === 'POST' && step.route.serviceIds.length
             ? {
                 ...step.source.values,
                 id: storyStepInstanceId(step.ref, step.source.values),
               }
             : step.source.values,
-        ...(inputs && { inputs }),
-        ...(step.expectedStatus >= 400 &&
-          expect && {
-            expect: storyResponseAssertions(
-              expect,
-              step.route?.capabilities ?? [],
-            ),
-          }),
       };
       if (step.route) append(byCommand, step.route.id, example);
-      if (step.expectedStatus < 400)
-        append(byEntity, step.workObjectRef, {
-          ...example,
-          expectedStatus: 200,
-        });
+      append(byEntity, step.workObjectRef, {
+        ...example,
+        expectedStatus: 200,
+      });
     }
   }
   return (route: DeliveryRoute) =>

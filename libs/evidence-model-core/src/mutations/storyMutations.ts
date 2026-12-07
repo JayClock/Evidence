@@ -90,14 +90,13 @@ export function removeStoryStep(
 export function forkStory(
   draft: DomainModelDocument,
   input: Omit<DomainStoryAST, 'type' | 'kind' | 'forkedFrom'> & {
-    kind?: 'breach_branch' | 'negative';
     forkedFrom: StoryForkAnchor;
   },
 ): void {
   createStory(draft, {
     ...input,
     type: 'story',
-    kind: input.kind ?? 'breach_branch',
+    kind: 'breach_branch',
   });
 }
 export function deleteStory(draft: DomainModelDocument, storyId: string): void {
@@ -121,6 +120,7 @@ function scenarioId(draft: DomainModelDocument, title: string): string {
 export function createScenario(
   draft: DomainModelDocument,
   title: string,
+  primaryContextRef: string,
   steps: StoryStepAST[],
   fixtures?: StoryFixtureAST[],
 ): string {
@@ -128,6 +128,7 @@ export function createScenario(
   createStory(draft, {
     type: 'story',
     kind: 'primary',
+    primaryContextRef,
     id,
     title,
     steps,

@@ -1,5 +1,7 @@
 import type {
   StoryForkAnchor,
+  StoryFactOrigin,
+  StoryPrerequisite,
   StoryKind,
   EvidenceKind,
 } from '@evidence-poc/evidence-schema';
@@ -14,14 +16,15 @@ export interface StepFingerprintInput {
   readonly basedOn: readonly string[];
   readonly values: Readonly<Record<string, unknown>>;
   readonly derivedAssertions?: Readonly<Record<string, unknown>>;
-  readonly expectedStatus?: number;
 }
 
 export interface FlowStepTrace extends StepFingerprintInput {
   /** Identity in the authoring story, including for inherited steps. */
   readonly storyId: string;
   readonly stepId: string;
-  readonly inherited: boolean;
+  readonly ref: string;
+  readonly origin: StoryFactOrigin;
+  readonly prerequisiteAlias?: string;
   readonly sequence: number;
   readonly stepHash: string;
   readonly entityLabel: string;
@@ -35,7 +38,8 @@ export interface FlowFixtureTrace {
   readonly storyId: string;
   readonly fixtureId: string;
   readonly ref: string;
-  readonly inherited: boolean;
+  readonly origin: StoryFactOrigin;
+  readonly prerequisiteAlias?: string;
   readonly entityId: string;
   readonly entityLabel: string;
   readonly dependsOn: readonly string[];
@@ -46,6 +50,8 @@ export interface FlowScenarioTrace {
   readonly flowId: string;
   readonly flowTitle: string;
   readonly kind: StoryKind;
+  readonly primaryContextRef: string;
+  readonly prerequisites?: readonly StoryPrerequisite[];
   readonly forkedFrom?: StoryForkAnchor;
   readonly involvedContextRefs: readonly string[];
   readonly involvedRoleRefs: readonly string[];

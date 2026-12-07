@@ -9,10 +9,7 @@ import { createDomainGraph, type DomainGraph } from '../model/graph.js';
 import { parseResponsePath } from './responsePath.js';
 import { fieldFor } from '../delivery/fieldOrigin.js';
 import { capabilityRequirements } from '../delivery/capabilities.js';
-import {
-  exampleCapabilityResults,
-  storyResponseAssertions,
-} from './capabilityExamples.js';
+import { exampleCapabilityResults } from './capabilityExamples.js';
 import { createFulfillmentRuntime } from '../runtime/fulfillmentRuntime.js';
 import { storyStepInstanceId } from './storyStepInstanceId.js';
 import type {
@@ -45,7 +42,6 @@ export function exampleInputs(
   graph: DomainGraph,
   entityRef: string,
   values: Readonly<Record<string, unknown>>,
-  expect?: StoryStepAST['expect'],
 ) {
   const fields = graph
     .attributesOf(entityRef)
@@ -62,11 +58,7 @@ export function exampleInputs(
         )
         .map((f) => [f.name, values[f.name]]),
     ),
-    injectedCapabilityResults: exampleCapabilityResults(
-      contracts,
-      values,
-      expect,
-    ),
+    injectedCapabilityResults: exampleCapabilityResults(contracts, values),
   };
 }
 function parents(
@@ -119,55 +111,17 @@ export function evaluateScenario(
       instanceOf,
     );
     runtime.advanceClock(step.asOf);
-    const isRead = step.expectedStatus === 200;
-    const sources = isRead
-      ? new Map(
-          parentInstanceIds
-            .flatMap((id) => [runtime.get(id), ...runtime.ancestors(id)])
-            .filter((f) => !!f && f.entityRef === step.workObjectRef)
-            .map((f) => [f!.instanceId, f!]),
-        )
-      : undefined;
-    const capture = Object.values(step.pathParameters ?? {}).find(
-      ({ stepRef }) => sources?.has(instanceOf(stepRef)),
-    );
-    const existing = capture
-      ? sources?.get(instanceOf(capture.stepRef))
-      : sources?.size === 1
-        ? [...sources.values()][0]
-        : undefined;
-    const res = isRead
-      ? existing
-        ? {
-            ok: true as const,
-            status: 200,
-            instance: existing,
-            ruleOutcomes: [],
-          }
-        : {
-            ok: false as const,
-            status: 404,
-            message: '找不到唯一的前置实例。',
-            ruleOutcomes: [],
-            failedRuleRef: undefined,
-            code: 'resource.missing',
-          }
-      : runtime.dispatch({
-          entityRef: step.workObjectRef,
-          actingRoleRef: step.actorRef,
-          asOf: step.asOf,
-          injectedInstanceId: storyStepInstanceId(step.ref, step.values),
-          parentInstanceIds,
-          ...exampleInputs(graph, step.workObjectRef, step.values, step.expect),
-          ...(step.inputs && { callerInputs: step.inputs }),
-        });
+    const res = runtime.dispatch({
+      entityRef: step.workObjectRef,
+      actingRoleRef: step.actorRef,
+      asOf: step.asOf,
+      injectedInstanceId: storyStepInstanceId(step.ref, step.values),
+      parentInstanceIds,
+      ...exampleInputs(graph, step.workObjectRef, step.values),
+    });
     if (res.ok) emitted.set(step.ref, res.instance.instanceId);
     const gaps = index === 0 ? [...fixtureGaps] : [];
-    const expected = step.expectedStatus ?? (res.ok ? res.status : 201);
-    if (expected !== res.status)
-      gaps.push(
-        `预期 HTTP ${expected}，实际 ${res.status}。${res.ok ? '模型缺少对应前置守卫规则。' : res.message}`,
-      );
+    if (!res.ok) gaps.push(`HTTP ${res.status}。${res.message}`);
     const values = res.ok ? res.instance.values : {};
     if (res.ok)
       for (const [name, value] of Object.entries(step.values))
@@ -192,17 +146,7 @@ export function evaluateScenario(
           failedRuleRef: res.failedRuleRef,
           message: res.message,
         };
-    const contracts = step.expect?.capabilityError
-      ? capabilityRequirements(
-          graph,
-          graph
-            .attributesOf(step.workObjectRef)
-            .map((attr) => fieldFor(attr, graph, step.workObjectRef)),
-        )
-      : [];
-    for (const [path, assertion] of Object.entries(
-      storyResponseAssertions(step.expect, contracts),
-    )) {
+    for (const [path, assertion] of Object.entries(step.expect ?? {})) {
       const actual = parseResponsePath(path).reduce<unknown>(
         (value, key) =>
           value && typeof value === 'object' && Object.hasOwn(value, key)

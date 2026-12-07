@@ -47,7 +47,7 @@ export interface WhatIfCompletionGap {
 
 export type WhatIfTraceInput = Pick<FlowScenarioTrace, 'steps' | 'fixtures'>;
 
-const stepRef = (step: FlowStepTrace) => `${step.storyId}#${step.stepId}`;
+const stepRef = (step: FlowStepTrace) => step.ref;
 
 function indexAncestors({ steps, fixtures }: WhatIfTraceInput) {
   const stepsByRef = new Map(steps.map((step) => [stepRef(step), step]));
@@ -196,26 +196,6 @@ export function createWhatIfScenario(
   });
   for (const step of upstream) {
     baseRuntime.advanceClock(step.asOf);
-    if (step.expectedStatus === 200) {
-      const candidates = new Set(
-        step.basedOn.flatMap((ref) => {
-          const id = instanceOf(ref);
-          return [baseRuntime.get(id), ...baseRuntime.ancestors(id)]
-            .filter((fact) => fact?.entityRef === step.entityId)
-            .map((fact) => fact!.instanceId);
-        }),
-      );
-      const expectedId = storyStepInstanceId(stepRef(step), step.values);
-      const id = candidates.has(expectedId)
-        ? expectedId
-        : candidates.size === 1
-          ? [...candidates][0]
-          : undefined;
-      if (id === undefined)
-        throw new Error(`${stepRef(step)}: 找不到唯一的前置实例。`);
-      emitted.set(stepRef(step), id);
-      continue;
-    }
     const result = baseRuntime.dispatch(commandFor(step));
     if (!result.ok) throw new Error(`${stepRef(step)}: ${result.message}`);
     emitted.set(stepRef(step), result.instance.instanceId);
@@ -231,8 +211,7 @@ export function createWhatIfScenario(
     const sample = trace.steps.find(
       (step) =>
         step.entityId === entityRef &&
-        step.sequence > current.sequence &&
-        (step.expectedStatus ?? 201) < 400 &&
+        trace.steps.indexOf(step) > trace.steps.indexOf(current) &&
         ancestors(step).steps.some(
           (prior) => stepRef(prior) === stepRef(current),
         ),

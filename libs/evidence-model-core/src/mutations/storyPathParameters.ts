@@ -51,7 +51,7 @@ export function migrateStoryPathParameters(
       parameterChanges(route, byId.get(route.id)!),
     ]),
   );
-  const { commands, details } = indexStoryRoutes(draft, before);
+  const { commands } = indexStoryRoutes(draft, before);
   function migrate(
     source: { pathParameters?: Captures },
     routes: readonly RouteAddress[],
@@ -105,18 +105,15 @@ export function migrateStoryPathParameters(
     if (!fixtures.size && !steps.size) continue;
     const preceding = new Map<string, string>();
     for (const fixture of resolveStoryFixtures(model, story.id)) {
-      const local = !fixture.inherited && fixtures.get(fixture.id);
+      const local = fixture.origin === 'local' && fixtures.get(fixture.id);
       const route = domainDetails.get(fixture.workObjectRef);
       if (local && route) migrate(local, [route]);
       preceding.set(fixture.ref, fixture.workObjectRef);
     }
     for (const step of resolveStorySteps(model, story.id)) {
-      const local = !step.inherited && steps.get(step.id);
+      const local = step.origin === 'local' && steps.get(step.id);
       if (local) {
-        const candidates =
-          (step.expectedStatus === 200 ? details : commands).get(
-            step.workObjectRef,
-          ) ?? [];
+        const candidates = commands.get(step.workObjectRef) ?? [];
         const matches = selectStepRoute(step, candidates, preceding);
         migrate(local, matches.length ? matches : candidates);
       }

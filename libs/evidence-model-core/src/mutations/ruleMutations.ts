@@ -77,6 +77,15 @@ const assertRuleWritable = (
     }
   }
 
+  for (const example of rule.counterexamples ?? []) {
+    const story = document.stories.find(({ id }) => id === example.storyId);
+    if (!story?.steps.some(({ id }) => id === example.atStepId))
+      fail(
+        'rule.context',
+        `Unknown counterexample target '${example.storyId}#${example.atStepId}'.`,
+      );
+  }
+
   for (const [alias, binding] of Object.entries(rule.bindings)) {
     if (
       'ref' in binding &&

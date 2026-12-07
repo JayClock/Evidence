@@ -2,8 +2,7 @@ import {
   groupStoryTree,
   indexStoryRoutes,
   selectStepRoute,
-  resolveStoryFixtures,
-  resolveStorySteps,
+  resolveStory,
   storyStepRole,
   type FlowSegmentRole,
   type ResolvedStoryFixture,
@@ -14,6 +13,8 @@ import type {
   DomainModelDocument,
   StoryForkAnchor,
   StoryKind,
+  StoryFactOrigin,
+  StoryPrerequisite,
 } from '@evidence-poc/evidence-schema';
 import { allowedCallerRoleRefs } from './addressing.js';
 import type { DeliveryRoute } from './routes.js';
@@ -29,7 +30,8 @@ export interface BoundStoryStep {
   actorLabel: string;
   workObjectRef: string;
   workObjectLabel: string;
-  inherited: boolean;
+  origin: StoryFactOrigin;
+  prerequisiteAlias?: string;
   role: FlowSegmentRole;
   expectedStatus: number;
   route: DeliveryRoute | null;
@@ -42,6 +44,8 @@ export interface BoundStoryFlow {
   storyId: string;
   title: string;
   kind: StoryKind;
+  primaryContextRef: string;
+  prerequisiteRefs: readonly StoryPrerequisite[];
   forkedFrom?: StoryForkAnchor;
   forkSequence?: number;
   fixtures: readonly ResolvedStoryFixture[];
@@ -82,15 +86,12 @@ function bindStep(
       route: null,
       bindingError: candidates.some((route) => route.breachBranch)
         ? 'requires one breach branch identified by the breached request example'
-        : `requires exactly one modeled ${step.expectedStatus === 200 ? 'GET' : 'POST'} route`,
+        : 'requires exactly one modeled command route',
     };
   const route = matches[0]!;
   const bindingError = checkPathParameters(step, route);
   if (bindingError) return { route: null, bindingError };
-  if (
-    step.expectedStatus !== 403 &&
-    !allowedCallerRoleRefs(route).includes(step.actorRef)
-  )
+  if (!allowedCallerRoleRefs(route).includes(step.actorRef))
     return {
       route: null,
       bindingError: `role '${step.actorRef}' cannot call ${route.id}`,
@@ -104,24 +105,36 @@ export function bindStoryFlowsToRoutes(
   routes: readonly DeliveryRoute[],
 ): BoundStoryFlow[] {
   const labels = new Map(model.entities.map(({ id, label }) => [id, label]));
-  const { commands, details } = indexStoryRoutes(model, routes);
+  const { commands } = indexStoryRoutes(model, routes);
   const flows: BoundStoryFlow[] = [];
-  function visit({ story, forkSequence, children }: StoryTreeNode) {
+  function visit({
+    story,
+    primaryContextRef,
+    prerequisiteRefs,
+    forkSequence,
+    children,
+  }: StoryTreeNode) {
     let resolved: ResolvedStoryStep[];
     let resolvedFixtures: ResolvedStoryFixture[];
     let lineageError: string | undefined;
     try {
-      resolved = resolveStorySteps(model, story.id);
-      resolvedFixtures = resolveStoryFixtures(model, story.id);
+      ({ steps: resolved, fixtures: resolvedFixtures } = resolveStory(
+        model,
+        story.id,
+      ));
     } catch (error) {
       // The prefix is unknown. Show local authored steps and the broken anchor on each gap.
       lineageError = error instanceof Error ? error.message : String(error);
       const local = {
         ...model,
-        stories: [{ ...story, forkedFrom: undefined }],
+        stories: [
+          { ...story, forkedFrom: undefined, prerequisites: undefined },
+        ],
       };
-      resolved = resolveStorySteps(local, story.id);
-      resolvedFixtures = resolveStoryFixtures(local, story.id);
+      ({ steps: resolved, fixtures: resolvedFixtures } = resolveStory(
+        local,
+        story.id,
+      ));
     }
     const preceding = new Map(
       resolvedFixtures.map(({ ref, workObjectRef }) => [ref, workObjectRef]),
@@ -135,17 +148,12 @@ export function bindStoryFlowsToRoutes(
         activity,
         actorRef,
         workObjectRef,
-        inherited,
+        origin,
+        prerequisiteAlias,
       } = source;
       const binding = lineageError
         ? { route: null, bindingError: lineageError }
-        : bindStep(
-            source,
-            (source.expectedStatus === 200 ? details : commands).get(
-              workObjectRef,
-            ) ?? [],
-            preceding,
-          );
+        : bindStep(source, commands.get(workObjectRef) ?? [], preceding);
       preceding.set(ref, workObjectRef);
       return {
         sequence,
@@ -157,14 +165,13 @@ export function bindStoryFlowsToRoutes(
         actorLabel: labels.get(actorRef) ?? actorRef,
         workObjectRef,
         workObjectLabel: labels.get(workObjectRef) ?? workObjectRef,
-        inherited,
+        origin,
+        prerequisiteAlias,
         role: storyStepRole(story.kind, source),
         expectedStatus:
-          source.expectedStatus ??
           binding.route?.responses.find(
             ({ status }) => status >= 200 && status < 300,
-          )?.status ??
-          200,
+          )?.status ?? 200,
         ...binding,
         source,
       };
@@ -173,6 +180,8 @@ export function bindStoryFlowsToRoutes(
       storyId: story.id,
       title: story.title,
       kind: story.kind,
+      primaryContextRef,
+      prerequisiteRefs,
       forkedFrom: story.forkedFrom,
       forkSequence,
       fixtures: resolvedFixtures,

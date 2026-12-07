@@ -150,17 +150,14 @@ function scanRequiredFields(
   );
   for (const story of model.stories) {
     for (const step of story.steps) {
-      // GETs have no caller body. A rejected request may intentionally omit a field.
-      if (step.expectedStatus !== 200 && (step.expectedStatus ?? 201) < 400) {
-        for (const name of required.get(step.workObjectRef) ?? [])
-          if (!Object.hasOwn(step.values, name))
-            report(
-              story,
-              step.id,
-              'missing_required_field',
-              `缺少必填输入 values.${name}。`,
-            );
-      }
+      for (const name of required.get(step.workObjectRef) ?? [])
+        if (!Object.hasOwn(step.values, name))
+          report(
+            story,
+            step.id,
+            'missing_required_field',
+            `缺少必填输入 values.${name}。`,
+          );
     }
   }
 }
@@ -208,12 +205,10 @@ function scanChangedAnchors(
       if (!fixtures) {
         try {
           fixtures = new Map(
-            storyLineageFixtures(stories, story.id).map(
-              ({ storyId, fixture }) => [
-                canonicalStepRef(storyId, fixture.id),
-                fixture.workObjectRef,
-              ],
-            ),
+            storyLineageFixtures(stories, story.id).map(({ ref, fixture }) => [
+              ref,
+              fixture.workObjectRef,
+            ]),
           );
         } catch {
           // The validator reports the broken fork. Its inherited fixtures are unknown.

@@ -547,12 +547,19 @@ const definitions = [
     inputSchema: z
       .object({
         title: nonEmptyText,
+        primaryContextRef: EntityIdSchema,
         steps: z.array(StoryStepASTSchema).min(1),
         fixtures: z.array(StoryFixtureASTSchema).optional(),
       })
       .strict(),
-    apply: (draft, { title, steps, fixtures }) => {
-      const storyId = createScenario(draft, title, steps, fixtures);
+    apply: (draft, { title, primaryContextRef, steps, fixtures }) => {
+      const storyId = createScenario(
+        draft,
+        title,
+        primaryContextRef,
+        steps,
+        fixtures,
+      );
       return { storyId, createdIds: [storyId] };
     },
   }),
@@ -592,13 +599,12 @@ const definitions = [
     name: 'fork_story',
     label: '创建故事分支',
     description:
-      '从父故事分叉违约处置（breach_branch，默认）或负向拒绝（negative）。继承父故事的 fixtures 和截至锚点凭证的步骤，新增种子写入 fixtures，分支凭证写入 steps。',
+      '从父故事分叉违约处置。继承截至锚点的业务事实，跨合同凭证用 prerequisites 声明，分支凭证写入 steps。',
     channel: 'ai-only',
     inputSchema: DomainStoryASTSyntaxSchema.omit({
       type: true,
       kind: true,
     }).extend({
-      kind: z.enum(['breach_branch', 'negative']).optional(),
       forkedFrom: StoryForkAnchorSchema,
     }),
     apply: (draft, input) => {

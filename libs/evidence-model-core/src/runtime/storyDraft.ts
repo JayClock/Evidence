@@ -1,5 +1,6 @@
 import {
   DomainStoryASTSchema,
+  isContractContext,
   type DomainStoryAST,
 } from '@evidence-poc/evidence-schema';
 import type { DomainGraph } from '../model/graph.js';
@@ -26,11 +27,24 @@ export function storyDraft(
     graph.document.stories.some((story) => story.id === `session-${number}`)
   )
     number++;
+  const contexts = history.flatMap(({ command, result }) => {
+    const entity = graph.getEntity(command.entityRef);
+    return result.ok &&
+      entity?.category === 'evidence' &&
+      entity.contextRef &&
+      isContractContext(graph.getEntity(entity.contextRef))
+      ? [entity.contextRef]
+      : [];
+  });
+  const primaryContextRef = contexts[0];
+  if (!primaryContextRef)
+    throw new Error('故事需要至少一条合同上下文中的已履约事实。');
   const story: DomainStoryAST = {
     type: 'story',
     id: `session-${number}`,
     title,
     kind: 'primary',
+    primaryContextRef,
     fixtures: [],
     steps: [],
   };
@@ -47,7 +61,7 @@ export function storyDraft(
   }
   for (const [index, { command, result, asOf }] of history.entries()) {
     const entity = graph.getEntity(command.entityRef);
-    if (entity?.category !== 'evidence') continue;
+    if (!result.ok || entity?.category !== 'evidence') continue;
     const id = `fact-${index + 1}`;
     const dependencies = command.parentInstanceIds
       .map((parent) => refs.get(parent))
@@ -58,43 +72,20 @@ export function storyDraft(
       workObjectRef: entity.id,
       asOf,
       actorRef,
-      values: structuredClone(result.ok ? result.instance.values : {}),
+      values: structuredClone(result.instance.values),
     };
     if (!actorRef)
       throw new Error(
         'An evidence step needs an acting role to export a story.',
       );
-    const rejected =
-      !result.ok &&
-      result.code === 'capability.rejected' &&
-      result.capabilityRef;
-    const roleKey = rejected && graph.getEntity(rejected.roleRef)?.key;
     story.steps.push({
       ...common,
       actorRef,
       activity: '提交',
       sequence: story.steps.length + 1,
       basedOn: dependencies,
-      expectedStatus: result.status,
-      ...(!result.ok &&
-        result.code !== 'capability.rejected' && {
-          expect: { '$.code': result.code },
-        }),
-      ...(rejected &&
-        roleKey &&
-        rejected.errorCode && {
-          expect: {
-            capabilityError: {
-              roleKey,
-              operation: rejected.operation,
-              errorCode: rejected.errorCode,
-            },
-          },
-        }),
-      ...(!result.ok && { inputs: structuredClone(command.callerInputs) }),
     });
-    if (result.ok) refs.set(result.instance.instanceId, id);
+    refs.set(result.instance.instanceId, id);
   }
-  if ((story.steps.at(-1)?.expectedStatus ?? 0) >= 400) story.kind = 'negative';
   return DomainStoryASTSchema.parse(story);
 }
