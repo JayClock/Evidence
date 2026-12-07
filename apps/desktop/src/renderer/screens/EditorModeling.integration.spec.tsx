@@ -1208,9 +1208,10 @@ describe('Editor modeling and patch review', () => {
         });
         const authored = structuredClone(document);
         authored.manifest.entryContextRefs = [idOf('context.sale')];
-        const sale = authored.entities.find(({ id }) => id === saleRef)!;
-        if (sale.category === 'evidence')
-          sale.contextRef = idOf('context.sale');
+        const sale = authored.entities.find(({ id }) => id === saleRef);
+        if (sale?.category !== 'evidence')
+          throw new Error('Expected the oral sales agreement evidence');
+        sale.contextRef = idOf('context.sale');
         apply('关联口头合同', [{ op: 'replace', path: '', value: authored }]);
         apply('关联付款合同', {
           operator: 'assign_fulfillment_context',
@@ -1257,7 +1258,7 @@ describe('Editor modeling and patch review', () => {
                 id: flowId,
                 title: '买卖付款',
                 kind: 'primary',
-                primaryContextRef: sale.contextRef!,
+                primaryContextRef: sale.contextRef,
                 steps: [
                   {
                     id: 'sign',

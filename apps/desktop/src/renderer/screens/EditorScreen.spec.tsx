@@ -17,7 +17,6 @@ import {
   candidateRoute,
   reviewRoute,
 } from '@evidence-poc/desktop-testing/liveDelivery';
-import { createProcurementModel } from '@evidence-poc/evidence-model-core/testing';
 import { livePreviewOf } from '../../main/deliveryProjection';
 import { EditorScreen } from './EditorScreen';
 import {
@@ -30,7 +29,6 @@ import {
   commandPatch,
   readyCanvas,
   readyProject,
-  selectCanvasFlow,
 } from '../../../tests/editorScreenFixture';
 
 describe('EditorScreen', () => {

@@ -52,12 +52,15 @@ describe('Editor playback', () => {
     const api = readyProject(doc);
     api.story.load = vi.fn(async ({ preferredFlowId }) => {
       const snapshot = storySnapshot(resolveStoryTraces(doc), preferredFlowId);
-      if (snapshot.selected)
-        snapshot.selected.projection = projectStoryFacts(
-          snapshot.selected.flow,
-          doc,
-        );
-      return snapshot;
+      const { selected } = snapshot;
+      if (!selected) return snapshot;
+      return {
+        ...snapshot,
+        selected: {
+          ...selected,
+          projection: projectStoryFacts(selected.flow, doc),
+        },
+      };
     });
     const { container } = render(
       <EditorScreen rootPath="/models/procurement" />,
