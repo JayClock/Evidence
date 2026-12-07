@@ -58,7 +58,16 @@ it.each([
     purpose: 'propose',
     contextRef: '5b24463f-34c0-5091-ad93-85a003dff382',
     allowedPartyRoleRefs: ['ba7b2212-79a0-59bb-a1a2-a92c2c2d880b'],
+    lineageRefs: [anchorRef],
+    causalPredecessors: [],
   });
+  if (shape === 'singleton')
+    expect(post?.uniquenessScope).toMatchObject({
+      parentEntityRefs: [anchorRef],
+      entityRef: proposalRef,
+      conflictStatus: 409,
+    });
+  else expect(post?.uniquenessScope).toBeUndefined();
   expect(
     snapshot.routes.find(
       (route) => route.path === itemPath && route.method === 'GET',
@@ -88,6 +97,8 @@ it.each([
   ).toMatchObject({
     purpose: 'sign',
     contextRef: '93604415-a0cd-5604-a482-ded24f02fd93',
+    lineageRefs: expect.arrayContaining([proposalRef]),
+    causalPredecessors: [proposalRef],
   });
   expect(sign).toMatchObject({
     responses: {

@@ -26,7 +26,9 @@ describe('procurement contract evolution', () => {
       buildSelectedDelivery(stages[2]!),
       buildSelectedDelivery(stages[3]!),
     );
-    expect(result.hasBreakingChanges).toBe(false);
+    expect(result.hasBreakingChanges, JSON.stringify(result.changes)).toBe(
+      false,
+    );
     expect(
       result.changes.filter((change) => change.id === 'endpoint-added'),
     ).toHaveLength(8);
