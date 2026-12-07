@@ -20,6 +20,7 @@ blockExoticSubdeps: false
 # helpers for the installers they produce.
 allowBuilds:
   '@google/genai': true
+  '@scarf/scarf': false
   '@swc/core': true
   esbuild: true
   electron: true

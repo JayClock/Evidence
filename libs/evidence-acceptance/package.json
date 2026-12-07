@@ -91,16 +91,25 @@
     "@evidence-poc/evidence-model-core": "workspace:*",
     "@evidence-poc/evidence-model-io": "workspace:*",
     "@evidence-poc/evidence-schema": "workspace:*",
+    "@playwright/test": "1.65.2",
+    "@stoplight/prism-core": "5.16.0",
+    "@stoplight/prism-http": "5.16.0",
+    "@usebruno/lang": "0.41.0",
     "ajv": "^8.20.0",
     "ajv-formats": "3.0.1",
+    "canonicalize": "5.1.0",
+    "ketting": "9.3.0",
+    "openapi-backend": "5.26.1",
+    "picomatch": "4.0.7",
     "tslib": "^2.3.0",
+    "url-template": "3.1.1",
+    "yaml": "2.9.1",
     "zod": "4.6.7"
   },
   "description": "从 API 契约生成验收脚本、执行 HTTP 门禁并检测契约兼容性",
   "devDependencies": {
     "@evidence-poc/evidence-canvas-interaction": "workspace:*",
     "@evidence-poc/evidence-cel": "workspace:*",
-    "@usebruno/lang": "0.41.0",
-    "yaml": "2.9.1"
+    "@types/picomatch": "4.0.3"
   }
 }
