@@ -1,12 +1,8 @@
 import {
-  orderContractContexts,
   stableTopologicalOrder,
   type DomainGraph,
 } from '@evidence-poc/evidence-model-core';
-import {
-  isContractEntity,
-  signingContextsOf,
-} from '@evidence-poc/evidence-schema';
+import { isContractEntity } from '@evidence-poc/evidence-schema';
 import {
   buildLayoutTree,
   signingRoleIds,
@@ -17,18 +13,15 @@ import {
 } from '../adapter/fulfillmentReferences.js';
 import type { LayoutTreeNode } from '../adapter/layoutTree.js';
 import { layoutTreeToGraph } from '../adapter/layoutTreeToGraph.js';
-import {
-  rect,
-  rectBottom,
-  rectCenter,
-  rectRight,
-  type Rect,
-} from '../geometry.js';
+import { rect, rectBottom, rectRight, type Rect } from '../geometry.js';
 import type { CanvasViewMode, DomainGraphLayout } from '../layout/types.js';
 import { routeOrthogonalEdges } from './libavoidRouter.js';
 import { getAvoidInstance } from './routerRuntime.js';
+import { layoutFreeRects, type FreeLayoutEdge } from './webcolaFreeLayout.js';
 
 const GAP = 40;
+// Also clears the router's 36 px of top controls plus two 12 px buffers.
+const MACRO_GAP = 64;
 const PAD = 24;
 const HEADER = 60;
 type Membership = { has(id: string): boolean };
@@ -273,6 +266,47 @@ function placeContents(
   };
 }
 
+/** Project directed relationships onto weighted, undirected layout links. */
+function collectFreeEdges(
+  root: LayoutTreeNode,
+  ownerOf: ReadonlyMap<string, string>,
+): FreeLayoutEdge[] {
+  const pairs = new Map<
+    string,
+    { sourceId: string; targetId: string; weight: number }
+  >();
+  for (const [edges, weight] of [
+    [root.edges, 1],
+    [root.architectureEdges, 0.5],
+  ] as const) {
+    for (const edge of edges ?? []) {
+      const from = ownerOf.get(edge.sourceId);
+      const to = ownerOf.get(edge.targetId);
+      if (from === undefined || to === undefined || from === to) continue;
+      const [sourceId, targetId] = from < to ? [from, to] : [to, from];
+      const key = JSON.stringify([sourceId, targetId]);
+      const existing = pairs.get(key);
+      if (existing) existing.weight += weight;
+      else pairs.set(key, { sourceId, targetId, weight });
+    }
+  }
+  return [...pairs.values()];
+}
+
+function placeDomainContents(ctx: LayoutTreeNode, root: LayoutTreeNode) {
+  const cards = ctx.children!;
+  const members = new Map(cards.map(({ id }) => [id, id]));
+  const result = layoutFreeRects(cards, collectFreeEdges(root, members), {
+    gap: GAP,
+    offsetX: PAD,
+    offsetY: HEADER,
+  });
+  for (const card of cards) Object.assign(card, result.positions.get(card.id)!);
+  ctx.width = Math.max(260, result.width + PAD * 2);
+  ctx.height = Math.max(96, HEADER + result.height + PAD);
+  return { leftOverhang: 0, rightOverhang: 0, bottomOverhang: 0 };
+}
+
 export const computeFulfillmentLayout = (
   graph: DomainGraph,
   viewMode: CanvasViewMode = 'simplified',
@@ -280,145 +314,51 @@ export const computeFulfillmentLayout = (
 ): DomainGraphLayout => {
   getAvoidInstance();
   const root = buildLayoutTree(graph, viewMode);
-  const contexts = root.children!.filter((node) => node.children);
+  const topLevel = root.children!;
   const rank = causalOrder(graph);
-  const parties = (root.children ?? [])
-    .filter((n) => {
-      const entity = graph.getEntity(n.id)!;
-      return entity.category === 'participant' && entity.kind === 'party';
-    })
-    .sort((a, b) => a.id.localeCompare(b.id));
-  const partyIds = new Set(parties.map((n) => n.id));
-  // Orphan cards in a partial draft use the same rows and routes.
-  const loose: LayoutTreeNode = {
-    id: root.id,
-    width: 0,
-    height: 0,
-    children: root.children!.filter((n) => !n.children && !partyIds.has(n.id)),
-  };
-  const panels = new Map(
-    [...contexts, loose].map((n) => [
-      n.id,
-      placeContents(n, graph, rank, boundaryNodes),
-    ]),
+  const ownerOf = new Map<string, string>();
+  const panels = new Map<string, ReturnType<typeof placeContents>>();
+  const macroNodes = topLevel.map((node) => {
+    ownerOf.set(node.id, node.id);
+    if (!node.children) return node;
+    for (const card of node.children) ownerOf.set(card.id, node.id);
+    const panel =
+      graph.getEntity(node.id)?.kind === 'domain'
+        ? placeDomainContents(node, root)
+        : placeContents(node, graph, rank, boundaryNodes);
+    panels.set(node.id, panel);
+    return {
+      id: node.id,
+      width: node.width + panel.leftOverhang + panel.rightOverhang,
+      height: node.height + panel.bottomOverhang,
+    };
+  });
+  const { positions } = layoutFreeRects(
+    macroNodes,
+    collectFreeEdges(root, ownerOf),
+    {
+      gap: MACRO_GAP,
+      offsetX: GAP,
+      offsetY: GAP,
+    },
   );
+
   const boxes = new Map<string, Rect>();
   const cardIds = new Set<string>();
-  let boardRight = GAP;
-  let y =
-    GAP +
-    (parties.length ? Math.max(...parties.map((n) => n.height)) + GAP : 0);
-  const placeBand = (items: LayoutTreeNode[]) => {
-    let right = GAP;
-    let bottom = y;
-    for (const item of items) {
-      const panel = panels.get(item.id)!;
-      const x = right + panel.leftOverhang;
-      if (item !== loose) {
-        item.x = x;
-        item.y = y;
-        boxes.set(item.id, rect(x, y, item.width, item.height));
-      }
-      for (const card of item.children ?? [])
-        if (!card.children) {
-          const box = rect(x + card.x!, y + card.y!, card.width, card.height);
-          boxes.set(card.id, box);
-          cardIds.add(card.id);
-          if (item === loose) Object.assign(card, { x: box.x, y: box.y });
-        }
-      right = x + item.width + panel.rightOverhang + GAP;
-      bottom = Math.max(bottom, y + item.height + panel.bottomOverhang);
+  for (const node of topLevel) {
+    const { x, y } = positions.get(node.id)!;
+    node.x = x + (panels.get(node.id)?.leftOverhang ?? 0);
+    node.y = y;
+    boxes.set(node.id, rect(node.x, node.y, node.width, node.height));
+    if (!node.children) cardIds.add(node.id);
+    for (const card of node.children ?? []) {
+      boxes.set(
+        card.id,
+        rect(node.x + card.x!, node.y + card.y!, card.width, card.height),
+      );
+      cardIds.add(card.id);
     }
-    boardRight = Math.max(boardRight, right);
-    if (items.length) y = bottom + GAP;
-  };
-  const contracts = orderContractContexts(graph);
-  const reviewOrder = new Map(
-    contracts.map(({ contextId }, i) => [contextId, i]),
-  );
-  const providers = new Map(
-    contracts.map((c) => [c.contextId, new Set<string>()]),
-  );
-  // Two contracts can cite one another's evidence. The explicit contract
-  // playing a consumer's context role establishes which is the provider.
-  for (const edge of graph.relationships()) {
-    const role = graph.getEntity(edge.targetRef);
-    if (
-      edge.kind === 'plays_role' &&
-      providers.has(edge.sourceRef) &&
-      role?.category === 'role' &&
-      role.kind === 'context'
-    )
-      providers.get(role.contextRef)?.add(edge.sourceRef);
   }
-  const contextOrder = new Map(
-    stableTopologicalOrder(
-      providers,
-      (a, b) => reviewOrder.get(a)! - reviewOrder.get(b)!,
-    ).map((id, i) => [id, i * 2 + 1]),
-  );
-  // Place each channel immediately before the earliest contract citing its evidence.
-  for (const edge of graph.relationships()) {
-    const signing = signingContextsOf(edge, graph.getEntity);
-    if (!signing) continue;
-    const beforeContract = contextOrder.get(signing.contractContextId)! - 1;
-    contextOrder.set(
-      signing.channelId,
-      Math.min(contextOrder.get(signing.channelId) ?? Infinity, beforeContract),
-    );
-  }
-  const byOrder = (a: LayoutTreeNode, b: LayoutTreeNode) =>
-    (contextOrder.get(a.id) ?? -1) - (contextOrder.get(b.id) ?? -1) ||
-    a.id.localeCompare(b.id);
-  contexts.sort(byOrder);
-  placeBand(contexts.filter((c) => graph.getEntity(c.id)!.kind !== 'domain'));
-  placeBand(contexts.filter((c) => graph.getEntity(c.id)!.kind === 'domain'));
-  if (loose.children!.length) placeBand([loose]);
-
-  // Keep signers aligned with their agreements even when they also play channel roles.
-  const signerSlots = new Map(
-    contracts.flatMap(({ contextId }) => {
-      const contract = graph.rootContractOf(contextId);
-      return contract
-        ? signingRoleIds(graph, contract).map(
-            (id, index) => [id, index] as const,
-          )
-        : [];
-    }),
-  );
-  const partySlots = parties
-    .map((card, i) => {
-      const roles = graph
-        .outgoing(card.id)
-        .filter((e) => e.kind === 'plays_role' && boxes.has(e.targetRef))
-        .map((e) => e.targetRef)
-        .sort();
-      const signingRoles = roles.filter((id) => signerSlots.has(id));
-      const alignedRoles = signingRoles.length ? signingRoles : roles;
-      const centers = alignedRoles.map((id) => rectCenter(boxes.get(id)!).x);
-      const targetX = centers.length
-        ? centers.reduce((a, b) => a + b, 0) / centers.length
-        : GAP + card.width / 2;
-      const [firstSigner] = signingRoles;
-      const slot =
-        firstSigner === undefined ? i : (signerSlots.get(firstSigner) ?? i);
-      return { card, x: targetX - card.width / 2, band: slot % 2 };
-    })
-    .sort((a, b) => a.x - b.x || a.card.id.localeCompare(b.card.id));
-  const bandEnds = [GAP, GAP];
-  let boardBottom = y;
-  for (const { card, x, band } of partySlots) {
-    card.x = Math.max(bandEnds[band]!, x);
-    card.y = band === 0 ? GAP : y;
-    const box = rect(card.x, card.y, card.width, card.height);
-    boxes.set(card.id, box);
-    cardIds.add(card.id);
-    bandEnds[band] = rectRight(box) + GAP;
-    boardRight = Math.max(boardRight, bandEnds[band]!);
-    boardBottom = Math.max(boardBottom, rectBottom(box) + GAP);
-  }
-  root.width = Math.max(260, boardRight);
-  root.height = Math.max(160, boardBottom);
   const business = root.edges ?? [];
   const architecture = root.architectureEdges ?? [];
   const routes = routeOrthogonalEdges({
@@ -430,7 +370,37 @@ export const computeFulfillmentLayout = (
       ...architecture.map((edge) => ({ ...edge, required: false })),
     ],
   });
-  for (const edge of [...business, ...architecture])
-    edge.points = routes.get(edge.id);
+  let right = 0;
+  let bottom = 0;
+  for (const box of boxes.values()) {
+    right = Math.max(right, rectRight(box));
+    bottom = Math.max(bottom, rectBottom(box));
+  }
+  let left = 0;
+  let top = 0;
+  for (const points of routes.values()) {
+    for (const { x, y } of points) {
+      left = Math.min(left, x);
+      top = Math.min(top, y);
+      right = Math.max(right, x);
+      bottom = Math.max(bottom, y);
+    }
+  }
+  // A route can take a detour around the outside of the placed rectangles.
+  if (left < 0 || top < 0) {
+    for (const node of topLevel) {
+      node.x! -= left;
+      node.y! -= top;
+    }
+  }
+  for (const edge of [...business, ...architecture]) {
+    const points = routes.get(edge.id);
+    edge.points =
+      left || top
+        ? points?.map(({ x, y }) => ({ x: x - left, y: y - top }))
+        : points;
+  }
+  root.width = Math.max(260, right - left + GAP);
+  root.height = Math.max(160, bottom - top + GAP);
   return layoutTreeToGraph(root, graph);
 };

@@ -2,7 +2,10 @@ import {
   createDomainGraph,
   parseModelSourceFiles,
 } from '@evidence-poc/evidence-model-core';
-import type { RelationshipAST } from '@evidence-poc/evidence-schema';
+import {
+  createEmptyDomainModel,
+  type RelationshipAST,
+} from '@evidence-poc/evidence-schema';
 import {
   computeFulfillmentLayout,
   rectBottom,
@@ -16,6 +19,7 @@ import {
   type Rect,
 } from '../index.js';
 import { createFixtureDocument } from '../../tests/support/fixtureModel.js';
+import { boundsOfRects, rect } from '../geometry.js';
 
 const files = import.meta.glob<string>(
   '../../../evidence-model-core/tests/fixtures/models/multi-context-procurement/.evidence/model/**/*.json',
@@ -95,21 +99,32 @@ describe('fulfillment topology', () => {
       const layout = computeFulfillmentLayout(graph, mode);
       const context = (id: string) => layout.contextGroupById.get(id)!.worldBox;
       const node = (id: string) => layout.nodeById.get(id)!.worldBox;
-      const channel = context('0af03ba9-e29b-5f67-b4b7-36f434f17a5c');
-      const main = context('a61db0cc-296c-553a-8614-66972d4c340a');
-      const bank = context('361a1a86-fd12-54ab-94b2-31aba914b6e7');
-      expect(rectRight(channel)).toBeLessThan(main.x);
-      expect(rectRight(main)).toBeLessThan(bank.x);
-      expect(main.y).toBe(bank.y);
-      const domains = layout.contextGroups.filter(
-        (c) => c.entity.kind === 'domain',
-      );
-      expect(new Set(domains.map((c) => c.worldBox.y)).size).toBe(1);
-      expect(
-        domains.every(
-          (c) => c.worldBox.y > Math.max(rectBottom(main), rectBottom(bank)),
+      const frames = layout.contextGroups.map((c) => c.worldBox);
+      expect(new Set(frames.map((box) => box.x)).size).toBeGreaterThan(1);
+      expect(new Set(frames.map((box) => box.y)).size).toBeGreaterThan(1);
+      const macroBoxes = [
+        ...layout.contextGroups.map(
+          (c) => boundsOfRects([c.worldBox, ...c.nodeIds.map(node)])!,
         ),
-      ).toBe(true);
+        ...layout.nodes
+          .filter((n) => n.contextId === null)
+          .map((n) => n.worldBox),
+      ];
+      for (const [i, box] of macroBoxes.entries()) {
+        expect(rectContainsRect(layout.bounds, box)).toBe(true);
+        for (const other of macroBoxes.slice(i + 1)) {
+          expect(
+            Math.max(
+              box.x - rectRight(other),
+              other.x - rectRight(box),
+              box.y - rectBottom(other),
+              other.y - rectBottom(box),
+            ),
+          ).toBeGreaterThanOrEqual(64);
+        }
+      }
+      for (const edge of graph.relationships())
+        expect(layout.edgeById.has(edge.id)).toBe(true);
       const catalog = context('bf0d3c5d-1f1b-539e-b0e9-6a54e9983fc5');
       for (const id of [
         '53399625-f37d-5aaf-a4fe-01ff55635f6c',
@@ -153,7 +168,11 @@ describe('fulfillment topology', () => {
           n.nodeId,
         ).toEqual([]);
       }
-      for (const e of [...layout.edges, ...layout.fulfillmentPairs]) {
+      for (const e of [
+        ...layout.edges,
+        ...layout.fulfillmentPairs,
+        ...layout.architectureEdges,
+      ]) {
         expect(e.points.length).toBeGreaterThanOrEqual(2);
         for (const [i, p] of e.points.entries()) {
           expect(rectContainsPoint(layout.bounds, p)).toBe(true);
@@ -213,6 +232,11 @@ describe('fulfillment topology', () => {
     const other = computeFulfillmentLayout(createDomainGraph(original));
     for (const n of layout.nodes)
       expect(other.nodeById.get(n.nodeId)?.worldBox).toEqual(n.worldBox);
+    for (const c of layout.contextGroups)
+      expect(other.contextGroupById.get(c.contextId)?.worldBox).toEqual(
+        c.worldBox,
+      );
+    expect(other.bounds).toEqual(layout.bounds);
     for (const e of layout.edges)
       expect(other.edgeById.get(e.relationshipId)?.points).toEqual(e.points);
   });
@@ -397,40 +421,63 @@ describe('fulfillment topology', () => {
     }
   });
 
-  it('places a shared channel before the earliest contract that cites it', () => {
-    const doc = structuredClone(model);
-    const channel = '0af03ba9-e29b-5f67-b4b7-36f434f17a5c';
-    const main = 'a61db0cc-296c-553a-8614-66972d4c340a';
-    const bank = '361a1a86-fd12-54ab-94b2-31aba914b6e7';
-    const quote = graph
-      .entitiesInContext(channel)
-      .find(({ kind }) => kind === 'proposal')!;
-    const bankContract = graph.rootContractOf(bank)!;
-    const mainContract = graph.rootContractOf(main)!;
-    const channelMembers = new Set(
-      graph.entitiesInContext(channel).map(({ id }) => id),
+  it('clusters linked domain cards below the title and routes their internal edges', () => {
+    const doc = createEmptyDomainModel({ entryContextRefs: ['catalog'] });
+    doc.entities.push({
+      type: 'entity',
+      category: 'context',
+      kind: 'domain',
+      id: 'catalog',
+      key: 'catalog',
+      name: 'Catalog',
+      label: '目录',
+    });
+    for (const id of ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']) {
+      doc.entities.push({
+        type: 'entity',
+        category: 'participant',
+        kind: 'thing',
+        contextRef: 'catalog',
+        id,
+        key: id,
+        name: id,
+        label: id,
+      });
+    }
+    doc.relationships.push(
+      reference('a', 'h'),
+      reference('h', 'a'),
+      reference('b', 'g'),
+      reference('c', 'f'),
     );
-    doc.relationships = doc.relationships.filter(
-      (edge) =>
-        edge.sourceRef !== mainContract.id ||
-        !channelMembers.has(edge.targetRef),
-    );
-    doc.relationships.push(reference(bankContract.id, quote.id));
-    const frame = (layout: DomainGraphLayout, id: string) =>
-      layout.contextGroupById.get(id)!.worldBox;
-    const bankOnly = computeFulfillmentLayout(createDomainGraph(doc));
-    expect(rectRight(frame(bankOnly, main))).toBeLessThan(
-      frame(bankOnly, channel).x,
-    );
-    expect(rectRight(frame(bankOnly, channel))).toBeLessThan(
-      frame(bankOnly, bank).x,
-    );
-    doc.relationships.push(reference(mainContract.id, quote.id));
-    const shared = computeFulfillmentLayout(createDomainGraph(doc));
-    for (const contract of [main, bank])
-      expect(rectRight(frame(shared, channel))).toBeLessThan(
-        frame(shared, contract).x,
-      );
+    const layout = computeFulfillmentLayout(createDomainGraph(doc));
+    const frame = layout.contextGroupById.get('catalog')!.worldBox;
+    expect(layout.nodes).toHaveLength(8);
+    const center = (id: string) =>
+      rectCenter(layout.nodeById.get(id)!.worldBox);
+    const distance = (a: string, b: string) =>
+      Math.hypot(center(a).x - center(b).x, center(a).y - center(b).y);
+    expect(distance('a', 'h')).toBeLessThan(distance('a', 'd'));
+    expect(distance('a', 'h')).toBeLessThan(distance('a', 'e'));
+    expect(new Set(layout.nodes.map((n) => n.box.x)).size).not.toBe(3);
+    for (const node of layout.nodes) {
+      expect(node.box.y).toBeGreaterThanOrEqual(60);
+      expect(rectContainsRect(frame, node.worldBox)).toBe(true);
+      expect(node.straddlesBoundary).toBeUndefined();
+    }
+    expect(layout.edges).toHaveLength(doc.relationships.length);
+    for (const edge of layout.edges) {
+      expect(edge.crossContext).toBe(false);
+      for (const [i, point] of edge.points.entries()) {
+        expect(rectContainsPoint(layout.bounds, point)).toBe(true);
+        if (!i) continue;
+        const prev = edge.points[i - 1]!;
+        expect(prev.x === point.x || prev.y === point.y).toBe(true);
+        expect(layout.nodes.some((n) => crosses(prev, point, n.worldBox))).toBe(
+          false,
+        );
+      }
+    }
   });
 
   it('keeps misplaced signing references in a draft from moving cards or consuming requests', () => {
@@ -493,6 +540,6 @@ describe('fulfillment topology', () => {
       createDomainGraph({ ...doc, entities: [], relationships: [] }),
     );
     expect(empty.nodes).toEqual([]);
-    expect(empty.bounds.width).toBeGreaterThan(0);
+    expect(empty.bounds).toEqual(rect(0, 0, 260, 160));
   });
 });
