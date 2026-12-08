@@ -33,6 +33,9 @@
     "libs/evidence-acceptance": {
       "project": ["src/**/*.ts!", "!src/**/*.spec.ts!", "tests/**/*.ts"]
     },
+    "libs/evidence-delivery-pipeline": {
+      "project": ["src/**/*.ts!", "!src/**/*.spec.ts!", "tests/**/*.ts"]
+    },
     "libs/evidence-api": {
       "entry": ["src/schemas/schemaArtifacts.ts!"],
       "project": ["src/**/*.ts!", "!src/**/*.spec.ts!", "!src/testing/**!"]

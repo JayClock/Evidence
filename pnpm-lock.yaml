@@ -1065,6 +1065,12 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
+      '@evidence-poc/evidence-cel':
+        specifier: workspace:*
+        version: link:../evidence-cel
+      '@evidence-poc/evidence-model-core':
+        specifier: workspace:*
+        version: link:../evidence-model-core
       '@evidence-poc/evidence-model-session':
         specifier: workspace:*
         version: link:../evidence-model-session

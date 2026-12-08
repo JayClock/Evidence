@@ -1,16 +1,22 @@
 import { builtinModules } from 'node:module';
-import baseConfig from '../../eslint.config.mjs';
+import baseConfig, {
+  privateModelImports,
+  retiredJsonImports,
+  tests,
+} from '../../eslint.config.mjs';
 
 export default [
   ...baseConfig,
   {
     files: ['src/**/*.ts'],
-    ignores: ['src/**/*.spec.ts', 'src/**/*.test.ts'],
+    ignores: tests,
     rules: {
       'no-restricted-imports': [
         'error',
         {
+          paths: retiredJsonImports,
           patterns: [
+            ...privateModelImports,
             {
               group: ['node:*', ...builtinModules],
               message: 'The acceptance compiler must be browser-safe.',

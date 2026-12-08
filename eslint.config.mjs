@@ -59,7 +59,7 @@ const fsPattern = '^(?:node:)?fs(?:/|$)';
 const fsMessage =
   'Route filesystem I/O through @evidence-poc/evidence-model-io.';
 const enginePackages =
-  'model-core|model-session|fulfillment|api|acceptance|sensors|model-io';
+  'model-core|model-session|fulfillment|api|acceptance|acceptance-compiler|delivery-pipeline|sensors|model-io';
 const rendererSensorsPattern = '^@evidence-poc/evidence-sensors(?:/|$)';
 const rendererSensorsMessage =
   'Run sensors through desktop-services over IPC; read diagnostics from evidence-model-core.';
@@ -331,6 +331,7 @@ export default [
               'ingestion',
               'api',
               'acceptance',
+              'delivery',
               'sensors',
               'agent',
               'mcp',
@@ -377,6 +378,16 @@ export default [
             },
             {
               sourceTag: 'scope:acceptance',
+              notDependOnLibsWithTags: [
+                'scope:delivery',
+                'scope:desktop',
+                'scope:agent',
+                'scope:mcp',
+                'layer:testing',
+              ],
+            },
+            {
+              sourceTag: 'scope:delivery',
               notDependOnLibsWithTags: [
                 'scope:desktop',
                 'scope:agent',
@@ -470,7 +481,7 @@ export default [
   {
     basePath: import.meta.dirname,
     files: [
-      'libs/evidence-{api,acceptance,sensors,agent,mcp}/src/**/*.{ts,mts,cts,js,mjs,cjs}',
+      'libs/evidence-{api,acceptance,acceptance-compiler,delivery-pipeline,sensors,agent,mcp}/src/**/*.{ts,mts,cts,js,mjs,cjs}',
       'libs/desktop/services/src/**/*.{ts,mts,cts,js,mjs,cjs}',
       'apps/cli/src/**/*.ts',
     ],

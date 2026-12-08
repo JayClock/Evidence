@@ -8,8 +8,9 @@
  *
  * It also keeps Node packages a browser library may consume on their
  * browser-safe entries. A project-level rule cannot see a subpath, so the
- * package root stays restricted here: `…/delivery`, `…/browser` and
- * `…/projection` have module graphs that never reach disk.
+ * package root stays restricted here: `…/delivery` and `…/browser` have
+ * module graphs that never reach disk. Node-only delivery packages have no
+ * browser entry; the separate acceptance compiler is safe at its root.
  */
 
 import { resolve } from 'node:path';
@@ -24,12 +25,16 @@ import {
 /** Node packages that ship a browser-safe entry and may be imported from one. */
 const NODE_PACKAGES_WITH_BROWSER_ENTRY = [
   '@evidence-poc/evidence-api',
-  '@evidence-poc/evidence-acceptance',
-  '@evidence-poc/evidence-acceptance/commands',
-  '@evidence-poc/evidence-acceptance/runner',
   '@evidence-poc/evidence-agent',
   '@evidence-poc/evidence-mcp',
   '@evidence-poc/evidence-mcp/cli',
+];
+
+const NODE_ONLY_DELIVERY = [
+  '@evidence-poc/evidence-acceptance',
+  '@evidence-poc/evidence-acceptance/commands',
+  '@evidence-poc/evidence-acceptance/runner',
+  '@evidence-poc/evidence-delivery-pipeline',
 ];
 
 const restrictedImports = (modelImports) => ({
@@ -49,7 +54,12 @@ const restrictedImports = (modelImports) => ({
         ...NODE_PACKAGES_WITH_BROWSER_ENTRY.map((name) => ({
           name,
           message:
-            'Import the browser-safe subpath (`…/delivery`, `…/browser`, `…/projection`). The package root re-exports Node-only modules.',
+            'Import the browser-safe subpath (`…/delivery` or `…/browser`). The package root re-exports Node-only modules.',
+        })),
+        ...NODE_ONLY_DELIVERY.map((name) => ({
+          name,
+          message:
+            'Use @evidence-poc/evidence-acceptance-compiler for pure projections or call desktop services over IPC for Node-only delivery.',
         })),
       ],
     },

@@ -16,6 +16,8 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ESLint } from 'eslint';
+import baseConfig from '../../eslint.config.mjs';
 
 const ROOT = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -128,7 +130,12 @@ const CASES = [
     body: "import { createDomainGraph } from '@evidence-poc/evidence-model-core';\nexport const drill = createDomainGraph;\n",
     expects: 'Desktop contracts may import engine types only',
   },
-  ...['fulfillment', 'model-session'].flatMap((engine) => [
+  ...[
+    'fulfillment',
+    'model-session',
+    'acceptance-compiler',
+    'delivery-pipeline',
+  ].flatMap((engine) => [
     {
       name: `desktop main dynamically importing ${engine}`,
       project: 'desktop',
@@ -154,6 +161,7 @@ const CASES = [
       'Use only schemas and validation guards from evidence-schema in IPC contracts',
   },
   ...[
+    ['evidence-delivery-pipeline', 'libs/evidence-delivery-pipeline'],
     ['evidence-agent', 'libs/evidence-agent'],
     ['evidence-sensors', 'libs/evidence-sensors'],
     ['evidence-mcp', 'libs/evidence-mcp'],
@@ -181,12 +189,41 @@ const CASES = [
       'Circular dependency between "evidence-api" and "evidence-acceptance"',
   },
   {
-    name: 'a browser feature importing the acceptance runtime entry',
-    project: 'desktop-feature-story',
-    file: 'libs/desktop/feature-story/src/__boundary-drill.ts',
-    body: "export * from '@evidence-poc/evidence-acceptance';\n",
-    expects: "'@evidence-poc/evidence-acceptance' import is restricted",
+    name: 'the acceptance runtime depending on the delivery pipeline',
+    project: 'evidence-acceptance',
+    file: 'libs/evidence-acceptance/src/__boundary-drill.ts',
+    body: "export * from '@evidence-poc/evidence-delivery-pipeline';\n",
+    ignoreCycleTo: 'evidence-delivery-pipeline',
+    expects: 'A project tagged with "scope:acceptance" can not depend on libs',
   },
+  {
+    name: 'the acceptance compiler depending on the acceptance runtime',
+    project: 'evidence-acceptance-compiler',
+    file: 'libs/evidence-acceptance-compiler/src/__boundary-drill.ts',
+    body: "export * from '@evidence-poc/evidence-acceptance';\n",
+    ignoreCycleTo: 'evidence-acceptance',
+    expects: 'A project tagged with "layer:projection" can only depend on libs',
+  },
+  ...[
+    ['node:fs/promises', 'The acceptance compiler must be browser-safe'],
+    [
+      '@evidence-poc/evidence-api',
+      'Import only @evidence-poc/evidence-api/delivery',
+    ],
+  ].map(([entry, expects]) => ({
+    name: `the acceptance compiler importing ${entry}`,
+    project: 'evidence-acceptance-compiler',
+    file: 'libs/evidence-acceptance-compiler/src/__boundary-drill.ts',
+    body: `export * from '${entry}';\n`,
+    expects,
+  })),
+  ...['evidence-acceptance', 'evidence-delivery-pipeline'].map((entry) => ({
+    name: `a browser feature importing ${entry}`,
+    project: 'desktop-feature-delivery',
+    file: 'libs/desktop/feature-delivery/src/__boundary-drill.ts',
+    body: `export * from '@evidence-poc/${entry}';\n`,
+    expects: `'@evidence-poc/${entry}' import is restricted`,
+  })),
   {
     name: 'MCP model tools reaching private model mutations',
     project: 'evidence-mcp',
@@ -327,6 +364,34 @@ const lint = (project) => {
   }
 };
 
+async function lintWithoutCycle({ project, ignoreCycleTo, file }, absolute) {
+  // Nx returns after finding a cycle. Ignore just this pair for the probe so
+  // the dependency constraint still has to reject the edge independently.
+  const rule = '@nx/enforce-module-boundaries';
+  const [severity, options] = baseConfig.find(({ rules }) => rules?.[rule])
+    .rules[rule];
+  const cwd = path.resolve(ROOT, file, '../..');
+  const eslint = new ESLint({
+    cwd,
+    overrideConfig: {
+      rules: {
+        [rule]: [
+          severity,
+          {
+            ...options,
+            ignoredCircularDependencies: [[project, ignoreCycleTo]],
+          },
+        ],
+      },
+    },
+  });
+  const results = await eslint.lintFiles([absolute]);
+  return {
+    failed: results.some(({ errorCount }) => errorCount > 0),
+    output: (await eslint.loadFormatter()).format(results),
+  };
+}
+
 let failures = 0;
 
 for (const drillCase of CASES) {
@@ -336,7 +401,9 @@ for (const drillCase of CASES) {
 
   let result;
   try {
-    result = lint(drillCase.project);
+    result = drillCase.ignoreCycleTo
+      ? await lintWithoutCycle(drillCase, absolute)
+      : lint(drillCase.project);
   } finally {
     rmSync(absolute, { force: true });
   }

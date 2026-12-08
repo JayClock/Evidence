@@ -95,6 +95,8 @@
   },
   "description": "从 API 契约生成验收脚本、执行 HTTP 门禁并检测契约兼容性",
   "devDependencies": {
+    "@evidence-poc/evidence-cel": "workspace:*",
+    "@evidence-poc/evidence-model-core": "workspace:*",
     "@evidence-poc/evidence-model-session": "workspace:*",
     "@types/picomatch": "4.0.3"
   }
