@@ -423,6 +423,40 @@ export default [
       ],
     },
   },
+  ...[
+    ['model-core', 'fulfillment|model-session'],
+    ['fulfillment', 'model-session'],
+    ['model-session', null],
+  ].map(([source, forbidden]) => {
+    const message =
+      'Model dependencies flow from session to fulfillment to core.';
+    const reverseDependency = forbidden && {
+      regex: `^@evidence-poc/evidence-(?:${forbidden})(?:/|$)`,
+      message,
+    };
+    const patterns = [
+      ...privateModelImports,
+      { regex: fsPattern, message: fsMessage },
+      ...(reverseDependency ? [reverseDependency] : []),
+    ];
+    return {
+      basePath: import.meta.dirname,
+      files: [`libs/evidence-${source}/src/**/*.{ts,mts,cts,js,mjs,cjs}`],
+      rules: {
+        'no-restricted-imports': [
+          'error',
+          { paths: retiredJsonImports, patterns },
+        ],
+        'no-restricted-syntax': [
+          'error',
+          ...runtimeImportSyntax(fsPattern, fsMessage),
+          ...(reverseDependency
+            ? runtimeImportSyntax(reverseDependency.regex, message)
+            : []),
+        ],
+      },
+    };
+  }),
   {
     basePath: import.meta.dirname,
     files: ['libs/evidence-{agent,mcp}/src/**/*.ts'],

@@ -7,6 +7,8 @@ on:
       - 'libs/evidence-sensors/**'
       - 'libs/evidence-mcp/**'
       - 'libs/evidence-model-core/**'
+      - 'libs/evidence-fulfillment/**'
+      - 'libs/evidence-model-session/**'
       - 'libs/evidence-evals/**'
       - 'examples/**/.evidence/model/**'
       - 'examples/*/README.md'

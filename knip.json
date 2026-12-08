@@ -55,6 +55,9 @@
         "tests/**/*.ts"
       ]
     },
+    "libs/evidence-model-session": {
+      "project": ["src/**/*.ts!", "!src/**/*.spec.ts!", "!src/testing/**!"]
+    },
     "libs/evidence-canvas-interaction": {
       "project": ["src/**/*.ts!", "!src/**/*.spec.ts!", "tests/**/*.ts"]
     },

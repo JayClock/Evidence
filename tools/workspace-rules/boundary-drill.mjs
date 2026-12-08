@@ -128,6 +128,23 @@ const CASES = [
     body: "import { createDomainGraph } from '@evidence-poc/evidence-model-core';\nexport const drill = createDomainGraph;\n",
     expects: 'Desktop contracts may import engine types only',
   },
+  ...['fulfillment', 'model-session'].flatMap((engine) => [
+    {
+      name: `desktop main dynamically importing ${engine}`,
+      project: 'desktop',
+      file: 'apps/desktop/src/main/__boundary-drill.ts',
+      body: `export const load = () => import('@evidence-poc/evidence-${engine}');\n`,
+      expects:
+        'Compose model transactions, validation and delivery through desktop-services or evidence-agent',
+    },
+    {
+      name: `desktop IPC contracts value-importing ${engine}`,
+      project: 'desktop-contracts',
+      file: 'libs/desktop/contracts/src/__boundary-drill.ts',
+      body: `export * from '@evidence-poc/evidence-${engine}';\n`,
+      expects: 'Desktop contracts may import engine types only',
+    },
+  ]),
   {
     name: 'desktop IPC contracts importing a schema-layer model constructor',
     project: 'desktop-contracts',
@@ -264,6 +281,24 @@ const CASES = [
     file: 'libs/evidence-model-core/src/__boundary-drill.ts',
     body: "export { parseBlueprint } from '@evidence-poc/evidence-ingestion';\n",
     expects: 'A project tagged with "scope:model" can not depend on libs',
+  },
+  ...[
+    ['model-core', 'fulfillment'],
+    ['model-core', 'model-session'],
+    ['fulfillment', 'model-session'],
+  ].map(([source, target]) => ({
+    name: `${source} depending on ${target}`,
+    project: `evidence-${source}`,
+    file: `libs/evidence-${source}/src/__boundary-drill.ts`,
+    body: `export * from '@evidence-poc/evidence-${target}';\n`,
+    expects: 'Model dependencies flow from session to fulfillment to core',
+  })),
+  {
+    name: 'fulfillment reading files instead of consuming an in-memory model',
+    project: 'evidence-fulfillment',
+    file: 'libs/evidence-fulfillment/src/__boundary-drill.ts',
+    body: "export { readFile } from 'node:fs/promises';\n",
+    expects: 'Route filesystem I/O through @evidence-poc/evidence-model-io',
   },
   {
     name: 'one business context reading another',
