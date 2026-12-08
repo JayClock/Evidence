@@ -65,7 +65,7 @@ views {
       evidence.libs.desktop-services,
       evidence.libs.evidence-mcp,
       evidence.libs.evidence-agent,
-      evidence.libs.evidence-agent-sensors,
+      evidence.libs.evidence-sensors,
       evidence.eval-harness,
       evidence.libs.evidence-model-core,
       evidence.libs.evidence-api,
@@ -136,7 +136,7 @@ views {
     evidence.libs.desktop-services -> evidence.libs.evidence-model-core 'Validates and prepares PatchTransaction'
     evidence.libs.desktop-services -> evidence.libs.evidence-model-io 'Commits the queued model revision with a digest guard'
     evidence.libs.evidence-model-io -> workspace-fs 'Writes changed .evidence/model/*.json atomically'
-    evidence.libs.desktop-services -> evidence.libs.evidence-agent-sensors 'Computes SensorReport v6 & stage gates'
+    evidence.libs.desktop-services -> evidence.libs.evidence-sensors 'Computes SensorReport & stage gates'
     evidence.desktop-renderer <- evidence.desktop-host 'Pushes committed PatchTransaction over IPC'
     evidence.desktop-renderer -> evidence.libs.evidence-model-core 'Replays transaction into ModelSession undo/redo stack'
   }

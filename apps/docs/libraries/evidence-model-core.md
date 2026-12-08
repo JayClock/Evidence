@@ -1,6 +1,6 @@
 ---
 title: evidence-model-core 领域引擎库
-description: 履约模型图谱、统一算子与双写入路径事务同步、FmCheckReport v6 静态门禁、故事回放与投影、What-If 推演，以及交付路由与字段归属寻址。
+description: 履约模型图谱、统一算子与双写入路径事务同步、FmCheckReport v6 静态门禁、通用诊断报告与索引、故事回放与投影、What-If 推演，以及交付路由与字段归属寻址。
 docType: library
 nxProjects:
   - evidence-model-core
@@ -11,12 +11,13 @@ nxTargets:
   - evidence-model-core:lint
 covers:
   - libs/evidence-model-core/src/index.ts
+  - libs/evidence-model-core/src/diagnostics/*.ts
   - libs/evidence-model-core/src/testing/modelFixture.ts
 ---
 
 # `evidence-model-core` 领域引擎库
 
-`@evidence-poc/evidence-model-core` 是 Evidence Framework 的纯内存领域引擎核心（`layer:domain`、`platform:universal`、`scope:model`），承载**领域图谱（`DomainGraph`）、不可变会话与原子算子事务、作用域完备性与血缘门禁（`FmCheckReport` v6）、故事回放与投影、What-If 沙箱，以及交付 URI / 字段归属的单一寻址真源**。
+`@evidence-poc/evidence-model-core` 是 Evidence Framework 的纯内存领域引擎核心（`layer:domain`、`platform:universal`、`scope:model`），承载**领域图谱（`DomainGraph`）、不可变会话与原子算子事务、作用域完备性与血缘门禁（`FmCheckReport` v6）、通用诊断报告与索引（`SensorReport`、`DiagnosticIndex`）、故事回放与投影、What-If 沙箱，以及交付 URI / 字段归属的单一寻址真源**。
 
 - **运行环境**：纯内存、零 `node:*` / DOM 依赖（由 `purity.spec.ts` 在 Vite 打包测试中持续守卫），浏览器、Electron 渲染进程与 Node 服务端通用；额外提供测试夹具子路径 `@evidence-poc/evidence-model-core/testing`。
 - **源码位置**：[`libs/evidence-model-core`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-model-core) · 公开入口为 `@evidence-poc/evidence-model-core` 与 `@evidence-poc/evidence-model-core/testing`。
@@ -28,6 +29,7 @@ covers:
 - **磁盘读写与工作区发现**：不接触 `node:fs`，`.evidence/` 磁盘持久化归属 `evidence-model-io`（本包仅处理内存 `ModelSourceFile[]` 编解码）。
 - **OpenAPI 3.1 文档生成与超媒体格式编织**：归属 `evidence-api`（本包仅提供基础 `RouteAddress` 与 `fieldFor` 归属语义）。
 - **HTTP 黑盒验收执行与原生 `oasdiff` 比对**：归属 `evidence-acceptance`；本包的 `evaluateScenario` 与 `buildFmCheckReport` 仅做离线推演与静态检查。
+- **跨阶段原生传感器与 API 阶段门禁**：归属 Node 库 `evidence-sensors`；本包仅提供通用诊断报告、汇总与索引，不负责读取工作区、运行 API 投影或执行契约比对。
 
 ## 1. 最小可运行闭环
 
@@ -106,6 +108,7 @@ console.log('Route count:', routes.length);
 ### 3.3 静态门禁、血缘与内存源文件
 
 - **门禁与血缘**：`buildFmCheckReport`（`FM_CHECK_VERSION = 6`）、`completenessFindings`、`analyzeTraceability`、`extractRuleAttributeAccesses`、`derivedTraceability`、`buildKeyDataLedger`、`keyDataEntryOf`。
+- **通用诊断（`src/diagnostics/`）**：`SensorReport`、`SensorIssue`、`KeyDataAuditReport`、`StageGateReport` 与 `ApiCoverageSummary` 是 Node 传感器和渲染器共用的报告契约。`fmCheckIssues` / `buildSensorReport` 消费权威 `FmCheckReport` v6 的可选字段子集 `FmCheckIssuesInput`，`keyDataSummaryOf`、`stageGateSummaryOf` 与 `finalizeSensorReport` 汇总诊断和门禁状态。`createDiagnosticIndex` 按显式实体、关系或上下文引用聚合诊断、去重并排列严重度；`indexSensorIssues` 通过 `sensorOperationKey` 和 `splitSensorIssueTarget` 按操作或模型对象索引。均从根入口导出，不执行磁盘检查。
 - **内存源文件编解码**：`parseModelSourceFiles`、`serializeDomainModel`、`modelSourcePaths`、`stringifyModelJson`、`MODEL_MANIFEST_PATH`、`MODEL_SOURCE_TREES`（`entities` / `relationships` / `rules` / `stories`）。
 
 ### 3.4 故事回放、What-If 与交付寻址

@@ -15,9 +15,8 @@ model {
       }
       -[inproc]-> evidence.libs.evidence-acceptance 'Shares acceptance gate & diff DTO types'
       -[inproc]-> evidence.libs.evidence-agent 'Shares Agent stream event types'
-      -[inproc]-> evidence.libs.evidence-agent-sensors 'Shares SensorReport & stage-gate DTOs'
       -[inproc]-> evidence.libs.evidence-api 'Shares delivery preview & OpenAPI DTOs'
-      -[inproc]-> evidence.libs.evidence-model-core 'Shares patch, selection, and story projection types'
+      -[inproc]-> evidence.libs.evidence-model-core 'Shares patch, selection, story projection, SensorReport, SensorIssue, and ApiCoverageSummary types'
       -[inproc]-> evidence.libs.evidence-schema 'Shares DomainModelDocument & diagnostics DTOs'
     }
 
@@ -33,7 +32,7 @@ model {
       }
       -[inproc]-> evidence.libs.desktop-contracts 'Implements typed workspace, story, agent and delivery IPC operations'
       -[inproc]-> evidence.libs.evidence-acceptance 'Scaffolds workspaces and synchronizes release and acceptance artifacts'
-      -[inproc]-> evidence.libs.evidence-agent-sensors 'Runs native sensors on saved workspace models'
+      -[inproc]-> evidence.libs.evidence-sensors 'Runs native sensors and stage gates on workspace models'
       -[inproc]-> evidence.libs.evidence-agent 'Runs ACP sessions and model-focused turns'
       -[inproc]-> evidence.libs.evidence-model-core 'Projects story snapshots and What-If context; adapts canvas selection and operator policy'
       -[inproc]-> evidence.libs.evidence-api 'Reads saved OpenAPI & delivery topology'
@@ -99,9 +98,8 @@ model {
       }
       -[inproc]-> evidence.libs.desktop-contracts 'Uses canvas IPC types'
       -[inproc]-> evidence.libs.desktop-ui-kit 'Renders controls and theme tokens'
-      -[inproc]-> evidence.libs.evidence-agent-sensors 'Reads browser-safe SensorIssue overlays'
       -[inproc]-> evidence.libs.evidence-canvas-interaction 'Computes swimlane layout and edge paths'
-      -[inproc]-> evidence.libs.evidence-model-core 'Queries DomainGraph and dispatches commands'
+      -[inproc]-> evidence.libs.evidence-model-core 'Queries DomainGraph, dispatches commands, and reads diagnostic overlays'
       -[inproc]-> evidence.libs.evidence-schema 'Reads AST entities and relationships'
       -[testdep]-> evidence.libs.desktop-testing 'Vitest fixtures'
     }
@@ -120,8 +118,7 @@ model {
       -[inproc]-> evidence.libs.evidence-acceptance 'Uses browser-safe negative case grouping'
       -[inproc]-> evidence.libs.desktop-ui-kit 'Renders delivery hub UI'
       -[inproc]-> evidence.libs.evidence-api 'Renders route projections and contract diffs'
-      -[inproc]-> evidence.libs.evidence-agent-sensors 'Indexes findings by API operation and model target'
-      -[inproc]-> evidence.libs.evidence-model-core 'Reads context scopes and story traces'
+      -[inproc]-> evidence.libs.evidence-model-core 'Reads context scopes and story traces; indexes findings by API operation and model target'
       -[inproc]-> evidence.libs.evidence-schema 'Inspects entity and attribute schemas'
       -[testdep]-> evidence.libs.desktop-testing 'Vitest fixtures'
     }
@@ -155,8 +152,7 @@ model {
         scope 'desktop'
       }
       -[inproc]-> evidence.libs.desktop-ui-kit 'Renders problems panel UI'
-      -[inproc]-> evidence.libs.evidence-agent-sensors 'Consumes browser-safe SensorIssue reports'
-      -[inproc]-> evidence.libs.evidence-model-core 'Links issues to model entities'
+      -[inproc]-> evidence.libs.evidence-model-core 'Reads SensorReport and links issues to model entities'
       -[testdep]-> evidence.libs.desktop-testing 'Vitest fixtures'
     }
 
@@ -205,8 +201,7 @@ model {
         platform 'browser'
         scope 'desktop'
       }
-      -[inproc]-> evidence.libs.evidence-agent-sensors 'Shares DiagnosticIndex projections'
-      -[inproc]-> evidence.libs.evidence-model-core 'Queries rule bindings and entity labels'
+      -[inproc]-> evidence.libs.evidence-model-core 'Queries rule bindings, entity labels, and DiagnosticIndex'
       -[inproc]-> evidence.libs.desktop-ui-kit 'Renders ledger table controls'
       -[inproc]-> evidence.libs.evidence-schema 'Reads attribute metadata'
       -[testdep]-> evidence.libs.desktop-testing 'Vitest fixtures'
@@ -237,6 +232,7 @@ model {
   evidence.desktop-host -[inproc]-> evidence.libs.evidence-mcp 'Forwards headless MCP stdio'
   evidence.desktop-host -[testdep]-> evidence.libs.evidence-acceptance 'Tests artifact generation'
   evidence.desktop-host -[testdep]-> evidence.libs.evidence-model-io 'Sets up workspace fixtures on disk'
+  evidence.desktop-host -[testdep]-> evidence.libs.evidence-sensors 'Exercises sensors in main-process and integration tests'
   evidence.desktop-host -[testdep]-> evidence.libs.desktop-testing 'Main-process test fixtures'
 
   // Desktop Renderer (Browser UI) composition edges
@@ -252,10 +248,9 @@ model {
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-ui-chat 'Renders chat surfaces'
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-ui-kit 'Renders shell controls & tokens'
   evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-agent 'Imports browser-safe agent types'
-  evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-agent-sensors 'Indexes browser-safe sensor findings'
   evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-api 'Inspects live delivery preview snapshots'
   evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-canvas-interaction 'Computes layout & edge routing'
-  evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-model-core 'Owns ModelSession undo/redo & dispatch'
+  evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-model-core 'Owns ModelSession undo/redo and dispatch; indexes sensor findings'
   evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-schema 'Validates editor ASTs'
   evidence.desktop-renderer -[testdep]-> evidence.libs.desktop-testing 'Renderer integration test harness'
 }

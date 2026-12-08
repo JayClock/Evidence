@@ -119,8 +119,8 @@
     <text x="992" y="1591" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-model-core</text>
     <text x="992" y="1618" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / Immer / RFC 6902]</text>
     <text x="992" y="1641" text-anchor="middle" fill="#94a3b8" font-size="12.5">DomainGraph、受控变更、ModelSession 撤销</text>
-    <text x="992" y="1658" text-anchor="middle" fill="#94a3b8" font-size="12.5">栈、FM 检查 v6、故事解析与投影、What-If 推</text>
-    <text x="992" y="1675" text-anchor="middle" fill="#94a3b8" font-size="12.5">演</text>
+    <text x="992" y="1658" text-anchor="middle" fill="#94a3b8" font-size="12.5">栈、FM 检查 v6、SensorReport 契约、</text>
+    <text x="992" y="1675" text-anchor="middle" fill="#94a3b8" font-size="12.5">DiagnosticIndex 索引、故事投影与 What-If…</text>
   </g>
   <g class="c4-node" data-id="evidence.libs.evidence-cel">
     <rect x="1156" y="1866" width="320" height="180" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>

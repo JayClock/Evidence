@@ -1,6 +1,6 @@
 ---
 title: evidence-model-core Library
-description: Domain model graph, unified operators and local/external transaction paths, FmCheckReport v6 static gates, story replay and projection, What-If simulation, and delivery route/field addressing.
+description: Domain model graph, unified operators and local/external transaction paths, FmCheckReport v6 static gates, universal diagnostic contracts and indices, story replay and projection, What-If simulation, and delivery route/field addressing.
 docType: library
 nxProjects:
   - evidence-model-core
@@ -11,12 +11,13 @@ nxTargets:
   - evidence-model-core:lint
 covers:
   - libs/evidence-model-core/src/index.ts
+  - libs/evidence-model-core/src/diagnostics/*.ts
   - libs/evidence-model-core/src/testing/modelFixture.ts
 ---
 
 # `evidence-model-core` Library
 
-`@evidence-poc/evidence-model-core` is the universal in-memory domain engine of Evidence Framework (`layer:domain`, `platform:universal`, `scope:model`). It hosts **the `DomainGraph` index, immutable session & typed operator transactions, scope completeness & lineage gates (`FmCheckReport` v6), story replay and projection, What-If sandboxes, and the canonical source of truth for delivery route and field addressing**.
+`@evidence-poc/evidence-model-core` is the universal in-memory domain engine of Evidence Framework (`layer:domain`, `platform:universal`, `scope:model`). It hosts **the `DomainGraph` index, immutable session & typed operator transactions, scope completeness & lineage gates (`FmCheckReport` v6), universal diagnostic reports and indices (`SensorReport`, `DiagnosticIndex`), story replay and projection, What-If sandboxes, and the canonical source of truth for delivery route and field addressing**.
 
 - **Runtime Boundary**: Pure in-memory TypeScript with zero `node:*` or DOM dependencies (continuously guarded by `purity.spec.ts` via Vite bundling), usable across browsers, Electron renderers, and Node services. Ships verified test fixtures under `@evidence-poc/evidence-model-core/testing`.
 - **Source**: [`libs/evidence-model-core`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-model-core) · public exports live at `.` and `./testing`.
@@ -28,6 +29,7 @@ To preserve clean boundaries across pipeline layers, this package **deliberately
 - **Filesystem persistence and workspace discovery**: Never touches `node:fs`; disk I/O belongs to `evidence-model-io` (this package only parses and serializes in-memory `ModelSourceFile[]`).
 - **OpenAPI 3.1 emission and hypermedia weaving**: Owned by `evidence-api` (this package supplies base `RouteAddress` and `fieldFor` semantics).
 - **HTTP black-box execution and `oasdiff` comparisons**: Owned by `evidence-acceptance`; `evaluateScenario` and `buildFmCheckReport` are strictly offline checks and simulations.
+- **Cross-stage native sensors and API stage gates**: Owned by the Node library `evidence-sensors`; this package only owns universal diagnostic contracts, summarization, and indexing, not workspace reads, API projection, or contract comparisons.
 
 ## 1. Minimal Runnable Loop
 
@@ -104,6 +106,7 @@ All symbols below except the testing fixture subpath are exported from `@evidenc
 ### 3.3 Static Gates, Lineage & In-Memory Source Files
 
 - **Gates & Traceability**: `buildFmCheckReport` (`FM_CHECK_VERSION = 6`), `completenessFindings`, `analyzeTraceability`, `extractRuleAttributeAccesses`, `derivedTraceability`, `buildKeyDataLedger`, `keyDataEntryOf`.
+- **Universal diagnostics (`src/diagnostics/`)**: `SensorReport`, `SensorIssue`, `KeyDataAuditReport`, `StageGateReport`, and `ApiCoverageSummary` are shared report contracts for Node sensors and the renderer. `fmCheckIssues` / `buildSensorReport` consume `FmCheckIssuesInput`, an optional subset of the authoritative v6 `FmCheckReport`; `keyDataSummaryOf`, `stageGateSummaryOf`, and `finalizeSensorReport` summarize findings and gate status. `createDiagnosticIndex` groups diagnostics by explicit entity, relationship, or context references, deduplicating and ranking severities. `indexSensorIssues` groups findings by operation or model target using `sensorOperationKey` and `splitSensorIssueTarget`. All are root exports and do not run disk-backed checks.
 - **In-Memory Model Files**: `parseModelSourceFiles`, `serializeDomainModel`, `modelSourcePaths`, `stringifyModelJson`, `MODEL_MANIFEST_PATH`, `MODEL_SOURCE_TREES` (`entities`, `relationships`, `rules`, `stories`).
 
 ### 3.4 Story Replay, What-If & Delivery Addressing

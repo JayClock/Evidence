@@ -176,25 +176,27 @@ pins `preload.js` — the name `windows.ts` loads.
 
 Renderer behavior is shared through Nx libraries:
 
-| Renderer concern                                  | Source of truth                                                                      |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| documents, undo, commands, story projections      | `@evidence-poc/evidence-model-core` (universal)                                      |
-| IPC DTOs and channel constants                    | `@evidence-poc/desktop-contracts`                                                    |
-| layout, viewport                                  | `@evidence-poc/evidence-canvas-interaction`                                          |
-| canvas and inspector UI                           | `@evidence-poc/desktop-feature-canvas`, `desktop-feature-inspector`                  |
-| story, delivery, modeling agent UI/hooks          | `desktop-feature-story`, `desktop-feature-delivery`, `desktop-feature-agent`         |
-| document import, domain ledger, model diagnostics | `desktop-feature-ingestion`, `desktop-feature-ledger`, `desktop-feature-diagnostics` |
-| chat thread and message parts                     | `desktop-ui-chat`                                                                    |
-| desktop MCP bridge and services                   | `desktop-services`                                                                   |
-| browser agent stream event and sensor DTOs        | `@evidence-poc/evidence-agent/browser`                                               |
-| domain story acceptance compilation               | `@evidence-poc/evidence-acceptance/projection`                                       |
-| shared scripted API/renderer fixtures             | `@evidence-poc/desktop-testing` (tests only)                                         |
+| Renderer concern                                                             | Source of truth                                                                      |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| documents, undo, commands, story projections, diagnostic reports and indices | `@evidence-poc/evidence-model-core` (universal)                                      |
+| IPC DTOs and channel constants                                               | `@evidence-poc/desktop-contracts`                                                    |
+| layout, viewport                                                             | `@evidence-poc/evidence-canvas-interaction`                                          |
+| canvas and inspector UI                                                      | `@evidence-poc/desktop-feature-canvas`, `desktop-feature-inspector`                  |
+| story, delivery, modeling agent UI/hooks                                     | `desktop-feature-story`, `desktop-feature-delivery`, `desktop-feature-agent`         |
+| document import, domain ledger, model diagnostics                            | `desktop-feature-ingestion`, `desktop-feature-ledger`, `desktop-feature-diagnostics` |
+| chat thread and message parts                                                | `desktop-ui-chat`                                                                    |
+| desktop MCP bridge and services                                              | `desktop-services`                                                                   |
+| browser agent stream event DTOs                                              | `@evidence-poc/evidence-agent/browser`                                               |
+| domain story acceptance compilation                                          | `@evidence-poc/evidence-acceptance/projection`                                       |
+| shared scripted API/renderer fixtures                                        | `@evidence-poc/desktop-testing` (tests only)                                         |
 
 The feature libraries own their colocated tests. `EditorScreen` still coordinates
 selection, layout and cross-feature behavior; project services, window lifecycle
 and IPC registration remain in the Electron main process. No library imports
 application files. Node agent/acceptance implementations are never imported as
-runtime code by a browser feature.
+runtime code by a browser feature. `desktop-services` runs the Node-only
+`evidence-sensors` engine; renderer diagnostics consume `SensorReport` over IPC
+and `createDiagnosticIndex` from model-core.
 
 ## Module resolution
 

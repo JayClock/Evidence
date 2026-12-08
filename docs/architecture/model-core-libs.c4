@@ -43,7 +43,7 @@ model {
     evidence-model-core = component 'evidence-model-core' {
       #layer-domain
       technology 'TypeScript / Immer / RFC 6902'
-      summary 'DomainGraph, guarded mutations, ModelSession undo/redo, FM check v6, story resolution and projection, and What-If'
+      summary 'DomainGraph, guarded mutations, ModelSession undo/redo, FM check v6, SensorReport contracts, DiagnosticIndex, story projection, and What-If'
       metadata {
         nxProject 'evidence-model-core'
         layer 'domain'
@@ -126,21 +126,19 @@ model {
       -[subprocess]-> external-tooling 'Runs oasdiff 1.38.0 for compatibility'
     }
 
-    evidence-agent-sensors = component 'evidence-agent-sensors' {
+    evidence-sensors = component 'evidence-sensors' {
       #layer-orchestration
-      #browser-safe
-      technology 'Node.js + /browser'
-      summary 'Runs native FM/API/story sensors and folds diagnostics into SensorReports'
+      technology 'Node.js / Cross-Stage Sensors & Stage Gates'
+      summary 'Runs native FM/API/story sensors and stage gates independently of Agent runtimes'
       metadata {
-        nxProject 'evidence-agent-sensors'
+        nxProject 'evidence-sensors'
         layer 'orchestration'
         platform 'node'
-        scope 'agent'
-        surface 'browser-safe'
+        scope 'sensors'
       }
       -[inproc]-> evidence.libs.evidence-acceptance 'Checks contract compatibility and suite readiness'
       -[inproc]-> evidence.libs.evidence-api 'Inspects API projection diagnostics and network'
-      -[inproc]-> evidence.libs.evidence-model-core 'Runs buildFmCheckReport v6 and key-data ledger'
+      -[inproc]-> evidence.libs.evidence-model-core 'Runs FM check v6, key-data ledger, and composes SensorReport'
       -[inproc]-> evidence.libs.evidence-model-io 'Reads saved workspace models on disk'
       -[inproc]-> evidence.libs.evidence-schema 'Maps FM diagnostics and schema locations'
     }
@@ -157,7 +155,6 @@ model {
         scope 'agent'
         surface 'browser-safe'
       }
-      -[inproc]-> evidence.libs.evidence-agent-sensors 'Collects post-turn diagnostics and stage gates'
       -[inproc]-> evidence.libs.evidence-schema 'Validates prompt outputs and model structures'
       -[llm]-> llm-providers 'Streams modeling turns via Pi SDK / ACP'
       -[otlp]-> telemetry-backend 'Exports opt-in turn and MCP spans'
@@ -175,10 +172,10 @@ model {
         scope 'mcp'
         surface 'browser-safe'
       }
-      -[inproc]-> evidence.libs.evidence-agent-sensors 'Adapts sensor reports to MCP responses'
+      -[inproc]-> evidence.libs.evidence-sensors 'Runs sensors and stage gates for MCP tools'
       -[inproc]-> evidence.libs.evidence-api 'Builds delivery topology and OpenAPI snapshots'
       -[inproc]-> evidence.libs.evidence-ingestion 'Parses service blueprints and annotates contract clauses'
-      -[inproc]-> evidence.libs.evidence-model-core 'Reads operator definitions and queries DomainGraph'
+      -[inproc]-> evidence.libs.evidence-model-core 'Reads operator definitions, queries DomainGraph, and adapts SensorReport'
       -[inproc]-> evidence.libs.evidence-schema 'Validates MCP tool schemas and model patches'
       -[mcp]-> llm-providers 'Serves authenticated Streamable HTTP to IDE and Pi clients'
     }
@@ -193,7 +190,7 @@ model {
 
   // Eval harness composition links
   evidence.eval-harness -[inproc]-> evidence.libs.evidence-agent 'Runs Pi modeling provider against benchmarks'
-  evidence.eval-harness -[inproc]-> evidence.libs.evidence-agent-sensors 'Grades post-turn model & stage gates'
+  evidence.eval-harness -[inproc]-> evidence.libs.evidence-sensors 'Grades post-turn model & stage gates'
   evidence.eval-harness -[inproc]-> evidence.libs.evidence-mcp 'Connects Pi via in-memory MCP transport'
   evidence.eval-harness -[inproc]-> evidence.libs.evidence-model-core 'Computes model diffs, static assertions, and What-If context'
   evidence.eval-harness -[inproc]-> evidence.libs.evidence-model-io 'Loads example benchmark fixtures'

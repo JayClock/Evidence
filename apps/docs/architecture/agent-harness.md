@@ -4,17 +4,21 @@ description: 解析 Evidence Framework 如何通过双层 Harness（运行时建
 docType: architecture
 nxProjects:
   - evidence-agent
-  - evidence-agent-sensors
+  - evidence-sensors
   - evidence-mcp
   - evidence-evals
+  - evidence-model-core
 nxTargets:
   - evidence-agent:test
-  - evidence-agent-sensors:test
+  - evidence-sensors:test
   - evidence-mcp:test
   - evidence-evals:test
+  - evidence-model-core:test
 covers:
   - libs/evidence-agent/src/harness/piAcpHarnessAgent.ts
-  - libs/evidence-agent-sensors/src/sensors/sensorsEngine.ts
+  - libs/evidence-sensors/src/sensorsEngine.ts
+  - libs/evidence-sensors/src/native/nativeSensors.ts
+  - libs/evidence-model-core/src/diagnostics/*.ts
   - libs/evidence-evals/promptfoo/regression.yaml
   - tools/workspace-rules/boundary-drill.mjs
 ---
@@ -70,7 +74,7 @@ Evidence 不从零重写推理循环，而是通过 [`createPiAcpHarnessAgent`](
 
 为了避免 Agent 在出现缺口时凭主观印象“自判完成”，质量判断全部下沉到确定性代码：
 
-- **进程内单一模型读取传感器**：[`createSensorsEngine`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-agent-sensors/src/sensors/sensorsEngine.ts) 调用 [`runNativeSensors`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-agent-sensors/src/sensors/native/nativeSensors.ts)，在单次模型读取快照上同步汇总四项检查：`runNativeFmCheck`（FM 静态一致性与作用域完整性）、`runNativeKeyDataAudit`（关键字段来源与派生审计）、`runNativeNegativeCoverage`（负向用例覆盖）以及 `checkNativeApiSensor`（API 投影告警）。
+- **进程内单一模型读取传感器**：独立的 Node 库 `evidence-sensors` 中，[`createSensorsEngine`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-sensors/src/sensorsEngine.ts) 调用 [`runNativeSensors`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-sensors/src/native/nativeSensors.ts)，在单次模型读取快照上汇总 `runNativeFmCheck`（FM 静态一致性与作用域完整性）、`runNativeKeyDataAudit`（关键字段来源与派生审计）、`runNativeNegativeCoverage`（负向用例覆盖）、`runNativeStoryComplexity`（故事复杂度）以及 `checkNativeApiSensor`（API 投影告警）。诊断报告与纯内存索引归属 `evidence-model-core`；Agent 不直接依赖传感器引擎。
 - **摘要一致的阶段门禁**：`checkStageGate` 以 `release` 模式重算传感器与 `checkNativeStageGate`，若传入的 `fmCheck.modelDigest` 与当前模型摘要不一致则直接拦截，防止拿过期体检结果放行交付。
 - **循环阻断识别**：当同一轮对话中连续两次调用 `run_sensors` 返回相同的阻塞错误码时，遥测会在根 Span 上标记 `evidence.sensor_loop=true`，帮助维护者及时发现指令或工具死循环。
 - **下游三道独立关卡防止“虚假胜利”**：建模保存不等于交付完成，下游依次经过 `evidence check`（静态校验）→ `evidence export` / `evidence diff`（OpenAPI 3.1 投影与固定版本原生 `oasdiff` 比对）→ `evidence test`（Playwright 黑盒 HTTP 验收，含 `422`/`409` 负向考题）。详情见 [三道独立关卡](/concepts/three-gates) 与 [模块四：用例编译与黑盒验收](/architecture/acceptance-and-gates)。
@@ -145,7 +149,7 @@ Evidence 不从零重写推理循环，而是通过 [`createPiAcpHarnessAgent`](
 ```sh
 # 1. 运行 Agent Harness、原生传感器、MCP 工具与离线评测回环单测
 pnpm nx test evidence-agent
-pnpm nx test evidence-agent-sensors
+pnpm nx test evidence-sensors
 pnpm nx test evidence-mcp
 pnpm nx test evidence-evals
 

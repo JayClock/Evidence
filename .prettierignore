@@ -9,6 +9,7 @@ pnpm-lock.yaml
 # Maintained by their generators/installers, not by Prettier.
 /.agents/skills/
 /openwiki/
+/docs/architecture/c4-snapshot.json
 /libs/evidence-api/schemas/
 /libs/evidence-schema/schemas/
 

@@ -4,17 +4,21 @@ description: 'How Evidence Framework pairs a runtime modeling Agent Harness with
 docType: architecture
 nxProjects:
   - evidence-agent
-  - evidence-agent-sensors
+  - evidence-sensors
   - evidence-mcp
   - evidence-evals
+  - evidence-model-core
 nxTargets:
   - evidence-agent:test
-  - evidence-agent-sensors:test
+  - evidence-sensors:test
   - evidence-mcp:test
   - evidence-evals:test
+  - evidence-model-core:test
 covers:
   - libs/evidence-agent/src/harness/piAcpHarnessAgent.ts
-  - libs/evidence-agent-sensors/src/sensors/sensorsEngine.ts
+  - libs/evidence-sensors/src/sensorsEngine.ts
+  - libs/evidence-sensors/src/native/nativeSensors.ts
+  - libs/evidence-model-core/src/diagnostics/*.ts
   - libs/evidence-evals/promptfoo/regression.yaml
   - tools/workspace-rules/boundary-drill.mjs
 ---
@@ -70,7 +74,7 @@ Allowing a modeling assistant to edit `.evidence/model/*.json` with generic file
 
 Quality gates live in deterministic code rather than agent self-assessment:
 
-- **Single-Read Native Sensors**: [`createSensorsEngine`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-agent-sensors/src/sensors/sensorsEngine.ts) invokes [`runNativeSensors`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-agent-sensors/src/sensors/native/nativeSensors.ts) against one consistent snapshot of `.evidence/model`, folding `runNativeFmCheck` (FM consistency and scoped completeness), `runNativeKeyDataAudit` (unassigned field sources/derivations), `runNativeNegativeCoverage`, and `checkNativeApiSensor`.
+- **Single-Read Native Sensors**: In the independent Node library `evidence-sensors`, [`createSensorsEngine`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-sensors/src/sensorsEngine.ts) invokes [`runNativeSensors`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-sensors/src/native/nativeSensors.ts) against one consistent snapshot of `.evidence/model`, folding `runNativeFmCheck` (FM consistency and scoped completeness), `runNativeKeyDataAudit` (unassigned field sources/derivations), `runNativeNegativeCoverage`, `runNativeStoryComplexity`, and `checkNativeApiSensor`. The universal reports and diagnostic indices live in `evidence-model-core`; the agent does not depend on the sensor engine.
 - **Digest-Checked Stage Gate**: `checkStageGate` re-runs sensors in `release` mode and enforces `checkNativeStageGate`; if a caller's `fmCheck.modelDigest` differs from the freshly computed digest, hand-off is blocked so stale checks never pass the API gate.
 - **Sensor Loop Detection**: When two consecutive `run_sensors` calls within the same turn report the same blocking error code, telemetry marks the root span with `evidence.sensor_loop=true` to surface stuck loops early.
 - **Downstream Verification Against False Positives**: Saving a valid model never substitutes for downstream verification. Models still pass through `evidence check` → `evidence export` / `evidence diff` (OpenAPI 3.1 + pinned native `oasdiff`) → `evidence test` (Playwright black-box HTTP acceptance including `422`/`409` negative flows). See [The Three Independent Gates](/en/concepts/three-gates) and [Module 4: Acceptance & Black-Box Gates](/en/architecture/acceptance-and-gates).
@@ -143,7 +147,7 @@ Passing lint rules alone is weak evidence—if an Nx tag is renamed or a path gl
 ```sh
 # 1. Run unit tests for the harness, native sensors, MCP toolset, and offline evals
 pnpm nx test evidence-agent
-pnpm nx test evidence-agent-sensors
+pnpm nx test evidence-sensors
 pnpm nx test evidence-mcp
 pnpm nx test evidence-evals
 

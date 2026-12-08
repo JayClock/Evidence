@@ -101,15 +101,15 @@
   </g>
   <rect x="2052" y="1367" width="256" height="60" rx="10" fill="#111827" stroke="#64748b" stroke-opacity="0.7" stroke-width="1.5"/>
   <text x="2180" y="1403" text-anchor="middle" fill="#e2e8f0" font-size="14.5" font-weight="700">业务工作区 (.evidence/)</text>
-  <g class="c4-node" data-id="evidence.libs.evidence-agent-sensors">
+  <g class="c4-node" data-id="evidence.libs.evidence-sensors">
     <rect x="2340" y="96" width="256" height="132" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
     <rect x="2354" y="106" width="76" height="20" rx="6" fill="#0284c7" fill-opacity="0.22" stroke="#38bdf8" stroke-opacity="0.5"/>
     <text x="2392" y="120" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">组件</text>
-    <text x="2468" y="148" text-anchor="middle" fill="#f8fafc" font-size="16" font-weight="700">evidence-agent-sensors</text>
-    <text x="2468" y="171" text-anchor="middle" fill="#38bdf8" font-size="11.5" font-weight="600">[Node.js + /browser 入口]</text>
+    <text x="2468" y="148" text-anchor="middle" fill="#f8fafc" font-size="17.5" font-weight="700">evidence-sensors</text>
+    <text x="2468" y="171" text-anchor="middle" fill="#38bdf8" font-size="11.5" font-weight="600">[Node.js / 跨阶段传感器与阶段门禁]</text>
   </g>
   <rect x="2340" y="1367" width="256" height="60" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.7" stroke-width="1.5"/>
-  <text x="2468" y="1403" text-anchor="middle" fill="#e2e8f0" font-size="14.5" font-weight="700">evidence-agent-sensors</text>
+  <text x="2468" y="1403" text-anchor="middle" fill="#e2e8f0" font-size="16" font-weight="700">evidence-sensors</text>
   <rect x="158" y="326" width="12" height="40" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.5"/>
   <rect x="446" y="334" width="12" height="24" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.5"/>
   <rect x="446" y="348" width="12" height="40" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="1.5"/>
@@ -159,8 +159,8 @@
   <text x="2034.5" y="890" text-anchor="middle" fill="#f1f5f9" font-size="14.5" font-weight="600">8. 原子写回变更的 .evidence/model/*.</text>
   <text x="2034.5" y="909" text-anchor="middle" fill="#f1f5f9" font-size="14.5" font-weight="600">json 文件</text>
   <line x1="747" y1="1059" x2="2458" y2="1059" stroke="#94a3b8" stroke-width="2.6" marker-end="url(#arrow-gray)"/>
-  <rect x="1449" y="1022" width="307" height="31" rx="7" fill="#0b1220" fill-opacity="0.96" stroke="#334155" stroke-width="1.2"/>
-  <text x="1602.5" y="1042" text-anchor="middle" fill="#f1f5f9" font-size="14.5" font-weight="600">9. 计算 SensorReport v6 与阶段门禁</text>
+  <rect x="1461.5" y="1022" width="282" height="31" rx="7" fill="#0b1220" fill-opacity="0.96" stroke="#334155" stroke-width="1.2"/>
+  <text x="1602.5" y="1042" text-anchor="middle" fill="#f1f5f9" font-size="14.5" font-weight="600">9. 计算 SensorReport 与阶段门禁</text>
   <line x1="1309" y1="1176" x2="1038" y2="1176" stroke="#94a3b8" stroke-width="2.6" stroke-dasharray="7 5" marker-end="url(#arrow-gray)"/>
   <rect x="1034.5" y="1120" width="278" height="50" rx="7" fill="#0b1220" fill-opacity="0.96" stroke="#334155" stroke-width="1.2"/>
   <text x="1173.5" y="1140" text-anchor="middle" fill="#f1f5f9" font-size="14.5" font-weight="600">10. 经 IPC 向渲染进程推送已提交</text>
