@@ -17,7 +17,13 @@ import {
   createProcurementModel,
 } from '@evidence-poc/evidence-model-core/testing';
 
-import { readModelDirectory, writeModelDirectory } from '../index.js';
+import {
+  commitModelDirectory,
+  modelDigestOf,
+  ModelSourceChangedError,
+  readModelDirectory,
+  writeModelDirectory,
+} from '../index.js';
 
 const canonical = (document: ReturnType<typeof createProcurementModel>) => ({
   ...document,
@@ -50,6 +56,29 @@ describe('writeModelDirectory', () => {
 
   afterEach(async () => {
     await rm(root, { recursive: true, force: true });
+  });
+
+  it('returns the verified commit digest and refuses a second write from the old revision', async () => {
+    const original = createProcurementModel();
+    await writeModelDirectory(root, original);
+    const expectedDigest = modelDigestOf(
+      (await readModelDirectory(root)).files,
+    );
+    const next = structuredClone(original);
+    next.manifest.name = 'Updated';
+    const committed = await commitModelDirectory(root, next, {
+      expectedDigest,
+    });
+    expect(committed.written).toEqual(['model.json']);
+    expect(committed.sourceDigest).toBe(
+      modelDigestOf((await readModelDirectory(root)).files),
+    );
+    await expect(
+      commitModelDirectory(root, original, { expectedDigest }),
+    ).rejects.toBeInstanceOf(ModelSourceChangedError);
+    expect((await readModelDirectory(root)).document.manifest.name).toBe(
+      'Updated',
+    );
   });
 
   it('writes the manifest and the three source trees', async () => {

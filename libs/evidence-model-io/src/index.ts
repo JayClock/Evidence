@@ -20,6 +20,7 @@ export { modelSourcePaths } from '@evidence-poc/evidence-model-core';
 export {
   readModelDirectory,
   writeModelDirectory,
+  commitModelDirectory,
   ModelSourceChangedError,
 } from './adapters/diskAdapter.js';
 
@@ -33,6 +34,7 @@ export {
 
 export {
   workspacePaths,
+  WORKSPACE_RELATIVE_PATHS,
   readDeliverySelection,
   parseDeliverySelection,
   selectionForModelDirectory,

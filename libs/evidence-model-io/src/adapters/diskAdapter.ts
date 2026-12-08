@@ -1,6 +1,7 @@
 import type { Dirent } from 'node:fs';
 import { lstat, readdir, readFile, rm } from 'node:fs/promises';
 import { writeFileAtomically } from './atomicIo.js';
+import { modelDigestOf } from './modelRoot.js';
 import path from 'node:path';
 
 import {
@@ -202,4 +203,33 @@ export async function writeModelDirectory(
   const removed = await removeStaleFiles(root, desired, existing, expected);
 
   return { written, unchanged, removed };
+}
+
+/** Compare the saved snapshot, guard each replacement, and verify the final tree. */
+export async function commitModelDirectory(
+  modelDirectory: string,
+  document: DomainModelDocument,
+  { expectedDigest }: { expectedDigest?: string } = {},
+): Promise<WriteModelResult & { sourceDigest: string }> {
+  const current = await readModelDirectory(modelDirectory);
+  if (
+    current.issues.length ||
+    (expectedDigest !== undefined &&
+      expectedDigest !== modelDigestOf(current.files))
+  ) {
+    throw new ModelSourceChangedError(
+      'WORKSPACE_CHANGED: 磁盘上的模型已变更，请先从磁盘重新加载。',
+    );
+  }
+  const sourceDigest = modelDigestOf(serializeDomainModel(document));
+  const result = await writeModelDirectory(modelDirectory, document, {
+    expectedFiles: current.files,
+  });
+  const saved = await readModelDirectory(modelDirectory);
+  if (saved.issues.length || modelDigestOf(saved.files) !== sourceDigest) {
+    throw new ModelSourceChangedError(
+      'WORKSPACE_CHANGED: 写入期间磁盘上的模型已变更，请检查文件后重新加载。',
+    );
+  }
+  return { ...result, sourceDigest };
 }

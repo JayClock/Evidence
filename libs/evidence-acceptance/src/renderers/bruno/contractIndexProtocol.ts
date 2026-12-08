@@ -3,20 +3,32 @@ import {
   HYPERMEDIA_MEDIA_TYPES,
   type HypermediaFormat,
 } from '@evidence-poc/evidence-api/delivery';
+import { WORKSPACE_RELATIVE_PATHS } from '@evidence-poc/evidence-model-io';
 import { brunoContextHeaders, brunoEnvironment } from './brunoRenderer.js';
 
 export const contractIndexVersion = '3.0';
+const {
+  evidenceDir,
+  modelDir,
+  deliveryDir,
+  cacheDir,
+  storiesDir,
+  indexFile,
+  acceptanceDir,
+  releaseDir,
+  rulesDir,
+} = WORKSPACE_RELATIVE_PATHS;
 export const indexPaths = {
-  workspaceIndexFile: '.evidence/INDEX.md',
-  acceptanceDir: '.evidence/acceptance',
-  releaseDir: '.evidence/delivery/release',
-  openapiEntryFile: '.evidence/delivery/release/openapi.json',
-  openapiPathsDir: '.evidence/delivery/release/paths',
-  openapiSchemasDir: '.evidence/delivery/release/components/schemas',
-  topologyFile: '.evidence/delivery/release/topology.json',
-  rulesDir: '.evidence/model/rules',
-  manifestFile: '.evidence/acceptance/index/manifest.json',
-  triageFile: '.evidence/acceptance/index/triage.json',
+  workspaceIndexFile: indexFile,
+  acceptanceDir,
+  releaseDir,
+  openapiEntryFile: `${releaseDir}/openapi.json`,
+  openapiPathsDir: `${releaseDir}/paths`,
+  openapiSchemasDir: `${releaseDir}/components/schemas`,
+  topologyFile: `${releaseDir}/topology.json`,
+  rulesDir,
+  manifestFile: `${acceptanceDir}/index/manifest.json`,
+  triageFile: `${acceptanceDir}/index/triage.json`,
 } as const;
 
 export function renderWorkspaceIndex() {
@@ -32,7 +44,7 @@ export function renderWorkspaceIndex() {
 | Endpoint contract, rules and Bruno commands | \`${indexPaths.manifestFile}\` → one \`index/slices/<sliceKey>.json\` → its \`refs\` | All slice cards at once |
 | Scope incremental API changes (C ∪ D) | Compare \`slices[].digest\` and follow reverse \`dependsOn\` edges; use \`evidence diff\` for API compatibility | Full Bruno on every edit |
 | Diagnose a failing Bruno check | \`${indexPaths.triageFile}\` | Guessing protocol error codes |
-| Inspect model rules or domain stories | \`.evidence/model/\` and \`.evidence/stories/\` (published story reports) | \`.evidence/cache/\` |
+| Inspect model rules or domain stories | \`${modelDir}/\` and \`${storiesDir}/\` (published story reports) | \`${cacheDir}/\` |
 
 Partial exports may omit the OpenAPI release or Bruno artifacts.
 
@@ -51,13 +63,13 @@ export function renderAgentsEntryBlock() {
 
 ## Evidence
 
-This repository maintains its domain model, OpenAPI contracts, and Bruno acceptance suite under \`.evidence/\`. Treat it as just-in-time reference context, not required startup reading.
+This repository maintains its domain model, OpenAPI contracts, and Bruno acceptance suite under \`${evidenceDir}/\`. Treat it as just-in-time reference context, not required startup reading.
 
-- Do not recursively scan or preload \`.evidence/\` at task start. Avoid preloading \`${indexPaths.acceptanceDir}/evidence-acceptance.json\` or \`.evidence/cache/\`.
+- Do not recursively scan or preload \`${evidenceDir}/\` at task start. Avoid preloading \`${indexPaths.acceptanceDir}/evidence-acceptance.json\` or \`${cacheDir}/\`.
 - Start at \`${indexPaths.workspaceIndexFile}\` to find the exact OpenAPI contract, a single slice card (\`${indexPaths.acceptanceDir}/index/slices/<sliceKey>.json\`), or the triage table (\`${indexPaths.triageFile}\`).
 - Follow a slice’s \`refs\` to the exact OpenAPI operation and schemas, the original rule files, and async seam or variation point IDs in \`${indexPaths.topologyFile}\`.
 - Treat the OpenAPI contract and real Bruno acceptance runs as authoritative over prose or prior notes. When changing endpoints, run only affected slices (C ∪ D) before wider gates.
-- Do not hand-edit generated files under \`.evidence/delivery/\` or \`.evidence/acceptance/\`; update the model and regenerate with \`evidence export\`.
+- Do not hand-edit generated files under \`${deliveryDir}/\` or \`${acceptanceDir}/\`; update the model and regenerate with \`evidence export\`.
 
 <!-- EVIDENCE:END -->`;
 }
@@ -65,7 +77,7 @@ This repository maintains its domain model, OpenAPI contracts, and Bruno accepta
 export function protocolContract(format: HypermediaFormat) {
   const forms = format === 'hal-forms';
   return {
-    readOnlyPaths: ['.evidence/'],
+    readOnlyPaths: [`${evidenceDir}/`],
     avoidLoadingFullFiles: [
       `${indexPaths.acceptanceDir}/evidence-acceptance.json`,
     ],

@@ -20,8 +20,8 @@ import {
 import {
   commitWorkspaceDeliverables,
   planWorkspaceDeliverables,
-  readWorkspaceDeliverableInputs,
 } from './syncDeliverables.js';
+import { readWorkspaceDeliverableInputs } from './workspaceConfig.js';
 import type { renderDeliverables } from './renderDeliverables.js';
 
 type Workspace = ReturnType<typeof workspacePaths>;

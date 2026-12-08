@@ -8,7 +8,7 @@ import {
   readStableModelRoot,
   writeWorkspaceConfig,
 } from '@evidence-poc/evidence-model-io';
-import { readWorkspaceDeliverableInputs } from './syncDeliverables.js';
+import { readWorkspaceDeliverableInputs } from './workspaceConfig.js';
 import {
   createWorkspaceRevisionGuard,
   syncWorkspacePipeline,

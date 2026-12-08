@@ -2,7 +2,6 @@ import path from 'node:path';
 import {
   openWorkspace,
   readRegularFile,
-  readDeliverySelection,
   readWorkspaceConfig,
   resolveWorkspaceConfig,
   checkWorkspacePath,
@@ -16,10 +15,9 @@ import {
 } from '@evidence-poc/evidence-acceptance/runner';
 import {
   acceptanceTiers,
-  compileAcceptanceBaseline,
+  compileWorkspaceAcceptanceBaseline,
   negativeDerivationRules,
 } from '@evidence-poc/evidence-acceptance';
-import { readPublishedHypermediaFormat } from '@evidence-poc/evidence-api';
 import { getWorkspace, loadModel } from '../model.js';
 import { markdownReport, junitReport } from '../ui/markdownReporter.js';
 import {
@@ -138,12 +136,9 @@ export async function testCommand(
   const suitePath = workspace.acceptance;
   checkWorkspacePath(workspace.root, suitePath, 'directory');
   const baseline = baselineWorkspace
-    ? await compileAcceptanceBaseline(
+    ? await compileWorkspaceAcceptanceBaseline(
+        baselineWorkspace,
         await loadModel(baselineWorkspace.model),
-        readWorkspaceConfig(baselineWorkspace.root).delivery
-          ?.hypermediaFormat ??
-          readPublishedHypermediaFormat(baselineWorkspace.root),
-        readDeliverySelection(baselineWorkspace.root),
       )
     : undefined;
   const suite = await runAcceptanceSuite({

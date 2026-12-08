@@ -1,18 +1,14 @@
 import { z } from 'zod';
 import { createLocalConfig } from './localConfig';
 
-import { serializeDomainModel } from '@evidence-poc/evidence-model-core';
-import { renderGithubWorkflows } from '@evidence-poc/evidence-acceptance';
+import { scaffoldWorkspace } from '@evidence-poc/evidence-acceptance';
 import {
-  checkManagedFiles,
-  initializeWorkspace,
+  commitModelDirectory,
   ModelSourceChangedError,
   modelDigestOf,
   openWorkspace,
   readModelDirectory,
-  writeModelDirectory,
   workspacePaths,
-  writeManagedFiles,
 } from '@evidence-poc/evidence-model-io';
 import {
   deriveModelId,
@@ -124,10 +120,7 @@ export const createProjectStore = ({
     target: string,
     document: DomainModelDocument,
   ): Promise<CreateProjectResult> => {
-    const workflows = renderGithubWorkflows();
-    checkManagedFiles(target, workflows, { forWrite: true });
-    const { root } = await initializeWorkspace(target, document);
-    await writeManagedFiles(root, workflows);
+    const { root } = await scaffoldWorkspace(target, document);
     const project = summarize(root, document, now().toISOString());
     remember(project);
 
@@ -194,39 +187,10 @@ export const createProjectStore = ({
     async write(rootPath, document, sourceDigest) {
       try {
         const { model } = openWorkspace(rootPath);
-        const current = await readModelDirectory(model);
-        if (
-          current.issues.length > 0 ||
-          (sourceDigest !== undefined &&
-            sourceDigest !== modelDigestOf(current.files))
-        )
-          return {
-            success: false,
-            conflict: true,
-            error:
-              'WORKSPACE_CHANGED: 磁盘上的模型已变更，请先从磁盘重新加载。',
-          };
-        const result = await writeModelDirectory(model, document, {
-          expectedFiles: current.files,
+        const result = await commitModelDirectory(model, document, {
+          expectedDigest: sourceDigest,
         });
-        const sourceDigestAfterWrite = modelDigestOf(
-          serializeDomainModel(document),
-        );
-        if ((await fingerprint(rootPath)) !== sourceDigestAfterWrite)
-          return {
-            success: false,
-            conflict: true,
-            error:
-              'WORKSPACE_CHANGED: 写入期间磁盘上的模型已变更，请检查文件后重新加载。',
-          };
-
-        return {
-          success: true,
-          written: result.written,
-          unchanged: result.unchanged,
-          removed: result.removed,
-          sourceDigest: sourceDigestAfterWrite,
-        };
+        return { success: true, ...result };
       } catch (error) {
         return {
           success: false,

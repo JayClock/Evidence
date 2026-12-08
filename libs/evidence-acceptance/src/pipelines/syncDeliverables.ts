@@ -5,8 +5,6 @@ import {
   readWorkspaceFile,
   removeWorkspaceFile,
   mergeManagedSection,
-  readDeliverySelection,
-  readWorkspaceConfig,
   verifyDirectoryOutput,
   verifyManagedSection,
   writeDirectoryAtomically,
@@ -25,7 +23,7 @@ import { renderAcceptanceSuite } from '../renderers/suiteRenderer.js';
 import { renderDeliverables } from './renderDeliverables.js';
 import {
   isBrunoOutputPath,
-  resolveEffectiveWorkspaceConfig,
+  readWorkspaceDeliverableInputs,
   type ResolveEffectiveConfigOptions,
 } from './workspaceConfig.js';
 
@@ -33,24 +31,6 @@ type Workspace = ReturnType<typeof workspacePaths>;
 type Files = Readonly<Record<string, string>>;
 type Rendered = Awaited<ReturnType<typeof renderDeliverables>>;
 type Write = () => Promise<void>;
-
-/** Pin the inputs shared by draft planning and release/acceptance planning. */
-export function readWorkspaceDeliverableInputs(
-  workspace: Workspace,
-  options?: ResolveEffectiveConfigOptions,
-) {
-  const selection = readDeliverySelection(workspace.root);
-  const config = readWorkspaceConfig(workspace.root);
-  return {
-    selection,
-    config,
-    effectiveConfig: resolveEffectiveWorkspaceConfig(
-      workspace,
-      config,
-      options,
-    ),
-  };
-}
 
 type Inputs = ReturnType<typeof readWorkspaceDeliverableInputs>;
 interface PlanOptions extends ResolveEffectiveConfigOptions {

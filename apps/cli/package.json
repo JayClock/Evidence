@@ -41,7 +41,6 @@
   },
   "dependencies": {
     "@evidence-poc/evidence-agent": "workspace:*",
-    "@evidence-poc/evidence-api": "workspace:*",
     "@evidence-poc/evidence-model-core": "workspace:*",
     "@evidence-poc/evidence-model-io": "workspace:*",
     "@evidence-poc/evidence-schema": "workspace:*",

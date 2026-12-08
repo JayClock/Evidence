@@ -4,6 +4,8 @@ import {
   checkManagedFiles,
   checkWorkspacePath,
   entryAt,
+  readDeliverySelection,
+  readWorkspaceConfig,
   resolveWorkspaceConfig,
   type openWorkspace,
   type ResolvedWorkspaceConfig,
@@ -12,6 +14,24 @@ import {
 } from '@evidence-poc/evidence-model-io';
 import { renderGithubWorkflows } from '../renderers/githubWorkflows.js';
 import { suiteManifest } from '../suite/schema.js';
+
+/** Pin the inputs shared by draft planning and release/acceptance planning. */
+export function readWorkspaceDeliverableInputs(
+  workspace: ReturnType<typeof openWorkspace>,
+  options?: ResolveEffectiveConfigOptions,
+) {
+  const selection = readDeliverySelection(workspace.root);
+  const config = readWorkspaceConfig(workspace.root);
+  return {
+    selection,
+    config,
+    effectiveConfig: resolveEffectiveWorkspaceConfig(
+      workspace,
+      config,
+      options,
+    ),
+  };
+}
 
 export const isBrunoOutputPath = (relativePath: string): boolean =>
   relativePath === 'bruno.json' ||

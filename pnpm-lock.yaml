@@ -298,9 +298,6 @@ importers:
       '@evidence-poc/evidence-agent':
         specifier: workspace:*
         version: link:../../libs/evidence-agent
-      '@evidence-poc/evidence-api':
-        specifier: workspace:*
-        version: link:../../libs/evidence-api
       '@evidence-poc/evidence-model-core':
         specifier: workspace:*
         version: link:../../libs/evidence-model-core

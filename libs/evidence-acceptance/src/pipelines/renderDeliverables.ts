@@ -1,3 +1,5 @@
+import type { openWorkspace } from '@evidence-poc/evidence-model-io';
+import { readWorkspaceDeliverableInputs } from './workspaceConfig.js';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import {
   buildDelivery,
@@ -33,11 +35,16 @@ function validatedDelivery(
 }
 
 /** Compile a baseline through the same delivery validation as an export. */
-export async function compileAcceptanceBaseline(
+export async function compileWorkspaceAcceptanceBaseline(
+  workspace: ReturnType<typeof openWorkspace>,
   model: DomainModelDocument,
-  hypermediaFormat?: HypermediaFormat,
-  selection?: ApiSelectionDocument,
 ) {
+  const {
+    effectiveConfig: {
+      delivery: { hypermediaFormat },
+    },
+    selection,
+  } = readWorkspaceDeliverableInputs(workspace);
   const delivery = validatedDelivery(model, hypermediaFormat, selection);
   await assertOpenApiContract(delivery.openapi);
   return projectAcceptanceTests(

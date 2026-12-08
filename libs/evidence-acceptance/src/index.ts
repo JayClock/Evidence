@@ -18,6 +18,7 @@ export {
 export { OasdiffRunner, type OasdiffChange } from './diff/oasdiffRunner.js';
 
 // pipelines
+export { scaffoldWorkspace } from './pipelines/scaffoldWorkspace.js';
 export {
   createWorkspaceRevisionGuard,
   syncWorkspacePipeline,
@@ -25,19 +26,19 @@ export {
   type WorkspacePipelineTools,
 } from './pipelines/syncWorkspacePipeline.js';
 export {
-  compileAcceptanceBaseline,
+  compileWorkspaceAcceptanceBaseline,
   renderDeliverables,
 } from './pipelines/renderDeliverables.js';
 export {
   commitWorkspaceDeliverables,
   planWorkspaceDeliverables,
-  readWorkspaceDeliverableInputs,
   verifyWorkspaceDeliverables,
   type DeliverableDifference,
   type WorkspaceDeliverablesPlan,
 } from './pipelines/syncDeliverables.js';
 export {
   isBrunoOutputPath,
+  readWorkspaceDeliverableInputs,
   resolveEffectiveWorkspaceConfig,
   type ResolveEffectiveConfigOptions,
 } from './pipelines/workspaceConfig.js';

@@ -13,31 +13,52 @@ import {
   type WorkspaceConfig,
 } from './workspaceConfig.js';
 
-export const MODEL_DIRECTORY = path.join('.evidence', 'model');
+const evidenceDir = '.evidence';
+const modelDir = `${evidenceDir}/model`;
+const deliveryDir = `${evidenceDir}/delivery`;
+
+/** Portable project-relative paths, also used in generated documents and workflows. */
+export const WORKSPACE_RELATIVE_PATHS = {
+  evidenceDir,
+  modelDir,
+  rulesDir: `${modelDir}/rules`,
+  manifestFile: `${modelDir}/${MODEL_MANIFEST_PATH}`,
+  configFile: `${evidenceDir}/config.json`,
+  indexFile: `${evidenceDir}/INDEX.md`,
+  deliveryDir,
+  deliverySelectionFile: `${deliveryDir}/selection.json`,
+  releaseDir: `${deliveryDir}/release`,
+  acceptanceDir: `${evidenceDir}/acceptance`,
+  derivedDir: `${evidenceDir}/derived`,
+  reportsDir: `${evidenceDir}/reports`,
+  storiesDir: `${evidenceDir}/stories`,
+  cacheDir: `${evidenceDir}/cache`,
+  workflowsDir: '.github/workflows',
+} as const;
+
 export const isManagedWorkflow = (name: string): boolean =>
   /^evidence-[a-z0-9][a-z0-9._-]*\.yml$/i.test(name);
 
 export function workspacePaths(rootPath: string) {
   const root = path.resolve(rootPath);
-  const evidence = path.join(root, '.evidence');
-  const model = path.join(root, MODEL_DIRECTORY);
-  const delivery = path.join(evidence, 'delivery');
-  const cache = path.join(evidence, 'cache');
+  const relative = WORKSPACE_RELATIVE_PATHS;
+  const absolute = (file: string) => path.join(root, file);
   return {
     root,
-    evidence,
-    model,
-    delivery,
-    deliverySelection: path.join(delivery, 'selection.json'),
-    cache,
-    manifest: path.join(model, MODEL_MANIFEST_PATH),
-    config: path.join(evidence, 'config.json'),
-    release: path.join(delivery, 'release'),
-    acceptance: path.join(evidence, 'acceptance'),
-    derived: path.join(evidence, 'derived'),
-    reports: path.join(evidence, 'reports'),
-    stories: path.join(evidence, 'stories'),
-    workflows: path.join(root, '.github', 'workflows'),
+    evidence: absolute(relative.evidenceDir),
+    model: absolute(relative.modelDir),
+    delivery: absolute(relative.deliveryDir),
+    deliverySelection: absolute(relative.deliverySelectionFile),
+    cache: absolute(relative.cacheDir),
+    manifest: absolute(relative.manifestFile),
+    config: absolute(relative.configFile),
+    index: absolute(relative.indexFile),
+    release: absolute(relative.releaseDir),
+    acceptance: absolute(relative.acceptanceDir),
+    derived: absolute(relative.derivedDir),
+    reports: absolute(relative.reportsDir),
+    stories: absolute(relative.storiesDir),
+    workflows: absolute(relative.workflowsDir),
   };
 }
 

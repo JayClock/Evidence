@@ -1,6 +1,7 @@
 import type { HypermediaFormat } from '@evidence-poc/evidence-api';
 import {
   DEFAULT_WORKSPACE_CONFIG,
+  WORKSPACE_RELATIVE_PATHS,
   type WorkspaceDeliveryConfig,
   workflowMarker,
 } from '@evidence-poc/evidence-model-io';
@@ -87,7 +88,7 @@ const lines = (...script: string[]) => `${script.join('\n')}\n`;
 const authSecret = { EVIDENCE_FUZZ_AUTH_HEADER: { required: false } };
 const permissions = { contents: 'read' } as const;
 const runtime = { 'runs-on': 'ubuntu-latest' } as const;
-const contractRoot = '.evidence/delivery/release';
+const contractRoot = WORKSPACE_RELATIVE_PATHS.releaseDir;
 const checks =
   'not_a_server_error,status_code_conformance,content_type_conformance,response_schema_conformance';
 
@@ -191,7 +192,9 @@ export function renderGithubWorkflows(
             run: lines(
               'node .evidence-toolchain/apps/cli/dist/cli.js check',
               ...(verifySettings.length
-                ? [`# .evidence/config.json: ${verifySettings.join(', ')}`]
+                ? [
+                    `# ${WORKSPACE_RELATIVE_PATHS.configFile}: ${verifySettings.join(', ')}`,
+                  ]
                 : []),
               [
                 'node .evidence-toolchain/apps/cli/dist/cli.js export --verify',

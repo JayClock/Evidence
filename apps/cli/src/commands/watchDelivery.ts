@@ -5,25 +5,29 @@ import {
 } from '@evidence-poc/evidence-acceptance';
 import {
   openWorkspace,
+  readStableModelRoot,
   watchModelSource,
+  type WorkspaceDeliveryConfig,
 } from '@evidence-poc/evidence-model-io';
-import { loadModel, type HypermediaFormat } from '@evidence-poc/evidence-api';
 import { equalJsonData } from '@evidence-poc/evidence-schema';
 import type { CommandContext } from '../context.js';
 
 /** Watch stable saved inputs. Draft sync never publishes a release. */
 export async function watchDelivery(
   root: string,
-  explicitFormat: HypermediaFormat | undefined,
+  explicitFormat: WorkspaceDeliveryConfig['hypermediaFormat'] | undefined,
   context: CommandContext,
 ): Promise<number> {
   async function read() {
     const workspace = openWorkspace(root);
-    const { index, diagnostics } = await loadModel(workspace.model);
-    if (!index)
+    const { document, digest, changedDuringRead, issues } =
+      await readStableModelRoot(workspace.model, { verifyUnchanged: true });
+    if (changedDuringRead)
+      throw new Error('SOURCE_CHANGED: FM 输入在读取期间发生变化');
+    if (issues.length)
       throw new Error(
-        diagnostics
-          .map(({ code, message }) => `${code}: ${message}`)
+        issues
+          .map(({ path, message }) => `FM_INVALID: ${path}: ${message}`)
           .join('\n'),
       );
     const inputs = readWorkspaceDeliverableInputs(workspace, {
@@ -32,8 +36,8 @@ export async function watchDelivery(
     return {
       workspace,
       inputs,
-      document: index.document,
-      sourceDigest: index.modelDigest,
+      document,
+      sourceDigest: digest,
     };
   }
   let synced: unknown;
