@@ -2,11 +2,14 @@ import { useEffect, useRef } from 'react';
 
 import {
   selectedEntityDetails,
+  sliceDocumentByContext,
+  summarizeDomainModel,
   type DomainGraph,
   type ModelSession,
 } from '@evidence-poc/evidence-model-core';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import type { McpWriteSettlement } from '@evidence-poc/desktop-contracts/agentIpc';
+import { toMcpSensorsSummary } from '@evidence-poc/evidence-mcp/browser';
 import type { SensorReport } from '@evidence-poc/evidence-agent-sensors/browser';
 
 import type { EvidenceProjectSummary } from '@evidence-poc/desktop-contracts/projects';
@@ -59,56 +62,8 @@ const buildAppState = (context: McpSnapshot) => ({
     documentRevision: context.revision,
   },
   selection: context.session.getSelection(),
-  sensorsSummary:
-    context.report === null
-      ? null
-      : {
-          blockCount: context.report.blockCount,
-          warnCount: context.report.warnCount,
-          decisionOwedCount: context.report.keyDataSummary.decisionOwedCount,
-          isStageGateReady: context.report.isStageGateReady,
-        },
+  sensorsSummary: toMcpSensorsSummary(context.report),
   mcp: { connections: 1, calls: 0 },
-});
-
-const documentInContext = (
-  document: DomainModelDocument,
-  contextRef: string | undefined,
-): DomainModelDocument => {
-  if (contextRef === undefined) {
-    return document;
-  }
-
-  const entities = document.entities.filter(
-    (entity) =>
-      entity.id === contextRef ||
-      ('contextRef' in entity && entity.contextRef === contextRef),
-  );
-  const ids = new Set(entities.map((entity) => entity.id));
-
-  return {
-    ...document,
-    entities,
-    relationships: document.relationships.filter(
-      (relationship) =>
-        ids.has(relationship.sourceRef) && ids.has(relationship.targetRef),
-    ),
-    rules: document.rules.filter((rule) => rule.contextRef === contextRef),
-  };
-};
-
-const summarize = (document: DomainModelDocument) => ({
-  contracts: document.entities.filter(
-    (entity) => entity.category === 'evidence' && entity.kind === 'contract',
-  ).length,
-  fulfillments: document.entities.filter(
-    (entity) =>
-      entity.category === 'evidence' &&
-      (entity.kind === 'fulfillment_request' ||
-        entity.kind === 'fulfillment_confirmation'),
-  ).length,
-  entities: document.entities.length,
-  rules: document.rules.length,
 });
 
 const captureRect = ({
@@ -199,19 +154,18 @@ export const useMcpBridge = (context: McpBridgeContext): void => {
             contextRef?: string;
             includeRules?: boolean;
           } | null;
-          const document = documentInContext(
+          const projected = sliceDocumentByContext(
             current.document,
-            payload?.contextRef,
+            payload ?? undefined,
           );
-          const projected =
-            payload?.includeRules === false
-              ? { ...document, rules: [] }
-              : document;
 
           return {
             requestId: request.requestId,
             success: true,
-            result: { document: projected, summary: summarize(projected) },
+            result: {
+              document: projected,
+              summary: summarizeDomainModel(projected),
+            },
           };
         }
         case 'get_selected_entity': {

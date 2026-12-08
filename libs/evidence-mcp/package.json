@@ -14,6 +14,12 @@
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
+    "./browser": {
+      "@evidence-poc/source": "./src/browser.ts",
+      "types": "./dist/browser.d.ts",
+      "import": "./dist/browser.js",
+      "default": "./dist/browser.js"
+    },
     "./cli": {
       "@evidence-poc/source": "./src/cli.ts",
       "types": "./dist/cli.d.ts",
@@ -27,10 +33,12 @@
       "type:lib",
       "layer:orchestration",
       "platform:node",
+      "surface:browser-safe",
       "scope:mcp"
     ]
   },
   "dependencies": {
+    "@evidence-poc/evidence-agent-sensors": "workspace:*",
     "@evidence-poc/evidence-api": "workspace:*",
     "@evidence-poc/evidence-ingestion": "workspace:*",
     "@evidence-poc/evidence-model-core": "workspace:*",

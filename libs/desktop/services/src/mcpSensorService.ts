@@ -1,11 +1,12 @@
 import {
   createSensorsEngine,
-  type KeyDataAuditReport,
   type SensorsEngine,
 } from '@evidence-poc/evidence-agent-sensors';
-import type {
-  McpKeyDataAudit,
-  McpStageGateResult,
+import {
+  toMcpKeyDataAudit,
+  toMcpStageGateResult,
+  type McpKeyDataAudit,
+  type McpStageGateResult,
 } from '@evidence-poc/evidence-mcp';
 
 import { workspacePaths } from '@evidence-poc/evidence-model-io';
@@ -16,17 +17,6 @@ export interface McpSensorServiceOptions {
     rootPath: string,
   ) => Pick<SensorsEngine, 'runFullSensors' | 'checkStageGate'>;
 }
-
-const toAudit = (report: KeyDataAuditReport | undefined): McpKeyDataAudit => ({
-  producedBy: report === undefined ? 'unavailable' : 'native',
-  keyDataCount: report?.keyDataCount ?? 0,
-  counts: report?.counts ?? {},
-  needsDecision: report?.needsDecision ?? [],
-  derived: [],
-  note:
-    report?.note ??
-    '关键数据台账暂不可用：模型目录未通过读取，或检查尚未运行。',
-});
 
 /**
  * The two MCP calls that need a decided model.
@@ -65,9 +55,9 @@ export const createMcpSensorService = ({
           modelRoot: workspacePaths(rootPath).model,
         });
 
-        return toAudit(outcome.keyData);
+        return toMcpKeyDataAudit(outcome.keyData);
       } catch {
-        return toAudit(undefined);
+        return toMcpKeyDataAudit(undefined);
       }
     },
     checkStageGate: async ({
@@ -83,11 +73,7 @@ export const createMcpSensorService = ({
           modelRoot: workspacePaths(rootPath).model,
         });
 
-        return {
-          passed: gate.passed,
-          exitCode: gate.passed ? 0 : 1,
-          blockingReasons: gate.errors,
-        };
+        return toMcpStageGateResult(gate);
       } catch (error) {
         return {
           passed: false,

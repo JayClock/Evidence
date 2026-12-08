@@ -1,3 +1,7 @@
+export {
+  sliceDocumentByContext,
+  summarizeDomainModel,
+} from './model/contextSlice.js';
 /** @public Compatibility surface for callers that import CEL through model-core. */
 export {
   analyzeCelExpression,

@@ -1,6 +1,8 @@
-import type {
-  McpContextTopology,
-  McpOpenApiContract,
+import {
+  toMcpContextTopology,
+  toMcpOpenApiContract,
+  type McpContextTopology,
+  type McpOpenApiContract,
 } from '@evidence-poc/evidence-mcp';
 import {
   queryApiNetwork,
@@ -10,7 +12,6 @@ import {
 } from '@evidence-poc/evidence-api';
 
 import { readDelivery } from './readDelivery.js';
-import { mcpDeliveryTopologyOf } from './deliveryTopology.js';
 import { openWorkspace, workspacePaths } from '@evidence-poc/evidence-model-io';
 
 /**
@@ -41,19 +42,10 @@ export const createMcpDeliveryService = (
 
   return {
     topology: async (rootPath) =>
-      mcpDeliveryTopologyOf(await build(modelRootOf(rootPath))),
+      toMcpContextTopology(await build(modelRootOf(rootPath))),
     nextHops: async (rootPath, input) =>
       queryApiNetwork((await build(modelRootOf(rootPath))).network, input),
-    openapi: async (rootPath) => {
-      const bundle = await build(modelRootOf(rootPath));
-
-      return {
-        modelId: bundle.modelId,
-        modelVersion: bundle.modelVersion,
-        pathCount: Object.keys(bundle.openapi.paths).length,
-        document: bundle.openapi,
-        limitations: [...bundle.limitations],
-      };
-    },
+    openapi: async (rootPath) =>
+      toMcpOpenApiContract(await build(modelRootOf(rootPath))),
   };
 };

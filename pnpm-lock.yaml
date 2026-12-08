@@ -1217,6 +1217,9 @@ importers:
 
   libs/evidence-mcp:
     dependencies:
+      '@evidence-poc/evidence-agent-sensors':
+        specifier: workspace:*
+        version: link:../evidence-agent-sensors
       '@evidence-poc/evidence-api':
         specifier: workspace:*
         version: link:../evidence-api

@@ -5,9 +5,14 @@ import {
   checkNativeApiSensor,
   type SensorReport,
 } from '@evidence-poc/evidence-agent-sensors';
+import { toMcpSensorsSummary } from '@evidence-poc/evidence-mcp/browser';
 import { queryApiNetwork, buildDelivery } from '@evidence-poc/evidence-api';
 import {
   EvidenceMcpError,
+  toMcpContextTopology,
+  toMcpOpenApiContract,
+  toMcpKeyDataAudit,
+  toMcpStageGateResult,
   type EvidenceMcpAppClient,
   type McpAppState,
 } from '@evidence-poc/evidence-mcp';
@@ -16,6 +21,8 @@ import {
   createDomainGraph,
   prepareCommittedTransaction,
   selectedEntityDetails,
+  sliceDocumentByContext,
+  summarizeDomainModel,
   type CommittedOperatorTransaction,
   type ModelSelection,
 } from '@evidence-poc/evidence-model-core';
@@ -89,53 +96,15 @@ export async function createInMemoryMcpClient({
           whatIf && 'flowId' in whatIf
             ? buildWhatIfFocusContext(createDomainGraph(document), whatIf)
             : whatIf,
-        sensorsSummary: report
-          ? {
-              blockCount: report.blockCount,
-              warnCount: report.warnCount,
-              decisionOwedCount: report.keyDataSummary.decisionOwedCount,
-              isStageGateReady: report.isStageGateReady,
-            }
-          : null,
+        sensorsSummary: toMcpSensorsSummary(report),
         mcp: { connections: 1, calls: 0 },
       };
     },
-    async getDomainModel({ contextRef, includeRules }) {
-      const entities = document.entities.filter(
-        (entity) =>
-          !contextRef ||
-          entity.id === contextRef ||
-          ('contextRef' in entity && entity.contextRef === contextRef),
-      );
-      const ids = new Set(entities.map((entity) => entity.id));
-      const rules = document.rules.filter(
-        (rule) =>
-          includeRules !== false &&
-          (!contextRef || rule.contextRef === contextRef),
-      );
-      const projected = {
-        ...document,
-        entities,
-        rules,
-        relationships: document.relationships.filter(
-          (edge) =>
-            !contextRef || (ids.has(edge.sourceRef) && ids.has(edge.targetRef)),
-        ),
-      };
+    async getDomainModel(options) {
+      const projected = sliceDocumentByContext(document, options);
       return {
         document: structuredClone(projected),
-        summary: {
-          entities: entities.length,
-          rules: rules.length,
-          contracts: entities.filter(
-            (e) => e.category === 'evidence' && e.kind === 'contract',
-          ).length,
-          fulfillments: entities.filter(
-            (e) =>
-              e.kind === 'fulfillment_confirmation' ||
-              e.kind === 'fulfillment_request',
-          ).length,
-        },
+        summary: summarizeDomainModel(projected),
       };
     },
     async getSelectedEntity() {
@@ -206,22 +175,10 @@ export async function createInMemoryMcpClient({
         target,
         scopeRefs: document.manifest.entryContextRefs,
       });
-      return {
-        passed: gate.passed,
-        exitCode: gate.passed ? 0 : 1,
-        blockingReasons: gate.errors,
-      };
+      return toMcpStageGateResult(gate);
     },
     async getKeyDataAudit() {
-      const { keyData } = await runSensors();
-      return {
-        producedBy: keyData ? 'native' : 'unavailable',
-        keyDataCount: keyData?.keyDataCount ?? 0,
-        counts: keyData?.counts ?? {},
-        needsDecision: keyData?.needsDecision ?? [],
-        derived: keyData?.derived ?? [],
-        note: keyData?.note ?? '',
-      };
+      return toMcpKeyDataAudit((await runSensors()).keyData);
     },
     async getScreenshot() {
       throw new EvidenceMcpError(
@@ -230,29 +187,13 @@ export async function createInMemoryMcpClient({
       );
     },
     async readContextTopology() {
-      const { modelId, modelName, modelVersion, contexts, links, limitations } =
-        project();
-      return {
-        modelId,
-        modelName,
-        modelVersion,
-        contexts: contexts.map((c) => ({ ...c, routeCount: c.routes.length })),
-        links,
-        limitations,
-      };
+      return toMcpContextTopology(project());
     },
     async getApiNetworkNextHops(input) {
       return queryApiNetwork(project().network, input);
     },
     async exportOpenApiContract() {
-      const { modelId, modelVersion, openapi, limitations } = project();
-      return {
-        modelId,
-        modelVersion,
-        document: openapi,
-        pathCount: Object.keys(openapi.paths).length,
-        limitations,
-      };
+      return toMcpOpenApiContract(project());
     },
   };
   return Object.assign(client, {

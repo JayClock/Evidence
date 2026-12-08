@@ -31,3 +31,10 @@ export {
   MCP_SESSION_TOKEN_ENV,
   runEvidenceMcpStdio,
 } from './cli.js';
+
+export {
+  toMcpContextTopology,
+  toMcpOpenApiContract,
+  toMcpKeyDataAudit,
+  toMcpStageGateResult,
+} from './server/documentAdapters.js';
