@@ -193,6 +193,33 @@ export {
 
 export { digestOf } from './validation/modelDigest.js';
 
+export {
+  fmCheckIssues,
+  keyDataSummaryOf,
+  stageGateSummaryOf,
+  finalizeSensorReport,
+  buildSensorReport,
+  type SensorSeverity,
+  type SensorSource,
+  type SensorIssue,
+  type KeyDataDecision,
+  type KeyDataSummary,
+  type StageGateSummary,
+  type ApiCoverageSummary,
+  type SensorReport,
+  type FmCheckIssuesInput,
+  type KeyDataAuditReport,
+  type StageGateReport,
+} from './diagnostics/sensorReport.js';
+export {
+  splitSensorIssueTarget,
+  sensorOperationKey,
+  indexSensorIssues,
+  createDiagnosticIndex,
+  type DiagnosticStatus,
+  type DiagnosticIndex,
+} from './diagnostics/diagnosticIndex.js';
+
 export { derivedTraceability } from './derive/derivedDocuments.js';
 
 export {

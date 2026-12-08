@@ -1,5 +1,7 @@
-import { evaluateFmCheckContract } from '@evidence-poc/evidence-model-core';
-import type { StageGateReport } from '../sensorReport.js';
+import {
+  evaluateFmCheckContract,
+  type StageGateReport,
+} from '@evidence-poc/evidence-model-core';
 
 /**
  * The downstream hand-off gate.

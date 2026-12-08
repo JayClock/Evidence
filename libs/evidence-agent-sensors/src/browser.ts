@@ -4,7 +4,7 @@ export type {
   SensorIssue,
   SensorReport,
   SensorSeverity,
-} from './sensors/sensorReport.js';
+} from '@evidence-poc/evidence-model-core';
 
 export {
   createDiagnosticIndex,
@@ -13,4 +13,4 @@ export {
   splitSensorIssueTarget,
   type DiagnosticIndex,
   type DiagnosticStatus,
-} from './sensors/diagnosticIndex.js';
+} from '@evidence-poc/evidence-model-core';

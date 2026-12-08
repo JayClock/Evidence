@@ -5,9 +5,9 @@ import type {
 import {
   buildKeyDataLedger,
   type TraceabilityDocument,
+  type KeyDataAuditReport,
+  type KeyDataDecision,
 } from '@evidence-poc/evidence-model-core';
-
-import type { KeyDataAuditReport, KeyDataDecision } from '../sensorReport.js';
 
 /**
  * Key data auditing.

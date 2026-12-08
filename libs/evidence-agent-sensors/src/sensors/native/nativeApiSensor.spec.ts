@@ -4,7 +4,7 @@ import { readModelRoot } from '@evidence-poc/evidence-model-io';
 import { fileURLToPath } from 'node:url';
 import { checkNativeApiSensor } from './nativeApiSensor.js';
 import { runNativeSensors } from './nativeSensors.js';
-import { finalizeSensorReport } from '../sensorReport.js';
+import { finalizeSensorReport } from '@evidence-poc/evidence-model-core';
 
 import {
   createAcceptanceModel,

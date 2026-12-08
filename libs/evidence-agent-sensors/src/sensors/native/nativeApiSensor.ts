@@ -3,7 +3,12 @@ import {
   compareOpenApiContracts,
   type ContractComparison,
 } from '@evidence-poc/evidence-acceptance';
-import { digestOf, type DomainGraph } from '@evidence-poc/evidence-model-core';
+import {
+  digestOf,
+  type DomainGraph,
+  type ApiCoverageSummary,
+  type SensorIssue,
+} from '@evidence-poc/evidence-model-core';
 import {
   isEvidenceEntity,
   type DomainModelDocument,
@@ -19,7 +24,6 @@ import {
   hasContractErrors,
   type EvidenceApiSnapshot,
 } from '@evidence-poc/evidence-api';
-import type { ApiCoverageSummary, SensorIssue } from '../sensorReport.js';
 
 export interface ApiSensorInput {
   currentDocument: DomainModelDocument;

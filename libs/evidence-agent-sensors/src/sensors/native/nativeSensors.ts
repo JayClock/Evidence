@@ -6,7 +6,7 @@ import {
   buildSensorReport,
   finalizeSensorReport,
   type KeyDataAuditReport,
-} from '../sensorReport.js';
+} from '@evidence-poc/evidence-model-core';
 import type { SensorOutcome } from '../sensorsEngine.js';
 
 import {

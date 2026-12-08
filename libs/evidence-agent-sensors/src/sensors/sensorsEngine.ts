@@ -6,7 +6,7 @@ import {
   type KeyDataAuditReport,
   type SensorReport,
   type StageGateSummary,
-} from './sensorReport.js';
+} from '@evidence-poc/evidence-model-core';
 import { checkNativeStageGate } from './native/nativeStageGate.js';
 import { runNativeSensors } from './native/nativeSensors.js';
 

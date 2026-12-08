@@ -1,9 +1,9 @@
 import {
   createDomainGraph,
   negativeCoverageGaps,
+  type SensorIssue,
 } from '@evidence-poc/evidence-model-core';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
-import type { SensorIssue } from '../sensorReport.js';
 
 export function runNativeNegativeCoverage(
   model: DomainModelDocument,

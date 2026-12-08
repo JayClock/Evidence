@@ -1,3 +1,5 @@
+import type { FmCheckReport } from '../validation/fmCheck.js';
+
 /** How a sensor finding blocks work, in the language the skills already use. */
 export type SensorSeverity = 'block' | 'warn' | 'info';
 
@@ -97,25 +99,22 @@ const issue = (
   ...extra,
 });
 
-/** The FM check report, narrowed to what the UI reads. */
-export interface FmCheckReport {
-  modelDigest?: string;
-  checkVersion?: number;
-  valid?: boolean;
-  consistent?: boolean;
-  complete?: boolean | null;
-  inputChanged?: boolean;
-  errors?: readonly string[];
-  gaps?: readonly string[];
-  scopeRefs?: readonly string[];
-  /** Non-blocking modelling advice the check already computed. */
-  advisories?: readonly {
-    code: string;
-    entityId: string;
-    message: string;
-    suggestion?: string;
-  }[];
-}
+/** The subset of FM check evidence accepted by the diagnostic projection. */
+export type FmCheckIssuesInput = Partial<
+  Pick<
+    FmCheckReport,
+    | 'modelDigest'
+    | 'checkVersion'
+    | 'valid'
+    | 'consistent'
+    | 'complete'
+    | 'inputChanged'
+    | 'errors'
+    | 'gaps'
+    | 'scopeRefs'
+    | 'advisories'
+  >
+>;
 
 /** The key data audit report. */
 export interface KeyDataAuditReport {
@@ -152,7 +151,7 @@ const MAX_KEY_DATA = 40;
  * from a model that does not close. Scope gaps stay warnings until the scope is
  * asked for, mirroring the skill's own severity language.
  */
-export const fmCheckIssues = (report: FmCheckReport): SensorIssue[] => {
+export const fmCheckIssues = (report: FmCheckIssuesInput): SensorIssue[] => {
   const issues: SensorIssue[] = [];
 
   for (const message of report.errors ?? []) {
@@ -335,7 +334,7 @@ export const buildSensorReport = ({
   unavailableSensors = [],
   now = () => new Date(),
 }: {
-  fmCheck?: FmCheckReport;
+  fmCheck?: FmCheckIssuesInput;
   keyData?: KeyDataAuditReport;
   /** A production trace already compared with this model, when one was read. */
   stageGate?: StageGateSummary;
