@@ -1,16 +1,12 @@
-import { createHash } from 'node:crypto';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import {
   analyzeTraceability,
   buildFmCheckReport,
-  parseModelSourceFiles,
+  digestOf,
   type FmCheckReport,
   type TraceabilityDocument,
 } from '@evidence-poc/evidence-model-core';
-import {
-  modelDigestOf,
-  readModelRootBytes,
-} from '@evidence-poc/evidence-model-io';
+import { readStableModelRoot } from '@evidence-poc/evidence-model-io';
 
 /**
  * Reads a model root once for every sensor.
@@ -21,7 +17,7 @@ export interface ModelSources {
   model: DomainModelDocument;
   /** Problems found while reading the sources, as `path: message`. */
   sourceIssues: readonly string[];
-  /** `sha256:...` of the managed files under the model root. */
+  /** `sha256:...` of the managed source bytes or the in-memory document. */
   digest: string;
   /** Re-reads the digest so a source changing mid-check invalidates the result. */
   rereadDigest: () => Promise<string>;
@@ -31,35 +27,21 @@ export interface ModelSources {
 export const loadModelSources = async (
   modelRoot: string,
 ): Promise<ModelSources> => {
-  const bytes = await readModelRootBytes(modelRoot);
-  const { document, issues } = parseModelSourceFiles(
-    bytes.map(({ path, bytes }) => ({
-      path,
-      content: bytes.toString('utf8'),
-    })),
-  );
-  const digest = modelDigestOf(
-    bytes.map((file) => ({ path: file.path, content: file.bytes })),
-  );
-
+  const loaded = await readStableModelRoot(modelRoot);
   return {
-    model: document,
-    sourceIssues: issues.map((issue) => `${issue.path}: ${issue.message}`),
-    digest,
-    rereadDigest: async () => {
-      const current = await readModelRootBytes(modelRoot);
-
-      return modelDigestOf(
-        current.map((file) => ({ path: file.path, content: file.bytes })),
-      );
-    },
+    model: loaded.document,
+    sourceIssues: loaded.issues.map(
+      (issue) => `${issue.path}: ${issue.message}`,
+    ),
+    digest: loaded.digest,
+    rereadDigest: loaded.rereadDigest,
   };
 };
 
 export const modelSourcesFromDocument = (
   model: DomainModelDocument,
 ): ModelSources => {
-  const digest = `sha256:${createHash('sha256').update(JSON.stringify(model)).digest('hex')}`;
+  const digest = digestOf(model);
   return {
     model,
     sourceIssues: [],

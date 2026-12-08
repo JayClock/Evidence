@@ -9,6 +9,7 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { digestOf } from '@evidence-poc/evidence-model-core';
 import { createAcceptanceModel } from '../testing/acceptance.js';
 import { digestBytes } from '../model/modelIndex.js';
 import { planDelivery } from './deliveryPlan.js';
@@ -23,7 +24,10 @@ afterEach(async () => rm(out, { recursive: true, force: true }));
 it('syncs deterministically and keeps the last valid tree when any rule blocks the draft', async () => {
   const model = createAcceptanceModel();
   const ready = await planDelivery(model);
-  expect(ready.status).toBe('synced');
+  expect(ready).toMatchObject({
+    status: 'synced',
+    modelDigest: digestOf(model),
+  });
   const source = path.join(out, '..', 'model');
   const first = await writeDelivery(out, ready, source);
   expect(first.changedFiles).toContain('openapi.json');
@@ -47,6 +51,16 @@ it('syncs deterministically and keeps the last valid tree when any rule blocks t
   expect(
     JSON.parse(await readFile(path.join(out, 'delivery-status.json'), 'utf8')),
   ).toMatchObject({ status: 'blocked', issues: expect.any(Array) });
+});
+
+it('uses the canonical document digest even when syntax blocks delivery', async () => {
+  const model = createAcceptanceModel();
+  model.manifest.name = '';
+  expect(await planDelivery(model)).toMatchObject({
+    status: 'blocked',
+    modelDigest: digestOf(model),
+    issues: [expect.objectContaining({ code: 'FM_INVALID' })],
+  });
 });
 
 it('prunes managed obsolete units, preserves unrelated files and rejects a superseded commit', async () => {

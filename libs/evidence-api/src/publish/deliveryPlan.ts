@@ -1,6 +1,5 @@
 import {
   DomainModelDocumentSyntaxSchema,
-  prettyCanonicalJson as canonicalJson,
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
 import {
@@ -10,6 +9,7 @@ import {
 import {
   completenessFindings,
   createDomainGraph,
+  digestOf,
 } from '@evidence-poc/evidence-model-core';
 import type { ApiSelectionDocument } from '@evidence-poc/evidence-model-io';
 import {
@@ -19,7 +19,6 @@ import {
   type Diagnostic,
 } from '../diagnostics.js';
 import type { HypermediaFormat } from '../hypermedia/format.js';
-import { digestBytes } from '../model/modelIndex.js';
 import {
   splitOpenApiContract,
   type DeliveryFile,
@@ -43,7 +42,7 @@ export async function planDelivery(
   selection?: ApiSelectionDocument,
 ): Promise<DeliveryPlan> {
   const modelId = input.manifest.id;
-  let modelDigest = `sha256:${digestBytes(canonicalJson(input))}`;
+  let modelDigest = digestOf(input);
   const diagnostics: Diagnostic[] = [];
   const blocked = (): DeliveryPlan => ({
     modelId,

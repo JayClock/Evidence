@@ -5,11 +5,13 @@ import { fileURLToPath } from 'node:url';
 import * as modelIo from '@evidence-poc/evidence-model-io';
 import { vi } from 'vitest';
 
-import { buildFmCheckReport } from '@evidence-poc/evidence-model-core';
 import {
-  modelDigestOf,
+  buildFmCheckReport,
+  digestOf,
+} from '@evidence-poc/evidence-model-core';
+import {
   readModelRoot,
-  readModelRootBytes,
+  readStableModelRoot,
 } from '@evidence-poc/evidence-model-io';
 
 import {
@@ -25,14 +27,11 @@ const modelDirectory = fileURLToPath(
 
 /** The check report the FM stage would have handed over. */
 const checkReportOf = async (root: string) => {
-  const { document, issues } = await readModelRoot(root);
-  const bytes = await readModelRootBytes(root);
+  const { document, issues, digest } = await readStableModelRoot(root);
   const { report } = buildFmCheckReport({
     model: document,
     sourceIssues: issues.map((issue) => `${issue.path}: ${issue.message}`),
-    modelDigest: modelDigestOf(
-      bytes.map((file) => ({ path: file.path, content: file.bytes })),
-    ),
+    modelDigest: digest,
     scopeRefs: ['b42f9151-623d-5450-b4a0-8d9713d923bf'],
   });
 
@@ -141,10 +140,7 @@ describe('loadModelFromDocument', () => {
     expect(diagnostics).toEqual([]);
     expect(index?.check).toBeNull();
     expect(index?.entities.size).toBe(document.entities.length);
-    expect(index?.modelDigest).toMatch(/^sha256:[a-f0-9]{64}$/);
-    expect(loadModelFromDocument(document).index?.modelDigest).toBe(
-      index?.modelDigest,
-    );
+    expect(index?.modelDigest).toBe(digestOf(document));
     expect(JSON.stringify(document)).toBe(original);
     const edited = {
       ...document,
@@ -200,17 +196,17 @@ describe('loadModelFromDocument', () => {
     }
   });
 
-  it('still refuses a source that changes during a read', async () => {
-    const original = modelIo.readModelRootBytes;
-    const spy = vi.spyOn(modelIo, 'readModelRootBytes');
-    spy
-      .mockImplementationOnce(original)
-      .mockImplementationOnce(async (root) => [
-        ...(await original(root)),
-        { path: 'changed.txt', bytes: Buffer.from('changed') },
-      ]);
+  it('refuses a source when snapshot verification detects a change', async () => {
+    const snapshot = await readStableModelRoot(modelDirectory);
+    const spy = vi.spyOn(modelIo, 'readStableModelRoot').mockResolvedValueOnce({
+      ...snapshot,
+      changedDuringRead: true,
+    });
     try {
       const result = await loadModel(modelDirectory);
+      expect(spy).toHaveBeenCalledWith(modelDirectory, {
+        verifyUnchanged: true,
+      });
       expect(result.index).toBeNull();
       expect(result.diagnostics[0]?.code).toBe('SOURCE_CHANGED');
     } finally {

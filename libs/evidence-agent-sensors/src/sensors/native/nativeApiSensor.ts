@@ -3,6 +3,7 @@ import {
   compareOpenApiContracts,
   type ContractComparison,
 } from '@evidence-poc/evidence-acceptance';
+import { digestOf } from '@evidence-poc/evidence-model-core';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import {
   buildDelivery,
@@ -10,8 +11,6 @@ import {
   loadModelFromDocument,
   type CandidateRouteEntry,
   type HypermediaFormat,
-  canonicalJson,
-  digestBytes,
   hypermediaFormatOf,
   type ApiSelectionDocument,
   hasContractErrors,
@@ -66,7 +65,7 @@ export const checkNativeApiSensor = async ({
             ...(await compareOpenApiContracts(publishedContract, {
               ...snapshot.openapi,
             })),
-            baseModelDigest: `sha256:${digestBytes(canonicalJson(publishedContract))}`,
+            baseModelDigest: digestOf(publishedContract),
             targetModelDigest: snapshot.digests.model,
           }
         : baseline

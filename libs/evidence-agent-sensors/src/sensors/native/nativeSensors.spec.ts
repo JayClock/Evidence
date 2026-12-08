@@ -1,3 +1,5 @@
+import { loadModelFromDocument } from '@evidence-poc/evidence-api';
+import { buildFmCheckReport } from '@evidence-poc/evidence-model-core';
 import {
   createPaymentStory,
   createProcurementModel,
@@ -5,7 +7,11 @@ import {
 import { fileURLToPath } from 'node:url';
 
 import { runNativeKeyDataAudit } from './nativeKeyDataAudit.js';
-import { loadModelSources, runNativeFmCheck } from './modelSources.js';
+import {
+  loadModelSources,
+  modelSourcesFromDocument,
+  runNativeFmCheck,
+} from './modelSources.js';
 import { runNativeSensors } from './nativeSensors.js';
 import {
   checkNativeStageGate,
@@ -38,6 +44,20 @@ describe('loadModelSources', () => {
     ).rejects.toMatchObject({
       code: 'ENOTDIR',
     });
+  });
+});
+
+describe('modelSourcesFromDocument', () => {
+  it('shares the digest of an in-memory model with the FM check and API index', async () => {
+    const model = createProcurementModel();
+    model.stories.push(createPaymentStory());
+    const sources = modelSourcesFromDocument(model);
+    const { report } = buildFmCheckReport({ model });
+    const { index } = loadModelFromDocument(model, { checkReport: report });
+
+    expect(sources.digest).toBe(report.modelDigest);
+    expect(await sources.rereadDigest()).toBe(report.modelDigest);
+    expect(index?.modelDigest).toBe(report.modelDigest);
   });
 });
 

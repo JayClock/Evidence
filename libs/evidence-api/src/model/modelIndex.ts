@@ -9,15 +9,11 @@ import type {
 } from '@evidence-poc/evidence-schema';
 import {
   compiledDocument,
-  parseModelSourceFiles,
+  digestOf,
   type CompiledModelDocument,
 } from '@evidence-poc/evidence-model-core';
-import {
-  modelDigestOf,
-  readModelRootBytes,
-} from '@evidence-poc/evidence-model-io';
+import { readStableModelRoot } from '@evidence-poc/evidence-model-io';
 
-import { prettyCanonicalJson as canonicalJson } from '@evidence-poc/evidence-schema';
 import {
   errorDiagnostic,
   gapDiagnostic,
@@ -29,7 +25,7 @@ import {
 export const digestBytes = (content: string | Buffer): string =>
   createHash('sha256').update(content).digest('hex');
 
-export type ModelSnapshot = Record<string, string>;
+export type ModelSnapshot = Readonly<Record<string, string>>;
 
 /** Current model inputs, independent of any previously saved check report. */
 export interface ModelIndex {
@@ -61,15 +57,6 @@ export interface LoadModelDocumentOptions {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const snapshotOf = (
-  files: readonly { path: string; bytes: Buffer }[],
-): ModelSnapshot =>
-  Object.fromEntries(
-    [...files]
-      .sort((left, right) => left.path.localeCompare(right.path))
-      .map((file) => [file.path, digestBytes(file.bytes)]),
-  );
-
 /** A missing report is allowed; an invalid supplied report remains visible. */
 export const checkReportProblem = (report: unknown): string | null => {
   if (report === undefined || report === null) return null;
@@ -97,8 +84,7 @@ export const loadModelFromDocument = (
   // Pin the input so later caller edits cannot silently change an existing index.
   document = structuredClone(document);
   const compiled = compiledDocument(document);
-  const modelDigest =
-    options.modelDigest ?? `sha256:${digestBytes(canonicalJson(compiled))}`;
+  const modelDigest = options.modelDigest ?? digestOf(document);
   const diagnostics: Diagnostic[] = [...(options.diagnostics ?? [])];
   const problem = checkReportProblem(options.checkReport);
   if (problem !== null) {
@@ -158,18 +144,8 @@ export const loadModel = async (
 ): Promise<LoadModelResult> => {
   const root = path.resolve(modelDirectory);
   try {
-    const beforeFiles = await readModelRootBytes(root);
-    const before = snapshotOf(beforeFiles);
-    const parsed = parseModelSourceFiles(
-      beforeFiles.map(({ path, bytes }) => ({
-        path,
-        content: bytes.toString('utf8'),
-      })),
-    );
-    if (
-      JSON.stringify(before) !==
-      JSON.stringify(snapshotOf(await readModelRootBytes(root)))
-    ) {
+    const loaded = await readStableModelRoot(root, { verifyUnchanged: true });
+    if (loaded.changedDuringRead) {
       return {
         index: null,
         diagnostics: [
@@ -177,20 +153,18 @@ export const loadModel = async (
         ],
       };
     }
-    if (parsed.issues.length > 0) {
+    if (loaded.issues.length > 0) {
       return {
         index: null,
-        diagnostics: parsed.issues.map((issue) =>
+        diagnostics: loaded.issues.map((issue) =>
           errorDiagnostic('FM_INVALID', issue.message, undefined, issue.path),
         ),
       };
     }
-    return loadModelFromDocument(parsed.document, {
+    return loadModelFromDocument(loaded.document, {
       checkReport,
-      files: before,
-      modelDigest: modelDigestOf(
-        beforeFiles.map((file) => ({ path: file.path, content: file.bytes })),
-      ),
+      files: loaded.fileDigests,
+      modelDigest: loaded.digest,
     });
   } catch (error) {
     return {
