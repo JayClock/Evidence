@@ -15,6 +15,7 @@ import {
   findWorkspace,
   initializeWorkspace,
   openWorkspace,
+  readWorkspaceFile,
   workspacePaths,
 } from './workspace.js';
 
@@ -54,6 +55,13 @@ it('resolves workspace and model operands and rejects a redirected release', asy
   expect(() => resolveWorkspaceDiffTarget(root, contract)).toThrow(
     'WORKSPACE_UNSAFE_PATH',
   );
+});
+
+it('treats optional artifacts of a not-yet-created workspace as absent', () => {
+  const workspace = workspacePaths(path.join(root, 'preview-only'));
+  expect(
+    readWorkspaceFile(workspace.root, workspace.deliverySelection),
+  ).toBeUndefined();
 });
 
 it('initializes a non-empty directory without touching its contents and discovers it from a child', async () => {

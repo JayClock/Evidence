@@ -139,7 +139,7 @@ function checkContainedPath(
     cursor = path.join(cursor, segment);
     const stat = entryAt(cursor);
     const expected = i === segments.length - 1 ? kind : 'directory';
-    if (!stat && allowMissing && i > 0) return;
+    if (!stat && allowMissing) return;
     if (!(expected === 'file' ? stat?.isFile() : stat?.isDirectory()))
       throw new Error(
         `WORKSPACE_UNSAFE_PATH: ${cursor} must be a regular ${expected} (not a symlink)`,

@@ -177,12 +177,17 @@ it('drops the outputs of a superseded pending plan even if it completes', async 
     changedFiles: [],
   }));
   let completeFirst!: (plan: DeliveryPlan) => void;
+  let markStarted!: () => void;
+  const firstStarted = new Promise<void>((resolve) => {
+    markStarted = resolve;
+  });
   const plan = vi
     .fn(async () => projection)
     .mockImplementationOnce(
       () =>
         new Promise((resolve) => {
           completeFirst = resolve;
+          markStarted();
         }),
     );
   const status = vi.fn();
@@ -205,7 +210,8 @@ it('drops the outputs of a superseded pending plan even if it completes', async 
       publish: status,
     });
   schedule(1);
-  await vi.waitFor(() => expect(plan).toHaveBeenCalledOnce());
+  await firstStarted;
+  expect(plan).toHaveBeenCalledOnce();
   current = 2;
   schedule(2);
   completeFirst(projection);

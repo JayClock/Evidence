@@ -177,7 +177,11 @@ export function createDesktopMcpSession({
         revision: result.revision,
         ...(turn?.focusNodeId != null && { focusNodeId: turn.focusNodeId }),
       };
-      onCommit(committed);
+      try {
+        onCommit(committed);
+      } catch {
+        // Notification failure cannot roll back an already committed revision.
+      }
       return { result, transaction: committed };
     } catch (error) {
       return reject(
