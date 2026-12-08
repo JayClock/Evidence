@@ -9,7 +9,7 @@ const example = () =>
   readModelDirectory(
     fileURLToPath(
       new URL(
-        '../../../../examples/column-subscription/.evidence/model',
+        '../../../examples/column-subscription/.evidence/model',
         import.meta.url,
       ),
     ),

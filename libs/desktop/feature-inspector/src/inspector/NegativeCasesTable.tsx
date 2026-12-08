@@ -3,7 +3,7 @@ import type { DeliveryCandidateRoute } from '@evidence-poc/desktop-contracts/del
 import {
   groupRouteNegativeCases,
   type RouteNegativeCase,
-} from '@evidence-poc/evidence-acceptance/projection';
+} from '@evidence-poc/evidence-acceptance-compiler';
 import {
   Badge,
   Button,

@@ -1,6 +1,9 @@
 import path from 'node:path';
 import { z } from 'zod';
-import { acceptanceTiers, type AcceptanceTier } from '../compiler/types.js';
+import {
+  acceptanceTiers,
+  type AcceptanceTier,
+} from '@evidence-poc/evidence-acceptance-compiler';
 import { readAcceptanceSuite } from '../suite/io.js';
 import {
   selectAcceptanceFlows,

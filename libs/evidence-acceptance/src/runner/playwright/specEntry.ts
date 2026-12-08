@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
-import type { AcceptanceTier } from '../../compiler/types.js';
+import type { AcceptanceTier } from '@evidence-poc/evidence-acceptance-compiler';
 import { createSuiteDrift } from '../suiteDrift.js';
 import { startContractStubs } from '../stubs/stubServer.js';
 import { executeFlow } from './flowSteps.js';

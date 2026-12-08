@@ -5,10 +5,11 @@ import {
   acceptanceTiers,
   negativeDerivationRules,
   type SuiteProjection,
-} from '../compiler/types.js';
+  type SuiteVersion,
+} from '@evidence-poc/evidence-acceptance-compiler';
 
 export const suiteManifest = 'evidence-acceptance.json';
-export const suiteVersion = 16;
+export const suiteVersion: SuiteVersion = 16;
 
 const data = z.custom<Record<string, unknown>>(
   (value) =>

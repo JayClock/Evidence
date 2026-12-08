@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { executeOperator } from '@evidence-poc/evidence-model-session';
 import { projectAcceptanceTests } from './projectSuite.js';
-import { parseSuite, suiteVersion } from '../suite/schema.js';
-import { renderAcceptanceSuite } from '../renderers/suiteRenderer.js';
 import { buildDeliveryRoutes } from '@evidence-poc/evidence-api/delivery';
-import {
-  brunoRequestPath,
-  renderBruno,
-} from '../renderers/bruno/brunoRenderer.js';
 import {
   createAcceptanceModel,
   EXAMPLE_AS_OF,
@@ -33,14 +27,13 @@ describe('native story acceptance projection', () => {
       projectAcceptanceTests(model, routes, 'sign-only').flows[0]!.steps,
     ).toHaveLength(1);
   });
-  it('carries optional model tags through Bruno flow metadata', () => {
+  it('carries optional model tags into projected flows', () => {
     const model = createAcceptanceModel();
     model.stories[0]!.tags = ['dod', 'payment'];
-    const projection = projectAcceptanceTests(model);
-    expect(projection.flows[0]?.tags).toEqual(['dod', 'payment']);
-    expect(renderBruno(projection)['00-smoke/flow-001/folder.bru']).toContain(
-      '    dod\n    payment',
-    );
+    expect(projectAcceptanceTests(model).flows[0]?.tags).toEqual([
+      'dod',
+      'payment',
+    ]);
   });
   it('elects the cheapest synchronous root and keeps same-tier forks behind their parents', () => {
     const model = createAcceptanceModel();
@@ -72,46 +65,8 @@ describe('native story acceptance projection', () => {
       ['a-fork', 'happy', 'payment'],
     ]);
     model.stories.reverse();
-    expect(renderAcceptanceSuite(project(), { bruno: false })).toEqual(
-      renderAcceptanceSuite(projection, { bruno: false }),
-    );
-    const parse = (flows: typeof projection.flows) =>
-      parseSuite(
-        JSON.stringify({
-          version: suiteVersion,
-          projection: { ...projection, flows },
-        }),
-      );
-    const [smoke, parent, child] = projection.flows;
-    const parsed = parse(projection.flows);
-    const repeated = parsed.flows.map(({ steps }) => steps[0]);
-    const key = repeated[0]!.responseSchemaRef!;
-    expect(parsed.responseSchemas?.[key]).toEqual(expect.any(Object));
-    for (const step of repeated) {
-      expect(step).toMatchObject({
-        responseSchemaRef: key,
-        route: { operationId: expect.any(String) },
-      });
-      expect(step).not.toHaveProperty('responseSchema');
-    }
-    const missing = structuredClone(projection.flows);
-    missing[0]!.steps[0]!.responseSchemaRef = 'missing';
-    expect(() => parse(missing)).toThrow("Unknown response schema 'missing'");
-    expect(parsed.stages[0]).toEqual({
-      tier: 'smoke',
-      bailOnFailure: true,
-    });
-    expect(() => parse([parent!, smoke!])).toThrow(
-      'Invalid acceptance tier order',
-    );
-    expect(() => parse([smoke!, child!, parent!])).toThrow(
-      "Parent flow 'payment' must precede 'a-fork'",
-    );
-    expect(() => parse([smoke!, child!])).toThrow(
-      "Parent flow 'payment' must precede 'a-fork'",
-    );
-    expect(() => parse([smoke!, smoke!])).toThrow(
-      'Duplicate acceptance flow ID',
+    expect(project().flows.map(({ id }) => id)).toEqual(
+      projection.flows.map(({ id }) => id),
     );
   });
   it('orders same-tier flows by transitive prerequisite and fork depth before async cost', () => {
@@ -223,15 +178,6 @@ describe('native story acceptance projection', () => {
         itemPath: '/payment-confirmations/{paymentConfirmationId}',
       },
     });
-    const filename = brunoRequestPath(
-      '00-smoke/flow-001',
-      2,
-      projection.flows[0]!.steps[2]!.ref,
-    );
-    expect(renderBruno(projection)[filename]).toContain(
-      `x-evidence-role: ${roleRef}`,
-    );
-
     getStep(model, '186b3e07-8be8-5cea-ad93-f899c416d066').actorRef = roleRef;
     expect(() => projectAcceptanceTests(model)).toThrow(
       'cannot call route.request.186b3e07-8be8-5cea-ad93-f899c416d066',
@@ -296,17 +242,6 @@ describe('native story acceptance projection', () => {
       asOf,
       assertions: { '$["started_at"]': asOf, '$["expired_at"]': expiredAt },
     });
-    const bruno = renderBruno(projection);
-    expect(
-      bruno[
-        brunoRequestPath(
-          '10-happy-path/flow-001',
-          steps.indexOf(claim),
-          claim.ref,
-        )
-      ],
-    ).toContain('x-evidence-asof: {{asOf_2}}');
-    expect(bruno['environments/test.bru']).toContain(`asOf_2: ${asOf}`);
     branch.steps[0]!.basedOn = ['payment#signed'];
     expect(() => projectAcceptanceTests(model)).toThrow(
       'requires one breach branch',
@@ -464,12 +399,7 @@ describe('native story acceptance projection', () => {
     const steps = projectAcceptanceTests(model).flows[0]!.steps;
     expect(Object.values(steps[1]!.captures)).toContain('$.reference');
   });
-  it('refuses template injection in literal example data', () => {
-    const projection = projectAcceptanceTests(createAcceptanceModel());
-    projection.flows[0]!.steps[0]!.inputs['id'] = '${{env.host}}';
-    expect(() => renderBruno(projection)).toThrow('TEST_TEMPLATE_UNSUPPORTED');
-  });
-  it('keeps independent flows and capture namespaces separate', () => {
+  it('keeps independent authored flows separate', () => {
     const model = createAcceptanceModel();
     model.stories.push({
       ...model.stories[0]!,
@@ -485,9 +415,6 @@ describe('native story acceptance projection', () => {
         .map((flow) => flow.steps.length)
         .sort(),
     ).toEqual([1, 3]);
-    const files = Object.keys(renderBruno(projection));
-    expect(files).toContain('00-smoke/flow-001/folder.bru');
-    expect(files).toContain('10-happy-path/flow-001/folder.bru');
   });
 });
 
@@ -540,11 +467,10 @@ it('selects proposal signing from example causality and captures business-named 
   ]);
   expect(steps[2]!.route.path).toBe('/quotations/{quotationId}/agreements');
   expect(Object.keys(steps[2]!.parameters)).toEqual(['quotationId']);
-  expect(
-    renderBruno(projection)[
-      brunoRequestPath('00-smoke/flow-001', 2, steps[2]!.ref)
-    ],
-  ).toContain('Missing ev:sign-agreement target');
+  expect(steps[2]!.navigation).toMatchObject({
+    kind: 'follow-hal',
+    rel: 'ev:sign-agreement',
+  });
 });
 
 it('compiles mandatory hypermedia and a confirmation-bound async result', () => {

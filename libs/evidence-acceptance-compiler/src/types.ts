@@ -97,7 +97,7 @@ export const acceptanceTiers = [
 
 export type AcceptanceTier = (typeof acceptanceTiers)[number];
 
-interface StagePolicy {
+export interface SuiteStage {
   readonly tier: AcceptanceTier;
   readonly bailOnFailure: boolean;
   readonly maxConcurrency?: number;
@@ -153,10 +153,12 @@ export interface AcceptanceProjection {
   responseSchemas?: Record<string, Record<string, unknown>>;
   modelId: string;
   hypermediaFormat: HypermediaFormat;
-  stages: readonly StagePolicy[];
+  stages: readonly SuiteStage[];
   flows: AcceptanceFlow[];
   networkCoverage: NetworkCoverage;
 }
+
+export type SuiteVersion = 16;
 
 /** The persisted runner manifest only needs the HTTP method and path. */
 export type SuiteStep = Omit<AcceptanceStep, 'route'> & {

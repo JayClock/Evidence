@@ -10,7 +10,7 @@ import type {
   SuiteFlow,
   SuiteProjection,
   SuiteStep,
-} from '../../compiler/types.js';
+} from '@evidence-poc/evidence-acceptance-compiler';
 import { checks } from './assertions.js';
 import {
   addressExpression,

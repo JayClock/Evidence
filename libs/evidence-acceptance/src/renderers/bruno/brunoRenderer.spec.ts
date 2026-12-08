@@ -9,7 +9,7 @@ import { expect, it } from 'vitest';
 import { createAcceptanceModel } from '@evidence-poc/evidence-api/testing';
 import { buildDelivery } from '@evidence-poc/evidence-api';
 import { readModelDirectory } from '@evidence-poc/evidence-model-io';
-import { projectAcceptanceTests } from '../../compiler/projectSuite.js';
+import { projectAcceptanceTests } from '@evidence-poc/evidence-acceptance-compiler';
 import { renderBruno } from './brunoRenderer.js';
 import { renderAcceptanceSuite } from '../suiteRenderer.js';
 

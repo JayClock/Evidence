@@ -1,8 +1,3 @@
-// compiler
-export * from './projection.js';
-
-// suite
-
 // renderers
 export { renderGithubWorkflows } from './renderers/githubWorkflows.js';
 

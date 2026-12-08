@@ -2,7 +2,7 @@ import {
   byNegativeStatus,
   routeNegativeCasesOf,
   type RouteNegativeCase,
-} from '@evidence-poc/evidence-acceptance/projection';
+} from '@evidence-poc/evidence-acceptance-compiler';
 import type {
   DeliveryReviewRoute,
   LiveDeliveryPreview,

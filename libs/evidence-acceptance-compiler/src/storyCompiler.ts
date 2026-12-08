@@ -21,7 +21,7 @@ import {
   type HypermediaFormat,
   type HypermediaGraph,
 } from '@evidence-poc/evidence-api/delivery';
-import { domainSeedResourceId, expandPath } from '../pathValues.js';
+import { domainSeedResourceId, expandPath } from './pathValues.js';
 import { requirementsOf } from './hypermediaRequirements.js';
 import type {
   AcceptanceFlow,

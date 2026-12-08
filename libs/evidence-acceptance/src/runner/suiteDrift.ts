@@ -1,7 +1,10 @@
 import { HYPERMEDIA_MEDIA_TYPES } from '@evidence-poc/evidence-api/delivery';
 import type { IHttpResponse } from '@stoplight/prism-http';
 import prismRouter from '@stoplight/prism-http/dist/router/index.js';
-import type { SuiteProjection, SuiteStep } from '../compiler/types.js';
+import type {
+  SuiteProjection,
+  SuiteStep,
+} from '@evidence-poc/evidence-acceptance-compiler';
 import {
   inspectResponseDrift,
   loadResponseOperations,

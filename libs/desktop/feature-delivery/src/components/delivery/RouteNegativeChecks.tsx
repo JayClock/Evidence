@@ -2,7 +2,7 @@ import { Badge, Button } from '@evidence-poc/desktop-ui-kit';
 import {
   groupRouteNegativeCases,
   type RouteNegativeCase,
-} from '@evidence-poc/evidence-acceptance/projection';
+} from '@evidence-poc/evidence-acceptance-compiler';
 import { ExampleBody } from './ExampleBody';
 
 function CaseLabel({ item }: { item: RouteNegativeCase }) {

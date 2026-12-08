@@ -1,5 +1,5 @@
 import { parseResponsePath } from '@evidence-poc/evidence-fulfillment';
-import type { StepNavigation } from '../../compiler/types.js';
+import type { StepNavigation } from '@evidence-poc/evidence-acceptance-compiler';
 import { literal, unsupported } from './literals.js';
 
 export type LinkedNavigation = Exclude<StepNavigation, { kind: 'entry' }>;

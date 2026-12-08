@@ -18,7 +18,7 @@ import {
   readResponsePath,
 } from '@evidence-poc/evidence-fulfillment';
 import type { DeliveryRoute } from '@evidence-poc/evidence-api/delivery';
-import { domainSeedResourceId } from '../pathValues.js';
+import { domainSeedResourceId } from './pathValues.js';
 import { compilerFail } from './storyCompiler.js';
 import type {
   AcceptanceFlow,

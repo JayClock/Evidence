@@ -1,4 +1,4 @@
-import type { SuiteProjection } from '../compiler/types.js';
+import type { SuiteProjection } from '@evidence-poc/evidence-acceptance-compiler';
 import { parseSuite, suiteManifest, suiteVersion } from '../suite/schema.js';
 import { compactCanonicalJson } from '@evidence-poc/evidence-schema';
 import { renderBruno } from './bruno/brunoRenderer.js';

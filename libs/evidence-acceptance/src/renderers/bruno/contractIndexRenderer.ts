@@ -11,18 +11,18 @@ import {
   type DeliveryRoute,
 } from '@evidence-poc/evidence-api/delivery';
 import { modelSourcePaths } from '@evidence-poc/evidence-model-io';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import {
   acceptanceTiers,
+  domainSeedResourceId,
   type AcceptanceTier,
   type DomainSeed,
   type SuiteProjection,
   type SuiteStep,
-} from '../../compiler/types.js';
-import { domainSeedResourceId } from '../../pathValues.js';
+} from '@evidence-poc/evidence-acceptance-compiler';
 import {
   compactCanonicalJson,
   digestBytes,
+  type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
 import {
   brunoEnvironment,

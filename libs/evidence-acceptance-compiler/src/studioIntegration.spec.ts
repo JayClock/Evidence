@@ -6,11 +6,9 @@ import { evaluateScenario } from '@evidence-poc/evidence-fulfillment';
 import { resolveStoryTraces } from '@evidence-poc/evidence-model-core';
 import { createAcceptanceModel } from '@evidence-poc/evidence-api/testing';
 import { projectAcceptanceTests } from './projectSuite.js';
-import { renderBruno } from '../renderers/bruno/brunoRenderer.js';
-import { renderAcceptanceSuite } from '../renderers/suiteRenderer.js';
 
 describe('scenario studio to standard acceptance', () => {
-  it('round trips forked stories through traces and Bruno export', () => {
+  it('recompiles forked stories after a session edit and undo', () => {
     const model = createAcceptanceModel();
     const parent = model.stories[0]!;
     const fork = {
@@ -62,15 +60,11 @@ describe('scenario studio to standard acceptance', () => {
     expect(projection.flows).toHaveLength(2);
     expect(projection.flows.every((f) => f.steps.length === 3)).toBe(true);
     expect(
-      renderAcceptanceSuite(projection)['environments/test.bru'],
-    ).toContain('2026-03-31T18:00:00+08:00');
-    const files = renderBruno(projection);
-    expect(Object.values(files).join('\n')).toContain('eq 500');
-    expect(
-      Object.keys(files).filter((file) =>
-        /^(00-smoke|10-happy-path)\/flow-\d+\/folder\.bru$/.test(file),
-      ),
-    ).toHaveLength(2);
+      projection.flows.find(({ id }) => id === 'branch')?.steps.at(-1),
+    ).toMatchObject({
+      asOf: '2026-03-31T18:00:00+08:00',
+      assertions: { '$["total_amount"]': 500 },
+    });
     expect(session.undo()).toBe(true);
     expect(
       projectAcceptanceTests(

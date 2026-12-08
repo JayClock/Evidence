@@ -28,6 +28,9 @@
       "path": "../evidence-api/tsconfig.lib.json"
     },
     {
+      "path": "../evidence-acceptance-compiler/tsconfig.lib.json"
+    },
+    {
       "path": "../evidence-model-session/tsconfig.lib.json"
     },
     {

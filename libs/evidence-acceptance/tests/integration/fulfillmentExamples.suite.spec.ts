@@ -12,7 +12,7 @@ import {
   resolveStoryTraces,
 } from '@evidence-poc/evidence-model-core';
 import { createModelSession } from '@evidence-poc/evidence-model-session';
-import { projectAcceptanceTests } from '../../src/compiler/projectSuite.js';
+import { projectAcceptanceTests } from '@evidence-poc/evidence-acceptance-compiler';
 import { runScopedStubFixture } from '../support/scopedStubFixture.js';
 import { readAcceptanceSuite } from '../../src/suite/io.js';
 import { loadExample, step } from '../support/fulfillmentExamples.js';

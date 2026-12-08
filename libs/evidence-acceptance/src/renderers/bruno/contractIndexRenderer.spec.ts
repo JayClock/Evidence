@@ -9,9 +9,12 @@ import {
   readDeliverySelection,
   readModelDirectory,
 } from '@evidence-poc/evidence-model-io';
-import { projectAcceptanceTests } from '../../compiler/projectSuite.js';
+import {
+  projectAcceptanceTests,
+  type SuiteProjection,
+  type SuiteStep,
+} from '@evidence-poc/evidence-acceptance-compiler';
 import { renderDeliverables } from '../../pipelines/renderDeliverables.js';
-import type { SuiteProjection, SuiteStep } from '../../compiler/types.js';
 import { renderAcceptanceSuite } from '../suiteRenderer.js';
 import { renderBruno } from './brunoRenderer.js';
 import { renderBrunoContractIndex as renderIndex } from './contractIndexRenderer.js';

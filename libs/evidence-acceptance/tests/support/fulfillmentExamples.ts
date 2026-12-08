@@ -6,8 +6,10 @@ import {
   readDeliverySelection,
   readModelDirectory,
 } from '@evidence-poc/evidence-model-io';
-import { projectAcceptanceTests } from '../../src/compiler/projectSuite.js';
-import type { AcceptanceFlow } from '../../src/compiler/types.js';
+import {
+  projectAcceptanceTests,
+  type AcceptanceFlow,
+} from '@evidence-poc/evidence-acceptance-compiler';
 
 export async function loadExample(name: string) {
   const { document, issues } = await readModelDirectory(

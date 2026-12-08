@@ -4,18 +4,18 @@ import {
   readResponseField as field,
   readResponsePath,
 } from '@evidence-poc/evidence-fulfillment';
-import { expandPath } from '../../pathValues.js';
 import {
   EVIDENCE_CURIE,
   HYPERMEDIA_MEDIA_TYPES,
   type HypermediaFormat,
 } from '@evidence-poc/evidence-api/delivery';
-import type {
-  AsyncPollResult,
-  AsyncPollSpec,
-  SuiteFlow,
-  SuiteStep,
-} from '../../compiler/types.js';
+import {
+  expandPath,
+  type AsyncPollResult,
+  type AsyncPollSpec,
+  type SuiteFlow,
+  type SuiteStep,
+} from '@evidence-poc/evidence-acceptance-compiler';
 import type { DriftIssue } from '../driftInspector.js';
 import type { SuiteDrift } from '../suiteDrift.js';
 import {

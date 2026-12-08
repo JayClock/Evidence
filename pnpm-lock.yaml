@@ -295,6 +295,9 @@ importers:
       '@evidence-poc/evidence-acceptance':
         specifier: workspace:*
         version: link:../../libs/evidence-acceptance
+      '@evidence-poc/evidence-acceptance-compiler':
+        specifier: workspace:*
+        version: link:../../libs/evidence-acceptance-compiler
       '@evidence-poc/evidence-model-core':
         specifier: workspace:*
         version: link:../../libs/evidence-model-core
@@ -516,6 +519,9 @@ importers:
       '@evidence-poc/evidence-acceptance':
         specifier: workspace:*
         version: link:../../evidence-acceptance
+      '@evidence-poc/evidence-acceptance-compiler':
+        specifier: workspace:*
+        version: link:../../evidence-acceptance-compiler
       '@evidence-poc/evidence-agent':
         specifier: workspace:*
         version: link:../../evidence-agent
@@ -620,9 +626,9 @@ importers:
       '@evidence-poc/desktop-ui-kit':
         specifier: workspace:*
         version: link:../ui-kit
-      '@evidence-poc/evidence-acceptance':
+      '@evidence-poc/evidence-acceptance-compiler':
         specifier: workspace:*
-        version: link:../../evidence-acceptance
+        version: link:../../evidence-acceptance-compiler
       '@evidence-poc/evidence-api':
         specifier: workspace:*
         version: link:../../evidence-api
@@ -707,9 +713,9 @@ importers:
       '@evidence-poc/desktop-ui-kit':
         specifier: workspace:*
         version: link:../ui-kit
-      '@evidence-poc/evidence-acceptance':
+      '@evidence-poc/evidence-acceptance-compiler':
         specifier: workspace:*
-        version: link:../../evidence-acceptance
+        version: link:../../evidence-acceptance-compiler
       '@evidence-poc/evidence-api':
         specifier: workspace:*
         version: link:../../evidence-api
@@ -817,6 +823,9 @@ importers:
       '@evidence-poc/evidence-acceptance':
         specifier: workspace:*
         version: link:../../evidence-acceptance
+      '@evidence-poc/evidence-acceptance-compiler':
+        specifier: workspace:*
+        version: link:../../evidence-acceptance-compiler
       '@evidence-poc/evidence-agent':
         specifier: workspace:*
         version: link:../../evidence-agent
@@ -998,15 +1007,15 @@ importers:
 
   libs/evidence-acceptance:
     dependencies:
+      '@evidence-poc/evidence-acceptance-compiler':
+        specifier: workspace:*
+        version: link:../evidence-acceptance-compiler
       '@evidence-poc/evidence-api':
         specifier: workspace:*
         version: link:../evidence-api
       '@evidence-poc/evidence-fulfillment':
         specifier: workspace:*
         version: link:../evidence-fulfillment
-      '@evidence-poc/evidence-model-core':
-        specifier: workspace:*
-        version: link:../evidence-model-core
       '@evidence-poc/evidence-model-io':
         specifier: workspace:*
         version: link:../evidence-model-io
@@ -1049,9 +1058,6 @@ importers:
       tslib:
         specifier: ^2.3.0
         version: 2.9.1
-      url-template:
-        specifier: 3.1.1
-        version: 3.1.1
       yaml:
         specifier: 2.9.1
         version: 2.9.1
@@ -1071,6 +1077,34 @@ importers:
       '@types/picomatch':
         specifier: 4.0.3
         version: 4.0.3
+
+  libs/evidence-acceptance-compiler:
+    dependencies:
+      '@evidence-poc/evidence-api':
+        specifier: workspace:*
+        version: link:../evidence-api
+      '@evidence-poc/evidence-fulfillment':
+        specifier: workspace:*
+        version: link:../evidence-fulfillment
+      '@evidence-poc/evidence-model-core':
+        specifier: workspace:*
+        version: link:../evidence-model-core
+      '@evidence-poc/evidence-schema':
+        specifier: workspace:*
+        version: link:../evidence-schema
+      tslib:
+        specifier: ^2.3.0
+        version: 2.9.1
+      url-template:
+        specifier: 3.1.1
+        version: 3.1.1
+    devDependencies:
+      '@evidence-poc/evidence-model-io':
+        specifier: workspace:*
+        version: link:../evidence-model-io
+      '@evidence-poc/evidence-model-session':
+        specifier: workspace:*
+        version: link:../evidence-model-session
 
   libs/evidence-agent:
     dependencies:

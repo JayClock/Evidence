@@ -20,7 +20,7 @@ import {
   type SuiteFlow,
   type SuiteProjection,
   type SuiteStep,
-} from '../compiler/types.js';
+} from '@evidence-poc/evidence-acceptance-compiler';
 import { readAcceptanceSuite } from '../suite/io.js';
 import { renderAcceptanceSuite } from '../renderers/suiteRenderer.js';
 import { renderDeliverables } from '../pipelines/renderDeliverables.js';

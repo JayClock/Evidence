@@ -8,7 +8,7 @@ import type {
   DerivedRule,
   SuiteFlow,
   SuiteProjection,
-} from '../compiler/types.js';
+} from '@evidence-poc/evidence-acceptance-compiler';
 
 export type AcceptanceGate = 'regression' | 'dod';
 export interface SuiteSelection {

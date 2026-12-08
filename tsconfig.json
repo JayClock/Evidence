@@ -86,6 +86,9 @@
     },
     {
       "path": "./libs/evidence-fulfillment"
+    },
+    {
+      "path": "./libs/evidence-acceptance-compiler"
     }
   ]
 }

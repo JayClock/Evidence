@@ -4,7 +4,7 @@ import type {
   JSONReportTestResult,
 } from '@playwright/test/reporter';
 import type { StepExecutionResult } from '../index.js';
-import type { SuiteFlow } from '../../compiler/types.js';
+import type { SuiteFlow } from '@evidence-poc/evidence-acceptance-compiler';
 import { testTitle, type RunPlan } from './protocol.js';
 
 function skipped(

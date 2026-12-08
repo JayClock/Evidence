@@ -14,8 +14,11 @@ import {
   readResponseField as field,
 } from '@evidence-poc/evidence-fulfillment';
 import { equalJsonData } from '@evidence-poc/evidence-schema';
-import type { SuiteFlow, SuiteStep } from '../../compiler/types.js';
-import { domainSeedResourceId } from '../../pathValues.js';
+import {
+  domainSeedResourceId,
+  type SuiteFlow,
+  type SuiteStep,
+} from '@evidence-poc/evidence-acceptance-compiler';
 
 import type { StubContract } from './loadStubContracts.js';
 import { bindEvidenceIds } from '../../suite/evidenceIds.js';

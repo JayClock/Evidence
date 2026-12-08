@@ -5,15 +5,12 @@ import { buildDelivery } from '@evidence-poc/evidence-api';
 import { readModelDirectory } from '@evidence-poc/evidence-model-io';
 import { projectAcceptanceTests } from './projectSuite.js';
 import { deriveNegativeFlows } from './deriveNegativeFlows.js';
-import { fingerprintFlow, selectAcceptanceFlows } from '../suite/selection.js';
-import { renderAcceptanceSuite } from '../renderers/suiteRenderer.js';
-import { parseSuite, suiteManifest } from '../suite/schema.js';
 
 it('derives each structural rejection with a causal prefix, stable identity and origin', async () => {
   const { document } = await readModelDirectory(
     fileURLToPath(
       new URL(
-        '../../../../examples/column-subscription/.evidence/model',
+        '../../../examples/column-subscription/.evidence/model',
         import.meta.url,
       ),
     ),
@@ -30,9 +27,9 @@ it('derives each structural rejection with a causal prefix, stable identity and 
     projection,
   );
   expect(document).toEqual(before);
-  const flows = selectAcceptanceFlows(projection, {
-    tiers: ['derived_negative'],
-  }).flows;
+  const flows = projection.flows.filter(
+    ({ tier }) => tier === 'derived_negative',
+  );
   expect(new Set(flows.map((flow) => flow.derivation?.rule))).toEqual(
     new Set([
       'auth.forbidden_role',
@@ -64,9 +61,6 @@ it('derives each structural rejection with a causal prefix, stable identity and 
     expect(final.captures).toEqual({});
     expect(final.status).toBeGreaterThanOrEqual(400);
     expect(final.assertions['$.code']).toBeDefined();
-    expect(fingerprintFlow({ ...flow, origin: 'authored' })).not.toBe(
-      fingerprintFlow(flow),
-    );
     if (meta.rule === 'state.duplicate_singleton') {
       const prior = flow.steps.at(-2)!;
       expect(final.inputs).toEqual(prior.inputs);
@@ -74,24 +68,13 @@ it('derives each structural rejection with a causal prefix, stable identity and 
       expect(final.dependencies).toEqual(prior.dependencies);
     }
   }
-  const files = renderAcceptanceSuite(projection);
-  expect(parseSuite(files[suiteManifest]!).flows).toHaveLength(
-    projection.flows.length,
-  );
-  expect(() =>
-    parseSuite(files[suiteManifest]!.replace('"version": 16', '"version": 15')),
-  ).toThrow();
-  expect(files['30-derived-neg/folder.bru']).toBeDefined();
-  expect(
-    files[`30-derived-neg/${encodeURIComponent(flows[0]!.id)}/folder.bru`],
-  ).toBeDefined();
 }, 15_000);
 
 it('compiles a case for each declared capability error, including 502 and 503', async () => {
   const { document } = await readModelDirectory(
     fileURLToPath(
       new URL(
-        '../../../../examples/video-vip-membership/.evidence/model',
+        '../../../examples/video-vip-membership/.evidence/model',
         import.meta.url,
       ),
     ),

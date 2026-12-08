@@ -11,7 +11,7 @@ import {
   assertOpenApiContract,
   releaseFilesOf,
 } from '@evidence-poc/evidence-api';
-import { projectAcceptanceTests } from '../compiler/projectSuite.js';
+import { projectAcceptanceTests } from '@evidence-poc/evidence-acceptance-compiler';
 import {
   indexPaths,
   renderAgentsEntryBlock,

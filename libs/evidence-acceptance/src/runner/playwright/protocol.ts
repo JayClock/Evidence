@@ -1,4 +1,4 @@
-import type { SuiteProjection } from '../../compiler/types.js';
+import type { SuiteProjection } from '@evidence-poc/evidence-acceptance-compiler';
 import type { StubContract } from '../stubs/loadStubContracts.js';
 import type { HttpRunOptions } from './flowSteps.js';
 

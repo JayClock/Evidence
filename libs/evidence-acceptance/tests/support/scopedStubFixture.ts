@@ -1,7 +1,10 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { text } from 'node:stream/consumers';
-import type { SuiteFlow, SuiteProjection } from '../../src/compiler/types.js';
+import type {
+  SuiteFlow,
+  SuiteProjection,
+} from '@evidence-poc/evidence-acceptance-compiler';
 import {
   runAcceptanceSuite,
   type AcceptanceRunOptions,

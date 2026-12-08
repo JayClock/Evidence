@@ -1,0 +1,31 @@
+/** Browser-safe acceptance compilation: no I/O, HTTP runner or native diff. */
+export {
+  negativeDefensesOf,
+  routeNegativeCasesOf,
+  byNegativeStatus,
+  groupRouteNegativeCases,
+  type RouteNegativeCase,
+} from './negativeDefenses.js';
+export { projectAcceptanceTests } from './projectSuite.js';
+export { domainSeedResourceId, expandPath } from './pathValues.js';
+export { acceptanceTiers, negativeDerivationRules } from './types.js';
+export type {
+  AcceptanceTier,
+  DerivedRule,
+  SuiteProjection,
+  SuiteFlow,
+  SuiteStep,
+  SuiteStage,
+  SuiteVersion,
+  AsyncPollSpec,
+  AsyncPollResult,
+  HypermediaRequirements,
+  StepNavigation,
+  AcceptanceProjection,
+  NetworkCoverage,
+  AcceptanceFlow,
+  DerivedFlowMeta,
+  RuleCounterexampleMeta,
+  AcceptanceStep,
+  DomainSeed,
+} from './types.js';

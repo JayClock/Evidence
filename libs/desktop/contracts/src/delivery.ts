@@ -1,7 +1,7 @@
 import type { ContractComparison } from '@evidence-poc/evidence-acceptance';
-import type { RouteNegativeCase } from '@evidence-poc/evidence-acceptance/projection';
+import type { RouteNegativeCase } from '@evidence-poc/evidence-acceptance-compiler';
 import type { DeliveryFuzzReadiness } from '@evidence-poc/evidence-api/delivery';
-export type { RouteNegativeCase } from '@evidence-poc/evidence-acceptance/projection';
+export type { RouteNegativeCase } from '@evidence-poc/evidence-acceptance-compiler';
 export type { DeliveryFuzzReadiness } from '@evidence-poc/evidence-api/delivery';
 import {
   isDomainModelDocumentShape,

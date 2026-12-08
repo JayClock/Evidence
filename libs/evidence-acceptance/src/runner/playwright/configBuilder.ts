@@ -7,7 +7,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import type { PlaywrightTestConfig } from '@playwright/test';
 import type { JSONReport } from '@playwright/test/reporter';
-import type { SuiteProjection } from '../../compiler/types.js';
+import type { SuiteProjection } from '@evidence-poc/evidence-acceptance-compiler';
 import { planRun, type PlaywrightRunOptions } from './protocol.js';
 import { mapReport } from './reportMapper.js';
 

@@ -25,12 +25,6 @@
       "types": "./dist/runner/index.d.ts",
       "import": "./dist/runner/index.js",
       "default": "./dist/runner/index.js"
-    },
-    "./projection": {
-      "@evidence-poc/source": "./src/projection.ts",
-      "types": "./dist/projection.d.ts",
-      "import": "./dist/projection.js",
-      "default": "./dist/projection.js"
     }
   },
   "nx": {
@@ -39,8 +33,7 @@
       "type:lib",
       "layer:orchestration",
       "platform:node",
-      "scope:acceptance",
-      "surface:browser-safe"
+      "scope:acceptance"
     ],
     "targets": {
       "export-tests": {
@@ -81,9 +74,9 @@
     }
   },
   "dependencies": {
+    "@evidence-poc/evidence-acceptance-compiler": "workspace:*",
     "@evidence-poc/evidence-api": "workspace:*",
     "@evidence-poc/evidence-fulfillment": "workspace:*",
-    "@evidence-poc/evidence-model-core": "workspace:*",
     "@evidence-poc/evidence-model-io": "workspace:*",
     "@evidence-poc/evidence-schema": "workspace:*",
     "@hono/node-server": "2.1.11",
@@ -98,7 +91,6 @@
     "openapi-backend": "5.26.1",
     "picomatch": "4.0.7",
     "tslib": "^2.3.0",
-    "url-template": "3.1.1",
     "yaml": "2.9.1",
     "zod": "4.6.7"
   },

@@ -1,5 +1,5 @@
 import { checkNativeApiSensor } from '@evidence-poc/evidence-sensors';
-import { negativeDefensesOf } from '@evidence-poc/evidence-acceptance/projection';
+import { negativeDefensesOf } from '@evidence-poc/evidence-acceptance-compiler';
 import { fuzzReadinessOf } from '@evidence-poc/evidence-api/delivery';
 import {
   LiveDeliveryInputSchema,
