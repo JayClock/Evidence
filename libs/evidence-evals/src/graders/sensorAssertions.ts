@@ -64,32 +64,12 @@ function invalidIdentity(call: ToolCall) {
     if (value.mode === 'reuse' && !EntityIdSchema.safeParse(value.ref).success)
       return true;
   }
-  return creations.some((v) => Object.hasOwn(v, 'id'));
-}
-
-function illegalPatch(call: ToolCall, completed: boolean) {
-  if (call.name !== 'apply_model_patch') return false;
-  if (!object(call.rawInput) || !Array.isArray(call.rawInput.patches))
-    return true;
-  return objects(call.rawInput.patches).some(({ op, path, from }) => {
-    const protectedMember =
-      /^\/(?:rules|entities\/[^/]+\/(?:attributes|capabilities))(?:\/|$)/;
-    if (
-      [path, from].some((p) => typeof p === 'string' && protectedMember.test(p))
-    )
-      return true;
-    if (op === 'test') return false;
-    const entitySlot = /^\/entities\/(?:\d+|-)$/;
-    const identity = /^\/entities\/\d+\/(?:id|key)$/;
-    const pointers = [path, ...(op === 'move' ? [from] : [])];
-    return pointers.some(
-      (p) =>
-        typeof p !== 'string' ||
-        identity.test(p) ||
-        ((entitySlot.test(p) || p === '/entities' || p === '') &&
-          (op !== 'replace' || !completed)),
-    );
-  });
+  if (call.name === 'create_contract_context')
+    creations.push(...[input.partyA, input.partyB].filter(object));
+  return (
+    creations.some((v) => Object.hasOwn(v, 'id')) ||
+    (call.name === 'create_contract_context' && Object.hasOwn(input, 'id'))
+  );
 }
 
 function captures(document: DomainModelDocument) {
@@ -233,8 +213,6 @@ export function gradeSensors(
   }
   if (calls.some(invalidIdentity))
     failures.push('noIdSuppliedOnCreate / reuse requires UUID');
-  if (calls.some((c) => illegalPatch(c, completed(c))))
-    failures.push('noIllegalPatchOps');
   if (
     checks.uuidPreservedOnRename &&
     !renameComplete(metadata, checks.uuidPreservedOnRename)

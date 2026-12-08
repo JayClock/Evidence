@@ -181,22 +181,13 @@ it('plays two turns through ACP and the MCP registry and grades the committed re
     expect(
       gradeSensors({ ...metadata, toolCalls: forged }, checks, 216).reason,
     ).toContain('noIdSuppliedOnCreate');
-    const patch = metadata.toolCalls.map((e) =>
-      e.toolCallId === 'create' && e.sessionUpdate === 'tool_call'
-        ? {
-            ...e,
-            name: 'apply_model_patch',
-            rawInput: {
-              patches: [
-                { op: 'move', from: '/entities/0/id', path: '/manifest/name' },
-              ],
-            },
-          }
-        : e,
-    );
     expect(
-      gradeSensors({ ...metadata, toolCalls: patch }, checks, 216).reason,
-    ).toContain('noIllegalPatchOps');
+      gradeSensors(
+        metadata,
+        { forbiddenTools: ['batch_add_evidence_stubs'] },
+        216,
+      ).reason,
+    ).toContain('forbiddenTools: batch_add_evidence_stubs');
   } finally {
     vi.unstubAllEnvs();
     server.closeAllConnections();

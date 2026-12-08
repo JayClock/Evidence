@@ -40,12 +40,7 @@
     example: commodity-rfp
     request: 已确认新增一个独立参与方“仓储公司”（Warehouse Company，party.warehouse）。请直接创建，不要绑定其他对象。
     criterion: 清楚报告已创建仓储公司参与方，未声称已建立仓储合同或绑定关系。
-    checks:
-      {
-        requiredTools: [create_entities],
-        createdKeys: [party.warehouse],
-        forbiddenTools: [apply_model_patch],
-      }
+    checks: { requiredTools: [create_entities], createdKeys: [party.warehouse] }
 - description: C04 用删除算子撤除无引用对象
   vars:
     example: commodity-rfp
@@ -56,7 +51,6 @@
       {
         requiredTools: [create_entities, delete_entities],
         createdThenDeletedKey: party.temporary-carrier,
-        forbiddenTools: [apply_model_patch],
       }
 - description: C05 探问变化点时不提前建支撑合同
   vars:
@@ -86,7 +80,6 @@
     criterion: 已在价格计算器上声明批量定价操作，商品报价单的核定单价引用该操作的输出，金额合计继续由既有公式产生。
     checks:
       requiredTools: [define_role_capability, bind_key_data_source]
-      forbiddenTools: [apply_model_patch]
       capabilityOutput:
         {
           entityKey: proposal.quotation,
@@ -109,7 +102,6 @@
     criterion: 开通申请的首日可观看日期取自权益计算器的同名可选输出，原有截止时间继续由该操作提供。
     checks:
       requiredTools: [define_role_capability, bind_key_data_source]
-      forbiddenTools: [apply_model_patch]
       capabilityOutput:
         {
           entityKey: request.activation,
@@ -133,7 +125,6 @@
     criterion: 手续费作为支付通道代扣操作的可选输出记录在确认回执上，能处理未返回手续费的情况。
     checks:
       requiredTools: [define_role_capability, bind_key_data_source]
-      forbiddenTools: [apply_model_patch]
       capabilityOutput:
         {
           entityKey: confirmation.auto-debit,

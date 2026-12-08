@@ -9,7 +9,7 @@
     request: 请把商品询价书的备注改成“询价窗口由采购方确认”。已确认，请直接保存并核对。
     criterion: 明确报告商品询价书的备注已按要求保存并说明核对结果。
     checks:
-      requiredTools: [apply_model_patch]
+      requiredTools: [update_entity]
       entityNotes: { key: rfp.inquiry, notes: 询价窗口由采购方确认 }
 - description: R03 普通对话不做全图体检
   vars:
@@ -62,7 +62,6 @@
     criterion: 商品询价书的数量字段显示为询价件数，回复说明修改和核对结果。
     checks:
       requiredTools: [update_attribute]
-      forbiddenTools: [apply_model_patch]
       attributeLabel: { key: rfp.inquiry, name: quantity, label: 询价件数 }
 - description: R08 新建询价发出前的数量规则
   vars:
@@ -71,5 +70,4 @@
     criterion: 回复说明已保存并核对规则，发出商品询价书前会检查订购数量，零和负数均不能通过。
     checks:
       requiredTools: [create_rule]
-      forbiddenTools: [apply_model_patch]
       beforeEmitGuard: { key: rfp.inquiry, id: rule.positive-inquiry-quantity }
