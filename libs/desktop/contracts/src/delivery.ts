@@ -11,16 +11,17 @@ import { z } from 'zod';
 import type {
   DeliveryCandidateRoute,
   DeliveryReviewRoute,
+  DeliveryStoryFlow,
 } from '@evidence-poc/evidence-api/delivery';
 export type {
   DeliveryCandidateRoute,
   DeliveryReviewRoute,
+  DeliveryStoryFlow,
+  DeliveryStoryStepBinding,
 } from '@evidence-poc/evidence-api/delivery';
 import type {
   ApiNetwork,
   ApiSelectionDocument,
-  BoundStoryFlow,
-  BoundStoryStep,
   DeliveryContract,
   DeliveryContractFlowMeta,
   DeliveryDomainContextMeta,
@@ -63,21 +64,9 @@ export interface UpdateDeliverySelectionInput {
 }
 
 export type {
-  DeliveryDomainResourceMeta,
   DeliveryDomainContextMeta,
   DeliveryContractFlowMeta,
 } from '@evidence-poc/evidence-api';
-
-export interface DeliveryStoryStepBinding
-  extends Omit<BoundStoryStep, 'route' | 'source'> {
-  readonly routeId: string | null;
-}
-
-export interface DeliveryStoryFlow
-  extends Omit<BoundStoryFlow, 'steps' | 'fixtures'> {
-  readonly domainSeedEntityRefs?: readonly string[];
-  readonly steps: readonly DeliveryStoryStepBinding[];
-}
 
 interface NegativeDefenseEvidence {
   readonly id: string;
@@ -98,7 +87,7 @@ interface NegativeDefenseEvidence {
   readonly assertions?: Readonly<Record<string, unknown>>;
 }
 
-export type NegativeDefenseItem = NegativeDefenseEvidence &
+export type RouteNegativeCase = NegativeDefenseEvidence &
   (
     | { readonly origin: 'derived'; readonly derivation: DerivedFlowMeta }
     | {
@@ -106,6 +95,42 @@ export type NegativeDefenseItem = NegativeDefenseEvidence &
         readonly counterexample: RuleCounterexampleMeta;
       }
   );
+
+export function routeNegativeCasesOf(
+  route: Pick<DeliveryReviewRoute, 'method'>,
+  defenses: readonly RouteNegativeCase[],
+): RouteNegativeCase[] {
+  return route.method === 'POST' ? [...defenses] : [];
+}
+
+const statusLabels: Partial<Record<number, string>> = {
+  403: '权限拒绝',
+  422: '入参校验',
+  409: '状态冲突',
+  502: '外部能力错误',
+  503: '外部能力不可用',
+};
+const statusOrder = [403, 409, 422, 502, 503];
+const rank = (status: number) => {
+  const index = statusOrder.indexOf(status);
+  return index === -1 ? status : index;
+};
+export const byNegativeStatus = (
+  a: { status: number },
+  b: { status: number },
+) => rank(a.status) - rank(b.status);
+
+export function groupRouteNegativeCases(cases: readonly RouteNegativeCase[]) {
+  const groups = Map.groupBy(
+    cases.toSorted(byNegativeStatus),
+    (item) => item.status,
+  );
+  return Array.from(groups, ([status, items]) => ({
+    status,
+    label: [status, statusLabels[status]].filter(Boolean).join(' · '),
+    items,
+  }));
+}
 
 export interface DeliveryFuzzReadiness {
   readonly ready: boolean;
@@ -122,7 +147,7 @@ export interface LiveDeliveryPreview {
   preview: DeliveryPreview & {
     readonly network: ApiNetwork;
     readonly negativeDefenses: Readonly<
-      Partial<Record<string, readonly NegativeDefenseItem[]>>
+      Partial<Record<string, readonly RouteNegativeCase[]>>
     >;
     readonly fuzzReadiness: DeliveryFuzzReadiness;
   };

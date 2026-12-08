@@ -26,7 +26,6 @@
   },
   "dependencies": {
     "@evidence-poc/desktop-contracts": "workspace:*",
-    "@evidence-poc/desktop-feature-canvas": "workspace:*",
     "@evidence-poc/desktop-ui-chat": "workspace:*",
     "@evidence-poc/desktop-ui-kit": "workspace:*",
     "@evidence-poc/evidence-model-core": "workspace:*",

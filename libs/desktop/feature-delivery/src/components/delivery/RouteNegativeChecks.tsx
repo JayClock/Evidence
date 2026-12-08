@@ -1,13 +1,12 @@
 import { Badge, Button } from '@evidence-poc/desktop-ui-kit';
 import {
   groupRouteNegativeCases,
-  negativeErrorCode,
   type RouteNegativeCase,
-} from '../../model/routeNegativeCases';
+} from '@evidence-poc/desktop-contracts/delivery';
 import { ExampleBody } from './ExampleBody';
 
 function CaseLabel({ item }: { item: RouteNegativeCase }) {
-  const code = negativeErrorCode(item);
+  const code = item.responseBody?.code;
   return (
     <>
       <Badge

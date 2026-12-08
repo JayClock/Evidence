@@ -1,3 +1,4 @@
+import type { FlowStepRouteContext } from '@evidence-poc/evidence-api/delivery';
 import { useMemo } from 'react';
 import type { LiveDeliveryPreview } from '@evidence-poc/desktop-contracts/delivery';
 import type { CanvasQuickMutatorActions } from '@evidence-poc/desktop-contracts/canvas';
@@ -7,7 +8,6 @@ import { DropdownMenuItem } from '@evidence-poc/desktop-ui-kit';
 import {
   RightInspector,
   resolveInspectorHeaderMeta,
-  type FlowStepRouteContext,
 } from '@evidence-poc/desktop-feature-inspector';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';

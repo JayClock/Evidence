@@ -428,6 +428,22 @@ describe('rules', () => {
     ).toEqual([]);
   });
 
+  it('indexes rule targets and attribute derivations even when there are no bindings', () => {
+    const model = createProcurementModel();
+    const rule = model.rules.find(({ id }) => id === 'rule.contract-total')!;
+    const contract = rule.target!.entityRef;
+    const confirmation = '462c8452-5d3d-53b2-a9a6-e4450c3c83f1';
+    const redirected = {
+      ...rule,
+      bindings: {},
+      target: { ...rule.target!, entityRef: confirmation },
+    };
+    const subject = createDomainGraph({ ...model, rules: [redirected] });
+    expect(subject.rulesReferencing(contract)).toEqual([]);
+    expect(subject.rulesAffecting(contract)).toEqual([redirected]);
+    expect(subject.rulesAffecting(confirmation)).toEqual([redirected]);
+  });
+
   it('resolves the derivation rule of an attribute', () => {
     const subject = graph();
 

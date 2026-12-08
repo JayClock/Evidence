@@ -7,7 +7,7 @@ import type {
 import { createDomainGraph } from '@evidence-poc/evidence-model-core';
 import { computeFulfillmentLayout } from '@evidence-poc/evidence-canvas-interaction';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
-import { createDiagnosticIndex } from './diagnosticIndex';
+import { createDiagnosticIndex } from '@evidence-poc/evidence-agent-sensors/browser';
 import { DiagnosticMarkers } from './DiagnosticMarkers';
 
 const issue = (

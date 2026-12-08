@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { DiagnosticIndex } from '@evidence-poc/desktop-feature-canvas';
+import type { DiagnosticIndex } from '@evidence-poc/evidence-agent-sensors/browser';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 import type { RuleAST } from '@evidence-poc/evidence-schema';
 

@@ -1,3 +1,4 @@
+import Papa from 'papaparse';
 import {
   LEDGER_CATEGORY_LABELS,
   LEDGER_GATE_LABELS,
@@ -18,38 +19,33 @@ const HEADERS = [
   '关联接口',
 ];
 
-const encodeCell = (value: string | number) => {
-  // Quoting alone doesn't prevent spreadsheet programs from evaluating cells.
-  const text = String(value);
-  const unsafe =
-    typeof value === 'string' && /^(?:[\t\r\n]|\s*[=+\-@＝＋－＠])/u.test(text);
-  return `"${unsafe ? "'" : ''}${text.replaceAll('"', '""')}"`;
-};
-
 /** UTF-8 BOM for spreadsheet readers; CRLF and quoted fields for CSV parsers. */
 export const serializeLedgerCsv = (
   rows: readonly LedgerEntityRow[],
 ): string => {
-  const line = (cells: readonly (string | number)[]) =>
-    cells.map(encodeCell).join(',');
-  return `\uFEFF${[
-    line(HEADERS),
-    ...rows.map((row) =>
-      line([
-        row.id,
-        `${row.label} · ${LEDGER_CATEGORY_LABELS[row.category]}`,
-        row.contextId ?? '',
-        row.fieldCount,
-        row.invariants.map(({ expression }) => expression).join('\n'),
-        LEDGER_GATE_LABELS[row.gate],
-        row.name,
-        row.responsible,
-        row.clause,
-        row.derivedCount,
-        row.routes.join('\n'),
-      ]),
-    ),
-  ].join('\r\n')}\r\n`;
+  const data = rows.map((row) => [
+    row.id,
+    `${row.label} · ${LEDGER_CATEGORY_LABELS[row.category]}`,
+    row.contextId ?? '',
+    row.fieldCount,
+    row.invariants.map(({ expression }) => expression).join('\n'),
+    LEDGER_GATE_LABELS[row.gate],
+    row.name,
+    row.responsible,
+    row.clause,
+    row.derivedCount,
+    row.routes.join('\n'),
+  ]);
+  const csv = Papa.unparse(
+    { fields: HEADERS, data },
+    {
+      quotes: true,
+      newline: '\r\n',
+      // Quoting alone doesn't prevent spreadsheets from evaluating strings.
+      escapeFormulae: /^(?:[\t\r\n]|\s*[=+\-@＝＋－＠])/u,
+    },
+  );
+  return `\uFEFF${csv}\r\n`;
 };
 
 export const downloadLedgerCsv = (

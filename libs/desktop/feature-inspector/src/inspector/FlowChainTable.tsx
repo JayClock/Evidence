@@ -10,7 +10,7 @@ import type {
   EntityApiView,
   PostReadItem,
   RouteAffordance,
-} from './resolveEntityApiView';
+} from '@evidence-poc/evidence-api/delivery';
 import {
   DisclosureRow,
   FullRow,

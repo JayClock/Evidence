@@ -4,7 +4,7 @@ import type {
 } from '@evidence-poc/evidence-api/delivery';
 import type {
   DeliveryFuzzReadiness,
-  NegativeDefenseItem,
+  RouteNegativeCase,
   LiveDeliveryPreview,
 } from '@evidence-poc/desktop-contracts/delivery';
 import {
@@ -43,7 +43,7 @@ function negativeDefensesOf(
     return {};
 
   const labels = new Map(document.entities.map(({ id, label }) => [id, label]));
-  const byRoute = new Map<string, NegativeDefenseItem[]>();
+  const byRoute = new Map<string, RouteNegativeCase[]>();
   try {
     const { flows } = projectAcceptanceTests(
       document,

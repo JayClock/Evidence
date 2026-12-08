@@ -29,7 +29,7 @@ it('loads the acceptance renderer from the desktop CommonJS bundle', async () =>
     });
 
     const bundled = require(path.join(outDir, 'acceptance.cjs'));
-    expect(bundled.renderAcceptanceSuite).toBeTypeOf('function');
+    expect(bundled.renderDeliverables).toBeTypeOf('function');
   } finally {
     await rm(outDir, { recursive: true, force: true });
   }

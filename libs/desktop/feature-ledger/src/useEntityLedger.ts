@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 
-import type { DiagnosticIndex } from '@evidence-poc/desktop-feature-canvas';
+import type { DiagnosticIndex } from '@evidence-poc/evidence-agent-sensors/browser';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import {
   countLedgerCategories,

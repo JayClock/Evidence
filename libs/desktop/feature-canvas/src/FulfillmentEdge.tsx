@@ -10,7 +10,7 @@ import {
   cardinalityLabel,
   roleificationIntent,
 } from '@evidence-poc/desktop-contracts/canvas';
-import { diagnosticColor } from './diagnosticIndex';
+import { diagnosticColor } from './diagnosticColor';
 import { EdgeLabelRenderer, useStore, type EdgeProps } from '@xyflow/react';
 
 import { useCanvasInteraction } from './CanvasInteractionContext';

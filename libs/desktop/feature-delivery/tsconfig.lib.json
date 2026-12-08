@@ -10,6 +10,7 @@
   },
   "include": ["src/**/*.ts", "src/**/*.tsx"],
   "references": [
+    { "path": "../../evidence-agent-sensors/tsconfig.lib.json" },
     {
       "path": "../../evidence-api/tsconfig.lib.json"
     },

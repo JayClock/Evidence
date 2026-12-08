@@ -1,25 +1,11 @@
 export {
-  findCanonicalDetailRoute,
-  isCanonicalDetailRoute,
-  routeLifecycleStageOf,
-  routeRequestRefs,
-  type RouteLifecycleStage,
-} from './projection/routeHelpers.js';
-export {
   resolveEffectiveRoutes,
   type CandidateRouteEntry,
 } from './projection/routeSelection.js';
 export type { ApiSelectionDocument } from '@evidence-poc/evidence-model-io';
 export {
-  halFormsTemplatePointer,
-  halLinkPointer,
-  hypermediaActionPointer,
   hypermediaFormatOf,
   HYPERMEDIA_MEDIA_TYPES,
-  OPEN_REQUEST_STATE_SAMPLE,
-  routeOpensRequest,
-  withOpenRequestStateSample,
-  type HypermediaAffordance,
   type HypermediaFormat,
 } from './hypermedia/format.js';
 
@@ -80,11 +66,7 @@ export {
   type SplitOpenApiContract,
 } from './openapi/splitContract.js';
 
-export {
-  bindStoryFlowsToRoutes,
-  type BoundStoryFlow,
-  type BoundStoryStep,
-} from './projection/storyBinding.js';
+export { bindStoryFlowsToRoutes } from './projection/storyBinding.js';
 
 export { createHttpDispatcher } from './hypermedia/runtime/dispatcher.js';
 
@@ -99,7 +81,6 @@ export {
 export {
   projectDomainContexts,
   projectContractFlows,
-  type DeliveryDomainResourceMeta,
   type DeliveryDomainContextMeta,
   type DeliveryContractFlowMeta,
 } from './projection/deliveryMeta.js';

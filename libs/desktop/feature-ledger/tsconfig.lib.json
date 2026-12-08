@@ -11,6 +11,7 @@
   },
   "include": ["src/**/*.ts", "src/**/*.tsx"],
   "references": [
+    { "path": "../../evidence-model-core/tsconfig.lib.json" },
     {
       "path": "../../evidence-schema/tsconfig.lib.json"
     },
@@ -18,7 +19,7 @@
       "path": "../ui-kit/tsconfig.lib.json"
     },
     {
-      "path": "../feature-canvas/tsconfig.lib.json"
+      "path": "../../evidence-agent-sensors/tsconfig.lib.json"
     },
     {
       "path": "../testing/tsconfig.lib.json"

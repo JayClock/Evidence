@@ -80,15 +80,13 @@ import {
 } from './FlowActiveBanner';
 import { summarizeCards } from './cardSummary';
 import { entityColor } from './colors';
-import {
-  ChangeRing,
-  EdgeChangeHalo,
-  edgeGuideBetween,
-  type ModelOverlay,
-  type OverlayChange,
-} from './canvasOverlay';
+import { ChangeRing, EdgeChangeHalo, edgeGuideBetween } from './canvasOverlay';
 import { DiagnosticMarkers } from './DiagnosticMarkers';
-import type { DiagnosticIndex } from './diagnosticIndex';
+import type { DiagnosticIndex } from '@evidence-poc/evidence-agent-sensors/browser';
+import type {
+  ModelOverlay,
+  OverlayChange,
+} from '@evidence-poc/desktop-contracts/canvas';
 import type { SensorIssue } from '@evidence-poc/evidence-agent-sensors/browser';
 import {
   boundsOf,

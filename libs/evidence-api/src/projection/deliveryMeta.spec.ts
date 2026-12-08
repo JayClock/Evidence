@@ -8,7 +8,7 @@ import {
   type ParticipantEntityAST,
   type RelationshipAST,
 } from '@evidence-poc/evidence-schema';
-import { projectContractFlows, projectDomainContexts } from '../delivery.js';
+import { projectContractFlows, projectDomainContexts } from './deliveryMeta.js';
 
 const entity = (id: string) => ({
   type: 'entity' as const,

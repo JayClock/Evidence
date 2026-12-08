@@ -12,7 +12,7 @@ import { RelationshipInspector } from './inspector/RelationshipInspector';
 import { EntityInspectorPane } from './inspector/EntityInspectorPane';
 import { OverviewInspectorPane } from './inspector/OverviewInspectorPane';
 import { paneClass } from './inspector/InspectorCard';
-import type { FlowStepRouteContext } from './inspector/resolveEntityApiView';
+import type { FlowStepRouteContext } from '@evidence-poc/evidence-api/delivery';
 
 export interface RightInspectorProps {
   delivery?: {

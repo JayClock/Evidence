@@ -47,20 +47,6 @@ export const summarizeCards = (
   document: DomainModelDocument,
   graph = createDomainGraph(document),
 ): ReadonlyMap<string, CardSummary> => {
-  const rulesByEntity = new Map<string, Set<string>>();
-  for (const rule of document.rules) {
-    const refs = new Set([
-      ...Object.values(rule.bindings).flatMap((binding) =>
-        'ref' in binding ? [binding.ref] : [],
-      ),
-      ...(rule.target ? [rule.target.entityRef] : []),
-    ]);
-    for (const ref of refs) {
-      const ids = rulesByEntity.get(ref) ?? new Set<string>();
-      ids.add(rule.id);
-      rulesByEntity.set(ref, ids);
-    }
-  }
   const compensationIds = new Set<string>();
   const terminalRemedies = new Map<string, Set<TerminalRemedyKind>>();
   for (const { request } of graph.fulfillmentPairs()) {
@@ -79,7 +65,7 @@ export const summarizeCards = (
   }
 
   return new Map(
-    document.entities.map((entity) => {
+    graph.entities().map((entity) => {
       const ref = isEvidenceEntity(entity)
         ? (entity.responsibleRoleRef ?? null)
         : null;
@@ -93,14 +79,6 @@ export const summarizeCards = (
         (left, right) =>
           Number(right.keyData === true) - Number(left.keyData === true),
       );
-      const ruleIds = new Set(rulesByEntity.get(entity.id));
-      for (const attribute of attributes) {
-        if (
-          attribute.derivedByRuleRef &&
-          graph.getRule(attribute.derivedByRuleRef)
-        )
-          ruleIds.add(attribute.derivedByRuleRef);
-      }
       return [
         entity.id,
         {
@@ -126,7 +104,7 @@ export const summarizeCards = (
           keyDataCount: attributes.filter(
             (attribute) => attribute.keyData === true,
           ).length,
-          rules: [...ruleIds].map((id) => graph.getRule(id)!.label),
+          rules: graph.rulesAffecting(entity.id).map((rule) => rule.label),
         },
       ];
     }),

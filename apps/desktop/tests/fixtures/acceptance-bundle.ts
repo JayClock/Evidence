@@ -1,1 +1,1 @@
-export { renderAcceptanceSuite } from '@evidence-poc/evidence-acceptance';
+export { renderDeliverables } from '@evidence-poc/evidence-acceptance';

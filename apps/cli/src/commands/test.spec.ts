@@ -1,10 +1,6 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
-import {
-  acceptanceTiers,
-  renderAcceptanceSuite,
-} from '@evidence-poc/evidence-acceptance';
 
 import path from 'node:path';
 import { tmpdir } from 'node:os';
@@ -26,56 +22,12 @@ beforeEach(async () => {
     root,
     createEmptyDomainModel(),
   );
-  writeDirectoryAtomically(
-    acceptance,
-    renderAcceptanceSuite({
-      modelId: 'smoke',
-      hypermediaFormat: 'hal',
-      stages: acceptanceTiers.map((tier) => ({
-        tier,
-        bailOnFailure: tier === 'smoke',
-      })),
-      responseSchemas: {
-        payment: {
-          type: 'object',
-          required: ['amount'],
-          additionalProperties: false,
-          properties: {
-            amount: { type: 'number' },
-            _links: { type: 'object' },
-          },
-        },
-      },
-      flows: [
-        {
-          id: 'flow',
-          origin: 'authored',
-          tier: 'smoke',
-          storyKind: 'primary',
-          tags: ['dod', 'payment'],
-          domainSeeds: [],
-          steps: [
-            {
-              ref: 'payment',
-              contextRef: '417445ab-176c-529b-ac0c-1ec41ff4104d',
-              navigation: { kind: 'entry', path: '/pay' },
-              dependencies: [],
-              requiredLinkRels: ['self'],
-              responseSchemaRef: 'payment',
-              route: { method: 'GET', path: '/pay' },
-              asOf: '2026-03-31T10:00:00Z',
-              actingRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
-              status: 200,
-              inputs: {},
-              assertions: { '$.amount': 500 },
-              captures: {},
-              parameters: {},
-            },
-          ],
-        },
-      ],
-    }),
-  );
+  writeDirectoryAtomically(acceptance, {
+    'evidence-acceptance.json': await readFile(
+      new URL('./fixtures/payment-acceptance.json', import.meta.url),
+      'utf8',
+    ),
+  });
 });
 afterEach(() => rm(root, { recursive: true, force: true }));
 

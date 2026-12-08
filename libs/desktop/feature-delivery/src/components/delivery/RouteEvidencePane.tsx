@@ -14,7 +14,7 @@ import { storyStepRole } from '@evidence-poc/evidence-model-core';
 import { canonicalStepRef } from '@evidence-poc/evidence-schema';
 import type { DeliveryReviewRoute } from '@evidence-poc/desktop-contracts/delivery';
 import type { FlowReviewNode } from '../../model/buildFlowReviewTree';
-import type { RouteNegativeCase } from '../../model/routeNegativeCases';
+import type { RouteNegativeCase } from '@evidence-poc/desktop-contracts/delivery';
 import { ExampleBody } from './ExampleBody';
 import { NegativeCaseEvidence } from './RouteNegativeChecks';
 

@@ -2,9 +2,8 @@ import { Fragment, useState, type ReactNode } from 'react';
 import type { DeliveryCandidateRoute } from '@evidence-poc/desktop-contracts/delivery';
 import {
   groupRouteNegativeCases,
-  negativeErrorCode,
   type RouteNegativeCase,
-} from '@evidence-poc/desktop-feature-delivery';
+} from '@evidence-poc/desktop-contracts/delivery';
 import {
   Badge,
   Button,
@@ -49,7 +48,7 @@ function tableCases(items: readonly RouteNegativeCase[]) {
       item.origin === 'derived' &&
       item.derivation.rule === 'input.missing_required'
     ) {
-      const code = negativeErrorCode(item);
+      const code = item.responseBody?.code;
       if (code) {
         const missing = missingByCode.get(code);
         if (missing) {
@@ -316,7 +315,7 @@ export function NegativeCasesTable({
                               <span aria-hidden="true">{open ? '▴' : '▾'}</span>
                             </Button>
                           }
-                          value={<code>{negativeErrorCode(item) ?? '—'}</code>}
+                          value={<code>{item.responseBody?.code ?? '—'}</code>}
                         />
                         {open && (
                           <ExpandedCase

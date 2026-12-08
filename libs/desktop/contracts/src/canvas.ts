@@ -43,3 +43,5 @@ export function nextCardinality(value?: CardinalityAST): CardinalityAST {
   );
   return cardinalityPresets[(index + 1) % cardinalityPresets.length];
 }
+
+export type { ModelOverlay, OverlayChange } from './modelOverlay.js';

@@ -1,7 +1,7 @@
 import type {
   DeliveryReviewRoute,
   DeliveryStoryStepBinding,
-  NegativeDefenseItem,
+  RouteNegativeCase,
   LiveDeliveryPreview,
 } from '@evidence-poc/desktop-contracts/delivery';
 import type { DeliveryPreview } from '@evidence-poc/desktop-contracts/projects';
@@ -185,7 +185,7 @@ export const forbiddenRoleDefense = {
   ],
   requestBody: { days: 3 },
   responseBody: { code: 'role.forbidden' },
-} satisfies NegativeDefenseItem;
+} satisfies RouteNegativeCase;
 
 function withCandidates(preview: LiveDeliveryPreview): LiveDeliveryPreview {
   return {

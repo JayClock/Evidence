@@ -1,0 +1,76 @@
+{
+  "projection": {
+    "flows": [
+      {
+        "domainSeeds": [],
+        "id": "flow",
+        "origin": "authored",
+        "steps": [
+          {
+            "actingRoleRef": "60db6e9d-fb72-5844-a565-ecfdfeabe61b",
+            "asOf": "2026-03-31T10:00:00Z",
+            "assertions": {
+              "$.amount": 500
+            },
+            "captures": {},
+            "contextRef": "417445ab-176c-529b-ac0c-1ec41ff4104d",
+            "dependencies": [],
+            "inputs": {},
+            "navigation": {
+              "kind": "entry",
+              "path": "/pay"
+            },
+            "parameters": {},
+            "ref": "payment",
+            "requiredLinkRels": ["self"],
+            "responseSchemaRef": "payment",
+            "route": {
+              "method": "GET",
+              "path": "/pay"
+            },
+            "status": 200
+          }
+        ],
+        "storyKind": "primary",
+        "tags": ["dod", "payment"],
+        "tier": "smoke"
+      }
+    ],
+    "hypermediaFormat": "hal",
+    "modelId": "smoke",
+    "responseSchemas": {
+      "payment": {
+        "additionalProperties": false,
+        "properties": {
+          "_links": {
+            "type": "object"
+          },
+          "amount": {
+            "type": "number"
+          }
+        },
+        "required": ["amount"],
+        "type": "object"
+      }
+    },
+    "stages": [
+      {
+        "bailOnFailure": true,
+        "tier": "smoke"
+      },
+      {
+        "bailOnFailure": false,
+        "tier": "happy"
+      },
+      {
+        "bailOnFailure": false,
+        "tier": "rule_counterexample"
+      },
+      {
+        "bailOnFailure": false,
+        "tier": "derived_negative"
+      }
+    ]
+  },
+  "version": 16
+}

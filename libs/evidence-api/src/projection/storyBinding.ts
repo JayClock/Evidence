@@ -234,3 +234,15 @@ export function storyRefsByRoute<T extends { role: FlowSegmentRole }>(
   }
   return result;
 }
+
+/** A projected story step is linked by route ID without embedding another route. */
+export interface DeliveryStoryStepBinding
+  extends Omit<BoundStoryStep, 'route' | 'source'> {
+  readonly routeId: string | null;
+}
+
+export interface DeliveryStoryFlow
+  extends Omit<BoundStoryFlow, 'steps' | 'fixtures'> {
+  readonly domainSeedEntityRefs?: readonly string[];
+  readonly steps: readonly DeliveryStoryStepBinding[];
+}

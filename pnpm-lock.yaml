@@ -543,9 +543,6 @@ importers:
       '@evidence-poc/desktop-contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@evidence-poc/desktop-feature-canvas':
-        specifier: workspace:*
-        version: link:../feature-canvas
       '@evidence-poc/desktop-ui-chat':
         specifier: workspace:*
         version: link:../ui-chat
@@ -617,6 +614,9 @@ importers:
       '@evidence-poc/desktop-ui-kit':
         specifier: workspace:*
         version: link:../ui-kit
+      '@evidence-poc/evidence-agent-sensors':
+        specifier: workspace:*
+        version: link:../../evidence-agent-sensors
       '@evidence-poc/evidence-api':
         specifier: workspace:*
         version: link:../../evidence-api
@@ -698,9 +698,6 @@ importers:
       '@evidence-poc/desktop-contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@evidence-poc/desktop-feature-delivery':
-        specifier: workspace:*
-        version: link:../feature-delivery
       '@evidence-poc/desktop-ui-kit':
         specifier: workspace:*
         version: link:../ui-kit
@@ -731,12 +728,15 @@ importers:
 
   libs/desktop/feature-ledger:
     dependencies:
-      '@evidence-poc/desktop-feature-canvas':
-        specifier: workspace:*
-        version: link:../feature-canvas
       '@evidence-poc/desktop-ui-kit':
         specifier: workspace:*
         version: link:../ui-kit
+      '@evidence-poc/evidence-agent-sensors':
+        specifier: workspace:*
+        version: link:../../evidence-agent-sensors
+      '@evidence-poc/evidence-model-core':
+        specifier: workspace:*
+        version: link:../../evidence-model-core
       '@evidence-poc/evidence-schema':
         specifier: workspace:*
         version: link:../../evidence-schema
@@ -749,6 +749,9 @@ importers:
       lucide-react:
         specifier: ^1.72.0
         version: 1.72.0(@types/react@19.3.0)(react@19.3.1)
+      papaparse:
+        specifier: ^5.7.1
+        version: 5.7.1
       react:
         specifier: ^19.2.8
         version: 19.3.1
@@ -759,6 +762,9 @@ importers:
       '@evidence-poc/desktop-testing':
         specifier: workspace:*
         version: link:../testing
+      '@types/papaparse':
+        specifier: ^5.5.2
+        version: 5.5.2
 
   libs/desktop/feature-story:
     dependencies:
@@ -6037,6 +6043,9 @@ packages:
   '@types/node@25.9.12':
     resolution: {integrity: sha512-49uWGmIcvfuuEnFIm83Pn7MGcDvdY8UQ3v3DF4O0ouWbElWTaT/HudacSntQwFrnLAgiMoKtXEVV5dFC+DZ2cQ==}
 
+  '@types/papaparse@5.5.2':
+    resolution: {integrity: sha512-gFnFp/JMzLHCwRf7tQHrNnfhN4eYBVYYI897CGX4MY1tzY9l2aLkVyx2IlKZ/SAqDbB3I1AOZW5gTMGGsqWliA==}
+
   '@types/parse-json@4.0.2':
     resolution: {integrity: sha512-dISoDXWWQwUquiKsyZ4Ng+HX2KsPL7LyHKHQwgGFEA3IaKac4Obd+h2a/a6waisAoepJlBcx9paWqjA8/HVjCw==}
 
@@ -10380,6 +10389,9 @@ packages:
 
   package-manager-detector@1.10.0:
     resolution: {integrity: sha512-FlC7wr4YYRfVyk1E3u3qwi7Vh6qVvPowYkHQSDEoSKCN0o0F7w0TzNfJSBb/1rwEQbU3c96Exx/2vMYiCIx+wQ==}
+
+  papaparse@5.7.1:
+    resolution: {integrity: sha512-qOR+UDWv6D3hMxnWWOk0ZpBdCkd+kw5Yh7aXOaNSQU8A+73EA2bhW7EiUix/hY0yulUi5FRvt7PpYSI2VDvY0g==}
 
   parent-module@1.0.1:
     resolution: {integrity: sha512-GQ2EWRpQV8/o+Aw8YqtfZZPfNRWZYkbidE9k5rpl/hC3vtHHBfGm2Ifi6qWV+coDGkrUKZAxE3Lot5kcsRlh+g==}
@@ -18241,6 +18253,10 @@ snapshots:
     dependencies:
       undici-types: 7.24.6
 
+  '@types/papaparse@5.5.2':
+    dependencies:
+      '@types/node': 25.9.12
+
   '@types/parse-json@4.0.2': {}
 
   '@types/pegjs@0.10.6':
@@ -23632,6 +23648,8 @@ snapshots:
       quickjs-wasi: 3.6.2
 
   package-manager-detector@1.10.0: {}
+
+  papaparse@5.7.1: {}
 
   parent-module@1.0.1:
     dependencies:

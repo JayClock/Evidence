@@ -4,7 +4,7 @@ import {
   indexApiNetwork,
 } from '@evidence-poc/evidence-api/delivery';
 import { Badge, Card, CATEGORY_TOKENS } from '@evidence-poc/desktop-ui-kit';
-import { routeNegativeCasesOf } from '@evidence-poc/desktop-feature-delivery';
+import { routeNegativeCasesOf } from '@evidence-poc/desktop-contracts/delivery';
 import { whatIfRulesForStep } from '@evidence-poc/evidence-model-core';
 import { entityKindLabel, type EntityAST } from '@evidence-poc/evidence-schema';
 import type { RightInspectorProps } from '../RightInspector';
@@ -16,7 +16,7 @@ import { InspectorCard } from './InspectorCard';
 import { InvariantRulesSection } from './InvariantRulesSection';
 import { FulfillmentPairSection } from './FulfillmentPairSection';
 import { EntityRoutesSection } from './EntityRoutesSection';
-import { resolveEntityApiView } from './resolveEntityApiView';
+import { resolveEntityApiView } from '@evidence-poc/evidence-api/delivery';
 
 export function EntityInspectorPane({
   entity,

@@ -1,4 +1,4 @@
-import type { RouteNegativeCase } from '@evidence-poc/desktop-feature-delivery';
+import type { RouteNegativeCase } from '@evidence-poc/desktop-contracts/delivery';
 import { equalJsonData } from '@evidence-poc/evidence-schema';
 import {
   parseResponsePath,

@@ -13,7 +13,10 @@ import {
   resolveStorySteps,
   type ModelSelection,
 } from '@evidence-poc/evidence-model-core';
-import type { SensorIssue } from '@evidence-poc/evidence-agent-sensors/browser';
+import {
+  splitSensorIssueTarget,
+  type SensorIssue,
+} from '@evidence-poc/evidence-agent-sensors/browser';
 import type { InquiryFocus } from '@evidence-poc/desktop-contracts/agentIpc';
 import {
   ownerContextOf,
@@ -313,7 +316,7 @@ export const useCanvasNavigation = (
 
   const resolveIssueTarget = useCallback(
     (issue: SensorIssue) => {
-      const [id, attribute] = issue.targetNodeId?.split('#') ?? [];
+      const [id, attribute] = splitSensorIssueTarget(issue);
       const node = id === undefined ? undefined : state.layout.nodeById.get(id);
       if (node !== undefined)
         return {

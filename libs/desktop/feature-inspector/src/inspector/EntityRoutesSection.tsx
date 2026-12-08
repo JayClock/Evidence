@@ -1,6 +1,6 @@
 import { useRef, useState, type Ref } from 'react';
 import type { DeliveryCandidateRoute } from '@evidence-poc/desktop-contracts/delivery';
-import type { RouteNegativeCase } from '@evidence-poc/desktop-feature-delivery';
+import type { RouteNegativeCase } from '@evidence-poc/desktop-contracts/delivery';
 import {
   Badge,
   Button,
@@ -19,7 +19,7 @@ import type { HypermediaFormat } from '@evidence-poc/evidence-api/delivery';
 import type { AttributeAST } from '@evidence-poc/evidence-schema';
 import { FlowChainTable } from './FlowChainTable';
 import { NegativeCasesTable } from './NegativeCasesTable';
-import type { EntityApiView } from './resolveEntityApiView';
+import type { EntityApiView } from '@evidence-poc/evidence-api/delivery';
 import { EndpointTable, type RouteConnectivity } from './RouteTable';
 
 interface EntityRoutesSectionProps {

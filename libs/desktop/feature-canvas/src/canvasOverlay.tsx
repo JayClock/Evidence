@@ -1,22 +1,6 @@
 import { getSmoothStepPath, Position } from '@xyflow/react';
 import type { Rect } from '@evidence-poc/evidence-canvas-interaction';
-import type { RelationshipAST } from '@evidence-poc/evidence-schema';
-
-/** How a change relates to the object the active model draws. */
-export type OverlayChange = 'added' | 'removed' | 'modified';
-
-/**
- * Marks the objects a pending agent patch touches.
- *
- * Rings only recolour objects the model already draws, so the picture stays the
- * model the user is editing rather than a proposal that has not been accepted.
- */
-export interface ModelOverlay {
-  marks: ReadonlyMap<string, OverlayChange>;
-  edgeMarks: ReadonlyMap<string, OverlayChange>;
-  removedEdges: readonly RelationshipAST[];
-  contextRemovals: ReadonlyMap<string, { nodes: number; edges: number }>;
-}
+import type { OverlayChange } from '@evidence-poc/desktop-contracts/canvas';
 
 export const OVERLAY_COLOR: Record<OverlayChange, string> = {
   added: 'var(--color-success)',

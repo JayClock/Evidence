@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import {
   resolveEntityApiView,
   type FlowStepRouteContext,
-} from './resolveEntityApiView';
+} from '@evidence-poc/evidence-api/delivery';
 
 const entityRef = 'request.delivery';
 const agreementRef = 'contract.purchase';

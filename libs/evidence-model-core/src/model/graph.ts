@@ -72,6 +72,15 @@ export interface ClassifiedConfirmation {
     | 'shared';
 }
 
+export type RelationshipSemantic =
+  | 'fulfillment'
+  | 'channelResponse'
+  | 'subjectMatter'
+  | 'compensation'
+  | 'escalation'
+  | 'terminalRemedy'
+  | 'evidenceSocket';
+
 /**
  * Read-only indexes over one immutable {@link DomainModelDocument}.
  *
@@ -101,6 +110,10 @@ export interface DomainGraph {
   rootContractOf(contextId: string): EvidenceEntityAST | undefined;
   rulesInContext(contextId: string): readonly RuleAST[];
   rulesReferencing(entityId: string): readonly RuleAST[];
+  rulesAffecting(entityId: string): readonly RuleAST[];
+  classifyRelationshipSemantic(
+    edge: RelationshipAST,
+  ): RelationshipSemantic | undefined;
   derivationRule(entityId: string, attributeName: string): RuleAST | undefined;
   fulfillmentPairs(): readonly FulfillmentPair[];
   fulfillmentPair(requestId: string): FulfillmentPair | undefined;
@@ -117,11 +130,6 @@ export interface DomainGraph {
   /** Breadth-first, with each reachable request emitted once even in invalid drafts. */
   breachChainsOf(requestId: string): readonly BreachChainNode[];
 }
-
-const rulesBinding = (rule: RuleAST, objectId: string): boolean =>
-  Object.values(rule.bindings).some(
-    (binding) => 'ref' in binding && binding.ref === objectId,
-  );
 
 const isPrimaryReference = (edge: RelationshipAST): boolean =>
   edge.kind === 'references' &&
@@ -177,6 +185,74 @@ export function createDomainGraph(document: DomainModelDocument): DomainGraph {
     document.entities.map((entity) => [entity.id, entity]),
   );
   const ruleById = new Map(document.rules.map((rule) => [rule.id, rule]));
+  const referencing = new Map<string, RuleAST[]>();
+  const affecting = new Map<string, Set<RuleAST>>();
+  const addAffected = (id: string, rule: RuleAST) => {
+    const rules = affecting.get(id) ?? new Set<RuleAST>();
+    rules.add(rule);
+    affecting.set(id, rules);
+  };
+  for (const rule of document.rules) {
+    const bindRefs = new Set(
+      Object.values(rule.bindings).flatMap((binding) =>
+        'ref' in binding ? [binding.ref] : [],
+      ),
+    );
+    for (const ref of bindRefs) {
+      const rules = referencing.get(ref) ?? [];
+      rules.push(rule);
+      referencing.set(ref, rules);
+      addAffected(ref, rule);
+    }
+    if (rule.target) addAffected(rule.target.entityRef, rule);
+  }
+  for (const entity of document.entities) {
+    for (const attribute of entity.attributes ?? []) {
+      const rule =
+        attribute.derivedByRuleRef && ruleById.get(attribute.derivedByRuleRef);
+      if (rule) addAffected(entity.id, rule);
+    }
+  }
+  const rulesByEntity = new Map(
+    [...affecting].map(([id, rules]) => [id, [...rules]] as const),
+  );
+  const rulesByContext = groupDefinedBy(
+    document.rules,
+    (rule) => rule.contextRef,
+  );
+  const classifyRelationshipSemantic = (
+    edge: RelationshipAST,
+  ): RelationshipSemantic | undefined => {
+    const source = entityById.get(edge.sourceRef);
+    const target = entityById.get(edge.targetRef);
+    if (edge.kind === 'plays_role') {
+      return isEvidenceEntity(source) &&
+        isRoleEntity(target) &&
+        target.kind === 'evidence'
+        ? 'evidenceSocket'
+        : undefined;
+    }
+    if (edge.flowKind === 'breach_compensation') return 'compensation';
+    if (edge.flowKind === 'escalation') {
+      return edge.terminalRemedyKind === undefined
+        ? 'escalation'
+        : 'terminalRemedy';
+    }
+    if (!isEvidenceEntity(source)) return undefined;
+    if (isParticipantEntity(target) && target.kind === 'thing')
+      return 'subjectMatter';
+    if (isRoleEntity(target) && target.kind === 'evidence')
+      return 'evidenceSocket';
+    if (!isEvidenceEntity(target)) return undefined;
+    if (
+      source.kind === 'fulfillment_confirmation' &&
+      target.kind === 'fulfillment_request'
+    )
+      return 'fulfillment';
+    if (source.kind === 'proposal' && target.kind === 'rfp')
+      return 'channelResponse';
+    return undefined;
+  };
   const relationshipById = new Map(
     document.relationships.map((relationship) => [
       relationship.id,
@@ -437,10 +513,10 @@ export function createDomainGraph(document: DomainModelDocument): DomainGraph {
       });
     },
     rootContractOf,
-    rulesInContext: (contextId) =>
-      document.rules.filter((rule) => rule.contextRef === contextId),
-    rulesReferencing: (entityId) =>
-      document.rules.filter((rule) => rulesBinding(rule, entityId)),
+    rulesInContext: (contextId) => rulesByContext.get(contextId) ?? [],
+    rulesReferencing: (entityId) => referencing.get(entityId) ?? [],
+    rulesAffecting: (entityId) => rulesByEntity.get(entityId) ?? [],
+    classifyRelationshipSemantic,
     derivationRule: (entityId, attributeName) => {
       const ruleRef = findAttribute(
         entityById.get(entityId),

@@ -16,7 +16,7 @@ import type { RelationshipAST } from '@evidence-poc/evidence-schema';
 import type {
   ModelOverlay,
   OverlayChange,
-} from '@evidence-poc/desktop-feature-canvas';
+} from '@evidence-poc/desktop-contracts/canvas';
 import {
   describeBusinessChanges,
   type PatchBusinessChange,

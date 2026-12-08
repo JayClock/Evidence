@@ -23,9 +23,6 @@
       "path": "../ui-chat/tsconfig.lib.json"
     },
     {
-      "path": "../feature-canvas/tsconfig.lib.json"
-    },
-    {
       "path": "../contracts/tsconfig.lib.json"
     },
     {

@@ -1,4 +1,4 @@
-import type { RouteNegativeCase } from '@evidence-poc/desktop-feature-delivery';
+import type { RouteNegativeCase } from '@evidence-poc/desktop-contracts/delivery';
 import { forbiddenRoleDefense } from '@evidence-poc/desktop-testing/liveDelivery';
 import { expect, it } from 'vitest';
 import { buildNegativeSpecRows } from './negativeSpecRows';

@@ -31,7 +31,7 @@ import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
 import type { EditorModeling } from './useEditorModeling';
 import type { CanvasNavigation } from './useCanvasNavigation';
-import type { DiagnosticIndex } from '@evidence-poc/desktop-feature-canvas';
+import type { DiagnosticIndex } from '@evidence-poc/evidence-agent-sensors/browser';
 import type { EditorPlayback } from './useEditorPlayback';
 
 const canvasFocus = { kind: 'canvas' } as const;

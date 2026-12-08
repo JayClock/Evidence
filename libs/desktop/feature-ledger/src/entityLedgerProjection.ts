@@ -1,4 +1,5 @@
-import type { DiagnosticIndex } from '@evidence-poc/desktop-feature-canvas';
+import type { DiagnosticIndex } from '@evidence-poc/evidence-agent-sensors/browser';
+import { createDomainGraph } from '@evidence-poc/evidence-model-core';
 import type {
   DomainModelDocument,
   EntityCategory,
@@ -60,35 +61,15 @@ export const projectEntityLedger = (
   diagnostics: DiagnosticIndex | null,
   routes: readonly LedgerRoute[] = noRoutes,
 ): LedgerEntityRow[] => {
-  const labels = new Map(document.entities.map(({ id, label }) => [id, label]));
+  const graph = createDomainGraph(document);
   const routesByEntity = new Map<string, string[]>();
   for (const route of routes) {
     const captions = routesByEntity.get(route.entityRef) ?? [];
     captions.push(`${route.method} ${route.path}`);
     routesByEntity.set(route.entityRef, captions);
   }
-  const byEntity = new Map<string, LedgerInvariant[]>();
-  for (const rule of document.rules) {
-    if (rule.kind !== 'invariant') continue;
-    // Scalar bindings have a type, not a ref. Two aliases may bind one entity.
-    const refs = new Set<string>();
-    for (const binding of Object.values(rule.bindings)) {
-      if ('ref' in binding) refs.add(binding.ref);
-    }
-    const invariant = {
-      id: rule.id,
-      label: rule.label,
-      expression: rule.expression,
-    };
-    for (const ref of refs) {
-      const previous = byEntity.get(ref);
-      if (previous === undefined) byEntity.set(ref, [invariant]);
-      else previous.push(invariant);
-    }
-  }
-
   const rows: LedgerEntityRow[] = [];
-  for (const entity of document.entities) {
+  for (const entity of graph.entities()) {
     if (entity.category === 'context') continue;
     const contextId = entity.contextRef ?? null;
     rows.push({
@@ -97,14 +78,15 @@ export const projectEntityLedger = (
       label: entity.label,
       category: entity.category,
       contextId,
-      contextLabel: contextId === null ? null : (labels.get(contextId) ?? null),
+      contextLabel:
+        contextId === null ? null : (graph.getEntity(contextId)?.label ?? null),
       responsible:
         entity.category === 'evidence'
           ? (
               entity.roleRefs ??
               (entity.responsibleRoleRef ? [entity.responsibleRoleRef] : [])
             )
-              .map((ref) => labels.get(ref))
+              .map((ref) => graph.getEntity(ref)?.label)
               .filter(Boolean)
               .join('、')
           : '',
@@ -117,7 +99,10 @@ export const projectEntityLedger = (
         entity.attributes?.filter((field) => field.derivedByRuleRef).length ??
         0,
       fieldCount: entity.attributes?.length ?? 0,
-      invariants: byEntity.get(entity.id) ?? [],
+      invariants: graph
+        .rulesReferencing(entity.id)
+        .filter((rule) => rule.kind === 'invariant')
+        .map(({ id, label, expression }) => ({ id, label, expression })),
       gate:
         diagnostics === null
           ? 'unchecked'

@@ -2,8 +2,11 @@ import type {
   ContextScope,
   DomainGraphLayout,
 } from '@evidence-poc/evidence-canvas-interaction';
-import type { SensorIssue } from '@evidence-poc/evidence-agent-sensors/browser';
-import { diagnosticColor, type DiagnosticIndex } from './diagnosticIndex';
+import type {
+  DiagnosticIndex,
+  DiagnosticStatus,
+} from '@evidence-poc/evidence-agent-sensors/browser';
+import { diagnosticColor } from './diagnosticColor';
 import { pointOnRoute } from './edgeLabels';
 
 /** Sibling controls avoid nested buttons and leave selection/patch rings intact. */
@@ -16,7 +19,7 @@ export const DiagnosticMarkers = ({
   index: DiagnosticIndex;
   layout: DomainGraphLayout;
   scope: ContextScope | null;
-  onOpen: (issues: readonly SensorIssue[]) => void;
+  onOpen: (issues: DiagnosticStatus['issues']) => void;
 }) => (
   <>
     {[...index].map(([id, status]) => {

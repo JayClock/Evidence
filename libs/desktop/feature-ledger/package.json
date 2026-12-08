@@ -25,16 +25,19 @@
     ]
   },
   "dependencies": {
-    "@evidence-poc/desktop-feature-canvas": "workspace:*",
     "@evidence-poc/desktop-ui-kit": "workspace:*",
+    "@evidence-poc/evidence-agent-sensors": "workspace:*",
+    "@evidence-poc/evidence-model-core": "workspace:*",
     "@evidence-poc/evidence-schema": "workspace:*",
     "@tanstack/react-table": "^8.21.3",
     "@tanstack/react-virtual": "^3.14.26",
     "lucide-react": "^1.72.0",
+    "papaparse": "^5.7.1",
     "react": "^19.2.8",
     "tslib": "^2.3.0"
   },
   "devDependencies": {
-    "@evidence-poc/desktop-testing": "workspace:*"
+    "@evidence-poc/desktop-testing": "workspace:*",
+    "@types/papaparse": "^5.5.2"
   }
 }

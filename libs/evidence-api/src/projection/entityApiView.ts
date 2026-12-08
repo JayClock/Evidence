@@ -1,19 +1,20 @@
-import type { DeliveryCandidateRoute } from '@evidence-poc/desktop-contracts/delivery';
+import type { DeliveryCandidateRoute } from './reviewRoutes.js';
+import { isCanonicalDetailRoute, routeRequestRefs } from './routeHelpers.js';
 import {
-  isCanonicalDetailRoute,
-  routeRequestRefs,
   halFormsTemplatePointer,
   halLinkPointer,
   hypermediaActionPointer,
-  indexApiNetwork,
   OPEN_REQUEST_STATE_SAMPLE,
   routeOpensRequest,
   withOpenRequestStateSample,
-  type ApiNetwork,
-  type ApiNetworkEdge,
   type HypermediaAffordance,
   type HypermediaFormat,
-} from '@evidence-poc/evidence-api/delivery';
+} from '../hypermedia/format.js';
+import {
+  indexApiNetwork,
+  type ApiNetwork,
+  type ApiNetworkEdge,
+} from '../hypermedia/network.js';
 import {
   extractRuleAttributeAccesses,
   type DeliveryField,
@@ -34,7 +35,7 @@ export interface FlowStepRouteContext extends StoryExampleRef {
   readonly domainSeedEntityRefs: readonly string[];
 }
 
-export interface IoFieldChip {
+interface IoFieldChip {
   readonly name: string;
   readonly label: string;
   readonly required: boolean;

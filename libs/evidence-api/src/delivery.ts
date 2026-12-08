@@ -7,13 +7,6 @@
  */
 export { resolveEffectiveRoutes } from './projection/routeSelection.js';
 export { buildDeliveryRoutes } from './projection/routes.js';
-export {
-  findCanonicalDetailRoute,
-  isCanonicalDetailRoute,
-  routeLifecycleStageOf,
-  routeRequestRefs,
-  type RouteLifecycleStage,
-} from './projection/routeHelpers.js';
 export { fieldFor } from '@evidence-poc/evidence-model-core';
 export type { DeliveryField } from './projection/routes.js';
 
@@ -25,23 +18,14 @@ export type { DeliveryRoute } from './projection/routes.js';
 
 export {
   bindStoryFlowsToRoutes,
-  storyRefsByRoute,
   type BoundStoryFlow,
   type BoundStoryStep,
-  type RouteStoryRef,
 } from './projection/storyBinding.js';
 export { weaveHypermedia } from './hypermedia/weaver.js';
 export {
   EVIDENCE_CURIE,
-  halFormsTemplatePointer,
-  halLinkPointer,
-  hypermediaActionPointer,
   hypermediaFormatOf,
   HYPERMEDIA_MEDIA_TYPES,
-  OPEN_REQUEST_STATE_SAMPLE,
-  routeOpensRequest,
-  withOpenRequestStateSample,
-  type HypermediaAffordance,
   type HypermediaFormat,
   type HypermediaLink,
   type HypermediaGraph,
@@ -57,15 +41,27 @@ export {
 } from './hypermedia/network.js';
 export { API_NETWORK_DIAGNOSTIC_CODES } from './diagnostics.js';
 
-export {
-  projectDomainContexts,
-  projectContractFlows,
-  type DeliveryDomainResourceMeta,
-  type DeliveryDomainContextMeta,
-  type DeliveryContractFlowMeta,
-} from './projection/deliveryMeta.js';
-
 export type {
   DeliveryCandidateRoute,
   DeliveryReviewRoute,
 } from './projection/reviewRoutes.js';
+
+export {
+  buildFlowReviewTopology,
+  type DomainResourceNode,
+  type FlattenedBreachNode,
+  type FlowReviewNode,
+  type FlowReviewStage,
+  type FlowReviewTree,
+} from './projection/flowReviewTree.js';
+export type {
+  DeliveryStoryFlow,
+  DeliveryStoryStepBinding,
+} from './projection/storyBinding.js';
+export {
+  resolveEntityApiView,
+  type EntityApiView,
+  type FlowStepRouteContext,
+  type PostReadItem,
+  type RouteAffordance,
+} from './projection/entityApiView.js';

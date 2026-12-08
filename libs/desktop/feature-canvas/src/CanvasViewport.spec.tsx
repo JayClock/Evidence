@@ -44,7 +44,7 @@ import { CanvasViewport } from './CanvasViewport';
 import { canvasSuggestionsFor } from './CanvasIntentBar';
 import { DevOverlayProvider } from './DevOverlayContext';
 import { EDGE_STYLES } from './colors';
-import { createDiagnosticIndex } from './diagnosticIndex';
+import { createDiagnosticIndex } from '@evidence-poc/evidence-agent-sensors/browser';
 import {
   cardinalityChipPositions,
   formatFlowSequences,

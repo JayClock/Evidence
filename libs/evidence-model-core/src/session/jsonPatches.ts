@@ -8,6 +8,8 @@ import jsonPatch from 'fast-json-patch';
 import {
   DomainModelDocumentSyntaxSchema,
   JsonPatchSchema,
+  escapeJsonPointerSegment,
+  unescapeJsonPointerSegment,
   type DomainModelDocument,
   type JsonPatchOperation,
 } from '@evidence-poc/evidence-schema';
@@ -23,7 +25,7 @@ export const toJsonPatches = (
       path:
         patch.path.length === 0
           ? ''
-          : `/${patch.path.map((part) => jsonPatch.escapePathComponent(String(part))).join('/')}`,
+          : `/${patch.path.map((part) => escapeJsonPointerSegment(String(part))).join('/')}`,
     })),
   );
 
@@ -35,10 +37,7 @@ const assertLocation = (
   adding = false,
 ): void => {
   if (pointer === '') return;
-  const parts = pointer
-    .slice(1)
-    .split('/')
-    .map(jsonPatch.unescapePathComponent);
+  const parts = pointer.slice(1).split('/').map(unescapeJsonPointerSegment);
   let node = root;
   for (const [index, part] of parts.entries()) {
     const last = index === parts.length - 1;

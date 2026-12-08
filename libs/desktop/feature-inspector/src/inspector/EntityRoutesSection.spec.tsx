@@ -8,7 +8,7 @@ import { httpMethodStyle } from '@evidence-poc/desktop-ui-kit';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { EntityRoutesSection } from './EntityRoutesSection';
-import type { EntityApiView, IoFieldChip } from './resolveEntityApiView';
+import type { EntityApiView } from '@evidence-poc/evidence-api/delivery';
 
 const agreement = candidateRoute(
   reviewRoute('agreement', 'read', { entityLabel: '采购协议' }),
@@ -21,7 +21,7 @@ const list = candidateRoute(
   reviewRoute('list', 'read', { responseShape: 'collection' }),
   false,
 );
-const chip = (name: string, sampleValue: unknown): IoFieldChip => ({
+const chip = (name: string, sampleValue: unknown) => ({
   name,
   label: name,
   required: true,

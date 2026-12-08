@@ -3,7 +3,7 @@ import {
   findCanonicalDetailRoute,
   routeLifecycleStageOf,
   routeRequestRefs,
-} from '../delivery.js';
+} from './routeHelpers.js';
 
 describe('delivery route helpers', () => {
   it('prefers explicit shared request refs, including an empty list', () => {
