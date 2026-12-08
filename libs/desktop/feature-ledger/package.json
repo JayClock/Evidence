@@ -28,7 +28,6 @@
     "@evidence-poc/desktop-ui-kit": "workspace:*",
     "@evidence-poc/evidence-agent-sensors": "workspace:*",
     "@evidence-poc/evidence-model-core": "workspace:*",
-    "@evidence-poc/evidence-schema": "workspace:*",
     "@tanstack/react-table": "^8.21.3",
     "@tanstack/react-virtual": "^3.14.26",
     "lucide-react": "^1.72.0",
@@ -38,6 +37,7 @@
   },
   "devDependencies": {
     "@evidence-poc/desktop-testing": "workspace:*",
+    "@evidence-poc/evidence-schema": "workspace:*",
     "@types/papaparse": "^5.5.2"
   }
 }

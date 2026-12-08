@@ -18,7 +18,6 @@ const message = (error: unknown) =>
 
 /** Projects only verified disk revisions. A slow old plan can never publish over a newer commit. */
 export function createArtifactPipeline({
-  fingerprint,
   runSensors = createSensorsEngine().runFullSensors,
   ...options
 }: DesktopArtifactOptions) {
