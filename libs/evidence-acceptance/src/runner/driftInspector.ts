@@ -1,4 +1,5 @@
 import { Ajv2020 } from 'ajv/dist/2020.js';
+import { escapeJsonPointerSegment } from '@evidence-poc/evidence-schema';
 import type { IPrismDiagnostic } from '@stoplight/prism-core';
 import type { IHttpResponse } from '@stoplight/prism-http';
 import { validateOutput } from '@stoplight/prism-http/dist/validator/index.js';
@@ -22,7 +23,6 @@ export interface DriftReport {
 export type ContractOperation = Awaited<
   ReturnType<typeof prismOperations>
 >[number];
-const pointer = (name: string) => name.replace(/~/g, '~0').replace(/\//g, '~1');
 
 function toIssue({ code, path = [], message }: IPrismDiagnostic): DriftIssue {
   const keyword = String(
@@ -47,7 +47,10 @@ function toIssue({ code, path = [], message }: IPrismDiagnostic): DriftIssue {
         : ['type', 'format'].includes(keyword)
           ? 'type_mismatch'
           : 'schema_mismatch',
-    path: [...segments, ...(property === undefined ? [] : [pointer(property)])]
+    path: [
+      ...segments,
+      ...(property === undefined ? [] : [escapeJsonPointerSegment(property)]),
+    ]
       .map((key) => `/${key}`)
       .join(''),
     message,

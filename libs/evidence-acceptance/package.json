@@ -91,7 +91,6 @@
     "@usebruno/lang": "0.41.0",
     "ajv": "^8.20.0",
     "ajv-formats": "3.0.1",
-    "canonicalize": "5.1.0",
     "ketting": "9.3.0",
     "openapi-backend": "5.26.1",
     "picomatch": "4.0.7",

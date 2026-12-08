@@ -175,6 +175,10 @@ export { fieldFor, type DeliveryField } from './delivery/fieldOrigin.js';
 export * from './delivery/capabilities.js';
 export { createFulfillmentRuntime } from './runtime/fulfillmentRuntime.js';
 export type * from './runtime/types.js';
-export { parseResponsePath } from './scenario/responsePath.js';
+export {
+  parseResponsePath,
+  readResponseField,
+  readResponsePath,
+} from './scenario/responsePath.js';
 export * from './scenario/capabilityExamples.js';
 export { deriveValues as deriveExampleValues } from './runtime/rules.js';

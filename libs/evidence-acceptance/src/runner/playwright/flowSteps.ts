@@ -1,6 +1,11 @@
 import { expect, type APIRequestContext } from '@playwright/test';
 import { isDeepStrictEqual } from 'node:util';
 import {
+  readResponseField as field,
+  readResponsePath,
+} from '@evidence-poc/evidence-model-core';
+import { expandPath } from '../../pathValues.js';
+import {
   EVIDENCE_CURIE,
   HYPERMEDIA_MEDIA_TYPES,
   type HypermediaFormat,
@@ -14,12 +19,9 @@ import type {
 import type { DriftIssue } from '../driftInspector.js';
 import type { SuiteDrift } from '../suiteDrift.js';
 import {
-  expandPath,
-  field,
   followHal,
   followTemplate,
   parseNavigation,
-  responseValue,
   webUrl,
 } from '../httpNavigation.js';
 import type { AssertionResult, StepExecutionResult } from '../index.js';
@@ -72,7 +74,7 @@ export async function executeFlow(
   const captures = new Map(
     flow.domainSeeds.flatMap(({ values, captures }) =>
       Object.entries(captures).map(
-        ([name, path]) => [name, responseValue(values, path)] as const,
+        ([name, path]) => [name, readResponsePath(values, path)] as const,
       ),
     ),
   );
@@ -435,7 +437,7 @@ export async function executeFlow(
       check(
         `result.ev:result[${resultName}].jsonpath.${path}`,
         expected,
-        responseValue(resultResponse.body, path),
+        readResponsePath(resultResponse.body, path),
       );
   }
 
@@ -489,7 +491,7 @@ export async function executeFlow(
           check(
             `jsonpath.${path}`,
             expected,
-            responseValue(response.body, path),
+            readResponsePath(response.body, path),
           );
         if (canContinue()) {
           responses.set(step.ref, response);
@@ -501,7 +503,7 @@ export async function executeFlow(
             );
           }
           for (const [name, path] of Object.entries(step.captures))
-            captures.set(name, responseValue(response.body, path));
+            captures.set(name, readResponsePath(response.body, path));
           if (step.asyncPoll)
             await poll(
               step,

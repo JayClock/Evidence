@@ -1,13 +1,15 @@
-import canonicalize from 'canonicalize';
-import type {
-  DomainModelDocument,
-  RuleAST,
+import {
+  compactCanonicalJson,
+  equalJsonData,
+  type DomainModelDocument,
+  type RuleAST,
 } from '@evidence-poc/evidence-schema';
 import {
   createFulfillmentRuntime,
   createDomainGraph,
   deriveExampleValues,
   exampleCapabilityResults,
+  readResponsePath,
   storyStepInstanceId,
 } from '@evidence-poc/evidence-model-core';
 import {
@@ -17,11 +19,7 @@ import {
   type HypermediaFormat,
   type HypermediaGraph,
 } from '@evidence-poc/evidence-api/delivery';
-import {
-  domainSeedResourceId,
-  expandPath,
-  responseValue,
-} from '../pathValues.js';
+import { domainSeedResourceId, expandPath } from '../pathValues.js';
 import { requirementsOf } from './hypermediaRequirements.js';
 import type {
   AcceptanceFlow,
@@ -156,7 +154,7 @@ export function projectStory(
           throw new Error(
             `path parameter '${name}' needs a seed of the addressed resource`,
           );
-        parameters.set(name, responseValue(seed.values, binding.jsonpath));
+        parameters.set(name, readResponsePath(seed.values, binding.jsonpath));
       }
       for (const [, name] of route?.path.matchAll(/\{([^{}]+)\}/g) ?? []) {
         if (parameters.has(name!)) continue;
@@ -234,11 +232,11 @@ export function projectStory(
       const name = rule.target!.attribute;
       if (
         Object.hasOwn(test.values, name) &&
-        canonicalize(test.values[name]) !== canonicalize(values[name])
+        !equalJsonData(test.values[name], values[name])
       )
         compilerFail(
           ref,
-          `expected '${name}' disagrees with ${rule.id}: ${canonicalize(values[name])}`,
+          `expected '${name}' disagrees with ${rule.id}: ${compactCanonicalJson(values[name])}`,
         );
     }
     const inputs =
@@ -258,7 +256,7 @@ export function projectStory(
     for (const [path, value] of Object.entries(test.expect ?? {})) {
       if (
         Object.hasOwn(assertions, path) &&
-        canonicalize(assertions[path]) !== canonicalize(value)
+        !equalJsonData(assertions[path], value)
       )
         compilerFail(ref, `conflicting assertion '${path}'`);
       assertions[path] = value;
@@ -364,7 +362,7 @@ export function projectStory(
         try {
           expandPath(
             `{${name}}`,
-            new Map([[name, responseValue(seed.values, source.jsonpath)]]),
+            new Map([[name, readResponsePath(seed.values, source.jsonpath)]]),
           );
         } catch (error) {
           compilerFail(

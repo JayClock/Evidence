@@ -1,5 +1,6 @@
 import {
   ownerContextOf,
+  compareText,
   isAllowedPlaysRoleEndpoints,
   signingContextsOf,
   isAttributeSourceReference,
@@ -30,14 +31,12 @@ type ContextLink = {
   sockets: Set<string>;
 };
 
-const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-
 /** Consumer → provider. Keep the evidence IDs needed to inspect every assertion. */
 export function deriveContextMapGraph(graph: DomainGraph) {
   const contexts = graph
     .entities()
     .filter(isContextEntity)
-    .sort((a, b) => compare(a.id, b.id));
+    .sort((a, b) => compareText(a.id, b.id));
   const contextIds = new Set(contexts.map(({ id }) => id));
   const links = new Map<string, ContextLink>();
   const add = (
@@ -172,11 +171,11 @@ export function deriveContextMapGraph(graph: DomainGraph) {
         return {
           id,
           label,
-          providerRefs: [...providers].sort(compare),
-          placeholderContextRoleRefs: [...placeholders].sort(compare),
+          providerRefs: [...providers].sort(compareText),
+          placeholderContextRoleRefs: [...placeholders].sort(compareText),
         };
       })
-      .sort((a, b) => compare(a.id, b.id));
+      .sort((a, b) => compareText(a.id, b.id));
     const requests = members.filter(isFulfillmentRequest);
     return {
       id: context.id,
@@ -213,11 +212,11 @@ export function deriveContextMapGraph(graph: DomainGraph) {
   return {
     clusters,
     edges: [...links.values()]
-      .sort((a, b) => compare(a.id, b.id))
+      .sort((a, b) => compareText(a.id, b.id))
       .map(({ origins, sockets, ...edge }) => ({
         ...edge,
-        originRefs: [...origins].sort(compare),
-        socketRefs: [...sockets].sort(compare),
+        originRefs: [...origins].sort(compareText),
+        socketRefs: [...sockets].sort(compareText),
       })),
   };
 }
@@ -256,7 +255,7 @@ export function orderContractContexts(
 
   const entries = new Set(graph.document.manifest.entryContextRefs);
   const byBusinessKey = (a: string, b: string) =>
-    compare(graph.getEntity(a)!.key, graph.getEntity(b)!.key);
+    compareText(graph.getEntity(a)!.key, graph.getEntity(b)!.key);
   const ordered = stableTopologicalOrder(
     providers,
     (a, b) =>
@@ -267,6 +266,6 @@ export function orderContractContexts(
     contractRef: graph.rootContractOf(contextId)?.id ?? null,
     label: graph.getEntity(contextId)!.label,
     isEntry: entries.has(contextId),
-    dependsOnContextIds: [...providers.get(contextId)!].sort(compare),
+    dependsOnContextIds: [...providers.get(contextId)!].sort(compareText),
   }));
 }

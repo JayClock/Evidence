@@ -7,6 +7,7 @@ import type {
   LiveDeliveryPreview,
 } from '@evidence-poc/desktop-contracts/delivery';
 import { stableTopologicalOrder } from '@evidence-poc/evidence-model-core';
+import { groupDefinedBy } from '@evidence-poc/evidence-schema';
 import {
   routeRequestRefs,
   routeLifecycleStageOf,
@@ -104,21 +105,6 @@ export interface FlowReviewTree {
   };
 }
 
-const groupBy = <T, K>(
-  values: readonly T[],
-  keyOf: (value: T) => K | undefined,
-) => {
-  const groups = new Map<K, T[]>();
-  for (const value of values) {
-    const key = keyOf(value);
-    if (key === undefined) continue;
-    const group = groups.get(key);
-    if (group) group.push(value);
-    else groups.set(key, [value]);
-  }
-  return groups;
-};
-
 const address = (method: string, path: string) =>
   `${method.toUpperCase()} ${path}`;
 
@@ -126,17 +112,17 @@ export function routeFindings({
   diff,
   issues,
 }: Pick<ReviewInput, 'diff' | 'issues'>) {
-  const changes = groupBy(diff?.changes ?? [], (change) =>
+  const changes = groupDefinedBy(diff?.changes ?? [], (change) =>
     change.operation && change.path
       ? address(change.operation, change.path)
       : undefined,
   );
-  const byOperation = groupBy(
+  const byOperation = groupDefinedBy(
     issues,
     ({ apiOperation }) =>
       apiOperation && address(apiOperation.method, apiOperation.path),
   );
-  const byTarget = groupBy(issues, (issue) =>
+  const byTarget = groupDefinedBy(issues, (issue) =>
     issue.apiOperation ? undefined : issue.targetNodeId?.split('#')[0],
   );
   return (route: DeliveryReviewRoute) => {
@@ -195,8 +181,8 @@ function buildDomainContext(
   review: ReviewRoute,
   index: (resource: DomainResourceNode) => void,
 ): DomainResourceNode[] {
-  const routesByEntity = groupBy(routes, (route) => route.entityRef);
-  const resourcesByParent = groupBy(
+  const routesByEntity = groupDefinedBy(routes, (route) => route.entityRef);
+  const resourcesByParent = groupDefinedBy(
     resources,
     (resource) => resource.parentEntityRef,
   );
@@ -277,16 +263,16 @@ function buildBusinessStages(
   const writes = routes.filter((route) => route.purpose !== 'read');
   const reads = routes.filter((route) => route.purpose === 'read');
   const entitiesWithWrites = new Set(writes.map((route) => route.entityRef));
-  const readsByEntity = groupBy(reads, (route) => route.entityRef);
-  const causes = groupBy(
+  const readsByEntity = groupDefinedBy(reads, (route) => route.entityRef);
+  const causes = groupDefinedBy(
     writes,
     (route) => route.breachBranch?.breachedRequestRef,
   );
-  const requests = groupBy(
+  const requests = groupDefinedBy(
     writes.filter(isRequest),
     (route) => route.entityRef,
   );
-  const confirmations = groupBy(
+  const confirmations = groupDefinedBy(
     writes
       .filter((route) => route.purpose === 'confirm')
       .flatMap((route) =>
@@ -341,7 +327,7 @@ function buildBusinessStages(
     }),
     ...reads.filter((route) => !entitiesWithWrites.has(route.entityRef)),
   ];
-  const grouped = groupBy(
+  const grouped = groupDefinedBy(
     rootRoutes.map((route) => byRouteId.get(route.id)!),
     (node) => routeLifecycleStageOf(node.route, node.route.evidenceKind),
   );
@@ -453,7 +439,7 @@ export function buildFlowReviewTree(input: ReviewInput): FlowReviewTree {
   const domainIds = new Set(
     input.domainContexts.map(({ contextId }) => contextId),
   );
-  const domainRoutes = groupBy(routes, (route) =>
+  const domainRoutes = groupDefinedBy(routes, (route) =>
     domainIds.has(route.contextRef) ? route.contextRef : undefined,
   );
   const isIndependentRead = (route: DeliveryReviewRoute) =>

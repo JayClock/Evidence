@@ -1,4 +1,4 @@
-import { compareText } from '@evidence-poc/evidence-api/delivery';
+import { compareText } from '@evidence-poc/evidence-schema';
 
 export const ordinal = (index: number) => String(index + 1).padStart(3, '0');
 

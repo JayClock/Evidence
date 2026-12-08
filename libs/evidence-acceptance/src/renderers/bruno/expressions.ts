@@ -1,4 +1,4 @@
-import { parseResponsePath } from '@evidence-poc/evidence-api/delivery';
+import { parseResponsePath } from '@evidence-poc/evidence-model-core';
 import type { StepNavigation } from '../../compiler/types.js';
 import { literal, unsupported } from './literals.js';
 

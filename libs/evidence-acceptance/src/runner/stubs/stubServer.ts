@@ -18,7 +18,7 @@ import {
 import { equalJsonData } from '@evidence-poc/evidence-schema';
 import type { SuiteFlow, SuiteStep } from '../../compiler/types.js';
 import { domainSeedResourceId } from '../../pathValues.js';
-import { field } from '../../pathValues.js';
+import { readResponseField as field } from '@evidence-poc/evidence-model-core';
 import { webUrl } from '../webUrl.js';
 import type { StubContract } from './loadStubContracts.js';
 import { bindEvidenceIds } from '../../suite/evidenceIds.js';

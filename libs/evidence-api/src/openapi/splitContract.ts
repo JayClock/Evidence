@@ -1,5 +1,10 @@
 import { posix } from 'node:path';
-import { prettyCanonicalJson as canonicalJson } from '@evidence-poc/evidence-schema';
+import {
+  prettyCanonicalJson as canonicalJson,
+  compareText,
+  encodeUriJsonPointerSegment,
+  decodeUriJsonPointerSegment,
+} from '@evidence-poc/evidence-schema';
 import { digestBytes } from '@evidence-poc/evidence-model-io';
 import type { DeliveryContract } from './contractBuilder.js';
 
@@ -14,12 +19,6 @@ export const isOpenApiUnit = (file: string) =>
     file,
   );
 
-const pointer = (key: string) =>
-  encodeURIComponent(key.replaceAll('~', '~0').replaceAll('/', '~1'));
-const unpointer = (key: string) =>
-  decodeURIComponent(key).replaceAll('~1', '/').replaceAll('~0', '~');
-const compare = (left: string, right: string) =>
-  left < right ? -1 : left > right ? 1 : 0;
 const device = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i;
 
 function allocate(
@@ -43,7 +42,7 @@ function allocate(
   const used = new Set(counts.keys());
   return new Map(
     stems
-      .sort(([a], [b]) => compare(a, b))
+      .sort(([a], [b]) => compareText(a, b))
       .map(([key, stem]) => {
         let name = stem;
         if (counts.get(stem.toLowerCase())! > 1 || stem !== slug(key)) {
@@ -119,7 +118,7 @@ export function mapContractReferences(
   const obj = input as JsonObject;
   return Object.fromEntries(
     Object.entries(obj).map(([key, value]) => {
-      const next = `${location}/${pointer(key)}`;
+      const next = `${location}/${encodeUriJsonPointerSegment(key)}`;
       const visit = (child: Position) =>
         mapContractReferences(value, child, rewrite, hoist, next);
       if (position === 'schemaMap') return [key, visit('schema')];
@@ -200,7 +199,9 @@ export function splitOpenApiContract(
           for (let suffix = 2; Object.hasOwn(examples, key); suffix++)
             key = `${base}_${suffix}`;
           examples[key] = example;
-          return { $ref: `#/components/examples/${pointer(key)}` };
+          return {
+            $ref: `#/components/examples/${encodeUriJsonPointerSegment(key)}`,
+          };
         },
       ),
     ]),
@@ -221,7 +222,7 @@ export function splitOpenApiContract(
     return Object.fromEntries(
       [...maps[kind]].map(([key, file]) => {
         refs.set(
-          `#/${kind === 'paths' ? '' : 'components/'}${kind}/${pointer(key)}`,
+          `#/${kind === 'paths' ? '' : 'components/'}${kind}/${encodeUriJsonPointerSegment(key)}`,
           file,
         );
         units.push([file, values[key]]);
@@ -244,7 +245,12 @@ export function splitOpenApiContract(
       /^(#\/(?:paths|components\/(?:schemas|examples))\/)([^/]+)(.*)$/.exec(
         ref,
       );
-    const file = match && refs.get(match[1]! + pointer(unpointer(match[2]!)));
+    const file =
+      match &&
+      refs.get(
+        match[1]! +
+          encodeUriJsonPointerSegment(decodeUriJsonPointerSegment(match[2]!)),
+      );
     if (file && match)
       return relativeRef(source, file, match[3] ? `#${match[3]}` : '');
     return source === openApiEntry
@@ -264,7 +270,7 @@ export function splitOpenApiContract(
         ),
       },
       ...units
-        .sort(([a], [b]) => compare(a, b))
+        .sort(([a], [b]) => compareText(a, b))
         .map(([file, value]) => ({
           path: file,
           content: canonicalJson(
@@ -342,7 +348,7 @@ export function bundleOpenApiContract(
       // Generated unit index entries always refer to an entire standalone file.
       if (fragment || !documents.has(file) || positions.has(file))
         throw new Error(`OPENAPI_INVALID: invalid unit ${value.$ref}`);
-      positions.set(file, `${prefix}/${pointer(key)}`);
+      positions.set(file, `${prefix}/${encodeUriJsonPointerSegment(key)}`);
       placed.push([values as JsonObject, key, file]);
     }
   }

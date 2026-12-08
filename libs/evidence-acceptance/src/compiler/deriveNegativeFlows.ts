@@ -1,5 +1,6 @@
 import {
   isRoleEntity,
+  compareText,
   equalJsonData,
   canonicalStepRef,
   isTimestampText,
@@ -11,13 +12,11 @@ import {
   createDomainGraph,
   createFulfillmentRuntime,
   type DispatchResult,
+  readResponsePath,
   storyStepInstanceId,
 } from '@evidence-poc/evidence-model-core';
-import {
-  compareText,
-  type DeliveryRoute,
-} from '@evidence-poc/evidence-api/delivery';
-import { domainSeedResourceId, responseValue } from '../pathValues.js';
+import type { DeliveryRoute } from '@evidence-poc/evidence-api/delivery';
+import { domainSeedResourceId } from '../pathValues.js';
 import { compilerFail } from './storyCompiler.js';
 import type {
   AcceptanceFlow,
@@ -180,7 +179,7 @@ export function deriveNegativeFlows(
           message: call.message,
         };
         for (const [path, expected] of Object.entries(assertions)) {
-          if (!equalJsonData(responseValue(response, path), expected))
+          if (!equalJsonData(readResponsePath(response, path), expected))
             return failExample(
               `runtime response disagrees with assertion '${path}'`,
             );

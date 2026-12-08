@@ -1,8 +1,8 @@
 import { Client, resolve } from 'ketting';
-import { expandPath, field } from '../pathValues.js';
+import { readResponseField as field } from '@evidence-poc/evidence-model-core';
+import { expandPath } from '../pathValues.js';
 import { webUrl } from './webUrl.js';
 export { webUrl } from './webUrl.js';
-export { expandPath, field, responseValue } from '../pathValues.js';
 
 function isAddress(value: unknown): value is string {
   return typeof value === 'string' && value !== '' && !/[\\\s]/.test(value);

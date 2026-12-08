@@ -1,6 +1,6 @@
 import type { SuiteProjection } from '../compiler/types.js';
 import { parseSuite, suiteManifest, suiteVersion } from '../suite/schema.js';
-import { canonical } from '../suite/selection.js';
+import { compactCanonicalJson } from '@evidence-poc/evidence-schema';
 import { renderBruno } from './bruno/brunoRenderer.js';
 import {
   renderBrunoContractIndex,
@@ -40,7 +40,7 @@ export function renderAcceptanceSuite(
   };
   // Round-trip the canonical representation so native bytes and the metadata
   // always agree, including the order of keys in rendered request bodies.
-  const text = canonical(snapshot);
+  const text = compactCanonicalJson(snapshot);
   const parsed = parseSuite(text);
   const brunoFiles = bruno
     ? renderBruno(parsed, {

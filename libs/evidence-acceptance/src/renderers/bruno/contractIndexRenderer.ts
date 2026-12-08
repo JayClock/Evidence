@@ -20,7 +20,7 @@ import {
   type SuiteStep,
 } from '../../compiler/types.js';
 import { domainSeedResourceId } from '../../pathValues.js';
-import { canonical } from '../../suite/selection.js';
+import { compactCanonicalJson } from '@evidence-poc/evidence-schema';
 import {
   brunoEnvironment,
   brunoFlowFolders,
@@ -101,7 +101,7 @@ function collectDomainSeeds(
       values,
     } of flow.domainSeeds) {
       const seed = { ref, entityRef, path, dependsOn, values };
-      const key = canonical(seed);
+      const key = compactCanonicalJson(seed);
       const entry = seeds.get(key) ?? {
         ...seed,
         instanceId: domainSeedResourceId(ref, values),
@@ -594,7 +594,7 @@ function buildContractIndex(
       ),
     ].sort();
     cards[file] = card;
-    entry.digest = `sha256:${digestBytes(canonical([card, ...inputs]))}`;
+    entry.digest = `sha256:${digestBytes(compactCanonicalJson([card, ...inputs]))}`;
   }
 
   const tierCounts = {

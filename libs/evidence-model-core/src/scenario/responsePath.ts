@@ -32,3 +32,19 @@ export function parseResponsePath(path: string): (string | number)[] {
   }
   return segments;
 }
+
+/** Only traverse own fields of JSON data, never inherited properties. */
+export function readResponseField(
+  value: unknown,
+  key: string | number,
+): unknown {
+  return value !== null &&
+    typeof value === 'object' &&
+    Object.hasOwn(value, key)
+    ? Reflect.get(value, key)
+    : undefined;
+}
+
+export function readResponsePath(body: unknown, path: string): unknown {
+  return parseResponsePath(path).reduce(readResponseField, body);
+}

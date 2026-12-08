@@ -1,6 +1,7 @@
 import {
   assertValidDomainModel,
   buildStoryDependencyGraph,
+  compareText,
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
 import {
@@ -8,7 +9,6 @@ import {
   buildApiNetwork,
   buildDeliveryContract,
   buildDeliveryRoutes,
-  compareText,
   hypermediaFormatOf,
   itemResponseSchemaOf,
   resolveEffectiveRoutes,

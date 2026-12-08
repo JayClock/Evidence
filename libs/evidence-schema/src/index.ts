@@ -1,4 +1,5 @@
 // L0 Primitives
+export { compareText, groupDefinedBy } from './primitives/vocabulary.js';
 export {
   AttributeNameSchema,
   ATTRIBUTE_NAME_PATTERN,
@@ -30,6 +31,10 @@ export {
 } from './primitives/canonicalJson.js';
 export {
   JsonPatchSchema,
+  escapeJsonPointerSegment,
+  unescapeJsonPointerSegment,
+  encodeUriJsonPointerSegment,
+  decodeUriJsonPointerSegment,
   ModelPatchRequestSchema,
   type JsonPatchOperation,
 } from './primitives/jsonPatch.js';

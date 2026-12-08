@@ -6,7 +6,7 @@ import {
   equalJsonData,
 } from '@evidence-poc/evidence-schema';
 import { createDomainGraph, type DomainGraph } from '../model/graph.js';
-import { parseResponsePath } from './responsePath.js';
+import { readResponsePath } from './responsePath.js';
 import { fieldFor } from '../delivery/fieldOrigin.js';
 import { capabilityRequirements } from '../delivery/capabilities.js';
 import { exampleCapabilityResults } from './capabilityExamples.js';
@@ -147,13 +147,7 @@ export function evaluateScenario(
           message: res.message,
         };
     for (const [path, assertion] of Object.entries(step.expect ?? {})) {
-      const actual = parseResponsePath(path).reduce<unknown>(
-        (value, key) =>
-          value && typeof value === 'object' && Object.hasOwn(value, key)
-            ? Reflect.get(value, key)
-            : undefined,
-        payload,
-      );
+      const actual = readResponsePath(payload, path);
       if (!equalJsonData(actual, assertion))
         gaps.push(`${path} 与填写的预期值不一致。`);
     }

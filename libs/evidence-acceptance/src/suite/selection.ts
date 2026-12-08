@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import canonicalize from 'canonicalize';
+import { compactCanonicalJson } from '@evidence-poc/evidence-schema';
 import picomatch from 'picomatch';
 import type {
   AcceptanceTier,
@@ -17,12 +17,6 @@ export interface SuiteSelection {
   readonly tiers?: readonly AcceptanceTier[];
   readonly rules?: readonly DerivedRule[];
   readonly baseline?: SuiteProjection;
-}
-
-export function canonical(value: unknown): string {
-  const result = canonicalize(value);
-  if (result === undefined) throw new Error('Expected a JSON value');
-  return result;
 }
 
 /** Strip annotations only at schema nodes, never from property names or const data. */
@@ -181,7 +175,7 @@ export function fingerprintFlow(
     };
   });
   return createHash('sha256')
-    .update(canonical({ origin: flow.origin, domainSeeds, steps }))
+    .update(compactCanonicalJson({ origin: flow.origin, domainSeeds, steps }))
     .digest('hex');
 }
 

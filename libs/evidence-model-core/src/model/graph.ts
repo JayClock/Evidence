@@ -1,5 +1,6 @@
 import {
   ownerContextOf,
+  groupDefinedBy,
   type AttributeAST,
   type DomainModelDocument,
   type EntityAST,
@@ -117,31 +118,6 @@ export interface DomainGraph {
   breachChainsOf(requestId: string): readonly BreachChainNode[];
 }
 
-const groupBy = <TItem>(
-  items: readonly TItem[],
-  key: (item: TItem) => string | undefined,
-): Map<string, TItem[]> => {
-  const grouped = new Map<string, TItem[]>();
-
-  for (const item of items) {
-    const group = key(item);
-
-    if (group === undefined) {
-      continue;
-    }
-
-    const bucket = grouped.get(group);
-
-    if (bucket === undefined) {
-      grouped.set(group, [item]);
-    } else {
-      bucket.push(item);
-    }
-  }
-
-  return grouped;
-};
-
 const rulesBinding = (rule: RuleAST, objectId: string): boolean =>
   Object.values(rule.bindings).some(
     (binding) => 'ref' in binding && binding.ref === objectId,
@@ -207,11 +183,11 @@ export function createDomainGraph(document: DomainModelDocument): DomainGraph {
       relationship,
     ]),
   );
-  const outgoing = groupBy(
+  const outgoing = Map.groupBy(
     document.relationships,
     (relationship) => relationship.sourceRef,
   );
-  const incoming = groupBy(
+  const incoming = Map.groupBy(
     document.relationships,
     (relationship) => relationship.targetRef,
   );
@@ -233,7 +209,7 @@ export function createDomainGraph(document: DomainModelDocument): DomainGraph {
     ]
       .sort()
       .map((id) => entityById.get(id));
-  const inContext = groupBy(document.entities, (entity) =>
+  const inContext = groupDefinedBy(document.entities, (entity) =>
     isContextEntity(entity) ? undefined : ownerContextOf(entity),
   );
   let pairs: readonly FulfillmentPair[] | undefined;

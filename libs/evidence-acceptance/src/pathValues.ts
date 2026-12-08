@@ -1,17 +1,4 @@
-import { parseResponsePath } from '@evidence-poc/evidence-api/delivery';
 import { parseTemplate } from 'url-template';
-
-export function field(value: unknown, key: string | number): unknown {
-  return value !== null &&
-    typeof value === 'object' &&
-    Object.hasOwn(value, key)
-    ? (value as Record<string, unknown>)[key]
-    : undefined;
-}
-
-export function responseValue(body: unknown, path: string): unknown {
-  return parseResponsePath(path).reduce(field, body);
-}
 
 const pathSegment = parseTemplate('{value}');
 

@@ -4,7 +4,7 @@ import {
   jsonToCollectionBru,
 } from '@usebruno/lang';
 import { HYPERMEDIA_MEDIA_TYPES } from '@evidence-poc/evidence-api/delivery';
-import { responseValue } from '../../pathValues.js';
+import { readResponsePath } from '@evidence-poc/evidence-model-core';
 import type {
   AcceptanceTier,
   SuiteFlow,
@@ -165,7 +165,7 @@ export function renderBruno(
     const seedValues = new Map<string, unknown>(
       flow.domainSeeds.flatMap(({ values, captures }) =>
         entries(captures).map(
-          ([name, path]) => [name, responseValue(values, path)] as const,
+          ([name, path]) => [name, readResponsePath(values, path)] as const,
         ),
       ),
     );

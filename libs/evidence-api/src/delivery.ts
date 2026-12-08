@@ -21,7 +21,6 @@ export {
   buildDeliveryContract,
   itemResponseSchemaOf,
 } from './projection/modelDelivery.js';
-export { compareText } from './shared/primitives.js';
 export type { DeliveryRoute } from './projection/routes.js';
 
 export {
@@ -31,7 +30,6 @@ export {
   type BoundStoryStep,
   type RouteStoryRef,
 } from './projection/storyBinding.js';
-export { parseResponsePath } from '@evidence-poc/evidence-model-core';
 export { weaveHypermedia } from './hypermedia/weaver.js';
 export {
   EVIDENCE_CURIE,

@@ -1,5 +1,9 @@
 import type { RouteNegativeCase } from '@evidence-poc/desktop-feature-delivery';
 import { equalJsonData } from '@evidence-poc/evidence-schema';
+import {
+  parseResponsePath,
+  readResponseField,
+} from '@evidence-poc/evidence-model-core';
 
 interface NegativeSpecRow {
   label: '调用身份' | '入参变异' | '前置状态' | '拒收结果';
@@ -10,21 +14,21 @@ interface NegativeSpecRow {
 
 type RequestBody = Readonly<Record<string, unknown>>;
 
-function fieldOf(value: unknown, field: string): unknown {
-  return value && typeof value === 'object' && Object.hasOwn(value, field)
-    ? (value as RequestBody)[field]
-    : undefined;
-}
-
 function responseField(item: RouteNegativeCase, field: string) {
-  const details = fieldOf(item.responseBody, 'details');
-  return (
-    fieldOf(item.responseBody, field) ??
-    fieldOf(details, field) ??
-    item.assertions?.[`$.${field}`] ??
-    item.assertions?.[`$["${field}"]`] ??
-    item.assertions?.[`$.details.${field}`]
+  const direct = readResponseField(item.responseBody, field);
+  const details = readResponseField(
+    readResponseField(item.responseBody, 'details'),
+    field,
   );
+  if (direct != null || details != null) return direct ?? details;
+  let nested: unknown;
+  for (const [path, value] of Object.entries(item.assertions ?? {})) {
+    const keys = parseResponsePath(path);
+    if (keys.length === 1 && keys[0] === field) return value;
+    if (keys.length === 2 && keys[0] === 'details' && keys[1] === field)
+      nested = value;
+  }
+  return nested;
 }
 
 function inlineValue(value: unknown): string {
@@ -70,7 +74,7 @@ export function buildNegativeSpecRows(
       field,
       value: missing
         ? '(已移除)'
-        : inlineValue(fieldOf(item.requestBody, field)),
+        : inlineValue(readResponseField(item.requestBody, field)),
       note: missing ? '契约要求必填' : '禁止客户端传入服务端字段',
     });
   } else if (item.requestBody && baselineRequest) {
@@ -79,8 +83,8 @@ export function buildNegativeSpecRows(
       ...Object.keys(item.requestBody),
     ]);
     for (const field of fields) {
-      const before = fieldOf(baselineRequest, field);
-      const after = fieldOf(item.requestBody, field);
+      const before = readResponseField(baselineRequest, field);
+      const after = readResponseField(item.requestBody, field);
       if (equalJsonData(before, after)) continue;
       rows.push({
         label: '入参变异',

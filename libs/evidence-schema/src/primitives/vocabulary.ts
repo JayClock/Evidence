@@ -59,3 +59,17 @@ export const isVocabularyId = <Id extends string>(
   entries: Record<Id, unknown>,
   value: unknown,
 ): value is Id => typeof value === 'string' && value in entries;
+
+/** Code-unit order for stable identifiers and generated files, independent of locale. */
+export const compareText = (left: string, right: string): number =>
+  left < right ? -1 : left > right ? 1 : 0;
+
+/** Group by defined keys only. */
+export function groupDefinedBy<T, K>(
+  items: Iterable<T>,
+  keyOf: (item: T) => K | undefined,
+): Map<K, T[]> {
+  const groups = Map.groupBy(items, keyOf);
+  groups.delete(undefined);
+  return groups as Map<K, T[]>;
+}

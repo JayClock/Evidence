@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { parseResponsePath } from '@evidence-poc/evidence-api/delivery';
+import { parseResponsePath } from '@evidence-poc/evidence-model-core';
 import { StoryKindSchema } from '@evidence-poc/evidence-schema';
 import {
   acceptanceTiers,
