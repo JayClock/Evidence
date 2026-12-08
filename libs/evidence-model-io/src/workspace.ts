@@ -128,17 +128,22 @@ function checkContainedPath(
   const relative = path.relative(root, target);
   if (path.isAbsolute(relative) || relative.split(path.sep)[0] === '..')
     throw new Error(`WORKSPACE_UNSAFE_PATH: ${target} is outside ${root}`);
-  const segments = relative ? relative.split(path.sep) : [];
+  // Reject non-normalized parent segments before a caller opens the original path.
+  if (target.split(path.sep === '\\' ? /[\\/]/ : '/').includes('..'))
+    throw new Error(
+      `WORKSPACE_UNSAFE_PATH: ${target} contains parent traversal`,
+    );
+  const segments = relative ? ['', ...relative.split(path.sep)] : [''];
   let cursor = path.resolve(root);
-  for (let i = 0; i <= segments.length; i++) {
+  for (const [i, segment] of segments.entries()) {
+    cursor = path.join(cursor, segment);
     const stat = entryAt(cursor);
-    const expected = i === segments.length ? kind : 'directory';
+    const expected = i === segments.length - 1 ? kind : 'directory';
     if (!stat && allowMissing && i > 0) return;
     if (!(expected === 'file' ? stat?.isFile() : stat?.isDirectory()))
       throw new Error(
         `WORKSPACE_UNSAFE_PATH: ${cursor} must be a regular ${expected} (not a symlink)`,
       );
-    if (i < segments.length) cursor = path.join(cursor, segments[i]!);
   }
 }
 

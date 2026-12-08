@@ -3,7 +3,6 @@ export {
   type DesktopArtifactOptions,
 } from './syncDesktopArtifacts.js';
 export { startMcpBridgeRuntime } from './mcpBridgeRuntime.js';
-export { createMcpDeliveryService } from './mcpDeliveryService.js';
 export { registerMcpIpc } from './mcpIpcHandlers.js';
 export {
   mcpClientConfigs,
@@ -14,7 +13,6 @@ export {
   isMcpModelWrite,
 } from './desktopMcpSession.js';
 export { createMcpRequestHandler } from './mcpRequestHandler.js';
-export { createMcpSensorService } from './mcpSensorService.js';
 export {
   livePreviewOf,
   parseLiveDeliveryInput,

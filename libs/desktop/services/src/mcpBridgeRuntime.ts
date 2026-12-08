@@ -3,8 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { WebContents } from 'electron';
 
 import {
-  createEvidenceMcpBridgeServer,
-  type EvidenceMcpBridgeServer,
+  startEvidenceMcpHttp,
   type EvidenceMcpAppRequest,
   type EvidenceMcpAppResult,
   type McpPatchInput,
@@ -27,7 +26,6 @@ import type {
 import { imageToPng } from './mcpCapture.js';
 
 export interface McpBridgeRuntimeOptions {
-  endpoint: string;
   /** The editor whose `ModelSession` answers model questions. */
   getActiveContents: () => WebContents | null;
   getSessionContents?: (sessionToken: string) => WebContents | null;
@@ -52,12 +50,14 @@ export interface McpBridgeRuntimeOptions {
     onCall: () => void;
   }) => (request: EvidenceMcpAppRequest) => Promise<EvidenceMcpAppResult>;
   publishStatus: (status: McpStatus) => void;
-  registeredClients?: readonly string[];
   timeoutMs?: number;
 }
 
 export interface McpBridgeRuntime {
   status: () => McpStatus;
+  endpoint: string;
+  token: string;
+  setRegisteredClients: (registered: readonly string[]) => void;
   /** Answers one renderer-bound call; called by the MCP IPC registrar. */
   respond: (sender: WebContents, response: McpRendererResponse) => void;
   dispose: () => Promise<void>;
@@ -66,19 +66,17 @@ export interface McpBridgeRuntime {
 const REQUEST_TIMEOUT_MS = 15_000;
 
 /**
- * Hosts the local socket and forwards renderer-bound calls over IPC.
+ * Hosts loopback MCP and forwards renderer-bound calls over IPC.
  *
  * Each call is a correlated request/response pair: the renderer answers with the
  * same id, and a timeout keeps a closed editor window from hanging an agent.
  */
 export const startMcpBridgeRuntime = async ({
-  endpoint,
   getActiveContents,
   getSessionContents,
   applyModelPatch,
   createHandler,
   publishStatus,
-  registeredClients = [],
   timeoutMs = REQUEST_TIMEOUT_MS,
 }: McpBridgeRuntimeOptions): Promise<McpBridgeRuntime> => {
   const pending = new Map<
@@ -90,12 +88,15 @@ export const startMcpBridgeRuntime = async ({
       timer: ReturnType<typeof setTimeout>;
     }
   >();
+  let endpoint = '';
+  let registeredClients: readonly string[] = [];
+  let listening = true;
   let connections = 0;
   let calls = 0;
   let error: string | null = null;
 
   const status = (): McpStatus => ({
-    listening: true,
+    listening,
     endpoint,
     connections,
     calls,
@@ -207,8 +208,11 @@ export const startMcpBridgeRuntime = async ({
       },
     });
 
-  const server: EvidenceMcpBridgeServer = await createEvidenceMcpBridgeServer({
-    endpoint,
+  const server = await startEvidenceMcpHttp({
+    ownsSessionToken: (token) => {
+      const contents = getSessionContents?.(token);
+      return contents != null && !contents.isDestroyed();
+    },
     handleRequest: async (request, context) => {
       try {
         const { sessionToken } = context;
@@ -231,12 +235,21 @@ export const startMcpBridgeRuntime = async ({
     },
   });
 
+  endpoint = server.endpoint;
   publishStatus(status());
 
   return {
+    endpoint,
+    token: server.token,
+    setRegisteredClients(registered) {
+      registeredClients = registered;
+      publishStatus(status());
+    },
     status,
     respond,
     dispose: async () => {
+      if (!listening) return;
+      listening = false;
       for (const entry of pending.values()) {
         clearTimeout(entry.timer);
         entry.reject(new Error('MCP bridge 已关闭。'));

@@ -1,50 +1,23 @@
-import type {
-  EvidenceMcpAppRequest,
-  EvidenceMcpAppResult,
-  McpAppState,
-  McpKeyDataAudit,
-  McpPatchInput,
-  McpPatchResult,
-  McpScreenshot,
-  McpStageGateResult,
+import {
+  EvidenceMcpError,
+  type EvidenceMcpAppRequest,
+  type EvidenceMcpAppResult,
+  type McpPatchInput,
+  type McpPatchResult,
+  type McpScreenshot,
 } from '@evidence-poc/evidence-mcp';
-
 import type { McpRendererMethod } from '@evidence-poc/desktop-contracts/mcpIpc';
 
-import type { McpDeliveryService } from './mcpDeliveryService.js';
-
-/** Thrown by a dependency to surface a stable MCP error code. */
-export class McpRequestError extends Error {
-  readonly code: string;
-
-  constructor(code: string, message: string) {
-    super(message);
-    this.name = 'McpRequestError';
-    this.code = code;
-  }
-}
-
-/** Round trip to the renderer that owns the live model. */
+/** Only geometry and write authorization cross the renderer boundary. */
 export type McpRendererChannel = (
   method: McpRendererMethod,
   payload: unknown,
 ) => Promise<unknown>;
 
-/** Sensor and gate work the main process runs for MCP clients. */
-export interface McpSensorService {
-  readKeyDataAudit: (rootPath: string) => Promise<McpKeyDataAudit>;
-  checkStageGate: (input: {
-    rootPath: string;
-    target: 'api';
-  }) => Promise<McpStageGateResult>;
-}
-
-export type McpCaptureService = (rect: {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}) => Promise<{ data: string; width: number; height: number }>;
+type Rect = { x: number; y: number; width: number; height: number };
+export type McpCaptureService = (
+  rect: Rect,
+) => Promise<{ data: string; width: number; height: number }>;
 
 export interface McpRequestHandlerDeps {
   renderer: McpRendererChannel;
@@ -52,116 +25,63 @@ export interface McpRequestHandlerDeps {
     request: EvidenceMcpAppRequest,
   ) => Promise<EvidenceMcpAppResult | undefined> | undefined;
   applyModelPatch: (patch: McpPatchInput) => Promise<McpPatchResult>;
-  sensors: McpSensorService;
-  delivery: McpDeliveryService;
   capture: McpCaptureService;
-  /** Notified for every served call, so the header can show activity. */
   onCall?: (method: EvidenceMcpAppRequest['method']) => void;
 }
 
-const activeRoot = async (renderer: McpRendererChannel): Promise<string> => {
-  const state = (await renderer('get_app_state', null)) as McpAppState;
-
-  if (state.activeProject === null) {
-    throw new McpRequestError(
-      'NO_ACTIVE_PROJECT',
-      '桌面端还没有打开任何 .evidence/model 项目。',
-    );
-  }
-
-  return state.activeProject.rootPath;
-};
-
-/**
- * Answers one MCP request.
- *
- * Read calls query the active editor. The main process commits model patches
- * through the transaction stream shared with the desktop agent.
- */
-export const createMcpRequestHandler = ({
-  renderer,
-  readSession,
-  applyModelPatch,
-  sensors,
-  delivery,
-  capture,
-  onCall,
-}: McpRequestHandlerDeps) => {
-  return async (
-    request: EvidenceMcpAppRequest,
-  ): Promise<EvidenceMcpAppResult> => {
+export const createMcpRequestHandler =
+  ({
+    renderer,
+    readSession,
+    applyModelPatch,
+    capture,
+    onCall,
+  }: McpRequestHandlerDeps) =>
+  async (request: EvidenceMcpAppRequest): Promise<EvidenceMcpAppResult> => {
     onCall?.(request.method);
-    const live = await readSession?.(request);
-    if (live !== undefined) return live;
-
     switch (request.method) {
-      case 'get_app_state':
-      case 'get_domain_model':
-      case 'get_selected_entity':
-        return (await renderer(
-          request.method,
-          request,
-        )) as EvidenceMcpAppResult;
       case 'apply_model_patch':
         return applyModelPatch(request.patch);
-      case 'get_key_data_audit':
-        return sensors.readKeyDataAudit(await activeRoot(renderer));
-      case 'run_stage_gate':
-        return sensors.checkStageGate({
-          rootPath: await activeRoot(renderer),
-          target: request.target,
-        });
-      case 'read_context_topology':
-        return (await delivery.topology(
-          await activeRoot(renderer),
-        )) as EvidenceMcpAppResult;
-      case 'get_api_network_next_hops':
-        return delivery.nextHops(await activeRoot(renderer), {
-          routeId: request.routeId,
-          roleRef: request.roleRef,
-        });
-      case 'export_openapi_contract':
-        return (await delivery.openapi(
-          await activeRoot(renderer),
-        )) as EvidenceMcpAppResult;
       case 'get_canvas_screenshot':
-        return captureCanvas({
-          renderer,
-          capture,
-          targetNodeId: request.targetNodeId,
-        });
+        return captureCanvas(renderer, capture, request.targetNodeId);
+      case 'get_app_state':
+        return (
+          (await readSession?.(request)) ?? {
+            isRunning: true,
+            activeProject: null,
+            selection: null,
+            sensorsSummary: null,
+            mcp: { connections: 0, calls: 0 },
+          }
+        );
+      default: {
+        const result = await readSession?.(request);
+        if (result === undefined)
+          throw new EvidenceMcpError(
+            'NO_ACTIVE_PROJECT',
+            '桌面端还没有打开任何 .evidence/model 项目。',
+          );
+        return result;
+      }
     }
-    throw new McpRequestError('UNSUPPORTED_METHOD', 'Unsupported MCP method.');
   };
-};
 
-const captureCanvas = async ({
-  renderer,
-  capture,
-  targetNodeId,
-}: {
-  renderer: McpRendererChannel;
-  capture: McpCaptureService;
-  targetNodeId?: string;
-}): Promise<McpScreenshot> => {
+async function captureCanvas(
+  renderer: McpRendererChannel,
+  capture: McpCaptureService,
+  targetNodeId?: string,
+): Promise<McpScreenshot> {
   const rect = (await renderer('get_capture_rect', {
-    ...(targetNodeId === undefined ? {} : { targetNodeId }),
-  })) as { x: number; y: number; width: number; height: number } | null;
-
-  if (rect === null) {
-    throw new McpRequestError(
+    targetNodeId,
+  })) as Rect | null;
+  if (!rect)
+    throw new EvidenceMcpError(
       'SCREENSHOT_FAILED',
       '画布暂无可截取的区域；请先在桌面端打开一个模型窗口。',
     );
-  }
-
-  const image = await capture(rect);
-
   return {
     nodeId: targetNodeId ?? null,
-    width: image.width,
-    height: image.height,
     mimeType: 'image/png',
-    data: image.data,
+    ...(await capture(rect)),
   };
-};
+}

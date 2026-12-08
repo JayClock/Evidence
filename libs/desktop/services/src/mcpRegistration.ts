@@ -1,23 +1,22 @@
-import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
+import {
+  readRegularFile,
+  writeFileAtomically,
+} from '@evidence-poc/evidence-model-io';
+import {
+  MCP_HTTP_URL_ENV,
+  MCP_BEARER_TOKEN_ENV,
+} from '@evidence-poc/evidence-mcp';
 
 export interface McpClientConfig {
-  /** Name the client shows in its MCP server list. */
   client: string;
-  /** Absolute config file path. */
   configPath: string;
+  transport: 'http' | 'stdio';
 }
 
-const MCP_SERVER_KEY = 'evidence-desktop';
-
-/**
- * Config files the app keeps in sync.
- *
- * A client is only touched when its own directory already exists: creating a
- * `.cursor` folder for someone who does not use Cursor would be rude, and an
- * uninstalled client cannot read the config anyway.
- */
+/** Only touch clients whose config directory already exists. */
 export const mcpClientConfigs = ({
   platform,
   home = homedir(),
@@ -28,29 +27,24 @@ export const mcpClientConfigs = ({
   appData?: string;
 }): readonly McpClientConfig[] => {
   const configs: McpClientConfig[] = [
-    { client: 'Cursor', configPath: path.join(home, '.cursor', 'mcp.json') },
+    {
+      client: 'Cursor',
+      transport: 'http',
+      configPath: path.join(home, '.cursor', 'mcp.json'),
+    },
   ];
-
-  if (platform === 'darwin') {
+  const claude =
+    platform === 'darwin'
+      ? path.join(home, 'Library', 'Application Support', 'Claude')
+      : platform === 'win32' && appData
+        ? path.join(appData, 'Claude')
+        : undefined;
+  if (claude)
     configs.push({
       client: 'Claude Desktop',
-      configPath: path.join(
-        home,
-        'Library',
-        'Application Support',
-        'Claude',
-        'claude_desktop_config.json',
-      ),
+      transport: 'stdio',
+      configPath: path.join(claude, 'claude_desktop_config.json'),
     });
-  }
-
-  if (platform === 'win32' && appData !== undefined) {
-    configs.push({
-      client: 'Claude Desktop',
-      configPath: path.join(appData, 'Claude', 'claude_desktop_config.json'),
-    });
-  }
-
   return configs;
 };
 
@@ -59,52 +53,43 @@ interface McpConfigFile {
   [key: string]: unknown;
 }
 
-const readConfig = async (configPath: string): Promise<McpConfigFile> => {
-  try {
-    const content = await readFile(configPath, 'utf8');
-
-    if (content.trim() === '') {
-      return {};
-    }
-
-    const parsed = JSON.parse(content) as unknown;
-
-    return typeof parsed === 'object' && parsed !== null
-      ? (parsed as McpConfigFile)
-      : {};
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-      return {};
-    }
-
-    throw error;
-  }
+const readConfig = (file: string): McpConfigFile => {
+  const text = readRegularFile(file)?.toString('utf8').trim();
+  if (!text) return {};
+  const parsed: unknown = JSON.parse(text);
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed))
+    throw new Error('Expected an MCP config object.');
+  return parsed as McpConfigFile;
 };
 
-const exists = async (target: string): Promise<boolean> => {
-  try {
-    await stat(target);
-
-    return true;
-  } catch {
-    return false;
-  }
-};
-
-/** Server entry every client receives; the env carries the socket path. */
+/** Direct HTTP for capable clients; stdio-only clients receive a thin proxy. */
 export const evidenceMcpServerEntry = ({
   executablePath,
   headlessEntry,
   endpoint,
+  token,
+  transport,
 }: {
   executablePath: string;
   headlessEntry: string;
   endpoint: string;
-}) => ({
-  command: executablePath,
-  args: [headlessEntry, '--mcp-stdio'],
-  env: { ELECTRON_RUN_AS_NODE: '1', EVIDENCE_MCP_ENDPOINT: endpoint },
-});
+  token: string;
+  transport: McpClientConfig['transport'];
+}) =>
+  transport === 'http'
+    ? {
+        url: endpoint,
+        headers: { Authorization: `Bearer ${token}` },
+      }
+    : {
+        command: executablePath,
+        args: [headlessEntry, '--mcp-stdio'],
+        env: {
+          ELECTRON_RUN_AS_NODE: '1',
+          [MCP_HTTP_URL_ENV]: endpoint,
+          [MCP_BEARER_TOKEN_ENV]: token,
+        },
+      };
 
 export interface SynchronizeResult {
   updated: readonly string[];
@@ -112,19 +97,13 @@ export interface SynchronizeResult {
   failed: readonly { client: string; error: string }[];
 }
 
-/**
- * Merges the server entry into each installed client's config.
- *
- * The merge is idempotent and preserves every other server and key, so running
- * the app never clobbers a user's existing MCP setup.
- */
+/** Rotate the per-launch credentials without replacing other servers or settings. */
 export const synchronizeEvidenceMcpRegistration = async ({
-  endpoint,
-  executablePath,
-  headlessEntry,
   configs,
+  ...connection
 }: {
   endpoint: string;
+  token: string;
   executablePath: string;
   headlessEntry: string;
   configs: readonly McpClientConfig[];
@@ -132,48 +111,53 @@ export const synchronizeEvidenceMcpRegistration = async ({
   const updated: string[] = [];
   const skipped: string[] = [];
   const failed: { client: string; error: string }[] = [];
-
-  for (const config of configs) {
-    const directory = path.dirname(config.configPath);
-    const installed = await exists(directory);
-
-    if (!installed) {
-      skipped.push(config.client);
-      continue;
-    }
-
+  for (const { client, configPath, transport } of configs) {
     try {
-      const current = await readConfig(config.configPath);
-      const servers =
-        typeof current.mcpServers === 'object' && current.mcpServers !== null
-          ? current.mcpServers
-          : {};
+      const directory = await stat(path.dirname(configPath)).catch(
+        (error: NodeJS.ErrnoException) => {
+          if (error.code === 'ENOENT') return undefined;
+          throw error;
+        },
+      );
+      if (!directory?.isDirectory()) {
+        skipped.push(client);
+        continue;
+      }
+      const current = readConfig(configPath);
+      const servers = current.mcpServers;
+      if (
+        servers !== undefined &&
+        (!servers || typeof servers !== 'object' || Array.isArray(servers))
+      )
+        throw new Error('Expected an mcpServers object.');
       const next = {
         ...current,
         mcpServers: {
           ...servers,
-          [MCP_SERVER_KEY]: evidenceMcpServerEntry({
-            executablePath,
-            headlessEntry,
-            endpoint,
+          'evidence-desktop': evidenceMcpServerEntry({
+            ...connection,
+            transport,
           }),
         },
       };
-
-      await mkdir(directory, { recursive: true });
-      await writeFile(
-        config.configPath,
-        `${JSON.stringify(next, null, 2)}\n`,
-        'utf8',
+      await writeFileAtomically(
+        configPath,
+        JSON.stringify(next, null, 2) + '\n',
+        { mode: 0o600 },
       );
-      updated.push(config.client);
+      updated.push(client);
     } catch (error) {
+      // JSON parse errors can contain credential-bearing source text.
       failed.push({
-        client: config.client,
-        error: error instanceof Error ? error.message : 'unknown error',
+        client,
+        error:
+          error instanceof SyntaxError
+            ? 'Invalid MCP config JSON.'
+            : error instanceof Error
+              ? error.message
+              : 'Unknown error.',
       });
     }
   }
-
   return { updated, skipped, failed };
 };

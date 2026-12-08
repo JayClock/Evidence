@@ -5,6 +5,7 @@ import {
   matchesCanvasFocus,
   type AgentTurnFocus,
   type CanvasContext,
+  type McpWriteSettlement,
   type PatchTransaction,
 } from '@evidence-poc/desktop-contracts/agentIpc';
 import type { LiveDeliveryInput } from '@evidence-poc/desktop-contracts/delivery';
@@ -26,8 +27,10 @@ import {
 import {
   createInProcessMcpSession,
   type EvidenceMcpAppRequest,
+  type EvidenceMcpAppResult,
   type McpBridgeContext,
   type McpPatchInput,
+  type McpPatchResult,
 } from '@evidence-poc/evidence-mcp';
 import {
   openWorkspace,
@@ -36,6 +39,7 @@ import {
   workspacePaths,
 } from '@evidence-poc/evidence-model-io';
 import { parseLiveDeliveryInput } from './liveDeliveryPreview.js';
+import { readDelivery } from './readDelivery.js';
 
 export const isMcpModelWrite = (name: string) =>
   name === RAW_PATCH_OPERATOR || Object.hasOwn(MODEL_OPERATORS, name);
@@ -94,6 +98,8 @@ export function createDesktopMcpSession({
     sensors,
     publishReport,
     deliverySelection: () => readDeliverySelection(rootPath),
+    loadSavedDelivery: () => readDelivery(openWorkspace(rootPath).model),
+    auditSavedSources: true,
     loadDocument: async () =>
       (await readModelDirectory(openWorkspace(rootPath).model)).document,
   });
@@ -198,7 +204,15 @@ export function createDesktopMcpSession({
       canvasContext = context;
     },
     getCanvasContext: () => canvasContext,
-    prepareTurn(focus?: AgentTurnFocus, expectedRevision?: number) {
+    prepareTurn(
+      focus?: AgentTurnFocus,
+      expectedRevision?: number,
+    ): {
+      selection: ModelSelection;
+      focusNodeId: string | null;
+      whatIf?: WhatIfFocusContext;
+      canvas: CanvasContext;
+    } {
       const live = session.snapshot();
       if (expectedRevision !== undefined && live?.revision !== expectedRevision)
         throw new Error('画布修订版本已变化，请重试。');
@@ -232,25 +246,36 @@ export function createDesktopMcpSession({
       patch: McpPatchInput,
       expectedRevision: number,
       context?: McpBridgeContext,
-    ) {
+    ): McpWriteSettlement {
       const { result, transaction } = commit(patch, expectedRevision, context);
-      const {
-        revision: _revision,
-        undoable: _undoable,
-        diagnostics: _diagnostics,
-        changes: _changes,
-        ...settlement
-      } = result;
-      return { ...settlement, transaction };
+      if (!result.success)
+        return {
+          success: false as const,
+          error: result.error,
+          code: result.code,
+        };
+      const { appliedCommands, createdIds, createdEntities, operatorResult } =
+        result;
+      return {
+        success: true as const,
+        appliedCommands,
+        createdIds,
+        createdEntities,
+        operatorResult,
+        transaction,
+      };
     },
-    async requestSessionPatch(patch: McpPatchInput, sessionToken: string) {
+    async requestSessionPatch(
+      patch: McpPatchInput,
+      sessionToken: string,
+    ): Promise<McpPatchResult> {
       return commit(patch, session.snapshot()?.revision ?? 0, { sessionToken })
         .result;
     },
     async handleMcpRead(
       request: EvidenceMcpAppRequest,
       context: McpBridgeContext,
-    ) {
+    ): Promise<EvidenceMcpAppResult | undefined> {
       const active = getTurn();
       const turn =
         context.sessionToken !== undefined &&
@@ -261,16 +286,13 @@ export function createDesktopMcpSession({
       signal?.throwIfAborted();
       switch (request.method) {
         case 'get_app_state':
-          if (!context.sessionToken || !session.snapshot()) return;
           return session.client.getAppState({
             selection: (turn?.canvas ?? canvasContext).selection,
             whatIf: turn?.whatIf,
           });
         case 'get_domain_model':
-          if (!context.sessionToken || !session.snapshot()) return;
           return session.client.getDomainModel(request);
         case 'get_selected_entity':
-          if (!context.sessionToken || !session.snapshot()) return;
           return session.client.getSelectedEntity(
             (turn?.canvas ?? canvasContext).selection,
           );
@@ -278,6 +300,18 @@ export function createDesktopMcpSession({
         case 'get_api_diff':
         case 'sync_api_projection':
           return session.client.readModelDiagnostics(request, signal);
+        case 'get_key_data_audit':
+          return session.client.getKeyDataAudit();
+        case 'run_stage_gate':
+          return session.client.runStageGate(request);
+        case 'read_context_topology':
+          return session.client.readContextTopology();
+        case 'get_api_network_next_hops':
+          return session.client.getApiNetworkNextHops(request);
+        case 'export_openapi_contract':
+          return session.client.exportOpenApiContract();
+        default:
+          return undefined;
       }
     },
   };

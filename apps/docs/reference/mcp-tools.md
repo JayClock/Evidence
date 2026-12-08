@@ -63,7 +63,7 @@ covers:
 
 ## 架构边界与使用准则
 
-- **传输安全**：`headless.js --mcp-stdio` 通过本机用户权限限制的 Unix socket（`0600`）或 Windows 命名管道转发至主进程桥接；主进程在转发至渲染器会话前校验模型修订号（revision）与 Schema 约束。
+- **传输安全**：桌面只监听 `127.0.0.1` 并要求每次启动生成的 Bearer 令牌。Streamable HTTP 客户端可直连；仅支持 stdio 的客户端使用 `headless.js --mcp-stdio` 转发。ACP 令牌仅能访问所属编辑窗口。
 - **切勿直接改盘**：外部 Agent 绝不要直接用文本编辑工具修改 `.evidence/model/*.json`。所有通过 MCP 工具提交的写入都会进入桌面端统一审阅条或撤回栈。
 - **非幂等写入重试原则**：写算子带有 `destructiveHint: true` 与 `idempotentHint: false` 标记；如果调用超时，应先调用 `get_domain_model` 读取当前状态，确认是否已落入事务后再决定下一步操作。
 - **显式发布仍需 CLI**：`sync_api_projection` 与 `export_openapi_contract` 仅用于预览与诊断；真正写出 `.evidence/delivery/release/`、`.evidence/acceptance/evidence-acceptance.json`（可选附带 Bruno 调试集合）与工作流文件请运行 `pnpm evidence export`，再对运行中的后端执行 `pnpm evidence test`。

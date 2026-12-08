@@ -1,18 +1,7 @@
 import { useEffect, useRef } from 'react';
 
-import {
-  selectedEntityDetails,
-  sliceDocumentByContext,
-  summarizeDomainModel,
-  type DomainGraph,
-  type ModelSession,
-} from '@evidence-poc/evidence-model-core';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import type { ModelSession } from '@evidence-poc/evidence-model-core';
 import type { McpWriteSettlement } from '@evidence-poc/desktop-contracts/agentIpc';
-import { toMcpSensorsSummary } from '@evidence-poc/evidence-mcp/browser';
-import type { SensorReport } from '@evidence-poc/evidence-agent-sensors/browser';
-
-import type { EvidenceProjectSummary } from '@evidence-poc/desktop-contracts/projects';
 import type {
   McpRendererRequest,
   McpRendererResponse,
@@ -24,18 +13,10 @@ import { resolveCaptureRect, type CaptureRect } from './mcpCapture';
 const VIEWPORT_INSET = 0;
 
 export interface McpBridgeContext {
-  project: EvidenceProjectSummary;
   session: ModelSession;
-  report: SensorReport | null;
   getRevision: () => number;
   commitMcpPatch: (ticket: string) => Promise<McpWriteSettlement>;
 }
-
-type McpSnapshot = Pick<McpBridgeContext, 'project' | 'session' | 'report'> & {
-  graph: DomainGraph;
-  document: DomainModelDocument;
-  revision: number;
-};
 
 const rectOf = (element: Element | null): CaptureRect | null => {
   if (element === null) {
@@ -51,20 +32,6 @@ const rectOf = (element: Element | null): CaptureRect | null => {
     height: rect.height,
   };
 };
-
-const buildAppState = (context: McpSnapshot) => ({
-  isRunning: true,
-  activeProject: {
-    rootPath: context.project.rootPath,
-    modelRoot: context.project.modelDirectory,
-    modelId: context.document.manifest.id,
-    modelVersion: context.document.manifest.version,
-    documentRevision: context.revision,
-  },
-  selection: context.session.getSelection(),
-  sensorsSummary: toMcpSensorsSummary(context.report),
-  mcp: { connections: 1, calls: 0 },
-});
 
 const captureRect = ({
   targetNodeId,
@@ -96,7 +63,7 @@ const captureRect = ({
   });
 };
 
-/** Answers canvas reads and authorizes writes staged in the main process. */
+/** Measures the screenshot viewport and authorizes writes staged in the main process. */
 export const useMcpBridge = (context: McpBridgeContext): void => {
   const latest = useRef(context);
   latest.current = context;
@@ -135,71 +102,15 @@ export const useMcpBridge = (context: McpBridgeContext): void => {
           result: { ...result, revision, undoable, diagnostics },
         };
       }
-      const current: McpSnapshot = {
-        ...context,
-        document: context.session.getDocument(),
-        graph: context.session.getGraph(),
-        revision: context.getRevision(),
+      if (request.method !== 'get_capture_rect')
+        throw new Error('未知的 MCP 方法。');
+      return {
+        requestId,
+        success: true,
+        result: captureRect(
+          (request.payload ?? {}) as { targetNodeId?: string },
+        ),
       };
-
-      switch (request.method) {
-        case 'get_app_state':
-          return {
-            requestId: request.requestId,
-            success: true,
-            result: buildAppState(current),
-          };
-        case 'get_domain_model': {
-          const payload = request.payload as {
-            contextRef?: string;
-            includeRules?: boolean;
-          } | null;
-          const projected = sliceDocumentByContext(
-            current.document,
-            payload ?? undefined,
-          );
-
-          return {
-            requestId: request.requestId,
-            success: true,
-            result: {
-              document: projected,
-              summary: summarizeDomainModel(projected),
-            },
-          };
-        }
-        case 'get_selected_entity': {
-          const projection = selectedEntityDetails(
-            current.graph,
-            current.session.getSelection(),
-          );
-
-          return projection === null
-            ? {
-                requestId: request.requestId,
-                success: false,
-                error: {
-                  code: 'NO_SELECTION',
-                  message: '画布上没有选中的业务对象。',
-                },
-              }
-            : {
-                requestId: request.requestId,
-                success: true,
-                result: projection,
-              };
-        }
-        case 'get_capture_rect':
-          return {
-            requestId: request.requestId,
-            success: true,
-            result: captureRect(
-              (request.payload ?? {}) as { targetNodeId?: string },
-            ),
-          };
-        default:
-          throw new Error(`未知的 MCP 方法：${request.method}`);
-      }
     };
 
     return window.evidenceAPI.mcp.onRequest((request) => {

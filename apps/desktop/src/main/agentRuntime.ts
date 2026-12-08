@@ -34,8 +34,9 @@ import type {
 } from '@evidence-poc/evidence-agent-sensors';
 import { workspacePaths } from '@evidence-poc/evidence-model-io';
 import {
-  MCP_ENDPOINT_ENV,
-  MCP_SESSION_TOKEN_ENV,
+  MCP_HTTP_URL_ENV,
+  MCP_BEARER_TOKEN_ENV,
+  createMcpBearerToken,
   TOOL_NAMES,
 } from '@evidence-poc/evidence-mcp';
 import {
@@ -62,7 +63,7 @@ export interface AgentRuntimeOptions {
   ) => Promise<AgentLaunchSelection>;
   exportFeedback?: (trace: TurnTrace, kind: FeedbackKind) => Promise<void>;
   headlessEntry?: string;
-  mcpEndpoint?: string;
+  mcpEndpoint?: string | (() => string | undefined);
   version?: string;
 }
 
@@ -166,10 +167,12 @@ export const createAgentRuntime = ({
     if (disposed || generation !== current || turn.controller.signal.aborted)
       throw new Error('访谈已取消。');
     const { agentId, launch, supportsMcpPassthrough } = selection;
-    const token = randomUUID();
+    const token = createMcpBearerToken();
     const mcpServers: AcpMcpServer[] = [];
     if (supportsMcpPassthrough) {
-      if (!headlessEntry || !mcpEndpoint)
+      const endpoint =
+        typeof mcpEndpoint === 'function' ? mcpEndpoint() : mcpEndpoint;
+      if (!headlessEntry || !endpoint)
         throw new Error('桌面 MCP 工具入口不可用。');
       mcpServers.push({
         name: 'evidence-mcp',
@@ -177,8 +180,8 @@ export const createAgentRuntime = ({
         args: [headlessEntry, '--mcp-stdio'],
         env: [
           { name: 'ELECTRON_RUN_AS_NODE', value: '1' },
-          { name: MCP_ENDPOINT_ENV, value: mcpEndpoint },
-          { name: MCP_SESSION_TOKEN_ENV, value: token },
+          { name: MCP_HTTP_URL_ENV, value: endpoint },
+          { name: MCP_BEARER_TOKEN_ENV, value: token },
         ],
       });
     }

@@ -333,16 +333,16 @@ Canvas storming / selection inquiry ──▶ agentRuntime (main) via agent:prom
   decides it and the breach condition. In playback, **和 AI 一起续写异常分支** opens a
   canvas conversation about the request or selected hypothesis and lets you review a branch patch.
 
-## MCP bridge (phase 4)
+## MCP transport
 
 ```text
-Cursor / Claude Desktop / CLI ─stdio─▶ headless.js --mcp-stdio
-                                        │ local socket (0600 / named pipe)
-                                        ▼
-                              main process: bridge + capture
-                                        │ IPC: mcp:request / mcp:response
-                                        ▼
-                              renderer: ModelSession + projections
+Cursor / HTTP MCP client ────── Streamable HTTP + Bearer ──────┐
+Claude Desktop / ACP ── stdio ──▶ headless.js --mcp-stdio ──────┤
+                                                              ▼
+                                                 main process: MCP session
+                                                              │ IPC: capture + write authorization
+                                                              ▼
+                                                 renderer: canvas + ModelSession
 ```
 
 - `nx build evidence-mcp` builds the protocol package; the desktop declares it as
@@ -352,8 +352,9 @@ Cursor / Claude Desktop / CLI ─stdio─▶ headless.js --mcp-stdio
 - Screenshots are captured with selection rings and the zoom control hidden, so a
   multimodal agent reviews the model, not the editor.
 - The app merges its server entry into `~/.cursor/mcp.json` and the Claude Desktop
-  config when those directories already exist; the merge is idempotent and keeps
-  every other server.
+  config when those directories already exist. It preserves other servers and
+  rotates the loopback port and bearer token on launch. Reload client configuration
+  after restarting Evidence.
 
 ## Application icons
 

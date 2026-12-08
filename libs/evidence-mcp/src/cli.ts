@@ -1,32 +1,66 @@
-import { createEvidenceMcpBridgeClient } from './bridge/client.js';
-import { startEvidenceMcpStdioServer } from './server/mcpServer.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { isJSONRPCRequest } from '@modelcontextprotocol/sdk/types.js';
 
-/** Environment variable the desktop binary sets for its `--mcp-stdio` child. */
-export const MCP_ENDPOINT_ENV = 'EVIDENCE_MCP_ENDPOINT';
-export const MCP_SESSION_TOKEN_ENV = 'EVIDENCE_MCP_SESSION_TOKEN';
+export const MCP_HTTP_URL_ENV = 'EVIDENCE_MCP_HTTP_URL';
+export const MCP_BEARER_TOKEN_ENV = 'EVIDENCE_MCP_BEARER_TOKEN';
 
-/**
- * Runs the stdio MCP server until the client closes the pipe.
- *
- * This is the fast path external IDEs start: no window, no model, just a pipe
- * that forwards tool calls to the desktop app over the local socket.
- */
-export const runEvidenceMcpStdio = async ({
+/** Forward standard JSON-RPC between a stdio-only MCP client and the desktop endpoint. */
+export async function runEvidenceMcpStdio({
   endpoint,
+  token,
 }: {
   endpoint: string;
-}): Promise<void> => {
-  const server = await startEvidenceMcpStdioServer({
-    appClient: createEvidenceMcpBridgeClient({
-      endpoint,
-      sessionToken: process.env[MCP_SESSION_TOKEN_ENV],
-    }),
+  token: string;
+}) {
+  const url = new URL(endpoint);
+  if (
+    url.protocol !== 'http:' ||
+    url.hostname !== '127.0.0.1' ||
+    !url.port ||
+    url.username ||
+    url.password ||
+    url.pathname !== '/mcp' ||
+    url.search ||
+    url.hash
+  )
+    throw new Error('Expected an Evidence MCP loopback URL.');
+  const remote = new StreamableHTTPClientTransport(url, {
+    requestInit: {
+      headers: { Authorization: `Bearer ${token}` },
+      redirect: 'error',
+    },
   });
-
-  await new Promise<void>((resolve) => {
-    process.stdin.once('end', () => resolve());
-    process.stdin.resume();
-  });
-
-  await server.close();
-};
+  const local = new StdioServerTransport();
+  const stopped = Promise.withResolvers<void>();
+  const stop = () => stopped.resolve();
+  process.stdin.once('end', stop);
+  local.onerror = stop;
+  local.onclose = stop;
+  remote.onclose = stop;
+  remote.onmessage = (message) => void local.send(message).catch(stop);
+  local.onmessage = (message) => {
+    void remote.send(message).catch(() => {
+      if (isJSONRPCRequest(message)) {
+        void local
+          .send({
+            jsonrpc: '2.0',
+            id: message.id,
+            error: {
+              code: -32603,
+              message: 'Evidence desktop MCP request failed.',
+            },
+          })
+          .catch(stop);
+      }
+    });
+  };
+  try {
+    await remote.start();
+    await local.start();
+    await stopped.promise;
+  } finally {
+    process.stdin.off('end', stop);
+    await Promise.all([local.close(), remote.close()]);
+  }
+}

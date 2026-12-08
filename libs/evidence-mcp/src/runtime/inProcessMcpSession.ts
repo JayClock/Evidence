@@ -26,6 +26,7 @@ import {
   buildDelivery,
   queryApiNetwork,
   type ApiSelectionDocument,
+  type DeliveryBundle,
 } from '@evidence-poc/evidence-api';
 import { toMcpSensorsSummary } from '../browser.js';
 import {
@@ -58,6 +59,9 @@ type SessionOptions = {
   whatIf?: (document: DomainModelDocument) => McpAppState['whatIf'];
   deliverySelection?: () => ApiSelectionDocument | undefined;
   loadDocument?: () => Promise<DomainModelDocument>;
+  /** Desktop handoffs read saved sources rather than uncommitted authoring state. */
+  loadSavedDelivery?: () => Promise<DeliveryBundle>;
+  auditSavedSources?: boolean;
   sensors?: Pick<SensorsEngine, 'runFullSensors'> &
     Partial<Pick<SensorsEngine, 'checkStageGate'>>;
   publishReport?: (report: SensorReport) => void;
@@ -179,12 +183,14 @@ export function createInProcessMcpSession(options: SessionOptions) {
     }
     return { ...outcome, report: checked };
   }
-  const project = () =>
-    buildDelivery(
-      requireSnapshot().document,
-      undefined,
-      options.deliverySelection?.(),
-    );
+  const project = async () =>
+    options.loadSavedDelivery
+      ? options.loadSavedDelivery()
+      : buildDelivery(
+          requireSnapshot().document,
+          undefined,
+          options.deliverySelection?.(),
+        );
   const client = {
     async getAppState(view?: {
       selection: ModelSelection;
@@ -263,32 +269,49 @@ export function createInProcessMcpSession(options: SessionOptions) {
         request.proposedPatches !== undefined
           ? JsonPatchSchema.parse(request.proposedPatches)
           : undefined;
-      return {
-        value: await checkNativeApiSensor({
-          currentDocument: patches
-            ? applyModelPatches(current, patches)
-            : current,
-          baseDocument: patches ? current : captured?.baseDocument,
-          selection: options.deliverySelection?.(),
-        }),
-      };
+      const { summary, diff, issues } = await checkNativeApiSensor({
+        currentDocument: patches
+          ? applyModelPatches(current, patches)
+          : current,
+        baseDocument: patches ? current : captured?.baseDocument,
+        selection: options.deliverySelection?.(),
+      });
+      return { value: { summary, diff, issues } };
     },
     async runStageGate({ target }) {
-      const document = snapshot?.document;
-      return toMcpStageGateResult(
-        await (
-          options.sensors?.checkStageGate?.bind(options.sensors) ??
-          engine.checkStageGate
-        )({
-          modelRoot,
-          target,
-          document,
-          scopeRefs: document?.manifest.entryContextRefs,
-        }),
-      );
+      const document = options.auditSavedSources
+        ? undefined
+        : snapshot?.document;
+      try {
+        return toMcpStageGateResult(
+          await (options.sensors?.checkStageGate ?? engine.checkStageGate)({
+            modelRoot,
+            target,
+            document,
+            scopeRefs: document?.manifest.entryContextRefs,
+          }),
+        );
+      } catch (error) {
+        return {
+          passed: false,
+          exitCode: 1,
+          blockingReasons: [
+            error instanceof Error
+              ? error.message
+              : '阶段门禁无法执行；请确认模型目录可读。',
+          ],
+        };
+      }
     },
     async getKeyDataAudit() {
-      return toMcpKeyDataAudit((await runSensors()).keyData);
+      try {
+        const outcome = options.auditSavedSources
+          ? await (options.sensors ?? engine).runFullSensors({ modelRoot })
+          : await runSensors();
+        return toMcpKeyDataAudit(outcome.keyData);
+      } catch {
+        return toMcpKeyDataAudit(undefined);
+      }
     },
     async getScreenshot() {
       throw new EvidenceMcpError(
@@ -297,13 +320,13 @@ export function createInProcessMcpSession(options: SessionOptions) {
       );
     },
     async readContextTopology() {
-      return toMcpContextTopology(project());
+      return toMcpContextTopology(await project());
     },
     async getApiNetworkNextHops(input) {
-      return queryApiNetwork(project().network, input);
+      return queryApiNetwork((await project()).network, input);
     },
     async exportOpenApiContract() {
-      return toMcpOpenApiContract(project());
+      return toMcpOpenApiContract(await project());
     },
   } satisfies EvidenceMcpAppClient;
 

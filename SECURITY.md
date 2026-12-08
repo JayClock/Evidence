@@ -30,7 +30,7 @@ We aim to acknowledge reports within **3 business days** and provide an assessme
 When deploying or operating Evidence, keep these architectural boundaries in mind:
 
 1. **Credentials & Keyring Storage**: Desktop model API keys are persisted via Electron `safeStorage` when an OS keyring is available; otherwise keys stay in memory only until the app exits. Never commit API keys into `.evidence/` workspaces.
-2. **Local MCP Bridge (`--mcp-stdio`)**: The desktop bridge communicates over a local user-scoped Unix socket (`0600`) or Windows named pipe. Only attach trusted local MCP clients.
+2. **Local MCP transport**: Evidence binds Streamable HTTP to `127.0.0.1` on an ephemeral port and verifies a fresh 256-bit bearer on every request. Requests with a mismatched Host or a browser Origin header are rejected. The optional `--mcp-stdio` adapter forwards to that listener; ACP credentials are scoped to their editor. Treat the bearer in client configuration as a secret and attach only trusted local MCP clients.
 3. **Opt-In Telemetry (`OTLP` / `Langfuse`)**: Tracing is **off by default** and sends metadata only unless `EVIDENCE_OTEL_CAPTURE_CONTENT=1` is explicitly set. Even with built-in credential/email/number redaction and the 2,048-character cap, free-form text in real contracts can still contain business identifiers.
 4. **Acceptance Clock Header (`x-evidence-asof`)**: Only trusted test backends should honor `x-evidence-asof` sent by `evidence test --as-of`. Production services must never trust client-supplied business clocks or authorization headers.
 5. **Native `oasdiff` Verification**: `pnpm api:setup` verifies archive checksums and binary versions against pinned releases before caching `oasdiff`.

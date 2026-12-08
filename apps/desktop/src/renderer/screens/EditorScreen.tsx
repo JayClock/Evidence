@@ -140,9 +140,7 @@ const EditorWorkspace = ({
   const { sensors, diagnosticsStale, diagnostics, syncStatus, artifacts } =
     useEditorDiagnostics(state, liveModel.revision);
   useMcpBridge({
-    project,
     session: state.session,
-    report: sensors.report,
     getRevision: liveModel.getRevision,
     commitMcpPatch: liveModel.commitMcpPatch,
   });

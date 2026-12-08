@@ -8,8 +8,82 @@ import { TOOL_NAMES } from '@evidence-poc/evidence-mcp';
 import {
   createEmptyDomainModel,
   digestBytes,
+  isRecord,
 } from '@evidence-poc/evidence-schema';
-import { langfuseApi, type Observation } from './langfuseApi.js';
+import { LangfuseClient } from '@langfuse/client';
+
+type LangfuseApi = LangfuseClient['api'];
+type Observation = Awaited<
+  ReturnType<LangfuseApi['observations']['getMany']>
+>['data'][number];
+
+async function* pages<T>(
+  load: (
+    cursor?: string,
+  ) => PromiseLike<{ data: T[]; meta: { cursor?: string | null } }>,
+) {
+  let cursor: string | undefined;
+  do {
+    const { data, meta } = await load(cursor);
+    yield* data;
+    cursor = meta.cursor ?? undefined;
+  } while (cursor);
+}
+
+async function* candidates(api: LangfuseApi, tag: string) {
+  const ids = new Set<string>();
+  const request = { timeoutInSeconds: 20 };
+  for await (const { value, subject } of pages((cursor) =>
+    api.scores.getMany(
+      {
+        cursor,
+        limit: 100,
+        fields: 'subject',
+        dataType: 'NUMERIC',
+        value: '0',
+      },
+      request,
+    ),
+  )) {
+    if (value !== 0) continue;
+    if (subject?.kind === 'trace') ids.add(subject.id);
+    if (subject?.kind === 'observation' && subject.traceId)
+      ids.add(subject.traceId);
+  }
+  const filter = JSON.stringify([
+    {
+      type: 'arrayOptions',
+      column: 'traceTags',
+      operator: 'any of',
+      value: [tag],
+    },
+  ]);
+  for await (const { traceId } of pages((cursor) =>
+    api.observations.getMany(
+      { cursor, limit: 100, filter, fields: 'core' },
+      request,
+    ),
+  )) {
+    if (traceId) ids.add(traceId);
+  }
+  for (const id of ids) {
+    const observations: Observation[] = [];
+    for await (const observation of pages((cursor) =>
+      api.observations.getMany(
+        {
+          cursor,
+          limit: 100,
+          traceId: id,
+          fields: 'core,basic,io,metadata',
+          expandMetadata: 'attributes',
+        },
+        request,
+      ),
+    ))
+      observations.push(observation);
+    yield { id, observations };
+  }
+}
 
 const knownTools = new Set<string>(Object.values(TOOL_NAMES));
 const feedbackKinds = new Set([
@@ -56,10 +130,20 @@ export async function importFromLangfuse({
     '../../promptfoo/cases/imported',
   ),
 } = {}) {
+  const {
+    LANGFUSE_PUBLIC_KEY: publicKey,
+    LANGFUSE_SECRET_KEY: secretKey,
+    LANGFUSE_BASE_URL: baseUrl,
+  } = env;
+  if (!publicKey || !secretKey)
+    throw new Error(
+      'Set LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY for trace import.',
+    );
+  const { api } = new LangfuseClient({ publicKey, secretKey, baseUrl });
   let created = 0,
     existing = 0,
     skipped = 0;
-  for await (const trace of langfuseApi(env)(tag)) {
+  for await (const trace of candidates(api, tag)) {
     const observations = trace.observations;
     const root = observations.find(
       (o) => o.name === 'invoke_agent evidence-pi',
@@ -68,9 +152,10 @@ export async function importFromLangfuse({
       skipped++;
       continue;
     }
-    const attrs = (o: Observation) => o.metadata?.attributes ?? {};
+    const attrs = ({ metadata }: Observation) =>
+      isRecord(metadata?.attributes) ? metadata.attributes : {};
     const request = userRequest(
-      root.input ?? attrs(root)['gen_ai.input.messages'] ?? trace.input,
+      root.input ?? attrs(root)['gen_ai.input.messages'],
     );
     const tools: string[] = [],
       signals = new Set<string>(),

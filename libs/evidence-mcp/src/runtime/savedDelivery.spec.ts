@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { DeliveryBundle } from '@evidence-poc/evidence-api';
 
-import { createMcpDeliveryService } from './mcpDeliveryService.js';
+import { createInProcessMcpSession } from './inProcessMcpSession.js';
 
 const bundle = (): DeliveryBundle =>
   ({
@@ -127,11 +127,16 @@ const bundle = (): DeliveryBundle =>
     limitations: ['request.delivery 没有履约确认，未生成确认回调接口。'],
   }) as unknown as DeliveryBundle;
 
-const service = () => createMcpDeliveryService(async () => bundle());
+const client = () =>
+  createInProcessMcpSession({
+    rootPath: '/models/procurement',
+    modelRoot: '/models/procurement/.evidence/model',
+    loadSavedDelivery: async () => bundle(),
+  }).client;
 
-describe('createMcpDeliveryService', () => {
+describe('saved MCP delivery reads', () => {
   it('counts the routes each service answers', async () => {
-    const topology = await service().topology('/models/procurement');
+    const topology = await client().readContextTopology();
 
     expect(topology.contexts[0]).toMatchObject({
       id: 'e0d0675e-06b3-5915-af89-0107287723fe',
@@ -148,7 +153,7 @@ describe('createMcpDeliveryService', () => {
   });
 
   it('hands back the contract with its path count, not a claim of readiness', async () => {
-    const contract = await service().openapi('/models/procurement');
+    const contract = await client().exportOpenApiContract();
 
     expect(contract.pathCount).toBe(2);
     expect(contract.document).toMatchObject({ openapi: '3.1.0' });

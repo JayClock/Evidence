@@ -1,3 +1,7 @@
+import Papa from 'papaparse';
+import { unified } from 'unified';
+import remarkParse from 'remark-parse';
+import remarkGfm from 'remark-gfm';
 import {
   normalizeDraftEvidenceKind,
   type IngestionDraft,
@@ -85,40 +89,66 @@ export type BlueprintParseResult =
   | BlueprintParseSuccess
   | BlueprintParseFailure;
 
-const splitCells = (line: string): string[] =>
-  line
-    .trim()
-    .replace(/^\|/, '')
-    .replace(/\|$/, '')
-    .split('|')
-    .map((cell) => cell.trim());
+type TableRow = { line: number; cells: string[] };
+const markdown = unified().use(remarkParse).use(remarkGfm);
+type MarkdownRoot = ReturnType<typeof markdown.parse>;
 
-const isMarkdownSeparator = (line: string): boolean =>
-  /^\|?[\s:|-]+\|?$/.test(line) && line.includes('-');
-
-const parseCsvLine = (line: string): string[] => {
-  const cells: string[] = [];
-  let current = '';
-  let quoted = false;
-
-  for (const char of line) {
-    if (char === '"') {
-      quoted = !quoted;
-      continue;
-    }
-
-    if (char === ',' && !quoted) {
-      cells.push(current.trim());
-      current = '';
-      continue;
-    }
-
-    current += char;
-  }
-
-  cells.push(current.trim());
-  return cells;
+type MarkdownNode = {
+  type: string;
+  children?: readonly MarkdownNode[];
+  value?: unknown;
+  alt?: string | null;
 };
+const cellText = (node: MarkdownNode): string =>
+  typeof node.value === 'string'
+    ? node.value
+    : (node.alt ?? node.children?.map(cellText).join('') ?? '');
+
+function markdownRows(content: string): TableRow[] {
+  type Block = MarkdownRoot['children'][number];
+  function firstTable(
+    nodes: readonly Block[],
+  ): Extract<Block, { type: 'table' }> | undefined {
+    for (const node of nodes) {
+      if (node.type === 'table') return node;
+      if (node.type === 'blockquote') {
+        const table = firstTable(node.children);
+        if (table) return table;
+      } else if (node.type === 'list') {
+        for (const item of node.children) {
+          const table = firstTable(item.children);
+          if (table) return table;
+        }
+      }
+    }
+    return undefined;
+  }
+  return (
+    firstTable(markdown.parse(content).children)?.children.map((row) => ({
+      line: row.position?.start.line ?? 1,
+      cells: row.children.map(cellText),
+    })) ?? []
+  );
+}
+
+function csvRows(content: string, issues: BlueprintIssue[]): TableRow[] {
+  const source = content.replace(/^\uFEFF/, '');
+  const rows: TableRow[] = [];
+  let offset = 0;
+  let line = 1;
+  Papa.parse<string[]>(source, {
+    delimiter: ',',
+    // Observe blank records too so diagnostics retain physical source lines.
+    step({ data, errors, meta }) {
+      for (const error of errors) issues.push({ line, message: error.message });
+      if (data.join('').trim()) rows.push({ line, cells: data });
+      line +=
+        source.slice(offset, meta.cursor).match(/\r\n|\r|\n/g)?.length ?? 0;
+      offset = meta.cursor;
+    },
+  });
+  return rows;
+}
 
 const normalizeHeader = (cell: string): string =>
   cell.toLowerCase().replaceAll(/[\s()（）[\]【】]/g, '');
@@ -143,33 +173,21 @@ interface ParsedTable {
 
 const readTable = (
   content: string,
-  format: 'markdown' | 'csv',
+  format: 'markdown' | 'csv' | 'auto',
 ): ParsedTable => {
   const issues: BlueprintIssue[] = [];
-  const lines = content
-    .split(/\r?\n/)
-    .map((line, index) => ({ line: index + 1, text: line }))
-    .filter(({ text }) => text.trim().length > 0);
-
-  const tableRows = lines.filter(({ text }) =>
-    format === 'csv' ? true : text.includes('|'),
-  );
-
-  const [headerLine, ...bodyLines] = tableRows;
-
-  if (headerLine === undefined) {
-    issues.push({ message: '没有读到任何表格行。' });
-    return { rows: [], issues };
-  }
-
-  const headerCells =
-    format === 'csv'
-      ? parseCsvLine(headerLine.text)
-      : splitCells(headerLine.text);
+  const gfm = format === 'csv' ? [] : markdownRows(content);
+  const [headerLine, ...bodyLines] =
+    format === 'markdown' || gfm.length > 0 ? gfm : csvRows(content, issues);
+  if (!headerLine)
+    return {
+      rows: [],
+      issues: [...issues, { message: '没有读到任何表格行。' }],
+    };
 
   const columnIndex = new Map<BlueprintColumn, number>();
 
-  headerCells.forEach((cell, index) => {
+  headerLine.cells.forEach((cell, index) => {
     const column = matchColumn(normalizeHeader(cell));
 
     if (column !== undefined && !columnIndex.has(column)) {
@@ -197,12 +215,7 @@ const readTable = (
 
   const rows: DraftRow[] = [];
 
-  for (const { line, text } of bodyLines) {
-    if (format === 'markdown' && isMarkdownSeparator(text)) {
-      continue;
-    }
-
-    const cells = format === 'csv' ? parseCsvLine(text) : splitCells(text);
+  for (const { line, cells } of bodyLines) {
     const evidenceLabel = columnValue(cells, 'evidence');
 
     if (evidenceLabel.length === 0) {
@@ -254,14 +267,7 @@ export const parseBlueprint = (
     format?: 'markdown' | 'csv' | 'auto';
   } = {},
 ): BlueprintParseResult => {
-  const format =
-    options.format === undefined || options.format === 'auto'
-      ? content.includes('|')
-        ? 'markdown'
-        : 'csv'
-      : options.format;
-
-  const { rows, issues } = readTable(content, format);
+  const { rows, issues } = readTable(content, options.format ?? 'auto');
 
   if (rows.length === 0) {
     return {

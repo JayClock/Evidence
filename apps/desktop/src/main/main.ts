@@ -21,14 +21,11 @@ import { registerSettingsIpc } from './settingsIpc';
 import { EVIDENCE_IPC_CHANNELS } from '@evidence-poc/desktop-contracts/ipc';
 import { rendererResponse } from './rendererProtocol';
 import { importLoginEnvironment } from './shellEnv';
-import { getEvidenceMcpBridgeEndpoint } from '@evidence-poc/evidence-mcp';
 
 import { EVIDENCE_MCP_IPC_CHANNELS } from '@evidence-poc/desktop-contracts/mcpIpc';
 import { registerAgentIpc } from './agentIpcHandlers';
 import {
-  createMcpDeliveryService,
   createMcpRequestHandler,
-  createMcpSensorService,
   mcpClientConfigs,
   registerMcpIpc,
   startMcpBridgeRuntime,
@@ -79,10 +76,7 @@ const startApplication = async (): Promise<void> => {
 
   const userData = app.getPath('userData');
   const preferences = createAppPreferences(userData);
-  const endpoint = getEvidenceMcpBridgeEndpoint({
-    platform: process.platform,
-    userDataPath: userData,
-  });
+  let mcpEndpoint: string | undefined;
   const headlessEntry = path.join(__dirname, 'headless.js');
   const cipher =
     safeStorage.isEncryptionAvailable() &&
@@ -105,7 +99,7 @@ const startApplication = async (): Promise<void> => {
   const agentIpc = registerAgentIpc({
     resolveLaunchSpec: (dir) => aiConfig.resolveLaunchSpec(dir),
     headlessEntry,
-    mcpEndpoint: endpoint,
+    mcpEndpoint: () => mcpEndpoint,
     version: app.getVersion(),
     sessionDirectoryFor(rootPath, sender) {
       if (!ownsEditorProject(sender, rootPath))
@@ -160,17 +154,7 @@ const startApplication = async (): Promise<void> => {
   });
   app.once('will-quit', () => agentIpc.dispose());
 
-  const registration = await synchronizeEvidenceMcpRegistration({
-    endpoint,
-    executablePath: process.execPath,
-    headlessEntry,
-    configs: mcpClientConfigs({ platform: process.platform }),
-  }).catch(() => ({ updated: [], skipped: [], failed: [] }));
-
-  const mcpSensors = createMcpSensorService();
-  const mcpDelivery = createMcpDeliveryService();
   const runtime = await startMcpBridgeRuntime({
-    endpoint,
     getActiveContents: () => {
       const [active] = listEditorWindows();
 
@@ -193,8 +177,6 @@ const startApplication = async (): Promise<void> => {
         renderer,
         applyModelPatch,
         capture,
-        sensors: mcpSensors,
-        delivery: mcpDelivery,
         onCall,
         readSession: contents
           ? (request) => agentIpc.handleMcpRead(contents, request, context)
@@ -207,7 +189,6 @@ const startApplication = async (): Promise<void> => {
         }
       }
     },
-    registeredClients: registration.updated,
   }).catch((error: unknown) => {
     process.stderr.write(
       `MCP bridge 未启动：${error instanceof Error ? error.message : '未知错误'}\n`,
@@ -217,6 +198,15 @@ const startApplication = async (): Promise<void> => {
   });
 
   if (runtime !== null) {
+    mcpEndpoint = runtime.endpoint;
+    const registration = await synchronizeEvidenceMcpRegistration({
+      endpoint: runtime.endpoint,
+      token: runtime.token,
+      executablePath: process.execPath,
+      headlessEntry,
+      configs: mcpClientConfigs({ platform: process.platform }),
+    });
+    runtime.setRegisteredClients(registration.updated);
     const ipc = registerMcpIpc({ runtime, ipcMain });
 
     app.once('will-quit', () => {

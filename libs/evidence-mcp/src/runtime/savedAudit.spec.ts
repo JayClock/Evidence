@@ -1,6 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
-import { createMcpSensorService } from './mcpSensorService.js';
+import { createInProcessMcpSession } from './inProcessMcpSession.js';
+
+const createMcpSensorService = ({
+  createEngine,
+}: {
+  createEngine: () => NonNullable<
+    Parameters<typeof createInProcessMcpSession>[0]['sensors']
+  >;
+}) =>
+  createInProcessMcpSession({
+    rootPath: '/repo',
+    modelRoot: '/repo/.evidence/model',
+    sensors: createEngine(),
+    auditSavedSources: true,
+  }).client;
 
 const engineThat = (outcome: {
   keyData?: unknown;
@@ -24,7 +38,7 @@ const engineThat = (outcome: {
   },
 });
 
-describe('createMcpSensorService', () => {
+describe('saved MCP audit reads', () => {
   it('projects the audit report the pinned checker produced', async () => {
     const service = createMcpSensorService({
       createEngine: () =>
@@ -40,7 +54,7 @@ describe('createMcpSensorService', () => {
         }) as never,
     });
 
-    await expect(service.readKeyDataAudit('/repo')).resolves.toMatchObject({
+    await expect(service.getKeyDataAudit()).resolves.toMatchObject({
       producedBy: 'native',
       keyDataCount: 5,
       counts: { 'contract-term': 2 },
@@ -54,7 +68,7 @@ describe('createMcpSensorService', () => {
         engineThat({ error: new Error('unreadable model') }) as never,
     });
 
-    const audit = await service.readKeyDataAudit('/repo');
+    const audit = await service.getKeyDataAudit();
 
     expect(audit.producedBy).toBe('unavailable');
     expect(audit.keyDataCount).toBe(0);
@@ -73,37 +87,18 @@ describe('createMcpSensorService', () => {
         engineThat({ gateError: new Error('stage gate crashed') }) as never,
     });
 
-    await expect(
-      passing.checkStageGate({ rootPath: '/repo', target: 'api' }),
-    ).resolves.toEqual({
+    await expect(passing.runStageGate({ target: 'api' })).resolves.toEqual({
       passed: true,
       exitCode: 0,
       blockingReasons: [],
     });
 
     await expect(
-      failing.checkStageGate({ rootPath: '/repo', target: 'api' }),
+      failing.runStageGate({ target: 'api' }),
     ).resolves.toMatchObject({
       passed: false,
       exitCode: 1,
       blockingReasons: ['stage gate crashed'],
     });
-  });
-
-  it('reuses one engine per project root', async () => {
-    const created: string[] = [];
-    const service = createMcpSensorService({
-      createEngine: (rootPath) => {
-        created.push(rootPath);
-
-        return engineThat({ gate: { passed: true, errors: [] } }) as never;
-      },
-    });
-
-    await service.checkStageGate({ rootPath: '/repo', target: 'api' });
-    await service.checkStageGate({ rootPath: '/repo', target: 'api' });
-    await service.checkStageGate({ rootPath: '/other', target: 'api' });
-
-    expect(created).toEqual(['/repo', '/other']);
   });
 });

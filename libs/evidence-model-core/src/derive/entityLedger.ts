@@ -1,12 +1,6 @@
 import type { EntityCategory } from '@evidence-poc/evidence-schema';
 import type { DomainGraph } from '../model/graph.js';
 
-interface LedgerInvariant {
-  id: string;
-  label: string;
-  expression: string;
-}
-
 export interface EntityLedgerFacts {
   id: string;
   name: string;
@@ -20,7 +14,7 @@ export interface EntityLedgerFacts {
   responsible: string;
   clause: string;
   missingSource: boolean;
-  invariants: readonly LedgerInvariant[];
+  invariants: readonly { id: string; label: string; expression: string }[];
 }
 
 export type LedgerRoute = { entityRef: string; method: string; path: string };

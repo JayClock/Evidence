@@ -1,8 +1,12 @@
 import path from 'node:path';
 import { buildWhatIfFocusContext } from '@evidence-poc/evidence-agent';
-import { createSensorsEngine } from '@evidence-poc/evidence-agent-sensors';
+import {
+  createSensorsEngine,
+  type SensorOutcome,
+} from '@evidence-poc/evidence-agent-sensors';
 import {
   createInProcessMcpSession,
+  type EvidenceMcpAppClient,
   type McpAppState,
 } from '@evidence-poc/evidence-mcp';
 import {
@@ -37,7 +41,12 @@ export async function createInMemoryMcpClient({
   document,
   selection,
   whatIf,
-}: FixtureOptions = {}) {
+}: FixtureOptions = {}): Promise<
+  EvidenceMcpAppClient & {
+    runSensors(scope?: string): Promise<SensorOutcome>;
+    getSnapshot: ReturnType<typeof createInProcessMcpSession>['getSnapshot'];
+  }
+> {
   if (example && !/^[a-z0-9-]+$/.test(example))
     throw new Error(`Invalid example: ${example}`);
   const rootPath = path.join(examples, example ?? 'empty-model');

@@ -13,7 +13,7 @@ import {
   applyModelPatches,
   type ModelPatchRequest,
 } from '@evidence-poc/evidence-model-core';
-import { MCP_SESSION_TOKEN_ENV } from '@evidence-poc/evidence-mcp';
+import { MCP_BEARER_TOKEN_ENV } from '@evidence-poc/evidence-mcp';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 import { healthyReport } from '@evidence-poc/desktop-testing/desktopApi';
 import { createDesktopStoryFixture } from '@evidence-poc/desktop-testing/story';
@@ -54,7 +54,7 @@ const setup = (options: Partial<AgentRuntimeOptions> = {}) => {
   const runtime = createAgentRuntime({
     rootPath,
     headlessEntry: '/test/headless.js',
-    mcpEndpoint: '/test/bridge.sock',
+    mcpEndpoint: 'http://127.0.0.1:12345/mcp',
     resolveLaunchSpec: async () => launch,
     sessionFactory: (options) => {
       sessions.push(options);
@@ -85,7 +85,7 @@ const setup = (options: Partial<AgentRuntimeOptions> = {}) => {
       sessions
         .at(-1)!
         .mcpServers.flatMap((server) => ('env' in server ? server.env : []))
-        .find(({ name }) => name === MCP_SESSION_TOKEN_ENV)!.value,
+        .find(({ name }) => name === MCP_BEARER_TOKEN_ENV)!.value,
   };
 };
 

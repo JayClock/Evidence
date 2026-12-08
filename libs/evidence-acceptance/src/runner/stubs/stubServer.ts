@@ -1,9 +1,6 @@
-import {
-  createServer,
-  type IncomingMessage,
-  type ServerResponse,
-} from 'node:http';
-import { text } from 'node:stream/consumers';
+import { serve, type ServerType } from '@hono/node-server';
+import { Hono, type Context as HttpContext } from 'hono';
+import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { MIMEType } from 'node:util';
 import { OpenAPIBackend, type Context, type Document } from 'openapi-backend';
 import { Ajv2020 } from 'ajv/dist/2020.js';
@@ -19,7 +16,6 @@ import { equalJsonData } from '@evidence-poc/evidence-schema';
 import type { SuiteFlow, SuiteStep } from '../../compiler/types.js';
 import { domainSeedResourceId } from '../../pathValues.js';
 import { readResponseField as field } from '@evidence-poc/evidence-model-core';
-import { webUrl } from '../webUrl.js';
 import type { StubContract } from './loadStubContracts.js';
 import { bindEvidenceIds } from '../../suite/evidenceIds.js';
 
@@ -80,34 +76,28 @@ export async function startContractStubs(
   }
   const parents = (step: SuiteStep) =>
     step.dependencies.flatMap((ref) => ids.get(ref) ?? []);
-  function reply(
-    res: ServerResponse,
-    status: number,
-    body: unknown,
-    headers: Record<string, string> = { 'content-type': 'application/json' },
-  ) {
-    return res
-      .writeHead(status, headers)
-      .end(status === 304 ? undefined : JSON.stringify(body));
-  }
+  const app = new Hono();
+  app.notFound((c) => c.json({ code: 'route.missing' }, 404));
+  app.onError((error, c) =>
+    c.json({ code: 'internal.error', message: error.message }, 500),
+  );
   let backend: OpenAPIBackend | undefined;
   if (source && dispatcher && runtime) {
     function handle(
       context: Context<unknown>,
-      req: IncomingMessage,
-      res: ServerResponse,
+      http: HttpContext,
       contextId: string,
       pathname: string,
     ) {
       const route = routesByOperation.get(context.operation.operationId ?? '');
-      if (!route || route.contextRef !== contextId)
-        return reply(res, 404, { code: 'route.missing' });
+      const req = http.req;
+      if (!route || route.contextRef !== contextId) return http.notFound();
       // The backend validates the JSON schema but does not reject unsupported
       // media types. Keep that transport error separate from domain input errors.
       const json = () => {
         try {
           return (
-            new MIMEType(req.headers['content-type'] ?? '').essence ===
+            new MIMEType(req.header('content-type') ?? '').essence ===
             'application/json'
           );
         } catch {
@@ -119,7 +109,7 @@ export async function startContractStubs(
         (route.method === 'POST' && !json()) ||
         errors.some(({ keyword }) => keyword === 'parse')
       )
-        return reply(res, 400, { code: 'request.malformed' });
+        return http.json({ code: 'request.malformed' }, 400);
       const inputError = errors.length
         ? errors.some(
             ({ keyword }) =>
@@ -129,7 +119,7 @@ export async function startContractStubs(
           ? 'input.forbiddenField'
           : 'input.invalid'
         : undefined;
-      const role = String(req.headers['x-evidence-role'] ?? '');
+      const role = req.header('x-evidence-role') ?? '';
       const body = route.method === 'POST' ? context.request.requestBody : {};
       const candidates = flow.steps.filter(
         (step) =>
@@ -140,13 +130,13 @@ export async function startContractStubs(
           equalJsonData(bindEvidenceIds(step.inputs, evidenceIds), body),
       );
       const step =
-        candidates.find((s) => s.ref === req.headers['x-evidence-step']) ??
+        candidates.find((s) => s.ref === req.header('x-evidence-step')) ??
         (candidates.length === 1 ? candidates[0] : undefined);
       const expectedId = step?.assertions['$["id"]'];
       const asOf =
-        req.headers['x-evidence-asof'] ?? step?.asOf ?? runtime?.clock();
+        req.header('x-evidence-asof') ?? step?.asOf ?? runtime?.clock();
       if (typeof asOf !== 'string')
-        return reply(res, 422, { code: 'input.invalid' });
+        return http.json({ code: 'input.invalid' }, 422);
       const response = fixtures.run(
         bindEvidenceIds(step?.capabilityResults ?? {}, evidenceIds),
         () =>
@@ -156,7 +146,7 @@ export async function startContractStubs(
             asOf,
             headers: {
               'x-evidence-role': role,
-              'if-none-match': req.headers['if-none-match'],
+              'if-none-match': req.header('if-none-match'),
             },
             body,
             inputError,
@@ -169,7 +159,13 @@ export async function startContractStubs(
         const created = runtime?.instances().at(-1);
         if (created) ids.set(step.ref, created.instanceId);
       }
-      return reply(res, response.status, response.body, response.headers);
+      return response.status === 304
+        ? http.body(null, 304, response.headers)
+        : http.json(
+            response.body,
+            response.status as ContentfulStatusCode,
+            response.headers,
+          );
     }
     backend = new OpenAPIBackend({
       definition: source.document as Document,
@@ -180,8 +176,7 @@ export async function startContractStubs(
       customizeAjv: (_original, options) =>
         addFormats.default(new Ajv2020(options)),
       handlers: {
-        notFound: (_context, _req, res) =>
-          reply(res, 404, { code: 'route.missing' }),
+        notFound: (_context, http: HttpContext) => http.notFound(),
         notImplemented: handle,
         validationFail: handle,
       },
@@ -190,45 +185,39 @@ export async function startContractStubs(
     if (backend.getOperations().length !== source.routes.length)
       throw new Error('OpenAPI stub routing is incomplete');
   }
-  const server = backend
-    ? createServer(async (req, res) => {
-        try {
-          const url = webUrl(req.url ?? '/', 'http://localhost');
-          const slash = url.pathname.indexOf('/', 1);
-          const contextId = url.pathname.slice(1, slash);
-          const pathname = url.pathname.slice(slash);
-          if (slash === -1 || !backend || !contexts.has(contextId))
-            return reply(res, 404, { code: 'route.missing' });
-          return await backend.handleRequest(
-            {
-              path: pathname + url.search,
-              method: req.method ?? '',
-              headers: Object.fromEntries(
-                Object.entries(req.headers).filter(
-                  (entry): entry is [string, string | string[]] =>
-                    entry[1] !== undefined,
-                ),
-              ),
-              ...(req.method === 'POST' && { body: await text(req) }),
-            },
-            req,
-            res,
-            contextId,
-            pathname,
-          );
-        } catch (error) {
-          return reply(res, 500, {
-            code: 'internal.error',
-            message: error instanceof Error ? error.message : String(error),
-          });
-        }
-      })
-    : undefined;
-  if (server)
-    await new Promise<void>((resolve, reject) => {
-      server.once('error', reject);
-      server.listen(0, '127.0.0.1', resolve);
+  let server: ServerType | undefined;
+  if (backend) {
+    const contract = backend;
+    app.all('/:contextId/*', async (c) => {
+      const contextId = c.req.param('contextId');
+      const url = new URL(c.req.url);
+      const prefix = '/' + contextId;
+      if (!contexts.has(contextId) || !url.pathname.startsWith(prefix + '/'))
+        return c.notFound();
+      const pathname = url.pathname.slice(prefix.length);
+      return contract.handleRequest(
+        {
+          path: pathname + url.search,
+          method: c.req.method,
+          headers: c.req.header(),
+          ...(c.req.method === 'POST' && { body: await c.req.text() }),
+        },
+        c,
+        contextId,
+        pathname,
+      );
     });
+    server = await new Promise<ServerType>((resolve, reject) => {
+      const listener = serve(
+        { fetch: app.fetch, hostname: '127.0.0.1', port: 0 },
+        () => {
+          listener.off('error', reject);
+          resolve(listener);
+        },
+      );
+      listener.once('error', reject);
+    });
+  }
   return {
     recordResource(step: SuiteStep, pathname: string, value: unknown) {
       if (
@@ -274,9 +263,13 @@ export async function startContractStubs(
       );
     },
     async close() {
-      if (!server) return;
-      server.closeAllConnections();
-      await new Promise<void>((resolve) => server.close(() => resolve()));
+      const listener = server;
+      if (!listener) return;
+      server = undefined;
+      await new Promise<void>((resolve, reject) => {
+        listener.close((error) => (error ? reject(error) : resolve()));
+        if ('closeAllConnections' in listener) listener.closeAllConnections();
+      });
     },
   };
 }

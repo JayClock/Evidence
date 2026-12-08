@@ -27,10 +27,11 @@ vi.mock('electron', () => ({
 
 const { registerMcpIpc } = await import('./mcpIpcHandlers.js');
 
-const runtimeOf = (status: McpStatus): McpBridgeRuntime => ({
+const runtimeOf = (
+  status: McpStatus,
+): Pick<McpBridgeRuntime, 'status' | 'respond'> => ({
   status: () => status,
   respond: vi.fn<McpBridgeRuntime['respond']>(),
-  dispose: async () => undefined,
 });
 
 describe('registerMcpIpc', () => {

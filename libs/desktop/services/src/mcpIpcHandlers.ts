@@ -22,7 +22,7 @@ export const registerMcpIpc = ({
   ipcMain,
 }: {
   ipcMain: Pick<IpcMain, 'on' | 'handle' | 'removeListener' | 'removeHandler'>;
-  runtime: McpBridgeRuntime;
+  runtime: Pick<McpBridgeRuntime, 'status' | 'respond'>;
 }): { dispose: () => void } => {
   const listener = (
     event: Electron.IpcMainEvent,

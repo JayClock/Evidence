@@ -33,7 +33,7 @@ export interface AgentIpcOptions {
   createRuntime?: typeof createAgentRuntime;
   resolveLaunchSpec?: AgentRuntimeOptions['resolveLaunchSpec'];
   headlessEntry?: string;
-  mcpEndpoint?: string;
+  mcpEndpoint?: AgentRuntimeOptions['mcpEndpoint'];
   version?: string;
   sessionDirectoryFor?: (root: string, sender: WebContents) => string;
 }

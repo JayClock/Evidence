@@ -1,6 +1,7 @@
 import { runBuiltinPiAcpStdio } from '@evidence-poc/evidence-agent';
 import {
-  MCP_ENDPOINT_ENV,
+  MCP_HTTP_URL_ENV,
+  MCP_BEARER_TOKEN_ENV,
   runEvidenceMcpStdio,
 } from '@evidence-poc/evidence-mcp';
 
@@ -9,10 +10,11 @@ async function run() {
     await runBuiltinPiAcpStdio();
     return;
   }
-  const endpoint = process.env[MCP_ENDPOINT_ENV];
-  if (!process.argv.includes('--mcp-stdio') || !endpoint)
+  const endpoint = process.env[MCP_HTTP_URL_ENV];
+  const token = process.env[MCP_BEARER_TOKEN_ENV];
+  if (!process.argv.includes('--mcp-stdio') || !endpoint || !token)
     throw new Error('缺少 MCP 启动配置。');
-  await runEvidenceMcpStdio({ endpoint });
+  await runEvidenceMcpStdio({ endpoint, token });
 }
 
 void run().catch(() => {

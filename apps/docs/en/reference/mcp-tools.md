@@ -63,7 +63,7 @@ When a workspace is open in the desktop workbench, built-in Pi, ACP CLIs, and ex
 
 ## Architectural & Safety Rules
 
-- **Local Transport**: `headless.js --mcp-stdio` proxies over a user-scoped Unix socket (`0600`) or Windows named pipe into the main process, which validates revisions and schema constraints before updating the renderer session.
+- **Local Transport**: The desktop listens only on `127.0.0.1` with a per-launch Bearer token. Streamable HTTP clients connect directly; stdio-only clients use `headless.js --mcp-stdio` as a proxy. ACP credentials are scoped to the owning editor.
 - **Never Edit `.evidence/model/` Directly**: External agents must use MCP operators rather than raw file edits so changes remain atomic and reversible inside the desktop review/undo flow.
 - **Non-Idempotent Writes**: Write tools carry `destructiveHint: true` and `idempotentHint: false`. After a timeout, call `get_domain_model` first to check current state before retrying.
 - **Release Export via CLI**: `sync_api_projection` and `export_openapi_contract` are read-only previews; run `pnpm evidence export` to write `.evidence/delivery/release/`, `.evidence/acceptance/evidence-acceptance.json` (plus optional Bruno debug collections), and managed workflows, then execute `pnpm evidence test` against your running service.

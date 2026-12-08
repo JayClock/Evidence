@@ -1,5 +1,4 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 
 import {
@@ -75,20 +74,6 @@ export const createEvidenceMcpServer = (
       },
     );
   }
-
-  return server;
-};
-
-/** Connects the MCP server to stdio, which is how `--mcp-stdio` runs. */
-export const startEvidenceMcpStdioServer = async ({
-  appClient,
-}: {
-  appClient: EvidenceMcpAppClient;
-}): Promise<McpServer> => {
-  const server = createEvidenceMcpServer({ appClient });
-  const transport = new StdioServerTransport();
-
-  await server.connect(transport);
 
   return server;
 };

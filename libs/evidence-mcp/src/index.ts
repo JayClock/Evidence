@@ -19,21 +19,17 @@ export {
   type McpSessionSnapshot,
 } from './runtime/inProcessMcpSession.js';
 
-export { getEvidenceMcpBridgeEndpoint } from './bridge/endpoint.js';
-
-export { createEvidenceMcpBridgeClient } from './bridge/client.js';
-
 export {
-  createEvidenceMcpBridgeServer,
-  type EvidenceMcpBridgeServer,
-} from './bridge/server.js';
+  createMcpBearerToken,
+  startEvidenceMcpHttp,
+} from './server/loopbackHttp.js';
 
 export { createEvidenceMcpServer } from './server/mcpServer.js';
 export { TOOL_NAMES, createEvidenceTools } from './server/toolset.js';
 
 export {
-  MCP_ENDPOINT_ENV,
-  MCP_SESSION_TOKEN_ENV,
+  MCP_HTTP_URL_ENV,
+  MCP_BEARER_TOKEN_ENV,
   runEvidenceMcpStdio,
 } from './cli.js';
 

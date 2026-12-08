@@ -1,4 +1,10 @@
 import { digestBytes } from '@evidence-poc/evidence-schema';
+import { LangfuseSpanProcessor } from '@langfuse/otel';
+import {
+  createObservationAttributes,
+  LangfuseOtelSpanAttributes,
+} from '@langfuse/tracing';
+import { parseKeyPairsIntoRecord } from '@opentelemetry/core';
 import {
   ROOT_CONTEXT,
   SpanStatusCode,
@@ -17,28 +23,29 @@ import { blockCodes, genAi } from './genAiAttributes.js';
 import { redactTraceText } from './redactTraceText.js';
 import type { HarnessTelemetry, TurnIdentity } from './otelHarnessTracer.js';
 
-function exporter(env: NodeJS.ProcessEnv) {
-  const url =
-    env.EVIDENCE_OTEL_ENDPOINT ??
-    `${(env.LANGFUSE_BASE_URL || 'https://cloud.langfuse.com').replace(/\/$/, '')}/api/public/otel/v1/traces`;
-  const headers: Record<string, string> = {};
-  if (env.EVIDENCE_OTEL_HEADERS) {
-    for (const field of env.EVIDENCE_OTEL_HEADERS.split(',')) {
-      const at = field.indexOf('=');
-      if (at < 1) throw new Error('Invalid EVIDENCE_OTEL_HEADERS');
-      headers[field.slice(0, at).trim()] = decodeURIComponent(
-        field.slice(at + 1).trim(),
-      );
-    }
-  } else if (!env.EVIDENCE_OTEL_ENDPOINT) {
-    headers.Authorization = `Basic ${Buffer.from(`${env.LANGFUSE_PUBLIC_KEY}:${env.LANGFUSE_SECRET_KEY}`).toString('base64')}`;
+function configuredProcessor(env: NodeJS.ProcessEnv): SpanProcessor {
+  if (env.EVIDENCE_OTEL_ENDPOINT) {
+    return new BatchSpanProcessor({
+      exporter: new OTLPTraceExporter({
+        url: env.EVIDENCE_OTEL_ENDPOINT,
+        headers: parseKeyPairsIntoRecord(env.EVIDENCE_OTEL_HEADERS),
+        timeoutMillis: 2000,
+      }),
+    });
   }
-  return new OTLPTraceExporter({ url, headers, timeoutMillis: 2000 });
+  return new LangfuseSpanProcessor({
+    baseUrl: env.LANGFUSE_BASE_URL,
+    publicKey: env.LANGFUSE_PUBLIC_KEY,
+    secretKey: env.LANGFUSE_SECRET_KEY,
+    timeout: 2,
+    mediaUploadEnabled: false,
+    shouldExportSpan: ({ otelSpan }) =>
+      otelSpan.instrumentationScope.name === 'evidence-agent',
+  });
 }
 
 const identity = ({ sessionId, turnId }: TurnIdentity) => ({
   [genAi.session]: sessionId,
-  'langfuse.session.id': sessionId,
   ...(turnId && { 'evidence.turn.id': turnId }),
 });
 
@@ -46,11 +53,14 @@ export function otlpTelemetry(
   env: NodeJS.ProcessEnv,
   processor?: SpanProcessor,
 ): HarnessTelemetry {
+  const langfuse = !processor && !env.EVIDENCE_OTEL_ENDPOINT;
+  const langfuseSession = (sessionId: string) =>
+    langfuse
+      ? { [LangfuseOtelSpanAttributes.TRACE_SESSION_ID]: sessionId }
+      : {};
   const provider = new TracerProvider({
     resource: resourceFromAttributes({ [ATTR_SERVICE_NAME]: 'evidence-pi' }),
-    spanProcessors: [
-      processor ?? new BatchSpanProcessor({ exporter: exporter(env) }),
-    ],
+    spanProcessors: [processor ?? configuredProcessor(env)],
   });
   const tracer = provider.getTracer('evidence-agent');
   const capture = env.EVIDENCE_OTEL_CAPTURE_CONTENT === '1';
@@ -62,8 +72,11 @@ export function otlpTelemetry(
           attributes: {
             ...identity(turn),
             [genAi.operation]: 'invoke_agent',
-            // Langfuse calculates model costs on GENERATION observations.
-            'langfuse.observation.type': 'generation',
+            ...langfuseSession(turn.sessionId),
+            ...(langfuse &&
+              createObservationAttributes('generation', {
+                model: turn.modelId,
+              })),
             [genAi.model]: turn.modelId,
             'evidence.prompt_digest': digestBytes(turn.systemPrompt),
           },
@@ -77,10 +90,6 @@ export function otlpTelemetry(
           JSON.stringify([
             { role: 'user', parts: [{ type: 'text', content }] },
           ]),
-        );
-        root.setAttribute(
-          'langfuse.observation.input',
-          JSON.stringify(content),
         );
       }
       const context = trace.setSpan(ROOT_CONTEXT, root);
@@ -139,10 +148,6 @@ export function otlpTelemetry(
                     { role: 'assistant', parts: [{ type: 'text', content }] },
                   ]),
                 );
-                root.setAttribute(
-                  'langfuse.observation.output',
-                  JSON.stringify(content),
-                );
               }
             : undefined,
           recordUsage(input, output) {
@@ -150,6 +155,12 @@ export function otlpTelemetry(
             outputTokens += output;
             root.setAttribute(genAi.inputTokens, inputTokens);
             root.setAttribute(genAi.outputTokens, outputTokens);
+            if (langfuse)
+              root.setAttributes(
+                createObservationAttributes('generation', {
+                  usageDetails: { input: inputTokens, output: outputTokens },
+                }),
+              );
           },
         });
         root.setAttribute('evidence.stop_reason', result.stopReason);
@@ -183,8 +194,11 @@ export function otlpTelemetry(
           attributes: {
             ...identity(turn),
             ...signal,
-            'langfuse.observation.type': 'event',
-            'langfuse.trace.tags': ['eval-candidate', kind],
+            ...langfuseSession(turn.sessionId),
+            ...(langfuse && {
+              ...createObservationAttributes('event', {}),
+              [LangfuseOtelSpanAttributes.TRACE_TAGS]: ['eval-candidate', kind],
+            }),
           },
         },
         trace.setSpanContext(ROOT_CONTEXT, turn.parent),

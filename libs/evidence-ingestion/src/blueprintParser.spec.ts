@@ -256,6 +256,39 @@ describe('reading the service-blueprint variant', () => {
     expect(result.draft.evidences[0]?.provenance?.source).toBe('blueprint');
   });
 
+  it('decodes CSV quotes and multiline cells without losing physical issue lines', () => {
+    const csv =
+      '阶段,业务凭证,凭证类型\r\n签约,"年度 ""服务""\r\n合同",contract\r\n,,\r\n履约,,request';
+    const result = parseBlueprint(csv, { format: 'csv' });
+    if (!result.success) throw new Error(result.error);
+    expect(result.draft.evidences[0]?.label).toBe('年度 "服务"\r\n合同');
+    expect(result.issues).toContainEqual(
+      expect.objectContaining({
+        line: 5,
+        message: expect.stringContaining('缺少业务凭证'),
+      }),
+    );
+  });
+
+  it('uses the first GFM table and extracts text from escaped pipes, emphasis and code', () => {
+    const source = [
+      'A paragraph with a | pipe.',
+      '',
+      '| **业务凭证** | 凭证类型 |',
+      '|---|---|',
+      '| **年度** \\| `Service` 合同 | contract |',
+      '',
+      '| 业务凭证 | 凭证类型 |',
+      '|---|---|',
+      '| 忽略的另一个合同 | contract |',
+    ].join('\n');
+    const result = parseBlueprint(source, { format: 'markdown' });
+    if (!result.success) throw new Error(result.error);
+    expect(result.draft.evidences.map(({ label }) => label)).toEqual([
+      '年度 | Service 合同',
+    ]);
+  });
+
   it('keeps a duplicate document name as a second evidence', () => {
     const duplicate = `| 业务凭证 | 凭证类型 |
 | :--- | :--- |

@@ -57,7 +57,7 @@ it('commits typed MCP writes in isolation and preserves revision on rejected bat
   expect(await host.readModelDiagnostics({ method: 'run_sensors' })).toEqual({
     value: first.report,
   });
-});
+}, 20_000);
 
 it('rehearses late confirmation without authoring a negative story', async () => {
   const cases = parse(

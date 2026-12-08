@@ -1,149 +1,109 @@
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-
-import { describe, expect, it } from 'vitest';
-
+import { afterEach, beforeEach, expect, it } from 'vitest';
 import {
   evidenceMcpServerEntry,
   mcpClientConfigs,
   synchronizeEvidenceMcpRegistration,
 } from './mcpRegistration.js';
 
-const workdir = async (): Promise<string> =>
-  mkdtemp(path.join(tmpdir(), 'evidence-mcp-registration-'));
+const endpoint = 'http://127.0.0.1:32123/mcp';
+const options = {
+  endpoint,
+  token: 'token',
+  executablePath: '/bin/evidence',
+  headlessEntry: '/app/headless.js',
+};
+let root: string;
+beforeEach(async () => {
+  root = await mkdtemp(path.join(tmpdir(), 'evidence-mcp-registration-'));
+});
+afterEach(async () => {
+  await rm(root, { recursive: true, force: true });
+});
 
-describe('mcpClientConfigs', () => {
-  it('lists Cursor and the platform Claude Desktop config', () => {
-    const mac = mcpClientConfigs({ platform: 'darwin', home: '/Users/a' });
-    const win = mcpClientConfigs({
+it('uses Streamable HTTP for Cursor and the stdio adapter for Claude Desktop', () => {
+  expect(
+    mcpClientConfigs({ platform: 'darwin', home: '/Users/a' }),
+  ).toMatchObject([
+    {
+      client: 'Cursor',
+      transport: 'http',
+      configPath: '/Users/a/.cursor/mcp.json',
+    },
+    { client: 'Claude Desktop', transport: 'stdio' },
+  ]);
+  expect(
+    mcpClientConfigs({
       platform: 'win32',
       home: 'C:\\Users\\a',
       appData: 'C:\\Users\\a\\AppData\\Roaming',
-    });
-
-    expect(mac.map((config) => config.client)).toEqual([
-      'Cursor',
-      'Claude Desktop',
-    ]);
-    expect(mac[0]?.configPath).toBe('/Users/a/.cursor/mcp.json');
-    expect(mac[1]?.configPath).toContain('Library/Application Support/Claude');
-    expect(win[1]?.configPath).toContain('AppData');
-  });
-
-  it('omits Claude Desktop on Linux where the path is unknown', () => {
-    expect(
-      mcpClientConfigs({ platform: 'linux', home: '/home/a' }).map(
-        (config) => config.client,
-      ),
-    ).toEqual(['Cursor']);
+    }),
+  ).toHaveLength(2);
+  expect(mcpClientConfigs({ platform: 'linux', home: '/home/a' })).toHaveLength(
+    1,
+  );
+  expect(evidenceMcpServerEntry({ ...options, transport: 'stdio' })).toEqual({
+    command: '/bin/evidence',
+    args: ['/app/headless.js', '--mcp-stdio'],
+    env: {
+      ELECTRON_RUN_AS_NODE: '1',
+      EVIDENCE_MCP_HTTP_URL: endpoint,
+      EVIDENCE_MCP_BEARER_TOKEN: 'token',
+    },
   });
 });
 
-describe('evidenceMcpServerEntry', () => {
-  it('starts the same binary in stdio mode with the socket endpoint', () => {
-    expect(
-      evidenceMcpServerEntry({
-        headlessEntry: '/app/headless.js',
-        executablePath: '/Applications/Evidence.app/Contents/MacOS/Evidence',
-        endpoint: '/tmp/evidence-mcp-abc.sock',
-      }),
-    ).toEqual({
-      command: '/Applications/Evidence.app/Contents/MacOS/Evidence',
-      args: ['/app/headless.js', '--mcp-stdio'],
-      env: {
-        ELECTRON_RUN_AS_NODE: '1',
-        EVIDENCE_MCP_ENDPOINT: '/tmp/evidence-mcp-abc.sock',
-      },
+it('rotates credentials in a private config while preserving other servers and settings', async () => {
+  const configPath = path.join(root, 'mcp.json');
+  const register = (token: string) =>
+    synchronizeEvidenceMcpRegistration({
+      ...options,
+      token,
+      configs: [{ client: 'Cursor', configPath, transport: 'http' }],
     });
-  });
-});
-
-describe('synchronizeEvidenceMcpRegistration', () => {
-  it('merges into an existing config and keeps other servers', async () => {
-    const root = await workdir();
-    const configPath = path.join(root, 'mcp.json');
-    const original = {
+  await writeFile(
+    configPath,
+    JSON.stringify({
       theme: 'dark',
-      mcpServers: { other: { command: 'other', args: [] } },
-    };
-
-    await writeFile(configPath, JSON.stringify(original), 'utf8');
-
-    const result = await synchronizeEvidenceMcpRegistration({
-      endpoint: '/tmp/evidence.sock',
-      headlessEntry: '/app/headless.js',
-      executablePath: '/bin/evidence',
-      configs: [{ client: 'Cursor', configPath }],
-    });
-
-    const written = JSON.parse(await readFile(configPath, 'utf8')) as {
-      theme: string;
-      mcpServers: Record<string, unknown>;
-    };
-
-    expect(result.updated).toEqual(['Cursor']);
-    expect(written.theme).toBe('dark');
-    expect(Object.keys(written.mcpServers).sort()).toEqual([
-      'evidence-desktop',
-      'other',
-    ]);
-    expect(written.mcpServers['evidence-desktop']).toMatchObject({
-      command: '/bin/evidence',
-      args: ['/app/headless.js', '--mcp-stdio'],
-    });
+      mcpServers: { other: { command: 'other' } },
+    }),
+  );
+  expect((await register('old')).updated).toEqual(['Cursor']);
+  expect((await register('new')).updated).toEqual(['Cursor']);
+  expect(JSON.parse(await readFile(configPath, 'utf8'))).toEqual({
+    theme: 'dark',
+    mcpServers: {
+      other: { command: 'other' },
+      'evidence-desktop': {
+        url: endpoint,
+        headers: { Authorization: 'Bearer new' },
+      },
+    },
   });
+  if (process.platform !== 'win32')
+    expect((await stat(configPath)).mode & 0o777).toBe(0o600);
+});
 
-  it('is idempotent so restarting the app changes nothing', async () => {
-    const root = await workdir();
-    const configPath = path.join(root, 'mcp.json');
-    const register = () =>
-      synchronizeEvidenceMcpRegistration({
-        endpoint: '/tmp/evidence.sock',
-        headlessEntry: '/app/headless.js',
-        executablePath: '/bin/evidence',
-        configs: [{ client: 'Cursor', configPath }],
-      });
-
-    await register();
-    const first = await readFile(configPath, 'utf8');
-
-    await register();
-    const second = await readFile(configPath, 'utf8');
-
-    expect(second).toBe(first);
+it('skips uninstalled clients and preserves malformed configs', async () => {
+  const configPath = path.join(root, 'mcp.json');
+  await writeFile(configPath, '{ invalid');
+  const result = await synchronizeEvidenceMcpRegistration({
+    ...options,
+    configs: [
+      { client: 'Cursor', configPath, transport: 'http' },
+      {
+        client: 'Claude Desktop',
+        configPath: path.join(root, 'absent', 'config.json'),
+        transport: 'stdio',
+      },
+    ],
   });
-
-  it('skips a client whose directory does not exist', async () => {
-    const root = await workdir();
-    const configPath = path.join(root, 'not-installed', 'mcp.json');
-
-    const result = await synchronizeEvidenceMcpRegistration({
-      endpoint: '/tmp/evidence.sock',
-      headlessEntry: '/app/headless.js',
-      executablePath: '/bin/evidence',
-      configs: [{ client: 'Claude Desktop', configPath }],
-    });
-
-    expect(result.updated).toEqual([]);
-    expect(result.skipped).toEqual(['Claude Desktop']);
-  });
-
-  it('reports a broken config instead of overwriting it', async () => {
-    const root = await workdir();
-    const configPath = path.join(root, 'mcp.json');
-
-    await mkdir(path.dirname(configPath), { recursive: true });
-    await writeFile(configPath, '{ not json', 'utf8');
-
-    const result = await synchronizeEvidenceMcpRegistration({
-      endpoint: '/tmp/evidence.sock',
-      headlessEntry: '/app/headless.js',
-      executablePath: '/bin/evidence',
-      configs: [{ client: 'Cursor', configPath }],
-    });
-
-    expect(result.failed.map((entry) => entry.client)).toEqual(['Cursor']);
-    expect(await readFile(configPath, 'utf8')).toBe('{ not json');
-  });
+  expect(result.updated).toEqual([]);
+  expect(result.skipped).toEqual(['Claude Desktop']);
+  expect(result.failed).toEqual([
+    { client: 'Cursor', error: 'Invalid MCP config JSON.' },
+  ]);
+  expect(await readFile(configPath, 'utf8')).toBe('{ invalid');
 });

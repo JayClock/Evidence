@@ -165,7 +165,7 @@ export interface McpStageGateResult {
   blockingReasons: readonly string[];
 }
 
-/** Requests the stdio server sends across the local bridge. */
+/** Requests the tool registry sends to the editor host. */
 export type EvidenceMcpAppRequest =
   | { method: 'get_app_state' }
   | {
@@ -213,17 +213,10 @@ export interface McpBridgeContext {
   sessionToken?: string;
 }
 
-export interface McpBridgeRequest extends McpBridgeContext {
-  id: string;
-  request: EvidenceMcpAppRequest;
-}
-
 /**
  * What every MCP tool needs from the desktop.
  *
- * The stdio server talks to this through the local socket; the desktop main
- * process can also implement it in-process, which keeps the tools honest about
- * the data they expose.
+ * The registry uses the same application interface in desktop and in-process evaluations.
  */
 export interface EvidenceMcpAppClient {
   getAppState(): Promise<McpAppState>;

@@ -20,9 +20,11 @@ export async function writeFileAtomically(
   {
     beforeRename,
     overwrite = true,
+    mode,
   }: {
     beforeRename?: () => void | Promise<void>;
     overwrite?: boolean;
+    mode?: number;
   } = {},
 ): Promise<void> {
   await mkdir(path.dirname(absolutePath), { recursive: true });
@@ -31,14 +33,14 @@ export async function writeFileAtomically(
     !beforeRename &&
     !lstatSync(absolutePath, { throwIfNoEntry: false })?.isSymbolicLink()
   ) {
-    await writeFileAtomic(absolutePath, content);
+    await writeFileAtomic(absolutePath, content, { mode });
     return;
   }
   // Guarded writes must check the source after staging. No-clobber writes
   // publish by hard link instead of a replacing rename.
   const temporary = `${absolutePath}.tmp-${randomUUID()}`;
   try {
-    await writeFile(temporary, content, { flag: 'wx', flush: true });
+    await writeFile(temporary, content, { flag: 'wx', flush: true, mode });
     await beforeRename?.();
     if (overwrite) await rename(temporary, absolutePath);
     else await link(temporary, absolutePath);

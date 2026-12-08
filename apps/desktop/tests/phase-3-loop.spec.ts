@@ -17,7 +17,7 @@ import {
 } from '@evidence-poc/evidence-agent';
 import { createModelSession } from '@evidence-poc/evidence-model-core';
 import { readModelDirectory } from '@evidence-poc/evidence-model-io';
-import { MCP_SESSION_TOKEN_ENV, TOOL_NAMES } from '@evidence-poc/evidence-mcp';
+import { MCP_BEARER_TOKEN_ENV, TOOL_NAMES } from '@evidence-poc/evidence-mcp';
 import type { EntityCreation } from '@evidence-poc/evidence-schema';
 
 import { createAgentRuntime } from '../src/main/agentRuntime';
@@ -115,7 +115,7 @@ describe('phase 3 control loop', () => {
         supportsMcpPassthrough: true,
       }),
       headlessEntry: '/test/headless.js',
-      mcpEndpoint: '/test/bridge.sock',
+      mcpEndpoint: 'http://127.0.0.1:12345/mcp',
       sessionFactory: (options) => {
         captured = options;
 
@@ -152,7 +152,7 @@ describe('phase 3 control loop', () => {
 
     const token = options?.mcpServers
       .flatMap((server) => ('env' in server ? server.env : []))
-      .find(({ name }) => name === MCP_SESSION_TOKEN_ENV)?.value;
+      .find(({ name }) => name === MCP_BEARER_TOKEN_ENV)?.value;
     if (!token) throw new Error('Expected a session token');
     agentSession.prompt = async () => {
       const appliedResult = await runtime.requestSessionPatch(

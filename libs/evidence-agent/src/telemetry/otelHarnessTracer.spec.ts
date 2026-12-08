@@ -1,3 +1,6 @@
+import { createServer, type IncomingHttpHeaders } from 'node:http';
+import { buffer } from 'node:stream/consumers';
+import { gunzipSync } from 'node:zlib';
 import {
   InMemorySpanExporter,
   SimpleSpanProcessor,
@@ -16,6 +19,79 @@ const turn = {
   systemPrompt: 'system-private',
   userText: 'user-private me@example.com',
 };
+it.each(['otlp', 'langfuse'] as const)(
+  'exports to the configured %s processor',
+  async (backend) => {
+    const exports: {
+      url?: string;
+      headers: IncomingHttpHeaders;
+      body: string;
+    }[] = [];
+    const server = createServer(async (req, res) => {
+      const bytes = await buffer(req);
+      exports.push({
+        url: req.url,
+        headers: req.headers,
+        body: (req.headers['content-encoding'] === 'gzip'
+          ? gunzipSync(bytes)
+          : bytes
+        ).toString(),
+      });
+      res.writeHead(200, { 'content-type': 'application/json' }).end();
+    });
+    await new Promise<void>((resolve) =>
+      server.listen(0, '127.0.0.1', resolve),
+    );
+    const address = server.address();
+    assert(address && typeof address !== 'string');
+    const baseUrl = `http://127.0.0.1:${address.port}`;
+    try {
+      const telemetry = await createHarnessTelemetry({
+        LANGFUSE_BASE_URL: baseUrl,
+        LANGFUSE_PUBLIC_KEY: 'fixture',
+        LANGFUSE_SECRET_KEY: 'fixture',
+        ...(backend === 'otlp' && {
+          EVIDENCE_OTEL_ENDPOINT: `${baseUrl}/v1/traces`,
+          EVIDENCE_OTEL_HEADERS: 'x-test=hello%20world',
+        }),
+      });
+      try {
+        await telemetry.withTurnSpan(turn, async (span) => {
+          assert(span);
+          telemetry.recordFeedback(
+            { ...turn, parent: span.parent },
+            'reject_patch',
+          );
+          return { stopReason: 'end_turn' };
+        });
+      } finally {
+        await telemetry.shutdown();
+      }
+      const body = exports.map(({ body }) => body).join(' ');
+      expect(body).toContain('gen_ai.conversation.id');
+      expect(body).toContain('evidence.feedback');
+      if (backend === 'otlp') {
+        expect(exports[0]).toMatchObject({
+          url: '/v1/traces',
+          headers: { 'x-test': 'hello world' },
+        });
+        expect(body).not.toContain('langfuse.');
+      } else {
+        expect(exports[0]).toMatchObject({
+          url: '/api/public/otel/v1/traces',
+          headers: { authorization: expect.stringMatching(/^Basic /) },
+        });
+        expect(body).toContain('eval-candidate');
+      }
+    } finally {
+      await new Promise<void>((resolve) => {
+        server.close(() => resolve());
+        server.closeAllConnections();
+      });
+    }
+  },
+);
+
 it('leaves an unconfigured harness offline', async () => {
   const telemetry = await createHarnessTelemetry({});
   expect(telemetry).toBe(noopTelemetry);

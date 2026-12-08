@@ -1,8 +1,8 @@
 /**
  * IPC channels for the MCP bridge.
  *
- * The main process owns the local socket and the screenshot, the renderer owns
- * the live `ModelSession`, so every tool call is one round trip between the two.
+ * Model reads use the main-process MCP session. Only viewport measurement and
+ * write authorization require a round trip to the renderer.
  */
 export const EVIDENCE_MCP_IPC_CHANNELS = {
   request: 'evidence:mcp:request',
@@ -11,11 +11,8 @@ export const EVIDENCE_MCP_IPC_CHANNELS = {
   status: 'evidence:mcp:status',
 } as const;
 
-/** Methods only the renderer can answer, because they read the live session. */
+/** Requests that need the owning canvas. */
 export type McpRendererMethod =
-  | 'get_app_state'
-  | 'get_domain_model'
-  | 'get_selected_entity'
   | 'commit_model_patch'
   /** Geometry of the region to capture, computed by the renderer's layout. */
   | 'get_capture_rect';
