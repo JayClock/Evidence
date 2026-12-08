@@ -14,7 +14,9 @@ package consumed through pnpm, and no Java or Gradle module lives in this
 repository. A new workspace library goes under `libs/`, never under `apps/`.
 `apps/desktop` and `apps/cli` compose libraries. `apps/cli` owns the `evidence`
 binary and terminal argument parsing. The model I/O, acceptance, and delivery
-libraries expose typed functions, not executable entry points.
+libraries expose typed functions, not executable entry points. npm releases bundle
+those private libraries into one CLI rather than publishing them separately; see
+the [CLI release runbook](../.github/cli-release.md).
 
 The delivery path has three separate libraries. `evidence-acceptance-compiler`
 compiles stories, route checks, and coverage in memory. It is browser-safe at

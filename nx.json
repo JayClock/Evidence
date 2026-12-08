@@ -86,6 +86,21 @@
   },
   "release": {
     "groups": {
+      "cli": {
+        "projects": ["cli"],
+        "releaseTag": {
+          "pattern": "cli-v{version}"
+        },
+        "version": {
+          "conventionalCommits": true,
+          "fallbackCurrentVersionResolver": "disk",
+          "updateDependents": "never"
+        },
+        "changelog": {
+          "file": "{projectRoot}/CHANGELOG.md",
+          "createRelease": false
+        }
+      },
       "desktop": {
         "projects": ["desktop"],
         "releaseTag": {
@@ -107,7 +122,7 @@
     },
     "git": {
       "commit": true,
-      "commitMessage": "chore(release): desktop v{version}",
+      "commitMessage": "chore(release): v{version}",
       "tag": true,
       "push": false
     },

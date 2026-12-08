@@ -32,6 +32,7 @@
     "release:desktop:dry-run": "node .agents/skills/desktop-release/scripts/preflight.mjs",
     "release:cli:stage": "node tools/cli-release/stage-cli-packages.mjs",
     "release:cli:smoke": "node tools/cli-release/smoke-tarballs.mjs",
+    "release:cli:preflight": "node tools/cli-release/release.mjs preflight",
     "knip": "knip",
     "knip:prod": "knip --production --include-entry-exports",
     "evals:regression": "nx build evidence-evals && promptfoo eval -c libs/evidence-evals/promptfoo/regression.yaml -o dist/evals/regression.json dist/evals/regression.html dist/evals/regression.csv",
