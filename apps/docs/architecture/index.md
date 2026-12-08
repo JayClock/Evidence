@@ -40,7 +40,7 @@ Evidence Framework 采用 **LikeC4 架构即代码（Architecture as Code）** �
 
 ## 2. Level 2 · 运行时容器与存储（Containers）
 
-整个 Monorepo 虽然包含 29 个 Nx 项目，但真正独立运行或承载持久化的 **C4 Container 只有 6 个**；其余 25 个共享 TypeScript 库（以及独立的 `evidence-evals` 评测框架）遵循 C4 粒度原则，统一在 L3 组件视图中展开，不在容器层把共享库画成进程。
+整个 Monorepo 虽然包含 28 个 Nx 项目，但真正独立运行或承载持久化的 **C4 Container 只有 6 个**；其余 24 个共享 TypeScript 库（以及独立的 `evidence-evals` 评测框架）遵循 C4 粒度原则，统一在 L3 组件视图中展开，不在容器层把共享库画成进程。
 
 <div class="ev-diagram-card">
   <img :src="withBase('/diagrams/c4/containers-zh.svg')" alt="Evidence Framework L2 运行时容器与存储" />
@@ -49,7 +49,7 @@ Evidence Framework 采用 **LikeC4 架构即代码（Architecture as Code）** �
 
 ---
 
-## 3. 四维架构约束与 29 个 Nx 包分层
+## 3. 四维架构约束与 28 个 Nx 包分层
 
 `eslint.config.mjs` 与各子包清单通过四组 `nx.tags` 强制单向依赖，并由 `pnpm boundaries:drill` 进行负向验证（确认越界导入必然导致 `nx lint` 失败）：
 
@@ -77,7 +77,7 @@ Evidence Framework 采用 **LikeC4 架构即代码（Architecture as Code）** �
 
 <div class="ev-diagram-card">
   <img :src="withBase('/diagrams/c4/agent-mcp-zh.svg')" alt="L3 Agent、MCP、传感器与离线评测" />
-  <div class="ev-diagram-caption">L3B · 内置 Pi 与外部 ACP/MCP 客户端经 evidence-tools、evidence-mcp 与 desktop-services 读写模型并触发传感器</div>
+  <div class="ev-diagram-caption">L3B · 内置 Pi 与外部 ACP/MCP 客户端经 evidence-mcp 内部工具注册表与 desktop-services 读写模型并触发传感器</div>
 </div>
 
 ### 4.3 桌面端工作台与 Typed IPC 边界
@@ -91,11 +91,11 @@ Evidence Framework 采用 **LikeC4 架构即代码（Architecture as Code）** �
 
 ## 5. 按核心流水线分模块阅读
 
-| 流水线阶段     | 对应文档                                                           | 核心包                                                                                                       | 输入 → 输出                                                                 |
-| :------------- | :----------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------- |
-| **模块一**     | [Schema 契约与工作区 IO](/architecture/schema-and-io)              | `evidence-schema`、`evidence-model-io`                                                                       | `.evidence/model/*.json` → `DomainModelDocument` + `modelDigest`            |
-| **模块二**     | [模型构建、CEL 派生与静态门禁](/architecture/model-and-derivation) | `evidence-model-core`、`evidence-cel`、`evidence-ingestion`、`evidence-canvas-interaction`、`evidence-tools` | 草稿/算子/CEL 规则 → `DomainGraph`、`ModelSession`、`FmCheckReport` v6      |
-| **模块三**     | [OpenAPI 3.1 与超媒体投影](/architecture/api-projection)           | `evidence-api`                                                                                               | 已校验模型 + 路由选区 → `EvidenceApiSnapshot`、OpenAPI 3.1、`topology.json` |
-| **模块四**     | [用例编译、契约比对与黑盒验收](/architecture/acceptance-and-gates) | `evidence-acceptance`、`apps/cli`                                                                            | 领域故事 + 投影路由 → 验收清单、负向派生用例、`oasdiff` & HTTP/Fuzz 报告    |
-| **防漂移治理** | [活架构治理与防漂移机制](/architecture/living-docs)                | `docs/architecture/*.c4`、`tools/architecture/`                                                              | LikeC4 单模型源 + Nx 图双向漂移门禁（`pnpm c4:check`）                      |
-| **Agent 驾驭** | [Agent 驾驭架构与自进化闭环](/architecture/agent-harness)          | `evidence-agent`、`evidence-agent-sensors`、`evidence-mcp`、`evidence-evals`                                 | 隔离提示词 + 禁用内置文件工具 + 原生传感器 + Promptfoo `pass^3` / 消融回归  |
+| 流水线阶段     | 对应文档                                                           | 核心包                                                                                     | 输入 → 输出                                                                 |
+| :------------- | :----------------------------------------------------------------- | :----------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------- |
+| **模块一**     | [Schema 契约与工作区 IO](/architecture/schema-and-io)              | `evidence-schema`、`evidence-model-io`                                                     | `.evidence/model/*.json` → `DomainModelDocument` + `modelDigest`            |
+| **模块二**     | [模型构建、CEL 派生与静态门禁](/architecture/model-and-derivation) | `evidence-model-core`、`evidence-cel`、`evidence-ingestion`、`evidence-canvas-interaction` | 草稿/算子/CEL 规则 → `DomainGraph`、`ModelSession`、`FmCheckReport` v6      |
+| **模块三**     | [OpenAPI 3.1 与超媒体投影](/architecture/api-projection)           | `evidence-api`                                                                             | 已校验模型 + 路由选区 → `EvidenceApiSnapshot`、OpenAPI 3.1、`topology.json` |
+| **模块四**     | [用例编译、契约比对与黑盒验收](/architecture/acceptance-and-gates) | `evidence-acceptance`、`apps/cli`                                                          | 领域故事 + 投影路由 → 验收清单、负向派生用例、`oasdiff` & HTTP/Fuzz 报告    |
+| **防漂移治理** | [活架构治理与防漂移机制](/architecture/living-docs)                | `docs/architecture/*.c4`、`tools/architecture/`                                            | LikeC4 单模型源 + Nx 图双向漂移门禁（`pnpm c4:check`）                      |
+| **Agent 驾驭** | [Agent 驾驭架构与自进化闭环](/architecture/agent-harness)          | `evidence-agent`、`evidence-agent-sensors`、`evidence-mcp`、`evidence-evals`               | 隔离提示词 + 禁用内置文件工具 + 原生传感器 + Promptfoo `pass^3` / 消融回归  |

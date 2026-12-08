@@ -85,7 +85,7 @@ const define = <Schema extends z.ZodObject>(
   };
 };
 
-/** A shared registry of model operations; no Pi, MCP, Node or renderer imports. */
+/** Internal registry for MCP model tools; independent of the transport and SDK. */
 export const createModelTools = (
   ports: ModelToolPorts,
 ): readonly ModelTool[] => {

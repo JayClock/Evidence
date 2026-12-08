@@ -36,7 +36,7 @@ pnpm docs:dev           # Starts the local bilingual VitePress documentation ser
 
 ## 2. Finding Your Way Around (C4 Single Source of Truth)
 
-Container boundaries, library rings, and dependency edges across all 29 Nx projects (`apps/`, `libs/evidence-*`, `libs/desktop/*`) are maintained exclusively in the **LikeC4 model** rather than duplicated in prose tables:
+Container boundaries, library rings, and dependency edges across all 28 Nx projects (`apps/`, `libs/evidence-*`, `libs/desktop/*`) are maintained exclusively in the **LikeC4 model** rather than duplicated in prose tables:
 
 - **Architecture & Pipeline Guides**: [System Architecture Overview (C4 Model)](https://jayclock.github.io/Evidence/en/architecture/) (covering Schema & IO → Model & CEL → OpenAPI 3.1 Projection → Black-Box Acceptance).
 - **C4 Model Source**: [docs/architecture/](docs/architecture/likec4.config.json) (run `npx likec4 start docs/architecture` to explore interactively).

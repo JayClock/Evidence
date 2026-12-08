@@ -6,7 +6,6 @@ import {
   createCapabilityModel,
   createProcurementModel,
 } from '@evidence-poc/evidence-model-core/testing';
-import { createModelTools } from '@evidence-poc/evidence-tools';
 import { describe, expect, it, vi } from 'vitest';
 
 import {
@@ -21,6 +20,7 @@ import type {
   McpPatchResult,
 } from '../types.js';
 import { canvasFocus } from './canvasFocus.js';
+import { createModelTools } from './modelTools.js';
 import { TOOL_NAMES, createEvidenceTools } from './toolset.js';
 
 const createClient = (

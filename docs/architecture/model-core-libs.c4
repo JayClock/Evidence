@@ -68,20 +68,6 @@ model {
       -[inproc]-> evidence.libs.evidence-schema 'Reads entity kinds, context boundaries, and flows'
     }
 
-    evidence-tools = component 'evidence-tools' {
-      #layer-domain
-      technology 'TypeScript / Guarded Tool Registry'
-      summary 'Single registry of validated write recipes and patch operators shared across Pi and MCP'
-      metadata {
-        nxProject 'evidence-tools'
-        layer 'domain'
-        platform 'universal'
-        scope 'model'
-      }
-      -[inproc]-> evidence.libs.evidence-model-core 'Runs guarded mutators and prepares patches'
-      -[inproc]-> evidence.libs.evidence-schema 'Validates tool inputs and FM identifiers'
-    }
-
     // --- Layer: IO (node) ---
     evidence-model-io = component 'evidence-model-io' {
       #layer-io
@@ -183,7 +169,7 @@ model {
       #layer-orchestration
       #browser-safe
       technology 'MCP SDK / Loopback Streamable HTTP'
-      summary 'Exposes MCP modeling, sensor, screenshot, and delivery tools over authenticated loopback HTTP with a stdio proxy'
+      summary 'Owns the model tool registry and serves modeling, sensor, screenshot, and delivery tools over loopback HTTP and stdio'
       metadata {
         nxProject 'evidence-mcp'
         layer 'orchestration'
@@ -194,9 +180,8 @@ model {
       -[inproc]-> evidence.libs.evidence-agent-sensors 'Adapts sensor reports to MCP responses'
       -[inproc]-> evidence.libs.evidence-api 'Builds delivery topology and OpenAPI snapshots'
       -[inproc]-> evidence.libs.evidence-ingestion 'Parses service blueprints and annotates contract clauses'
-      -[inproc]-> evidence.libs.evidence-model-core 'Prepares JSON patches and queries DomainGraph'
+      -[inproc]-> evidence.libs.evidence-model-core 'Reads operator definitions and queries DomainGraph'
       -[inproc]-> evidence.libs.evidence-schema 'Validates MCP tool schemas and model patches'
-      -[inproc]-> evidence.libs.evidence-tools 'Serves guarded operator toolset to agents'
       -[mcp]-> llm-providers 'Serves authenticated Streamable HTTP to IDE and Pi clients'
     }
   }

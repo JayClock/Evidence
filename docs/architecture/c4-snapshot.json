@@ -333,23 +333,17 @@
         "@types/lodash-es": "^4.17.12",
         "ajv": "^8.20.0"
       }
-    },
-    "evidence-tools": {
-      "dependencies": {
-        "tslib": "^2.3.0",
-        "zod": "4.6.7"
-      }
     }
   },
   "project": "evidence-framework",
   "sourceDigests": {
-    "i18n.zh-CN.json": "6b48b048642123f17a458fa597a195776ee6670230459cc71537f885ce34a0f7",
+    "i18n.zh-CN.json": "c56599f411179598f5c790b2bc8bd44a7d7d7c6d8c9eeee952e600f07c4c44f2",
     "likec4.config.json": "0681020a050bac415063f2dadd0b8eff59ab6e12acc922a53dc534c2fe8777f9",
-    "model-context.c4": "14d7e214416113a0af366cd8cb478d40f81a1775adeb454bbb3c41412da23ed9",
-    "model-core-libs.c4": "62173e2a8a06b05a63fcd2dce1d8fbffd92b7e6c05a8b09922e7299925c2e605",
+    "model-context.c4": "880d706f9e8fd6229ccae20d75d8c94d3fafbb147e5e9ec77b2016d86a12329f",
+    "model-core-libs.c4": "df18831245706522a055501c2ed87acf93c31dd15844bc185a7692d35c8fce56",
     "model-desktop-libs.c4": "ca465a37a5983136ecb52ed47b16c7b64763f2909155141c2b3c00370c6e932f",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
-    "views.c4": "d4a088a98f1255dbb2f6a468f329453e411a4e7bbf6c26f5360f37d5c2fe13f5"
+    "views.c4": "121718a862c05131218b1a1599a6d360d78bb1efe4efd35fe6b72426eb85bd25"
   },
   "views": [
     "agent-mcp",
@@ -393,7 +387,6 @@
     "Emits opt-in OTLP turn and tool traces",
     "Evaluates modeling prompts against in-memory MCP",
     "Evaluates step-time CEL example expectations",
-    "Executes domain mutator & guards on current mirror",
     "Executes evidence test --target <url> or diff",
     "Exports OpenAPI 3.1 contracts and runs HTTP acceptance",
     "Exports opt-in turn and MCP spans",
@@ -424,7 +417,6 @@
     "Mounts problems panel",
     "Mounts story playback & What-If drawer",
     "Owns ModelSession undo/redo & dispatch",
-    "Prepares JSON patches and queries DomainGraph",
     "Prepares delivery route fixtures for CLI tests",
     "Projects DomainGraph and story traces into lanes",
     "Projects step navigation metadata",
@@ -436,6 +428,7 @@
     "Reads bilingual modeling guides and architecture docs",
     "Reads entity kinds, context boundaries, and flows",
     "Reads manifest, entities, relationships, rules, stories",
+    "Reads operator definitions and queries DomainGraph",
     "Reads saved OpenAPI & delivery topology",
     "Reads workspace inputs and guards generated acceptance output",
     "Reads/watches .evidence/model and writes atomic files",
@@ -470,8 +463,6 @@
     "Runs check, story, export, test, and diff",
     "Runs compiled HTTP acceptance",
     "Runs compiled HTTP black-box tests",
-    "Runs guarded draft mutator & computes RFC 6902 patch",
-    "Runs guarded mutators and prepares patches",
     "Runs managed contract CI workflows",
     "Runs native sensors on saved workspace models",
     "Runs non-interactive verification in CI workflows",
@@ -480,7 +471,6 @@
     "Sends HTTP requests, follows Location/HAL, checks drift",
     "Serializes and parses .evidence/model trees",
     "Serves authenticated Streamable HTTP to IDE and Pi clients",
-    "Serves guarded operator toolset to agents",
     "Stores userData preferences, credentials, and cache",
     "Streams modeling turns via Pi SDK / ACP",
     "Submits apply_model_patch with base revision",
@@ -496,19 +486,20 @@
     "Validates documents and value schemas",
     "Validates manifests and model files on load",
     "Validates suite manifests and HTTP value schemas",
+    "Validates tool input and builds a model write request",
     "Writes changed .evidence/model/*.json atomically"
   ],
   "svgDigests": {
-    "agent-mcp-en.svg": "86d45c4ab4700d95a12782816635f72462ea02fec14f752d254e108cc46dcde7",
-    "agent-mcp-zh.svg": "3bf791fa12106d0a63279436ff1325f481a64d6255c7b9428f4219bd4e9d7191",
+    "agent-mcp-en.svg": "bac2fa34542b442992ee8eb5db41dab12eea9a23c88dff9545f7898e85b7f638",
+    "agent-mcp-zh.svg": "4d99a10b407fbe468781abdbb0a451847ee693932b027e6e337798d80fa506d7",
     "containers-en.svg": "f3386afcc1c8801ca5090d18a1c2671e458a353be3c49b8dbe7cea70c1c7e087",
     "containers-zh.svg": "2e69fba2979ed989474787b5a623a67766ed99d8b2586c93971b5d73afb2cb58",
-    "core-pipeline-en.svg": "72e30852b540ab5c0768305b4f275bc315013625d37a2f47fc07f5b4864199a6",
-    "core-pipeline-zh.svg": "f86eeb20e3143935d4cf6ae28765ba8db9c72f72b09aebdcd361d54d70f18011",
-    "desktop-workbench-en.svg": "6591d96a95324066641fcc14cf71a94b2c28bdc196f70d0dc7136ea589bdd2d5",
-    "desktop-workbench-zh.svg": "00acd256c62252e08189c3aadb72877651621cc8a4e9186fc9893502940a244b",
-    "flow-desktop-mcp-write-en.svg": "33baad2d711a92f124c7a74134c9a522408e8bb883a90642229694b4e86fa0e2",
-    "flow-desktop-mcp-write-zh.svg": "a3bd5b26bbd3d8bdb2ad9f3a7c15d1e79308100d97f345e630c416da4986f631",
+    "core-pipeline-en.svg": "094a98a7cee85dfc6226d24eddaf4ef6431e6c743ad1e1f51da22a44d0b65cd4",
+    "core-pipeline-zh.svg": "7150731ffb04ab58317cfcfc50ed576f48cfa4bfef8f70772399a89e76541b15",
+    "desktop-workbench-en.svg": "9c4f279ea5aaac17c22ef07700ea13d9d5e11d8a8bd6e122cfb398eb698acf9f",
+    "desktop-workbench-zh.svg": "27002df8957387a63dfbc9ae3d2ec6485f831f36f2a30db4a3228b5a5f736fb7",
+    "flow-desktop-mcp-write-en.svg": "08c684a91feca0c1c049b12b5a9b4509d796aad0aa113237aac5cddf76e4e789",
+    "flow-desktop-mcp-write-zh.svg": "32b82bcbda0f756b60c42fc4c7f34a40e69272265a40ee17069aa4e4507d7fdb",
     "flow-schema-to-acceptance-en.svg": "ccc71ae8f5ac9ce3e6f959d0731c7f37a6cf714e74b00b097a16b4d447256259",
     "flow-schema-to-acceptance-zh.svg": "c516189d74d90c499a2e98d6dabb27196908e5d5c92719ee78f85d04185f2f6f",
     "index-en.svg": "5b519aa0c116f5a1aacb5900b14ba624277cbeef4f2b652478b62f0798dcd3ac",
@@ -598,7 +589,7 @@
     "evidence.libs": {
       "id": "evidence.libs",
       "kind": "subsystem",
-      "title": "Workspace Libraries (25 Packages)",
+      "title": "Workspace Libraries (24 Packages)",
       "tags": ["internal-libs"],
       "metadata": {}
     },
@@ -894,18 +885,6 @@
         "layer": "schema",
         "platform": "universal",
         "scope": "shared"
-      }
-    },
-    "evidence.libs.evidence-tools": {
-      "id": "evidence.libs.evidence-tools",
-      "kind": "component",
-      "title": "evidence-tools",
-      "tags": ["layer-domain"],
-      "metadata": {
-        "nxProject": "evidence-tools",
-        "layer": "domain",
-        "platform": "universal",
-        "scope": "model"
       }
     },
     "evidence.workspace-storage": {
@@ -1863,19 +1842,13 @@
       "source": "evidence.libs.evidence-mcp",
       "target": "evidence.libs.evidence-model-core",
       "kind": "inproc",
-      "title": "Prepares JSON patches and queries DomainGraph"
+      "title": "Reads operator definitions and queries DomainGraph"
     },
     {
       "source": "evidence.libs.evidence-mcp",
       "target": "evidence.libs.evidence-schema",
       "kind": "inproc",
       "title": "Validates MCP tool schemas and model patches"
-    },
-    {
-      "source": "evidence.libs.evidence-mcp",
-      "target": "evidence.libs.evidence-tools",
-      "kind": "inproc",
-      "title": "Serves guarded operator toolset to agents"
     },
     {
       "source": "evidence.libs.evidence-mcp",
@@ -1912,18 +1885,6 @@
       "target": "workspace-fs",
       "kind": "fs",
       "title": "Reads/writes .evidence/model/, config.json, and workflows"
-    },
-    {
-      "source": "evidence.libs.evidence-tools",
-      "target": "evidence.libs.evidence-model-core",
-      "kind": "inproc",
-      "title": "Runs guarded mutators and prepares patches"
-    },
-    {
-      "source": "evidence.libs.evidence-tools",
-      "target": "evidence.libs.evidence-schema",
-      "kind": "inproc",
-      "title": "Validates tool inputs and FM identifiers"
     },
     {
       "source": "evidence",

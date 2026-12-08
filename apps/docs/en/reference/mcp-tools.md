@@ -4,13 +4,11 @@ description: Inventory of read-only queries, text/blueprint ingestion helpers, a
 docType: reference
 nxProjects:
   - evidence-mcp
-  - evidence-tools
 nxTargets:
   - evidence-mcp:test
-  - evidence-tools:test
 covers:
   - libs/evidence-mcp/src/server/toolset.ts
-  - libs/evidence-tools/src/index.ts
+  - libs/evidence-mcp/src/server/modelTools.ts
 ---
 
 # MCP Tools & Write Boundaries

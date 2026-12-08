@@ -16,7 +16,7 @@ import {
   createProcurementModel,
 } from '@evidence-poc/evidence-model-core/testing';
 import { DomainModelValidationError } from '@evidence-poc/evidence-schema';
-import { createModelTools } from './index.js';
+import { createModelTools } from './modelTools.js';
 
 const story = createPaymentStory();
 const [sign] = story.steps;

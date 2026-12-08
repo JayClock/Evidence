@@ -40,7 +40,7 @@ Evidence Framework maintains its system architecture using **LikeC4 (Architectur
 
 ## 2. Level 2 · Containers (Runtime & Storage)
 
-Although the workspace hosts 29 Nx projects, only **6 true C4 Containers** run as independent processes or storage units. The 25 shared TypeScript libraries (plus the standalone `evidence-evals` harness) are expanded at Level 3 rather than modeled as containers.
+Although the workspace hosts 28 Nx projects, only **6 true C4 Containers** run as independent processes or storage units. The 24 shared TypeScript libraries (plus the standalone `evidence-evals` harness) are expanded at Level 3 rather than modeled as containers.
 
 <div class="ev-diagram-card">
   <img :src="withBase('/diagrams/c4/containers-en.svg')" alt="Evidence Framework L2 Containers" />
@@ -77,7 +77,7 @@ Ingestion (`scope:ingestion`) may consume shared contracts and model libraries, 
 
 <div class="ev-diagram-card">
   <img :src="withBase('/diagrams/c4/agent-mcp-en.svg')" alt="L3 Agent, MCP, Sensors and Evals" />
-  <div class="ev-diagram-caption">L3B · Built-in Pi and external ACP/MCP clients mutate models through evidence-tools, evidence-mcp, and desktop-services while triggering native sensors</div>
+  <div class="ev-diagram-caption">L3B · Built-in Pi and external ACP/MCP clients mutate models through the tool registry in evidence-mcp and desktop-services while triggering native sensors</div>
 </div>
 
 ### 4.3 Desktop Workbench & Typed IPC Boundary
@@ -91,11 +91,11 @@ Ingestion (`scope:ingestion`) may consume shared contracts and model libraries, 
 
 ## 5. Modular Pipeline Guides
 
-| Stage             | Guide                                                                             | Core Packages                                                                                                | Input → Output                                                                             |
-| :---------------- | :-------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------- |
-| **Module 1**      | [Schema Contracts & Workspace IO](/en/architecture/schema-and-io)                 | `evidence-schema`, `evidence-model-io`                                                                       | `.evidence/model/*.json` → `DomainModelDocument` + `modelDigest`                           |
-| **Module 2**      | [Model Building, CEL & Static Gates](/en/architecture/model-and-derivation)       | `evidence-model-core`, `evidence-cel`, `evidence-ingestion`, `evidence-canvas-interaction`, `evidence-tools` | Drafts / operators / CEL → `DomainGraph`, `ModelSession`, `FmCheckReport` v6               |
-| **Module 3**      | [OpenAPI 3.1 & Hypermedia Projection](/en/architecture/api-projection)            | `evidence-api`                                                                                               | Validated model + route selection → `EvidenceApiSnapshot`, OpenAPI 3.1, `topology.json`    |
-| **Module 4**      | [Acceptance Compilation & Black-Box Gates](/en/architecture/acceptance-and-gates) | `evidence-acceptance`, `apps/cli`                                                                            | Stories + routes → acceptance suite, negative derived flows, `oasdiff` & HTTP/Fuzz reports |
-| **Governance**    | [Living C4 & Anti-Drift Governance](/en/architecture/living-docs)                 | `docs/architecture/*.c4`, `tools/architecture/`                                                              | Single LikeC4 source + automated Nx drift gate (`pnpm c4:check`)                           |
-| **Agent Harness** | [Agent Harness & Self-Evolution Loop](/en/architecture/agent-harness)             | `evidence-agent`, `evidence-agent-sensors`, `evidence-mcp`, `evidence-evals`                                 | Isolated prompts + disabled builtin tools + native sensors + Promptfoo `pass^3` / ablation |
+| Stage             | Guide                                                                             | Core Packages                                                                              | Input → Output                                                                             |
+| :---------------- | :-------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------- |
+| **Module 1**      | [Schema Contracts & Workspace IO](/en/architecture/schema-and-io)                 | `evidence-schema`, `evidence-model-io`                                                     | `.evidence/model/*.json` → `DomainModelDocument` + `modelDigest`                           |
+| **Module 2**      | [Model Building, CEL & Static Gates](/en/architecture/model-and-derivation)       | `evidence-model-core`, `evidence-cel`, `evidence-ingestion`, `evidence-canvas-interaction` | Drafts / operators / CEL → `DomainGraph`, `ModelSession`, `FmCheckReport` v6               |
+| **Module 3**      | [OpenAPI 3.1 & Hypermedia Projection](/en/architecture/api-projection)            | `evidence-api`                                                                             | Validated model + route selection → `EvidenceApiSnapshot`, OpenAPI 3.1, `topology.json`    |
+| **Module 4**      | [Acceptance Compilation & Black-Box Gates](/en/architecture/acceptance-and-gates) | `evidence-acceptance`, `apps/cli`                                                          | Stories + routes → acceptance suite, negative derived flows, `oasdiff` & HTTP/Fuzz reports |
+| **Governance**    | [Living C4 & Anti-Drift Governance](/en/architecture/living-docs)                 | `docs/architecture/*.c4`, `tools/architecture/`                                            | Single LikeC4 source + automated Nx drift gate (`pnpm c4:check`)                           |
+| **Agent Harness** | [Agent Harness & Self-Evolution Loop](/en/architecture/agent-harness)             | `evidence-agent`, `evidence-agent-sensors`, `evidence-mcp`, `evidence-evals`               | Isolated prompts + disabled builtin tools + native sensors + Promptfoo `pass^3` / ablation |

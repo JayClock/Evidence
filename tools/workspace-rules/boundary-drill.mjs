@@ -170,11 +170,11 @@ const CASES = [
     expects: "'@evidence-poc/evidence-acceptance' import is restricted",
   },
   {
-    name: 'shared tools reaching the MCP adapter',
-    project: 'evidence-tools',
-    file: 'libs/evidence-tools/src/__boundary-drill.ts',
-    body: "export * from '@evidence-poc/evidence-mcp';\n",
-    expects: 'Circular dependency between "evidence-tools" and "evidence-mcp"',
+    name: 'MCP model tools reaching private model mutations',
+    project: 'evidence-mcp',
+    file: 'libs/evidence-mcp/src/server/__boundary-drill.ts',
+    body: "export { deleteStory } from '@evidence-poc/evidence-model-core/src/mutations/storyMutations';\n",
+    expects: 'Use the public evidence-model-core package API',
   },
   {
     name: 'a domain library reaching a projection',

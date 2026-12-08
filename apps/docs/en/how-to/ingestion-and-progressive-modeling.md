@@ -4,7 +4,6 @@ description: Start modeling from ambiguous chats, contract clause annotations (a
 docType: how-to
 nxProjects:
   - evidence-ingestion
-  - evidence-tools
 nxTargets:
   - evidence-ingestion:test
 covers:

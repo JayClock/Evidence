@@ -42,7 +42,7 @@ The guiding rule is simple: **determinism belongs to code and sensors, semantic 
 
 <div class="ev-diagram-card">
   <img :src="withBase('/diagrams/c4/agent-mcp-en.svg')" alt="L3 Agent, MCP, Sensors, and Offline Evals Architecture" />
-  <div class="ev-diagram-caption">L3B · Built-in Pi and external ACP/MCP clients mutate models through evidence-tools, evidence-mcp, and host transactions guarded by native sensors and offline evals</div>
+  <div class="ev-diagram-caption">L3B · Built-in Pi and external ACP/MCP clients mutate models through the tool registry in evidence-mcp and host transactions guarded by native sensors and offline evals</div>
 </div>
 
 ---
@@ -63,7 +63,7 @@ Rather than building a custom agent loop from scratch, [`createPiAcpHarnessAgent
 Allowing a modeling assistant to edit `.evidence/model/*.json` with generic file tools risks broken UUID references, malformed JSON, and bypassed undo stacks. Evidence enforces two structural boundaries:
 
 1. **Built-In Tools Disabled (`noTools: 'builtin'`)**: Pi receives only the ACP-connected `mcp.tools` list (`tools: mcp.tools.map(({ name }) => name)`), both on new sessions and on session resume. Built-in shell and filesystem tools are never exposed.
-2. **Single Typed Tool Registry with `.strict()` Validation**: Domain operators and portable analysis tools live in [`libs/evidence-tools/src/index.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-tools/src/index.ts) (`MODEL_TOOL_NAMES`), while desktop host queries and projection previews live in [`libs/evidence-mcp/src/server/toolset.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-mcp/src/server/toolset.ts) (`createEvidenceTools`). Every input is validated by `.strict()` Zod schemas before reaching host ports; write tools carry `MODEL_WRITE_ANNOTATIONS` (`destructiveHint: true`, `idempotentHint: false`).
+2. **Single Typed Tool Registry with `.strict()` Validation**: Domain operators and portable analysis tools live in [`libs/evidence-mcp/src/server/modelTools.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-mcp/src/server/modelTools.ts) (`MODEL_TOOL_NAMES`), while desktop host queries and projection previews live in [`libs/evidence-mcp/src/server/toolset.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-mcp/src/server/toolset.ts) (`createEvidenceTools`). Every input is validated by `.strict()` Zod schemas before reaching host ports; write tools carry `MODEL_WRITE_ANNOTATIONS` (`destructiveHint: true`, `idempotentHint: false`).
 3. **Constrained Patches & Atomic Turn Review**: Structural modeling changes go through typed domain operators (such as `split_evidence_to_pair`, `bind_party_role`, `roleify_and_invert_dependency`), while `apply_model_patch` explicitly rejects edits to `/rules`, entity `attributes`/`capabilities`, entity `id`/`key`, or direct entity additions/deletions. In the Electron main process ([`agentRuntime.ts`](https://github.com/JayClock/Evidence/blob/main/apps/desktop/src/main/agentRuntime.ts)), `prepareCommittedTransaction` verifies `baseRevision` and constructs an atomic `PatchTransaction` replayed over IPC into `ModelSession` so humans can **Keep (`Cmd/Ctrl+Enter`)** or **Revert (`Cmd/Ctrl+Backspace`)** the entire turn (see [MCP Tools & Boundaries](/en/reference/mcp-tools) and [Module 2: Model, CEL & Static Gates](/en/architecture/model-and-derivation)).
 
 ### 1.3 In-Process Deterministic Sensors & Three Independent Gates

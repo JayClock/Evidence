@@ -4,7 +4,6 @@ description: 通过 Story-First 对话共创、合同条款三分类（annotate_
 docType: how-to
 nxProjects:
   - evidence-ingestion
-  - evidence-tools
 nxTargets:
   - evidence-ingestion:test
 covers:

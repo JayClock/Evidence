@@ -111,7 +111,7 @@
       "summary": "存储 Electron userData、最近项目、加密 AI 凭据与本地会话缓存"
     },
     "evidence.libs": {
-      "title": "工作区共享库（25 个包）",
+      "title": "工作区共享库（24 个包）",
       "summary": "横跨 schema、domain、io、projection、orchestration 与 desktop 分层的 Nx 库"
     },
     "evidence.libs.evidence-schema": {
@@ -138,11 +138,6 @@
       "title": "evidence-canvas-interaction",
       "technology": "TypeScript / libavoid-js",
       "summary": "无 DOM 履约泳道布局、连线路由与故事播放叠加几何计算"
-    },
-    "evidence.libs.evidence-tools": {
-      "title": "evidence-tools",
-      "technology": "TypeScript / 受控工具注册表",
-      "summary": "Pi 与 MCP 共用的类型化写入配方与补丁算子注册表"
     },
     "evidence.libs.evidence-model-io": {
       "title": "evidence-model-io",
@@ -172,7 +167,7 @@
     "evidence.libs.evidence-mcp": {
       "title": "evidence-mcp",
       "technology": "MCP SDK / 回环 Streamable HTTP",
-      "summary": "通过鉴权回环 HTTP 和 stdio 代理暴露建模、传感器、截图与交付查询 MCP 工具"
+      "summary": "维护模型工具注册表，并通过回环 HTTP 和 stdio 代理提供建模、传感器、截图与交付查询工具"
     },
     "evidence.libs.desktop-contracts": {
       "title": "desktop-contracts",
@@ -297,7 +292,6 @@
     "Emits opt-in OTLP turn and tool traces": "发送按需开启的 OTLP 轮次与工具轨迹",
     "Evaluates modeling prompts against in-memory MCP": "基于内存 MCP 评测建模提示词效果",
     "Evaluates step-time CEL example expectations": "在步骤业务时标下求值 CEL 预期结果",
-    "Executes domain mutator & guards on current mirror": "在当前模型镜像上执行领域变更与业务守卫",
     "Executes evidence test --target <url> or diff": "执行 evidence test --target <url> 或 diff",
     "Exports OpenAPI 3.1 contracts and runs HTTP acceptance": "导出 OpenAPI 3.1 契约并执行 HTTP 验收",
     "Exports opt-in turn and MCP spans": "导出按需开启的轮次与 MCP Span",
@@ -335,7 +329,7 @@
     "Opens and watches workspace model sources": "打开并监听工作区模型源文件",
     "Owns ModelSession undo/redo & dispatch": "持有 ModelSession 撤销重做栈与 dispatch 入口",
     "Parses service blueprints and annotates contract clauses": "解析服务蓝图并标注合同条款",
-    "Prepares JSON patches and queries DomainGraph": "准备 JSON Patch 并查询 DomainGraph",
+    "Reads operator definitions and queries DomainGraph": "读取算子定义并查询 DomainGraph",
     "Projects DomainGraph and story traces into lanes": "将 DomainGraph 与故事轨迹投影为泳道",
     "Projects offline business stories": "离线投影业务故事与旁白",
     "Projects step navigation metadata": "投影步骤导航元数据",
@@ -397,15 +391,13 @@
     "Runs compiled HTTP acceptance": "执行编译后的 HTTP 验收",
     "Runs compiled HTTP black-box tests": "执行编译后的 HTTP 黑盒测试",
     "Runs diff, test, and deliverable rendering": "执行 diff、test 与交付产物渲染",
-    "Runs guarded draft mutator & computes RFC 6902 patch": "执行受控草稿变更并计算 RFC 6902 补丁",
-    "Runs guarded mutators and prepares patches": "运行受控领域变更并构造补丁",
+    "Validates tool input and builds a model write request": "校验工具入参并构建模型写入请求",
     "Runs managed contract CI workflows": "执行受管的契约 CI 工作流",
     "Runs native sensors on saved workspace models": "对已保存的工作区模型执行原生传感器",
     "Runs non-interactive verification in CI workflows": "在 CI 工作流中执行非交互式验证",
     "Runs oasdiff 1.38.0 for compatibility": "用 oasdiff 1.38.0 检查兼容性",
     "Sends HTTP requests, follows Location/HAL, checks drift": "发送 HTTP 请求、追踪 Location/HAL 链路并校验漂移",
     "Serializes and parses .evidence/model trees": "序列化并解析 .evidence/model 目录树",
-    "Serves guarded operator toolset to agents": "向 Agent 暴露受控写入工具集",
     "Serves authenticated Streamable HTTP to IDE and Pi clients": "为 IDE 和 Pi 客户端提供鉴权 Streamable HTTP",
     "Shares DiagnosticIndex projections": "共享 DiagnosticIndex 诊断投影",
     "Stores userData preferences, credentials, and cache": "存储 userData 偏好设置、加密凭据与本地缓存",

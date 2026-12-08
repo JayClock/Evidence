@@ -1,8 +1,4 @@
 import type { ToolAnnotations } from '@modelcontextprotocol/sdk/types.js';
-import {
-  createModelTools,
-  MODEL_TOOL_NAMES,
-} from '@evidence-poc/evidence-tools';
 import { z } from 'zod';
 import {
   DomainIdSchema,
@@ -15,6 +11,7 @@ import {
   parseBlueprint,
 } from '@evidence-poc/evidence-ingestion';
 import { canvasFocus } from './canvasFocus.js';
+import { createModelTools, MODEL_TOOL_NAMES } from './modelTools.js';
 
 import type { EvidenceMcpAppClient } from '../types.js';
 

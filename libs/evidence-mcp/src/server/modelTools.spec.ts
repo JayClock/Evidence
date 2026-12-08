@@ -14,7 +14,7 @@ import {
   MODEL_TOOL_NAMES as names,
   type ModelPatchRequest,
   type ModelPatchResult,
-} from './index.js';
+} from './modelTools.js';
 
 const payment = {
   key: 'evidence.payment',

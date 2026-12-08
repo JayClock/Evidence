@@ -55,7 +55,7 @@ views {
     autoLayout TopBottom 95 60
   }
 
-  // L3B: Agent, MCP, Sensors & Evals (12 elements)
+  // L3B: Agent, MCP, Sensors & Evals (11 elements)
   view agent-mcp {
     title 'L3 · Agent, MCP, Sensors & Evals'
     description 'How built-in Pi and external ACP/MCP agents mutate models safely, trigger native sensors, and run offline evals'
@@ -63,7 +63,6 @@ views {
       evidence.desktop-host,
       evidence.desktop-renderer,
       evidence.libs.desktop-services,
-      evidence.libs.evidence-tools,
       evidence.libs.evidence-mcp,
       evidence.libs.evidence-agent,
       evidence.libs.evidence-agent-sensors,
@@ -130,8 +129,7 @@ views {
     description 'External/Pi MCP tool call commits atomically in desktop host and replays into renderer undo history'
 
     llm-providers -> evidence.libs.evidence-mcp 'Calls guarded write tool over MCP HTTP or stdio'
-    evidence.libs.evidence-mcp -> evidence.libs.evidence-tools 'Runs guarded draft mutator & computes RFC 6902 patch'
-    evidence.libs.evidence-tools -> evidence.libs.evidence-model-core 'Executes domain mutator & guards on current mirror'
+    evidence.libs.evidence-mcp -> evidence.libs.evidence-mcp 'Validates tool input and builds a model write request'
     evidence.libs.evidence-mcp -> evidence.libs.desktop-services 'Submits apply_model_patch with base revision'
     evidence.libs.desktop-services -> evidence.desktop-host 'Requests approval over IPC'
     evidence.desktop-host -> evidence.libs.desktop-services 'Authorizes the patch on the current editor revision'

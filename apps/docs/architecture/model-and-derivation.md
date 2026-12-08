@@ -7,7 +7,6 @@ nxProjects:
   - evidence-cel
   - evidence-ingestion
   - evidence-canvas-interaction
-  - evidence-tools
 nxTargets:
   - evidence-model-core:test
   - evidence-cel:test
@@ -27,7 +26,7 @@ import { withBase } from 'vitepress'
 
 本模块位于 `layer:domain`（`platform:universal`），承载核心图结构、渐进式变更算子、原生 CEL 求值、离线故事推演以及静态质量检查。
 
-- **源码位置**：[`libs/evidence-model-core`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-model-core)、[`libs/evidence-cel`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-cel)、[`libs/evidence-ingestion`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-ingestion)、[`libs/evidence-canvas-interaction`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-canvas-interaction)、[`libs/evidence-tools`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-tools)
+- **源码位置**：[`libs/evidence-model-core`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-model-core)、[`libs/evidence-cel`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-cel)、[`libs/evidence-ingestion`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-ingestion)、[`libs/evidence-canvas-interaction`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-canvas-interaction)
 - **纯度保障**：[`purity.spec.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-model-core/src/purity.spec.ts) 在测试期直接用 Vite 打包 `evidence-model-core`，确保零 `node:*` 内置模块泄漏，可直接运行在 Electron 渲染进程与浏览器环境。
 
 ---
@@ -54,7 +53,7 @@ import { withBase } from 'vitepress'
 2. **DomainGraph 与 Guarded Mutators（`evidence-model-core`）**
    - `createDomainGraph` 构建实体索引、履约对（`FulfillmentPair`）与关系拓扑；`mutations/` 内的函数在 Immer 草稿上执行原地变更并校验业务守卫（例如禁止自引用关系、禁止删除仍被派生规则引用的目标属性、`plays_role` 方向检验）。
 3. **双通道算子与 `ModelSession`**
-   - `evidence-tools` 暴露单一受控写工具注册表，所有算子通过 `operators/execute.ts` 执行；
+   - `evidence-mcp` 内部工具注册表提交类型化模型命令，`evidence-model-core` 通过 `operators/execute.ts` 执行算子。
    - `createModelSession` 持有当前文档、惰性 `DomainGraph` 与 100 条正/反补丁历史；外部 MCP 写入先在桌面主进程原子校验 revision 并生成 `PatchTransaction`，再由渲染进程通过 `applyCommittedTransaction` 重放入同一撤销/重做栈（ESLint 规则禁止 UI 层直接调用私有 `mutate` 或绕过 `session.dispatch`）。
 
 ---

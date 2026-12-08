@@ -7,7 +7,6 @@ nxProjects:
   - evidence-cel
   - evidence-ingestion
   - evidence-canvas-interaction
-  - evidence-tools
 nxTargets:
   - evidence-model-core:test
   - evidence-cel:test
@@ -27,7 +26,7 @@ import { withBase } from 'vitepress'
 
 This module sits in `layer:domain` (`platform:universal`), implementing the in-memory graph, controlled mutations, native CEL parsing and evaluation, offline story replay, and static consistency/scope gates.
 
-- **Source Packages**: [`libs/evidence-model-core`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-model-core), [`libs/evidence-cel`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-cel), [`libs/evidence-ingestion`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-ingestion), [`libs/evidence-canvas-interaction`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-canvas-interaction), [`libs/evidence-tools`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-tools)
+- **Source Packages**: [`libs/evidence-model-core`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-model-core), [`libs/evidence-cel`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-cel), [`libs/evidence-ingestion`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-ingestion), [`libs/evidence-canvas-interaction`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-canvas-interaction)
 - **Browser Purity**: [`purity.spec.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-model-core/src/purity.spec.ts) bundles `evidence-model-core` with Vite during testing and fails on any `node:*` built-in import.
 
 ---
@@ -54,7 +53,7 @@ This module sits in `layer:domain` (`platform:universal`), implementing the in-m
 2. **DomainGraph & Guarded Mutators (`evidence-model-core`)**
    - `createDomainGraph` indexes entities, `FulfillmentPair`s, and relationships; mutators inside `mutations/` run against Immer drafts with business guards (rejecting self-references, dangling derivation target removals, or invalid `plays_role` directions).
 3. **Dual-Channel Operators & `ModelSession`**
-   - `evidence-tools` publishes one shared write tool registry executed through `operators/execute.ts`;
+   - The MCP tool registry in `evidence-mcp` submits typed model commands; `evidence-model-core` executes the operators through `operators/execute.ts`.
    - `createModelSession` manages the active document, lazy `DomainGraph`, and a 100-entry undo/redo stack. External MCP mutations commit atomically in the Electron main process with revision preconditions and replay into the renderer via `applyCommittedTransaction`.
 
 ---

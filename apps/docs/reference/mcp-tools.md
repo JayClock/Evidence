@@ -4,13 +4,11 @@ description: Evidence 桌面端暴露给内置 Pi、ACP 与外部 MCP 客户端�
 docType: reference
 nxProjects:
   - evidence-mcp
-  - evidence-tools
 nxTargets:
   - evidence-mcp:test
-  - evidence-tools:test
 covers:
   - libs/evidence-mcp/src/server/toolset.ts
-  - libs/evidence-tools/src/index.ts
+  - libs/evidence-mcp/src/server/modelTools.ts
 ---
 
 # MCP 工具清单与写入边界

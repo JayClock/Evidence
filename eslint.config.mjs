@@ -398,10 +398,7 @@ export default [
   },
   {
     basePath: import.meta.dirname,
-    files: [
-      ...desktopModelEditors,
-      'libs/evidence-{agent,mcp,tools}/src/**/*.ts',
-    ],
+    files: [...desktopModelEditors, 'libs/evidence-{agent,mcp}/src/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',

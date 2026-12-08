@@ -5,7 +5,6 @@ on:
     paths:
       - 'libs/evidence-agent/**'
       - 'libs/evidence-agent-sensors/**'
-      - 'libs/evidence-tools/**'
       - 'libs/evidence-mcp/**'
       - 'libs/evidence-model-core/**'
       - 'libs/evidence-evals/**'
