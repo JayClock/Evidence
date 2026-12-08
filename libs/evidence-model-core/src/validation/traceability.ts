@@ -92,10 +92,10 @@ type Source = {
   cardinality: 'one' | 'many';
 };
 
-const bindingSources = (rule: RuleAST): Map<string, Source> => {
+const bindingSources = (bindings: RuleAST['bindings']): Map<string, Source> => {
   const sources = new Map<string, Source>();
 
-  for (const [name, binding] of Object.entries(rule.bindings)) {
+  for (const [name, binding] of Object.entries(bindings)) {
     if ('ref' in binding) {
       sources.set(name, {
         binding: name,
@@ -108,9 +108,9 @@ const bindingSources = (rule: RuleAST): Map<string, Source> => {
   return sources;
 };
 
-/** Extract reads directly from the native AST, including lexical macro aliases. */
+/** Extract reads from a source or projected rule, including lexical macro aliases. */
 export const extractRuleAttributeAccesses = (
-  rule: RuleAST,
+  rule: Pick<RuleAST, 'id' | 'expression' | 'bindings'>,
 ): { accesses: readonly AttributeAccess[]; errors: readonly string[] } => {
   let ast: ASTNode;
   try {
@@ -121,7 +121,7 @@ export const extractRuleAttributeAccesses = (
     throw error;
   }
 
-  const sources = bindingSources(rule);
+  const sources = bindingSources(rule.bindings);
   const accesses = new Map<string, AttributeAccess>();
   const errors: string[] = [];
   walkCelAst(ast, (node, scope) => {

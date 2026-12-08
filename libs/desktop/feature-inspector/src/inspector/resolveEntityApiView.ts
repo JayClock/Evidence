@@ -1,16 +1,21 @@
 import type { DeliveryCandidateRoute } from '@evidence-poc/desktop-contracts/delivery';
 import {
+  halFormsTemplatePointer,
+  halLinkPointer,
+  hypermediaActionPointer,
   indexApiNetwork,
+  OPEN_REQUEST_STATE_SAMPLE,
+  routeOpensRequest,
+  withOpenRequestStateSample,
   type ApiNetwork,
   type ApiNetworkEdge,
+  type HypermediaAffordance,
   type HypermediaFormat,
 } from '@evidence-poc/evidence-api/delivery';
-import { compileCelExpression } from '@evidence-poc/evidence-cel';
 import {
-  resolveCelReference,
-  walkCelAst,
-} from '@evidence-poc/evidence-cel/ast';
-import type { DeliveryField } from '@evidence-poc/evidence-model-core';
+  extractRuleAttributeAccesses,
+  type DeliveryField,
+} from '@evidence-poc/evidence-model-core';
 import { canonicalStepRef } from '@evidence-poc/evidence-schema';
 
 interface StoryExampleRef {
@@ -121,41 +126,23 @@ const fieldChip = (field: DeliveryField, body: unknown): IoFieldChip => ({
 function upstreamFields(route: DeliveryCandidateRoute) {
   const fieldsByEntity = new Map<string, Map<string, string>>();
   const rules = new Map(route.rules.map((rule) => [rule.id, rule]));
-  for (const { ruleRef, ruleExpression } of route.derived) {
+  for (const { ruleRef } of route.derived) {
     const rule = ruleRef === undefined ? undefined : rules.get(ruleRef);
-    if (!rule || !ruleExpression) continue;
-    try {
-      walkCelAst(
-        compileCelExpression(ruleExpression).expr.ast,
-        (node, scope) => {
-          const reference = resolveCelReference(node, scope);
-          const member = reference?.members[0];
-          if (!reference || !member) return;
-          const binding = rule.bindings[reference.root];
-          if (
-            !binding ||
-            !('ref' in binding) ||
-            binding.ref === route.entityRef
-          )
-            return;
-          const fields =
-            fieldsByEntity.get(binding.ref) ?? new Map<string, string>();
-          if (!fields.has(member.name))
-            fields.set(member.name, `${reference.root}.${member.name}`);
-          fieldsByEntity.set(binding.ref, fields);
-        },
-      );
-    } catch {
-      // A draft with invalid CEL can still display its contract and samples.
+    if (!rule) continue;
+    for (const {
+      entityRef,
+      attribute,
+      binding,
+    } of extractRuleAttributeAccesses(rule).accesses) {
+      if (entityRef === route.entityRef) continue;
+      const fields = fieldsByEntity.get(entityRef) ?? new Map<string, string>();
+      if (!fields.has(attribute))
+        fields.set(attribute, `${binding}.${attribute}`);
+      fieldsByEntity.set(entityRef, fields);
     }
   }
   return fieldsByEntity;
 }
-
-const linkHref = (rel: string) => `_links[${JSON.stringify(rel)}].href`;
-// The projection uses the same action key for the relation suffix and template.
-const templatePath = (rel: string) =>
-  `_templates[${JSON.stringify(rel.replace(/^ev:/, ''))}]`;
 
 const matchesStep = (example: StoryExampleRef, step: StoryExampleRef) =>
   example.storyId === step.storyId && example.stepId === step.stepId;
@@ -165,17 +152,12 @@ const matchesCause = (
   step: FlowStepRouteContext,
 ) => step.causeRefs.includes(canonicalStepRef(storyId, stepId));
 
-const openRequestState = {
-  name: 'requestState',
-  label: '履约请求状态',
-  required: false,
-  sampleValue: 'open',
+const { value: openRequestSample, ...openRequestField } =
+  OPEN_REQUEST_STATE_SAMPLE;
+const openRequestStateChip = {
+  ...openRequestField,
+  sampleValue: openRequestSample,
 } satisfies IoFieldChip;
-
-const withOpenRequestState = (body: unknown) =>
-  body && typeof body === 'object'
-    ? { ...body, requestState: openRequestState.sampleValue }
-    : body;
 
 function readExample(
   route: DeliveryCandidateRoute,
@@ -254,23 +236,23 @@ export function resolveEntityApiView({
 
   const upstream = new Map<
     string,
-    { route: DeliveryCandidateRoute; relations: Set<string> }
+    { route: DeliveryCandidateRoute; affordances: HypermediaAffordance[] }
   >();
-  const addRead = (route: DeliveryCandidateRoute, rel?: string) => {
-    const item = upstream.get(route.id) ?? {
-      route,
-      relations: new Set<string>(),
-    };
-    if (rel !== undefined) item.relations.add(rel);
+  const addRead = (
+    route: DeliveryCandidateRoute,
+    affordance?: HypermediaAffordance,
+  ) => {
+    const item = upstream.get(route.id) ?? { route, affordances: [] };
+    if (affordance) item.affordances.push(affordance);
     upstream.set(route.id, item);
   };
-  let entryRel: string | undefined;
-  for (const edge of incoming.get(writeRoute.id) ?? []) {
-    if (!edge.affordance) continue;
-    const route = readById(edge.sourceId);
+  let entryAction: HypermediaAffordance | undefined;
+  for (const { affordance, sourceId } of incoming.get(writeRoute.id) ?? []) {
+    if (!affordance) continue;
+    const route = readById(sourceId);
     if (route?.responseShape === 'item') {
-      addRead(route, edge.rel);
-      entryRel ??= edge.rel;
+      addRead(route, affordance);
+      entryAction ??= affordance;
     }
   }
   const fieldsByEntity = upstreamFields(writeRoute);
@@ -287,15 +269,19 @@ export function resolveEntityApiView({
     )
       addRead(route);
   }
-  const preReads = [...upstream.values()].map(({ route, relations }) => {
+  const preReads = [...upstream.values()].map(({ route, affordances }) => {
     const sampleJson = (readExample(route, flowStepRoute) ?? route.examples[0])
       ?.responseBody;
     const fields = fieldsByEntity.get(route.entityRef);
     return {
       route,
-      entryPoints: [...relations].map(
-        hypermediaFormat === 'hal' ? linkHref : templatePath,
-      ),
+      entryPoints: [
+        ...new Set(
+          affordances.map((action) =>
+            hypermediaActionPointer(action, hypermediaFormat),
+          ),
+        ),
+      ],
       consumedOutputs: route.outputFields.flatMap((field) => {
         const name = fields?.get(field.name);
         return name === undefined
@@ -306,12 +292,12 @@ export function resolveEntityApiView({
     };
   });
   const preHandoff =
-    entryRel === undefined
+    entryAction === undefined
       ? null
       : {
-          rel: entryRel,
-          halText: `↳ ${linkHref(entryRel)}`,
-          halFormsText: `↳ ${templatePath(entryRel)}（含 target + ${writeRoute.fields.filter((field) => field.required).length} 项必填声明）`,
+          rel: entryAction.rel,
+          halText: `↳ ${halLinkPointer(entryAction.rel)}`,
+          halFormsText: `↳ ${halFormsTemplatePointer(entryAction)}（含 target + ${entryAction.properties.filter((field) => field.required).length} 项必填声明）`,
           gateRoles: writeRoute.allowedRoleLabels,
         };
 
@@ -327,19 +313,16 @@ export function resolveEntityApiView({
   const requestExample = example?.requestBody;
   const isAsyncAccepted = expectedStatus === 202;
   const successful = expectedStatus >= 200 && expectedStatus < 300;
-  const opensRequest =
-    successful &&
-    (writeRoute.purpose === 'request' || writeRoute.purpose === 'compensate');
+  const opensRequest = routeOpensRequest(writeRoute, expectedStatus);
   const responseExample =
     opensRequest &&
     example &&
-    example.expectedStatus >= 200 &&
-    example.expectedStatus < 300
-      ? withOpenRequestState(example.responseBody)
+    routeOpensRequest(writeRoute, example.expectedStatus)
+      ? withOpenRequestStateSample(example.responseBody)
       : example?.responseBody;
   const outputChips = (fields: readonly DeliveryField[], body: unknown) => [
     ...fields.map((field) => fieldChip(field, body)),
-    ...(opensRequest ? [openRequestState] : []),
+    ...(opensRequest ? [openRequestStateChip] : []),
   ];
   const pathInputs = [...writeRoute.path.matchAll(/\{([^{}]+)\}/gu)].flatMap(
     ([, name]) => {
@@ -388,7 +371,7 @@ export function resolveEntityApiView({
     (readExample(canonical, flowStepRoute) ?? canonical.examples[0])
       ?.responseBody;
   const detailSample = opensRequest
-    ? withOpenRequestState(detailBody)
+    ? withOpenRequestStateSample(detailBody)
     : detailBody;
   const postReads = canonical
     ? [

@@ -61,7 +61,7 @@ const agreement = candidateRoute(
       id: 'purchase-1',
       unit_price: 250,
       unused: 90,
-      _templates: { delivery: { target: '/deliver' } },
+      _templates: { 'submit-delivery': { target: '/deliver' } },
     }),
   }),
 );
@@ -135,6 +135,7 @@ const step: FlowStepRouteContext = {
   expectedStatus: 202,
   domainSeedEntityRefs: [agreementRef, stock.entityRef, 'missing'],
 };
+const entryEdge = edge('agreement', 'delivery', 'ev:delivery', 'POST');
 const options = {
   entityRef,
   flowStepRoute: step,
@@ -152,7 +153,14 @@ const options = {
       reviewRoute('refund', 'compensate'),
     ],
     [
-      edge('agreement', 'delivery', 'ev:delivery', 'POST'),
+      {
+        ...entryEdge,
+        affordance: {
+          ...entryEdge.affordance!,
+          templateKey: 'submit-delivery',
+          properties: [{ name: 'quantity', prompt: '数量', required: true }],
+        },
+      },
       edge('delivery', 'status', 'self'),
       edge('status', 'confirmation', 'ev:confirm', 'POST'),
       edge('status', 'result', 'ev:result'),
@@ -206,14 +214,15 @@ describe('resolveEntityApiView', () => {
       preReads: [
         {
           route: agreement,
-          entryPoints: ['_templates["delivery"]'],
+          entryPoints: ['_templates["submit-delivery"]'],
           consumedOutputs: [{ name: 'terms.unit_price', sampleValue: 250 }],
           sampleJson: agreement.examples[0]?.responseBody,
         },
       ],
       preHandoff: {
         rel: 'ev:delivery',
-        halFormsText: '↳ _templates["delivery"]（含 target + 1 项必填声明）',
+        halFormsText:
+          '↳ _templates["submit-delivery"]（含 target + 1 项必填声明）',
         gateRoles: ['采购方'],
       },
       write: {
@@ -298,6 +307,35 @@ describe('resolveEntityApiView', () => {
       ).toMatchObject({ preReads: [{ route: agreement, entryPoints: [] }] });
     },
   );
+
+  it('uses the rule AST for macro reads even without a projected expression', () => {
+    expect(
+      resolveEntityApiView({
+        ...options,
+        network: reviewNetwork(),
+        routes: [
+          agreement,
+          {
+            ...write,
+            parameterEntityRefs: {},
+            derived: [{ ...amount, ruleExpression: undefined }],
+            rules: write.rules.map((rule) => ({
+              ...rule,
+              expression: 'terms.map(term, term["unit_price"])[0]',
+              bindings: { terms: { ref: agreementRef, cardinality: 'many' } },
+            })),
+          },
+        ],
+      }),
+    ).toMatchObject({
+      preReads: [
+        {
+          route: agreement,
+          consumedOutputs: [{ name: 'terms.unit_price', sampleValue: 250 }],
+        },
+      ],
+    });
+  });
 
   it('reads a seed referenced by a direct cause, including inherited fixtures', () => {
     expect(
@@ -403,7 +441,7 @@ describe('resolveEntityApiView', () => {
     const bareWrite = {
       ...write,
       examples: [],
-      derived: [{ ...amount, ruleExpression: 'terms.' }],
+      rules: write.rules.map((rule) => ({ ...rule, expression: 'terms.' })),
     };
     const bareRead = { ...read, examples: [] };
     expect(
