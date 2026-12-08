@@ -357,10 +357,12 @@ describe('NodeCard modes', () => {
       summary: summarizeCards(document).get(node.nodeId)!,
       onSelect: vi.fn(),
     };
+    if (node.entity.category !== 'evidence' || !node.entity.contextRef)
+      throw new Error('Expected the delivery request to belong to a context');
     const topology = {
       contexts: [
         {
-          id: node.entity.contextRef!,
+          id: node.entity.contextRef,
           kind: 'fulfillment' as const,
           routePrefixes: [],
           notes: '',

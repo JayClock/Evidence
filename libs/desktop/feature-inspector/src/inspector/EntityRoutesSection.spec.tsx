@@ -119,11 +119,21 @@ describe('EntityRoutesSection', () => {
   const denied = { ...forbiddenRoleDefense, origin: 'derived' as const };
   const conflict = {
     id: 'already-fulfilled',
-    origin: 'authored' as const,
+    origin: 'rule_counterexample' as const,
     title: '已履约不能重复提交',
+    counterexample: {
+      ruleRef: 'rule.confirm-once',
+      counterexampleId: 'already-fulfilled',
+      title: '已履约不能重复提交',
+      sourceFlowId: 'purchase',
+      sourceStepRef: 'purchase#ship',
+    },
     status: 409,
-    narration: '请勿重复生成凭证。',
-    responseBody: { code: 'state.conflict', current_state: 'fulfilled' },
+    actingRoleLabel: '采购方',
+    reusedSteps: [],
+    requestBody: {},
+    responseBody: { code: 'state.conflict' },
+    assertions: { '$.current_state': 'fulfilled' },
   };
 
   it('opens negative cases with the keyboard, filters, and expands a single structured row', async () => {

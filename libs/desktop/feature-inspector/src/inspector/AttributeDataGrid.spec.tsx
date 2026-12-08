@@ -78,10 +78,9 @@ const expand = (attribute: string) => {
 describe('AttributeDataGrid', () => {
   it('shows attribute types and constraints without add, remove, or edit controls', () => {
     setup('35f8cb1d-50ea-5a11-a3d0-20b967bfd12a');
-    const row = within(
-      screen.getByRole('button', { name: 'signed_at 字段详情' }),
-    );
-    expect(row.getByText('signed_at: timestamp')).toBeVisible();
+    const trigger = screen.getByRole('button', { name: 'signed_at 字段详情' });
+    expect(trigger).toHaveTextContent('signed_at: timestamp');
+    const row = within(trigger);
     expect(row.getByText('只读')).toBeVisible();
     expect(row.getByText('服务端打点')).toBeVisible();
     expect(

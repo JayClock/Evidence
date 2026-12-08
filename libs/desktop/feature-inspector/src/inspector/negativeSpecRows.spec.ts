@@ -5,6 +5,31 @@ import { buildNegativeSpecRows } from './negativeSpecRows';
 
 const forbidden = { ...forbiddenRoleDefense, origin: 'derived' } as const;
 
+function counterexample({
+  id,
+  title,
+  ...fields
+}: Omit<
+  Extract<RouteNegativeCase, { origin: 'rule_counterexample' }>,
+  'origin' | 'counterexample' | 'actingRoleLabel' | 'reusedSteps'
+>): RouteNegativeCase {
+  return {
+    ...fields,
+    id,
+    title,
+    origin: 'rule_counterexample',
+    counterexample: {
+      counterexampleId: id,
+      title,
+      ruleRef: 'rule.fulfill',
+      sourceFlowId: 'purchase',
+      sourceStepRef: 'purchase#ship',
+    },
+    actingRoleLabel: '',
+    reusedSteps: [],
+  };
+}
+
 it('shows the simulated and allowed roles and the outcome, not the error code or status', () => {
   const rows = buildNegativeSpecRows(forbidden, undefined, ['采购方']);
   expect(rows).toContainEqual({
@@ -46,18 +71,18 @@ it.each([
 );
 
 it('only lists changed fields and extracts response details without repeating the code', () => {
-  const item: RouteNegativeCase = {
+  const item = counterexample({
     id: 'over-limit',
-    origin: 'authored',
     status: 422,
     title: '数量越界',
+    responseBody: { code: 'input.invalid' },
     requestBody: { quantity: 120, item: { b: 2, a: 1 } },
     assertions: {
       '$.code': 'input.invalid',
       '$["field"]': 'quantity',
       '$.missing': ['reason'],
     },
-  };
+  });
   const rows = buildNegativeSpecRows(item, {
     quantity: 100,
     reason: 'ok',
@@ -82,16 +107,16 @@ it('shows state preconditions and inline result details for conflicts', () => {
     label: '前置状态',
     value: '同一业务请求已提交',
   });
-  const authored = buildNegativeSpecRows({
-    id: 'already-fulfilled',
-    origin: 'authored',
-    status: 409,
-    title: '重复生成结算凭证',
-    responseBody: {
-      code: 'state.conflict',
-      details: { current_state: 'fulfilled' },
-    },
-  });
+  const authored = buildNegativeSpecRows(
+    counterexample({
+      id: 'already-fulfilled',
+      status: 409,
+      title: '重复生成结算凭证',
+      requestBody: {},
+      responseBody: { code: 'state.conflict' },
+      assertions: { '$.details.current_state': 'fulfilled' },
+    }),
+  );
   expect(authored).toEqual([
     { label: '拒收结果', field: 'current_state', value: 'fulfilled' },
   ]);
