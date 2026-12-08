@@ -5147,7 +5147,7 @@
                       "height": 350,
                       "fill": "$background",
                       "cornerRadius": 8,
-                      "stroke": "$domain-context-border",
+                      "stroke": "$domain-context-border-muted",
                       "strokeWidth": 1.5,
                       "strokeDash": [
                         6,
@@ -5160,7 +5160,7 @@
                           "id": "VM90v",
                           "x": 14,
                           "y": 12,
-                          "fill": "$border",
+                          "fill": "$domain-context-subtle",
                           "cornerRadius": 4,
                           "padding": [
                             3,
@@ -5185,7 +5185,7 @@
                           "y": 64,
                           "name": "Node: PurchaseOrder",
                           "width": 220,
-                          "fill": "$domain-evidence-subtle",
+                          "fill": "$domain-evidence-business",
                           "cornerRadius": 2,
                           "stroke": "$flow-primary",
                           "strokeWidth": 2,
@@ -5212,7 +5212,7 @@
                                 {
                                   "type": "frame",
                                   "id": "rZfin",
-                                  "fill": "$domain-evidence-simplified",
+                                  "fill": "$domain-evidence-subtle",
                                   "cornerRadius": 4,
                                   "padding": [
                                     2,
@@ -5259,9 +5259,9 @@
                           "y": 64,
                           "name": "Node: GoodsReceiptNote",
                           "width": 210,
-                          "fill": "$domain-evidence-subtle",
+                          "fill": "$domain-evidence-business",
                           "cornerRadius": 2,
-                          "stroke": "$domain-evidence-border",
+                          "stroke": "$domain-evidence-border-muted",
                           "strokeWidth": 1.5,
                           "layout": "vertical",
                           "gap": 6,
@@ -5286,7 +5286,7 @@
                                 {
                                   "type": "frame",
                                   "id": "U0gDq",
-                                  "fill": "$domain-evidence-simplified",
+                                  "fill": "$domain-evidence-subtle",
                                   "cornerRadius": 4,
                                   "padding": [
                                     2,
@@ -5333,9 +5333,9 @@
                           "y": 64,
                           "name": "Node: AcceptanceRecord",
                           "width": 175,
-                          "fill": "$domain-evidence-subtle",
+                          "fill": "$domain-evidence-business",
                           "cornerRadius": 2,
-                          "stroke": "$domain-evidence-border",
+                          "stroke": "$domain-evidence-border-muted",
                           "strokeWidth": 1.5,
                           "layout": "vertical",
                           "gap": 6,
@@ -5399,9 +5399,9 @@
                           "y": 240,
                           "name": "Node: ProcurementItem",
                           "width": 220,
-                          "fill": "$domain-participant-subtle",
+                          "fill": "$domain-participant-business",
                           "cornerRadius": 12,
-                          "stroke": "$domain-participant-border",
+                          "stroke": "$domain-participant-border-muted",
                           "strokeWidth": 1.5,
                           "layout": "vertical",
                           "gap": 6,
@@ -5426,7 +5426,7 @@
                                 {
                                   "type": "frame",
                                   "id": "J8EM5d",
-                                  "fill": "$domain-participant-simplified",
+                                  "fill": "$domain-participant-subtle",
                                   "cornerRadius": 8,
                                   "padding": [
                                     2,
@@ -5464,9 +5464,9 @@
                           "y": 240,
                           "name": "Node: Supplier",
                           "width": 210,
-                          "fill": "$domain-role-subtle",
+                          "fill": "$domain-role-business",
                           "cornerRadius": 12,
-                          "stroke": "$domain-role-border",
+                          "stroke": "$domain-role-border-muted",
                           "strokeWidth": 1.5,
                           "layout": "vertical",
                           "gap": 6,
@@ -5491,7 +5491,7 @@
                                 {
                                   "type": "frame",
                                   "id": "jjHh1",
-                                  "fill": "$domain-role-simplified",
+                                  "fill": "$domain-role-subtle",
                                   "cornerRadius": 8,
                                   "padding": [
                                     2,
@@ -6398,7 +6398,7 @@
                   "name": "RightInspector (Unified)",
                   "width": 370,
                   "height": "fill_container",
-                  "fill": "$surface",
+                  "fill": "$background",
                   "stroke": "$border",
                   "strokeWidth": {
                     "left": 1
@@ -6412,7 +6412,7 @@
                       "name": "InspectorHeader",
                       "width": "fill_container",
                       "height": 44,
-                      "fill": "$background",
+                      "fill": "$surface",
                       "stroke": "$border",
                       "strokeWidth": {
                         "bottom": 1
@@ -6505,7 +6505,7 @@
                               "id": "rBS43",
                               "name": "GridHeader",
                               "width": "fill_container",
-                              "fill": "$background",
+                              "fill": "$muted",
                               "stroke": "$border",
                               "strokeWidth": {
                                 "bottom": 1
@@ -6882,7 +6882,7 @@
                           "id": "H1ko4i",
                           "name": "InvariantRulesSection",
                           "width": "fill_container",
-                          "fill": "$background",
+                          "fill": "$surface",
                           "cornerRadius": 8,
                           "stroke": "$border",
                           "strokeWidth": 1,
@@ -7160,7 +7160,7 @@
                           "id": "lDqx7",
                           "name": "ClauseCard",
                           "width": "fill_container",
-                          "fill": "$background",
+                          "fill": "$surface",
                           "cornerRadius": 8,
                           "stroke": "$border",
                           "strokeWidth": 1,
@@ -12674,7 +12674,7 @@
                       "clip": true,
                       "width": "fill_container",
                       "height": "fill_container",
-                      "fill": "$background",
+                      "fill": "$canvas-dev-bg",
                       "layout": "none",
                       "children": [
                         {
@@ -12686,7 +12686,7 @@
                           "height": 32,
                           "fill": "$surface",
                           "cornerRadius": 999,
-                          "stroke": "$border",
+                          "stroke": "$dev-border",
                           "strokeWidth": 1,
                           "strokeAlignment": "inner",
                           "gap": 8,
@@ -12710,9 +12710,9 @@
                               "id": "T6aAr",
                               "name": "CanvasLensToggleActive",
                               "height": 22,
-                              "fill": "$info-subtle",
+                              "fill": "$dev-accent",
                               "cornerRadius": 999,
-                              "stroke": "$info-border",
+                              "stroke": "$dev-accent",
                               "strokeWidth": 1,
                               "strokeAlignment": "inner",
                               "gap": 4,
@@ -12730,13 +12730,13 @@
                                   "height": 11,
                                   "icon": "layers",
                                   "library": "lucide",
-                                  "fill": "$info"
+                                  "fill": "#ffffff"
                                 },
                                 {
                                   "type": "text",
                                   "id": "gfpzi",
                                   "name": "LensLabel",
-                                  "fill": "$info",
+                                  "fill": "#ffffff",
                                   "content": "工程透视",
                                   "fontFamily": "Inter",
                                   "fontSize": 11,
@@ -12746,7 +12746,7 @@
                                   "type": "text",
                                   "id": "lz2aR",
                                   "name": "LensShortcut",
-                                  "fill": "$info",
+                                  "fill": "#e0e7ff",
                                   "content": "⇧D",
                                   "fontFamily": "Inter",
                                   "fontSize": 10,
@@ -12763,7 +12763,7 @@
                           "y": 140,
                           "name": "Node: PurchaseOrder",
                           "width": 276,
-                          "fill": "$domain-evidence-subtle",
+                          "fill": "$surface",
                           "cornerRadius": 2,
                           "stroke": "$flow-primary",
                           "strokeWidth": 2.5,
@@ -12834,6 +12834,17 @@
                               "fontWeight": "normal"
                             }
                           ]
+                        },
+                        {
+                          "type": "rectangle",
+                          "id": "Q75134",
+                          "layoutPosition": "absolute",
+                          "x": 0,
+                          "y": 0,
+                          "name": "EngineeringTopAccent",
+                          "fill": "$dev-accent",
+                          "width": 1020,
+                          "height": 2
                         }
                       ]
                     },
@@ -12950,7 +12961,7 @@
                   "name": "RightInspector (Unified · Single-Page)",
                   "width": 410,
                   "height": "fill_container",
-                  "fill": "$surface",
+                  "fill": "$canvas-dev-bg",
                   "stroke": "$border",
                   "strokeWidth": {
                     "left": 1
@@ -12965,7 +12976,7 @@
                       "name": "InspectorHeader",
                       "width": "fill_container",
                       "height": 44,
-                      "fill": "$background",
+                      "fill": "$surface",
                       "stroke": "$border",
                       "strokeWidth": {
                         "bottom": 1
@@ -13061,7 +13072,7 @@
                               "id": "WUZue",
                               "name": "GridHeader",
                               "width": "fill_container",
-                              "fill": "$background",
+                              "fill": "$muted",
                               "stroke": "$border",
                               "strokeWidth": {
                                 "bottom": 1
@@ -13221,7 +13232,7 @@
                               "id": "BcaYm",
                               "name": "FieldSourceActions",
                               "width": "fill_container",
-                              "fill": "$background",
+                              "fill": "$surface",
                               "stroke": "$border",
                               "strokeWidth": {
                                 "top": 1
@@ -13553,7 +13564,7 @@
                           "id": "IV17A",
                           "name": "InvariantRulesSection",
                           "width": "fill_container",
-                          "fill": "$background",
+                          "fill": "$surface",
                           "cornerRadius": 8,
                           "stroke": "$border",
                           "strokeWidth": 1,
@@ -13831,7 +13842,7 @@
                           "id": "J8RuQ3",
                           "name": "ClauseCard",
                           "width": "fill_container",
-                          "fill": "$background",
+                          "fill": "$surface",
                           "cornerRadius": 8,
                           "stroke": "$border",
                           "strokeWidth": 1,
@@ -13879,6 +13890,17 @@
                           ]
                         }
                       ]
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "zesIW",
+                      "layoutPosition": "absolute",
+                      "x": 0,
+                      "y": 0,
+                      "name": "InspectorEngineeringTopAccent",
+                      "fill": "$dev-accent",
+                      "width": 410,
+                      "height": 2
                     }
                   ]
                 }
@@ -13965,7 +13987,7 @@
                   "name": "OverviewInspectorPane (模型总览)",
                   "width": "fill_container",
                   "height": 670,
-                  "fill": "$surface",
+                  "fill": "$background",
                   "cornerRadius": 8,
                   "stroke": "$border",
                   "strokeWidth": 1,
@@ -13979,7 +14001,7 @@
                       "name": "Header",
                       "width": "fill_container",
                       "height": 44,
-                      "fill": "$background",
+                      "fill": "$surface",
                       "stroke": "$border",
                       "strokeWidth": {
                         "bottom": 1
@@ -14029,7 +14051,7 @@
                           "id": "o6ZAAu",
                           "name": "CtxCard",
                           "width": "fill_container",
-                          "fill": "$background",
+                          "fill": "$surface",
                           "cornerRadius": 8,
                           "stroke": "$border",
                           "strokeWidth": 1,
@@ -14099,7 +14121,7 @@
                               "id": "jHqUF",
                               "name": "▶ 正常采购与付款履约",
                               "width": "fill_container",
-                              "fill": "$background",
+                              "fill": "$surface",
                               "cornerRadius": 5,
                               "padding": [
                                 5,
@@ -14135,7 +14157,7 @@
                               "id": "ym9lk",
                               "name": "⑂ 超时未付款违约处置",
                               "width": "fill_container",
-                              "fill": "$background",
+                              "fill": "$surface",
                               "cornerRadius": 5,
                               "padding": [
                                 5,
@@ -14173,7 +14195,7 @@
                           "id": "GPuM7",
                           "name": "ClarifyAlert",
                           "width": "fill_container",
-                          "fill": "$warning-subtle",
+                          "fill": "$surface",
                           "cornerRadius": 8,
                           "stroke": "$warning-border",
                           "strokeWidth": 1,
@@ -14218,7 +14240,7 @@
                               "id": "AvZVn",
                               "name": "核心要素",
                               "width": "fill_container",
-                              "fill": "$background",
+                              "fill": "$surface",
                               "cornerRadius": 8,
                               "stroke": "$border",
                               "strokeWidth": 1,
@@ -14255,7 +14277,7 @@
                               "id": "vot2P",
                               "name": "服务端派生",
                               "width": "fill_container",
-                              "fill": "$background",
+                              "fill": "$surface",
                               "cornerRadius": 8,
                               "stroke": "$border",
                               "strokeWidth": 1,
@@ -14292,7 +14314,7 @@
                               "id": "JEUuO",
                               "name": "未隔离直连",
                               "width": "fill_container",
-                              "fill": "$background",
+                              "fill": "$surface",
                               "cornerRadius": 8,
                               "stroke": "$border",
                               "strokeWidth": 1,
@@ -14331,7 +14353,7 @@
                           "id": "qqouv",
                           "name": "GateCard",
                           "width": "fill_container",
-                          "fill": "$background",
+                          "fill": "$surface",
                           "cornerRadius": 8,
                           "stroke": "$border",
                           "strokeWidth": 1,
@@ -14372,6 +14394,7 @@
                       "name": "Footer",
                       "width": "fill_container",
                       "height": 48,
+                      "fill": "$surface",
                       "stroke": "$border",
                       "strokeWidth": {
                         "top": 1
@@ -14416,7 +14439,7 @@
                   "name": "RelationshipInspector (关系详情)",
                   "width": "fill_container",
                   "height": 670,
-                  "fill": "$surface",
+                  "fill": "$background",
                   "cornerRadius": 8,
                   "stroke": "$border",
                   "strokeWidth": 1,
@@ -14429,7 +14452,7 @@
                       "name": "Header",
                       "width": "fill_container",
                       "height": 44,
-                      "fill": "$background",
+                      "fill": "$surface",
                       "stroke": "$border",
                       "strokeWidth": {
                         "bottom": 1
@@ -14479,7 +14502,7 @@
                           "id": "svbea",
                           "name": "EdgeSummary",
                           "width": "fill_container",
-                          "fill": "$background",
+                          "fill": "$surface",
                           "cornerRadius": 8,
                           "stroke": "$border",
                           "strokeWidth": 1,
@@ -14659,7 +14682,7 @@
                           "id": "OXMPW",
                           "name": "EdgeDesc",
                           "width": "fill_container",
-                          "fill": "$background",
+                          "fill": "$surface",
                           "cornerRadius": 8,
                           "stroke": "$border",
                           "strokeWidth": 1,
@@ -14698,7 +14721,7 @@
                           "id": "rw4HZ",
                           "name": "CouplingAlert",
                           "width": "fill_container",
-                          "fill": "$destructive-subtle",
+                          "fill": "$surface",
                           "cornerRadius": 8,
                           "stroke": "$destructive-border",
                           "strokeWidth": 1,
@@ -14862,7 +14885,7 @@
                   "name": "EntityInspectorPane (履约确认 · 对象详情)",
                   "width": "fill_container",
                   "height": 670,
-                  "fill": "$surface",
+                  "fill": "$background",
                   "stroke": "$border",
                   "strokeWidth": {
                     "left": 1
@@ -14877,7 +14900,7 @@
                       "name": "InspectorHeader",
                       "width": "fill_container",
                       "height": 44,
-                      "fill": "$background",
+                      "fill": "$surface",
                       "stroke": "$border",
                       "strokeWidth": {
                         "bottom": 1
@@ -14973,7 +14996,7 @@
                               "id": "KkFko",
                               "name": "GridHeader",
                               "width": "fill_container",
-                              "fill": "$background",
+                              "fill": "$muted",
                               "stroke": "$border",
                               "strokeWidth": {
                                 "bottom": 1
@@ -15133,7 +15156,7 @@
                               "id": "VLji6",
                               "name": "FieldSourceActions",
                               "width": "fill_container",
-                              "fill": "$background",
+                              "fill": "$surface",
                               "stroke": "$border",
                               "strokeWidth": {
                                 "top": 1
@@ -15465,7 +15488,7 @@
                           "id": "ArLHc",
                           "name": "InvariantRulesSection",
                           "width": "fill_container",
-                          "fill": "$background",
+                          "fill": "$surface",
                           "cornerRadius": 8,
                           "stroke": "$border",
                           "strokeWidth": 1,
@@ -15743,7 +15766,7 @@
                           "id": "mlgXp",
                           "name": "ClauseCard",
                           "width": "fill_container",
-                          "fill": "$background",
+                          "fill": "$surface",
                           "cornerRadius": 8,
                           "stroke": "$border",
                           "strokeWidth": 1,
@@ -30568,7 +30591,7 @@
                           "name": "StoryDrawer",
                           "width": "fill_container",
                           "height": "fill_container",
-                          "fill": "$surface",
+                          "fill": "$background",
                           "stroke": "$border",
                           "strokeWidth": {
                             "left": 1
@@ -30582,7 +30605,7 @@
                               "name": "StoryDrawerHeader",
                               "width": "fill_container",
                               "height": 44,
-                              "fill": "$background",
+                              "fill": "$surface",
                               "stroke": "$border",
                               "strokeWidth": {
                                 "bottom": 1
@@ -30674,7 +30697,7 @@
                                   "id": "l03Ltt",
                                   "name": "StorySceneSheetCard",
                                   "width": "fill_container",
-                                  "fill": "$background",
+                                  "fill": "$surface",
                                   "cornerRadius": 8,
                                   "stroke": "$border",
                                   "strokeWidth": 1,
@@ -31197,7 +31220,7 @@
                                   "id": "B6ZTD",
                                   "name": "StorySandboxPane",
                                   "width": "fill_container",
-                                  "fill": "$warning-subtle",
+                                  "fill": "$surface",
                                   "cornerRadius": 8,
                                   "stroke": "$warning-border",
                                   "strokeWidth": 1,
@@ -31666,7 +31689,7 @@
                           "name": "RightInspector (Unified · Single-Page)",
                           "width": "fill_container",
                           "height": "fill_container",
-                          "fill": "$surface",
+                          "fill": "$background",
                           "stroke": "$border",
                           "strokeWidth": {
                             "left": 1
@@ -31681,7 +31704,7 @@
                               "name": "InspectorHeader",
                               "width": "fill_container",
                               "height": 44,
-                              "fill": "$background",
+                              "fill": "$surface",
                               "stroke": "$border",
                               "strokeWidth": {
                                 "bottom": 1
@@ -32269,7 +32292,7 @@
                                   "id": "NNwKm",
                                   "name": "InvariantRulesSection",
                                   "width": "fill_container",
-                                  "fill": "$background",
+                                  "fill": "$surface",
                                   "cornerRadius": 8,
                                   "stroke": "$border",
                                   "strokeWidth": 1,
@@ -32547,7 +32570,7 @@
                                   "id": "ftgnS",
                                   "name": "ClauseCard",
                                   "width": "fill_container",
-                                  "fill": "$background",
+                                  "fill": "$surface",
                                   "cornerRadius": 8,
                                   "stroke": "$border",
                                   "strokeWidth": 1,
@@ -32746,7 +32769,7 @@
                           "name": "RightInspector (Unified · Single-Page)",
                           "width": "fill_container",
                           "height": "fill_container",
-                          "fill": "$surface",
+                          "fill": "$canvas-dev-bg",
                           "stroke": "$border",
                           "strokeWidth": {
                             "left": 1
@@ -32761,7 +32784,7 @@
                               "name": "InspectorHeader",
                               "width": "fill_container",
                               "height": 44,
-                              "fill": "$background",
+                              "fill": "$surface",
                               "stroke": "$border",
                               "strokeWidth": {
                                 "bottom": 1
@@ -32844,9 +32867,9 @@
                                   "id": "PpSYq",
                                   "name": "EntityRoutesSection (flow_chain)",
                                   "width": "fill_container",
-                                  "fill": "$background",
+                                  "fill": "$surface",
                                   "cornerRadius": 8,
-                                  "stroke": "$dev-border",
+                                  "stroke": "$border",
                                   "layout": "vertical",
                                   "gap": 6,
                                   "padding": 10,
@@ -34740,7 +34763,7 @@
                                   "id": "p2QEav",
                                   "name": "InvariantRulesSection",
                                   "width": "fill_container",
-                                  "fill": "$background",
+                                  "fill": "$surface",
                                   "cornerRadius": 8,
                                   "stroke": "$border",
                                   "strokeWidth": 1,
@@ -35018,7 +35041,7 @@
                                   "id": "dfWNz",
                                   "name": "ClauseCard",
                                   "width": "fill_container",
-                                  "fill": "$background",
+                                  "fill": "$surface",
                                   "cornerRadius": 8,
                                   "stroke": "$border",
                                   "strokeWidth": 1,
@@ -35066,6 +35089,17 @@
                                   ]
                                 }
                               ]
+                            },
+                            {
+                              "type": "rectangle",
+                              "id": "mNV6U",
+                              "layoutPosition": "absolute",
+                              "x": 0,
+                              "y": 0,
+                              "name": "InspectorEngineeringTopAccent",
+                              "fill": "$dev-accent",
+                              "width": 360,
+                              "height": 2
                             }
                           ]
                         }
@@ -35273,7 +35307,7 @@
                           "name": "RightInspector (Unified · Single-Page)",
                           "width": "fill_container",
                           "height": "fill_container",
-                          "fill": "$surface",
+                          "fill": "$canvas-dev-bg",
                           "stroke": "$border",
                           "strokeWidth": {
                             "left": 1
@@ -35288,7 +35322,7 @@
                               "name": "InspectorHeader",
                               "width": "fill_container",
                               "height": 44,
-                              "fill": "$background",
+                              "fill": "$surface",
                               "stroke": "$border",
                               "strokeWidth": {
                                 "bottom": 1
@@ -35371,7 +35405,7 @@
                                   "id": "zUvNJ",
                                   "name": "EntityRoutesSection (static)",
                                   "width": "fill_container",
-                                  "fill": "$background",
+                                  "fill": "$surface",
                                   "cornerRadius": 8,
                                   "stroke": "$border",
                                   "layout": "vertical",
@@ -35843,7 +35877,7 @@
                                       "id": "p5JVs",
                                       "name": "GridHeader",
                                       "width": "fill_container",
-                                      "fill": "$background",
+                                      "fill": "$muted",
                                       "stroke": "$border",
                                       "strokeWidth": {
                                         "bottom": 1
@@ -36003,7 +36037,7 @@
                                       "id": "E1QyEX",
                                       "name": "FieldSourceActions",
                                       "width": "fill_container",
-                                      "fill": "$background",
+                                      "fill": "$surface",
                                       "stroke": "$border",
                                       "strokeWidth": {
                                         "top": 1
@@ -36335,7 +36369,7 @@
                                   "id": "k6I7T",
                                   "name": "InvariantRulesSection",
                                   "width": "fill_container",
-                                  "fill": "$background",
+                                  "fill": "$surface",
                                   "cornerRadius": 8,
                                   "stroke": "$border",
                                   "strokeWidth": 1,
@@ -36613,7 +36647,7 @@
                                   "id": "gMjeI",
                                   "name": "ClauseCard",
                                   "width": "fill_container",
-                                  "fill": "$background",
+                                  "fill": "$surface",
                                   "cornerRadius": 8,
                                   "stroke": "$border",
                                   "strokeWidth": 1,
@@ -36812,7 +36846,7 @@
                           "name": "RightInspector (Unified · Single-Page)",
                           "width": "fill_container",
                           "height": "fill_container",
-                          "fill": "$surface",
+                          "fill": "$canvas-dev-bg",
                           "stroke": "$border",
                           "strokeWidth": {
                             "left": 1
@@ -36827,7 +36861,7 @@
                               "name": "InspectorHeader",
                               "width": "fill_container",
                               "height": 44,
-                              "fill": "$background",
+                              "fill": "$surface",
                               "stroke": "$border",
                               "strokeWidth": {
                                 "bottom": 1
@@ -36910,9 +36944,9 @@
                                   "id": "i892s",
                                   "name": "EntityRoutesSection (flow_chain)",
                                   "width": "fill_container",
-                                  "fill": "$background",
+                                  "fill": "$surface",
                                   "cornerRadius": 8,
-                                  "stroke": "$dev-border",
+                                  "stroke": "$border",
                                   "layout": "vertical",
                                   "gap": 6,
                                   "padding": 10,
@@ -38301,7 +38335,7 @@
                                   "id": "O5IIeV",
                                   "name": "InvariantRulesSection",
                                   "width": "fill_container",
-                                  "fill": "$background",
+                                  "fill": "$surface",
                                   "cornerRadius": 8,
                                   "stroke": "$border",
                                   "strokeWidth": 1,
@@ -38579,7 +38613,7 @@
                                   "id": "skXvQ",
                                   "name": "ClauseCard",
                                   "width": "fill_container",
-                                  "fill": "$background",
+                                  "fill": "$surface",
                                   "cornerRadius": 8,
                                   "stroke": "$border",
                                   "strokeWidth": 1,
@@ -38778,7 +38812,7 @@
                           "name": "RightInspector (Unified · Single-Page)",
                           "width": "fill_container",
                           "height": "fill_container",
-                          "fill": "$surface",
+                          "fill": "$canvas-dev-bg",
                           "stroke": "$border",
                           "strokeWidth": {
                             "left": 1
@@ -38793,7 +38827,7 @@
                               "name": "InspectorHeader",
                               "width": "fill_container",
                               "height": 44,
-                              "fill": "$background",
+                              "fill": "$surface",
                               "stroke": "$border",
                               "strokeWidth": {
                                 "bottom": 1
@@ -38876,9 +38910,9 @@
                                   "id": "rMJvP",
                                   "name": "EntityRoutesSection (flow_chain · JSON)",
                                   "width": "fill_container",
-                                  "fill": "$background",
+                                  "fill": "$surface",
                                   "cornerRadius": 8,
-                                  "stroke": "$dev-border",
+                                  "stroke": "$border",
                                   "layout": "vertical",
                                   "gap": 6,
                                   "padding": 10,
@@ -39420,7 +39454,7 @@
                                   "id": "afED6",
                                   "name": "InvariantRulesSection",
                                   "width": "fill_container",
-                                  "fill": "$background",
+                                  "fill": "$surface",
                                   "cornerRadius": 8,
                                   "stroke": "$border",
                                   "strokeWidth": 1,
@@ -39698,7 +39732,7 @@
                                   "id": "NI3EP",
                                   "name": "ClauseCard",
                                   "width": "fill_container",
-                                  "fill": "$background",
+                                  "fill": "$surface",
                                   "cornerRadius": 8,
                                   "stroke": "$border",
                                   "strokeWidth": 1,
@@ -39897,7 +39931,7 @@
                           "name": "RightInspector (Unified · Single-Page)",
                           "width": "fill_container",
                           "height": "fill_container",
-                          "fill": "$surface",
+                          "fill": "$canvas-dev-bg",
                           "stroke": "$border",
                           "strokeWidth": {
                             "left": 1
@@ -39912,7 +39946,7 @@
                               "name": "InspectorHeader",
                               "width": "fill_container",
                               "height": 44,
-                              "fill": "$background",
+                              "fill": "$surface",
                               "stroke": "$border",
                               "strokeWidth": {
                                 "bottom": 1
@@ -40008,7 +40042,7 @@
                                       "id": "I2WuS",
                                       "name": "GridHeader",
                                       "width": "fill_container",
-                                      "fill": "$background",
+                                      "fill": "$muted",
                                       "stroke": "$border",
                                       "strokeWidth": {
                                         "bottom": 1
@@ -40168,7 +40202,7 @@
                                       "id": "vGiUY",
                                       "name": "FieldSourceActions",
                                       "width": "fill_container",
-                                      "fill": "$background",
+                                      "fill": "$surface",
                                       "stroke": "$border",
                                       "strokeWidth": {
                                         "top": 1
@@ -40500,7 +40534,7 @@
                                   "id": "YXjv8",
                                   "name": "InvariantRulesSection",
                                   "width": "fill_container",
-                                  "fill": "$background",
+                                  "fill": "$surface",
                                   "cornerRadius": 8,
                                   "stroke": "$border",
                                   "strokeWidth": 1,
@@ -40778,7 +40812,7 @@
                                   "id": "G2XG1a",
                                   "name": "ClauseCard",
                                   "width": "fill_container",
-                                  "fill": "$background",
+                                  "fill": "$surface",
                                   "cornerRadius": 8,
                                   "stroke": "$border",
                                   "strokeWidth": 1,
@@ -40972,7 +41006,7 @@
                           "name": "RightInspector (NegativeCases · Table)",
                           "width": "fill_container",
                           "height": "fill_container",
-                          "fill": "$surface",
+                          "fill": "$canvas-dev-bg",
                           "layout": "vertical",
                           "children": [
                             {
@@ -40981,7 +41015,7 @@
                               "name": "InspectorHeader",
                               "width": "fill_container",
                               "height": 44,
-                              "fill": "$background",
+                              "fill": "$surface",
                               "stroke": "$border",
                               "strokeWidth": {
                                 "bottom": 1
@@ -41034,9 +41068,9 @@
                                   "id": "cvOfp",
                                   "name": "EntityRoutesSection (negative_cases · table)",
                                   "width": "fill_container",
-                                  "fill": "$background",
+                                  "fill": "$surface",
                                   "cornerRadius": 8,
-                                  "stroke": "$dev-border",
+                                  "stroke": "$border",
                                   "layout": "vertical",
                                   "gap": 6,
                                   "padding": 10,
@@ -41409,7 +41443,7 @@
                                           "name": "TableHeader",
                                           "width": "fill_container",
                                           "height": 26,
-                                          "fill": "$background",
+                                          "fill": "$muted",
                                           "stroke": "$border",
                                           "strokeWidth": {
                                             "bottom": 1
@@ -42283,7 +42317,7 @@
                           "name": "RightInspector (NegativeCases · JSON)",
                           "width": "fill_container",
                           "height": "fill_container",
-                          "fill": "$surface",
+                          "fill": "$canvas-dev-bg",
                           "layout": "vertical",
                           "children": [
                             {
@@ -42292,7 +42326,7 @@
                               "name": "InspectorHeader",
                               "width": "fill_container",
                               "height": 44,
-                              "fill": "$background",
+                              "fill": "$surface",
                               "stroke": "$border",
                               "strokeWidth": {
                                 "bottom": 1
@@ -42345,9 +42379,9 @@
                                   "id": "qWKIl",
                                   "name": "EntityRoutesSection (negative_cases · json)",
                                   "width": "fill_container",
-                                  "fill": "$background",
+                                  "fill": "$surface",
                                   "cornerRadius": 8,
-                                  "stroke": "$dev-border",
+                                  "stroke": "$border",
                                   "layout": "vertical",
                                   "gap": 6,
                                   "padding": 10,
@@ -52768,6 +52802,3105 @@
               ]
             }
           ]
+        },
+        {
+          "type": "frame",
+          "id": "aI3fw",
+          "x": 16500,
+          "y": 0,
+          "name": "02b - Model Editor: Engineering Lens (建模工作台 · 工程视图)",
+          "clip": true,
+          "width": 1440,
+          "height": 900,
+          "fill": "$background",
+          "layout": "vertical",
+          "children": [
+            {
+              "type": "frame",
+              "id": "wY8ip",
+              "name": "TopHeader",
+              "width": "fill_container",
+              "height": 48,
+              "fill": "$surface",
+              "stroke": "$border",
+              "strokeWidth": {
+                "bottom": 1
+              },
+              "strokeAlignment": "inner",
+              "padding": [
+                0,
+                16
+              ],
+              "justifyContent": "space_between",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "ZKQsU",
+                  "gap": 6,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "G4M28a",
+                      "fill": "$foreground",
+                      "content": "采购与履约领域模型",
+                      "fontFamily": "Inter",
+                      "fontSize": 12,
+                      "fontWeight": "600"
+                    },
+                    {
+                      "type": "text",
+                      "id": "xXRBB",
+                      "fill": "$border-strong",
+                      "content": "/",
+                      "fontFamily": "Inter",
+                      "fontSize": 12,
+                      "fontWeight": "normal"
+                    },
+                    {
+                      "type": "text",
+                      "id": "zRHKO",
+                      "fill": "$muted-foreground",
+                      "content": "采购履约上下文 / 采购订单 (凭证)",
+                      "fontFamily": "Inter",
+                      "fontSize": 12,
+                      "fontWeight": "normal"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "DzNR0",
+                      "name": "ViewToggleGroup",
+                      "fill": "$muted",
+                      "cornerRadius": 6,
+                      "gap": 2,
+                      "padding": 2,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "W34Lp",
+                          "fill": "$surface",
+                          "cornerRadius": 4,
+                          "padding": [
+                            4,
+                            10
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "QUveO",
+                              "fill": "$foreground",
+                              "content": "画布",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "yGMH7",
+                          "cornerRadius": 4,
+                          "gap": 4,
+                          "padding": [
+                            4,
+                            10
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "Yjvma",
+                              "fill": "$muted-foreground",
+                              "content": "总台账",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "text",
+                              "id": "bbGz9",
+                              "fill": "$neutral-dot",
+                              "content": "⌘1",
+                              "fontFamily": "Inter",
+                              "fontSize": 10,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "j6llJ",
+                  "gap": 8,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "ENBOe",
+                      "height": 28,
+                      "fill": "$background",
+                      "cornerRadius": 6,
+                      "stroke": "$border",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "gap": 6,
+                      "padding": [
+                        0,
+                        8
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "K6Xb8b",
+                          "fill": "$muted-foreground",
+                          "content": "⌘ 快速命令",
+                          "fontFamily": "Inter",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "text",
+                          "id": "m8GThp",
+                          "fill": "$neutral-dot",
+                          "content": "⌘K",
+                          "fontFamily": "Inter",
+                          "fontSize": 10,
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "P1UamA",
+                      "height": 28,
+                      "fill": "$warning-subtle",
+                      "cornerRadius": 6,
+                      "stroke": "$warning-border",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "gap": 5,
+                      "padding": [
+                        0,
+                        10
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "ellipse",
+                          "id": "Ddu8W",
+                          "fill": "$warning",
+                          "width": 6,
+                          "height": 6
+                        },
+                        {
+                          "type": "text",
+                          "id": "t4Vd4S",
+                          "fill": "$warning",
+                          "content": "模型体检 · 2 项待确认",
+                          "fontFamily": "Inter",
+                          "fontSize": 11,
+                          "fontWeight": "500"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "QdGBo",
+                      "height": 28,
+                      "fill": "$surface",
+                      "cornerRadius": 6,
+                      "stroke": "$border",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "gap": 6,
+                      "padding": [
+                        0,
+                        10
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "ellipse",
+                          "id": "n4OCo",
+                          "fill": "$success",
+                          "width": 6,
+                          "height": 6
+                        },
+                        {
+                          "type": "text",
+                          "id": "BcN4L",
+                          "fill": "$foreground",
+                          "content": "deepseek-chat",
+                          "fontFamily": "Inter",
+                          "fontSize": 11,
+                          "fontWeight": "500"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "bCvwM",
+                      "name": "McpStatusPill",
+                      "height": 28,
+                      "fill": "$success-subtle",
+                      "cornerRadius": 6,
+                      "stroke": "$success-border",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "gap": 6,
+                      "padding": [
+                        0,
+                        10
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "ellipse",
+                          "id": "mFW6K",
+                          "name": "McpDot",
+                          "fill": "$success",
+                          "width": 6,
+                          "height": 6
+                        },
+                        {
+                          "type": "text",
+                          "id": "F2gmdt",
+                          "name": "McpLabel",
+                          "fill": "$success",
+                          "content": "MCP · 已连接",
+                          "fontFamily": "Inter",
+                          "fontSize": 11,
+                          "fontWeight": "500"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "n9FJoq",
+                      "name": "OpenDeliveryBtn",
+                      "height": 28,
+                      "fill": "$primary",
+                      "cornerRadius": 6,
+                      "gap": 6,
+                      "padding": [
+                        0,
+                        10
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "GN89V",
+                          "name": "OpenDeliveryLabel",
+                          "fill": "$primary-foreground",
+                          "content": "打开交付中心",
+                          "fontFamily": "Inter",
+                          "fontSize": 11,
+                          "fontWeight": "500"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "teVr0",
+              "name": "Workspace Body",
+              "width": "fill_container",
+              "height": "fill_container",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "Ninsk",
+                  "name": "ActivityRail",
+                  "width": 48,
+                  "height": "fill_container",
+                  "fill": "$surface",
+                  "stroke": "$border",
+                  "strokeWidth": {
+                    "right": 1
+                  },
+                  "strokeAlignment": "inner",
+                  "layout": "vertical",
+                  "gap": 6,
+                  "padding": [
+                    8,
+                    0
+                  ],
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "nPI2A",
+                      "width": 32,
+                      "height": 32,
+                      "fill": "$primary",
+                      "cornerRadius": 6,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "HfKXH",
+                          "fill": "$primary-foreground",
+                          "content": "▤",
+                          "fontFamily": "Inter",
+                          "fontSize": 14,
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "KfcHC",
+                      "width": 32,
+                      "height": 32,
+                      "fill": "$surface",
+                      "cornerRadius": 6,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "i9SoUy",
+                          "fill": "$muted-foreground",
+                          "content": "⎇",
+                          "fontFamily": "Inter",
+                          "fontSize": 14,
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "jl3Yz",
+                      "name": "RailSpacer",
+                      "width": "fill_container",
+                      "height": "fill_container"
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "zKfBo",
+                      "name": "RailSep",
+                      "fill": "$border",
+                      "width": 24,
+                      "height": 1
+                    },
+                    {
+                      "type": "frame",
+                      "id": "OdkHp",
+                      "name": "DiagnosticsRailBtn",
+                      "width": 32,
+                      "height": 32,
+                      "fill": "$surface",
+                      "cornerRadius": 6,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "Zmqpl",
+                          "name": "DiagIcon",
+                          "fill": "$muted-foreground",
+                          "content": "⚡",
+                          "fontFamily": "Inter",
+                          "fontSize": 14,
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "H5bmN6",
+                  "name": "EntityDrawer",
+                  "width": 220,
+                  "height": "fill_container",
+                  "fill": "$surface",
+                  "stroke": "$border",
+                  "strokeWidth": {
+                    "right": 1
+                  },
+                  "strokeAlignment": "inner",
+                  "layout": "vertical",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "XgMu9",
+                      "width": "fill_container",
+                      "height": 36,
+                      "stroke": "$border",
+                      "strokeWidth": {
+                        "bottom": 1
+                      },
+                      "strokeAlignment": "inner",
+                      "padding": [
+                        0,
+                        12
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "zM984",
+                          "fill": "$foreground",
+                          "content": "业务要素目录 (5)",
+                          "fontFamily": "Inter",
+                          "fontSize": 12,
+                          "fontWeight": "600"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "jh6dQ",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 10,
+                      "padding": 8,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "OOjFI",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 2,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "u1hP7M",
+                              "fill": "$muted-foreground",
+                              "content": "▾ 凭证",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "l8j6h5",
+                              "width": "fill_container",
+                              "fill": "$accent",
+                              "cornerRadius": 4,
+                              "layout": "vertical",
+                              "gap": 1,
+                              "padding": [
+                                5,
+                                8
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "bqbhy",
+                                  "fill": "$foreground",
+                                  "content": "采购订单",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 12,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "jtrAq",
+                                  "fill": "$muted-foreground",
+                                  "content": "采购履约上下文",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 10,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "X9TyG",
+                              "width": "fill_container",
+                              "fill": "$surface",
+                              "cornerRadius": 4,
+                              "layout": "vertical",
+                              "gap": 1,
+                              "padding": [
+                                5,
+                                8
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "N3HHu",
+                                  "fill": "$foreground",
+                                  "content": "收货确认单",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "J4n96O",
+                                  "fill": "$muted-foreground",
+                                  "content": "采购履约上下文",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 10,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "d2gGbm",
+                              "width": "fill_container",
+                              "fill": "$surface",
+                              "cornerRadius": 4,
+                              "layout": "vertical",
+                              "gap": 1,
+                              "padding": [
+                                5,
+                                8
+                              ],
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "j4kJWm",
+                                  "name": "ItemTitleRow",
+                                  "width": "fill_container",
+                                  "justifyContent": "space_between",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "k6Zb7",
+                                      "fill": "$foreground",
+                                      "content": "履约验收单",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 12,
+                                      "fontWeight": "normal"
+                                    },
+                                    {
+                                      "type": "ellipse",
+                                      "id": "n8ZVPv",
+                                      "name": "DiagWarnDot",
+                                      "fill": "$warning",
+                                      "width": 6,
+                                      "height": 6
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "osbzk",
+                                  "fill": "$muted-foreground",
+                                  "content": "采购履约上下文",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 10,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "b6q3d",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 2,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "CeDtT",
+                              "fill": "$muted-foreground",
+                              "content": "▾ 参与元素",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "xGZBs",
+                              "width": "fill_container",
+                              "fill": "$surface",
+                              "cornerRadius": 4,
+                              "layout": "vertical",
+                              "gap": 1,
+                              "padding": [
+                                5,
+                                8
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "Ejj8o",
+                                  "fill": "$foreground",
+                                  "content": "采购物资",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "ahyIN",
+                                  "fill": "$muted-foreground",
+                                  "content": "采购履约上下文",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 10,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "nqHg9",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 2,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "AsnQd",
+                              "fill": "$muted-foreground",
+                              "content": "▾ 角色",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "kiR9e",
+                              "width": "fill_container",
+                              "fill": "$surface",
+                              "cornerRadius": 4,
+                              "layout": "vertical",
+                              "gap": 1,
+                              "padding": [
+                                5,
+                                8
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "rjGyC",
+                                  "fill": "$foreground",
+                                  "content": "供应商",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 12,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "VwCxd",
+                                  "fill": "$muted-foreground",
+                                  "content": "采购履约上下文",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 10,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "dyBLr",
+                  "name": "EditorCanvasStage",
+                  "clip": true,
+                  "width": "fill_container",
+                  "height": "fill_container",
+                  "fill": "$canvas-dev-bg",
+                  "layout": "none",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "G2xXGv",
+                      "x": 16,
+                      "y": 16,
+                      "name": "ScopeFilterControl",
+                      "height": 32,
+                      "fill": "$surface",
+                      "cornerRadius": 999,
+                      "stroke": "$dev-border",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "gap": 10,
+                      "padding": [
+                        0,
+                        12
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "tieov",
+                          "fill": "$foreground",
+                          "content": "业务边界: 全部",
+                          "fontFamily": "Inter",
+                          "fontSize": 11,
+                          "fontWeight": "500"
+                        },
+                        {
+                          "type": "text",
+                          "id": "bxBFM",
+                          "fill": "$border-strong",
+                          "content": "|",
+                          "fontFamily": "Inter",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "ellipse",
+                          "id": "lK3B8",
+                          "fill": "$domain-evidence-border",
+                          "width": 8,
+                          "height": 8
+                        },
+                        {
+                          "type": "text",
+                          "id": "Lom7p",
+                          "fill": "$secondary-foreground",
+                          "content": "凭证",
+                          "fontFamily": "Inter",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "ellipse",
+                          "id": "mFpqE",
+                          "fill": "$domain-participant-border",
+                          "width": 8,
+                          "height": 8
+                        },
+                        {
+                          "type": "text",
+                          "id": "Uvnxp",
+                          "fill": "$secondary-foreground",
+                          "content": "参与元素",
+                          "fontFamily": "Inter",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "ellipse",
+                          "id": "WrOv4",
+                          "fill": "$domain-role-border",
+                          "width": 8,
+                          "height": 8
+                        },
+                        {
+                          "type": "text",
+                          "id": "AaDtf",
+                          "fill": "$secondary-foreground",
+                          "content": "角色",
+                          "fontFamily": "Inter",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "OUYe7",
+                      "x": 486,
+                      "y": 16,
+                      "name": "CanvasFloatingHud",
+                      "height": 32,
+                      "fill": "$surface",
+                      "cornerRadius": 999,
+                      "stroke": "$dev-border",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "gap": 8,
+                      "padding": [
+                        0,
+                        10
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "ysX5M",
+                          "fill": "$foreground",
+                          "content": "−   100%   +",
+                          "fontFamily": "Inter",
+                          "fontSize": 11,
+                          "fontWeight": "500"
+                        },
+                        {
+                          "type": "text",
+                          "id": "a6sis",
+                          "fill": "$border-strong",
+                          "content": "|",
+                          "fontFamily": "Inter",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "text",
+                          "id": "pNs1c",
+                          "fill": "$secondary-foreground",
+                          "content": "适应画布",
+                          "fontFamily": "Inter",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "text",
+                          "id": "ZP5CG",
+                          "fill": "$border-strong",
+                          "content": "|",
+                          "fontFamily": "Inter",
+                          "fontSize": 11,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "O56wFI",
+                          "name": "CanvasLensToggle",
+                          "height": 22,
+                          "fill": "$dev-accent",
+                          "cornerRadius": 999,
+                          "stroke": "$dev-accent",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "gap": 4,
+                          "padding": [
+                            0,
+                            8
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "UTNla",
+                              "name": "LensIcon",
+                              "width": 11,
+                              "height": 11,
+                              "icon": "layers",
+                              "library": "lucide",
+                              "fill": "#ffffff"
+                            },
+                            {
+                              "type": "text",
+                              "id": "F7qGns",
+                              "name": "LensLabel",
+                              "fill": "#ffffff",
+                              "content": "工程透视",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "500"
+                            },
+                            {
+                              "type": "text",
+                              "id": "mnlx8",
+                              "name": "LensShortcut",
+                              "fill": "#e0e7ff",
+                              "content": "⇧D",
+                              "fontFamily": "Inter",
+                              "fontSize": 10,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "dv6Kt",
+                      "x": 40,
+                      "y": 62,
+                      "name": "Context: 采购履约上下文",
+                      "width": 740,
+                      "height": 350,
+                      "fill": "#ffffff99",
+                      "cornerRadius": 8,
+                      "stroke": "$domain-context-border-muted",
+                      "strokeWidth": 1.5,
+                      "strokeDash": [
+                        6,
+                        4
+                      ],
+                      "layout": "none",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "m0wcRc",
+                          "x": 14,
+                          "y": 12,
+                          "fill": "$domain-context-subtle",
+                          "cornerRadius": 4,
+                          "padding": [
+                            3,
+                            8
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "K6fO9n",
+                              "fill": "$secondary-foreground",
+                              "content": "业务边界 · 采购履约上下文",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "yFPhq",
+                          "x": 36,
+                          "y": 64,
+                          "name": "Node: PurchaseOrder",
+                          "width": 220,
+                          "fill": "$surface",
+                          "cornerRadius": 2,
+                          "stroke": "$flow-primary",
+                          "strokeWidth": 2,
+                          "layout": "vertical",
+                          "gap": 6,
+                          "padding": 12,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "Hn49E",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "RImIq",
+                                  "fill": "$domain-evidence",
+                                  "content": "采购订单",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "700"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "ZUHSL",
+                                  "fill": "$domain-evidence-subtle",
+                                  "cornerRadius": 4,
+                                  "padding": [
+                                    2,
+                                    6
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "r9BaIs",
+                                      "fill": "$domain-evidence",
+                                      "content": "凭证 · 履约请求",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 10,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "mCzSV",
+                              "fill": "$domain-evidence-border",
+                              "content": "●━━━━ 履行时段 ━━━━●",
+                              "fontFamily": "Inter",
+                              "fontSize": 9,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "text",
+                              "id": "zACSl",
+                              "fill": "$muted-foreground",
+                              "content": "orderNo · totalAmount · orderedAt",
+                              "fontFamily": "Inter",
+                              "fontSize": 10,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "rectangle",
+                              "id": "t6yW5",
+                              "layoutPosition": "absolute",
+                              "x": 0,
+                              "y": 0,
+                              "name": "CategorySpine",
+                              "fill": "$domain-evidence-border",
+                              "width": 3,
+                              "height": 78
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "i5u9nd",
+                          "x": 300,
+                          "y": 64,
+                          "name": "Node: GoodsReceiptNote",
+                          "width": 210,
+                          "fill": "$surface",
+                          "cornerRadius": 2,
+                          "stroke": "$border-strong",
+                          "strokeWidth": 1.5,
+                          "layout": "vertical",
+                          "gap": 6,
+                          "padding": 12,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "eC83O",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "V2Vmj",
+                                  "fill": "$domain-evidence",
+                                  "content": "收货确认单",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "700"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "e7FfE",
+                                  "fill": "$domain-evidence-subtle",
+                                  "cornerRadius": 4,
+                                  "padding": [
+                                    2,
+                                    6
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "eadVI",
+                                      "fill": "$domain-evidence",
+                                      "content": "凭证 · 履约确认",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 10,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "ALC8O",
+                              "fill": "$domain-evidence-border",
+                              "content": "◆ 确认时刻: receivedAt",
+                              "fontFamily": "Inter",
+                              "fontSize": 9,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "text",
+                              "id": "GoQzA",
+                              "fill": "$muted-foreground",
+                              "content": "receiptId · receivedQty",
+                              "fontFamily": "Inter",
+                              "fontSize": 10,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "rectangle",
+                              "id": "yZFO9",
+                              "layoutPosition": "absolute",
+                              "x": 0,
+                              "y": 0,
+                              "name": "CategorySpine",
+                              "fill": "$domain-evidence-border",
+                              "width": 3,
+                              "height": 78
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "awqAg",
+                          "x": 540,
+                          "y": 64,
+                          "name": "Node: AcceptanceRecord",
+                          "width": 175,
+                          "fill": "$surface",
+                          "cornerRadius": 2,
+                          "stroke": "$border-strong",
+                          "strokeWidth": 1.5,
+                          "layout": "vertical",
+                          "gap": 6,
+                          "padding": 12,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "HrL1L",
+                              "fill": "$domain-evidence",
+                              "content": "履约验收单",
+                              "fontFamily": "Inter",
+                              "fontSize": 13,
+                              "fontWeight": "700"
+                            },
+                            {
+                              "type": "text",
+                              "id": "W3IIL",
+                              "fill": "$domain-evidence",
+                              "content": "凭证 · 履约确认",
+                              "fontFamily": "Inter",
+                              "fontSize": 10,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "text",
+                              "id": "S1b21",
+                              "fill": "$muted-foreground",
+                              "content": "acceptedAt · inspector",
+                              "fontFamily": "Inter",
+                              "fontSize": 10,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "rectangle",
+                              "id": "TDRgF",
+                              "layoutPosition": "absolute",
+                              "x": 0,
+                              "y": 0,
+                              "name": "CategorySpine",
+                              "fill": "$domain-evidence-border",
+                              "width": 3,
+                              "height": 78
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "rEbS9",
+                          "x": 266,
+                          "y": 98,
+                          "fill": "$edge-engineering-stroke",
+                          "content": "→",
+                          "fontFamily": "Inter",
+                          "fontSize": 18,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "text",
+                          "id": "P1ZwqQ",
+                          "x": 518,
+                          "y": 98,
+                          "fill": "$edge-engineering-stroke",
+                          "content": "→",
+                          "fontFamily": "Inter",
+                          "fontSize": 18,
+                          "fontWeight": "normal"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "cGZpN",
+                          "x": 36,
+                          "y": 240,
+                          "name": "Node: ProcurementItem",
+                          "width": 220,
+                          "fill": "$surface",
+                          "cornerRadius": 12,
+                          "stroke": "$border-strong",
+                          "strokeWidth": 1.5,
+                          "layout": "vertical",
+                          "gap": 6,
+                          "padding": 12,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "G2KRKY",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "ZiZ88",
+                                  "fill": "$domain-participant",
+                                  "content": "采购物资",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "700"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "Ew7wi",
+                                  "fill": "$domain-participant-subtle",
+                                  "cornerRadius": 8,
+                                  "padding": [
+                                    2,
+                                    6
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "vuJ8P",
+                                      "fill": "$domain-participant",
+                                      "content": "参与元素",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 10,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "OQaw7",
+                              "fill": "$muted-foreground",
+                              "content": "sku · unitPrice · spec",
+                              "fontFamily": "Inter",
+                              "fontSize": 10,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "rectangle",
+                              "id": "AZkMR",
+                              "layoutPosition": "absolute",
+                              "x": 0,
+                              "y": 0,
+                              "name": "CategorySpine",
+                              "fill": "$domain-participant-border",
+                              "width": 3,
+                              "height": 66
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "ROD9t",
+                          "x": 300,
+                          "y": 240,
+                          "name": "Node: Supplier",
+                          "width": 210,
+                          "fill": "$surface",
+                          "cornerRadius": 12,
+                          "stroke": "$border-strong",
+                          "strokeWidth": 1.5,
+                          "layout": "vertical",
+                          "gap": 6,
+                          "padding": 12,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "O2onO",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "GKBwM",
+                                  "fill": "$domain-role",
+                                  "content": "供应商",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 13,
+                                  "fontWeight": "700"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "IoKJE",
+                                  "fill": "$domain-role-subtle",
+                                  "cornerRadius": 8,
+                                  "padding": [
+                                    2,
+                                    6
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "nnWLq",
+                                      "fill": "$domain-role",
+                                      "content": "角色",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 10,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "text",
+                              "id": "n4Ghb",
+                              "fill": "$muted-foreground",
+                              "content": "承担履约责任 · 响应采购订单",
+                              "fontFamily": "Inter",
+                              "fontSize": 10,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "rectangle",
+                              "id": "ESbo2",
+                              "layoutPosition": "absolute",
+                              "x": 0,
+                              "y": 0,
+                              "name": "CategorySpine",
+                              "fill": "$domain-role-border",
+                              "width": 3,
+                              "height": 66
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "UvH2W",
+                      "x": 111,
+                      "y": 426,
+                      "name": "CanvasAiBottomStack",
+                      "width": 680,
+                      "layout": "vertical",
+                      "gap": 8,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "bXNp7",
+                          "name": "CanvasAiDock (data-canvas-ai=dock)",
+                          "clip": true,
+                          "width": "fill_container",
+                          "fill": "$surface",
+                          "cornerRadius": 12,
+                          "stroke": "$border-strong",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "effect": {
+                            "type": "shadow",
+                            "shadowType": "outer",
+                            "color": "#0f172a14",
+                            "offset": {
+                              "x": 0,
+                              "y": 4
+                            },
+                            "blur": 16
+                          },
+                          "layout": "vertical",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "M9xbs",
+                              "name": "ResizeHandle",
+                              "width": "fill_container",
+                              "height": 11,
+                              "fill": "$background",
+                              "cornerRadius": [
+                                12,
+                                12,
+                                0,
+                                0
+                              ],
+                              "justifyContent": "center",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "WhCRn",
+                                  "name": "ResizeHandlePill",
+                                  "width": 36,
+                                  "height": 3,
+                                  "fill": "$border-strong",
+                                  "cornerRadius": 999
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "na1Fj",
+                              "name": "DockHeader",
+                              "width": "fill_container",
+                              "fill": "$background",
+                              "stroke": "$border",
+                              "strokeWidth": 1,
+                              "strokeAlignment": "inner",
+                              "padding": [
+                                6,
+                                12
+                              ],
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "yOXDe",
+                                  "name": "DockHeaderLeft",
+                                  "gap": 8,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "Rklww",
+                                      "name": "DockBotIcon",
+                                      "width": 13,
+                                      "height": 13,
+                                      "icon": "bot",
+                                      "library": "lucide",
+                                      "fill": "$primary"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "i50wd6",
+                                      "name": "DockTitle",
+                                      "fill": "$foreground",
+                                      "content": "画布 AI 对话",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 12,
+                                      "fontWeight": "600"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "U0WxF",
+                                      "name": "CurrentFocusBadge",
+                                      "fill": "$info-subtle",
+                                      "cornerRadius": 999,
+                                      "stroke": "$info-border",
+                                      "strokeWidth": 1,
+                                      "strokeAlignment": "inner",
+                                      "padding": [
+                                        2,
+                                        8
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "i19Fp",
+                                          "name": "CurrentFocusText",
+                                          "fill": "$info",
+                                          "content": "当前焦点 · 采购订单",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 10,
+                                          "fontWeight": "500"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "v2fZU",
+                                  "name": "DockHeaderRight",
+                                  "gap": 6,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "zRSgr",
+                                      "name": "ExpandHeightButton",
+                                      "fill": "$surface",
+                                      "cornerRadius": 6,
+                                      "stroke": "$border",
+                                      "strokeWidth": 1,
+                                      "strokeAlignment": "inner",
+                                      "padding": [
+                                        3,
+                                        8
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "xq3qJ",
+                                          "name": "ExpandHeightLabel",
+                                          "fill": "$secondary-foreground",
+                                          "content": "展开阅读",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 10,
+                                          "fontWeight": "500"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "YnIww",
+                                      "name": "CollapseDockButton",
+                                      "fill": "$muted",
+                                      "cornerRadius": 6,
+                                      "padding": [
+                                        3,
+                                        8
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "blWgm",
+                                          "name": "CollapseDockLabel",
+                                          "fill": "$secondary-foreground",
+                                          "content": "收起 Esc",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 10,
+                                          "fontWeight": "500"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "trtNd",
+                              "name": "EvidenceAgentThread",
+                              "width": "fill_container",
+                              "layout": "vertical",
+                              "gap": 8,
+                              "padding": [
+                                9,
+                                12
+                              ],
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "QueYL",
+                                  "name": "Turn1User",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "gap": 4,
+                                  "alignItems": "end",
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "Y9E3g",
+                                      "name": "Turn1FocusChip",
+                                      "fill": "$muted",
+                                      "cornerRadius": 999,
+                                      "padding": [
+                                        2,
+                                        7
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "XYwlW",
+                                          "name": "Turn1FocusLabel",
+                                          "fill": "$muted-foreground",
+                                          "content": "全局画布",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 10,
+                                          "fontWeight": "500"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "xfbny",
+                                      "name": "Turn1UserBubble",
+                                      "fill": "$accent",
+                                      "cornerRadius": 8,
+                                      "padding": [
+                                        6,
+                                        10
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "NTeE5",
+                                          "name": "Turn1UserText",
+                                          "fill": "$foreground",
+                                          "content": "为采购履约上下文补充收货与验收流程",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 11,
+                                          "fontWeight": "normal"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "e8CU0e",
+                                  "name": "Turn1Assistant",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "gap": 5,
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "uy47b",
+                                      "name": "RunSensorsToolUI",
+                                      "width": "fill_container",
+                                      "fill": "$background",
+                                      "cornerRadius": 7,
+                                      "stroke": "$border",
+                                      "strokeWidth": 1,
+                                      "strokeAlignment": "inner",
+                                      "padding": [
+                                        5,
+                                        9
+                                      ],
+                                      "justifyContent": "space_between",
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "W8BV8t",
+                                          "name": "ToolCardLeft",
+                                          "gap": 6,
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "ellipse",
+                                              "id": "GQeAC",
+                                              "name": "ToolStatusDot",
+                                              "fill": "#16a34a",
+                                              "width": 7,
+                                              "height": 7
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "Cdt96",
+                                              "name": "ToolCardTitle",
+                                              "fill": "$foreground",
+                                              "content": "传感器体检 · 通过 (0 错误)",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 10,
+                                              "fontWeight": "500"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "text",
+                                          "id": "huMqk",
+                                          "name": "ToolNameTag",
+                                          "fill": "$muted-foreground",
+                                          "content": "run_sensors ▾",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 10,
+                                          "fontWeight": "normal"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "REEmZ",
+                                      "name": "Turn1AssistantText",
+                                      "fill": "$secondary-foreground",
+                                      "textGrowth": "fixed-width",
+                                      "width": "fill_container",
+                                      "content": "已生成「收货单」与「验收记录」，并建立从采购订单到验收的履约流转关系。",
+                                      "lineHeight": 1.4,
+                                      "fontFamily": "Inter",
+                                      "fontSize": 11,
+                                      "fontWeight": "normal"
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "sLe3b",
+                                      "name": "Turn1ActionBar",
+                                      "gap": 12,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "Itlui",
+                                          "name": "ActCopy_Btn",
+                                          "gap": 3,
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "icon",
+                                              "id": "MbbQv",
+                                              "name": "ActCopy_Icon",
+                                              "width": 10,
+                                              "height": 10,
+                                              "icon": "copy",
+                                              "library": "lucide",
+                                              "fill": "$muted-foreground"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "F6J6n",
+                                              "name": "ActCopy_Text",
+                                              "fill": "$muted-foreground",
+                                              "content": "复制",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 10,
+                                              "fontWeight": "500"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "SdDkL",
+                                          "name": "ActReload_Btn",
+                                          "gap": 3,
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "icon",
+                                              "id": "IMyQz",
+                                              "name": "ActReload_Icon",
+                                              "width": 10,
+                                              "height": 10,
+                                              "icon": "refresh-cw",
+                                              "library": "lucide",
+                                              "fill": "$muted-foreground"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "OEEFW",
+                                              "name": "ActReload_Text",
+                                              "fill": "$muted-foreground",
+                                              "content": "重新生成",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 10,
+                                              "fontWeight": "500"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "HTxRH",
+                                          "name": "ActExportMd_Btn",
+                                          "gap": 3,
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "icon",
+                                              "id": "d8KmA",
+                                              "name": "ActExportMd_Icon",
+                                              "width": 10,
+                                              "height": 10,
+                                              "icon": "download",
+                                              "library": "lucide",
+                                              "fill": "$muted-foreground"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "VsGcK",
+                                              "name": "ActExportMd_Text",
+                                              "fill": "$muted-foreground",
+                                              "content": "导出 Markdown",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 10,
+                                              "fontWeight": "500"
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "type": "frame",
+                                          "id": "HAFKW",
+                                          "name": "ActLocateChange",
+                                          "gap": 3,
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "icon",
+                                              "id": "AfcEw",
+                                              "name": "LocateIcon",
+                                              "width": 10,
+                                              "height": 10,
+                                              "icon": "locate-fixed",
+                                              "library": "lucide",
+                                              "fill": "$primary"
+                                            },
+                                            {
+                                              "type": "text",
+                                              "id": "LKsZs",
+                                              "name": "LocateText",
+                                              "fill": "$primary",
+                                              "content": "定位变更",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 10,
+                                              "fontWeight": "500"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "L800SN",
+                                  "name": "Turn2User",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "gap": 4,
+                                  "alignItems": "end",
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "wBWrA",
+                                      "name": "Turn2FocusChip",
+                                      "fill": "$info-subtle",
+                                      "cornerRadius": 999,
+                                      "stroke": "$info-border",
+                                      "strokeWidth": 1,
+                                      "strokeAlignment": "inner",
+                                      "padding": [
+                                        2,
+                                        7
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "tvJOn",
+                                          "name": "Turn2FocusLabel",
+                                          "fill": "$info",
+                                          "content": "采购订单 ↗",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 10,
+                                          "fontWeight": "500"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "XmMLv",
+                                      "name": "Turn2UserBubble",
+                                      "fill": "$accent",
+                                      "cornerRadius": 8,
+                                      "padding": [
+                                        6,
+                                        10
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "SZXfh",
+                                          "name": "Turn2UserText",
+                                          "fill": "$foreground",
+                                          "content": "如果供应商分批交货，采购订单需要拆分吗？",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 11,
+                                          "fontWeight": "normal"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "uzdcP",
+                                  "name": "Turn2Assistant",
+                                  "width": "fill_container",
+                                  "layout": "vertical",
+                                  "gap": 4,
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "Z1w5jY",
+                                      "name": "Turn2AssistantText",
+                                      "fill": "$secondary-foreground",
+                                      "textGrowth": "fixed-width",
+                                      "width": "fill_container",
+                                      "content": "不需要拆分采购订单，建议以「收货单」作为分批履约的独立凭证关联同一张采购订单。",
+                                      "lineHeight": 1.4,
+                                      "fontFamily": "Inter",
+                                      "fontSize": 11,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "e6ipL",
+                          "name": "UnifiedComposerDock",
+                          "width": "fill_container",
+                          "fill": "$surface",
+                          "cornerRadius": 12,
+                          "stroke": "$border-strong",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "effect": {
+                            "type": "shadow",
+                            "shadowType": "outer",
+                            "color": "#0f172a14",
+                            "offset": {
+                              "x": 0,
+                              "y": 4
+                            },
+                            "blur": 16
+                          },
+                          "layout": "vertical",
+                          "gap": 6,
+                          "padding": [
+                            8,
+                            10
+                          ],
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "C8wsOT",
+                              "name": "CanvasIntentBarRow",
+                              "width": "fill_container",
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "WIXek",
+                                  "name": "CanvasFocusAndActions",
+                                  "gap": 6,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "hAvEk",
+                                      "name": "ActiveFocusChip",
+                                      "fill": "$info-subtle",
+                                      "cornerRadius": 999,
+                                      "stroke": "$info-border",
+                                      "strokeWidth": 1,
+                                      "strokeAlignment": "inner",
+                                      "padding": [
+                                        3,
+                                        8
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "qWa0c",
+                                          "name": "ActiveFocusText",
+                                          "fill": "$info",
+                                          "content": "已选 · 采购订单",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 10,
+                                          "fontWeight": "600"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "iJmy5",
+                                      "name": "DirectEditButton",
+                                      "fill": "$muted",
+                                      "cornerRadius": 6,
+                                      "padding": [
+                                        3,
+                                        8
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "Ad7yA",
+                                          "name": "DirectEditLabel",
+                                          "fill": "$secondary-foreground",
+                                          "content": "切换责任角色",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 10,
+                                          "fontWeight": "500"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "ZlapC",
+                                  "name": "ToggleThreadButton",
+                                  "fill": "$muted",
+                                  "cornerRadius": 6,
+                                  "padding": [
+                                    3,
+                                    8
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "nbGjZ",
+                                      "name": "ToggleThreadLabel",
+                                      "fill": "$secondary-foreground",
+                                      "content": "收起对话 ▾",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 10,
+                                      "fontWeight": "500"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "i1V6U",
+                              "name": "ThreadFollowupSuggestions",
+                              "width": "fill_container",
+                              "gap": 6,
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "frame",
+                                  "id": "suqgj",
+                                  "name": "SuggestionChip_澄清权责与时限",
+                                  "fill": "$background",
+                                  "cornerRadius": 6,
+                                  "stroke": "$border",
+                                  "strokeWidth": 1,
+                                  "strokeAlignment": "inner",
+                                  "padding": [
+                                    3,
+                                    8
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "XZqGG",
+                                      "name": "SparklesIcon",
+                                      "width": 12,
+                                      "height": 12,
+                                      "icon": "sparkles",
+                                      "library": "lucide",
+                                      "fill": "$primary"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "N9nqU",
+                                      "name": "SuggestionText_澄清权责与时限",
+                                      "fill": "$secondary-foreground",
+                                      "content": "澄清权责与时限",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 10,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "poQ45",
+                                  "name": "SuggestionChip_探索违约与变化点",
+                                  "fill": "$background",
+                                  "cornerRadius": 6,
+                                  "stroke": "$border",
+                                  "strokeWidth": 1,
+                                  "strokeAlignment": "inner",
+                                  "padding": [
+                                    3,
+                                    8
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "icon",
+                                      "id": "ZDCVt",
+                                      "name": "SparklesIcon",
+                                      "width": 12,
+                                      "height": 12,
+                                      "icon": "sparkles",
+                                      "library": "lucide",
+                                      "fill": "$primary"
+                                    },
+                                    {
+                                      "type": "text",
+                                      "id": "gVksQ",
+                                      "name": "SuggestionText_探索违约与变化点",
+                                      "fill": "$secondary-foreground",
+                                      "content": "探索违约与变化点",
+                                      "fontFamily": "Inter",
+                                      "fontSize": 10,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "tfbDH",
+                              "name": "ThreadComposer_Shell",
+                              "width": "fill_container",
+                              "fill": "$background",
+                              "cornerRadius": 9,
+                              "stroke": "$border",
+                              "strokeWidth": 1,
+                              "strokeAlignment": "inner",
+                              "layout": "vertical",
+                              "gap": 6,
+                              "padding": [
+                                7,
+                                9
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "Ytvf1",
+                                  "name": "ComposerPrimitive_Input",
+                                  "fill": "$muted-foreground",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "围绕「采购订单」提问或描述业务变化（Enter 发送，Shift+Enter 换行）…",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "hmVgi",
+                                  "name": "ComposerFooter",
+                                  "width": "fill_container",
+                                  "justifyContent": "space_between",
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "WKxJh",
+                                      "name": "ComposerFooterLeft",
+                                      "gap": 6,
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "frame",
+                                          "id": "vPczQ",
+                                          "name": "ComposerExtra_AgentSwitch",
+                                          "fill": "$surface",
+                                          "cornerRadius": 6,
+                                          "stroke": "$border",
+                                          "strokeWidth": 1,
+                                          "strokeAlignment": "inner",
+                                          "gap": 4,
+                                          "padding": [
+                                            3,
+                                            8
+                                          ],
+                                          "alignItems": "center",
+                                          "children": [
+                                            {
+                                              "type": "text",
+                                              "id": "tEqwC",
+                                              "name": "AgentSwitchLabel",
+                                              "fill": "$secondary-foreground",
+                                              "content": "deepseek-chat · 低思考",
+                                              "fontFamily": "Inter",
+                                              "fontSize": 10,
+                                              "fontWeight": "normal"
+                                            },
+                                            {
+                                              "type": "icon",
+                                              "id": "avVmz",
+                                              "name": "AgentSwitchChevron",
+                                              "width": 10,
+                                              "height": 10,
+                                              "icon": "chevron-down",
+                                              "library": "lucide",
+                                              "fill": "$muted-foreground"
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "Cxjvp",
+                                      "name": "ComposerPrimitive_Send",
+                                      "width": 26,
+                                      "height": 26,
+                                      "fill": "$primary",
+                                      "cornerRadius": 999,
+                                      "justifyContent": "center",
+                                      "alignItems": "center",
+                                      "children": [
+                                        {
+                                          "type": "icon",
+                                          "id": "A3IfT",
+                                          "name": "SendArrowUp",
+                                          "width": 13,
+                                          "height": 13,
+                                          "icon": "arrow-up",
+                                          "library": "lucide",
+                                          "fill": "$primary-foreground"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "qjdZb",
+                      "layoutPosition": "absolute",
+                      "x": 0,
+                      "y": 0,
+                      "name": "CanvasEngineeringTopAccent",
+                      "fill": "$dev-accent",
+                      "width": 820,
+                      "height": 2
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "sxmeg",
+                  "name": "RightInspector (Unified)",
+                  "width": 370,
+                  "height": "fill_container",
+                  "fill": "$canvas-dev-bg",
+                  "stroke": "$border",
+                  "strokeWidth": {
+                    "left": 1
+                  },
+                  "strokeAlignment": "inner",
+                  "layout": "vertical",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "hNSzQ",
+                      "name": "InspectorHeader",
+                      "width": "fill_container",
+                      "height": 44,
+                      "fill": "$surface",
+                      "stroke": "$border",
+                      "strokeWidth": {
+                        "bottom": 1
+                      },
+                      "strokeAlignment": "inner",
+                      "gap": 8,
+                      "padding": [
+                        0,
+                        12
+                      ],
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "mRtTq",
+                          "name": "HeaderLeft",
+                          "gap": 8,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "FIxkB",
+                              "name": "Title",
+                              "fill": "$foreground",
+                              "content": "对象详情",
+                              "fontFamily": "Inter",
+                              "fontSize": 12,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "tFLW0",
+                          "name": "HeaderActions",
+                          "gap": 4,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "nsWwP",
+                              "name": "MoreIcon",
+                              "width": 14,
+                              "height": 14,
+                              "icon": "ellipsis",
+                              "library": "lucide",
+                              "fill": "$muted-foreground"
+                            },
+                            {
+                              "type": "icon",
+                              "id": "xJQ0g",
+                              "name": "ReturnIcon",
+                              "width": 14,
+                              "height": 14,
+                              "icon": "arrow-left",
+                              "library": "lucide",
+                              "fill": "$muted-foreground"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Lr9Ez",
+                      "name": "EntityInspectorPane",
+                      "clip": true,
+                      "width": "fill_container",
+                      "height": "fill_container",
+                      "layout": "vertical",
+                      "gap": 10,
+                      "padding": 12,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "ECAq9",
+                          "name": "AttributeDataGridCard",
+                          "clip": true,
+                          "width": "fill_container",
+                          "fill": "$surface",
+                          "cornerRadius": 8,
+                          "stroke": "$border",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "layout": "vertical",
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "NS70J",
+                              "name": "GridHeader",
+                              "width": "fill_container",
+                              "fill": "$muted",
+                              "stroke": "$border",
+                              "strokeWidth": {
+                                "bottom": 1
+                              },
+                              "strokeAlignment": "inner",
+                              "padding": [
+                                6,
+                                10
+                              ],
+                              "justifyContent": "space_between",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "D1i5s",
+                                  "name": "Col1",
+                                  "fill": "$secondary-foreground",
+                                  "content": "字段名 / 类型",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 10,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "CZFCM",
+                                  "name": "Col2",
+                                  "fill": "$secondary-foreground",
+                                  "content": "来源锁 · API",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 10,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "Kzszn",
+                              "name": "Row-totalAmount",
+                              "width": "fill_container",
+                              "stroke": "$border",
+                              "strokeWidth": {
+                                "bottom": 1
+                              },
+                              "strokeAlignment": "inner",
+                              "padding": [
+                                5,
+                                10
+                              ],
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "aVTIe",
+                                  "name": "FieldName",
+                                  "fill": "$foreground",
+                                  "content": "›  totalAmount: money",
+                                  "fontFamily": "JetBrains Mono",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "S0mMy",
+                                  "name": "FieldBadges",
+                                  "gap": 4,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "XutRV",
+                                      "name": "SourceLock",
+                                      "fill": "$dev-subtle",
+                                      "cornerRadius": 4,
+                                      "padding": [
+                                        2,
+                                        6
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "oxv6F",
+                                          "name": "SrcText",
+                                          "fill": "$dev-accent",
+                                          "content": "服务端派生",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 10,
+                                          "fontWeight": "500"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "RUzF5",
+                                      "name": "ApiBadge",
+                                      "fill": "$muted",
+                                      "cornerRadius": 4,
+                                      "padding": [
+                                        2,
+                                        6
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "p0YQYL",
+                                          "name": "ApiText",
+                                          "fill": "$secondary-foreground",
+                                          "content": "只读",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 10,
+                                          "fontWeight": "normal"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "fgUdl",
+                              "name": "Row-status",
+                              "width": "fill_container",
+                              "stroke": "$border",
+                              "strokeWidth": {
+                                "bottom": 1
+                              },
+                              "strokeAlignment": "inner",
+                              "padding": [
+                                5,
+                                10
+                              ],
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "yHiF2",
+                                  "name": "FieldName",
+                                  "fill": "$foreground",
+                                  "content": "›  status: string",
+                                  "fontFamily": "JetBrains Mono",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "nOJzM",
+                                  "name": "FieldBadges",
+                                  "gap": 4,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "iRB1P",
+                                      "name": "SourceLock",
+                                      "fill": "$info-subtle",
+                                      "cornerRadius": 4,
+                                      "padding": [
+                                        2,
+                                        6
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "cDy0p",
+                                          "name": "SrcText",
+                                          "fill": "$info",
+                                          "content": "服务端派生",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 10,
+                                          "fontWeight": "500"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "qPPM5",
+                                      "name": "ApiBadge",
+                                      "fill": "$muted",
+                                      "cornerRadius": 4,
+                                      "padding": [
+                                        2,
+                                        6
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "BesQD",
+                                          "name": "ApiText",
+                                          "fill": "$secondary-foreground",
+                                          "content": "只读",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 10,
+                                          "fontWeight": "normal"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "R5y26u",
+                              "name": "Row-orderNo",
+                              "width": "fill_container",
+                              "stroke": "$border",
+                              "strokeWidth": {
+                                "bottom": 1
+                              },
+                              "strokeAlignment": "inner",
+                              "padding": [
+                                5,
+                                10
+                              ],
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "Q8bICN",
+                                  "name": "FieldName",
+                                  "fill": "$foreground",
+                                  "content": "›  orderNo: string",
+                                  "fontFamily": "JetBrains Mono",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "mC13d",
+                                  "name": "FieldBadges",
+                                  "gap": 4,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "Jm2VC",
+                                      "name": "SourceLock",
+                                      "fill": "$info-subtle",
+                                      "cornerRadius": 4,
+                                      "padding": [
+                                        2,
+                                        6
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "m4Eqk",
+                                          "name": "SrcText",
+                                          "fill": "$info",
+                                          "content": "外部入参",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 10,
+                                          "fontWeight": "500"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "StQrA",
+                                      "name": "ApiBadge",
+                                      "fill": "$muted",
+                                      "cornerRadius": 4,
+                                      "padding": [
+                                        2,
+                                        6
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "c7fvLe",
+                                          "name": "ApiText",
+                                          "fill": "$secondary-foreground",
+                                          "content": "必填",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 10,
+                                          "fontWeight": "normal"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "NMIiE",
+                              "name": "Row-orderedAt",
+                              "width": "fill_container",
+                              "stroke": "$border",
+                              "strokeWidth": {
+                                "bottom": 1
+                              },
+                              "strokeAlignment": "inner",
+                              "padding": [
+                                5,
+                                10
+                              ],
+                              "justifyContent": "space_between",
+                              "alignItems": "center",
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "i5zLq",
+                                  "name": "FieldName",
+                                  "fill": "$foreground",
+                                  "content": "›  orderedAt: timestamp",
+                                  "fontFamily": "JetBrains Mono",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "CVP4F",
+                                  "name": "FieldBadges",
+                                  "gap": 4,
+                                  "alignItems": "center",
+                                  "children": [
+                                    {
+                                      "type": "frame",
+                                      "id": "tLo7D",
+                                      "name": "SourceLock",
+                                      "fill": "$info-subtle",
+                                      "cornerRadius": 4,
+                                      "padding": [
+                                        2,
+                                        6
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "WEpNj",
+                                          "name": "SrcText",
+                                          "fill": "$info",
+                                          "content": "外部入参",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 10,
+                                          "fontWeight": "500"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "frame",
+                                      "id": "HszLP",
+                                      "name": "ApiBadge",
+                                      "fill": "$muted",
+                                      "cornerRadius": 4,
+                                      "padding": [
+                                        2,
+                                        6
+                                      ],
+                                      "children": [
+                                        {
+                                          "type": "text",
+                                          "id": "G6rwQQ",
+                                          "name": "ApiText",
+                                          "fill": "$secondary-foreground",
+                                          "content": "必填",
+                                          "fontFamily": "Inter",
+                                          "fontSize": 10,
+                                          "fontWeight": "normal"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "yj97X",
+                          "name": "InvariantRulesSection",
+                          "width": "fill_container",
+                          "fill": "$surface",
+                          "cornerRadius": 8,
+                          "stroke": "$border",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "layout": "vertical",
+                          "gap": 4,
+                          "padding": [
+                            8,
+                            10
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "nBdtr",
+                              "name": "SectionTitle",
+                              "fill": "$secondary-foreground",
+                              "content": "业务约束",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "text",
+                              "id": "PITNd",
+                              "name": "RuleLabel",
+                              "fill": "$muted-foreground",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "采购总额为正 · rule.order-total",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "cl9Wy",
+                              "name": "InvariantFormula",
+                              "width": "fill_container",
+                              "fill": "$code-surface",
+                              "cornerRadius": 4,
+                              "layout": "vertical",
+                              "padding": [
+                                4,
+                                8
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "D34AB",
+                                  "name": "Expression",
+                                  "fill": "$code-foreground",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "order.totalAmount > 0",
+                                  "fontFamily": "JetBrains Mono",
+                                  "fontSize": 10,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "RUJc8",
+                          "name": "FulfillmentPairSection",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 5,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "y2GWO",
+                              "name": "SectionTitle",
+                              "fill": "$foreground",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "履约结构",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "frame",
+                              "id": "Du40a",
+                              "name": "Completion",
+                              "width": "fill_container",
+                              "fill": "$surface",
+                              "cornerRadius": 6,
+                              "stroke": "$border",
+                              "strokeWidth": 1,
+                              "strokeAlignment": "inner",
+                              "layout": "vertical",
+                              "gap": 4,
+                              "padding": [
+                                6,
+                                8
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "R7JsVl",
+                                  "name": "CompletionTitle",
+                                  "fill": "$foreground",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "完成条件",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 11,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "x2lfQC",
+                                  "name": "CompletionRule",
+                                  "fill": "$secondary-foreground",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "按期收货 · rule.order-received",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "rNUgY",
+                                  "name": "CompletionFormula",
+                                  "width": "fill_container",
+                                  "fill": "$code-surface",
+                                  "cornerRadius": 4,
+                                  "layout": "vertical",
+                                  "padding": [
+                                    4,
+                                    8
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "Sd5Jg",
+                                      "name": "Expression",
+                                      "fill": "$code-foreground",
+                                      "textGrowth": "fixed-width",
+                                      "width": "fill_container",
+                                      "content": "receipt.receivedAt <= order.orderedAt + duration(\"168h\")",
+                                      "fontFamily": "JetBrains Mono",
+                                      "fontSize": 10,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "qc7he",
+                                  "name": "ReceiptTitle",
+                                  "fill": "$foreground",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "对应完成凭证",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 11,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "l5m2Z",
+                                  "name": "Receipt",
+                                  "fill": "$secondary-foreground",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "收货确认单",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "RdwOr",
+                              "name": "Breach",
+                              "width": "fill_container",
+                              "fill": "$surface",
+                              "cornerRadius": 6,
+                              "stroke": "$border",
+                              "strokeWidth": 1,
+                              "strokeAlignment": "inner",
+                              "layout": "vertical",
+                              "gap": 4,
+                              "padding": [
+                                6,
+                                8
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "AuzRd",
+                                  "name": "BreachTitle",
+                                  "fill": "$foreground",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "违约条件",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 11,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "eZILJ",
+                                  "name": "BreachRule",
+                                  "fill": "$secondary-foreground",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "逾期未交 · rule.delivery-overdue",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal"
+                                },
+                                {
+                                  "type": "frame",
+                                  "id": "ZK1E6",
+                                  "name": "BreachFormula",
+                                  "width": "fill_container",
+                                  "fill": "$code-surface",
+                                  "cornerRadius": 4,
+                                  "layout": "vertical",
+                                  "padding": [
+                                    4,
+                                    8
+                                  ],
+                                  "children": [
+                                    {
+                                      "type": "text",
+                                      "id": "u9w3t",
+                                      "name": "Expression",
+                                      "fill": "$code-foreground",
+                                      "textGrowth": "fixed-width",
+                                      "width": "fill_container",
+                                      "content": "receipt == null && now > order.orderedAt + duration(\"168h\")",
+                                      "fontFamily": "JetBrains Mono",
+                                      "fontSize": 10,
+                                      "fontWeight": "normal"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "vqPFv",
+                                  "name": "OutcomesTitle",
+                                  "fill": "$foreground",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "处置约定",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 11,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "dZ2ze",
+                                  "name": "CompensationRequest",
+                                  "fill": "$secondary-foreground",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "•  违约索赔请求",
+                                  "fontFamily": "Inter",
+                                  "fontSize": 11,
+                                  "fontWeight": "normal"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "ppWcD",
+                          "name": "ClauseCard",
+                          "width": "fill_container",
+                          "fill": "$surface",
+                          "cornerRadius": 8,
+                          "stroke": "$border",
+                          "strokeWidth": 1,
+                          "strokeAlignment": "inner",
+                          "layout": "vertical",
+                          "gap": 4,
+                          "padding": 10,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "lF2EC",
+                              "name": "ClauseTitle",
+                              "fill": "$secondary-foreground",
+                              "content": "依据条款原文",
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "text",
+                              "id": "D6XU3P",
+                              "name": "ClauseBody",
+                              "fill": "$secondary-foreground",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "供应商应在采购方下单后七日内交付约定数量的设备。采购方签收后出具收货确认单。",
+                              "lineHeight": 1.45,
+                              "fontFamily": "Inter",
+                              "fontSize": 11,
+                              "fontWeight": "normal"
+                            },
+                            {
+                              "type": "text",
+                              "id": "AjgGp",
+                              "name": "ClauseLoc",
+                              "fill": "$muted-foreground",
+                              "content": "《设备采购协议》第 4.2 条",
+                              "fontFamily": "Inter",
+                              "fontSize": 10,
+                              "fontWeight": "normal"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "xl7M5",
+                      "layoutPosition": "absolute",
+                      "x": 0,
+                      "y": 0,
+                      "name": "InspectorEngineeringTopAccent",
+                      "fill": "$dev-accent",
+                      "width": 370,
+                      "height": 2
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "yEKMB",
+              "name": "BottomStatusBar",
+              "width": "fill_container",
+              "height": 32,
+              "fill": "$surface",
+              "stroke": "$border",
+              "strokeWidth": {
+                "top": 1
+              },
+              "strokeAlignment": "inner",
+              "padding": [
+                0,
+                12
+              ],
+              "justifyContent": "space_between",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "jZEhy",
+                  "fill": "$muted-foreground",
+                  "content": "● 基础检查通过   |   需处理 0 · 警告 1 · 提示 2 · 可交付   |   接口草稿：5 已更新   |   验收场景：2 个   |   业务对象 5",
+                  "fontFamily": "Inter",
+                  "fontSize": 10,
+                  "fontWeight": "normal"
+                },
+                {
+                  "type": "text",
+                  "id": "FzM7a",
+                  "fill": "$muted-foreground",
+                  "content": "已保存",
+                  "fontFamily": "Inter",
+                  "fontSize": 10,
+                  "fontWeight": "normal"
+                }
+              ]
+            }
+          ]
         }
       ]
     }
@@ -52903,11 +56036,11 @@
     },
     "domain-context-subtle": {
       "type": "color",
-      "value": "#f8fafc"
+      "value": "#f1f5f9"
     },
     "domain-context-border": {
       "type": "color",
-      "value": "#5b6472"
+      "value": "#64748b"
     },
     "domain-evidence": {
       "type": "color",
@@ -52915,47 +56048,47 @@
     },
     "domain-evidence-subtle": {
       "type": "color",
-      "value": "#fff1f5"
+      "value": "#ffe4e9"
     },
     "domain-evidence-simplified": {
       "type": "color",
-      "value": "#ffe4ec"
+      "value": "#fff5f7"
     },
     "domain-evidence-border": {
       "type": "color",
-      "value": "#e84c6f"
+      "value": "#e11d48"
     },
     "domain-participant": {
       "type": "color",
-      "value": "#166534"
+      "value": "#145f30"
     },
     "domain-participant-subtle": {
       "type": "color",
-      "value": "#eff8f1"
+      "value": "#e2f5e9"
     },
     "domain-participant-simplified": {
       "type": "color",
-      "value": "#e3f5e8"
+      "value": "#f2fbf5"
     },
     "domain-participant-border": {
       "type": "color",
-      "value": "#4f8a65"
+      "value": "#2f855a"
     },
     "domain-role": {
       "type": "color",
-      "value": "#92400e"
+      "value": "#8e3e0e"
     },
     "domain-role-subtle": {
       "type": "color",
-      "value": "#fff8e8"
+      "value": "#fef3c7"
     },
     "domain-role-simplified": {
       "type": "color",
-      "value": "#fef0c7"
+      "value": "#fffbeb"
     },
     "domain-role-border": {
       "type": "color",
-      "value": "#c27b0e"
+      "value": "#b45309"
     },
     "flow-primary": {
       "type": "color",
@@ -52979,15 +56112,107 @@
     },
     "dev-accent": {
       "type": "color",
-      "value": "#4f46e5"
+      "value": "#2563eb"
     },
     "dev-subtle": {
       "type": "color",
-      "value": "#eef2ff"
+      "value": "#eff6ff"
     },
     "dev-border": {
       "type": "color",
-      "value": "#c7d2fe"
+      "value": "#bfdbfe"
+    },
+    "canvas-dev-bg": {
+      "type": "color",
+      "value": "#f3f6fa"
+    },
+    "canvas-dev-grid": {
+      "type": "color",
+      "value": "#cbd5e1"
+    },
+    "edge-engineering-stroke": {
+      "type": "color",
+      "value": "#94a3b8"
+    },
+    "domain-context-business": {
+      "type": "color",
+      "value": "#f8fafc"
+    },
+    "domain-context-border-muted": {
+      "type": "color",
+      "value": "#64748b59"
+    },
+    "domain-evidence-business": {
+      "type": "color",
+      "value": "#fff5f7"
+    },
+    "domain-evidence-border-muted": {
+      "type": "color",
+      "value": "#e11d485c"
+    },
+    "domain-participant-business": {
+      "type": "color",
+      "value": "#f2fbf5"
+    },
+    "domain-participant-border-muted": {
+      "type": "color",
+      "value": "#2f855a5c"
+    },
+    "domain-role-business": {
+      "type": "color",
+      "value": "#fffbeb"
+    },
+    "domain-role-border-muted": {
+      "type": "color",
+      "value": "#b4530961"
+    },
+    "http-get-text": {
+      "type": "color",
+      "value": "#1d4ed8"
+    },
+    "http-get-bg": {
+      "type": "color",
+      "value": "#eff6ff"
+    },
+    "http-get-border": {
+      "type": "color",
+      "value": "#bfdbfe"
+    },
+    "http-post-text": {
+      "type": "color",
+      "value": "#15803d"
+    },
+    "http-post-bg": {
+      "type": "color",
+      "value": "#ecfdf5"
+    },
+    "http-post-border": {
+      "type": "color",
+      "value": "#a7f3d0"
+    },
+    "http-put-text": {
+      "type": "color",
+      "value": "#b45309"
+    },
+    "http-put-bg": {
+      "type": "color",
+      "value": "#fffbeb"
+    },
+    "http-put-border": {
+      "type": "color",
+      "value": "#fde68a"
+    },
+    "http-delete-text": {
+      "type": "color",
+      "value": "#b91c1c"
+    },
+    "http-delete-bg": {
+      "type": "color",
+      "value": "#fef2f2"
+    },
+    "http-delete-border": {
+      "type": "color",
+      "value": "#fecaca"
     }
   },
   "fileToken": "106dcb97-c6dc-47a6-9a54-871481b46a38"
