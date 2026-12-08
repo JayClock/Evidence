@@ -1,14 +1,354 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
+  "externalDependencies": {
+    "cli": {
+      "dependencies": {
+        "cac": "^6.7.14",
+        "tslib": "^2.3.0"
+      },
+      "devDependencies": {
+        "vitest": "~4.1.0"
+      }
+    },
+    "desktop": {
+      "dependencies": {
+        "@earendil-works/pi-ai": "^1.5.2",
+        "@earendil-works/pi-coding-agent": "^1.5.2",
+        "@headless-tree/core": "^1.8.1",
+        "@headless-tree/react": "^1.8.1",
+        "conf": "^16.0.0",
+        "electron-squirrel-startup": "^1.0.1",
+        "extract-zip": "^2.0.1",
+        "ky": "^2.2.0",
+        "lucide-react": "^1.72.0",
+        "react": "^19.2.8",
+        "react-dom": "^19.2.8",
+        "react-resizable-panels": "^2.1.9",
+        "tar": "^8.1.3",
+        "tw-animate-css": "^1.4.0",
+        "tw-shimmer": "0.4.14",
+        "update-electron-app": "^3.3.0",
+        "yauzl": "^3.4.0",
+        "zod": "4.6.7"
+      },
+      "devDependencies": {
+        "@electron-forge/cli": "^7.10.2",
+        "@electron-forge/maker-deb": "^7.10.2",
+        "@electron-forge/maker-dmg": "^7.11.2",
+        "@electron-forge/maker-rpm": "^7.10.2",
+        "@electron-forge/maker-squirrel": "^7.10.2",
+        "@electron-forge/maker-zip": "^7.10.2",
+        "@electron-forge/plugin-fuses": "^7.11.2",
+        "@electron-forge/plugin-vite": "^7.10.2",
+        "@electron-forge/publisher-github": "^7.11.2",
+        "@electron/asar": "3.4.1",
+        "@electron/fuses": "^1.8.0",
+        "@tailwindcss/vite": "^4.1.15",
+        "@testing-library/jest-dom": "^6.6.3",
+        "@testing-library/react": "^16.3.0",
+        "@types/node": "^22.20.1",
+        "@types/yauzl": "^3.4.0",
+        "electron": "^38.4.0",
+        "libavoid-js": "^0.5.0",
+        "playwright-core": "^1.65.2",
+        "tailwindcss": "^4.1.16"
+      }
+    },
+    "desktop-contracts": {
+      "dependencies": {
+        "tslib": "^2.3.0",
+        "zod": "4.6.7"
+      }
+    },
+    "desktop-feature-agent": {
+      "dependencies": {
+        "lucide-react": "^1.72.0",
+        "react": "^19.2.8",
+        "tslib": "^2.3.0"
+      }
+    },
+    "desktop-feature-canvas": {
+      "dependencies": {
+        "@xyflow/react": "^12.12.1",
+        "lucide-react": "^1.72.0",
+        "react": "^19.2.8",
+        "tslib": "^2.3.0"
+      }
+    },
+    "desktop-feature-delivery": {
+      "dependencies": {
+        "react": "^19.2.8",
+        "tslib": "^2.3.0"
+      }
+    },
+    "desktop-feature-diagnostics": {
+      "dependencies": {
+        "lucide-react": "^1.72.0",
+        "react": "^19.2.8",
+        "tslib": "^2.3.0"
+      }
+    },
+    "desktop-feature-ingestion": {
+      "dependencies": {
+        "lucide-react": "^1.72.0",
+        "react": "^19.2.8",
+        "tslib": "^2.3.0"
+      }
+    },
+    "desktop-feature-inspector": {
+      "dependencies": {
+        "@codemirror/language": "^6.13.1",
+        "@codemirror/state": "^6.7.6",
+        "@codemirror/view": "^6.43.15",
+        "@lezer/highlight": "^1.2.5",
+        "lucide-react": "^1.72.0",
+        "react": "^19.2.8",
+        "tslib": "^2.3.0"
+      }
+    },
+    "desktop-feature-ledger": {
+      "dependencies": {
+        "@tanstack/react-table": "^8.21.3",
+        "@tanstack/react-virtual": "^3.14.26",
+        "lucide-react": "^1.72.0",
+        "papaparse": "^5.7.1",
+        "react": "^19.2.8",
+        "tslib": "^2.3.0"
+      },
+      "devDependencies": {
+        "@types/papaparse": "^5.5.2"
+      }
+    },
+    "desktop-feature-story": {
+      "dependencies": {
+        "react": "^19.2.8",
+        "tslib": "^2.3.0"
+      }
+    },
+    "desktop-services": {
+      "dependencies": {
+        "tslib": "^2.3.0"
+      },
+      "devDependencies": {
+        "@modelcontextprotocol/sdk": "1.32.2"
+      },
+      "peerDependencies": {
+        "electron": "^38.4.0"
+      }
+    },
+    "desktop-testing": {
+      "dependencies": {
+        "@testing-library/react": "16.3.0",
+        "tslib": "^2.3.0"
+      }
+    },
+    "desktop-ui-chat": {
+      "dependencies": {
+        "@assistant-ui/react": "0.15.37",
+        "@assistant-ui/react-markdown": "0.14.26",
+        "@radix-ui/react-slot": "^1.5.0",
+        "class-variance-authority": "^0.7.1",
+        "lucide-react": "^1.72.0",
+        "react": "^19.2.8",
+        "react-dom": "^19.3.1",
+        "remark-gfm": "4.0.1",
+        "tslib": "^2.3.0",
+        "zustand": "^5.1.0"
+      }
+    },
+    "desktop-ui-kit": {
+      "dependencies": {
+        "@radix-ui/react-alert-dialog": "^1.2.1",
+        "@radix-ui/react-avatar": "^1.3.1",
+        "@radix-ui/react-checkbox": "^1.4.1",
+        "@radix-ui/react-collapsible": "^1.2.1",
+        "@radix-ui/react-context-menu": "^2.4.1",
+        "@radix-ui/react-dialog": "^1.3.1",
+        "@radix-ui/react-dropdown-menu": "^2.2.1",
+        "@radix-ui/react-popover": "^1.3.1",
+        "@radix-ui/react-scroll-area": "^1.4.0",
+        "@radix-ui/react-select": "^2.4.1",
+        "@radix-ui/react-separator": "^1.2.0",
+        "@radix-ui/react-slot": "^1.5.0",
+        "@radix-ui/react-tabs": "^1.2.1",
+        "@radix-ui/react-toggle-group": "^1.2.1",
+        "@radix-ui/react-tooltip": "^1.4.1",
+        "class-variance-authority": "^0.7.1",
+        "clsx": "^2.1.1",
+        "cmdk": "^1.1.1",
+        "lucide-react": "^1.72.0",
+        "react": "^19.2.8",
+        "react-resizable-panels": "^2.1.9",
+        "sonner": "^2.0.8",
+        "tailwind-merge": "^3.7.0",
+        "tslib": "^2.3.0"
+      }
+    },
+    "docs": {
+      "devDependencies": {
+        "vitepress": "1.6.4"
+      }
+    },
+    "evidence-acceptance": {
+      "dependencies": {
+        "@hono/node-server": "2.1.11",
+        "@playwright/test": "1.65.2",
+        "@stoplight/prism-core": "5.16.0",
+        "@stoplight/prism-http": "5.16.0",
+        "@usebruno/lang": "0.41.0",
+        "ajv": "^8.20.0",
+        "ajv-formats": "3.0.1",
+        "hono": "4.13.23",
+        "ketting": "9.3.0",
+        "openapi-backend": "5.26.1",
+        "picomatch": "4.0.7",
+        "tslib": "^2.3.0",
+        "url-template": "3.1.1",
+        "yaml": "2.9.1",
+        "zod": "4.6.7"
+      },
+      "devDependencies": {
+        "@types/picomatch": "4.0.3"
+      }
+    },
+    "evidence-agent": {
+      "dependencies": {
+        "@agentclientprotocol/sdk": "2.12.0",
+        "@earendil-works/pi-ai": "1.5.2",
+        "@earendil-works/pi-coding-agent": "^1.5.2",
+        "@langfuse/otel": "6.2.0",
+        "@langfuse/tracing": "6.2.0",
+        "@modelcontextprotocol/sdk": "1.32.2",
+        "@opentelemetry/api": "1.10.0",
+        "@opentelemetry/core": "2.12.1",
+        "@opentelemetry/exporter-trace-otlp-proto": "0.223.2",
+        "@opentelemetry/resources": "2.12.1",
+        "@opentelemetry/sdk-trace": "2.12.1",
+        "@opentelemetry/semantic-conventions": "1.45.0",
+        "tslib": "^2.3.0"
+      }
+    },
+    "evidence-agent-sensors": {
+      "dependencies": {
+        "tslib": "^2.3.0"
+      }
+    },
+    "evidence-api": {
+      "dependencies": {
+        "@asteasolutions/zod-to-openapi": "8.5.0",
+        "@scalar/openapi-parser": "0.29.29",
+        "ajv": "^8.20.0",
+        "ajv-formats": "3.0.1",
+        "fresh": "2.0.0",
+        "hono": "4.13.23",
+        "openapi3-ts": "4.4.0",
+        "tslib": "^2.3.0",
+        "zod": "4.6.7"
+      },
+      "devDependencies": {
+        "@types/fresh": "0.5.3",
+        "openapi-typescript": "7.13.0",
+        "typescript": "~6.0.3"
+      }
+    },
+    "evidence-canvas-interaction": {
+      "dependencies": {
+        "libavoid-js": "^0.5.0",
+        "tslib": "^2.3.0",
+        "webcola": "^3.4.0"
+      }
+    },
+    "evidence-cel": {
+      "dependencies": {
+        "@marcbachmann/cel-js": "^8.0.0",
+        "tslib": "^2.3.0"
+      }
+    },
+    "evidence-evals": {
+      "dependencies": {
+        "@agentclientprotocol/sdk": "2.12.0",
+        "@earendil-works/pi-ai": "1.5.2",
+        "@langfuse/client": "6.2.0",
+        "@modelcontextprotocol/sdk": "1.32.2",
+        "tslib": "^2.3.0",
+        "yaml": "2.9.0"
+      },
+      "devDependencies": {
+        "promptfoo": "0.127.0"
+      }
+    },
+    "evidence-ingestion": {
+      "dependencies": {
+        "papaparse": "^5.7.1",
+        "remark-gfm": "4.0.1",
+        "remark-parse": "11.0.0",
+        "tslib": "^2.3.0",
+        "unified": "11.0.5"
+      },
+      "devDependencies": {
+        "@types/papaparse": "^5.5.2"
+      }
+    },
+    "evidence-mcp": {
+      "dependencies": {
+        "@modelcontextprotocol/sdk": "1.32.2",
+        "tslib": "^2.3.0",
+        "zod": "4.6.7"
+      }
+    },
+    "evidence-model-core": {
+      "dependencies": {
+        "fast-json-patch": "^3.1.1",
+        "immer": "^11.2.10",
+        "tslib": "^2.3.0",
+        "zod": "4.6.7"
+      }
+    },
+    "evidence-model-io": {
+      "dependencies": {
+        "chokidar": "^4.0.3",
+        "proper-lockfile": "4.1.2",
+        "tslib": "^2.3.0",
+        "write-file-atomic": "^7.0.1",
+        "zod": "4.6.7"
+      },
+      "devDependencies": {
+        "@types/proper-lockfile": "4.1.4",
+        "@types/write-file-atomic": "4.0.3"
+      }
+    },
+    "evidence-schema": {
+      "dependencies": {
+        "@noble/hashes": "^2.4.0",
+        "fast-json-patch": "^3.1.1",
+        "fast-json-stable-stringify": "^2.1.0",
+        "graphology": "^0.26.0",
+        "graphology-dag": "^0.4.1",
+        "lodash-es": "^4.18.1",
+        "tslib": "^2.3.0",
+        "zod": "4.6.7"
+      },
+      "devDependencies": {
+        "@types/lodash-es": "^4.17.12",
+        "ajv": "^8.20.0"
+      }
+    },
+    "evidence-tools": {
+      "dependencies": {
+        "tslib": "^2.3.0",
+        "zod": "4.6.7"
+      }
+    }
+  },
   "project": "evidence-framework",
   "sourceDigests": {
-    "i18n.zh-CN.json": "494d3e1215cfb19c8db6d888b0271cd7719936762d379b5f3857da22a9ebcae3",
+    "i18n.zh-CN.json": "9738c4fc93658459d4d2677885fd1237aaece6da57892f96e5f99eb515fec2d9",
     "likec4.config.json": "0681020a050bac415063f2dadd0b8eff59ab6e12acc922a53dc534c2fe8777f9",
     "model-context.c4": "14d7e214416113a0af366cd8cb478d40f81a1775adeb454bbb3c41412da23ed9",
-    "model-core-libs.c4": "431a4a1ae095bf51d602096911044eb2592268123cba20df9f7a34f5e6b279c4",
-    "model-desktop-libs.c4": "a7c7486abb3e1786300a3f8d75f54b1707aaa48b9dd8fd2d6d5c408b76e3b0e9",
-    "specification.c4": "85df2984dfa789b4aefd763aa85230e6c2998afc9efe5751bbaf66cd2f58208e",
-    "views.c4": "564e9367196961efca7a7b453d3d6e38d2fb6e9cf1a9abbd18af62f5a59d8b13"
+    "model-core-libs.c4": "dc42edc10cd20ba84b02b0d41935f4ac089579240e8db48257772e07ee377e35",
+    "model-desktop-libs.c4": "5fce52fd4a387994d6a3b730002ae6382dafc6725af7c0459ae658fe5f3a8c5f",
+    "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
+    "views.c4": "c2d1b34c50b5bb264733443505420a2243ae2072d34e6272891a17697a3338fd"
   },
   "views": [
     "agent-mcp",
@@ -30,7 +370,7 @@
     "Builds modeling turn focus",
     "Calls buildDelivery / buildProjection",
     "Calls delivery IPC ports",
-    "Calls guarded write tool over MCP socket/stdio",
+    "Calls guarded write tool over MCP HTTP or stdio",
     "Calls renderDeliverables / projectAcceptanceTests",
     "Calls story/What-If IPC ports",
     "Calls typed contextBridge API and receives PatchTransactions",
@@ -41,7 +381,7 @@
     "Composes shared UI primitives",
     "Computes SensorReport v6 & stage gates",
     "Computes model diffs and static assertions",
-    "Configures bridge endpoint & stdio mode",
+    "Configures loopback credentials and stdio forwarding",
     "Connects Pi via in-memory MCP transport",
     "Consumes preload window.evidenceAPI types",
     "Consumes projected routes, hypermedia, and OpenAPI",
@@ -138,13 +478,13 @@
     "Runs oasdiff 1.38.0 for compatibility",
     "Sends HTTP requests, follows Location/HAL, checks drift",
     "Serializes and parses .evidence/model trees",
+    "Serializes project models and reads story checks",
+    "Serves authenticated Streamable HTTP to IDE and Pi clients",
     "Serves guarded operator toolset to agents",
-    "Serves stdio/socket MCP endpoints to IDE & Pi clients",
     "Shares delivery types and host test fixtures",
     "Stores userData preferences, credentials, and cache",
     "Streams modeling turns via Pi SDK / ACP",
     "Submits apply_model_patch with base revision",
-    "Summarizes sensors through the MCP browser entry",
     "Triggers background disk sensors",
     "Triggers background native sensors on saved digest",
     "Uses agent IPC types",
@@ -155,7 +495,6 @@
     "Validates ASTs, patches, and semantics",
     "Validates FM documents and schemas",
     "Validates FM v10 syntax & strict semantics",
-    "Validates and prepares atomic PatchTransactions",
     "Validates documents and value schemas",
     "Validates manifests and model files on load",
     "Validates patch & bumps host revision",
@@ -163,16 +502,16 @@
     "Writes changed .evidence/model/*.json atomically"
   ],
   "svgDigests": {
-    "agent-mcp-en.svg": "3db62f0c8e136d9631a7388159177334ae5f80531f28d11fdd2c8133b4d8f965",
-    "agent-mcp-zh.svg": "9767b30903f3bb4aff10bf7be76df4f012ba65ab37f860d7941fea381d04327a",
+    "agent-mcp-en.svg": "b14457ceec5efc80f62d99ef3996d078cccbf042c4cf96ee94677c447751aa1d",
+    "agent-mcp-zh.svg": "a87d78798714dcb4b07ee77de307e9d29629088d1bcae42a68e0114f6408064e",
     "containers-en.svg": "f3386afcc1c8801ca5090d18a1c2671e458a353be3c49b8dbe7cea70c1c7e087",
     "containers-zh.svg": "2e69fba2979ed989474787b5a623a67766ed99d8b2586c93971b5d73afb2cb58",
-    "core-pipeline-en.svg": "f450f67878388dc2f83616fa5dd3a242b870f5e9cefd4ce2e6e88f6c3f34f1d8",
+    "core-pipeline-en.svg": "817409091fb8a61bc9187e3e1dae2ef9f4daec3b0964fb9a289719017cf504ea",
     "core-pipeline-zh.svg": "0a36e3619c1e7463573fe3a3165d52fc84b95ddb13776545e85c777d2658b5d4",
     "desktop-workbench-en.svg": "8e7cac4063bf80bda65c8b80ee332da97487f81e8b28fa1f65d0da5ec8540540",
     "desktop-workbench-zh.svg": "8e9e704a85488e5653abb0baed5d74f80a947269fa138e4b53ce3c3d5df7b520",
-    "flow-desktop-mcp-write-en.svg": "7fead98b83e0b2906cecccc26b89e421d099c5f83d8b01e5ee4e93aa02ccbc02",
-    "flow-desktop-mcp-write-zh.svg": "c88cc7dc03da632ca962a76c15b01c9d21514abf6e0122868299ace941a9af09",
+    "flow-desktop-mcp-write-en.svg": "6be039ea1528a60990e315c898d050302fd11c1d22cc117464ba2c0c95a37fc8",
+    "flow-desktop-mcp-write-zh.svg": "f1b720bca3867c31d44f972c34bfc90499c6acfbc8ba1ff32b94a75ebd6fcd94",
     "flow-schema-to-acceptance-en.svg": "88bb4af9ee59c0dc9bc33a95bc8b87ff58a76b327d5a19deaaab1820d29569f4",
     "flow-schema-to-acceptance-zh.svg": "4edfddca1795de07039bde1e270c3d38067348c5c625e5813d01aceba9b22dd1",
     "index-en.svg": "5b519aa0c116f5a1aacb5900b14ba624277cbeef4f2b652478b62f0798dcd3ac",
@@ -753,13 +1092,13 @@
       "source": "evidence.desktop-host",
       "target": "evidence.libs.evidence-mcp",
       "kind": "inproc",
-      "title": "Configures bridge endpoint & stdio mode"
+      "title": "Configures loopback credentials and stdio forwarding"
     },
     {
       "source": "evidence.desktop-host",
       "target": "evidence.libs.evidence-model-core",
       "kind": "inproc",
-      "title": "Validates and prepares atomic PatchTransactions"
+      "title": "Serializes project models and reads story checks"
     },
     {
       "source": "evidence.desktop-host",
@@ -904,12 +1243,6 @@
       "target": "evidence.libs.evidence-canvas-interaction",
       "kind": "inproc",
       "title": "Computes layout & edge routing"
-    },
-    {
-      "source": "evidence.desktop-renderer",
-      "target": "evidence.libs.evidence-mcp",
-      "kind": "inproc",
-      "title": "Summarizes sensors through the MCP browser entry"
     },
     {
       "source": "evidence.desktop-renderer",
@@ -1563,7 +1896,7 @@
       "source": "evidence.libs.evidence-mcp",
       "target": "llm-providers",
       "kind": "mcp",
-      "title": "Serves stdio/socket MCP endpoints to IDE & Pi clients"
+      "title": "Serves authenticated Streamable HTTP to IDE and Pi clients"
     },
     {
       "source": "evidence.libs.evidence-model-core",

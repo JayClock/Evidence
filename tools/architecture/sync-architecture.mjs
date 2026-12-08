@@ -12,7 +12,9 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import {
   ARCHITECTURE_DIR,
+  collectExternalDependencies,
   computeSourceDigests,
+  loadNxGraph,
   DIAGRAMS_DIR,
   I18N_ZH_PATH,
   runDriftCheck,
@@ -150,8 +152,10 @@ async function main() {
       ),
     );
 
+  const graph = await loadNxGraph(rootDir);
   const snapshot = {
-    schemaVersion: 2,
+    schemaVersion: 3,
+    externalDependencies: collectExternalDependencies(rootDir, graph),
     project: exported.project?.id || 'evidence-framework',
     sourceDigests: computeSourceDigests(archDir),
     views: viewIds,
@@ -163,7 +167,7 @@ async function main() {
   writeFileSync(snapshotFile, `${JSON.stringify(snapshot, null, 2)}\n`, 'utf8');
 
   // 5. Verify zero drift against live Nx graph and zh-CN completeness
-  const driftErrors = await runDriftCheck(rootDir);
+  const driftErrors = await runDriftCheck(rootDir, { graph });
   if (driftErrors.length > 0) {
     process.stderr.write(
       `WARN/FAIL: Synced C4 artifacts, but Nx/i18n drift check reported ${driftErrors.length} issue(s):\n`,

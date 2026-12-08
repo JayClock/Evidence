@@ -82,7 +82,7 @@ specification {
   }
 
   relationship mcp {
-    technology 'MCP over Unix Socket / Pipe'
+    technology 'MCP over authenticated loopback HTTP'
     line solid
     color amber
   }

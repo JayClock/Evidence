@@ -129,6 +129,23 @@ test('passes when Nx graph, tags, sources, translations, and bilingual SVGs matc
   assert.deepEqual(errors, []);
 });
 
+test('requires the snapshot to track direct external dependency changes', () => {
+  const inputs = sampleInputs();
+  const externalDependencies = { cli: { dependencies: { cac: '7.0.0' } } };
+  assert.deepEqual(
+    evaluateArchitectureDrift({ ...inputs, externalDependencies }),
+    ['External dependency inventory drift for "cli". Run "pnpm c4:sync".'],
+  );
+  assert.deepEqual(
+    evaluateArchitectureDrift({
+      ...inputs,
+      snapshot: { ...inputs.snapshot, externalDependencies },
+      externalDependencies,
+    }),
+    [],
+  );
+});
+
 test('detects missing and stale Nx projects, tag drift, and edge drift', () => {
   const input = sampleInputs();
   input.nxGraph.graph.nodes['evidence-api'] = { name: 'evidence-api' };

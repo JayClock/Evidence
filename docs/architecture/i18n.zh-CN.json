@@ -156,7 +156,7 @@
     },
     "evidence.libs.evidence-acceptance": {
       "title": "evidence-acceptance",
-      "technology": "Node.js + Browser-Safe / Playwright + Prism + oasdiff",
+      "technology": "Node.js + Browser-Safe / Playwright + Hono + oasdiff",
       "summary": "编译 v15 验收套件，执行 Playwright API 验收与 Prism 漂移检查，生成契约 CI"
     },
     "evidence.libs.evidence-agent-sensors": {
@@ -166,13 +166,13 @@
     },
     "evidence.libs.evidence-agent": {
       "title": "evidence-agent",
-      "technology": "Pi SDK + ACP Client + OTLP",
+      "technology": "Pi SDK + ACP Client + OpenTelemetry / Langfuse",
       "summary": "托管 Pi 建模运行时、ACP 客户端、提示词、遥测追踪与故事旁白投影"
     },
     "evidence.libs.evidence-mcp": {
       "title": "evidence-mcp",
-      "technology": "MCP SDK / 本地 Socket 与命名管道",
-      "summary": "经 stdio 与本地 IPC 桥接暴露建模、传感器、截图与交付查询 MCP 工具"
+      "technology": "MCP SDK / 回环 Streamable HTTP",
+      "summary": "通过鉴权回环 HTTP 和 stdio 代理暴露建模、传感器、截图与交付查询 MCP 工具"
     },
     "evidence.libs.desktop-contracts": {
       "title": "desktop-contracts",
@@ -250,7 +250,7 @@
     "Builds delivery topology and OpenAPI snapshots": "构建交付拓扑与 OpenAPI 快照",
     "Calls buildDelivery / buildProjection": "调用 buildDelivery / buildProjection 投影",
     "Calls delivery IPC ports": "调用交付中心 IPC 端口",
-    "Calls guarded write tool over MCP socket/stdio": "通过 MCP socket/stdio 调用受控写入工具",
+    "Calls guarded write tool over MCP HTTP or stdio": "通过 MCP HTTP 或 stdio 调用受控写入工具",
     "Calls renderDeliverables / projectAcceptanceTests": "调用 renderDeliverables / projectAcceptanceTests 编译套件",
     "Calls story/What-If IPC ports": "调用故事与 What-If IPC 端口",
     "Calls typed contextBridge API and receives PatchTransactions": "调用类型化 contextBridge API 并接收 PatchTransaction",
@@ -265,7 +265,7 @@
     "Computes model diffs and static assertions": "计算模型差异与静态评测断言",
     "Computes saved contract diff & verification": "基于已保存模型计算契约差异与校验",
     "Computes swimlane layout and edge paths": "计算泳道布局与连线路径",
-    "Configures bridge endpoint & stdio mode": "配置 MCP 桥接端点与 stdio 模式",
+    "Configures loopback credentials and stdio forwarding": "配置回环凭据与 stdio 转发",
     "Connects Pi via in-memory MCP transport": "通过内存 MCP 传输连接 Pi",
     "Consumes browser-safe SensorIssue reports": "消费浏览器安全版 SensorIssue 诊断报告",
     "Consumes preload window.evidenceAPI types": "消费预加载暴露的 window.evidenceAPI 类型",
@@ -389,12 +389,11 @@
     "Sends HTTP requests, follows Location/HAL, checks drift": "发送 HTTP 请求、追踪 Location/HAL 链路并校验漂移",
     "Serializes and parses .evidence/model trees": "序列化并解析 .evidence/model 目录树",
     "Serves guarded operator toolset to agents": "向 Agent 暴露受控写入工具集",
-    "Serves stdio/socket MCP endpoints to IDE & Pi clients": "向 IDE 与 Pi 客户端暴露 stdio/socket MCP 端点",
+    "Serves authenticated Streamable HTTP to IDE and Pi clients": "为 IDE 和 Pi 客户端提供鉴权 Streamable HTTP",
     "Shares DiagnosticIndex projections": "共享 DiagnosticIndex 诊断投影",
     "Stores userData preferences, credentials, and cache": "存储 userData 偏好设置、加密凭据与本地缓存",
     "Streams modeling turns via Pi SDK / ACP": "通过 Pi SDK / ACP 流式执行建模对话轮次",
     "Submits apply_model_patch with base revision": "携带基线 revision 提交 apply_model_patch",
-    "Summarizes sensors through the MCP browser entry": "通过 MCP 浏览器入口汇总传感器结果",
     "Shares delivery types and host test fixtures": "共享交付类型与主进程测试夹具",
     "Triggers background disk sensors": "触发后台磁盘传感器检查",
     "Triggers background native sensors on saved digest": "基于已落盘摘要触发后台原生传感器",
@@ -407,7 +406,7 @@
     "Validates CEL expressions inline": "在检查器内实时校验 CEL 表达式",
     "Validates FM documents and schemas": "校验 FM 文档与 JSON Schema",
     "Validates FM v10 syntax & strict semantics": "校验 FM v10 语法与严格跨对象语义",
-    "Validates and prepares atomic PatchTransactions": "校验补丁并构造原子 PatchTransaction",
+    "Serializes project models and reads story checks": "序列化项目模型并读取故事检查",
     "Validates documents and value schemas": "校验文档与 HTTP 值类型 Schema",
     "Validates editor ASTs": "校验编辑器内存 AST",
     "Validates entity/attribute constraints": "校验实体与属性约束",

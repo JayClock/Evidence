@@ -29,7 +29,7 @@ model {
 
     evidence-ingestion = component 'evidence-ingestion' {
       #layer-domain
-      technology 'TypeScript'
+      technology 'TypeScript / Papa Parse / remark GFM'
       summary 'Parses service blueprints and annotates contract clauses for modeling agents'
       metadata {
         nxProject 'evidence-ingestion'
@@ -122,7 +122,7 @@ model {
     evidence-acceptance = component 'evidence-acceptance' {
       #layer-orchestration
       #browser-safe
-      technology 'Node.js + Browser-Safe / Playwright + Prism + oasdiff'
+      technology 'Node.js + Browser-Safe / Playwright + Hono + oasdiff'
       summary 'Compiles v15 acceptance, runs Playwright API gates and Prism drift checks, and renders contract CI'
       metadata {
         nxProject 'evidence-acceptance'
@@ -163,7 +163,7 @@ model {
     evidence-agent = component 'evidence-agent' {
       #layer-orchestration
       #browser-safe
-      technology 'Pi SDK + ACP Client + OTLP'
+      technology 'Pi SDK + ACP Client + OpenTelemetry / Langfuse'
       summary 'Hosts Pi modeling harness, ACP adapter, system prompts, telemetry spans, and story narration'
       metadata {
         nxProject 'evidence-agent'
@@ -183,8 +183,8 @@ model {
     evidence-mcp = component 'evidence-mcp' {
       #layer-orchestration
       #browser-safe
-      technology 'MCP SDK / Local Socket & Named Pipe'
-      summary 'Exposes MCP modeling, sensor, screenshot, and delivery tools over stdio and local IPC bridge'
+      technology 'MCP SDK / Loopback Streamable HTTP'
+      summary 'Exposes MCP modeling, sensor, screenshot, and delivery tools over authenticated loopback HTTP with a stdio proxy'
       metadata {
         nxProject 'evidence-mcp'
         layer 'orchestration'
@@ -198,7 +198,7 @@ model {
       -[inproc]-> evidence.libs.evidence-model-core 'Prepares JSON patches and queries DomainGraph'
       -[inproc]-> evidence.libs.evidence-schema 'Validates MCP tool schemas and model patches'
       -[inproc]-> evidence.libs.evidence-tools 'Serves guarded operator toolset to agents'
-      -[mcp]-> llm-providers 'Serves stdio/socket MCP endpoints to IDE & Pi clients'
+      -[mcp]-> llm-providers 'Serves authenticated Streamable HTTP to IDE and Pi clients'
     }
   }
 

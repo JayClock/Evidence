@@ -92,6 +92,35 @@ export function collectProjectTags(rootDir) {
   return projects;
 }
 
+/** Nx's exported graph omits npm nodes; inventory direct package dependencies at its project roots. */
+export function collectExternalDependencies(rootDir, nxGraph) {
+  const inventory = {};
+  for (const [name, node] of Object.entries(nxGraph.graph.nodes).sort(
+    ([a], [b]) => a.localeCompare(b),
+  )) {
+    if (typeof node.data?.root !== 'string') continue;
+    const manifest = path.join(rootDir, node.data.root, 'package.json');
+    if (!existsSync(manifest)) continue;
+    const raw = JSON.parse(readFileSync(manifest, 'utf8'));
+    for (const section of [
+      'dependencies',
+      'devDependencies',
+      'peerDependencies',
+      'optionalDependencies',
+    ]) {
+      const entries = Object.entries(raw[section] ?? {}).filter(
+        ([, version]) => !String(version).startsWith('workspace:'),
+      );
+      if (!entries.length) continue;
+      inventory[name] ??= {};
+      inventory[name][section] = Object.fromEntries(
+        entries.sort(([a], [b]) => a.localeCompare(b)),
+      );
+    }
+  }
+  return inventory;
+}
+
 function parseTagMap(tags) {
   const parsed = { layer: null, platform: null, scope: null, surface: null };
   for (const tag of tags) {
@@ -116,8 +145,22 @@ export function evaluateArchitectureDrift({
   sourceDigests,
   svgDigests,
   i18nZh,
+  externalDependencies = {},
 }) {
   const errors = [];
+  const expectedExternal = snapshot.externalDependencies ?? {};
+  for (const project of new Set([
+    ...Object.keys(expectedExternal),
+    ...Object.keys(externalDependencies),
+  ])) {
+    if (
+      JSON.stringify(expectedExternal[project]) !==
+      JSON.stringify(externalDependencies[project])
+    )
+      errors.push(
+        `External dependency inventory drift for "${project}". Run "pnpm c4:sync".`,
+      );
+  }
 
   // 1. Verify .c4, config, and i18n sources match snapshot
   const expectedSources = snapshot.sourceDigests || {};
@@ -311,7 +354,7 @@ export function readSvgDigests(rootDir) {
   return digests;
 }
 
-export async function runDriftCheck(rootDir, { nxGraphFile } = {}) {
+export async function runDriftCheck(rootDir, { nxGraphFile, graph } = {}) {
   const snapshotPath = path.join(rootDir, SNAPSHOT_PATH);
   if (!existsSync(snapshotPath)) {
     return [
@@ -325,7 +368,7 @@ export async function runDriftCheck(rootDir, { nxGraphFile } = {}) {
 
   const snapshot = JSON.parse(readFileSync(snapshotPath, 'utf8'));
   const i18nZh = JSON.parse(readFileSync(i18nPath, 'utf8'));
-  const nxGraph = await loadNxGraph(rootDir, nxGraphFile);
+  const nxGraph = graph ?? (await loadNxGraph(rootDir, nxGraphFile));
   const projectTags = collectProjectTags(rootDir);
   const sourceDigests = computeSourceDigests(
     path.join(rootDir, ARCHITECTURE_DIR),
@@ -338,6 +381,7 @@ export async function runDriftCheck(rootDir, { nxGraphFile } = {}) {
     sourceDigests,
     svgDigests,
     i18nZh,
+    externalDependencies: collectExternalDependencies(rootDir, nxGraph),
   });
 }
 

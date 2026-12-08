@@ -129,7 +129,7 @@ views {
     title 'Flow · Desktop & MCP Single-Transaction Write'
     description 'External/Pi MCP tool call commits atomically in desktop host and replays into renderer undo history'
 
-    llm-providers -> evidence.libs.evidence-mcp 'Calls guarded write tool over MCP socket/stdio'
+    llm-providers -> evidence.libs.evidence-mcp 'Calls guarded write tool over MCP HTTP or stdio'
     evidence.libs.evidence-mcp -> evidence.libs.evidence-tools 'Runs guarded draft mutator & computes RFC 6902 patch'
     evidence.libs.evidence-tools -> evidence.libs.evidence-model-core 'Executes domain mutator & guards on current mirror'
     evidence.libs.evidence-mcp -> evidence.libs.desktop-services 'Submits apply_model_patch with base revision'
