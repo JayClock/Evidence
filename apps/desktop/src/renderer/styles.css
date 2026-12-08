@@ -63,20 +63,25 @@
   --color-code-literal: #fcd34d;
   --color-code-keyword: #8250df;
   --color-domain-context: theme(categoryVisuals.context.text);
-  --color-domain-context-subtle: theme(categoryVisuals.context.fill);
+  --color-domain-context-subtle: theme(categoryVisuals.context.tint);
   --color-domain-context-border: theme(categoryVisuals.context.stroke);
   --color-domain-evidence: theme(categoryVisuals.evidence.text);
-  --color-domain-evidence-subtle: theme(categoryVisuals.evidence.fill);
+  --color-domain-evidence-subtle: theme(categoryVisuals.evidence.tint);
   --color-domain-evidence-border: theme(categoryVisuals.evidence.stroke);
   --color-domain-participant: theme(categoryVisuals.participant.text);
-  --color-domain-participant-subtle: theme(categoryVisuals.participant.fill);
+  --color-domain-participant-subtle: theme(categoryVisuals.participant.tint);
   --color-domain-participant-border: theme(categoryVisuals.participant.stroke);
   --color-domain-role: theme(categoryVisuals.role.text);
-  --color-domain-role-subtle: theme(categoryVisuals.role.fill);
+  --color-domain-role-subtle: theme(categoryVisuals.role.tint);
   --color-domain-role-border: theme(categoryVisuals.role.stroke);
   --shadow-overlay:
     0 10px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
   --shadow-hud: 0 4px 12px 0 rgb(0 0 0 / 0.08);
+  --shadow-card-business:
+    0 1px 2px rgb(15 23 42 / 0.05), 0 4px 10px -2px rgb(15 23 42 / 0.06);
+  --shadow-card-engineering:
+    0 1px 2px rgb(15 23 42 / 0.06), 0 2px 6px -1px rgb(15 23 42 / 0.04);
+  --shadow-inspector-card: 0 1px 2px rgb(15 23 42 / 0.04);
 }
 
 :root {

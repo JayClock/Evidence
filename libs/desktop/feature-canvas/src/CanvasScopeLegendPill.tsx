@@ -8,6 +8,7 @@ import {
   SelectField,
   SelectItem,
   Separator,
+  cn,
 } from '@evidence-poc/desktop-ui-kit';
 import type {
   CanvasViewMode,
@@ -60,6 +61,7 @@ export function CanvasScopeLegendPill({
 }) {
   const id = useId();
   const { snapshot, stale } = useDevOverlay();
+  const standard = viewMode === 'standard';
   const title = snapshot ? '工程图例' : '业务图例';
   const summary = snapshot && (
     <>
@@ -84,7 +86,10 @@ export function CanvasScopeLegendPill({
       aria-label={title}
       data-canvas-control=""
       data-evidence-capture-hide=""
-      className="pointer-events-auto flex h-8 min-w-0 items-center gap-2 rounded-full border border-border bg-surface/95 px-3 text-[11px] whitespace-nowrap shadow-sm @max-[460px]/canvas:gap-1 @max-[460px]/canvas:px-2"
+      className={cn(
+        'pointer-events-auto flex h-8 min-w-0 items-center gap-2 rounded-full border bg-surface/95 px-3 text-[11px] whitespace-nowrap shadow-sm @max-[460px]/canvas:gap-1 @max-[460px]/canvas:px-2',
+        standard || snapshot ? 'border-dev-border' : 'border-border',
+      )}
     >
       {onScopeChange && (
         <>
@@ -149,7 +154,7 @@ export function CanvasScopeLegendPill({
           {snapshot ? (
             <ArchitectureLegend />
           ) : (
-            <BusinessLegendEntries standard={viewMode !== 'simplified'} />
+            <BusinessLegendEntries standard={standard} />
           )}
         </PopoverContent>
       </Popover>
@@ -159,24 +164,34 @@ export function CanvasScopeLegendPill({
 
 const BusinessLegendEntries = ({ standard }: { standard: boolean }) => (
   <>
-    {Object.entries(CATEGORY_TOKENS).map(([category, token]) => (
-      <div key={category} className="flex items-center gap-2">
-        <span
-          aria-hidden="true"
-          className="h-3 w-5 shrink-0 border"
-          style={{
-            borderColor: token.stroke,
-            backgroundColor: standard ? token.fill : token.simplifiedFill,
-            borderRadius: token.radius,
-            borderStyle: category === 'context' ? 'dashed' : 'solid',
-          }}
-        />
-        <span>
-          {token.label}
-          {category === 'context' ? '（业务上下文）' : ''}
-        </span>
-      </div>
-    ))}
+    {Object.entries(CATEGORY_TOKENS).map(([category, token]) => {
+      const borderColor = standard
+        ? 'var(--color-border-strong)'
+        : token.borderMuted;
+      return (
+        <div key={category} className="flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className={cn('h-3 w-5 shrink-0 border', standard && 'border-l-2')}
+            style={{
+              borderTopColor: borderColor,
+              borderRightColor: borderColor,
+              borderBottomColor: borderColor,
+              borderLeftColor: standard ? token.stroke : borderColor,
+              backgroundColor: standard
+                ? 'var(--color-surface)'
+                : token.businessFill,
+              borderRadius: token.radius,
+              borderStyle: category === 'context' ? 'dashed' : 'solid',
+            }}
+          />
+          <span>
+            {token.label}
+            {category === 'context' ? '（业务上下文）' : ''}
+          </span>
+        </div>
+      );
+    })}
     <section className="space-y-1 border-t border-border pt-2 text-[10px] text-secondary-foreground">
       <h3 className="font-semibold">业务流高亮</h3>
       <ul className="space-y-1">
@@ -216,7 +231,9 @@ const BusinessLegendEntries = ({ standard }: { standard: boolean }) => (
               width="32"
               height="12"
               fill="none"
-              stroke={EDGE_STYLES.stroke}
+              stroke={
+                standard ? EDGE_STYLES.engineeringStroke : EDGE_STYLES.stroke
+              }
             >
               <path
                 d={numbered ? 'M7 6 H24' : 'M0 6 H30'}

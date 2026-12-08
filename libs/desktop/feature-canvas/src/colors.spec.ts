@@ -23,12 +23,12 @@ function contrastRatio(foreground: string, background: string) {
 }
 
 it.each(Object.values(CATEGORY_TOKENS))(
-  'keeps $label legible in both card modes',
+  'keeps $label legible on label tints and business cards',
   (token) => {
-    expect(contrastRatio(token.text, token.fill)).toBeGreaterThanOrEqual(6.5);
-    expect(
-      contrastRatio('#0f172a', token.simplifiedFill),
-    ).toBeGreaterThanOrEqual(12);
+    expect(contrastRatio(token.text, token.tint)).toBeGreaterThanOrEqual(6.5);
+    expect(contrastRatio('#0f172a', token.businessFill)).toBeGreaterThanOrEqual(
+      12,
+    );
   },
 );
 

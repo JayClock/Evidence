@@ -45,20 +45,25 @@ describe('CanvasScopeLegendPill', () => {
     for (const viewMode of ['simplified', 'standard'] as const) {
       rerender(<CanvasScopeLegendPill viewMode={viewMode} />);
       expect(screen.getByText('扮演某角色')).toBeVisible();
-      expect(
-        screen.getByRole('complementary', { name: '业务图例' }),
-      ).not.toHaveTextContent(/references|roleRefs|plays_role|基数/);
+      const standard = viewMode === 'standard';
+      const pill = screen.getByRole('complementary', { name: '业务图例' });
+      expect(pill).not.toHaveTextContent(/references|roleRefs|plays_role|基数/);
+      expect(pill).toHaveClass(
+        standard ? 'border-dev-border' : 'border-border',
+      );
       for (const [category, token] of Object.entries(CATEGORY_TOKENS)) {
         const label =
           category === 'context' ? `${token.label}（业务上下文）` : token.label;
-        expect(
-          within(screen.getByRole('dialog')).getByText(label)
-            .previousElementSibling,
-        ).toHaveStyle({
-          borderColor: token.stroke,
-          backgroundColor:
-            viewMode === 'simplified' ? token.simplifiedFill : token.fill,
+        const swatch = within(screen.getByRole('dialog')).getByText(
+          label,
+        ).previousElementSibling;
+        expect(swatch).toHaveStyle({
+          borderLeftColor: standard ? token.stroke : token.borderMuted,
+          backgroundColor: standard
+            ? 'var(--color-surface)'
+            : token.businessFill,
         });
+        if (standard) expect(swatch).toHaveClass('border-l-2');
       }
     }
     for (const label of [

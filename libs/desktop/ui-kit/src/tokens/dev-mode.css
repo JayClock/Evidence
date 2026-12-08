@@ -1,5 +1,7 @@
 @theme static {
-  --color-dev-accent: var(--color-info);
-  --color-dev-subtle: var(--color-info-subtle);
-  --color-dev-border: var(--color-info);
+  --color-dev-accent: #2563eb;
+  --color-dev-subtle: #eff6ff;
+  --color-dev-border: #bfdbfe;
+  --color-canvas-dev-bg: #f3f6fa;
+  --color-canvas-dev-grid: #cbd5e1;
 }

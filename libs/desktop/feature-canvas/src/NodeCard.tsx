@@ -62,11 +62,11 @@ const businessTime = (entity: EntityAST): string | null => {
 };
 
 const roleLabelStyle = {
-  backgroundColor: CATEGORY_TOKENS.role.fill,
+  backgroundColor: CATEGORY_TOKENS.role.tint,
   color: CATEGORY_TOKENS.role.text,
 };
 const participantLabelStyle = {
-  backgroundColor: CATEGORY_TOKENS.participant.fill,
+  backgroundColor: CATEGORY_TOKENS.participant.tint,
   color: CATEGORY_TOKENS.participant.text,
 };
 
@@ -115,12 +115,14 @@ export const IntervalTaskBar = ({
 
 export const MomentStamp = ({
   accent,
+  tint,
   textColor,
   time,
   label,
   attributeName,
 }: {
   accent: string;
+  tint: string;
   textColor: string;
   time: string | null;
   label: string;
@@ -130,8 +132,8 @@ export const MomentStamp = ({
     aria-label={`${label}：${time ?? '未设置'}`}
     data-time-attribute={attributeName}
     data-node-shape="moment"
-    className="mt-0.5 inline-flex max-w-full items-center gap-1 rounded-full border-2 border-double px-1.5 py-[1px] text-[8px] font-semibold"
-    style={{ borderColor: accent, color: textColor }}
+    className="mt-0.5 inline-flex max-w-full items-center gap-1 rounded-full border px-1.5 py-[1px] text-[8px] font-semibold"
+    style={{ borderColor: accent, backgroundColor: tint, color: textColor }}
   >
     <span
       className="h-[6px] w-[6px] shrink-0 rounded-full border"
@@ -145,11 +147,8 @@ export const MomentStamp = ({
 );
 
 /**
- * One placed business object, drawn as the paper the method talks about.
- *
- * The metaphor is a sticky note on a workshop board rather than a UML box: a
- * tinted sheet, a coloured spine naming the category, and a shape that tells a
- * request window from a confirmation stamp without reading the label.
+ * A tinted paper card in the business view and a white specification card in
+ * the engineering view. Both retain the request window or confirmation stamp.
  */
 export const NodeCard = ({
   node,
@@ -190,11 +189,14 @@ export const NodeCard = ({
       : 'ring-2 ring-primary/65';
   const { snapshot, stale } = useDevOverlay();
   const devNode = snapshot?.nodes.get(entity.id);
-  const tier = devNode?.stabilityTier && EVOLUTION_TIERS[devNode.stabilityTier];
+  const standard = viewMode === 'standard';
+  const tier =
+    standard && devNode?.stabilityTier
+      ? EVOLUTION_TIERS[devNode.stabilityTier]
+      : undefined;
   const token = CATEGORY_TOKENS[entity.category];
   const time = businessTime(entity);
   const shape = entityShape(entity);
-  const standard = viewMode !== 'simplified';
   const pill =
     !standard &&
     (entity.category === 'participant' ||
@@ -211,8 +213,15 @@ export const NodeCard = ({
   );
   const remaining =
     summary.remainingAttributes + summary.attributes.length - fields.length;
-  const baseFill = standard ? token.fill : token.simplifiedFill;
   const socket = devNode?.isSocket;
+  const categoryAccent = socket ? 'var(--color-success)' : token.stroke;
+  const borderColor = frozen
+    ? FLOW_HIGHLIGHT_STYLES.frozenStroke
+    : standard
+      ? 'var(--color-border-strong)'
+      : socket
+        ? categoryAccent
+        : token.borderMuted;
   const inspectHint = onDoubleClick ? '双击查看对象详情' : undefined;
   const activate = (event: {
     altKey: boolean;
@@ -244,8 +253,10 @@ export const NodeCard = ({
       data-node-shape={shape}
       data-pill={pill || undefined}
       className={[
-        'absolute flex cursor-pointer flex-col border text-left shadow-sm transition-[opacity,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none',
-        standard ? '' : 'items-center justify-center px-3 text-center',
+        'absolute flex cursor-pointer flex-col border text-left transition-[opacity,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none',
+        standard
+          ? 'shadow-card-engineering'
+          : 'items-center justify-center px-3 text-center shadow-card-business',
         selected ? selectionClass : '',
         highlighted && !selected ? 'ring-2 ring-ring' : '',
         dimmed ? 'opacity-20' : 'opacity-100',
@@ -266,15 +277,16 @@ export const NodeCard = ({
         top: box.y,
         width: box.width,
         height: box.height,
-        borderColor: frozen
-          ? FLOW_HIGHLIGHT_STYLES.frozenStroke
-          : socket
-            ? 'var(--color-success)'
-            : (tier?.stroke ?? token.stroke),
-        backgroundColor: tier
-          ? `color-mix(in srgb, ${tier.fill} 42%, ${baseFill})`
-          : baseFill,
-        borderWidth: shape === 'moment' || socket ? 2 : 1.5,
+        borderWidth: standard
+          ? '1px 1px 1px 3px'
+          : shape === 'moment'
+            ? 1.5
+            : 1,
+        borderTopColor: borderColor,
+        borderRightColor: borderColor,
+        borderBottomColor: borderColor,
+        borderLeftColor: standard && !frozen ? categoryAccent : borderColor,
+        backgroundColor: standard ? 'var(--color-surface)' : token.businessFill,
         borderRadius: pill
           ? box.height / 2
           : entity.category === 'role' && entity.kind === 'evidence'
@@ -296,6 +308,14 @@ export const NodeCard = ({
         }
       }}
     >
+      {tier && (
+        <span
+          aria-hidden="true"
+          data-evolution-accent=""
+          className="pointer-events-none absolute inset-x-0 top-0 h-0.5 rounded-t-[inherit]"
+          style={{ backgroundColor: tier.stroke }}
+        />
+      )}
       {ringColor && (
         <span
           aria-hidden="true"
@@ -393,11 +413,12 @@ export const NodeCard = ({
         </span>
         {standard && (
           <span
-            className="max-w-[48%] shrink-0 truncate rounded px-1.5 py-0.5 text-[9px] leading-tight font-medium"
-            style={{ color: token.text, backgroundColor: token.fill }}
+            className="max-w-[48%] shrink-0 truncate rounded bg-muted/70 px-1.5 py-0.5 text-[9px] leading-tight font-medium text-secondary-foreground"
             title={`${token.label} · ${entityKindLabel(entity)}`}
           >
-            <span className="block">&lt;{diagramType(entity)}&gt;</span>
+            <span className="block font-mono text-muted-foreground">
+              &lt;{diagramType(entity)}&gt;
+            </span>
             <span>{entityKindLabel(entity)}</span>
           </span>
         )}
@@ -481,7 +502,7 @@ export const NodeCard = ({
         </div>
         {standard && !virtual ? (
           <span
-            className="max-w-full truncate text-[8px] text-secondary-foreground"
+            className="max-w-full truncate font-mono text-[8px] text-muted-foreground"
             title={entity.id}
           >
             {entity.id} · {entity.name}
@@ -499,6 +520,7 @@ export const NodeCard = ({
         {shape === 'moment' ? (
           <MomentStamp
             accent={token.stroke}
+            tint={token.tint}
             textColor={token.text}
             time={time}
             attributeName={timeAttributeOf(entity, 'occurrence')?.name}
@@ -525,7 +547,7 @@ export const NodeCard = ({
       {standard && !virtual ? (
         <div
           data-card-meta=""
-          className="flex shrink-0 flex-col gap-0.5 border-t border-border px-2 py-1 text-[9px] leading-tight text-secondary-foreground"
+          className="flex shrink-0 flex-col gap-0.5 border-t border-border bg-muted/45 px-2 py-1 text-[9px] leading-tight text-secondary-foreground tabular-nums"
         >
           {time !== null ? (
             <div className="truncate" title={time}>

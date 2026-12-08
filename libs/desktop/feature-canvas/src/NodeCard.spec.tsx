@@ -8,7 +8,7 @@ import { createDomainGraph } from '@evidence-poc/evidence-model-core';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 import { DevOverlayProvider } from './DevOverlayContext';
 import { NodeCard } from './NodeCard';
-import { CATEGORY_TOKENS, entityShape } from './colors';
+import { CATEGORY_TOKENS, ROLE_BADGE_STYLE, entityShape } from './colors';
 import { summarizeCards } from './cardSummary';
 
 describe('business card summaries', () => {
@@ -280,10 +280,18 @@ describe('NodeCard modes', () => {
     );
     const stamp = screen.getByLabelText(/^盖章确认：/);
     expect(stamp).toHaveAttribute('data-time-attribute', 'confirmed_at');
-    expect(stamp).toHaveStyle({ color: '#9f1239', borderColor: '#e84c6f' });
+    const token = CATEGORY_TOKENS.evidence;
+    expect(stamp).toHaveClass('border');
+    expect(stamp).not.toHaveClass('border-double');
+    expect(stamp).toHaveStyle({
+      color: token.text,
+      borderColor: token.stroke,
+      backgroundColor: token.tint,
+    });
     expect(container.querySelector('[data-rights-claim]')).toBeNull();
     expect(container.querySelector('[data-node-id]')).toHaveStyle({
-      borderRightWidth: '2px',
+      borderRightWidth: '1px',
+      borderLeftWidth: '3px',
     });
   });
 
@@ -324,14 +332,56 @@ describe('NodeCard modes', () => {
         <NodeCard {...props} node={node} summary={summaries.get(id)!} />,
       );
       expect(screen.getByRole('button')).toHaveStyle({
-        backgroundColor: token.simplifiedFill,
-        borderColor: token.stroke,
+        backgroundColor: token.businessFill,
+        borderLeftColor: token.borderMuted,
       });
       expect(container.querySelector('[data-pill]') !== null).toBe(pill);
       expect(container.querySelector('[data-responsible-role]')).toBeNull();
       if (node.entity.kind === 'evidence')
         expect(screen.queryByText('能力插槽')).toBeNull();
     }
+  });
+
+  it('draws the evolution tier above the engineering surface without tinting it', () => {
+    const document = createDesktopFixture();
+    const graph = createDomainGraph(document);
+    const node = computeFulfillmentLayout(graph).nodeById.get(
+      '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+    )!;
+    const props = {
+      node,
+      selected: false,
+      dimmed: false,
+      highlighted: false,
+      summary: summarizeCards(document).get(node.nodeId)!,
+      onSelect: vi.fn(),
+    };
+    const topology = {
+      contexts: [
+        {
+          id: node.entity.contextRef!,
+          kind: 'fulfillment' as const,
+          routePrefixes: [],
+          notes: '',
+        },
+      ],
+      links: [],
+    };
+    const cardIn = (viewMode: 'standard' | 'simplified') => (
+      <DevOverlayProvider graph={graph} enabled topology={topology}>
+        <NodeCard {...props} viewMode={viewMode} />
+      </DevOverlayProvider>
+    );
+    const { rerender } = render(cardIn('standard'));
+    const card = screen.getByRole('button', { name: '交付请求（履约请求）' });
+    expect(card).toHaveStyle({ backgroundColor: 'var(--color-surface)' });
+    expect(card.querySelector('[data-evolution-accent]')).toHaveStyle({
+      backgroundColor: 'var(--color-info)',
+    });
+    rerender(cardIn('simplified'));
+    expect(
+      card.querySelector('[data-evolution-accent]'),
+    ).not.toBeInTheDocument();
   });
 
   it('shows the route list, exposure, stale state and the wait point on the elasticity layer', () => {
@@ -434,20 +484,21 @@ describe('NodeCard modes', () => {
     const roleBadge = within(card).getByLabelText('责任角色：供应方');
     expect(roleBadge).toHaveClass('absolute', 'right-1');
     expect(roleBadge).toHaveStyle({
-      backgroundColor: '#fef3c7',
-      borderColor: '#d97706',
-      color: '#78350f',
+      backgroundColor: ROLE_BADGE_STYLE.fill,
+      borderColor: ROLE_BADGE_STYLE.border,
+      color: ROLE_BADGE_STYLE.text,
     });
-    expect(within(card).getByText('履约请求').parentElement).toHaveStyle({
-      color: '#9f1239',
-    });
+    expect(within(card).getByText('履约请求').parentElement).toHaveClass(
+      'bg-muted/70',
+      'text-secondary-foreground',
+    );
     const interval = within(card).getByLabelText(/^履行时段：/);
     expect(within(card).getByText('<request>')).toBeVisible();
     expect(within(interval).getByText('开始时间 → 截止时间')).toHaveStyle({
       color: '#9f1239',
     });
     expect(interval.firstElementChild).toHaveStyle({
-      backgroundColor: '#e84c6f',
+      backgroundColor: CATEGORY_TOKENS.evidence.stroke,
     });
     expect(within(card).getByLabelText('当事人：供应方企业')).toHaveTextContent(
       '供应方企业',
@@ -459,7 +510,11 @@ describe('NodeCard modes', () => {
       'title',
       '交付完成（Delivery Completion）',
     );
-    expect(card).toHaveStyle({ height: '156px', backgroundColor: '#fff1f5' });
+    expect(card).toHaveStyle({
+      height: '156px',
+      backgroundColor: 'var(--color-surface)',
+      borderLeftColor: CATEGORY_TOKENS.evidence.stroke,
+    });
     fireEvent.keyDown(card, { key: ' ' });
     expect(props.onSelect).toHaveBeenCalledWith(node.nodeId, false);
     fireEvent.click(card, { ctrlKey: true });
@@ -490,9 +545,9 @@ describe('NodeCard modes', () => {
     expect(within(card).queryByText('履约请求')).toBeNull();
     expect(card).toHaveStyle({
       height: '82px',
-      borderWidth: '1.5px',
-      borderColor: '#e84c6f',
-      backgroundColor: '#ffe4ec',
+      borderWidth: '1px',
+      borderLeftColor: CATEGORY_TOKENS.evidence.borderMuted,
+      backgroundColor: CATEGORY_TOKENS.evidence.businessFill,
     });
     expect(card).toHaveClass('ring-primary');
     expect(card.querySelector('header')).toHaveClass('text-foreground');
