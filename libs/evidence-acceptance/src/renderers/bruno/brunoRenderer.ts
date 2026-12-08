@@ -129,7 +129,8 @@ export function renderBruno(
   } = {},
 ): Record<string, string> {
   const { auth, acceptance } = projection.execution;
-  const { targetHost: host, clockHeader } = acceptance;
+  const { clockHeader } = acceptance;
+  const host = new URL(acceptance.targetHost).origin;
   const credentials = new Set<string>();
   const mediaType = HYPERMEDIA_MEDIA_TYPES[projection.hypermediaFormat];
   const override =
@@ -389,7 +390,9 @@ export function renderBruno(
   files[`environments/${brunoEnvironment}.bru`] = envJsonToBruV2({
     variables: [
       pair('host', host),
-      ...[...credentials].sort().map((name) => pair(name, '')),
+      ...[...credentials]
+        .sort()
+        .map((name) => ({ ...pair(name, ''), secret: true })),
       ...[...clocks].map(([asOf, name]) => pair(name, override ?? asOf)),
     ],
   });

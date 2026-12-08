@@ -50,7 +50,7 @@ export function protocolContract(
       'concurrency.singleton_race',
     ],
     credentials:
-      'Fill blank auth_* variables locally (never commit credentials). Use evidence test with EVIDENCE_ACCEPTANCE_AUTH_PROFILES for the full suite.',
+      'Set the auth_* secret variables locally in Bruno (never commit credentials). Use evidence test with EVIDENCE_ACCEPTANCE_AUTH_PROFILES for the full suite.',
     pipelineOrder: [
       { step: 1, check: 'route_match', status: 404, code: 'route.missing' },
       {

@@ -204,7 +204,9 @@ it('requires regenerating legacy Bruno exports and removes their retired artifac
   expect(messages.at(-1)).toContain(
     'MISSING: .evidence/acceptance/index/triage.json',
   );
-  expect(await dispatch(['export', '--verify', '--no-bruno'], ctx)).toBe(0);
+  expect(
+    await dispatch(['export', '--verify', '--no-bruno', '--no-github'], ctx),
+  ).toBe(0);
   const legacyGuide = path.join(paths.acceptance, 'PLAN.md');
   const legacyPlan = path.join(paths.acceptance, 'plan');
   writeFileSync(legacyGuide, 'legacy guide');
