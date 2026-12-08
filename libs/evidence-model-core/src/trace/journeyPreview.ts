@@ -9,7 +9,7 @@ import {
   executeRule,
   matchesRuleBinding,
   resolveRuleBindings,
-} from '../runtime/rules.js';
+} from './ruleEvaluation.js';
 import type { FlowScenarioTrace, FlowStepTrace } from './types.js';
 
 export interface JourneyRulePreview {

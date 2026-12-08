@@ -1,10 +1,8 @@
+import { collectBlockedStorySteps } from '../trace/whatIfRules.js';
 import type { DomainGraph } from '../model/graph.js';
 import { resolveStoryTraces } from '../trace/storyResolver.js';
 import { whatIfRulesForStep } from '../trace/whatIfRules.js';
-import {
-  collectBlockedStorySteps,
-  createWhatIfScenario,
-} from '../trace/whatIfScenario.js';
+import { createWhatIfScenario } from '../trace/whatIfScenario.js';
 import {
   buildDeterministicWhatIfTriggers,
   evaluateWhatIfTrigger,

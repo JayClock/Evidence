@@ -15,7 +15,7 @@ import {
 } from '@evidence-poc/evidence-schema';
 
 import { createDomainGraph } from '../model/graph.js';
-import { responsibleRoleOptions } from '../model/selectionContext.js';
+import { responsibleRoleOptions } from '../model/graphCapabilities.js';
 import {
   allocateEntityIdentities,
   createEntityMutator,

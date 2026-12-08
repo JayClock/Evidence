@@ -10,7 +10,7 @@ import {
   type StoryFixtureAST,
   type StoryStepAST,
 } from '@evidence-poc/evidence-schema';
-import { storyStepInstanceId } from '../scenario/storyStepInstanceId.js';
+import { storyStepInstanceId } from './storyStepInstanceId.js';
 import { digestOf } from '../validation/modelDigest.js';
 import type { FmCheckReport } from '../validation/fmCheck.js';
 import type {

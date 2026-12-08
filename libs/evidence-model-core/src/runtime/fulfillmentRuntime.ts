@@ -1,3 +1,4 @@
+import type { RuleExecutionOutcome } from '../trace/ruleEvaluation.js';
 import { validateTypedValue } from '@evidence-poc/evidence-cel';
 import {
   domainHierarchy,
@@ -15,7 +16,11 @@ import { invokeCapabilities } from './capabilities.js';
 import { fieldFor } from '../delivery/fieldOrigin.js';
 import { buildRouteAddresses } from '../delivery/routeAddressing.js';
 import { createDomainGraph } from '../model/graph.js';
-import { deriveValues, executeRule, resolveRuleBindings } from './rules.js';
+import {
+  deriveValues,
+  executeRule,
+  resolveRuleBindings,
+} from '../trace/ruleEvaluation.js';
 import { storyDraft, type DispatchRecord } from './storyDraft.js';
 import type {
   DispatchCommand,
@@ -24,7 +29,6 @@ import type {
   FactInstance,
   FulfillmentRuntime,
   RequestTransition,
-  RuleExecutionOutcome,
   RuntimePorts,
 } from './types.js';
 

@@ -6,7 +6,7 @@ import {
 } from '@evidence-poc/evidence-schema';
 
 import type { DomainGraph, FulfillmentPair } from '../model/graph.js';
-import { responsibleRoleOptions } from '../model/selectionContext.js';
+import { responsibleRoleOptions } from '../model/graphCapabilities.js';
 import { formatBusinessQuantity } from '../trace/businessQuantity.js';
 import type { FlowStepTrace } from '../trace/types.js';
 import { extractRuleAttributeAccesses } from '../validation/traceability.js';

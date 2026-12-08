@@ -1,3 +1,4 @@
+import type { RuleExecutionOutcome } from '../trace/ruleEvaluation.js';
 import {
   isDomainParticipant,
   isStoryWorkObject,
@@ -11,11 +12,8 @@ import { fieldFor } from '../delivery/fieldOrigin.js';
 import { capabilityRequirements } from '../delivery/capabilities.js';
 import { exampleCapabilityResults } from './capabilityExamples.js';
 import { createFulfillmentRuntime } from '../runtime/fulfillmentRuntime.js';
-import { storyStepInstanceId } from './storyStepInstanceId.js';
-import type {
-  DynamicAffordance,
-  RuleExecutionOutcome,
-} from '../runtime/types.js';
+import { storyStepInstanceId } from '../trace/storyStepInstanceId.js';
+import type { DynamicAffordance } from '../runtime/types.js';
 import {
   resolveStoryFixtures,
   resolveStorySteps,

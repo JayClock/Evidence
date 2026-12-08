@@ -2,22 +2,8 @@ export {
   sliceDocumentByContext,
   summarizeDomainModel,
 } from './model/contextSlice.js';
-/** @public Compatibility surface for callers that import CEL through model-core. */
-export {
-  analyzeCelExpression,
-  type CelCandidate,
-  evaluateRuleOnExample,
-  type ExampleRuleInputs,
-  celValueToJson,
-  compileCelExpression,
-  aliasFor,
-  bindingsForAliases,
-  collectCelCandidates,
-  derivationRuleOf,
-  validateTypedValue,
-} from '@evidence-poc/evidence-cel';
 export { evaluateScenario } from './scenario/scenarioStudio.js';
-export { storyStepInstanceId } from './scenario/storyStepInstanceId.js';
+export { storyStepInstanceId } from './trace/storyStepInstanceId.js';
 export {
   deriveContextMapGraph,
   orderContractContexts,
@@ -43,7 +29,8 @@ export {
 } from './model/modelHealth.js';
 export { negativeCoverageGaps } from './model/negativeCoverage.js';
 
-export * from './model/selectionContext.js';
+export * from './model/graphCapabilities.js';
+export * from './selection/selectionContext.js';
 export { ModelMutationError } from './mutations/errors.js';
 export {
   MODEL_OPERATORS,
@@ -126,7 +113,10 @@ export {
   type JourneyStepPreview,
 } from './trace/journeyPreview.js';
 export { formatBusinessQuantity } from './trace/businessQuantity.js';
-export { whatIfRulesForStep } from './trace/whatIfRules.js';
+export {
+  collectBlockedStorySteps,
+  whatIfRulesForStep,
+} from './trace/whatIfRules.js';
 export {
   buildDeterministicWhatIfTriggers,
   evaluateWhatIfTrigger,
@@ -136,7 +126,6 @@ export {
 } from './trace/whatIfTriggers.js';
 export {
   createWhatIfScenario,
-  collectBlockedStorySteps,
   resolveWhatIfRequestTarget,
   type WhatIfCompletionGap,
   type WhatIfExpectedItem,
@@ -248,4 +237,13 @@ export {
   readResponsePath,
 } from './scenario/responsePath.js';
 export * from './scenario/capabilityExamples.js';
-export { deriveValues as deriveExampleValues } from './runtime/rules.js';
+export {
+  deriveValues,
+  deriveValues as deriveExampleValues,
+  executeRule,
+  matchesRuleBinding,
+  resolveRuleBindings,
+  type RuleEvaluationContext,
+  type RuleExecutionOutcome,
+  type RuleFact,
+} from './trace/ruleEvaluation.js';

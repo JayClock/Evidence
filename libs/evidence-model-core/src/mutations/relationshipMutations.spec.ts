@@ -10,6 +10,7 @@ import {
 import {
   createRelationshipMutator,
   deleteRelationshipMutator,
+  setRelationshipFlowMutator,
 } from './relationshipMutations.js';
 import { ModelMutationError } from '../index.js';
 import { createProcurementModel } from '../testing/modelFixture.js';
@@ -422,4 +423,17 @@ describe('deleteRelationshipMutator', () => {
       'relationship.notFound',
     );
   });
+});
+
+it('reverts an edited flow marker', () => {
+  const id = 'relation.slip-references-request';
+  const edit = runMutation(createProcurementModel(), (draft) =>
+    setRelationshipFlowMutator(draft, id, 'escalation'),
+  );
+  expect(
+    edit.document.relationships.find((item) => item.id === id)?.flowKind,
+  ).toBe('escalation');
+  expect(
+    edit.undo().relationships.find((item) => item.id === id)?.flowKind,
+  ).toBeUndefined();
 });

@@ -1,3 +1,4 @@
+import type { RuleExecutionOutcome } from '../trace/ruleEvaluation.js';
 import type { DomainStoryAST, RuleAST } from '@evidence-poc/evidence-schema';
 import type { DeliveryRoutePurpose } from '../delivery/routeAddressing.js';
 
@@ -66,12 +67,6 @@ export interface DispatchCommand {
     Record<string, CapabilityCallResult>
   >;
   readonly injectedInstanceId?: string;
-}
-export interface RuleExecutionOutcome {
-  ruleRef: string;
-  label: string;
-  value?: unknown;
-  error?: string;
 }
 export interface RequestTransition {
   requestInstanceId: string;

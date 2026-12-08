@@ -9,11 +9,12 @@ import {
   buildDeterministicWhatIfTriggers,
   evaluateWhatIfTrigger,
 } from './whatIfTriggers.js';
-import { whatIfDecisionRules, whatIfRulesForStep } from './whatIfRules.js';
 import {
   collectBlockedStorySteps,
-  createWhatIfScenario,
-} from './whatIfScenario.js';
+  whatIfDecisionRules,
+  whatIfRulesForStep,
+} from './whatIfRules.js';
+import { createWhatIfScenario } from './whatIfScenario.js';
 
 // This isolated request can be opened without signing a contract. Fields unrelated
 // to a trial are optional, and the service owns the modeled cutoff policy.

@@ -3,8 +3,6 @@ import { RelationshipASTSchema } from '@evidence-poc/evidence-schema';
 import { createProcurementModel } from '../testing/modelFixture.js';
 import { breachFlowGaps } from './breachFlow.js';
 import { completenessGaps } from './scope.js';
-import { runMutation } from '../testing/runMutation.js';
-import { setRelationshipFlowMutator } from '../mutations/relationshipMutations.js';
 
 describe('explicit breach paths', () => {
   it('does not materialize defaults or infer breach semantics from names', () => {
@@ -66,17 +64,5 @@ describe('explicit breach paths', () => {
     expect(breachFlowGaps(model).join()).toContain('hand-off endpoint');
     edge.notes = '移交争议处理专员；凭证仅证明受理，不代表法院裁定。';
     expect(breachFlowGaps(model)).toEqual([]);
-  });
-  it('reverts an edited flow marker', () => {
-    const id = 'relation.slip-references-request';
-    const edit = runMutation(createProcurementModel(), (draft) =>
-      setRelationshipFlowMutator(draft, id, 'escalation'),
-    );
-    expect(
-      edit.document.relationships.find((item) => item.id === id)?.flowKind,
-    ).toBe('escalation');
-    expect(
-      edit.undo().relationships.find((item) => item.id === id)?.flowKind,
-    ).toBeUndefined();
   });
 });

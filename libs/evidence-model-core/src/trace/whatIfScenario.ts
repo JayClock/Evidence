@@ -1,5 +1,4 @@
 import {
-  canonicalStepRef,
   isEvidenceMoment,
   isFulfillmentConfirmation,
   isFulfillmentRequest,
@@ -15,7 +14,7 @@ import {
   createInteractiveScenarioSession,
   exampleInputs,
 } from '../scenario/scenarioStudio.js';
-import { storyStepInstanceId } from '../scenario/storyStepInstanceId.js';
+import { storyStepInstanceId } from './storyStepInstanceId.js';
 import { fieldFor } from '../delivery/fieldOrigin.js';
 import type { DomainGraph } from '../model/graph.js';
 import type { FlowScenarioTrace, FlowStepTrace } from './types.js';
@@ -52,24 +51,6 @@ export interface WhatIfCompletionGap {
 export type WhatIfTraceInput = Pick<FlowScenarioTrace, 'steps' | 'fixtures'>;
 
 const stepRef = (step: FlowStepTrace) => step.ref;
-
-/** Collect causal dependents in replay order, not all later story steps. */
-export function collectBlockedStorySteps(
-  steps: readonly FlowStepTrace[],
-  breachedStep: FlowStepTrace,
-): readonly FlowStepTrace[] {
-  const blocked = new Set([
-    canonicalStepRef(breachedStep.storyId, breachedStep.stepId),
-  ]);
-  return steps
-    .filter(({ sequence }) => sequence > breachedStep.sequence)
-    .sort((a, b) => a.sequence - b.sequence)
-    .filter((step) => {
-      if (!step.basedOn.some((ref) => blocked.has(ref))) return false;
-      blocked.add(canonicalStepRef(step.storyId, step.stepId));
-      return true;
-    });
-}
 
 type WhatIfTarget = Pick<FlowStepTrace, 'sequence' | 'entityLabel'> & {
   readonly hasTriggers: boolean;

@@ -5,13 +5,23 @@ import {
 import type { RuleAST } from '@evidence-poc/evidence-schema';
 import { extractRuleAttributeAccesses } from '../validation/traceability.js';
 import type { DomainGraph } from '../model/graph.js';
-import type {
-  EvidenceFactInstance,
-  FactInstance,
-  RuleExecutionOutcome,
-} from './types.js';
 
-type RuleFact = Pick<FactInstance, 'entityRef' | 'values'>;
+export interface RuleFact {
+  readonly entityRef: string;
+  readonly values: Readonly<Record<string, unknown>>;
+}
+
+export interface RuleEvaluationContext {
+  readonly entityRef: string;
+  readonly emittedAt: string;
+}
+
+export interface RuleExecutionOutcome {
+  ruleRef: string;
+  label: string;
+  value?: unknown;
+  error?: string;
+}
 
 export function matchesRuleBinding(
   graph: DomainGraph,
@@ -102,8 +112,8 @@ export function executeRule(
 
 export function deriveValues(
   graph: DomainGraph,
-  candidate: Pick<EvidenceFactInstance, 'entityRef' | 'emittedAt'>,
-  facts: readonly Pick<FactInstance, 'entityRef' | 'values'>[],
+  candidate: RuleEvaluationContext,
+  facts: readonly RuleFact[],
   values: Record<string, unknown>,
   outcomes: RuleExecutionOutcome[],
 ) {
