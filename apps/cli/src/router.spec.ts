@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
 import { dispatch } from './router.js';
 import type { CommandContext } from './context.js';
 
@@ -17,6 +18,15 @@ export function captureContext(root = cwd) {
 }
 
 describe('unified CLI dispatch', () => {
+  it('reports the version from the CLI manifest', async () => {
+    const { version } = JSON.parse(
+      readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
+    );
+    const { context, output } = captureContext();
+    expect(await dispatch(['--version'], context)).toBe(0);
+    expect(output).toEqual([`evidence/${version}`]);
+  });
+
   it('shows help and reports unknown commands and options', async () => {
     const { context, output, errors } = captureContext();
     expect(await dispatch(['--help'], context)).toBe(0);

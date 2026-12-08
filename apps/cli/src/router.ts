@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import { cac, type CAC } from 'cac';
 import { initCommand } from './commands/init.js';
 import { testCommand } from './commands/test.js';
@@ -11,6 +12,11 @@ import {
   type CommandContext,
   type CommandOptions,
 } from './context.js';
+
+// Both tsc and the release bundle emit this module one level below the manifest.
+const { version } = createRequire(import.meta.url)('../package.json') as {
+  version: string;
+};
 
 const defaultContext = (): CommandContext => ({
   cwd: process.cwd(),
@@ -141,7 +147,7 @@ function createCli(context: CommandContext): CAC {
     else registered.option('--compact', 'Compact JSON');
   }
   cli.help();
-  cli.version('0.0.1');
+  cli.version(version);
   // cac's default printer writes to console. Render its registered metadata to
   // the injected output instead, keeping dispatch embeddable and JSON clean.
   cli.outputHelp = () => {
@@ -161,7 +167,7 @@ function createCli(context: CommandContext): CAC {
       ].join('\n'),
     );
   };
-  cli.outputVersion = () => context.stdout('evidence/0.0.1');
+  cli.outputVersion = () => context.stdout(`evidence/${version}`);
   return cli;
 }
 

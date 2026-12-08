@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { mkdir, mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -10,11 +11,34 @@ import { canonicalJson, type DeliveryFile } from '@evidence/api';
 const execute = promisify(execFile);
 export const OASDIFF_VERSION = '1.38.0';
 
-const defaultBinary = (): string => {
-  if (process.env['EVIDENCE_OASDIFF_BIN'])
-    return process.env['EVIDENCE_OASDIFF_BIN'];
-  // Resolve the installed tool's cache, not the caller's model directory. The
-  // unified CLI must also work when launched from an unrelated working copy.
+const platform = `${process.platform}-${process.arch}`;
+const filename = process.platform === 'win32' ? 'oasdiff.exe' : 'oasdiff';
+const platformPackage = `@jayclock/evidence-cli-oasdiff-${platform}`;
+const overrideHint = `Set EVIDENCE_OASDIFF_BIN to an executable oasdiff ${OASDIFF_VERSION}.`;
+
+function packagedBinary(): string | undefined {
+  if (!import.meta.url.startsWith('file:')) return;
+  try {
+    const manifest = createRequire(import.meta.url).resolve(
+      `${platformPackage}/package.json`,
+    );
+    const binary = path.join(path.dirname(manifest), 'bin', filename);
+    if (existsSync(binary)) return binary;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'MODULE_NOT_FOUND')
+      throw error;
+  }
+  return undefined;
+}
+
+function defaultBinary(): { binary: string; hint: string } {
+  const bundled = packagedBinary();
+  if (bundled) return { binary: bundled, hint: overrideHint };
+  const supported =
+    ['darwin', 'linux', 'win32'].includes(process.platform) &&
+    ['arm64', 'x64'].includes(process.arch);
+  const hint = `${supported ? `Optional npm package ${platformPackage} is missing; reinstall the CLI without --omit=optional / --no-optional, or run pnpm api:setup in a source checkout.` : `No npm platform package is provided for ${platform}.`} ${overrideHint}`;
+  // Resolve the tool's cache, not the caller's model directory.
   let directory = import.meta.url.startsWith('file:')
     ? path.dirname(fileURLToPath(import.meta.url))
     : process.cwd(); // DOM test/bundler URLs are not filesystem locations.
@@ -23,15 +47,15 @@ const defaultBinary = (): string => {
       directory,
       'node_modules/.cache/evidence/oasdiff',
       OASDIFF_VERSION,
-      `${process.platform}-${process.arch}`,
-      process.platform === 'win32' ? 'oasdiff.exe' : 'oasdiff',
+      platform,
+      filename,
     );
-    if (existsSync(binary)) return binary;
+    if (existsSync(binary)) return { binary, hint };
     const parent = path.dirname(directory);
-    if (parent === directory) return 'oasdiff';
+    if (parent === directory) return { binary: 'oasdiff', hint };
     directory = parent;
   }
-};
+}
 
 /** Native oasdiff severity: INFO=1, WARN=2, ERR=3. */
 export interface OasdiffChange {
@@ -93,10 +117,18 @@ const changesOf = (output: string): OasdiffChange[] => {
 /** Runs local contracts in a private directory without a shell. */
 export class OasdiffRunner {
   private readonly binary: string;
+  private readonly hint: string;
   private readonly timeout: number;
 
   constructor(options: OasdiffOptions = {}) {
-    this.binary = options.binary ?? defaultBinary();
+    const override =
+      options.binary ?? (process.env['EVIDENCE_OASDIFF_BIN'] || undefined);
+    const { binary, hint } =
+      override === undefined
+        ? defaultBinary()
+        : { binary: override, hint: overrideHint };
+    this.binary = binary;
+    this.hint = hint;
     this.timeout = options.timeoutMs ?? 30_000;
   }
 
@@ -111,9 +143,12 @@ export class OasdiffRunner {
       });
       return stdout;
     } catch (error) {
-      const failure = error as Error & { stdout?: string; stderr?: string };
+      const failure = error as NodeJS.ErrnoException & {
+        stdout?: string;
+        stderr?: string;
+      };
       throw new OasdiffError(
-        `oasdiff failed: ${failure.message}. Configure EVIDENCE_OASDIFF_BIN with oasdiff ${OASDIFF_VERSION}.`,
+        `oasdiff failed: ${failure.message}. ${failure.code === 'ENOENT' ? this.hint : overrideHint}`,
         failure.stdout ?? '',
         failure.stderr ?? '',
       );
@@ -130,7 +165,7 @@ export class OasdiffRunner {
       const version = await this.run(['--version'], directory);
       if (version.trim() !== `oasdiff version ${OASDIFF_VERSION}`)
         throw new OasdiffError(
-          `Expected oasdiff ${OASDIFF_VERSION}, received ${version.trim()}.`,
+          `Expected oasdiff ${OASDIFF_VERSION}, received ${version.trim()}. ${this.hint}`,
         );
       async function stage(side: string, input: typeof base) {
         const files = Array.isArray(input)
