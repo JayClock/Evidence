@@ -337,13 +337,13 @@
   },
   "project": "evidence-framework",
   "sourceDigests": {
-    "i18n.zh-CN.json": "51bb008c79f0c99d1d77b0f02fd85f2315dee95344635a2a31a011fb4507d50e",
+    "i18n.zh-CN.json": "9f8ca73918e970f6f812afef8b37ef7b75748c51d3fd5ab34560d3d381e63502",
     "likec4.config.json": "0681020a050bac415063f2dadd0b8eff59ab6e12acc922a53dc534c2fe8777f9",
     "model-context.c4": "880d706f9e8fd6229ccae20d75d8c94d3fafbb147e5e9ec77b2016d86a12329f",
     "model-core-libs.c4": "1acfba03ef44877135035e6c7683ddcfa46a43bcaeced2470a10e046d0a0201c",
     "model-desktop-libs.c4": "aff13f4e65657b14217539dc2617a18b64fd9b99898532a910b3dbad235e41b8",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
-    "views.c4": "121718a862c05131218b1a1599a6d360d78bb1efe4efd35fe6b72426eb85bd25"
+    "views.c4": "7beaea8bfc51d20429c039591db42ecd71b0b04026d1a61903de2363cf44da07"
   },
   "views": [
     "agent-mcp",
@@ -472,7 +472,7 @@
     "Serves authenticated Streamable HTTP to IDE and Pi clients",
     "Stores userData preferences, credentials, and cache",
     "Streams modeling turns via Pi SDK / ACP",
-    "Submits apply_model_patch with base revision",
+    "Submits typed operator commit with baseline",
     "Uses agent IPC types",
     "Uses canvas IPC types",
     "Uses ingestion draft schemas for parsed blueprints",
@@ -497,8 +497,8 @@
     "core-pipeline-zh.svg": "87135d721ce2e0deee912fec310a37ced639a791e39578d45117f61141986164",
     "desktop-workbench-en.svg": "9c4f279ea5aaac17c22ef07700ea13d9d5e11d8a8bd6e122cfb398eb698acf9f",
     "desktop-workbench-zh.svg": "27002df8957387a63dfbc9ae3d2ec6485f831f36f2a30db4a3228b5a5f736fb7",
-    "flow-desktop-mcp-write-en.svg": "08c684a91feca0c1c049b12b5a9b4509d796aad0aa113237aac5cddf76e4e789",
-    "flow-desktop-mcp-write-zh.svg": "32b82bcbda0f756b60c42fc4c7f34a40e69272265a40ee17069aa4e4507d7fdb",
+    "flow-desktop-mcp-write-en.svg": "701559cdb24de4aa3ca392810cc5819a5f17f11a1b96fc2459f6e662faa635f3",
+    "flow-desktop-mcp-write-zh.svg": "c2440fb3d7de9f19a32e196f191b2f44a9ced4a473f064084359bba2e9855ec7",
     "flow-schema-to-acceptance-en.svg": "ccc71ae8f5ac9ce3e6f959d0731c7f37a6cf714e74b00b097a16b4d447256259",
     "flow-schema-to-acceptance-zh.svg": "c516189d74d90c499a2e98d6dabb27196908e5d5c92719ee78f85d04185f2f6f",
     "index-en.svg": "5b519aa0c116f5a1aacb5900b14ba624277cbeef4f2b652478b62f0798dcd3ac",

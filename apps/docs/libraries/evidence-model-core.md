@@ -100,7 +100,8 @@ console.log('Route count:', routes.length);
 ### 3.2 会话、事务与算子
 
 - **会话管理**：`createModelSession`（维护不可变文档、惰性 `DomainGraph`、选中态、100 步正/反补丁历史、写锁与待审阅暂存 `PendingModelReview`）。
-- **算子执行与外部事务**：`MODEL_OPERATORS`、`executeOperator(doc, command)`、`prepareCommittedTransaction(doc, request, source)`、`applyModelPatches`、`MODEL_WRITE_OPERATOR_NAMES`、`RAW_PATCH_OPERATOR`、`ModelMutationError`。
+- **算子执行与外部事务**：`MODEL_OPERATORS`、`MODEL_OPERATOR_NAMES`、`executeOperator(doc, command)`、`prepareCommittedTransaction(doc, request, source)`、`ModelMutationError`。`ModelPatchRequest` 包含 `operator`、`command`、`rationale`、`baseline`。宿主在当前文档上执行算子并生成补丁，`applyModelPatches` 仅用于试算和重放。
+- **局部编辑**：用 `update_entity` 修改实体字段，`create_relationship`、`set_relationship_flow` 管理关系，`set_context_roots`、`create_contract_context` 管理上下文，`update_model_manifest` 更新模型资料。`promote_evidence_to_confirmation` 保留凭证 ID，迁移时标及其引用，不创建请求。
 
 ### 3.3 静态门禁、血缘与内存源文件
 
@@ -122,14 +123,14 @@ console.log('Route count:', routes.length);
 
 ## 4. 常见错误与诊断排查表
 
-| 错误类 / 错误码前缀                                               | 典型触发原因                                                                                     | 修复方向                                                                             |
-| :---------------------------------------------------------------- | :----------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- |
-| `ModelMutationError`（`transaction.invalidSource`）               | 向 `applyCommittedTransaction` 传入非 `'agent'`/`'mcp'` 事务                                     | 本地操作使用 `session.dispatch`，仅通过外部事务入口回放外部写入                      |
-| `ModelMutationError`（`operator.rejected` / `entity.referenced`） | 试图删除仍被关系、规则或故事引用的对象，或算子前置守卫不满足                                     | 显式传 `cascade: true` 清理可级联依赖，或先解除故事与引用关系                        |
-| 通用补丁被 `prepareCommittedTransaction` 拒绝                     | `apply_model_patch` 企图增删实体、改 `id`/`key`，或修改 `/rules`、`/attributes`、`/capabilities` | 改用 `create_entities`、`rename_entity`、`create_rule`、`add_attribute` 等类型化算子 |
-| `ScopeSelectionError` / `completenessGaps` 阻塞                   | `scopeRefs` 目标上下文不存在，或所选上下文缺失 `rootRefs`、双角色或关键数据来源                  | 补齐合同 `rootRefs`、两个不同 `role.party`、凭证 `responsibleRoleRef` 与来源         |
-| `analyzeTraceability` 报错                                        | CEL 集合绑定未使用宏遍历、读取了未建模属性，或派生规则构成循环依赖                               | 用 `all`/`exists` 遍历列表，消除循环派生并核对属性名                                 |
-| `detectStoryDrift` 报 `missing_anchor_parameter` 等               | 改了模型 `anchorRef` / 必填字段 / 引用关系后，故事步骤未同步更新 `values` 或 `pathParameters`    | 优先用 `rename_entity` 改键，并按漂移报告补齐故事步骤字段或种子绑定                  |
+| 错误类 / 错误码前缀                                               | 典型触发原因                                                                                  | 修复方向                                                                     |
+| :---------------------------------------------------------------- | :-------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------- |
+| `ModelMutationError`（`transaction.invalidSource`）               | 向 `applyCommittedTransaction` 传入非 `'agent'`/`'mcp'` 事务                                  | 本地操作使用 `session.dispatch`，仅通过外部事务入口回放外部写入              |
+| `ModelMutationError`（`operator.rejected` / `entity.referenced`） | 试图删除仍被关系、规则或故事引用的对象，或算子前置守卫不满足                                  | 显式传 `cascade: true` 清理可级联依赖，或先解除故事与引用关系                |
+| `prepareCommittedTransaction` 拒绝过期基线                        | 读取模型后、提交命令前文档已变化                                                              | 重新读取当前文档，核对要执行的变更，再携带新基线提交                         |
+| `ScopeSelectionError` / `completenessGaps` 阻塞                   | `scopeRefs` 目标上下文不存在，或所选上下文缺失 `rootRefs`、双角色或关键数据来源               | 补齐合同 `rootRefs`、两个不同 `role.party`、凭证 `responsibleRoleRef` 与来源 |
+| `analyzeTraceability` 报错                                        | CEL 集合绑定未使用宏遍历、读取了未建模属性，或派生规则构成循环依赖                            | 用 `all`/`exists` 遍历列表，消除循环派生并核对属性名                         |
+| `detectStoryDrift` 报 `missing_anchor_parameter` 等               | 改了模型 `anchorRef` / 必填字段 / 引用关系后，故事步骤未同步更新 `values` 或 `pathParameters` | 优先用 `rename_entity` 改键，并按漂移报告补齐故事步骤字段或种子绑定          |
 
 ## 5. 开发与验证命令
 

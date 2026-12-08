@@ -139,7 +139,7 @@ FM v11 的静态校验直接编码了履约建模法的业务不变量。下面 
 ### 3.4 原语、规范序列化与 JSON Patch
 
 - **标识与值类型**：`DomainIdSchema`、`EntityIdSchema`、`EntityKeySchema`、`AttributeNameSchema`、`CEL_VARIABLE_PATTERN`、`MODEL_VERSION_PATTERN`、`VALUE_TYPES`、`HTTP_VALUE_SCHEMAS`。
-- **确定性序列化与补丁**：`prettyCanonicalJson`、`compactCanonicalJson`（基于键排序稳定序列化，确保跨平台哈希与 Git diff 确定性）、`JsonPatchSchema` 与 `ModelPatchRequestSchema`（RFC 6902）。
+- **确定性序列化与补丁**：`prettyCanonicalJson`、`compactCanonicalJson`（基于键排序稳定序列化，确保跨平台哈希与 Git diff 确定性）、`JsonPatchSchema`（RFC 6902，仅用于试算和重放）。
 
 ### 3.5 外部协作契约与正式 JSON Schema
 

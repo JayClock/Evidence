@@ -52,7 +52,7 @@ pnpm c4:sync
 
 1. **定义共享输入契约**：需要复用的 Zod 输入 Schema 放在 `libs/evidence-schema/src/contracts/` 并从根入口导出（由 `evidence-schema` 统一校验，确保零额外字段 `.strict()`）。
 2. **注册工具实现**：
-   - 若为领域模型写算子或通用领域只读工具（不依赖 MCP SDK / Electron），添加到 [`libs/evidence-mcp/src/server/modelTools.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-mcp/src/server/modelTools.ts)，写算子统一标注 `MODEL_WRITE_ANNOTATIONS`（`destructiveHint: true`、`idempotentHint: false`）并通过 `applyModelPatch` 单批提交；
+   - 领域写算子注册在 [`operators/registry.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-model-core/src/operators/registry.ts)，MCP 自动发布工具、标注写入语义并通过 `commitOperator` 提交。通用领域只读工具定义在 [`server/modelTools.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-mcp/src/server/modelTools.ts)。
    - 若为桌面宿主侧查询或投影预览工具，添加到 [`libs/evidence-mcp/src/server/toolset.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-mcp/src/server/toolset.ts) 的 `TOOL_NAMES` 与 `createEvidenceTools`，只读工具使用 `READ_ONLY` 注解。
 3. **补充契约与单测**：在 `libs/evidence-mcp/src/server/toolset.spec.ts` 与 `libs/evidence-mcp/src/server/operatorParity.spec.ts` 覆盖畸形入参拒绝与事务回滚行为，并在 `apps/docs/reference/mcp-tools.md`（及 `/en/` 镜像页）同步工具清单。
 

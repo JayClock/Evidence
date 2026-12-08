@@ -98,7 +98,8 @@ All symbols below except the testing fixture subpath are exported from `@evidenc
 ### 3.2 Sessions, Transactions & Operators
 
 - **Session State**: `createModelSession` (immutable document, lazy `DomainGraph`, selection, 100-entry undo/redo history, document lock, and `PendingModelReview` staging).
-- **Operators & Transactions**: `MODEL_OPERATORS`, `executeOperator(doc, command)`, `prepareCommittedTransaction(doc, request, source)`, `applyModelPatches`, `MODEL_WRITE_OPERATOR_NAMES`, `RAW_PATCH_OPERATOR`, `ModelMutationError`.
+- **Operators & Transactions**: `MODEL_OPERATORS`, `MODEL_OPERATOR_NAMES`, `executeOperator(doc, command)`, `prepareCommittedTransaction(doc, request, source)`, and `ModelMutationError`. A `ModelPatchRequest` carries `operator`, `command`, `rationale`, and `baseline`. The host executes the command on its current document and generates the patches. Use `applyModelPatches` only for previews and replay.
+- **Editing**: Use `update_entity` for local entity fields, `create_relationship` and `set_relationship_flow` for relationships, `set_context_roots` and `create_contract_context` for contexts, and `update_model_manifest` for model metadata. `promote_evidence_to_confirmation` retypes a fact in place and migrates its timestamp and references without creating a request.
 
 ### 3.3 Static Gates, Lineage & In-Memory Source Files
 
@@ -120,14 +121,14 @@ All symbols below except the testing fixture subpath are exported from `@evidenc
 
 ## 4. Common Errors & Troubleshooting
 
-| Error / Code                                                     | Typical Cause                                                                                                                 | How to Fix                                                                                         |
-| :--------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------- |
-| `ModelMutationError` (`transaction.invalidSource`)               | Passing a non-external transaction into `applyCommittedTransaction`                                                           | Use `session.dispatch` for local commands and replay only `'agent'`/`'mcp'` transactions           |
-| `ModelMutationError` (`operator.rejected` / `entity.referenced`) | Deleting an entity still referenced by stories/rules/edges, or violating an operator guard                                    | Pass `cascade: true` when supported, or unlink dependent stories/edges first                       |
-| Raw patch rejected in `prepareCommittedTransaction`              | `apply_model_patch` attempted to add/remove entities, alter `id`/`key`, or mutate `/rules`, `/attributes`, or `/capabilities` | Use typed operators (`create_entities`, `rename_entity`, `create_rule`, `add_attribute`, etc.)     |
-| `ScopeSelectionError` / `completenessGaps`                       | Selected `scopeRefs` context missing, or missing `rootRefs`, distinct party roles, or field sources                           | Add contract `rootRefs`, two distinct `role.party` owners, `responsibleRoleRef`, and field sources |
-| `analyzeTraceability` errors                                     | Direct dot access on a `many` binding, unmodeled attribute read, or cyclic derivation rules                                   | Iterate lists with CEL macros, break rule cycles, and check attribute names                        |
-| `detectStoryDrift` reports `missing_anchor_parameter` etc.       | Model `anchorRef`, required inputs, or references changed without updating story `values`/`pathParameters`                    | Rename via `rename_entity` and update story step values/seed bindings                              |
+| Error / Code                                                     | Typical Cause                                                                                              | How to Fix                                                                                         |
+| :--------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------- |
+| `ModelMutationError` (`transaction.invalidSource`)               | Passing a non-external transaction into `applyCommittedTransaction`                                        | Use `session.dispatch` for local commands and replay only `'agent'`/`'mcp'` transactions           |
+| `ModelMutationError` (`operator.rejected` / `entity.referenced`) | Deleting an entity still referenced by stories/rules/edges, or violating an operator guard                 | Pass `cascade: true` when supported, or unlink dependent stories/edges first                       |
+| Stale baseline in `prepareCommittedTransaction`                  | The model changed between reading it and submitting the command                                            | Read the current document, review the intended change, then resubmit with its baseline             |
+| `ScopeSelectionError` / `completenessGaps`                       | Selected `scopeRefs` context missing, or missing `rootRefs`, distinct party roles, or field sources        | Add contract `rootRefs`, two distinct `role.party` owners, `responsibleRoleRef`, and field sources |
+| `analyzeTraceability` errors                                     | Direct dot access on a `many` binding, unmodeled attribute read, or cyclic derivation rules                | Iterate lists with CEL macros, break rule cycles, and check attribute names                        |
+| `detectStoryDrift` reports `missing_anchor_parameter` etc.       | Model `anchorRef`, required inputs, or references changed without updating story `values`/`pathParameters` | Rename via `rename_entity` and update story step values/seed bindings                              |
 
 ## 5. Development & Verification Commands
 

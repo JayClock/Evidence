@@ -400,7 +400,7 @@
     "Shares DiagnosticIndex projections": "共享 DiagnosticIndex 诊断投影",
     "Stores userData preferences, credentials, and cache": "存储 userData 偏好设置、加密凭据与本地缓存",
     "Streams modeling turns via Pi SDK / ACP": "通过 Pi SDK / ACP 流式执行建模对话轮次",
-    "Submits apply_model_patch with base revision": "携带基线 revision 提交 apply_model_patch",
+    "Submits typed operator commit with baseline": "携带模型基线提交类型化算子",
     "Shares delivery types and host test fixtures": "共享交付类型与主进程测试夹具",
     "Triggers background disk sensors": "触发后台磁盘传感器检查",
     "Triggers background native sensors on saved digest": "基于已落盘摘要触发后台原生传感器",

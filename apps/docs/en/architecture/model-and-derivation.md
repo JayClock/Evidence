@@ -54,7 +54,7 @@ This module sits in `layer:domain` (`platform:universal`), implementing the in-m
    - `createDomainGraph` indexes entities, `FulfillmentPair`s, and relationships; mutators inside `mutations/` run against Immer drafts with business guards (rejecting self-references, dangling derivation target removals, or invalid `plays_role` directions).
 3. **Unified Operators & `ModelSession`**
    - The UI dispatches model commands via `session.dispatch`; Agent and MCP callers submit typed commands through the tool registry in `evidence-mcp`. Both use `MODEL_OPERATORS` and `executeOperator(document, command)`, without caller-specific restrictions in the operators. Transactions retain `source` for audit and review.
-   - `createModelSession` manages the active document, lazy `DomainGraph`, and a 100-entry undo/redo stack. External MCP mutations commit atomically in the Electron main process with revision preconditions and replay into the renderer via `applyCommittedTransaction`.
+   - `createModelSession` manages the active document, lazy `DomainGraph`, and a 100-entry undo/redo stack. The Electron main process checks the submitted baseline and editor revision, executes the typed command, and generates a transaction for renderer replay via `applyCommittedTransaction`.
 
 ---
 

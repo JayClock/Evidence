@@ -52,7 +52,7 @@ Model write operators and read-only inspection tools share one registry so the d
 
 1. **Define a Shared Input Contract**: place reusable Zod input schemas in `libs/evidence-schema/src/contracts/` and export them from the package root with `.strict()` validation.
 2. **Register the Tool Implementation**:
-   - For domain write operators or framework-independent domain queries, add the tool to [`libs/evidence-mcp/src/server/modelTools.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-mcp/src/server/modelTools.ts), marking writes with `MODEL_WRITE_ANNOTATIONS` (`destructiveHint: true`, `idempotentHint: false`) and committing changes through `applyModelPatch`;
+   - Define domain writes in [`operators/registry.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-model-core/src/operators/registry.ts). The MCP tool registry exposes them automatically with write annotations and submits them via `commitOperator`. Define framework-independent read tools in [`server/modelTools.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-mcp/src/server/modelTools.ts).
    - For desktop host queries or projection previews, add the tool to `TOOL_NAMES` and `createEvidenceTools` in [`libs/evidence-mcp/src/server/toolset.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-mcp/src/server/toolset.ts) with `READ_ONLY` annotations.
 3. **Add Tests and Update Reference Docs**: add input-rejection and transaction tests in `libs/evidence-mcp/src/server/toolset.spec.ts` and `libs/evidence-mcp/src/server/operatorParity.spec.ts`, and document the new tool in `apps/docs/en/reference/mcp-tools.md` (and its Chinese mirror).
 

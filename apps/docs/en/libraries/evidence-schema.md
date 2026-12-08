@@ -139,7 +139,7 @@ Every query is side-effect-free so the canvas, inspector, ledger, and gate senso
 ### 3.4 Primitives, Canonical JSON & JSON Patch
 
 - **Identifiers & Value Types**: `DomainIdSchema`, `EntityIdSchema`, `EntityKeySchema`, `AttributeNameSchema`, `CEL_VARIABLE_PATTERN`, `MODEL_VERSION_PATTERN`, `VALUE_TYPES`, `HTTP_VALUE_SCHEMAS`.
-- **Canonical Serialization & Patch**: `prettyCanonicalJson`, `compactCanonicalJson` (deterministic key-sorted serialization for stable hashes and clean Git diffs), `JsonPatchSchema`, and `ModelPatchRequestSchema` (RFC 6902).
+- **Canonical Serialization & Patch**: `prettyCanonicalJson`, `compactCanonicalJson` (deterministic key-sorted serialization for stable hashes and clean Git diffs), and `JsonPatchSchema` (RFC 6902, for previews and replay).
 
 ### 3.5 External Collaboration Contracts & Published JSON Schemas
 

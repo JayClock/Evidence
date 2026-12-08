@@ -54,7 +54,7 @@ import { withBase } from 'vitepress'
    - `createDomainGraph` 构建实体索引、履约对（`FulfillmentPair`）与关系拓扑；`mutations/` 内的函数在 Immer 草稿上执行原地变更并校验业务守卫（例如禁止自引用关系、禁止删除仍被派生规则引用的目标属性、`plays_role` 方向检验）。
 3. **统一算子契约与 `ModelSession`**
    - UI 通过 `session.dispatch` 执行模型命令，Agent / MCP 通过 `evidence-mcp` 内的工具注册表提交类型化命令，两者共用 `MODEL_OPERATORS` 与 `executeOperator(document, command)`。算子不区分调用方；事务层保留 `source` 用于审计与审阅。
-   - `createModelSession` 持有当前文档、惰性 `DomainGraph` 与 100 条正/反补丁历史；外部 MCP 写入先在桌面主进程原子校验 revision 并生成 `PatchTransaction`，再由渲染进程通过 `applyCommittedTransaction` 重放入同一撤销/重做栈（ESLint 规则禁止 UI 层直接调用私有 `mutate` 或绕过 `session.dispatch`）。
+   - `createModelSession` 持有当前文档、惰性 `DomainGraph` 与 100 条正/反补丁历史；外部 MCP 写入先在桌面主进程核对模型基线和编辑会话 revision，执行类型化命令并生成 `PatchTransaction`，再由渲染进程通过 `applyCommittedTransaction` 重放入同一撤销/重做栈（ESLint 规则禁止 UI 层直接调用私有 `mutate` 或绕过 `session.dispatch`）。
 
 ---
 

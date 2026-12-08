@@ -58,7 +58,7 @@ Evidence 被称为 **「The Pencil for Backend Architecture」**，源于对前�
 AI 原生交互的核心难点在于「指代消歧」与「变更可控」：
 
 - **所选即所聊（Spatial Pointer）**：在画布选中任意一张或多张卡片、或点击一条关系边，按 `/` 或点击「问 AI…」发起提问。后台会自动收集选区实体、所属上下文、邻接关系以及当前 What-If 推演情境（`get_canvas_focus_context`），把讨论锁定在同一组业务事实上。
-- **受控类型化算子**：AI 不直接覆盖 `.evidence/model/*.json` 文本文件，而是通过注册在主进程的类型化算子（如 `split_evidence_to_pair`、`bind_party_role`、`roleify_and_invert_dependency`）或受约束的 RFC 6902 `apply_model_patch` 提交事务。
+- **受控类型化算子**：AI 不直接覆盖 `.evidence/model/*.json` 文本文件，而是通过注册在主进程的类型化算子（如 `split_evidence_to_pair`、`bind_party_role`、`roleify_and_invert_dependency`） 提交事务。
 - **按轮保留与整轮撤回**：
   - 每次模型写入在主进程作为原子 `PatchTransaction` 提交；
   - 审阅期间，本地编辑、台账与交付中心暂停，避免待审修改与人工操作交织；

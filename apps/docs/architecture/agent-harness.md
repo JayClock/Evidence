@@ -64,7 +64,7 @@ Evidence 不从零重写推理循环，而是通过 [`createPiAcpHarnessAgent`](
 
 1. **禁用通用工具，仅白名单暴露 MCP 工具**：Pi 会话配置 `noTools: 'builtin'`，仅注入经 ACP 连接的 `mcp.tools`（`tools: mcp.tools.map(({ name }) => name)`），在新建和恢复会话时均不回退到内置文件/Shell 工具。
 2. **单一注册通道与 `.strict()` 契约**：所有领域写算子与通用分析工具集中在 [`libs/evidence-mcp/src/server/modelTools.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-mcp/src/server/modelTools.ts)（`MODEL_TOOL_NAMES`），桌面宿主查询与投影预览由 [`libs/evidence-mcp/src/server/toolset.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-mcp/src/server/toolset.ts)（`createEvidenceTools`）补充。所有入参在触及宿主端口前均经过 Zod `.strict()` 校验；写算子统一标注 `MODEL_WRITE_ANNOTATIONS`（`destructiveHint: true`、`idempotentHint: false`）。
-3. **受限补丁与主进程原子审阅**：结构化业务变更优先走类型化算子（如 `split_evidence_to_pair`、`bind_party_role`、`roleify_and_invert_dependency`）；通用 `apply_model_patch` 禁止直接改动 `/rules`、实体 `attributes`/`capabilities`、`id`/`key` 或增删实体。所有写入在桌面主进程通过 [`prepareCommittedTransaction`](https://github.com/JayClock/Evidence/blob/main/apps/desktop/src/main/agentRuntime.ts) 校验 `baseRevision` 后构造原子 `PatchTransaction`，推入渲染端 `ModelSession` 审阅栈，由人类决定按轮 **保留（`Cmd/Ctrl+Enter`）** 或 **撤回（`Cmd/Ctrl+Backspace`）**（详见 [MCP 工具清单与写入边界](/reference/mcp-tools) 与 [模块二：模型构建、CEL 与静态门禁](/architecture/model-and-derivation)）。
+3. **类型化写入与整轮原子审阅**：外部模型变更只通过类型化算子提交。桌面主进程调用 [`prepareCommittedTransaction`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-model-core/src/session/transactions.ts)，核对模型基线后执行命令并生成正反补丁。渲染端按 revision 将 `PatchTransaction` 重放到 `ModelSession`，由人类按轮 **保留（`Cmd/Ctrl+Enter`）** 或 **撤回（`Cmd/Ctrl+Backspace`）**（详见 [MCP 工具清单与写入边界](/reference/mcp-tools) 与 [模块二：模型构建、CEL 与静态门禁](/architecture/model-and-derivation)）。
 
 ### 1.3 内建确定性传感器与三道独立关卡
 

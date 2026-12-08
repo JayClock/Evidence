@@ -58,7 +58,7 @@ Manual diagramming breaks down as soon as a model grows or an AI assistant adds 
 Making AI-assisted modeling reliable requires both unambiguous context and reversible edits:
 
 - **Selection-Scoped Questions (Spatial Pointer)**: Select one or more cards or a relationship edge and press `/` to ask AI. The runtime gathers the selected entities, context neighborhood, and any active What-If hypothesis (`get_canvas_focus_context`) so the assistant never drifts off-topic.
-- **Typed Model Operators**: AI never edits `.evidence/model/*.json` files as raw text. Every write goes through typed domain operators (such as `split_evidence_to_pair`, `bind_party_role`, `roleify_and_invert_dependency`) or schema-guarded RFC 6902 `apply_model_patch` transactions.
+- **Typed Model Operators**: AI never edits `.evidence/model/*.json` files as raw text. Every write goes through typed domain operators (such as `split_evidence_to_pair`, `bind_party_role`, `roleify_and_invert_dependency`).
 - **Atomic Keep / Revert Gate**:
   - Each AI turn commits an atomic `PatchTransaction` in the Electron main process;
   - While a turn is pending review, manual edits pause so human and AI state never interleave;

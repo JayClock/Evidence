@@ -51,17 +51,17 @@ covers:
 
 ### 4. 对象、关系与履约组织算子（写入）
 
-| 类别                       | 工具名                                                                                                                                                                                                                       |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **对象与关系增删改**       | `create_entities`、`batch_add_evidence_stubs`、`rename_entity`、`rename_relationship`、`delete_entities`、`delete_relationship`、`update_relationship_cardinality`、`link_cross_context_evidence`、`identify_subject_matter` |
-| **权责、角色与成对履约**   | `rebind_responsible_role`、`expand_context_role`、`split_evidence_to_pair`、`link_proposal_to_rfp`、`bind_party_role`、`bind_boundary_role`、`assign_fulfillment_context`、`roleify_and_invert_dependency`                   |
-| **属性、能力、规则与违约** | `add_attribute`、`update_attribute`、`remove_attribute`、`define_role_capability`、`remove_role_capability`、`bind_key_data_source`、`create_rule`、`update_rule`、`delete_rule`、`record_breach_outcome`                    |
-| **故事与验收场景**         | `create_story`、`fork_story`、`upsert_story_step`、`reorder_story_steps`、`remove_story_step`、`replace_story`、`delete_story`                                                                                               |
-| **受限 RFC 6902 补丁**     | `apply_model_patch`（不可增删实体或修改 `id`/`key`，也不可修改规则或实体属性；这些变更须改用 `rename_entity`、`create_rule`、`add_attribute`、`define_role_capability` 等类型化算子）                                        |
+| 类别                       | 工具名                                                                                                                                                                                                                                                                                        |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **对象与关系增删改**       | `create_entities`、`batch_add_evidence_stubs`、`update_entity`、`rename_entity`、`rename_relationship`、`delete_entities`、`create_relationship`、`delete_relationship`、`set_relationship_flow`、`update_relationship_cardinality`、`link_cross_context_evidence`、`identify_subject_matter` |
+| **权责、角色与成对履约**   | `rebind_responsible_role`、`expand_context_role`、`split_evidence_to_pair`、`promote_evidence_to_confirmation`、`link_proposal_to_rfp`、`bind_party_role`、`bind_boundary_role`、`assign_fulfillment_context`、`roleify_and_invert_dependency`                                                |
+| **属性、能力、规则与违约** | `add_attribute`、`update_attribute`、`remove_attribute`、`define_role_capability`、`remove_role_capability`、`bind_key_data_source`、`create_rule`、`update_rule`、`delete_rule`、`record_breach_outcome`                                                                                     |
+| **故事与验收场景**         | `create_story`、`fork_story`、`upsert_story_step`、`reorder_story_steps`、`remove_story_step`、`replace_story`、`delete_story`                                                                                                                                                                |
+| **上下文与模型资料**       | `create_contract_context`、`set_context_roots`、`update_model_manifest`                                                                                                                                                                                                                       |
 
 ## 架构边界与使用准则
 
 - **传输安全**：桌面只监听 `127.0.0.1` 并要求每次启动生成的 Bearer 令牌。Streamable HTTP 客户端可直连；仅支持 stdio 的客户端使用 `headless.js --mcp-stdio` 转发。ACP 令牌仅能访问所属编辑窗口。
-- **切勿直接改盘**：外部 Agent 绝不要直接用文本编辑工具修改 `.evidence/model/*.json`。所有通过 MCP 工具提交的写入都会进入桌面端统一审阅条或撤回栈。
+- **只通过类型化算子写入**：不要直接编辑 `.evidence/model/*.json`，也不要提交 JSON Patch 写入。主进程核对模型快照后执行算子，生成可审阅、可撤销的补丁。`get_api_diff` 的 `proposedPatches` 仍可只读试算，不会修改模型。
 - **非幂等写入重试原则**：写算子带有 `destructiveHint: true` 与 `idempotentHint: false` 标记；如果调用超时，应先调用 `get_domain_model` 读取当前状态，确认是否已落入事务后再决定下一步操作。
 - **显式发布仍需 CLI**：`sync_api_projection` 与 `export_openapi_contract` 仅用于预览与诊断；真正写出 `.evidence/delivery/release/`、`.evidence/acceptance/evidence-acceptance.json`（可选附带 Bruno 调试集合）与工作流文件请运行 `pnpm evidence export`，再对运行中的后端执行 `pnpm evidence test`。

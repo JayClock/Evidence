@@ -130,7 +130,7 @@ views {
 
     llm-providers -> evidence.libs.evidence-mcp 'Calls guarded write tool over MCP HTTP or stdio'
     evidence.libs.evidence-mcp -> evidence.libs.evidence-mcp 'Validates tool input and builds a model write request'
-    evidence.libs.evidence-mcp -> evidence.libs.desktop-services 'Submits apply_model_patch with base revision'
+    evidence.libs.evidence-mcp -> evidence.libs.desktop-services 'Submits typed operator commit with baseline'
     evidence.libs.desktop-services -> evidence.desktop-host 'Requests approval over IPC'
     evidence.desktop-host -> evidence.libs.desktop-services 'Authorizes the patch on the current editor revision'
     evidence.libs.desktop-services -> evidence.libs.evidence-model-core 'Validates and prepares PatchTransaction'
