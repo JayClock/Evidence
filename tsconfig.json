@@ -89,6 +89,9 @@
     },
     {
       "path": "./libs/evidence-acceptance-compiler"
+    },
+    {
+      "path": "./libs/evidence-delivery-pipeline"
     }
   ]
 }

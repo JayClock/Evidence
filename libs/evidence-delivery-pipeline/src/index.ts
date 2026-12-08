@@ -1,0 +1,30 @@
+export { scaffoldWorkspace } from './scaffoldWorkspace.js';
+export {
+  createWorkspaceRevisionGuard,
+  syncWorkspacePipeline,
+  type WorkspaceAcceptanceSync,
+  type WorkspaceModelFingerprint,
+  type WorkspacePipelineTools,
+} from './syncWorkspacePipeline.js';
+export {
+  compileWorkspaceAcceptanceBaseline,
+  renderDeliverables,
+} from './renderDeliverables.js';
+export {
+  commitWorkspaceDeliverables,
+  planWorkspaceDeliverables,
+  verifyWorkspaceDeliverables,
+  type DeliverableDifference,
+  type WorkspaceDeliverablesPlan,
+} from './syncDeliverables.js';
+export {
+  isBrunoOutputPath,
+  readWorkspaceDeliverableInputs,
+  resolveEffectiveWorkspaceConfig,
+  type ResolveEffectiveConfigOptions,
+} from './workspaceConfig.js';
+export { renderGithubWorkflows } from './githubWorkflows.js';
+export {
+  renderWorkspaceIndex,
+  renderAgentsEntryBlock,
+} from './workspaceIndex.js';

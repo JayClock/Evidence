@@ -8,7 +8,7 @@ import {
   syncWorkspacePipeline,
   type WorkspaceModelFingerprint,
   type WorkspacePipelineTools,
-} from '@evidence-poc/evidence-acceptance';
+} from '@evidence-poc/evidence-delivery-pipeline';
 import { savedDeliveryStatus } from './liveDeliveryPreview.js';
 
 export type DesktopArtifactOptions = WorkspacePipelineTools & {

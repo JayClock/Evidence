@@ -17,7 +17,7 @@ import {
   acceptanceTiers,
   negativeDerivationRules,
 } from '@evidence-poc/evidence-acceptance-compiler';
-import { compileWorkspaceAcceptanceBaseline } from '@evidence-poc/evidence-acceptance';
+import { compileWorkspaceAcceptanceBaseline } from '@evidence-poc/evidence-delivery-pipeline';
 import { getWorkspace, loadModel } from '../model.js';
 import { markdownReport, junitReport } from '../ui/markdownReporter.js';
 import {

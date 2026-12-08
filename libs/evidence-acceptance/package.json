@@ -91,13 +91,10 @@
     "openapi-backend": "5.26.1",
     "picomatch": "4.0.7",
     "tslib": "^2.3.0",
-    "yaml": "2.9.1",
     "zod": "4.6.7"
   },
   "description": "从 API 契约生成验收脚本、执行 HTTP 门禁并检测契约兼容性",
   "devDependencies": {
-    "@evidence-poc/evidence-canvas-interaction": "workspace:*",
-    "@evidence-poc/evidence-cel": "workspace:*",
     "@evidence-poc/evidence-model-session": "workspace:*",
     "@types/picomatch": "4.0.3"
   }

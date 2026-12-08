@@ -25,6 +25,9 @@
       "path": "../../libs/evidence-model-core/tsconfig.lib.json"
     },
     {
+      "path": "../../libs/evidence-delivery-pipeline/tsconfig.lib.json"
+    },
+    {
       "path": "../../libs/evidence-acceptance-compiler/tsconfig.lib.json"
     },
     {

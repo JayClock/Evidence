@@ -84,7 +84,7 @@
       "path": "../../libs/evidence-model-io/tsconfig.lib.json"
     },
     {
-      "path": "../../libs/evidence-acceptance/tsconfig.lib.json"
+      "path": "../../libs/evidence-delivery-pipeline/tsconfig.lib.json"
     },
     {
       "path": "../../libs/desktop/testing/tsconfig.lib.json"

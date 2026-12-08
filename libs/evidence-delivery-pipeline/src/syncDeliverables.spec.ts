@@ -33,7 +33,7 @@ it('checks revision currency after preparing acceptance and before writing any a
   const { document } = await readModelRoot(
     path.resolve(
       import.meta.dirname,
-      '../../../evidence-model-core/tests/fixtures/acceptance/procurement/.evidence/model',
+      '../../evidence-model-core/tests/fixtures/acceptance/procurement/.evidence/model',
     ),
   );
   const plan = await planWorkspaceDeliverables(workspace, document, {

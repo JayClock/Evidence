@@ -14,7 +14,6 @@ import {
   type SuiteProjection,
   type SuiteStep,
 } from '@evidence-poc/evidence-acceptance-compiler';
-import { renderDeliverables } from '../../pipelines/renderDeliverables.js';
 import { renderAcceptanceSuite } from '../suiteRenderer.js';
 import { renderBruno } from './brunoRenderer.js';
 import { renderBrunoContractIndex as renderIndex } from './contractIndexRenderer.js';
@@ -236,11 +235,8 @@ it('changes the slice digest for a referenced schema, rule or Bruno edit without
       { ...bruno, [request]: bruno[request] + '\n' },
     ),
   );
-  const output = await renderDeliverables(context.model, {
-    openapi: true,
-    tests: true,
-  });
-  expect(indexOf(output.files).schemaVersion).toBe('3.0');
+  const rendered = renderAcceptanceSuite(projection, { indexContext: context });
+  expect(indexOf(rendered).schemaVersion).toBe('3.0');
 });
 
 const shellFixture = (

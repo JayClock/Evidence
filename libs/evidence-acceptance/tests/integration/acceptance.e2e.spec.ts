@@ -18,10 +18,13 @@ import {
 } from '@evidence-poc/evidence-model-io';
 import { executeOperator } from '@evidence-poc/evidence-model-session';
 import {
+  buildDelivery,
   readPublishedContract,
   assertOpenApiContract,
 } from '@evidence-poc/evidence-api';
-import { renderDeliverables } from '../../src/pipelines/renderDeliverables.js';
+import { projectAcceptanceTests } from '@evidence-poc/evidence-acceptance-compiler';
+import { renderAcceptanceSuite } from '../../src/renderers/suiteRenderer.js';
+import { renderRunnerFixture } from '../support/renderRunnerFixture.js';
 
 const model = fileURLToPath(
   new URL(
@@ -32,13 +35,22 @@ const model = fileURLToPath(
 async function writeSuite(modelDirectory: string, out: string) {
   const { document, issues } = await readModelRoot(modelDirectory);
   expect(issues).toEqual([]);
-  const { files } = await renderDeliverables(document, {
-    openapi: false,
-    tests: true,
-    bruno: true,
-    selection: selectionForModelDirectory(modelDirectory),
-  });
-  writeDirectoryAtomically(out, files);
+  const delivery = buildDelivery(
+    document,
+    undefined,
+    selectionForModelDirectory(modelDirectory),
+  );
+  const projection = projectAcceptanceTests(
+    document,
+    delivery.routes,
+    undefined,
+    delivery.openapi,
+    { delivery },
+  );
+  writeDirectoryAtomically(
+    out,
+    renderAcceptanceSuite(projection, { bruno: false }),
+  );
 }
 
 vi.setConfig({ testTimeout: 60_000 });
@@ -242,12 +254,10 @@ it.each(['hal', 'hal-forms'] as const)(
     const workspaceRoot = path.join(root, 'workspace');
     mkdirSync(workspaceRoot);
     const workspace = await initializeWorkspace(workspaceRoot, document);
-    const { files, releaseFiles } = await renderDeliverables(document, {
-      openapi: true,
-      tests: true,
-      bruno: true,
+    const { files, releaseFiles } = renderRunnerFixture(
+      document,
       hypermediaFormat,
-    });
+    );
     mkdirSync(path.dirname(workspace.release), { recursive: true });
     writeDirectoryAtomically(workspace.release, releaseFiles);
     writeDirectoryAtomically(workspace.acceptance, files);
@@ -400,13 +410,12 @@ it('runs both commodity stories over HTTP using the required writes and canonica
   );
   const { document } = await readModelDirectory(example);
   const workspace = await initializeWorkspace(root, document);
-  const { files, releaseFiles, contexts, endpointCount } =
-    await renderDeliverables(document, {
-      openapi: true,
-      tests: true,
-      bruno: false,
-    });
-  expect(endpointCount).toBe(19);
+  const { files, releaseFiles, delivery } = renderRunnerFixture(
+    document,
+    undefined,
+    false,
+  );
+  expect(delivery.routes).toHaveLength(19);
   mkdirSync(workspace.delivery, { recursive: true });
   writeDirectoryAtomically(workspace.release, releaseFiles);
   const paths = Object.entries(
@@ -434,7 +443,7 @@ it('runs both commodity stories over HTTP using the required writes and canonica
             },
             suite,
             flow,
-            contexts.map(({ id }) => id),
+            delivery.contexts.map(({ id }) => id),
           ),
         ),
     )

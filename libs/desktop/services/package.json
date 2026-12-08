@@ -26,7 +26,7 @@
   },
   "dependencies": {
     "@evidence-poc/desktop-contracts": "workspace:*",
-    "@evidence-poc/evidence-acceptance": "workspace:*",
+    "@evidence-poc/evidence-delivery-pipeline": "workspace:*",
     "@evidence-poc/evidence-acceptance-compiler": "workspace:*",
     "@evidence-poc/evidence-agent": "workspace:*",
     "@evidence-poc/evidence-api": "workspace:*",

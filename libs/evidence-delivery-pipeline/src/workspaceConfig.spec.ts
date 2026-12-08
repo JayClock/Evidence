@@ -8,8 +8,8 @@ import {
   writeWorkspaceConfig,
 } from '@evidence-poc/evidence-model-io';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { renderGithubWorkflows } from '../renderers/githubWorkflows.js';
-import { suiteManifest } from '../suite/schema.js';
+import { renderGithubWorkflows } from './githubWorkflows.js';
+import { suiteManifest } from '@evidence-poc/evidence-acceptance';
 import {
   resolveEffectiveWorkspaceConfig,
   type ResolveEffectiveConfigOptions,

@@ -16,10 +16,12 @@ import {
   digestBytes,
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
-import { renderGithubWorkflows } from '../renderers/githubWorkflows.js';
-import { suiteManifest } from '../suite/schema.js';
-import { readAcceptanceSuite } from '../suite/io.js';
-import { renderAcceptanceSuite } from '../renderers/suiteRenderer.js';
+import { renderGithubWorkflows } from './githubWorkflows.js';
+import {
+  suiteManifest,
+  readAcceptanceSuite,
+  renderAcceptanceSuite,
+} from '@evidence-poc/evidence-acceptance';
 import { renderDeliverables } from './renderDeliverables.js';
 import {
   isBrunoOutputPath,

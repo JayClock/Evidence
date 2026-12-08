@@ -11,7 +11,11 @@ import {
   writeDirectoryAtomically,
   initializeWorkspace,
 } from '@evidence-poc/evidence-model-io';
-import { renderDeliverables } from '../../pipelines/renderDeliverables.js';
+import {
+  buildDelivery,
+  releaseFilesOf,
+  splitOpenApiContract,
+} from '@evidence-poc/evidence-api';
 import { loadStubContracts } from './loadStubContracts.js';
 import { startContractStubs } from './stubServer.js';
 import { parseNavigation } from '../httpNavigation.js';
@@ -59,15 +63,15 @@ it('handles unscripted HTTP commands in causal order and rechecks guards, roles 
       schemaVersion: '1.0' as const,
       selectedOptionalRouteIds: routes.map(({ id }) => id),
     };
-    const release = await renderDeliverables(document, {
-      openapi: true,
-      tests: false,
-      hypermediaFormat: 'hal-forms',
-      selection,
-    });
+    const delivery = buildDelivery(document, 'hal-forms', selection);
+    const releaseFiles = Object.fromEntries(
+      releaseFilesOf(delivery, splitOpenApiContract(delivery.openapi)).map(
+        ({ path, content }) => [path, content],
+      ),
+    );
     await mkdir(workspace.delivery, { recursive: true });
     await writeFile(workspace.deliverySelection, JSON.stringify(selection));
-    writeDirectoryAtomically(workspace.release, release.releaseFiles);
+    writeDirectoryAtomically(workspace.release, releaseFiles);
     const contracts = await loadStubContracts(
       root,
       [contextRef],

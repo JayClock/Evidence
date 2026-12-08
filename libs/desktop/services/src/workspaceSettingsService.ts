@@ -3,7 +3,7 @@ import type {
   WorkspaceSettingsSnapshot,
   WorkspaceSettingsUpdate,
 } from '@evidence-poc/desktop-contracts/settings';
-import { resolveEffectiveWorkspaceConfig } from '@evidence-poc/evidence-acceptance';
+import { resolveEffectiveWorkspaceConfig } from '@evidence-poc/evidence-delivery-pipeline';
 import {
   openWorkspace,
   parseWorkspaceConfig,

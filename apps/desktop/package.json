@@ -56,7 +56,7 @@
     "@electron/asar": "3.4.1",
     "@electron/fuses": "^1.8.0",
     "@evidence-poc/desktop-testing": "workspace:*",
-    "@evidence-poc/evidence-acceptance": "workspace:*",
+    "@evidence-poc/evidence-delivery-pipeline": "workspace:*",
     "@evidence-poc/evidence-model-io": "workspace:*",
     "@evidence-poc/evidence-sensors": "workspace:*",
     "@tailwindcss/vite": "^4.1.15",

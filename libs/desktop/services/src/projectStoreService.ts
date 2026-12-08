@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { createLocalConfig } from './localConfig.js';
 
-import { scaffoldWorkspace } from '@evidence-poc/evidence-acceptance';
+import { scaffoldWorkspace } from '@evidence-poc/evidence-delivery-pipeline';
 import {
   commitModelDirectory,
   ModelSourceChangedError,

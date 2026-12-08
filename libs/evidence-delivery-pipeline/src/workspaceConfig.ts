@@ -12,8 +12,8 @@ import {
   type WorkspaceConfig,
   type WorkspaceDeliveryConfig,
 } from '@evidence-poc/evidence-model-io';
-import { renderGithubWorkflows } from '../renderers/githubWorkflows.js';
-import { suiteManifest } from '../suite/schema.js';
+import { renderGithubWorkflows } from './githubWorkflows.js';
+import { suiteManifest } from '@evidence-poc/evidence-acceptance';
 
 /** Pin the inputs shared by draft planning and release/acceptance planning. */
 export function readWorkspaceDeliverableInputs(

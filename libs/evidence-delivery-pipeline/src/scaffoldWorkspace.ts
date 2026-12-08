@@ -4,7 +4,7 @@ import {
   initializeWorkspace,
   writeManagedFiles,
 } from '@evidence-poc/evidence-model-io';
-import { renderGithubWorkflows } from '../renderers/githubWorkflows.js';
+import { renderGithubWorkflows } from './githubWorkflows.js';
 
 /** Preflight workflow ownership before claiming a new workspace. */
 export async function scaffoldWorkspace(

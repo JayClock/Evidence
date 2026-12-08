@@ -2,7 +2,7 @@ import {
   commitWorkspaceDeliverables,
   planWorkspaceDeliverables,
   verifyWorkspaceDeliverables,
-} from '@evidence-poc/evidence-acceptance';
+} from '@evidence-poc/evidence-delivery-pipeline';
 import { watchDelivery } from './watchDelivery.js';
 import {
   stringOption,

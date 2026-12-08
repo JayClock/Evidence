@@ -11,7 +11,7 @@ import {
 import { evaluateRuleOnExample } from '@evidence-poc/evidence-cel';
 import { computeFulfillmentLayout } from '@evidence-poc/evidence-canvas-interaction';
 import { strictValidateDomainModel } from '@evidence-poc/evidence-schema';
-import { renderDeliverables } from '../../src/pipelines/renderDeliverables.js';
+import { renderDeliverables } from '../../src/index.js';
 import { fullSpectrumModel } from '../support/fullSpectrumModel.js';
 
 describe('full-spectrum model lifecycle acceptance', () => {

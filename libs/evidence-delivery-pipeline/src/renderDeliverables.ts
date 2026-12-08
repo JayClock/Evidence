@@ -14,10 +14,12 @@ import {
 import { projectAcceptanceTests } from '@evidence-poc/evidence-acceptance-compiler';
 import {
   indexPaths,
+  renderAcceptanceSuite,
+} from '@evidence-poc/evidence-acceptance';
+import {
   renderAgentsEntryBlock,
   renderWorkspaceIndex,
-} from '../renderers/bruno/contractIndexProtocol.js';
-import { renderAcceptanceSuite } from '../renderers/suiteRenderer.js';
+} from './workspaceIndex.js';
 
 function validatedDelivery(
   model: DomainModelDocument,

@@ -2,7 +2,7 @@ import {
   createWorkspaceRevisionGuard,
   readWorkspaceDeliverableInputs,
   syncWorkspacePipeline,
-} from '@evidence-poc/evidence-acceptance';
+} from '@evidence-poc/evidence-delivery-pipeline';
 import {
   openWorkspace,
   readStableModelRoot,

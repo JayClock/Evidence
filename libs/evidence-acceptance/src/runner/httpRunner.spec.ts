@@ -23,7 +23,7 @@ import {
 } from '@evidence-poc/evidence-acceptance-compiler';
 import { readAcceptanceSuite } from '../suite/io.js';
 import { renderAcceptanceSuite } from '../renderers/suiteRenderer.js';
-import { renderDeliverables } from '../pipelines/renderDeliverables.js';
+import { renderRunnerFixture } from '../../tests/support/renderRunnerFixture.js';
 import { runAcceptanceSuite, validateAsOf } from './index.js';
 import { runScopedStubFixture } from '../../tests/support/scopedStubFixture.js';
 
@@ -853,12 +853,11 @@ it('follows a named HAL-FORMS result across contract-backed dependency stubs', a
   );
   try {
     const workspace = await initializeWorkspace(workspaceRoot, model);
-    const { files: suite, releaseFiles } = await renderDeliverables(model, {
-      openapi: true,
-      tests: true,
-      bruno: false,
-      hypermediaFormat: 'hal-forms',
-    });
+    const { files: suite, releaseFiles } = renderRunnerFixture(
+      model,
+      'hal-forms',
+      false,
+    );
     await mkdir(workspace.delivery, { recursive: true });
     writeDirectoryAtomically(workspace.release, releaseFiles);
     writeDirectoryAtomically(workspace.acceptance, suite);

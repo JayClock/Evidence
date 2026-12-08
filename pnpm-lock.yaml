@@ -298,6 +298,9 @@ importers:
       '@evidence-poc/evidence-acceptance-compiler':
         specifier: workspace:*
         version: link:../../libs/evidence-acceptance-compiler
+      '@evidence-poc/evidence-delivery-pipeline':
+        specifier: workspace:*
+        version: link:../../libs/evidence-delivery-pipeline
       '@evidence-poc/evidence-model-core':
         specifier: workspace:*
         version: link:../../libs/evidence-model-core
@@ -471,9 +474,9 @@ importers:
       '@evidence-poc/desktop-testing':
         specifier: workspace:*
         version: link:../../libs/desktop/testing
-      '@evidence-poc/evidence-acceptance':
+      '@evidence-poc/evidence-delivery-pipeline':
         specifier: workspace:*
-        version: link:../../libs/evidence-acceptance
+        version: link:../../libs/evidence-delivery-pipeline
       '@evidence-poc/evidence-model-io':
         specifier: workspace:*
         version: link:../../libs/evidence-model-io
@@ -820,9 +823,6 @@ importers:
       '@evidence-poc/desktop-contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@evidence-poc/evidence-acceptance':
-        specifier: workspace:*
-        version: link:../../evidence-acceptance
       '@evidence-poc/evidence-acceptance-compiler':
         specifier: workspace:*
         version: link:../../evidence-acceptance-compiler
@@ -832,6 +832,9 @@ importers:
       '@evidence-poc/evidence-api':
         specifier: workspace:*
         version: link:../../evidence-api
+      '@evidence-poc/evidence-delivery-pipeline':
+        specifier: workspace:*
+        version: link:../../evidence-delivery-pipeline
       '@evidence-poc/evidence-fulfillment':
         specifier: workspace:*
         version: link:../../evidence-fulfillment
@@ -1058,19 +1061,10 @@ importers:
       tslib:
         specifier: ^2.3.0
         version: 2.9.1
-      yaml:
-        specifier: 2.9.1
-        version: 2.9.1
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@evidence-poc/evidence-canvas-interaction':
-        specifier: workspace:*
-        version: link:../evidence-canvas-interaction
-      '@evidence-poc/evidence-cel':
-        specifier: workspace:*
-        version: link:../evidence-cel
       '@evidence-poc/evidence-model-session':
         specifier: workspace:*
         version: link:../evidence-model-session
@@ -1238,6 +1232,43 @@ importers:
       tslib:
         specifier: ^2.3.0
         version: 2.9.1
+
+  libs/evidence-delivery-pipeline:
+    dependencies:
+      '@evidence-poc/evidence-acceptance':
+        specifier: workspace:*
+        version: link:../evidence-acceptance
+      '@evidence-poc/evidence-acceptance-compiler':
+        specifier: workspace:*
+        version: link:../evidence-acceptance-compiler
+      '@evidence-poc/evidence-api':
+        specifier: workspace:*
+        version: link:../evidence-api
+      '@evidence-poc/evidence-model-io':
+        specifier: workspace:*
+        version: link:../evidence-model-io
+      '@evidence-poc/evidence-schema':
+        specifier: workspace:*
+        version: link:../evidence-schema
+      tslib:
+        specifier: ^2.3.0
+        version: 2.9.1
+      yaml:
+        specifier: 2.9.1
+        version: 2.9.1
+    devDependencies:
+      '@evidence-poc/evidence-canvas-interaction':
+        specifier: workspace:*
+        version: link:../evidence-canvas-interaction
+      '@evidence-poc/evidence-cel':
+        specifier: workspace:*
+        version: link:../evidence-cel
+      '@evidence-poc/evidence-model-core':
+        specifier: workspace:*
+        version: link:../evidence-model-core
+      '@evidence-poc/evidence-model-session':
+        specifier: workspace:*
+        version: link:../evidence-model-session
 
   libs/evidence-evals:
     dependencies:
