@@ -1,3 +1,4 @@
+import { createHash, randomUUID } from 'node:crypto';
 import {
   lstatSync,
   mkdirSync,
@@ -6,10 +7,38 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import { link, mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import { compareText } from '../shared/primitives.js';
-import { outputPathSegments } from '../shared/outputPaths.js';
+import { outputPathSegments } from './outputPaths.js';
+
+/** SHA-256 over the exact bytes, without a prefix. */
+export const digestBytes = (content: string | Buffer): string =>
+  createHash('sha256').update(content).digest('hex');
+
+/** Stage a sibling file, then publish it with a rename or a no-clobber link. */
+export async function writeFileAtomically(
+  absolutePath: string,
+  content: string | Buffer,
+  {
+    beforeRename,
+    overwrite = true,
+  }: {
+    beforeRename?: () => void | Promise<void>;
+    overwrite?: boolean;
+  } = {},
+): Promise<void> {
+  await mkdir(path.dirname(absolutePath), { recursive: true });
+  const temporary = `${absolutePath}.tmp-${randomUUID()}`;
+  try {
+    await writeFile(temporary, content, { flag: 'wx', flush: true });
+    await beforeRename?.();
+    if (overwrite) await rename(temporary, absolutePath);
+    else await link(temporary, absolutePath);
+  } finally {
+    await rm(temporary, { force: true });
+  }
+}
 
 /**
  * Publish fully staged delivery trees. The two renames may briefly leave the
@@ -34,18 +63,17 @@ const writeFileDurably = (
  * The staging directory is a sibling so the final move is a rename on the same
  * filesystem; a failed move restores the previous tree rather than leaving none.
  */
-export const writeOutput = (
+export const writeDirectoryAtomically = (
   out: string,
-  outputs: Record<string, string>,
+  outputs: Readonly<Record<string, string>>,
 ): void => {
   const parent = path.dirname(out);
+  mkdirSync(parent, { recursive: true });
   const stage = mkdtempSync(path.join(parent, `.${path.basename(out)}.stage-`));
   let backup: string | null = null;
 
   try {
-    mkdirSync(stage, { recursive: true });
-
-    for (const name of [...Object.keys(outputs).sort(compareText)]) {
+    for (const name of Object.keys(outputs).sort()) {
       writeFileDurably(stage, name, outputs[name] as string);
     }
 

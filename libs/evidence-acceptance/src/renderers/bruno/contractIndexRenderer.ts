@@ -1,6 +1,5 @@
 import {
   allowedCallerRoleRefs,
-  digestBytes,
   type DeliveryBundle,
   contractReferenceTarget,
   mapUnitReferences,
@@ -11,7 +10,7 @@ import {
   HYPERMEDIA_MEDIA_TYPES,
   type DeliveryRoute,
 } from '@evidence-poc/evidence-api/delivery';
-import { modelSourcePaths } from '@evidence-poc/evidence-model-io';
+import { digestBytes, modelSourcePaths } from '@evidence-poc/evidence-model-io';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import {
   acceptanceTiers,

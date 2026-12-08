@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { digestBytes } from './atomicIo.js';
 import type { Dirent } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -121,9 +121,6 @@ const decodeModelRootFiles = (
 ): ModelSourceFile[] =>
   files.map(({ path, bytes }) => ({ path, content: bytes.toString('utf8') }));
 
-const sha256 = (content: string | Buffer): string =>
-  createHash('sha256').update(content).digest('hex');
-
 const fileDigestsOf = (
   files: readonly { path: string; content: string | Buffer }[],
 ): Record<string, string> =>
@@ -132,12 +129,12 @@ const fileDigestsOf = (
       .sort((left, right) =>
         left.path < right.path ? -1 : left.path > right.path ? 1 : 0,
       )
-      .map(({ path, content }) => [path, sha256(content)]),
+      .map(({ path, content }) => [path, digestBytes(content)]),
   );
 
 const modelDigestFromFileDigests = (
   fileDigests: Readonly<Record<string, string>>,
-): string => `sha256:${sha256(JSON.stringify(fileDigests))}`;
+): string => `sha256:${digestBytes(JSON.stringify(fileDigests))}`;
 
 /**
  * `sha256:...` over the sorted `path → sha256(bytes)` map.

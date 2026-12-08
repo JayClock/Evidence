@@ -1,14 +1,6 @@
-import { randomUUID } from 'node:crypto';
 import type { Dirent } from 'node:fs';
-import {
-  lstat,
-  mkdir,
-  readdir,
-  readFile,
-  rename,
-  rm,
-  writeFile,
-} from 'node:fs/promises';
+import { lstat, readdir, readFile, rm } from 'node:fs/promises';
+import { writeFileAtomically } from './atomicIo.js';
 import path from 'node:path';
 
 import {
@@ -112,22 +104,6 @@ export async function readModelDirectory(
   return { ...parseModelSourceFiles(files), files };
 }
 
-const writeAtomically = async (
-  absolute: string,
-  content: string,
-  beforeRename?: () => Promise<void>,
-): Promise<void> => {
-  const temporary = `${absolute}.tmp-${randomUUID()}`;
-
-  try {
-    await writeFile(temporary, content, { encoding: 'utf8', flag: 'wx' });
-    await beforeRename?.();
-    await rename(temporary, absolute);
-  } finally {
-    await rm(temporary, { force: true });
-  }
-};
-
 const readIfPresent = (absolute: string) =>
   readFile(absolute, 'utf8').catch((error: NodeJS.ErrnoException) => {
     if (error.code !== 'ENOENT') throw error;
@@ -212,16 +188,14 @@ export async function writeModelDirectory(
       continue;
     }
 
-    await mkdir(path.dirname(absolute), { recursive: true });
-    await writeAtomically(
-      absolute,
-      file.content,
-      expected &&
+    await writeFileAtomically(absolute, file.content, {
+      beforeRename:
+        expected &&
         (async () => {
           await assertRegularFile(absolute);
           assertExpected(file.path, await readIfPresent(absolute), expected);
         }),
-    );
+    });
     written.push(file.path);
   }
 

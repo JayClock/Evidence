@@ -2,12 +2,15 @@ import { mkdtemp, rm, mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { it, expect } from 'vitest';
-import { buildDeliveryRoutes, writeOutput } from '@evidence-poc/evidence-api';
+import { buildDeliveryRoutes } from '@evidence-poc/evidence-api';
 import {
   createAcceptanceModel,
   EXAMPLE_AS_OF,
 } from '@evidence-poc/evidence-api/testing';
-import { initializeWorkspace } from '@evidence-poc/evidence-model-io';
+import {
+  writeDirectoryAtomically,
+  initializeWorkspace,
+} from '@evidence-poc/evidence-model-io';
 import { renderDeliverables } from '../../pipelines/renderDeliverables.js';
 import { loadStubContracts } from './loadStubContracts.js';
 import { startContractStubs } from './stubServer.js';
@@ -63,7 +66,7 @@ it('handles unscripted HTTP commands in causal order and rechecks guards, roles 
     });
     await mkdir(workspace.delivery, { recursive: true });
     await writeFile(workspace.deliverySelection, JSON.stringify(selection));
-    writeOutput(workspace.release, release.releaseFiles);
+    writeDirectoryAtomically(workspace.release, release.releaseFiles);
     const contracts = await loadStubContracts(
       root,
       [contextRef],

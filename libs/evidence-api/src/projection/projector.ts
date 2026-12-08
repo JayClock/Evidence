@@ -3,11 +3,7 @@ import {
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
 
-import {
-  digestBytes,
-  loadModelFromDocument,
-  type ModelIndex,
-} from '../model/modelIndex.js';
+import { loadModelFromDocument, type ModelIndex } from '../model/modelIndex.js';
 import { prettyCanonicalJson as canonicalJson } from '@evidence-poc/evidence-schema';
 import {
   buildModelDelivery,
@@ -27,7 +23,10 @@ import {
   resolveEffectiveRoutes,
   type CandidateRouteEntry,
 } from './routeSelection.js';
-import type { ApiSelectionDocument } from '@evidence-poc/evidence-model-io';
+import {
+  digestBytes,
+  type ApiSelectionDocument,
+} from '@evidence-poc/evidence-model-io';
 
 export interface BuildProjectionInput {
   index: ModelIndex;

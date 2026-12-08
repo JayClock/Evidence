@@ -1,4 +1,3 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import type { ArtifactStatus } from '@evidence-poc/desktop-contracts/delivery';
 import {
@@ -9,10 +8,10 @@ import {
 import { createSensorsEngine } from '@evidence-poc/evidence-agent-sensors';
 import {
   planDelivery,
-  writeOutput,
   writeDelivery as writeDraft,
 } from '@evidence-poc/evidence-api';
 import {
+  writeDirectoryAtomically,
   checkManagedFiles,
   checkWorkspacePath,
   openWorkspace,
@@ -159,7 +158,7 @@ export function createArtifactPipeline({
             const generated = workflowFiles();
             const { missing } = checkManagedFiles(workspace.root, generated);
             if (missing.length)
-              writeManagedFiles(
+              await writeManagedFiles(
                 workspace.root,
                 Object.fromEntries(
                   missing.map((file) => {
@@ -210,12 +209,11 @@ export function createArtifactPipeline({
           if (
             !verifyDirectoryOutput(workspace.release, releaseFiles).synchronized
           ) {
-            mkdirSync(workspace.delivery, { recursive: true });
-            writeOutput(workspace.release, releaseFiles);
+            writeDirectoryAtomically(workspace.release, releaseFiles);
           }
         }
         await commit();
-        if (workflows) writeManagedFiles(workspace.root, workflows);
+        if (workflows) await writeManagedFiles(workspace.root, workflows);
         update({
           acceptance: flows ? { kind: 'synced', flows } : { kind: 'empty' },
         });

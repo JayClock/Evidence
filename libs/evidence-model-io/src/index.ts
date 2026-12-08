@@ -6,6 +6,13 @@
  * CLI). The in-memory model itself lives in `@evidence-poc/evidence-model-core`
  * and stays usable from the renderer.
  */
+export {
+  digestBytes,
+  writeDirectoryAtomically,
+  writeFileAtomically,
+} from './adapters/atomicIo.js';
+export { outputPathSegments } from './adapters/outputPaths.js';
+
 export { modelSourcePaths } from '@evidence-poc/evidence-model-core';
 
 export {

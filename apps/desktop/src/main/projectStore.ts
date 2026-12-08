@@ -1,10 +1,9 @@
-import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
-import path from 'node:path';
+import { readFile } from 'node:fs/promises';
 
 import { serializeDomainModel } from '@evidence-poc/evidence-model-core';
 import { renderGithubWorkflows } from '@evidence-poc/evidence-acceptance';
 import {
+  writeFileAtomically,
   checkManagedFiles,
   initializeWorkspace,
   ModelSourceChangedError,
@@ -71,18 +70,6 @@ const readRecent = async (file: string): Promise<EvidenceProjectSummary[]> => {
   }
 };
 
-const writeAtomically = async (
-  absolute: string,
-  content: string,
-): Promise<void> => {
-  await mkdir(path.dirname(absolute), { recursive: true });
-
-  const temporary = `${absolute}.tmp-${randomUUID()}`;
-
-  await writeFile(temporary, content, 'utf8');
-  await rename(temporary, absolute);
-};
-
 const summarize = (
   rootPath: string,
   document: DomainModelDocument,
@@ -117,7 +104,7 @@ export const createProjectStore = ({
       ...previous.filter((item) => item.rootPath !== project.rootPath),
     ].slice(0, MAX_RECENT_PROJECTS);
 
-    await writeAtomically(
+    await writeFileAtomically(
       recentProjectsFile,
       `${JSON.stringify(next, null, 2)}\n`,
     );
@@ -130,7 +117,7 @@ export const createProjectStore = ({
     const workflows = renderGithubWorkflows();
     checkManagedFiles(target, workflows, { forWrite: true });
     const { root } = await initializeWorkspace(target, document);
-    writeManagedFiles(root, workflows);
+    await writeManagedFiles(root, workflows);
     const project = summarize(root, document, now().toISOString());
     await remember(project);
 

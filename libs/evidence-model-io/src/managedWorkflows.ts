@@ -1,12 +1,5 @@
-import { randomUUID } from 'node:crypto';
-import {
-  linkSync,
-  mkdirSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { readFileSync } from 'node:fs';
+import { writeFileAtomically } from './adapters/atomicIo.js';
 import path from 'node:path';
 import {
   checkWorkspacePath,
@@ -48,29 +41,28 @@ export function checkManagedFiles(
   return { missing, stale };
 }
 
-export function writeManagedFiles(
+export async function writeManagedFiles(
   root: string,
   files: Readonly<Record<string, string>>,
 ) {
   const { missing, stale } = checkManagedFiles(root, files, { forWrite: true });
   for (const file of [...missing, ...stale]) {
-    const dir = path.dirname(file);
-    mkdirSync(dir, { recursive: true });
-    checkWorkspacePath(root, file, 'file');
-    const temporary = `${file}.tmp-${randomUUID()}`;
+    const content = files[path.basename(file)]!;
+    const checkPath = () => checkWorkspacePath(root, file, 'file');
     try {
-      writeFileSync(temporary, files[path.basename(file)]!, { flag: 'wx' });
-      try {
-        // Publish a missing file without replacing anything created concurrently.
-        linkSync(temporary, file);
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
-        checkWorkspacePath(root, file, 'file');
-        requireOwnership(file, readFileSync(file));
-        renameSync(temporary, file);
-      }
-    } finally {
-      rmSync(temporary, { force: true });
+      // Do not replace an unmanaged file created after preflight.
+      await writeFileAtomically(file, content, {
+        overwrite: false,
+        beforeRename: checkPath,
+      });
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+      await writeFileAtomically(file, content, {
+        beforeRename: () => {
+          checkPath();
+          requireOwnership(file, readFileSync(file));
+        },
+      });
     }
   }
 }

@@ -2,6 +2,7 @@ import { mkdtempSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
+  writeDirectoryAtomically,
   readModelDirectory,
   writeModelDirectory,
 } from '@evidence-poc/evidence-model-io';
@@ -9,7 +10,6 @@ import { API_FIXTURES } from '@evidence-poc/evidence-api/testing';
 import {
   bundleOpenApiContract,
   splitOpenApiContract,
-  writeOutput,
 } from '@evidence-poc/evidence-api';
 import { buildSelectedDelivery } from '@evidence-poc/evidence-api/testing';
 import { runDiff } from './diffCommand.js';
@@ -103,12 +103,15 @@ it('compares a standalone baseline with split revisions and detects a removed op
     const file = split.pathFileByPath.get('/product-procurements')!;
     const item = JSON.parse(outputs[file]!);
     delete item.post;
-    writeOutput(revision, { ...outputs, [file]: JSON.stringify(item) });
+    writeDirectoryAtomically(revision, {
+      ...outputs,
+      [file]: JSON.stringify(item),
+    });
     expect(await runDiff({ ...options, format: 'markdown' })).toMatchObject({
       exitCode: 1,
       output: expect.stringContaining('/product-procurements'),
     });
-    writeOutput(revision, outputs);
+    writeDirectoryAtomically(revision, outputs);
     expect(await runDiff(options)).toMatchObject({
       exitCode: 0,
       output: { hasBreakingChanges: false },

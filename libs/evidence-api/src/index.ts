@@ -38,15 +38,9 @@ export {
   readPublishedHypermediaFormat,
 } from './model/publishedContract.js';
 
-export {
-  digestBytes,
-  loadModel,
-  loadModelFromDocument,
-} from './model/modelIndex.js';
+export { loadModel, loadModelFromDocument } from './model/modelIndex.js';
 
 export { allowedCallerRoleRefs } from './projection/addressing.js';
-
-export { writeOutput } from './publish/atomicWriter.js';
 
 export { buildProjection } from './projection/projector.js';
 

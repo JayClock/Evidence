@@ -1,4 +1,9 @@
-import type { ApiSelectionDocument } from '@evidence-poc/evidence-model-io';
+import {
+  digestBytes,
+  outputPathSegments,
+  writeFileAtomically,
+  type ApiSelectionDocument,
+} from '@evidence-poc/evidence-model-io';
 import {
   lstatSync,
   mkdirSync,
@@ -11,13 +16,9 @@ import {
 import { mkdtemp } from 'node:fs/promises';
 import path from 'node:path';
 import lockfile from 'proper-lockfile';
-import writeFileAtomic from 'write-file-atomic';
-
-import { digestBytes } from '../model/modelIndex.js';
 import { prettyCanonicalJson as canonicalJson } from '@evidence-poc/evidence-schema';
 import type { DeliveryPlan } from './deliveryPlan.js';
 import { isOpenApiUnit } from '../openapi/splitContract.js';
-import { outputPathSegments } from '../shared/outputPaths.js';
 
 const staleLockMs = 60_000;
 
@@ -213,7 +214,7 @@ export async function writeDelivery(
         stages.set(parent, stage);
       }
       const temp = path.join(stage, path.basename(file));
-      await writeFileAtomic(temp, bytes);
+      await writeFileAtomically(temp, bytes);
       pending.push({ relative, file, temp });
     }
     await beforeCommit?.();

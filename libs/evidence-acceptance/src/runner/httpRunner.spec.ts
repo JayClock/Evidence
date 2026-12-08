@@ -5,16 +5,16 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import {
-  HYPERMEDIA_MEDIA_TYPES,
-  writeOutput,
-} from '@evidence-poc/evidence-api';
+import { HYPERMEDIA_MEDIA_TYPES } from '@evidence-poc/evidence-api';
 import {
   addExternalPayment,
   createAcceptanceModel,
   EXAMPLE_AS_OF,
 } from '@evidence-poc/evidence-api/testing';
-import { initializeWorkspace } from '@evidence-poc/evidence-model-io';
+import {
+  writeDirectoryAtomically,
+  initializeWorkspace,
+} from '@evidence-poc/evidence-model-io';
 import {
   acceptanceTiers,
   type SuiteFlow,
@@ -100,7 +100,10 @@ async function fixture(
     : steps;
   const server = createServer(handler);
   try {
-    writeOutput(suitePath, renderAcceptanceSuite(projection, { bruno: false }));
+    writeDirectoryAtomically(
+      suitePath,
+      renderAcceptanceSuite(projection, { bruno: false }),
+    );
     await new Promise<void>((resolve) =>
       server.listen(0, '127.0.0.1', resolve),
     );
@@ -567,7 +570,7 @@ it('bounds parallel flows and tracks each server-generated ID across repeated ru
       ).toEqual(projection.flows.map(({ id }) => id));
       peak = 0;
       firstWave = wave(2);
-      writeOutput(
+      writeDirectoryAtomically(
         options.suitePath,
         renderAcceptanceSuite(
           {
@@ -857,8 +860,8 @@ it('follows a named HAL-FORMS result across contract-backed dependency stubs', a
       hypermediaFormat: 'hal-forms',
     });
     await mkdir(workspace.delivery, { recursive: true });
-    writeOutput(workspace.release, releaseFiles);
-    writeOutput(workspace.acceptance, suite);
+    writeDirectoryAtomically(workspace.release, releaseFiles);
+    writeDirectoryAtomically(workspace.acceptance, suite);
     const projection = await readAcceptanceSuite(workspace.acceptance);
     const { flows } = projection;
     expect(

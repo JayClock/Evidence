@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { writeFileAtomically } from './adapters/atomicIo.js';
 import { lstatSync, realpathSync, readFileSync } from 'node:fs';
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -174,15 +175,9 @@ export async function writeWorkspaceFile(
   checkWorkspacePath(root, file, 'file');
   const bytes = typeof content === 'string' ? Buffer.from(content) : content;
   if (entryAt(file) && readFileSync(file).equals(bytes)) return;
-  await mkdir(path.dirname(file), { recursive: true });
-  const temp = `${file}.tmp-${randomUUID()}`;
-  try {
-    await writeFile(temp, bytes, { flag: 'wx' });
-    checkWorkspacePath(root, file, 'file');
-    await rename(temp, file);
-  } finally {
-    await rm(temp, { force: true });
-  }
+  await writeFileAtomically(file, bytes, {
+    beforeRename: () => checkWorkspacePath(root, file, 'file'),
+  });
 }
 
 /** Initialize only after an explicit request. Never overwrite an existing .evidence entry. */

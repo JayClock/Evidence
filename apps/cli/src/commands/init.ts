@@ -30,7 +30,7 @@ export async function initCommand(
     version: 1,
     ...(options.github === false && { delivery: { githubWorkflows: false } }),
   });
-  if (workflows) writeManagedFiles(paths.root, workflows);
+  if (workflows) await writeManagedFiles(paths.root, workflows);
   context.stdout(`Initialized ${paths.manifest}`);
   return 0;
 }

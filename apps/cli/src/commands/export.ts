@@ -1,4 +1,4 @@
-import { lstatSync, mkdirSync, readFileSync } from 'node:fs';
+import { lstatSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import {
   isBrunoOutputPath,
@@ -7,8 +7,9 @@ import {
   resolveEffectiveWorkspaceConfig,
   suiteManifest,
 } from '@evidence-poc/evidence-acceptance';
-import { writeOutput } from '@evidence-poc/evidence-api';
+
 import {
+  writeDirectoryAtomically,
   readDeliverySelection,
   checkManagedFiles,
   checkWorkspacePath,
@@ -201,8 +202,7 @@ export async function exportCommand(
       );
       continue;
     }
-    mkdirSync(path.dirname(directory), { recursive: true });
-    writeOutput(directory, expected);
+    writeDirectoryAtomically(directory, expected);
   }
   if (workspaceIndex)
     await writeWorkspaceFile(
@@ -217,7 +217,7 @@ export async function exportCommand(
         path.join(workspace.root, name),
         content,
       );
-  if (workflows) writeManagedFiles(workspace.root, workflows);
+  if (workflows) await writeManagedFiles(workspace.root, workflows);
   if (delivery)
     context.stdout(
       `OpenAPI 3.1 validation: PASSED (${delivery.endpointCount} endpoints)\nAcceptance: ${delivery.flowCount} flows, ${delivery.stepCount} steps (Authored: ${delivery.authoredFlowCount}, Rule counterexamples: ${delivery.ruleCounterexampleFlowCount}, Derived: ${delivery.derivedFlowCount})`,

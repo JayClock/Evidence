@@ -5,11 +5,12 @@ import {
   acceptanceTiers,
   renderAcceptanceSuite,
 } from '@evidence-poc/evidence-acceptance';
-import { writeOutput } from '@evidence-poc/evidence-api';
+
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
+  writeDirectoryAtomically,
   initializeWorkspace,
   writeWorkspaceConfig,
 } from '@evidence-poc/evidence-model-io';
@@ -25,7 +26,7 @@ beforeEach(async () => {
     root,
     createEmptyDomainModel(),
   );
-  writeOutput(
+  writeDirectoryAtomically(
     acceptance,
     renderAcceptanceSuite({
       modelId: 'smoke',

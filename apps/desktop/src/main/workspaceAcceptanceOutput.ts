@@ -1,21 +1,19 @@
-import { createHash } from 'node:crypto';
-import { lstatSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { lstatSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import {
   readAcceptanceSuite,
   renderAcceptanceSuite,
   suiteManifest,
 } from '@evidence-poc/evidence-acceptance';
-import { writeOutput } from '@evidence-poc/evidence-api';
+
 import {
+  writeDirectoryAtomically,
+  digestBytes,
   checkWorkspacePath,
   verifyDirectoryOutput,
   writeWorkspaceFile,
   type workspacePaths,
 } from '@evidence-poc/evidence-model-io';
-
-const digest = (bytes: string | Buffer) =>
-  createHash('sha256').update(bytes).digest('hex');
 
 function writeBrunoProof(
   root: string,
@@ -26,7 +24,7 @@ function writeBrunoProof(
   const proof = Object.fromEntries(
     Object.entries(files)
       .filter(([name]) => name !== suiteManifest)
-      .map(([name, bytes]) => [name, digest(bytes)]),
+      .map(([name, bytes]) => [name, digestBytes(bytes)]),
   );
   return writeWorkspaceFile(root, proofFile, JSON.stringify(proof) + '\n');
 }
@@ -71,9 +69,11 @@ export async function prepareAcceptanceOutput(
       directory,
       {
         ...proofs,
-        ...(manifest !== undefined && { [suiteManifest]: digest(manifest) }),
+        ...(manifest !== undefined && {
+          [suiteManifest]: digestBytes(manifest),
+        }),
       },
-      { encode: digest },
+      { encode: digestBytes },
     ).synchronized;
   };
   return async () => {
@@ -86,8 +86,7 @@ export async function prepareAcceptanceOutput(
       !matchesRetained()
     )
       throw new Error('验收目录含外部修改或非生成文件，未替换。');
-    mkdirSync(path.dirname(directory), { recursive: true });
-    writeOutput(directory, files);
+    writeDirectoryAtomically(directory, files);
     // Contract index cards also depend on release metadata, not only the suite.
     await writeBrunoProof(workspace.root, retainedBruno, files);
   };

@@ -1,5 +1,4 @@
 import { isRecord } from '@evidence-poc/evidence-schema';
-import { createHash } from 'node:crypto';
 import path from 'node:path';
 
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
@@ -16,10 +15,6 @@ import {
   normalizeDiagnostics,
   type Diagnostic,
 } from '../diagnostics.js';
-
-/** SHA-256 over bytes, without the model digest's prefix. */
-export const digestBytes = (content: string | Buffer): string =>
-  createHash('sha256').update(content).digest('hex');
 
 export type ModelSnapshot = Readonly<Record<string, string>>;
 

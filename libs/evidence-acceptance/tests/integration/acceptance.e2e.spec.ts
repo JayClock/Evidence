@@ -13,11 +13,11 @@ import {
   readModelDirectory,
   readModelRoot,
   selectionForModelDirectory,
+  writeDirectoryAtomically,
   writeModelDirectory,
 } from '@evidence-poc/evidence-model-io';
 import { executeOperator } from '@evidence-poc/evidence-model-core';
 import {
-  writeOutput,
   readPublishedContract,
   assertOpenApiContract,
 } from '@evidence-poc/evidence-api';
@@ -38,7 +38,7 @@ async function writeSuite(modelDirectory: string, out: string) {
     bruno: true,
     selection: selectionForModelDirectory(modelDirectory),
   });
-  writeOutput(out, files);
+  writeDirectoryAtomically(out, files);
 }
 
 vi.setConfig({ testTimeout: 60_000 });
@@ -253,8 +253,8 @@ it.each(['hal', 'hal-forms'] as const)(
       hypermediaFormat,
     });
     mkdirSync(path.dirname(workspace.release), { recursive: true });
-    writeOutput(workspace.release, releaseFiles);
-    writeOutput(workspace.acceptance, files);
+    writeDirectoryAtomically(workspace.release, releaseFiles);
+    writeDirectoryAtomically(workspace.acceptance, files);
     const split = Object.entries(releaseFiles)
       .filter(([file]) => file !== 'topology.json')
       .map(([path, content]) => ({ path, content }));
@@ -412,7 +412,7 @@ it('runs both commodity stories over HTTP using the required writes and canonica
     });
   expect(endpointCount).toBe(19);
   mkdirSync(workspace.delivery, { recursive: true });
-  writeOutput(workspace.release, releaseFiles);
+  writeDirectoryAtomically(workspace.release, releaseFiles);
   const paths = Object.entries(
     readPublishedContract(workspace.root)!.paths as Record<
       string,
@@ -423,7 +423,7 @@ it('runs both commodity stories over HTTP using the required writes and canonica
   const reads = paths.filter(([, operations]) => operations.get);
   expect(reads).toHaveLength(9);
   expect(reads.some(([path]) => !path.includes('{'))).toBe(false);
-  writeOutput(workspace.acceptance, files);
+  writeDirectoryAtomically(workspace.acceptance, files);
   const suite = await readAcceptanceSuite(workspace.acceptance);
   const steps = (
     await Promise.all(

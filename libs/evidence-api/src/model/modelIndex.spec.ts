@@ -16,7 +16,6 @@ import {
 
 import {
   checkReportProblem,
-  digestBytes,
   loadModel,
   loadModelFromDocument,
 } from './modelIndex.js';
@@ -37,14 +36,6 @@ const checkReportOf = async (root: string) => {
 
   return report;
 };
-
-describe('digestBytes', () => {
-  it('hashes the bytes without a prefix, unlike the model digest', () => {
-    expect(digestBytes('abc')).toBe(
-      'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
-    );
-  });
-});
 
 describe('checkReportProblem', () => {
   const ready = {

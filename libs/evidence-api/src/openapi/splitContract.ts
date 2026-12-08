@@ -1,6 +1,6 @@
 import { posix } from 'node:path';
 import { prettyCanonicalJson as canonicalJson } from '@evidence-poc/evidence-schema';
-import { digestBytes } from '../model/modelIndex.js';
+import { digestBytes } from '@evidence-poc/evidence-model-io';
 import type { DeliveryContract } from './contractBuilder.js';
 
 export interface DeliveryFile {

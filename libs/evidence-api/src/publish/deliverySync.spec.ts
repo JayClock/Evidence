@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { digestOf } from '@evidence-poc/evidence-model-core';
 import { createAcceptanceModel } from '../testing/acceptance.js';
-import { digestBytes } from '../model/modelIndex.js';
+import { digestBytes } from '@evidence-poc/evidence-model-io';
 import { planDelivery } from './deliveryPlan.js';
 import { writeDelivery } from './deliverySync.js';
 
