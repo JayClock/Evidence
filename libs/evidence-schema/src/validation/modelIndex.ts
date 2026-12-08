@@ -40,8 +40,3 @@ export const entityOf = (
   ref: string | undefined,
 ): EntityAST | undefined =>
   ref === undefined ? undefined : index.entities.get(ref)?.value;
-
-export const ownerContextOf = (
-  entity: EntityAST | undefined,
-): string | undefined =>
-  entity?.category === 'context' ? entity.id : entity?.contextRef;

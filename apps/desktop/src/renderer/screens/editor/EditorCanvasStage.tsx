@@ -1,3 +1,4 @@
+import { canonicalStepRef } from '@evidence-poc/evidence-schema';
 import type { CanvasQuickMutatorActions } from '@evidence-poc/desktop-contracts/canvas';
 import {
   focusOfSelection,
@@ -281,7 +282,7 @@ export const EditorCanvasStage = ({
               : (drifts) => {
                   const details = drifts.map(
                     ({ storyId, storyTitle, stepId, summary }) =>
-                      `- ${storyTitle}（${stepId ? `${storyId}#${stepId}` : storyId}）：${summary}`,
+                      `- ${storyTitle}（${stepId ? canonicalStepRef(storyId, stepId) : storyId}）：${summary}`,
                   );
                   void ask({
                     focus: { kind: 'canvas' },

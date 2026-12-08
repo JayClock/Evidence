@@ -1,4 +1,5 @@
 import {
+  ownerContextOf,
   isCapabilityRole,
   isContextEntity,
   isContractContext,
@@ -12,9 +13,6 @@ import {
 import type { DomainGraph } from './graph.js';
 import type { ModelSelection } from '../session/types.js';
 import type { DualOperatorCommand } from '../operators/registry.js';
-
-export const contextIdOf = (entity: EntityAST) =>
-  entity.category === 'context' ? entity.id : entity.contextRef;
 
 export function responsibleRoleOptions(
   graph: DomainGraph,
@@ -38,8 +36,8 @@ export function relationshipCapabilities(
 ) {
   const source = graph.getEntity(edge.sourceRef);
   const target = graph.getEntity(edge.targetRef);
-  const from = source && contextIdOf(source);
-  const to = target && contextIdOf(target);
+  const from = ownerContextOf(source);
+  const to = ownerContextOf(target);
   const isCrossContext = !!from && !!to && from !== to;
   const canRoleify =
     isCrossContext &&
@@ -185,7 +183,9 @@ export const selectedEntityDetails = (
     return null;
   }
 
-  const contextRef = 'contextRef' in entity ? entity.contextRef : undefined;
+  const contextRef = isContextEntity(entity)
+    ? undefined
+    : ownerContextOf(entity);
   const pair = graph.fulfillmentPair(entity.id);
 
   return {

@@ -1,4 +1,9 @@
 import {
+  isEvidenceEntity,
+  isParticipantEntity,
+  isRoleEntity,
+} from '@evidence-poc/evidence-schema';
+import {
   createDomainGraph,
   type ModelDiff,
 } from '@evidence-poc/evidence-model-core';
@@ -30,8 +35,8 @@ export const describeBusinessChanges = (
     const source = graph.getEntity(edge.sourceRef);
     const target = graph.getEntity(edge.targetRef);
     if (edge.kind === 'plays_role') {
-      return source?.category === 'evidence' &&
-        target?.category === 'role' &&
+      return isEvidenceEntity(source) &&
+        isRoleEntity(target) &&
         target.kind === 'evidence'
         ? 'evidenceSocket'
         : undefined;
@@ -42,12 +47,12 @@ export const describeBusinessChanges = (
         ? 'escalation'
         : 'terminalRemedy';
     }
-    if (source?.category !== 'evidence') return undefined;
-    if (target?.category === 'participant' && target.kind === 'thing')
+    if (!isEvidenceEntity(source)) return undefined;
+    if (isParticipantEntity(target) && target.kind === 'thing')
       return 'subjectMatter';
-    if (target?.category === 'role' && target.kind === 'evidence')
+    if (isRoleEntity(target) && target.kind === 'evidence')
       return 'evidenceSocket';
-    if (target?.category !== 'evidence') return undefined;
+    if (!isEvidenceEntity(target)) return undefined;
     if (
       source.kind === 'fulfillment_confirmation' &&
       target.kind === 'fulfillment_request'

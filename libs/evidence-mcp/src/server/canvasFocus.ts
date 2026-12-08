@@ -7,6 +7,8 @@ import {
   type ModelSelection,
 } from '@evidence-poc/evidence-model-core';
 import {
+  ownerContextOf,
+  isContextEntity,
   isCapabilityRole,
   isEvidenceEntity,
   isParticipantEntity,
@@ -58,6 +60,9 @@ export function canvasFocus(
     return result(context);
   }
   const entity = entities[0];
+  const contextRef = isContextEntity(entity)
+    ? undefined
+    : ownerContextOf(entity);
   const ref = entity?.id ?? null;
   const evidences = document.entities.filter(isEvidenceEntity);
 
@@ -77,9 +82,7 @@ export function canvasFocus(
               capabilities: entity.capabilities ?? [],
               capabilityBindings: capabilityBindingsOf(graph, entity.id),
             }),
-            ...('contextRef' in entity
-              ? { contextRef: entity.contextRef }
-              : {}),
+            ...(contextRef !== undefined && { contextRef }),
             ...(isEvidenceEntity(entity)
               ? { responsibleRoleRef: entity.responsibleRoleRef }
               : {}),
@@ -107,7 +110,7 @@ export function canvasFocus(
         contextRef,
       })),
     contexts: document.entities
-      .filter((entity) => entity.category === 'context')
+      .filter(isContextEntity)
       .map(({ id, label, kind }) => ({ id, label, kind })),
   };
   return result(context);

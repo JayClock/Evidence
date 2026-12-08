@@ -3,6 +3,7 @@ import type {
   RouteAddress,
 } from '@evidence-poc/evidence-model-core';
 import {
+  isRoleEntity,
   isContextEntity,
   isEvidenceEntity,
   isPartyRole,
@@ -66,7 +67,7 @@ export const callbackRoles = (
   if (
     route.method !== 'POST' ||
     route.purpose !== 'confirm' ||
-    entity?.category !== 'evidence' ||
+    !isEvidenceEntity(entity) ||
     entity.kind !== 'fulfillment_confirmation' ||
     entity.contextRef !== route.contextRef
   )
@@ -76,7 +77,7 @@ export const callbackRoles = (
     .filter((ref) => {
       const role = graph.getEntity(ref);
       return (
-        role?.category === 'role' &&
+        isRoleEntity(role) &&
         role.kind === 'third_party' &&
         role.contextRef === entity.contextRef
       );

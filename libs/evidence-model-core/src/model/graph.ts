@@ -1,4 +1,5 @@
 import {
+  ownerContextOf,
   type AttributeAST,
   type DomainModelDocument,
   type EntityAST,
@@ -231,7 +232,7 @@ export function createDomainGraph(document: DomainModelDocument): DomainGraph {
       .sort()
       .map((id) => entityById.get(id));
   const inContext = groupBy(document.entities, (entity) =>
-    'contextRef' in entity ? entity.contextRef : undefined,
+    isContextEntity(entity) ? undefined : ownerContextOf(entity),
   );
   let pairs: readonly FulfillmentPair[] | undefined;
   let pairsByRequest: Map<string, FulfillmentPair> | undefined;

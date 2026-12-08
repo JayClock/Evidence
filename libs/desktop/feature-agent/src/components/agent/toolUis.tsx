@@ -11,8 +11,7 @@ import {
 } from '@evidence-poc/evidence-model-core';
 import { useMemo } from 'react';
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  value !== null && typeof value === 'object' && !Array.isArray(value);
+import { isRecord } from '@evidence-poc/evidence-schema';
 
 /** ACP agents return structured output, MCP text blocks or the JSON text from Pi. */
 function readToolResult(result: unknown): unknown {

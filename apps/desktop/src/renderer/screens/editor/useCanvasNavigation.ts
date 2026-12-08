@@ -8,7 +8,6 @@ import {
   type FlowHighlightResult,
 } from '@evidence-poc/evidence-canvas-interaction';
 import {
-  contextIdOf,
   primaryNodeIdOf,
   selectedNodeIdsOf,
   resolveStorySteps,
@@ -16,7 +15,10 @@ import {
 } from '@evidence-poc/evidence-model-core';
 import type { SensorIssue } from '@evidence-poc/evidence-agent-sensors/browser';
 import type { InquiryFocus } from '@evidence-poc/desktop-contracts/agentIpc';
-import { isContractContext } from '@evidence-poc/evidence-schema';
+import {
+  ownerContextOf,
+  isContractContext,
+} from '@evidence-poc/evidence-schema';
 import type {
   CanvasFocusRequest,
   ZoomDirection,
@@ -94,7 +96,7 @@ export const useCanvasNavigation = (
       const selection = state.session.getSelection();
       const inside = (ref: string) => {
         const entity = state.graph.getEntity(ref);
-        return entity !== undefined && contextIdOf(entity) === id;
+        return entity !== undefined && ownerContextOf(entity) === id;
       };
       if (collapsed && selection.kind === 'entities') {
         const remaining = selection.nodeIds.filter((ref) => !inside(ref));

@@ -5,6 +5,9 @@ import { useDevOverlay } from './DevOverlayContext';
 import { ArchitectureRoutes } from './ArchitectureRoutes';
 import { EVOLUTION_TIERS } from './architectureStyles';
 import {
+  isEvidenceEntity,
+  isParticipantEntity,
+  isRoleEntity,
   evidenceTimeRolesOf,
   timeAttributeOf,
   type EntityAST,
@@ -50,7 +53,7 @@ interface NodeCardProps {
 const EMPTY_ROUTES = [] as const;
 
 const businessTime = (entity: EntityAST): string | null => {
-  if (entity.category !== 'evidence') return null;
+  if (!isEvidenceEntity(entity)) return null;
   const present = evidenceTimeRolesOf(entity).flatMap((role) => {
     const attribute = timeAttributeOf(entity, role);
     return attribute === undefined ? [] : [attribute];
@@ -199,10 +202,10 @@ export const NodeCard = ({
   const shape = entityShape(entity);
   const pill =
     !standard &&
-    (entity.category === 'participant' ||
-      (entity.category === 'role' && entity.kind !== 'evidence'));
+    (isParticipantEntity(entity) ||
+      (isRoleEntity(entity) && entity.kind !== 'evidence'));
   const roleBadge =
-    entity.category === 'evidence' && entity.kind !== 'contract'
+    isEvidenceEntity(entity) && entity.kind !== 'contract'
       ? (summary.responsibility ??
         (standard ? summary.responsibilityRef : null))
       : null;
@@ -289,7 +292,7 @@ export const NodeCard = ({
         backgroundColor: standard ? 'var(--color-surface)' : token.businessFill,
         borderRadius: pill
           ? box.height / 2
-          : entity.category === 'role' && entity.kind === 'evidence'
+          : isRoleEntity(entity) && entity.kind === 'evidence'
             ? 2
             : entityRadius(entity),
       }}
@@ -466,8 +469,7 @@ export const NodeCard = ({
               {otherSubjects.length > 0 && <span>+{otherSubjects.length}</span>}
             </Badge>
           )}
-          {entity.category === 'evidence' &&
-          entity.kind === 'fulfillment_request' ? (
+          {isEvidenceEntity(entity) && entity.kind === 'fulfillment_request' ? (
             <span
               data-rights-claim=""
               className="min-w-0 truncate rounded px-1 text-[8px]"
@@ -535,8 +537,7 @@ export const NodeCard = ({
         ) : null}
       </div>
       {snapshot &&
-      (devNode?.projectionHealth ||
-        (stale && entity.category === 'evidence')) ? (
+      (devNode?.projectionHealth || (stale && isEvidenceEntity(entity))) ? (
         <ArchitectureRoutes
           routes={devNode?.routes ?? EMPTY_ROUTES}
           health={devNode?.projectionHealth}

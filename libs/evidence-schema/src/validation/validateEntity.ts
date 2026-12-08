@@ -2,6 +2,7 @@ import type { RefinementCtx } from 'zod';
 import type { EntityPlacementCode } from './errors.js';
 import type { DomainModelDocument } from '../model/document.js';
 import {
+  ownerContextOf,
   EVIDENCE_KIND_DEFINITIONS,
   EvidenceEntitySchema,
   isContextEntity,
@@ -15,12 +16,7 @@ import type { RelationshipAST } from '../model/relationship.js';
 import { validateAttributeSource } from './validateAttributeSource.js';
 import { validateAttributes } from './validateAttribute.js';
 import { checkEvidencePlacement } from './validateEvidence.js';
-import {
-  addIssue,
-  entityOf,
-  ownerContextOf,
-  type ModelIndex,
-} from './modelIndex.js';
+import { addIssue, entityOf, type ModelIndex } from './modelIndex.js';
 
 export const isAllowedRoleContext = (
   _role: Pick<RoleEntityAST, 'kind'>,

@@ -44,7 +44,7 @@ export const TimestampSchema = z.iso
   .datetime({ offset: true })
   .regex(/T\d{2}:\d{2}:\d{2}/, 'timestamp must include seconds');
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const hasWrapperMarker = (value: unknown) =>

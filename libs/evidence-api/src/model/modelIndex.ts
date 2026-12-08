@@ -1,3 +1,4 @@
+import { isRecord } from '@evidence-poc/evidence-schema';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 
@@ -53,9 +54,6 @@ export interface LoadModelDocumentOptions {
   files?: ModelSnapshot;
   modelDigest?: string;
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** A missing report is allowed; an invalid supplied report remains visible. */
 export const checkReportProblem = (report: unknown): string | null => {

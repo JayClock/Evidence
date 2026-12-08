@@ -1,4 +1,6 @@
 import {
+  ownerContextOf,
+  isContextEntity,
   timeAttributeOf,
   canonicalTimeAttributeName,
   evidenceTimeRolesOf,
@@ -29,7 +31,9 @@ export const bindDerivedRuleMutator = (
     );
   }
 
-  const contextRef = 'contextRef' in entity ? entity.contextRef : undefined;
+  const contextRef = isContextEntity(entity)
+    ? undefined
+    : ownerContextOf(entity);
 
   if (contextRef === undefined) {
     fail(

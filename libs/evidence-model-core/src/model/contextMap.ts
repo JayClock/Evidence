@@ -1,4 +1,5 @@
 import {
+  ownerContextOf,
   isAllowedPlaysRoleEndpoints,
   signingContextsOf,
   isAttributeSourceReference,
@@ -71,12 +72,8 @@ export function deriveContextMapGraph(graph: DomainGraph) {
     if (socket) edge.sockets.add(socket);
   };
   const contextOf = (ref: string): ContextEntityAST | undefined => {
-    const entity = graph.getEntity(ref);
-    if (isContextEntity(entity)) return entity;
-    const context =
-      entity && 'contextRef' in entity && entity.contextRef
-        ? graph.getEntity(entity.contextRef)
-        : undefined;
+    const owner = ownerContextOf(graph.getEntity(ref));
+    const context = owner === undefined ? undefined : graph.getEntity(owner);
     return isContextEntity(context) ? context : undefined;
   };
   const classify = (context: ContextEntityAST | undefined): LinkKind =>

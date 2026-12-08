@@ -29,6 +29,8 @@ import {
   type SelectionOperator,
 } from '@evidence-poc/evidence-model-core';
 import {
+  isParticipantEntity,
+  isRoleEntity,
   isContractContext,
   isEvidenceEntity,
   isFulfillmentConfirmation,
@@ -124,7 +126,7 @@ function CanvasSelectionActions({
     !entity ||
     !(
       entity.attributes?.some((attr) => attr.derivedByRuleRef) ||
-      (entity.category === 'participant' && entity.kind === 'thing')
+      (isParticipantEntity(entity) && entity.kind === 'thing')
     )
   )
     return null;
@@ -271,7 +273,7 @@ function suggestionsFor(
   const entity = entities[0];
   if (!entity) return [];
   if (
-    entity.category === 'role' &&
+    isRoleEntity(entity) &&
     entity.kind === 'context' &&
     !graph
       .incoming(entity.id)

@@ -1,6 +1,7 @@
 import { parse } from '@marcbachmann/cel-js';
 
 import {
+  isRecord,
   DOMAIN_ID_PATTERN,
   isTimestampText,
 } from '@evidence-poc/evidence-schema';
@@ -23,9 +24,6 @@ const isIntegerValue = (value: unknown, unsigned: boolean): boolean => {
     ? integer >= 0n && integer <= 18446744073709551615n
     : integer >= -9223372036854775808n && integer <= 9223372036854775807n;
 };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /**
  * Returns the reason `value` does not satisfy `valueType`, or null when it does.

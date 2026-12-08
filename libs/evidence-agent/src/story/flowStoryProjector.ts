@@ -6,6 +6,7 @@ import {
   type FulfillmentPair,
 } from '@evidence-poc/evidence-model-core';
 import {
+  canonicalStepRef,
   isEvidenceEntity,
   isFulfillmentConfirmation,
   isRoleEntity,
@@ -158,7 +159,7 @@ export const projectStoryFacts = (
   const resolve = (ref: string) => exact.get(ref);
   const isBreach = trace.kind === 'breach_branch';
   const fork = isBreach ? trace.forkedFrom : undefined;
-  const anchor = fork && resolve(`${fork.storyId}#${fork.stepId}`);
+  const anchor = fork && resolve(canonicalStepRef(fork.storyId, fork.stepId));
   const reason =
     fork?.reason?.trim() ||
     (fork?.triggerRuleRef && graph?.getRule(fork.triggerRuleRef)?.label);

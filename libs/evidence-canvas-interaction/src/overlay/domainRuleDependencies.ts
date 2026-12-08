@@ -1,8 +1,5 @@
-import {
-  contextIdOf,
-  type DomainGraph,
-} from '@evidence-poc/evidence-model-core';
-import { isContextEntity } from '@evidence-poc/evidence-schema';
+import { type DomainGraph } from '@evidence-poc/evidence-model-core';
+import { ownerContextOf, isContextEntity } from '@evidence-poc/evidence-schema';
 
 /** A rule can read a domain object without an authored references edge. */
 export function domainRuleDependencies(graph: DomainGraph) {
@@ -20,7 +17,9 @@ export function domainRuleDependencies(graph: DomainGraph) {
     if (!isContextEntity(graph.getEntity(rule.contextRef))) continue;
     const host = rule.target && graph.getEntity(rule.target.entityRef);
     const sourceRef =
-      host && contextIdOf(host) === rule.contextRef ? host.id : rule.contextRef;
+      host && ownerContextOf(host) === rule.contextRef
+        ? host.id
+        : rule.contextRef;
     for (const binding of Object.values(rule.bindings)) {
       if (!('ref' in binding)) continue;
       const target = graph.getEntity(binding.ref);

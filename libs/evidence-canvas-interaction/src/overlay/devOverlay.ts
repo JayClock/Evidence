@@ -1,9 +1,9 @@
 import {
-  contextIdOf,
   relationshipCapabilities,
   type DomainGraph,
 } from '@evidence-poc/evidence-model-core';
 import {
+  ownerContextOf,
   isContractEntity,
   isFulfillmentConfirmation,
   isFulfillmentRequest,
@@ -151,8 +151,8 @@ export function buildDevOverlay(
       continue;
     }
 
-    const from = contexts.get(contextIdOf(source) ?? '');
-    const to = contexts.get(contextIdOf(target) ?? '');
+    const from = contexts.get(ownerContextOf(source) ?? '');
+    const to = contexts.get(ownerContextOf(target) ?? '');
     if (!from || !to || from === to) continue;
     if (
       edge.kind === 'plays_role' &&

@@ -300,6 +300,14 @@ export function entitySignature(entity: {
   return `${entity.category}.${entity.kind}`;
 }
 
+/** A Context owns itself; other model objects belong to their declared Context. */
+export const ownerContextOf = (
+  object:
+    | { id: string; category?: EntityCategory; contextRef?: string }
+    | undefined,
+): string | undefined =>
+  object?.category === 'context' ? object.id : object?.contextRef;
+
 export function isEvidenceEntity(
   entity: EntityAST | undefined,
 ): entity is EvidenceEntityAST {
@@ -314,7 +322,7 @@ export function isContractEntity(
 
 export function isFulfillmentRequest(
   entity: EntityAST | undefined,
-): entity is EvidenceEntityAST {
+): entity is EvidenceEntityAST & { kind: 'fulfillment_request' } {
   return (
     entity?.category === 'evidence' && entity.kind === 'fulfillment_request'
   );
@@ -322,7 +330,7 @@ export function isFulfillmentRequest(
 
 export function isFulfillmentConfirmation(
   entity: EntityAST | undefined,
-): entity is EvidenceEntityAST {
+): entity is EvidenceEntityAST & { kind: 'fulfillment_confirmation' } {
   return (
     entity?.category === 'evidence' &&
     entity.kind === 'fulfillment_confirmation'

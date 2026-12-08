@@ -1,4 +1,5 @@
 import {
+  isRoleEntity,
   equalJsonData,
   canonicalStepRef,
   isTimestampText,
@@ -390,7 +391,7 @@ export function deriveNegativeFlows(
         model.entities
           .filter(
             (entity) =>
-              entity.category === 'role' &&
+              isRoleEntity(entity) &&
               entity.kind === 'party' &&
               entity.contextRef === route.contextRef &&
               !allowed.has(entity.id),

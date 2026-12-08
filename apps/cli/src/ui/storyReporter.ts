@@ -6,6 +6,7 @@ import {
   type StoryScene,
 } from '@evidence-poc/evidence-agent';
 import { buildForkTreeGroups } from '@evidence-poc/evidence-model-core';
+import { canonicalStepRef } from '@evidence-poc/evidence-schema';
 
 const emptyMessage = '当前模型中尚无领域故事。';
 const inline = (value: string): string =>
@@ -59,7 +60,7 @@ function renderForkList(
     depth: number,
   ) => {
     const source = forkedFrom
-      ? ` ← ${forkedFrom.storyId}#${forkedFrom.stepId}`
+      ? ` ← ${canonicalStepRef(forkedFrom.storyId, forkedFrom.stepId)}`
       : '';
     return `${'  '.repeat(depth)}- ${format(`${storyTitle} (${flowId})${source}`)}`;
   };

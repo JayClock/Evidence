@@ -1,10 +1,9 @@
 import type { RefinementCtx } from 'zod';
 import type { DomainModelDocument } from '../model/document.js';
-import { isContextEntity } from '../model/entity.js';
+import { ownerContextOf, isContextEntity } from '../model/entity.js';
 import {
   addIssue,
   entityOf,
-  ownerContextOf,
   type ModelIndex,
   type Path,
 } from './modelIndex.js';

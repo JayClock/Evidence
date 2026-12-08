@@ -4,7 +4,10 @@ import {
   type ContractComparison,
 } from '@evidence-poc/evidence-acceptance';
 import { digestOf } from '@evidence-poc/evidence-model-core';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import {
+  isEvidenceEntity,
+  type DomainModelDocument,
+} from '@evidence-poc/evidence-schema';
 import {
   buildDelivery,
   buildProjection,
@@ -73,9 +76,7 @@ export const checkNativeApiSensor = async ({
           : null;
   const covered = new Set(candidateRoutes.map(({ route }) => route.entityRef));
   // Roles and participants are not automatically public CRUD resources.
-  const expected = currentDocument.entities.filter(
-    (entity) => entity.category === 'evidence',
-  );
+  const expected = currentDocument.entities.filter(isEvidenceEntity);
   const uncovered = expected.filter((entity) => !covered.has(entity.id));
   const issues: SensorIssue[] = uncovered.map((entity) => ({
     issueId: `audit_api:API_COVERAGE_GAP:${entity.id}`,

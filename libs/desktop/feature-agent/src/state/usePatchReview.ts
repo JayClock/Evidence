@@ -1,3 +1,4 @@
+import { ownerContextOf, isContextEntity } from '@evidence-poc/evidence-schema';
 import { useMemo, useSyncExternalStore } from 'react';
 
 import {
@@ -69,14 +70,10 @@ const overlayFor = (
     const entity = before.getEntity(id);
     if (!entity) return undefined;
     const owner =
-      entity.category === 'context'
-        ? includeSelf
-          ? entity.id
-          : undefined
-        : entity.contextRef;
-    return owner && after.getEntity(owner)?.category === 'context'
-      ? owner
-      : undefined;
+      !includeSelf && isContextEntity(entity)
+        ? undefined
+        : ownerContextOf(entity);
+    return owner && isContextEntity(after.getEntity(owner)) ? owner : undefined;
   };
   const countRemoval = (id: string, kind: 'nodes' | 'edges') => {
     const counts = contextRemovals.get(id) ?? { nodes: 0, edges: 0 };

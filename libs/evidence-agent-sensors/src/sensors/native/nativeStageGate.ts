@@ -1,3 +1,4 @@
+import { isRecord } from '@evidence-poc/evidence-schema';
 import type { StageGateReport } from '../sensorReport.js';
 
 /**
@@ -7,11 +8,6 @@ import type { StageGateReport } from '../sensorReport.js';
  * moment a scope stops being under discussion and becomes something a contract
  * can be derived from. It refuses any report that is not contract version 6.
  */
-
-type JsonObject = Record<string, unknown>;
-
-const isRecord = (value: unknown): value is JsonObject =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const unique = <TItem>(values: readonly TItem[]): TItem[] => [
   ...new Set(values),

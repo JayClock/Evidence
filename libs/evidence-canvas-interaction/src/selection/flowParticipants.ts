@@ -4,6 +4,8 @@ import type {
   ResolvedStoryStep,
 } from '@evidence-poc/evidence-model-core';
 import {
+  isContextEntity,
+  ownerContextOf,
   isContractContext,
   isFulfillmentConfirmation,
   isFulfillmentRequest,
@@ -56,13 +58,10 @@ export function collectFlowParticipants(
       placeholders.set(contextId, list);
     }
   }
-  const contractOf = (entity?: EntityAST) =>
-    entity &&
-    'contextRef' in entity &&
-    entity.contextRef &&
-    isContractContext(graph.getEntity(entity.contextRef))
-      ? entity.contextRef
-      : undefined;
+  const contractOf = (entity?: EntityAST) => {
+    const ref = isContextEntity(entity) ? undefined : ownerContextOf(entity);
+    return ref && isContractContext(graph.getEntity(ref)) ? ref : undefined;
+  };
   const visibleNode = (id: string, consumer?: string) => {
     if (layout.nodeById.has(id)) return id;
     const owner = projection?.hiddenOwners.get(id);

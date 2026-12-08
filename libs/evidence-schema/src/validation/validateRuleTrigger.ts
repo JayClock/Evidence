@@ -1,11 +1,11 @@
 import {
+  ownerContextOf,
   isFulfillmentConfirmation,
   isFulfillmentRequest,
   type EntityAST,
   type EvidenceEntityAST,
 } from '../model/entity.js';
 import type { RelationshipAST } from '../model/relationship.js';
-import { ownerContextOf } from './modelIndex.js';
 import type { RuleAST } from '../model/rule.js';
 
 type ResolveEntity = (id: string) => EntityAST | undefined;

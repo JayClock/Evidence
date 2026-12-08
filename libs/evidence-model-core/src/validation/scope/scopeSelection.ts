@@ -1,4 +1,6 @@
 import {
+  isRecord,
+  ownerContextOf,
   entitySignature,
   isContextEntity,
   type DomainModelDocument,
@@ -14,7 +16,10 @@ import {
  * rather than invented.
  */
 
-type JsonObject = Record<string, unknown>;
+type ScopeObject = DomainModelDocument[
+  | 'entities'
+  | 'rules'
+  | 'relationships'][number];
 
 /** Raised when the requested scopes do not name independent Contexts. */
 export class ScopeSelectionError extends Error {
@@ -23,9 +28,6 @@ export class ScopeSelectionError extends Error {
     this.name = 'ScopeSelectionError';
   }
 }
-
-const isRecord = (value: unknown): value is JsonObject =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /**
  * Every `*Ref`, `*Refs`, `ref` and `basedOn` value a document cites.
@@ -75,20 +77,13 @@ export const referencesOf = (
  * is whichever of them owns it — so they share one map here and the typed maps
  * below only serve the projection at the end.
  */
-const indexObjects = (model: DomainModelDocument): Map<string, JsonObject> =>
-  new Map<string, JsonObject>(
-    [...model.entities, ...model.rules, ...model.relationships].map(
-      (item) => [item.id, item as unknown as JsonObject] as const,
-    ),
+const indexObjects = (model: DomainModelDocument): Map<string, ScopeObject> =>
+  new Map(
+    [...model.entities, ...model.rules, ...model.relationships].map((item) => [
+      item.id,
+      item,
+    ]),
   );
-
-/** The Context an object belongs to, or undefined when it is not owned. */
-const ownerContextOf = (item: JsonObject): string | undefined =>
-  item['category'] === 'context'
-    ? String(item['id'])
-    : typeof item['contextRef'] === 'string'
-      ? item['contextRef']
-      : undefined;
 
 /**
  * Keeps whole selected Contexts and their outbound dependencies.
@@ -149,12 +144,8 @@ export const selectScope = (
     previous = snapshot;
 
     for (const [ref, item] of objects) {
-      const ownerContext = item['contextRef'];
-
-      if (
-        contexts.has(ref) ||
-        (typeof ownerContext === 'string' && contexts.has(ownerContext))
-      ) {
+      const ownerContext = ownerContextOf(item);
+      if (ownerContext !== undefined && contexts.has(ownerContext)) {
         include(ref);
       }
     }

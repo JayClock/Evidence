@@ -2,6 +2,7 @@ import type { RefinementCtx } from 'zod';
 import type { DomainModelDocument } from '../model/document.js';
 import { domainHierarchy } from '../queries/domainHierarchy.js';
 import {
+  ownerContextOf,
   entitySignature,
   isContractContext,
   isContractEntity,
@@ -15,7 +16,6 @@ import {
   addIssue,
   entityOf,
   entityPath,
-  ownerContextOf,
   type ModelIndex,
   type Path,
 } from './modelIndex.js';

@@ -1,4 +1,10 @@
 import {
+  isFulfillmentConfirmation,
+  isFulfillmentRequest,
+  isContextEntity,
+  isEvidenceEntity,
+  isRoleEntity,
+  isParticipantEntity,
   domainHierarchy,
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
@@ -105,7 +111,7 @@ export const weaveHypermedia = (
   }
   const domainRoots = new Set<string>();
   for (const context of document.entities) {
-    if (context.category !== 'context' || context.kind !== 'domain') continue;
+    if (!isContextEntity(context) || context.kind !== 'domain') continue;
     const { roots, parents } = domainHierarchy(document, context);
     for (const { id } of roots) domainRoots.add(id);
     const children = new Map<string, Map<string, DeliveryRoute>>();
@@ -148,7 +154,7 @@ export const weaveHypermedia = (
   };
   for (const entity of document.entities) {
     if (
-      entity.category !== 'evidence' ||
+      !isEvidenceEntity(entity) ||
       (entity.kind !== 'rfp' && entity.kind !== 'proposal') ||
       entity.anchorRef === undefined
     )
@@ -163,20 +169,14 @@ export const weaveHypermedia = (
   }
   const socketSegments = createEntitySegmentAllocator(
     document.entities.flatMap((entity) =>
-      entity.category === 'role' && entity.kind === 'evidence'
-        ? [entity.id]
-        : [],
+      isRoleEntity(entity) && entity.kind === 'evidence' ? [entity.id] : [],
     ),
     keyOf,
   );
   const providersOf = (socket: string) =>
     graph.incoming(socket).flatMap((edge) => {
       const provider = graph.getEntity(edge.sourceRef);
-      if (
-        edge.kind !== 'plays_role' ||
-        provider?.category !== 'evidence' ||
-        provider.kind !== 'fulfillment_confirmation'
-      )
+      if (edge.kind !== 'plays_role' || !isFulfillmentConfirmation(provider))
         return [];
       const target = detailOf(provider.id);
       return target ? [target] : [];
@@ -190,8 +190,8 @@ export const weaveHypermedia = (
     const dependent = graph.getEntity(edge.sourceRef);
     const prerequisite = graph.getEntity(edge.targetRef);
     if (
-      dependent?.category === 'participant' &&
-      prerequisite?.category === 'participant' &&
+      isParticipantEntity(dependent) &&
+      isParticipantEntity(prerequisite) &&
       dependent.contextRef === prerequisite.contextRef &&
       domainRoots.has(dependent.id) &&
       domainRoots.has(prerequisite.id)
@@ -202,9 +202,9 @@ export const weaveHypermedia = (
         addLink(source, target, 'ev:related', 'many', prerequisite.key);
       continue;
     }
-    if (dependent?.category !== 'evidence') continue;
-    if (prerequisite?.category === 'role' && prerequisite.kind === 'evidence') {
-      if (dependent.kind !== 'fulfillment_request')
+    if (!isEvidenceEntity(dependent)) continue;
+    if (isRoleEntity(prerequisite) && prerequisite.kind === 'evidence') {
+      if (!isFulfillmentRequest(dependent))
         for (const target of providersOf(prerequisite.id))
           for (const source of itemsOf(dependent.id))
             addLink(
@@ -216,11 +216,11 @@ export const weaveHypermedia = (
             );
       continue;
     }
-    if (prerequisite?.category === 'participant') {
+    if (isParticipantEntity(prerequisite)) {
       linkParticipant(dependent.id, prerequisite.id);
       continue;
     }
-    if (prerequisite?.category !== 'evidence') continue;
+    if (!isEvidenceEntity(prerequisite)) continue;
     const upstreamRel =
       dependent.kind === 'proposal' && prerequisite.kind === 'rfp'
         ? 'ev:rfp'

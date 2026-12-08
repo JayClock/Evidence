@@ -1,10 +1,10 @@
 import {
-  contextIdOf,
   relationshipCapabilities,
   selectionOperators,
   type DomainGraph,
 } from '@evidence-poc/evidence-model-core';
 import {
+  ownerContextOf,
   isContractContext,
   type EntityAST,
   type RelationshipAST,
@@ -15,7 +15,7 @@ const describeEntity = (entity: EntityAST) => ({
   label: entity.label,
   category: entity.category,
   kind: entity.kind,
-  contextRef: contextIdOf(entity),
+  contextRef: ownerContextOf(entity),
 });
 
 export function focusedMultiNodeContext(
@@ -23,7 +23,7 @@ export function focusedMultiNodeContext(
   entities: EntityAST[],
 ) {
   const ids = new Set(entities.map((entity) => entity.id));
-  const contextRefs = [...new Set(entities.map(contextIdOf))];
+  const contextRefs = [...new Set(entities.map(ownerContextOf))];
   const contracts = contextRefs.filter(
     (ref) => ref && isContractContext(graph.getEntity(ref)),
   );

@@ -1,7 +1,5 @@
-import {
-  contextIdOf,
-  type DomainGraph,
-} from '@evidence-poc/evidence-model-core';
+import { ownerContextOf } from '@evidence-poc/evidence-schema';
+import { type DomainGraph } from '@evidence-poc/evidence-model-core';
 
 export function MultiSelectionSummary({
   graph,
@@ -11,7 +9,7 @@ export function MultiSelectionSummary({
   ids: readonly string[];
 }) {
   const entities = ids.flatMap((id) => graph.getEntity(id) ?? []);
-  const contextIds = [...new Set(entities.map(contextIdOf))];
+  const contextIds = [...new Set(entities.map(ownerContextOf))];
   const contexts = contextIds.map((id) =>
     id ? (graph.getEntity(id)?.label ?? '上下文待明确') : '未归属',
   );

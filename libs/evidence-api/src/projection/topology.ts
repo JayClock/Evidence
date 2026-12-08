@@ -1,4 +1,8 @@
 import {
+  isEvidenceEntity,
+  isContextEntity,
+  isParticipantEntity,
+  isRoleEntity,
   domainHierarchy,
   isAttributeSourceReference,
   isContractContext,
@@ -289,7 +293,7 @@ const socketSupplies = (
       for (const ref of providerRefs) {
         if (!selectedEntities.has(ref)) continue;
         const provider = graph.getEntity(ref);
-        if (provider?.category !== 'evidence' || !provider.contextRef) continue;
+        if (!isEvidenceEntity(provider) || !provider.contextRef) continue;
         const supplier = graph.getEntity(provider.contextRef);
         if (isContractContext(supplier) && supplier.id !== consumerContextRef)
           supplierRefs.add(supplier.id);
@@ -350,15 +354,15 @@ export const buildDeliveryTopology = (
 
   const entities = graph
     .entities()
-    .filter((entity) => entity.category === 'context')
+    .filter(isContextEntity)
     .sort((left, right) => left.key.localeCompare(right.key));
 
   const domainOwners = new Map(
     routes.flatMap((route) => {
       const entity = graph.getEntity(route.entityRef);
       const owner = graph.getEntity(route.contextRef);
-      return entity?.category === 'participant' &&
-        owner?.category === 'context' &&
+      return isParticipantEntity(entity) &&
+        isContextEntity(owner) &&
         owner.kind === 'domain'
         ? [[entity.id, owner.id] as const]
         : [];
@@ -381,7 +385,7 @@ export const buildDeliveryTopology = (
     const consumes = members
       .filter(
         (entity) =>
-          entity.category === 'role' &&
+          isRoleEntity(entity) &&
           entity.kind === 'evidence' &&
           supplied.every((entry) => entry.socketRef !== entity.id),
       )
@@ -408,7 +412,7 @@ export const buildDeliveryTopology = (
         : [...(context.rootRefs ?? [])]
       ).sort(),
       evidenceRefs: members
-        .filter((entity) => entity.category === 'evidence')
+        .filter(isEvidenceEntity)
         .map((entity) => entity.id)
         .sort(),
       supplies: [...new Set(supplied.map((entry) => entry.socketRef))].sort(),
@@ -450,7 +454,7 @@ export const buildDeliveryTopology = (
     for (const ref of domainReads(graph, context.id))
       linkDomainResource('reads', ref);
     for (const entity of members) {
-      if (entity.category !== 'evidence' || !selectedEntities.has(entity.id))
+      if (!isEvidenceEntity(entity) || !selectedEntities.has(entity.id))
         continue;
       if (
         (entity.kind === 'rfp' || entity.kind === 'proposal') &&
@@ -464,12 +468,12 @@ export const buildDeliveryTopology = (
 
     if (context.kind !== 'pre_contract') continue;
     for (const quote of members) {
-      if (quote.category !== 'evidence' || quote.kind !== 'proposal') continue;
+      if (!isEvidenceEntity(quote) || quote.kind !== 'proposal') continue;
       for (const edge of graph.incoming(quote.id)) {
         const contract = graph.getEntity(edge.sourceRef);
         if (
           edge.kind !== 'references' ||
-          contract?.category !== 'evidence' ||
+          !isEvidenceEntity(contract) ||
           contract.kind !== 'contract' ||
           contract.contextRef === undefined
         )

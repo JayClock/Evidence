@@ -7,6 +7,7 @@ import {
   type FulfillmentPair,
 } from '@evidence-poc/evidence-model-core';
 import {
+  canonicalStepRef,
   isContractContext,
   type AttributeAST,
   type RuleAST,
@@ -79,7 +80,7 @@ export function whatIfContractContext(
     );
     const labels = new Map(
       upstream.map((step) => [
-        `${step.storyId}#${step.stepId}`,
+        canonicalStepRef(step.storyId, step.stepId),
         step.entityLabel,
       ]),
     );

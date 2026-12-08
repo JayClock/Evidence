@@ -1,4 +1,7 @@
 import {
+  isContextEntity,
+  isEvidenceEntity,
+  isRoleEntity,
   domainHierarchy,
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
@@ -148,11 +151,11 @@ export function buildApiNetwork(
 
   const roots = new Set<string>();
   for (const entity of document.entities) {
-    if (entity.category === 'context' && entity.kind === 'domain') {
+    if (isContextEntity(entity) && entity.kind === 'domain') {
       for (const root of domainHierarchy(document, entity).roots)
         roots.add(root.id);
     }
-    if (entity.category === 'evidence' && entity.anchorRef)
+    if (isEvidenceEntity(entity) && entity.anchorRef)
       roots.add(entity.anchorRef);
   }
   const nodes = new Map<string, ApiNetworkNode>();
@@ -250,8 +253,7 @@ export function buildApiNetwork(
         id,
         kind: 'capability',
         entityRef: roleRef,
-        contextRef:
-          entity?.category === 'role' ? entity.contextRef : route.contextRef,
+        contextRef: isRoleEntity(entity) ? entity.contextRef : route.contextRef,
         label,
         allowedRoleRefs: [roleRef],
         isEntrypoint: false,
@@ -362,7 +364,7 @@ export function buildApiNetwork(
     ),
     roleLabels: Object.fromEntries(
       document.entities
-        .filter(({ category }) => category === 'role')
+        .filter(isRoleEntity)
         .map(({ id, label }) => [id, label]),
     ),
   };

@@ -8,6 +8,8 @@ import {
   type ModelPatchResult,
 } from '@evidence-poc/evidence-model-core';
 import {
+  ownerContextOf,
+  isContextEntity,
   DomainIdSchema,
   EntityIdSchema,
   StoryStepIdSchema,
@@ -139,6 +141,9 @@ export function canvasContextFor(
     selection,
     selectedEntities: selectedNodeIdsOf(selection).flatMap((id) => {
       const entity = graph.getEntity(id);
+      const contextRef = isContextEntity(entity)
+        ? undefined
+        : ownerContextOf(entity);
       return entity
         ? [
             {
@@ -146,7 +151,7 @@ export function canvasContextFor(
               label: entity.label,
               category: entity.category,
               kind: entity.kind,
-              ...('contextRef' in entity && { contextRef: entity.contextRef }),
+              ...(contextRef !== undefined && { contextRef }),
             },
           ]
         : [];

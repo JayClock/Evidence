@@ -1,4 +1,6 @@
 import {
+  ownerContextOf,
+  isContextEntity,
   type DomainModelDocument,
   type KeyDataSourceKind,
   type RuleBinding,
@@ -95,6 +97,9 @@ export const buildKeyDataLedger = (
   const entries: KeyDataEntry[] = [];
 
   for (const entity of document.entities) {
+    const contextRef = isContextEntity(entity)
+      ? undefined
+      : ownerContextOf(entity);
     for (const attribute of entity.attributes ?? []) {
       if (attribute.keyData !== true) {
         continue;
@@ -136,9 +141,7 @@ export const buildKeyDataLedger = (
         entityLabel: entity.label,
         entityKind: entity.kind,
         entitySignature: `${entity.category}.${entity.kind}`,
-        ...('contextRef' in entity && entity.contextRef !== undefined
-          ? { contextRef: entity.contextRef }
-          : {}),
+        ...(contextRef !== undefined && { contextRef }),
         attribute: attribute.name,
         label: attribute.label,
         meaning: attribute.meaning,

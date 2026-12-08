@@ -1,3 +1,4 @@
+import { isDomainModelDocumentShape } from '@evidence-poc/evidence-schema';
 import { checkNativeApiSensor } from '@evidence-poc/evidence-agent-sensors';
 import { negativeDeliveryPreviewOf } from '@evidence-poc/desktop-services';
 import type { DeliveryPreview } from '@evidence-poc/desktop-contracts/projects';
@@ -75,13 +76,7 @@ export const validateLiveDeliveryInput = (input: LiveDeliveryInput): void => {
     throw new Error('无效的 API 预览请求。');
   }
   for (const document of [input.document, input.baseDocument]) {
-    if (
-      !document?.manifest ||
-      !Array.isArray(document.entities) ||
-      !Array.isArray(document.relationships) ||
-      !Array.isArray(document.rules) ||
-      !Array.isArray(document.stories)
-    ) {
+    if (!isDomainModelDocumentShape(document)) {
       throw new Error('无效的模型快照。');
     }
   }

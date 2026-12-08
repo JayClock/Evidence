@@ -20,6 +20,7 @@ export { HTTP_VALUE_SCHEMAS } from './primitives/httpValueSchemas.js';
 export {
   equalJsonData,
   isJsonValue,
+  isRecord,
   isTimestampText,
   TimestampSchema,
 } from './primitives/json.js';
@@ -77,6 +78,7 @@ export {
   isParticipantEntity,
   isPartyRole,
   isRoleEntity,
+  ownerContextOf,
   isCapabilityRole,
   type AttributeAST,
   type AttributeSource,
