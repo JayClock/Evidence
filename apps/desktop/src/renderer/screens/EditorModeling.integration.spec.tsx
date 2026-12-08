@@ -191,11 +191,16 @@ describe('Editor modeling and patch review', () => {
       narration: `在本次付款场景中，经办方按流程${step.activity}单据。`,
     }));
     const patch = commandPatch(document, {
-      operator: 'create_scenario',
+      operator: 'create_story',
       input: {
-        title: storyTitle,
-        primaryContextRef: createPaymentStory().primaryContextRef,
-        steps,
+        story: {
+          type: 'story',
+          kind: 'primary',
+          id: 'end-to-end-payment',
+          title: storyTitle,
+          primaryContextRef: createPaymentStory().primaryContextRef,
+          steps,
+        },
       },
     });
     vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
@@ -224,14 +229,14 @@ describe('Editor modeling and patch review', () => {
     const keep = within(review).getByRole('button', { name: '保留修改' });
     expect(api.calls.prompt[0]).toMatchObject({
       focus: { kind: 'canvas' },
-      text: expect.stringContaining('create_scenario'),
+      text: expect.stringContaining('create_story'),
     });
     expect(api.calls.persistence).toHaveLength(0);
     await waitFor(() => expect(keep).toBeEnabled());
     fireEvent.click(keep);
     expect(api.calls.persistence.at(-1)?.document.stories).toContainEqual(
       expect.objectContaining({
-        id: expect.any(String),
+        id: 'end-to-end-payment',
         title: storyTitle,
         steps,
       }),

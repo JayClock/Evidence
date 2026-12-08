@@ -118,31 +118,19 @@ it.each(['basedOn', 'pathParameters'] as const)(
       ],
     };
     const { document: created } = executeOperator(model, {
-      operator: 'create_scenario',
-      input: {
-        title: story.id,
-        primaryContextRef: story.primaryContextRef,
-        steps: authored.steps,
-        fixtures: authored.fixtures,
-      },
+      operator: 'create_story',
+      input: { story: { ...authored, title: story.id } },
     });
-    const { document: copyResult } = executeOperator(created, {
-      operator: 'copy_scenario',
-      input: { storyId: story.id, title: 'copy' },
-    });
-    const copied = structuredClone(copyResult);
+    const forked = structuredClone(created);
 
-    forkStory(copied, {
+    forkStory(forked, {
       id: 'branch',
       title: '分支',
       primaryContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       forkedFrom: { storyId: story.id, stepId: sign.id },
       steps: [{ ...sign, id: 'branch-sign', basedOn: ['payment#register'] }],
     });
-    const [contract] = evaluateScenario(copied, 'branch');
-    expect(evaluateScenario(copied, 'copy')[0]?.values.total_minor_units).toBe(
-      250,
-    );
+    const [contract] = evaluateScenario(forked, 'branch');
     expect(contract).toMatchObject({
       ref: 'payment#sign',
       values: { total_minor_units: 250 },
@@ -150,20 +138,20 @@ it.each(['basedOn', 'pathParameters'] as const)(
       gaps: [],
     });
 
-    const fixture = copied.stories[0]!.fixtures![0]!;
+    const fixture = forked.stories[0]!.fixtures![0]!;
     delete fixture.values.unit_price_minor_units;
-    const [incomplete] = evaluateScenario(copied, 'branch');
+    const [incomplete] = evaluateScenario(forked, 'branch');
     expect(incomplete.gaps.join()).toContain(
       '领域前提 payment#register：尚未输入【商品.商品单价】',
     );
     expect(incomplete.status).toBe(422);
     expect(incomplete.gaps.join()).toContain('缺少前置用例');
-    const registeredProduct = copied.entities
+    const registeredProduct = forked.entities
       .filter(isParticipantEntity)
       .find(({ id }) => id === product.id)!;
 
     registeredProduct.contextRef = 'b95b73ab-2230-4aa5-83e8-48b7070fb50d';
-    expect(() => evaluateScenario(copied, 'branch')).toThrow(
+    expect(() => evaluateScenario(forked, 'branch')).toThrow(
       "Unknown fixture work object at 'payment#register'",
     );
   },

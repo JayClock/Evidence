@@ -475,22 +475,6 @@ const cases = {
     valid: { storyId: story.id },
     invalid: { storyId: missing },
   },
-  create_scenario: {
-    valid: {
-      title: '首次签署',
-      primaryContextRef: story.primaryContextRef,
-      steps: [sign],
-    },
-    invalid: {
-      title: story.title,
-      primaryContextRef: story.primaryContextRef,
-      steps: [sign],
-    },
-  },
-  copy_scenario: {
-    valid: { storyId: story.id, title: '付款复核' },
-    invalid: { storyId: story.id, title: story.title },
-  },
   batch_add_evidence_stubs: {
     valid: { evidences: [evidenceStub] },
     invalid: { evidences: [{ ...evidenceStub, key: 'rfp.sale' }] },

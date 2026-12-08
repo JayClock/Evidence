@@ -24,7 +24,6 @@ import {
   SplitEvidenceToPairInputSchema,
   StoryForkAnchorSchema,
   StoryStepASTSchema,
-  StoryFixtureASTSchema,
   StoryStepIdSchema,
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
@@ -75,8 +74,6 @@ import {
   updateRelationshipCardinalityMutator,
 } from '../mutations/relationshipMutations.js';
 import {
-  copyScenario,
-  createScenario,
   createStory,
   deleteStory,
   forkStory,
@@ -500,39 +497,6 @@ const definitions = [
     apply: (draft, { storyId }) => {
       deleteStory(draft, storyId);
       return noCreatedIds;
-    },
-  }),
-  defineModelOperator({
-    name: 'create_scenario',
-    label: '创建验收场景',
-    description: '根据已经录入的步骤创建主履约场景，并自动分配故事 ID。',
-    inputSchema: z
-      .object({
-        title: nonEmptyText,
-        primaryContextRef: EntityIdSchema,
-        steps: z.array(StoryStepASTSchema).min(1),
-        fixtures: z.array(StoryFixtureASTSchema).optional(),
-      })
-      .strict(),
-    apply: (draft, { title, primaryContextRef, steps, fixtures }) => {
-      const storyId = createScenario(
-        draft,
-        title,
-        primaryContextRef,
-        steps,
-        fixtures,
-      );
-      return { storyId, createdIds: [storyId] };
-    },
-  }),
-  defineModelOperator({
-    name: 'copy_scenario',
-    label: '复制验收场景',
-    description: '按新标题复制已有场景，并将本地步骤引用指向副本中的步骤。',
-    inputSchema: storyIdInput.extend({ title: nonEmptyText }),
-    apply: (draft, { storyId, title }) => {
-      const copyId = copyScenario(draft, storyId, title);
-      return { storyId: copyId, createdIds: [copyId] };
     },
   }),
   defineModelOperator({
