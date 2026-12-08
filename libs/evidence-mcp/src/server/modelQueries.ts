@@ -1,0 +1,231 @@
+import {
+  buildForkTreeGroups,
+  createDomainGraph,
+  executeRule,
+  extractRuleAttributeAccesses,
+  resolveStory,
+} from '@evidence-poc/evidence-model-core';
+import {
+  derivationDiagnostics,
+  detectStoryDrift,
+  evaluateScenario,
+} from '@evidence-poc/evidence-fulfillment';
+import {
+  DomainIdSchema,
+  EntityIdSchema,
+  ownerContextOf,
+  TimestampSchema,
+  type DomainModelDocument,
+  type RuleAST,
+} from '@evidence-poc/evidence-schema';
+import { z } from 'zod';
+
+export const entitySearchParameters = z.strictObject({
+  query: z.string().trim().min(1).optional(),
+  category: z.enum(['context', 'participant', 'role', 'evidence']).optional(),
+  kind: z.string().trim().min(1).optional(),
+  contextRef: EntityIdSchema.optional(),
+  limit: z.int().min(1).max(100).optional(),
+});
+
+export function searchModelEntities(
+  document: DomainModelDocument,
+  {
+    query,
+    category,
+    kind,
+    contextRef,
+    limit = 20,
+  }: z.infer<typeof entitySearchParameters>,
+) {
+  const term = query?.toLowerCase();
+  const matches = document.entities.filter(
+    (entity) =>
+      (category === undefined || entity.category === category) &&
+      (kind === undefined || entity.kind === kind) &&
+      (contextRef === undefined || ownerContextOf(entity) === contextRef) &&
+      (term === undefined ||
+        [entity.key, entity.name, entity.label].some((value) =>
+          value.toLowerCase().includes(term),
+        )),
+  );
+  return {
+    total: matches.length,
+    items: matches
+      .slice(0, limit)
+      .map(({ id, key, name, label, category, kind, ...entity }) => ({
+        id,
+        key,
+        name,
+        label,
+        category,
+        kind,
+        ...('contextRef' in entity && { contextRef: entity.contextRef }),
+      })),
+  };
+}
+
+export const storyInspectionParameters = z.strictObject({
+  storyId: DomainIdSchema.optional(),
+  includeResolvedSteps: z.boolean().optional(),
+  includeDrift: z.boolean().optional(),
+});
+
+export function inspectStory(
+  document: DomainModelDocument,
+  {
+    storyId,
+    includeResolvedSteps = true,
+    includeDrift = true,
+  }: z.infer<typeof storyInspectionParameters>,
+) {
+  const story = document.stories.find(({ id }) => id === storyId);
+  if (storyId !== undefined && story === undefined)
+    throw new Error(`没有找到故事 ${storyId}。`);
+
+  // With no historical snapshot at the document port, report present-day
+  // story issues rather than claiming they were introduced by a recent edit.
+  const drift = includeDrift
+    ? detectStoryDrift({ ...document, stories: [] }, document)
+    : [];
+  const derivation = includeDrift ? derivationDiagnostics(document) : [];
+  if (story) {
+    let resolution: {
+      resolved?: ReturnType<typeof resolveStory>;
+      resolutionError?: string;
+    } = {};
+    if (includeResolvedSteps) {
+      try {
+        resolution = { resolved: resolveStory(document, story.id) };
+      } catch (error) {
+        resolution = {
+          resolutionError:
+            error instanceof Error ? error.message : String(error),
+        };
+      }
+    }
+    return {
+      story,
+      ...resolution,
+      ...(includeDrift && {
+        drift: drift.filter(({ storyId }) => storyId === story.id),
+        derivationDiagnostics: derivation.flatMap(
+          ({ story: owner, stepId, reason, summary }) =>
+            owner.id === story.id
+              ? [{ storyId: owner.id, stepId, reason, summary }]
+              : [],
+        ),
+      }),
+    };
+  }
+
+  const counts = new Map<string, number>();
+  for (const id of [
+    ...drift.map(({ storyId }) => storyId),
+    ...derivation.map(({ story }) => story.id),
+  ])
+    counts.set(id, (counts.get(id) ?? 0) + 1);
+  const stories = document.stories.map(
+    ({ id, title, kind, primaryContextRef, steps, forkedFrom }) => ({
+      id,
+      title,
+      kind,
+      primaryContextRef,
+      stepCount: steps.length,
+      forkedFrom,
+      ...(includeDrift && { driftCount: counts.get(id) ?? 0 }),
+    }),
+  );
+  const forkTree = buildForkTreeGroups(stories).map(
+    ({ root, descendants, lineageStatus }) => ({
+      rootId: root.id,
+      lineageStatus,
+      descendants: descendants.map(({ story, depth }) => ({
+        storyId: story.id,
+        depth,
+      })),
+    }),
+  );
+  return { stories, forkTree };
+}
+
+// All tool adapters expose one object schema. Refine it before touching the
+// document port so the two modes can't silently accept each other's fields.
+export const evaluationParameters = z
+  .strictObject({
+    mode: z.enum(['rule', 'scenario']),
+    ruleId: DomainIdSchema.optional(),
+    storyId: DomainIdSchema.optional(),
+    inputs: z.record(z.string(), z.json()).optional(),
+    asOf: TimestampSchema.optional().describe(
+      '规则试算的业务时点。绑定 now 或 asOf 时必填。',
+    ),
+  })
+  .refine(
+    ({ mode, ruleId, storyId, inputs, asOf }) =>
+      mode === 'rule'
+        ? ruleId !== undefined &&
+          storyId === undefined &&
+          (asOf === undefined || inputs !== undefined)
+        : storyId !== undefined &&
+          ruleId === undefined &&
+          inputs === undefined &&
+          asOf === undefined,
+    {
+      message:
+        'rule 模式需传 ruleId，可传 inputs 和业务时点 asOf；scenario 模式只接受 storyId。',
+    },
+  );
+
+type RuleOrScenarioEvaluation =
+  | {
+      mode: 'scenario';
+      storyId: string;
+      steps: ReturnType<typeof evaluateScenario>;
+    }
+  | {
+      mode: 'rule';
+      rule: RuleAST;
+      inputRefs: ReturnType<typeof extractRuleAttributeAccesses>['accesses'];
+      traceabilityErrors: readonly string[];
+      execution?: ReturnType<typeof executeRule>;
+    };
+
+export function evaluateRuleOrScenario(
+  document: DomainModelDocument,
+  { mode, storyId, ruleId, inputs, asOf }: z.infer<typeof evaluationParameters>,
+): RuleOrScenarioEvaluation {
+  if (mode === 'scenario') {
+    const story = document.stories.find(({ id }) => id === storyId);
+    if (!story) throw new Error(`没有找到故事 ${storyId}。`);
+    return {
+      mode,
+      storyId: story.id,
+      steps: evaluateScenario(document, story.id),
+    };
+  }
+
+  const rule = document.rules.find(({ id }) => id === ruleId);
+  if (!rule) throw new Error(`没有找到规则 ${ruleId}。`);
+  const { accesses, errors } = extractRuleAttributeAccesses(rule);
+  return {
+    mode,
+    rule,
+    inputRefs: accesses,
+    traceabilityErrors: errors,
+    ...(inputs !== undefined && {
+      execution: executeRule(createDomainGraph(document), rule, () => {
+        const clockBinding = Object.entries(rule.bindings).some(
+          ([alias, binding]) =>
+            (alias === 'asOf' || alias === 'now') &&
+            'type' in binding &&
+            binding.type === 'timestamp',
+        );
+        if (clockBinding && asOf === undefined)
+          throw new Error('请在试算中通过 asOf 指定业务时点。');
+        // This placeholder is not exposed to rules without a clock binding.
+        return { bindings: inputs, asOf: asOf ?? '1970-01-01T00:00:00Z' };
+      }),
+    }),
+  };
+}

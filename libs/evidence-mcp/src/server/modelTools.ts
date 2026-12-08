@@ -18,6 +18,14 @@ import {
   deriveContextMapGraph,
   inspectModelHealth,
 } from '@evidence-poc/evidence-model-core';
+import {
+  entitySearchParameters,
+  evaluateRuleOrScenario,
+  evaluationParameters,
+  inspectStory,
+  searchModelEntities,
+  storyInspectionParameters,
+} from './modelQueries.js';
 export type {
   ModelPatchRequest,
   ModelPatchResult,
@@ -28,6 +36,9 @@ export const MODEL_TOOL_NAMES = {
   inspectContextMapTopology: 'inspect_context_map_topology',
   inspectFulfillmentRequest: 'inspect_fulfillment_request',
   scanModelHealth: 'scan_model_health',
+  searchModelEntities: 'search_model_entities',
+  inspectStory: 'inspect_story',
+  evaluateRuleOrScenario: 'evaluate_rule_or_scenario',
   ...(Object.fromEntries(
     operatorDefinitions.map(({ name }) => [name, name]),
   ) as {
@@ -252,6 +263,36 @@ export const createModelTools = (
         };
         return { text: JSON.stringify(value), value };
       },
+    }),
+    define({
+      name: MODEL_TOOL_NAMES.searchModelEntities,
+      label: '检索模型实体',
+      description:
+        '按业务 key、英文 name 或中文 label 模糊查找实体 UUID，也可按类别、种类和上下文筛选。默认最多返回 20 条，不返回完整模型。',
+      parameters: entitySearchParameters,
+      readOnly: true,
+      run: async (input) =>
+        json(searchModelEntities(await ports.loadDocument(), input)),
+    }),
+    define({
+      name: MODEL_TOOL_NAMES.inspectStory,
+      label: '查看领域故事',
+      description:
+        '省略 storyId 时返回故事摘要、分叉树和当前问题计数；指定时返回原始故事、解析后的步骤和前提数据、结构和派生诊断。可关闭解析或诊断。',
+      parameters: storyInspectionParameters,
+      readOnly: true,
+      run: async (input) =>
+        json(inspectStory(await ports.loadDocument(), input)),
+    }),
+    define({
+      name: MODEL_TOOL_NAMES.evaluateRuleOrScenario,
+      label: '查看规则或试算场景',
+      description:
+        'rule 模式通过 ruleId 查看 CEL 规则与字段溯源，可传按绑定别名组织的 inputs 试算；scenario 模式通过 storyId 在内存中推演各步骤，不写入模型。',
+      parameters: evaluationParameters,
+      readOnly: true,
+      run: async (input) =>
+        json(evaluateRuleOrScenario(await ports.loadDocument(), input)),
     }),
     ...operatorTools,
   ];

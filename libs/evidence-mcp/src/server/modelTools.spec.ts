@@ -9,7 +9,10 @@ import {
   MODEL_OPERATORS,
   ModelMutationError,
 } from '@evidence-poc/evidence-model-session';
-import { createProcurementModel } from '@evidence-poc/evidence-model-core/testing';
+import {
+  createPaymentStory,
+  createProcurementModel,
+} from '@evidence-poc/evidence-model-core/testing';
 import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
 import {
   createModelTools,
@@ -70,13 +73,16 @@ const setup = (document = createEmptyDomainModel()) => {
 };
 
 describe('shared model tool registry', () => {
-  it('marks fulfillment, health and context map inspections as read-only', () => {
+  it('marks document queries as read-only', () => {
     const { tools, tool } = setup();
     expect(tools.map(({ name }) => name)).toEqual(Object.values(names));
     for (const name of [
       names.inspectFulfillmentRequest,
       names.scanModelHealth,
       names.inspectContextMapTopology,
+      names.searchModelEntities,
+      names.inspectStory,
+      names.evaluateRuleOrScenario,
     ])
       expect(tool(name).annotations).toMatchObject({
         readOnlyHint: true,
@@ -84,7 +90,194 @@ describe('shared model tool registry', () => {
       });
     expect(
       tools.filter(({ annotations }) => annotations.readOnlyHint),
-    ).toHaveLength(3);
+    ).toHaveLength(6);
+  });
+
+  it('queries a compact entity index by name, label or key and combines filters before limiting', async () => {
+    const { tool, commitOperator } = setup(createProcurementModel());
+    const search = tool(names.searchModelEntities);
+    expect(
+      (await search.run({ query: ' PAYMENT ', category: 'evidence', limit: 1 }))
+        .value,
+    ).toEqual({
+      total: 2,
+      items: [
+        {
+          id: '186b3e07-8be8-5cea-ad93-f899c416d066',
+          key: 'request.payment',
+          name: 'Payment Request',
+          label: '付款请求',
+          category: 'evidence',
+          kind: 'fulfillment_request',
+          contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+        },
+      ],
+    });
+    expect(
+      (
+        await search.run({
+          query: '付款',
+          kind: 'fulfillment_confirmation',
+          contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+        })
+      ).value,
+    ).toMatchObject({ total: 1 });
+    expect(
+      (await search.run({ query: 'confirmation.payment' })).value,
+    ).toMatchObject({ total: 1 });
+    expect(
+      (
+        await search.run({
+          query: '付款',
+          contextRef: '2da449be-a588-5bae-a003-e992e75c00de',
+        })
+      ).value,
+    ).toEqual({ total: 0, items: [] });
+    await expect(search.run({ limit: 101 })).rejects.toThrow();
+    expect(commitOperator).not.toHaveBeenCalled();
+  });
+
+  it('reads authored stories, fork anchors, resolved facts and current drift without writing', async () => {
+    const model = createProcurementModel();
+    const story = createPaymentStory();
+    story.steps[0].expect = { '$.total_minor_units': 999 };
+    story.fixtures = [
+      {
+        id: 'product',
+        workObjectRef: model.entities.find(
+          ({ key }) => key === 'thing.product',
+        )!.id,
+        values: { product_code: 'example' },
+      },
+    ];
+    const branch = {
+      ...story,
+      id: 'branch',
+      kind: 'breach_branch' as const,
+      forkedFrom: { storyId: story.id, stepId: 'request' },
+      fixtures: [],
+      steps: [{ ...story.steps[2], basedOn: ['payment#request'] }],
+    };
+    const broken = {
+      ...branch,
+      id: 'broken',
+      forkedFrom: { storyId: 'missing', stepId: 'request' },
+    };
+    model.stories = [story, branch, broken];
+    const { tool, commitOperator } = setup(model);
+    const inspect = tool(names.inspectStory);
+    expect((await inspect.run({})).value).toMatchObject({
+      stories: [
+        { id: story.id, stepCount: 3, driftCount: 1 },
+        { id: branch.id, stepCount: 1, forkedFrom: branch.forkedFrom },
+        { id: broken.id, driftCount: expect.any(Number) },
+      ],
+      forkTree: [
+        { rootId: story.id, descendants: [{ storyId: branch.id, depth: 1 }] },
+        { rootId: broken.id, lineageStatus: 'dangling_parent' },
+      ],
+    });
+    expect((await inspect.run({ storyId: branch.id })).value).toMatchObject({
+      story: branch,
+      resolved: {
+        steps: [
+          expect.objectContaining({ ref: 'payment#sign' }),
+          expect.objectContaining({ ref: 'payment#request' }),
+          expect.objectContaining({ ref: 'branch#confirm' }),
+        ],
+        fixtures: [expect.objectContaining({ ref: 'payment#product' })],
+      },
+    });
+    expect((await inspect.run({ storyId: story.id })).value).toMatchObject({
+      derivationDiagnostics: [
+        { stepId: 'sign', summary: expect.stringContaining('200') },
+      ],
+    });
+    expect((await inspect.run({ storyId: broken.id })).value).toMatchObject({
+      story: broken,
+      resolutionError: expect.stringContaining('missing'),
+      drift: expect.arrayContaining([
+        expect.objectContaining({ storyId: broken.id }),
+      ]),
+    });
+    expect(
+      (
+        await inspect.run({
+          storyId: story.id,
+          includeResolvedSteps: false,
+          includeDrift: false,
+        })
+      ).value,
+    ).toEqual({ story });
+    await expect(inspect.run({ storyId: 'absent' })).rejects.toThrow('absent');
+    expect(commitOperator).not.toHaveBeenCalled();
+  });
+
+  it('traces rule references and rehearses rules or stories without writing', async () => {
+    const model = createProcurementModel();
+    model.stories.push(createPaymentStory());
+    const { tool, loadDocument, commitOperator } = setup(model);
+    const evaluate = tool(names.evaluateRuleOrScenario);
+    const rule = { mode: 'rule', ruleId: 'rule.contract-total' };
+    await expect(
+      evaluate.run({ ...rule, storyId: 'payment' }),
+    ).rejects.toThrow();
+    await expect(evaluate.run({ mode: 'scenario' })).rejects.toThrow();
+    expect(loadDocument).not.toHaveBeenCalled();
+    const details = await evaluate.run(rule);
+    expect(details.value).toMatchObject({
+      rule: model.rules[1],
+      inputRefs: [
+        {
+          attribute: 'quantity',
+          binding: 'contract',
+          entityRef: model.rules[1].target!.entityRef,
+        },
+      ],
+    });
+    expect(details.value).not.toHaveProperty('execution');
+    expect(
+      (await evaluate.run({ ...rule, inputs: { contract: { quantity: 3 } } }))
+        .value,
+    ).toMatchObject({ execution: { value: 300 } });
+    expect((await evaluate.run({ ...rule, inputs: {} })).value).toMatchObject({
+      execution: { error: expect.stringContaining('contract') },
+    });
+    expect(
+      (
+        await evaluate.run({
+          mode: 'rule',
+          ruleId: 'rule.payment-completed',
+          inputs: {
+            request: {
+              started_at: '2026-01-01T00:00:00Z',
+              expired_at: '2026-01-01T01:00:00Z',
+              requested_minor_units: 300,
+            },
+            confirmations: [],
+          },
+        })
+      ).value,
+    ).toMatchObject({ execution: { value: false } });
+    expect(
+      (await evaluate.run({ mode: 'scenario', storyId: 'payment' })).value,
+    ).toMatchObject({
+      steps: [
+        { ref: 'payment#sign', values: { total_minor_units: 200 } },
+        { ref: 'payment#request' },
+        {
+          ref: 'payment#confirm',
+          rules: [{ ruleRef: 'rule.payment-completed', value: false }],
+        },
+      ],
+    });
+    await expect(
+      evaluate.run({ mode: 'scenario', storyId: 'absent' }),
+    ).rejects.toThrow('absent');
+    await expect(evaluate.run({ ...rule, ruleId: 'absent' })).rejects.toThrow(
+      'absent',
+    );
+    expect(commitOperator).not.toHaveBeenCalled();
   });
 
   it('publishes every registry operator exactly once with its own schema', () => {
