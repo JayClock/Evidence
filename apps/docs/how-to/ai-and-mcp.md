@@ -62,7 +62,7 @@ Pi 的配置保存在应用数据目录下的 `pi-agent/`。已保存的 API Key
    - **Cursor**：`~/.cursor/mcp.json`
    - **Claude Desktop（macOS）**：`~/Library/Application Support/Claude/claude_desktop_config.json`
    - **Claude Desktop（Windows）**：`%APPDATA%\Claude\claude_desktop_config.json`
-2. **重启或重载客户端 MCP**：确认 `evidence-desktop` 状态就绪，列出可用工具后，建议先调用 `get_app_state` 确认当前工作区名称，再调用 `get_selected_entity` 或 `get_canvas_focus_context` 获取画布上下文。
+2. **重启或重载客户端 MCP**：确认 `evidence-desktop` 状态就绪，列出可用工具后，用 `get_canvas_focus_context` 获取画布上下文；仅在工作区不明确时调用 `get_app_state`。找实体 UUID 时用 `search_model_entities`，查看故事或试算时分别用 `inspect_story` 和 `evaluate_rule_or_scenario`。
 3. **接入其他客户端**：从已注册的配置中复制与客户端传输类型匹配的 `mcpServers.evidence-desktop` 项。Cursor 直连 Streamable HTTP（`url` 和 Bearer `Authorization`）；Claude Desktop 通过 `headless.js --mcp-stdio` 和 `EVIDENCE_MCP_HTTP_URL`、`EVIDENCE_MCP_BEARER_TOKEN` 转发。Evidence 每次启动都会更换端口和令牌，重启后需重新加载客户端配置。不要提交令牌。
 
 所有通过 MCP 提交的模型写入都会在主进程经过 Revision 校验，并与画布共用同一套逐轮审阅或撤销栈。完整工具清单见 [MCP 工具清单与边界](../reference/mcp-tools)。

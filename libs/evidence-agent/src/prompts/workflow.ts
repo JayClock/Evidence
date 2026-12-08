@@ -15,7 +15,7 @@ ${STORY_ENTRY_INSTRUCTIONS}
 
 先从具体例子提取可指名的业务记录，按邀请投标、投标、签约、履约归类。不要求四个阶段齐全，也不要求先找齐合同、角色、时标或字段。用户确认故事并要求铺设时用 batch_add_evidence_stubs 批量铺设，只写确认过的业务内容，不写资料出处或摘录。铺设后可以选择一张关键凭证继续澄清。
 
-解释多合同协作时，可用 inspect_context_map 查看真实引用、能力插槽和未绑定项；不要将它当作部署拓扑。`;
+解释多合同协作时，可用 inspect_context_map 查看真实引用、能力插槽和未绑定项；不要将它当作部署拓扑。只知道实体的业务键、中英文名称时，先用 search_model_entities 找 UUID，不必读取整个模型。查故事、分叉或继承步骤用 inspect_story；查规则输入引用或试算故事用 evaluate_rule_or_scenario，试算不写入模型。`;
 
 export const CLARIFICATION_PROMPT = `# 节点澄清
 

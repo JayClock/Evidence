@@ -13,34 +13,36 @@ covers:
 
 # MCP 工具清单与写入边界
 
-当桌面工作台打开某项目时，内置 Pi、ACP CLI 以及通过 `--mcp-stdio` 连接的外部客户端（Cursor、Claude Desktop）共用同一套 MCP 工具表面。连接后应先执行 `tools/list` 核对当前版本的工具 Schema，再调用 `get_app_state` 确认已加载的工作区。
+当桌面工作台打开某项目时，内置 Pi、ACP CLI 以及通过 `--mcp-stdio` 连接的外部客户端（Cursor、Claude Desktop）共用同一套 MCP 工具表面。连接后应先执行 `tools/list` 核对当前版本的工具 Schema，仅在要确认当前工作区时调用 `get_app_state`，读取当前选区直接用 `get_canvas_focus_context`。
 
 ## 工具分类清单
 
-### 1. 读取画布状态与选区（只读）
+### 1. 画布、模型与会话（只读）
 
-| 工具名                     | 作用                                                                                 |
-| -------------------------- | ------------------------------------------------------------------------------------ |
-| `get_app_state`            | 返回当前打开的工作区、画布选区、阶段门禁结论与 MCP 连接状态。                        |
-| `get_domain_model`         | 返回完整领域模型 AST（实体、关系、规则），支持按 `contextRef` 过滤。                 |
-| `get_selected_entity`      | 返回当前选中对象的定义、上下文、进出关系、规则与成对履约结构。                       |
-| `get_key_data_audit`       | 返回关键数据台账中尚未确定提供方或派生规则的属性列表。                               |
-| `get_canvas_screenshot`    | 按 1:1 渲染当前画布或指定对象为纯模型 PNG（自动隐藏选区高亮与缩放控件）。            |
-| `get_canvas_focus_context` | 读取本轮选区或指定 `nodeRefs` / `edgeRef`，返回上下文、候选算子与 What-If 推演情境。 |
+| 工具名                     | 作用                                                                                                                                                                                           |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_app_state`            | 确认打开的工作区、画布选区、传感器状态与 MCP 连接。                                                                                                                                            |
+| `get_canvas_screenshot`    | 按 1:1 渲染当前画布或指定对象为 PNG，不含编辑器辅助线。                                                                                                                                        |
+| `get_canvas_focus_context` | 读取当前选区或指定的 `nodeRefs` / `edgeRef`。单实体返回完整定义、属性焦点、所属上下文、进出关系、关联派生规则和履约配对；也支持多选、选边和 What-If。                                          |
+| `search_model_entities`    | 用 `query` 模糊匹配 key、英文 name 或中文 label，按 `category`、`kind`、`contextRef` 筛选。返回简要对象及 UUID，`total` 是截断前的匹配数，`limit` 默认 20、最大 100。                          |
+| `get_domain_model`         | 返回实体、关系、规则和故事。指定 `contextRef` 时只保留以该上下文为主或步骤引用该上下文实体的故事，保留这些故事的完整定义。可用 `includeRules: false` 或 `includeStories: false` 省略对应集合。 |
+| `get_model_history`        | 返回当前会话的算子事务摘要，最新优先，`limit` 默认 20、最大 100。可设 `includeBaselineDiff: true` 查看模型差异；没有会话基线时差异为 `null`，不读取 Git 历史。                                 |
 
-### 2. 只读分析、体检与投影检查
+### 2. 模型诊断与 API 预览（只读）
 
-| 工具名                         | 作用                                                                                 |
-| ------------------------------ | ------------------------------------------------------------------------------------ |
-| `inspect_context_map_topology` | 查看上下文地图与跨上下文业务依赖（边指向提供方，不代表部署拓扑）。                   |
-| `inspect_fulfillment_request`  | 查看指定履约请求的时限、已配对确认、多级处置链及违约规则。                           |
-| `scan_model_health`            | 运行履约建模法体检并返回权责、异常处置、标的物与跨合同协作线索（不阻塞保存或交付）。 |
-| `run_sensors`                  | 运行静态一致性与关键数据传感器（支持按 `scope` 过滤），写入后用它复核结果。          |
-| `run_stage_gate`               | 判定当前模型是否满足 `api` 阶段门禁条件。                                            |
-| `get_api_diff`                 | 只读比对当前画布与会话基线的 API 增量，支持通过 `proposedPatches` 试算。             |
-| `read_context_topology`        | 返回已选接口的上下文归属、业务路径与跨上下文依赖。                                   |
-| `export_openapi_contract`      | 返回当前模型投影出的 OpenAPI 3.1 JSON 契约（只读预览）。                             |
-| `sync_api_projection`          | 在内存中重新投影并刷新报告，不写盘或确认发布。                                       |
+| 工具名                        | 作用                                                                                                                                                                                                         |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `inspect_context_map`         | 查看业务上下文地图与跨上下文依赖（边指向提供方，不是部署拓扑）。                                                                                                                                             |
+| `inspect_fulfillment_request` | 查看指定履约请求的时限、已配对确认、多级处置链及违约规则。                                                                                                                                                   |
+| `inspect_story`               | 不传 `storyId` 时列出故事摘要、分叉树和问题计数；传入时返回原始故事、解析后的步骤和前提数据以及诊断。可用 `includeResolvedSteps: false` 或 `includeDrift: false` 跳过对应计算。                              |
+| `evaluate_rule_or_scenario`   | `mode: 'rule'` 通过 `ruleId` 查看规则 AST 和输入引用，也可传以规则绑定为键的 `inputs` 试算；规则绑定业务时钟时需提供 `asOf`。`mode: 'scenario'` 只接收 `storyId`，在内存中试跑故事并返回各步的规则结果和值。 |
+| `scan_model_health`           | 检查权责、异常处置、标的物与跨合同协作，发现项不阻塞保存或交付。                                                                                                                                             |
+| `run_sensors`                 | 运行一致性和关键数据传感器（可指定 `scope`）。`includeKeyDataDetails: true` 附带同一轮检查的待决项和派生明细。                                                                                               |
+| `run_stage_gate`              | 判定已保存模型是否满足 `api` 阶段门禁。                                                                                                                                                                      |
+| `get_api_diff`                | 比对当前画布与会话基线的 API 增量，可传 `proposedPatches` 试算，或设 `refreshSensors: true` 先刷新传感器。不会写入模型或确认基线。                                                                           |
+| `get_api_topology`            | 返回已选 API 的上下文归属、业务路径和跨上下文依赖；不同于业务上下文地图。                                                                                                                                    |
+| `get_api_network_next_hops`   | 按 `roleRef` 查已选 API 的入口，或再传 `routeId` 查询读取链接与动作模板。                                                                                                                                    |
+| `preview_openapi_contract`    | 在内存中投影并返回 OpenAPI 3.1 契约，不写入交付文件。                                                                                                                                                        |
 
 ### 3. 业务文本与蓝图解析（只读）
 
@@ -64,4 +66,4 @@ covers:
 - **传输安全**：桌面只监听 `127.0.0.1` 并要求每次启动生成的 Bearer 令牌。Streamable HTTP 客户端可直连；仅支持 stdio 的客户端使用 `headless.js --mcp-stdio` 转发。ACP 令牌仅能访问所属编辑窗口。
 - **只通过类型化算子写入**：不要直接编辑 `.evidence/model/*.json`，也不要提交 JSON Patch 写入。主进程核对模型快照后执行算子，生成可审阅、可撤销的补丁。`get_api_diff` 的 `proposedPatches` 仍可只读试算，不会修改模型。
 - **非幂等写入重试原则**：写算子带有 `destructiveHint: true` 与 `idempotentHint: false` 标记；如果调用超时，应先调用 `get_domain_model` 读取当前状态，确认是否已落入事务后再决定下一步操作。
-- **显式发布仍需 CLI**：`sync_api_projection` 与 `export_openapi_contract` 仅用于预览与诊断；真正写出 `.evidence/delivery/release/`、`.evidence/acceptance/evidence-acceptance.json`（可选附带 Bruno 调试集合）与工作流文件请运行 `pnpm evidence export`，再对运行中的后端执行 `pnpm evidence test`。
+- **显式发布仍需 CLI**：`get_api_diff` 与 `preview_openapi_contract` 仅用于预览与诊断；真正写出 `.evidence/delivery/release/`、`.evidence/acceptance/evidence-acceptance.json`（可选附带 Bruno 调试集合）与工作流文件请运行 `pnpm evidence export`，再对运行中的后端执行 `pnpm evidence test`。

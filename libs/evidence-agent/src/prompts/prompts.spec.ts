@@ -29,6 +29,17 @@ describe('evidence modeling instructions', () => {
     );
   });
 
+  it('routes targeted model reads before asking for the full document', () => {
+    for (const tool of [
+      'get_canvas_focus_context',
+      'inspect_context_map',
+      'search_model_entities',
+      'inspect_story',
+      'evaluate_rule_or_scenario',
+    ])
+      expect(EVIDENCE_SYSTEM_PROMPT).toContain(tool);
+  });
+
   it('prioritizes business clarification over data enrichment', () => {
     expect(EVIDENCE_SYSTEM_PROMPT).toContain(CLARIFICATION_PROMPT);
     expect(STORMING_PROMPT).toContain('不写资料出处或摘录');
