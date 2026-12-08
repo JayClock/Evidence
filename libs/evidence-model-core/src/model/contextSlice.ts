@@ -10,9 +10,21 @@ export function sliceDocumentByContext(
   {
     contextRef,
     includeRules = true,
-  }: { contextRef?: string; includeRules?: boolean } = {},
+    includeStories = true,
+  }: {
+    contextRef?: string;
+    includeRules?: boolean;
+    includeStories?: boolean;
+  } = {},
 ): DomainModelDocument {
-  if (!contextRef) return includeRules ? document : { ...document, rules: [] };
+  if (!contextRef)
+    return includeRules && includeStories
+      ? document
+      : {
+          ...document,
+          rules: includeRules ? document.rules : [],
+          stories: includeStories ? document.stories : [],
+        };
   const entities = document.entities.filter(
     (entity) =>
       entity.id === contextRef ||
@@ -27,6 +39,18 @@ export function sliceDocumentByContext(
     ),
     rules: includeRules
       ? document.rules.filter((rule) => rule.contextRef === contextRef)
+      : [],
+    stories: includeStories
+      ? document.stories.filter(
+          (story) =>
+            story.primaryContextRef === contextRef ||
+            story.steps.some(
+              ({ actorRef, workObjectRef, targetActorRef }) =>
+                ids.has(actorRef) ||
+                ids.has(workObjectRef) ||
+                (targetActorRef !== undefined && ids.has(targetActorRef)),
+            ),
+        )
       : [],
   };
 }
