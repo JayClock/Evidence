@@ -343,10 +343,10 @@
   },
   "project": "evidence-framework",
   "sourceDigests": {
-    "i18n.zh-CN.json": "d1108e8f518a362063a1bd97d89d2f96c51c617c75582c60e8bb10c8a735dc28",
+    "i18n.zh-CN.json": "6b48b048642123f17a458fa597a195776ee6670230459cc71537f885ce34a0f7",
     "likec4.config.json": "0681020a050bac415063f2dadd0b8eff59ab6e12acc922a53dc534c2fe8777f9",
     "model-context.c4": "14d7e214416113a0af366cd8cb478d40f81a1775adeb454bbb3c41412da23ed9",
-    "model-core-libs.c4": "5066fe7cc5133619602fbd991cd5d534a81face5cc05e15d3a5d870cf6d62b9a",
+    "model-core-libs.c4": "4f71c1f346b1336b1c59d7c9b035d88e1a0f086ebff33f3bbaec6b096a0cd2f1",
     "model-desktop-libs.c4": "ca465a37a5983136ecb52ed47b16c7b64763f2909155141c2b3c00370c6e932f",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
     "views.c4": "d4a088a98f1255dbb2f6a468f329453e411a4e7bbf6c26f5360f37d5c2fe13f5"
@@ -399,7 +399,6 @@
     "Exports opt-in turn and MCP spans",
     "Exports opt-in turn/MCP telemetry and imports traces",
     "Forwards headless MCP stdio",
-    "Generates evidence identifiers for model mutations",
     "Grades post-turn model & stage gates",
     "Hosts Pi agent and bridges ACP / external MCP clients",
     "Hosts local MCP bridge server and request handler",
@@ -504,8 +503,8 @@
     "agent-mcp-zh.svg": "3bf791fa12106d0a63279436ff1325f481a64d6255c7b9428f4219bd4e9d7191",
     "containers-en.svg": "f3386afcc1c8801ca5090d18a1c2671e458a353be3c49b8dbe7cea70c1c7e087",
     "containers-zh.svg": "2e69fba2979ed989474787b5a623a67766ed99d8b2586c93971b5d73afb2cb58",
-    "core-pipeline-en.svg": "911f19ad36a23564360db83b8f1258b4e929177416e38f62deccd640f5153d89",
-    "core-pipeline-zh.svg": "84aa2632dabb6e4409ae4dd9b4c1054e25618b25904f10308772458716c6d454",
+    "core-pipeline-en.svg": "72e30852b540ab5c0768305b4f275bc315013625d37a2f47fc07f5b4864199a6",
+    "core-pipeline-zh.svg": "f86eeb20e3143935d4cf6ae28765ba8db9c72f72b09aebdcd361d54d70f18011",
     "desktop-workbench-en.svg": "6591d96a95324066641fcc14cf71a94b2c28bdc196f70d0dc7136ea589bdd2d5",
     "desktop-workbench-zh.svg": "00acd256c62252e08189c3aadb72877651621cc8a4e9186fc9893502940a244b",
     "flow-desktop-mcp-write-en.svg": "33baad2d711a92f124c7a74134c9a522408e8bb883a90642229694b4e86fa0e2",
@@ -1889,12 +1888,6 @@
       "target": "evidence.libs.evidence-cel",
       "kind": "inproc",
       "title": "Compiles/evaluates CEL rules and lineage"
-    },
-    {
-      "source": "evidence.libs.evidence-model-core",
-      "target": "evidence.libs.evidence-ingestion",
-      "kind": "inproc",
-      "title": "Generates evidence identifiers for model mutations"
     },
     {
       "source": "evidence.libs.evidence-model-core",

@@ -51,7 +51,6 @@ model {
         scope 'model'
       }
       -[inproc]-> evidence.libs.evidence-cel 'Compiles/evaluates CEL rules and lineage'
-      -[inproc]-> evidence.libs.evidence-ingestion 'Generates evidence identifiers for model mutations'
       -[inproc]-> evidence.libs.evidence-schema 'Validates ASTs, patches, and semantics'
     }
 

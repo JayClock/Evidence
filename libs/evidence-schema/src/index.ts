@@ -10,6 +10,7 @@ export {
   DomainIdSchema,
   slugifyIdentifier,
   deriveModelId,
+  uniqueId,
   isAttributeName,
   isCelVariableName,
   isDomainId,

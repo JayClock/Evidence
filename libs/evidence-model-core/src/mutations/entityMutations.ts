@@ -1,6 +1,7 @@
 import {
   EntityKeySchema,
   isAttributeSourceReference,
+  uniqueId,
   type EntityId,
   type EntityKey,
   type ContextEntityAST,
@@ -15,7 +16,6 @@ import {
   type RenameEntityInput,
 } from '../operators/inputSchemas.js';
 import { migrateStoryPathParameters } from './storyPathParameters.js';
-import { uniqueId } from '@evidence-poc/evidence-ingestion';
 import { assertEntityEdits } from './entityEdits.js';
 import {
   assertEntityInsertable,

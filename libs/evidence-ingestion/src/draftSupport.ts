@@ -1,43 +1,7 @@
-import {
-  slugifyIdentifier,
-  type DraftAttribute,
-  type EvidenceKind,
+import type {
+  DraftAttribute,
+  EvidenceKind,
 } from '@evidence-poc/evidence-schema';
-
-/**
- * Allocates a schema id nobody claimed yet.
- *
- * Two blueprint rows can read "支付确认" and both deserve an id; the second one
- * becomes `confirmation.payment-2` rather than overwriting the first, because a
- * silent overwrite would drop a fulfilment item from the model.
- */
-export const uniqueId = (
-  prefix: string,
-  label: string,
-  taken: Set<string>,
-  /** Stable token for a label no slug can describe, e.g. a row number. */
-  fallback?: string,
-): string => {
-  const slug = slugifyIdentifier(label);
-  const base =
-    slug.length === 0
-      ? `${prefix}.${fallback ?? `n${taken.size + 1}`}`
-      : `${prefix}.${/^[a-z]/.test(slug) ? slug : `n-${slug}`}`;
-
-  if (!taken.has(base)) {
-    taken.add(base);
-    return base;
-  }
-
-  let suffix = 2;
-  while (taken.has(`${base}-${suffix}`)) {
-    suffix += 1;
-  }
-
-  const id = `${base}-${suffix}`;
-  taken.add(id);
-  return id;
-};
 
 /** Deterministic readers can supply a stable English name even for Chinese-only prose. */
 export const draftEntityName = (id: string, name?: string): string => {

@@ -302,7 +302,6 @@
     "Exports OpenAPI 3.1 contracts and runs HTTP acceptance": "导出 OpenAPI 3.1 契约并执行 HTTP 验收",
     "Exports opt-in turn and MCP spans": "导出按需开启的轮次与 MCP Span",
     "Exports opt-in turn/MCP telemetry and imports traces": "导出轮次/MCP 遥测并回流轨迹至评测集",
-    "Generates evidence identifiers for model mutations": "为模型变更生成凭证标识符",
     "Grades post-turn model & stage gates": "评判轮次后模型质量与阶段门禁",
     "Hosts Pi agent and bridges ACP / external MCP clients": "托管 Pi 助手并桥接 ACP 与外部 MCP 客户端",
     "Hosts local MCP bridge server and request handler": "托管本地 MCP 桥接服务端与请求处理器",

@@ -3,7 +3,6 @@ import {
   bindingsForAliases,
   collectCelCandidates,
 } from '@evidence-poc/evidence-cel';
-import { uniqueId } from '@evidence-poc/evidence-ingestion';
 import {
   findAttribute,
   isCapabilityRole,
@@ -12,6 +11,7 @@ import {
   type BindKeyDataSourceInput,
   type DomainModelDocument,
   equalJsonData,
+  uniqueId,
 } from '@evidence-poc/evidence-schema';
 import { createDomainGraph } from '../model/graph.js';
 import { analyzeTraceability } from '../validation/traceability.js';

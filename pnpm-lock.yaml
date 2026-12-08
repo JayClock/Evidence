@@ -1306,9 +1306,6 @@ importers:
       '@evidence-poc/evidence-cel':
         specifier: workspace:*
         version: link:../evidence-cel
-      '@evidence-poc/evidence-ingestion':
-        specifier: workspace:*
-        version: link:../evidence-ingestion
       '@evidence-poc/evidence-schema':
         specifier: workspace:*
         version: link:../evidence-schema
