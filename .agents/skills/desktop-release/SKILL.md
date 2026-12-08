@@ -3,7 +3,7 @@ name: desktop-release
 description: Preview, package, verify, publish or troubleshoot the Evidence Modeling Electron desktop release. Use for 发布桌面端、打桌面安装包、准备发版 or release desktop. Model contract exports and npm package releases have separate workflows.
 ---
 
-Run from the repository root with Node 22 and the pinned pnpm. Determine the requested mode and version specifier. Use Conventional Commits by default. Accept an explicit `patch`, `minor`, `major`, SemVer, or a prerelease such as `preminor --preid rc`.
+Run from the repository root with Node 22 and the pinned pnpm. Determine the requested mode and version specifier. Use Conventional Commits by default. Accept an explicit `patch`, `minor`, `major`, SemVer, or a prerelease such as `preminor --preid rc`. For the npm CLI, use the [CLI release skill](../cli-release/SKILL.md).
 
 ### Preview
 

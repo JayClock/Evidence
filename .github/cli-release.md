@@ -3,7 +3,8 @@
 The public npm package is `@jayclock/evidence-cli`; its executable is `evidence`.
 The `@evidence` npm scope is already registered to another owner. Workspace package
 names did not change and all workspaces remain private. Only the seven tarballs
-created by `pnpm release:cli:stage` are publishable.
+created by `pnpm release:cli:stage` are publishable. For agent-assisted releases,
+use the [CLI release skill](../.agents/skills/cli-release/SKILL.md).
 
 ## Rehearse without publishing
 
