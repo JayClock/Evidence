@@ -18,6 +18,8 @@ export {
   modelDigestOf,
   readModelRoot,
   readModelRootBytes,
+  readStableModelRoot,
+  type StableModelRoot,
 } from './adapters/modelRoot.js';
 
 export {

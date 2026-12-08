@@ -11,35 +11,74 @@ import type {
   RuleExecutionOutcome,
 } from './types.js';
 
+type RuleFact = Pick<FactInstance, 'entityRef' | 'values'>;
+
+export function matchesRuleBinding(
+  graph: DomainGraph,
+  entityRef: string,
+  bindingRef: string,
+): boolean {
+  return (
+    entityRef === bindingRef ||
+    graph.playedEvidenceRolesOf(entityRef).some(({ id }) => id === bindingRef)
+  );
+}
+
+/** Preview reads the latest visible single fact and skips rules not yet ready. */
 export function resolveRuleBindings(
   graph: DomainGraph,
   rule: RuleAST,
-  facts: readonly Pick<FactInstance, 'entityRef' | 'values'>[],
+  facts: readonly RuleFact[],
   asOf: string,
-  absentEvidenceRefs: ReadonlySet<string> = new Set(),
-): ExampleRuleInputs {
+  mode: 'preview',
+): ExampleRuleInputs | undefined;
+export function resolveRuleBindings(
+  graph: DomainGraph,
+  rule: RuleAST,
+  facts: readonly RuleFact[],
+  asOf: string,
+  absentEvidenceRefs?: ReadonlySet<string>,
+): ExampleRuleInputs;
+export function resolveRuleBindings(
+  graph: DomainGraph,
+  rule: RuleAST,
+  facts: readonly RuleFact[],
+  asOf: string,
+  mode: ReadonlySet<string> | 'preview' = new Set(),
+): ExampleRuleInputs | undefined {
   const bindings: Record<string, unknown> = {};
   for (const [alias, binding] of Object.entries(rule.bindings)) {
-    if ('type' in binding) continue;
+    if ('type' in binding) {
+      if (mode === 'preview') {
+        if (
+          binding.type !== 'timestamp' ||
+          (alias !== 'asOf' && alias !== 'now')
+        )
+          return;
+        bindings[alias] = asOf;
+      }
+      continue;
+    }
     const sources = facts
-      .filter(
-        (fact) =>
-          fact.entityRef === binding.ref ||
-          graph
-            .playedEvidenceRolesOf(fact.entityRef)
-            .some((role) => role.id === binding.ref),
+      .filter(({ entityRef }) =>
+        matchesRuleBinding(graph, entityRef, binding.ref),
       )
       .map((fact) => fact.values);
-    if (binding.cardinality === 'many') bindings[alias] = sources;
+    if (mode === 'preview') {
+      if (!sources.length) return;
+      bindings[alias] =
+        binding.cardinality === 'many' ? sources : sources.at(-1);
+    } else if (binding.cardinality === 'many') bindings[alias] = sources;
     else if (sources.length === 1) bindings[alias] = sources[0];
-    else if (!sources.length && absentEvidenceRefs.has(binding.ref))
-      bindings[alias] = null;
+    else if (!sources.length && mode.has(binding.ref)) bindings[alias] = null;
     else
       throw new Error(
         `${rule.id}: binding '${alias}' requires one '${binding.ref}' example, found ${sources.length}.`,
       );
   }
-  return { bindings, asOf, absentEvidenceRefs };
+  return mode === 'preview'
+    ? { bindings, asOf }
+    : { bindings, asOf, absentEvidenceRefs: mode };
 }
 
 export function executeRule(

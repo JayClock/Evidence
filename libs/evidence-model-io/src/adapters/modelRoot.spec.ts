@@ -1,14 +1,18 @@
+import { createHash } from 'node:crypto';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createProcurementModel } from '@evidence-poc/evidence-model-core/testing';
 import {
   modelDigestOf,
   readModelRoot,
   readModelRootBytes,
+  readStableModelRoot,
   writeModelDirectory,
 } from '../index.js';
+
+vi.mock('node:fs/promises', { spy: true });
 
 let root: string;
 beforeEach(async () => {
@@ -40,5 +44,62 @@ describe('model source selection', () => {
     expect(await readModelRoot(model)).toEqual(before);
     expect(await readDigest()).toBe(digest);
     expect(await readFile(file, 'utf8')).toBe('{');
+  });
+});
+
+describe('readStableModelRoot', () => {
+  it('parses and fingerprints the same source files, hashing the original bytes', async () => {
+    await writeModelDirectory(root, createProcurementModel());
+    // Invalid UTF-8 survives in the raw digest even though decoding replaces it.
+    const readme = Buffer.from([0xff]);
+    await writeFile(path.join(root, 'README.md'), readme);
+
+    const loaded = await readStableModelRoot(root, { verifyUnchanged: true });
+    expect(loaded.issues).toEqual([]);
+    expect(loaded).toMatchObject(await readModelRoot(root));
+    expect(loaded.changedDuringRead).toBe(false);
+    expect(loaded.fileDigests['README.md']).toBe(
+      createHash('sha256').update(readme).digest('hex'),
+    );
+    expect(Object.keys(loaded.fileDigests)).toEqual(
+      loaded.files.map(({ path }) => path).sort(),
+    );
+    const bytes = await readModelRootBytes(root);
+    expect(loaded.digest).toBe(
+      modelDigestOf(bytes.map(({ path, bytes }) => ({ path, content: bytes }))),
+    );
+    expect(loaded.digest).toBe(
+      `sha256:${createHash('sha256').update(JSON.stringify(loaded.fileDigests)).digest('hex')}`,
+    );
+  });
+
+  it('reports a source added during the first pass without mixing the snapshots', async () => {
+    await writeModelDirectory(root, createProcurementModel());
+    const actual =
+      await vi.importActual<typeof import('node:fs/promises')>(
+        'node:fs/promises',
+      );
+    vi.mocked(readFile).mockImplementationOnce(async (...args) => {
+      const bytes = await actual.readFile(...args);
+      await writeFile(path.join(root, 'README.md'), 'Added during read');
+      return bytes;
+    });
+
+    const loaded = await readStableModelRoot(root, { verifyUnchanged: true });
+    expect(loaded.changedDuringRead).toBe(true);
+    expect(Object.keys(loaded.fileDigests)).not.toContain('README.md');
+    expect(await loaded.rereadDigest()).not.toBe(loaded.digest);
+  });
+
+  it('can defer verification and detect later changes through rereadDigest', async () => {
+    await writeModelDirectory(root, createProcurementModel());
+    vi.mocked(readFile).mockClear();
+    const loaded = await readStableModelRoot(root);
+    expect(vi.mocked(readFile)).toHaveBeenCalledTimes(loaded.files.length);
+    expect(loaded.changedDuringRead).toBe(false);
+    expect(await loaded.rereadDigest()).toBe(loaded.digest);
+
+    await writeFile(path.join(root, 'README.md'), 'Later edit');
+    expect(await loaded.rereadDigest()).not.toBe(loaded.digest);
   });
 });

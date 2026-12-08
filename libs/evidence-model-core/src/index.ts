@@ -84,6 +84,7 @@ export {
   serializeDomainModel,
   stringifyModelJson,
   type ModelSourceFile,
+  type ModelSourceIssue,
   type ModelSourceParseResult,
 } from './adapters/modelSourceFiles.js';
 
@@ -104,6 +105,11 @@ export {
   type FlowSegmentRole,
 } from './trace/storyTree.js';
 export type { FlowScenarioTrace, FlowStepTrace } from './trace/types.js';
+export {
+  previewJourneyStep,
+  type JourneyRulePreview,
+  type JourneyStepPreview,
+} from './trace/journeyPreview.js';
 export { formatBusinessQuantity } from './trace/businessQuantity.js';
 export { whatIfRulesForStep } from './trace/whatIfRules.js';
 export {
@@ -138,6 +144,8 @@ export {
   buildFmCheckReport,
   type FmCheckReport,
 } from './validation/fmCheck.js';
+
+export { digestOf } from './validation/modelDigest.js';
 
 export { derivedTraceability } from './derive/derivedDocuments.js';
 

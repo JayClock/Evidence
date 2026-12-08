@@ -8,8 +8,10 @@ import {
   MODEL_SOURCE_TREES,
   parseModelSourceFiles,
   type ModelSourceFile,
+  type ModelSourceIssue,
   type ModelSourceParseResult,
 } from '@evidence-poc/evidence-model-core';
+import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 
 /** Tree holding output the checks never read back. */
 export const MODEL_GENERATED_TREE = 'generated';
@@ -29,10 +31,7 @@ const isIgnored = (relativePath: string): boolean =>
 export async function readModelRootFiles(
   root: string,
 ): Promise<ModelSourceFile[]> {
-  return (await readModelRootBytes(root)).map(({ path, bytes }) => ({
-    path,
-    content: bytes.toString('utf8'),
-  }));
+  return decodeModelRootFiles(await readModelRootBytes(root));
 }
 
 /** One file as the digest reads it: its path and its bytes. */
@@ -117,6 +116,29 @@ export async function readModelRootBytes(
   );
 }
 
+const decodeModelRootFiles = (
+  files: readonly ModelRootBytes[],
+): ModelSourceFile[] =>
+  files.map(({ path, bytes }) => ({ path, content: bytes.toString('utf8') }));
+
+const sha256 = (content: string | Buffer): string =>
+  createHash('sha256').update(content).digest('hex');
+
+const fileDigestsOf = (
+  files: readonly { path: string; content: string | Buffer }[],
+): Record<string, string> =>
+  Object.fromEntries(
+    [...files]
+      .sort((left, right) =>
+        left.path < right.path ? -1 : left.path > right.path ? 1 : 0,
+      )
+      .map(({ path, content }) => [path, sha256(content)]),
+  );
+
+const modelDigestFromFileDigests = (
+  fileDigests: Readonly<Record<string, string>>,
+): string => `sha256:${sha256(JSON.stringify(fileDigests))}`;
+
 /**
  * `sha256:...` over the sorted `path → sha256(bytes)` map.
  *
@@ -124,23 +146,44 @@ export async function readModelRootBytes(
  */
 export const modelDigestOf = (
   files: readonly { path: string; content: string | Buffer }[],
-): string => {
-  const hashes: Record<string, string> = {};
+): string => modelDigestFromFileDigests(fileDigestsOf(files));
 
-  for (const file of files) {
-    hashes[file.path] = createHash('sha256').update(file.content).digest('hex');
-  }
+const modelRootFileDigests = (files: readonly ModelRootBytes[]) =>
+  fileDigestsOf(files.map(({ path, bytes }) => ({ path, content: bytes })));
 
-  const content = JSON.stringify(
-    Object.fromEntries(
-      Object.entries(hashes).sort(([left], [right]) =>
-        left < right ? -1 : left > right ? 1 : 0,
-      ),
-    ),
-  );
+export interface StableModelRoot {
+  readonly document: DomainModelDocument;
+  readonly issues: readonly ModelSourceIssue[];
+  readonly files: readonly ModelSourceFile[];
+  readonly fileDigests: Readonly<Record<string, string>>;
+  readonly digest: string;
+  readonly changedDuringRead: boolean;
+  readonly rereadDigest: () => Promise<string>;
+}
 
-  return `sha256:${createHash('sha256').update(content, 'utf8').digest('hex')}`;
-};
+/** Parses and hashes the same bytes, with optional verification after parsing. */
+export async function readStableModelRoot(
+  root: string,
+  { verifyUnchanged = false }: { verifyUnchanged?: boolean } = {},
+): Promise<StableModelRoot> {
+  const bytes = await readModelRootBytes(root);
+  const fileDigests = modelRootFileDigests(bytes);
+  const digest = modelDigestFromFileDigests(fileDigests);
+  const files = decodeModelRootFiles(bytes);
+  const parsed = parseModelSourceFiles(files);
+  const rereadDigest = async () =>
+    modelDigestFromFileDigests(
+      modelRootFileDigests(await readModelRootBytes(root)),
+    );
+  return {
+    ...parsed,
+    files,
+    fileDigests,
+    digest,
+    changedDuringRead: verifyUnchanged && (await rereadDigest()) !== digest,
+    rereadDigest,
+  };
+}
 
 /** Reads a model root and reports file-level problems as issues. */
 export async function readModelRoot(
