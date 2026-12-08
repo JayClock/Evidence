@@ -1,6 +1,6 @@
 ---
 title: Stability Policy & Schema Versioning
-description: Compatibility guarantees and evolution tiers for FM v11 (schemaVersion 11.0), API projections (14.0), extension-free OpenAPI 3.1, and CLI exit codes.
+description: Compatibility guarantees and evolution tiers for FM v11 (schemaVersion 11.0), API projections (15.0), extension-free OpenAPI 3.1, and CLI exit codes.
 docType: reference
 nxProjects:
   - evidence-schema
@@ -19,12 +19,14 @@ Evidence assigns explicit stability guarantees across model sources, projected d
 
 Each layer pins its own explicit format version:
 
-| Layer                           | Constant / Field                             | Current Version         | Source Location                                                                                                                                               |
-| :------------------------------ | :------------------------------------------- | :---------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **FM Source AST**               | `FM_SCHEMA_VERSION` / `ruleLanguage`         | `"11.0"` / `"CEL"`      | [`libs/evidence-schema/src/model/document.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/src/model/document.ts)                     |
-| **Business Model Version**      | `manifest.version` (`MODEL_VERSION_PATTERN`) | SemVer (e.g. `"1.0.0"`) | [`libs/evidence-schema/src/primitives/identifiers.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/src/primitives/identifiers.ts)     |
-| **Static Check Report**         | `FM_CHECK_VERSION`                           | `6`                     | [`libs/evidence-model-core/src/validation/fmCheck.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-model-core/src/validation/fmCheck.ts)     |
-| **API Projection & Acceptance** | `schemaVersion`                              | `"14.0"`                | [`libs/evidence-api/schemas/api-projection.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-api/schemas/api-projection.schema.json) |
+| Layer                      | Constant / Field                             | Current Version         | Source Location                                                                                                                                               |
+| :------------------------- | :------------------------------------------- | :---------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **FM Source AST**          | `FM_SCHEMA_VERSION` / `ruleLanguage`         | `"11.0"` / `"CEL"`      | [`libs/evidence-schema/src/model/document.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/src/model/document.ts)                     |
+| **Business Model Version** | `manifest.version` (`MODEL_VERSION_PATTERN`) | SemVer (e.g. `"1.0.0"`) | [`libs/evidence-schema/src/primitives/identifiers.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/src/primitives/identifiers.ts)     |
+| **Static Check Report**    | `FM_CHECK_VERSION`                           | `6`                     | [`libs/evidence-model-core/src/validation/fmCheck.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-model-core/src/validation/fmCheck.ts)     |
+| **API Projection**         | `schemaVersion`                              | `"15.0"`                | [`libs/evidence-api/schemas/api-projection.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-api/schemas/api-projection.schema.json) |
+| Acceptance suite           | `version`                                    | 17                      | `evidence export --tests`                                                                                                                                     |
+| Workspace config           | `version`                                    | 2                       | `.evidence/config.json`                                                                                                                                       |
 
 ### Backward-Compatible Additions vs. Breaking Upgrades
 

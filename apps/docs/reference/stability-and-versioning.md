@@ -1,6 +1,6 @@
 ---
 title: 稳定性策略与 Schema 演进
-description: 说明 FM v11（schemaVersion 11.0）、API 投影（14.0）、OpenAPI 3.1 零私有扩展契约、CLI 退出码的分级稳定性承诺与升级核验清单。
+description: 说明 FM v11（schemaVersion 11.0）、API 投影（15.0）、OpenAPI 3.1 零私有扩展契约、CLI 退出码的分级稳定性承诺与升级核验清单。
 docType: reference
 nxProjects:
   - evidence-schema
@@ -24,7 +24,9 @@ Evidence 将模型源格式、导出契约与交互工作面划分为不同的�
 | **履约模型源（FM AST）** | `FM_SCHEMA_VERSION` / `ruleLanguage`          | `"11.0"` / `"CEL"`     | [`libs/evidence-schema/src/model/document.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/src/model/document.ts)                     |
 | **用户业务模型版本**     | `manifest.version`（`MODEL_VERSION_PATTERN`） | SemVer（如 `"1.0.0"`） | [`libs/evidence-schema/src/primitives/identifiers.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-schema/src/primitives/identifiers.ts)     |
 | **静态检查报告**         | `FM_CHECK_VERSION`                            | `6`                    | [`libs/evidence-model-core/src/validation/fmCheck.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-model-core/src/validation/fmCheck.ts)     |
-| **API 投影与验收套件**   | `schemaVersion`                               | `"14.0"`               | [`libs/evidence-api/schemas/api-projection.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-api/schemas/api-projection.schema.json) |
+| **API 投影**             | `schemaVersion`                               | `"15.0"`               | [`libs/evidence-api/schemas/api-projection.schema.json`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-api/schemas/api-projection.schema.json) |
+| 验收套件                 | `version`                                     | 17                     | `evidence export --tests`                                                                                                                                     |
+| 工作区配置               | `version`                                     | 2                      | `.evidence/config.json`                                                                                                                                       |
 
 ### 兼容演进与破坏性升级边界
 

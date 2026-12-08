@@ -50,8 +50,8 @@ pnpm exec nx build cli
 pnpm evidence --help
 pnpm evidence check --workspace examples/commodity-rfp --json
 pnpm evidence export --workspace examples/commodity-rfp
-# Set TEST_URL to a test service implementing this contract.
-pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --verbose
+# This example provisions local subjects and starts the test service for you.
+pnpm example:commodity-rfp:accept
 pnpm evidence diff ./baseline-workspace ./target-workspace --format markdown
 ```
 
@@ -63,12 +63,30 @@ refresh just the workflows, `--no-github` to skip them, and `--no-bruno` to omit
 optional Bruno debugging files from the suite. The reusable acceptance workflow can be
 called after deployment with `target_url`, and optionally `scope`, `gate`, and `concurrency`.
 
-`test` runs the v16 manifest with Playwright API Testing (no browser download). `--json` emits a machine-readable evidence report. Re-export older suites before running the gate.
+### Migrate a workspace to config v2
 
-Generated requests use the business clock declared on each story step. `test --as-of <UTC>`
-overrides request clocks, **not the compiled expected values**. Only trusted test
-backends should consume `x-evidence-asof`; production clocks and authorization
-must not trust client headers. The runner tests start a local HTTP fixture on an ephemeral port. The seven teaching models and their exported artifacts are listed in the [example index](examples/README.md).
+1. Change `.evidence/config.json` to `"version": 2` and explicitly set any desired
+   `hypermediaFormat`, `bruno` or `githubWorkflows` values. Existing generated files
+   no longer configure those switches.
+2. Set `delivery.auth`, `idempotency`, `cache` and `pagination` to match the service,
+   then run `evidence export` and `evidence export --verify`. The projection is now
+   v15 and the suite is v17; `evidence test` rejects v16 and older.
+3. `evidence test` uses `acceptance.targetHost` unless `--target` overrides it.
+   For Bearer/API Key use `EVIDENCE_ACCEPTANCE_AUTH_PROFILES` (also an optional
+   workflow secret), or `--auth-profiles /path/to/local.json`. Profiles are
+   `{"primary":{"<role-id>":{"token":"..."}},"foreign":{"<role-id>":{"token":"..."}}}`.
+   With trusted-header auth use `actor` instead of `token`. Strict ownership needs
+   distinct subjects for the same role. Do not commit credentials or pass secrets
+   as command-line literals. The default header scheme is for local fixtures or a
+   trusted gateway, not for direct production clients.
+
+Use `--rule` to select the generated checks. Multi-request assertions (304, replay,
+payload mismatch and singleton races) run in Playwright, not Bruno. `--json` emits
+machine-readable results, including derivations skipped when the clock header
+is disabled. `test --as-of` changes only the request clock, not compiled expected
+values. Configure `acceptance.clockHeader: null` for a service with no trusted test
+clock. Playwright API Testing needs no browser download. See the
+[example index](examples/README.md) for the seven teaching workspaces.
 
 API diff uses the pinned native `oasdiff` provisioned explicitly by
 `pnpm api:setup`, not by `pnpm install`. Setup downloads the official release and

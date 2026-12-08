@@ -28,7 +28,7 @@ import { withBase } from 'vitepress'
 三个包把已校验模型与投影契约依次变成内存验收用例、工作区交付物和可执行的 HTTP 门禁：
 
 - [`evidence-acceptance-compiler`](/libraries/evidence-acceptance-compiler) 是浏览器安全的投影层；在内存中编译故事流程、规则反例和技术拒收检查，不访问磁盘或子进程。
-- [`evidence-acceptance`](/libraries/evidence-acceptance) 只供 Node 使用，负责渲染和读取 v16 套件与 Bruno 文件、执行 HTTP 门禁及比对契约。
+- [`evidence-acceptance`](/libraries/evidence-acceptance) 只供 Node 使用，负责渲染和读取 v17 套件与 Bruno 文件、执行 HTTP 门禁及比对契约。
 - [`evidence-delivery-pipeline`](/libraries/evidence-delivery-pipeline) 只供 Node 使用，为 CLI 与桌面服务联合导出 OpenAPI 和验收产物、保护工作区修订并管理 CI 与导航文件。
 
 ---
@@ -73,7 +73,7 @@ import { withBase } from 'vitepress'
 
 1. **黑盒 HTTP 执行器（`runner/playwright/`）**
    - Playwright API Testing 负责流程隔离和阶段依赖，无需浏览器二进制；跟随 `Location` 与 HAL/HAL-FORMS，使用 `expect.poll` 轮询 `ev:result`。
-   - Prism 按已发布 OpenAPI 校验响应状态码、媒体类型、响应头和响应体；缺少发布契约时，按 v16 清单的去重表 `responseSchemas` 校验响应体。
+   - Prism 按已发布 OpenAPI 校验响应状态码、媒体类型、响应头和响应体；缺少发布契约时，按 v17 清单的去重表 `responseSchemas` 校验响应体。
    - `--scope` 内未用 `--stub-map` 映射的依赖由 OpenAPIBackend 有状态桩接管。
 2. **Regression / DoD 双门禁（`suite/selection.ts`）**
    - **`regression`** 执行基线流程；**`dod`** 选择新增、线协议指纹变化或标记 `dod` 的流程。指纹包含解析后的响应 Schema。
