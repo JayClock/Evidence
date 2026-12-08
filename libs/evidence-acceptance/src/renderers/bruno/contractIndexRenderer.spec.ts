@@ -8,6 +8,7 @@ import {
   type SuiteProjection,
   type SuiteStep,
 } from '@evidence/acceptance-compiler';
+import { DEFAULT_WORKSPACE_CONFIG } from '@evidence/schema';
 import { renderAcceptanceSuite } from '../suiteRenderer.js';
 import { renderBruno } from './brunoRenderer.js';
 import { renderBrunoContractIndex as renderIndex } from './contractIndexRenderer.js';
@@ -103,7 +104,7 @@ it('emits only byte-stable contract cards, a manifest and separate triage with B
   expect(indexOf(files).contract.pipelineOrder).toHaveLength(6);
   expect(indexOf(files).contract.pipelineOrder[1]).toMatchObject({
     step: 2,
-    status: 403,
+    status: [401, 403],
     code: 'role.forbidden',
   });
   expect(indexOf(files).contract.backend.httpCaching).toContain(
@@ -257,6 +258,10 @@ const shellFixture = (
 function syntheticProjection(steps: SuiteStep[]): SuiteProjection {
   return {
     modelId: 'fixture',
+    execution: {
+      auth: DEFAULT_WORKSPACE_CONFIG.delivery.auth,
+      acceptance: DEFAULT_WORKSPACE_CONFIG.acceptance,
+    },
     hypermediaFormat: 'hal',
     stages: [{ tier: 'smoke', bailOnFailure: true }],
     flows: [

@@ -3,6 +3,7 @@ import {
   equalJsonData,
   type DomainModelDocument,
   type RuleAST,
+  type WorkspaceAcceptanceConfig,
 } from '@evidence/schema';
 import {
   createFulfillmentRuntime,
@@ -56,6 +57,7 @@ export function projectStory(
   readRoutes: ReadonlyMap<string, DeliveryRoute>,
   seedRoutes: ReadonlyMap<string, DeliveryRoute>,
   format: HypermediaFormat,
+  asyncPoll: WorkspaceAcceptanceConfig['asyncPoll'],
 ): AcceptanceFlow {
   const cases = new Map<string, Case>();
   for (const {
@@ -513,8 +515,7 @@ export function projectStory(
         ];
       });
     step.asyncPoll = {
-      maxAttempts: 20,
-      intervalMs: 250,
+      ...asyncPoll,
       ...requirementsOf(
         {
           links: detailNavigation.links.filter((l) =>

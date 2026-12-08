@@ -103,6 +103,7 @@ function acceptanceStep(
     if: condition,
     shell: 'bash',
     run: lines(
+      '[[ -n "$TARGET_URL" ]] || { echo "Set target_url or EVIDENCE_ACCEPTANCE_TARGET_URL." >&2; exit 1; }',
       'args=(--target "$TARGET_URL" --concurrency "$FLOW_CONCURRENCY")',
       'if [[ -n "$SCOPE" ]]; then args+=(--scope "$SCOPE"); fi',
       'if [[ -n "$STUB_MAP" ]]; then args+=(--stub-map "$STUB_MAP"); fi',
@@ -273,7 +274,13 @@ export function renderGithubWorkflows(
     permissions,
     on: {
       pull_request: null,
-      workflow_call: { inputs: dispatchInputs, secrets: authSecret },
+      workflow_call: {
+        inputs: dispatchInputs,
+        secrets: {
+          ...authSecret,
+          EVIDENCE_ACCEPTANCE_AUTH_PROFILES: { required: false },
+        },
+      },
       workflow_dispatch: { inputs: dispatchInputs },
     },
     jobs: {
@@ -281,6 +288,9 @@ export function renderGithubWorkflows(
         ...runtime,
         if: "github.event_name != 'pull_request' || inputs.target_url != '' || vars.EVIDENCE_ACCEPTANCE_TARGET_URL != ''",
         env: {
+          EVIDENCE_ACCEPTANCE_AUTH_PROFILES: expression(
+            'secrets.EVIDENCE_ACCEPTANCE_AUTH_PROFILES',
+          ),
           TARGET_URL: expression(
             'inputs.target_url || vars.EVIDENCE_ACCEPTANCE_TARGET_URL',
           ),

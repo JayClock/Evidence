@@ -26,8 +26,12 @@ export function checks(
       'test("GET cache contract", function () {',
       '  const tokens = name => String(res.getHeader(name) ?? "").toLowerCase().split(",").map(value => value.trim());',
       '  const cacheControl = tokens("cache-control");',
-      '  expect(cacheControl.map(token => token.split("=")[0].trim())).not.to.include("public");',
-      `  expect(cacheControl).to.include.members(${JSON.stringify(cache.cacheControl.split(',').map((value) => value.trim()))});`,
+      `  expect(cacheControl.filter(Boolean)).to.have.members(${JSON.stringify(
+        cache.cacheControl
+          .toLowerCase()
+          .split(',')
+          .map((value) => value.trim()),
+      )});`,
       `  expect(tokens("vary")).to.include.members(${JSON.stringify(cache.vary.map((name) => name.toLowerCase()))});`,
       ...(cache.supportsEtag
         ? [

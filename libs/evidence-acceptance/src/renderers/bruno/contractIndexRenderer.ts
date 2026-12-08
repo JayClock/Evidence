@@ -662,7 +662,10 @@ function buildContractIndex(
         hypermediaFormat: format,
         mediaType: HYPERMEDIA_MEDIA_TYPES[format],
       },
-      env: brunoEnvironment,
+      env: {
+        host: projection.execution.acceptance.targetHost,
+        environment: brunoEnvironment,
+      },
       contexts: (delivery?.contexts ?? []).map(
         ({ id, kind, name, routes }) => ({
           id,
@@ -672,7 +675,11 @@ function buildContractIndex(
         }),
       ),
       tierCounts,
-      contract: protocolContract(format),
+      contract: protocolContract(
+        format,
+        projection.execution.auth,
+        projection.execution.acceptance,
+      ),
       domainResources,
       slices: slices.sort((a, b) =>
         a.sliceKey < b.sliceKey ? -1 : a.sliceKey === b.sliceKey ? 0 : 1,

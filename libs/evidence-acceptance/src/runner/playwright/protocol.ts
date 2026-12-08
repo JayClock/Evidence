@@ -3,7 +3,7 @@ import type { StubContract } from '../stubs/loadStubContracts.js';
 import type { HttpRunOptions } from './flowSteps.js';
 
 export interface PlaywrightRunOptions
-  extends Omit<HttpRunOptions, 'inspectDrift'> {
+  extends Omit<HttpRunOptions, 'inspectDrift' | 'execution'> {
   concurrency: number;
   bail?: boolean;
   openApi?: object;
@@ -24,6 +24,7 @@ export function planRun(
     stubMap,
     stubContract,
     openApi,
+    authProfiles: _authProfiles,
     ...http
   } = options;
   const indexes = new Map(projection.flows.map(({ id }, index) => [id, index]));

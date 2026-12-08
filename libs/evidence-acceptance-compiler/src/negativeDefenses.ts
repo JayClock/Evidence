@@ -9,7 +9,11 @@ import {
   type DomainModelDocument,
 } from '@evidence/schema';
 import { projectAcceptanceTests } from './projectSuite.js';
-import type { DerivedFlowMeta, RuleCounterexampleMeta } from './types.js';
+import type {
+  AcceptanceExecutionPolicy,
+  DerivedFlowMeta,
+  RuleCounterexampleMeta,
+} from './types.js';
 
 interface NegativeDefenseEvidence {
   readonly id: string;
@@ -24,7 +28,7 @@ interface NegativeDefenseEvidence {
   }[];
   readonly requestBody: Readonly<Record<string, unknown>>;
   readonly responseBody: {
-    readonly code: string;
+    readonly code?: string;
     readonly failedRuleRef?: string;
   };
   readonly assertions?: Readonly<Record<string, unknown>>;
@@ -43,17 +47,30 @@ export function routeNegativeCasesOf(
   route: Pick<DeliveryRoute, 'method'>,
   defenses: readonly RouteNegativeCase[],
 ): RouteNegativeCase[] {
-  return route.method === 'POST' ? [...defenses] : [];
+  return route.method === 'POST'
+    ? [...defenses]
+    : defenses.filter(
+        (item) =>
+          item.origin === 'derived' &&
+          [
+            'auth.unauthenticated',
+            'auth.foreign_instance',
+            'cache.conditional_get',
+          ].includes(item.derivation.rule),
+      );
 }
 
 const statusLabels: Partial<Record<number, string>> = {
+  304: '条件缓存命中',
+  401: '未认证',
   403: '权限拒绝',
+  404: '资源不可见',
   422: '入参校验',
   409: '状态冲突',
   502: '外部能力错误',
   503: '外部能力不可用',
 };
-const statusOrder = [403, 409, 422, 502, 503];
+const statusOrder = [304, 401, 403, 404, 409, 422, 502, 503];
 const rank = (status: number) => {
   const index = statusOrder.indexOf(status);
   return index === -1 ? status : index;
@@ -77,6 +94,12 @@ export function groupRouteNegativeCases(cases: readonly RouteNegativeCase[]) {
 
 const defenseTitle = {
   'auth.forbidden_role': () => '无权角色尝试调用',
+  'auth.unauthenticated': () => '未认证调用',
+  'auth.foreign_instance': () => '同角色异主体访问',
+  'idempotency.replay': () => '同键同体重放',
+  'idempotency.conflict': () => '同键异体冲突',
+  'cache.conditional_get': () => '条件 GET',
+  'concurrency.singleton_race': () => '单例并发竞争',
   'input.missing_required': (field: string) => `缺少必填字段「${field}」`,
   'input.forbidden_field': (field: string) => `提交只读字段「${field}」`,
   'state.duplicate_singleton': () => '重复提交同一业务请求',
@@ -90,6 +113,7 @@ export function negativeDefensesOf(
   routes: readonly DeliveryRoute[],
   openapi: DeliveryContract,
   delivery?: { network: ApiNetwork; hypermedia: readonly HypermediaLink[] },
+  execution?: AcceptanceExecutionPolicy,
 ): Readonly<Partial<Record<string, readonly RouteNegativeCase[]>>> {
   if (
     !document.stories.length ||
@@ -108,6 +132,7 @@ export function negativeDefensesOf(
       {
         includeDerivedNegative: true,
         delivery,
+        execution,
       },
     );
     for (const { id, origin, derivation, counterexample, steps } of flows) {
@@ -128,7 +153,6 @@ export function negativeDefensesOf(
       if (!step) continue;
       const { status, route, assertions, inputs, actingRoleRef } = step;
       const code = assertions['$.code'];
-      if (typeof code !== 'string') continue;
       const items = byRoute.get(route.id) ?? [];
       items.push({
         id,
@@ -145,7 +169,7 @@ export function negativeDefensesOf(
           })),
         requestBody: inputs,
         responseBody: {
-          code,
+          ...(typeof code === 'string' && { code }),
           ...(counterexample && { failedRuleRef: counterexample.ruleRef }),
         },
         assertions,

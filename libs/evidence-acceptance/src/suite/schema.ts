@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import { parseResponsePath } from '@evidence/fulfillment';
-import { StoryKindSchema } from '@evidence/schema';
+import {
+  deliveryAuthSchema,
+  StoryKindSchema,
+  workspaceConfigSchema,
+  WORKSPACE_ACCEPTANCE_LIMITS,
+} from '@evidence/schema';
 import {
   acceptanceTiers,
   negativeDerivationRules,
@@ -9,7 +14,7 @@ import {
 } from '@evidence/acceptance-compiler';
 
 export const suiteManifest = 'evidence-acceptance.json';
-export const suiteVersion: SuiteVersion = 16;
+export const suiteVersion: SuiteVersion = 17;
 
 const data = z.custom<Record<string, unknown>>(
   (value) =>
@@ -69,6 +74,19 @@ const manifest = z.object({
   version: z.literal(suiteVersion),
   projection: z.object({
     modelId: z.string().min(1),
+    execution: z.strictObject({
+      auth: deliveryAuthSchema,
+      acceptance: workspaceConfigSchema.shape.acceptance,
+    }),
+    skippedDerivations: z
+      .array(
+        z.strictObject({
+          rule: z.enum(negativeDerivationRules),
+          sourceStepRef: name,
+          reason: name,
+        }),
+      )
+      .optional(),
     responseSchemas: z.record(z.string(), data).optional(),
     hypermediaFormat: z.enum(['hal', 'hal-forms']),
     networkCoverage: z
@@ -140,9 +158,36 @@ const manifest = z.object({
                   method: z.enum(['GET', 'POST']),
                   path: entryPath,
                   operationId: name.optional(),
+                  requiresAuth: z.boolean().optional(),
+                  cacheContract: z
+                    .strictObject({
+                      cacheControl: name,
+                      vary: z.array(name),
+                      supportsEtag: z.boolean(),
+                    })
+                    .optional(),
+                  idempotencyHeader: z
+                    .strictObject({
+                      name: z.string().regex(/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/),
+                      required: z.boolean(),
+                      payloadMismatchStatus: z.literal([409, 422]),
+                    })
+                    .optional(),
                 }),
                 asOf: z.iso.datetime({ offset: true }),
                 actingRoleRef: z.string().min(1),
+                actorSlot: z.enum(['primary', 'foreign']).optional(),
+                omitAuth: z.literal(true).optional(),
+                idempotencyMode: z.enum(['replay', 'conflict']).optional(),
+                idempotencyInitialStatus: z.literal([201, 202]).optional(),
+                idempotencyConflictInputs: data.optional(),
+                conditionalGet: z.literal(true).optional(),
+                raceCount: z
+                  .number()
+                  .int()
+                  .min(2)
+                  .max(WORKSPACE_ACCEPTANCE_LIMITS.singletonRaceConcurrency.max)
+                  .optional(),
                 status: z.number().int().min(100).max(599),
                 requiresLocation: z.literal(true).optional(),
                 generatedId: name.optional(),
@@ -185,7 +230,17 @@ const manifest = z.object({
 });
 
 export function parseSuite(text: string): SuiteProjection {
-  const { projection } = manifest.parse(JSON.parse(text));
+  const raw: unknown = JSON.parse(text);
+  if (
+    !raw ||
+    typeof raw !== 'object' ||
+    !('version' in raw) ||
+    raw.version !== suiteVersion
+  )
+    throw new Error(
+      `Acceptance suite version ${suiteVersion} required; run evidence export --tests.`,
+    );
+  const { projection } = manifest.parse(raw);
   const seenFlows = new Set<string>();
   let previousTier = -1;
   for (const {
@@ -255,7 +310,49 @@ export function parseSuite(text: string): SuiteProjection {
       seen.add(step.ref);
       if (!validBindings(step.parameters, index))
         throw new Error(`Invalid capture binding in ${step.ref}`);
-      if ((step.status === 202) !== Boolean(asyncPoll))
+      const modes = [
+        step.idempotencyMode,
+        step.conditionalGet,
+        step.raceCount,
+      ].filter(Boolean);
+      const post = step.route.method === 'POST';
+      if (
+        modes.length > 1 ||
+        (step.omitAuth &&
+          (step.actorSlot ||
+            step.status !== 401 ||
+            modes.length ||
+            step.route.requiresAuth !== true ||
+            projection.execution.auth.scheme === 'none')) ||
+        (step.actorSlot === 'foreign' &&
+          (step.route.requiresAuth !== true ||
+            projection.execution.acceptance.ownership.mode !== 'strict' ||
+            projection.execution.auth.scheme === 'none' ||
+            step.status !==
+              projection.execution.acceptance.ownership.rejectionStatus ||
+            modes.length)) ||
+        (step.conditionalGet &&
+          (post ||
+            step.status !== 304 ||
+            !step.route.cacheContract?.supportsEtag)) ||
+        (step.raceCount &&
+          (!post ||
+            ![201, 202].includes(step.status) ||
+            step.route.idempotencyHeader)) ||
+        (step.route.idempotencyHeader && !post) ||
+        (step.idempotencyMode &&
+          (!post || !step.route.idempotencyHeader?.required)) ||
+        Boolean(step.idempotencyConflictInputs) !==
+          (step.idempotencyMode === 'conflict') ||
+        Boolean(step.idempotencyInitialStatus) !==
+          (step.idempotencyMode === 'conflict') ||
+        (step.idempotencyMode === 'conflict' &&
+          step.status !==
+            step.route.idempotencyHeader?.payloadMismatchStatus) ||
+        (step.idempotencyMode === 'replay' && ![201, 202].includes(step.status))
+      )
+        throw new Error(`Invalid HTTP check specification in ${step.ref}`);
+      if ((step.status === 202 && modes.length === 0) !== Boolean(asyncPoll))
         throw new Error(`Invalid polling specification in ${step.ref}`);
       if (
         step.generatedId !== undefined &&

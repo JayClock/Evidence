@@ -6,6 +6,7 @@ import type { AcceptanceTier } from '@evidence/acceptance-compiler';
 import { createSuiteDrift } from '../suiteDrift.js';
 import { startContractStubs } from '../stubs/stubServer.js';
 import { executeFlow } from './flowSteps.js';
+import { authProfilesEnv, parseAuthProfiles } from '../authProfiles.js';
 import { testTitle, type FlowOutcome, type RunPlan } from './protocol.js';
 
 export function registerAcceptanceTests(file: string, tier: AcceptanceTier) {
@@ -14,6 +15,7 @@ export function registerAcceptanceTests(file: string, tier: AcceptanceTier) {
   const outcomeFile = (index: number) =>
     path.join(path.dirname(file), `outcome-${index}.json`);
   const stubMap = new Map(plan.stubMap);
+  const authProfiles = parseAuthProfiles(process.env[authProfilesEnv]);
   let inspector: ReturnType<typeof createSuiteDrift> | undefined;
 
   for (const [index, flow] of plan.projection.flows.entries()) {
@@ -62,7 +64,13 @@ export function registerAcceptanceTests(file: string, tier: AcceptanceTier) {
           try {
             const steps = await executeFlow(
               flow,
-              { ...plan.http, stubMap, inspectDrift },
+              {
+                ...plan.http,
+                stubMap,
+                inspectDrift,
+                execution: plan.projection.execution,
+                authProfiles,
+              },
               request,
               stubs,
               evidenceIds,

@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { HYPERMEDIA_MEDIA_TYPES } from '@evidence/api';
+import { DEFAULT_WORKSPACE_CONFIG } from '@evidence/schema';
 import {
   addExternalPayment,
   createAcceptanceModel,
@@ -29,6 +30,10 @@ import { runScopedStubFixture } from '../../tests/support/scopedStubFixture.js';
 
 vi.setConfig({ testTimeout: 60_000 });
 
+const execution = {
+  auth: DEFAULT_WORKSPACE_CONFIG.delivery.auth,
+  acceptance: DEFAULT_WORKSPACE_CONFIG.acceptance,
+};
 const stages = acceptanceTiers.map((tier) => ({
   tier,
   bailOnFailure: tier === 'smoke',
@@ -69,6 +74,7 @@ async function fixture(
   const projection: SuiteProjection = Array.isArray(steps)
     ? {
         modelId: 'smoke',
+        execution,
         stages,
         hypermediaFormat: 'hal',
         ...(steps.some(
@@ -153,7 +159,7 @@ it('enforces stage barriers and prunes the full selected lineage after a failure
   const hits: string[] = [];
   let smokeFails = true;
   await fixture(
-    { modelId: 'stages', hypermediaFormat: 'hal', stages, flows },
+    { modelId: 'stages', execution, hypermediaFormat: 'hal', stages, flows },
     (req, res) => {
       const path = req.url!;
       hits.push(`start ${path}`);
@@ -482,6 +488,7 @@ it('bounds parallel flows and tracks each server-generated ID across repeated ru
   let firstWave = wave(4);
   const projection: SuiteProjection = {
     modelId: 'smoke',
+    execution,
     stages,
     hypermediaFormat: 'hal',
     flows: Array.from({ length: 6 }, (_, index) => ({
@@ -642,6 +649,7 @@ it.each(['hal', 'hal-forms'] as const)(
     await fixture(
       {
         modelId: 'smoke',
+        execution,
         stages,
         hypermediaFormat: format,
         flows: [

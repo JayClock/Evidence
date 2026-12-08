@@ -51,9 +51,13 @@ export function markdownReport(report: AcceptanceReport): string {
         (step) =>
           `- [ ] ${md(step.flow)} / ${md(step.name)}${step.failureDetails ? `: ${md(step.failureDetails)}` : ''}`,
       ),
-    ...report.suites.flatMap((suite) =>
-      suite.emptyReason ? [md(suite.emptyReason)] : [],
-    ),
+    ...report.suites.flatMap((suite) => [
+      ...(suite.emptyReason ? [md(suite.emptyReason)] : []),
+      ...(suite.skippedDerivations ?? []).map(
+        ({ rule, sourceStepRef, reason }) =>
+          `- SKIPPED ${md(rule)} (${md(sourceStepRef)}): ${md(reason)}`,
+      ),
+    ]),
   ].join('\n');
 }
 

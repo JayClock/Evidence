@@ -28,7 +28,9 @@ it('derives each structural rejection with a causal prefix, stable identity and 
   );
   expect(document).toEqual(before);
   const flows = projection.flows.filter(
-    ({ tier }) => tier === 'derived_negative',
+    ({ tier, derivation }) =>
+      tier === 'derived_negative' &&
+      derivation?.rule !== 'auth.unauthenticated',
   );
   expect(new Set(flows.map((flow) => flow.derivation?.rule))).toEqual(
     new Set([

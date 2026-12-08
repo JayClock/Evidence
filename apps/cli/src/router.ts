@@ -49,7 +49,14 @@ function createCli(context: CommandContext): CAC {
   cli
     .command('test', 'Run black-box HTTP acceptance suites')
     .ignoreOptionDefaultValue()
-    .option('--target <url>', 'Backend service base URL (required)')
+    .option(
+      '--target <url>',
+      'Backend service base URL (defaults to acceptance.targetHost)',
+    )
+    .option(
+      '--auth-profiles <json-or-file>',
+      'Role credentials by subject slot; prefer a file or EVIDENCE_ACCEPTANCE_AUTH_PROFILES',
+    )
     .option('--as-of <utc>', 'Business timestamp')
     .option('--timeout <ms>', 'Request timeout', { default: '5000' })
     .option('--verbose', 'Detailed failures')

@@ -10,6 +10,7 @@ import type { JSONReport } from '@playwright/test/reporter';
 import type { SuiteProjection } from '@evidence/acceptance-compiler';
 import { planRun, type PlaywrightRunOptions } from './protocol.js';
 import { mapReport } from './reportMapper.js';
+import { authProfilesEnv } from '../authProfiles.js';
 
 const exec = promisify(execFile);
 
@@ -67,6 +68,9 @@ export async function runPlaywrightSuite(
           maxBuffer: 4 * 1024 * 1024,
           env: {
             ...process.env,
+            [authProfilesEnv]: options.authProfiles
+              ? JSON.stringify(options.authProfiles)
+              : '',
             PLAYWRIGHT_JSON_OUTPUT_FILE: reportPath,
             ...(source && {
               NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} --conditions=@evidence/source`,

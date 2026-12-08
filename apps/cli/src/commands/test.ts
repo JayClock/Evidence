@@ -9,6 +9,7 @@ import {
 } from '@evidence/model-io';
 import {
   runAcceptanceSuite,
+  parseAuthProfiles,
   type AcceptanceGate,
   validateAsOf,
   validateTargetUrl,
@@ -29,6 +30,12 @@ import {
   trafficLightReport,
   type AcceptanceReport,
 } from '../ui/trafficLightReporter.js';
+
+function readCredentialFile(file: string): string {
+  const bytes = readRegularFile(file);
+  if (!bytes) throw new Error('--auth-profiles file not found');
+  return bytes.toString('utf8');
+}
 
 async function healthProbe(target: string, timeoutMs: number): Promise<void> {
   try {
@@ -79,14 +86,22 @@ export async function testCommand(
   if (format && values.json)
     throw new Error('--report and --json are mutually exclusive');
   const target = stringOption(values.target);
-  if (target === undefined) throw new Error('--target is required');
-  const targetUrl = validateTargetUrl(target);
   const clock = stringOption(values.asOf);
   const asOf = clock === undefined ? undefined : validateAsOf(clock);
   const workspace = getWorkspace(context, values);
   const { acceptance } = resolveWorkspaceConfig(
     readWorkspaceConfig(workspace.root),
   );
+  const targetUrl = validateTargetUrl(target ?? acceptance.targetHost);
+  const profiles = stringOption(values.authProfiles);
+  const authProfiles =
+    profiles === undefined
+      ? undefined
+      : parseAuthProfiles(
+          profiles.trimStart().startsWith('{')
+            ? profiles
+            : readCredentialFile(path.resolve(context.cwd, profiles)),
+        );
   const timeout = stringOption(values.timeout);
   const timeoutMs =
     timeout === undefined ? acceptance.timeoutMs : Number(timeout);
@@ -146,6 +161,7 @@ export async function testCommand(
     workspaceRoot: workspace.root,
     ...(baselineWorkspace && { baselineWorkspaceRoot: baselineWorkspace.root }),
     targetUrl,
+    authProfiles,
     ...(!scope && { preflight: () => healthProbe(targetUrl, timeoutMs) }),
     ...(asOf === undefined ? {} : { asOf }),
     timeoutMs,

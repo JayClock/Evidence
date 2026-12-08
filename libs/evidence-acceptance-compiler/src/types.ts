@@ -1,5 +1,9 @@
 import type { CapabilityCallResult } from '@evidence/fulfillment';
-import type { StoryKind } from '@evidence/schema';
+import type {
+  StoryKind,
+  WorkspaceAcceptanceConfig,
+  DeliveryProjectionPolicy,
+} from '@evidence/schema';
 import type { DeliveryRoute, HypermediaFormat } from '@evidence/api/delivery';
 
 export type StepNavigation =
@@ -47,6 +51,13 @@ export interface AcceptanceStep extends HypermediaRequirements {
   asOf: string;
   actingRoleRef: string;
   status: number;
+  actorSlot?: 'primary' | 'foreign';
+  omitAuth?: true;
+  idempotencyMode?: 'replay' | 'conflict';
+  idempotencyInitialStatus?: 201 | 202;
+  idempotencyConflictInputs?: Record<string, unknown>;
+  conditionalGet?: true;
+  raceCount?: number;
   /** Created and accepted resources publish a canonical Location. */
   requiresLocation?: true;
   /** Story identity to bind to the server-generated response ID at execution time. */
@@ -75,6 +86,12 @@ export interface DomainSeed {
 
 export const negativeDerivationRules = [
   'auth.forbidden_role',
+  'auth.unauthenticated',
+  'auth.foreign_instance',
+  'idempotency.replay',
+  'idempotency.conflict',
+  'cache.conditional_get',
+  'concurrency.singleton_race',
   'input.missing_required',
   'input.forbidden_field',
   'state.duplicate_singleton',
@@ -146,7 +163,20 @@ export interface NetworkCoverage {
   readonly breach: NetworkLayerCoverage;
 }
 
+export interface AcceptanceExecutionPolicy {
+  auth: DeliveryProjectionPolicy['auth'];
+  acceptance: WorkspaceAcceptanceConfig;
+}
+
+export interface SkippedDerivation {
+  rule: DerivedRule;
+  sourceStepRef: string;
+  reason: string;
+}
+
 export interface AcceptanceProjection {
+  execution: AcceptanceExecutionPolicy;
+  skippedDerivations?: readonly SkippedDerivation[];
   responseSchemas?: Record<string, Record<string, unknown>>;
   modelId: string;
   hypermediaFormat: HypermediaFormat;
@@ -155,12 +185,14 @@ export interface AcceptanceProjection {
   networkCoverage: NetworkCoverage;
 }
 
-export type SuiteVersion = 16;
+export type SuiteVersion = 17;
 
 /** The persisted runner manifest only needs the HTTP method and path. */
 export type SuiteStep = Omit<AcceptanceStep, 'route'> & {
   route: Pick<DeliveryRoute, 'method' | 'path' | 'cacheContract'> &
-    Partial<Pick<DeliveryRoute, 'operationId'>>;
+    Partial<
+      Pick<DeliveryRoute, 'operationId' | 'requiresAuth' | 'idempotencyHeader'>
+    >;
 };
 
 export type SuiteFlow = Omit<AcceptanceFlow, 'steps'> & { steps: SuiteStep[] };

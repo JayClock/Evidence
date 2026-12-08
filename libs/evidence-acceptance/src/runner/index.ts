@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   acceptanceTiers,
   type AcceptanceTier,
+  type SuiteProjection,
 } from '@evidence/acceptance-compiler';
 import { readAcceptanceSuite } from '../suite/io.js';
 import {
@@ -15,6 +16,13 @@ import { sliceFlow } from './flowIsolation.js';
 import { loadStubContracts } from './stubs/loadStubContracts.js';
 import { webUrl } from './webUrl.js';
 import { readDriftContract } from './localOpenApi.js';
+import {
+  authHeaders,
+  authProfilesEnv,
+  parseAuthProfiles,
+  type AuthProfiles,
+} from './authProfiles.js';
+export { parseAuthProfiles, type AuthProfiles } from './authProfiles.js';
 export type { AcceptanceGate } from '../suite/selection.js';
 export type { DriftIssue } from './driftInspector.js';
 
@@ -22,7 +30,8 @@ export interface AcceptanceRunOptions extends SuiteSelection {
   readonly strictDrift?: boolean;
   /** Directory containing the generated acceptance manifest. */
   readonly suitePath: string;
-  readonly targetUrl: string;
+  readonly targetUrl?: string;
+  readonly authProfiles?: AuthProfiles;
   /** Overrides request clocks only; compiled business assertions remain unchanged. */
   readonly asOf?: string;
   readonly timeoutMs?: number;
@@ -82,6 +91,7 @@ export interface AcceptanceRunReport {
     >
   >;
   readonly emptyReason?: string;
+  readonly skippedDerivations?: SuiteProjection['skippedDerivations'];
 }
 
 export function validateTargetUrl(value: string): string {
@@ -111,17 +121,22 @@ export function validateAsOf(value: string): string {
 export async function runAcceptanceSuite(
   options: AcceptanceRunOptions,
 ): Promise<AcceptanceRunReport> {
-  const targetUrl = validateTargetUrl(options.targetUrl);
+  const suitePath = path.resolve(options.suitePath);
+  const current = await readAcceptanceSuite(suitePath);
+  const { acceptance } = current.execution;
+  const targetUrl = validateTargetUrl(
+    options.targetUrl ?? acceptance.targetHost,
+  );
   const asOf =
     options.asOf === undefined ? undefined : validateAsOf(options.asOf);
-  const timeoutMs = options.timeoutMs ?? 5000;
+  const timeoutMs = options.timeoutMs ?? acceptance.timeoutMs;
   if (
     !Number.isSafeInteger(timeoutMs) ||
     timeoutMs <= 0 ||
     timeoutMs > 2147483647
   )
     throw new Error('timeoutMs must be a positive integer <= 2147483647');
-  const concurrency = options.concurrency ?? 4;
+  const concurrency = options.concurrency ?? acceptance.concurrency;
   if (!Number.isSafeInteger(concurrency) || concurrency <= 0)
     throw new Error('Concurrency must be a positive integer');
   const { scope } = options;
@@ -132,8 +147,6 @@ export async function runAcceptanceSuite(
       validateTargetUrl(url),
     ]),
   );
-  const suitePath = path.resolve(options.suitePath);
-  const current = await readAcceptanceSuite(suitePath);
   const root = options.workspaceRoot ?? path.resolve(suitePath, '../..');
   const baselineRoot = options.baselineWorkspaceRoot ?? root;
   const slice = (suite: typeof current) =>
@@ -175,6 +188,9 @@ export async function runAcceptanceSuite(
     suitePath,
     targetUrl,
     selectedFlowCount,
+    ...(projection.skippedDerivations?.length && {
+      skippedDerivations: projection.skippedDerivations,
+    }),
     ...(options.gate && { gate: options.gate }),
   };
   const tiers = Object.fromEntries(
@@ -200,6 +216,35 @@ export async function runAcceptanceSuite(
         ? 'No acceptance flows in the selected tiers.'
         : 'No incremental flows; baseline and current acceptance requirements are identical.',
     };
+  if (
+    asOf !== undefined &&
+    projection.execution.acceptance.clockHeader === null
+  )
+    throw new Error('--as-of requires acceptance.clockHeader.');
+  const profiles =
+    options.authProfiles ?? parseAuthProfiles(process.env[authProfilesEnv]);
+  for (const flow of projection.flows) {
+    for (const step of flow.steps) {
+      if (scope && step.contextRef !== scope && !stubMap.has(step.contextRef))
+        continue;
+      authHeaders(step, projection.execution, profiles);
+      for (const result of step.asyncPoll?.results ?? []) {
+        const confirmation = flow.steps.find(
+          ({ ref }) => ref === result.afterStepRef,
+        )!;
+        if (
+          !scope ||
+          confirmation.contextRef === scope ||
+          stubMap.has(confirmation.contextRef)
+        )
+          authHeaders(
+            { ...confirmation, actingRoleRef: result.readerRoleRef },
+            projection.execution,
+            profiles,
+          );
+      }
+    }
+  }
   const external = new Set<string>();
   if (scope) {
     for (const flow of projection.flows) {
@@ -221,13 +266,14 @@ export async function runAcceptanceSuite(
   await options.preflight?.();
   const started = performance.now();
   const steps = await runPlaywrightSuite(projection, {
+    authProfiles: profiles,
     openApi,
     targetUrl,
     timeoutMs,
     concurrency,
     bail: options.bail,
     parents,
-    strictDrift: options.strictDrift ?? true,
+    strictDrift: options.strictDrift ?? !acceptance.allowDrift,
     hypermediaFormat: projection.hypermediaFormat,
     stubMap,
     stubContract,

@@ -1,5 +1,6 @@
 import {
   assertValidDomainModel,
+  DEFAULT_WORKSPACE_CONFIG,
   buildStoryDependencyGraph,
   compareText,
   type DomainModelDocument,
@@ -21,11 +22,14 @@ import {
 import { networkCoverageOf } from './networkCoverage.js';
 import { createHypermediaNavigation } from './hypermediaRequirements.js';
 import { deriveNegativeFlows } from './deriveNegativeFlows.js';
+import { deriveHttpFlows } from './deriveHttpFlows.js';
 import { compilerFail, projectStory } from './storyCompiler.js';
 import {
   acceptanceTiers,
   negativeDerivationRules,
   type AcceptanceFlow,
+  type AcceptanceExecutionPolicy,
+  type SkippedDerivation,
   type AcceptanceProjection,
 } from './types.js';
 
@@ -103,8 +107,13 @@ export function projectAcceptanceTests(
   {
     includeDerivedNegative = storyId === undefined,
     delivery,
+    execution = {
+      auth: DEFAULT_WORKSPACE_CONFIG.delivery.auth,
+      acceptance: DEFAULT_WORKSPACE_CONFIG.acceptance,
+    },
   }: {
     includeDerivedNegative?: boolean;
+    execution?: AcceptanceExecutionPolicy;
     delivery?: { network: ApiNetwork; hypermedia: readonly HypermediaLink[] };
   } = {},
 ): AcceptanceProjection {
@@ -180,6 +189,7 @@ export function projectAcceptanceTests(
         readRoutes,
         seedRoutes,
         format,
+        execution.acceptance.asyncPoll,
       ),
     );
   const storyGraph = buildStoryDependencyGraph(model.stories);
@@ -203,8 +213,20 @@ export function projectAcceptanceTests(
     );
   };
   sortFlows();
+  const skippedDerivations: SkippedDerivation[] = [];
   flows.push(
-    ...deriveNegativeFlows(model, flows, routes, includeDerivedNegative),
+    ...deriveNegativeFlows(
+      model,
+      flows,
+      routes,
+      includeDerivedNegative,
+      execution.acceptance,
+      skippedDerivations,
+      execution.auth.scheme !== 'none',
+    ),
+    ...(includeDerivedNegative
+      ? deriveHttpFlows(flows, routes, execution.acceptance, skippedDerivations)
+      : []),
   );
   sortFlows();
   const responseSchemas = Object.fromEntries(
@@ -216,6 +238,8 @@ export function projectAcceptanceTests(
   return {
     ...(Object.keys(responseSchemas).length && { responseSchemas }),
     modelId: model.manifest.id,
+    execution,
+    ...(skippedDerivations.length && { skippedDerivations }),
     hypermediaFormat: format,
     stages: acceptanceTiers.map((tier) => ({
       tier,

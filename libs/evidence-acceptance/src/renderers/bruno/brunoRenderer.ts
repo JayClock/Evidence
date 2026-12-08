@@ -5,6 +5,7 @@ import {
 } from '@usebruno/lang';
 import { HYPERMEDIA_MEDIA_TYPES } from '@evidence/api/delivery';
 import { readResponsePath } from '@evidence/fulfillment';
+import { digestBytes } from '@evidence/schema';
 import type {
   AcceptanceTier,
   SuiteFlow,
@@ -43,15 +44,11 @@ function inline(value: string, label: string, ref: string): string {
 
 const pair = (name: string, value: string) => ({ name, value, enabled: true });
 
-export const brunoEnvironment = {
-  host: 'http://localhost:8080',
-  environment: 'test',
-} as const;
+export const brunoEnvironment = 'test';
 
-export const brunoContextHeaders = {
-  role: 'x-evidence-role',
-  asOf: 'x-evidence-asof',
-} as const;
+export function brunoCredentialVar(step: SuiteStep) {
+  return `auth_${step.actorSlot ?? 'primary'}_${digestBytes(step.actingRoleRef).slice(-16)}`;
+}
 
 export const brunoStages = {
   smoke: { folder: '00-smoke', name: 'Smoke', tag: 'tier-smoke' },
@@ -131,7 +128,9 @@ export function renderBruno(
     >;
   } = {},
 ): Record<string, string> {
-  const { host, environment } = brunoEnvironment;
+  const { auth, acceptance } = projection.execution;
+  const { targetHost: host, clockHeader } = acceptance;
+  const credentials = new Set<string>();
   const mediaType = HYPERMEDIA_MEDIA_TYPES[projection.hypermediaFormat];
   const override =
     options.asOf === undefined
@@ -206,7 +205,7 @@ export function renderBruno(
         step.ref,
       );
       let clock = clocks.get(step.asOf);
-      if (!clock) {
+      if (clockHeader && !clock) {
         clock = clocks.size === 0 ? 'asOf' : `asOf_${clocks.size + 1}`;
         inline(step.asOf, 'clock', step.ref);
         clocks.set(step.asOf, clock);
@@ -317,6 +316,42 @@ export function renderBruno(
         assertionIds.set(step.generatedId, 'res.body?.id');
       }
       const isGet = step.route.method === 'GET';
+      const identityHeaders = [];
+      if (
+        !step.omitAuth &&
+        step.route.requiresAuth !== false &&
+        auth.scheme !== 'none'
+      ) {
+        const role = inline(step.actingRoleRef, 'acting role', step.ref);
+        const variable = brunoCredentialVar(step);
+        const credential =
+          auth.scheme === 'header' &&
+          acceptance.ownership.mode === 'off' &&
+          !step.actorSlot
+            ? 'primary'
+            : `{{${variable}}}`;
+        if (credential !== 'primary') credentials.add(variable);
+        if (auth.scheme === 'header')
+          identityHeaders.push(
+            pair(auth.roleHeader, role),
+            pair(auth.actorHeader, credential),
+          );
+        else
+          identityHeaders.push(
+            auth.scheme === 'bearer'
+              ? pair('Authorization', `Bearer ${credential}`)
+              : pair(auth.apiKeyHeader, credential),
+          );
+      }
+      if (navigation.kind !== 'entry')
+        script.push(
+          'const originOf = value => /^https?:\\/\\/[^/\\s?#]+/i.exec(value)?.[0].toLowerCase();',
+          'if (originOf(req.getUrl()) !== originOf(bru.getEnvVar("host"))) throw new Error("Unconfigured HTTP origin in navigation");',
+        );
+      if (step.route.idempotencyHeader)
+        script.push(
+          `req.setHeader(${JSON.stringify(step.route.idempotencyHeader.name)}, require("crypto").randomUUID());`,
+        );
       files[brunoRequestPath(folder, stepIndex, step.ref)] = jsonToBruV2({
         meta: {
           name: inline(step.ref, 'step name', step.ref),
@@ -332,11 +367,8 @@ export function renderBruno(
         headers: [
           pair('Accept', `${mediaType}, application/json`),
           pair('Content-Type', 'application/json'),
-          pair(
-            brunoContextHeaders.role,
-            inline(step.actingRoleRef, 'acting role', step.ref),
-          ),
-          pair(brunoContextHeaders.asOf, `{{${clock}}}`),
+          ...identityHeaders,
+          ...(clockHeader && clock ? [pair(clockHeader, `{{${clock}}}`)] : []),
         ],
         ...(!isGet && { body: { json: literal(step.inputs, step.ref, 2) } }),
         ...(script.length && { script: { req: script.join('\n') } }),
@@ -349,14 +381,15 @@ export function renderBruno(
         ),
         settings: {
           followRedirects: false,
-          timeout: options.timeoutMs ?? 5000,
+          timeout: options.timeoutMs ?? acceptance.timeoutMs,
         },
       });
     });
   });
-  files[`environments/${environment}.bru`] = envJsonToBruV2({
+  files[`environments/${brunoEnvironment}.bru`] = envJsonToBruV2({
     variables: [
       pair('host', host),
+      ...[...credentials].sort().map((name) => pair(name, '')),
       ...[...clocks].map(([asOf, name]) => pair(name, override ?? asOf)),
     ],
   });

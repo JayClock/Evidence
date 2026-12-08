@@ -1,4 +1,5 @@
 import {
+  DEFAULT_WORKSPACE_CONFIG,
   isRoleEntity,
   compareText,
   equalJsonData,
@@ -7,6 +8,7 @@ import {
   timeAttributeOf,
   type DomainModelDocument,
   type RuleCounterexample,
+  type WorkspaceAcceptanceConfig,
 } from '@evidence/schema';
 import { createDomainGraph, storyStepInstanceId } from '@evidence/model-core';
 import {
@@ -22,9 +24,11 @@ import type {
   AcceptanceStep,
   DerivedFlowMeta,
   RuleCounterexampleMeta,
+  SkippedDerivation,
 } from './types.js';
 
 type Rule = DerivedFlowMeta['rule'];
+type ModelRule = keyof typeof expectations;
 
 const expectations = {
   'auth.forbidden_role': [403, 'role.forbidden'],
@@ -56,6 +60,14 @@ export function deriveNegativeFlows(
   authored: readonly AcceptanceFlow[],
   routes: readonly DeliveryRoute[],
   includeDerived = true,
+  {
+    clockHeader,
+  }: Pick<
+    WorkspaceAcceptanceConfig,
+    'clockHeader'
+  > = DEFAULT_WORKSPACE_CONFIG.acceptance,
+  skipped: SkippedDerivation[] = [],
+  testRole = true,
 ): AcceptanceFlow[] {
   const covered = new Set<string>();
   const graph = createDomainGraph(model);
@@ -112,7 +124,7 @@ export function deriveNegativeFlows(
         continue;
       }
       function candidate(
-        rule: Rule | RuleCounterexampleMeta,
+        rule: ModelRule | RuleCounterexampleMeta,
         key: string,
         step: AcceptanceStep,
         prefixLength: number,
@@ -361,6 +373,18 @@ export function deriveNegativeFlows(
         const deadline = timeAttributeOf(entity, 'deadline');
         const due = deadline && request.values[deadline.name];
         if (isTimestampText(due)) {
+          if (clockHeader === null) {
+            const key = signature(route, 'state.deadline_expired');
+            if (includeDerived && !covered.has(key)) {
+              covered.add(key);
+              skipped.push({
+                rule: 'state.deadline_expired',
+                sourceStepRef: source.ref,
+                reason: 'Test clock disabled by acceptance.clockHeader',
+              });
+            }
+            continue;
+          }
           const asOf = new Date(
             Math.max(Date.parse(source.asOf), Date.parse(due) + 1000),
           ).toISOString();
@@ -396,12 +420,13 @@ export function deriveNegativeFlows(
           )
           .sort((a, b) => compareText(a.id, b.id))[0]?.id ??
         'role.unauthorized';
-      candidate(
-        'auth.forbidden_role',
-        role,
-        { ...source, actingRoleRef: role },
-        index,
-      );
+      if (testRole)
+        candidate(
+          'auth.forbidden_role',
+          role,
+          { ...source, actingRoleRef: role },
+          index,
+        );
       const required = route.fields
         .filter(
           (field) => field.required && Object.hasOwn(source.inputs, field.name),

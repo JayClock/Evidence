@@ -54,6 +54,9 @@ export function trafficLightReport(
   for (const suite of report.suites) {
     lines.push(`Suite: ${suite.suitePath}`);
     if (suite.emptyReason) lines.push(`  ${suite.emptyReason}`);
+    for (const { rule, sourceStepRef, reason } of suite.skippedDerivations ??
+      [])
+      lines.push(`  SKIPPED ${rule} (${sourceStepRef}): ${reason}`);
     const flows = new Map<string, StepExecutionResult[]>();
     for (const step of suite.steps) {
       all.push(step);

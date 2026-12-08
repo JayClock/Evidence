@@ -59,7 +59,13 @@ export async function compileWorkspaceAcceptanceBaseline(
     delivery.routes,
     undefined,
     delivery.openapi,
-    { delivery },
+    {
+      delivery,
+      execution: {
+        auth: effectiveConfig.delivery.auth,
+        acceptance: effectiveConfig.acceptance,
+      },
+    },
   );
 }
 
@@ -99,7 +105,15 @@ export async function renderDeliverables(
         delivery.routes,
         undefined,
         delivery.openapi,
-        { delivery },
+        {
+          delivery,
+          ...(options.effectiveConfig && {
+            execution: {
+              auth: options.effectiveConfig.delivery.auth,
+              acceptance: options.effectiveConfig.acceptance,
+            },
+          }),
+        },
       )
     : undefined;
   if (projection)

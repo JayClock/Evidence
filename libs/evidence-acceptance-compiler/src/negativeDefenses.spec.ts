@@ -15,7 +15,7 @@ const example = () =>
     ),
   );
 
-it('groups compiled rejections by their effective POST route', async () => {
+it('groups compiled rejections by their effective HTTP route', async () => {
   const { document } = await example();
   const { routes, openapi } = buildDelivery(document);
   const negativeDefenses = negativeDefensesOf(document, routes, openapi);
@@ -25,9 +25,14 @@ it('groups compiled rejections by their effective POST route', async () => {
     new Set(
       entries.flatMap(([, cases]) => cases?.map(({ status }) => status) ?? []),
     ),
-  ).toEqual(new Set([403, 422, 409]));
+  ).toEqual(new Set([401, 403, 422, 409]));
   for (const [routeId, cases] of entries) {
-    expect(routes.find(({ id }) => id === routeId)?.method).toBe('POST');
+    const method = routes.find(({ id }) => id === routeId)?.method;
+    expect(method).toBeDefined();
+    if (method === 'GET') {
+      expect(cases?.every(({ status }) => status === 401)).toBe(true);
+      continue;
+    }
     expect(cases).toEqual(
       expect.arrayContaining([
         expect.objectContaining({

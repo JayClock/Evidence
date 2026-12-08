@@ -1,3 +1,4 @@
+import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { MODEL_MANIFEST_PATH } from '@evidence/model-core';
 import { isRecord } from '@evidence/schema';
@@ -51,8 +52,9 @@ export function resolveWorkspaceDiffTarget(
   }
   const paths = workspacePaths(absolute);
   if (entryAt(paths.evidence)) {
-    const release = path.join(paths.release, 'openapi.json');
-    checkWorkspacePath(paths.root, release, 'file');
+    const workspace = workspacePaths(realpathSync(absolute));
+    const release = path.join(workspace.release, 'openapi.json');
+    checkWorkspacePath(workspace.root, release, 'file');
     // An exported contract is self-contained, even when its workspace uses an older config.
     return resolveWorkspaceDiffTarget(
       cwd,

@@ -1,4 +1,10 @@
-import { expect, type APIRequestContext } from '@playwright/test';
+import {
+  expect,
+  request as requestFactory,
+  type APIRequestContext,
+} from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+import { authHeaders, type AuthProfiles } from '../authProfiles.js';
 import { isDeepStrictEqual } from 'node:util';
 import {
   readResponseField as field,
@@ -14,6 +20,7 @@ import {
   type AsyncPollResult,
   type AsyncPollSpec,
   type SuiteFlow,
+  type SuiteProjection,
   type SuiteStep,
 } from '@evidence/acceptance-compiler';
 import type { DriftIssue } from '../driftInspector.js';
@@ -30,6 +37,8 @@ import { bindEvidenceIds } from '../../suite/evidenceIds.js';
 
 export interface HttpRunOptions {
   targetUrl: string;
+  execution: SuiteProjection['execution'];
+  authProfiles?: AuthProfiles;
   timeoutMs: number;
   strictDrift: boolean;
   hypermediaFormat: HypermediaFormat;
@@ -149,7 +158,19 @@ export async function executeFlow(
   async function send(
     step: SuiteStep,
     url: URL,
-    { read = false, clock = step.asOf } = {},
+    {
+      read = false,
+      clock = step.asOf,
+      key,
+      inputs = step.inputs,
+      etag,
+    }: {
+      read?: boolean;
+      clock?: string;
+      key?: string;
+      inputs?: Record<string, unknown>;
+      etag?: string;
+    } = {},
   ): Promise<HttpResponse> {
     const method = read ? 'GET' : step.route.method;
     let destination = url;
@@ -171,28 +192,69 @@ export async function executeFlow(
         destination = stubs.address(owner, publicPath, url.search);
       }
     }
-    const response = await request.fetch(destination.href, {
-      method,
-      headers: {
-        accept: `${mediaType}, application/json`,
-        'x-evidence-role': step.actingRoleRef,
-        ...(scope &&
-          destination !== address &&
-          !read && { 'x-evidence-step': step.ref }),
-        'x-evidence-asof': options.asOf ?? clock,
-        ...(method === 'POST' && { 'content-type': 'application/json' }),
-      },
-      ...(method === 'POST' && {
-        data: JSON.stringify(bindEvidenceIds(step.inputs, evidenceIds)),
-      }),
-      maxRedirects: 0,
-      timeout: options.timeoutMs,
-    });
+    const localStub = destination !== address;
+    const auth = options.execution.auth;
+    const sensitiveIdentity =
+      auth.scheme === 'bearer' ||
+      auth.scheme === 'apiKey' ||
+      options.authProfiles !== undefined;
+    if (
+      !localStub &&
+      sensitiveIdentity &&
+      !bases.some((base) => base.origin === destination.origin)
+    )
+      throw new Error(
+        `Unconfigured HTTP origin in navigation: ${destination.origin}`,
+      );
+    const clockHeader = options.execution.acceptance.clockHeader;
+    const identity = localStub
+      ? {
+          'x-evidence-role': step.actingRoleRef,
+          'x-evidence-asof': options.asOf ?? clock,
+        }
+      : authHeaders(step, options.execution, options.authProfiles);
+    // A server may have set a cookie during the prefix; don't reuse it for
+    // authentication-negative checks or when switching subjects.
+    const isolated =
+      step.omitAuth || step.actorSlot === 'foreign'
+        ? await requestFactory.newContext()
+        : undefined;
+    const response = await (isolated ?? request)
+      .fetch(destination.href, {
+        method,
+        headers: {
+          accept: `${mediaType}, application/json`,
+          ...identity,
+          ...(localStub && !read && { 'x-evidence-step': step.ref }),
+          ...(!localStub &&
+            clockHeader && { [clockHeader]: options.asOf ?? clock }),
+          ...(etag && { 'If-None-Match': etag }),
+          ...(method === 'POST' &&
+            step.route.idempotencyHeader && {
+              [step.route.idempotencyHeader.name]: key ?? randomUUID(),
+            }),
+          ...(method === 'POST' && { 'content-type': 'application/json' }),
+        },
+        ...(method === 'POST' && {
+          data: JSON.stringify(bindEvidenceIds(inputs, evidenceIds)),
+        }),
+        maxRedirects: 0,
+        timeout: options.timeoutMs,
+      })
+      .catch(async () => {
+        await isolated?.dispose();
+        throw new Error(
+          `HTTP ${method} failed for ${address.origin}${address.pathname}`,
+        );
+      });
     const status = response.status();
     const headers = new Headers();
     for (const { name, value } of response.headersArray())
       headers.append(name, value);
-    const text = await response.text().finally(() => response.dispose());
+    const text = await response.text().finally(async () => {
+      await response.dispose();
+      await isolated?.dispose();
+    });
     let body: unknown;
     let invalidJson = false;
     if (text) {
@@ -457,7 +519,86 @@ export async function executeFlow(
       try {
         const address = navigate(step);
         url = address.href;
-        const response = await send(step, address);
+        const response = await (async () => {
+          if (step.conditionalGet) {
+            const first = await send(step, address);
+            validate(first, check, drift, {
+              ...step,
+              step,
+              status: 200,
+              prefix: 'initial.',
+            });
+            const etag = first.headers.get('etag');
+            check('initial.ETag present', true, Boolean(etag));
+            if (!canContinue() || !etag) return first;
+            const cached = await send(step, address, { etag });
+            check(
+              'conditional response has no body',
+              true,
+              cached.body === undefined && !cached.invalidJson,
+            );
+            return cached;
+          }
+          if (step.raceCount) {
+            const replies = await Promise.all(
+              Array.from({ length: step.raceCount }, () => send(step, address)),
+            );
+            const winner = replies.find(
+              (reply) => reply.status === step.status,
+            );
+            check(
+              'race.winners',
+              1,
+              replies.filter((reply) => reply.status === step.status).length,
+            );
+            check(
+              'race.conflicts',
+              step.raceCount - 1,
+              replies.filter((reply) => reply.status === 409).length,
+            );
+            for (const loser of replies.filter((reply) => reply.status === 409))
+              validate(loser, check, drift, {
+                step,
+                status: 409,
+                prefix: 'race.loser.',
+                requiredLinkRels: [],
+              });
+            return winner ?? replies[0]!;
+          }
+          if (step.idempotencyMode) {
+            const key = randomUUID();
+            const first = await send(step, address, { key });
+            validate(first, check, drift, {
+              ...step,
+              step,
+              status: step.idempotencyInitialStatus ?? step.status,
+              prefix: 'initial.',
+            });
+            if (!canContinue()) return first;
+            const replay = await send(step, address, {
+              key,
+              inputs: step.idempotencyConflictInputs ?? step.inputs,
+            });
+            if (
+              step.idempotencyMode === 'replay' &&
+              replay.status === first.status
+            ) {
+              check(
+                'replay.Location',
+                locationOf(first).href,
+                locationOf(replay).href,
+              );
+              if (field(first.body, 'id') !== undefined)
+                check(
+                  'replay.id',
+                  field(first.body, 'id'),
+                  field(replay.body, 'id'),
+                );
+            }
+            return replay;
+          }
+          return send(step, address);
+        })();
         url = response.url.href;
         status = response.status;
         validate(response, check, drift, { ...step, step });

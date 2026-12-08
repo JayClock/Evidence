@@ -12,7 +12,12 @@ import {
 } from '@evidence/api';
 import { assertLocalReferences } from '../localOpenApi.js';
 import type { DomainModelDocument } from '@evidence/schema';
-import { readDeliverySelection, workspacePaths } from '@evidence/model-io';
+import {
+  readDeliverySelection,
+  readWorkspaceConfig,
+  resolveWorkspaceConfig,
+  workspacePaths,
+} from '@evidence/model-io';
 
 export interface StubContract
   extends Pick<
@@ -41,6 +46,7 @@ export async function loadStubContracts(
       model,
       expectedFormat,
       readDeliverySelection(workspaceRoot),
+      resolveWorkspaceConfig(readWorkspaceConfig(workspaceRoot)).delivery,
     );
     const expected = bundleOpenApiContract(
       splitOpenApiContract(projection.openapi).files,

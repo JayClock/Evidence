@@ -4,7 +4,12 @@ import {
   type HypermediaFormat,
 } from '@evidence/api/delivery';
 import { WORKSPACE_RELATIVE_PATHS } from '@evidence/model-io';
-import { brunoContextHeaders, brunoEnvironment } from './brunoRenderer.js';
+import {
+  authHeadersOf,
+  type WorkspaceAcceptanceConfig,
+  type DeliveryProjectionPolicy,
+} from '@evidence/schema';
+import { brunoEnvironment } from './brunoRenderer.js';
 
 export const contractIndexVersion = '3.0';
 const { evidenceDir, indexFile, acceptanceDir, releaseDir, rulesDir } =
@@ -22,20 +27,36 @@ export const indexPaths = {
   triageFile: `${acceptanceDir}/index/triage.json`,
 } as const;
 
-export function protocolContract(format: HypermediaFormat) {
+export function protocolContract(
+  format: HypermediaFormat,
+  auth: DeliveryProjectionPolicy['auth'],
+  acceptance: WorkspaceAcceptanceConfig,
+) {
   const forms = format === 'hal-forms';
   return {
     readOnlyPaths: [`${evidenceDir}/`],
     avoidLoadingFullFiles: [
       `${indexPaths.acceptanceDir}/evidence-acceptance.json`,
     ],
-    requestContextHeaders: brunoContextHeaders,
+    requestContextHeaders: {
+      scheme: auth.scheme,
+      auth: authHeadersOf(auth),
+      asOf: acceptance.clockHeader,
+    },
+    nativeOnlyChecks: [
+      'idempotency.replay',
+      'idempotency.conflict',
+      'cache.conditional_get',
+      'concurrency.singleton_race',
+    ],
+    credentials:
+      'Fill blank auth_* variables locally (never commit credentials). Use evidence test with EVIDENCE_ACCEPTANCE_AUTH_PROFILES for the full suite.',
     pipelineOrder: [
       { step: 1, check: 'route_match', status: 404, code: 'route.missing' },
       {
         step: 2,
         check: 'role_auth',
-        status: 403,
+        status: auth.scheme === 'none' ? [403] : [401, 403],
         code: 'role.forbidden',
         error: 'role.forbidden',
       },
@@ -145,7 +166,7 @@ export const triageCatalog = {
         'Cache-Control header violation on GET, missing Vary field or missing ETag',
       cause:
         'The response does not follow the GET operation’s OpenAPI headers and may be reused in the wrong caller or representation context.',
-      fix: 'Send Cache-Control: private, no-cache with the declared Vary fields. Where supported, return ETag and honor If-None-Match after authorization.',
+      fix: 'Send the Cache-Control policy and Vary fields declared on the GET operation. Where supported, return ETag and honor If-None-Match after authorization.',
     },
     {
       id: 'zero-requests-executed',
@@ -167,5 +188,5 @@ export function brunoCommand(
   targets: readonly string[],
   { recursive = false, bail = false } = {},
 ) {
-  return `(cd ${indexPaths.acceptanceDir} && npx @usebruno/cli run ${targets.map(shellArg).join(' ')}${recursive ? ' -r' : ''} --env ${brunoEnvironment.environment}${bail ? ' --bail' : ''})`;
+  return `(cd ${indexPaths.acceptanceDir} && npx @usebruno/cli run ${targets.map(shellArg).join(' ')}${recursive ? ' -r' : ''} --env ${brunoEnvironment}${bail ? ' --bail' : ''})`;
 }

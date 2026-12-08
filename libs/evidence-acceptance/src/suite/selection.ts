@@ -1,4 +1,8 @@
-import { compactCanonicalJson, digestBytes } from '@evidence/schema';
+import {
+  compactCanonicalJson,
+  digestBytes,
+  equalJsonData,
+} from '@evidence/schema';
 import picomatch from 'picomatch';
 import type {
   AcceptanceTier,
@@ -144,6 +148,16 @@ export function fingerprintFlow(
         .sort(),
       asOf: step.asOf,
       actingRoleRef: step.actingRoleRef,
+      requiresAuth: step.route.requiresAuth,
+      omitAuth: step.omitAuth,
+      actorSlot: step.actorSlot,
+      conditionalGet: step.conditionalGet,
+      cacheContract: step.route.cacheContract,
+      idempotencyHeader: step.route.idempotencyHeader,
+      idempotencyMode: step.idempotencyMode,
+      idempotencyConflictInputs: step.idempotencyConflictInputs,
+      idempotencyInitialStatus: step.idempotencyInitialStatus,
+      raceCount: step.raceCount,
       status: step.status,
       requiresLocation: step.requiresLocation,
       generatedId: step.generatedId,
@@ -226,6 +240,9 @@ export function selectAcceptanceFlows(
       if (
         !prior ||
         source.hypermediaFormat !== baseline?.hypermediaFormat ||
+        !equalJsonData(source.execution.auth, baseline.execution.auth) ||
+        source.execution.acceptance.clockHeader !==
+          baseline.execution.acceptance.clockHeader ||
         fingerprintFlow(flow, source.responseSchemas) !==
           fingerprintFlow(prior, baseline?.responseSchemas)
       ) {

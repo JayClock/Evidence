@@ -138,11 +138,7 @@ it('uses the projected GET cache contract in the generated Bruno tests', () => {
   ];
   const file =
     renderAcceptanceSuite(projection)['00-smoke/flow-001/001-read.bru']!;
-  const run = (
-    cacheControl: string,
-    vary = 'authorization, Accept, X-Evidence-Role',
-    etag = 'W/"tag"',
-  ) => {
+  const run = (cacheControl: string, vary = 'Accept', etag = 'W/"tag"') => {
     const headers: Record<string, string> = {
       'content-type': 'application/hal+json',
       'cache-control': cacheControl,
@@ -157,7 +153,7 @@ it('uses the projected GET cache contract in the generated Bruno tests', () => {
   };
   expect(() => run('Private, NO-CACHE')).not.toThrow();
   expect(() => run('public, private, no-cache')).toThrow();
-  expect(() => run('private, no-cache', 'Accept')).toThrow();
+  expect(() => run('private, no-cache', 'Accept-Language')).toThrow();
   expect(() => run('private, no-cache', undefined, '')).toThrow();
 });
 

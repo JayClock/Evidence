@@ -109,7 +109,7 @@ it('round-trips derived rejections and selects them without running their parent
   }
   expect(parsed.flows).toHaveLength(projection.flows.length);
   expect(() =>
-    parseSuite(files[suiteManifest]!.replace('"version": 16', '"version": 15')),
+    parseSuite(files[suiteManifest]!.replace('"version": 17', '"version": 16')),
   ).toThrow();
   expect(files['30-derived-neg/folder.bru']).toBeDefined();
   expect(
