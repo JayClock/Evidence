@@ -106,7 +106,7 @@ export const CanvasFloatingHud = ({
         className={cn(
           'rounded-full',
           engineering &&
-            'border-dev-accent bg-dev-accent text-white hover:bg-dev-accent/90',
+            'border-dev-accent bg-dev-accent text-white hover:bg-dev-accent/95',
         )}
       >
         <span>

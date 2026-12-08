@@ -110,19 +110,22 @@ export function StageHeader({
         </div>
       )}
       {route && (
-        <p
-          className={cn(
-            'font-mono text-muted-foreground',
-            !route.selected && 'opacity-75',
-          )}
-        >
+        <p className="font-mono">
           <Badge
             className="font-mono font-semibold"
             style={httpMethodStyle(route.method)}
           >
             {route.method}
           </Badge>{' '}
-          <code>{route.path}</code>
+          <code
+            className={
+              route.selected
+                ? 'text-secondary-foreground'
+                : 'text-muted-foreground'
+            }
+          >
+            {route.path}
+          </code>
           {!route.selected && (
             <Badge variant="outline" className="ms-1">
               未导出
@@ -277,7 +280,7 @@ export function EndpointTable({
                 key={route.id}
                 className={cn(
                   'border-t border-border',
-                  !route.selected && 'text-muted-foreground opacity-80',
+                  !route.selected && 'text-muted-foreground',
                 )}
               >
                 <td className={routeCell}>
