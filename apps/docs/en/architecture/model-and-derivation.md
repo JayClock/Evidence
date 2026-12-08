@@ -24,7 +24,7 @@ covers:
 import { withBase } from 'vitepress'
 </script>
 
-This module sits in `layer:domain` (`platform:universal`), implementing the in-memory graph, controlled mutations, native CEL parsing and evaluation, offline story replay, and static consistency/scope gates.
+This module sits in `layer:domain` (`platform:universal`), implementing the in-memory graph, controlled mutations, native CEL parsing and evaluation, offline story replay and projection, and static consistency/scope gates.
 
 - **Source Packages**: [`libs/evidence-model-core`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-model-core), [`libs/evidence-cel`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-cel), [`libs/evidence-ingestion`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-ingestion), [`libs/evidence-canvas-interaction`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-canvas-interaction)
 - **Browser Purity**: [`purity.spec.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-model-core/src/purity.spec.ts) bundles `evidence-model-core` with Vite during testing and fails on any `node:*` built-in import.
@@ -73,7 +73,8 @@ This module sits in `layer:domain` (`platform:universal`), implementing the in-m
 - `consistent`: `true` when zero static syntax, reference, or traceability errors exist and `currentDigest()` did not change mid-check.
 - `complete`: `null` when no `--scope` is given (never claims completeness implicitly); `true` only when `selectScope` verifies every attribute source, `timeRole`, primary request, and confirmation pair within the selected context.
 - `testExampleCount` & `humanConfirmation`: Explicitly counts declared story steps (not executed tests) and sets `"not-asserted-by-machine"`.
-- **Stories & What-If**: `resolveStoryTraces` and `evaluateWhatIfTrigger` evaluate story timelines and five deterministic breach hypotheses offline, feeding `evidence-canvas-interaction` for swimlane layout and step highlighting.
+- **Stories & What-If**: `resolveStoryTraces` and `evaluateWhatIfTrigger` evaluate story timelines and five deterministic breach hypotheses offline, passing the traces to `evidence-canvas-interaction` for swimlane layout and step highlighting.
+- **Projection & Context**: `evidence-model-core` exports `projectModelStories` and `projectStoryFacts` to turn traces into scenes and document cards shared by the CLI and desktop. `buildWhatIfFocusContext` assembles the context for the selected fulfillment request. These functions neither call the agent nor generate narration; `evidence-agent` retains the prompt guidance for writing narration.
 
 ---
 

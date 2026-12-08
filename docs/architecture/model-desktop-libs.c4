@@ -14,10 +14,10 @@ model {
         surface 'browser-safe'
       }
       -[inproc]-> evidence.libs.evidence-acceptance 'Shares acceptance gate & diff DTO types'
-      -[inproc]-> evidence.libs.evidence-agent 'Shares ACP/Pi turn event & config DTOs'
+      -[inproc]-> evidence.libs.evidence-agent 'Shares Agent stream event types'
       -[inproc]-> evidence.libs.evidence-agent-sensors 'Shares SensorReport & stage-gate DTOs'
       -[inproc]-> evidence.libs.evidence-api 'Shares delivery preview & OpenAPI DTOs'
-      -[inproc]-> evidence.libs.evidence-model-core 'Shares PatchTransaction and selection types'
+      -[inproc]-> evidence.libs.evidence-model-core 'Shares patch, selection, and story projection types'
       -[inproc]-> evidence.libs.evidence-schema 'Shares DomainModelDocument & diagnostics DTOs'
     }
 
@@ -34,8 +34,8 @@ model {
       -[inproc]-> evidence.libs.desktop-contracts 'Implements typed workspace, story, agent and delivery IPC operations'
       -[inproc]-> evidence.libs.evidence-acceptance 'Scaffolds workspaces and synchronizes release and acceptance artifacts'
       -[inproc]-> evidence.libs.evidence-agent-sensors 'Runs native sensors on saved workspace models'
-      -[inproc]-> evidence.libs.evidence-agent 'Projects stories and runs ACP sessions with modeling turn context'
-      -[inproc]-> evidence.libs.evidence-model-core 'Adapts canvas selection and operator policy'
+      -[inproc]-> evidence.libs.evidence-agent 'Runs ACP sessions and model-focused turns'
+      -[inproc]-> evidence.libs.evidence-model-core 'Projects story snapshots and What-If context; adapts canvas selection and operator policy'
       -[inproc]-> evidence.libs.evidence-api 'Reads saved OpenAPI & delivery topology'
       -[inproc]-> evidence.libs.evidence-mcp 'Hosts local MCP bridge server and request handler'
       -[inproc]-> evidence.libs.evidence-model-io 'Reads and watches workspace sources, commits model revisions, and saves settings'
@@ -224,8 +224,7 @@ model {
       }
       -[inproc]-> evidence.libs.desktop-contracts 'Calls story/What-If IPC ports'
       -[inproc]-> evidence.libs.desktop-ui-kit 'Renders timeline and What-If cards'
-      -[inproc]-> evidence.libs.evidence-agent 'Uses browser-safe story projection helpers'
-      -[inproc]-> evidence.libs.evidence-model-core 'Resolves story traces, step previews, and What-If triggers'
+      -[inproc]-> evidence.libs.evidence-model-core 'Resolves story traces, scene projections, step previews, and What-If triggers'
       -[inproc]-> evidence.libs.evidence-schema 'Reads story ASTs'
       -[testdep]-> evidence.libs.desktop-testing 'Vitest fixtures'
     }

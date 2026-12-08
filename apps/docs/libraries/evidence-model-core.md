@@ -1,6 +1,6 @@
 ---
 title: evidence-model-core 领域引擎库
-description: 履约模型图谱、统一算子与双写入路径事务同步、FmCheckReport v6 静态门禁、故事回放与 What-If 推演，以及交付路由与字段归属寻址。
+description: 履约模型图谱、统一算子与双写入路径事务同步、FmCheckReport v6 静态门禁、故事回放与投影、What-If 推演，以及交付路由与字段归属寻址。
 docType: library
 nxProjects:
   - evidence-model-core
@@ -16,7 +16,7 @@ covers:
 
 # `evidence-model-core` 领域引擎库
 
-`@evidence-poc/evidence-model-core` 是 Evidence Framework 的纯内存领域引擎核心（`layer:domain`、`platform:universal`、`scope:model`），承载**领域图谱（`DomainGraph`）、不可变会话与原子算子事务、作用域完备性与血缘门禁（`FmCheckReport` v6）、故事回放与 What-If 沙箱，以及交付 URI / 字段归属的单一寻址真源**。
+`@evidence-poc/evidence-model-core` 是 Evidence Framework 的纯内存领域引擎核心（`layer:domain`、`platform:universal`、`scope:model`），承载**领域图谱（`DomainGraph`）、不可变会话与原子算子事务、作用域完备性与血缘门禁（`FmCheckReport` v6）、故事回放与投影、What-If 沙箱，以及交付 URI / 字段归属的单一寻址真源**。
 
 - **运行环境**：纯内存、零 `node:*` / DOM 依赖（由 `purity.spec.ts` 在 Vite 打包测试中持续守卫），浏览器、Electron 渲染进程与 Node 服务端通用；额外提供测试夹具子路径 `@evidence-poc/evidence-model-core/testing`。
 - **源码位置**：[`libs/evidence-model-core`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-model-core) · 公开入口为 `@evidence-poc/evidence-model-core` 与 `@evidence-poc/evidence-model-core/testing`。
@@ -110,6 +110,8 @@ console.log('Route count:', routes.length);
 ### 3.4 故事回放、What-If 与交付寻址
 
 - **故事与 What-If 推演**：`resolveStoryTraces`、`resolveStorySteps`、`resolveStoryFixtures`、`resolveStory`、`buildStoryFlowGroups`、`evaluateScenario`、`createFulfillmentRuntime`、`buildDeterministicWhatIfTriggers`、`evaluateWhatIfTrigger`、`createWhatIfScenario`、`whatIfRulesForStep`。
+- **确定性故事投影**：`projectModelStories` 从模型选择或投影全部故事流，支持 CLI 的严格检查与编辑器的草稿模式；`projectStoryFacts` 将单条已解析轨迹转为 `BusinessStoryProjection`，包含场景、单据卡片及已记录的旁白。`storyRoleLabel` 与 `describeStoryExpectation` 为消费者提供统一的角色与预期文案。
+- **What-If 上下文**：`buildWhatIfFocusContext` 从当前模型重建选定履约请求的推演上下文，包含规则、合同事实，以及选定触发器时的假设和判定。投影和上下文均从本包根入口导入，`evidence-agent` 不再导出这些 API。
 - **交付寻址与字段归属**：`buildRouteAddresses`（生成与部署边界解耦的规范 `RouteAddress`）、`indexStoryRoutes`、`selectStepRoute`、`fieldFor`（判定 `caller` / `derived` / `service-time` / `service-id` / `service-value`）、`createSegmentAllocator`、`createEntitySegmentAllocator`、`pluralSegmentOf`、`rawSegmentOf`。
 
 ### 3.5 测试夹具（子路径 `@evidence-poc/evidence-model-core/testing`）

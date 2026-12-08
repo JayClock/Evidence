@@ -337,11 +337,11 @@
   },
   "project": "evidence-framework",
   "sourceDigests": {
-    "i18n.zh-CN.json": "c56599f411179598f5c790b2bc8bd44a7d7d7c6d8c9eeee952e600f07c4c44f2",
+    "i18n.zh-CN.json": "51bb008c79f0c99d1d77b0f02fd85f2315dee95344635a2a31a011fb4507d50e",
     "likec4.config.json": "0681020a050bac415063f2dadd0b8eff59ab6e12acc922a53dc534c2fe8777f9",
     "model-context.c4": "880d706f9e8fd6229ccae20d75d8c94d3fafbb147e5e9ec77b2016d86a12329f",
-    "model-core-libs.c4": "df18831245706522a055501c2ed87acf93c31dd15844bc185a7692d35c8fce56",
-    "model-desktop-libs.c4": "ca465a37a5983136ecb52ed47b16c7b64763f2909155141c2b3c00370c6e932f",
+    "model-core-libs.c4": "1acfba03ef44877135035e6c7683ddcfa46a43bcaeced2470a10e046d0a0201c",
+    "model-desktop-libs.c4": "aff13f4e65657b14217539dc2617a18b64fd9b99898532a910b3dbad235e41b8",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
     "views.c4": "121718a862c05131218b1a1599a6d360d78bb1efe4efd35fe6b72426eb85bd25"
   },
@@ -355,7 +355,6 @@
     "index"
   ],
   "viewEdgeLabels": [
-    "Adapts canvas selection and operator policy",
     "Adapts sensor reports to MCP responses",
     "Atomically writes release/, acceptance/, and workflows",
     "Authorizes the patch on the current editor revision",
@@ -376,7 +375,7 @@
     "Compiles/evaluates CEL rules and lineage",
     "Composes shared UI primitives",
     "Computes SensorReport v6 & stage gates",
-    "Computes model diffs and static assertions",
+    "Computes model diffs, static assertions, and What-If context",
     "Connects Pi via in-memory MCP transport",
     "Consumes preload window.evidenceAPI types",
     "Consumes projected routes, hypermedia, and OpenAPI",
@@ -420,8 +419,7 @@
     "Prepares delivery route fixtures for CLI tests",
     "Projects DomainGraph and story traces into lanes",
     "Projects step navigation metadata",
-    "Projects stories and runs ACP sessions with modeling turn context",
-    "Projects story narrations and queries model",
+    "Projects story snapshots and What-If context; adapts canvas selection and operator policy",
     "Pushes committed PatchTransaction over IPC",
     "Reads .evidence/model and writes release/ & acceptance/ outputs",
     "Reads FM AST, rule bindings, and value types",
@@ -452,7 +450,8 @@
     "Returns HTTP status & JSON responses",
     "Returns OpenAPI 3.1 + HAL/HAL-FORMS routes & topology",
     "Returns files + SHA-256 model digest",
-    "Runs FM check v6, compile, and lineage",
+    "Runs ACP sessions and model-focused turns",
+    "Runs FM check v6, story projection, compile, and lineage",
     "Runs Pi modeling provider against benchmarks",
     "Runs Pi modeling turns and serves MCP tools",
     "Runs Playwright HTTP acceptance steps",
@@ -490,12 +489,12 @@
     "Writes changed .evidence/model/*.json atomically"
   ],
   "svgDigests": {
-    "agent-mcp-en.svg": "bac2fa34542b442992ee8eb5db41dab12eea9a23c88dff9545f7898e85b7f638",
-    "agent-mcp-zh.svg": "4d99a10b407fbe468781abdbb0a451847ee693932b027e6e337798d80fa506d7",
+    "agent-mcp-en.svg": "9ef2606e7f5c0271d391b2f55294bffa42f8ba62f2309ad4533819ddd73d777b",
+    "agent-mcp-zh.svg": "7cb7c029646ab4edf75ed2fd44a54006b9b2e8110e2b032997bf2a213dff11ce",
     "containers-en.svg": "f3386afcc1c8801ca5090d18a1c2671e458a353be3c49b8dbe7cea70c1c7e087",
     "containers-zh.svg": "2e69fba2979ed989474787b5a623a67766ed99d8b2586c93971b5d73afb2cb58",
-    "core-pipeline-en.svg": "094a98a7cee85dfc6226d24eddaf4ef6431e6c743ad1e1f51da22a44d0b65cd4",
-    "core-pipeline-zh.svg": "7150731ffb04ab58317cfcfc50ed576f48cfa4bfef8f70772399a89e76541b15",
+    "core-pipeline-en.svg": "f35fca7aea6f2929e5c862b70540794e80d00bd57dcb2a058e68fff95586c87a",
+    "core-pipeline-zh.svg": "87135d721ce2e0deee912fec310a37ced639a791e39578d45117f61141986164",
     "desktop-workbench-en.svg": "9c4f279ea5aaac17c22ef07700ea13d9d5e11d8a8bd6e122cfb398eb698acf9f",
     "desktop-workbench-zh.svg": "27002df8957387a63dfbc9ae3d2ec6485f831f36f2a30db4a3228b5a5f736fb7",
     "flow-desktop-mcp-write-en.svg": "08c684a91feca0c1c049b12b5a9b4509d796aad0aa113237aac5cddf76e4e789",
@@ -976,12 +975,6 @@
     },
     {
       "source": "evidence.cli",
-      "target": "evidence.libs.evidence-agent",
-      "kind": "inproc",
-      "title": "Projects offline business stories"
-    },
-    {
-      "source": "evidence.cli",
       "target": "evidence.libs.evidence-api",
       "kind": "testdep",
       "title": "Prepares delivery route fixtures for CLI tests"
@@ -990,7 +983,7 @@
       "source": "evidence.cli",
       "target": "evidence.libs.evidence-model-core",
       "kind": "inproc",
-      "title": "Runs FM check v6, compile, and lineage"
+      "title": "Runs FM check v6, story projection, compile, and lineage"
     },
     {
       "source": "evidence.cli",
@@ -1230,7 +1223,7 @@
       "source": "evidence.eval-harness",
       "target": "evidence.libs.evidence-model-core",
       "kind": "inproc",
-      "title": "Computes model diffs and static assertions"
+      "title": "Computes model diffs, static assertions, and What-If context"
     },
     {
       "source": "evidence.eval-harness",
@@ -1272,7 +1265,7 @@
       "source": "evidence.libs.desktop-contracts",
       "target": "evidence.libs.evidence-agent",
       "kind": "inproc",
-      "title": "Shares ACP/Pi turn event & config DTOs"
+      "title": "Shares Agent stream event types"
     },
     {
       "source": "evidence.libs.desktop-contracts",
@@ -1284,7 +1277,7 @@
       "source": "evidence.libs.desktop-contracts",
       "target": "evidence.libs.evidence-model-core",
       "kind": "inproc",
-      "title": "Shares PatchTransaction and selection types"
+      "title": "Shares patch, selection, and story projection types"
     },
     {
       "source": "evidence.libs.desktop-contracts",
@@ -1558,15 +1551,9 @@
     },
     {
       "source": "evidence.libs.desktop-feature-story",
-      "target": "evidence.libs.evidence-agent",
-      "kind": "inproc",
-      "title": "Uses browser-safe story projection helpers"
-    },
-    {
-      "source": "evidence.libs.desktop-feature-story",
       "target": "evidence.libs.evidence-model-core",
       "kind": "inproc",
-      "title": "Resolves story traces, step previews, and What-If triggers"
+      "title": "Resolves story traces, scene projections, step previews, and What-If triggers"
     },
     {
       "source": "evidence.libs.desktop-feature-story",
@@ -1596,7 +1583,7 @@
       "source": "evidence.libs.desktop-services",
       "target": "evidence.libs.evidence-agent",
       "kind": "inproc",
-      "title": "Projects stories and runs ACP sessions with modeling turn context"
+      "title": "Runs ACP sessions and model-focused turns"
     },
     {
       "source": "evidence.libs.desktop-services",
@@ -1614,7 +1601,7 @@
       "source": "evidence.libs.desktop-services",
       "target": "evidence.libs.evidence-model-core",
       "kind": "inproc",
-      "title": "Adapts canvas selection and operator policy"
+      "title": "Projects story snapshots and What-If context; adapts canvas selection and operator policy"
     },
     {
       "source": "evidence.libs.desktop-services",
@@ -1741,18 +1728,6 @@
       "target": "evidence.libs.evidence-agent-sensors",
       "kind": "inproc",
       "title": "Collects post-turn diagnostics and stage gates"
-    },
-    {
-      "source": "evidence.libs.evidence-agent",
-      "target": "evidence.libs.evidence-model-core",
-      "kind": "inproc",
-      "title": "Projects story narrations and queries model"
-    },
-    {
-      "source": "evidence.libs.evidence-agent",
-      "target": "evidence.libs.evidence-model-io",
-      "kind": "inproc",
-      "title": "Reads workspace instructions and model trees"
     },
     {
       "source": "evidence.libs.evidence-agent",

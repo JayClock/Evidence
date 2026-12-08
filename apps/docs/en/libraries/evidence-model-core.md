@@ -1,6 +1,6 @@
 ---
 title: evidence-model-core Library
-description: Domain model graph, unified operators and local/external transaction paths, FmCheckReport v6 static gates, story & What-If simulation, and delivery route/field addressing.
+description: Domain model graph, unified operators and local/external transaction paths, FmCheckReport v6 static gates, story replay and projection, What-If simulation, and delivery route/field addressing.
 docType: library
 nxProjects:
   - evidence-model-core
@@ -16,7 +16,7 @@ covers:
 
 # `evidence-model-core` Library
 
-`@evidence-poc/evidence-model-core` is the universal in-memory domain engine of Evidence Framework (`layer:domain`, `platform:universal`, `scope:model`). It hosts **the `DomainGraph` index, immutable session & typed operator transactions, scope completeness & lineage gates (`FmCheckReport` v6), story replay & What-If sandboxes, and the canonical source of truth for delivery route and field addressing**.
+`@evidence-poc/evidence-model-core` is the universal in-memory domain engine of Evidence Framework (`layer:domain`, `platform:universal`, `scope:model`). It hosts **the `DomainGraph` index, immutable session & typed operator transactions, scope completeness & lineage gates (`FmCheckReport` v6), story replay and projection, What-If sandboxes, and the canonical source of truth for delivery route and field addressing**.
 
 - **Runtime Boundary**: Pure in-memory TypeScript with zero `node:*` or DOM dependencies (continuously guarded by `purity.spec.ts` via Vite bundling), usable across browsers, Electron renderers, and Node services. Ships verified test fixtures under `@evidence-poc/evidence-model-core/testing`.
 - **Source**: [`libs/evidence-model-core`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-model-core) · public exports live at `.` and `./testing`.
@@ -108,6 +108,8 @@ All symbols below except the testing fixture subpath are exported from `@evidenc
 ### 3.4 Story Replay, What-If & Delivery Addressing
 
 - **Stories & What-If**: `resolveStoryTraces`, `resolveStorySteps`, `resolveStoryFixtures`, `resolveStory`, `buildStoryFlowGroups`, `evaluateScenario`, `createFulfillmentRuntime`, `buildDeterministicWhatIfTriggers`, `evaluateWhatIfTrigger`, `createWhatIfScenario`, `whatIfRulesForStep`.
+- **Deterministic Story Projection**: `projectModelStories` projects a selected flow or all flows from a model, with strict validation for the CLI and draft mode for the editor. `projectStoryFacts` turns a resolved trace into a `BusinessStoryProjection` with scenes, document cards, and recorded narration. `storyRoleLabel` and `describeStoryExpectation` provide consistent wording for roles and expectations.
+- **What-If Context**: `buildWhatIfFocusContext` rebuilds the selected fulfillment request's context from the current model, including rules, contract facts, and the hypothesis and verdict when a trigger is selected. Import the projection and context APIs from this package's root; `evidence-agent` no longer exports them.
 - **Delivery Addressing**: `buildRouteAddresses` (canonical deployment-independent `RouteAddress[]`), `indexStoryRoutes`, `selectStepRoute`, `fieldFor` (`caller`, `derived`, `service-time`, `service-id`, `service-value`), `createSegmentAllocator`, `createEntitySegmentAllocator`, `pluralSegmentOf`, `rawSegmentOf`.
 
 ### 3.5 Test Fixtures (`@evidence-poc/evidence-model-core/testing`)

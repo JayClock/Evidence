@@ -24,7 +24,7 @@ covers:
 import { withBase } from 'vitepress'
 </script>
 
-本模块位于 `layer:domain`（`platform:universal`），承载核心图结构、渐进式变更算子、原生 CEL 求值、离线故事推演以及静态质量检查。
+本模块位于 `layer:domain`（`platform:universal`），承载核心图结构、渐进式变更算子、原生 CEL 求值、离线故事推演与投影，以及静态质量检查。
 
 - **源码位置**：[`libs/evidence-model-core`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-model-core)、[`libs/evidence-cel`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-cel)、[`libs/evidence-ingestion`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-ingestion)、[`libs/evidence-canvas-interaction`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-canvas-interaction)
 - **纯度保障**：[`purity.spec.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-model-core/src/purity.spec.ts) 在测试期直接用 Vite 打包 `evidence-model-core`，确保零 `node:*` 内置模块泄漏，可直接运行在 Electron 渲染进程与浏览器环境。
@@ -73,7 +73,8 @@ import { withBase } from 'vitepress'
 - `consistent`：无静态语法/引用/溯源错误，且校验期间 `currentDigest()` 未发生外部变动。
 - `complete`：未指定 `--scope` 时明确为 `null`（不假装完整）；指定 `--scope <contextId>` 后通过 `selectScope` 隔离目标上下文及跨合同角色实现，检查所有字段来源、时标、主请求与确认闭环，无缺口且 `consistent` 方为 `true`。
 - `testExampleCount` & `humanConfirmation`：明确标注为“声明的故事步骤数（非执行次数）”与 `"not-asserted-by-machine"`。
-- **故事与 What-If**：`resolveStoryTraces` 与 `evaluateWhatIfTrigger` 离线回放故事步骤及五类本地违约假设（不触发真实网络 I/O），并将结果透传给 `evidence-canvas-interaction` 计算泳道布局与高亮状态。
+- **故事与 What-If**：`resolveStoryTraces` 与 `evaluateWhatIfTrigger` 离线回放故事步骤及五类本地违约假设（不触发真实网络 I/O），并将轨迹传给 `evidence-canvas-interaction` 计算泳道布局与高亮状态。
+- **投影与上下文**：`evidence-model-core` 的 `projectModelStories` 与 `projectStoryFacts` 将轨迹投影为 CLI 和桌面端共用的故事场景与单据卡片，`buildWhatIfFocusContext` 组装选定履约请求的推演上下文。它们不调用 Agent，也不生成旁白；`evidence-agent` 继续提供面向模型的旁白写作规范。
 
 ---
 

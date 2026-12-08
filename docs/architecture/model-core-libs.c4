@@ -43,7 +43,7 @@ model {
     evidence-model-core = component 'evidence-model-core' {
       #layer-domain
       technology 'TypeScript / Immer / RFC 6902'
-      summary 'DomainGraph, guarded mutations, ModelSession undo/redo, FM check v6, story resolver, and What-If'
+      summary 'DomainGraph, guarded mutations, ModelSession undo/redo, FM check v6, story resolution and projection, and What-If'
       metadata {
         nxProject 'evidence-model-core'
         layer 'domain'
@@ -149,7 +149,7 @@ model {
       #layer-orchestration
       #browser-safe
       technology 'Pi SDK + ACP Client + OpenTelemetry / Langfuse'
-      summary 'Hosts Pi modeling harness, ACP adapter, system prompts, telemetry spans, and story narration'
+      summary 'Hosts Pi modeling harness, ACP adapter, system prompts with story narration guidance, and telemetry spans'
       metadata {
         nxProject 'evidence-agent'
         layer 'orchestration'
@@ -158,8 +158,6 @@ model {
         surface 'browser-safe'
       }
       -[inproc]-> evidence.libs.evidence-agent-sensors 'Collects post-turn diagnostics and stage gates'
-      -[inproc]-> evidence.libs.evidence-model-core 'Projects story narrations and queries model'
-      -[inproc]-> evidence.libs.evidence-model-io 'Reads workspace instructions and model trees'
       -[inproc]-> evidence.libs.evidence-schema 'Validates prompt outputs and model structures'
       -[llm]-> llm-providers 'Streams modeling turns via Pi SDK / ACP'
       -[otlp]-> telemetry-backend 'Exports opt-in turn and MCP spans'
@@ -188,9 +186,8 @@ model {
 
   // CLI composition links into workspace libraries
   evidence.cli -[inproc]-> evidence.libs.evidence-acceptance 'Scaffolds workspaces and runs diff, test, and deliverable rendering'
-  evidence.cli -[inproc]-> evidence.libs.evidence-agent 'Projects offline business stories'
   evidence.cli -[testdep]-> evidence.libs.evidence-api 'Prepares delivery route fixtures for CLI tests'
-  evidence.cli -[inproc]-> evidence.libs.evidence-model-core 'Runs FM check v6, compile, and lineage'
+  evidence.cli -[inproc]-> evidence.libs.evidence-model-core 'Runs FM check v6, story projection, compile, and lineage'
   evidence.cli -[inproc]-> evidence.libs.evidence-model-io 'Discovers workspaces and writes derived files'
   evidence.cli -[inproc]-> evidence.libs.evidence-schema 'Validates FM documents and schemas'
 
@@ -198,7 +195,7 @@ model {
   evidence.eval-harness -[inproc]-> evidence.libs.evidence-agent 'Runs Pi modeling provider against benchmarks'
   evidence.eval-harness -[inproc]-> evidence.libs.evidence-agent-sensors 'Grades post-turn model & stage gates'
   evidence.eval-harness -[inproc]-> evidence.libs.evidence-mcp 'Connects Pi via in-memory MCP transport'
-  evidence.eval-harness -[inproc]-> evidence.libs.evidence-model-core 'Computes model diffs and static assertions'
+  evidence.eval-harness -[inproc]-> evidence.libs.evidence-model-core 'Computes model diffs, static assertions, and What-If context'
   evidence.eval-harness -[inproc]-> evidence.libs.evidence-model-io 'Loads example benchmark fixtures'
   evidence.eval-harness -[inproc]-> evidence.libs.evidence-schema 'Validates schema compliance in graders'
 }

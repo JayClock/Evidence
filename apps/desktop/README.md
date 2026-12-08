@@ -178,7 +178,7 @@ Renderer behavior is shared through Nx libraries:
 
 | Renderer concern                                  | Source of truth                                                                      |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| documents, undo, commands                         | `@evidence-poc/evidence-model-core` (universal)                                      |
+| documents, undo, commands, story projections      | `@evidence-poc/evidence-model-core` (universal)                                      |
 | IPC DTOs and channel constants                    | `@evidence-poc/desktop-contracts`                                                    |
 | layout, viewport                                  | `@evidence-poc/evidence-canvas-interaction`                                          |
 | canvas and inspector UI                           | `@evidence-poc/desktop-feature-canvas`, `desktop-feature-inspector`                  |
@@ -186,7 +186,7 @@ Renderer behavior is shared through Nx libraries:
 | document import, domain ledger, model diagnostics | `desktop-feature-ingestion`, `desktop-feature-ledger`, `desktop-feature-diagnostics` |
 | chat thread and message parts                     | `desktop-ui-chat`                                                                    |
 | desktop MCP bridge and services                   | `desktop-services`                                                                   |
-| browser sensor/event DTOs and labels              | `@evidence-poc/evidence-agent/browser`                                               |
+| browser agent stream event and sensor DTOs        | `@evidence-poc/evidence-agent/browser`                                               |
 | domain story acceptance compilation               | `@evidence-poc/evidence-acceptance/projection`                                       |
 | shared scripted API/renderer fixtures             | `@evidence-poc/desktop-testing` (tests only)                                         |
 
