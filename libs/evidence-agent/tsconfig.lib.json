@@ -14,9 +14,6 @@
   "references": [
     {
       "path": "../evidence-schema/tsconfig.lib.json"
-    },
-    {
-      "path": "../evidence-agent-sensors/tsconfig.lib.json"
     }
   ],
   "exclude": [

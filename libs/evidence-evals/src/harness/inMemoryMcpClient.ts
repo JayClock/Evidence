@@ -2,7 +2,7 @@ import path from 'node:path';
 import {
   createSensorsEngine,
   type SensorOutcome,
-} from '@evidence-poc/evidence-agent-sensors';
+} from '@evidence-poc/evidence-sensors';
 import {
   createInProcessMcpSession,
   type EvidenceMcpAppClient,

@@ -18,9 +18,6 @@ export { STORY_NARRATION_INSTRUCTIONS } from './prompts/modeling.js';
 
 export type { AgentStreamEvent } from './client/streamEvents.js';
 
-// Compatibility for Node callers that consume the agent and its sensors together.
-export * from '@evidence-poc/evidence-agent-sensors';
-
 export {
   createAcpAgentSession,
   testAcpHandshake,

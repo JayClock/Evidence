@@ -1,5 +1,5 @@
 import type { ArtifactStatus } from '@evidence-poc/desktop-contracts/delivery';
-import type { SensorsEngine } from '@evidence-poc/evidence-agent-sensors';
+import type { SensorsEngine } from '@evidence-poc/evidence-sensors';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import type { workspacePaths } from '@evidence-poc/evidence-model-io';
 import {

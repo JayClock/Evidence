@@ -1,4 +1,4 @@
-import { checkNativeApiSensor } from '@evidence-poc/evidence-agent-sensors';
+import { checkNativeApiSensor } from '@evidence-poc/evidence-sensors';
 import { negativeDefensesOf } from '@evidence-poc/evidence-acceptance/projection';
 import { fuzzReadinessOf } from '@evidence-poc/evidence-api/delivery';
 import {

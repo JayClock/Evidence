@@ -24,15 +24,15 @@ import {
   type AcpLaunchSpec,
   type AgentStreamEvent,
 } from '@evidence-poc/evidence-agent';
-import type { WhatIfFocusContext } from '@evidence-poc/evidence-model-core';
+import type {
+  WhatIfFocusContext,
+  SensorReport,
+} from '@evidence-poc/evidence-model-core';
 import {
   compactCanonicalJson,
   digestBytes,
 } from '@evidence-poc/evidence-schema';
-import type {
-  SensorReport,
-  SensorsEngine,
-} from '@evidence-poc/evidence-agent-sensors';
+import type { SensorsEngine } from '@evidence-poc/evidence-sensors';
 import {
   checkWorkspacePath,
   openWorkspace,

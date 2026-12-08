@@ -3,10 +3,7 @@ import path from 'node:path';
 import type { PatchTransaction } from '@evidence-poc/desktop-contracts/agentIpc';
 import { describe, expect, it } from 'vitest';
 
-import {
-  createSensorsEngine,
-  type SensorReport,
-} from '@evidence-poc/evidence-agent-sensors';
+import { createSensorsEngine } from '@evidence-poc/evidence-sensors';
 import {
   STORMING_PROMPT,
   CLARIFICATION_PROMPT,
@@ -15,7 +12,10 @@ import {
   type AcpAgentSession,
   type AcpAgentSessionOptions,
 } from '@evidence-poc/evidence-agent';
-import { createModelSession } from '@evidence-poc/evidence-model-core';
+import {
+  createModelSession,
+  type SensorReport,
+} from '@evidence-poc/evidence-model-core';
 import { readModelDirectory } from '@evidence-poc/evidence-model-io';
 import { MCP_BEARER_TOKEN_ENV, TOOL_NAMES } from '@evidence-poc/evidence-mcp';
 import type { EntityCreation } from '@evidence-poc/evidence-schema';

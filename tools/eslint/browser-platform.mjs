@@ -28,7 +28,6 @@ const NODE_PACKAGES_WITH_BROWSER_ENTRY = [
   '@evidence-poc/evidence-acceptance/commands',
   '@evidence-poc/evidence-acceptance/runner',
   '@evidence-poc/evidence-agent',
-  '@evidence-poc/evidence-agent-sensors',
   '@evidence-poc/evidence-mcp',
   '@evidence-poc/evidence-mcp/cli',
 ];

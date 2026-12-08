@@ -73,7 +73,7 @@
       "path": "./libs/evidence-ingestion"
     },
     {
-      "path": "./libs/evidence-agent-sensors"
+      "path": "./libs/evidence-sensors"
     },
     {
       "path": "./libs/desktop/services"

@@ -25,7 +25,7 @@
       "path": "../evidence-mcp/tsconfig.lib.json"
     },
     {
-      "path": "../evidence-agent-sensors/tsconfig.lib.json"
+      "path": "../evidence-sensors/tsconfig.lib.json"
     },
     {
       "path": "../evidence-agent/tsconfig.lib.json"

@@ -2,7 +2,7 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig(() => ({
   root: import.meta.dirname,
-  cacheDir: '../../node_modules/.vite/libs/evidence-agent-sensors',
+  cacheDir: '../../node_modules/.vite/libs/evidence-sensors',
   resolve: {
     conditions: ['@evidence-poc/source', 'node', 'import', 'default'],
   },
@@ -12,7 +12,7 @@ export default defineConfig(() => ({
     },
   },
   test: {
-    name: 'evidence-agent-sensors',
+    name: 'evidence-sensors',
     server: { deps: { inline: [/@evidence-poc\//] } },
     watch: false,
     globals: true,

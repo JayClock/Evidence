@@ -12,7 +12,7 @@ import { createSensorsEngine } from './sensorsEngine.js';
 
 const goldenModel = fileURLToPath(
   new URL(
-    '../../../evidence-model-core/tests/fixtures/models/valid-traceable-subscription',
+    '../../evidence-model-core/tests/fixtures/models/valid-traceable-subscription',
     import.meta.url,
   ),
 );

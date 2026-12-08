@@ -7,10 +7,7 @@ import type {
   PatchTransaction,
 } from '@evidence-poc/desktop-contracts/agentIpc';
 import type { LiveDeliveryInput } from '@evidence-poc/desktop-contracts/delivery';
-import type {
-  SensorReport,
-  SensorsEngine,
-} from '@evidence-poc/evidence-agent-sensors';
+import type { SensorsEngine } from '@evidence-poc/evidence-sensors';
 import {
   buildWhatIfFocusContext,
   createDomainGraph,
@@ -21,6 +18,7 @@ import {
   MODEL_OPERATORS,
   type ModelSelection,
   type WhatIfFocusContext,
+  type SensorReport,
 } from '@evidence-poc/evidence-model-core';
 import {
   createInProcessMcpSession,

@@ -15,7 +15,7 @@ const model = async () =>
     await readModelRoot(
       fileURLToPath(
         new URL(
-          '../../../../evidence-api/tests/fixtures/full-lifecycle/fm',
+          '../../../evidence-api/tests/fixtures/full-lifecycle/fm',
           import.meta.url,
         ),
       ),

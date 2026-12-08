@@ -365,9 +365,6 @@ importers:
       '@evidence-poc/evidence-agent':
         specifier: workspace:*
         version: link:../../libs/evidence-agent
-      '@evidence-poc/evidence-agent-sensors':
-        specifier: workspace:*
-        version: link:../../libs/evidence-agent-sensors
       '@evidence-poc/evidence-api':
         specifier: workspace:*
         version: link:../../libs/evidence-api
@@ -471,6 +468,9 @@ importers:
       '@evidence-poc/evidence-model-io':
         specifier: workspace:*
         version: link:../../libs/evidence-model-io
+      '@evidence-poc/evidence-sensors':
+        specifier: workspace:*
+        version: link:../../libs/evidence-sensors
       '@tailwindcss/vite':
         specifier: ^4.1.15
         version: 4.3.5(vite@8.3.7(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.4.2)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
@@ -787,9 +787,6 @@ importers:
       '@evidence-poc/evidence-agent':
         specifier: workspace:*
         version: link:../../evidence-agent
-      '@evidence-poc/evidence-agent-sensors':
-        specifier: workspace:*
-        version: link:../../evidence-agent-sensors
       '@evidence-poc/evidence-api':
         specifier: workspace:*
         version: link:../../evidence-api
@@ -805,6 +802,9 @@ importers:
       '@evidence-poc/evidence-schema':
         specifier: workspace:*
         version: link:../../evidence-schema
+      '@evidence-poc/evidence-sensors':
+        specifier: workspace:*
+        version: link:../../evidence-sensors
       conf:
         specifier: ^16.0.0
         version: 16.0.0
@@ -1035,9 +1035,6 @@ importers:
       '@earendil-works/pi-coding-agent':
         specifier: ^1.5.2
         version: 1.5.2(@aws-sdk/credential-provider-node@3.972.95)(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))(@smithy/hash-node@4.5.2)(@smithy/signature-v4@5.7.5)(supports-color@10.2.2)(ws@8.22.2)(zod@4.6.7)
-      '@evidence-poc/evidence-agent-sensors':
-        specifier: workspace:*
-        version: link:../evidence-agent-sensors
       '@evidence-poc/evidence-schema':
         specifier: workspace:*
         version: link:../evidence-schema
@@ -1068,27 +1065,6 @@ importers:
       '@opentelemetry/semantic-conventions':
         specifier: 1.45.0
         version: 1.45.0
-      tslib:
-        specifier: ^2.3.0
-        version: 2.9.1
-
-  libs/evidence-agent-sensors:
-    dependencies:
-      '@evidence-poc/evidence-acceptance':
-        specifier: workspace:*
-        version: link:../evidence-acceptance
-      '@evidence-poc/evidence-api':
-        specifier: workspace:*
-        version: link:../evidence-api
-      '@evidence-poc/evidence-model-core':
-        specifier: workspace:*
-        version: link:../evidence-model-core
-      '@evidence-poc/evidence-model-io':
-        specifier: workspace:*
-        version: link:../evidence-model-io
-      '@evidence-poc/evidence-schema':
-        specifier: workspace:*
-        version: link:../evidence-schema
       tslib:
         specifier: ^2.3.0
         version: 2.9.1
@@ -1186,9 +1162,6 @@ importers:
       '@evidence-poc/evidence-agent':
         specifier: workspace:*
         version: link:../evidence-agent
-      '@evidence-poc/evidence-agent-sensors':
-        specifier: workspace:*
-        version: link:../evidence-agent-sensors
       '@evidence-poc/evidence-mcp':
         specifier: workspace:*
         version: link:../evidence-mcp
@@ -1201,6 +1174,9 @@ importers:
       '@evidence-poc/evidence-schema':
         specifier: workspace:*
         version: link:../evidence-schema
+      '@evidence-poc/evidence-sensors':
+        specifier: workspace:*
+        version: link:../evidence-sensors
       '@langfuse/client':
         specifier: 6.2.0
         version: 6.2.0(@opentelemetry/api@1.10.0)
@@ -1245,9 +1221,6 @@ importers:
 
   libs/evidence-mcp:
     dependencies:
-      '@evidence-poc/evidence-agent-sensors':
-        specifier: workspace:*
-        version: link:../evidence-agent-sensors
       '@evidence-poc/evidence-api':
         specifier: workspace:*
         version: link:../evidence-api
@@ -1260,6 +1233,9 @@ importers:
       '@evidence-poc/evidence-schema':
         specifier: workspace:*
         version: link:../evidence-schema
+      '@evidence-poc/evidence-sensors':
+        specifier: workspace:*
+        version: link:../evidence-sensors
       '@modelcontextprotocol/sdk':
         specifier: 1.32.2
         version: 1.32.2(supports-color@8.1.1)(zod@4.6.7)
@@ -1355,6 +1331,27 @@ importers:
       ajv:
         specifier: ^8.20.0
         version: 8.20.0
+
+  libs/evidence-sensors:
+    dependencies:
+      '@evidence-poc/evidence-acceptance':
+        specifier: workspace:*
+        version: link:../evidence-acceptance
+      '@evidence-poc/evidence-api':
+        specifier: workspace:*
+        version: link:../evidence-api
+      '@evidence-poc/evidence-model-core':
+        specifier: workspace:*
+        version: link:../evidence-model-core
+      '@evidence-poc/evidence-model-io':
+        specifier: workspace:*
+        version: link:../evidence-model-io
+      '@evidence-poc/evidence-schema':
+        specifier: workspace:*
+        version: link:../evidence-schema
+      tslib:
+        specifier: ^2.3.0
+        version: 2.9.1
 
 packages:
 

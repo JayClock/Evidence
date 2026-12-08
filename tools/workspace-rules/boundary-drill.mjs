@@ -138,6 +138,7 @@ const CASES = [
   },
   ...[
     ['evidence-agent', 'libs/evidence-agent'],
+    ['evidence-sensors', 'libs/evidence-sensors'],
     ['evidence-mcp', 'libs/evidence-mcp'],
     ['desktop-services', 'libs/desktop/services'],
   ].map(([project, directory]) => ({
@@ -207,11 +208,48 @@ const CASES = [
       'Circular dependency between "desktop-ui-chat" and "desktop-feature-agent"',
   },
   {
-    name: 'a browser feature importing native sensors from the Node entry',
+    name: 'a browser feature importing the Node sensors library',
     project: 'desktop-feature-diagnostics',
     file: 'libs/desktop/feature-diagnostics/src/__boundary-drill.ts',
-    body: "export * from '@evidence-poc/evidence-agent-sensors';\n",
-    expects: "'@evidence-poc/evidence-agent-sensors' import is restricted",
+    body: "export * from '@evidence-poc/evidence-sensors';\n",
+    expects:
+      'A project tagged with "platform:browser" can only depend on libs tagged',
+  },
+  {
+    name: 'the renderer importing the Node sensors library',
+    project: 'desktop',
+    file: 'apps/desktop/src/renderer/__boundary-drill.ts',
+    body: "export { createSensorsEngine } from '@evidence-poc/evidence-sensors';\n",
+    expects: 'Run sensors through desktop-services over IPC',
+  },
+  {
+    name: 'desktop main dynamically importing the sensors engine',
+    project: 'desktop',
+    file: 'apps/desktop/src/main/__boundary-drill.ts',
+    body: "export const load = () => import('@evidence-poc/evidence-sensors');\n",
+    expects:
+      'Compose model transactions, validation and delivery through desktop-services or evidence-agent',
+  },
+  {
+    name: 'desktop contracts importing the sensors engine',
+    project: 'desktop-contracts',
+    file: 'libs/desktop/contracts/src/__boundary-drill.ts',
+    body: "export { createSensorsEngine } from '@evidence-poc/evidence-sensors';\n",
+    expects: 'Desktop contracts may import engine types only',
+  },
+  {
+    name: 'the sensors engine depending on the agent runtime',
+    project: 'evidence-sensors',
+    file: 'libs/evidence-sensors/src/__boundary-drill.ts',
+    body: "export * from '@evidence-poc/evidence-agent';\n",
+    expects: 'A project tagged with "scope:sensors" can not depend on libs',
+  },
+  {
+    name: 'the agent runtime depending on the sensors engine',
+    project: 'evidence-agent',
+    file: 'libs/evidence-agent/src/__boundary-drill.ts',
+    body: "export * from '@evidence-poc/evidence-sensors';\n",
+    expects: 'A project tagged with "scope:agent" can not depend on libs',
   },
   {
     name: 'a main-process service depending on renderer controls',

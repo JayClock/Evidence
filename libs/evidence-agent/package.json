@@ -40,7 +40,6 @@
     "@agentclientprotocol/sdk": "2.12.0",
     "@earendil-works/pi-ai": "1.5.2",
     "@earendil-works/pi-coding-agent": "^1.5.2",
-    "@evidence-poc/evidence-agent-sensors": "workspace:*",
     "@evidence-poc/evidence-schema": "workspace:*",
     "@langfuse/otel": "6.2.0",
     "@langfuse/tracing": "6.2.0",

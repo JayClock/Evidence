@@ -18,7 +18,7 @@ import { checkNativeStageGate } from './nativeStageGate.js';
 const fixture = (path: string): string =>
   fileURLToPath(
     new URL(
-      `../../../../evidence-model-core/tests/fixtures/${path}`,
+      `../../../evidence-model-core/tests/fixtures/${path}`,
       import.meta.url,
     ),
   );

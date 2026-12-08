@@ -55,7 +55,14 @@ const desktopSyntax = [
 const fsPattern = '^(?:node:)?fs(?:/|$)';
 const fsMessage =
   'Route filesystem I/O through @evidence-poc/evidence-model-io.';
-const enginePackages = 'model-core|api|acceptance|agent-sensors|model-io';
+const enginePackages = 'model-core|api|acceptance|sensors|model-io';
+const rendererSensorsPattern = '^@evidence-poc/evidence-sensors(?:/|$)';
+const rendererSensorsMessage =
+  'Run sensors through desktop-services over IPC; read diagnostics from evidence-model-core.';
+const rendererSensorsImport = {
+  regex: rendererSensorsPattern,
+  message: rendererSensorsMessage,
+};
 const mainEnginePattern = `^@evidence-poc/evidence-(?:${enginePackages}|schema)(?:/|$)`;
 const contractEnginePattern = `^@evidence-poc/evidence-(?:${enginePackages}|agent)(?:/|$)`;
 const schemaPattern = '^@evidence-poc/evidence-schema(?:/|$)';
@@ -320,6 +327,7 @@ export default [
               'ingestion',
               'api',
               'acceptance',
+              'sensors',
               'agent',
               'mcp',
               'desktop',
@@ -334,6 +342,7 @@ export default [
                 'scope:shared',
                 'scope:model',
                 'scope:api',
+                'scope:sensors',
                 'scope:agent',
                 'scope:mcp',
               ],
@@ -372,10 +381,20 @@ export default [
               ],
             },
             {
+              sourceTag: 'scope:sensors',
+              notDependOnLibsWithTags: [
+                'scope:desktop',
+                'scope:agent',
+                'scope:mcp',
+                'layer:testing',
+              ],
+            },
+            {
               sourceTag: 'scope:agent',
               notDependOnLibsWithTags: [
                 'scope:desktop',
                 'scope:mcp',
+                'scope:sensors',
                 'layer:testing',
               ],
             },
@@ -393,12 +412,16 @@ export default [
     basePath: import.meta.dirname,
     files: desktopModelEditors,
     rules: {
-      'no-restricted-syntax': ['error', ...desktopSyntax],
+      'no-restricted-syntax': [
+        'error',
+        ...desktopSyntax,
+        ...runtimeImportSyntax(rendererSensorsPattern, rendererSensorsMessage),
+      ],
     },
   },
   {
     basePath: import.meta.dirname,
-    files: [...desktopModelEditors, 'libs/evidence-{agent,mcp}/src/**/*.ts'],
+    files: ['libs/evidence-{agent,mcp}/src/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -409,7 +432,7 @@ export default [
   {
     basePath: import.meta.dirname,
     files: [
-      'libs/evidence-{api,acceptance,agent-sensors,agent,mcp}/src/**/*.{ts,mts,cts,js,mjs,cjs}',
+      'libs/evidence-{api,acceptance,sensors,agent,mcp}/src/**/*.{ts,mts,cts,js,mjs,cjs}',
       'libs/desktop/services/src/**/*.{ts,mts,cts,js,mjs,cjs}',
       'apps/cli/src/**/*.ts',
     ],
@@ -441,6 +464,21 @@ export default [
   },
   {
     basePath: import.meta.dirname,
+    // Nx tags the entire Electron application as Node, so enforce the
+    // renderer's Node-sensor restriction here, including renderer tests.
+    files: desktopModelEditors,
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: retiredJsonImports,
+          patterns: [...privateModelImports, rendererSensorsImport],
+        },
+      ],
+    },
+  },
+  {
+    basePath: import.meta.dirname,
     files: desktopModelEditors,
     ignores: tests,
     rules: {
@@ -448,7 +486,11 @@ export default [
         'error',
         {
           paths: retiredJsonImports,
-          patterns: [...privateModelImports, editorWriteImports],
+          patterns: [
+            ...privateModelImports,
+            editorWriteImports,
+            rendererSensorsImport,
+          ],
         },
       ],
     },
@@ -465,6 +507,7 @@ export default [
       'no-restricted-syntax': [
         'error',
         ...desktopSyntax,
+        ...runtimeImportSyntax(rendererSensorsPattern, rendererSensorsMessage),
         {
           selector:
             'CallExpression[callee.type="MemberExpression"]:matches([callee.property.name=/^(applyCommittedTransaction|reloadDocument)$/], [callee.property.value=/^(applyCommittedTransaction|reloadDocument)$/])',

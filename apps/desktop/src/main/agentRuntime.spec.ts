@@ -17,7 +17,7 @@ import {
   healthyReport,
 } from '@evidence-poc/desktop-testing/desktopApi';
 import { createDesktopStoryFixture } from '@evidence-poc/desktop-testing/story';
-import type { SensorsEngine } from '@evidence-poc/evidence-agent-sensors';
+import type { SensorsEngine } from '@evidence-poc/evidence-sensors';
 import {
   createAgentRuntime,
   type AgentRuntimeOptions,

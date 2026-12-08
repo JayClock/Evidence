@@ -9,6 +9,7 @@ import {
   summarizeDomainModel,
   type CommittedOperatorTransaction,
   type ModelSelection,
+  type SensorReport,
 } from '@evidence-poc/evidence-model-core';
 import {
   JsonPatchSchema,
@@ -18,10 +19,9 @@ import {
 import {
   checkNativeApiSensor,
   createSensorsEngine,
-  type SensorReport,
   type SensorOutcome,
   type SensorsEngine,
-} from '@evidence-poc/evidence-agent-sensors';
+} from '@evidence-poc/evidence-sensors';
 import {
   buildDelivery,
   projectDeliveryTopologySummary,

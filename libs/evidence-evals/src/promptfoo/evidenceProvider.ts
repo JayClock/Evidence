@@ -25,7 +25,7 @@ import {
 } from '@evidence-poc/evidence-mcp';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
-import type { SensorOutcome } from '@evidence-poc/evidence-agent-sensors';
+import type { SensorOutcome } from '@evidence-poc/evidence-sensors';
 import type {
   ApiProvider,
   CallApiContextParams,

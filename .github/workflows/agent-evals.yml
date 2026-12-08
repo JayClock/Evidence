@@ -4,7 +4,7 @@ on:
   pull_request:
     paths:
       - 'libs/evidence-agent/**'
-      - 'libs/evidence-agent-sensors/**'
+      - 'libs/evidence-sensors/**'
       - 'libs/evidence-mcp/**'
       - 'libs/evidence-model-core/**'
       - 'libs/evidence-evals/**'
