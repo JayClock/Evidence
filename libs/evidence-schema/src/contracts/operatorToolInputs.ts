@@ -1,42 +1,5 @@
 import { z } from 'zod';
-import {
-  EntityIdSchema,
-  FulfillmentActionSchema,
-  NamedEntitySchema,
-} from '../model/entity.js';
-
-/** Operator intentions omit generated times/rules; both agent transports use these. */
-const moment = NamedEntitySchema.extend({
-  responsibleRoleRef: EntityIdSchema.describe(
-    '责任角色 ID，必须是根合同绑定的当事人角色。',
-  ),
-}).strict();
-const request = moment
-  .extend({
-    fulfillmentAction: FulfillmentActionSchema.optional().describe(
-      '义务方应完成的业务动作，例如支付首期款；不是提交请求的动作。',
-    ),
-    window: z
-      .string()
-      .min(1)
-      .optional()
-      .describe('约定履约窗口，例如 7 个工作日。'),
-  })
-  .strict();
-const proof = NamedEntitySchema.extend({
-  responsibleRoleRef:
-    EntityIdSchema.optional().describe('出具证明的角色，缺省与确认方一致。'),
-}).strict();
-
-export const FulfillmentPairIntentSchema = z
-  .object({
-    contextRef: EntityIdSchema.describe('所属合同上下文 ID。'),
-    request,
-    confirmation: moment,
-    proof: proof.optional(),
-  })
-  .strict();
-export type FulfillmentPairIntent = z.infer<typeof FulfillmentPairIntentSchema>;
+import { EntityIdSchema, NamedEntitySchema } from '../model/entity.js';
 
 export const RoleifyConfirmationIntentSchema = z
   .object({

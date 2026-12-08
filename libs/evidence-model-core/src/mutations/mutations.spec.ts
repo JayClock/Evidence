@@ -6,7 +6,6 @@ import {
   removeAttributeMutator,
 } from './attributeMutations.js';
 import { deleteEntityMutator, updateEntityMutator } from './entityMutations.js';
-import { introduceFulfillmentPairMutator } from './operators.js';
 
 enablePatches();
 
@@ -90,35 +89,6 @@ describe('draft mutations', () => {
     expect(next.rules.some((rule) => rule.id === 'rule.contract-total')).toBe(
       false,
     );
-    expect(applyPatches(next, inverse)).toStrictEqual(document);
-  });
-
-  it('composes a fulfillment operator directly on the draft in one transaction', () => {
-    const document = createProcurementModel();
-    const [next, , inverse] = produceWithPatches(document, (draft) => {
-      const result = introduceFulfillmentPairMutator(draft, {
-        contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
-        request: {
-          key: 'request.refund',
-          name: 'Refund Request',
-          label: '退款请求',
-          responsibleRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
-        },
-        confirmation: {
-          key: 'confirmation.refund',
-          name: 'Refund Confirmation',
-          label: '退款确认',
-          responsibleRoleRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
-        },
-      });
-      expect(result.createdIds).toEqual([
-        draft.entities.find(({ key }) => key === 'request.refund')!.id,
-        draft.entities.find(({ key }) => key === 'confirmation.refund')!.id,
-      ]);
-    });
-    expect(
-      next.rules.some((rule) => rule.id === 'rule.request.refund-completed'),
-    ).toBe(true);
     expect(applyPatches(next, inverse)).toStrictEqual(document);
   });
 });

@@ -1,19 +1,9 @@
 import {
   isFulfillmentConfirmation,
-  type AttributeAST,
   type DomainModelDocument,
-  type EvidenceEntityAST,
-  type FulfillmentPairIntent,
   type RoleifyConfirmationIntent,
 } from '@evidence-poc/evidence-schema';
 
-export type {
-  FulfillmentPairIntent,
-  RoleifyConfirmationIntent,
-} from '@evidence-poc/evidence-schema';
-
-import type { CreateFulfillmentPairInput } from './fulfillmentMutations.js';
-import { createFulfillmentPairMutator } from './fulfillmentMutations.js';
 import {
   allocateEntityIdentities,
   createContractMutator,
@@ -124,7 +114,15 @@ export function expandContextRoleOperator(
     contextRef: newContextId,
     roleRefs,
     attributes: [
-      timestamp('occurrence', 'signed_at', '签约时间', '双方签署合约的时间。'),
+      {
+        name: 'signed_at',
+        label: '签约时间',
+        meaning: '双方签署合约的时间。',
+        valueType: 'timestamp',
+        required: true,
+        keyData: true,
+        timeRole: 'occurrence',
+      },
     ],
   });
   createRelationshipMutator(document, {
@@ -140,177 +138,6 @@ export function expandContextRoleOperator(
     contextId: newContextId,
   };
 }
-
-const timestamp = (
-  role: import('@evidence-poc/evidence-schema').TimeRole,
-  name: string,
-  label: string,
-  meaning: string,
-): AttributeAST => ({
-  name,
-  label,
-  meaning,
-  valueType: 'timestamp',
-  required: true,
-  keyData: true,
-  timeRole: role,
-});
-
-const startedAt = (window: string | undefined): AttributeAST =>
-  timestamp(
-    'start',
-    'started_at',
-    '发起时间',
-    window === undefined
-      ? '权利方发起履约请求的业务时间。'
-      : `权利方发起履约请求的业务时间；约定窗口为${window}。`,
-  );
-
-const expiredAt = (window: string | undefined): AttributeAST =>
-  timestamp(
-    'deadline',
-    'expired_at',
-    '履约截止时间',
-    window === undefined
-      ? '权利方要求的履约时限终点，由合同条款确定。'
-      : `权利方要求的履约时限终点，取发起时间加${window}。`,
-  );
-
-const confirmedAt = (label: string): AttributeAST =>
-  timestamp(
-    'occurrence',
-    'confirmed_at',
-    '确认时间',
-    `${label}形成时的业务时间。`,
-  );
-
-const createdAt = (label: string): AttributeAST =>
-  timestamp(
-    'occurrence',
-    'created_at',
-    '形成时间',
-    `${label}形成时的业务时间。`,
-  );
-
-const pairInput = ({
-  contextRef,
-  request,
-  confirmation,
-  contractRef,
-}: {
-  contextRef: string;
-  request: FulfillmentPairIntent['request'];
-  confirmation: FulfillmentPairIntent['confirmation'];
-  contractRef: string | undefined;
-}): CreateFulfillmentPairInput => ({
-  contextRef,
-  request: {
-    key: request.key,
-    name: request.name,
-    label: request.label,
-    responsibleRoleRef: request.responsibleRoleRef,
-    attributes: [startedAt(request.window), expiredAt(request.window)],
-    ...(request.fulfillmentAction === undefined
-      ? {}
-      : { fulfillmentAction: request.fulfillmentAction }),
-  },
-  confirmation: {
-    key: confirmation.key,
-    name: confirmation.name,
-    label: confirmation.label,
-    responsibleRoleRef: confirmation.responsibleRoleRef,
-    attributes: [confirmedAt(confirmation.label)],
-  },
-  ...(contractRef === undefined
-    ? {}
-    : { contractReferenceId: `relation.${request.key}-references-contract` }),
-});
-
-const rootContractOf = (
-  document: DomainModelDocument,
-  contextRef: string,
-): EvidenceEntityAST | undefined => {
-  const context = document.entities.find((entity) => entity.id === contextRef);
-
-  if (context === undefined || context.category !== 'context') {
-    throw new Error(`未知的上下文 '${contextRef}'，无法确定履约归属。`);
-  }
-
-  const roots = (context.rootRefs ?? []).flatMap((ref) =>
-    document.entities.filter(
-      (entity): entity is EvidenceEntityAST =>
-        entity.id === ref &&
-        entity.category === 'evidence' &&
-        entity.kind === 'contract',
-    ),
-  );
-
-  return roots.length === 1 ? roots[0] : undefined;
-};
-
-export const introduceFulfillmentPairMutator = (
-  document: DomainModelDocument,
-  intent: FulfillmentPairIntent,
-): OperatorResult => {
-  const rootContract = rootContractOf(document, intent.contextRef);
-
-  const [requestIdentity, confirmationIdentity, proofIdentity] =
-    allocateEntityIdentities(document, [
-      intent.request.key,
-      intent.confirmation.key,
-      ...(intent.proof ? [intent.proof.key] : []),
-    ]);
-  let proof: EvidenceEntityAST | undefined;
-  if (intent.proof !== undefined) {
-    proof = {
-      type: 'entity',
-      category: 'evidence',
-      kind: 'other_evidence',
-      ...proofIdentity!,
-      name: intent.proof.name,
-      label: intent.proof.label,
-      contextRef: intent.contextRef,
-      responsibleRoleRef:
-        intent.proof.responsibleRoleRef ??
-        intent.confirmation.responsibleRoleRef,
-      attributes: [createdAt(intent.proof.label)],
-    };
-
-    createEntityMutator(document, proof);
-  }
-
-  const pair = createFulfillmentPairMutator(
-    document,
-    pairInput({
-      contextRef: intent.contextRef,
-      request: intent.request,
-      confirmation: intent.confirmation,
-      contractRef: rootContract?.id,
-    }),
-    [requestIdentity!, confirmationIdentity!],
-  );
-
-  if (proof !== undefined) {
-    createRelationshipMutator(document, {
-      type: 'relationship',
-      id: `relation.${pair.confirmation.key}-uses-${proof.key}`,
-      kind: 'references',
-      sourceRef: pair.confirmation.id,
-      targetRef: proof.id,
-      label: '确认引用履约证明',
-      sourceCardinality: { min: 1, max: 1 },
-      targetCardinality: { min: 1, max: 1 },
-    });
-  }
-
-  return {
-    createdIds: [
-      ...(proof === undefined ? [] : [proof.id]),
-      pair.request.id,
-      pair.confirmation.id,
-    ],
-  };
-};
 
 export const roleifyConfirmationMutator = (
   document: DomainModelDocument,

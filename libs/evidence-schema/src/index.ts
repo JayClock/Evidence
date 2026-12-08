@@ -206,9 +206,7 @@ export {
   type IngestionDraft,
 } from './contracts/ingestionDraft.js';
 export {
-  FulfillmentPairIntentSchema,
   RoleifyConfirmationIntentSchema,
-  type FulfillmentPairIntent,
   type RoleifyConfirmationIntent,
 } from './contracts/operatorToolInputs.js';
 export * from './contracts/evidenceGrowthToolInputs.js';
