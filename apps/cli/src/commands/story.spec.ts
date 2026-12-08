@@ -10,7 +10,7 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { projectModelStories } from '@evidence-poc/evidence-agent';
+import { projectModelStories } from '@evidence-poc/evidence-model-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   initializeWorkspace,
@@ -18,9 +18,9 @@ import {
 } from '@evidence-poc/evidence-model-io';
 import { dispatch } from '../router.js';
 
-vi.mock('@evidence-poc/evidence-agent', async (importOriginal) => {
+vi.mock('@evidence-poc/evidence-model-core', async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import('@evidence-poc/evidence-agent')>();
+    await importOriginal<typeof import('@evidence-poc/evidence-model-core')>();
   return { ...actual, projectModelStories: vi.fn(actual.projectModelStories) };
 });
 const project = vi.mocked(projectModelStories);

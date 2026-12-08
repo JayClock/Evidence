@@ -10,6 +10,7 @@ import {
   type DomainGraph,
   type FlowScenarioTrace,
   type FlowStepTrace,
+  type StoryScene,
 } from '@evidence-poc/evidence-model-core';
 import type {
   DomainModelDocument,
@@ -17,7 +18,6 @@ import type {
 } from '@evidence-poc/evidence-schema';
 import { modeledStoryOutcomes, stepRef, storyForks } from './storyForks';
 import { evaluateWhatIfCapability, hasWhatIfBreach } from './whatIfCapability';
-import type { StoryScene } from '@evidence-poc/evidence-agent/browser';
 import type { WhatIfFocus } from '@evidence-poc/desktop-contracts/agentIpc';
 import type {
   EvidenceStoryApi,

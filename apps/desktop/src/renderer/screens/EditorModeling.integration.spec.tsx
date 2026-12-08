@@ -8,13 +8,13 @@ import {
 } from '@testing-library/react';
 import { assert, describe, expect, it, vi } from 'vitest';
 import { StrictMode } from 'react';
-import { projectStoryFacts } from '@evidence-poc/evidence-agent';
 import {
   createDesktopStoryFixture,
   storySnapshot,
 } from '@evidence-poc/desktop-testing/story';
 import {
   type OperatorCommand,
+  projectStoryFacts,
   resolveStoryTraces,
 } from '@evidence-poc/evidence-model-core';
 import {

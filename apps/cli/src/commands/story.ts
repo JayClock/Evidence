@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { writeWorkspaceFile } from '@evidence-poc/evidence-model-io';
-import { projectModelStories } from '@evidence-poc/evidence-agent';
+import { projectModelStories } from '@evidence-poc/evidence-model-core';
 import {
   compactCanonicalJson,
   prettyCanonicalJson,

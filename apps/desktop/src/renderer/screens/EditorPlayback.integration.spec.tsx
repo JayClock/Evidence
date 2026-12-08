@@ -8,7 +8,6 @@ import {
 } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import path from 'node:path';
-import { projectStoryFacts } from '@evidence-poc/evidence-agent';
 import { readModelDirectory } from '@evidence-poc/evidence-model-io';
 import {
   createDesktopStoryFixture,
@@ -18,6 +17,7 @@ import {
   resolveStoryTraces,
   createDomainGraph,
   executeOperator,
+  projectStoryFacts,
 } from '@evidence-poc/evidence-model-core';
 import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
 import { EditorScreen } from './EditorScreen';

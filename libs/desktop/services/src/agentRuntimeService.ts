@@ -23,8 +23,8 @@ import {
   type AcpMcpServer,
   type AcpLaunchSpec,
   type AgentStreamEvent,
-  type WhatIfFocusContext,
 } from '@evidence-poc/evidence-agent';
+import type { WhatIfFocusContext } from '@evidence-poc/evidence-model-core';
 import {
   compactCanonicalJson,
   digestBytes,

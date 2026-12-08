@@ -1,11 +1,11 @@
 import {
+  buildForkTreeGroups,
   describeStoryExpectation,
   storyRoleLabel,
   type BusinessStoryProjection,
   type DocumentCardField,
   type StoryScene,
-} from '@evidence-poc/evidence-agent';
-import { buildForkTreeGroups } from '@evidence-poc/evidence-model-core';
+} from '@evidence-poc/evidence-model-core';
 import { canonicalStepRef } from '@evidence-poc/evidence-schema';
 
 const emptyMessage = '当前模型中尚无领域故事。';

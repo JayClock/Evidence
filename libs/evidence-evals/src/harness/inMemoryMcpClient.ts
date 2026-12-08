@@ -1,5 +1,4 @@
 import path from 'node:path';
-import { buildWhatIfFocusContext } from '@evidence-poc/evidence-agent';
 import {
   createSensorsEngine,
   type SensorOutcome,
@@ -10,6 +9,7 @@ import {
   type McpAppState,
 } from '@evidence-poc/evidence-mcp';
 import {
+  buildWhatIfFocusContext,
   createDomainGraph,
   type ModelSelection,
 } from '@evidence-poc/evidence-model-core';

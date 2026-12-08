@@ -1,9 +1,9 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
-import { projectStoryFacts } from '@evidence-poc/evidence-agent/browser';
 import {
   executeOperator,
+  projectStoryFacts,
   resolveStoryTraces,
 } from '@evidence-poc/evidence-model-core';
 import { installDesktopApi } from '@evidence-poc/desktop-testing/desktopApi';

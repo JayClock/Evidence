@@ -295,9 +295,6 @@ importers:
       '@evidence-poc/evidence-acceptance':
         specifier: workspace:*
         version: link:../../libs/evidence-acceptance
-      '@evidence-poc/evidence-agent':
-        specifier: workspace:*
-        version: link:../../libs/evidence-agent
       '@evidence-poc/evidence-model-core':
         specifier: workspace:*
         version: link:../../libs/evidence-model-core
@@ -777,9 +774,6 @@ importers:
       '@evidence-poc/desktop-ui-kit':
         specifier: workspace:*
         version: link:../ui-kit
-      '@evidence-poc/evidence-agent':
-        specifier: workspace:*
-        version: link:../../evidence-agent
       '@evidence-poc/evidence-model-core':
         specifier: workspace:*
         version: link:../../evidence-model-core

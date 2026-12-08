@@ -3,7 +3,7 @@ import {
   storyRoleLabel,
   type DocumentCardField,
   type StoryScene,
-} from '@evidence-poc/evidence-agent/browser';
+} from '@evidence-poc/evidence-model-core';
 import {
   Badge,
   Button,

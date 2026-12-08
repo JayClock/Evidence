@@ -7,15 +7,12 @@ import type {
   PatchTransaction,
 } from '@evidence-poc/desktop-contracts/agentIpc';
 import type { LiveDeliveryInput } from '@evidence-poc/desktop-contracts/delivery';
-import {
-  buildWhatIfFocusContext,
-  type WhatIfFocusContext,
-} from '@evidence-poc/evidence-agent';
 import type {
   SensorReport,
   SensorsEngine,
 } from '@evidence-poc/evidence-agent-sensors';
 import {
+  buildWhatIfFocusContext,
   createDomainGraph,
   describeSelectionContext,
   matchesCanvasFocus,
@@ -24,6 +21,7 @@ import {
   MODEL_OPERATORS,
   RAW_PATCH_OPERATOR,
   type ModelSelection,
+  type WhatIfFocusContext,
 } from '@evidence-poc/evidence-model-core';
 import {
   createInProcessMcpSession,

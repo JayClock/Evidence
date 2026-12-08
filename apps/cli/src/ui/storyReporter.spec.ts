@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import type { BusinessStoryProjection } from '@evidence-poc/evidence-agent';
+import type { BusinessStoryProjection } from '@evidence-poc/evidence-model-core';
 import { renderStoryMarkdown, renderStoryText } from './storyReporter.js';
 
 const stories: BusinessStoryProjection[] = [

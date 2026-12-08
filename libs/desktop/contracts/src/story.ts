@@ -1,6 +1,8 @@
-import type { FlowScenarioTrace } from '@evidence-poc/evidence-model-core';
+import type {
+  BusinessStoryProjection,
+  FlowScenarioTrace,
+} from '@evidence-poc/evidence-model-core';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
-import type { BusinessStoryProjection } from '@evidence-poc/evidence-agent';
 
 export const STORY_IPC_CHANNELS = {
   LOAD: 'evidence:story:load',

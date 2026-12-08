@@ -12,7 +12,6 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { BusinessStoryProjection } from '@evidence-poc/evidence-agent';
 import {
   initializeWorkspace,
   readModelDirectory,
@@ -22,6 +21,7 @@ import {
   evaluateScenario,
   resolveStoryTraces,
   resolveStoryFixtures,
+  type BusinessStoryProjection,
 } from '@evidence-poc/evidence-model-core';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';

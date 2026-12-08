@@ -1,4 +1,4 @@
-import { projectModelStories } from '@evidence-poc/evidence-agent';
+import { projectModelStories } from '@evidence-poc/evidence-model-core';
 import {
   openWorkspace,
   readModelDirectory,
