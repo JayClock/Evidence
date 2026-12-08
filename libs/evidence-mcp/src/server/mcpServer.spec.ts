@@ -8,6 +8,11 @@ import { TOOL_NAMES } from './toolset.js';
 
 const client = (): EvidenceMcpAppClient => ({
   readModelDiagnostics: vi.fn(async () => ({ value: null })),
+  getModelHistory: vi.fn(async () => ({
+    revision: 3,
+    total: 0,
+    transactions: [],
+  })),
   getAppState: vi.fn(async () => ({
     isRunning: true,
     activeProject: {

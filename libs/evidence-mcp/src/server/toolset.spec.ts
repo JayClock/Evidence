@@ -27,6 +27,11 @@ const createClient = (
   overrides: Partial<EvidenceMcpAppClient> = {},
 ): EvidenceMcpAppClient => ({
   readModelDiagnostics: vi.fn(async () => ({ value: null })),
+  getModelHistory: vi.fn(async () => ({
+    revision: 7,
+    total: 0,
+    transactions: [],
+  })),
   getAppState: vi.fn(async () => ({
     isRunning: true,
     activeProject: {
@@ -532,6 +537,7 @@ describe('createEvidenceTools', () => {
     expect(evidenceToolNames).toEqual([
       TOOL_NAMES.appState,
       TOOL_NAMES.domainModel,
+      TOOL_NAMES.modelHistory,
       TOOL_NAMES.screenshot,
       TOOL_NAMES.stageGate,
       TOOL_NAMES.runSensors,

@@ -4,10 +4,12 @@ import type {
   DeliveryTopologySummary,
 } from '@evidence-poc/evidence-api';
 import type {
+  ModelOperatorName,
   ModelPatchRequest,
   ModelPatchResult,
   ModelSelection,
 } from '@evidence-poc/evidence-model-session';
+import type { ModelDiff } from '@evidence-poc/evidence-model-core';
 import type { WhatIfTriggerEvaluation } from '@evidence-poc/evidence-fulfillment';
 import type { JsonPatchOperation } from '@evidence-poc/evidence-schema';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
@@ -126,10 +128,28 @@ type DomainModelReadOptions = {
   includeStories?: boolean;
 };
 
+type ModelHistoryReadOptions = {
+  includeBaselineDiff?: boolean;
+  limit?: number;
+};
+
+interface McpModelHistory {
+  revision: number;
+  total: number;
+  transactions: readonly {
+    operator: ModelOperatorName;
+    rationale: string;
+    affectedIds: readonly string[];
+    createdIds: readonly string[];
+  }[];
+  baselineDiff?: ModelDiff | null;
+}
+
 /** Requests the tool registry sends to the editor host. */
 export type EvidenceMcpAppRequest =
   | { method: 'get_app_state' }
   | ({ method: 'get_domain_model' } & DomainModelReadOptions)
+  | ({ method: 'get_model_history' } & ModelHistoryReadOptions)
   | { method: 'get_canvas_screenshot'; targetNodeId?: string }
   | {
       method: 'commit_model_operator';
@@ -156,6 +176,7 @@ export interface McpDiagnosticResult {
 export type EvidenceMcpAppResult =
   | McpAppState
   | McpDomainModel
+  | McpModelHistory
   | McpScreenshot
   | McpPatchResult
   | McpStageGateResult
@@ -178,6 +199,7 @@ export interface McpBridgeContext {
 export interface EvidenceMcpAppClient {
   getAppState(): Promise<McpAppState>;
   getDomainModel(input: DomainModelReadOptions): Promise<McpDomainModel>;
+  getModelHistory(input: ModelHistoryReadOptions): Promise<McpModelHistory>;
   getScreenshot(input: { targetNodeId?: string }): Promise<McpScreenshot>;
   commitOperator(request: McpPatchInput): Promise<McpPatchResult>;
   readModelDiagnostics(

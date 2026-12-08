@@ -56,6 +56,7 @@ const defineTool = <Schema extends z.ZodObject>(
 export const TOOL_NAMES = {
   appState: 'get_app_state',
   domainModel: 'get_domain_model',
+  modelHistory: 'get_model_history',
   screenshot: 'get_canvas_screenshot',
   stageGate: 'run_stage_gate',
   runSensors: 'run_sensors',
@@ -114,6 +115,18 @@ export const createEvidenceTools = (
       .strict(),
     annotations: READ_ONLY,
     run: async (input) => json(await client.getDomainModel(input)),
+  }),
+  defineTool({
+    name: TOOL_NAMES.modelHistory,
+    title: '读取会话模型变更',
+    description:
+      '按最新优先返回会话中已提交的算子事务摘要，默认最多 20 条。includeBaselineDiff 为 true 时附带当前模型相对会话基线的差异，不读取磁盘提交历史。',
+    inputSchema: z.strictObject({
+      includeBaselineDiff: z.boolean().optional(),
+      limit: z.int().min(1).max(100).optional(),
+    }),
+    annotations: READ_ONLY,
+    run: async (input) => json(await client.getModelHistory(input)),
   }),
   defineTool({
     name: TOOL_NAMES.screenshot,

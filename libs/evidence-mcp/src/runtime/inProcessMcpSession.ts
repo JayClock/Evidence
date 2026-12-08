@@ -169,6 +169,21 @@ export function createInProcessMcpSession(options: SessionOptions) {
       );
     }
   }
+  function getBaselineDiff({ document, baseDocument }: McpSessionSnapshot) {
+    if (!baseDocument) return null;
+    const diff = diffDomainModels(baseDocument, document);
+    const changed = <T extends { changeType: string }>(items: readonly T[]) =>
+      items.filter(({ changeType }) => changeType !== 'unchanged');
+    return {
+      ...diff,
+      contexts: changed(diff.contexts),
+      entities: changed(diff.entities),
+      relationships: changed(diff.relationships),
+      rules: changed(diff.rules),
+      stories: changed(diff.stories),
+      keyData: changed(diff.keyData),
+    };
+  }
   async function runSensors(
     scopeRefs?: readonly string[],
     signal?: AbortSignal,
@@ -237,6 +252,26 @@ export function createInProcessMcpSession(options: SessionOptions) {
         document: structuredClone(document),
         summary: summarizeDomainModel(document),
       };
+    },
+    async getModelHistory({
+      includeBaselineDiff,
+      limit = 20,
+    }): ReturnType<EvidenceMcpAppClient['getModelHistory']> {
+      const current = requireSnapshot();
+      return structuredClone({
+        revision: current.revision,
+        total: history.length,
+        transactions: history
+          .slice(-limit)
+          .reverse()
+          .map(({ operator, rationale, affectedIds, createdIds }) => ({
+            operator,
+            rationale,
+            affectedIds,
+            createdIds,
+          })),
+        ...(includeBaselineDiff && { baselineDiff: getBaselineDiff(current) }),
+      });
     },
     async commitOperator(request) {
       return commitPatch(request, snapshot?.revision ?? 0).result;

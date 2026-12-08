@@ -313,6 +313,8 @@ export function createDesktopMcpSession({
           });
         case 'get_domain_model':
           return session.client.getDomainModel(request);
+        case 'get_model_history':
+          return session.client.getModelHistory(request);
         case 'run_sensors':
         case 'get_api_diff':
           return session.client.readModelDiagnostics(request, signal);

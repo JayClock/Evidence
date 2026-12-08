@@ -14,6 +14,7 @@ export function createMcpRequestClient(
   return {
     getAppState: () => call({ method: 'get_app_state' }),
     getDomainModel: (input) => call({ method: 'get_domain_model', ...input }),
+    getModelHistory: (input) => call({ method: 'get_model_history', ...input }),
     getScreenshot: (input) =>
       call({
         method: 'get_canvas_screenshot',
