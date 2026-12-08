@@ -12,6 +12,7 @@ covers:
   - apps/cli/src/commands/export.ts
   - apps/cli/src/commands/test.ts
   - apps/cli/src/commands/diff.ts
+  - libs/evidence-delivery-pipeline/src/githubWorkflows.ts
 ---
 
 # Integrate CI Contract & Acceptance Gates
@@ -24,10 +25,10 @@ Evidence exports managed GitHub Actions workflows alongside OpenAPI specs and ac
 
 ## Step 1: Export and Commit Deliverables
 
-From the Evidence repository root, point `--workspace` at your business repository (`$MODEL_DIR`):
+Use the [installed CLI](../guide/installation) to export your business repository (`$MODEL_DIR`). For a source checkout, replace `evidence` with `pnpm evidence`.
 
 ```sh
-pnpm evidence export --workspace "$MODEL_DIR"
+evidence export --workspace "$MODEL_DIR"
 ```
 
 Review and commit these paths together in your business repository:
@@ -47,14 +48,16 @@ Runs automatically on pushes and pull requests:
 
 On the first migration from a bundled release, use `evidence diff` to review the legacy entry against the split entry, or regenerate the baseline in the split layout. The CLI normalizes mixed layouts so reference names do not look like schema changes.
 
-::: tip Pin the Toolchain Revision
-Configure repository variables `EVIDENCE_FRAMEWORK_REPOSITORY` and `EVIDENCE_FRAMEWORK_REF` in your target repo to pin CI runs to the exact framework revision used at export time.
+::: tip Pin the Toolchain Version
+Set the target repository variable `EVIDENCE_CLI_VERSION` to the exact npm version used to generate the artifacts (e.g. `0.1.0-rc.1`, not `latest` or a range). Contract and acceptance workflows install that version, cache npm downloads, and skip the framework checkout and build.
+
+With no npm version set, the workflow keeps the source build. An explicit `EVIDENCE_FRAMEWORK_REF` (branch, tag, or commit) always takes precedence over the npm pin. `EVIDENCE_FRAMEWORK_REPOSITORY` selects the source repository and defaults to `JayClock/Evidence`. To upgrade existing workflows, run `evidence export --github-only` and commit the regenerated files.
 :::
 
-Compare two workspaces or contract files locally (after running `pnpm api:setup`):
+Compare two workspaces or contract files locally (`pnpm api:setup` is required only for source checkouts):
 
 ```sh
-pnpm evidence diff "$BASE_DIR" "$MODEL_DIR" --format markdown
+evidence diff "$BASE_DIR" "$MODEL_DIR" --format markdown
 ```
 
 ## Step 2: Run Regression and DoD Gates Against a Test Deployment

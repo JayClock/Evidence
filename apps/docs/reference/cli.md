@@ -14,36 +14,30 @@ covers:
 
 # Evidence CLI 命令与参数
 
-在框架仓库根目录构建 CLI：
-
-```sh
-pnpm nx build cli
-pnpm evidence --help
-pnpm evidence --version   # evidence/0.0.1
-```
+通过 [npm 安装 CLI](../guide/installation) 后，在业务仓库运行 `evidence --help` 或 `evidence --version`。下文的源码示例使用 `pnpm evidence`；使用已安装的 CLI 时，将它替换为 `evidence`。
 
 ## 全局选项
 
 - `--workspace <dir>`：指定包含 `.evidence/` 的业务工作区根目录；省略时从当前工作目录向上自动发现。
 - `--help` / `help`：输出命令用法与可用选项。
-- `--version`：打印当前 CLI 版本（`evidence/0.0.1`）。
+- `--version`：按 `evidence/<版本号>` 格式打印当前安装的 CLI 版本。
 
 > [!NOTE]
 > 所有命令成功时返回退出码 `0`，失败（或加 `--json` 时的校验未通过）返回 `1`。
 
 ## 命令总览
 
-| 命令                   | 参数概览                                                                | 用途                                                                              |
-| ---------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `init`                 | `--name <name>`、`--no-github`                                          | 在现有空目录初始化 `.evidence/` 工作区（若目录已初始化则报错）。                  |
-| `check`                | `--scope <id>`（可重复）、`--json`                                      | 内存中运行静态模型一致性与指定上下文责任范围检查。                                |
-| `story`                | `--flow <id>`、`--format markdown\|json\|text`、`--export`、`--compact` | 离线投影故事时间线、旁白与跨合同 `plays_role` 标注。                              |
-| `test`                 | 详见 [`test`](#test)                                                    | 针对运行中的服务执行已导出的黑盒 HTTP 验收套件。                                  |
-| `export`               | 详见 [`export`](#export)                                                | 生成或逐字节校验 OpenAPI 3.1、HTTP 验收清单与受管工作流。                         |
-| `diff <base> <target>` | `--format markdown\|json`                                               | 比较两个工作区或两个 OpenAPI JSON 文件的接口兼容性（需先运行 `pnpm api:setup`）。 |
-| `compile`              | `--compact`                                                             | 校验并写出 `.evidence/derived/model.json` 编译快照。                              |
-| `inspect`              | `--json`                                                                | 打印模型名称与实体、关系、规则计数。                                              |
-| `lineage`              | `--compact`                                                             | 写出 `.evidence/derived/lineage.json` 关键属性溯源图。                            |
+| 命令                   | 参数概览                                                                | 用途                                                                  |
+| ---------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `init`                 | `--name <name>`、`--no-github`                                          | 在现有空目录初始化 `.evidence/` 工作区（若目录已初始化则报错）。      |
+| `check`                | `--scope <id>`（可重复）、`--json`                                      | 内存中运行静态模型一致性与指定上下文责任范围检查。                    |
+| `story`                | `--flow <id>`、`--format markdown\|json\|text`、`--export`、`--compact` | 离线投影故事时间线、旁白与跨合同 `plays_role` 标注。                  |
+| `test`                 | 详见 [`test`](#test)                                                    | 针对运行中的服务执行已导出的黑盒 HTTP 验收套件。                      |
+| `export`               | 详见 [`export`](#export)                                                | 生成或逐字节校验 OpenAPI 3.1、HTTP 验收清单与受管工作流。             |
+| `diff <base> <target>` | `--format markdown\|json`                                               | 用固定版本 `oasdiff` 比较两个工作区或 OpenAPI JSON 文件的接口兼容性。 |
+| `compile`              | `--compact`                                                             | 校验并写出 `.evidence/derived/model.json` 编译快照。                  |
+| `inspect`              | `--json`                                                                | 打印模型名称与实体、关系、规则计数。                                  |
+| `lineage`              | `--compact`                                                             | 写出 `.evidence/derived/lineage.json` 关键属性溯源图。                |
 
 ---
 
@@ -99,6 +93,8 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 
 ## `test`
 
+验收只发起 HTTP 请求，不需要安装 Playwright 浏览器。
+
 ```sh
 TEST_URL=http://127.0.0.1:8080
 pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --verbose
@@ -129,9 +125,10 @@ pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --ver
 ## `diff`
 
 ```sh
-pnpm api:setup
-pnpm evidence diff ./baseline-workspace ./target-workspace --format markdown
+evidence diff ./baseline-workspace ./target-workspace --format markdown
 ```
+
+已发布的 npm CLI 会在支持的平台自动使用随包安装的 `oasdiff`。从源码运行时，先执行 `pnpm api:setup`，再用 `pnpm evidence diff`。可通过 `EVIDENCE_OASDIFF_BIN` 指定与 CLI 要求版本一致的可执行文件。
 
 - 接受两个位置参数 `<base> <target>`，可以是业务工作区目录或两个 OpenAPI JSON 文件路径。
 - `--format json|markdown`：输出结构化增量或 Markdown 兼容性摘要（默认 `markdown`）。

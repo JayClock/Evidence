@@ -14,36 +14,30 @@ covers:
 
 # Evidence CLI Commands & Flags
 
-Build the unified CLI once from the repository root:
-
-```sh
-pnpm nx build cli
-pnpm evidence --help
-pnpm evidence --version   # evidence/0.0.1
-```
+After [installing the CLI from npm](../guide/installation), run `evidence --help` or `evidence --version` in your project. Source examples below use `pnpm evidence`; replace it with `evidence` when using the installed CLI.
 
 ## Global Options
 
 - `--workspace <dir>`: Target project root containing `.evidence/` (defaults to auto-discovery from current working directory).
 - `--help` / `help`: Display command usage and options.
-- `--version`: Print the CLI version (`evidence/0.0.1`).
+- `--version`: Print the installed CLI version as `evidence/<version>`.
 
 > [!NOTE]
 > Every command exits with code `0` on success and `1` on validation, sync, or acceptance failures.
 
 ## Command Summary
 
-| Command                | Key Options                                                             | Purpose                                                                                   |
-| ---------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `init`                 | `--name <name>`, `--no-github`                                          | Initialize `.evidence/` in an existing directory (fails if already initialized).          |
-| `check`                | `--scope <id>` (repeatable), `--json`                                   | Run in-memory static model consistency and scoped responsibility checks.                  |
-| `story`                | `--flow <id>`, `--format markdown\|json\|text`, `--export`, `--compact` | Project declared stories, narration, and `plays_role` metadata offline.                   |
-| `test`                 | See [`test`](#test)                                                     | Execute exported black-box HTTP acceptance suites against `--target`.                     |
-| `export`               | See [`export`](#export)                                                 | Generate or byte-verify OpenAPI 3.1 contracts, acceptance suites, and managed workflows.  |
-| `diff <base> <target>` | `--format markdown\|json`                                               | Compare two workspaces or OpenAPI specs via pinned `oasdiff` (requires `pnpm api:setup`). |
-| `compile`              | `--compact`                                                             | Check and write `.evidence/derived/model.json`.                                           |
-| `inspect`              | `--json`                                                                | Print model name and entity, relationship, and rule counts.                               |
-| `lineage`              | `--compact`                                                             | Write `.evidence/derived/lineage.json` attribute provenance report.                       |
+| Command                | Key Options                                                             | Purpose                                                                                  |
+| ---------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `init`                 | `--name <name>`, `--no-github`                                          | Initialize `.evidence/` in an existing directory (fails if already initialized).         |
+| `check`                | `--scope <id>` (repeatable), `--json`                                   | Run in-memory static model consistency and scoped responsibility checks.                 |
+| `story`                | `--flow <id>`, `--format markdown\|json\|text`, `--export`, `--compact` | Project declared stories, narration, and `plays_role` metadata offline.                  |
+| `test`                 | See [`test`](#test)                                                     | Execute exported black-box HTTP acceptance suites against `--target`.                    |
+| `export`               | See [`export`](#export)                                                 | Generate or byte-verify OpenAPI 3.1 contracts, acceptance suites, and managed workflows. |
+| `diff <base> <target>` | `--format markdown\|json`                                               | Compare two workspaces or OpenAPI specs using pinned `oasdiff`.                          |
+| `compile`              | `--compact`                                                             | Check and write `.evidence/derived/model.json`.                                          |
+| `inspect`              | `--json`                                                                | Print model name and entity, relationship, and rule counts.                              |
+| `lineage`              | `--compact`                                                             | Write `.evidence/derived/lineage.json` attribute provenance report.                      |
 
 ---
 
@@ -99,6 +93,8 @@ The export creates `AGENTS.md` if needed and syncs `CLAUDE.md` only when it alre
 
 ## `test`
 
+Acceptance uses HTTP requests only and does not require Playwright browsers.
+
 ```sh
 TEST_URL=http://127.0.0.1:8080
 pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --verbose
@@ -129,9 +125,10 @@ pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --ver
 ## `diff`
 
 ```sh
-pnpm api:setup
-pnpm evidence diff ./baseline-workspace ./target-workspace --format markdown
+evidence diff ./baseline-workspace ./target-workspace --format markdown
 ```
+
+The published npm CLI uses the bundled `oasdiff` on supported platforms. For a source checkout, run `pnpm api:setup` before `pnpm evidence diff`. You can override the executable with `EVIDENCE_OASDIFF_BIN` if it matches the version required by the CLI.
 
 - Compares two workspace directories or two OpenAPI JSON files.
 - `--format json|markdown`: Output format (default `markdown`).

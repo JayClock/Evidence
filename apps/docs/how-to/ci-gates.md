@@ -12,6 +12,7 @@ covers:
   - apps/cli/src/commands/export.ts
   - apps/cli/src/commands/test.ts
   - apps/cli/src/commands/diff.ts
+  - libs/evidence-delivery-pipeline/src/githubWorkflows.ts
 ---
 
 # 接入 CI 契约与双门禁 HTTP 验收
@@ -24,10 +25,10 @@ Evidence 支持将建模产物和自动化门禁直接托管进业务仓库的 G
 
 ## 第一步：导出并提交业务工作区产物
 
-当业务模型位于独立项目仓库（设路径为 `$MODEL_DIR`）时，在 Evidence 框架仓库运行导出命令：
+使用[已安装的 CLI](../guide/installation)导出业务工作区（路径为 `$MODEL_DIR`）。从 Evidence 源码运行时，把 `evidence` 换成 `pnpm evidence`。
 
 ```sh
-pnpm evidence export --workspace "$MODEL_DIR"
+evidence export --workspace "$MODEL_DIR"
 ```
 
 将以下目录随模型改动一并审阅并提交到业务仓库：
@@ -48,13 +49,15 @@ pnpm evidence export --workspace "$MODEL_DIR"
 首次从单文件发布迁移时，可用 `evidence diff` 比较新旧入口，或先把基线重新导出为拆分结构。CLI 会归一化混合结构，避免文件名差异被误判为 Schema 变更。
 
 ::: tip 固定工具链版本
-可以在业务仓库的变量中配置 `EVIDENCE_FRAMEWORK_REPOSITORY` 和 `EVIDENCE_FRAMEWORK_REF`，把 CI 使用的工具链固定到生成导出物时的同一提交。
+推荐把业务仓库变量 `EVIDENCE_CLI_VERSION` 设置为生成产物时使用的确切 npm 版本（例如 `0.1.0-rc.1`，不要填 `latest` 或版本范围）。契约检查与验收工作流会安装这一版本、缓存 npm 下载，并跳过框架源码构建。
+
+未设置该变量时，保留原有源码模式。若显式设置 `EVIDENCE_FRAMEWORK_REF`（分支、tag 或提交），即使同时固定了 npm 版本，也会优先从源码构建。`EVIDENCE_FRAMEWORK_REPOSITORY` 可指定源码仓库，默认为 `JayClock/Evidence`。升级存量工作流时，先运行 `evidence export --github-only` 并提交生成文件。
 :::
 
-本地对比基线与目标版本的接口差异（需先执行 `pnpm api:setup`）：
+本地对比基线与目标版本的接口差异（仅源码模式需先运行 `pnpm api:setup`）：
 
 ```sh
-pnpm evidence diff "$BASE_DIR" "$MODEL_DIR" --format markdown
+evidence diff "$BASE_DIR" "$MODEL_DIR" --format markdown
 ```
 
 ## 第二步：部署后运行 Regression / DoD 双门禁

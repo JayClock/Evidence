@@ -31,6 +31,48 @@ describe('generated GitHub workflows', () => {
     expect(workflow.jobs['contract-diff']).not.toHaveProperty('strategy');
   });
 
+  it.each([
+    ['evidence-contract-gate.yml', 'model-and-sync', 'evidence check'],
+    ['evidence-acceptance.yml', 'acceptance', 'evidence test'],
+  ])(
+    'pins the npm CLI in %s and honors an explicit source ref',
+    (file, job, invocation) => {
+      const steps = parse(renderGithubWorkflows()[file]!).jobs[job].steps;
+      const source =
+        "vars.EVIDENCE_CLI_VERSION == '' || vars.EVIDENCE_FRAMEWORK_REF != ''";
+      const published =
+        "vars.EVIDENCE_CLI_VERSION != '' && vars.EVIDENCE_FRAMEWORK_REF == ''";
+      expect(steps).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ name: 'Check out Evidence', if: source }),
+          expect.objectContaining({
+            name: 'Build Evidence CLI',
+            if: source,
+            run: expect.stringContaining('pnpm nx build cli'),
+          }),
+          expect.objectContaining({
+            uses: 'actions/cache@v4',
+            if: published,
+            with: expect.objectContaining({ path: '~/.npm' }),
+          }),
+          expect.objectContaining({
+            name: 'Install the pinned Evidence CLI',
+            if: published,
+            env: { CLI_VERSION: '${{ vars.EVIDENCE_CLI_VERSION }}' },
+            run: expect.stringContaining(
+              '"@jayclock/evidence-cli@$CLI_VERSION"',
+            ),
+          }),
+          expect.objectContaining({
+            name: 'Add Evidence CLI to PATH',
+            run: expect.stringContaining('$GITHUB_PATH'),
+          }),
+          expect.objectContaining({ run: expect.stringContaining(invocation) }),
+        ]),
+      );
+    },
+  );
+
   it('provides reusable and manual inputs without shell interpolation of workflow expressions', () => {
     const content = renderGithubWorkflows()['evidence-acceptance.yml']!;
     expect(content.split('\n')[0]).toBe(workflowMarker);

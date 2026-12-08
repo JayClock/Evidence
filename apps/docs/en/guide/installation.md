@@ -1,6 +1,6 @@
 ---
 title: Installation & Setup
-description: Install the Evidence desktop release or set up a source workspace with Node.js 22, pnpm, the unified CLI, and pinned oasdiff.
+description: Install the Evidence desktop app or npm CLI, or set up the source workspace.
 docType: guide
 nxProjects:
   - cli
@@ -14,7 +14,7 @@ covers:
 
 # Installation & Setup
 
-Evidence ships as a **Desktop Modeling Workbench** (Electron + React Flow) and a **Unified CLI** (`evidence`). Install the prebuilt desktop app for visual modeling, or clone the repository to use the CLI, `diff`, and CI verification gates.
+Evidence ships as a **Desktop Modeling Workbench** (Electron + React Flow) and a **Unified CLI** (`evidence`). Install the prebuilt desktop app for visual modeling, or use the CLI on its own to run checks and acceptance tests.
 
 ## Option 1: Prebuilt Desktop Installer
 
@@ -32,7 +32,22 @@ Evidence ships as a **Desktop Modeling Workbench** (Electron + React Flow) and a
 The packaged desktop app bundles all in-process sensors, the CEL evaluator, and the pinned native `oasdiff` binary. No Python, Go, or Docker installation is needed.
 :::
 
-## Option 2: Run Desktop & CLI from Source
+## Option 2: Install the CLI from npm
+
+The published CLI requires Node.js 22.22.2 or later. You do not need to clone the Evidence repository.
+
+```sh
+npm install -g @jayclock/evidence-cli
+evidence --version
+evidence inspect --workspace ./my-project
+```
+
+To run without a global install, use `npx @jayclock/evidence-cli --help`. Stable releases use the default `latest` tag. To try a prerelease, run `npx @jayclock/evidence-cli@next --version`.
+
+- `evidence test` uses Playwright for HTTP requests only. Do not run `npx playwright install`.
+- On macOS, Linux, and Windows (x64 and arm64), npm installs the matching `oasdiff` binary automatically. Keep optional dependencies enabled. On other platforms, set `EVIDENCE_OASDIFF_BIN` to an executable of the version reported in the error message.
+
+## Option 3: Run Desktop & CLI from Source
 
 ### Prerequisites
 
@@ -56,7 +71,6 @@ pnpm install
    ```sh
    pnpm nx build cli
    pnpm evidence --version
-   # evidence/0.0.1
    ```
 2. **Provision pinned native `oasdiff`** (required for `evidence diff` and running the full test suite):
    ```sh

@@ -55,6 +55,14 @@ const checkout = (withInputs: Record<string, string> = {}): Step => ({
   uses: 'actions/checkout@v4',
   with: { ...withInputs, 'persist-credentials': false },
 });
+// Until a repository pins a published version, preserve the existing source
+// toolchain. An explicit source ref always wins, even with a version set.
+const useSource =
+  "vars.EVIDENCE_CLI_VERSION == '' || vars.EVIDENCE_FRAMEWORK_REF != ''";
+const useNpm =
+  "vars.EVIDENCE_CLI_VERSION != '' && vars.EVIDENCE_FRAMEWORK_REF == ''";
+const cliBin = '"$RUNNER_TEMP/evidence-cli/bin"';
+const lines = (...script: string[]) => `${script.join('\n')}\n`;
 const toolchain: Step[] = [
   {
     ...checkout({
@@ -65,12 +73,15 @@ const toolchain: Step[] = [
       path: '.evidence-toolchain',
     }),
     name: 'Check out Evidence',
+    if: useSource,
   },
   {
+    if: useSource,
     uses: 'pnpm/action-setup@v4',
     with: { package_json_file: '.evidence-toolchain/package.json' },
   },
   {
+    if: useSource,
     uses: 'actions/setup-node@v4',
     with: {
       'node-version': 22,
@@ -80,11 +91,48 @@ const toolchain: Step[] = [
   },
   {
     name: 'Build Evidence CLI',
+    if: useSource,
     'working-directory': '.evidence-toolchain',
-    run: 'pnpm install --frozen-lockfile && pnpm nx build cli',
+    shell: 'bash',
+    run: lines(
+      'pnpm install --frozen-lockfile',
+      'pnpm nx build cli',
+      `mkdir -p ${cliBin}`,
+      `cat > ${cliBin}/evidence <<'EOF'`,
+      '#!/usr/bin/env bash',
+      'exec node "$GITHUB_WORKSPACE/.evidence-toolchain/apps/cli/dist/cli.js" "$@"',
+      'EOF',
+      `chmod +x ${cliBin}/evidence`,
+    ),
+  },
+  {
+    if: useNpm,
+    uses: 'actions/setup-node@v4',
+    with: { 'node-version': '22.22.2' },
+  },
+  {
+    if: useNpm,
+    uses: 'actions/cache@v4',
+    with: {
+      path: '~/.npm',
+      key: `evidence-cli-${expression('runner.os')}-${expression('runner.arch')}-${expression('vars.EVIDENCE_CLI_VERSION')}`,
+    },
+  },
+  {
+    name: 'Install the pinned Evidence CLI',
+    if: useNpm,
+    shell: 'bash',
+    env: { CLI_VERSION: expression('vars.EVIDENCE_CLI_VERSION') },
+    run: lines(
+      `[[ "$CLI_VERSION" =~ ^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$ ]] || { echo 'Set EVIDENCE_CLI_VERSION to an exact SemVer version.' >&2; exit 1; }`,
+      'npm install --global --prefix "$RUNNER_TEMP/evidence-cli" --registry https://registry.npmjs.org --include=optional "@jayclock/evidence-cli@$CLI_VERSION"',
+    ),
+  },
+  {
+    name: 'Add Evidence CLI to PATH',
+    run: `echo ${cliBin} >> "$GITHUB_PATH"`,
   },
 ];
-const lines = (...script: string[]) => `${script.join('\n')}\n`;
 const authSecret = { EVIDENCE_FUZZ_AUTH_HEADER: { required: false } };
 const permissions = { contents: 'read' } as const;
 const runtime = { 'runs-on': 'ubuntu-latest' } as const;
@@ -122,7 +170,7 @@ function acceptanceStep(
           ]
         : []),
       ...flags,
-      'node .evidence-toolchain/apps/cli/dist/cli.js test "${args[@]}"',
+      'evidence test "${args[@]}"',
     ),
   };
 }
@@ -193,16 +241,13 @@ export function renderGithubWorkflows(
           {
             name: 'Check the model and generated deliverables',
             run: lines(
-              'node .evidence-toolchain/apps/cli/dist/cli.js check',
+              'evidence check',
               ...(verifySettings.length
                 ? [
                     `# ${WORKSPACE_RELATIVE_PATHS.configFile}: ${verifySettings.join(', ')}`,
                   ]
                 : []),
-              [
-                'node .evidence-toolchain/apps/cli/dist/cli.js export --verify',
-                ...exportFlags,
-              ].join(' '),
+              ['evidence export --verify', ...exportFlags].join(' '),
             ),
           },
         ],

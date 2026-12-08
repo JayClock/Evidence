@@ -1,6 +1,6 @@
 ---
 title: 安装与环境准备
-description: 安装 Evidence 桌面安装包或从源码搭建 Node.js 22 + pnpm 开发环境、构建统一 CLI 并准备原生 oasdiff。
+description: 安装 Evidence 桌面端、通过 npm 安装 CLI，或从源码搭建开发环境。
 docType: guide
 nxProjects:
   - cli
@@ -14,7 +14,7 @@ covers:
 
 # 安装与环境准备
 
-Evidence 由 **桌面建模工作台**（Electron + React Flow）与 **统一 CLI**（`evidence`）组成。你可以只安装桌面应用浏览模型与画布，也可以克隆仓库运行完整 CLI 与 CI 门禁。
+Evidence 由 **桌面建模工作台**（Electron + React Flow）与 **统一 CLI**（`evidence`）组成。可以安装桌面应用浏览模型与画布，也可以单独安装 CLI 运行检查和验收。
 
 ## 方式一：下载桌面安装包（推荐用于快速体验画布）
 
@@ -32,7 +32,22 @@ Evidence 由 **桌面建模工作台**（Electron + React Flow）与 **统一 CL
 桌面安装包内置全部建模传感器、CEL 求值器与固定版本原生 `oasdiff`，无需在本机安装 Python、Go 或 Docker。
 :::
 
-## 方式二：从源码运行桌面端与 CLI
+## 方式二：通过 npm 安装 CLI
+
+已发布的 CLI 需要 Node.js 22.22.2 或更高版本。不需要克隆 Evidence 仓库。
+
+```sh
+npm install -g @jayclock/evidence-cli
+evidence --version
+evidence inspect --workspace ./my-project
+```
+
+也可以不全局安装：`npx @jayclock/evidence-cli --help`。正式版使用默认的 `latest`，预发布可显式使用 `npx @jayclock/evidence-cli@next --version`。
+
+- `evidence test` 通过 Playwright 发起 HTTP 请求，不需要执行 `npx playwright install`。
+- macOS、Linux、Windows 的 x64 和 arm64 平台会自动安装匹配的 `oasdiff`，请勿省略 npm 的可选依赖。其他平台可设置 `EVIDENCE_OASDIFF_BIN`，指向错误提示中要求的版本。
+
+## 方式三：从源码运行桌面端与 CLI
 
 ### 系统前置要求
 
@@ -56,7 +71,6 @@ pnpm install
    ```sh
    pnpm nx build cli
    pnpm evidence --version
-   # evidence/0.0.1
    ```
 2. **下载并校验原生 `oasdiff`**（使用 `evidence diff` 比较接口契约或运行全量单测前必需）：
    ```sh
