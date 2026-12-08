@@ -203,9 +203,9 @@ model {
   }
 
   // CLI composition links into workspace libraries
-  evidence.cli -[inproc]-> evidence.libs.evidence-acceptance 'Runs diff, test, and deliverable rendering'
+  evidence.cli -[inproc]-> evidence.libs.evidence-acceptance 'Scaffolds workspaces and runs diff, test, and deliverable rendering'
   evidence.cli -[inproc]-> evidence.libs.evidence-agent 'Projects offline business stories'
-  evidence.cli -[inproc]-> evidence.libs.evidence-api 'Inspects and projects OpenAPI 3.1 contracts'
+  evidence.cli -[testdep]-> evidence.libs.evidence-api 'Prepares delivery route fixtures for CLI tests'
   evidence.cli -[inproc]-> evidence.libs.evidence-model-core 'Runs FM check v6, compile, and lineage'
   evidence.cli -[inproc]-> evidence.libs.evidence-model-io 'Discovers workspaces and writes derived files'
   evidence.cli -[inproc]-> evidence.libs.evidence-schema 'Validates FM documents and schemas'

@@ -168,10 +168,10 @@
     <text x="928.5" y="2134.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">for parsed blueprints</text>
   </g>
   <g class="c4-edge" data-id="1gffm29">
-    <path d="M 1176 292 C 1059 320, 903 371, 793 464 C 631 601, 593 657, 521 856 C 426 1121, 336 1316, 559 1487 C 629 1541, 721 1574, 801 1595" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="467.5" y="922.5" width="249" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="592" y="940.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Runs FM check v6, compile, and</text>
-    <text x="592" y="958.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">lineage</text>
+    <path d="M 1176 292 C 1059 319, 901 370, 791 464 C 630 602, 591 657, 520 856 C 425 1121, 336 1316, 559 1487 C 629 1541, 721 1574, 801 1595" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="466.5" y="922.5" width="249" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="591" y="940.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Runs FM check v6, compile, and</text>
+    <text x="591" y="958.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">lineage</text>
   </g>
   <g class="c4-edge" data-id="odfbr6">
     <path d="M 1016 1715 C 1023 1731, 1029 1747, 1034 1763 C 1069 1885, 995 1946, 1072 2046 C 1168 2172, 1343 2233, 1474 2261" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
@@ -204,10 +204,10 @@
     <text x="866" y="1472.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">traces into lanes</text>
   </g>
   <g class="c4-edge" data-id="1x4egvg">
-    <path d="M 1176 304 C 1111 326, 1039 357, 982 401 C 910 457, 608 1090, 670 1156 C 738 1228, 1459 1186, 1556 1204 C 1588 1210, 1621 1219, 1653 1229" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="734.5" y="757.5" width="255" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="862" y="775.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Discovers workspaces and writes</text>
-    <text x="862" y="793.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">derived files</text>
+    <path d="M 1176 303 C 1110 325, 1036 356, 978 401 C 906 457, 608 1091, 670 1156 C 738 1228, 1459 1186, 1556 1204 C 1588 1210, 1621 1219, 1653 1229" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
+    <rect x="732.5" y="757.5" width="255" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="860" y="775.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Discovers workspaces and writes</text>
+    <text x="860" y="793.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">derived files</text>
   </g>
   <g class="c4-edge" data-id="1vbn2vz">
     <path d="M 1813 1384 C 1800 1499, 1777 1687, 1761 1715 C 1744 1745, 1717 1733, 1701 1763 C 1660 1839, 1670 2064, 1660 2149 C 1659 2162, 1657 2175, 1656 2187" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
@@ -222,10 +222,10 @@
     <text x="1104.5" y="1472.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">evidence/model trees</text>
   </g>
   <g class="c4-edge" data-id="1qglaj4">
-    <path d="M 1176 315 C 1106 347, 1031 394, 991 464 C 938 557, 941 610, 991 705 C 1029 778, 1100 833, 1167 872" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="947.5" y="591.5" width="244" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1069.5" y="609.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Inspects and projects OpenAPI</text>
-    <text x="1069.5" y="627.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">3.1 contracts</text>
+    <path d="M 1176 314 C 1105 345, 1028 393, 987 464 C 933 557, 937 611, 987 705 C 1026 779, 1098 834, 1167 873" fill="none" stroke="#64748b" stroke-opacity="0.82" stroke-width="2.2" stroke-dasharray="3 5" marker-end="url(#arrow-muted)"/>
+    <rect x="970" y="591.5" width="195" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1067.5" y="609.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Prepares delivery route</text>
+    <text x="1067.5" y="627.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">fixtures for CLI tests</text>
   </g>
   <g class="c4-edge" data-id="r79y0z">
     <path d="M 1463 1036 C 1515 1080, 1569 1138, 1597 1204 C 1603 1217, 1601 1701, 1602 1715 C 1611 1884, 1629 1925, 1639 2094 C 1641 2124, 1642 2157, 1643 2187" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
@@ -253,9 +253,9 @@
   </g>
   <g class="c4-edge" data-id="wni49t">
     <path d="M 1336 353 C 1336 403, 1336 464, 1336 515" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>
-    <rect x="1319.5" y="405.5" width="179" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
-    <text x="1409" y="423.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Runs diff, test, and</text>
-    <text x="1409" y="441.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">deliverable rendering</text>
+    <rect x="1332" y="405.5" width="240" height="48" rx="6" fill="#0b1220" fill-opacity="0.94" stroke="#334155" stroke-width="1"/>
+    <text x="1452" y="423.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">Scaffolds workspaces and runs</text>
+    <text x="1452" y="441.5" text-anchor="middle" fill="#e2e8f0" font-size="12.5" font-weight="500">diff, test, and deliverable…</text>
   </g>
   <g class="c4-edge" data-id="edjms2">
     <path d="M 1496 704 C 1497 704, 1499 705, 1500 705 C 1703 792, 1833 686, 1973 856 C 2072 977, 2004 1049, 2013 1204 C 2018 1284, 2059 1319, 2013 1384 C 1975 1437, 1913 1380, 1875 1432 C 1775 1572, 1909 1651, 1870 1818 C 1838 1954, 1762 2097, 1707 2189" fill="none" stroke="#94a3b8" stroke-opacity="0.82" stroke-width="2.2" marker-end="url(#arrow-gray)"/>

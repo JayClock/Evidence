@@ -106,13 +106,47 @@ const CASES = [
     expects: 'Route filesystem I/O through @evidence-poc/evidence-model-io',
   },
   {
-    name: 'desktop main preparing its own transactions',
+    name: 'desktop main value-importing the domain graph',
     project: 'desktop',
     file: 'apps/desktop/src/main/__boundary-drill.ts',
-    body: "export { prepareCommittedTransaction } from '@evidence-poc/evidence-model-core';\n",
+    body: "import { createDomainGraph } from '@evidence-poc/evidence-model-core';\nexport const drill = createDomainGraph;\n",
     expects:
       'Compose model transactions, validation and delivery through desktop-services or evidence-agent',
   },
+  {
+    name: 'desktop main dynamically importing a lower engine',
+    project: 'desktop',
+    file: 'apps/desktop/src/main/__boundary-drill.ts',
+    body: "export const load = () => import('@evidence-poc/evidence-model-core');\n",
+    expects:
+      'Compose model transactions, validation and delivery through desktop-services or evidence-agent',
+  },
+  {
+    name: 'desktop IPC contracts value-importing the domain graph',
+    project: 'desktop-contracts',
+    file: 'libs/desktop/contracts/src/__boundary-drill.ts',
+    body: "import { createDomainGraph } from '@evidence-poc/evidence-model-core';\nexport const drill = createDomainGraph;\n",
+    expects: 'Desktop contracts may import engine types only',
+  },
+  {
+    name: 'desktop IPC contracts importing a schema-layer model constructor',
+    project: 'desktop-contracts',
+    file: 'libs/desktop/contracts/src/__boundary-drill.ts',
+    body: "export { createEmptyDomainModel } from '@evidence-poc/evidence-schema';\n",
+    expects:
+      'Use only schemas and validation guards from evidence-schema in IPC contracts',
+  },
+  ...[
+    ['evidence-agent', 'libs/evidence-agent'],
+    ['evidence-mcp', 'libs/evidence-mcp'],
+    ['desktop-services', 'libs/desktop/services'],
+  ].map(([project, directory]) => ({
+    name: `${project} reading workspace files directly`,
+    project,
+    file: `${directory}/src/__boundary-drill.ts`,
+    body: "export { readFile } from 'node:fs/promises';\n",
+    expects: 'Route filesystem I/O through @evidence-poc/evidence-model-io',
+  })),
   {
     name: 'a library importing the retired canonical JSON package',
     project: 'evidence-acceptance',

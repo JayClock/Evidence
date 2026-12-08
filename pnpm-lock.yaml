@@ -314,6 +314,9 @@ importers:
         specifier: ^2.3.0
         version: 2.9.1
     devDependencies:
+      '@evidence-poc/evidence-api':
+        specifier: workspace:*
+        version: link:../../libs/evidence-api
       vitest:
         specifier: ~4.1.0
         version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@22.20.5)(@vitest/coverage-v8@4.1.12)(@vitest/ui@4.1.12)(jsdom@27.4.0(@noble/hashes@2.4.0)(supports-color@10.2.2))(vite@8.3.7(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.4.2)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))

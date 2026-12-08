@@ -182,7 +182,7 @@
     "evidence.libs.desktop-services": {
       "title": "desktop-services",
       "technology": "Node.js / 桌面主进程服务",
-      "summary": "实现主进程 MCP 桥运行时、客户端注册、传感器与已保存交付读取服务"
+      "summary": "负责工作区生命周期、故事快照、后台产物以及 ACP/MCP 会话"
     },
     "evidence.libs.desktop-ui-kit": {
       "title": "desktop-ui-kit",
@@ -241,6 +241,24 @@
     }
   },
   "edgeLabels": {
+    "Prepares delivery route fixtures for CLI tests": "为 CLI 测试准备交付路由夹具",
+    "Shares PatchTransaction and selection types": "共享补丁事务与选区类型",
+    "Implements typed workspace, story, agent and delivery IPC operations": "实现类型化的工作区、故事、智能体与交付 IPC 操作",
+    "Scaffolds workspaces and synchronizes release and acceptance artifacts": "初始化工作区并同步发布与验收产物",
+    "Projects stories and runs ACP sessions with modeling turn context": "投影业务故事，运行带建模上下文的 ACP 会话",
+    "Reads and watches workspace sources, commits model revisions, and saves settings": "读取和监听工作区源文件，提交模型修订并保存设置",
+    "Builds FM documents with the current schema": "按当前 Schema 构造 FM 文档",
+    "Uses browser-safe negative case grouping": "使用可在浏览器运行的负向用例分组",
+    "Delegates project persistence, story and settings IPC, artifacts and agent sessions": "委托项目持久化、故事和设置 IPC、产物生成与智能体会话",
+    "Launches the headless agent and resolves provider configuration": "启动无界面智能体并解析提供方配置",
+    "Forwards headless MCP stdio": "转发无界面 MCP 的标准输入输出",
+    "Tests artifact generation": "测试产物生成",
+    "Sets up workspace fixtures on disk": "在磁盘上准备工作区夹具",
+    "Scaffolds workspaces and runs diff, test, and deliverable rendering": "初始化工作区，运行差异检查、测试并渲染交付产物",
+    "Requests approval over IPC": "通过 IPC 请求授权",
+    "Authorizes the patch on the current editor revision": "对当前编辑器修订授权补丁",
+    "Validates and prepares PatchTransaction": "校验并准备补丁事务",
+    "Commits the queued model revision with a digest guard": "校验摘要后提交队列中的模型修订",
     "Adapts sensor reports to MCP responses": "将传感器报告转换为 MCP 响应",
     "Applies/reverts ModelSession patch turns": "应用或撤回 ModelSession 轮次补丁",
     "Atomically writes release/, acceptance/, and workflows": "原子写出 release/、acceptance/ 与受管工作流",

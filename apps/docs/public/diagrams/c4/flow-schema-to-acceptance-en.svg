@@ -194,7 +194,7 @@
   <rect x="1574.5" y="725" width="344" height="50" rx="7" fill="#0b1220" fill-opacity="0.96" stroke="#334155" stroke-width="1.2"/>
   <text x="1746.5" y="745" text-anchor="middle" fill="#f1f5f9" font-size="14.5" font-weight="600">7. Compiles/evaluates CEL derivations</text>
   <text x="1746.5" y="764" text-anchor="middle" fill="#f1f5f9" font-size="14.5" font-weight="600">&amp; example bindings</text>
-  <line x1="459" y1="914" x2="2170" y2="914" stroke="#94a3b8" stroke-width="2.6" marker-end="url(#arrow-gray)"/>
+  <line x1="459" y1="914" x2="2170" y2="914" stroke="#64748b" stroke-width="2.6" marker-end="url(#arrow-muted)"/>
   <rect x="1198.5" y="858" width="232" height="50" rx="7" fill="#0b1220" fill-opacity="0.96" stroke="#334155" stroke-width="1.2"/>
   <text x="1314.5" y="878" text-anchor="middle" fill="#f1f5f9" font-size="14.5" font-weight="600">8. Calls buildDelivery /</text>
   <text x="1314.5" y="897" text-anchor="middle" fill="#f1f5f9" font-size="14.5" font-weight="600">buildProjection</text>

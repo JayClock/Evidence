@@ -17,28 +17,28 @@ model {
       -[inproc]-> evidence.libs.evidence-agent 'Shares ACP/Pi turn event & config DTOs'
       -[inproc]-> evidence.libs.evidence-agent-sensors 'Shares SensorReport & stage-gate DTOs'
       -[inproc]-> evidence.libs.evidence-api 'Shares delivery preview & OpenAPI DTOs'
-      -[inproc]-> evidence.libs.evidence-model-core 'Shares PatchTransaction & FM check DTOs'
+      -[inproc]-> evidence.libs.evidence-model-core 'Shares PatchTransaction and selection types'
       -[inproc]-> evidence.libs.evidence-schema 'Shares DomainModelDocument & diagnostics DTOs'
     }
 
     desktop-services = component 'desktop-services' {
       #layer-service
       technology 'Node.js / Electron Main Services'
-      summary 'Implements main-process MCP bridge runtime, client registration, sensors, and saved delivery'
+      summary 'Owns workspace lifecycle, story snapshots, background artifacts, and ACP/MCP sessions'
       metadata {
         nxProject 'desktop-services'
         layer 'service'
         platform 'node'
         scope 'desktop'
       }
-      -[inproc]-> evidence.libs.desktop-contracts 'Implements typed MCP/delivery IPC contracts'
-      -[inproc]-> evidence.libs.evidence-acceptance 'Computes saved contract diff & verification'
+      -[inproc]-> evidence.libs.desktop-contracts 'Implements typed workspace, story, agent and delivery IPC operations'
+      -[inproc]-> evidence.libs.evidence-acceptance 'Scaffolds workspaces and synchronizes release and acceptance artifacts'
       -[inproc]-> evidence.libs.evidence-agent-sensors 'Runs native sensors on saved workspace models'
-      -[inproc]-> evidence.libs.evidence-agent 'Builds modeling turn focus'
+      -[inproc]-> evidence.libs.evidence-agent 'Projects stories and runs ACP sessions with modeling turn context'
       -[inproc]-> evidence.libs.evidence-model-core 'Adapts canvas selection and operator policy'
       -[inproc]-> evidence.libs.evidence-api 'Reads saved OpenAPI & delivery topology'
       -[inproc]-> evidence.libs.evidence-mcp 'Hosts local MCP bridge server and request handler'
-      -[inproc]-> evidence.libs.evidence-model-io 'Reads saved .evidence/model trees'
+      -[inproc]-> evidence.libs.evidence-model-io 'Reads and watches workspace sources, commits model revisions, and saves settings'
       -[inproc]-> evidence.libs.evidence-schema 'Validates model documents and diagnostics'
     }
 
@@ -83,7 +83,7 @@ model {
       }
       -[inproc]-> evidence.libs.desktop-contracts 'Mocks typed IPC contracts in tests'
       -[inproc]-> evidence.libs.evidence-model-core 'Builds in-memory model fixtures'
-      -[inproc]-> evidence.libs.evidence-schema 'Creates valid FM v10 test entities'
+      -[inproc]-> evidence.libs.evidence-schema 'Builds FM documents with the current schema'
     }
 
     // --- Desktop Feature Libraries (8 Screens / Rails) ---
@@ -117,6 +117,7 @@ model {
         scope 'desktop'
       }
       -[inproc]-> evidence.libs.desktop-contracts 'Calls delivery IPC ports'
+      -[inproc]-> evidence.libs.evidence-acceptance 'Uses browser-safe negative case grouping'
       -[inproc]-> evidence.libs.desktop-ui-kit 'Renders delivery hub UI'
       -[inproc]-> evidence.libs.evidence-api 'Renders route projections and contract diffs'
       -[inproc]-> evidence.libs.evidence-agent-sensors 'Indexes findings by API operation and model target'
@@ -185,6 +186,7 @@ model {
         scope 'desktop'
       }
       -[inproc]-> evidence.libs.desktop-contracts 'Uses inspector IPC ports'
+      -[inproc]-> evidence.libs.evidence-acceptance 'Uses browser-safe negative case grouping'
       -[inproc]-> evidence.libs.desktop-ui-kit 'Renders inspector forms'
       -[inproc]-> evidence.libs.evidence-api 'Inspects field origins and projected routes'
       -[inproc]-> evidence.libs.evidence-cel 'Validates CEL expressions inline'
@@ -231,15 +233,11 @@ model {
 
   // Desktop Host (Electron Main + Preload) composition edges
   evidence.desktop-host -[inproc]-> evidence.libs.desktop-contracts 'Implements Electron IPC channels'
-  evidence.desktop-host -[inproc]-> evidence.libs.desktop-services 'Delegates MCP bridge, sensors, and live delivery previews'
-  evidence.desktop-host -[inproc]-> evidence.libs.evidence-acceptance 'Runs acceptance artifact generation & diff'
-  evidence.desktop-host -[inproc]-> evidence.libs.evidence-agent 'Runs Pi / ACP agent runtime'
-  evidence.desktop-host -[inproc]-> evidence.libs.evidence-agent-sensors 'Triggers background disk sensors'
-  evidence.desktop-host -[inproc]-> evidence.libs.evidence-api 'Shares delivery types and host test fixtures'
-  evidence.desktop-host -[inproc]-> evidence.libs.evidence-mcp 'Configures loopback credentials and stdio forwarding'
-  evidence.desktop-host -[inproc]-> evidence.libs.evidence-model-core 'Serializes project models and reads story checks'
-  evidence.desktop-host -[inproc]-> evidence.libs.evidence-model-io 'Opens and watches workspace model sources'
-  evidence.desktop-host -[inproc]-> evidence.libs.evidence-schema 'Validates persisted FM documents'
+  evidence.desktop-host -[inproc]-> evidence.libs.desktop-services 'Delegates project persistence, story and settings IPC, artifacts and agent sessions'
+  evidence.desktop-host -[inproc]-> evidence.libs.evidence-agent 'Launches the headless agent and resolves provider configuration'
+  evidence.desktop-host -[inproc]-> evidence.libs.evidence-mcp 'Forwards headless MCP stdio'
+  evidence.desktop-host -[testdep]-> evidence.libs.evidence-acceptance 'Tests artifact generation'
+  evidence.desktop-host -[testdep]-> evidence.libs.evidence-model-io 'Sets up workspace fixtures on disk'
   evidence.desktop-host -[testdep]-> evidence.libs.desktop-testing 'Main-process test fixtures'
 
   // Desktop Renderer (Browser UI) composition edges

@@ -128,6 +128,15 @@ Tags drive `@nx/enforce-module-boundaries` in `eslint.config.mjs`:
 - Desktop editor features dispatch typed model operators through `ModelSession`.
   Built-in Pi and external ACP agents call the same MCP tool registry, which
   submits transactions to the main process. ESLint restricts private mutation imports and retired write methods.
+- Electron main registers IPC handlers, checks window ownership and manages
+  Electron lifecycle. It delegates workspace, story, delivery and agent-session
+  operations to `desktop-services` rather than importing the lower engines.
+- `desktop-contracts` contains transport types, channel constants and input
+  validation. Renderer features use domain or projection entry points for
+  selection, story and delivery behavior.
+- Agent, MCP and desktop service code uses `evidence-model-io` for workspace
+  file access. Direct filesystem imports are limited to named exceptions such
+  as local registration and process bootstrap.
 - `pnpm boundaries:drill` verifies that forbidden imports and write calls fail lint.
 
 ## Architecture & extraction boundaries (C4 source of truth)

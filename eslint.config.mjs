@@ -52,6 +52,33 @@ const desktopSyntax = [
   },
 ];
 
+const fsPattern = '^(?:node:)?fs(?:/|$)';
+const fsMessage =
+  'Route filesystem I/O through @evidence-poc/evidence-model-io.';
+const enginePackages = 'model-core|api|acceptance|agent-sensors|model-io';
+const mainEnginePattern = `^@evidence-poc/evidence-(?:${enginePackages}|schema)(?:/|$)`;
+const contractEnginePattern = `^@evidence-poc/evidence-(?:${enginePackages}|agent)(?:/|$)`;
+const schemaPattern = '^@evidence-poc/evidence-schema(?:/|$)';
+const mainEngineMessage =
+  'Compose model transactions, validation and delivery through desktop-services or evidence-agent.';
+const contractEngineMessage =
+  'Desktop contracts may import engine types only. Move runtime logic to the owning layer.';
+
+const runtimeImportSyntax = (pattern, message) => {
+  const escaped = pattern.replaceAll('/', '\\/');
+  return [
+    { selector: `ImportExpression[source.value=/${escaped}/]`, message },
+    {
+      selector: `CallExpression[callee.name='require'][arguments.0.value=/${escaped}/]`,
+      message,
+    },
+    {
+      selector: `TSImportEqualsDeclaration[moduleReference.expression.value=/${escaped}/]`,
+      message,
+    },
+  ];
+};
+
 export default [
   ...nx.configs['flat/base'],
   ...nx.configs['flat/typescript'],
@@ -74,41 +101,6 @@ export default [
   },
   {
     basePath: import.meta.dirname,
-    files: [
-      'libs/evidence-{api,acceptance,agent-sensors}/src/**/*.ts',
-      'apps/cli/src/**/*.ts',
-    ],
-    ignores: [
-      ...tests,
-      'libs/evidence-acceptance/src/runner/playwright/**/*.ts',
-      'libs/evidence-acceptance/src/diff/oasdiffRunner.ts',
-    ],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: retiredJsonImports,
-          patterns: [
-            {
-              regex: '^(?:node:)?fs(?:/|$)',
-              message:
-                'Route filesystem I/O through @evidence-poc/evidence-model-io.',
-            },
-          ],
-        },
-      ],
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: 'ImportExpression[source.value=/^(?:node:)?fs(?:\\/|$)/]',
-          message:
-            'Route filesystem I/O through @evidence-poc/evidence-model-io.',
-        },
-      ],
-    },
-  },
-  {
-    basePath: import.meta.dirname,
     files: ['apps/desktop/src/main/**/*.ts'],
     ignores: tests,
     rules: {
@@ -117,50 +109,49 @@ export default [
         {
           paths: retiredJsonImports,
           patterns: [
-            ...privateModelImports,
-            ...[
-              [
-                'model-core',
-                [
-                  'applyModelPatches',
-                  'prepareCommittedTransaction',
-                  'diffDomainModels',
-                  'executeOperator',
-                  'selectedEntityDetails',
-                ],
-              ],
-              [
-                'api',
-                [
-                  'buildDelivery',
-                  'buildProjection',
-                  'planDelivery',
-                  'syncWorkspaceDraft',
-                  'writeDelivery',
-                ],
-              ],
-              [
-                'acceptance',
-                [
-                  'commitWorkspaceDeliverables',
-                  'planWorkspaceDeliverables',
-                  'readWorkspaceDeliverableInputs',
-                  'syncWorkspacePipeline',
-                  'createWorkspaceRevisionGuard',
-                  'projectAcceptanceTests',
-                ],
-              ],
-              ['schema', ['strictValidateDomainModel']],
-              ['agent-sensors', ['checkNativeApiSensor']],
-            ].map(([pkg, importNames]) => ({
-              regex: `^@evidence-poc/evidence-${pkg}(?:/|$)`,
-              importNames,
+            {
+              regex: mainEnginePattern,
               allowTypeImports: true,
-              message:
-                'Compose model transactions, validation and delivery through desktop-services or evidence-agent.',
-            })),
+              message: mainEngineMessage,
+            },
           ],
         },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        ...runtimeImportSyntax(mainEnginePattern, mainEngineMessage),
+      ],
+    },
+  },
+  {
+    basePath: import.meta.dirname,
+    files: ['libs/desktop/contracts/src/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: retiredJsonImports,
+          patterns: [
+            {
+              regex: contractEnginePattern,
+              allowTypeImports: true,
+              message: contractEngineMessage,
+            },
+            {
+              regex: schemaPattern,
+              allowTypeImports: true,
+              allowImportNamePattern:
+                '^(?:\\w+Schema|isDomainModelDocumentShape)$',
+              message:
+                'Use only schemas and validation guards from evidence-schema in IPC contracts.',
+            },
+          ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        ...runtimeImportSyntax(contractEnginePattern, contractEngineMessage),
+        ...runtimeImportSyntax(schemaPattern, contractEngineMessage),
       ],
     },
   },
@@ -402,6 +393,39 @@ export default [
       'no-restricted-imports': [
         'error',
         { paths: retiredJsonImports, patterns: privateModelImports },
+      ],
+    },
+  },
+  {
+    basePath: import.meta.dirname,
+    files: [
+      'libs/evidence-{api,acceptance,agent-sensors,agent,mcp}/src/**/*.{ts,mts,cts,js,mjs,cjs}',
+      'libs/desktop/services/src/**/*.{ts,mts,cts,js,mjs,cjs}',
+      'apps/cli/src/**/*.ts',
+    ],
+    ignores: [
+      ...tests,
+      'libs/evidence-acceptance/src/runner/playwright/**/*.ts',
+      'libs/evidence-acceptance/src/diff/oasdiffRunner.ts',
+      // Process-side credential checks and local MCP registration, not workspace I/O.
+      'libs/evidence-agent/src/harness/piAcpHarnessAgent.ts',
+      'libs/evidence-agent/src/harness/fixtures/**',
+      'libs/desktop/services/src/mcpRegistration.ts',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: retiredJsonImports,
+          patterns: [
+            ...privateModelImports,
+            { regex: fsPattern, message: fsMessage },
+          ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        ...runtimeImportSyntax(fsPattern, fsMessage),
       ],
     },
   },

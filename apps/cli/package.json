@@ -49,6 +49,7 @@
     "@evidence-poc/evidence-acceptance": "workspace:*"
   },
   "devDependencies": {
+    "@evidence-poc/evidence-api": "workspace:*",
     "vitest": "~4.1.0"
   }
 }

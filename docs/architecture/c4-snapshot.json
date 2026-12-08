@@ -16,7 +16,6 @@
         "@earendil-works/pi-coding-agent": "^1.5.2",
         "@headless-tree/core": "^1.8.1",
         "@headless-tree/react": "^1.8.1",
-        "conf": "^16.0.0",
         "electron-squirrel-startup": "^1.0.1",
         "extract-zip": "^2.0.1",
         "ky": "^2.2.0",
@@ -127,7 +126,9 @@
     },
     "desktop-services": {
       "dependencies": {
-        "tslib": "^2.3.0"
+        "conf": "^16.0.0",
+        "tslib": "^2.3.0",
+        "zod": "4.6.7"
       },
       "devDependencies": {
         "@modelcontextprotocol/sdk": "1.32.2"
@@ -342,13 +343,13 @@
   },
   "project": "evidence-framework",
   "sourceDigests": {
-    "i18n.zh-CN.json": "9738c4fc93658459d4d2677885fd1237aaece6da57892f96e5f99eb515fec2d9",
+    "i18n.zh-CN.json": "d1108e8f518a362063a1bd97d89d2f96c51c617c75582c60e8bb10c8a735dc28",
     "likec4.config.json": "0681020a050bac415063f2dadd0b8eff59ab6e12acc922a53dc534c2fe8777f9",
     "model-context.c4": "14d7e214416113a0af366cd8cb478d40f81a1775adeb454bbb3c41412da23ed9",
-    "model-core-libs.c4": "dc42edc10cd20ba84b02b0d41935f4ac089579240e8db48257772e07ee377e35",
-    "model-desktop-libs.c4": "5fce52fd4a387994d6a3b730002ae6382dafc6725af7c0459ae658fe5f3a8c5f",
+    "model-core-libs.c4": "5066fe7cc5133619602fbd991cd5d534a81face5cc05e15d3a5d870cf6d62b9a",
+    "model-desktop-libs.c4": "ca465a37a5983136ecb52ed47b16c7b64763f2909155141c2b3c00370c6e932f",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
-    "views.c4": "c2d1b34c50b5bb264733443505420a2243ae2072d34e6272891a17697a3338fd"
+    "views.c4": "d4a088a98f1255dbb2f6a468f329453e411a4e7bbf6c26f5360f37d5c2fe13f5"
   },
   "views": [
     "agent-mcp",
@@ -363,11 +364,11 @@
     "Adapts canvas selection and operator policy",
     "Adapts sensor reports to MCP responses",
     "Atomically writes release/, acceptance/, and workflows",
+    "Authorizes the patch on the current editor revision",
     "Authors fulfillment models visually or via CLI",
     "Builds DomainGraph & runs FM check v6 + CEL oracle",
     "Builds DomainGraph and evaluates contract topology",
     "Builds delivery topology and OpenAPI snapshots",
-    "Builds modeling turn focus",
     "Calls buildDelivery / buildProjection",
     "Calls delivery IPC ports",
     "Calls guarded write tool over MCP HTTP or stdio",
@@ -375,17 +376,17 @@
     "Calls story/What-If IPC ports",
     "Calls typed contextBridge API and receives PatchTransactions",
     "Collects post-turn diagnostics and stage gates",
+    "Commits the queued model revision with a digest guard",
     "Compiles authored stories + derived 403/409/422 negative flows",
     "Compiles/evaluates CEL derivations & example bindings",
     "Compiles/evaluates CEL rules and lineage",
     "Composes shared UI primitives",
     "Computes SensorReport v6 & stage gates",
     "Computes model diffs and static assertions",
-    "Configures loopback credentials and stdio forwarding",
     "Connects Pi via in-memory MCP transport",
     "Consumes preload window.evidenceAPI types",
     "Consumes projected routes, hypermedia, and OpenAPI",
-    "Delegates MCP bridge, sensors, and live delivery previews",
+    "Delegates project persistence, story and settings IPC, artifacts and agent sessions",
     "Discovers workspace & loads .evidence/model/",
     "Discovers workspaces and writes derived files",
     "Edits models, plays stories, reviews AI patch turns",
@@ -397,22 +398,23 @@
     "Exports OpenAPI 3.1 contracts and runs HTTP acceptance",
     "Exports opt-in turn and MCP spans",
     "Exports opt-in turn/MCP telemetry and imports traces",
+    "Forwards headless MCP stdio",
     "Generates evidence identifiers for model mutations",
     "Grades post-turn model & stage gates",
     "Hosts Pi agent and bridges ACP / external MCP clients",
     "Hosts local MCP bridge server and request handler",
     "Implements Electron IPC channels",
-    "Implements typed MCP/delivery IPC contracts",
+    "Implements typed workspace, story, agent and delivery IPC operations",
     "Imports Langfuse traces into regression suites",
     "Imports browser-safe agent types",
     "Indexes browser-safe sensor findings",
     "Inspects API projection diagnostics and network",
-    "Inspects and projects OpenAPI 3.1 contracts",
     "Inspects live delivery preview snapshots",
     "Inspects rule derivations for readOnly field origins",
     "Invokes native oasdiff for breaking checks",
     "Invokes oasdiff 1.38.0 for native diff",
     "Invokes pinned oasdiff locally",
+    "Launches the headless agent and resolves provider configuration",
     "Loads workspace sources and syncs draft delivery through managed I/O",
     "Mounts AI modeling & patch review dock",
     "Mounts API delivery hub",
@@ -424,11 +426,12 @@
     "Mounts story playback & What-If drawer",
     "Owns ModelSession undo/redo & dispatch",
     "Prepares JSON patches and queries DomainGraph",
+    "Prepares delivery route fixtures for CLI tests",
     "Projects DomainGraph and story traces into lanes",
     "Projects step navigation metadata",
+    "Projects stories and runs ACP sessions with modeling turn context",
     "Projects story narrations and queries model",
     "Pushes committed PatchTransaction over IPC",
-    "Queues debounced atomic write to disk",
     "Reads .evidence/model and writes release/ & acceptance/ outputs",
     "Reads FM AST, rule bindings, and value types",
     "Reads bilingual modeling guides and architecture docs",
@@ -451,14 +454,13 @@
     "Renders shell controls & tokens",
     "Renders timeline and What-If cards",
     "Replays transaction into ModelSession undo/redo stack",
-    "Requests approval & prepares PatchTransaction",
+    "Requests approval over IPC",
     "Resolves field origins (derived/service-time/caller)",
     "Resolves story flows, domain fixtures, and acceptance assertions",
     "Returns HTTP status & JSON responses",
     "Returns OpenAPI 3.1 + HAL/HAL-FORMS routes & topology",
     "Returns files + SHA-256 model digest",
     "Runs FM check v6, compile, and lineage",
-    "Runs Pi / ACP agent runtime",
     "Runs Pi modeling provider against benchmarks",
     "Runs Pi modeling turns and serves MCP tools",
     "Runs Playwright HTTP acceptance steps",
@@ -469,24 +471,20 @@
     "Runs check, story, export, test, and diff",
     "Runs compiled HTTP acceptance",
     "Runs compiled HTTP black-box tests",
-    "Runs diff, test, and deliverable rendering",
     "Runs guarded draft mutator & computes RFC 6902 patch",
     "Runs guarded mutators and prepares patches",
     "Runs managed contract CI workflows",
     "Runs native sensors on saved workspace models",
     "Runs non-interactive verification in CI workflows",
     "Runs oasdiff 1.38.0 for compatibility",
+    "Scaffolds workspaces and runs diff, test, and deliverable rendering",
     "Sends HTTP requests, follows Location/HAL, checks drift",
     "Serializes and parses .evidence/model trees",
-    "Serializes project models and reads story checks",
     "Serves authenticated Streamable HTTP to IDE and Pi clients",
     "Serves guarded operator toolset to agents",
-    "Shares delivery types and host test fixtures",
     "Stores userData preferences, credentials, and cache",
     "Streams modeling turns via Pi SDK / ACP",
     "Submits apply_model_patch with base revision",
-    "Triggers background disk sensors",
-    "Triggers background native sensors on saved digest",
     "Uses agent IPC types",
     "Uses canvas IPC types",
     "Uses ingestion draft schemas for parsed blueprints",
@@ -495,25 +493,25 @@
     "Validates ASTs, patches, and semantics",
     "Validates FM documents and schemas",
     "Validates FM v10 syntax & strict semantics",
+    "Validates and prepares PatchTransaction",
     "Validates documents and value schemas",
     "Validates manifests and model files on load",
-    "Validates patch & bumps host revision",
     "Validates suite manifests and HTTP value schemas",
     "Writes changed .evidence/model/*.json atomically"
   ],
   "svgDigests": {
-    "agent-mcp-en.svg": "b14457ceec5efc80f62d99ef3996d078cccbf042c4cf96ee94677c447751aa1d",
-    "agent-mcp-zh.svg": "a87d78798714dcb4b07ee77de307e9d29629088d1bcae42a68e0114f6408064e",
+    "agent-mcp-en.svg": "86d45c4ab4700d95a12782816635f72462ea02fec14f752d254e108cc46dcde7",
+    "agent-mcp-zh.svg": "3bf791fa12106d0a63279436ff1325f481a64d6255c7b9428f4219bd4e9d7191",
     "containers-en.svg": "f3386afcc1c8801ca5090d18a1c2671e458a353be3c49b8dbe7cea70c1c7e087",
     "containers-zh.svg": "2e69fba2979ed989474787b5a623a67766ed99d8b2586c93971b5d73afb2cb58",
-    "core-pipeline-en.svg": "817409091fb8a61bc9187e3e1dae2ef9f4daec3b0964fb9a289719017cf504ea",
-    "core-pipeline-zh.svg": "0a36e3619c1e7463573fe3a3165d52fc84b95ddb13776545e85c777d2658b5d4",
-    "desktop-workbench-en.svg": "8e7cac4063bf80bda65c8b80ee332da97487f81e8b28fa1f65d0da5ec8540540",
-    "desktop-workbench-zh.svg": "8e9e704a85488e5653abb0baed5d74f80a947269fa138e4b53ce3c3d5df7b520",
-    "flow-desktop-mcp-write-en.svg": "6be039ea1528a60990e315c898d050302fd11c1d22cc117464ba2c0c95a37fc8",
-    "flow-desktop-mcp-write-zh.svg": "f1b720bca3867c31d44f972c34bfc90499c6acfbc8ba1ff32b94a75ebd6fcd94",
-    "flow-schema-to-acceptance-en.svg": "88bb4af9ee59c0dc9bc33a95bc8b87ff58a76b327d5a19deaaab1820d29569f4",
-    "flow-schema-to-acceptance-zh.svg": "4edfddca1795de07039bde1e270c3d38067348c5c625e5813d01aceba9b22dd1",
+    "core-pipeline-en.svg": "911f19ad36a23564360db83b8f1258b4e929177416e38f62deccd640f5153d89",
+    "core-pipeline-zh.svg": "84aa2632dabb6e4409ae4dd9b4c1054e25618b25904f10308772458716c6d454",
+    "desktop-workbench-en.svg": "6591d96a95324066641fcc14cf71a94b2c28bdc196f70d0dc7136ea589bdd2d5",
+    "desktop-workbench-zh.svg": "00acd256c62252e08189c3aadb72877651621cc8a4e9186fc9893502940a244b",
+    "flow-desktop-mcp-write-en.svg": "33baad2d711a92f124c7a74134c9a522408e8bb883a90642229694b4e86fa0e2",
+    "flow-desktop-mcp-write-zh.svg": "a3bd5b26bbd3d8bdb2ad9f3a7c15d1e79308100d97f345e630c416da4986f631",
+    "flow-schema-to-acceptance-en.svg": "ccc71ae8f5ac9ce3e6f959d0731c7f37a6cf714e74b00b097a16b4d447256259",
+    "flow-schema-to-acceptance-zh.svg": "c516189d74d90c499a2e98d6dabb27196908e5d5c92719ee78f85d04185f2f6f",
     "index-en.svg": "5b519aa0c116f5a1aacb5900b14ba624277cbeef4f2b652478b62f0798dcd3ac",
     "index-zh.svg": "65590c5f5b01e7d1e2ec2dfb5e7830740a0475ba86710c56847b2440bf69675b"
   },
@@ -996,7 +994,7 @@
       "source": "evidence.cli",
       "target": "evidence.libs.evidence-acceptance",
       "kind": "inproc",
-      "title": "Runs diff, test, and deliverable rendering"
+      "title": "Scaffolds workspaces and runs diff, test, and deliverable rendering"
     },
     {
       "source": "evidence.cli",
@@ -1007,8 +1005,8 @@
     {
       "source": "evidence.cli",
       "target": "evidence.libs.evidence-api",
-      "kind": "inproc",
-      "title": "Inspects and projects OpenAPI 3.1 contracts"
+      "kind": "testdep",
+      "title": "Prepares delivery route fixtures for CLI tests"
     },
     {
       "source": "evidence.cli",
@@ -1056,7 +1054,7 @@
       "source": "evidence.desktop-host",
       "target": "evidence.libs.desktop-services",
       "kind": "inproc",
-      "title": "Delegates MCP bridge, sensors, and live delivery previews"
+      "title": "Delegates project persistence, story and settings IPC, artifacts and agent sessions"
     },
     {
       "source": "evidence.desktop-host",
@@ -1067,50 +1065,26 @@
     {
       "source": "evidence.desktop-host",
       "target": "evidence.libs.evidence-acceptance",
-      "kind": "inproc",
-      "title": "Runs acceptance artifact generation & diff"
-    },
-    {
-      "source": "evidence.desktop-host",
-      "target": "evidence.libs.evidence-agent-sensors",
-      "kind": "inproc",
-      "title": "Triggers background disk sensors"
+      "kind": "testdep",
+      "title": "Tests artifact generation"
     },
     {
       "source": "evidence.desktop-host",
       "target": "evidence.libs.evidence-agent",
       "kind": "inproc",
-      "title": "Runs Pi / ACP agent runtime"
-    },
-    {
-      "source": "evidence.desktop-host",
-      "target": "evidence.libs.evidence-api",
-      "kind": "inproc",
-      "title": "Shares delivery types and host test fixtures"
+      "title": "Launches the headless agent and resolves provider configuration"
     },
     {
       "source": "evidence.desktop-host",
       "target": "evidence.libs.evidence-mcp",
       "kind": "inproc",
-      "title": "Configures loopback credentials and stdio forwarding"
-    },
-    {
-      "source": "evidence.desktop-host",
-      "target": "evidence.libs.evidence-model-core",
-      "kind": "inproc",
-      "title": "Serializes project models and reads story checks"
+      "title": "Forwards headless MCP stdio"
     },
     {
       "source": "evidence.desktop-host",
       "target": "evidence.libs.evidence-model-io",
-      "kind": "inproc",
-      "title": "Opens and watches workspace model sources"
-    },
-    {
-      "source": "evidence.desktop-host",
-      "target": "evidence.libs.evidence-schema",
-      "kind": "inproc",
-      "title": "Validates persisted FM documents"
+      "kind": "testdep",
+      "title": "Sets up workspace fixtures on disk"
     },
     {
       "source": "evidence.desktop-host",
@@ -1332,7 +1306,7 @@
       "source": "evidence.libs.desktop-contracts",
       "target": "evidence.libs.evidence-model-core",
       "kind": "inproc",
-      "title": "Shares PatchTransaction & FM check DTOs"
+      "title": "Shares PatchTransaction and selection types"
     },
     {
       "source": "evidence.libs.desktop-contracts",
@@ -1438,6 +1412,12 @@
     },
     {
       "source": "evidence.libs.desktop-feature-delivery",
+      "target": "evidence.libs.evidence-acceptance",
+      "kind": "inproc",
+      "title": "Uses browser-safe negative case grouping"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-delivery",
       "target": "evidence.libs.evidence-agent-sensors",
       "kind": "inproc",
       "title": "Indexes findings by API operation and model target"
@@ -1519,6 +1499,12 @@
       "target": "evidence.libs.desktop-ui-kit",
       "kind": "inproc",
       "title": "Renders inspector forms"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-inspector",
+      "target": "evidence.libs.evidence-acceptance",
+      "kind": "inproc",
+      "title": "Uses browser-safe negative case grouping"
     },
     {
       "source": "evidence.libs.desktop-feature-inspector",
@@ -1614,13 +1600,13 @@
       "source": "evidence.libs.desktop-services",
       "target": "evidence.libs.desktop-contracts",
       "kind": "inproc",
-      "title": "Implements typed MCP/delivery IPC contracts"
+      "title": "Implements typed workspace, story, agent and delivery IPC operations"
     },
     {
       "source": "evidence.libs.desktop-services",
       "target": "evidence.libs.evidence-acceptance",
       "kind": "inproc",
-      "title": "Computes saved contract diff & verification"
+      "title": "Scaffolds workspaces and synchronizes release and acceptance artifacts"
     },
     {
       "source": "evidence.libs.desktop-services",
@@ -1632,7 +1618,7 @@
       "source": "evidence.libs.desktop-services",
       "target": "evidence.libs.evidence-agent",
       "kind": "inproc",
-      "title": "Builds modeling turn focus"
+      "title": "Projects stories and runs ACP sessions with modeling turn context"
     },
     {
       "source": "evidence.libs.desktop-services",
@@ -1656,7 +1642,7 @@
       "source": "evidence.libs.desktop-services",
       "target": "evidence.libs.evidence-model-io",
       "kind": "inproc",
-      "title": "Reads saved .evidence/model trees"
+      "title": "Reads and watches workspace sources, commits model revisions, and saves settings"
     },
     {
       "source": "evidence.libs.desktop-services",
@@ -1680,7 +1666,7 @@
       "source": "evidence.libs.desktop-testing",
       "target": "evidence.libs.evidence-schema",
       "kind": "inproc",
-      "title": "Creates valid FM v10 test entities"
+      "title": "Builds FM documents with the current schema"
     },
     {
       "source": "evidence.libs.desktop-ui-chat",
