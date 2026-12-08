@@ -74,7 +74,7 @@ export function SettingsToggle({
       <label
         htmlFor={id}
         aria-hidden="true"
-        className="grid h-6 w-10 shrink-0 cursor-pointer items-center rounded-full border border-border-strong bg-muted px-1 transition-colors before:size-4 before:rounded-full before:bg-muted-foreground before:transition-transform peer-checked:border-primary peer-checked:bg-primary peer-checked:before:translate-x-4 peer-checked:before:bg-primary-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring peer-disabled:opacity-50"
+        className="grid h-6 w-10 shrink-0 cursor-pointer items-center rounded-full border border-border-strong bg-muted px-1 transition-colors before:size-4 before:rounded-full before:translate-x-0 before:bg-muted-foreground motion-safe:before:transition-[translate] peer-checked:border-primary peer-checked:bg-primary peer-checked:before:translate-x-4 peer-checked:before:bg-primary-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring peer-disabled:opacity-50"
       />
     </div>
   );

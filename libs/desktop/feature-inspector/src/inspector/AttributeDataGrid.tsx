@@ -103,7 +103,7 @@ export function AttributeDataGridCard({
                   >
                     <span className="flex min-w-0 items-center gap-1">
                       <ChevronRight
-                        className="size-3 shrink-0 group-data-[state=open]:rotate-90"
+                        className="size-3 shrink-0 rotate-0 group-data-[state=open]:rotate-90"
                         aria-hidden="true"
                       />
                       <span className="wrap-anywhere">
