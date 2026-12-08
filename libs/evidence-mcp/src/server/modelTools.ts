@@ -33,7 +33,7 @@ export type {
 
 const operatorDefinitions = Object.values(MODEL_OPERATORS);
 export const MODEL_TOOL_NAMES = {
-  inspectContextMapTopology: 'inspect_context_map_topology',
+  inspectContextMap: 'inspect_context_map',
   inspectFulfillmentRequest: 'inspect_fulfillment_request',
   scanModelHealth: 'scan_model_health',
   searchModelEntities: 'search_model_entities',
@@ -154,7 +154,7 @@ export const createModelTools = (
 
   return [
     define({
-      name: MODEL_TOOL_NAMES.inspectContextMapTopology,
+      name: MODEL_TOOL_NAMES.inspectContextMap,
       label: '读取业务上下文地图',
       description:
         '只读查看当前模型的合同、领域、渠道与跨上下文依赖。边指向提供方；不代表服务部署拓扑。',

@@ -200,10 +200,17 @@ describe('ACP editor runtime', () => {
       ).toMatchObject({ selection: { nodeIds: focus.nodeIds } });
       await expect(
         runtime.handleMcpRead(
-          { method: 'get_selected_entity' },
+          { method: 'get_domain_model', includeStories: false },
           { sessionToken: token() },
         ),
-      ).resolves.toMatchObject({ entity: { id: focus.nodeIds[0] } });
+      ).resolves.toMatchObject({
+        document: {
+          entities: expect.arrayContaining([
+            expect.objectContaining({ id: focus.nodeIds[0] }),
+          ]),
+          stories: [],
+        },
+      });
       emit({ type: 'agent-settled', aborted: false });
     });
     await runtime.prompt('第一轮', focus, 1);

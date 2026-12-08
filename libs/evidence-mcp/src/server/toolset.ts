@@ -56,20 +56,17 @@ const defineTool = <Schema extends z.ZodObject>(
 export const TOOL_NAMES = {
   appState: 'get_app_state',
   domainModel: 'get_domain_model',
-  selectedEntity: 'get_selected_entity',
-  keyDataAudit: 'get_key_data_audit',
   screenshot: 'get_canvas_screenshot',
   stageGate: 'run_stage_gate',
   runSensors: 'run_sensors',
   getApiDiff: 'get_api_diff',
-  syncApiProjection: 'sync_api_projection',
   getCanvasFocusContext: 'get_canvas_focus_context',
   annotateContractClauses: 'annotate_contract_clauses',
   parseServiceBlueprint: 'parse_service_blueprint',
   ...MODEL_TOOL_NAMES,
-  contextTopology: 'read_context_topology',
+  apiTopology: 'get_api_topology',
   apiNetworkNextHops: 'get_api_network_next_hops',
-  openApiContract: 'export_openapi_contract',
+  previewOpenApiContract: 'preview_openapi_contract',
 } as const;
 
 const json = (value: unknown): EvidenceToolResult => ({
@@ -100,7 +97,7 @@ export const createEvidenceTools = (
     name: TOOL_NAMES.domainModel,
     title: '读取领域模型 AST',
     description:
-      '返回当前 .evidence/model 的完整领域模型（实体、关系、规则），可按上下文过滤。读取用于分析，不要据此直接改写文件。',
+      '返回当前领域模型（实体、关系、规则、故事），可按上下文过滤。仅查找实体 UUID 时优先用 search_model_entities。',
     inputSchema: z
       .object({
         contextRef:
@@ -109,38 +106,14 @@ export const createEvidenceTools = (
           .boolean()
           .optional()
           .describe('是否包含规则，默认包含。'),
+        includeStories: z
+          .boolean()
+          .optional()
+          .describe('是否包含领域故事，默认包含。'),
       })
       .strict(),
     annotations: READ_ONLY,
-    run: async (input) =>
-      json(
-        await client.getDomainModel({
-          ...(typeof input.contextRef === 'string'
-            ? { contextRef: input.contextRef }
-            : {}),
-          ...(typeof input.includeRules === 'boolean'
-            ? { includeRules: input.includeRules }
-            : {}),
-        }),
-      ),
-  }),
-  defineTool({
-    name: TOOL_NAMES.selectedEntity,
-    title: '读取画布选中的业务对象',
-    description:
-      '返回选中对象的完整定义、所属上下文、进出关系、派生规则与成对履约结构。边界角色还会返回消费其输出的凭证 UUID、字段与操作名，可直接用于来源绑定。',
-    inputSchema: z.object({}).strict(),
-    annotations: READ_ONLY,
-    run: async () => json(await client.getSelectedEntity()),
-  }),
-  defineTool({
-    name: TOOL_NAMES.keyDataAudit,
-    title: '读取关键数据台账',
-    description:
-      '返回关键数据台账：哪些金额、期限、数量与时间差仍缺少提供方或派生规则。',
-    inputSchema: z.object({}).strict(),
-    annotations: READ_ONLY,
-    run: async () => json(await client.getKeyDataAudit()),
+    run: async (input) => json(await client.getDomainModel(input)),
   }),
   defineTool({
     name: TOOL_NAMES.screenshot,
@@ -182,7 +155,7 @@ export const createEvidenceTools = (
     name: TOOL_NAMES.getCanvasFocusContext,
     title: '读取画布选区的业务上下文',
     description:
-      '读取本轮选区的业务上下文、关系和候选算子。读取当前选区时传 {}，也可将 nodeRefs 和 edgeRef 均设为 null。指定节点时只传 nodeRefs: [UUID]，将 edgeRef 省略或设为 null；指定关系时只传 edgeRef，将 nodeRefs 省略或设为 null。选中边界角色可查看操作契约及字段绑定，选中凭证可查看字段来源及派生公式。',
+      '读取本轮选区的业务上下文、关系和候选算子。读取当前选区时传 {}，也可将 nodeRefs 和 edgeRef 均设为 null。指定节点时只传 nodeRefs: [UUID]，将 edgeRef 省略或设为 null；指定关系时只传 edgeRef，将 nodeRefs 省略或设为 null。选中边界角色可查看操作契约及字段绑定，单选可查看所属上下文、进出关系、字段来源、派生公式及履约配对。',
     inputSchema: z
       .object({
         nodeRefs: EntityIdSchema.array()
@@ -217,8 +190,11 @@ export const createEvidenceTools = (
     name: TOOL_NAMES.runSensors,
     title: '运行质量传感器',
     description:
-      '运行一致性和关键数据传感器，返回阻塞与警告项。提交模型修改后用它核对结果。',
-    inputSchema: z.object({ scope: EntityIdSchema.optional() }).strict(),
+      '运行一致性和关键数据传感器，返回阻塞与警告项。includeKeyDataDetails 为 true 时附带同一轮检查的待决项和派生明细。',
+    inputSchema: z.strictObject({
+      scope: EntityIdSchema.optional(),
+      includeKeyDataDetails: z.boolean().optional(),
+    }),
     annotations: READ_ONLY,
     run: async (input) =>
       json(
@@ -229,10 +205,12 @@ export const createEvidenceTools = (
   defineTool({
     name: TOOL_NAMES.getApiDiff,
     title: '查看 API 增量',
-    description: '只读比对当前画布与会话基线，可试算补丁。',
-    inputSchema: z
-      .object({ proposedPatches: JsonPatchSchema.optional() })
-      .strict(),
+    description:
+      '只读比对当前画布与会话基线，可试算补丁。refreshSensors 为 true 时先刷新传感器；不写盘或确认 API 变更。',
+    inputSchema: z.strictObject({
+      proposedPatches: JsonPatchSchema.optional(),
+      refreshSensors: z.boolean().optional(),
+    }),
     annotations: READ_ONLY,
     run: async (input) =>
       json(
@@ -242,18 +220,6 @@ export const createEvidenceTools = (
             ...input,
           })
         ).value,
-      ),
-  }),
-  defineTool({
-    name: TOOL_NAMES.syncApiProjection,
-    title: '刷新 API 草稿',
-    description: '重新投影当前模型，刷新报告，不写盘或确认 API 变更。',
-    inputSchema: z.object({ rationale: z.string().min(1) }).strict(),
-    annotations: READ_ONLY,
-    run: async () =>
-      json(
-        (await client.readModelDiagnostics({ method: 'sync_api_projection' }))
-          .value,
       ),
   }),
   defineTool({
@@ -372,13 +338,13 @@ export const createEvidenceTools = (
     }),
   ),
   defineTool({
-    name: TOOL_NAMES.contextTopology,
-    title: '读取上下文拓扑',
+    name: TOOL_NAMES.apiTopology,
+    title: '读取 API 交付拓扑',
     description:
       '返回已选接口的上下文归属、业务路径、跨上下文依赖与待完善的能力。',
     inputSchema: z.object({}).strict(),
     annotations: READ_ONLY,
-    run: async () => json(await client.readContextTopology()),
+    run: async () => json(await client.getApiTopology()),
   }),
   defineTool({
     name: TOOL_NAMES.apiNetworkNextHops,
@@ -395,13 +361,13 @@ export const createEvidenceTools = (
     run: async (input) => json(await client.getApiNetworkNextHops(input)),
   }),
   defineTool({
-    name: TOOL_NAMES.openApiContract,
-    title: '导出 OpenAPI 契约',
+    name: TOOL_NAMES.previewOpenApiContract,
+    title: '预览 OpenAPI 契约',
     description:
-      '返回模型投影出的 OpenAPI 3.1 文档：履约请求映射为发起接口，履约确认映射为完成接口。公开 URI 从业务聚合根起始，与部署上下文解耦；每个创建端点有对称 GET，响应采用 HAL self 与集合 _embedded。派生值与业务时间不出现在请求体中。',
+      '返回模型在内存中投影出的 OpenAPI 3.1 文档（不写盘）：履约请求映射为发起接口，履约确认映射为完成接口。公开 URI 从业务聚合根起始，与部署上下文解耦；每个创建端点有对称 GET，响应采用 HAL self 与集合 _embedded。派生值与业务时间不出现在请求体中。',
     inputSchema: z.object({}).strict(),
     annotations: READ_ONLY,
-    run: async () => json(await client.exportOpenApiContract()),
+    run: async () => json(await client.previewOpenApiContract()),
   }),
   defineTool({
     name: TOOL_NAMES.stageGate,
@@ -423,4 +389,4 @@ export const createEvidenceTools = (
 ];
 
 export const SERVER_INSTRUCTIONS =
-  'Use get_canvas_focus_context directly for the current selection and scan_model_health directly for a model health check. Call get_app_state only when you need to verify which project is open or check the MCP connection or sensor gate status. inspect_context_map_topology is read-only and reports business dependencies, not deployment. When creating entities, provide an English business name in name, a Chinese display name in label, and a unique business key in key. Never supply an entity ID at creation. Reuse and references use the UUID in createdEntities or the model, not the key. Start with known business records using batch_add_evidence_stubs; do not store material citations or excerpts in the model or transaction rationale. Clarify who claims what, who must deliver, and what confirms it. Use link_proposal_to_rfp for confirmed channel responses, not fulfillment. Bind inquiry and proposal responsibilities to Party Roles in their own channel with bind_party_role. Use split_evidence_to_pair for a real request and confirmation, assign_fulfillment_context for their shared contract, bind_party_role for known responsibilities, and identify_subject_matter for the object of the agreement. Use bind_key_data_source as optional enrichment, not a prerequisite. inspect_fulfillment_request is read-only. Use record_breach_outcome for confirmed follow-on fulfillment or remedies; examine compensation as its own obligation and never invent a remedy. Use fork_story for a business breach from its trigger and record the complete remedy. Each primary story needs one contract primaryContextRef. Reuse upstream evidence through prerequisites. Technical rejections are derived by acceptance; use update_rule on counterexamples for CEL boundaries. Use roleify_and_invert_dependency only for a confirmed variation point between real confirmations in distinct contracts. Use create_entities or a more specific typed operator to create entities, and delete_entities to remove them. When renaming a business concept, use rename_entity with label, name, and key together. Its UUID stays the same. Changing key updates derived routes and migrates story pathParameters. Use update_entity for entity metadata and ownership, create_relationship for general references and role-playing, and set_relationship_flow to classify an existing edge. Use set_context_roots for root references, create_contract_context for a contract with two Party Roles and its root Contract, and update_model_manifest for model metadata and entry contexts. Use promote_evidence_to_confirmation for a fact that is a confirmation even when its request is not yet known. Only typed model operators can write. The modeler can undo each write batch; never edit .evidence/model directly. An incomplete graph can be saved. Check get_key_data_audit and run_stage_gate before API delivery; view read_context_topology or export_openapi_contract to inspect delivery. Use get_api_network_next_hops with a business role UUID to discover entrypoints, then follow route IDs to read links and action input templates. Run exported Bruno acceptance cases on a real backend with evidence test.';
+  'Use get_canvas_focus_context directly for the current selection and scan_model_health directly for a model health check. Call get_app_state only when you need to verify which project is open or check the MCP connection or sensor gate status. inspect_context_map is read-only and reports business dependencies, not deployment. When creating entities, provide an English business name in name, a Chinese display name in label, and a unique business key in key. Never supply an entity ID at creation. Reuse and references use the UUID in createdEntities or the model, not the key. Use search_model_entities to find UUIDs by key, name or label. Use inspect_story for authored stories, fork lineage and drift, and evaluate_rule_or_scenario for lineage of CEL inputs or in-memory rehearsal. Start with known business records using batch_add_evidence_stubs; do not store material citations or excerpts in the model or transaction rationale. Clarify who claims what, who must deliver, and what confirms it. Use link_proposal_to_rfp for confirmed channel responses, not fulfillment. Bind inquiry and proposal responsibilities to Party Roles in their own channel with bind_party_role. Use split_evidence_to_pair for a real request and confirmation, assign_fulfillment_context for their shared contract, bind_party_role for known responsibilities, and identify_subject_matter for the object of the agreement. Use bind_key_data_source as optional enrichment, not a prerequisite. inspect_fulfillment_request is read-only. Use record_breach_outcome for confirmed follow-on fulfillment or remedies; examine compensation as its own obligation and never invent a remedy. Use fork_story for a business breach from its trigger and record the complete remedy. Each primary story needs one contract primaryContextRef. Reuse upstream evidence through prerequisites. Technical rejections are derived by acceptance; use update_rule on counterexamples for CEL boundaries. Use roleify_and_invert_dependency only for a confirmed variation point between real confirmations in distinct contracts. Use create_entities or a more specific typed operator to create entities, and delete_entities to remove them. When renaming a business concept, use rename_entity with label, name, and key together. Its UUID stays the same. Changing key updates derived routes and migrates story pathParameters. Use update_entity for entity metadata and ownership, create_relationship for general references and role-playing, and set_relationship_flow to classify an existing edge. Use set_context_roots for root references, create_contract_context for a contract with two Party Roles and its root Contract, and update_model_manifest for model metadata and entry contexts. Use promote_evidence_to_confirmation for a fact that is a confirmation even when its request is not yet known. Only typed model operators can write. The modeler can undo each write batch; never edit .evidence/model directly. An incomplete graph can be saved. Check run_sensors with includeKeyDataDetails and run_stage_gate before API delivery; view get_api_topology or preview_openapi_contract to inspect delivery. Use get_api_network_next_hops with a business role UUID to discover entrypoints, then follow route IDs to read links and action input templates. Run exported Bruno acceptance cases on a real backend with evidence test.';

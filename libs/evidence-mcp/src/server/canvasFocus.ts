@@ -68,25 +68,26 @@ export function canvasFocus(
   const evidences = document.entities.filter(isEvidenceEntity);
 
   const context = {
-    selection: selection,
+    selection,
+    ...(details && {
+      attributeName: details.attributeName,
+      context: details.context,
+      incomingRelations: details.incomingRelations,
+      outgoingRelations: details.outgoingRelations,
+      derivationRules: details.derivationRules,
+      fulfillmentPair: details.fulfillmentPair,
+    }),
     ...(whatIf?.request.id === ref && { whatIf }),
     entity:
       entity === undefined
         ? null
         : {
-            id: entity.id,
-            label: entity.label,
-            category: entity.category,
-            kind: entity.kind,
-            attributes: entity.attributes,
+            ...entity,
             ...(isCapabilityRole(entity) && {
               capabilities: entity.capabilities ?? [],
               capabilityBindings: details?.capabilityBindings,
             }),
             ...(contextRef !== undefined && { contextRef }),
-            ...(isEvidenceEntity(entity)
-              ? { responsibleRoleRef: entity.responsibleRoleRef }
-              : {}),
           },
     flowReadiness:
       ref === null ? null : analyzeEntityFocusReadiness(graph, ref),

@@ -7,7 +7,6 @@ export {
   type McpBridgeContext,
   type McpContextTopology,
   type McpOpenApiContract,
-  type McpKeyDataAudit,
   type McpPatchInput,
   type McpPatchResult,
   type McpScreenshot,
@@ -35,6 +34,5 @@ export {
 
 export {
   toMcpOpenApiContract,
-  toMcpKeyDataAudit,
   toMcpStageGateResult,
 } from './server/documentAdapters.js';

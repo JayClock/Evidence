@@ -13,18 +13,7 @@ export function createMcpRequestClient(
   ) => (await handle(request)) as T;
   return {
     getAppState: () => call({ method: 'get_app_state' }),
-    getDomainModel: (input) =>
-      call({
-        method: 'get_domain_model',
-        ...(input.contextRef === undefined
-          ? {}
-          : { contextRef: input.contextRef }),
-        ...(input.includeRules === undefined
-          ? {}
-          : { includeRules: input.includeRules }),
-      }),
-    getSelectedEntity: () => call({ method: 'get_selected_entity' }),
-    getKeyDataAudit: () => call({ method: 'get_key_data_audit' }),
+    getDomainModel: (input) => call({ method: 'get_domain_model', ...input }),
     getScreenshot: (input) =>
       call({
         method: 'get_canvas_screenshot',
@@ -36,9 +25,9 @@ export function createMcpRequestClient(
       call({ method: 'commit_model_operator', request }),
     readModelDiagnostics: (request) => call(request),
     runStageGate: (input) => call({ method: 'run_stage_gate', ...input }),
-    readContextTopology: () => call({ method: 'read_context_topology' }),
+    getApiTopology: () => call({ method: 'get_api_topology' }),
     getApiNetworkNextHops: (input) =>
       call({ method: 'get_api_network_next_hops', ...input }),
-    exportOpenApiContract: () => call({ method: 'export_openapi_contract' }),
+    previewOpenApiContract: () => call({ method: 'preview_openapi_contract' }),
   };
 }

@@ -192,6 +192,13 @@ async function run() {
     'Packaged dashboard, procurement template and routed canvas passed',
   );
 
+  const preview = await editor.evaluate(
+    (input) => window.evidenceAPI.projects.deliveryLivePreview(input),
+    { rootPath: workspace, revision: 0, document, baseDocument: document },
+  );
+  assert(preview.success, preview.error);
+  assert.deepEqual(preview.analysis.diff?.changes, []);
+
   const config = JSON.parse(
     await readFile(path.join(temp, '.cursor/mcp.json'), 'utf8'),
   );
@@ -222,8 +229,14 @@ async function run() {
     for (const name of [
       'get_app_state',
       'get_domain_model',
-      'get_selected_entity',
-      'get_key_data_audit',
+      'get_canvas_focus_context',
+      'run_sensors',
+      'search_model_entities',
+      'inspect_story',
+      'evaluate_rule_or_scenario',
+      'inspect_context_map',
+      'get_api_topology',
+      'preview_openapi_contract',
       'get_canvas_screenshot',
       'run_stage_gate',
       'get_api_diff',
@@ -233,21 +246,36 @@ async function run() {
         `Missing MCP tool ${name}`,
       );
     }
-    const state = await request('tools/call', {
-      name: 'get_app_state',
-      arguments: {},
+    const read = async (name, args = {}) => {
+      const result = await request('tools/call', { name, arguments: args });
+      assert(!result.isError, `${name}: ${result.content[0].text}`);
+      return JSON.parse(result.content[0].text);
+    };
+    assert.equal((await read('get_app_state')).isRunning, true);
+    const index = await read('search_model_entities', {
+      category: 'context',
+      limit: 1,
     });
-    assert(!state.isError, state.content[0].text);
-    assert.equal(JSON.parse(state.content[0].text).isRunning, true);
+    assert(index.total > 0);
+    const [context] = index.items;
+    assert.equal(
+      (await read('get_canvas_focus_context', { nodeRefs: [context.id] }))
+        .entity.id,
+      context.id,
+    );
+    assert(
+      Array.isArray(
+        (await read('inspect_story', { includeDrift: false })).stories,
+      ),
+    );
+    assert.equal(
+      (await read('run_sensors', { includeKeyDataDetails: true })).keyDataAudit
+        .producedBy,
+      'native',
+    );
     console.log(`Registered MCP bridge passed (${tools.length} tools)`);
   });
 
-  const preview = await editor.evaluate(
-    (input) => window.evidenceAPI.projects.deliveryLivePreview(input),
-    { rootPath: workspace, revision: 0, document, baseDocument: document },
-  );
-  assert(preview.success, preview.error);
-  assert.deepEqual(preview.analysis.diff?.changes, []);
   const delivery = path.join(workspace, '.evidence', 'delivery');
   const deadline = AbortSignal.timeout(30000);
   let status;

@@ -1,101 +1,133 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { createProcurementModel } from '@evidence-poc/evidence-model-core/testing';
 
 import { createInProcessMcpSession } from './inProcessMcpSession.js';
 
-const createMcpSensorService = ({
-  createEngine,
-}: {
-  createEngine: () => NonNullable<
-    Parameters<typeof createInProcessMcpSession>[0]['sensors']
-  >;
-}) =>
-  createInProcessMcpSession({
-    rootPath: '/repo',
-    modelRoot: '/repo/.evidence/model',
-    sensors: createEngine(),
-    auditSavedSources: true,
-  }).client;
+const modelRoot = '/repo/.evidence/model';
+const setup = (
+  options: Partial<Parameters<typeof createInProcessMcpSession>[0]> = {},
+) => createInProcessMcpSession({ rootPath: '/repo', modelRoot, ...options });
 
-const engineThat = (outcome: {
-  keyData?: unknown;
-  error?: Error;
-  gate?: unknown;
-  gateError?: Error;
-}) => ({
-  runFullSensors: async () => {
-    if (outcome.error !== undefined) {
-      throw outcome.error;
-    }
-
-    return { report: {}, keyData: outcome.keyData };
-  },
-  checkStageGate: async () => {
-    if (outcome.gateError !== undefined) {
-      throw outcome.gateError;
-    }
-
-    return outcome.gate;
-  },
-});
-
-describe('saved MCP audit reads', () => {
-  it('projects the audit report the pinned checker produced', async () => {
-    const service = createMcpSensorService({
-      createEngine: () =>
-        engineThat({
-          keyData: {
-            keyDataCount: 5,
-            counts: { 'contract-term': 2, 'needs-decision': 1 },
-            needsDecision: [
-              { path: '9f790b4d-f91f-59f1-afa0-5408679f49dd#penalty_amount' },
-            ],
-            note: '待决清单',
-          },
-        }) as never,
-    });
-
-    await expect(service.getKeyDataAudit()).resolves.toMatchObject({
-      producedBy: 'native',
+describe('MCP diagnostics', () => {
+  it('reads saved sources without a snapshot and projects key data from the same sensor run', async () => {
+    const needsDecision = [
+      { path: '9f790b4d-f91f-59f1-afa0-5408679f49dd#penalty_amount' },
+    ];
+    const derived = [{ path: '9f790b4d-f91f-59f1-afa0-5408679f49dd#total' }];
+    const keyData = {
       keyDataCount: 5,
-      counts: { 'contract-term': 2 },
+      counts: { 'contract-term': 2, 'needs-decision': 1 },
+      needsDecision,
+      derived,
       note: '待决清单',
+    };
+    const report = { issues: [], keyDataSummary: { decisionOwedCount: 1 } };
+    const runFullSensors = vi.fn(async () => ({ report, keyData }) as never);
+    const { client } = setup({ sensors: { runFullSensors } });
+    const scope = 'e0d0675e-06b3-5915-af89-0107287723fe';
+
+    await expect(
+      client.readModelDiagnostics({
+        method: 'run_sensors',
+        scope,
+        includeKeyDataDetails: true,
+      }),
+    ).resolves.toEqual({
+      value: { ...report, keyDataAudit: { producedBy: 'native', ...keyData } },
     });
+    expect(runFullSensors).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        modelRoot,
+        document: undefined,
+        scopeRefs: [scope],
+      }),
+    );
+    await expect(
+      client.readModelDiagnostics({ method: 'run_sensors' }),
+    ).resolves.toEqual({ value: report });
   });
 
-  it('reports the audit as unavailable instead of empty when the model cannot be read', async () => {
-    const service = createMcpSensorService({
-      createEngine: () =>
-        engineThat({ error: new Error('unreadable model') }) as never,
+  it('distinguishes an unavailable audit from an empty audit and propagates sensor failures', async () => {
+    const runFullSensors = vi.fn(async () => ({ report: {} }) as never);
+    const { client } = setup({ sensors: { runFullSensors } });
+    const request = {
+      method: 'run_sensors',
+      includeKeyDataDetails: true,
+    } as const;
+    await expect(client.readModelDiagnostics(request)).resolves.toMatchObject({
+      value: {
+        keyDataAudit: {
+          producedBy: 'unavailable',
+          note: expect.stringContaining('不可用'),
+        },
+      },
     });
-
-    const audit = await service.getKeyDataAudit();
-
-    expect(audit.producedBy).toBe('unavailable');
-    expect(audit.keyDataCount).toBe(0);
-    expect(audit.note).toContain('不可用');
+    runFullSensors.mockRejectedValueOnce(new Error('unreadable model'));
+    await expect(client.readModelDiagnostics(request)).rejects.toThrow(
+      'unreadable model',
+    );
   });
 
-  it('maps a gate verdict and closes it on failure', async () => {
-    const passing = createMcpSensorService({
-      createEngine: () =>
-        engineThat({
-          gate: { passed: true, target: 'api', errors: [] },
-        }) as never,
+  it('refreshes the live sensor report only when requested and does not apply proposed patches', async () => {
+    const document = createProcurementModel();
+    const runFullSensors = vi.fn(async () => ({ report: {} }) as never);
+    const session = setup({
+      initial: { document, revision: 3 },
+      sensors: { runFullSensors },
     });
-    const failing = createMcpSensorService({
-      createEngine: () =>
-        engineThat({ gateError: new Error('stage gate crashed') }) as never,
+    const request = {
+      method: 'get_api_diff',
+      proposedPatches: [
+        { op: 'replace', path: '/manifest/name', value: 'Proposed' },
+      ],
+    } as const;
+    const baseline = await session.client.readModelDiagnostics({
+      ...request,
+      proposedPatches: [...request.proposedPatches],
     });
+    expect(baseline.value).toEqual({
+      summary: expect.any(Object),
+      diff: expect.any(Object),
+      issues: expect.any(Array),
+    });
+    expect(runFullSensors).not.toHaveBeenCalled();
+    await expect(
+      session.client.readModelDiagnostics({
+        ...request,
+        proposedPatches: [...request.proposedPatches],
+        refreshSensors: true,
+      }),
+    ).resolves.toEqual(baseline);
+    expect(runFullSensors).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ document }),
+    );
+    expect(session.latestReport()).toMatchObject({ documentRevision: 3 });
+    expect(session.snapshot()).toEqual({ document, revision: 3 });
+  });
 
-    await expect(passing.runStageGate({ target: 'api' })).resolves.toEqual({
+  it('can keep delivery gates on saved sources even with a live snapshot', async () => {
+    const checkStageGate = vi.fn(async () => ({
+      passed: true,
+      target: 'api' as const,
+      scopeRefs: [],
+      errors: [],
+    }));
+    const runFullSensors = vi.fn();
+    const { client } = setup({
+      initial: { document: createProcurementModel(), revision: 1 },
+      stageGateUsesSavedSources: true,
+      sensors: { checkStageGate, runFullSensors },
+    });
+    await expect(client.runStageGate({ target: 'api' })).resolves.toEqual({
       passed: true,
       exitCode: 0,
       blockingReasons: [],
     });
-
-    await expect(
-      failing.runStageGate({ target: 'api' }),
-    ).resolves.toMatchObject({
+    expect(checkStageGate).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ modelRoot, document: undefined }),
+    );
+    checkStageGate.mockRejectedValueOnce(new Error('stage gate crashed'));
+    await expect(client.runStageGate({ target: 'api' })).resolves.toEqual({
       passed: false,
       exitCode: 1,
       blockingReasons: ['stage gate crashed'],

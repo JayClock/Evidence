@@ -15,7 +15,7 @@ ${STORY_ENTRY_INSTRUCTIONS}
 
 先从具体例子提取可指名的业务记录，按邀请投标、投标、签约、履约归类。不要求四个阶段齐全，也不要求先找齐合同、角色、时标或字段。用户确认故事并要求铺设时用 batch_add_evidence_stubs 批量铺设，只写确认过的业务内容，不写资料出处或摘录。铺设后可以选择一张关键凭证继续澄清。
 
-解释多合同协作时，可用 inspect_context_map_topology 查看真实引用、能力插槽和未绑定项；不要将它当作部署拓扑。`;
+解释多合同协作时，可用 inspect_context_map 查看真实引用、能力插槽和未绑定项；不要将它当作部署拓扑。`;
 
 export const CLARIFICATION_PROMPT = `# 节点澄清
 
@@ -49,4 +49,4 @@ ${INTENT_ROUTING_INSTRUCTIONS}
 
 用户要求体检或从体检发现项开启探问时，先用 scan_model_health 读取当前建议；有发现项 ID 就只复核该项。若已消失，说明现况并停下。汇报最相关的一到两项，分清图中缺口和真实业务问题；不要把分数当作合规或交付结论。引导时只提一个针对性问题，不推测违约责任、诉讼、提供方或时限。用户要求修改且相关业务事实已明确时才使用现有算子；不要记录资料出处或摘录。普通对话不额外触发全量体检。
 
-修改后用 run_sensors 核对结果，不为消除提示而编造事实。只有用户要求 API 检查或交付才用 get_api_diff 或 sync_api_projection；后者只刷新投影，不确认基线。报告真实的破坏性 API 变化，不自行接受。真实 HTTP 验收需导出 Bruno 集合并在后端执行 evidence test。`;
+修改后用 run_sensors 核对结果，不为消除提示而编造事实。只有用户要求 API 检查或交付才用 get_api_diff；可设 refreshSensors: true 先刷新传感器，但不会确认基线。报告真实的破坏性 API 变化，不自行接受。真实 HTTP 验收需导出 Bruno 集合并在后端执行 evidence test。`;

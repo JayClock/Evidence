@@ -39,17 +39,6 @@ const client = (): EvidenceMcpAppClient => ({
     },
     summary: { contracts: 1, fulfillments: 1, entities: 0, rules: 0 },
   })),
-  getSelectedEntity: vi.fn(async () => {
-    throw new Error('selection is empty');
-  }),
-  getKeyDataAudit: vi.fn(async () => ({
-    producedBy: 'native' as const,
-    keyDataCount: 0,
-    counts: {},
-    needsDecision: [],
-    derived: [],
-    note: 'needsDecision 是待决清单。',
-  })),
   getScreenshot: vi.fn(async () => ({
     nodeId: null,
     width: 10,
@@ -74,7 +63,7 @@ const client = (): EvidenceMcpAppClient => ({
     blockingReasons: ['key data decision owed'],
   })),
   getApiNetworkNextHops: vi.fn(async () => ({ entrypoints: [] })),
-  readContextTopology: vi.fn(async () => ({
+  getApiTopology: vi.fn(async () => ({
     modelId: 'product-procurement',
     modelName: '商品采购',
     modelVersion: '1.0.0',
@@ -82,7 +71,7 @@ const client = (): EvidenceMcpAppClient => ({
     links: [],
     limitations: [],
   })),
-  exportOpenApiContract: vi.fn(async () => ({
+  previewOpenApiContract: vi.fn(async () => ({
     modelId: 'product-procurement',
     modelVersion: '1.0.0',
     pathCount: 0,
@@ -117,7 +106,7 @@ describe('createEvidenceMcpServer', () => {
       Object.values(TOOL_NAMES).sort(),
     );
     expect(
-      tools.find(({ name }) => name === TOOL_NAMES.inspectContextMapTopology)
+      tools.find(({ name }) => name === TOOL_NAMES.inspectContextMap)
         ?.annotations,
     ).toMatchObject({ readOnlyHint: true });
     expect(
@@ -162,8 +151,30 @@ describe('createEvidenceMcpServer', () => {
     expect(appClient.commitOperator).not.toHaveBeenCalled();
   });
 
+  it('checks mutually exclusive evaluation modes over the MCP transport', async () => {
+    const appClient = client();
+    const server = createEvidenceMcpServer({ appClient });
+    const [clientTransport, serverTransport] =
+      InMemoryTransport.createLinkedPair();
+    await server.connect(serverTransport);
+    const mcp = new Client({ name: 'test', version: '0.0.1' });
+    connected = mcp;
+    await mcp.connect(clientTransport);
+
+    const result = await mcp.callTool({
+      name: TOOL_NAMES.evaluateRuleOrScenario,
+      arguments: { mode: 'scenario', storyId: 'payment', inputs: {} },
+    });
+    expect(result.isError).toBe(true);
+    expect(appClient.getDomainModel).not.toHaveBeenCalled();
+  });
+
   it('returns a tool error when the desktop call fails', async () => {
-    const server = createEvidenceMcpServer({ appClient: client() });
+    const appClient = client();
+    vi.mocked(appClient.getDomainModel).mockRejectedValue(
+      new Error('model is unavailable'),
+    );
+    const server = createEvidenceMcpServer({ appClient });
     const [clientTransport, serverTransport] =
       InMemoryTransport.createLinkedPair();
 
@@ -174,12 +185,12 @@ describe('createEvidenceMcpServer', () => {
     await mcp.connect(clientTransport);
 
     const result = await mcp.callTool({
-      name: TOOL_NAMES.selectedEntity,
+      name: TOOL_NAMES.getCanvasFocusContext,
       arguments: {},
     });
 
     expect(result.isError).toBe(true);
-    expect(JSON.stringify(result.content)).toContain('selection is empty');
+    expect(JSON.stringify(result.content)).toContain('model is unavailable');
   });
 
   it('answers a read-only call with the projected payload', async () => {

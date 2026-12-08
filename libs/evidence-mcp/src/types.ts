@@ -16,7 +16,6 @@ import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 export type EvidenceMcpErrorCode =
   | 'APP_NOT_RUNNING'
   | 'NO_ACTIVE_PROJECT'
-  | 'NO_SELECTION'
   | 'NODE_NOT_FOUND'
   | 'SCREENSHOT_FAILED'
   | 'RENDERER_UNAVAILABLE'
@@ -79,29 +78,6 @@ export interface McpDomainModel {
   };
 }
 
-export interface McpSelectedEntity {
-  entity: unknown;
-  context: unknown | null;
-  incomingRelations: readonly unknown[];
-  outgoingRelations: readonly unknown[];
-  derivationRules: readonly unknown[];
-  fulfillmentPair: {
-    request: unknown;
-    confirmations: readonly unknown[];
-    completionRules: readonly unknown[];
-    breachRules: readonly unknown[];
-  } | null;
-}
-
-export interface McpKeyDataAudit {
-  producedBy: 'native' | 'unavailable';
-  keyDataCount: number;
-  counts: Readonly<Record<string, number>>;
-  needsDecision: readonly unknown[];
-  derived: readonly unknown[];
-  note: string;
-}
-
 export interface McpScreenshot {
   nodeId: string | null;
   width: number;
@@ -144,16 +120,16 @@ export interface McpStageGateResult {
   blockingReasons: readonly string[];
 }
 
+type DomainModelReadOptions = {
+  contextRef?: string;
+  includeRules?: boolean;
+  includeStories?: boolean;
+};
+
 /** Requests the tool registry sends to the editor host. */
 export type EvidenceMcpAppRequest =
   | { method: 'get_app_state' }
-  | {
-      method: 'get_domain_model';
-      contextRef?: string;
-      includeRules?: boolean;
-    }
-  | { method: 'get_selected_entity' }
-  | { method: 'get_key_data_audit' }
+  | ({ method: 'get_domain_model' } & DomainModelReadOptions)
   | { method: 'get_canvas_screenshot'; targetNodeId?: string }
   | {
       method: 'commit_model_operator';
@@ -161,14 +137,17 @@ export type EvidenceMcpAppRequest =
     }
   | McpDiagnosticRequest
   | { method: 'run_stage_gate'; target: 'api' }
-  | { method: 'read_context_topology' }
+  | { method: 'get_api_topology' }
   | ({ method: 'get_api_network_next_hops' } & ApiNetworkQuery)
-  | { method: 'export_openapi_contract' };
+  | { method: 'preview_openapi_contract' };
 
 export type McpDiagnosticRequest =
-  | { method: 'run_sensors'; scope?: string }
-  | { method: 'get_api_diff'; proposedPatches?: JsonPatchOperation[] }
-  | { method: 'sync_api_projection' };
+  | { method: 'run_sensors'; scope?: string; includeKeyDataDetails?: boolean }
+  | {
+      method: 'get_api_diff';
+      proposedPatches?: JsonPatchOperation[];
+      refreshSensors?: boolean;
+    };
 
 export interface McpDiagnosticResult {
   value: unknown;
@@ -177,8 +156,6 @@ export interface McpDiagnosticResult {
 export type EvidenceMcpAppResult =
   | McpAppState
   | McpDomainModel
-  | McpSelectedEntity
-  | McpKeyDataAudit
   | McpScreenshot
   | McpPatchResult
   | McpStageGateResult
@@ -193,18 +170,14 @@ export interface McpBridgeContext {
 }
 
 /**
- * What every MCP tool needs from the desktop.
+ * Host boundary for workspace state, snapshots, commits and diagnostics.
+ * Pure document queries reuse the model registry's loadDocument port.
  *
  * The registry uses the same application interface in desktop and in-process evaluations.
  */
 export interface EvidenceMcpAppClient {
   getAppState(): Promise<McpAppState>;
-  getDomainModel(input: {
-    contextRef?: string;
-    includeRules?: boolean;
-  }): Promise<McpDomainModel>;
-  getSelectedEntity(): Promise<McpSelectedEntity>;
-  getKeyDataAudit(): Promise<McpKeyDataAudit>;
+  getDomainModel(input: DomainModelReadOptions): Promise<McpDomainModel>;
   getScreenshot(input: { targetNodeId?: string }): Promise<McpScreenshot>;
   commitOperator(request: McpPatchInput): Promise<McpPatchResult>;
   readModelDiagnostics(
@@ -212,10 +185,10 @@ export interface EvidenceMcpAppClient {
   ): Promise<McpDiagnosticResult>;
   runStageGate(input: { target: 'api' }): Promise<McpStageGateResult>;
   /** Contexts, boundary crossings and open questions, from the saved model. */
-  readContextTopology(): Promise<McpContextTopology>;
+  getApiTopology(): Promise<McpContextTopology>;
   getApiNetworkNextHops(input: ApiNetworkQuery): Promise<ApiNetworkQueryResult>;
   /** The OpenAPI 3.1 contract the saved model implies. */
-  exportOpenApiContract(): Promise<McpOpenApiContract>;
+  previewOpenApiContract(): Promise<McpOpenApiContract>;
 }
 
 export const MCP_SERVER_NAME = 'evidence-desktop';

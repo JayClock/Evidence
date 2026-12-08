@@ -68,22 +68,6 @@ const createClient = (
     },
     summary: { contracts: 1, fulfillments: 1, entities: 0, rules: 0 },
   })),
-  getSelectedEntity: vi.fn(async () => ({
-    entity: { id: '9f790b4d-f91f-59f1-afa0-5408679f49dd' },
-    context: { id: 'e0d0675e-06b3-5915-af89-0107287723fe' },
-    incomingRelations: [],
-    outgoingRelations: [],
-    derivationRules: [],
-    fulfillmentPair: null,
-  })),
-  getKeyDataAudit: vi.fn(async () => ({
-    producedBy: 'native' as const,
-    keyDataCount: 3,
-    counts: { 'request-input': 1, 'needs-decision': 2 },
-    needsDecision: [],
-    derived: [],
-    note: 'needsDecision 是待决清单。',
-  })),
   getScreenshot: vi.fn(async () => ({
     nodeId: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
     width: 320,
@@ -108,7 +92,7 @@ const createClient = (
     blockingReasons: [],
   })),
   getApiNetworkNextHops: vi.fn(async () => ({ entrypoints: [] })),
-  readContextTopology: vi.fn(async () => ({
+  getApiTopology: vi.fn(async () => ({
     modelId: 'product-procurement',
     modelName: '商品采购',
     modelVersion: '1.0.0',
@@ -128,7 +112,7 @@ const createClient = (
     links: [],
     limitations: [],
   })),
-  exportOpenApiContract: vi.fn(async () => ({
+  previewOpenApiContract: vi.fn(async () => ({
     modelId: 'product-procurement',
     modelVersion: '1.0.0',
     pathCount: 0,
@@ -260,6 +244,83 @@ const toolOf = (name: string) => {
 };
 
 describe('createEvidenceTools', () => {
+  it('keeps single-entity and attribute details, including the active What-If', () => {
+    const document = createProcurementModel();
+    const request = document.entities.find(
+      ({ key }) => key === 'request.payment',
+    )!;
+    const contract = document.entities.find(
+      ({ key }) => key === 'contract.procurement',
+    )!;
+    const whatIf = {
+      request: { id: request.id },
+      forkSource: { storyId: 'payment', stepId: 'request' },
+    };
+    const selection = {
+      kind: 'entities' as const,
+      primaryId: request.id,
+      nodeIds: [request.id],
+      attributeName: 'expired_at',
+    };
+    expect(canvasFocus(document, selection, {}, whatIf).value).toMatchObject({
+      selection,
+      entity: request,
+      attributeName: 'expired_at',
+      whatIf,
+      context: { id: document.manifest.entryContextRefs[0] },
+      incomingRelations: [
+        { id: 'relation.confirmation-references-request' },
+        { id: 'relation.slip-references-request' },
+      ],
+      outgoingRelations: [{ id: 'relation.request-references-contract' }],
+      fulfillmentPair: {
+        request: { id: request.id },
+        confirmations: [{ kind: 'fulfillment_confirmation' }],
+        completionRules: [{ id: 'rule.payment-completed' }],
+      },
+    });
+    const targeted = canvasFocus(
+      document,
+      selection,
+      { nodeRefs: [contract.id] },
+      whatIf,
+    ).value;
+    expect(targeted).toMatchObject({
+      entity: contract,
+      attributeName: null,
+      derivationRules: [{ id: 'rule.contract-total' }],
+      fulfillmentPair: null,
+    });
+    expect(targeted).not.toHaveProperty('whatIf');
+  });
+
+  it('keeps multiselect, edge and empty selection reads available', () => {
+    const document = createProcurementModel();
+    const relation = document.relationships[0];
+    const selection = { kind: 'none' } as const;
+    expect(
+      canvasFocus(document, selection, {
+        nodeRefs: [relation.sourceRef, relation.targetRef],
+      }).value,
+    ).toMatchObject({
+      entities: [{ id: relation.sourceRef }, { id: relation.targetRef }],
+      relationships: [relation],
+    });
+    expect(
+      canvasFocus(document, selection, { edgeRef: relation.id }).value,
+    ).toMatchObject({
+      relationship: relation,
+      source: { id: relation.sourceRef },
+      target: { id: relation.targetRef },
+    });
+    expect(canvasFocus(document, selection, {}).value).toMatchObject({
+      entity: null,
+      flowReadiness: null,
+      keyData: [],
+      contexts: expect.any(Array),
+    });
+  });
+
   it('includes the selected capability role’s contract and all consuming fields', () => {
     const document = createCapabilityModel();
     const role = document.entities.find((e) => e.key === 'role.pricing')!;
@@ -471,23 +532,23 @@ describe('createEvidenceTools', () => {
     expect(evidenceToolNames).toEqual([
       TOOL_NAMES.appState,
       TOOL_NAMES.domainModel,
-      TOOL_NAMES.selectedEntity,
-      TOOL_NAMES.keyDataAudit,
       TOOL_NAMES.screenshot,
       TOOL_NAMES.stageGate,
       TOOL_NAMES.runSensors,
       TOOL_NAMES.getApiDiff,
-      TOOL_NAMES.syncApiProjection,
       TOOL_NAMES.getCanvasFocusContext,
       TOOL_NAMES.annotateContractClauses,
       TOOL_NAMES.parseServiceBlueprint,
-      TOOL_NAMES.inspectContextMapTopology,
+      TOOL_NAMES.inspectContextMap,
       TOOL_NAMES.inspectFulfillmentRequest,
       TOOL_NAMES.scanModelHealth,
+      TOOL_NAMES.searchModelEntities,
+      TOOL_NAMES.inspectStory,
+      TOOL_NAMES.evaluateRuleOrScenario,
       ...Object.keys(MODEL_OPERATORS),
-      TOOL_NAMES.contextTopology,
+      TOOL_NAMES.apiTopology,
       TOOL_NAMES.apiNetworkNextHops,
-      TOOL_NAMES.openApiContract,
+      TOOL_NAMES.previewOpenApiContract,
     ]);
     expect(createEvidenceTools(createClient())).toHaveLength(
       evidenceToolNames.length,
@@ -495,13 +556,13 @@ describe('createEvidenceTools', () => {
   });
 
   it('hands an outside agent the delivery boundaries and the contract', async () => {
-    const topology = toolOf(TOOL_NAMES.contextTopology);
-    const contract = toolOf(TOOL_NAMES.openApiContract);
+    const topology = toolOf(TOOL_NAMES.apiTopology);
+    const contract = toolOf(TOOL_NAMES.previewOpenApiContract);
 
     const topologyResult = await topology.tool.run({});
     const contractResult = await contract.tool.run({});
 
-    expect(topology.client.readContextTopology).toHaveBeenCalledTimes(1);
+    expect(topology.client.getApiTopology).toHaveBeenCalledTimes(1);
     expect(topology.tool.annotations.readOnlyHint).toBe(true);
     expect(topologyResult.value).toMatchObject({
       modelId: 'product-procurement',
@@ -512,7 +573,7 @@ describe('createEvidenceTools', () => {
         },
       ],
     });
-    expect(contract.client.exportOpenApiContract).toHaveBeenCalledTimes(1);
+    expect(contract.client.previewOpenApiContract).toHaveBeenCalledTimes(1);
     expect(contractResult.value).toMatchObject({ pathCount: 0 });
   });
 
@@ -586,11 +647,32 @@ describe('createEvidenceTools', () => {
     await tool.run({
       contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       includeRules: false,
+      includeStories: false,
     });
 
     expect(client.getDomainModel).toHaveBeenCalledWith({
       contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
       includeRules: false,
+      includeStories: false,
+    });
+  });
+
+  it('passes read-only diagnostic options through without requiring a rationale', async () => {
+    const diff = toolOf(TOOL_NAMES.getApiDiff);
+    await diff.tool.run({ refreshSensors: true });
+    expect(diff.client.readModelDiagnostics).toHaveBeenCalledWith({
+      method: 'get_api_diff',
+      refreshSensors: true,
+    });
+    await expect(
+      diff.tool.run({ rationale: 'old contract' }),
+    ).rejects.toThrow();
+
+    const sensors = toolOf(TOOL_NAMES.runSensors);
+    await sensors.tool.run({ includeKeyDataDetails: true });
+    expect(sensors.client.readModelDiagnostics).toHaveBeenCalledWith({
+      method: 'run_sensors',
+      includeKeyDataDetails: true,
     });
   });
 

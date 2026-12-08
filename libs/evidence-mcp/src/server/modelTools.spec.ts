@@ -79,7 +79,7 @@ describe('shared model tool registry', () => {
     for (const name of [
       names.inspectFulfillmentRequest,
       names.scanModelHealth,
-      names.inspectContextMapTopology,
+      names.inspectContextMap,
       names.searchModelEntities,
       names.inspectStory,
       names.evaluateRuleOrScenario,
@@ -394,7 +394,7 @@ describe('shared model tool registry', () => {
 
   it('reads context dependencies from the current model without applying a patch', async () => {
     const { tool, commitOperator } = setup(createProcurementModel());
-    const result = await tool(names.inspectContextMapTopology).run({});
+    const result = await tool(names.inspectContextMap).run({});
     expect(result.value).toMatchObject({
       edges: [
         {

@@ -136,7 +136,7 @@ const client = () =>
 
 describe('saved MCP delivery reads', () => {
   it('counts the routes each service answers', async () => {
-    const topology = await client().readContextTopology();
+    const topology = await client().getApiTopology();
 
     expect(topology.contexts[0]).toMatchObject({
       id: 'e0d0675e-06b3-5915-af89-0107287723fe',
@@ -153,7 +153,7 @@ describe('saved MCP delivery reads', () => {
   });
 
   it('hands back the contract with its path count, not a claim of readiness', async () => {
-    const contract = await client().exportOpenApiContract();
+    const contract = await client().previewOpenApiContract();
 
     expect(contract.pathCount).toBe(2);
     expect(contract.document).toMatchObject({ openapi: '3.1.0' });

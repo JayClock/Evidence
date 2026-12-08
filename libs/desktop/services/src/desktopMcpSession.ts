@@ -129,7 +129,7 @@ export function createDesktopMcpSession({
     publishReport,
     deliverySelection: () => readDeliverySelection(rootPath),
     loadSavedDelivery: () => readDelivery(openWorkspace(rootPath).model),
-    auditSavedSources: true,
+    stageGateUsesSavedSources: true,
     loadDocument: async () =>
       (await readModelDirectory(openWorkspace(rootPath).model)).document,
   });
@@ -313,24 +313,17 @@ export function createDesktopMcpSession({
           });
         case 'get_domain_model':
           return session.client.getDomainModel(request);
-        case 'get_selected_entity':
-          return session.client.getSelectedEntity(
-            turn?.canvas.selection ?? publishedSelection,
-          );
         case 'run_sensors':
         case 'get_api_diff':
-        case 'sync_api_projection':
           return session.client.readModelDiagnostics(request, signal);
-        case 'get_key_data_audit':
-          return session.client.getKeyDataAudit();
         case 'run_stage_gate':
           return session.client.runStageGate(request);
-        case 'read_context_topology':
-          return session.client.readContextTopology();
+        case 'get_api_topology':
+          return session.client.getApiTopology();
         case 'get_api_network_next_hops':
           return session.client.getApiNetworkNextHops(request);
-        case 'export_openapi_contract':
-          return session.client.exportOpenApiContract();
+        case 'preview_openapi_contract':
+          return session.client.previewOpenApiContract();
         default:
           return undefined;
       }

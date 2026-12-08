@@ -2,15 +2,14 @@ import {
   applyModelPatches,
   ModelMutationError,
   prepareCommittedTransaction,
-  selectedEntityDetails,
   type CommittedOperatorTransaction,
   type ModelSelection,
 } from '@evidence-poc/evidence-model-session';
 import {
-  createDomainGraph,
   diffDomainModels,
   sliceDocumentByContext,
   summarizeDomainModel,
+  type KeyDataAuditReport,
   type SensorReport,
 } from '@evidence-poc/evidence-model-core';
 import {
@@ -33,7 +32,6 @@ import {
 } from '@evidence-poc/evidence-api';
 import { toMcpSensorsSummary } from '../browser.js';
 import {
-  toMcpKeyDataAudit,
   toMcpOpenApiContract,
   toMcpStageGateResult,
 } from '../server/documentAdapters.js';
@@ -63,7 +61,7 @@ type SessionOptions = {
   loadDocument?: () => Promise<DomainModelDocument>;
   /** Desktop handoffs read saved sources rather than uncommitted authoring state. */
   loadSavedDelivery?: () => Promise<DeliveryBundle>;
-  auditSavedSources?: boolean;
+  stageGateUsesSavedSources?: boolean;
   sensors?: Pick<SensorsEngine, 'runFullSensors'> &
     Partial<Pick<SensorsEngine, 'checkStageGate'>>;
   publishReport?: (report: SensorReport) => void;
@@ -73,6 +71,19 @@ export type McpSessionCommit = {
   result: McpPatchResult;
   transaction?: CommittedOperatorTransaction;
 };
+
+function projectKeyDataAudit(report: KeyDataAuditReport | undefined) {
+  return {
+    producedBy: report ? 'native' : 'unavailable',
+    keyDataCount: report?.keyDataCount ?? 0,
+    counts: report?.counts ?? {},
+    needsDecision: report?.needsDecision ?? [],
+    derived: report?.derived ?? [],
+    note:
+      report?.note ??
+      '关键数据台账暂不可用：模型目录未通过读取，或检查尚未运行。',
+  };
+}
 
 /** In-memory authoring state shared by desktop tools and offline evaluations. */
 export function createInProcessMcpSession(options: SessionOptions) {
@@ -227,18 +238,6 @@ export function createInProcessMcpSession(options: SessionOptions) {
         summary: summarizeDomainModel(document),
       };
     },
-    async getSelectedEntity(current = selection()) {
-      const result = selectedEntityDetails(
-        createDomainGraph(requireSnapshot().document),
-        current,
-      );
-      if (!result)
-        throw new EvidenceMcpError(
-          'NO_SELECTION',
-          '画布上没有选中的业务对象。',
-        );
-      return structuredClone(result);
-    },
     async commitOperator(request) {
       return commitPatch(request, snapshot?.revision ?? 0).result;
     },
@@ -248,17 +247,21 @@ export function createInProcessMcpSession(options: SessionOptions) {
     ): Promise<McpDiagnosticResult> {
       signal?.throwIfAborted();
       if (request.method === 'run_sensors') {
+        const outcome = await runSensors(
+          request.scope ? [request.scope] : undefined,
+          signal,
+        );
+        signal?.throwIfAborted();
         return {
-          value: (
-            await runSensors(
-              request.scope ? [request.scope] : undefined,
-              signal,
-            )
-          ).report,
+          value: request.includeKeyDataDetails
+            ? {
+                ...outcome.report,
+                keyDataAudit: projectKeyDataAudit(outcome.keyData),
+              }
+            : outcome.report,
         };
       }
-      if (request.method === 'sync_api_projection')
-        await runSensors(undefined, signal);
+      if (request.refreshSensors) await runSensors(undefined, signal);
       signal?.throwIfAborted();
       const captured = snapshot;
       const current =
@@ -267,7 +270,6 @@ export function createInProcessMcpSession(options: SessionOptions) {
           ? await options.loadDocument()
           : requireSnapshot().document);
       const patches =
-        request.method === 'get_api_diff' &&
         request.proposedPatches !== undefined
           ? JsonPatchSchema.parse(request.proposedPatches)
           : undefined;
@@ -281,7 +283,7 @@ export function createInProcessMcpSession(options: SessionOptions) {
       return { value: { summary, diff, issues } };
     },
     async runStageGate({ target }) {
-      const document = options.auditSavedSources
+      const document = options.stageGateUsesSavedSources
         ? undefined
         : snapshot?.document;
       try {
@@ -305,29 +307,19 @@ export function createInProcessMcpSession(options: SessionOptions) {
         };
       }
     },
-    async getKeyDataAudit() {
-      try {
-        const outcome = options.auditSavedSources
-          ? await (options.sensors ?? engine).runFullSensors({ modelRoot })
-          : await runSensors();
-        return toMcpKeyDataAudit(outcome.keyData);
-      } catch {
-        return toMcpKeyDataAudit(undefined);
-      }
-    },
     async getScreenshot() {
       throw new EvidenceMcpError(
         'SCREENSHOT_FAILED',
         '当前会话没有画布渲染器。',
       );
     },
-    async readContextTopology() {
+    async getApiTopology() {
       return projectDeliveryTopologySummary(await project());
     },
     async getApiNetworkNextHops(input) {
       return queryApiNetwork((await project()).network, input);
     },
-    async exportOpenApiContract() {
+    async previewOpenApiContract() {
       return toMcpOpenApiContract(await project());
     },
   } satisfies EvidenceMcpAppClient;

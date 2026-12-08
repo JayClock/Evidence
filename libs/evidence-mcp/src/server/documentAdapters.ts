@@ -1,11 +1,7 @@
-import type {
-  KeyDataAuditReport,
-  SensorReport,
-} from '@evidence-poc/evidence-model-core';
+import type { SensorReport } from '@evidence-poc/evidence-model-core';
 import type { DeliveryBundle } from '@evidence-poc/evidence-api';
 import type {
   McpAppState,
-  McpKeyDataAudit,
   McpOpenApiContract,
   McpStageGateResult,
 } from '../types.js';
@@ -34,21 +30,6 @@ export function toMcpSensorsSummary(
         isStageGateReady: report.isStageGateReady,
       }
     : null;
-}
-
-export function toMcpKeyDataAudit(
-  report?: KeyDataAuditReport,
-): McpKeyDataAudit {
-  return {
-    producedBy: report ? 'native' : 'unavailable',
-    keyDataCount: report?.keyDataCount ?? 0,
-    counts: report?.counts ?? {},
-    needsDecision: report?.needsDecision ?? [],
-    derived: report?.derived ?? [],
-    note:
-      report?.note ??
-      '关键数据台账暂不可用：模型目录未通过读取，或检查尚未运行。',
-  };
 }
 
 export function toMcpStageGateResult({
