@@ -36,10 +36,14 @@ it('commits typed MCP writes in isolation and preserves revision on rejected bat
     after.document.stories[0]?.fixtures?.find((f) => f.id === 'register-column')
       ?.pathParameters,
   ).toEqual({ houseId: { stepRef: 'register-publisher', jsonpath: '$.id' } });
-  const bad = await host.applyModelPatch({
-    operator: 'apply_model_patch',
-    rationale: 'invalid',
-    patches: [{ op: 'remove', path: '/entities/0' }],
+  const bad = await host.commitOperator({
+    operator: 'update_model_manifest',
+    rationale: 'invalid entry context',
+    command: {
+      operator: 'update_model_manifest',
+      input: { entryContextRefs: [publisher.id] },
+    },
+    baseline: after.document,
   });
   expect(bad).toMatchObject({
     success: false,

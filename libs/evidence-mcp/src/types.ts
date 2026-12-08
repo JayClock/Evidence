@@ -156,8 +156,8 @@ export type EvidenceMcpAppRequest =
   | { method: 'get_key_data_audit' }
   | { method: 'get_canvas_screenshot'; targetNodeId?: string }
   | {
-      method: 'apply_model_patch';
-      patch: McpPatchInput;
+      method: 'commit_model_operator';
+      request: McpPatchInput;
     }
   | McpDiagnosticRequest
   | { method: 'run_stage_gate'; target: 'api' }
@@ -206,7 +206,7 @@ export interface EvidenceMcpAppClient {
   getSelectedEntity(): Promise<McpSelectedEntity>;
   getKeyDataAudit(): Promise<McpKeyDataAudit>;
   getScreenshot(input: { targetNodeId?: string }): Promise<McpScreenshot>;
-  applyModelPatch(patch: McpPatchInput): Promise<McpPatchResult>;
+  commitOperator(request: McpPatchInput): Promise<McpPatchResult>;
   readModelDiagnostics(
     request: McpDiagnosticRequest,
   ): Promise<McpDiagnosticResult>;

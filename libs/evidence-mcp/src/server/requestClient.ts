@@ -32,7 +32,8 @@ export function createMcpRequestClient(
           ? {}
           : { targetNodeId: input.targetNodeId }),
       }),
-    applyModelPatch: (patch) => call({ method: 'apply_model_patch', patch }),
+    commitOperator: (request) =>
+      call({ method: 'commit_model_operator', request }),
     readModelDiagnostics: (request) => call(request),
     runStageGate: (input) => call({ method: 'run_stage_gate', ...input }),
     readContextTopology: () => call({ method: 'read_context_topology' }),

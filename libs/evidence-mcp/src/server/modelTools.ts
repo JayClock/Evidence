@@ -2,14 +2,12 @@ import { z } from 'zod';
 import {
   EntityIdSchema,
   DomainModelValidationError,
-  ModelPatchRequestSchema,
   timeAttributeOf,
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
 import {
   MODEL_OPERATORS,
   ModelMutationError,
-  RAW_PATCH_OPERATOR,
   createDomainGraph,
   deriveContextMapGraph,
   inspectModelHealth,
@@ -26,7 +24,6 @@ export type {
 const operatorDefinitions = Object.values(MODEL_OPERATORS);
 export const MODEL_TOOL_NAMES = {
   inspectContextMapTopology: 'inspect_context_map_topology',
-  applyModelPatch: RAW_PATCH_OPERATOR,
   inspectFulfillmentRequest: 'inspect_fulfillment_request',
   scanModelHealth: 'scan_model_health',
   ...(Object.fromEntries(
@@ -53,7 +50,7 @@ const MODEL_READ_ANNOTATIONS = {
 
 export interface ModelToolPorts {
   loadDocument: () => Promise<DomainModelDocument>;
-  applyModelPatch: (request: ModelPatchRequest) => Promise<ModelPatchResult>;
+  commitOperator: (request: ModelPatchRequest) => Promise<ModelPatchResult>;
 }
 export interface ModelToolResult {
   text: string;
@@ -100,15 +97,15 @@ export const createModelTools = (
           const document = await ports.loadDocument();
           // The tool validated this payload against the definition for its name.
           const command = { operator: def.name, input } as OperatorCommand;
-          const result = await ports.applyModelPatch({
+          const result = await ports.commitOperator({
             operator: def.name,
             rationale: def.label,
             command,
-            patches: [{ op: 'test', path: '', value: document }],
+            baseline: document,
           });
           if (!result.success)
             return {
-              text: `补丁被拒绝：${result.error}`,
+              text: `算子提交被拒绝：${result.error}`,
               value: result,
               isError: true,
             };
@@ -154,29 +151,6 @@ export const createModelTools = (
         json(
           deriveContextMapGraph(createDomainGraph(await ports.loadDocument())),
         ),
-    }),
-    define({
-      name: MODEL_TOOL_NAMES.applyModelPatch,
-      label: '应用模型补丁',
-      description:
-        '把 RFC 6902 JSON Patch 提交给桌面端内存模型，path/from 使用 JSON Pointer（如 /entities/0/label）；支持 add/remove/replace/move/copy/test，整批原子应用且用户可按 Cmd+Z 撤销。新增或修改故事步骤时附上 narration，用中文交代有依据的经办方、动作、凭证和接续安排。预期拒绝应写成尝试与不予受理。规则变更用 create_rule / update_rule / delete_rule，实体属性变更用 add_attribute / update_attribute / remove_attribute，来源变更用 bind_key_data_source。角色能力契约用 define_role_capability / remove_role_capability。补丁不能修改规则或实体属性，也不能增删实体或修改 id/key。不要直接改 .evidence/model 文件。',
-      parameters: ModelPatchRequestSchema,
-      run: async (input) => {
-        const result = await ports.applyModelPatch({
-          operator: RAW_PATCH_OPERATOR,
-          ...input,
-        });
-        return result.success
-          ? {
-              value: result,
-              text: `补丁已应用：${input.rationale}`,
-            }
-          : {
-              value: result,
-              text: `补丁被拒绝：${result.error}`,
-              isError: true,
-            };
-      },
     }),
     define({
       name: MODEL_TOOL_NAMES.inspectFulfillmentRequest,

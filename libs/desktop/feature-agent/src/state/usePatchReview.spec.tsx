@@ -57,7 +57,7 @@ const setup = () => {
         operator: command.operator,
         command,
         rationale,
-        patches: [{ op: 'test', path: '', value: document }],
+        baseline: document,
       },
       'agent',
     );
@@ -135,7 +135,7 @@ describe('usePatchReview', () => {
       {
         operator: 'add_attribute',
         rationale: '要求填写币种',
-        patches: [{ op: 'test', path: '', value: before }],
+        baseline: before,
         command: {
           operator: 'add_attribute',
           input: {

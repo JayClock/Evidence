@@ -21,10 +21,7 @@ import {
   createPaymentStory,
   createProcurementModel,
 } from '@evidence-poc/evidence-model-core/testing';
-import {
-  createEmptyDomainModel,
-  type JsonPatchOperation,
-} from '@evidence-poc/evidence-schema';
+import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
 import { EditorScreen } from './EditorScreen';
 import {
   aiConfigStatus,
@@ -350,11 +347,10 @@ describe('Editor modeling and patch review', () => {
     api.agent.prompt = async (input) => {
       for (const value of ['第一次修改', '最终名称']) {
         api.agentMock.commitPatch(
-          {
-            operator: 'apply_model_patch',
-            rationale: '更新名称',
-            patches: [{ op: 'replace', path: '/manifest/name', value }],
-          },
+          commandPatch(api.agentMock.liveModel()!.document, {
+            operator: 'update_model_manifest',
+            input: { name: value },
+          }),
           undefined,
           input.turnId,
         );
@@ -916,39 +912,36 @@ describe('Editor modeling and patch review', () => {
       '6f95bdde-3c9e-530c-a110-0eb3b699638a',
     ];
     const edgeId = 'relation.confirmation-references-request';
-    const edgeIndex = model.relationships.findIndex(({ id }) => id === edgeId);
     const api = readyProject(model);
     const submit = api.agent.prompt;
     api.agent.prompt = async (input) => {
       const result = await submit(input);
-      const updates: JsonPatchOperation[] =
+      const commands: OperatorCommand[] =
         input.text === '核对无误'
           ? []
           : input.text === '修订两个对象'
-            ? nodeIds.map((id) => {
-                const index = model.entities.findIndex(
-                  (entity) => entity.id === id,
-                );
-                return {
-                  op: 'replace',
-                  path: `/entities/${index}/label`,
-                  value: `已修订${model.entities[index].label}`,
-                };
-              })
+            ? nodeIds.map((entityId) => ({
+                operator: 'rename_entity',
+                input: {
+                  entityId,
+                  label:
+                    '已修订' +
+                    model.entities.find(({ id }) => id === entityId)!.label,
+                },
+              }))
             : [
                 {
-                  op: 'replace',
-                  path: `/relationships/${edgeIndex}/label`,
-                  value: '交付复核关系',
+                  operator: 'rename_relationship',
+                  input: { relationshipId: edgeId, label: '交付复核关系' },
                 },
               ];
-      if (updates.length) {
+      for (const command of commands) {
         api.agentMock.commitPatch(
-          {
-            operator: 'apply_model_patch',
-            rationale: input.text,
-            patches: updates,
-          },
+          commandPatch(
+            api.agentMock.liveModel()!.document,
+            command,
+            input.text,
+          ),
           undefined,
           input.turnId,
         );
@@ -1038,17 +1031,10 @@ describe('Editor modeling and patch review', () => {
     expect(screen.getByText('权责履约 0')).toBeInTheDocument();
     const apply = (
       rationale: string,
-      edit: OperatorCommand | readonly JsonPatchOperation[],
+      edit: OperatorCommand,
       focusNodeId?: string,
     ) => {
-      const request =
-        'operator' in edit
-          ? commandPatch(document, edit, rationale)
-          : {
-              operator: 'apply_model_patch' as const,
-              rationale,
-              patches: edit,
-            };
+      const request = commandPatch(document, edit, rationale);
       act(() => api.agentMock.commitPatch(request, focusNodeId));
       document = api.agentMock.liveModel()!.document;
     };
@@ -1214,13 +1200,17 @@ describe('Editor modeling and patch review', () => {
             ],
           },
         });
-        const authored = structuredClone(document);
-        authored.manifest.entryContextRefs = [idOf('context.sale')];
-        const sale = authored.entities.find(({ id }) => id === saleRef);
-        if (sale?.category !== 'evidence')
-          throw new Error('Expected the oral sales agreement evidence');
-        sale.contextRef = idOf('context.sale');
-        apply('关联口头合同', [{ op: 'replace', path: '', value: authored }]);
+        apply('登记入口上下文', {
+          operator: 'update_model_manifest',
+          input: { entryContextRefs: [idOf('context.sale')] },
+        });
+        apply('关联口头合同', {
+          operator: 'update_entity',
+          input: {
+            entityId: saleRef,
+            patch: { contextRef: idOf('context.sale') },
+          },
+        });
         apply('关联付款合同', {
           operator: 'assign_fulfillment_context',
           input: {
@@ -1266,14 +1256,14 @@ describe('Editor modeling and patch review', () => {
                 id: flowId,
                 title: '买卖付款',
                 kind: 'primary',
-                primaryContextRef: sale.contextRef,
+                primaryContextRef: idOf('context.sale'),
                 steps: [
                   {
                     id: 'sign',
                     sequence: 1,
                     actorRef: idOf('role.seller'),
                     activity: '签署',
-                    workObjectRef: sale.id,
+                    workObjectRef: saleRef,
                     asOf: '2026-04-01T09:00:00Z',
                     values: {},
                     basedOn: [],

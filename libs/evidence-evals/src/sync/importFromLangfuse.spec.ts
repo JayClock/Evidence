@@ -63,6 +63,7 @@ it('imports tagged and zero-score turns exactly once, without raw snapshots or s
           input:
             traceId === 'tagged' ? '请核对 user@example.com 的条款。' : null,
         },
+        // Historical traces may reference a retired tool; do not import its name.
         {
           name: 'execute_tool apply_model_patch',
           startTime: '2026-01-01',
@@ -94,7 +95,7 @@ it('imports tagged and zero-score turns exactly once, without raw snapshots or s
           stories: [],
         });
         expect(draft.metadata.observed).toMatchObject({
-          tools: ['apply_model_patch', 'run_sensors'],
+          tools: ['run_sensors'],
           feedback: ['undo_ai_write'],
         });
         return draft;

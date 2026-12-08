@@ -157,7 +157,7 @@ const startApplication = async (): Promise<void> => {
       return active?.webContents ?? null;
     },
     getSessionContents: agentIpc.sessionContents,
-    applyModelPatch: (contents, patch, authorize, context) =>
+    commitOperator: (contents, patch, authorize, context) =>
       context?.sessionToken === undefined
         ? agentIpc.requestMcpPatch(contents, patch, authorize)
         : agentIpc.requestSessionPatch(contents, patch, context.sessionToken),
@@ -165,13 +165,13 @@ const startApplication = async (): Promise<void> => {
       contents,
       context,
       renderer,
-      applyModelPatch,
+      commitOperator,
       capture,
       onCall,
     }) =>
       createMcpRequestHandler({
         renderer,
-        applyModelPatch,
+        commitOperator,
         capture,
         onCall,
         readSession: contents

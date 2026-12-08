@@ -24,7 +24,7 @@ export interface McpRequestHandlerDeps {
   readSession?: (
     request: EvidenceMcpAppRequest,
   ) => Promise<EvidenceMcpAppResult | undefined> | undefined;
-  applyModelPatch: (patch: McpPatchInput) => Promise<McpPatchResult>;
+  commitOperator: (request: McpPatchInput) => Promise<McpPatchResult>;
   capture: McpCaptureService;
   onCall?: (method: EvidenceMcpAppRequest['method']) => void;
 }
@@ -33,15 +33,15 @@ export const createMcpRequestHandler =
   ({
     renderer,
     readSession,
-    applyModelPatch,
+    commitOperator,
     capture,
     onCall,
   }: McpRequestHandlerDeps) =>
   async (request: EvidenceMcpAppRequest): Promise<EvidenceMcpAppResult> => {
     onCall?.(request.method);
     switch (request.method) {
-      case 'apply_model_patch':
-        return applyModelPatch(request.patch);
+      case 'commit_model_operator':
+        return commitOperator(request.request);
       case 'get_canvas_screenshot':
         return captureCanvas(renderer, capture, request.targetNodeId);
       case 'get_app_state':

@@ -56,11 +56,3 @@ export const JsonPatchSchema = z
         message: issue.name,
       });
   });
-export const ModelPatchRequestSchema = z
-  .object({
-    rationale: z.string().trim().min(1).describe('本批修改的业务理由。'),
-    patches: JsonPatchSchema.min(1).describe(
-      'RFC 6902 JSON Patch；path/from 为 JSON Pointer，例如 /entities/0/label。',
-    ),
-  })
-  .strict();

@@ -50,7 +50,7 @@ describe('evidence modeling instructions', () => {
 
   it('requires a reviewed story before writing ambiguous or new scenarios and executes precise edits directly', () => {
     expect(WORKFLOW_PROMPT).toMatch(
-      /模糊或残缺[\s\S]*从零建模[\s\S]*先在回复中起草领域故事[\s\S]*「原文事实」与「待确认补全」[\s\S]*确认前禁止调用写入算子或 apply_model_patch/,
+      /模糊或残缺[\s\S]*从零建模[\s\S]*先在回复中起草领域故事[\s\S]*「原文事实」与「待确认补全」[\s\S]*确认前禁止调用任何模型写入算子/,
     );
     expect(WORKFLOW_PROMPT).toMatch(
       /明确的修改指令[^\n]+update_attribute[^\n]+update_rule[^\n]+run_sensors/,

@@ -6,7 +6,7 @@ Nx project `desktop-feature-agent`, package `@evidence-poc/desktop-feature-agent
 
 `useAgentConversation` consumes ACP events in order, publishes at most one running snapshot per animation frame, and writes the final snapshot on IPC settlement. Regeneration starts a fresh turn with the chosen user message and its original focus. Earlier turns keep their model-review and navigation targets.
 
-`EvidenceAgentThread` supplies the message focus badge, inline patch review and locate action. `EvidenceToolUis` registers standalone `makeAssistantToolUI` renderers for `run_sensors` and the names in `MODEL_WRITE_OPERATOR_NAMES`. The modeling tools return the labels of entities and relationships changed by that call. New tool presentations belong here. Unregistered tools use the registry disclosure. [Thread registry and local patches](../ui-chat/src/assistant-ui/README.md)
+`EvidenceAgentThread` supplies the message focus badge, inline patch review and locate action. `EvidenceToolUis` registers standalone `makeAssistantToolUI` renderers for `run_sensors` and the names in `MODEL_OPERATOR_NAMES`. The modeling tools return the labels of entities and relationships changed by that call. New tool presentations belong here. Unregistered tools use the registry disclosure. [Thread registry and local patches](../ui-chat/src/assistant-ui/README.md)
 
 The editor supplies a prompt function that publishes its current revision and
 replays the main process's committed transactions into its local `ModelSession`.

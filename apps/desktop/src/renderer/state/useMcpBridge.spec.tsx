@@ -9,6 +9,7 @@ import type { McpRendererRequest } from '@evidence-poc/desktop-contracts/mcpIpc'
 import { useMcpBridge } from './useMcpBridge';
 import { useLiveModelBridge } from './useLiveModelBridge';
 import {
+  commandPatch,
   installDesktopApi,
   projectSummary,
 } from '@evidence-poc/desktop-testing/desktopApi';
@@ -66,7 +67,7 @@ describe('useMcpBridge', () => {
     const response = await answerFor(api, {
       operator: 'update_attribute',
       rationale: '标注请求开始时间',
-      patches: [{ op: 'test', path: '', value: before }],
+      baseline: before,
       command: {
         operator: 'update_attribute',
         input: {
@@ -100,17 +101,19 @@ describe('useMcpBridge', () => {
 
     render(<BridgeHarness session={session} />);
 
-    const response = await answerFor(api, {
-      operator: 'apply_model_patch',
-      rationale: '删除被引用的实体',
-      patches: [{ op: 'remove', path: '/entities/9999' }],
-    });
+    const response = await answerFor(
+      api,
+      commandPatch(session.getDocument(), {
+        operator: 'delete_entities',
+        input: { entityIds: ['00000000-0000-5000-8000-000000000000'] },
+      }),
+    );
 
     expect(response).toMatchObject({
       success: true,
       result: { success: false },
     });
-    expect(JSON.stringify(response)).toContain('out-of-bounds array index');
+    expect(JSON.stringify(response)).toContain('unknown entity');
   });
 
   it('blocks a new MCP write while a review is pending', async () => {
@@ -118,12 +121,15 @@ describe('useMcpBridge', () => {
     const session = createModelSession({ document: createDesktopFixture() });
     render(<BridgeHarness session={session} />);
 
-    const rename = (label: string) =>
-      answerFor(api, {
-        operator: 'apply_model_patch',
-        rationale: label,
-        patches: [{ op: 'replace', path: '/entities/0/label', value: label }],
-      });
+    const before = session.getDocument();
+    const rename = (label: string, baseline = session.getDocument()) =>
+      answerFor(
+        api,
+        commandPatch(baseline, {
+          operator: 'rename_entity',
+          input: { entityId: before.entities[0].id, label },
+        }),
+      );
     expect(await rename('first')).toMatchObject({
       result: { success: true, revision: 2 },
     });
@@ -138,20 +144,9 @@ describe('useMcpBridge', () => {
     });
     expect(session.getPendingReview()?.turnId).not.toBe(firstTurn);
     act(() => expect(session.acceptReview()).toBe(true));
-    const tested = await answerFor(api, {
-      operator: 'apply_model_patch',
-      rationale: 'assert current identity',
-      patches: [{ op: 'test', path: '/entities/0/label', value: 'second' }],
-    });
+    const tested = await rename('second');
     expect(tested).toMatchObject({ result: { success: true, revision: 5 } });
-    const rejected = await answerFor(api, {
-      operator: 'apply_model_patch',
-      rationale: 'stale snapshot',
-      patches: [
-        { op: 'replace', path: '/entities/0/label', value: 'must roll back' },
-        { op: 'test', path: '/entities/0/id', value: 'stale-id' },
-      ],
-    });
+    const rejected = await rename('must not apply', before);
     expect(rejected).toMatchObject({ result: { success: false, revision: 5 } });
     expect(session.getDocument().entities[0].label).toBe('second');
   });
@@ -162,9 +157,10 @@ describe('useMcpBridge', () => {
     const before = session.getDocument();
     render(<BridgeHarness session={session} />);
     const response = await answerFor(api, {
-      operator: 'apply_model_patch',
-      rationale: 'mark a draft',
-      patches: [{ op: 'replace', path: '/entities/0/label', value: 'Draft' }],
+      ...commandPatch(before, {
+        operator: 'rename_entity',
+        input: { entityId: before.entities[0].id, label: 'Draft' },
+      }),
       extra: true,
     } as ModelPatchRequest);
     expect(response).toMatchObject({ result: { success: false, revision: 1 } });
@@ -179,13 +175,14 @@ describe('useMcpBridge', () => {
     render(<BridgeHarness session={session} />);
     const unlock = session.lockDocument();
     try {
-      const response = await answerFor(api, {
-        operator: 'apply_model_patch',
-        rationale: 'concurrent',
-        patches: [
-          { op: 'replace', path: '/entities/0/label', value: 'never applied' },
-        ],
-      });
+      const baseline = session.getDocument();
+      const response = await answerFor(
+        api,
+        commandPatch(baseline, {
+          operator: 'rename_entity',
+          input: { entityId: baseline.entities[0].id, label: 'never applied' },
+        }),
+      );
       expect(response).toMatchObject({
         result: { success: false, revision: 1 },
       });

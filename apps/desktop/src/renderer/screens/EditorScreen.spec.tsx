@@ -1210,11 +1210,12 @@ describe('EditorScreen sensors', () => {
     await readyCanvas();
     const stageFromMcp = async (name: string) => {
       await act(async () =>
-        api.mcpMock.requestWrite({
-          operator: 'apply_model_patch',
-          rationale: name,
-          patches: [{ op: 'replace', path: '/manifest/name', value: name }],
-        }),
+        api.mcpMock.requestWrite(
+          commandPatch(api.agentMock.liveModel()!.document, {
+            operator: 'update_model_manifest',
+            input: { name },
+          }),
+        ),
       );
       return screen.findByRole('region', { name: 'MCP 修改复核' });
     };

@@ -237,7 +237,7 @@ export function createInProcessMcpSession(options: SessionOptions) {
         );
       return structuredClone(result);
     },
-    async applyModelPatch(request) {
+    async commitOperator(request) {
       return commitPatch(request, snapshot?.revision ?? 0).result;
     },
     async readModelDiagnostics(

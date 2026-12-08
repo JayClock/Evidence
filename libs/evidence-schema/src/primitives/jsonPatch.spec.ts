@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  JsonPatchItemSchema,
-  JsonPatchSchema,
-  ModelPatchRequestSchema,
-} from './jsonPatch.js';
+import { JsonPatchItemSchema, JsonPatchSchema } from './jsonPatch.js';
 
 describe('JSON Patch tool/IPC contract', () => {
   it.each([
@@ -78,26 +74,5 @@ describe('JSON Patch tool/IPC contract', () => {
         { op: 'add', path: '/items/-', value: Array(1) },
       ]).success,
     ).toBe(false);
-  });
-
-  it('requires rationale and a non-empty standard batch and rejects extra fields', () => {
-    for (const request of [
-      {},
-      { rationale: '', patches: [] },
-      { rationale: '   ', patches: [{ op: 'remove', path: '/readme' }] },
-      {
-        rationale: 'edit',
-        patches: [{ op: 'remove', path: '/readme' }],
-        extra: true,
-      },
-      { rationale: 'edit', patches: [] },
-    ])
-      expect(ModelPatchRequestSchema.safeParse(request).success).toBe(false);
-    expect(
-      ModelPatchRequestSchema.parse({
-        rationale: ' edit ',
-        patches: [{ op: 'add', path: '/readme', value: 'text' }],
-      }).rationale,
-    ).toBe('edit');
   });
 });

@@ -1,9 +1,4 @@
-import {
-  enablePatches,
-  produceWithPatches,
-  type Draft,
-  type Patch,
-} from 'immer';
+import { enablePatches, produce, type Draft, type Patch } from 'immer';
 import jsonPatch from 'fast-json-patch';
 import {
   DomainModelDocumentSyntaxSchema,
@@ -112,29 +107,11 @@ const applyJsonPatchMutator = (
   }
 };
 
-/** Read-only preview used by API checks; the source document is never modified. */
+/** Read-only preview or replay of host-generated patches; never mutates the source. */
 export const applyModelPatches = (
   document: DomainModelDocument,
   patches: readonly JsonPatchOperation[],
 ): DomainModelDocument =>
-  produceWithPatches(document, (draft) => {
+  produce(document, (draft) => {
     applyJsonPatchMutator(draft, patches);
-  })[0];
-
-/** Materialize one atomic transaction against the current document. */
-export const prepareModelPatchBatch = (
-  document: DomainModelDocument,
-  operations: readonly JsonPatchOperation[],
-) => {
-  const [next, patches, inversePatches] = produceWithPatches(
-    document,
-    (draft) => {
-      applyJsonPatchMutator(draft, operations);
-    },
-  );
-  return {
-    document: next,
-    patches: toJsonPatches(patches),
-    inversePatches: toJsonPatches(inversePatches),
-  };
-};
+  });

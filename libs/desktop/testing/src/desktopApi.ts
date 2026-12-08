@@ -5,7 +5,9 @@ import {
 import {
   prepareCommittedTransaction,
   type ExternalOperatorSource,
+  type OperatorCommand,
 } from '@evidence-poc/evidence-model-core';
+import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import { liveDeliveryPreview } from './liveDelivery';
 import type {
   AgentEventPayload,
@@ -106,6 +108,17 @@ export const defaultTemplates = (): readonly ProjectTemplateMeta[] => [
     ruleCount: 3,
   },
 ];
+
+export const commandPatch = (
+  baseline: DomainModelDocument,
+  command: OperatorCommand,
+  rationale: string = command.operator,
+): ModelPatchRequest => ({
+  operator: command.operator,
+  rationale,
+  command,
+  baseline,
+});
 
 export const healthyReport = (
   overrides: Partial<SensorReport> = {},

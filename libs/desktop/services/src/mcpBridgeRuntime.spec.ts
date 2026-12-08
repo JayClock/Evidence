@@ -1,3 +1,4 @@
+import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { createMcpBearerToken, TOOL_NAMES } from '@evidence-poc/evidence-mcp';
@@ -41,7 +42,7 @@ type Options = Parameters<typeof startMcpBridgeRuntime>[0];
 const setup = (options: Partial<Options> = {}) =>
   startMcpBridgeRuntime({
     getActiveContents: () => null,
-    applyModelPatch: async () => {
+    commitOperator: async () => {
       throw new Error('Unexpected MCP write');
     },
     createHandler: (deps) => createMcpRequestHandler(deps),
@@ -107,27 +108,36 @@ it('routes authenticated ACP calls to the owning editor and revokes expired cred
 it('keeps the renderer authorization ticket and rejects another window’s reply', async () => {
   const owner = editor();
   const other = editor();
-  const writer = vi.fn<Options['applyModelPatch']>(
+  const writer = vi.fn<Options['commitOperator']>(
     (_editor, _patch, authorize) => authorize('write-ticket'),
   );
   const runtime = await setup({
     getActiveContents: () => owner.contents,
-    applyModelPatch: writer,
+    commitOperator: writer,
+    createHandler: (deps) =>
+      createMcpRequestHandler({
+        ...deps,
+        readSession: async () => ({
+          document: createEmptyDomainModel(),
+          summary: { contracts: 0, fulfillments: 0, entities: 0, rules: 0 },
+        }),
+      }),
   });
   const client = await connect(runtime.endpoint, runtime.token);
   try {
-    const patch = {
-      rationale: '修改名称',
-      patches: [{ op: 'replace', path: '/manifest/name', value: 'new' }],
-    };
+    const input = { name: 'new' };
     const pending = client.callTool({
-      name: 'apply_model_patch',
-      arguments: patch,
+      name: 'update_model_manifest',
+      arguments: input,
     });
     await vi.waitFor(() => expect(owner.sent).toHaveLength(1));
     expect(writer).toHaveBeenCalledWith(
       owner.contents,
-      { operator: 'apply_model_patch', ...patch },
+      expect.objectContaining({
+        operator: 'update_model_manifest',
+        command: { operator: 'update_model_manifest', input },
+        baseline: expect.objectContaining({ manifest: expect.any(Object) }),
+      }),
       expect.any(Function),
     );
     const { requestId } = owner.sent[0]!.payload as { requestId: string };

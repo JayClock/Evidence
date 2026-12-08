@@ -29,9 +29,9 @@ export interface McpBridgeRuntimeOptions {
   /** The editor whose `ModelSession` answers model questions. */
   getActiveContents: () => WebContents | null;
   getSessionContents?: (sessionToken: string) => WebContents | null;
-  applyModelPatch: (
+  commitOperator: (
     contents: WebContents,
-    patch: McpPatchInput,
+    request: McpPatchInput,
     authorize: (ticket: string) => Promise<McpPatchResult>,
     context?: McpBridgeContext,
   ) => Promise<McpPatchResult>;
@@ -40,7 +40,7 @@ export interface McpBridgeRuntimeOptions {
     contents: WebContents | null;
     context: McpBridgeContext;
     renderer: McpRendererChannel;
-    applyModelPatch: McpRequestHandlerDeps['applyModelPatch'];
+    commitOperator: McpRequestHandlerDeps['commitOperator'];
     capture: (rect: {
       x: number;
       y: number;
@@ -74,7 +74,7 @@ const REQUEST_TIMEOUT_MS = 15_000;
 export const startMcpBridgeRuntime = async ({
   getActiveContents,
   getSessionContents,
-  applyModelPatch,
+  commitOperator,
   createHandler,
   publishStatus,
   timeoutMs = REQUEST_TIMEOUT_MS,
@@ -188,7 +188,7 @@ export const startMcpBridgeRuntime = async ({
       contents,
       context,
       renderer: (method, payload) => requestRenderer(contents, method, payload),
-      applyModelPatch: async (patch) => {
+      commitOperator: async (request) => {
         if (!contents || contents.isDestroyed())
           throw new Error('桌面端没有打开的模型窗口，无法修改当前模型。');
         const authorize = (ticket: string) =>
@@ -198,8 +198,8 @@ export const startMcpBridgeRuntime = async ({
             ticket,
           ) as Promise<McpPatchResult>;
         return context.sessionToken === undefined
-          ? applyModelPatch(contents, patch, authorize)
-          : applyModelPatch(contents, patch, authorize, context);
+          ? commitOperator(contents, request, authorize)
+          : commitOperator(contents, request, authorize, context);
       },
       capture: (rect) => capture(contents, rect),
       onCall: () => {

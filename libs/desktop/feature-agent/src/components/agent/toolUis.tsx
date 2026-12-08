@@ -6,7 +6,7 @@ import {
 } from '@evidence-poc/desktop-ui-chat';
 import { Badge } from '@evidence-poc/desktop-ui-kit';
 import {
-  MODEL_WRITE_OPERATOR_NAMES,
+  MODEL_OPERATOR_NAMES,
   modelOperatorLabel,
 } from '@evidence-poc/evidence-model-core';
 import { useMemo } from 'react';
@@ -70,7 +70,7 @@ function sensorSummary(issues: ReturnType<typeof sensorFindings>): Summary {
   return { status: 'ok', label: '通过' };
 }
 
-const writeTools = new Set<string>(MODEL_WRITE_OPERATOR_NAMES);
+const writeTools = new Set<string>(MODEL_OPERATOR_NAMES);
 export function toolResultNeedsAttention(toolName: string, result: unknown) {
   if (toolName === 'run_sensors')
     return (
@@ -218,7 +218,7 @@ const RunSensorsToolUI = makeAssistantToolUI({
   toolName: 'run_sensors',
   render: SensorCard,
 });
-const mutationTools = MODEL_WRITE_OPERATOR_NAMES.map((toolName) => ({
+const mutationTools = MODEL_OPERATOR_NAMES.map((toolName) => ({
   toolName,
   ToolUI: makeAssistantToolUI({
     toolName,

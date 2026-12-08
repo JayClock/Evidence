@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   JsonPatchSchema,
   type JsonPatchOperation,
@@ -6,7 +6,6 @@ import {
 import {
   applyModelPatches,
   prepareCommittedTransaction,
-  type ModelSession,
   createModelSession,
 } from '../index.js';
 import { toJsonPatches } from './jsonPatches.js';
@@ -17,56 +16,31 @@ import {
 } from '../testing/modelFixture.js';
 
 const base = () => createProcurementModel();
-const subject = () => createModelSession({ document: base() });
 
-const replay = (
-  session: ModelSession,
-  patches: readonly JsonPatchOperation[],
-  rationale = '测试 RFC 6902',
-) => {
-  const { transaction } = prepareCommittedTransaction(
-    session.getDocument(),
-    { operator: 'apply_model_patch', rationale, patches },
-    'agent',
-  );
-  if (transaction) session.applyCommittedTransaction(transaction);
-};
-
-describe('RFC 6902 patch transactions', () => {
-  it('supports all six operations as one reversible batch', () => {
-    const session = subject();
-    const before = session.getDocument();
-    replay(
-      session,
-      [
-        {
-          op: 'test',
-          path: '/entities/0/id',
-          value: 'e0d0675e-06b3-5915-af89-0107287723fe',
-        },
-        { op: 'add', path: '/entities/0/notes', value: 'added' },
-        { op: 'replace', path: '/entities/0/notes', value: 'replaced' },
-        { op: 'copy', from: '/entities/0/notes', path: '/entities/1/notes' },
-        { op: 'move', from: '/entities/1/notes', path: '/entities/2/notes' },
-        { op: 'remove', path: '/entities/0/notes' },
-      ],
-      'agent:notes',
-    );
-    const after = session.getDocument();
+describe('read-only RFC 6902 preview', () => {
+  it('supports all six operations without editing the source', () => {
+    const before = base();
+    const after = applyModelPatches(before, [
+      {
+        op: 'test',
+        path: '/entities/0/id',
+        value: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      },
+      { op: 'add', path: '/entities/0/notes', value: 'added' },
+      { op: 'replace', path: '/entities/0/notes', value: 'replaced' },
+      { op: 'copy', from: '/entities/0/notes', path: '/entities/1/notes' },
+      { op: 'move', from: '/entities/1/notes', path: '/entities/2/notes' },
+      { op: 'remove', path: '/entities/0/notes' },
+    ]);
     expect(after.entities[2].notes).toBe('replaced');
     expect(after.entities[0]).not.toHaveProperty('notes');
     expect(after.entities[1]).not.toHaveProperty('notes');
-    expect(session.undo()).toBe(true);
-    expect(session.getDocument()).toStrictEqual(before);
-    expect(session.canUndo()).toBe(false);
-    session.redo();
-    expect(session.getDocument()).toStrictEqual(after);
+    expect(before.entities[2]).not.toHaveProperty('notes');
   });
 
   it('inserts, appends, copies and moves array entries using their evolving indices', () => {
-    const session = subject();
-    const before = session.getDocument();
-    replay(session, [
+    const before = base();
+    const after = applyModelPatches(before, [
       {
         op: 'add',
         path: '/entities/0/rootRefs/0',
@@ -88,26 +62,29 @@ describe('RFC 6902 patch transactions', () => {
         path: '/entities/0/rootRefs/3',
       },
     ]);
-    const context = session.getDocument().entities[0];
+    const context = after.entities[0];
     expect(context.category === 'context' && context.rootRefs).toEqual([
       'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
       'bec92c11-2455-5e8f-a8c0-07e6e3759259',
       '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
       'e4a0b7ea-fa3d-5340-a4f8-70167c8f9337',
     ]);
-    session.undo();
-    expect(session.getDocument()).toStrictEqual(before);
+    expect(before.entities[0]).toHaveProperty('rootRefs', [
+      'bec92c11-2455-5e8f-a8c0-07e6e3759259',
+    ]);
   });
 
   it('copies objects by value, without aliasing future writes or freezing caller input', () => {
-    const session = subject();
+    const before = base();
     const story = createPaymentStory();
     const title = story.title;
-    replay(session, [{ op: 'add', path: '/stories/-', value: story }]);
+    const withStory = applyModelPatches(before, [
+      { op: 'add', path: '/stories/-', value: story },
+    ]);
     expect(Object.isFrozen(story)).toBe(false);
     story.title = 'caller changed';
-    expect(session.getDocument().stories.at(-1)?.title).toBe(title);
-    replay(session, [
+    expect(withStory.stories.at(-1)?.title).toBe(title);
+    const after = applyModelPatches(withStory, [
       {
         op: 'copy',
         from: '/entities/0/rootRefs',
@@ -119,17 +96,17 @@ describe('RFC 6902 patch transactions', () => {
         value: '2da449be-a588-5bae-a003-e992e75c00de',
       },
     ]);
-    const context = session.getDocument().entities[0];
+    const context = after.entities[0];
     expect(context.category === 'context' && context.rootRefs).toEqual([
       'bec92c11-2455-5e8f-a8c0-07e6e3759259',
     ]);
   });
 
   it('supports escaped pointer keys and preserves numeric object keys', () => {
-    const session = subject();
+    const before = base();
     const story = createPaymentStory();
     story.steps[0].values = { 'a/b~c': { '0': 'old' }, '': true };
-    replay(session, [
+    const after = applyModelPatches(before, [
       { op: 'add', path: '/stories/-', value: story },
       {
         op: 'replace',
@@ -138,50 +115,34 @@ describe('RFC 6902 patch transactions', () => {
       },
       { op: 'test', path: '/stories/0/steps/0/values/', value: true },
     ]);
-    expect(session.getDocument().stories[0].steps[0].values).toEqual({
+    expect(after.stories[0].steps[0].values).toEqual({
       'a/b~c': { '0': 'new' },
       '': true,
     });
   });
 
-  it('replaces the root even after earlier writes and restores it exactly', () => {
-    const session = subject();
-    const before = session.getDocument();
+  it('replaces the root even after earlier writes without editing the original', () => {
+    const before = base();
     const replacement = base();
     replacement.manifest.name = 'Replacement';
-    replay(session, [
+    const after = applyModelPatches(before, [
       { op: 'replace', path: '/entities/0/label', value: 'discarded' },
       { op: 'replace', path: '', value: replacement },
       { op: 'add', path: '/readme', value: 'new root' },
     ]);
-    expect(session.getDocument()).toStrictEqual({
+    expect(after).toStrictEqual({
       ...replacement,
       readme: 'new root',
     });
-    session.undo();
-    expect(session.getDocument()).toStrictEqual(before);
+    expect(before).toStrictEqual(base());
   });
 
-  it('treats successful test-only and empty batches as no-ops, retaining redo and cached graph', () => {
-    const session = subject();
-    session.dispatch({
-      operator: 'rename_entity',
-      input: {
-        entityId: 'e0d0675e-06b3-5915-af89-0107287723fe',
-        label: 'changed',
-      },
-    });
-    session.undo();
-    const before = session.getDocument();
-    const graph = session.getGraph();
-    const listener = vi.fn();
-    session.subscribe(listener);
+  it('returns the original document for a successful test-only or empty batch', () => {
+    const before = base();
     expect(applyModelPatches(before, [])).toBe(before);
-    replay(session, [{ op: 'test', path: '', value: before }]);
-    expect(session.getDocument()).toBe(before);
-    expect(session.getGraph()).toBe(graph);
-    expect(session.canRedo()).toBe(true);
-    expect(listener).not.toHaveBeenCalled();
+    expect(
+      applyModelPatches(before, [{ op: 'test', path: '', value: before }]),
+    ).toBe(before);
   });
 
   it.each([
@@ -196,30 +157,14 @@ describe('RFC 6902 patch transactions', () => {
   ] satisfies [JsonPatchOperation][])(
     'rejects invalid batches atomically: %j',
     (operation) => {
-      const session = subject();
-      session.dispatch({
-        operator: 'rename_entity',
-        input: {
-          entityId: 'e0d0675e-06b3-5915-af89-0107287723fe',
-          label: 'edited',
-        },
-      });
-      session.undo();
-      const before = session.getDocument();
-      const graph = session.getGraph();
-      const listener = vi.fn();
-      session.subscribe(listener);
+      const before = base();
       expect(() =>
-        replay(session, [
+        applyModelPatches(before, [
           { op: 'replace', path: '/entities/0/label', value: 'must roll back' },
           operation,
         ]),
       ).toThrow();
-      expect(session.getDocument()).toBe(before);
-      expect(session.getGraph()).toBe(graph);
-      expect(session.canUndo()).toBe(false);
-      expect(session.canRedo()).toBe(true);
-      expect(listener).not.toHaveBeenCalled();
+      expect(before).toStrictEqual(base());
     },
   );
 
@@ -285,7 +230,7 @@ describe('operator patch generation and preview', () => {
         operator: command.operator,
         command,
         rationale: '展开角色',
-        patches: [{ op: 'test', path: '', value: document }],
+        baseline: document,
       },
       'agent',
     );

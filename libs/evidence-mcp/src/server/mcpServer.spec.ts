@@ -57,7 +57,7 @@ const client = (): EvidenceMcpAppClient => ({
     mimeType: 'image/png' as const,
     data: 'ZmFrZQ==',
   })),
-  applyModelPatch: vi.fn<EvidenceMcpAppClient['applyModelPatch']>(
+  commitOperator: vi.fn<EvidenceMcpAppClient['commitOperator']>(
     async (patch) => ({
       success: true,
       appliedCommands: [patch.operator],
@@ -125,8 +125,7 @@ describe('createEvidenceMcpServer', () => {
         ?.annotations,
     ).toMatchObject({ readOnlyHint: true });
     expect(
-      tools.find((tool) => tool.name === TOOL_NAMES.applyModelPatch)
-        ?.annotations,
+      tools.find((tool) => tool.name === TOOL_NAMES.update_entity)?.annotations,
     ).toMatchObject({ readOnlyHint: false });
   });
 
@@ -160,7 +159,7 @@ describe('createEvidenceMcpServer', () => {
       expect(result.isError).toBe(true);
     }
     expect(appClient.getDomainModel).not.toHaveBeenCalled();
-    expect(appClient.applyModelPatch).not.toHaveBeenCalled();
+    expect(appClient.commitOperator).not.toHaveBeenCalled();
   });
 
   it('returns a tool error when the desktop call fails', async () => {

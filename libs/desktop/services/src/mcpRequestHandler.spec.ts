@@ -1,10 +1,11 @@
+import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
 import { expect, it, vi } from 'vitest';
 import { createMcpRequestHandler } from './mcpRequestHandler.js';
 
 const setup = () => {
   const result = { value: { model: 'live' } };
   const readSession = vi.fn(async () => result);
-  const applyModelPatch = vi.fn(async () => ({
+  const commitOperator = vi.fn(async () => ({
     success: true as const,
     appliedCommands: [],
     createdIds: [],
@@ -25,7 +26,7 @@ const setup = () => {
     data: 'ZmFrZQ==',
   }));
   const onCall = vi.fn();
-  return { result, readSession, applyModelPatch, renderer, capture, onCall };
+  return { result, readSession, commitOperator, renderer, capture, onCall };
 };
 
 it('routes to the session, writer or canvas without asking the canvas for model state', async () => {
@@ -33,16 +34,17 @@ it('routes to the session, writer or canvas without asking the canvas for model 
   const handle = createMcpRequestHandler(deps);
   const read = { method: 'get_domain_model', includeRules: false } as const;
   await expect(handle(read)).resolves.toBe(deps.result);
-  const patch = {
-    operator: 'apply_model_patch',
+  const request = {
+    operator: 'update_model_manifest',
+    command: { operator: 'update_model_manifest', input: { name: 'updated' } },
     rationale: '修改名称',
-    patches: [{ op: 'replace', path: '/manifest/name', value: 'updated' }],
+    baseline: createEmptyDomainModel(),
   } as const;
   await handle({
-    method: 'apply_model_patch',
-    patch: { ...patch, patches: [...patch.patches] },
+    method: 'commit_model_operator',
+    request,
   });
-  expect(deps.applyModelPatch).toHaveBeenCalledWith(patch);
+  expect(deps.commitOperator).toHaveBeenCalledWith(request);
   expect(deps.readSession).toHaveBeenCalledExactlyOnceWith(read);
   expect(deps.renderer).not.toHaveBeenCalled();
   await expect(
@@ -59,7 +61,7 @@ it('routes to the session, writer or canvas without asking the canvas for model 
   });
   expect(deps.onCall.mock.calls).toEqual([
     ['get_domain_model'],
-    ['apply_model_patch'],
+    ['commit_model_operator'],
     ['get_canvas_screenshot'],
   ]);
 });

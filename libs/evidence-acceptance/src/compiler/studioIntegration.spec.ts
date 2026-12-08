@@ -41,7 +41,7 @@ describe('scenario studio to standard acceptance', () => {
         operator: fork.operator,
         rationale: '创建故事分支',
         command: fork,
-        patches: [{ op: 'test', path: '', value: model }],
+        baseline: model,
       },
       'agent',
     );

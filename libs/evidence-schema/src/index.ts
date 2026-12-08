@@ -40,7 +40,6 @@ export {
   unescapeJsonPointerSegment,
   encodeUriJsonPointerSegment,
   decodeUriJsonPointerSegment,
-  ModelPatchRequestSchema,
   type JsonPatchOperation,
 } from './primitives/jsonPatch.js';
 

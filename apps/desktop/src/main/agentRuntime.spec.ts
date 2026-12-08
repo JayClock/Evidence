@@ -9,13 +9,13 @@ import {
   type AcpAgentSessionOptions,
   type AgentStreamEvent,
 } from '@evidence-poc/evidence-agent';
-import {
-  applyModelPatches,
-  type ModelPatchRequest,
-} from '@evidence-poc/evidence-model-core';
+import { applyModelPatches } from '@evidence-poc/evidence-model-core';
 import { MCP_BEARER_TOKEN_ENV } from '@evidence-poc/evidence-mcp';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
-import { healthyReport } from '@evidence-poc/desktop-testing/desktopApi';
+import {
+  commandPatch,
+  healthyReport,
+} from '@evidence-poc/desktop-testing/desktopApi';
 import { createDesktopStoryFixture } from '@evidence-poc/desktop-testing/story';
 import type { SensorsEngine } from '@evidence-poc/evidence-agent-sensors';
 import {
@@ -25,11 +25,10 @@ import {
 
 const rootPath = path.resolve('/models/procurement');
 const document = createDesktopFixture();
-const patch: ModelPatchRequest = {
-  operator: 'apply_model_patch',
-  rationale: '更新名称',
-  patches: [{ op: 'replace', path: '/manifest/name', value: 'edited' }],
-};
+const patch = commandPatch(document, {
+  operator: 'update_model_manifest',
+  input: { name: 'edited' },
+});
 const launch = {
   agentId: 'builtin',
   launch: { command: process.execPath },
@@ -142,39 +141,43 @@ describe('ACP editor runtime', () => {
     },
   );
   it('includes the committed display names in the result of each modeling tool', async () => {
-    const { runtime, fake, token } = setup();
+    const { runtime, fake, token, patches } = setup();
     fake.prompt.mockImplementation(async () => {
+      const entityId = document.entities[0].id;
+      const relationshipId = document.relationships[0].id;
       expect(
         await runtime.requestSessionPatch(
-          {
-            ...patch,
-            patches: [
-              { op: 'replace', path: '/entities/0/label', value: '采购方' },
-              {
-                op: 'replace',
-                path: '/relationships/0/label',
-                value: '核对交付',
-              },
-            ],
-          },
+          commandPatch(document, {
+            operator: 'rename_entity',
+            input: { entityId, label: '采购方' },
+          }),
           token(),
         ),
       ).toMatchObject({
         success: true,
-        changes: expect.arrayContaining([
+        changes: [
+          { id: entityId, label: '采购方', kind: 'entity', change: 'modified' },
+        ],
+      });
+      const afterRename = applyModelPatches(document, patches[0].patches);
+      expect(
+        await runtime.requestSessionPatch(
+          commandPatch(afterRename, {
+            operator: 'rename_relationship',
+            input: { relationshipId, label: '核对交付' },
+          }),
+          token(),
+        ),
+      ).toMatchObject({
+        success: true,
+        changes: [
           {
-            id: document.entities[0].id,
-            label: '采购方',
-            kind: 'entity',
-            change: 'modified',
-          },
-          {
-            id: document.relationships[0].id,
+            id: relationshipId,
             label: '核对交付',
             kind: 'relationship',
             change: 'modified',
           },
-        ]),
+        ],
       });
     });
     await runtime.prompt('更新名称', { kind: 'canvas' }, 1, []);
@@ -237,13 +240,11 @@ describe('ACP editor runtime', () => {
         runtime.commitMcpPatch(patch, 1, { sessionToken: 'stale' }),
       ).toMatchObject({ success: false });
       expect(sessions[0].canUseTool?.('get_domain_model')).toBe(true);
-      expect(
-        sessions[0].canUseTool?.('mcp__evidence-mcp__apply_model_patch'),
-      ).toBe(true);
-      expect(sessions[0].canUseTool?.('bash')).toBe(false);
-      expect(sessions[0].canUseTool?.('mcp__other__apply_model_patch')).toBe(
-        false,
+      expect(sessions[0].canUseTool?.('mcp__evidence-mcp__update_entity')).toBe(
+        true,
       );
+      expect(sessions[0].canUseTool?.('bash')).toBe(false);
+      expect(sessions[0].canUseTool?.('mcp__other__update_entity')).toBe(false);
       expect(await runtime.requestSessionPatch(patch, 'stale')).toMatchObject({
         success: false,
       });
@@ -252,7 +253,13 @@ describe('ACP editor runtime', () => {
         revision: 2,
         undoable: true,
       });
-      expect(await runtime.requestSessionPatch(patch, token())).toMatchObject({
+      const current = applyModelPatches(document, patches[0].patches);
+      expect(
+        await runtime.requestSessionPatch(
+          { ...patch, baseline: current },
+          token(),
+        ),
+      ).toMatchObject({
         success: true,
         revision: 2,
         undoable: false,
@@ -265,7 +272,9 @@ describe('ACP editor runtime', () => {
       committed,
     );
     expect(fake.prompt.mock.calls[0][0]).toContain('`narration`');
-    expect(fake.prompt.mock.calls[0][0]).toContain('确认前禁止调用写入算子');
+    expect(fake.prompt.mock.calls[0][0]).toContain(
+      '确认前禁止调用任何模型写入算子',
+    );
     expect(fake.prompt.mock.calls[0][0]).toContain('询价或独立报价');
     expect(fake.prompt.mock.calls[0][0]).toContain(
       '禁止把 HTTP 4xx/5xx 的技术拒收写入领域故事',
@@ -289,12 +298,10 @@ describe('ACP editor runtime', () => {
     expect(runtime.commitMcpPatch(patch, 1)).toMatchObject({ success: false });
     expect(
       runtime.commitMcpPatch(
-        {
-          ...patch,
-          patches: [
-            { op: 'replace', path: '/manifest/name', value: 'standalone' },
-          ],
-        },
+        commandPatch(updated, {
+          operator: 'update_model_manifest',
+          input: { name: 'standalone' },
+        }),
         2,
       ),
     ).toMatchObject({
@@ -314,7 +321,7 @@ describe('ACP editor runtime', () => {
         error: expect.stringContaining('只读'),
       });
       expect(sessions[0].canUseTool?.('get_domain_model')).toBe(true);
-      expect(sessions[0].canUseTool?.('apply_model_patch')).toBe(false);
+      expect(sessions[0].canUseTool?.('update_entity')).toBe(false);
     });
     await runtime.prompt(
       '体检',
@@ -325,7 +332,7 @@ describe('ACP editor runtime', () => {
     fake.prompt.mockImplementationOnce(async () => {
       const current = token();
       await runtime.abort();
-      expect(sessions[0].canUseTool?.('apply_model_patch')).toBe(false);
+      expect(sessions[0].canUseTool?.('update_entity')).toBe(false);
       expect(await runtime.requestSessionPatch(patch, current)).toMatchObject({
         success: false,
       });
@@ -497,7 +504,7 @@ describe('ACP editor runtime', () => {
                   },
                 },
               },
-              patches: [{ op: 'test', path: '', value: document }],
+              baseline: document,
             },
             token(),
           );

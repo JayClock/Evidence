@@ -194,7 +194,61 @@ const breachFork = {
   forkedFrom: { storyId: story.id, stepId: 'request' },
   steps: [{ ...story.steps[2], basedOn: [`${story.id}#request`] }],
 };
+const standaloneContract = {
+  contextKey: 'context.standalone',
+  name: 'Standalone',
+  label: '独立合同',
+};
+const safeReference = {
+  kind: 'references',
+  sourceRef: 'bf5e7bcd-5fd6-53e1-af74-aacade851f6a',
+  targetRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
+  label: '佐证',
+} as const;
 const cases = {
+  update_model_manifest: {
+    valid: { name: 'Revised model', readme: 'Project notes' },
+    invalid: { entryContextRefs: [freeEntity] },
+  },
+  update_entity: {
+    valid: { entityId: freeEntity, patch: { notes: 'Awaiting approval' } },
+    invalid: { entityId: capabilityRoleRef, patch: { anchorRef: null } },
+  },
+  create_relationship: {
+    valid: safeReference,
+    invalid: { ...safeReference, targetRef: safeReference.sourceRef },
+  },
+  set_relationship_flow: {
+    valid: {
+      relationshipId: 'relation.slip-references-request',
+      flowKind: 'escalation',
+      terminalRemedyKind: 'arbitration',
+      notes: '移交仲裁',
+    },
+    invalid: {
+      relationshipId: 'relation.slip-references-request',
+      flowKind: 'primary',
+      terminalRemedyKind: 'arbitration',
+    },
+  },
+  set_context_roots: {
+    valid: { contextRef: '2da449be-a588-5bae-a003-e992e75c00de', rootRefs: [] },
+    invalid: {
+      contextRef: '2da449be-a588-5bae-a003-e992e75c00de',
+      rootRefs: [freeEntity],
+    },
+  },
+  create_contract_context: {
+    valid: standaloneContract,
+    invalid: {
+      ...standaloneContract,
+      contractKey: standaloneContract.contextKey,
+    },
+  },
+  promote_evidence_to_confirmation: {
+    valid: { evidenceRef: '571f0949-717e-5d83-a24b-14ebd8328cee' },
+    invalid: { evidenceRef: freeEntity },
+  },
   create_rule: {
     valid: { rule: { ...baseRule, id: 'rule.second' } },
     invalid: { rule: baseRule },
@@ -511,7 +565,7 @@ it('creates a breach fork and rejects obsolete story kinds through the modeling 
   const session = createModelSession({ document: model() });
   const tool = createModelTools({
     loadDocument: async () => session.getDocument(),
-    applyModelPatch: async (request) => {
+    commitOperator: async (request) => {
       const { transaction } = prepareCommittedTransaction(
         session.getDocument(),
         request,
@@ -551,7 +605,7 @@ it('auto roleification reuses the provider role on repeated calls', async () => 
     { key: 'role.confirmation-external', id: expect.any(String) },
   ]);
   const after = session.getDocument();
-  const applyModelPatch = vi.fn(
+  const commitOperator = vi.fn(
     async (request: ModelPatchRequest): Promise<ModelPatchResult> => {
       const committed = prepareCommittedTransaction(after, request, 'mcp');
       expect(committed.transaction).toBeNull();
@@ -565,14 +619,14 @@ it('auto roleification reuses the provider role on repeated calls', async () => 
   );
   const tools = createModelTools({
     loadDocument: async () => after,
-    applyModelPatch,
+    commitOperator,
   });
   const tool = tools.find(
     ({ name }) => name === 'roleify_and_invert_dependency',
   );
   if (!tool) throw new Error('Missing roleification tool');
   expect(await tool.run(input)).toMatchObject({ value: { createdIds: [] } });
-  expect(applyModelPatch).toHaveBeenCalledOnce();
+  expect(commitOperator).toHaveBeenCalledOnce();
   expect(session.getDocument()).toBe(after);
 });
 
@@ -588,7 +642,7 @@ describe.each(['agent', 'mcp'] satisfies ExternalOperatorSource[])(
           document: structuredClone(base),
         });
         const loadDocument = vi.fn(async () => external.getDocument());
-        const applyModelPatch = vi.fn(
+        const commitOperator = vi.fn(
           (patch: ModelPatchRequest): Promise<ModelPatchResult> => {
             try {
               const { transaction } = prepareCommittedTransaction(
@@ -621,7 +675,7 @@ describe.each(['agent', 'mcp'] satisfies ExternalOperatorSource[])(
             }
           },
         );
-        const tool = createModelTools({ loadDocument, applyModelPatch }).find(
+        const tool = createModelTools({ loadDocument, commitOperator }).find(
           ({ name }) => name === operator,
         );
         if (!tool) throw new Error(`Missing tool ${operator}`);
@@ -652,7 +706,7 @@ describe.each(['agent', 'mcp'] satisfies ExternalOperatorSource[])(
           isError: true,
           value: { code },
         });
-        applyModelPatch.mockClear();
+        commitOperator.mockClear();
         expect(ui.canUndo()).toBe(false);
         expect(external.canUndo()).toBe(false);
 
@@ -675,10 +729,10 @@ describe.each(['agent', 'mcp'] satisfies ExternalOperatorSource[])(
         expect(result).toMatchObject({
           value: { success: true },
         });
-        expect(applyModelPatch).toHaveBeenCalledExactlyOnceWith(
+        expect(commitOperator).toHaveBeenCalledExactlyOnceWith(
           expect.objectContaining({
             operator,
-            patches: [{ op: 'test', path: '', value: base }],
+            baseline: base,
           }),
         );
         expect(JSON.stringify(ui.getDocument())).toBe(

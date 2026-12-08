@@ -49,7 +49,7 @@ const transaction: PatchTransaction = {
   baseRevision: 1,
   revision: 2,
   rationale: 'test',
-  operator: 'apply_model_patch',
+  operator: 'update_model_manifest',
   source: 'agent',
   affectedIds: [],
   createdIds: [],
@@ -70,9 +70,13 @@ describe('agent transaction IPC', () => {
       const result = await binding.requestMcpPatch(
         owner as never,
         {
-          operator: 'apply_model_patch',
+          operator: 'update_model_manifest',
           rationale: 'MCP 更新名称',
-          patches: transaction.patches,
+          command: {
+            operator: 'update_model_manifest',
+            input: { name: 'new' },
+          },
+          baseline: document,
         },
         async (ticket) => {
           const input = {
@@ -100,7 +104,7 @@ describe('agent transaction IPC', () => {
       expect(result).toMatchObject({
         success: true,
         transaction: {
-          operator: 'apply_model_patch',
+          operator: 'update_model_manifest',
           source: 'mcp',
           baseRevision: 1,
           revision: 2,

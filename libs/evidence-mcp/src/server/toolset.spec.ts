@@ -91,7 +91,7 @@ const createClient = (
     mimeType: 'image/png' as const,
     data: 'ZmFrZQ==',
   })),
-  applyModelPatch: vi.fn(
+  commitOperator: vi.fn(
     async (patch: McpPatchInput): Promise<McpPatchResult> => ({
       success: true,
       appliedCommands: [patch.operator],
@@ -162,24 +162,14 @@ describe('shared Zod input contracts', () => {
     ])
       await expect(tool.run(input)).rejects.toThrow();
     expect(client.getDomainModel).not.toHaveBeenCalled();
-    expect(client.applyModelPatch).not.toHaveBeenCalled();
+    expect(client.commitOperator).not.toHaveBeenCalled();
   });
 
-  it('does not silently substitute a stage-gate target or an empty patch', async () => {
-    const client = createClient();
-    const tools = createEvidenceTools(client);
-    const stageGate = tools.find((tool) => tool.name === TOOL_NAMES.stageGate);
-    const applyPatch = tools.find(
-      (tool) => tool.name === TOOL_NAMES.applyModelPatch,
-    );
-    if (!stageGate || !applyPatch)
-      throw new Error('expected gate and patch tools');
-    await expect(stageGate.run({ target: 'invalid' })).rejects.toThrow();
-    await expect(
-      applyPatch.run({ rationale: 'x', patches: [] }),
-    ).rejects.toThrow();
+  it('does not silently substitute a stage-gate target', async () => {
+    const { tool, client } = toolOf(TOOL_NAMES.stageGate);
+    await expect(tool.run({ target: 'invalid' })).rejects.toThrow();
     expect(client.runStageGate).not.toHaveBeenCalled();
-    expect(client.applyModelPatch).not.toHaveBeenCalled();
+    expect(client.commitOperator).not.toHaveBeenCalled();
   });
 });
 
@@ -461,7 +451,7 @@ describe('createEvidenceTools', () => {
     const registry = createModelTools({
       loadDocument: async () =>
         (await client.getDomainModel({ includeRules: true })).document,
-      applyModelPatch: async () => {
+      commitOperator: async () => {
         throw new Error('not invoked');
       },
     });
@@ -476,7 +466,7 @@ describe('createEvidenceTools', () => {
     }
   });
 
-  it('registers the read, patch and operator tools', () => {
+  it('registers the read and operator tools', () => {
     const evidenceToolNames = Object.values(TOOL_NAMES);
     expect(evidenceToolNames).toEqual([
       TOOL_NAMES.appState,
@@ -492,7 +482,6 @@ describe('createEvidenceTools', () => {
       TOOL_NAMES.annotateContractClauses,
       TOOL_NAMES.parseServiceBlueprint,
       TOOL_NAMES.inspectContextMapTopology,
-      TOOL_NAMES.applyModelPatch,
       TOOL_NAMES.inspectFulfillmentRequest,
       TOOL_NAMES.scanModelHealth,
       ...Object.keys(MODEL_OPERATORS),
@@ -553,32 +542,29 @@ describe('createEvidenceTools', () => {
     );
 
     expect(writers.map((tool) => tool.name)).toEqual([
-      TOOL_NAMES.applyModelPatch,
       ...Object.keys(MODEL_OPERATORS),
     ]);
   });
 
   it('reads the model before trying to pair a missing proof', async () => {
     const { client, tool } = toolOf('split_evidence_to_pair');
-    vi.mocked(client.applyModelPatch).mockImplementationOnce(
-      async (request) => {
-        const { document } = await client.getDomainModel({
-          includeRules: true,
-        });
-        try {
-          prepareCommittedTransaction(document, request, 'mcp');
-          throw new Error('expected refusal');
-        } catch (error) {
-          return {
-            success: false,
-            error: String(error),
-            revision: 7,
-            undoable: false,
-            diagnostics: [],
-          };
-        }
-      },
-    );
+    vi.mocked(client.commitOperator).mockImplementationOnce(async (request) => {
+      const { document } = await client.getDomainModel({
+        includeRules: true,
+      });
+      try {
+        prepareCommittedTransaction(document, request, 'mcp');
+        throw new Error('expected refusal');
+      } catch (error) {
+        return {
+          success: false,
+          error: String(error),
+          revision: 7,
+          undoable: false,
+          diagnostics: [],
+        };
+      }
+    });
     const result = await tool.run({
       evidenceRef: '326376e9-a4e1-581a-a905-cb31080d3f47',
       request: {
@@ -591,7 +577,7 @@ describe('createEvidenceTools', () => {
     expect(client.getDomainModel).toHaveBeenCalledWith({ includeRules: true });
     expect(result.isError).toBe(true);
     expect(result.text).toContain('326376e9-a4e1-581a-a905-cb31080d3f47');
-    expect(client.applyModelPatch).toHaveBeenCalledOnce();
+    expect(client.commitOperator).toHaveBeenCalledOnce();
   });
 
   it('forwards the domain model filter', async () => {
@@ -619,9 +605,9 @@ describe('createEvidenceTools', () => {
     });
   });
 
-  it('reports a rejected patch as an error result', async () => {
+  it('reports a rejected operator as an error result', async () => {
     const client = createClient({
-      applyModelPatch: vi.fn(
+      commitOperator: vi.fn(
         async (): Promise<McpPatchResult> => ({
           success: false,
           revision: 7,
@@ -638,11 +624,10 @@ describe('createEvidenceTools', () => {
       ),
     });
     const tool = createEvidenceTools(client).find(
-      (candidate) => candidate.name === TOOL_NAMES.applyModelPatch,
+      (candidate) => candidate.name === TOOL_NAMES.update_model_manifest,
     )!;
     const result = await tool.run({
-      rationale: '补充关键数据来源',
-      patches: [{ op: 'replace', path: '/entities/0/label', value: 'updated' }],
+      name: 'updated',
     });
 
     expect(result.isError).toBe(true);
@@ -661,7 +646,7 @@ describe('createEvidenceTools', () => {
 
   it('commits an evidence batch through the same channel as a command batch', async () => {
     const { client, tool } = toolOf('batch_add_evidence_stubs');
-    vi.mocked(client.applyModelPatch).mockResolvedValueOnce({
+    vi.mocked(client.commitOperator).mockResolvedValueOnce({
       success: true,
       appliedCommands: ['batch_add_evidence_stubs'],
       createdIds: ['01000006-0000-4000-8000-000000000000'],
@@ -682,11 +667,11 @@ describe('createEvidenceTools', () => {
         },
       ],
     });
-    expect(client.applyModelPatch).toHaveBeenCalledWith(
+    expect(client.commitOperator).toHaveBeenCalledWith(
       expect.objectContaining({
         operator: 'batch_add_evidence_stubs',
         rationale: MODEL_OPERATORS.batch_add_evidence_stubs.label,
-        patches: [{ op: 'test', path: '', value: expect.any(Object) }],
+        baseline: expect.any(Object),
         command: {
           operator: 'batch_add_evidence_stubs',
           input: {
@@ -721,25 +706,23 @@ describe('createEvidenceTools', () => {
     const tool = createEvidenceTools(client).find(
       (candidate) => candidate.name === 'record_breach_outcome',
     )!;
-    vi.mocked(client.applyModelPatch).mockImplementationOnce(
-      async (request) => {
-        const { document } = await client.getDomainModel({
-          includeRules: true,
-        });
-        try {
-          prepareCommittedTransaction(document, request, 'mcp');
-          throw new Error('expected refusal');
-        } catch (error) {
-          return {
-            success: false,
-            error: String(error),
-            revision: 7,
-            undoable: false,
-            diagnostics: [],
-          };
-        }
-      },
-    );
+    vi.mocked(client.commitOperator).mockImplementationOnce(async (request) => {
+      const { document } = await client.getDomainModel({
+        includeRules: true,
+      });
+      try {
+        prepareCommittedTransaction(document, request, 'mcp');
+        throw new Error('expected refusal');
+      } catch (error) {
+        return {
+          success: false,
+          error: String(error),
+          revision: 7,
+          undoable: false,
+          diagnostics: [],
+        };
+      }
+    });
     const result = await tool.run({
       requestRef: '7f5fc217-c7e6-5190-a8f2-e1c297f3da5a',
       condition: '根本不存在',
@@ -762,6 +745,6 @@ describe('createEvidenceTools', () => {
 
     expect(result.isError).toBe(true);
     expect(result.text).toContain('7f5fc217-c7e6-5190-a8f2-e1c297f3da5a');
-    expect(client.applyModelPatch).toHaveBeenCalledOnce();
+    expect(client.commitOperator).toHaveBeenCalledOnce();
   });
 });

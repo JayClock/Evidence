@@ -185,9 +185,13 @@ describe('undo and redo', () => {
     const { transaction, document: afterMcp } = prepareCommittedTransaction(
       afterUi,
       {
-        operator: 'apply_model_patch',
+        operator: 'update_model_manifest',
         rationale: '外部改名',
-        patches: [{ op: 'replace', path: '/manifest/name', value: '外部名称' }],
+        command: {
+          operator: 'update_model_manifest',
+          input: { name: '外部名称' },
+        },
+        baseline: afterUi,
       },
       'mcp',
     );

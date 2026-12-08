@@ -36,7 +36,7 @@ const setup = (document = createEmptyDomainModel()) => {
     document,
   });
   const loadDocument = vi.fn(async () => session.getDocument());
-  const applyModelPatch = vi.fn(
+  const commitOperator = vi.fn(
     async (patch: ModelPatchRequest): Promise<ModelPatchResult> => {
       try {
         const { transaction, operatorResult } = prepareCommittedTransaction(
@@ -61,10 +61,10 @@ const setup = (document = createEmptyDomainModel()) => {
       }
     },
   );
-  const tools = createModelTools({ loadDocument, applyModelPatch });
+  const tools = createModelTools({ loadDocument, commitOperator });
   const tool = (name: string) =>
     tools.find((candidate) => candidate.name === name)!;
-  return { session, tools, tool, loadDocument, applyModelPatch };
+  return { session, tools, tool, loadDocument, commitOperator };
 };
 
 describe('shared model tool registry', () => {
@@ -88,8 +88,7 @@ describe('shared model tool registry', () => {
   it('publishes every registry operator exactly once with its own schema', () => {
     const { tools } = setup();
     const operators = tools.filter(
-      ({ name, annotations }) =>
-        name !== names.applyModelPatch && !annotations.readOnlyHint,
+      ({ name, annotations }) => !annotations.readOnlyHint,
     );
     expect(operators.map(({ name }) => name)).toEqual(
       Object.keys(MODEL_OPERATORS),
@@ -113,7 +112,7 @@ describe('shared model tool registry', () => {
       name: 'Carrier',
       label: '承运方',
     });
-    const { tool, session, applyModelPatch } = setup(model);
+    const { tool, session, commitOperator } = setup(model);
     const run = (name: string, input: unknown) => tool(name).run(input);
     const bind = {
       evidenceRef: '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
@@ -122,7 +121,7 @@ describe('shared model tool registry', () => {
     const binding = await run('bind_boundary_role', bind);
     expect(binding.isError).toBeUndefined();
     expect((await run('bind_boundary_role', bind)).isError).toBeUndefined();
-    expect(applyModelPatch).toHaveBeenCalledTimes(2);
+    expect(commitOperator).toHaveBeenCalledTimes(2);
     const update = {
       relationshipId: model.relationships[0].id,
       end: 'source',
@@ -199,7 +198,7 @@ describe('shared model tool registry', () => {
   });
 
   it('reads context dependencies from the current model without applying a patch', async () => {
-    const { tool, applyModelPatch } = setup(createProcurementModel());
+    const { tool, commitOperator } = setup(createProcurementModel());
     const result = await tool(names.inspectContextMapTopology).run({});
     expect(result.value).toMatchObject({
       edges: [
@@ -210,7 +209,7 @@ describe('shared model tool registry', () => {
         },
       ],
     });
-    expect(applyModelPatch).not.toHaveBeenCalled();
+    expect(commitOperator).not.toHaveBeenCalled();
   });
 
   it('scans the current model read-only and can recheck one finding', async () => {
@@ -225,7 +224,7 @@ describe('shared model tool registry', () => {
       name: 'Payment Request',
       label: '付款请求',
     });
-    const { session, tool, applyModelPatch } = setup(document);
+    const { session, tool, commitOperator } = setup(document);
     const scan = tool(names.scanModelHealth);
     const result = await scan.run({ limit: 1 });
     expect(result.value).toMatchObject({
@@ -252,7 +251,7 @@ describe('shared model tool registry', () => {
       overallScore: null,
       issues: [],
     });
-    expect(applyModelPatch).not.toHaveBeenCalled();
+    expect(commitOperator).not.toHaveBeenCalled();
   });
 
   it('treats null scan parameters like omitted parameters', async () => {
@@ -317,22 +316,22 @@ describe('shared model tool registry', () => {
   });
 
   it('rejects malformed inputs before any host operation', async () => {
-    const { tools, loadDocument, applyModelPatch } = setup();
+    const { tools, loadDocument, commitOperator } = setup();
     for (const tool of tools)
       await expect(tool.run({ unexpected: true })).rejects.toThrow();
     expect(loadDocument).not.toHaveBeenCalled();
-    expect(applyModelPatch).not.toHaveBeenCalled();
+    expect(commitOperator).not.toHaveBeenCalled();
   });
 
   it('rejects material metadata in a storming batch before reading or writing', async () => {
-    const { tool, loadDocument, applyModelPatch } = setup();
+    const { tool, loadDocument, commitOperator } = setup();
     await expect(
       tool('batch_add_evidence_stubs').run({
         evidences: [{ ...payment, sourceSnippet: '示例摘录' }],
       }),
     ).rejects.toThrow();
     expect(loadDocument).not.toHaveBeenCalled();
-    expect(applyModelPatch).not.toHaveBeenCalled();
+    expect(commitOperator).not.toHaveBeenCalled();
   });
 
   it('records channel responses and subject/party links through the shared registry', async () => {
@@ -367,7 +366,7 @@ describe('shared model tool registry', () => {
         label: '买家',
       },
     );
-    const { tool, session, applyModelPatch } = setup(document);
+    const { tool, session, commitOperator } = setup(document);
     const ref = (entityKey: string) =>
       session.getDocument().entities.find(({ key }) => key === entityKey)!.id;
     const run = async (name: string, input: unknown) =>
@@ -418,7 +417,7 @@ describe('shared model tool registry', () => {
     expect(
       graph.outgoing('6d883862-990a-5d25-a119-dd0e9f740605'),
     ).toMatchObject([{ kind: 'plays_role', targetRef: ref('role.buyer') }]);
-    expect(applyModelPatch).toHaveBeenCalledTimes(4);
+    expect(commitOperator).toHaveBeenCalledTimes(4);
     expect(session.undo()).toBe(true);
     expect(
       session.getDocument().entities.some(({ key }) => key === 'role.buyer'),
@@ -426,7 +425,7 @@ describe('shared model tool registry', () => {
   });
 
   it('grows the same graph through storming, source decisions, pairing and confirmed compensation', async () => {
-    const { tool, session, applyModelPatch } = setup();
+    const { tool, session, commitOperator } = setup();
     const ref = (entityKey: string) =>
       session.getDocument().entities.find(({ key }) => key === entityKey)!.id;
     const run = async (name: string, input: unknown) =>
@@ -491,7 +490,7 @@ describe('shared model tool registry', () => {
       ]),
     });
     expect(session.getDocument()).toBe(beforeProbe);
-    expect(applyModelPatch).toHaveBeenCalledTimes(3);
+    expect(commitOperator).toHaveBeenCalledTimes(3);
     await run('record_breach_outcome', {
       requestRef: ref('request.payment'),
       condition: '超时后启动退款',
@@ -577,7 +576,7 @@ describe('shared model tool registry', () => {
       ],
     });
     expect(session.getDocument()).toBe(afterRemedy);
-    expect(applyModelPatch).toHaveBeenCalledTimes(5);
+    expect(commitOperator).toHaveBeenCalledTimes(5);
     expect(session.undo()).toBe(true);
     expect(
       createDomainGraph(session.getDocument()).getEntity('evidence.handoff'),
@@ -597,7 +596,7 @@ describe('shared model tool registry', () => {
       name: 'Delivery Request',
       label: '交货请求',
     });
-    const { tool, applyModelPatch } = setup(document);
+    const { tool, commitOperator } = setup(document);
     const probe = tool(names.inspectFulfillmentRequest);
     expect(
       await probe.run({ requestRef: '56f272c4-3923-57fe-a3a8-63d6189daea8' }),
@@ -614,7 +613,7 @@ describe('shared model tool registry', () => {
     ).toMatchObject({
       isError: true,
     });
-    expect(applyModelPatch).not.toHaveBeenCalled();
+    expect(commitOperator).not.toHaveBeenCalled();
   });
 
   it('does not write a partially invalid batch or overwrite a stale host snapshot', async () => {
@@ -641,14 +640,14 @@ describe('shared model tool registry', () => {
         label: '既有参与方',
       },
     );
-    const { tool, session, applyModelPatch } = setup(document);
+    const { tool, session, commitOperator } = setup(document);
     const refused = await tool('batch_add_evidence_stubs').run({
       evidences: [payment, payment],
     });
     expect(refused.isError).toBe(true);
     expect(session.getDocument()).toEqual(document);
-    const persist = applyModelPatch.getMockImplementation()!;
-    applyModelPatch.mockImplementationOnce(async (patch) => {
+    const persist = commitOperator.getMockImplementation()!;
+    commitOperator.mockImplementationOnce(async (patch) => {
       session.dispatch({
         operator: 'rename_entity',
         input: {

@@ -4,22 +4,7 @@ import {
   projectSummary,
 } from '@evidence-poc/desktop-testing/desktopApi';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
-import type {
-  ModelPatchRequest,
-  OperatorCommand,
-} from '@evidence-poc/evidence-model-core';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
-
-export const commandPatch = (
-  document: DomainModelDocument,
-  command: OperatorCommand,
-  rationale: string = command.operator,
-): ModelPatchRequest => ({
-  operator: command.operator,
-  rationale,
-  command,
-  patches: [{ op: 'test', path: '', value: document }],
-});
+export { commandPatch } from '@evidence-poc/desktop-testing/desktopApi';
 
 export const readyProject = (document = createDesktopFixture()) =>
   installDesktopApi({

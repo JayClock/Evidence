@@ -19,7 +19,6 @@ import {
   type DomainGraph,
   primaryNodeIdOf,
   MODEL_OPERATORS,
-  RAW_PATCH_OPERATOR,
   type ModelSelection,
   type WhatIfFocusContext,
 } from '@evidence-poc/evidence-model-core';
@@ -41,7 +40,7 @@ import { parseLiveDeliveryInput } from './liveDeliveryPreview.js';
 import { readDelivery } from './readDelivery.js';
 
 export const isMcpModelWrite = (name: string) =>
-  name === RAW_PATCH_OPERATOR || Object.hasOwn(MODEL_OPERATORS, name);
+  Object.hasOwn(MODEL_OPERATORS, name);
 
 function canvasContextFor(
   projectRoot: string,

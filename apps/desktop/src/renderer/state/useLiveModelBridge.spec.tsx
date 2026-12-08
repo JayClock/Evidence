@@ -2,7 +2,10 @@ import type { AgentPromptResult } from '@evidence-poc/desktop-contracts/agentIpc
 import { act, renderHook } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { createModelSession } from '@evidence-poc/evidence-model-core';
-import { installDesktopApi } from '@evidence-poc/desktop-testing/desktopApi';
+import {
+  commandPatch,
+  installDesktopApi,
+} from '@evidence-poc/desktop-testing/desktopApi';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 import { useLiveModelBridge } from './useLiveModelBridge';
 
@@ -76,25 +79,19 @@ it('replays missed commits once and keeps agent history as one accepted turn', a
     expect(session.undo()).toBe(false);
     api.agentMock.emitPatch = () => undefined;
     const first = api.agentMock.commitPatch(
-      {
-        operator: 'apply_model_patch',
-        rationale: 'first',
-        patches: [
-          { op: 'replace', path: '/entities/0/label', value: 'agent 1' },
-        ],
-      },
+      commandPatch(api.agentMock.liveModel()!.document, {
+        operator: 'rename_entity',
+        input: { entityId: base.entities[0].id, label: 'agent 1' },
+      }),
       undefined,
       input.turnId,
     );
     api.agentMock.emitPatch = publish;
     const second = api.agentMock.commitPatch(
-      {
-        operator: 'apply_model_patch',
-        rationale: 'second',
-        patches: [
-          { op: 'replace', path: '/entities/0/label', value: 'agent 2' },
-        ],
-      },
+      commandPatch(api.agentMock.liveModel()!.document, {
+        operator: 'rename_entity',
+        input: { entityId: base.entities[0].id, label: 'agent 2' },
+      }),
       undefined,
       input.turnId,
     );
@@ -152,11 +149,10 @@ it('reports review rejection and an immediate overwrite of the accepted agent fi
   const entity = base.entities[0];
   const stage = (turnId: string) =>
     api.agentMock.commitPatch(
-      {
-        operator: 'apply_model_patch',
-        rationale: 'rename',
-        patches: [{ op: 'replace', path: '/entities/0/label', value: 'agent' }],
-      },
+      commandPatch(api.agentMock.liveModel()!.document, {
+        operator: 'rename_entity',
+        input: { entityId: base.entities[0].id, label: 'agent' },
+      }),
       undefined,
       turnId,
     );

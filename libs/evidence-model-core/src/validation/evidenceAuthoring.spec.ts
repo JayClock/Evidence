@@ -60,7 +60,7 @@ describe('evidence-first authoring', () => {
         operator: command.operator,
         command,
         rationale: '补充已知凭证',
-        patches: [{ op: 'test', path: '', value: empty }],
+        baseline: empty,
       },
       'agent',
     );

@@ -163,7 +163,7 @@ describe('phase 3 control loop', () => {
             operator: 'create_entities',
             input: { entities: [auditor] },
           },
-          patches: [{ op: 'test', path: '', value: before }],
+          baseline: before,
         },
         token,
       );

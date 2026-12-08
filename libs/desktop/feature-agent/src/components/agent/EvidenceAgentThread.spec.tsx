@@ -41,7 +41,7 @@ describe('EvidenceAgentThread', () => {
         }),
       },
       {
-        toolName: 'apply_model_patch',
+        toolName: 'update_entity',
         result: {
           content: [
             {
@@ -110,7 +110,7 @@ describe('EvidenceAgentThread', () => {
       '提示关键字段齐全',
     ]);
     fireEvent.click(
-      tools.getByRole('button', { name: /应用模型补丁 · 修改 1 · 删除 1/ }),
+      tools.getByRole('button', { name: /更新业务对象 · 修改 1 · 删除 1/ }),
     );
     expect(screen.getByText('修改对象 · 采购单')).toBeVisible();
     expect(screen.getByText('删除关系 · 确认收货')).toBeVisible();
@@ -169,7 +169,7 @@ describe('EvidenceAgentThread', () => {
   it('keeps a running tool visible and lets the user collapse its failure', async () => {
     const tool = {
       type: 'tool-call',
-      toolName: 'apply_model_patch',
+      toolName: 'update_entity',
       toolCallId: 'patch',
       args: { rationale: '补全收货' },
     } as const;
@@ -192,7 +192,7 @@ describe('EvidenceAgentThread', () => {
       name: '1 次工具调用',
       expanded: true,
     });
-    expect(screen.getByText('应用模型补丁 · 运行中…')).toBeVisible();
+    expect(screen.getByText('更新业务对象 · 运行中…')).toBeVisible();
     fireEvent.click(group);
     rerender(
       <EvidenceAgentThread
@@ -211,7 +211,7 @@ describe('EvidenceAgentThread', () => {
       />,
     );
     fireEvent.click(
-      await screen.findByRole('button', { name: /应用模型补丁 · 失败/ }),
+      await screen.findByRole('button', { name: /更新业务对象 · 失败/ }),
     );
     expect(screen.getByText('无效的引用')).toBeVisible();
     expect(screen.getByText('补全收货')).toBeVisible();
@@ -240,7 +240,7 @@ describe('EvidenceAgentThread', () => {
                 {
                   type: 'tool-call',
                   toolCallId: 'second',
-                  toolName: 'apply_model_patch',
+                  toolName: 'update_entity',
                   args: {},
                 },
               ],
@@ -259,7 +259,7 @@ describe('EvidenceAgentThread', () => {
       screen.getByText('传感器体检 · 通过').closest('[data-status]'),
     ).toHaveAttribute('data-status', 'ok');
     expect(
-      screen.getByText('应用模型补丁 · 已取消').closest('[data-status]'),
+      screen.getByText('更新业务对象 · 已取消').closest('[data-status]'),
     ).toHaveAttribute('data-status', 'cancelled');
   });
 

@@ -1,5 +1,5 @@
 export const INTENT_ROUTING_INSTRUCTIONS = `按本轮意图选择处理方式：
-- 业务叙述模糊或残缺、出现尚未选定的“或”分支、缺少签约或履约闭环，或从零建模时，必须先在回复中起草领域故事。逐步标注「原文事实」与「待确认补全」，列出分叉点，等待用户复核。确认前禁止调用写入算子或 apply_model_patch；确认后再建实体、履约对、规则并保存 story。
+- 业务叙述模糊或残缺、出现尚未选定的“或”分支、缺少签约或履约闭环，或从零建模时，必须先在回复中起草领域故事。逐步标注「原文事实」与「待确认补全」，列出分叉点，等待用户复核。确认前禁止调用任何模型写入算子；确认后再建实体、履约对、规则并保存 story。
 - 已有模型上明确的修改指令（如增删字段、修改规则表达式或 anchorRef、绑定角色、补齐单个履约对、同步指定故事步骤）直接调用对应算子。增删改字段用 add_attribute、remove_attribute、update_attribute，字段来源用 bind_key_data_source；增删改规则用 create_rule、delete_rule、update_rule。完成后用 run_sensors 核对。无需重新起草领域故事。
 - 围绕既有故事提出异常或局部后续流程时，按异常探问从 forkSource 追问；触发条件和处置已确认且用户要求记录时才暂存分支。`;
 
@@ -43,9 +43,9 @@ export const WORKFLOW_PROMPT = `# 运行与交付
 
 ${INTENT_ROUTING_INSTRUCTIONS}
 
-优先使用业务算子；仅对本轮要求且算子不覆盖的结构调整使用 apply_model_patch（RFC 6902），不能用补丁改规则或实体属性，也不能增删实体或改 id/key：创建用类型化算子，更名（含修改 key）用 rename_entity，删除用 delete_entities。按索引修改前校验对象 ID。结构错误拒绝写入；业务缺口不是保存的阻塞条件。
+建模写入只通过类型化算子：更名（含修改 key）用 rename_entity，删除用 delete_entities；用 update_entity 修改实体备注、归属等，用 create_relationship 建立关系，set_relationship_flow 调整流向。用 set_context_roots 登记根对象，create_contract_context 同时创建合同上下文、根合同及当事人。用 update_model_manifest 更新模型资料；已知普通凭证是履约确认、但请求尚未明确时，用 promote_evidence_to_confirmation 保留原凭证并迁移时标。结构错误拒绝写入；业务缺口不是保存的阻塞条件。
 
-通过业务算子或 apply_model_patch 创建或修改 story.steps 时，在同一份修改中写入相应步骤的 narration，让旁白与步骤事实一起接受审阅和撤销。
+通过业务算子 创建或修改 story.steps 时，在同一份修改中写入相应步骤的 narration，让旁白与步骤事实一起接受审阅和撤销。
 
 用户要求体检或从体检发现项开启探问时，先用 scan_model_health 读取当前建议；有发现项 ID 就只复核该项。若已消失，说明现况并停下。汇报最相关的一到两项，分清图中缺口和真实业务问题；不要把分数当作合规或交付结论。引导时只提一个针对性问题，不推测违约责任、诉讼、提供方或时限。用户要求修改且相关业务事实已明确时才使用现有算子；不要记录资料出处或摘录。普通对话不额外触发全量体检。
 
