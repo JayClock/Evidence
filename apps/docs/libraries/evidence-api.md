@@ -107,4 +107,4 @@ pnpm nx run evidence-api:export-openapi
 
 - [模块三：OpenAPI 3.1 与超媒体投影](/architecture/api-projection) — 深入理解 URI 去上下文化、字段防篡改与固定投影顺序。
 - [接入 CI 契约与双门禁 HTTP 验收](/how-to/ci-gates) — 了解如何将 `openapi.json`、`topology.json` 与引用单元接入自动化门禁。
-- [`evidence-model-core` 领域引擎库](/libraries/evidence-model-core) — 查阅下游投影依赖的 `buildRouteAddresses` 与 `fieldFor` 原语。
+- [`evidence-fulfillment` 履约推演库](/libraries/evidence-fulfillment) — 查阅下游投影依赖的 `buildRouteAddresses` 与 `fieldFor` 原语。

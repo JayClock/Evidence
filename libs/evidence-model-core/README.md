@@ -1,6 +1,8 @@
 # @evidence-poc/evidence-model-core
 
-纯内存领域图谱、统一算子注册表与 UI / 外部事务同步、`FmCheckReport` v6 门禁、通用诊断报告契约（`SensorReport`）与模型/路由诊断索引（`createDiagnosticIndex`、`indexSensorIssues`）、故事回放与投影、What-If 上下文、交付寻址（`platform:universal`）。
+只读领域内核（`platform:universal`）：纯内存 `DomainGraph`、`FmCheckReport` v6、关键数据与血缘、诊断契约和索引、静态故事投影、结构差异及模型文件编解码。
+
+履约回放、交付寻址与 What-If 推演见 [`evidence-fulfillment`](../evidence-fulfillment/README.md)；算子、编辑会话与补丁事务见 [`evidence-model-session`](../evidence-model-session/README.md)。
 
 完整文档：[`apps/docs/libraries/evidence-model-core.md`](../../apps/docs/libraries/evidence-model-core.md) · [English](../../apps/docs/en/libraries/evidence-model-core.md)
 

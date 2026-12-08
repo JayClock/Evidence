@@ -45,7 +45,7 @@ covers:
 
 ## 3. 字段来源与请求体防篡改合同
 
-通过 `evidence-model-core` 提供的 `fieldFor` 规则确定每个属性在 HTTP 边界上的读写权限：
+通过 `evidence-fulfillment` 提供的 `fieldFor` 规则确定每个属性在 HTTP 边界上的读写权限：
 
 - **优先级**：`derived`（存在 `derivedByRuleRef` 或推导规则） > `service-time`（声明了 `timeRole`） > `caller`。
 - **OpenAPI 3.1 投影（`openapi/contractBuilder.ts`）**：

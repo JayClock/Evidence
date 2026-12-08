@@ -125,6 +125,7 @@ Tags drive `@nx/enforce-module-boundaries` in `eslint.config.mjs`:
   unsafe package roots.
 - `scope:*` records business ownership and disallows reverse edges (for example,
   acceptance may consume API projection but may not consume Agent or desktop).
+- Model packages form a one-way graph: `evidence-model-session` depends on `evidence-fulfillment` for canonical route addressing, and both depend on the read-only `evidence-model-core`.
 - Desktop editor features dispatch typed model operators through `ModelSession`.
   Built-in Pi and external ACP agents call the same MCP tool registry, which
   submits transactions to the main process. ESLint restricts private mutation imports and retired write methods.
@@ -141,7 +142,7 @@ Tags drive `@nx/enforce-module-boundaries` in `eslint.config.mjs`:
 
 ## Architecture & extraction boundaries (C4 source of truth)
 
-The authoritative system, container, and library dependency boundaries (all 28 Nx projects and their `layer:*` / `platform:*` / `scope:*` tags) live in the LikeC4 architecture model at [`docs/architecture/`](architecture/likec4.config.json) and the bilingual [Architecture Overview](../apps/docs/en/architecture/index.md).
+The authoritative system, container, and library dependency boundaries (all 30 Nx projects and their `layer:*` / `platform:*` / `scope:*` tags) live in the LikeC4 architecture model at [`docs/architecture/`](architecture/likec4.config.json) and the bilingual [Architecture Overview](../apps/docs/en/architecture/index.md).
 
 - Run `pnpm c4:check` to verify the C4 model, rendered bilingual SVGs, Nx graph/tag parity, and the external dependency inventory at Nx project roots.
 - Run `pnpm c4:sync` after adding/removing a workspace package or changing workspace or external dependencies.

@@ -25,7 +25,7 @@ covers:
 为保持职责单向清晰，本包**刻意不包含**以下能力：
 
 - **浏览器或 Electron 渲染进程运行**：禁止在浏览器包或渲染进程直接 `import` 本包（应改用 `evidence-model-core` 的内存接口）。
-- **领域图构建、变更算子与静态门禁**：模型修改与 `FmCheckReport` 校验归属 `evidence-model-core`。
+- **领域图与静态门禁**归属 `evidence-model-core`，变更算子归属 `evidence-model-session`。
 - **OpenAPI 3.1 投影与 HTTP 验收执行**：契约投影与交付目录同步由 `evidence-api` 负责，HTTP 验收与 `oasdiff` 由 `evidence-acceptance` 负责。
 
 ## 1. 最小可运行闭环

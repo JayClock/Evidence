@@ -8,6 +8,7 @@ nxProjects:
   - evidence-mcp
   - evidence-evals
   - evidence-model-core
+  - evidence-model-session
 nxTargets:
   - evidence-agent:test
   - evidence-sensors:test
@@ -68,7 +69,7 @@ Allowing a modeling assistant to edit `.evidence/model/*.json` with generic file
 
 1. **Built-In Tools Disabled (`noTools: 'builtin'`)**: Pi receives only the ACP-connected `mcp.tools` list (`tools: mcp.tools.map(({ name }) => name)`), both on new sessions and on session resume. Built-in shell and filesystem tools are never exposed.
 2. **Single Typed Tool Registry with `.strict()` Validation**: Domain operators and portable analysis tools live in [`libs/evidence-mcp/src/server/modelTools.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-mcp/src/server/modelTools.ts) (`MODEL_TOOL_NAMES`), while desktop host queries and projection previews live in [`libs/evidence-mcp/src/server/toolset.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-mcp/src/server/toolset.ts) (`createEvidenceTools`). Every input is validated by `.strict()` Zod schemas before reaching host ports; write tools carry `MODEL_WRITE_ANNOTATIONS` (`destructiveHint: true`, `idempotentHint: false`).
-3. **Typed Writes & Atomic Turn Review**: External model changes use typed operators only. In the Electron main process, [`prepareCommittedTransaction`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-model-core/src/session/transactions.ts) checks the submitted model baseline, runs the command, and generates forward and inverse patches. The renderer replays the revisioned `PatchTransaction` into `ModelSession`, where humans can **Keep (`Cmd/Ctrl+Enter`)** or **Revert (`Cmd/Ctrl+Backspace`)** the whole turn (see [MCP Tools & Boundaries](/en/reference/mcp-tools) and [Module 2: Model, CEL & Static Gates](/en/architecture/model-and-derivation)).
+3. **Typed Writes & Atomic Turn Review**: External model changes use typed operators only. In the Electron main process, [`prepareCommittedTransaction`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-model-session/src/session/transactions.ts) checks the submitted model baseline, runs the command, and generates forward and inverse patches. The renderer replays the revisioned `PatchTransaction` into `ModelSession`, where humans can **Keep (`Cmd/Ctrl+Enter`)** or **Revert (`Cmd/Ctrl+Backspace`)** the whole turn (see [MCP Tools & Boundaries](/en/reference/mcp-tools) and [Module 2: Model, CEL & Static Gates](/en/architecture/model-and-derivation)).
 
 ### 1.3 In-Process Deterministic Sensors & Three Independent Gates
 

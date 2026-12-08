@@ -16,7 +16,7 @@ covers:
 
 # `evidence-mcp` Library
 
-`@evidence-poc/evidence-mcp` exposes one tool registry to built-in Pi, ACP agents, and external clients. The MCP SDK owns transport; `evidence-model-core` owns domain computation; desktop services own authorization, Electron IPC, and canvas capture.
+`@evidence-poc/evidence-mcp` exposes one tool registry to built-in Pi, ACP agents, and external clients. The MCP SDK owns transport; `evidence-model-core` owns graph queries and `evidence-model-session` owns typed writes; desktop services own authorization, Electron IPC, and canvas capture.
 
 ## Connect a client
 

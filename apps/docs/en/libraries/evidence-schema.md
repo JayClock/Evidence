@@ -27,7 +27,7 @@ To keep the bottom contract layer pure and deterministic, this package **deliber
 
 - **Filesystem discovery and atomic persistence**: owned by `evidence-model-io` (`platform:node`).
 - **CEL expression evaluation and type checking**: owned by `evidence-cel`.
-- **Traceability chains, scope completeness, and mutation operators**: owned by `evidence-model-core`.
+- **Traceability chains and scope completeness** are owned by `evidence-model-core`; edit operators by `evidence-model-session`.
 - **OpenAPI 3.1 projection and HTTP acceptance execution**: owned by `evidence-api` and `evidence-acceptance`.
 
 ## 1. Minimal Runnable Loop

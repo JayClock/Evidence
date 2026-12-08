@@ -16,7 +16,7 @@ covers:
 
 # `evidence-mcp` 桌面桥接与 MCP 服务库
 
-`@evidence-poc/evidence-mcp` 为内置 Pi、ACP 助手和外部客户端提供同一套模型工具。协议由 MCP SDK 承载；领域计算交给 `evidence-model-core`，桌面授权、Electron IPC 和截图由桌面服务负责。
+`@evidence-poc/evidence-mcp` 为内置 Pi、ACP 助手和外部客户端提供同一套模型工具。协议由 MCP SDK 承载；图谱查询交给 `evidence-model-core`，类型化写入交给 `evidence-model-session`，桌面授权、Electron IPC 和截图由桌面服务负责。
 
 ## 接入方式
 

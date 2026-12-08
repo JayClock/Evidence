@@ -4,16 +4,22 @@ description: 'Architecture of the layer:domain engines: DomainGraph, unified ope
 docType: architecture
 nxProjects:
   - evidence-model-core
+  - evidence-fulfillment
+  - evidence-model-session
   - evidence-cel
   - evidence-ingestion
   - evidence-canvas-interaction
 nxTargets:
   - evidence-model-core:test
+  - evidence-fulfillment:test
+  - evidence-model-session:test
   - evidence-cel:test
   - evidence-ingestion:test
   - cli:build
 covers:
   - libs/evidence-model-core/src/index.ts
+  - libs/evidence-fulfillment/src/index.ts
+  - libs/evidence-model-session/src/index.ts
   - libs/evidence-cel/src/index.ts
   - libs/evidence-ingestion/src/index.ts
 ---
@@ -26,8 +32,11 @@ import { withBase } from 'vitepress'
 
 This module sits in `layer:domain` (`platform:universal`), implementing the in-memory graph, controlled mutations, native CEL parsing and evaluation, offline story replay and projection, and static consistency/scope gates.
 
-- **Source Packages**: [`libs/evidence-model-core`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-model-core), [`libs/evidence-cel`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-cel), [`libs/evidence-ingestion`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-ingestion), [`libs/evidence-canvas-interaction`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-canvas-interaction)
-- **Browser Purity**: [`purity.spec.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-model-core/src/purity.spec.ts) bundles `evidence-model-core` with Vite during testing and fails on any `node:*` built-in import.
+The three model packages share `layer:domain` and `platform:universal`. Dependency direction is **session → fulfillment → core**; session also reads core directly. Each package has a Vite bundle test that rejects Node built-ins.
+
+- [`evidence-model-core`](/en/libraries/evidence-model-core): Read-only graph, static gates, diagnostics, and story projection.
+- [`evidence-fulfillment`](/en/libraries/evidence-fulfillment): Canonical route addressing, scenario replay, What-If evaluation, and dynamic story drift.
+- [`evidence-model-session`](/en/libraries/evidence-model-session): Typed operators, patch transactions, selection, and undo/redo.
 
 ---
 
@@ -50,9 +59,9 @@ This module sits in `layer:domain` (`platform:universal`), implementing the in-m
 
 1. **Modeling source parsing (`evidence-ingestion`)**
    - MCP uses `parse_service_blueprint` to parse service blueprints and `annotate_contract_clauses` to annotate contract clauses. The modeling agent uses the source material and confirmed facts to update the model through guarded operators.
-2. **DomainGraph & Guarded Mutators (`evidence-model-core`)**
-   - `createDomainGraph` indexes entities, `FulfillmentPair`s, and relationships; mutators inside `mutations/` run against Immer drafts with business guards (rejecting self-references, dangling derivation target removals, or invalid `plays_role` directions).
-3. **Unified Operators & `ModelSession`**
+2. **Read-only graph and guarded mutators**
+   - Core's `createDomainGraph` indexes entities, `FulfillmentPair`s, and relationships; private mutators in `evidence-model-session` run against Immer drafts with business guards (rejecting self-references, dangling derivation target removals, or invalid `plays_role` directions).
+3. **Unified Operators & `ModelSession` (`evidence-model-session`)**
    - The UI dispatches model commands via `session.dispatch`; Agent and MCP callers submit typed commands through the tool registry in `evidence-mcp`. Both use `MODEL_OPERATORS` and `executeOperator(document, command)`, without caller-specific restrictions in the operators. Transactions retain `source` for audit and review.
    - `createModelSession` manages the active document, lazy `DomainGraph`, and a 100-entry undo/redo stack. The Electron main process checks the submitted baseline and editor revision, executes the typed command, and generates a transaction for renderer replay via `applyCommittedTransaction`.
 
@@ -73,15 +82,15 @@ This module sits in `layer:domain` (`platform:universal`), implementing the in-m
 - `consistent`: `true` when zero static syntax, reference, or traceability errors exist and `currentDigest()` did not change mid-check.
 - `complete`: `null` when no `--scope` is given (never claims completeness implicitly); `true` only when `selectScope` verifies every attribute source, `timeRole`, primary request, and confirmation pair within the selected context.
 - `testExampleCount` & `humanConfirmation`: Explicitly counts declared story steps (not executed tests) and sets `"not-asserted-by-machine"`.
-- **Stories & What-If**: `resolveStoryTraces` and `evaluateWhatIfTrigger` evaluate story timelines and five deterministic breach hypotheses offline, passing the traces to `evidence-canvas-interaction` for swimlane layout and step highlighting.
-- **Projection & Context**: `evidence-model-core` exports `projectModelStories` and `projectStoryFacts` to turn traces into scenes and document cards shared by the CLI and desktop. `buildWhatIfFocusContext` assembles the context for the selected fulfillment request. These functions neither call the agent nor generate narration; `evidence-agent` retains the prompt guidance for writing narration.
+- **Stories & What-If**: Core resolves static timelines with `resolveStoryTraces` for `evidence-canvas-interaction` to lay out and highlight. `evidence-fulfillment` evaluates deterministic breach hypotheses with `evaluateWhatIfTrigger`, without network I/O.
+- **Projection & Context**: `evidence-model-core` exports `projectModelStories` and `projectStoryFacts` to turn traces into scenes and document cards shared by the CLI and desktop. `evidence-fulfillment`'s `buildWhatIfFocusContext` assembles the context for the selected fulfillment request. These functions neither call the agent nor generate narration; `evidence-agent` retains the prompt guidance for writing narration.
 
 ---
 
 ## 5. Minimal Verification
 
 ```sh
-pnpm nx test evidence-model-core
+pnpm nx run-many -t test -p evidence-model-core,evidence-fulfillment,evidence-model-session
 pnpm nx test evidence-cel
 pnpm nx test evidence-ingestion
 

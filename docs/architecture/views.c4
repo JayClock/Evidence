@@ -35,7 +35,7 @@ views {
     autoLayout TopBottom 100 60
   }
 
-  // L3A: Core Modeling, Projection & Acceptance Pipeline (12 elements)
+  // L3A: Core Modeling, Projection & Acceptance Pipeline (14 elements)
   view core-pipeline {
     title 'L3 · Core Pipeline (Schema -> Model -> API -> Acceptance)'
     description 'Layered core libraries implementing FM v10 schema, CEL derivation, OpenAPI 3.1 projection, and black-box HTTP acceptance'
@@ -45,6 +45,8 @@ views {
       evidence.libs.evidence-cel,
       evidence.libs.evidence-ingestion,
       evidence.libs.evidence-model-core,
+      evidence.libs.evidence-fulfillment,
+      evidence.libs.evidence-model-session,
       evidence.libs.evidence-canvas-interaction,
       evidence.libs.evidence-model-io,
       evidence.libs.evidence-api,
@@ -55,7 +57,7 @@ views {
     autoLayout TopBottom 95 60
   }
 
-  // L3B: Agent, MCP, Sensors & Evals (11 elements)
+  // L3B: Agent, MCP, Sensors & Evals (13 elements)
   view agent-mcp {
     title 'L3 · Agent, MCP, Sensors & Evals'
     description 'How built-in Pi and external ACP/MCP agents mutate models safely, trigger native sensors, and run offline evals'
@@ -68,6 +70,8 @@ views {
       evidence.libs.evidence-sensors,
       evidence.eval-harness,
       evidence.libs.evidence-model-core,
+      evidence.libs.evidence-fulfillment,
+      evidence.libs.evidence-model-session,
       evidence.libs.evidence-api,
       llm-providers,
       telemetry-backend
@@ -111,9 +115,10 @@ views {
     evidence.cli -> evidence.libs.evidence-model-core 'Builds DomainGraph & runs FM check v6 + CEL oracle'
     evidence.libs.evidence-model-core -> evidence.libs.evidence-cel 'Compiles/evaluates CEL derivations & example bindings'
     evidence.cli -> evidence.libs.evidence-api 'Calls buildDelivery / buildProjection'
-    evidence.libs.evidence-api -> evidence.libs.evidence-model-core 'Resolves field origins (derived/service-time/caller)'
+    evidence.libs.evidence-api -> evidence.libs.evidence-fulfillment 'Resolves field origins (derived/service-time/caller)'
     evidence.cli <- evidence.libs.evidence-api 'Returns OpenAPI 3.1 + HAL/HAL-FORMS routes & topology'
     evidence.cli -> evidence.libs.evidence-acceptance 'Calls renderDeliverables / projectAcceptanceTests'
+    evidence.libs.evidence-acceptance -> evidence.libs.evidence-fulfillment 'Replays candidate negative scenarios'
     evidence.libs.evidence-acceptance -> evidence.libs.evidence-acceptance 'Compiles authored stories + derived 403/409/422 negative flows'
     evidence.cli -> workspace-fs 'Atomically writes release/, acceptance/, and workflows'
     evidence.cli -> evidence.libs.evidence-acceptance 'Executes evidence test --target <url> or diff'
@@ -133,11 +138,11 @@ views {
     evidence.libs.evidence-mcp -> evidence.libs.desktop-services 'Submits typed operator commit with baseline'
     evidence.libs.desktop-services -> evidence.desktop-host 'Requests approval over IPC'
     evidence.desktop-host -> evidence.libs.desktop-services 'Authorizes the patch on the current editor revision'
-    evidence.libs.desktop-services -> evidence.libs.evidence-model-core 'Validates and prepares PatchTransaction'
+    evidence.libs.desktop-services -> evidence.libs.evidence-model-session 'Validates and prepares PatchTransaction'
     evidence.libs.desktop-services -> evidence.libs.evidence-model-io 'Commits the queued model revision with a digest guard'
     evidence.libs.evidence-model-io -> workspace-fs 'Writes changed .evidence/model/*.json atomically'
     evidence.libs.desktop-services -> evidence.libs.evidence-sensors 'Computes SensorReport & stage gates'
     evidence.desktop-renderer <- evidence.desktop-host 'Pushes committed PatchTransaction over IPC'
-    evidence.desktop-renderer -> evidence.libs.evidence-model-core 'Replays transaction into ModelSession undo/redo stack'
+    evidence.desktop-renderer -> evidence.libs.evidence-model-session 'Replays transaction into ModelSession undo/redo stack'
   }
 }

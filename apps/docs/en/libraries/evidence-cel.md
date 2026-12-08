@@ -25,7 +25,7 @@ covers:
 
 To keep the rule engine pure and cross-runtime, this package **deliberately excludes**:
 
-- **Domain graphs, attribute lineage DAGs, and model mutations**: `DomainGraph` and `analyzeTraceability` belong to `evidence-model-core`.
+- **Domain graphs and attribute lineage DAGs**: `DomainGraph` and `analyzeTraceability` belong to `evidence-model-core`.
 - **Disk I/O, host clocks, and network requests**: `evaluateRuleOnExample` requires an explicit `asOf` timestamp and never reads system time or files.
 - **Backend state-machine simulation**: Compile-time example evaluation acts only as a deterministic rule oracle and never replaces real service implementations or HTTP acceptance.
 

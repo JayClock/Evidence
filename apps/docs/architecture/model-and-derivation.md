@@ -4,16 +4,22 @@ description: 解析 layer:domain 核心引擎：DomainGraph、统一算子与 Mo
 docType: architecture
 nxProjects:
   - evidence-model-core
+  - evidence-fulfillment
+  - evidence-model-session
   - evidence-cel
   - evidence-ingestion
   - evidence-canvas-interaction
 nxTargets:
   - evidence-model-core:test
+  - evidence-fulfillment:test
+  - evidence-model-session:test
   - evidence-cel:test
   - evidence-ingestion:test
   - cli:build
 covers:
   - libs/evidence-model-core/src/index.ts
+  - libs/evidence-fulfillment/src/index.ts
+  - libs/evidence-model-session/src/index.ts
   - libs/evidence-cel/src/index.ts
   - libs/evidence-ingestion/src/index.ts
 ---
@@ -26,8 +32,11 @@ import { withBase } from 'vitepress'
 
 本模块位于 `layer:domain`（`platform:universal`），承载核心图结构、渐进式变更算子、原生 CEL 求值、离线故事推演与投影，以及静态质量检查。
 
-- **源码位置**：[`libs/evidence-model-core`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-model-core)、[`libs/evidence-cel`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-cel)、[`libs/evidence-ingestion`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-ingestion)、[`libs/evidence-canvas-interaction`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-canvas-interaction)
-- **纯度保障**：[`purity.spec.ts`](https://github.com/JayClock/Evidence/blob/main/libs/evidence-model-core/src/purity.spec.ts) 在测试期直接用 Vite 打包 `evidence-model-core`，确保零 `node:*` 内置模块泄漏，可直接运行在 Electron 渲染进程与浏览器环境。
+三个模型包同属 `layer:domain` 与 `platform:universal`。依赖方向为 **会话层 → 履约层 → 内核**，会话层也直接读取内核。三个包均通过 Vite 打包测试拒绝 Node 内置模块。
+
+- [`evidence-model-core`](/libraries/evidence-model-core): 只读图谱、静态门禁、诊断和故事投影。
+- [`evidence-fulfillment`](/libraries/evidence-fulfillment): 规范路由寻址、情景回放、What-If 推演和动态故事漂移。
+- [`evidence-model-session`](/libraries/evidence-model-session): 类型化算子、补丁事务、编辑选区与撤销/重做。
 
 ---
 
@@ -50,9 +59,9 @@ import { withBase } from 'vitepress'
 
 1. **建模资料解析（`evidence-ingestion`）**
    - MCP 通过 `parse_service_blueprint` 解析服务蓝图，通过 `annotate_contract_clauses` 标注合同条款。建模 Agent 根据这些资料与用户确认的事实，调用受控算子写入模型。
-2. **DomainGraph 与 Guarded Mutators（`evidence-model-core`）**
-   - `createDomainGraph` 构建实体索引、履约对（`FulfillmentPair`）与关系拓扑；`mutations/` 内的函数在 Immer 草稿上执行原地变更并校验业务守卫（例如禁止自引用关系、禁止删除仍被派生规则引用的目标属性、`plays_role` 方向检验）。
-3. **统一算子契约与 `ModelSession`**
+2. **只读图谱与受控变更**
+   - 内核的 `createDomainGraph` 构建实体索引、履约对（`FulfillmentPair`）与关系拓扑；`evidence-model-session` 的私有变更函数在 Immer 草稿上执行原地变更并校验业务守卫（例如禁止自引用关系、禁止删除仍被派生规则引用的目标属性、`plays_role` 方向检验）。
+3. **统一算子契约与 `ModelSession`（`evidence-model-session`）**
    - UI 通过 `session.dispatch` 执行模型命令，Agent / MCP 通过 `evidence-mcp` 内的工具注册表提交类型化命令，两者共用 `MODEL_OPERATORS` 与 `executeOperator(document, command)`。算子不区分调用方；事务层保留 `source` 用于审计与审阅。
    - `createModelSession` 持有当前文档、惰性 `DomainGraph` 与 100 条正/反补丁历史；外部 MCP 写入先在桌面主进程核对模型基线和编辑会话 revision，执行类型化命令并生成 `PatchTransaction`，再由渲染进程通过 `applyCommittedTransaction` 重放入同一撤销/重做栈（ESLint 规则禁止 UI 层直接调用私有 `mutate` 或绕过 `session.dispatch`）。
 
@@ -73,15 +82,15 @@ import { withBase } from 'vitepress'
 - `consistent`：无静态语法/引用/溯源错误，且校验期间 `currentDigest()` 未发生外部变动。
 - `complete`：未指定 `--scope` 时明确为 `null`（不假装完整）；指定 `--scope <contextId>` 后通过 `selectScope` 隔离目标上下文及跨合同角色实现，检查所有字段来源、时标、主请求与确认闭环，无缺口且 `consistent` 方为 `true`。
 - `testExampleCount` & `humanConfirmation`：明确标注为“声明的故事步骤数（非执行次数）”与 `"not-asserted-by-machine"`。
-- **故事与 What-If**：`resolveStoryTraces` 与 `evaluateWhatIfTrigger` 离线回放故事步骤及五类本地违约假设（不触发真实网络 I/O），并将轨迹传给 `evidence-canvas-interaction` 计算泳道布局与高亮状态。
-- **投影与上下文**：`evidence-model-core` 的 `projectModelStories` 与 `projectStoryFacts` 将轨迹投影为 CLI 和桌面端共用的故事场景与单据卡片，`buildWhatIfFocusContext` 组装选定履约请求的推演上下文。它们不调用 Agent，也不生成旁白；`evidence-agent` 继续提供面向模型的旁白写作规范。
+- **故事与 What-If**：内核通过 `resolveStoryTraces` 解析静态轨迹，供 `evidence-canvas-interaction` 计算泳道布局与高亮。`evidence-fulfillment` 的 `evaluateWhatIfTrigger` 在内存中求值违约假设，不访问网络。
+- **投影与上下文**：`evidence-model-core` 的 `projectModelStories` 与 `projectStoryFacts` 将轨迹投影为 CLI 和桌面端共用的故事场景与单据卡片，`evidence-fulfillment` 的 `buildWhatIfFocusContext` 组装选定履约请求的推演上下文。它们不调用 Agent，也不生成旁白；`evidence-agent` 继续提供面向模型的旁白写作规范。
 
 ---
 
 ## 5. 最小验证命令
 
 ```sh
-pnpm nx test evidence-model-core
+pnpm nx run-many -t test -p evidence-model-core,evidence-fulfillment,evidence-model-session
 pnpm nx test evidence-cel
 pnpm nx test evidence-ingestion
 

@@ -4,11 +4,13 @@ description: Author narrated domain stories with business clocks, inspect cross-
 docType: how-to
 nxProjects:
   - evidence-model-core
+  - evidence-fulfillment
 nxTargets:
   - evidence-model-core:test
+  - evidence-fulfillment:test
 covers:
   - libs/evidence-model-core/src/trace/storyResolver.ts
-  - libs/evidence-model-core/src/trace/whatIfTriggers.ts
+  - libs/evidence-fulfillment/src/whatIf/whatIfTriggers.ts
 ---
 
 # Replay Stories & Run What-If Breach Simulations

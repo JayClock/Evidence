@@ -27,7 +27,7 @@ covers:
 
 - **磁盘读写与路径安全**：由 `evidence-model-io`（`platform:node`）负责。
 - **CEL 表达式求值与类型检查**：由 `evidence-cel` 负责。
-- **追溯链、作用域完备性与变更算子**：由 `evidence-model-core` 负责。
+- **追溯链与作用域完备性**由 `evidence-model-core` 负责，编辑算子归属 `evidence-model-session`。
 - **OpenAPI 3.1 / HTTP 验收投影**：由 `evidence-api` 与 `evidence-acceptance` 负责。
 
 ## 1. 最小可运行闭环

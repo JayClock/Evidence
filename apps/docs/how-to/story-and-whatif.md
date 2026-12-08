@@ -4,11 +4,13 @@ description: 编写带业务时钟与旁白的领域故事、在画布核对跨�
 docType: how-to
 nxProjects:
   - evidence-model-core
+  - evidence-fulfillment
 nxTargets:
   - evidence-model-core:test
+  - evidence-fulfillment:test
 covers:
   - libs/evidence-model-core/src/trace/storyResolver.ts
-  - libs/evidence-model-core/src/trace/whatIfTriggers.ts
+  - libs/evidence-fulfillment/src/whatIf/whatIfTriggers.ts
 ---
 
 # 播放业务故事与推演 What-If 异常分支

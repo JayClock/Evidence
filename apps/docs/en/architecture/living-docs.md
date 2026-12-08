@@ -31,7 +31,7 @@ All architectural diagrams derive from one validated LikeC4 project:
 
 - [`likec4.config.json`](https://github.com/JayClock/Evidence/blob/main/docs/architecture/likec4.config.json): LikeC4 project manifest.
 - [`specification.c4`](https://github.com/JayClock/Evidence/blob/main/docs/architecture/specification.c4): Declares element kinds (`person`, `system`, `externalSystem`, `container`, `storage`, `subsystem`, `component`), relationship types (`inproc`, `ipc`, `mcp`, `http`, `fs`, `llm`, `otlp`, `subprocess`, `testdep`), and semantic color tokens.
-- `model-context.c4` / `model-core-libs.c4` / `model-desktop-libs.c4`: Models runtime containers alongside all 28 Nx projects and their exact workspace dependencies, tagged with `metadata` (`nxProject`, `layer`, `platform`, `scope`, `surface`).
+- `model-context.c4` / `model-core-libs.c4` / `model-desktop-libs.c4`: Models runtime containers alongside all 30 Nx projects and their exact workspace dependencies, tagged with `metadata` (`nxProject`, `layer`, `platform`, `scope`, `surface`).
 - [`views.c4`](https://github.com/JayClock/Evidence/blob/main/docs/architecture/views.c4): Projects L1 (`index`), L2 (`containers`), three L3 component views (`core-pipeline`, `agent-mcp`, `desktop-workbench`), and two dynamic sequence views (`flow-schema-to-acceptance`, `flow-desktop-mcp-write`).
 
 Preview and edit interactively locally:

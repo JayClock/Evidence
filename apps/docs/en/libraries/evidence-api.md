@@ -107,4 +107,4 @@ pnpm nx run evidence-api:export-openapi
 
 - [Module 3: OpenAPI 3.1 & Hypermedia Projection](/en/architecture/api-projection) — context-agnostic URIs, field tamper protection, and projection stages.
 - [CI Contract & Acceptance Gates](/en/how-to/ci-gates) — integrating `openapi.json`, `topology.json`, and referenced OpenAPI units into CI.
-- [`evidence-model-core` Library](/en/libraries/evidence-model-core) — underlying `buildRouteAddresses` and `fieldFor` primitives.
+- [`evidence-fulfillment` Library](/en/libraries/evidence-fulfillment) — underlying `buildRouteAddresses` and `fieldFor` primitives.

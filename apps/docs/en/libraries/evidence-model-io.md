@@ -25,7 +25,7 @@ covers:
 To keep layer dependencies strictly unidirectional, this package **deliberately excludes**:
 
 - **Browser or Electron renderer execution**: Never import this package in browser bundles or renderer components (use `evidence-model-core` for in-memory operations).
-- **Domain graph construction, mutation operators, and static gates**: Owned by `evidence-model-core`.
+- **Domain graph and static gates** live in `evidence-model-core`; mutation operators live in `evidence-model-session`.
 - **OpenAPI 3.1 projection and HTTP acceptance execution**: Delivery projection and sync belong to `evidence-api`; HTTP acceptance and `oasdiff` belong to `evidence-acceptance`.
 
 ## 1. Minimal Runnable Loop

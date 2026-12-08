@@ -45,7 +45,7 @@ Files under `projection/` (`addressing.ts`, `routes.ts`, `topology.ts`) govern h
 
 ## 3. Field Origins & Tamper-Resistant Payloads
 
-Using `fieldFor` from `evidence-model-core`, every attribute is classified in strict precedence order:
+Using `fieldFor` from `evidence-fulfillment`, every attribute is classified in strict precedence order:
 
 - **Precedence**: `derived` (backed by a derivation rule) > `service-time` (`timeRole`) > `caller`.
 - **OpenAPI 3.1 Contract (`openapi/contractBuilder.ts`)**:

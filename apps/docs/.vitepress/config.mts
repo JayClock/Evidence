@@ -170,6 +170,14 @@ export default defineConfig({
                 link: '/libraries/evidence-model-core',
               },
               {
+                text: 'evidence-fulfillment 履约推演库',
+                link: '/libraries/evidence-fulfillment',
+              },
+              {
+                text: 'evidence-model-session 模型会话库',
+                link: '/libraries/evidence-model-session',
+              },
+              {
                 text: 'evidence-api 交付与投影库',
                 link: '/libraries/evidence-api',
               },
@@ -360,6 +368,14 @@ export default defineConfig({
               {
                 text: 'evidence-model-core',
                 link: '/en/libraries/evidence-model-core',
+              },
+              {
+                text: 'evidence-fulfillment',
+                link: '/en/libraries/evidence-fulfillment',
+              },
+              {
+                text: 'evidence-model-session',
+                link: '/en/libraries/evidence-model-session',
               },
               {
                 text: 'evidence-api',

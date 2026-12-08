@@ -25,7 +25,7 @@ covers:
 
 为保持规则引擎纯净且可跨端复用，本包**刻意不包含**以下能力：
 
-- **领域图结构、属性血缘 DAG 与模型变更**：`DomainGraph` 与属性溯源（`analyzeTraceability`）归属 `evidence-model-core`。
+- **领域图结构与属性血缘 DAG**：`DomainGraph` 与属性溯源（`analyzeTraceability`）归属 `evidence-model-core`。
 - **磁盘读写、系统时钟与网络调用**：`evaluateRuleOnExample` 显式要求调用方传入 `asOf` 时标，绝不读取宿主机时钟或文件。
 - **后端状态机或持久层模拟**：编译期样例求值只作为规则预演的 Oracle，不替代真实服务实现与 HTTP 黑盒验收。
 

@@ -42,8 +42,8 @@ model {
 
     evidence-model-core = component 'evidence-model-core' {
       #layer-domain
-      technology 'TypeScript / Immer / RFC 6902'
-      summary 'DomainGraph, guarded mutations, ModelSession undo/redo, FM check v6, SensorReport contracts, DiagnosticIndex, story projection, and What-If'
+      technology 'TypeScript / CEL'
+      summary 'Read-only DomainGraph, FM check v6, key data, diagnostics, static story projections, and structural diffs'
       metadata {
         nxProject 'evidence-model-core'
         layer 'domain'
@@ -51,6 +51,37 @@ model {
         scope 'model'
       }
       -[inproc]-> evidence.libs.evidence-cel 'Compiles/evaluates CEL rules and lineage'
+      -[inproc]-> evidence.libs.evidence-schema 'Validates model syntax and semantics'
+    }
+
+    evidence-fulfillment = component 'evidence-fulfillment' {
+      #layer-domain
+      technology 'TypeScript / In-memory fulfillment runtime'
+      summary 'Canonical route and field addressing, scenario replay, What-If simulation, and dynamic story drift'
+      metadata {
+        nxProject 'evidence-fulfillment'
+        layer 'domain'
+        platform 'universal'
+        scope 'model'
+      }
+      -[inproc]-> evidence.libs.evidence-cel 'Evaluates and analyzes sandbox rule examples'
+      -[inproc]-> evidence.libs.evidence-model-core 'Reads graphs, story steps, and rule evaluation primitives'
+      -[inproc]-> evidence.libs.evidence-schema 'Reads fulfillment facts, inputs, and story ASTs'
+    }
+
+    evidence-model-session = component 'evidence-model-session' {
+      #layer-domain
+      technology 'TypeScript / Immer / RFC 6902'
+      summary 'Typed model operators, atomic patch transactions, undo and redo, and editor selection'
+      metadata {
+        nxProject 'evidence-model-session'
+        layer 'domain'
+        platform 'universal'
+        scope 'model'
+      }
+      -[inproc]-> evidence.libs.evidence-cel 'Checks and rewrites rule expressions during edits'
+      -[inproc]-> evidence.libs.evidence-fulfillment 'Recomputes route bindings when an entity key changes'
+      -[inproc]-> evidence.libs.evidence-model-core 'Queries DomainGraph and guards story dependencies'
       -[inproc]-> evidence.libs.evidence-schema 'Validates ASTs, patches, and semantics'
     }
 
@@ -99,6 +130,8 @@ model {
       }
       -[inproc]-> evidence.libs.evidence-cel 'Inspects rule derivations for readOnly field origins'
       -[inproc]-> evidence.libs.evidence-model-core 'Builds DomainGraph and evaluates contract topology'
+      -[inproc]-> evidence.libs.evidence-fulfillment 'Projects canonical routes, field origins, and runtime affordances'
+      -[testdep]-> evidence.libs.evidence-model-session 'Edits models in projection and hypermedia tests'
       -[inproc]-> evidence.libs.evidence-model-io 'Loads workspace sources and syncs draft delivery through managed I/O'
       -[inproc]-> evidence.libs.evidence-schema 'Validates documents and value schemas'
     }
@@ -120,6 +153,8 @@ model {
       -[inproc]-> evidence.libs.evidence-canvas-interaction 'Projects step navigation metadata'
       -[inproc]-> evidence.libs.evidence-cel 'Evaluates step-time CEL example expectations'
       -[inproc]-> evidence.libs.evidence-model-core 'Resolves story flows, domain fixtures, and acceptance assertions'
+      -[inproc]-> evidence.libs.evidence-fulfillment 'Rehearses fulfillment scenarios and reads response paths'
+      -[testdep]-> evidence.libs.evidence-model-session 'Exercises authored changes in acceptance tests'
       -[inproc]-> evidence.libs.evidence-model-io 'Reads workspace inputs and guards generated acceptance output'
       -[inproc]-> evidence.libs.evidence-schema 'Validates suite manifests and HTTP value schemas'
       -[http]-> target-service 'Runs Playwright HTTP acceptance steps'
@@ -139,6 +174,7 @@ model {
       -[inproc]-> evidence.libs.evidence-acceptance 'Checks contract compatibility and suite readiness'
       -[inproc]-> evidence.libs.evidence-api 'Inspects API projection diagnostics and network'
       -[inproc]-> evidence.libs.evidence-model-core 'Runs FM check v6, key-data ledger, and composes SensorReport'
+      -[testdep]-> evidence.libs.evidence-model-session 'Builds edited model snapshots for sensor tests'
       -[inproc]-> evidence.libs.evidence-model-io 'Reads saved workspace models on disk'
       -[inproc]-> evidence.libs.evidence-schema 'Maps FM diagnostics and schema locations'
     }
@@ -175,7 +211,9 @@ model {
       -[inproc]-> evidence.libs.evidence-sensors 'Runs sensors and stage gates for MCP tools'
       -[inproc]-> evidence.libs.evidence-api 'Builds delivery topology and OpenAPI snapshots'
       -[inproc]-> evidence.libs.evidence-ingestion 'Parses service blueprints and annotates contract clauses'
-      -[inproc]-> evidence.libs.evidence-model-core 'Reads operator definitions, queries DomainGraph, and adapts SensorReport'
+      -[inproc]-> evidence.libs.evidence-model-core 'Queries DomainGraph and adapts SensorReport'
+      -[inproc]-> evidence.libs.evidence-fulfillment 'Shares What-If evaluation types'
+      -[inproc]-> evidence.libs.evidence-model-session 'Reads operator definitions and prepares model transactions'
       -[inproc]-> evidence.libs.evidence-schema 'Validates MCP tool schemas and model patches'
       -[mcp]-> llm-providers 'Serves authenticated Streamable HTTP to IDE and Pi clients'
     }
@@ -184,6 +222,7 @@ model {
   // CLI composition links into workspace libraries
   evidence.cli -[inproc]-> evidence.libs.evidence-acceptance 'Scaffolds workspaces and runs diff, test, and deliverable rendering'
   evidence.cli -[testdep]-> evidence.libs.evidence-api 'Prepares delivery route fixtures for CLI tests'
+  evidence.cli -[testdep]-> evidence.libs.evidence-fulfillment 'Checks offline rehearsal in CLI story tests'
   evidence.cli -[inproc]-> evidence.libs.evidence-model-core 'Runs FM check v6, story projection, compile, and lineage'
   evidence.cli -[inproc]-> evidence.libs.evidence-model-io 'Discovers workspaces and writes derived files'
   evidence.cli -[inproc]-> evidence.libs.evidence-schema 'Validates FM documents and schemas'
@@ -192,7 +231,9 @@ model {
   evidence.eval-harness -[inproc]-> evidence.libs.evidence-agent 'Runs Pi modeling provider against benchmarks'
   evidence.eval-harness -[inproc]-> evidence.libs.evidence-sensors 'Grades post-turn model & stage gates'
   evidence.eval-harness -[inproc]-> evidence.libs.evidence-mcp 'Connects Pi via in-memory MCP transport'
-  evidence.eval-harness -[inproc]-> evidence.libs.evidence-model-core 'Computes model diffs, static assertions, and What-If context'
+  evidence.eval-harness -[inproc]-> evidence.libs.evidence-model-core 'Computes structural diffs and static assertions'
+  evidence.eval-harness -[inproc]-> evidence.libs.evidence-fulfillment 'Builds What-If context for the in-memory MCP client'
+  evidence.eval-harness -[inproc]-> evidence.libs.evidence-model-session 'Shares model selection types'
   evidence.eval-harness -[inproc]-> evidence.libs.evidence-model-io 'Loads example benchmark fixtures'
   evidence.eval-harness -[inproc]-> evidence.libs.evidence-schema 'Validates schema compliance in graders'
 }

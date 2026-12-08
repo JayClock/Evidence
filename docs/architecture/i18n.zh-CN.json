@@ -111,7 +111,7 @@
       "summary": "存储 Electron userData、最近项目、加密 AI 凭据与本地会话缓存"
     },
     "evidence.libs": {
-      "title": "工作区共享库（24 个包）",
+      "title": "工作区共享库（26 个包）",
       "summary": "横跨 schema、domain、io、projection、orchestration 与 desktop 分层的 Nx 库"
     },
     "evidence.libs.evidence-schema": {
@@ -131,8 +131,18 @@
     },
     "evidence.libs.evidence-model-core": {
       "title": "evidence-model-core",
+      "technology": "TypeScript / CEL",
+      "summary": "只读 DomainGraph、FM 检查 v6、关键数据、诊断契约、静态故事投影与结构差异"
+    },
+    "evidence.libs.evidence-fulfillment": {
+      "title": "evidence-fulfillment",
+      "technology": "TypeScript / 内存履约运行时",
+      "summary": "规范路由和字段寻址、情景回放、What-If 推演与动态故事漂移"
+    },
+    "evidence.libs.evidence-model-session": {
+      "title": "evidence-model-session",
       "technology": "TypeScript / Immer / RFC 6902",
-      "summary": "DomainGraph、受控变更、ModelSession 撤销栈、FM 检查 v6、SensorReport 契约、DiagnosticIndex 索引、故事投影与 What-If 推演"
+      "summary": "类型化模型算子、原子补丁事务、撤销和重做，以及编辑器选区"
     },
     "evidence.libs.evidence-canvas-interaction": {
       "title": "evidence-canvas-interaction",
@@ -238,7 +248,6 @@
   "edgeLabels": {
     "Prepares delivery route fixtures for CLI tests": "为 CLI 测试准备交付路由夹具",
     "Shares Agent stream event types": "共享 Agent 事件流类型",
-    "Shares patch, selection, story projection, SensorReport, SensorIssue, and ApiCoverageSummary types": "共享补丁、选区、故事投影、SensorReport、SensorIssue 与 ApiCoverageSummary 类型",
     "Implements typed workspace, story, agent and delivery IPC operations": "实现类型化的工作区、故事、智能体与交付 IPC 操作",
     "Scaffolds workspaces and synchronizes release and acceptance artifacts": "初始化工作区并同步发布与验收产物",
     "Runs ACP sessions and model-focused turns": "运行 ACP 会话与聚焦模型的对话轮次",
@@ -276,7 +285,6 @@
     "Composes shared UI primitives": "组合共享 UI 基础控件",
     "Computes SensorReport & stage gates": "计算 SensorReport 与阶段门禁",
     "Computes layout & edge routing": "计算泳道布局与正交连线路由",
-    "Computes model diffs, static assertions, and What-If context": "计算模型差异与静态评测断言，并组装 What-If 上下文",
     "Computes saved contract diff & verification": "基于已保存模型计算契约差异与校验",
     "Computes swimlane layout and edge paths": "计算泳道布局与连线路径",
     "Configures loopback credentials and stdio forwarding": "配置回环凭据与 stdio 转发",
@@ -325,13 +333,10 @@
     "Mounts problems panel": "挂载问题诊断面板",
     "Mounts story playback & What-If drawer": "挂载故事播放与 What-If 抽屉",
     "Opens and watches workspace model sources": "打开并监听工作区模型源文件",
-    "Owns ModelSession undo/redo and dispatch; indexes sensor findings": "持有 ModelSession 撤销重做栈与 dispatch 入口，索引诊断发现",
     "Parses service blueprints and annotates contract clauses": "解析服务蓝图并标注合同条款",
-    "Reads operator definitions, queries DomainGraph, and adapts SensorReport": "读取算子定义、查询 DomainGraph 并适配 SensorReport",
     "Projects DomainGraph and story traces into lanes": "将 DomainGraph 与故事轨迹投影为泳道",
     "Projects step navigation metadata": "投影步骤导航元数据",
     "Pushes committed PatchTransaction over IPC": "经 IPC 向渲染进程推送已提交 PatchTransaction",
-    "Queries DomainGraph, dispatches commands, and reads diagnostic overlays": "查询 DomainGraph、下发算子命令并读取诊断覆盖层",
     "Queries rule bindings, entity labels, and DiagnosticIndex": "查询规则绑定、实体标签与 DiagnosticIndex",
     "Queues debounced atomic write to disk": "排队并防抖执行磁盘原子写入",
     "Reads .evidence/model and writes release/ & acceptance/ outputs": "读取 .evidence/model 并写出 release/ 与 acceptance/ 产物",
@@ -344,7 +349,6 @@
     "Reads manifest, entities, relationships, rules, stories": "读取清单、实体、关系、规则与故事文件",
     "Reads saved .evidence/model trees": "读取已保存的 .evidence/model 目录树",
     "Builds modeling turn focus": "构建建模会话焦点",
-    "Projects story snapshots and What-If context; adapts canvas selection and operator policy": "投影故事快照与 What-If 上下文，适配画布选区与算子策略",
     "Reads saved OpenAPI & delivery topology": "读取已保存的 OpenAPI 契约与交付拓扑",
     "Reads saved workspace models on disk": "读取磁盘上已保存的工作区模型",
     "Reads story ASTs": "读取故事 AST",
@@ -368,7 +372,6 @@
     "Requests approval & prepares PatchTransaction": "请求批准并构造 PatchTransaction",
     "Resolves field origins (derived/service-time/caller)": "判定字段来源（derived / service-time / caller）",
     "Resolves story flows, domain fixtures, and acceptance assertions": "解析故事流程、领域桩状态与验收断言",
-    "Resolves story traces, scene projections, step previews, and What-If triggers": "解析故事轨迹、投影场景卡片、求值步骤预览及 What-If 触发器",
     "Returns HTTP status & JSON responses": "返回 HTTP 状态码与 JSON 响应体",
     "Returns OpenAPI 3.1 + HAL/HAL-FORMS routes & topology": "返回 OpenAPI 3.1 与 HAL/HAL-FORMS 路由及拓扑",
     "Returns files + SHA-256 model digest": "返回模型文件与 SHA-256 内容摘要",
@@ -415,6 +418,43 @@
     "Validates manifests and model files on load": "加载时校验清单与模型文件",
     "Validates patch & bumps host revision": "校验补丁并递增主进程修订号",
     "Validates suite manifests and HTTP value schemas": "校验验收清单与 HTTP 值类型 Schema",
-    "Writes changed .evidence/model/*.json atomically": "原子写回变更的 .evidence/model/*.json 文件"
+    "Writes changed .evidence/model/*.json atomically": "原子写回变更的 .evidence/model/*.json 文件",
+    "Validates model syntax and semantics": "校验模型语法与语义",
+    "Evaluates and analyzes sandbox rule examples": "求值并分析沙箱规则样例",
+    "Reads graphs, story steps, and rule evaluation primitives": "读取图谱、故事步骤与规则求值原语",
+    "Reads fulfillment facts, inputs, and story ASTs": "读取履约事实、输入及故事 AST",
+    "Checks and rewrites rule expressions during edits": "编辑时检查和重写规则表达式",
+    "Recomputes route bindings when an entity key changes": "实体键变更时重新计算路由绑定",
+    "Queries DomainGraph and guards story dependencies": "查询 DomainGraph 并保护故事依赖",
+    "Projects canonical routes, field origins, and runtime affordances": "投影规范路由、字段来源与运行时可用操作",
+    "Edits models in projection and hypermedia tests": "在投影与超媒体测试中编辑模型",
+    "Rehearses fulfillment scenarios and reads response paths": "回放履约情景并读取响应路径",
+    "Exercises authored changes in acceptance tests": "在验收测试中验证建模变更",
+    "Builds edited model snapshots for sensor tests": "为传感器测试构建变更后的模型快照",
+    "Queries DomainGraph and adapts SensorReport": "查询 DomainGraph 并适配 SensorReport",
+    "Shares What-If evaluation types": "共享 What-If 求值类型",
+    "Reads operator definitions and prepares model transactions": "读取算子定义并准备模型事务",
+    "Computes structural diffs and static assertions": "计算结构差异与静态断言",
+    "Builds What-If context for the in-memory MCP client": "为内存 MCP 客户端构建 What-If 上下文",
+    "Shares model selection types": "共享模型选区类型",
+    "Shares story projection and diagnostic types": "共享故事投影与诊断类型",
+    "Shares patch, operator, and selection types": "共享补丁、算子与选区类型",
+    "Projects story snapshots": "投影故事快照",
+    "Builds What-If context for agent focus": "为 Agent 焦点构建 What-If 上下文",
+    "Adapts canvas selection and operator policy": "适配画布选区与算子策略",
+    "Prepares fake committed transactions": "准备测试用的已提交事务",
+    "Queries DomainGraph and reads diagnostic overlays": "查询 DomainGraph 并读取诊断覆盖层",
+    "Uses the editor session for delivery interactions": "通过编辑会话联动交付界面",
+    "Compares structural model changes": "比较模型结构变更",
+    "Detects dynamic story drift": "检测动态故事漂移",
+    "Queries graph, rule, and key-data metadata": "查询图谱、规则与关键数据元信息",
+    "Reads values in response paths": "按响应路径读取值",
+    "Resolves story traces, scene projections, and step previews": "解析故事轨迹、场景投影与步骤预览",
+    "Builds and evaluates What-If triggers": "创建并求值 What-If 触发器",
+    "Edits story fixtures for playback tests": "为播放测试编辑故事夹具",
+    "Indexes sensor findings and reads story steps": "索引传感器诊断并读取故事步骤",
+    "Owns ModelSession undo/redo and dispatch": "持有 ModelSession 撤销重做栈与 dispatch 入口",
+    "Replays candidate negative scenarios": "回放候选负向情景",
+    "Checks offline rehearsal in CLI story tests": "在 CLI 故事测试中验证离线回放"
   }
 }

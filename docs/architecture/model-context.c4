@@ -113,7 +113,7 @@ model {
       summary 'Local Electron userData, recent projects, encrypted AI credentials, and agent logs'
     }
 
-    libs = subsystem 'Workspace Libraries (24 Packages)' {
+    libs = subsystem 'Workspace Libraries (26 Packages)' {
       #internal-libs
       summary 'Layered Nx libraries across schema, domain, io, projection, orchestration, and desktop rings'
     }
