@@ -4,7 +4,7 @@ import {
   jsonToCollectionBru,
 } from '@usebruno/lang';
 import { HYPERMEDIA_MEDIA_TYPES } from '@evidence-poc/evidence-api/delivery';
-import { readResponsePath } from '@evidence-poc/evidence-model-core';
+import { readResponsePath } from '@evidence-poc/evidence-fulfillment';
 import type {
   AcceptanceTier,
   SuiteFlow,

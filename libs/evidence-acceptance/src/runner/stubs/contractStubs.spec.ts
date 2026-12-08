@@ -15,7 +15,7 @@ import { renderDeliverables } from '../../pipelines/renderDeliverables.js';
 import { loadStubContracts } from './loadStubContracts.js';
 import { startContractStubs } from './stubServer.js';
 import { parseNavigation } from '../httpNavigation.js';
-import { readResponseField as field } from '@evidence-poc/evidence-model-core';
+import { readResponseField as field } from '@evidence-poc/evidence-fulfillment';
 
 it('handles unscripted HTTP commands in causal order and rechecks guards, roles and closed requests', async () => {
   const document = createAcceptanceModel();

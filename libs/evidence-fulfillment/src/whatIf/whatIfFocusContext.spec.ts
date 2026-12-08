@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { createDomainGraph } from '../model/graph.js';
+import {
+  createDomainGraph,
+  resolveStoryTraces,
+} from '@evidence-poc/evidence-model-core';
 import {
   createPaymentStory,
   createProcurementModel,
-} from '../testing/modelFixture.js';
-import { resolveStoryTraces } from '../trace/storyResolver.js';
-import { buildDeterministicWhatIfTriggers } from '../trace/whatIfTriggers.js';
+} from '@evidence-poc/evidence-model-core/testing';
+
+import { buildDeterministicWhatIfTriggers } from './whatIfTriggers.js';
 import { buildWhatIfFocusContext } from './whatIfFocusContext.js';
 
 const focus = {

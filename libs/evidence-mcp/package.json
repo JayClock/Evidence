@@ -39,6 +39,7 @@
   },
   "dependencies": {
     "@evidence-poc/evidence-api": "workspace:*",
+    "@evidence-poc/evidence-fulfillment": "workspace:*",
     "@evidence-poc/evidence-ingestion": "workspace:*",
     "@evidence-poc/evidence-model-core": "workspace:*",
     "@evidence-poc/evidence-model-session": "workspace:*",

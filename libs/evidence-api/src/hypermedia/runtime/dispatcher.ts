@@ -7,7 +7,7 @@ import {
   type CapabilityRef,
   type FulfillmentRuntime,
   type RouteAddress,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence-poc/evidence-fulfillment';
 import {
   isTimestampText,
   digestBytes,

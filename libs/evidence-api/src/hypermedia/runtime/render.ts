@@ -1,7 +1,7 @@
 import type {
   FactInstance,
   FulfillmentRuntime,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence-poc/evidence-fulfillment';
 import type { DeliveryRoute } from '../../projection/routes.js';
 import {
   isEvidenceOwnerLink,

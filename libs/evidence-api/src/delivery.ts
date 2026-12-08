@@ -7,7 +7,7 @@
  */
 export { resolveEffectiveRoutes } from './projection/routeSelection.js';
 export { buildDeliveryRoutes } from './projection/routes.js';
-export { fieldFor } from '@evidence-poc/evidence-model-core';
+export { fieldFor } from '@evidence-poc/evidence-fulfillment';
 export type { DeliveryField } from './projection/routes.js';
 
 export {

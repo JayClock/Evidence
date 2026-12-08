@@ -23,6 +23,9 @@
       "path": "../../evidence-model-core/tsconfig.lib.json"
     },
     {
+      "path": "../../evidence-fulfillment/tsconfig.lib.json"
+    },
+    {
       "path": "../../evidence-cel/tsconfig.lib.json"
     },
     {

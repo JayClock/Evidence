@@ -7,7 +7,7 @@ import {
   createCapabilityModel,
   createPaymentStory,
   createProcurementModel,
-} from '../testing/modelFixture.js';
+} from '@evidence-poc/evidence-model-core/testing';
 import type { CapabilityProvider } from './types.js';
 import { createFulfillmentRuntime } from './fulfillmentRuntime.js';
 const model = createProcurementModel();

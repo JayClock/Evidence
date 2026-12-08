@@ -10,11 +10,13 @@ import {
 } from '@evidence-poc/evidence-schema';
 import {
   createDomainGraph,
+  storyStepInstanceId,
+} from '@evidence-poc/evidence-model-core';
+import {
   createFulfillmentRuntime,
   type DispatchResult,
   readResponsePath,
-  storyStepInstanceId,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence-poc/evidence-fulfillment';
 import type { DeliveryRoute } from '@evidence-poc/evidence-api/delivery';
 import { domainSeedResourceId } from '../pathValues.js';
 import { compilerFail } from './storyCompiler.js';

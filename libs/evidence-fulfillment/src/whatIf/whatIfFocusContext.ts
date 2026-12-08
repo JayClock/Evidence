@@ -1,13 +1,16 @@
-import { collectBlockedStorySteps } from '../trace/whatIfRules.js';
-import type { DomainGraph } from '../model/graph.js';
-import { resolveStoryTraces } from '../trace/storyResolver.js';
-import { whatIfRulesForStep } from '../trace/whatIfRules.js';
-import { createWhatIfScenario } from '../trace/whatIfScenario.js';
+import {
+  collectBlockedStorySteps,
+  type DomainGraph,
+  resolveStoryTraces,
+  whatIfRulesForStep,
+} from '@evidence-poc/evidence-model-core';
+
+import { createWhatIfScenario } from './whatIfScenario.js';
 import {
   buildDeterministicWhatIfTriggers,
   evaluateWhatIfTrigger,
   type WhatIfTriggerCategory,
-} from '../trace/whatIfTriggers.js';
+} from './whatIfTriggers.js';
 import { whatIfContractContext } from './whatIfContractContext.js';
 
 interface WhatIfFocusInput {

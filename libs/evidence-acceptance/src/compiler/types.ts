@@ -1,4 +1,4 @@
-import type { CapabilityCallResult } from '@evidence-poc/evidence-model-core';
+import type { CapabilityCallResult } from '@evidence-poc/evidence-fulfillment';
 import type { StoryKind } from '@evidence-poc/evidence-schema';
 import type {
   DeliveryRoute,

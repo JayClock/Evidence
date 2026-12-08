@@ -8,10 +8,8 @@ import {
   type EvidenceMcpAppClient,
   type McpAppState,
 } from '@evidence-poc/evidence-mcp';
-import {
-  buildWhatIfFocusContext,
-  createDomainGraph,
-} from '@evidence-poc/evidence-model-core';
+import { buildWhatIfFocusContext } from '@evidence-poc/evidence-fulfillment';
+import { createDomainGraph } from '@evidence-poc/evidence-model-core';
 import type { ModelSelection } from '@evidence-poc/evidence-model-session';
 import {
   readModelDirectory,

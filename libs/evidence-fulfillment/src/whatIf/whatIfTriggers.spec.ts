@@ -1,20 +1,18 @@
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { readModelRoot } from '../../tests/support/modelRoot.js';
-import { createDomainGraph } from '../model/graph.js';
-import { createProcurementModel as procurementFixture } from '../testing/modelFixture.js';
-import type { FlowFixtureTrace, FlowStepTrace } from './types.js';
-import { resolveStoryTraces } from './storyResolver.js';
+import {
+  createDomainGraph,
+  resolveStoryTraces,
+  type FlowFixtureTrace,
+  type FlowStepTrace,
+} from '@evidence-poc/evidence-model-core';
+import { createProcurementModel as procurementFixture } from '@evidence-poc/evidence-model-core/testing';
+
 import {
   buildDeterministicWhatIfTriggers,
   evaluateWhatIfTrigger,
 } from './whatIfTriggers.js';
-import {
-  collectBlockedStorySteps,
-  whatIfDecisionRules,
-  whatIfRulesForStep,
-} from './whatIfRules.js';
 import { createWhatIfScenario } from './whatIfScenario.js';
+import { readFixtureModel } from '../../tests/fixtureModels.js';
 
 // This isolated request can be opened without signing a contract. Fields unrelated
 // to a trial are optional, and the service owns the modeled cutoff policy.
@@ -64,43 +62,6 @@ const step: FlowStepTrace = {
 };
 
 const trace = { steps: [step], fixtures: [] };
-
-it('blocks transitive dependents by canonical ref, not reused local IDs', () => {
-  const request = {
-    ...step,
-    storyId: 'parent',
-    stepId: 'request',
-    sequence: 1,
-  };
-  const direct = {
-    ...step,
-    storyId: 'child',
-    stepId: 'receipt',
-    sequence: 2,
-    basedOn: ['parent#request'],
-  };
-  const independent = {
-    ...step,
-    storyId: 'child',
-    stepId: 'request',
-    sequence: 3,
-    basedOn: [],
-  };
-  const dependent = {
-    ...step,
-    storyId: 'child',
-    stepId: 'proof',
-    sequence: 4,
-    basedOn: ['child#receipt'],
-  };
-  const unrelated = { ...step, sequence: 5, basedOn: ['child#request'] };
-  expect(
-    collectBlockedStorySteps(
-      [unrelated, dependent, request, direct, independent],
-      request,
-    ),
-  ).toEqual([direct, dependent]);
-});
 
 describe('fixture dependencies in What-If scenarios', () => {
   const product: FlowFixtureTrace = {
@@ -233,13 +194,8 @@ describe('fixture dependencies in What-If scenarios', () => {
   ] as const)(
     'offers both timing failures on the downstream requests in %s',
     async (example, flowId, stepIds) => {
-      const { document, issues } = await readModelRoot(
-        fileURLToPath(
-          new URL(
-            `../../../../examples/${example}/.evidence/model/`,
-            import.meta.url,
-          ),
-        ),
+      const { document, issues } = await readFixtureModel(
+        `../../../examples/${example}/.evidence/model/`,
       );
       expect(issues).toEqual([]);
       const graph = createDomainGraph(document);
@@ -349,7 +305,26 @@ describe('deterministic What-If triggers', () => {
     },
   );
 
-  it('selects only decisions anchored to the current request, in rule ID order', () => {
+  it('does not offer request triggers on confirmations, supporting evidence, or contracts', () => {
+    const graph = createDomainGraph(createProcurementModel());
+    for (const [entityId, entityKind] of [
+      ['462c8452-5d3d-53b2-a9a6-e4450c3c83f1', 'fulfillment_confirmation'],
+      ['bf5e7bcd-5fd6-53e1-af74-aacade851f6a', 'other_evidence'],
+      ['bec92c11-2455-5e8f-a8c0-07e6e3759259', 'contract'],
+    ] as const) {
+      const current = { ...step, entityId, entityKind };
+      expect(
+        buildDeterministicWhatIfTriggers(
+          graph,
+          { steps: [current], fixtures: [] },
+          current,
+          graph.rules(),
+        ),
+      ).toEqual([]);
+    }
+  });
+
+  it('evaluates a proof-based breach alongside completion of the same request', () => {
     const model = createProcurementModel();
     const completion = model.rules[0]!;
     model.rules.push({
@@ -367,40 +342,6 @@ describe('deterministic What-If triggers', () => {
     };
     completion.expression = 'receipts.exists(r, r.paid_minor_units > 0)';
     const graph = createDomainGraph(model);
-    const decisions = whatIfDecisionRules(graph, step.entityId);
-    expect(decisions.map((rule) => rule.id)).toEqual([
-      'rule.bank-slip',
-      completion.id,
-    ]);
-    expect(
-      whatIfRulesForStep(graph, step.entityId, [
-        {
-          ...completion,
-          trigger: {
-            ...completion.trigger!,
-            requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
-          },
-        },
-      ]),
-    ).toEqual([]);
-    for (const [entityId, entityKind] of [
-      ['462c8452-5d3d-53b2-a9a6-e4450c3c83f1', 'fulfillment_confirmation'],
-      ['bf5e7bcd-5fd6-53e1-af74-aacade851f6a', 'other_evidence'],
-      ['bec92c11-2455-5e8f-a8c0-07e6e3759259', 'contract'],
-    ] as const) {
-      expect(whatIfDecisionRules(graph, entityId)).toEqual([]);
-      expect(whatIfRulesForStep(graph, entityId, decisions)).toEqual([]);
-      const current = { ...step, entityId, entityKind };
-      expect(
-        buildDeterministicWhatIfTriggers(
-          graph,
-          { steps: [current], fixtures: [] },
-          current,
-          decisions,
-        ),
-      ).toEqual([]);
-    }
-
     const [card] = buildDeterministicWhatIfTriggers(graph, trace, step, [
       completion,
     ]);

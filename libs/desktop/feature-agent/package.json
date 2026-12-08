@@ -28,6 +28,7 @@
     "@evidence-poc/desktop-contracts": "workspace:*",
     "@evidence-poc/desktop-ui-chat": "workspace:*",
     "@evidence-poc/desktop-ui-kit": "workspace:*",
+    "@evidence-poc/evidence-fulfillment": "workspace:*",
     "@evidence-poc/evidence-model-core": "workspace:*",
     "@evidence-poc/evidence-model-session": "workspace:*",
     "@evidence-poc/evidence-schema": "workspace:*",

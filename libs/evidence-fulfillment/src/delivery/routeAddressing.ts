@@ -4,7 +4,10 @@ import {
   type EvidenceEntityAST,
   type TerminalRemedyKind,
 } from '@evidence-poc/evidence-schema';
-import { createDomainGraph, type DomainGraph } from '../model/graph.js';
+import {
+  createDomainGraph,
+  type DomainGraph,
+} from '@evidence-poc/evidence-model-core';
 import {
   createSegmentAllocator,
   allocateResourceRoots,

@@ -27,6 +27,7 @@
   "dependencies": {
     "@evidence-poc/desktop-contracts": "workspace:*",
     "@evidence-poc/desktop-ui-kit": "workspace:*",
+    "@evidence-poc/evidence-fulfillment": "workspace:*",
     "@evidence-poc/evidence-model-core": "workspace:*",
     "@evidence-poc/evidence-schema": "workspace:*",
     "react": "^19.2.8",

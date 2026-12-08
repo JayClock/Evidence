@@ -1,5 +1,5 @@
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
-import type { ResolvedStoryStep } from '../trace/storyResolver.js';
+import type { ResolvedStoryStep } from '@evidence-poc/evidence-model-core';
 import type { RouteAddress } from './routeAddressing.js';
 
 type StoryRoute = Pick<

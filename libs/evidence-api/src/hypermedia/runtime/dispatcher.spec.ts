@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { createFulfillmentRuntime } from '@evidence-poc/evidence-model-core';
+import { createFulfillmentRuntime } from '@evidence-poc/evidence-fulfillment';
 import {
   createCapabilityModel,
   createProcurementModel,

@@ -28,6 +28,9 @@
       "path": "../evidence-ingestion/tsconfig.lib.json"
     },
     {
+      "path": "../evidence-fulfillment/tsconfig.lib.json"
+    },
+    {
       "path": "../evidence-api/tsconfig.lib.json"
     }
   ],

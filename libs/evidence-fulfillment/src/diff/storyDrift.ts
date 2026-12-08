@@ -8,8 +8,11 @@ import {
 } from '@evidence-poc/evidence-schema';
 import { derivationDiagnostics } from './storyRuleDrift.js';
 import { buildRouteAddresses } from '../delivery/routeAddressing.js';
-import { storyIssueLocation } from '../validation/storyIssueLocation.js';
-import { diffDomainModels, type ModelDiff } from './modelDiff.js';
+import {
+  storyIssueLocation,
+  diffDomainModels,
+  type ModelDiff,
+} from '@evidence-poc/evidence-model-core';
 
 export type StoryDriftReason =
   | 'missing_required_field'

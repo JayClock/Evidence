@@ -3,9 +3,11 @@ import {
   resolveWhatIfRequestTarget,
   type WhatIfTrigger,
   type WhatIfTriggerEvaluation,
-  type DomainGraph,
-  type FlowStepTrace,
   type WhatIfTraceInput,
+} from '@evidence-poc/evidence-fulfillment';
+import type {
+  DomainGraph,
+  FlowStepTrace,
 } from '@evidence-poc/evidence-model-core';
 import { isFulfillmentRequest } from '@evidence-poc/evidence-schema';
 

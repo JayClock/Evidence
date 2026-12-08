@@ -5,7 +5,7 @@ import {
   reviewNetworkEdge as edge,
   reviewRoute,
 } from '@evidence-poc/desktop-testing/liveDelivery';
-import type { DeliveryField } from '@evidence-poc/evidence-model-core';
+import type { DeliveryField } from '@evidence-poc/evidence-fulfillment';
 import { describe, expect, it } from 'vitest';
 import {
   resolveEntityApiView,

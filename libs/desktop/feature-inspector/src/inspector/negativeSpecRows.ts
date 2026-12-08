@@ -3,7 +3,7 @@ import { equalJsonData } from '@evidence-poc/evidence-schema';
 import {
   parseResponsePath,
   readResponseField,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence-poc/evidence-fulfillment';
 
 interface NegativeSpecRow {
   label: '调用身份' | '入参变异' | '前置状态' | '拒收结果';

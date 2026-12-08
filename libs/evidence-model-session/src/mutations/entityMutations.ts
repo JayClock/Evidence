@@ -10,7 +10,7 @@ import {
   type EvidenceEntityAST,
 } from '@evidence-poc/evidence-schema';
 
-import { buildRouteAddresses } from '@evidence-poc/evidence-model-core';
+import { buildRouteAddresses } from '@evidence-poc/evidence-fulfillment';
 import {
   renameEntityInput,
   type RenameEntityInput,

@@ -26,6 +26,7 @@
   },
   "dependencies": {
     "@evidence-poc/evidence-cel": "workspace:*",
+    "@evidence-poc/evidence-fulfillment": "workspace:*",
     "@evidence-poc/evidence-model-core": "workspace:*",
     "@evidence-poc/evidence-schema": "workspace:*",
     "fast-json-patch": "^3.1.1",

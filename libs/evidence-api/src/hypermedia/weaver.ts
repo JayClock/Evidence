@@ -11,13 +11,13 @@ import {
   domainHierarchy,
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
+import { createDomainGraph } from '@evidence-poc/evidence-model-core';
 import {
-  createDomainGraph,
   createSegmentAllocator,
   createEntitySegmentAllocator,
   pluralSegmentOf,
   rawSegmentOf,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence-poc/evidence-fulfillment';
 import {
   buildDeliveryRoutes,
   type DeliveryRoute,

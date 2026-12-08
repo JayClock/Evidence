@@ -1,4 +1,4 @@
-import type { RuleExecutionOutcome } from '../trace/ruleEvaluation.js';
+import type { RuleExecutionOutcome } from '@evidence-poc/evidence-model-core';
 import type { DomainStoryAST, RuleAST } from '@evidence-poc/evidence-schema';
 import type { DeliveryRoutePurpose } from '../delivery/routeAddressing.js';
 

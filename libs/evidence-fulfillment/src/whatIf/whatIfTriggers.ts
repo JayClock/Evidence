@@ -10,10 +10,13 @@ import {
   compileCelExpression,
   validateTypedValue,
 } from '@evidence-poc/evidence-cel';
-import type { DomainGraph } from '../model/graph.js';
-import { formatBusinessQuantity } from './businessQuantity.js';
-import type { FlowStepTrace } from './types.js';
-import { whatIfRulesForStep } from './whatIfRules.js';
+import {
+  type DomainGraph,
+  formatBusinessQuantity,
+  type FlowStepTrace,
+  whatIfRulesForStep,
+} from '@evidence-poc/evidence-model-core';
+
 import {
   createWhatIfScenario,
   type WhatIfCompletionGap,

@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import {
   buildRouteAddresses,
   type RouteAddress,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence-poc/evidence-fulfillment';
 import {
   createPaymentStory,
   createProcurementModel,

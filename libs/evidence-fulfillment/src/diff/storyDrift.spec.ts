@@ -5,8 +5,9 @@ import type {
 import {
   createPaymentStory,
   createProcurementModel,
-} from '../testing/modelFixture.js';
-import { diffDomainModels } from './modelDiff.js';
+} from '@evidence-poc/evidence-model-core/testing';
+import { diffDomainModels } from '@evidence-poc/evidence-model-core';
+
 import { detectStoryDrift } from './storyDrift.js';
 
 function setup() {

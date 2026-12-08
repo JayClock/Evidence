@@ -6,7 +6,7 @@ import {
   createCapabilityModel,
   createPaymentStory,
   createProcurementModel,
-} from '../testing/modelFixture.js';
+} from '@evidence-poc/evidence-model-core/testing';
 import { evaluateScenario } from './scenarioStudio.js';
 
 it('evaluates inherited facts, late confirmation, and missing or inconsistent oracle inputs', () => {

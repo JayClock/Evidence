@@ -2,10 +2,8 @@ import {
   createModelSession,
   prepareCommittedTransaction,
 } from '@evidence-poc/evidence-model-session';
-import {
-  evaluateScenario,
-  resolveStoryTraces,
-} from '@evidence-poc/evidence-model-core';
+import { evaluateScenario } from '@evidence-poc/evidence-fulfillment';
+import { resolveStoryTraces } from '@evidence-poc/evidence-model-core';
 import { createAcceptanceModel } from '@evidence-poc/evidence-api/testing';
 import { projectAcceptanceTests } from './projectSuite.js';
 import { renderBruno } from '../renderers/bruno/brunoRenderer.js';

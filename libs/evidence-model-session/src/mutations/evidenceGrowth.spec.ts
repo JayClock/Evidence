@@ -5,10 +5,8 @@ import {
   isEvidenceEntity,
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
-import {
-  createDomainGraph,
-  evaluateScenario,
-} from '@evidence-poc/evidence-model-core';
+import { createDomainGraph } from '@evidence-poc/evidence-model-core';
+import { evaluateScenario } from '@evidence-poc/evidence-fulfillment';
 import {
   createPaymentStory,
   createProcurementModel,

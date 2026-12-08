@@ -24,10 +24,8 @@ import {
   type AcpLaunchSpec,
   type AgentStreamEvent,
 } from '@evidence-poc/evidence-agent';
-import type {
-  WhatIfFocusContext,
-  SensorReport,
-} from '@evidence-poc/evidence-model-core';
+import type { WhatIfFocusContext } from '@evidence-poc/evidence-fulfillment';
+import type { SensorReport } from '@evidence-poc/evidence-model-core';
 import {
   compactCanonicalJson,
   digestBytes,

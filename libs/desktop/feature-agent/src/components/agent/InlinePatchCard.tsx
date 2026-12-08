@@ -14,7 +14,7 @@ import {
   modelOperatorLabel,
   type ModelTransaction,
 } from '@evidence-poc/evidence-model-session';
-import type { StoryDriftItem } from '@evidence-poc/evidence-model-core';
+import type { StoryDriftItem } from '@evidence-poc/evidence-fulfillment';
 
 import { PATCH_BUSINESS_LABELS } from '../../state/patchBusinessChanges';
 import type { PatchReview } from '../../state/usePatchReview';

@@ -1,0 +1,61 @@
+export {
+  buildRouteAddresses,
+  type RouteAddress,
+  type DeliveryBreachBranch,
+  type DeliveryRouteMethod,
+} from './delivery/routeAddressing.js';
+export {
+  indexStoryRoutes,
+  selectStepRoute,
+} from './delivery/storyRouteSelection.js';
+export {
+  createSegmentAllocator,
+  createEntitySegmentAllocator,
+  pluralSegmentOf,
+  rawSegmentOf,
+} from './delivery/segments.js';
+export { fieldFor, type DeliveryField } from './delivery/fieldOrigin.js';
+export * from './delivery/capabilities.js';
+export { createFulfillmentRuntime } from './runtime/fulfillmentRuntime.js';
+export type * from './runtime/types.js';
+export {
+  parseResponsePath,
+  readResponseField,
+  readResponsePath,
+} from './scenario/responsePath.js';
+export * from './scenario/capabilityExamples.js';
+export {
+  evaluateScenario,
+  createInteractiveScenarioSession,
+  exampleInputs,
+  type ScenarioEvaluation,
+} from './scenario/scenarioStudio.js';
+export { deriveValues as deriveExampleValues } from '@evidence-poc/evidence-model-core';
+
+export {
+  buildDeterministicWhatIfTriggers,
+  evaluateWhatIfTrigger,
+  type WhatIfTrigger,
+  type WhatIfTriggerEvaluation,
+  type WhatIfTriggerCategory,
+} from './whatIf/whatIfTriggers.js';
+export {
+  createWhatIfScenario,
+  type WhatIfCompletionGap,
+  type WhatIfExpectedItem,
+  type WhatIfHypothesis,
+  type WhatIfTraceInput,
+} from './whatIf/whatIfScenario.js';
+export {
+  buildWhatIfFocusContext,
+  type WhatIfFocusContext,
+} from './whatIf/whatIfFocusContext.js';
+export { resolveWhatIfRequestTarget } from './whatIf/whatIfRequestTarget.js';
+export type { WhatIfContractContext } from './whatIf/whatIfContractContext.js';
+
+export {
+  detectStoryDrift,
+  type StoryDriftItem,
+  type StoryDriftReason,
+} from './diff/storyDrift.js';
+export { derivationDiagnostics } from './diff/storyRuleDrift.js';

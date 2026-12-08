@@ -10,9 +10,11 @@ import type { LiveDeliveryInput } from '@evidence-poc/desktop-contracts/delivery
 import type { SensorsEngine } from '@evidence-poc/evidence-sensors';
 import {
   buildWhatIfFocusContext,
+  type WhatIfFocusContext,
+} from '@evidence-poc/evidence-fulfillment';
+import {
   createDomainGraph,
   type DomainGraph,
-  type WhatIfFocusContext,
   type SensorReport,
 } from '@evidence-poc/evidence-model-core';
 import {

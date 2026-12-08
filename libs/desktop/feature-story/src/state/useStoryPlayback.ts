@@ -4,14 +4,16 @@ import {
   createDomainGraph,
   previewJourneyStep,
   resolveStorySteps,
-  evaluateWhatIfTrigger,
-  type WhatIfTriggerEvaluation,
-  type WhatIfTrigger,
   type DomainGraph,
   type FlowScenarioTrace,
   type FlowStepTrace,
   type StoryScene,
 } from '@evidence-poc/evidence-model-core';
+import {
+  evaluateWhatIfTrigger,
+  type WhatIfTriggerEvaluation,
+  type WhatIfTrigger,
+} from '@evidence-poc/evidence-fulfillment';
 import type {
   DomainModelDocument,
   StoryStepAST,

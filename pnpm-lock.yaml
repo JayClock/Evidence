@@ -314,6 +314,9 @@ importers:
       '@evidence-poc/evidence-api':
         specifier: workspace:*
         version: link:../../libs/evidence-api
+      '@evidence-poc/evidence-fulfillment':
+        specifier: workspace:*
+        version: link:../../libs/evidence-fulfillment
       vitest:
         specifier: ~4.1.0
         version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@22.20.5)(@vitest/coverage-v8@4.1.12)(@vitest/ui@4.1.12)(jsdom@27.4.0(@noble/hashes@2.4.0)(supports-color@10.2.2))(vite@8.3.7(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.4.2)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
@@ -546,6 +549,9 @@ importers:
       '@evidence-poc/desktop-ui-kit':
         specifier: workspace:*
         version: link:../ui-kit
+      '@evidence-poc/evidence-fulfillment':
+        specifier: workspace:*
+        version: link:../../evidence-fulfillment
       '@evidence-poc/evidence-model-core':
         specifier: workspace:*
         version: link:../../evidence-model-core
@@ -710,6 +716,9 @@ importers:
       '@evidence-poc/evidence-cel':
         specifier: workspace:*
         version: link:../../evidence-cel
+      '@evidence-poc/evidence-fulfillment':
+        specifier: workspace:*
+        version: link:../../evidence-fulfillment
       '@evidence-poc/evidence-model-core':
         specifier: workspace:*
         version: link:../../evidence-model-core
@@ -777,6 +786,9 @@ importers:
       '@evidence-poc/desktop-ui-kit':
         specifier: workspace:*
         version: link:../ui-kit
+      '@evidence-poc/evidence-fulfillment':
+        specifier: workspace:*
+        version: link:../../evidence-fulfillment
       '@evidence-poc/evidence-model-core':
         specifier: workspace:*
         version: link:../../evidence-model-core
@@ -811,6 +823,9 @@ importers:
       '@evidence-poc/evidence-api':
         specifier: workspace:*
         version: link:../../evidence-api
+      '@evidence-poc/evidence-fulfillment':
+        specifier: workspace:*
+        version: link:../../evidence-fulfillment
       '@evidence-poc/evidence-mcp':
         specifier: workspace:*
         version: link:../../evidence-mcp
@@ -986,6 +1001,9 @@ importers:
       '@evidence-poc/evidence-api':
         specifier: workspace:*
         version: link:../evidence-api
+      '@evidence-poc/evidence-fulfillment':
+        specifier: workspace:*
+        version: link:../evidence-fulfillment
       '@evidence-poc/evidence-model-core':
         specifier: workspace:*
         version: link:../evidence-model-core
@@ -1107,6 +1125,9 @@ importers:
       '@evidence-poc/evidence-cel':
         specifier: workspace:*
         version: link:../evidence-cel
+      '@evidence-poc/evidence-fulfillment':
+        specifier: workspace:*
+        version: link:../evidence-fulfillment
       '@evidence-poc/evidence-model-core':
         specifier: workspace:*
         version: link:../evidence-model-core
@@ -1195,6 +1216,9 @@ importers:
       '@evidence-poc/evidence-agent':
         specifier: workspace:*
         version: link:../evidence-agent
+      '@evidence-poc/evidence-fulfillment':
+        specifier: workspace:*
+        version: link:../evidence-fulfillment
       '@evidence-poc/evidence-mcp':
         specifier: workspace:*
         version: link:../evidence-mcp
@@ -1230,6 +1254,21 @@ importers:
         specifier: 0.127.0
         version: 0.127.0(@aws-sdk/credential-provider-node@3.972.100)(@aws-sdk/credential-providers@3.1184.0)(@langfuse/client@6.2.0(@opentelemetry/api@1.10.0))(@smithy/hash-node@4.5.2)(@smithy/signature-v4@5.7.5)(@types/json-schema@7.0.15)(@types/node@22.20.5)(babel-plugin-macros@3.1.0)(pg@8.23.1)(playwright@1.65.2)(socks@2.8.10)(supports-color@10.2.2)
 
+  libs/evidence-fulfillment:
+    dependencies:
+      '@evidence-poc/evidence-cel':
+        specifier: workspace:*
+        version: link:../evidence-cel
+      '@evidence-poc/evidence-model-core':
+        specifier: workspace:*
+        version: link:../evidence-model-core
+      '@evidence-poc/evidence-schema':
+        specifier: workspace:*
+        version: link:../evidence-schema
+      tslib:
+        specifier: ^2.3.0
+        version: 2.9.1
+
   libs/evidence-ingestion:
     dependencies:
       '@evidence-poc/evidence-schema':
@@ -1260,6 +1299,9 @@ importers:
       '@evidence-poc/evidence-api':
         specifier: workspace:*
         version: link:../evidence-api
+      '@evidence-poc/evidence-fulfillment':
+        specifier: workspace:*
+        version: link:../evidence-fulfillment
       '@evidence-poc/evidence-ingestion':
         specifier: workspace:*
         version: link:../evidence-ingestion
@@ -1333,6 +1375,9 @@ importers:
       '@evidence-poc/evidence-cel':
         specifier: workspace:*
         version: link:../evidence-cel
+      '@evidence-poc/evidence-fulfillment':
+        specifier: workspace:*
+        version: link:../evidence-fulfillment
       '@evidence-poc/evidence-model-core':
         specifier: workspace:*
         version: link:../evidence-model-core

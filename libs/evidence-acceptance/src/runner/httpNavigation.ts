@@ -1,5 +1,5 @@
 import { Client, resolve } from 'ketting';
-import { readResponseField as field } from '@evidence-poc/evidence-model-core';
+import { readResponseField as field } from '@evidence-poc/evidence-fulfillment';
 import { expandPath } from '../pathValues.js';
 import { webUrl } from './webUrl.js';
 export { webUrl } from './webUrl.js';

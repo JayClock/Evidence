@@ -6,10 +6,12 @@ import {
 } from '@evidence-poc/evidence-schema';
 import {
   createFulfillmentRuntime,
-  createDomainGraph,
   deriveExampleValues,
   exampleCapabilityResults,
   readResponsePath,
+} from '@evidence-poc/evidence-fulfillment';
+import {
+  createDomainGraph,
   storyStepInstanceId,
 } from '@evidence-poc/evidence-model-core';
 import {

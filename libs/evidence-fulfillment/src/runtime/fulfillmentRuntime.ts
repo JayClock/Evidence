@@ -1,4 +1,10 @@
-import type { RuleExecutionOutcome } from '../trace/ruleEvaluation.js';
+import {
+  type RuleExecutionOutcome,
+  createDomainGraph,
+  deriveValues,
+  executeRule,
+  resolveRuleBindings,
+} from '@evidence-poc/evidence-model-core';
 import { validateTypedValue } from '@evidence-poc/evidence-cel';
 import {
   domainHierarchy,
@@ -15,12 +21,7 @@ import { capabilityRequirements } from '../delivery/capabilities.js';
 import { invokeCapabilities } from './capabilities.js';
 import { fieldFor } from '../delivery/fieldOrigin.js';
 import { buildRouteAddresses } from '../delivery/routeAddressing.js';
-import { createDomainGraph } from '../model/graph.js';
-import {
-  deriveValues,
-  executeRule,
-  resolveRuleBindings,
-} from '../trace/ruleEvaluation.js';
+
 import { storyDraft, type DispatchRecord } from './storyDraft.js';
 import type {
   DispatchCommand,

@@ -11,11 +11,12 @@ import { createHttpDispatcher } from '@evidence-poc/evidence-api';
 import {
   createFulfillmentRuntime,
   exampleCapabilityResults,
-} from '@evidence-poc/evidence-model-core';
+  readResponseField as field,
+} from '@evidence-poc/evidence-fulfillment';
 import { equalJsonData } from '@evidence-poc/evidence-schema';
 import type { SuiteFlow, SuiteStep } from '../../compiler/types.js';
 import { domainSeedResourceId } from '../../pathValues.js';
-import { readResponseField as field } from '@evidence-poc/evidence-model-core';
+
 import type { StubContract } from './loadStubContracts.js';
 import { bindEvidenceIds } from '../../suite/evidenceIds.js';
 

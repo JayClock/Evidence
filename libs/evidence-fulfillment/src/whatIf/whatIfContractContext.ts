@@ -3,15 +3,41 @@ import {
   isContractContext,
   type AttributeAST,
   type RuleAST,
+  type TerminalRemedyKind,
 } from '@evidence-poc/evidence-schema';
 
-import type { DomainGraph, FulfillmentPair } from '../model/graph.js';
-import { responsibleRoleOptions } from '../model/graphCapabilities.js';
-import { formatBusinessQuantity } from '../trace/businessQuantity.js';
-import type { FlowStepTrace } from '../trace/types.js';
-import { extractRuleAttributeAccesses } from '../validation/traceability.js';
-import { businessTextValue } from './storyDocument.js';
-import type { WhatIfContractContext } from './types.js';
+import {
+  type DomainGraph,
+  type FulfillmentPair,
+  responsibleRoleOptions,
+  formatBusinessQuantity,
+  type FlowStepTrace,
+  extractRuleAttributeAccesses,
+  businessTextValue,
+} from '@evidence-poc/evidence-model-core';
+
+export interface WhatIfContractContext {
+  readonly contractTitle?: string;
+  readonly contextTitle?: string;
+  readonly rightHolder?: string;
+  readonly obligor?: string;
+  readonly availableRoles: readonly { id: string; label: string }[];
+  readonly contractTerms: readonly { label: string; value: string }[];
+  readonly modeledBreachOutcomes: readonly (
+    | {
+        kind: 'compensation_pair';
+        condition?: string;
+        requestTitle: string;
+        confirmationTitles: readonly string[];
+      }
+    | {
+        kind: 'terminal_escalation';
+        condition?: string;
+        remedyKind: TerminalRemedyKind;
+        handoffTitle: string;
+      }
+  )[];
+}
 
 interface BusinessFact {
   label: string;

@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 import {
   readResponseField as field,
   readResponsePath,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence-poc/evidence-fulfillment';
 import { expandPath } from '../../pathValues.js';
 import {
   EVIDENCE_CURIE,

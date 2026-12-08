@@ -8,7 +8,7 @@ import type {
   ModelPatchResult,
   ModelSelection,
 } from '@evidence-poc/evidence-model-session';
-import type { WhatIfTriggerEvaluation } from '@evidence-poc/evidence-model-core';
+import type { WhatIfTriggerEvaluation } from '@evidence-poc/evidence-fulfillment';
 import type { JsonPatchOperation } from '@evidence-poc/evidence-schema';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 

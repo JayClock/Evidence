@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   createDomainGraph,
-  evaluateWhatIfTrigger,
   resolveStoryTraces,
 } from '@evidence-poc/evidence-model-core';
+import { evaluateWhatIfTrigger } from '@evidence-poc/evidence-fulfillment';
 import { isFulfillmentRequest } from '@evidence-poc/evidence-schema';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 import {

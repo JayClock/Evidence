@@ -4,11 +4,13 @@ import { useMemo, useSyncExternalStore } from 'react';
 import {
   createDomainGraph,
   diffDomainModels,
-  detectStoryDrift,
-  type StoryDriftItem,
   type DomainGraph,
   type ModelDiff,
 } from '@evidence-poc/evidence-model-core';
+import {
+  detectStoryDrift,
+  type StoryDriftItem,
+} from '@evidence-poc/evidence-fulfillment';
 import type {
   ModelSession,
   ModelTransaction,

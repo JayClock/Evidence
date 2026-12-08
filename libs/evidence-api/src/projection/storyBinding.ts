@@ -1,13 +1,15 @@
 import {
   buildStoryFlowGroups,
-  indexStoryRoutes,
-  selectStepRoute,
   resolveStory,
   storyStepRole,
   type FlowSegmentRole,
   type ResolvedStoryFixture,
   type ResolvedStoryStep,
 } from '@evidence-poc/evidence-model-core';
+import {
+  indexStoryRoutes,
+  selectStepRoute,
+} from '@evidence-poc/evidence-fulfillment';
 import type {
   DomainModelDocument,
   DomainStoryAST,

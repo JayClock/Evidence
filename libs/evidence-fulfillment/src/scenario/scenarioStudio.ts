@@ -1,4 +1,11 @@
-import type { RuleExecutionOutcome } from '../trace/ruleEvaluation.js';
+import {
+  type RuleExecutionOutcome,
+  createDomainGraph,
+  type DomainGraph,
+  storyStepInstanceId,
+  resolveStoryFixtures,
+  resolveStorySteps,
+} from '@evidence-poc/evidence-model-core';
 import {
   isDomainParticipant,
   isStoryWorkObject,
@@ -6,18 +13,14 @@ import {
   type StoryStepAST,
   equalJsonData,
 } from '@evidence-poc/evidence-schema';
-import { createDomainGraph, type DomainGraph } from '../model/graph.js';
+
 import { readResponsePath } from './responsePath.js';
 import { fieldFor } from '../delivery/fieldOrigin.js';
 import { capabilityRequirements } from '../delivery/capabilities.js';
 import { exampleCapabilityResults } from './capabilityExamples.js';
 import { createFulfillmentRuntime } from '../runtime/fulfillmentRuntime.js';
-import { storyStepInstanceId } from '../trace/storyStepInstanceId.js';
+
 import type { DynamicAffordance } from '../runtime/types.js';
-import {
-  resolveStoryFixtures,
-  resolveStorySteps,
-} from '../trace/storyResolver.js';
 
 export interface ScenarioEvaluation {
   ref: string;

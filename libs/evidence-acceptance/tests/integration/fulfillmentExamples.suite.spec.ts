@@ -3,10 +3,12 @@ import path from 'node:path';
 import { expect, it } from 'vitest';
 import {
   buildDeterministicWhatIfTriggers,
-  createDomainGraph,
   createWhatIfScenario,
   evaluateScenario,
   evaluateWhatIfTrigger,
+} from '@evidence-poc/evidence-fulfillment';
+import {
+  createDomainGraph,
   resolveStoryTraces,
 } from '@evidence-poc/evidence-model-core';
 import { createModelSession } from '@evidence-poc/evidence-model-session';

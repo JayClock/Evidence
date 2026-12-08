@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { createProcurementModel } from '../testing/modelFixture.js';
+import { createProcurementModel } from '@evidence-poc/evidence-model-core/testing';
 import { buildRouteAddresses } from './routeAddressing.js';
 
 it('allocates independent payment details and keeps the creation cardinality', () => {

@@ -2,7 +2,6 @@ export {
   sliceDocumentByContext,
   summarizeDomainModel,
 } from './model/contextSlice.js';
-export { evaluateScenario } from './scenario/scenarioStudio.js';
 export { storyStepInstanceId } from './trace/storyStepInstanceId.js';
 export {
   deriveContextMapGraph,
@@ -30,7 +29,6 @@ export {
 export { negativeCoverageGaps } from './model/negativeCoverage.js';
 
 export * from './model/graphCapabilities.js';
-export { detectStoryDrift, type StoryDriftItem } from './diff/storyDrift.js';
 export { diffDomainModels, type ModelDiff } from './diff/modelDiff.js';
 
 export {
@@ -74,7 +72,11 @@ export {
   type FlattenedBreachStory,
   type FlowSegmentRole,
 } from './trace/storyTree.js';
-export type { FlowScenarioTrace, FlowStepTrace } from './trace/types.js';
+export type {
+  FlowFixtureTrace,
+  FlowScenarioTrace,
+  FlowStepTrace,
+} from './trace/types.js';
 export {
   previewJourneyStep,
   type JourneyRulePreview,
@@ -86,28 +88,10 @@ export {
   whatIfRulesForStep,
 } from './trace/whatIfRules.js';
 export {
-  buildDeterministicWhatIfTriggers,
-  evaluateWhatIfTrigger,
-  type WhatIfTrigger,
-  type WhatIfTriggerEvaluation,
-  type WhatIfTriggerCategory,
-} from './trace/whatIfTriggers.js';
-export {
-  createWhatIfScenario,
-  resolveWhatIfRequestTarget,
-  type WhatIfCompletionGap,
-  type WhatIfExpectedItem,
-  type WhatIfHypothesis,
-  type WhatIfTraceInput,
-} from './trace/whatIfScenario.js';
-export {
   projectModelStories,
   projectStoryFacts,
 } from './story/flowStoryProjector.js';
-export {
-  buildWhatIfFocusContext,
-  type WhatIfFocusContext,
-} from './story/whatIfFocusContext.js';
+export { businessTextValue } from './story/storyDocument.js';
 export { storyRoleLabel } from './story/storyRoleLabel.js';
 export { describeStoryExpectation } from './story/storyExpectation.js';
 export type {
@@ -126,7 +110,6 @@ export type {
   StoryRole,
   StoryRoleRef,
   StoryScene,
-  WhatIfContractContext,
 } from './story/types.js';
 
 export {
@@ -148,6 +131,7 @@ export {
   type FmCheckReport,
 } from './validation/fmCheck.js';
 
+export { storyIssueLocation } from './validation/storyIssueLocation.js';
 export { digestOf } from './validation/modelDigest.js';
 
 export {
@@ -180,34 +164,7 @@ export {
 export { derivedTraceability } from './derive/derivedDocuments.js';
 
 export {
-  buildRouteAddresses,
-  type RouteAddress,
-  type DeliveryBreachBranch,
-  type DeliveryRouteMethod,
-} from './delivery/routeAddressing.js';
-export {
-  indexStoryRoutes,
-  selectStepRoute,
-} from './delivery/storyRouteSelection.js';
-export {
-  createSegmentAllocator,
-  createEntitySegmentAllocator,
-  pluralSegmentOf,
-  rawSegmentOf,
-} from './delivery/segments.js';
-export { fieldFor, type DeliveryField } from './delivery/fieldOrigin.js';
-export * from './delivery/capabilities.js';
-export { createFulfillmentRuntime } from './runtime/fulfillmentRuntime.js';
-export type * from './runtime/types.js';
-export {
-  parseResponsePath,
-  readResponseField,
-  readResponsePath,
-} from './scenario/responsePath.js';
-export * from './scenario/capabilityExamples.js';
-export {
   deriveValues,
-  deriveValues as deriveExampleValues,
   executeRule,
   matchesRuleBinding,
   resolveRuleBindings,

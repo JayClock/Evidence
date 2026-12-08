@@ -2,29 +2,30 @@ import { bindStoryFlowsToRoutes, type BoundStoryFlow } from './storyBinding.js';
 import {
   fieldFor,
   type DeliveryField,
+  buildRouteAddresses,
+  capabilityRequirements,
+  type DeliveryCapabilityRequirement,
+  type RouteAddress,
+} from '@evidence-poc/evidence-fulfillment';
+import {
+  createDomainGraph,
+  storyStepInstanceId,
+  type DomainGraph,
 } from '@evidence-poc/evidence-model-core';
+export type {
+  DeliveryCapabilityRequirement,
+  DeliveryRouteMethod,
+  DeliveryBreachBranch,
+  DeliveryField,
+} from '@evidence-poc/evidence-fulfillment';
 import type {
   DomainModelDocument,
   RuleAST,
   StoryKind,
 } from '@evidence-poc/evidence-schema';
-import {
-  buildRouteAddresses,
-  capabilityRequirements,
-  type DeliveryCapabilityRequirement,
-  createDomainGraph,
-  storyStepInstanceId,
-  type DomainGraph,
-  type RouteAddress,
-} from '@evidence-poc/evidence-model-core';
+
 import { callbackRoles, callerRoles } from './addressing.js';
 import type { ReadCacheContract } from './cacheContract.js';
-
-export type {
-  DeliveryCapabilityRequirement,
-  DeliveryRouteMethod,
-  DeliveryBreachBranch,
-} from '@evidence-poc/evidence-model-core';
 
 /**
  * The HTTP surface a modeled fulfillment implies.
@@ -33,8 +34,6 @@ export type {
  * value has a rule, so the service computes it, and a business time is stamped
  * when the moment actually happens, so a caller cannot backdate one.
  */
-
-export type { DeliveryField } from '@evidence-poc/evidence-model-core';
 
 export interface DeliveryRouteResponse {
   status: number;

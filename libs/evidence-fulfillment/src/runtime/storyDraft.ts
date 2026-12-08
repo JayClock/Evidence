@@ -3,7 +3,7 @@ import {
   isContractContext,
   type DomainStoryAST,
 } from '@evidence-poc/evidence-schema';
-import type { DomainGraph } from '../model/graph.js';
+import type { DomainGraph } from '@evidence-poc/evidence-model-core';
 import type {
   DispatchCommand,
   DispatchResult,

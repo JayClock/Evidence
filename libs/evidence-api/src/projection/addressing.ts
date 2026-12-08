@@ -1,7 +1,5 @@
-import type {
-  DomainGraph,
-  RouteAddress,
-} from '@evidence-poc/evidence-model-core';
+import type { DomainGraph } from '@evidence-poc/evidence-model-core';
+import type { RouteAddress } from '@evidence-poc/evidence-fulfillment';
 import {
   isRoleEntity,
   isContextEntity,

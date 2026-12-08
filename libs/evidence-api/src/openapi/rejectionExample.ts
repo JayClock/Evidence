@@ -1,4 +1,4 @@
-import { parseResponsePath } from '@evidence-poc/evidence-model-core';
+import { parseResponsePath } from '@evidence-poc/evidence-fulfillment';
 
 interface AssertedField {
   path: (string | number)[];

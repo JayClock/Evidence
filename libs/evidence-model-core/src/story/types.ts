@@ -3,7 +3,6 @@ import type {
   StoryKind,
   StoryFactOrigin,
   StoryWorkObjectKind,
-  TerminalRemedyKind,
 } from '@evidence-poc/evidence-schema';
 
 export type DocumentCardFieldOrigin = 'submitted' | 'derived' | 'referenced';
@@ -130,27 +129,4 @@ export interface BusinessStoryProjection {
   readonly storySummary: string;
   readonly businessGoal: string;
   readonly scenes: readonly StoryScene[];
-}
-
-export interface WhatIfContractContext {
-  readonly contractTitle?: string;
-  readonly contextTitle?: string;
-  readonly rightHolder?: string;
-  readonly obligor?: string;
-  readonly availableRoles: readonly { id: string; label: string }[];
-  readonly contractTerms: readonly { label: string; value: string }[];
-  readonly modeledBreachOutcomes: readonly (
-    | {
-        kind: 'compensation_pair';
-        condition?: string;
-        requestTitle: string;
-        confirmationTitles: readonly string[];
-      }
-    | {
-        kind: 'terminal_escalation';
-        condition?: string;
-        remedyKind: TerminalRemedyKind;
-        handoffTitle: string;
-      }
-  )[];
 }

@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { Button } from '@evidence-poc/desktop-ui-kit';
 import type { WhatIfFocus } from '@evidence-poc/desktop-contracts/agentIpc';
-import type { WhatIfTrigger } from '@evidence-poc/evidence-model-core';
+import type { WhatIfTrigger } from '@evidence-poc/evidence-fulfillment';
 import type { StoryPlaybackController } from '../../state/useStoryPlayback';
 import type { StoryFork } from '../../state/storyForks';
 import type { WhatIfCapability } from '../../state/whatIfCapability';
