@@ -7,12 +7,9 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { digestBytes } from '@evidence-poc/evidence-schema';
 import { expect, it } from 'vitest';
-import {
-  digestBytes,
-  writeDirectoryAtomically,
-  writeFileAtomically,
-} from './atomicIo.js';
+import { writeDirectoryAtomically, writeFileAtomically } from './atomicIo.js';
 
 it('hashes equivalent string and Buffer content as SHA-256', () => {
   expect(digestBytes('abc')).toBe(

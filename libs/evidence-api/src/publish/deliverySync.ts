@@ -1,10 +1,12 @@
 import {
-  digestBytes,
   syncManagedDirectory,
   type ApiSelectionDocument,
 } from '@evidence-poc/evidence-model-io';
 import path from 'node:path';
-import { prettyCanonicalJson as canonicalJson } from '@evidence-poc/evidence-schema';
+import {
+  digestBytes,
+  prettyCanonicalJson as canonicalJson,
+} from '@evidence-poc/evidence-schema';
 import type { DeliveryPlan } from './deliveryPlan.js';
 import { isOpenApiUnit } from '../openapi/splitContract.js';
 

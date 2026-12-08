@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { link, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -6,7 +5,10 @@ import { parseArgs } from 'node:util';
 import { stringify } from 'yaml';
 import { redactTraceText } from '@evidence-poc/evidence-agent';
 import { TOOL_NAMES } from '@evidence-poc/evidence-mcp';
-import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
+import {
+  createEmptyDomainModel,
+  digestBytes,
+} from '@evidence-poc/evidence-schema';
 import { langfuseApi, type Observation } from './langfuseApi.js';
 
 const knownTools = new Set<string>(Object.values(TOOL_NAMES));
@@ -94,10 +96,7 @@ export async function importFromLangfuse({
           if (typeof code === 'string' && /^[\w.-]{1,80}$/.test(code))
             codes.add(code);
     }
-    const key = createHash('sha256')
-      .update(trace.id)
-      .digest('hex')
-      .slice(0, 24);
+    const key = digestBytes(trace.id).slice(0, 24);
     const draft = [
       {
         description: `导入草稿 ${key}`,

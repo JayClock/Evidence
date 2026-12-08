@@ -1,7 +1,7 @@
 import path from 'node:path';
-import { readFile } from 'node:fs/promises';
 import {
   openWorkspace,
+  readRegularFile,
   readDeliverySelection,
   readWorkspaceConfig,
   resolveWorkspaceConfig,
@@ -102,13 +102,19 @@ export async function testCommand(
     );
   const scope = stringOption(values.scope);
   const stubMapInput = stringOption(values.stubMap);
+  function readStubMap(file: string): string {
+    const absolute = path.resolve(context.cwd, file);
+    const bytes = readRegularFile(absolute);
+    if (!bytes) throw new Error(`Stub map not found: ${absolute}`);
+    return bytes.toString('utf8');
+  }
   const stubMap: unknown =
     stubMapInput === undefined
       ? undefined
       : JSON.parse(
           stubMapInput.trimStart().startsWith('{')
             ? stubMapInput
-            : await readFile(path.resolve(context.cwd, stubMapInput), 'utf8'),
+            : readStubMap(stubMapInput),
         );
   if (
     stubMap !== undefined &&

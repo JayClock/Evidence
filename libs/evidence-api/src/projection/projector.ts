@@ -4,7 +4,10 @@ import {
 } from '@evidence-poc/evidence-schema';
 
 import { loadModelFromDocument, type ModelIndex } from '../model/modelIndex.js';
-import { prettyCanonicalJson as canonicalJson } from '@evidence-poc/evidence-schema';
+import {
+  digestBytes,
+  prettyCanonicalJson as canonicalJson,
+} from '@evidence-poc/evidence-schema';
 import {
   buildModelDelivery,
   validateDeliveryExamples,
@@ -23,10 +26,7 @@ import {
   resolveEffectiveRoutes,
   type CandidateRouteEntry,
 } from './routeSelection.js';
-import {
-  digestBytes,
-  type ApiSelectionDocument,
-} from '@evidence-poc/evidence-model-io';
+import { type ApiSelectionDocument } from '@evidence-poc/evidence-model-io';
 
 export interface BuildProjectionInput {
   index: ModelIndex;

@@ -10,7 +10,7 @@ import {
   HYPERMEDIA_MEDIA_TYPES,
   type DeliveryRoute,
 } from '@evidence-poc/evidence-api/delivery';
-import { digestBytes, modelSourcePaths } from '@evidence-poc/evidence-model-io';
+import { modelSourcePaths } from '@evidence-poc/evidence-model-io';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import {
   acceptanceTiers,
@@ -20,7 +20,10 @@ import {
   type SuiteStep,
 } from '../../compiler/types.js';
 import { domainSeedResourceId } from '../../pathValues.js';
-import { compactCanonicalJson } from '@evidence-poc/evidence-schema';
+import {
+  compactCanonicalJson,
+  digestBytes,
+} from '@evidence-poc/evidence-schema';
 import {
   brunoEnvironment,
   brunoFlowFolders,

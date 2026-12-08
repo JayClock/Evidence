@@ -14,7 +14,10 @@ import {
   workspacePaths,
   writeManagedFiles,
 } from '@evidence-poc/evidence-model-io';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import {
+  deriveModelId,
+  type DomainModelDocument,
+} from '@evidence-poc/evidence-schema';
 
 import type {
   CreateProjectInput,
@@ -23,7 +26,7 @@ import type {
   OpenProjectResult,
   WriteProjectResult,
 } from '@evidence-poc/desktop-contracts/projects';
-import { createStarterDocument, deriveModelId } from './starterModels';
+import { createStarterDocument } from './starterModels';
 
 export const RECENT_PROJECTS_FILE = 'workspace-recents.json';
 

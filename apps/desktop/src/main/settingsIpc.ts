@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { digestBytes } from '@evidence-poc/evidence-schema';
 import { ipcMain, type WebContents } from 'electron';
 import { EVIDENCE_IPC_CHANNELS as channels } from '@evidence-poc/desktop-contracts/ipc';
 import type {
@@ -38,7 +38,7 @@ function readSettings(
       inferBrunoFromDisk: true,
     }),
     acceptanceLimits: WORKSPACE_ACCEPTANCE_LIMITS,
-    revision: createHash('sha256').update(JSON.stringify(config)).digest('hex'),
+    revision: digestBytes(JSON.stringify(config)),
   };
 }
 

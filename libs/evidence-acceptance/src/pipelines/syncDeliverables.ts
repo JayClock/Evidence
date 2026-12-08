@@ -2,7 +2,6 @@ import path from 'node:path';
 import {
   checkManagedFiles,
   checkWorkspacePath,
-  digestBytes,
   readWorkspaceFile,
   removeWorkspaceFile,
   mergeManagedSection,
@@ -15,7 +14,10 @@ import {
   writeWorkspaceFile,
   type workspacePaths,
 } from '@evidence-poc/evidence-model-io';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import {
+  digestBytes,
+  type DomainModelDocument,
+} from '@evidence-poc/evidence-schema';
 import { renderGithubWorkflows } from '../renderers/githubWorkflows.js';
 import { suiteManifest } from '../suite/schema.js';
 import { readAcceptanceSuite } from '../suite/io.js';

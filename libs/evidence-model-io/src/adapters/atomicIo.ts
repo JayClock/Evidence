@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import {
   lstatSync,
   mkdirSync,
@@ -12,10 +12,6 @@ import path from 'node:path';
 import writeFileAtomic from 'write-file-atomic';
 
 import { outputPathSegments } from './outputPaths.js';
-
-/** SHA-256 over the exact bytes, without a prefix. */
-export const digestBytes = (content: string | Buffer): string =>
-  createHash('sha256').update(content).digest('hex');
 
 /** Stage a sibling file, then publish it with a rename or a no-clobber link. */
 export async function writeFileAtomically(

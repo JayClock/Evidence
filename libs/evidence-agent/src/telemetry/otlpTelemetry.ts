@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { digestBytes } from '@evidence-poc/evidence-schema';
 import {
   ROOT_CONTEXT,
   SpanStatusCode,
@@ -65,9 +65,7 @@ export function otlpTelemetry(
             // Langfuse calculates model costs on GENERATION observations.
             'langfuse.observation.type': 'generation',
             [genAi.model]: turn.modelId,
-            'evidence.prompt_digest': createHash('sha256')
-              .update(turn.systemPrompt)
-              .digest('hex'),
+            'evidence.prompt_digest': digestBytes(turn.systemPrompt),
           },
         },
         ROOT_CONTEXT,

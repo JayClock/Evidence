@@ -5,6 +5,7 @@ import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { MODEL_MANIFEST_PATH } from '@evidence-poc/evidence-model-core';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import type { ZodType } from 'zod';
 import { writeModelDirectory } from './adapters/diskAdapter.js';
 import {
   readWorkspaceConfig,
@@ -70,12 +71,10 @@ export function parseDeliverySelection(value: unknown): ApiSelectionDocument {
 
 export function readDeliverySelection(root: string): ApiSelectionDocument {
   const { deliverySelection } = workspacePaths(root);
-  checkWorkspacePath(root, deliverySelection, 'file');
-  return entryAt(deliverySelection)
-    ? parseDeliverySelection(
-        JSON.parse(readFileSync(deliverySelection, 'utf8')),
-      )
-    : { schemaVersion: '1.0', selectedOptionalRouteIds: [] };
+  const value = readWorkspaceJson(root, deliverySelection);
+  return value === undefined
+    ? { schemaVersion: '1.0', selectedOptionalRouteIds: [] }
+    : parseDeliverySelection(value);
 }
 
 /** Standalone model directories have no workspace-owned selection file. */
@@ -117,21 +116,39 @@ export function checkWorkspacePath(
     throw new Error(
       'WORKSPACE_UNSAFE_PATH: expected .evidence, a managed GitHub workflow or a root agent entry file',
     );
-  const segments = managed
-    ? ['.github', 'workflows', ...(workflow ? [workflow] : [])]
-    : agentEntry
-      ? [rootFile]
-      : ['.evidence', ...(relative ? relative.split(path.sep) : [])];
-  let cursor = root;
-  for (const [index, segment] of segments.entries()) {
-    cursor = path.join(cursor, segment);
+  checkContainedPath(root, target, kind, true);
+}
+
+function checkContainedPath(
+  root: string,
+  target: string,
+  kind: 'file' | 'directory',
+  allowMissing: boolean,
+): void {
+  const relative = path.relative(root, target);
+  if (path.isAbsolute(relative) || relative.split(path.sep)[0] === '..')
+    throw new Error(`WORKSPACE_UNSAFE_PATH: ${target} is outside ${root}`);
+  const segments = relative ? relative.split(path.sep) : [];
+  let cursor = path.resolve(root);
+  for (let i = 0; i <= segments.length; i++) {
     const stat = entryAt(cursor);
-    const file = kind === 'file' && index === segments.length - 1;
-    if (stat && !(file ? stat.isFile() : stat.isDirectory()))
+    const expected = i === segments.length ? kind : 'directory';
+    if (!stat && allowMissing && i > 0) return;
+    if (!(expected === 'file' ? stat?.isFile() : stat?.isDirectory()))
       throw new Error(
-        `WORKSPACE_UNSAFE_PATH: ${cursor} must be a regular ${file ? 'file' : 'directory'} (not a symlink)`,
+        `WORKSPACE_UNSAFE_PATH: ${cursor} must be a regular ${expected} (not a symlink)`,
       );
+    if (i < segments.length) cursor = path.join(cursor, segments[i]!);
   }
+}
+
+/** Verify an existing entry and each component down from its trusted root. */
+export function verifyContainedPath(
+  root: string,
+  target: string,
+  kind: 'file' | 'directory',
+): void {
+  checkContainedPath(root, target, kind, false);
 }
 
 function resolveDirectory(rootPath: string) {
@@ -177,6 +194,33 @@ export function readWorkspaceFile(
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
     throw error;
   }
+}
+
+export function readWorkspaceJson(root: string, file: string): unknown;
+export function readWorkspaceJson<T>(
+  root: string,
+  file: string,
+  schema: ZodType<T>,
+): T | undefined;
+export function readWorkspaceJson(
+  root: string,
+  file: string,
+  schema?: ZodType,
+): unknown {
+  const bytes = readWorkspaceFile(root, file);
+  if (!bytes) return undefined;
+  const value: unknown = JSON.parse(bytes.toString('utf8'));
+  return schema ? schema.parse(value) : value;
+}
+
+/** Read only the named manifest, without following directory or file symlinks. */
+export function readAcceptanceManifestText(
+  directory: string,
+  manifestName: string,
+): string {
+  const file = path.resolve(directory, manifestName);
+  verifyContainedPath(directory, file, 'file');
+  return readFileSync(file, 'utf8');
 }
 
 export function removeWorkspaceFile(root: string, file: string): void {

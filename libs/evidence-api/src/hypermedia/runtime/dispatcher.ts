@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import fresh from 'fresh';
 import { TrieRouter } from 'hono/router/trie-router';
 import {
@@ -11,6 +10,7 @@ import {
 } from '@evidence-poc/evidence-model-core';
 import {
   isTimestampText,
+  digestBytes,
   prettyCanonicalJson,
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
@@ -245,9 +245,7 @@ export function createHttpDispatcher({
           headers.vary = cache.vary.join(', ');
           if (cache.supportsEtag) {
             // Hash the selected representation after authorization and resource lookup.
-            const digest = createHash('sha256')
-              .update(prettyCanonicalJson(body))
-              .digest('hex');
+            const digest = digestBytes(prettyCanonicalJson(body));
             headers.etag = `W/"${digest}"`;
             if (fresh(requestHeaders, { etag: headers.etag })) {
               delete headers['content-type'];

@@ -18,12 +18,42 @@ import {
   workspacePaths,
 } from './workspace.js';
 
+import { resolveWorkspaceDiffTarget } from './workspaceDiffTarget.js';
+
 let root: string;
 beforeEach(async () => {
   root = await mkdtemp(path.join(tmpdir(), 'evidence-workspace-'));
 });
 afterEach(async () => {
   await rm(root, { recursive: true, force: true });
+});
+
+it('resolves workspace and model operands and rejects a redirected release', async () => {
+  const paths = await initializeWorkspace(root, createEmptyDomainModel());
+  const model = resolveWorkspaceDiffTarget(root, '.');
+  expect(model).toMatchObject({
+    kind: 'model',
+    path: paths.model,
+    modelId: expect.any(String),
+  });
+  await mkdir(paths.release, { recursive: true });
+  const contract = path.join(paths.release, 'openapi.json');
+  await writeFile(contract, '{}');
+  await writeFile(
+    path.join(paths.release, 'topology.json'),
+    '{"modelId":"published"}',
+  );
+  expect(resolveWorkspaceDiffTarget(root, '.')).toEqual({
+    kind: 'openapi',
+    path: contract,
+    modelId: 'published',
+    workspaceRoot: paths.root,
+  });
+  await rm(paths.release, { recursive: true });
+  await symlink(root, paths.release, 'dir');
+  expect(() => resolveWorkspaceDiffTarget(root, contract)).toThrow(
+    'WORKSPACE_UNSAFE_PATH',
+  );
 });
 
 it('initializes a non-empty directory without touching its contents and discovers it from a child', async () => {

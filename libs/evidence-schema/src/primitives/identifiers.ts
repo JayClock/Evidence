@@ -1,5 +1,19 @@
 import { z } from 'zod';
 
+/** ASCII slug for schema identifiers; empty if the label has no ASCII alphanumerics. */
+export const slugifyIdentifier = (label: string): string =>
+  label
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+/** Derive a valid manifest id when the caller does not supply one. */
+export const deriveModelId = (label: string, now = Date.now()): string => {
+  const slug = slugifyIdentifier(label);
+  if (!slug) return `model-${now.toString(36)}`;
+  return /^[a-z]/.test(slug) ? slug : `model-${slug}`;
+};
+
 /**
  * Identifier grammar shared by all objects in the model source tree.
  *

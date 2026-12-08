@@ -1,4 +1,3 @@
-import { digestBytes } from './atomicIo.js';
 import type { Dirent } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -11,7 +10,10 @@ import {
   type ModelSourceIssue,
   type ModelSourceParseResult,
 } from '@evidence-poc/evidence-model-core';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import {
+  digestBytes,
+  type DomainModelDocument,
+} from '@evidence-poc/evidence-schema';
 
 /** Tree holding output the checks never read back. */
 export const MODEL_GENERATED_TREE = 'generated';

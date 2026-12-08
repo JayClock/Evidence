@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { strictValidateDomainModel } from '@evidence-poc/evidence-schema';
-
 import {
-  createStarterDocument,
   deriveModelId,
-  listProjectTemplates,
-} from './starterModels';
+  strictValidateDomainModel,
+} from '@evidence-poc/evidence-schema';
+
+import { createStarterDocument, listProjectTemplates } from './starterModels';
 
 const starterContext = { name: '采购履约模型', modelId: 'procurement-demo' };
 

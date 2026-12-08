@@ -1,5 +1,7 @@
-import { createHash } from 'node:crypto';
-import { compactCanonicalJson } from '@evidence-poc/evidence-schema';
+import {
+  compactCanonicalJson,
+  digestBytes,
+} from '@evidence-poc/evidence-schema';
 import picomatch from 'picomatch';
 import type {
   AcceptanceTier,
@@ -174,9 +176,9 @@ export function fingerprintFlow(
       ),
     };
   });
-  return createHash('sha256')
-    .update(compactCanonicalJson({ origin: flow.origin, domainSeeds, steps }))
-    .digest('hex');
+  return digestBytes(
+    compactCanonicalJson({ origin: flow.origin, domainSeeds, steps }),
+  );
 }
 
 function indexFlows(projection: SuiteProjection): Map<string, SuiteFlow> {

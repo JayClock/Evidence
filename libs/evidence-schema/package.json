@@ -25,6 +25,7 @@
     ]
   },
   "dependencies": {
+    "@noble/hashes": "^2.4.0",
     "fast-json-patch": "^3.1.1",
     "fast-json-stable-stringify": "^2.1.0",
     "graphology": "^0.26.0",

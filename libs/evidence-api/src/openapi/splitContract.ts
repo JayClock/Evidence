@@ -5,7 +5,7 @@ import {
   encodeUriJsonPointerSegment,
   decodeUriJsonPointerSegment,
 } from '@evidence-poc/evidence-schema';
-import { digestBytes } from '@evidence-poc/evidence-model-io';
+import { digestBytes } from '@evidence-poc/evidence-schema';
 import type { DeliveryContract } from './contractBuilder.js';
 
 export interface DeliveryFile {

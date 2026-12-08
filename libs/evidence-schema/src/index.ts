@@ -1,4 +1,5 @@
 // L0 Primitives
+export { digestBytes } from './primitives/digest.js';
 export { compareText, groupDefinedBy } from './primitives/vocabulary.js';
 export {
   AttributeNameSchema,
@@ -7,6 +8,8 @@ export {
   DOMAIN_ID_PATTERN,
   MODEL_VERSION_PATTERN,
   DomainIdSchema,
+  slugifyIdentifier,
+  deriveModelId,
   isAttributeName,
   isCelVariableName,
   isDomainId,

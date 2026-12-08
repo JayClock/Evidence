@@ -1,5 +1,4 @@
-import { lstat, readFile } from 'node:fs/promises';
-import path from 'node:path';
+import { readAcceptanceManifestText } from '@evidence-poc/evidence-model-io';
 import type { SuiteProjection } from '../compiler/types.js';
 import { parseSuite, suiteManifest } from './schema.js';
 
@@ -8,12 +7,7 @@ export async function readAcceptanceSuite(
   directory: string,
 ): Promise<SuiteProjection> {
   try {
-    if (!(await lstat(directory)).isDirectory())
-      throw new Error('Expected a generated acceptance suite directory');
-    const file = path.join(directory, suiteManifest);
-    if (!(await lstat(file)).isFile())
-      throw new Error(`Expected a regular ${suiteManifest} file`);
-    return parseSuite(await readFile(file, 'utf8'));
+    return parseSuite(readAcceptanceManifestText(directory, suiteManifest));
   } catch (error) {
     throw new Error(
       `Invalid generated acceptance suite: ${directory}. Run evidence export --tests. ${error instanceof Error ? error.message : String(error)}`,

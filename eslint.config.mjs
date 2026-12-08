@@ -74,8 +74,15 @@ export default [
   },
   {
     basePath: import.meta.dirname,
-    files: ['libs/evidence-api/src/**/*.ts'],
-    ignores: tests,
+    files: [
+      'libs/evidence-{api,acceptance,agent-sensors}/src/**/*.ts',
+      'apps/cli/src/**/*.ts',
+    ],
+    ignores: [
+      ...tests,
+      'libs/evidence-acceptance/src/runner/playwright/**/*.ts',
+      'libs/evidence-acceptance/src/diff/oasdiffRunner.ts',
+    ],
     rules: {
       'no-restricted-imports': [
         'error',

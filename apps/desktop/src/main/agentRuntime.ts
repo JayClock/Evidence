@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { z } from 'zod';
 import type { LiveDeliveryInput } from '@evidence-poc/desktop-contracts/delivery';
@@ -43,6 +43,7 @@ import {
 } from '@evidence-poc/evidence-agent';
 import {
   compactCanonicalJson,
+  digestBytes,
   JsonPatchSchema,
   strictValidateDomainModel,
 } from '@evidence-poc/evidence-schema';
@@ -510,15 +511,9 @@ export const createAgentRuntime = ({
     const resumeKey =
       agentId === BUILTIN_AGENT_ID
         ? agentId
-        : createHash('sha256')
-            .update(
-              compactCanonicalJson([
-                agentId,
-                launch.command,
-                launch.args ?? [],
-              ]),
-            )
-            .digest('hex');
+        : digestBytes(
+            compactCanonicalJson([agentId, launch.command, launch.args ?? []]),
+          );
     const resumeFile =
       sessionDirectory && path.join(sessionDirectory, `acp-${resumeKey}.json`);
     let previous = sessionIds.get(resumeKey) ?? null;

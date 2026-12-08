@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { digestBytes } from '@evidence-poc/evidence-schema';
 import path from 'node:path';
 import {
   RequestError,
@@ -108,10 +108,7 @@ export async function connectMcpTools({
               inputSchema,
             } = tool;
             const isReadOnly = tool.annotations?.readOnlyHint === true;
-            const digest = createHash('sha256')
-              .update(`${name}\0${remoteName}`)
-              .digest('hex')
-              .slice(0, 12);
+            const digest = digestBytes(`${name}\0${remoteName}`).slice(0, 12);
             const localName =
               /^[a-zA-Z0-9_-]{1,64}$/.test(remoteName) &&
               !usedNames.has(remoteName)

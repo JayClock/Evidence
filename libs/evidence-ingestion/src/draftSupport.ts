@@ -1,14 +1,8 @@
-import type {
-  DraftAttribute,
-  EvidenceKind,
+import {
+  slugifyIdentifier,
+  type DraftAttribute,
+  type EvidenceKind,
 } from '@evidence-poc/evidence-schema';
-
-/** Latin slug a schema id can be built from; empty when the label is not ASCII. */
-const slugify = (text: string): string =>
-  text
-    .toLowerCase()
-    .replaceAll(/[^a-z0-9]+/g, '-')
-    .replaceAll(/^-+|-+$/g, '');
 
 /**
  * Allocates a schema id nobody claimed yet.
@@ -24,7 +18,7 @@ export const uniqueId = (
   /** Stable token for a label no slug can describe, e.g. a row number. */
   fallback?: string,
 ): string => {
-  const slug = slugify(label);
+  const slug = slugifyIdentifier(label);
   const base =
     slug.length === 0
       ? `${prefix}.${fallback ?? `n${taken.size + 1}`}`

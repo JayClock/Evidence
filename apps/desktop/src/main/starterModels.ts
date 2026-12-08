@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readRegularFile } from '@evidence-poc/evidence-model-io';
 import { resolve } from 'node:path';
 import {
   DomainModelDocumentSyntaxSchema,
@@ -57,22 +57,13 @@ const documents = new Map<ProjectTemplateId, DomainModelDocument>();
 const templateDocument = (id: ProjectTemplateId): DomainModelDocument => {
   const cached = documents.get(id);
   if (cached) return cached;
-  const source = readFileSync(resolve(templateDirectory, id + '.json'), 'utf8');
-  const document = DomainModelDocumentSyntaxSchema.parse(JSON.parse(source));
+  const source = readRegularFile(resolve(templateDirectory, id + '.json'));
+  if (!source) throw new Error(`Missing starter model: ${id}`);
+  const document = DomainModelDocumentSyntaxSchema.parse(
+    JSON.parse(source.toString('utf8')),
+  );
   documents.set(id, document);
   return document;
-};
-
-/** Manifest id a caller gets when it does not name one. */
-export const deriveModelId = (fallback: string, now = Date.now()): string => {
-  const slug = fallback
-    .toLowerCase()
-    .replaceAll(/[^a-z0-9]+/g, '-')
-    .replaceAll(/^-+|-+$/g, '');
-
-  const candidate = slug.length > 0 ? slug : `model-${now.toString(36)}`;
-
-  return /^[a-z]/.test(candidate) ? candidate : `model-${candidate}`;
 };
 
 export const createStarterDocument = (

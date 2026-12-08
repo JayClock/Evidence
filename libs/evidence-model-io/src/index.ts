@@ -6,7 +6,7 @@
  * CLI). The in-memory model itself lives in `@evidence-poc/evidence-model-core`
  * and stays usable from the renderer.
  */
-export { digestBytes, writeDirectoryAtomically } from './adapters/atomicIo.js';
+export { writeDirectoryAtomically } from './adapters/atomicIo.js';
 export {
   readRegularFile,
   syncManagedDirectory,
@@ -35,6 +35,9 @@ export {
   selectionForModelDirectory,
   type ApiSelectionDocument,
   checkWorkspacePath,
+  verifyContainedPath,
+  readWorkspaceJson,
+  readAcceptanceManifestText,
   openWorkspace,
   findWorkspace,
   initializeWorkspace,
@@ -43,6 +46,10 @@ export {
   removeWorkspaceFile,
   writeWorkspaceFile,
 } from './workspace.js';
+export {
+  resolveWorkspaceDiffTarget,
+  type WorkspaceDiffTarget,
+} from './workspaceDiffTarget.js';
 export {
   verifyDirectoryOutput,
   type DirectoryVerifyResult,

@@ -1262,9 +1262,6 @@ importers:
       '@evidence-poc/evidence-schema':
         specifier: workspace:*
         version: link:../evidence-schema
-      '@noble/hashes':
-        specifier: ^2.4.0
-        version: 2.4.0
       fast-json-patch:
         specifier: ^3.1.1
         version: 3.1.1
@@ -1311,6 +1308,9 @@ importers:
 
   libs/evidence-schema:
     dependencies:
+      '@noble/hashes':
+        specifier: ^2.4.0
+        version: 2.4.0
       fast-json-patch:
         specifier: ^3.1.1
         version: 3.1.1
