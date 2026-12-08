@@ -12,11 +12,9 @@ import {
   selectedNodeIdsOf,
   resolveStorySteps,
   type ModelSelection,
-} from '@evidence-poc/evidence-model-core';
-import {
   splitSensorIssueTarget,
   type SensorIssue,
-} from '@evidence-poc/evidence-agent-sensors/browser';
+} from '@evidence-poc/evidence-model-core';
 import type { InquiryFocus } from '@evidence-poc/desktop-contracts/agentIpc';
 import {
   ownerContextOf,

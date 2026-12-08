@@ -20,9 +20,6 @@
       "path": "../../evidence-api/tsconfig.lib.json"
     },
     {
-      "path": "../../evidence-agent-sensors/tsconfig.lib.json"
-    },
-    {
       "path": "../ui-kit/tsconfig.lib.json"
     },
     {

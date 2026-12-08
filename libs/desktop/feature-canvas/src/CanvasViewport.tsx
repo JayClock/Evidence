@@ -48,6 +48,8 @@ import {
   selectedNodeIdsOf,
   type DomainGraph,
   type ModelSelection,
+  type DiagnosticIndex,
+  type SensorIssue,
 } from '@evidence-poc/evidence-model-core';
 import type {
   DomainModelDocument,
@@ -80,12 +82,10 @@ import { summarizeCards } from './cardSummary';
 import { entityColor } from './colors';
 import { ChangeRing, EdgeChangeHalo, edgeGuideBetween } from './canvasOverlay';
 import { DiagnosticMarkers } from './DiagnosticMarkers';
-import type { DiagnosticIndex } from '@evidence-poc/evidence-agent-sensors/browser';
 import type {
   ModelOverlay,
   OverlayChange,
 } from '@evidence-poc/desktop-contracts/canvas';
-import type { SensorIssue } from '@evidence-poc/evidence-agent-sensors/browser';
 import {
   boundsOf,
   convertLayoutToReactFlow,

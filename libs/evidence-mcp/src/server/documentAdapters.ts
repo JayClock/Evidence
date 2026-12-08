@@ -1,7 +1,7 @@
 import type {
   KeyDataAuditReport,
   SensorReport,
-} from '@evidence-poc/evidence-agent-sensors/browser';
+} from '@evidence-poc/evidence-model-core';
 import type { DeliveryBundle } from '@evidence-poc/evidence-api';
 import type {
   McpAppState,

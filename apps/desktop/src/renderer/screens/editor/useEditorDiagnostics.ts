@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { createDiagnosticIndex } from '@evidence-poc/evidence-agent-sensors/browser';
+import { createDiagnosticIndex } from '@evidence-poc/evidence-model-core';
 import { useSensorsState } from '../../state/useSensorsState';
 import { useArtifactStatus } from '../../state/useArtifactStatus';
 import type { EditorSessionState } from '../../state/useEditorSession';

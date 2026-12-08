@@ -4,6 +4,7 @@ import type {
   ModelSelection,
   ModelPatchRequest,
   ModelPatchResult,
+  SensorReport,
 } from '@evidence-poc/evidence-model-core';
 import {
   DomainIdSchema,
@@ -12,7 +13,6 @@ import {
 } from '@evidence-poc/evidence-schema';
 import type { LiveDeliveryInput } from './delivery.js';
 import type { AgentStreamEvent } from '@evidence-poc/evidence-agent/browser';
-import type { SensorReport } from '@evidence-poc/evidence-agent-sensors';
 
 export { EVIDENCE_AGENT_IPC_CHANNELS } from './ipc.js';
 

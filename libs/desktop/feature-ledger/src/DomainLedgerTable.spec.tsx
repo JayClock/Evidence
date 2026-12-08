@@ -1,10 +1,12 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { DiagnosticIndex } from '@evidence-poc/evidence-agent-sensors/browser';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 import { DomainLedgerTable } from './DomainLedgerTable';
-import { createDomainGraph } from '@evidence-poc/evidence-model-core';
+import {
+  createDomainGraph,
+  type DiagnosticIndex,
+} from '@evidence-poc/evidence-model-core';
 import { useEntityLedger } from './useEntityLedger';
 
 const model = createDesktopFixture();

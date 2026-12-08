@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import type { SensorReport } from '@evidence-poc/evidence-agent-sensors/browser';
+import type { SensorReport } from '@evidence-poc/evidence-model-core';
 
 export interface SensorsState {
   report: SensorReport | null;

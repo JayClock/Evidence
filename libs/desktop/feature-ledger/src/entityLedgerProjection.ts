@@ -1,9 +1,9 @@
-import type { DiagnosticIndex } from '@evidence-poc/evidence-agent-sensors/browser';
 import {
   projectEntityLedgerRows,
   type EntityLedgerFacts,
   type DomainGraph,
   type LedgerRoute,
+  type DiagnosticIndex,
 } from '@evidence-poc/evidence-model-core';
 
 export type LedgerCategory =

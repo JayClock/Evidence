@@ -1,13 +1,13 @@
 import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import type {
-  SensorReport,
-  SensorIssue,
-} from '@evidence-poc/evidence-agent-sensors/browser';
-import { createDomainGraph } from '@evidence-poc/evidence-model-core';
+import {
+  createDomainGraph,
+  type SensorReport,
+  type SensorIssue,
+  createDiagnosticIndex,
+} from '@evidence-poc/evidence-model-core';
 import { computeFulfillmentLayout } from '@evidence-poc/evidence-canvas-interaction';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
-import { createDiagnosticIndex } from '@evidence-poc/evidence-agent-sensors/browser';
 import { DiagnosticMarkers } from './DiagnosticMarkers';
 
 const issue = (
@@ -40,27 +40,6 @@ const report = (issues: SensorIssue[]): SensorReport => ({
 });
 
 describe('diagnostic projection', () => {
-  it('deduplicates, ranks severities and does not invent references from messages', () => {
-    const document = createDesktopFixture();
-    const id = document.entities.find(
-      (item) => item.category !== 'context',
-    )!.id;
-    const first = issue('a', 'info', `${id}#amount`);
-    const index = createDiagnosticIndex(
-      report([
-        first,
-        first,
-        issue('b', 'block', id),
-        issue('unknown', 'warn', 'missing'),
-        issue(id, 'warn'),
-      ]),
-      document,
-    );
-    expect(index.size).toBe(1);
-    expect(index.get(id)?.severity).toBe('block');
-    expect(index.get(id)?.issues).toHaveLength(2);
-    expect(createDiagnosticIndex(null, document).size).toBe(0);
-  });
   it('locates context and edge findings and activates sibling controls without selecting cards', () => {
     const document = createDesktopFixture();
     const layout = computeFulfillmentLayout(createDomainGraph(document));

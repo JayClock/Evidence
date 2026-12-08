@@ -10,7 +10,7 @@ import type {
 import {
   indexSensorIssues,
   sensorOperationKey,
-} from '@evidence-poc/evidence-agent-sensors/browser';
+} from '@evidence-poc/evidence-model-core';
 import { groupDefinedBy } from '@evidence-poc/evidence-schema';
 import {
   buildFlowReviewTopology,

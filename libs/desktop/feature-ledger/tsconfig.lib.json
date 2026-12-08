@@ -19,9 +19,6 @@
       "path": "../ui-kit/tsconfig.lib.json"
     },
     {
-      "path": "../../evidence-agent-sensors/tsconfig.lib.json"
-    },
-    {
       "path": "../testing/tsconfig.lib.json"
     }
   ],

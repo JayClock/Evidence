@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 
-import type { DiagnosticIndex } from '@evidence-poc/evidence-agent-sensors/browser';
 import type {
   DomainGraph,
   LedgerRoute,
+  DiagnosticIndex,
 } from '@evidence-poc/evidence-model-core';
 import {
   countLedgerCategories,

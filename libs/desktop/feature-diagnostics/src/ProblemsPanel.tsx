@@ -4,7 +4,7 @@ import { ChevronDown, Crosshair, RefreshCw, X, Zap } from 'lucide-react';
 import type {
   SensorIssue,
   SensorReport,
-} from '@evidence-poc/evidence-agent-sensors/browser';
+} from '@evidence-poc/evidence-model-core';
 import {
   Badge,
   Collapsible,

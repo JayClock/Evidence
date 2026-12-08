@@ -82,7 +82,6 @@
   "dependencies": {
     "@evidence-poc/evidence-acceptance": "workspace:*",
     "@evidence-poc/evidence-agent": "workspace:*",
-    "@evidence-poc/evidence-agent-sensors": "workspace:*",
     "@evidence-poc/evidence-api": "workspace:*",
     "@evidence-poc/evidence-model-core": "workspace:*",
     "@evidence-poc/evidence-schema": "workspace:*",

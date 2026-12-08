@@ -33,6 +33,7 @@ import {
   executeOperator,
   resolveStorySteps,
   type ModelSelection,
+  createDiagnosticIndex,
 } from '@evidence-poc/evidence-model-core';
 import {
   createDesktopArchitectureFixture,
@@ -44,7 +45,6 @@ import { CanvasViewport } from './CanvasViewport';
 import { canvasSuggestionsFor } from './CanvasIntentBar';
 import { DevOverlayProvider } from './DevOverlayContext';
 import { EDGE_STYLES } from './colors';
-import { createDiagnosticIndex } from '@evidence-poc/evidence-agent-sensors/browser';
 import {
   cardinalityChipPositions,
   formatFlowSequences,

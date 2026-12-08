@@ -5,7 +5,7 @@ import type {
 import type {
   DiagnosticIndex,
   DiagnosticStatus,
-} from '@evidence-poc/evidence-agent-sensors/browser';
+} from '@evidence-poc/evidence-model-core';
 import { diagnosticColor } from './diagnosticColor';
 import { pointOnRoute } from './edgeLabels';
 

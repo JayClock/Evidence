@@ -15,7 +15,7 @@ import {
   type ValidationResult,
 } from '@evidence-poc/evidence-schema';
 import type { DomainGraphLayout } from '@evidence-poc/evidence-canvas-interaction';
-import type { SensorReport } from '@evidence-poc/evidence-agent-sensors/browser';
+import type { SensorReport } from '@evidence-poc/evidence-model-core';
 import type {
   AcceptanceSyncStatus,
   DeliverySyncStatus,

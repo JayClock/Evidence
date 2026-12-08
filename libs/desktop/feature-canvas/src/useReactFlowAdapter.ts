@@ -21,9 +21,10 @@ import {
   relationshipCapabilities,
   type DomainGraph,
   type ModelSelection,
+  type SensorSeverity,
+  type DiagnosticIndex,
 } from '@evidence-poc/evidence-model-core';
 import type { ContextKind } from '@evidence-poc/evidence-schema';
-import type { SensorSeverity } from '@evidence-poc/evidence-agent-sensors/browser';
 
 import type { CardSummary } from './cardSummary';
 import { HYPERMEDIA_EDGES } from './architectureStyles';
@@ -31,7 +32,6 @@ import type {
   ModelOverlay,
   OverlayChange,
 } from '@evidence-poc/desktop-contracts/canvas';
-import type { DiagnosticIndex } from '@evidence-poc/evidence-agent-sensors/browser';
 
 /** A business object placed inside its Context, drawn by `NodeCard`. */
 export interface EntityNodeData extends Record<string, unknown> {

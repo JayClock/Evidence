@@ -513,9 +513,6 @@ importers:
       '@evidence-poc/evidence-agent':
         specifier: workspace:*
         version: link:../../evidence-agent
-      '@evidence-poc/evidence-agent-sensors':
-        specifier: workspace:*
-        version: link:../../evidence-agent-sensors
       '@evidence-poc/evidence-api':
         specifier: workspace:*
         version: link:../../evidence-api
@@ -571,9 +568,6 @@ importers:
       '@evidence-poc/desktop-ui-kit':
         specifier: workspace:*
         version: link:../ui-kit
-      '@evidence-poc/evidence-agent-sensors':
-        specifier: workspace:*
-        version: link:../../evidence-agent-sensors
       '@evidence-poc/evidence-canvas-interaction':
         specifier: workspace:*
         version: link:../../evidence-canvas-interaction
@@ -611,9 +605,6 @@ importers:
       '@evidence-poc/evidence-acceptance':
         specifier: workspace:*
         version: link:../../evidence-acceptance
-      '@evidence-poc/evidence-agent-sensors':
-        specifier: workspace:*
-        version: link:../../evidence-agent-sensors
       '@evidence-poc/evidence-api':
         specifier: workspace:*
         version: link:../../evidence-api
@@ -639,9 +630,6 @@ importers:
       '@evidence-poc/desktop-ui-kit':
         specifier: workspace:*
         version: link:../ui-kit
-      '@evidence-poc/evidence-agent-sensors':
-        specifier: workspace:*
-        version: link:../../evidence-agent-sensors
       '@evidence-poc/evidence-model-core':
         specifier: workspace:*
         version: link:../../evidence-model-core
@@ -731,9 +719,6 @@ importers:
       '@evidence-poc/desktop-ui-kit':
         specifier: workspace:*
         version: link:../ui-kit
-      '@evidence-poc/evidence-agent-sensors':
-        specifier: workspace:*
-        version: link:../../evidence-agent-sensors
       '@evidence-poc/evidence-model-core':
         specifier: workspace:*
         version: link:../../evidence-model-core
