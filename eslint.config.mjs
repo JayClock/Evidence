@@ -317,6 +317,7 @@ export default [
             ...[
               'shared',
               'model',
+              'ingestion',
               'api',
               'acceptance',
               'agent',
@@ -343,7 +344,19 @@ export default [
             },
             {
               sourceTag: 'scope:model',
-              notDependOnLibsWithTags: ['scope:desktop', 'layer:testing'],
+              notDependOnLibsWithTags: [
+                'scope:desktop',
+                'scope:ingestion',
+                'layer:testing',
+              ],
+            },
+            {
+              sourceTag: 'scope:ingestion',
+              onlyDependOnLibsWithTags: [
+                'scope:shared',
+                'scope:model',
+                'scope:ingestion',
+              ],
             },
             {
               sourceTag: 'scope:api',

@@ -35,7 +35,7 @@ model {
         nxProject 'evidence-ingestion'
         layer 'domain'
         platform 'universal'
-        scope 'model'
+        scope 'ingestion'
       }
       -[inproc]-> evidence.libs.evidence-schema 'Uses ingestion draft schemas for parsed blueprints'
     }

@@ -53,12 +53,14 @@ Although the workspace hosts 29 Nx projects, only **6 true C4 Containers** run a
 
 `eslint.config.mjs` enforces unidirectional dependencies across four `nx.tags` dimensions, backed by negative regression checks in `pnpm boundaries:drill`:
 
-| Dimension                  | Values & Boundary Rule                                                                                        | Representative Packages                                                                                     |
-| :------------------------- | :------------------------------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------- |
-| **`layer:*`**              | `schema` → `domain` → `io` → `projection` → `orchestration` → `contract`/`service`/`ui`/`feature` → `app`     | `evidence-schema`, `evidence-model-core`, `evidence-api`, `evidence-acceptance`                             |
-| **`platform:*`**           | `universal` (zero `node:*` or DOM imports) \| `node` \| `browser` (never imports Electron / MCP SDK / Pi SDK) | `evidence-cel`, `evidence-model-io`, `desktop-feature-*`                                                    |
-| **`surface:browser-safe`** | Permits browser bundles to consume pure sub-entries (`/browser`, `/delivery`, `/projection`)                  | `evidence-agent`, `evidence-agent-sensors`, `evidence-api`, `evidence-acceptance`                           |
-| **`scope:*`**              | Isolates business domains; production code may never depend on `scope:evals`                                  | `scope:shared`, `scope:model`, `scope:api`, `scope:acceptance`, `scope:agent`, `scope:mcp`, `scope:desktop` |
+| Dimension                  | Values & Boundary Rule                                                                                        | Representative Packages                                                                                                        |
+| :------------------------- | :------------------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------- |
+| **`layer:*`**              | `schema` → `domain` → `io` → `projection` → `orchestration` → `contract`/`service`/`ui`/`feature` → `app`     | `evidence-schema`, `evidence-model-core`, `evidence-api`, `evidence-acceptance`                                                |
+| **`platform:*`**           | `universal` (zero `node:*` or DOM imports) \| `node` \| `browser` (never imports Electron / MCP SDK / Pi SDK) | `evidence-cel`, `evidence-model-io`, `desktop-feature-*`                                                                       |
+| **`surface:browser-safe`** | Permits browser bundles to consume pure sub-entries (`/browser`, `/delivery`, `/projection`)                  | `evidence-agent`, `evidence-agent-sensors`, `evidence-api`, `evidence-acceptance`                                              |
+| **`scope:*`**              | Isolates business domains; production code may never depend on `scope:evals`                                  | `scope:shared`, `scope:model`, `scope:ingestion`, `scope:api`, `scope:acceptance`, `scope:agent`, `scope:mcp`, `scope:desktop` |
+
+Ingestion (`scope:ingestion`) may consume shared contracts and model libraries, but `scope:model` may not depend on ingestion. MCP can still call the ingestion adapter.
 
 ---
 

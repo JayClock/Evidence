@@ -346,7 +346,7 @@
     "i18n.zh-CN.json": "6b48b048642123f17a458fa597a195776ee6670230459cc71537f885ce34a0f7",
     "likec4.config.json": "0681020a050bac415063f2dadd0b8eff59ab6e12acc922a53dc534c2fe8777f9",
     "model-context.c4": "14d7e214416113a0af366cd8cb478d40f81a1775adeb454bbb3c41412da23ed9",
-    "model-core-libs.c4": "4f71c1f346b1336b1c59d7c9b035d88e1a0f086ebff33f3bbaec6b096a0cd2f1",
+    "model-core-libs.c4": "62173e2a8a06b05a63fcd2dce1d8fbffd92b7e6c05a8b09922e7299925c2e605",
     "model-desktop-libs.c4": "ca465a37a5983136ecb52ed47b16c7b64763f2909155141c2b3c00370c6e932f",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
     "views.c4": "d4a088a98f1255dbb2f6a468f329453e411a4e7bbf6c26f5360f37d5c2fe13f5"
@@ -844,7 +844,7 @@
         "nxProject": "evidence-ingestion",
         "layer": "domain",
         "platform": "universal",
-        "scope": "model"
+        "scope": "ingestion"
       }
     },
     "evidence.libs.evidence-mcp": {

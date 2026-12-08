@@ -53,12 +53,14 @@ Evidence Framework 采用 **LikeC4 架构即代码（Architecture as Code）** �
 
 `eslint.config.mjs` 与各子包清单通过四组 `nx.tags` 强制单向依赖，并由 `pnpm boundaries:drill` 进行负向验证（确认越界导入必然导致 `nx lint` 失败）：
 
-| 维度                       | 取值与边界语义                                                                                            | 典型包                                                                                                      |
-| :------------------------- | :-------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------- |
-| **`layer:*`**              | `schema` → `domain` → `io` → `projection` → `orchestration` → `contract`/`service`/`ui`/`feature` → `app` | `evidence-schema`、`evidence-model-core`、`evidence-api`、`evidence-acceptance`                             |
-| **`platform:*`**           | `universal`（零 `node:*` / DOM 依赖）｜ `node` ｜ `browser`（禁直连 Electron / MCP SDK / Pi SDK）         | `evidence-cel`、`evidence-model-io`、`desktop-feature-*`                                                    |
-| **`surface:browser-safe`** | 允许浏览器端仅导入纯计算或类型子入口（如 `/browser`、`/delivery`、`/projection`）                         | `evidence-agent`、`evidence-agent-sensors`、`evidence-api`、`evidence-acceptance`                           |
-| **`scope:*`**              | 隔离业务上下文边界；生产代码严禁依赖 `scope:evals`                                                        | `scope:shared`、`scope:model`、`scope:api`、`scope:acceptance`、`scope:agent`、`scope:mcp`、`scope:desktop` |
+| 维度                       | 取值与边界语义                                                                                            | 典型包                                                                                                                         |
+| :------------------------- | :-------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------- |
+| **`layer:*`**              | `schema` → `domain` → `io` → `projection` → `orchestration` → `contract`/`service`/`ui`/`feature` → `app` | `evidence-schema`、`evidence-model-core`、`evidence-api`、`evidence-acceptance`                                                |
+| **`platform:*`**           | `universal`（零 `node:*` / DOM 依赖）｜ `node` ｜ `browser`（禁直连 Electron / MCP SDK / Pi SDK）         | `evidence-cel`、`evidence-model-io`、`desktop-feature-*`                                                                       |
+| **`surface:browser-safe`** | 允许浏览器端仅导入纯计算或类型子入口（如 `/browser`、`/delivery`、`/projection`）                         | `evidence-agent`、`evidence-agent-sensors`、`evidence-api`、`evidence-acceptance`                                              |
+| **`scope:*`**              | 隔离业务上下文边界；生产代码严禁依赖 `scope:evals`                                                        | `scope:shared`、`scope:model`、`scope:ingestion`、`scope:api`、`scope:acceptance`、`scope:agent`、`scope:mcp`、`scope:desktop` |
+
+资料导入（`scope:ingestion`）可以使用共享契约与模型能力，但 `scope:model` 不能反向依赖导入模块。MCP 仍可调用导入适配器。
 
 ---
 
