@@ -59,7 +59,7 @@ it('guards workspace reads and writes and regenerates artifacts after saving res
   expect(previous.config.delivery).toMatchObject({
     hypermediaFormat: 'hal',
     bruno: true,
-    githubWorkflows: false,
+    githubWorkflows: true,
   });
   const config = {
     ...previous.config,
@@ -76,7 +76,7 @@ it('guards workspace reads and writes and regenerates artifacts after saving res
   await expect(
     invoke(channels.workspaceSettingsUpdate, request, {}),
   ).resolves.toMatchObject({ success: false });
-  expect(readWorkspaceConfig(workspace.root)).toEqual({ version: 1 });
+  expect(readWorkspaceConfig(workspace.root)).toEqual({ version: 2 });
   const responses = await Promise.all([
     invoke(channels.workspaceSettingsUpdate, request),
     invoke(channels.workspaceSettingsUpdate, request),
@@ -97,7 +97,7 @@ it('guards workspace reads and writes and regenerates artifacts after saving res
 
 it('preserves the CLI agent entry opt-out when saving desktop settings', async () => {
   await writeWorkspaceConfig(workspace.root, {
-    version: 1,
+    version: 2,
     delivery: { agentsMd: false },
   });
   const previous = await snapshot();
@@ -157,5 +157,5 @@ it('publishes machine preferences with an environment override, independently of
     },
     autoUpdateDisabledByEnvironment: true,
   });
-  expect(readWorkspaceConfig(workspace.root)).toEqual({ version: 1 });
+  expect(readWorkspaceConfig(workspace.root)).toEqual({ version: 2 });
 });

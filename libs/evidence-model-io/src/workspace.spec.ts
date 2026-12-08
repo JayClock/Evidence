@@ -71,7 +71,7 @@ it('initializes a non-empty directory without touching its contents and discover
   await writeFile(sentinel, 'code');
   const paths = await initializeWorkspace(root, createEmptyDomainModel());
   expect(findWorkspace(child)).toEqual(openWorkspace(root));
-  expect(await readFile(paths.config, 'utf8')).toBe('{"version":1}\n');
+  expect(await readFile(paths.config, 'utf8')).toBe('{"version":2}\n');
   expect(
     await readFile(path.join(paths.evidence, '.gitignore'), 'utf8'),
   ).toContain('/cache/');

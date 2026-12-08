@@ -145,7 +145,10 @@ export function renderGithubWorkflows(
   }: {
     bruno?: boolean;
     agentsMd?: boolean;
-    workspaceDelivery?: Partial<WorkspaceDeliveryConfig>;
+    workspaceDelivery?: Pick<
+      Partial<WorkspaceDeliveryConfig>,
+      'hypermediaFormat' | 'bruno' | 'agentsMd'
+    >;
     concurrency?: number;
   } = {},
 ): Record<string, string> {

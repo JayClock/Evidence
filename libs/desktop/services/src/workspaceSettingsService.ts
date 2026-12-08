@@ -3,7 +3,6 @@ import type {
   WorkspaceSettingsSnapshot,
   WorkspaceSettingsUpdate,
 } from '@evidence/desktop-contracts/settings';
-import { resolveEffectiveWorkspaceConfig } from '@evidence/delivery-pipeline';
 import {
   openWorkspace,
   parseWorkspaceConfig,
@@ -17,10 +16,7 @@ function readSettings(
 ): WorkspaceSettingsSnapshot {
   const config = readWorkspaceConfig(workspace.root);
   return {
-    config: resolveEffectiveWorkspaceConfig(workspace, config, {
-      githubWorkflowsFallback: 'infer-from-disk',
-      inferBrunoFromDisk: true,
-    }),
+    config: resolveWorkspaceConfig(config),
     acceptanceLimits: WORKSPACE_ACCEPTANCE_LIMITS,
     revision: digestBytes(JSON.stringify(config)),
   };

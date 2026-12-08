@@ -1,113 +1,47 @@
-import { z } from 'zod';
+import {
+  workspaceConfigSchema,
+  type ResolvedWorkspaceConfig,
+  type WorkspaceConfig,
+} from '@evidence/schema';
 import {
   readWorkspaceFile,
   workspacePaths,
   writeWorkspaceFile,
 } from './workspace.js';
 
-export interface WorkspaceDeliveryConfig {
-  hypermediaFormat: 'hal' | 'hal-forms';
-  bruno: boolean;
-  agentsMd: boolean;
-  githubWorkflows: boolean;
-}
+export {
+  DEFAULT_WORKSPACE_CONFIG,
+  WORKSPACE_ACCEPTANCE_LIMITS,
+  type ResolvedWorkspaceConfig,
+  type WorkspaceConfig,
+  type WorkspaceDeliveryConfig,
+  type WorkspaceAcceptanceConfig,
+} from '@evidence/schema';
 
-export interface WorkspaceAcceptanceConfig {
-  timeoutMs: number;
-  concurrency: number;
-  allowDrift: boolean;
-  allowPending: boolean;
-}
-
-/** Keep absent values distinguishable from explicitly configured defaults. */
-export interface WorkspaceConfig {
-  version: 1;
-  delivery?: Partial<WorkspaceDeliveryConfig>;
-  acceptance?: Partial<WorkspaceAcceptanceConfig>;
-}
-
-export interface ResolvedWorkspaceConfig extends WorkspaceConfig {
-  delivery: WorkspaceDeliveryConfig;
-  acceptance: WorkspaceAcceptanceConfig;
-}
-
-export const WORKSPACE_ACCEPTANCE_LIMITS = {
-  timeoutMs: { min: 500, max: 120000 },
-  concurrency: { min: 1, max: 32 },
-} as const;
-
-export const DEFAULT_WORKSPACE_CONFIG = {
-  version: 1,
-  delivery: {
-    hypermediaFormat: 'hal',
-    bruno: true,
-    agentsMd: true,
-    githubWorkflows: true,
-  },
-  acceptance: {
-    timeoutMs: 5000,
-    concurrency: 4,
-    allowDrift: false,
-    allowPending: false,
-  },
-} as const satisfies ResolvedWorkspaceConfig;
-
-const boundedInteger = (field: keyof typeof WORKSPACE_ACCEPTANCE_LIMITS) => {
-  const { min, max } = WORKSPACE_ACCEPTANCE_LIMITS[field];
-  return z.number().int().min(min).max(max);
-};
-
-const WorkspaceConfigSchema = z.strictObject({
-  version: z.literal(1),
-  delivery: z
-    .strictObject({
-      hypermediaFormat: z.enum(['hal', 'hal-forms']),
-      bruno: z.boolean(),
-      agentsMd: z.boolean(),
-      githubWorkflows: z.boolean(),
-    })
-    .partial()
-    .optional(),
-  acceptance: z
-    .strictObject({
-      timeoutMs: boundedInteger('timeoutMs'),
-      concurrency: boundedInteger('concurrency'),
-      allowDrift: z.boolean(),
-      allowPending: z.boolean(),
-    })
-    .partial()
-    .optional(),
-});
-
-export function parseWorkspaceConfig(raw: unknown): WorkspaceConfig {
-  const parsed = WorkspaceConfigSchema.safeParse(raw);
+export function resolveWorkspaceConfig(
+  config: WorkspaceConfig,
+): ResolvedWorkspaceConfig {
+  const parsed = workspaceConfigSchema.safeParse(config);
   if (parsed.success) return parsed.data;
   const issues = parsed.error.issues.map((issue) =>
     [issue.path.join('.') || 'config', issue.message].join(' '),
   );
   throw new Error(
-    `WORKSPACE_CONFIG_INVALID: .evidence/config.json ${issues.join('; ')}`,
+    `WORKSPACE_CONFIG_INVALID: .evidence/config.json requires version 2: ${issues.join('; ')}`,
     { cause: parsed.error },
   );
 }
 
-export function resolveWorkspaceConfig(
-  config: WorkspaceConfig,
-): ResolvedWorkspaceConfig {
-  return {
-    version: 1,
-    delivery: { ...DEFAULT_WORKSPACE_CONFIG.delivery, ...config.delivery },
-    acceptance: {
-      ...DEFAULT_WORKSPACE_CONFIG.acceptance,
-      ...config.acceptance,
-    },
-  };
+/** Validate the effective configuration while retaining explicitly supplied fields. */
+export function parseWorkspaceConfig(raw: unknown): WorkspaceConfig {
+  resolveWorkspaceConfig(raw as WorkspaceConfig);
+  return raw as WorkspaceConfig;
 }
 
 export function readWorkspaceConfig(rootPath: string): WorkspaceConfig {
   const { root, config } = workspacePaths(rootPath);
   const bytes = readWorkspaceFile(root, config);
-  if (!bytes) return { version: 1 };
+  if (!bytes) return { version: 2 };
   try {
     return parseWorkspaceConfig(JSON.parse(bytes.toString('utf8')));
   } catch (error) {

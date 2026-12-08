@@ -1,27 +1,14 @@
+import type {
+  ResolvedWorkspaceConfig,
+  WORKSPACE_ACCEPTANCE_LIMITS,
+} from '@evidence/schema';
+
 /** Transport shape of the fully resolved settings shown by the desktop. */
-export interface WorkspaceSettingsConfig {
-  version: 1;
-  delivery: {
-    hypermediaFormat: 'hal' | 'hal-forms';
-    bruno: boolean;
-    /** CLI export setting passed through unchanged by desktop settings. */
-    agentsMd?: boolean;
-    githubWorkflows: boolean;
-  };
-  acceptance: {
-    timeoutMs: number;
-    concurrency: number;
-    allowDrift: boolean;
-    allowPending: boolean;
-  };
-}
+export type WorkspaceSettingsConfig = ResolvedWorkspaceConfig;
 
 export interface WorkspaceSettingsSnapshot {
   config: WorkspaceSettingsConfig;
-  acceptanceLimits: Record<
-    'timeoutMs' | 'concurrency',
-    { min: number; max: number }
-  >;
+  acceptanceLimits: typeof WORKSPACE_ACCEPTANCE_LIMITS;
   revision: string;
 }
 

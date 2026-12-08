@@ -58,7 +58,7 @@ it('checks revision currency after preparing acceptance and before writing any a
 
 it('bootstraps only missing workflows, preserving a file created after planning', async () => {
   await writeWorkspaceConfig(workspace.root, {
-    version: 1,
+    version: 2,
     delivery: { githubWorkflows: true },
   });
   const plan = await planWorkspaceDeliverables(

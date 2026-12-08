@@ -558,7 +558,7 @@ it('uses the configured hypermedia format for preview and selection saves before
   try {
     const workspace = await initializeWorkspace(directory, preview.document);
     await writeWorkspaceConfig(workspace.root, {
-      version: 1,
+      version: 2,
       delivery: { hypermediaFormat: 'hal-forms' },
     });
     registerDeliveryIpc((_sender, root) => root === workspace.root);

@@ -58,8 +58,6 @@ export async function exportCommand(
           ? { githubWorkflows: true }
           : {}),
     },
-    githubWorkflowsFallback: 'default',
-    inferBrunoFromDisk: verify && tests,
   });
   for (const warning of plan.warnings)
     context.stderr(`${warning.code}: ${warning.message}`);

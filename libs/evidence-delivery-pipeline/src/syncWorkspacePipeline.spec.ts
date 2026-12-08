@@ -36,7 +36,7 @@ it('drops an in-flight draft when workspace settings change before publication',
         writeDelivery,
         async plan() {
           await writeWorkspaceConfig(workspace.root, {
-            version: 1,
+            version: 2,
             delivery: { hypermediaFormat: 'hal-forms' },
           });
           return {

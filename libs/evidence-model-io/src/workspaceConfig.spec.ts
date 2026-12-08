@@ -28,9 +28,9 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-it('preserves legacy and missing config while resolving the defaults', async () => {
+it('uses v2 for new and missing config while resolving the defaults', async () => {
   const paths = await initializeWorkspace(root, createEmptyDomainModel());
-  expect(readWorkspaceConfig(root)).toEqual({ version: 1 });
+  expect(readWorkspaceConfig(root)).toEqual({ version: 2 });
   await unlink(paths.config);
   expect(openWorkspace(root)).toEqual(paths);
   expect(resolveWorkspaceConfig(readWorkspaceConfig(root))).toEqual(
@@ -39,16 +39,30 @@ it('preserves legacy and missing config while resolving the defaults', async () 
 });
 
 it.each([
-  { version: 2 },
-  { version: 1, other: true },
-  { version: 1, delivery: { bruno: 'false' } },
-  { version: 1, delivery: { agentsMd: 'false' } },
-  { version: 1, delivery: { unknownSetting: true } },
-  { version: 1, delivery: [] },
-  { version: 1, acceptance: { timeoutMs: 499 } },
-  { version: 1, acceptance: { concurrency: 33 } },
-  { version: 1, acceptance: { concurrency: 1.5 } },
-  { version: 1, acceptance: { retries: 2 } },
+  { version: 1 },
+  {},
+  {
+    version: 2,
+    delivery: { cache: { etag: 'none' } },
+    acceptance: { verifyConditionalGet: true },
+  },
+  { version: 2, delivery: { pagination: { maxPageSize: 15 } } },
+  {
+    version: 2,
+    delivery: { auth: { scheme: 'none' } },
+    acceptance: { ownership: { mode: 'strict' } },
+  },
+  { version: 2, acceptance: { singletonRaceConcurrency: 17 } },
+  { version: 2, acceptance: { targetHost: 'http://user@localhost' } },
+  { version: 2, other: true },
+  { version: 2, delivery: { bruno: 'false' } },
+  { version: 2, delivery: { agentsMd: 'false' } },
+  { version: 2, delivery: { unknownSetting: true } },
+  { version: 2, delivery: [] },
+  { version: 2, acceptance: { timeoutMs: 499 } },
+  { version: 2, acceptance: { concurrency: 33 } },
+  { version: 2, acceptance: { concurrency: 1.5 } },
+  { version: 2, acceptance: { retries: 2 } },
 ])('rejects invalid config %j', (value) => {
   expect(() => parseWorkspaceConfig(value)).toThrow('WORKSPACE_CONFIG_INVALID');
 });
@@ -59,13 +73,13 @@ it('replaces the file atomically, with no staging files left behind', async () =
     open(paths.config),
   );
   const config = {
-    version: 1,
+    version: 2,
     delivery: { bruno: false, agentsMd: false },
     acceptance: { concurrency: 32 },
   } as const;
   try {
     await writeWorkspaceConfig(root, config);
-    expect(await original.readFile('utf8')).toBe('{"version":1}\n');
+    expect(await original.readFile('utf8')).toBe('{"version":2}\n');
     expect(readWorkspaceConfig(root)).toEqual(config);
     expect(await readdir(paths.evidence)).not.toContainEqual(
       expect.stringContaining('.tmp-'),
@@ -79,12 +93,12 @@ it('replaces the file atomically, with no staging files left behind', async () =
 it('rejects symlinked config files for reading and writing', async () => {
   const paths = await initializeWorkspace(root, createEmptyDomainModel());
   const other = path.join(root, 'other.json');
-  await writeFile(other, '{"version":1}');
+  await writeFile(other, '{"version":2}');
   await unlink(paths.config);
   await symlink(other, paths.config);
   expect(() => readWorkspaceConfig(root)).toThrow('WORKSPACE_UNSAFE_PATH');
-  await expect(writeWorkspaceConfig(root, { version: 1 })).rejects.toThrow(
+  await expect(writeWorkspaceConfig(root, { version: 2 })).rejects.toThrow(
     'WORKSPACE_UNSAFE_PATH',
   );
-  expect(await readFile(other, 'utf8')).toBe('{"version":1}');
+  expect(await readFile(other, 'utf8')).toBe('{"version":2}');
 });

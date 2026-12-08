@@ -255,7 +255,7 @@ it('syncs the split release and workflow defaults using the same settings as CLI
   const bruno = path.join(workspace.acceptance, 'collection.bru');
   const previousBruno = await readFile(bruno, 'utf8');
   const config = {
-    version: 1,
+    version: 2,
     delivery: {
       hypermediaFormat: 'hal-forms',
       bruno: false,

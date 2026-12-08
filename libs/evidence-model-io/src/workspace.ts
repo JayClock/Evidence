@@ -272,7 +272,7 @@ export async function writeWorkspaceFile(
 export async function initializeWorkspace(
   rootPath: string,
   document: DomainModelDocument,
-  config: WorkspaceConfig = { version: 1 },
+  config: WorkspaceConfig = { version: 2 },
 ) {
   const paths = resolveDirectory(rootPath);
   if (entryAt(paths.evidence))

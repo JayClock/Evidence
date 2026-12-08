@@ -7,7 +7,11 @@ import {
   type ExternalOperatorSource,
   type OperatorCommand,
 } from '@evidence/model-session';
-import type { DomainModelDocument } from '@evidence/schema';
+import {
+  DEFAULT_WORKSPACE_CONFIG,
+  WORKSPACE_ACCEPTANCE_LIMITS,
+  type DomainModelDocument,
+} from '@evidence/schema';
 import { liveDeliveryPreview } from './liveDelivery';
 import type {
   AgentEventPayload,
@@ -385,24 +389,8 @@ export const installDesktopApi = ({
 
   let workspaceSettings: WorkspaceSettingsSnapshot = {
     revision: 'initial',
-    acceptanceLimits: {
-      timeoutMs: { min: 500, max: 120000 },
-      concurrency: { min: 1, max: 32 },
-    },
-    config: {
-      version: 1,
-      delivery: {
-        hypermediaFormat: 'hal',
-        bruno: true,
-        githubWorkflows: true,
-      },
-      acceptance: {
-        timeoutMs: 5000,
-        concurrency: 4,
-        allowDrift: false,
-        allowPending: false,
-      },
-    },
+    acceptanceLimits: WORKSPACE_ACCEPTANCE_LIMITS,
+    config: structuredClone(DEFAULT_WORKSPACE_CONFIG),
   };
   let preferences: AppPreferencesSnapshot = {
     preferences: { canvasLens: 'business', autoUpdate: true, theme: 'light' },

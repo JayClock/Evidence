@@ -293,7 +293,7 @@ it('respects configured agent opt-out and carries explicit overrides into the co
   );
   expect(await dispatch([...args, '--verify'], context())).toBe(0);
   await writeWorkspaceConfig(root, {
-    version: 1,
+    version: 2,
     delivery: { agentsMd: false },
   });
   expect(await dispatch(['export'], context())).toBe(0);
@@ -494,7 +494,7 @@ it('uses configured deliverables, preserves disabled files and accepts explicit 
   for (const file of [bruno, manifest, triage])
     writeFileSync(file, 'owner edit');
   await writeWorkspaceConfig(root, {
-    version: 1,
+    version: 2,
     delivery: {
       hypermediaFormat: 'hal-forms',
       bruno: false,
@@ -530,7 +530,7 @@ it('records the GitHub opt-out during initialization', async () => {
     await dispatch(['init', '--no-github'], { ...context(), cwd: child }),
   ).toBe(0);
   expect(readWorkspaceConfig(child)).toEqual({
-    version: 1,
+    version: 2,
     delivery: { githubWorkflows: false },
   });
   expect(() => statSync(workspacePaths(child).workflows)).toThrow();
