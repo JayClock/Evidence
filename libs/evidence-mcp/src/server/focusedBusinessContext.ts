@@ -46,10 +46,7 @@ export const focusedBusinessContext = (
     .filter(({ contextRef }) => contextRef === context?.id)
     .map((role) => ({
       ...named(role),
-      participantRefs: graph
-        .incoming(role.id)
-        .filter(({ kind }) => kind === 'plays_role')
-        .map(({ sourceRef }) => sourceRef),
+      participantRefs: graph.partiesOfRole(role.id).map(({ id }) => id),
     }));
   const outgoing = graph.outgoing(entity.id);
   const channelEvidence = new Set([entity.id]);

@@ -1,12 +1,12 @@
 import {
   domainHierarchy,
   isAttributeSourceReference,
-  type ContextEntityAST,
+  isContractContext,
   type DomainModelDocument,
-  type EntityAST,
 } from '@evidence-poc/evidence-schema';
 import {
   createDomainGraph,
+  deriveContextMapGraph,
   type DomainGraph,
 } from '@evidence-poc/evidence-model-core';
 
@@ -108,7 +108,13 @@ function businessChanges(
   graph: DomainGraph,
   routes: readonly DeliveryRoute[],
   links: readonly DeliveryLink[],
+  providersBySocket: ReadonlyMap<string, readonly string[]>,
 ) {
+  const proposalsByRfp = new Map(
+    graph
+      .preContractPairs()
+      .map(({ rfp, proposals }) => [rfp.id, proposals.map(({ id }) => id)]),
+  );
   const commands = routes
     .filter(({ method }) => method === 'POST')
     .sort((left, right) => left.id.localeCompare(right.id));
@@ -158,12 +164,9 @@ function businessChanges(
     )
       continue;
     const roles = pair.confirmationRoles.map(({ id }) => id);
-    const providers = roles.flatMap((role) =>
-      graph.incoming(role).filter(({ kind }) => kind === 'plays_role'),
-    );
     const answers = [
       ...pair.confirmations.map(({ id }) => id),
-      ...providers.map(({ sourceRef }) => sourceRef),
+      ...roles.flatMap((role) => providersBySocket.get(role) ?? []),
     ].flatMap(
       (id) =>
         byEntity.get(id)?.filter(({ purpose }) => purpose === 'confirm') ?? [],
@@ -184,15 +187,7 @@ function businessChanges(
     }
   }
   for (const request of commands.filter(({ purpose }) => purpose === 'open')) {
-    if (graph.getEntity(request.entityRef)?.kind !== 'rfp') continue;
-    const proposalRefs = graph.incoming(request.entityRef).flatMap((edge) => {
-      const proposal = graph.getEntity(edge.sourceRef);
-      return edge.kind === 'references' &&
-        proposal?.kind === 'proposal' &&
-        proposal.contextRef === request.contextRef
-        ? [proposal.id]
-        : [];
-    });
+    const proposalRefs = proposalsByRfp.get(request.entityRef) ?? [];
     if (!proposalRefs.length) continue;
     const proposals = proposalRefs.flatMap(
       (ref) =>
@@ -215,21 +210,7 @@ function businessChanges(
     if (link.kind === 'capability') {
       const id = `vp.capability.${link.to}.${link.viaRef}`;
       const previous = variationPoints.get(id);
-      const providerEntities = new Set(
-        graph
-          .incoming(link.viaRef)
-          .filter(
-            ({ kind, sourceRef }) =>
-              kind === 'plays_role' &&
-              byEntity
-                .get(sourceRef)
-                ?.some(
-                  ({ contextRef, purpose }) =>
-                    contextRef === link.from && purpose === 'confirm',
-                ),
-          )
-          .map(({ sourceRef }) => sourceRef),
-      );
+      const providerEntities = new Set(providersBySocket.get(link.viaRef));
       variationPoints.set(id, {
         id,
         kind: 'capability_socket',
@@ -246,9 +227,14 @@ function businessChanges(
             .filter(
               (entry) =>
                 entry.contextRef === link.from &&
-                entry.confirmRouteIds.some((ref) =>
-                  providerEntities.has(byId.get(ref)?.entityRef ?? ''),
-                ),
+                entry.confirmRouteIds.some((ref) => {
+                  const route = byId.get(ref);
+                  return (
+                    route?.purpose === 'confirm' &&
+                    route.contextRef === link.from &&
+                    providerEntities.has(route.entityRef)
+                  );
+                }),
             )
             .map(({ id }) => id),
         ]),
@@ -287,66 +273,34 @@ function businessChanges(
   };
 }
 
-const contextOf = (
-  graph: DomainGraph,
-  entity: EntityAST,
-): ContextEntityAST | undefined => {
-  const contextRef = 'contextRef' in entity ? entity.contextRef : undefined;
-
-  return contextRef === undefined
-    ? undefined
-    : (graph.getEntity(contextRef) as ContextEntityAST | undefined);
-};
-
-/**
- * A Contract Context that supplies another Context's capability socket.
- *
- * The model already says this: a `role` of kind `evidence` is the socket, and a
- * confirmation from another Contract Context plays it. Nothing has to be declared twice.
- */
+/** Only selected evidence from another Contract Context supplies a delivery socket. */
 const socketSupplies = (
   graph: DomainGraph,
+  clusters: ReturnType<typeof deriveContextMapGraph>['clusters'],
   selectedEntities: ReadonlySet<string>,
-): Map<string, { socketRef: string; consumerContextRef: string }[]> => {
+) => {
   const supplies = new Map<
     string,
     { socketRef: string; consumerContextRef: string }[]
   >();
-
-  for (const relationship of graph.relationships()) {
-    if (relationship.kind !== 'plays_role') {
-      continue;
+  for (const { id: consumerContextRef, sockets } of clusters) {
+    for (const { id: socketRef, providerRefs } of sockets) {
+      const supplierRefs = new Set<string>();
+      for (const ref of providerRefs) {
+        if (!selectedEntities.has(ref)) continue;
+        const provider = graph.getEntity(ref);
+        if (provider?.category !== 'evidence' || !provider.contextRef) continue;
+        const supplier = graph.getEntity(provider.contextRef);
+        if (isContractContext(supplier) && supplier.id !== consumerContextRef)
+          supplierRefs.add(supplier.id);
+      }
+      for (const supplierRef of supplierRefs) {
+        const bucket = supplies.get(supplierRef) ?? [];
+        bucket.push({ socketRef, consumerContextRef });
+        supplies.set(supplierRef, bucket);
+      }
     }
-
-    const socket = graph.getEntity(relationship.targetRef);
-    const player = graph.getEntity(relationship.sourceRef);
-
-    if (socket?.category !== 'role' || socket.kind !== 'evidence') {
-      continue;
-    }
-
-    if (
-      player?.category !== 'evidence' ||
-      player.kind !== 'fulfillment_confirmation' ||
-      !selectedEntities.has(player.id)
-    ) {
-      continue;
-    }
-
-    const supplier = contextOf(graph, player);
-
-    if (supplier?.kind !== 'contract' || supplier.id === socket.contextRef) {
-      continue;
-    }
-
-    const bucket = supplies.get(supplier.id) ?? [];
-    bucket.push({
-      socketRef: socket.id,
-      consumerContextRef: socket.contextRef,
-    });
-    supplies.set(supplier.id, bucket);
   }
-
   return supplies;
 };
 
@@ -362,11 +316,7 @@ const domainReads = (graph: DomainGraph, contextId: string): Set<string> => {
   return refs;
 };
 
-const notesFor = (
-  kind: ContextBoundaryKind,
-  context: ContextEntityAST,
-  supplied: number,
-): string => {
+const notesFor = (kind: ContextBoundaryKind, supplied: number): string => {
   switch (kind) {
     case 'channel':
       return '合同前上下文：并发高、无需强一致；签约后单向触发核心履约，不回写渠道状态。';
@@ -387,8 +337,14 @@ export const buildDeliveryTopology = (
   routes: readonly DeliveryRoute[] = buildDeliveryRoutes(document),
 ): DeliveryTopology => {
   const graph = createDomainGraph(document);
+  const { clusters } = deriveContextMapGraph(graph);
+  const providersBySocket = new Map(
+    clusters.flatMap(({ sockets }) =>
+      sockets.map(({ id, providerRefs }) => [id, providerRefs] as const),
+    ),
+  );
   const selectedEntities = new Set(routes.map((route) => route.entityRef));
-  const supplies = socketSupplies(graph, selectedEntities);
+  const supplies = socketSupplies(graph, clusters, selectedEntities);
   const contexts: ContextBoundary[] = [];
   const links: DeliveryLink[] = [];
 
@@ -457,7 +413,7 @@ export const buildDeliveryTopology = (
         .sort(),
       supplies: [...new Set(supplied.map((entry) => entry.socketRef))].sort(),
       consumes,
-      notes: notesFor(kind, context, supplied.length),
+      notes: notesFor(kind, supplied.length),
     });
 
     if (supplied.length > 0) {
@@ -547,6 +503,6 @@ export const buildDeliveryTopology = (
   return {
     contexts,
     links: sortedLinks,
-    ...businessChanges(graph, routes, sortedLinks),
+    ...businessChanges(graph, routes, sortedLinks, providersBySocket),
   };
 };

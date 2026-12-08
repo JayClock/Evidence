@@ -80,6 +80,43 @@ describe('buildDeliveryTopology', () => {
     expect(capability[0]?.mode).toBe('async');
   });
 
+  it('only supplies a context-map socket when a valid provider is selected', async () => {
+    const document = await model();
+    const routes = buildSelectedDelivery(document).routes;
+    const supplier = 'c5bedf93-d5a9-597b-83b4-dd0597ac2c92';
+    const provider = 'dd19c516-4b69-5212-b87e-d89177192dff';
+    const socketRef = '0085166c-6073-5b8f-9d86-fbe31383b602';
+    const supply = document.relationships.find(
+      ({ kind, sourceRef, targetRef }) =>
+        kind === 'plays_role' &&
+        sourceRef === provider &&
+        targetRef === socketRef,
+    )!;
+    const request = routes.find(
+      ({ purpose, contextRef }) =>
+        purpose === 'request' && contextRef === supplier,
+    )!;
+    document.relationships.push({
+      ...supply,
+      id: 'relation.invalid-socket-provider',
+      sourceRef: request.entityRef,
+    });
+
+    const topology = buildDeliveryTopology(
+      document,
+      routes.filter(({ entityRef }) => entityRef !== provider),
+    );
+    expect(topology.contexts.find(({ id }) => id === supplier)).toMatchObject({
+      kind: 'fulfillment',
+      supplies: [],
+    });
+    expect(
+      topology.links.some(
+        ({ kind, viaRef }) => kind === 'capability' && viaRef === socketRef,
+      ),
+    ).toBe(false);
+  });
+
   it('links a channel to the contract it hands over to', async () => {
     const { links } = buildDeliveryTopology(await model());
     const signs = links.find((link) => link.kind === 'signs');
@@ -87,6 +124,22 @@ describe('buildDeliveryTopology', () => {
     expect(signs?.from).toBe('35c9520e-e827-5d80-9f42-d2a4e1ad217f');
     expect(signs?.to).toBe('b42f9151-623d-5450-b4a0-8d9713d923bf');
     expect(signs?.viaRef).toBe('25cc1ca8-aa76-5b05-9b4f-cc85b10747f4');
+  });
+
+  it('does not treat a non-primary proposal reference as a channel response', async () => {
+    const document = await model();
+    const routes = buildSelectedDelivery(document).routes;
+    const rfp = document.entities.find(({ kind }) => kind === 'rfp')!;
+    const proposal = document.entities.find(({ kind }) => kind === 'proposal')!;
+    const edge = document.relationships.find(
+      ({ sourceRef, targetRef }) =>
+        sourceRef === proposal.id && targetRef === rfp.id,
+    )!;
+    edge.flowKind = 'escalation';
+
+    expect(
+      buildDeliveryTopology(document, routes).asyncSeams,
+    ).not.toContainEqual(expect.objectContaining({ kind: 'pre_contract' }));
   });
 
   it('projects a channel consuming an external confirmation through its own evidence role', async () => {

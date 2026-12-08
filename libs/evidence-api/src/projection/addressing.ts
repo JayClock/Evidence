@@ -9,16 +9,6 @@ import {
 } from '@evidence-poc/evidence-schema';
 import type { DeliveryRoute } from './routes.js';
 
-const isPlayedByParty = (graph: DomainGraph, roleRef: string): boolean =>
-  graph.incoming(roleRef).some((edge) => {
-    const player = graph.getEntity(edge.sourceRef);
-    return (
-      edge.kind === 'plays_role' &&
-      player?.category === 'participant' &&
-      player.kind === 'party'
-    );
-  });
-
 const partyRoles = (
   graph: DomainGraph,
   refs: Iterable<string>,
@@ -30,7 +20,7 @@ const partyRoles = (
       return (
         isPartyRole(role) &&
         (contextRef === undefined || role.contextRef === contextRef) &&
-        isPlayedByParty(graph, ref)
+        graph.partiesOfRole(ref).length > 0
       );
     })
     .sort((a, b) =>

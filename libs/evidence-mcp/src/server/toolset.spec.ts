@@ -411,14 +411,26 @@ describe('createEvidenceTools', () => {
         responsibleRoleRef: '2a8d52bd-3a76-5cfc-add2-03ddf66ada86',
       },
     );
-    document.relationships.push({
+    const buyer = document.entities.find(
+      ({ key }) => key === 'party.buyer-agent',
+    )!;
+    const playsInquirer = {
       type: 'relationship',
       kind: 'plays_role',
       id: 'relation.plays-inquirer',
       label: '扮演询价方',
-      sourceRef: 'c24c6de2-36a0-59cd-9dc1-a4871d5c3eec',
+      sourceRef: buyer.id,
       targetRef: '2a8d52bd-3a76-5cfc-add2-03ddf66ada86',
-    });
+    } as const;
+    document.relationships.push(
+      playsInquirer,
+      { ...playsInquirer, id: 'relation.duplicate-player' },
+      {
+        ...playsInquirer,
+        id: 'relation.non-party-player',
+        sourceRef: 'ce4af3b3-730e-5a01-a94d-21bb82fe405c',
+      },
+    );
     const focus = (ref: string) =>
       canvasFocus(document, { kind: 'none' }, { nodeRefs: [ref] }).value;
 
@@ -428,7 +440,7 @@ describe('createEvidenceTools', () => {
         parties: [
           {
             id: '2a8d52bd-3a76-5cfc-add2-03ddf66ada86',
-            participantRefs: ['c24c6de2-36a0-59cd-9dc1-a4871d5c3eec'],
+            participantRefs: [buyer.id],
           },
         ],
       },
