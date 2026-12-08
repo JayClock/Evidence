@@ -1,5 +1,9 @@
 import { expect, it } from 'vitest';
 import {
+  HTTP_METHOD_STYLES,
+  httpMethodStyle,
+} from '@evidence-poc/desktop-ui-kit';
+import {
   CATEGORY_TOKENS,
   FLOW_HIGHLIGHT_STYLES,
   ROLE_BADGE_STYLE,
@@ -31,6 +35,21 @@ it.each(Object.values(CATEGORY_TOKENS))(
     );
   },
 );
+
+it.each(Object.entries(HTTP_METHOD_STYLES))(
+  'keeps %s method text legible on the shared badge',
+  (method, style) => {
+    expect(
+      contrastRatio(style.color, style.backgroundColor),
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(httpMethodStyle(method.toLowerCase())).toBe(style);
+  },
+);
+
+it('shares PUT/PATCH visuals and uses a neutral fallback for unknown methods', () => {
+  expect(httpMethodStyle('PATCH')).toBe(httpMethodStyle('PUT'));
+  expect(httpMethodStyle('OPTIONS')).toBe(HTTP_METHOD_STYLES.fallback);
+});
 
 it('keeps small responsibility labels legible on amber', () => {
   expect(

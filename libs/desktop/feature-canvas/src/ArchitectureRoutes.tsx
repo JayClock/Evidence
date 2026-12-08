@@ -1,11 +1,14 @@
-import { Badge } from '@evidence-poc/desktop-ui-kit';
+import { Badge, httpMethodStyle } from '@evidence-poc/desktop-ui-kit';
 import type {
   ArchitectureRoute,
   ProjectionHealth,
 } from '@evidence-poc/evidence-canvas-interaction';
 
+const exposureLabel = (exposure: ArchitectureRoute['exposure']) =>
+  exposure === 'internal' ? '内部' : '对外';
+
 const routeCaption = ({ method, path, exposure }: ArchitectureRoute) =>
-  `${exposure === 'internal' ? '内部' : '对外'} · ${method} ${path}`;
+  `${exposureLabel(exposure)} · ${method} ${path}`;
 
 const healthStyle = {
   reachable: { label: '路由可达', color: 'bg-success' },
@@ -48,7 +51,18 @@ export const ArchitectureRoutes = ({
       {entrypoint && <span>入口</span>}
       {!primary && status && <span>{status.label}</span>}
       {primary && (
-        <span className="min-w-0 truncate">{routeCaption(primary)}</span>
+        <>
+          <span className="shrink-0">{exposureLabel(primary.exposure)} ·</span>
+          <Badge
+            className="rounded-sm px-1 py-0 font-mono text-[8px] leading-tight font-semibold"
+            style={httpMethodStyle(primary.method)}
+          >
+            {primary.method}
+          </Badge>
+          <span className="min-w-0 truncate text-secondary-foreground">
+            {primary.path}
+          </span>
+        </>
       )}
       {routes.length > 1 && <span>+{routes.length - 1}</span>}
     </Badge>

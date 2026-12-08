@@ -6,6 +6,7 @@ import {
 } from '@evidence-poc/evidence-canvas-interaction';
 import { createDomainGraph } from '@evidence-poc/evidence-model-core';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
+import { httpMethodStyle } from '@evidence-poc/desktop-ui-kit';
 import { DevOverlayProvider } from './DevOverlayContext';
 import { NodeCard } from './NodeCard';
 import { CATEGORY_TOKENS, ROLE_BADGE_STYLE, entityShape } from './colors';
@@ -431,9 +432,11 @@ describe('NodeCard modes', () => {
       </DevOverlayProvider>,
     );
     expect(screen.getByText('异步等待')).toBeVisible();
-    const compactRoute = screen.getByText(
-      '内部 · POST /test/request',
-    ).parentElement;
+    const method = screen.getByText('POST');
+    expect(method).toHaveStyle(httpMethodStyle('POST'));
+    const compactRoute = method.parentElement!;
+    expect(within(compactRoute).getByText('内部 ·')).toBeVisible();
+    expect(within(compactRoute).getByText('/test/request')).toBeVisible();
     expect(compactRoute).toHaveAttribute('data-architecture-routes', 'compact');
     expect(compactRoute).toHaveAttribute(
       'title',

@@ -14,7 +14,6 @@ import {
   TabsTrigger,
   ToggleGroup,
   ToggleGroupItem,
-  cn,
 } from '@evidence-poc/desktop-ui-kit';
 import type { HypermediaFormat } from '@evidence-poc/evidence-api/delivery';
 import type { AttributeAST } from '@evidence-poc/evidence-schema';
@@ -111,10 +110,7 @@ export function EntityRoutesSection({
   return (
     <Card
       asChild
-      className={cn(
-        'flex shrink-0 flex-col bg-background p-2.5',
-        flowChain && 'border-dev-border',
-      )}
+      className="flex shrink-0 flex-col border-border border-l-[3px] border-l-dev-accent bg-surface p-2.5 shadow-inspector-card"
     >
       <section aria-label={flowChain ? '完成本业务所需接口' : '对象投影接口'}>
         <Tabs

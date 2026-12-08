@@ -125,7 +125,7 @@ function ExpandedCase({
   return (
     <FullRow
       className={cn(
-        'border-s-[3px] bg-background',
+        'border-s-[3px] bg-muted/30',
         authored ? 'border-s-warning' : 'border-s-dev-border',
       )}
     >
@@ -270,7 +270,7 @@ export function NegativeCasesTable({
         </ToggleGroup>
         {viewToggle}
       </div>
-      <RouteTable label="负向用例" columns={columns} showHeaders={!json} spec>
+      <RouteTable label="负向用例" columns={columns} showHeaders={!json}>
         {groups
           .filter(({ status }) => filter === 'all' || String(status) === filter)
           .map(({ status, label, items }) => (

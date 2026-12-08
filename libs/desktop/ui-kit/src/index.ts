@@ -78,6 +78,10 @@ export {
   CATEGORY_TOKENS,
   ROLE_BADGE_STYLE,
 } from './tokens/categoryVisuals.js';
+export {
+  HTTP_METHOD_STYLES,
+  httpMethodStyle,
+} from './tokens/httpMethodVisuals.js';
 export * from './components/select/Select.js';
 export * from './components/tabs/Tabs.js';
 export * from './components/toggle-group/ToggleGroup.js';

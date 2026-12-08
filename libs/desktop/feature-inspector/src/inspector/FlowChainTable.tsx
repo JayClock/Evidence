@@ -179,12 +179,7 @@ export function FlowChainTable({
   });
 
   return (
-    <RouteTable
-      columns={flowColumns}
-      label="接口调用链"
-      showHeaders={!json}
-      spec
-    >
+    <RouteTable columns={flowColumns} label="接口调用链" showHeaders={!json}>
       <tbody>
         {preReads.length === 0 && (
           <>

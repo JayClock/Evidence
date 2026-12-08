@@ -4,6 +4,7 @@ import {
   reviewRoute,
   reviewNetworkEdge,
 } from '@evidence-poc/desktop-testing/liveDelivery';
+import { httpMethodStyle } from '@evidence-poc/desktop-ui-kit';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { EntityRoutesSection } from './EntityRoutesSection';
@@ -286,6 +287,12 @@ describe('EntityRoutesSection', () => {
     expect(rows[1]).toHaveTextContent('GET/list主查询 · 列表采购方未导出');
     expect(rows[2]).toHaveTextContent('GET/status详情 · 单条');
     expect(rows[3]).toHaveTextContent('POST/request创建 · 写入');
+    expect(within(rows[1]!).getByText('GET')).toHaveStyle(
+      httpMethodStyle('GET'),
+    );
+    expect(within(rows[3]!).getByText('POST')).toHaveStyle(
+      httpMethodStyle('POST'),
+    );
     expect(section.queryByRole('radiogroup')).toBeNull();
   });
 
@@ -302,10 +309,16 @@ describe('EntityRoutesSection', () => {
         onOpenDelivery={onOpenDelivery}
       />,
     );
-    const section = within(
-      screen.getByRole('region', { name: '完成本业务所需接口' }),
+    const card = screen.getByRole('region', { name: '完成本业务所需接口' });
+    expect(card).toHaveClass('bg-surface', 'border-l-dev-accent');
+    const section = within(card);
+    const chain = section.getByRole('table', { name: '接口调用链' });
+    expect(chain.parentElement).toHaveClass('border-border');
+    expect(chain.parentElement).not.toHaveClass('border-dev-border');
+    const table = within(chain);
+    expect(table.getByText('POST', { exact: true })).toHaveStyle(
+      httpMethodStyle('POST'),
     );
-    const table = within(section.getByRole('table', { name: '接口调用链' }));
     expect(
       table.getAllByRole('columnheader').map((header) => header.textContent),
     ).toEqual(['归属', '字段 / 入口', '样例值 / 规则']);

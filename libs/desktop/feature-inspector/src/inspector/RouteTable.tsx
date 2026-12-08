@@ -1,7 +1,12 @@
 import type { ApiNetworkNode } from '@evidence-poc/evidence-api/delivery';
 import type { ReactNode, Ref } from 'react';
 import type { DeliveryCandidateRoute } from '@evidence-poc/desktop-contracts/delivery';
-import { Badge, Button, cn } from '@evidence-poc/desktop-ui-kit';
+import {
+  Badge,
+  Button,
+  cn,
+  httpMethodStyle,
+} from '@evidence-poc/desktop-ui-kit';
 
 export const routeCell = 'px-2 py-1.5 align-top wrap-anywhere';
 
@@ -23,22 +28,15 @@ export function RouteTable({
   columns,
   label,
   showHeaders = true,
-  spec = false,
   children,
 }: {
   columns: readonly RouteColumn[];
   label?: string;
   showHeaders?: boolean;
-  spec?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div
-      className={cn(
-        'overflow-hidden rounded-md border bg-surface',
-        spec ? 'border-dev-border' : 'border-border',
-      )}
-    >
+    <div className="overflow-hidden rounded-md border border-border bg-surface">
       <table
         aria-label={label}
         className="w-full table-fixed border-collapse text-xs"
@@ -49,7 +47,7 @@ export function RouteTable({
           ))}
         </colgroup>
         {showHeaders && (
-          <thead className="bg-background text-muted-foreground">
+          <thead className="bg-muted/50 text-[11px] text-muted-foreground">
             <tr>
               {columns.map(({ label }) => (
                 <th
@@ -80,7 +78,7 @@ export function JsonExample({ label, body }: { label: string; body: unknown }) {
           role="region"
           aria-label={label}
           tabIndex={0}
-          className="max-h-48 overflow-auto overscroll-contain rounded bg-code-surface p-2 text-[11px] wrap-anywhere whitespace-pre-wrap text-code-foreground"
+          className="max-h-48 overflow-auto overscroll-contain rounded-md bg-code-surface p-2 text-[11px] wrap-anywhere whitespace-pre-wrap text-code-foreground ring-1 ring-white/10 ring-inset"
         >
           <code>{JSON.stringify(body, null, 2)}</code>
         </pre>
@@ -118,7 +116,13 @@ export function StageHeader({
             !route.selected && 'opacity-75',
           )}
         >
-          {route.method} <code>{route.path}</code>
+          <Badge
+            className="font-mono font-semibold"
+            style={httpMethodStyle(route.method)}
+          >
+            {route.method}
+          </Badge>{' '}
+          <code>{route.path}</code>
           {!route.selected && (
             <Badge variant="outline" className="ms-1">
               未导出
@@ -133,7 +137,7 @@ export function StageHeader({
     <tr
       className={cn(
         'border-t border-border',
-        highlighted ? 'bg-info-subtle' : 'bg-background',
+        highlighted ? 'bg-dev-subtle/70' : 'bg-muted/50',
       )}
     >
       <Cell
@@ -173,7 +177,7 @@ export function DisclosureRow({
   children: ReactNode;
 }) {
   return (
-    <FullRow className="bg-background px-1 py-0">
+    <FullRow className="bg-muted/30 px-1 py-0">
       <Button
         type="button"
         variant="ghost"
@@ -277,7 +281,10 @@ export function EndpointTable({
                 )}
               >
                 <td className={routeCell}>
-                  <Badge variant={route.method === 'POST' ? 'info' : 'outline'}>
+                  <Badge
+                    className="font-mono font-semibold"
+                    style={httpMethodStyle(route.method)}
+                  >
                     {route.method}
                   </Badge>
                 </td>
