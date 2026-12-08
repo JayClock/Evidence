@@ -1,13 +1,5 @@
-import { createHash, randomUUID } from 'node:crypto';
-import {
-  lstatSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-  renameSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
+import { createHash } from 'node:crypto';
+import { lstatSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import {
   readAcceptanceSuite,
@@ -17,51 +9,13 @@ import {
 import { writeOutput } from '@evidence-poc/evidence-api';
 import {
   checkWorkspacePath,
+  verifyDirectoryOutput,
   writeWorkspaceFile,
   type workspacePaths,
 } from '@evidence-poc/evidence-model-io';
 
 const digest = (bytes: string | Buffer) =>
   createHash('sha256').update(bytes).digest('hex');
-
-export const generatedOutputMatches = (
-  directory: string,
-  expected: Record<string, string>,
-  encode?: (bytes: Buffer) => string,
-): boolean => {
-  if (!lstatSync(directory, { throwIfNoEntry: false }))
-    return Object.keys(expected).length === 0;
-  if (!lstatSync(directory).isDirectory()) return false;
-  let count = 0;
-  const walk = (dir: string, prefix = ''): boolean => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const relative = prefix + entry.name;
-      const file = path.join(dir, entry.name);
-      if (entry.isDirectory()) {
-        if (
-          !Object.keys(expected).some((name) =>
-            name.startsWith(`${relative}/`),
-          ) ||
-          !walk(file, `${relative}/`)
-        )
-          return false;
-      } else {
-        if (!entry.isFile() || !Object.hasOwn(expected, relative)) return false;
-        const bytes = readFileSync(file);
-        const content = expected[relative] as string;
-        if (
-          encode
-            ? encode(bytes) !== content
-            : !bytes.equals(Buffer.from(content))
-        )
-          return false;
-        ++count;
-      }
-    }
-    return true;
-  };
-  return walk(directory) && count === Object.keys(expected).length;
-};
 
 function writeBrunoProof(
   root: string,
@@ -87,8 +41,10 @@ export async function prepareAcceptanceOutput(
   const retainedBruno = path.join(workspace.cache, 'retained-bruno.json');
   if (preserveBruno)
     return prepareManifest(workspace, retainedBruno, files[suiteManifest]);
-  if (generatedOutputMatches(directory, files))
-    return () => writeBrunoProof(workspace.root, retainedBruno, files);
+  if (verifyDirectoryOutput(directory, files).synchronized)
+    return async () => {
+      await writeBrunoProof(workspace.root, retainedBruno, files);
+    };
   const hasNative = Boolean(
     lstatSync(path.join(directory, suiteManifest), { throwIfNoEntry: false }),
   );
@@ -111,21 +67,24 @@ export async function prepareAcceptanceOutput(
       readFileSync(retainedBruno, 'utf8'),
     );
     const manifest = native[suiteManifest];
-    return generatedOutputMatches(
+    return verifyDirectoryOutput(
       directory,
       {
         ...proofs,
         ...(manifest !== undefined && { [suiteManifest]: digest(manifest) }),
       },
-      digest,
-    );
+      { encode: digest },
+    ).synchronized;
   };
   return async () => {
-    if (generatedOutputMatches(directory, files)) {
+    if (verifyDirectoryOutput(directory, files).synchronized) {
       await writeBrunoProof(workspace.root, retainedBruno, files);
       return;
     }
-    if (!generatedOutputMatches(directory, previous) && !matchesRetained())
+    if (
+      !verifyDirectoryOutput(directory, previous).synchronized &&
+      !matchesRetained()
+    )
       throw new Error('验收目录含外部修改或非生成文件，未替换。');
     mkdirSync(path.dirname(directory), { recursive: true });
     writeOutput(directory, files);
@@ -150,7 +109,7 @@ async function prepareManifest(
     return readFileSync(file, 'utf8');
   };
   const current = read();
-  if (current === next) return () => undefined;
+  if (current === next) return async () => undefined;
   if (current !== undefined) {
     const projection = await readAcceptanceSuite(directory);
     const previous = renderAcceptanceSuite(projection, { bruno: false });
@@ -163,26 +122,19 @@ async function prepareManifest(
     ) {
       try {
         const generated = renderAcceptanceSuite(projection);
-        if (generatedOutputMatches(directory, generated))
+        if (verifyDirectoryOutput(directory, generated).synchronized)
           await writeBrunoProof(workspace.root, retainedBruno, generated);
       } catch {
         // A paused Bruno collection must never prevent native suite updates.
       }
     }
   }
-  return () => {
+  return async () => {
     if (read() !== current) throw new Error('验收清单已变更，未替换。');
     if (next === undefined) {
       rmSync(file, { force: true });
       return;
     }
-    mkdirSync(directory, { recursive: true });
-    const temp = `${file}.tmp-${randomUUID()}`;
-    try {
-      writeFileSync(temp, next, { flag: 'wx' });
-      renameSync(temp, file);
-    } finally {
-      rmSync(temp, { force: true });
-    }
+    await writeWorkspaceFile(workspace.root, file, next);
   };
 }

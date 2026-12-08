@@ -26,6 +26,7 @@ export {
   renderDeliverables,
 } from './pipelines/renderDeliverables.js';
 export {
+  isBrunoOutputPath,
   resolveEffectiveWorkspaceConfig,
   type ResolveEffectiveConfigOptions,
 } from './pipelines/workspaceConfig.js';

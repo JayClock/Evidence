@@ -13,6 +13,12 @@ import {
 import { renderGithubWorkflows } from '../renderers/githubWorkflows.js';
 import { suiteManifest } from '../suite/schema.js';
 
+export const isBrunoOutputPath = (relativePath: string): boolean =>
+  relativePath === 'bruno.json' ||
+  relativePath.endsWith('.bru') ||
+  relativePath === 'index' ||
+  relativePath.startsWith('index/');
+
 export interface ResolveEffectiveConfigOptions {
   /** Explicit overrides take precedence over persisted settings and inference. */
   readonly overrides?: Partial<WorkspaceDeliveryConfig>;

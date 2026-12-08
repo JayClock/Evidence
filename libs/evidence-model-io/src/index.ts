@@ -36,6 +36,11 @@ export {
   writeWorkspaceFile,
 } from './workspace.js';
 export {
+  verifyDirectoryOutput,
+  type DirectoryVerifyResult,
+  type VerifyDirectoryOptions,
+} from './directoryDiff.js';
+export {
   workflowMarker,
   checkManagedFiles,
   writeManagedFiles,

@@ -1,6 +1,7 @@
 import { lstatSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import {
+  isBrunoOutputPath,
   renderDeliverables,
   renderGithubWorkflows,
   resolveEffectiveWorkspaceConfig,
@@ -12,6 +13,7 @@ import {
   checkManagedFiles,
   checkWorkspacePath,
   mergeManagedSection,
+  verifyDirectoryOutput,
   verifyManagedSection,
   writeManagedFiles,
   readWorkspaceConfig,
@@ -25,7 +27,6 @@ import {
 } from '../context.js';
 import { getWorkspace, readSourceModel } from '../model.js';
 
-import { verifyDeliverables } from './verifyDeliverables.js';
 export async function exportCommand(
   values: CommandOptions,
   context: CommandContext,
@@ -142,7 +143,9 @@ export async function exportCommand(
   }
   if (verify) {
     const differences = outputs.flatMap(([directory, expected, skipBruno]) => {
-      const result = verifyDeliverables(directory, expected, { skipBruno });
+      const result = verifyDirectoryOutput(directory, expected, {
+        ignore: skipBruno ? isBrunoOutputPath : undefined,
+      });
       const prefix = path.relative(workspace.root, directory);
       return [
         ...result.missingFiles.map(
@@ -184,7 +187,11 @@ export async function exportCommand(
     return 0;
   }
   for (const [directory, expected, skipBruno] of outputs) {
-    if (verifyDeliverables(directory, expected, { skipBruno }).synchronized)
+    if (
+      verifyDirectoryOutput(directory, expected, {
+        ignore: skipBruno ? isBrunoOutputPath : undefined,
+      }).synchronized
+    )
       continue;
     if (skipBruno) {
       await writeWorkspaceFile(

@@ -18,14 +18,12 @@ import {
   openWorkspace,
   readDeliverySelection,
   readWorkspaceConfig,
+  verifyDirectoryOutput,
   writeManagedFiles,
 } from '@evidence-poc/evidence-model-io';
 import { savedDeliveryStatus } from './deliveryProjection';
 import type { PersistedModel } from './livePersistence';
-import {
-  generatedOutputMatches,
-  prepareAcceptanceOutput,
-} from './workspaceAcceptanceOutput';
+import { prepareAcceptanceOutput } from './workspaceAcceptanceOutput';
 
 type Job = {
   snapshot: PersistedModel;
@@ -209,7 +207,9 @@ export function createArtifactPipeline({
         checkWorkspacePath(workspace.root, workspace.acceptance, 'directory');
         if (releaseFiles) {
           checkWorkspacePath(workspace.root, workspace.release, 'directory');
-          if (!generatedOutputMatches(workspace.release, releaseFiles)) {
+          if (
+            !verifyDirectoryOutput(workspace.release, releaseFiles).synchronized
+          ) {
             mkdirSync(workspace.delivery, { recursive: true });
             writeOutput(workspace.release, releaseFiles);
           }
