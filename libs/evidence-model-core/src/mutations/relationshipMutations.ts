@@ -1,15 +1,18 @@
 import {
   RelationshipFlowKindSchema,
   isEvidenceEntity,
+  uniqueId,
   type CardinalityAST,
   type DomainModelDocument,
   type RelationshipAST,
   type RelationshipFlowKind,
+  type TerminalRemedyKind,
 } from '@evidence-poc/evidence-schema';
 import {
   assertId,
   assertUniqueId,
   fail,
+  modelIds,
   requireEntity,
   requireContractContext,
 } from './guards.js';
@@ -41,22 +44,58 @@ export const createRelationshipMutator = (
   return relationship;
 };
 
+export function createTypedRelationshipMutator(
+  draft: DomainModelDocument,
+  input: Omit<RelationshipAST, 'id' | 'type'>,
+) {
+  const source = requireEntity(draft, input.sourceRef);
+  const target = requireEntity(draft, input.targetRef);
+  const id = uniqueId(
+    'relation',
+    `${source.key}-${input.kind}-${target.key}`,
+    modelIds(draft),
+  );
+  const edge = { ...input, type: 'relationship' as const, id };
+  if (edge.flowKind === 'primary') delete edge.flowKind;
+  createRelationshipMutator(draft, edge);
+  return { createdIds: [id] };
+}
+
 export const setRelationshipFlowMutator = (
   draft: DomainModelDocument,
   relationshipId: string,
   flowKind: RelationshipFlowKind,
+  {
+    terminalRemedyKind,
+    notes,
+  }: {
+    terminalRemedyKind?: TerminalRemedyKind | null;
+    notes?: string | null;
+  } = {},
 ): void => {
-  const edge = draft.relationships.find((item) => item.id === relationshipId);
+  const index = draft.relationships.findIndex(
+    (item) => item.id === relationshipId,
+  );
+  const edge = draft.relationships[index];
   if (edge === undefined)
     fail('relationship.notFound', `unknown relationship '${relationshipId}'.`);
   if (!RelationshipFlowKindSchema.safeParse(flowKind).success)
     fail('relationship.flowKind', 'Unknown relationship flow kind.');
-  const next = { ...edge, flowKind };
-  if (flowKind !== 'escalation') delete next.terminalRemedyKind;
+  if (flowKind !== 'escalation' && terminalRemedyKind !== undefined)
+    fail(
+      'relationship.shape',
+      'A terminal remedy requires an escalation reference.',
+    );
+  const next: RelationshipAST = { ...edge, flowKind };
+  if (flowKind === 'primary') delete next.flowKind;
+  if (flowKind !== 'escalation' || terminalRemedyKind === null)
+    delete next.terminalRemedyKind;
+  else if (terminalRemedyKind !== undefined)
+    next.terminalRemedyKind = terminalRemedyKind;
+  if (notes === null) delete next.notes;
+  else if (notes !== undefined) next.notes = notes;
   assertRelationshipValid(draft, next);
-  if (flowKind === 'primary') delete edge.flowKind;
-  else edge.flowKind = flowKind;
-  if (flowKind !== 'escalation') delete edge.terminalRemedyKind;
+  draft.relationships[index] = next;
 };
 
 export const deleteRelationshipMutator = (

@@ -187,70 +187,86 @@ describe('evidence growth', () => {
     expect(session.getDocument()).toEqual(before);
   });
 
-  it('keeps story values, field sources and scoped CEL reads attached to a promoted fact', () => {
-    const model = createProcurementModel();
-    const id = 'bf5e7bcd-5fd6-53e1-af74-aacade851f6a';
-    const graph = createDomainGraph(model);
-    const stamp = graph.attribute(id, 'created_at')!;
-    stamp.derivedByRuleRef = 'rule.slip-time';
-    model.rules.push({
-      ...model.rules[1]!,
-      id: stamp.derivedByRuleRef,
-      resultType: 'timestamp',
-      expression: 'contract.signed_at',
-      target: { entityRef: id, attribute: stamp.name },
-    });
-    graph.getEntity('462c8452-5d3d-53b2-a9a6-e4450c3c83f1')!.attributes!.push({
-      ...stamp,
-      name: 'bank_time',
-      derivedByRuleRef: undefined,
-      timeRole: undefined,
-      source: {
-        kind: 'preceding-evidence',
+  it.each([
+    'split_evidence_to_pair',
+    'promote_evidence_to_confirmation',
+  ] as const)(
+    '%s keeps story values, field sources and scoped CEL reads attached to a promoted fact',
+    (operator) => {
+      const model = createProcurementModel();
+      const id = 'bf5e7bcd-5fd6-53e1-af74-aacade851f6a';
+      const graph = createDomainGraph(model);
+      const stamp = graph.attribute(id, 'created_at')!;
+      stamp.derivedByRuleRef = 'rule.slip-time';
+      model.rules.push({
+        ...model.rules[1]!,
+        id: stamp.derivedByRuleRef,
+        resultType: 'timestamp',
+        expression: 'contract.signed_at',
+        target: { entityRef: id, attribute: stamp.name },
+      });
+      graph
+        .getEntity('462c8452-5d3d-53b2-a9a6-e4450c3c83f1')!
+        .attributes!.push({
+          ...stamp,
+          name: 'bank_time',
+          derivedByRuleRef: undefined,
+          timeRole: undefined,
+          source: {
+            kind: 'preceding-evidence',
+            entityRef: id,
+            attribute: stamp.name,
+          },
+        });
+      const rule = model.rules[0]!;
+      rule.bindings = {
+        slips: { ref: id, cardinality: 'many' },
+        other: { type: 'map' },
+      };
+      rule.expression = `slips.exists(s, 'created_at' in s && s.created_at == s['created_at'] && s.created_at == other.created_at && 'created_at' in other)`;
+      const story = createPaymentStory();
+      const step = story.steps.at(-1)!;
+      step.workObjectRef = id;
+      step.values = { created_at: step.asOf };
+      model.stories.push(story);
+      const session = createModelSession({
+        document: model,
+      });
+      session.dispatch(
+        operator === 'split_evidence_to_pair'
+          ? {
+              operator,
+              input: {
+                evidenceRef: id,
+                request: {
+                  mode: 'reuse',
+                  ref: '186b3e07-8be8-5cea-ad93-f899c416d066',
+                },
+              },
+            }
+          : { operator, input: { evidenceRef: id } },
+      );
+      const promoted = session.getDocument();
+      expect(promoted.stories[0]!.steps.at(-1)!.values).toEqual({
+        confirmed_at: step.asOf,
+      });
+      expect(promoted.rules.at(-1)!.target).toEqual({
         entityRef: id,
-        attribute: stamp.name,
-      },
-    });
-    const rule = model.rules[0]!;
-    rule.bindings = {
-      slips: { ref: id, cardinality: 'many' },
-      other: { type: 'map' },
-    };
-    rule.expression = `slips.exists(s, 'created_at' in s && s.created_at == s['created_at'] && s.created_at == other.created_at && 'created_at' in other)`;
-    const story = createPaymentStory();
-    const step = story.steps.at(-1)!;
-    step.workObjectRef = id;
-    step.values = { created_at: step.asOf };
-    model.stories.push(story);
-    const session = createModelSession({
-      document: model,
-    });
-    session.dispatch({
-      operator: 'split_evidence_to_pair',
-      input: {
-        evidenceRef: id,
-        request: { mode: 'reuse', ref: '186b3e07-8be8-5cea-ad93-f899c416d066' },
-      },
-    });
-    const promoted = session.getDocument();
-    expect(promoted.stories[0]!.steps.at(-1)!.values).toEqual({
-      confirmed_at: step.asOf,
-    });
-    expect(promoted.rules.at(-1)!.target).toEqual({
-      entityRef: id,
-      attribute: 'confirmed_at',
-    });
-    expect(promoted.rules[0]!.expression).toBe(
-      `slips.exists(s, "confirmed_at" in s && s.confirmed_at == s["confirmed_at"] && s.confirmed_at == other.created_at && 'created_at' in other)`,
-    );
-    expect(
-      session
-        .getGraph()
-        .attribute('462c8452-5d3d-53b2-a9a6-e4450c3c83f1', 'bank_time')?.source,
-    ).toMatchObject({ entityRef: id, attribute: 'confirmed_at' });
-    session.undo();
-    expect(session.getDocument()).toEqual(model);
-  });
+        attribute: 'confirmed_at',
+      });
+      expect(promoted.rules[0]!.expression).toBe(
+        `slips.exists(s, "confirmed_at" in s && s.confirmed_at == s["confirmed_at"] && s.confirmed_at == other.created_at && 'created_at' in other)`,
+      );
+      expect(
+        session
+          .getGraph()
+          .attribute('462c8452-5d3d-53b2-a9a6-e4450c3c83f1', 'bank_time')
+          ?.source,
+      ).toMatchObject({ entityRef: id, attribute: 'confirmed_at' });
+      session.undo();
+      expect(session.getDocument()).toEqual(model);
+    },
+  );
 
   it('preserves a draft when a business field already occupies the confirmation time name', () => {
     const model = seed();

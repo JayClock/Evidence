@@ -9,6 +9,7 @@ export type MutationErrorCode =
   | 'id.invalid'
   | 'id.duplicate'
   | 'key.duplicate'
+  | 'manifest.entryContextRefs.duplicate'
   | 'entity.notFound'
   | 'entity.immutableField'
   | 'entity.referenced'

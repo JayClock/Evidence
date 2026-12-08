@@ -143,6 +143,7 @@ export const createContractMutator = (
 const STRUCTURAL_ENTITY_FIELDS = [
   'kind',
   'contextRef',
+  'stage',
   'anchorRef',
   'responsibleRoleRef',
   'roleRefs',
@@ -372,8 +373,40 @@ export const replaceContextRootsMutator = (
   rootRefs: readonly string[] | undefined,
 ): ContextEntityAST => {
   const context = requireContext(draft, contextId);
-  for (const ref of rootRefs ?? []) requireEntity(draft, ref);
-  if (rootRefs === undefined) delete context.rootRefs;
-  else context.rootRefs = [...rootRefs];
+  if (rootRefs?.length) {
+    if (context.kind === 'pre_contract')
+      fail(
+        'context.rootNotAllowed',
+        'Pre-contract Context cannot declare roots.',
+      );
+    if (context.kind === 'contract' && rootRefs.length > 1)
+      fail(
+        'context.rootMissing',
+        'Contract Context can declare only one root Contract.',
+      );
+    if (new Set(rootRefs).size !== rootRefs.length)
+      fail('context.rootNotAllowed', 'Context roots must be unique.');
+    for (const ref of rootRefs) {
+      const root = requireEntity(draft, ref);
+      const correctKind =
+        context.kind === 'contract'
+          ? root.category === 'evidence' && root.kind === 'contract'
+          : root.category === 'participant';
+      if (
+        !correctKind ||
+        !('contextRef' in root) ||
+        root.contextRef !== context.id
+      )
+        fail(
+          'context.responsibility',
+          `Root '${ref}' must be a ${context.kind === 'contract' ? 'Contract' : 'Participant'} in this Context.`,
+        );
+    }
+  }
+  const next = { ...context };
+  if (rootRefs?.length) next.rootRefs = [...rootRefs];
+  else delete next.rootRefs;
+  assertEntityEdits(draft, [next]);
+  assignFields(context, { rootRefs: next.rootRefs });
   return context;
 };

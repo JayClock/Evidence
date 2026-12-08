@@ -8,6 +8,7 @@ export {
   DOMAIN_ID_PATTERN,
   MODEL_VERSION_PATTERN,
   DomainIdSchema,
+  ModelVersionSchema,
   slugifyIdentifier,
   deriveModelId,
   uniqueId,
@@ -60,6 +61,9 @@ export {
   EntityIdSchema,
   EntityKeySchema,
   EntityCreationSchema,
+  EvidenceStageSchema,
+  FulfillmentActionSchema,
+  NamedEntitySchema,
   type EntityCreation,
   type EntityId,
   type EntityKey,
@@ -107,6 +111,8 @@ export {
   TERMINAL_REMEDY_LABELS,
   type TerminalRemedyKind,
   RelationshipASTSchema,
+  RelationshipKindSchema,
+  TerminalRemedyKindSchema,
   RELATIONSHIP_FLOW_LABELS,
   RelationshipFlowKindSchema,
   type RelationshipFlowKind,
@@ -131,9 +137,10 @@ export {
 export * from './model/story.js';
 export * from './model/capability.js';
 export type { ClauseAnnotation, ClauseCategory } from './model/clause.js';
-export type {
-  IngestionSourceKind,
-  ProvenanceSnippet,
+export {
+  ProvenanceSnippetSchema,
+  type IngestionSourceKind,
+  type ProvenanceSnippet,
 } from './model/provenance.js';
 
 // L2 Domain Queries

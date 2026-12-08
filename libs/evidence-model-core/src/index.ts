@@ -47,6 +47,7 @@ export * from './model/selectionContext.js';
 export { ModelMutationError } from './mutations/errors.js';
 export {
   MODEL_OPERATORS,
+  MODEL_OPERATOR_NAMES,
   type ModelOperatorName,
   type OperatorCommand,
 } from './operators/registry.js';

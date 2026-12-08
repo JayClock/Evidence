@@ -1,5 +1,6 @@
 import {
   isFulfillmentConfirmation,
+  type EntityCreation,
   type DomainModelDocument,
   type RoleifyConfirmationIntent,
 } from '@evidence-poc/evidence-schema';
@@ -23,6 +24,103 @@ import {
 
 export interface OperatorResult {
   createdIds: readonly string[];
+}
+
+type NamedEntity = Pick<EntityCreation, 'key' | 'name' | 'label'>;
+
+const contractContextKeys = (key: string) => ({
+  partyA: `${key}.party-a`,
+  partyB: `${key}.party-b`,
+  agreement: `${key}.agreement`,
+});
+
+export function createContractContextOperator(
+  document: DomainModelDocument,
+  {
+    contextKey,
+    name,
+    label,
+    partyA = {
+      key: contractContextKeys(contextKey).partyA,
+      name: 'Party A',
+      label: '甲方',
+    },
+    partyB = {
+      key: contractContextKeys(contextKey).partyB,
+      name: 'Party B',
+      label: '乙方',
+    },
+    contractKey = contractContextKeys(contextKey).agreement,
+    contractName = name,
+    contractLabel = label,
+  }: {
+    contextKey: string;
+    name: string;
+    label: string;
+    partyA?: NamedEntity;
+    partyB?: NamedEntity;
+    contractKey?: string;
+    contractName?: string;
+    contractLabel?: string;
+  },
+) {
+  const [context, roleA, roleB, contract] = allocateEntityIdentities(document, [
+    contextKey,
+    partyA.key,
+    partyB.key,
+    contractKey,
+  ]);
+  const contextId = context!.id;
+  const contractId = contract!.id;
+  const partyRoleIds = [roleA!.id, roleB!.id] as const;
+  createEntityMutator(document, {
+    type: 'entity',
+    category: 'context',
+    kind: 'contract',
+    ...context!,
+    name,
+    label,
+  });
+  for (const [identity, party] of [
+    [roleA!, partyA],
+    [roleB!, partyB],
+  ] as const)
+    createEntityMutator(document, {
+      type: 'entity',
+      category: 'role',
+      kind: 'party',
+      contextRef: contextId,
+      ...identity,
+      name: party.name,
+      label: party.label,
+    });
+  createContractMutator(document, {
+    type: 'entity',
+    category: 'evidence',
+    kind: 'contract',
+    ...contract!,
+    name: contractName,
+    label: contractLabel,
+    contextRef: contextId,
+    roleRefs: [...partyRoleIds],
+    attributes: [
+      {
+        name: 'signed_at',
+        label: '签约时间',
+        meaning: '双方签署合约的时间。',
+        valueType: 'timestamp',
+        required: true,
+        keyData: true,
+        timeRole: 'occurrence',
+      },
+    ],
+  });
+  return {
+    contextId,
+    contractId,
+    partyRoleIds,
+    createdIds: [contextId, ...partyRoleIds, contractId],
+  };
 }
 
 /** Give an unresolved context role a contract while preserving its existing socket bindings. */
@@ -55,12 +153,6 @@ export function expandContextRoleOperator(
   const label = (contractLabel ?? role.label).trim();
   if (!label) throw new Error('请填写合约名称。');
 
-  const keysFor = (key: string) => [
-    key,
-    `${key}.party-a`,
-    `${key}.party-b`,
-    `${key}.agreement`,
-  ];
   const bindingIdFor = (contextKey: string) =>
     `${contextKey}.plays-${role.key}`;
   const allocateContextKey = () => {
@@ -69,73 +161,31 @@ export function expandContextRoleOperator(
     let key = uniqueEntityKey('context', role.key, taken);
     while (
       ids.has(bindingIdFor(key)) ||
-      keysFor(key)
-        .slice(1)
-        .some((value) => taken.has(value))
+      Object.values(contractContextKeys(key)).some((value) => taken.has(value))
     )
       key = uniqueEntityKey('context', role.key, taken);
     return key;
   };
   const contextKey = requestedContextKey ?? allocateContextKey();
-  const [context, partyA, partyB, contract] = allocateEntityIdentities(
-    document,
-    keysFor(contextKey),
-  );
-  const newContextId = context!.id;
-  const roleRefs = [partyA!.id, partyB!.id];
   const bindingId = bindingIdFor(contextKey);
   assertId(bindingId);
   assertUniqueId(document, bindingId);
-  createEntityMutator(document, {
-    type: 'entity',
-    category: 'context',
-    kind: 'contract',
-    ...context!,
+  const { contextId, createdIds } = createContractContextOperator(document, {
+    contextKey,
     name,
     label,
-  });
-  for (const [index, identity] of [partyA!, partyB!].entries())
-    createEntityMutator(document, {
-      type: 'entity',
-      category: 'role',
-      kind: 'party',
-      contextRef: newContextId,
-      ...identity,
-      name: index === 0 ? 'Party A' : 'Party B',
-      label: index === 0 ? '甲方' : '乙方',
-    });
-  createContractMutator(document, {
-    type: 'entity',
-    category: 'evidence',
-    kind: 'contract',
-    ...contract!,
-    name,
-    label,
-    contextRef: newContextId,
-    roleRefs,
-    attributes: [
-      {
-        name: 'signed_at',
-        label: '签约时间',
-        meaning: '双方签署合约的时间。',
-        valueType: 'timestamp',
-        required: true,
-        keyData: true,
-        timeRole: 'occurrence',
-      },
-    ],
   });
   createRelationshipMutator(document, {
     type: 'relationship',
     kind: 'plays_role',
     id: bindingId,
-    sourceRef: newContextId,
+    sourceRef: contextId,
     targetRef: role.id,
     label: `${label}扮演${role.label}`,
   });
   return {
-    createdIds: [newContextId, ...roleRefs, contract!.id, bindingId],
-    contextId: newContextId,
+    createdIds: [...createdIds, bindingId],
+    contextId,
   };
 }
 

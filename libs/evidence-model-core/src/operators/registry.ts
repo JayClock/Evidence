@@ -15,6 +15,14 @@ import {
   EntityIdSchema,
   EntityKeySchema,
   EntityCreationSchema,
+  EvidenceStageSchema,
+  FulfillmentActionSchema,
+  ModelVersionSchema,
+  NamedEntitySchema,
+  ProvenanceSnippetSchema,
+  RelationshipFlowKindSchema,
+  RelationshipKindSchema,
+  TerminalRemedyKindSchema,
   DomainStoryASTSchema,
   DomainStoryASTSyntaxSchema,
   IdentifySubjectMatterInputSchema,
@@ -50,6 +58,8 @@ import {
   createEntityMutator,
   deleteEntitiesMutator,
   renameEntityMutator,
+  replaceContextRootsMutator,
+  updateEntityMutator,
 } from '../mutations/entityMutations.js';
 import {
   assignFulfillmentContextMutator,
@@ -62,15 +72,20 @@ import {
   removeRoleCapabilityMutator,
 } from '../mutations/capabilityMutations.js';
 import { bindKeyDataSourceMutator } from '../mutations/fieldSource.js';
+import { fail, requireContext, requireEntity } from '../mutations/guards.js';
+import { promoteEvidenceToConfirmation } from '../mutations/promoteEvidenceToConfirmation.js';
 import {
+  createContractContextOperator,
   expandContextRoleOperator,
   roleifyConfirmationMutator,
   type OperatorResult,
 } from '../mutations/operators.js';
 import {
+  createTypedRelationshipMutator,
   deleteRelationshipMutator,
   linkCrossContextEvidenceMutator,
   renameRelationshipMutator,
+  setRelationshipFlowMutator,
   updateRelationshipCardinalityMutator,
 } from '../mutations/relationshipMutations.js';
 import {
@@ -124,7 +139,61 @@ const rulePatch = RuleASTSyntaxSchema.omit({
   target: true,
 }).partial();
 
+const entityMetadata = {
+  aliases: z.array(z.string().min(1)).nullish(),
+  notes: z.string().min(1).nullish(),
+  sourceSnippet: ProvenanceSnippetSchema.nullish(),
+};
+const entityPatch = z
+  .strictObject({
+    ...entityMetadata,
+    contextRef: EntityIdSchema.nullish(),
+    stage: EvidenceStageSchema.nullish(),
+    anchorRef: EntityIdSchema.nullish(),
+    responsibleRoleRef: EntityIdSchema.nullish(),
+    roleRefs: z.array(EntityIdSchema).nullish(),
+    callbackRoleRefs: z.array(EntityIdSchema).min(1).nullish(),
+    asyncAcceptance: z.literal(true).nullish(),
+    fulfillmentAction: FulfillmentActionSchema.nullish(),
+  })
+  .refine(
+    (patch) => Object.values(patch).some((value) => value !== undefined),
+    '请至少选择一个待更新字段。',
+  );
+
 const definitions = [
+  defineModelOperator({
+    name: 'update_model_manifest',
+    label: '更新模型资料',
+    description:
+      '更新模型名称、版本、简介、入口上下文或 README。description 和 readme 传 null 可清除。',
+    inputSchema: z.strictObject({
+      name: nonEmptyText.optional(),
+      version: ModelVersionSchema.optional(),
+      description: nonEmptyText.nullish(),
+      entryContextRefs: z.array(EntityIdSchema).optional(),
+      readme: z.string().nullish(),
+    }),
+    apply: (
+      draft,
+      { name, version, description, entryContextRefs, readme },
+    ) => {
+      if (entryContextRefs !== undefined) {
+        if (new Set(entryContextRefs).size !== entryContextRefs.length)
+          fail('manifest.entryContextRefs.duplicate', '入口上下文不能重复。');
+        for (const ref of entryContextRefs) requireContext(draft, ref);
+        draft.manifest.entryContextRefs = entryContextRefs;
+      }
+      if (name !== undefined) draft.manifest.name = name;
+      if (version !== undefined) draft.manifest.version = version;
+      if (description === null) delete draft.manifest.description;
+      else if (description !== undefined)
+        draft.manifest.description = description;
+      if (readme === null) delete draft.readme;
+      else if (readme !== undefined) draft.readme = readme;
+      return noCreatedIds;
+    },
+  }),
   defineModelOperator({
     name: 'create_rule',
     label: '创建规则',
@@ -217,6 +286,39 @@ const definitions = [
     },
   }),
   defineModelOperator({
+    name: 'update_entity',
+    label: '更新业务对象',
+    description:
+      '按实体 ID 更新别名、备注、来源片段、上下文归属或凭证结构字段。仅修改适用于该实体的字段，传 null 清除可选字段；名称和 key 用 rename_entity。',
+    inputSchema: z.strictObject({
+      entityId: EntityIdSchema,
+      patch: entityPatch,
+    }),
+    apply: (draft, { entityId, patch }) => {
+      const entity = requireEntity(draft, entityId);
+      const entries = Object.entries(patch).filter(
+        ([, value]) => value !== undefined,
+      );
+      for (const [field] of entries) {
+        if (Object.hasOwn(entityMetadata, field)) continue;
+        if (entity.category === 'evidence') continue;
+        if (field === 'contextRef' && entity.category !== 'context') continue;
+        fail('entity.shape', '字段 ' + field + ' 不适用于该实体类别。');
+      }
+      updateEntityMutator(
+        draft,
+        entityId,
+        Object.fromEntries(
+          entries.map(([field, value]) => [
+            field,
+            value === null ? undefined : value,
+          ]),
+        ),
+      );
+      return noCreatedIds;
+    },
+  }),
+  defineModelOperator({
     name: 'rename_entity',
     label: '重命名业务对象',
     description:
@@ -274,6 +376,40 @@ const definitions = [
     },
   }),
   defineModelOperator({
+    name: 'create_relationship',
+    label: '建立关系',
+    description:
+      '在两已存在实体之间建立引用或扮演关系。使用实体 UUID，系统分配关系 ID。',
+    inputSchema: z.strictObject({
+      kind: RelationshipKindSchema,
+      sourceRef: EntityIdSchema,
+      targetRef: EntityIdSchema,
+      label: nonEmptyText,
+      flowKind: RelationshipFlowKindSchema.optional(),
+      terminalRemedyKind: TerminalRemedyKindSchema.optional(),
+      sourceCardinality: CardinalityASTSchema.optional(),
+      targetCardinality: CardinalityASTSchema.optional(),
+      notes: nonEmptyText.optional(),
+    }),
+    apply: createTypedRelationshipMutator,
+  }),
+  defineModelOperator({
+    name: 'set_relationship_flow',
+    label: '调整关系流向',
+    description:
+      '设置关系流向和备注。终极救济仅适用于 escalation。切换到 primary 或 breach_compensation 自动清除终极救济；传 null 可清除备注或 escalation 的救济。',
+    inputSchema: z.strictObject({
+      relationshipId: DomainIdSchema,
+      flowKind: RelationshipFlowKindSchema,
+      terminalRemedyKind: TerminalRemedyKindSchema.nullish(),
+      notes: nonEmptyText.nullish(),
+    }),
+    apply: (draft, { relationshipId, flowKind, ...fields }) => {
+      setRelationshipFlowMutator(draft, relationshipId, flowKind, fields);
+      return noCreatedIds;
+    },
+  }),
+  defineModelOperator({
     name: 'update_relationship_cardinality',
     label: '调整引用基数',
     description:
@@ -301,6 +437,37 @@ const definitions = [
     apply: rebindResponsibleRoleMutator,
   }),
   defineModelOperator({
+    name: 'set_context_roots',
+    label: '设置上下文根对象',
+    description:
+      '登记同一上下文内的合同根凭证或领域聚合根。传空数组可清除；前期上下文不设根。',
+    inputSchema: z.strictObject({
+      contextRef: EntityIdSchema,
+      rootRefs: z.array(EntityIdSchema),
+    }),
+    apply: (draft, { contextRef, rootRefs }) => {
+      replaceContextRootsMutator(draft, contextRef, rootRefs);
+      return noCreatedIds;
+    },
+  }),
+  defineModelOperator({
+    name: 'create_contract_context',
+    label: '创建合同上下文',
+    description:
+      '一次创建合同上下文、双方当事人和带签约时标的根合同。无需已有上下文角色；需要绑定已有角色时使用 expand_context_role。',
+    inputSchema: z.strictObject({
+      contextKey: EntityKeySchema,
+      name: nonEmptyText,
+      label: nonEmptyText,
+      partyA: NamedEntitySchema.optional(),
+      partyB: NamedEntitySchema.optional(),
+      contractKey: EntityKeySchema.optional(),
+      contractLabel: nonEmptyText.optional(),
+      contractName: nonEmptyText.optional(),
+    }),
+    apply: createContractContextOperator,
+  }),
+  defineModelOperator({
     name: 'expand_context_role',
     label: '创建合约上下文',
     description:
@@ -318,6 +485,25 @@ const definitions = [
       input.contractLabel
         ? `创建合约上下文 · ${input.contractLabel}`
         : '创建合约上下文',
+  }),
+  defineModelOperator({
+    name: 'promote_evidence_to_confirmation',
+    label: '升格为履约确认',
+    description:
+      '在尚不配对请求时，将履约阶段或未指定阶段的普通凭证升格为履约确认，保留凭证 ID 并迁移时标及其引用。',
+    inputSchema: z.strictObject({ evidenceRef: EntityIdSchema }),
+    apply: (draft, { evidenceRef }) => {
+      const entity = requireEntity(draft, evidenceRef);
+      if (
+        entity.category !== 'evidence' ||
+        entity.kind !== 'other_evidence' ||
+        (entity.stage !== undefined && entity.stage !== 'fulfillment')
+      )
+        fail('entity.shape', '只能升格履约阶段或未指定阶段的普通凭证。');
+      promoteEvidenceToConfirmation(draft, entity);
+      entity.stage = 'fulfillment';
+      return noCreatedIds;
+    },
   }),
   defineModelOperator({
     name: 'split_evidence_to_pair',
@@ -538,6 +724,9 @@ const definitions = [
 
 type Definition = (typeof definitions)[number];
 export type ModelOperatorName = Definition['name'];
+export const MODEL_OPERATOR_NAMES: readonly ModelOperatorName[] = Object.freeze(
+  definitions.map(({ name }) => name),
+);
 
 type OperatorRegistry = { readonly [Def in Definition as Def['name']]: Def };
 export const MODEL_OPERATORS = Object.freeze(
