@@ -41,7 +41,6 @@
     "@earendil-works/pi-ai": "1.5.2",
     "@earendil-works/pi-coding-agent": "^1.5.2",
     "@evidence-poc/evidence-agent-sensors": "workspace:*",
-    "@evidence-poc/evidence-model-core": "workspace:*",
     "@evidence-poc/evidence-schema": "workspace:*",
     "@langfuse/otel": "6.2.0",
     "@langfuse/tracing": "6.2.0",
@@ -53,8 +52,5 @@
     "@opentelemetry/sdk-trace": "2.12.1",
     "@opentelemetry/semantic-conventions": "1.45.0",
     "tslib": "^2.3.0"
-  },
-  "devDependencies": {
-    "@evidence-poc/evidence-model-io": "workspace:*"
   }
 }

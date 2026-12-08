@@ -1053,9 +1053,6 @@ importers:
       '@evidence-poc/evidence-agent-sensors':
         specifier: workspace:*
         version: link:../evidence-agent-sensors
-      '@evidence-poc/evidence-model-core':
-        specifier: workspace:*
-        version: link:../evidence-model-core
       '@evidence-poc/evidence-schema':
         specifier: workspace:*
         version: link:../evidence-schema
@@ -1089,10 +1086,6 @@ importers:
       tslib:
         specifier: ^2.3.0
         version: 2.9.1
-    devDependencies:
-      '@evidence-poc/evidence-model-io':
-        specifier: workspace:*
-        version: link:../evidence-model-io
 
   libs/evidence-agent-sensors:
     dependencies:

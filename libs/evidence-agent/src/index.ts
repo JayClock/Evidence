@@ -1,21 +1,5 @@
 export { PI_AGENT_DIR_ENV } from './completion/modelOptions.js';
 
-export {
-  projectModelStories,
-  projectStoryFacts,
-} from './story/flowStoryProjector.js';
-export {
-  buildWhatIfFocusContext,
-  type WhatIfFocusContext,
-} from './story/whatIfFocusContext.js';
-export { storyRoleLabel } from './story/storyRoleLabel.js';
-export { describeStoryExpectation } from './story/storyExpectation.js';
-export type {
-  BusinessStoryProjection,
-  DocumentCardField,
-  StoryScene,
-} from './story/types.js';
-
 // ─── Agent session and prompts ───────────────────────────────────────────
 export {
   CLARIFICATION_PROMPT,

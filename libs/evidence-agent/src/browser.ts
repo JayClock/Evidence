@@ -5,8 +5,3 @@ export * from '@evidence-poc/evidence-agent-sensors/browser';
  * session harness behind it stays in the process entry (`.`).
  */
 export type { AgentStreamEvent } from './client/streamEvents.js';
-
-// Story DTOs are safe to consume without loading the Node agent runtime.
-export type { StoryScene, DocumentCardField } from './story/types.js';
-export { projectStoryFacts } from './story/flowStoryProjector.js';
-export { storyRoleLabel } from './story/storyRoleLabel.js';

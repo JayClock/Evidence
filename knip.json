@@ -45,11 +45,7 @@
       "project": ["src/**/*.ts!", "!src/**/*.spec.ts!"]
     },
     "libs/evidence-agent": {
-      "project": [
-        "src/**/*.{ts,tsx}!",
-        "!src/**/*.spec.{ts,tsx}!",
-        "!src/story/testing/**!"
-      ]
+      "project": ["src/**/*.{ts,tsx}!", "!src/**/*.spec.{ts,tsx}!"]
     },
     "libs/evidence-model-core": {
       "project": [
