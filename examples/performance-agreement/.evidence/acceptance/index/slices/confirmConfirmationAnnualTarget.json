@@ -133,6 +133,17 @@
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__neg__annual-confirmed__auth-forbidden-role --env test --bail)"
       },
       {
+        "id": "credit-quarter-and-year__http__annual-confirmed__route.confirm.fed64d3b-b48c-5e9c-8b95-7383e0981360__auth-unauthenticated",
+        "folder": "30-derived-neg/credit-quarter-and-year__http__annual-confirmed__route.confirm.fed64d3b-b48c-5e9c-8b95-7383e0981360__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.confirm.fed64d3b-b48c-5e9c-8b95-7383e0981360",
+        "sourceFlowId": "credit-quarter-and-year",
+        "sourceStepRef": "credit-quarter-and-year#annual-confirmed",
+        "stepCount": 4,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__http__annual-confirmed__route.confirm.fed64d3b-b48c-5e9c-8b95-7383e0981360__auth-unauthenticated --env test --bail)"
+      },
+      {
         "id": "credit-quarter-and-year__neg__annual-confirmed__input-forbidden-field-request_id",
         "folder": "30-derived-neg/credit-quarter-and-year__neg__annual-confirmed__input-forbidden-field-request_id",
         "origin": "derived",

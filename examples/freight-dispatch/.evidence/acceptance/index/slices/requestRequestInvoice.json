@@ -144,6 +144,17 @@
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__invoice__auth-forbidden-role --env test --bail)"
       },
       {
+        "id": "on-time-settlement__http__invoice__route.request.14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf__auth-unauthenticated",
+        "folder": "30-derived-neg/on-time-settlement__http__invoice__route.request.14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.request.14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf",
+        "sourceFlowId": "on-time-settlement",
+        "sourceStepRef": "on-time-settlement#invoice",
+        "stepCount": 15,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__http__invoice__route.request.14c3f1c8-2e53-5d96-8aa5-0ee6d42529bf__auth-unauthenticated --env test --bail)"
+      },
+      {
         "id": "on-time-settlement__neg__invoice__input-forbidden-field-expired_at",
         "folder": "30-derived-neg/on-time-settlement__neg__invoice__input-forbidden-field-expired_at",
         "origin": "derived",

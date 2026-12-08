@@ -144,6 +144,17 @@
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__waybill__auth-forbidden-role --env test --bail)"
       },
       {
+        "id": "waybill-fulfillment__http__waybill__route.sign-from-f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b.7d907933-1d49-5cf9-938b-3e695b1a4e7b__auth-unauthenticated",
+        "folder": "30-derived-neg/waybill-fulfillment__http__waybill__route.sign-from-f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b.7d907933-1d49-5cf9-938b-3e695b1a4e7b__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.sign-from-f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b.7d907933-1d49-5cf9-938b-3e695b1a4e7b",
+        "sourceFlowId": "waybill-fulfillment",
+        "sourceStepRef": "waybill-fulfillment#waybill",
+        "stepCount": 3,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__http__waybill__route.sign-from-f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b.7d907933-1d49-5cf9-938b-3e695b1a4e7b__auth-unauthenticated --env test --bail)"
+      },
+      {
         "id": "waybill-fulfillment__neg__waybill__input-missing-required-base_minor",
         "folder": "30-derived-neg/waybill-fulfillment__neg__waybill__input-missing-required-base_minor",
         "origin": "derived",

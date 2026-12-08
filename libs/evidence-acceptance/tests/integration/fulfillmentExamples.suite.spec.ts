@@ -65,6 +65,9 @@ it.each([
             method: route.method,
             path: route.path,
             operationId: route.operationId,
+            requiresAuth: route.requiresAuth,
+            cacheContract: route.cacheContract,
+            idempotencyHeader: route.idempotencyHeader,
           },
         })),
       })),
@@ -79,7 +82,21 @@ it.each([
       }
     }
     const { steps: results } = await runScopedStubFixture(
-      { workspaceRoot, suitePath, concurrency: 1 },
+      {
+        workspaceRoot,
+        suitePath,
+        concurrency: 1,
+        ...(published.execution.acceptance.ownership.mode === 'strict' && {
+          authProfiles: {
+            primary: Object.fromEntries(
+              published.flows[0]!.steps.map(({ actingRoleRef }) => [
+                actingRoleRef,
+                { actor: 'fixture-primary' },
+              ]),
+            ),
+          },
+        }),
+      },
       published,
       published.flows[0]!,
       [...new Set(snapshot.routes.map(({ contextRef }) => contextRef))],

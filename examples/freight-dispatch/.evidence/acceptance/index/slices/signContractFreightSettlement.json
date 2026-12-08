@@ -145,6 +145,17 @@
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__neg__settle__auth-forbidden-role --env test --bail)"
       },
       {
+        "id": "on-time-settlement__http__settle__route.sign.ea172db3-7015-55ca-b76d-eddaadc8c3f8__auth-unauthenticated",
+        "folder": "30-derived-neg/on-time-settlement__http__settle__route.sign.ea172db3-7015-55ca-b76d-eddaadc8c3f8__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.sign.ea172db3-7015-55ca-b76d-eddaadc8c3f8",
+        "sourceFlowId": "on-time-settlement",
+        "sourceStepRef": "on-time-settlement#settle",
+        "stepCount": 12,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/on-time-settlement__http__settle__route.sign.ea172db3-7015-55ca-b76d-eddaadc8c3f8__auth-unauthenticated --env test --bail)"
+      },
+      {
         "id": "on-time-settlement__neg__settle__input-missing-required-signoff_id",
         "folder": "30-derived-neg/on-time-settlement__neg__settle__input-missing-required-signoff_id",
         "origin": "derived",

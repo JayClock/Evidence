@@ -1,0 +1,39 @@
+meta {
+  name: credit-quarter-and-year__http__agree__route.sign.67bea59c-949a-5a85-bdf3-ec99da750795__auth-unauthenticated#check
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{host}}/performance-agreements
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/hal+json, application/json
+  Content-Type: application/json
+  x-evidence-asof: {{asOf}}
+}
+
+body:json {
+  {
+    "annual_deadline": "2026-12-31T23:59:00Z",
+    "fiscal_year": 2026,
+    "quarter_deadlines": [
+      "2026-03-31T23:59:00Z",
+      "2026-06-30T23:59:00Z",
+      "2026-09-30T23:59:00Z",
+      "2026-12-31T23:59:00Z"
+    ]
+  }
+}
+
+assert {
+  res.status: eq 401
+}
+
+settings {
+  followRedirects: false
+  timeout: 5000
+}

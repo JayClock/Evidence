@@ -130,6 +130,17 @@
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__neg__quarter__auth-forbidden-role --env test --bail)"
       },
       {
+        "id": "credit-quarter-and-year__http__quarter__route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b__auth-unauthenticated",
+        "folder": "30-derived-neg/credit-quarter-and-year__http__quarter__route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b",
+        "sourceFlowId": "credit-quarter-and-year",
+        "sourceStepRef": "credit-quarter-and-year#quarter",
+        "stepCount": 3,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__http__quarter__route.request.1b3d9a74-e6a5-5817-bc97-ea16691e706b__auth-unauthenticated --env test --bail)"
+      },
+      {
         "id": "credit-quarter-and-year__neg__quarter__input-missing-required-quarter",
         "folder": "30-derived-neg/credit-quarter-and-year__neg__quarter__input-missing-required-quarter",
         "origin": "derived",

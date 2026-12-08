@@ -106,6 +106,17 @@
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__neg__agree__auth-forbidden-role --env test --bail)"
       },
       {
+        "id": "credit-quarter-and-year__http__agree__route.sign.67bea59c-949a-5a85-bdf3-ec99da750795__auth-unauthenticated",
+        "folder": "30-derived-neg/credit-quarter-and-year__http__agree__route.sign.67bea59c-949a-5a85-bdf3-ec99da750795__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.sign.67bea59c-949a-5a85-bdf3-ec99da750795",
+        "sourceFlowId": "credit-quarter-and-year",
+        "sourceStepRef": "credit-quarter-and-year#agree",
+        "stepCount": 1,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/credit-quarter-and-year__http__agree__route.sign.67bea59c-949a-5a85-bdf3-ec99da750795__auth-unauthenticated --env test --bail)"
+      },
+      {
         "id": "credit-quarter-and-year__neg__agree__input-missing-required-annual_deadline",
         "folder": "30-derived-neg/credit-quarter-and-year__neg__agree__input-missing-required-annual_deadline",
         "origin": "derived",

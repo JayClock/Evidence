@@ -104,6 +104,17 @@
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__neg__plan__auth-forbidden-role --env test --bail)"
       },
       {
+        "id": "complete-sprint-stories__http__plan__route.sign.add8c65a-297f-5e90-9c89-b9ee9a2df439__auth-unauthenticated",
+        "folder": "30-derived-neg/complete-sprint-stories__http__plan__route.sign.add8c65a-297f-5e90-9c89-b9ee9a2df439__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.sign.add8c65a-297f-5e90-9c89-b9ee9a2df439",
+        "sourceFlowId": "complete-sprint-stories",
+        "sourceStepRef": "complete-sprint-stories#plan",
+        "stepCount": 1,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__http__plan__route.sign.add8c65a-297f-5e90-9c89-b9ee9a2df439__auth-unauthenticated --env test --bail)"
+      },
+      {
         "id": "complete-sprint-stories__neg__plan__input-missing-required-sprint_code",
         "folder": "30-derived-neg/complete-sprint-stories__neg__plan__input-missing-required-sprint_code",
         "origin": "derived",

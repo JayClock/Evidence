@@ -14,6 +14,7 @@ headers {
   Accept: application/hal+json, application/json
   Content-Type: application/json
   x-evidence-role: 871c5a2c-b0c9-5f61-9078-4da07a1ee1f8
+  x-evidence-actor: primary
   x-evidence-asof: {{asOf_12}}
 }
 
@@ -30,7 +31,7 @@ assert {
 }
 
 script:pre-request {
-  req.setBody(Object.fromEntries([["penalty_minor", JSON.parse("\"forged-value\"")], ["signoff_id", bru.getVar("identity_44_11")]]));
+  req.setBody(Object.fromEntries([["penalty_minor", JSON.parse("\"forged-value\"")], ["signoff_id", bru.getVar("identity_67_11")]]));
 }
 
 settings {

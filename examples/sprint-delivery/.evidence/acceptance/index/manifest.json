@@ -16,7 +16,7 @@
     "id": "sprint-delivery",
     "name": "研发敏捷迭代交付",
     "version": "1.0.0",
-    "digest": "sha256:6e6b4dce78cda91e47893da1f8ec6fa37ee1ced4193af08fe427c8daa9437d3a",
+    "digest": "sha256:df02c38f42c747f105f668a786c5e13fb5d62ceed38c49466c6bf14637246ada",
     "hypermediaFormat": "hal",
     "mediaType": "application/hal+json"
   },
@@ -36,7 +36,7 @@
     "smoke": 1,
     "happy": 0,
     "rule_counterexample": 0,
-    "derived_negative": 20
+    "derived_negative": 32
   },
   "contract": {
     "readOnlyPaths": [
@@ -46,9 +46,20 @@
       ".evidence/acceptance/evidence-acceptance.json"
     ],
     "requestContextHeaders": {
-      "role": "x-evidence-role",
+      "scheme": "header",
+      "auth": [
+        "x-evidence-role",
+        "x-evidence-actor"
+      ],
       "asOf": "x-evidence-asof"
     },
+    "nativeOnlyChecks": [
+      "idempotency.replay",
+      "idempotency.conflict",
+      "cache.conditional_get",
+      "concurrency.singleton_race"
+    ],
+    "credentials": "Set the auth_* secret variables locally in Bruno (never commit credentials). Use evidence test with EVIDENCE_ACCEPTANCE_AUTH_PROFILES for the full suite.",
     "pipelineOrder": [
       {
         "step": 1,
@@ -59,7 +70,10 @@
       {
         "step": 2,
         "check": "role_auth",
-        "status": 403,
+        "status": [
+          401,
+          403
+        ],
         "code": "role.forbidden",
         "error": "role.forbidden"
       },
@@ -153,7 +167,7 @@
         "requestRequestBacklog"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:5d68e710993084683a027587f9f123289f6dd40ffdc989011c22d4fa1ef59ae5",
+      "digest": "sha256:05b06080b97ce691641eb013f292f0c9df84ca18eb4232fe070e6e98ad2112c2",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationBacklog.json"
     },
     {
@@ -167,7 +181,7 @@
         "requestRequestSprintReview"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:22d685245e785873cf953cbec707da7c1a3bc84cf579a78c05b6b7135237d072",
+      "digest": "sha256:d2e2e4a0facb7b0aefcd6adf6c9250e5efda5b329c1dc0507ad312ba49483f31",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationSprintReview.json"
     },
     {
@@ -181,7 +195,7 @@
         "confirmConfirmationBacklog"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:2fc18a4de816cf7681c5d6730aaf401afc38b5508edd0b6b852e5d33585460a6",
+      "digest": "sha256:7c9215e8d7614ac9a8411bab3ec994b6d4ad72b8ee0bfdb090e6259001e24fac",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationUserStory.json"
     },
     {
@@ -195,7 +209,7 @@
         "signContractSprintPlan"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:b521509c5df1035374f397e93f8af6d04f985925776f85fe2e15bc1e9e20cda5",
+      "digest": "sha256:2dcc3495f5200bbf132a0b49046b7b2bf9f58b3dcd0796c89c5d3941e29f3399",
       "file": ".evidence/acceptance/index/slices/requestRequestBacklog.json"
     },
     {
@@ -209,7 +223,7 @@
         "confirmConfirmationUserStory"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:0624e4ca69d7648f2c85f221977bb2dc66e7144b3ade743cdd36d19bd0312397",
+      "digest": "sha256:0d4dfc8227f468ddedaf3dca2e2c9ed44f82d6c22b8274715bf0cbb70b55562f",
       "file": ".evidence/acceptance/index/slices/requestRequestSprintReview.json"
     },
     {
@@ -221,7 +235,7 @@
       "tier": "smoke",
       "dependsOn": [],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:9b8d34eae750ae3ef21953e9ba26cc85855f366a4f95f4fd32bbbcb165dcff14",
+      "digest": "sha256:3b7f500d5da08bbe0345c8e03aa79d3bf7baa7f86865d9941436280446b6aa2d",
       "file": ".evidence/acceptance/index/slices/signContractSprintPlan.json"
     }
   ],

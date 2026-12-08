@@ -135,6 +135,17 @@
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__neg__review__auth-forbidden-role --env test --bail)"
       },
       {
+        "id": "complete-sprint-stories__http__review__route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6__auth-unauthenticated",
+        "folder": "30-derived-neg/complete-sprint-stories__http__review__route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6",
+        "sourceFlowId": "complete-sprint-stories",
+        "sourceStepRef": "complete-sprint-stories#review",
+        "stepCount": 6,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/complete-sprint-stories__http__review__route.request.b62ac868-edc7-5dd9-a788-711fdf29b5b6__auth-unauthenticated --env test --bail)"
+      },
+      {
         "id": "complete-sprint-stories__neg__review__input-forbidden-field-expired_at",
         "folder": "30-derived-neg/complete-sprint-stories__neg__review__input-forbidden-field-expired_at",
         "origin": "derived",

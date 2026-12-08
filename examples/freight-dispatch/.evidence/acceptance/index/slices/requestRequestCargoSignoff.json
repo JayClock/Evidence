@@ -139,6 +139,17 @@
         "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__neg__ask-signoff__auth-forbidden-role --env test --bail)"
       },
       {
+        "id": "waybill-fulfillment__http__ask-signoff__route.request.f312814a-0c0f-5f33-ba5c-c46243a90158__auth-unauthenticated",
+        "folder": "30-derived-neg/waybill-fulfillment__http__ask-signoff__route.request.f312814a-0c0f-5f33-ba5c-c46243a90158__auth-unauthenticated",
+        "origin": "derived",
+        "rule": "auth.unauthenticated",
+        "key": "route.request.f312814a-0c0f-5f33-ba5c-c46243a90158",
+        "sourceFlowId": "waybill-fulfillment",
+        "sourceStepRef": "waybill-fulfillment#ask-signoff",
+        "stepCount": 10,
+        "command": "(cd .evidence/acceptance && npx @usebruno/cli run 30-derived-neg/waybill-fulfillment__http__ask-signoff__route.request.f312814a-0c0f-5f33-ba5c-c46243a90158__auth-unauthenticated --env test --bail)"
+      },
+      {
         "id": "waybill-fulfillment__neg__ask-signoff__input-forbidden-field-expired_at",
         "folder": "30-derived-neg/waybill-fulfillment__neg__ask-signoff__input-forbidden-field-expired_at",
         "origin": "derived",

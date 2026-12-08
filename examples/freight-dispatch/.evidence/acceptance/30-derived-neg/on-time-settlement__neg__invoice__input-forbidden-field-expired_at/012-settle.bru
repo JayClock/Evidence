@@ -14,6 +14,7 @@ headers {
   Accept: application/hal+json, application/json
   Content-Type: application/json
   x-evidence-role: 871c5a2c-b0c9-5f61-9078-4da07a1ee1f8
+  x-evidence-actor: primary
   x-evidence-asof: {{asOf_12}}
 }
 
@@ -24,10 +25,10 @@ body:json {
 }
 
 vars:post-response {
-  capture_51_12_1: res.body?.id
-  address_51_12: req.getUrl()
-  address_51_12_1: res.body?._links?.["ev:request-freight-payment"]
-  identity_51_12: res.body?.id
+  capture_80_12_1: res.body?.id
+  address_80_12: req.getUrl()
+  address_80_12_1: res.body?._links?.["ev:request-freight-payment"]
+  identity_80_12: res.body?.id
 }
 
 assert {
@@ -38,8 +39,8 @@ assert {
 }
 
 script:pre-request {
-  req.setBody(Object.fromEntries([["signoff_id", bru.getVar("identity_51_11")]]));
-  const value = bru.getVar("address_51_11_1");
+  req.setBody(Object.fromEntries([["signoff_id", bru.getVar("identity_80_11")]]));
+  const value = bru.getVar("address_80_11_1");
   const link = (Array.isArray(value) ? value : [value]).find(entry => typeof entry?.href === "string");
   const templated = link?.templated === true;
   let href = link?.href;
@@ -53,7 +54,7 @@ script:pre-request {
       return encodeURIComponent(value);
     });
   }
-  const base = bru.getVar("address_51_11");
+  const base = bru.getVar("address_80_11");
   const [, origin, basePath = "/"] = /^(https?:\/\/[^/\s?#]+)([^?#]*)/i.exec(base) ?? [];
   if (!origin) throw new Error("Missing upstream request URL");
   if (/^https?:\/\//i.test(href)) req.setUrl(href);
@@ -62,6 +63,8 @@ script:pre-request {
   else if (href.startsWith("?")) req.setUrl(origin + basePath + href);
   else if (/^[a-z][a-z0-9+.-]*:/i.test(href)) throw new Error("Expected an HTTP(S) link");
   else req.setUrl(origin + basePath.slice(0, basePath.lastIndexOf("/") + 1) + href);
+  const originOf = value => /^https?:\/\/[^/\s?#]+/i.exec(value)?.[0].toLowerCase();
+  if (originOf(req.getUrl()) !== originOf(bru.getEnvVar("host"))) throw new Error("Unconfigured HTTP origin in navigation");
 }
 
 tests {
@@ -91,7 +94,7 @@ tests {
     expect((Array.isArray(value) ? value : [value]).some(link => typeof link?.href === "string" && /\S/.test(link.href))).to.equal(true);
   });
   test("$[\"signoff_id\"]", function () {
-    expect(res.body?.signoff_id).to.deep.equal(bru.getVar("identity_51_11"));
+    expect(res.body?.signoff_id).to.deep.equal(bru.getVar("identity_80_11"));
   });
 }
 

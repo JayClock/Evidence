@@ -2,7 +2,12 @@ import { fileURLToPath } from 'node:url';
 import { expect } from 'vitest';
 import { buildDelivery } from '@evidence/api';
 import { evaluateRuleOnExample } from '@evidence/cel';
-import { readDeliverySelection, readModelDirectory } from '@evidence/model-io';
+import {
+  readDeliverySelection,
+  readModelDirectory,
+  readWorkspaceConfig,
+  resolveWorkspaceConfig,
+} from '@evidence/model-io';
 import {
   projectAcceptanceTests,
   type AcceptanceFlow,
@@ -15,10 +20,19 @@ export async function loadExample(name: string) {
     ),
   );
   expect(issues).toEqual([]);
-  const selection = readDeliverySelection(
-    fileURLToPath(new URL(`../../../../examples/${name}`, import.meta.url)),
+  const root = fileURLToPath(
+    new URL(`../../../../examples/${name}`, import.meta.url),
   );
-  const snapshot = buildDelivery(document, undefined, selection);
+  const selection = readDeliverySelection(root);
+  const { delivery, acceptance } = resolveWorkspaceConfig(
+    readWorkspaceConfig(root),
+  );
+  const snapshot = buildDelivery(
+    document,
+    delivery.hypermediaFormat,
+    selection,
+    delivery,
+  );
   expect(
     snapshot.diagnostics.filter(({ severity }) => severity === 'error'),
   ).toEqual([]);
@@ -28,7 +42,7 @@ export async function loadExample(name: string) {
     snapshot.routes,
     undefined,
     snapshot.openapi,
-    { delivery: snapshot },
+    { delivery: snapshot, execution: { auth: delivery.auth, acceptance } },
   );
   const flow = (id: string) => flows.find((item) => item.id === id)!;
   const evaluate = (
