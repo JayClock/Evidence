@@ -32,8 +32,10 @@ export async function runEvidenceMcpStdio({
     },
   });
   const local = new StdioServerTransport();
-  const stopped = Promise.withResolvers<void>();
-  const stop = () => stopped.resolve();
+  let stop: () => void = () => undefined;
+  const stopped = new Promise<void>((resolve) => {
+    stop = resolve;
+  });
   process.stdin.once('end', stop);
   local.onerror = stop;
   local.onclose = stop;
@@ -58,7 +60,7 @@ export async function runEvidenceMcpStdio({
   try {
     await remote.start();
     await local.start();
-    await stopped.promise;
+    await stopped;
   } finally {
     process.stdin.off('end', stop);
     await Promise.all([local.close(), remote.close()]);
