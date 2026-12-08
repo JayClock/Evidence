@@ -50,42 +50,42 @@ const TEMPLATES: readonly Pick<
   },
 ];
 
-// Source (src/main) and the Forge main bundle (.vite/build) are both two levels below the app root.
-const templateDirectory = resolve(import.meta.dirname, '../../starter-models');
-const documents = new Map<ProjectTemplateId, DomainModelDocument>();
+export function createStarterModels(templateDirectory: string) {
+  const documents = new Map<ProjectTemplateId, DomainModelDocument>();
+  const templateDocument = (id: ProjectTemplateId): DomainModelDocument => {
+    const cached = documents.get(id);
+    if (cached) return cached;
+    const source = readRegularFile(resolve(templateDirectory, id + '.json'));
+    if (!source) throw new Error(`Missing starter model: ${id}`);
+    const document = DomainModelDocumentSyntaxSchema.parse(
+      JSON.parse(source.toString('utf8')),
+    );
+    documents.set(id, document);
+    return document;
+  };
 
-const templateDocument = (id: ProjectTemplateId): DomainModelDocument => {
-  const cached = documents.get(id);
-  if (cached) return cached;
-  const source = readRegularFile(resolve(templateDirectory, id + '.json'));
-  if (!source) throw new Error(`Missing starter model: ${id}`);
-  const document = DomainModelDocumentSyntaxSchema.parse(
-    JSON.parse(source.toString('utf8')),
-  );
-  documents.set(id, document);
-  return document;
-};
+  const createStarterDocument = (
+    templateId: ProjectTemplateId,
+    context: StarterContext,
+  ): DomainModelDocument => {
+    const id =
+      TEMPLATES.find((template) => template.id === templateId)?.id ?? 'blank';
+    const document = structuredClone(templateDocument(id));
+    document.manifest.id = context.modelId;
+    document.manifest.name = context.name;
+    document.manifest.version = STARTER_MODEL_VERSION;
+    return document;
+  };
 
-export const createStarterDocument = (
-  templateId: ProjectTemplateId,
-  context: StarterContext,
-): DomainModelDocument => {
-  const id =
-    TEMPLATES.find((template) => template.id === templateId)?.id ?? 'blank';
-  const document = structuredClone(templateDocument(id));
-  document.manifest.id = context.modelId;
-  document.manifest.name = context.name;
-  document.manifest.version = STARTER_MODEL_VERSION;
-  return document;
-};
-
-export const listProjectTemplates = (): readonly ProjectTemplateMeta[] =>
-  TEMPLATES.map((template) => {
-    const document = templateDocument(template.id);
-    return {
-      ...template,
-      entityCount: document.entities.length,
-      relationshipCount: document.relationships.length,
-      ruleCount: document.rules.length,
-    };
-  });
+  const listProjectTemplates = (): readonly ProjectTemplateMeta[] =>
+    TEMPLATES.map((template) => {
+      const document = templateDocument(template.id);
+      return {
+        ...template,
+        entityCount: document.entities.length,
+        relationshipCount: document.relationships.length,
+        ruleCount: document.rules.length,
+      };
+    });
+  return { createStarterDocument, listProjectTemplates };
+}

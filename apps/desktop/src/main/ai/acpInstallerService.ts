@@ -25,7 +25,7 @@ import {
   type InstalledAgents,
   type RegistryEntry,
 } from './acpRegistrySchema';
-import { createLocalConfig } from '../localConfig';
+import { createLocalConfig } from '@evidence-poc/desktop-services';
 
 const maxArchiveBytes = 512 * 1024 * 1024;
 const maxExtractedBytes = 2 * 1024 * 1024 * 1024;

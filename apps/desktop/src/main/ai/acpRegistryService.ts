@@ -7,7 +7,7 @@ import {
   registryDocumentSchema,
   registryEntrySchema,
 } from './acpRegistrySchema';
-import { createLocalConfig } from '../localConfig';
+import { createLocalConfig } from '@evidence-poc/desktop-services';
 
 const registryUrl =
   'https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json';

@@ -4,7 +4,7 @@ import {
   indexApiNetwork,
 } from '@evidence-poc/evidence-api/delivery';
 import { Badge, Card, CATEGORY_TOKENS } from '@evidence-poc/desktop-ui-kit';
-import { routeNegativeCasesOf } from '@evidence-poc/desktop-contracts/delivery';
+import { routeNegativeCasesOf } from '@evidence-poc/evidence-acceptance/projection';
 import { whatIfRulesForStep } from '@evidence-poc/evidence-model-core';
 import { entityKindLabel, type EntityAST } from '@evidence-poc/evidence-schema';
 import type { RightInspectorProps } from '../RightInspector';

@@ -39,6 +39,42 @@ export type RouteNegativeCase = NegativeDefenseEvidence &
       }
   );
 
+export function routeNegativeCasesOf(
+  route: Pick<DeliveryRoute, 'method'>,
+  defenses: readonly RouteNegativeCase[],
+): RouteNegativeCase[] {
+  return route.method === 'POST' ? [...defenses] : [];
+}
+
+const statusLabels: Partial<Record<number, string>> = {
+  403: '权限拒绝',
+  422: '入参校验',
+  409: '状态冲突',
+  502: '外部能力错误',
+  503: '外部能力不可用',
+};
+const statusOrder = [403, 409, 422, 502, 503];
+const rank = (status: number) => {
+  const index = statusOrder.indexOf(status);
+  return index === -1 ? status : index;
+};
+export const byNegativeStatus = (
+  a: { status: number },
+  b: { status: number },
+) => rank(a.status) - rank(b.status);
+
+export function groupRouteNegativeCases(cases: readonly RouteNegativeCase[]) {
+  const groups = Map.groupBy(
+    cases.toSorted(byNegativeStatus),
+    (item) => item.status,
+  );
+  return Array.from(groups, ([status, items]) => ({
+    status,
+    label: [status, statusLabels[status]].filter(Boolean).join(' · '),
+    items,
+  }));
+}
+
 const defenseTitle = {
   'auth.forbidden_role': () => '无权角色尝试调用',
   'input.missing_required': (field: string) => `缺少必填字段「${field}」`,

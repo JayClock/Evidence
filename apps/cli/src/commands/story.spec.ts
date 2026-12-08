@@ -10,8 +10,7 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { projectStoryFacts } from '@evidence-poc/evidence-agent';
-import type { FlowScenarioTrace } from '@evidence-poc/evidence-model-core';
+import { projectModelStories } from '@evidence-poc/evidence-agent';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   initializeWorkspace,
@@ -19,10 +18,12 @@ import {
 } from '@evidence-poc/evidence-model-io';
 import { dispatch } from '../router.js';
 
-vi.mock('@evidence-poc/evidence-agent', () => ({
-  projectStoryFacts: vi.fn(),
-  describeStoryExpectation: vi.fn(),
-}));
+vi.mock('@evidence-poc/evidence-agent', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('@evidence-poc/evidence-agent')>();
+  return { ...actual, projectModelStories: vi.fn(actual.projectModelStories) };
+});
+const project = vi.mocked(projectModelStories);
 
 const model = fileURLToPath(
   new URL(
@@ -32,13 +33,6 @@ const model = fileURLToPath(
 );
 let root: string;
 let output: string[], errors: string[];
-const project = vi.fn((flow: FlowScenarioTrace) => ({
-  flowId: flow.flowId,
-  storyTitle: flow.flowTitle,
-  storySummary: '摘要',
-  businessGoal: '目标',
-  scenes: [],
-}));
 const context = () => ({
   cwd: root,
   stdout: (text: string) => output.push(text),
@@ -51,7 +45,6 @@ beforeEach(async () => {
   output = [];
   errors = [];
   vi.clearAllMocks();
-  vi.mocked(projectStoryFacts).mockImplementation(project);
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
@@ -59,15 +52,16 @@ describe('story command dispatch', () => {
   it('projects the declared story as JSON', async () => {
     expect(await dispatch(['story', '--format', 'json'], context())).toBe(0);
     expect(project).toHaveBeenCalledOnce();
-    expect(project.mock.calls[0]![0]).toMatchObject({
-      flowId: 'payment',
-      steps: expect.any(Array),
+    expect(project).toHaveBeenCalledWith(expect.anything(), {
+      strict: true,
+      allFlows: true,
+      targetFlowId: undefined,
     });
     expect(JSON.parse(output[0]!)).toMatchObject([{ flowId: 'payment' }]);
     expect(errors).toEqual([]);
   });
 
-  it('does not invoke the projector for invalid formats, missing flows or duplicate options', async () => {
+  it('rejects invalid formats, missing flows and duplicate options', async () => {
     for (const flags of [
       ['--format', 'yaml'],
       ['--flow', 'non-existing'],
@@ -76,7 +70,11 @@ describe('story command dispatch', () => {
     ]) {
       expect(await dispatch(['story', ...flags], context())).toBe(1);
     }
-    expect(projectStoryFacts).not.toHaveBeenCalled();
+    expect(project).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+      strict: true,
+      allFlows: true,
+      targetFlowId: 'non-existing',
+    });
     expect(errors.join('\n')).toContain('未找到');
     expect(output).toEqual([]);
   });

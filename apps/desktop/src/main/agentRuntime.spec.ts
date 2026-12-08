@@ -18,7 +18,10 @@ import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 import { healthyReport } from '@evidence-poc/desktop-testing/desktopApi';
 import { createDesktopStoryFixture } from '@evidence-poc/desktop-testing/story';
 import type { SensorsEngine } from '@evidence-poc/evidence-agent-sensors';
-import { createAgentRuntime, type AgentRuntimeOptions } from './agentRuntime';
+import {
+  createAgentRuntime,
+  type AgentRuntimeOptions,
+} from '@evidence-poc/desktop-services';
 
 const rootPath = path.resolve('/models/procurement');
 const document = createDesktopFixture();

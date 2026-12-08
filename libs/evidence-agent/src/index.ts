@@ -1,6 +1,9 @@
 export { PI_AGENT_DIR_ENV } from './completion/modelOptions.js';
 
-export { projectStoryFacts } from './story/flowStoryProjector.js';
+export {
+  projectModelStories,
+  projectStoryFacts,
+} from './story/flowStoryProjector.js';
 export {
   buildWhatIfFocusContext,
   type WhatIfFocusContext,

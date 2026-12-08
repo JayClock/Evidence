@@ -15,7 +15,6 @@ import {
   createIsolatedPiModelRuntime,
   PI_AGENT_DIR_ENV,
   testAcpHandshake,
-  type AcpLaunchSpec,
   type BuiltinPiLaunchConfig,
 } from '@evidence-poc/evidence-agent';
 import {
@@ -46,7 +45,10 @@ import { AcpRegistryService } from './acpRegistryService';
 import { AcpInstallerService } from './acpInstallerService';
 import { createAcpLaunchResolver } from './acpLaunchResolver';
 import { AiCredentialStore, type CredentialCipher } from './aiConfigFiles';
-import { createLocalConfig } from '../localConfig';
+import {
+  createLocalConfig,
+  type AgentLaunchSelection,
+} from '@evidence-poc/desktop-services';
 
 type Model = Parameters<ModelRuntime['completeSimple']>[0];
 const matches = (model: Model, ref: ModelRef) =>
@@ -174,12 +176,6 @@ const connectionProbe: Tool = {
     additionalProperties: false,
   },
 };
-
-export interface AgentLaunchSelection {
-  agentId: string;
-  launch: AcpLaunchSpec;
-  supportsMcpPassthrough: boolean;
-}
 
 // Return promptly even if a transport ignores cancellation. The caller receives
 // the response only if it arrives before cancellation.

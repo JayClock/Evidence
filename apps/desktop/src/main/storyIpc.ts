@@ -1,19 +1,8 @@
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { ipcMain, type WebContents } from 'electron';
-import { projectStoryFacts } from '@evidence-poc/evidence-agent';
-import {
-  buildFmCheckReport,
-  resolveStoryTraces,
-} from '@evidence-poc/evidence-model-core';
-import {
-  openWorkspace,
-  readModelDirectory,
-} from '@evidence-poc/evidence-model-io';
-import {
-  DomainModelDocumentSchema,
-  type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+import { loadStorySnapshot } from '@evidence-poc/desktop-services';
+import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import {
   STORY_IPC_CHANNELS,
   type StoryLoadInput,
@@ -25,17 +14,8 @@ export interface StoryIpcOptions {
   ownsProject?: (sender: WebContents, rootPath: string) => boolean;
 }
 
-const readSavedModel = async (
-  rootPath: string,
-): Promise<DomainModelDocument> => {
-  const parsed = await readModelDirectory(openWorkspace(rootPath).model);
-  if (parsed.issues.length > 0)
-    throw new Error(parsed.issues.map((issue) => issue.message).join('\n'));
-  return parsed.document;
-};
-
 export const registerStoryIpc = ({
-  readModel = readSavedModel,
+  readModel,
   ownsProject = () => true,
 }: StoryIpcOptions = {}) => {
   const pending = new Map<WebContents, string>();
@@ -58,25 +38,17 @@ export const registerStoryIpc = ({
       const snapshotId = randomUUID();
       pending.set(sender, snapshotId);
       try {
-        const source = document ?? (await readModel(rootPath));
+        const snapshot = await loadStorySnapshot(
+          { rootPath, preferredFlowId, document },
+          readModel,
+        );
         if (
           pending.get(sender) !== snapshotId ||
           sender.isDestroyed() ||
           !ownsProject(sender, rootPath)
         )
           throw new Error('业务流快照已过期。');
-        const model = DomainModelDocumentSchema.parse(source);
-        const { report } = buildFmCheckReport({ model });
-        const flows = resolveStoryTraces(model, report);
-        const flow =
-          flows.find(({ flowId }) => flowId === preferredFlowId) ??
-          flows.find(
-            (story) => story.kind === 'primary' && !story.forkedFrom,
-          ) ??
-          flows[0];
-        if (!flow) return { snapshotId, flows };
-        const projection = projectStoryFacts(flow, model);
-        return { snapshotId, flows, selected: { flow, projection } };
+        return { snapshotId, ...snapshot };
       } finally {
         if (pending.get(sender) === snapshotId) pending.delete(sender);
       }

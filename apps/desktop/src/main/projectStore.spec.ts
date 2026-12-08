@@ -19,7 +19,15 @@ import {
 } from '@evidence-poc/evidence-model-io';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { createProjectStore, RECENT_PROJECTS_FILE } from './projectStore';
+import {
+  createProjectStore,
+  RECENT_PROJECTS_FILE,
+} from '@evidence-poc/desktop-services';
+
+const starterModelsDirectory = path.resolve(
+  import.meta.dirname,
+  '../../starter-models',
+);
 
 const domainModel = (): DomainModelDocument => ({
   ...createEmptyDomainModel({
@@ -78,6 +86,7 @@ describe('projectStore', () => {
 
   const store = () =>
     createProjectStore({
+      starterModelsDirectory,
       recentProjectsFile: path.join(tempRoot, RECENT_PROJECTS_FILE),
       now: () => new Date('2026-11-11T08:00:00.000Z'),
     });
@@ -258,6 +267,7 @@ describe('projectStore.create', () => {
 
   const store = () =>
     createProjectStore({
+      starterModelsDirectory,
       recentProjectsFile: path.join(tempRoot, RECENT_PROJECTS_FILE),
       now: () => new Date('2026-11-11T08:00:00.000Z'),
     });

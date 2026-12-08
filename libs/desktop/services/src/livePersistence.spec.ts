@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
-import { createLivePersistence } from './livePersistence';
+import { createLivePersistence } from './livePersistence.js';
 
 const saved = (sourceDigest: string) => ({
   success: true as const,

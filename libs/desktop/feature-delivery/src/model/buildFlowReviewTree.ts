@@ -1,9 +1,11 @@
 import {
   byNegativeStatus,
   routeNegativeCasesOf,
-  type DeliveryReviewRoute,
-  type LiveDeliveryPreview,
   type RouteNegativeCase,
+} from '@evidence-poc/evidence-acceptance/projection';
+import type {
+  DeliveryReviewRoute,
+  LiveDeliveryPreview,
 } from '@evidence-poc/desktop-contracts/delivery';
 import {
   indexSensorIssues,

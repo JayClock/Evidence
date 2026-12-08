@@ -21,6 +21,7 @@ import {
   type AcpAgentSession,
   type AcpAgentSessionOptions,
   type AcpMcpServer,
+  type AcpLaunchSpec,
   type AgentStreamEvent,
   type WhatIfFocusContext,
 } from '@evidence-poc/evidence-agent';
@@ -32,7 +33,11 @@ import type {
   SensorReport,
   SensorsEngine,
 } from '@evidence-poc/evidence-agent-sensors';
-import { workspacePaths } from '@evidence-poc/evidence-model-io';
+import {
+  checkWorkspacePath,
+  openWorkspace,
+  workspacePaths,
+} from '@evidence-poc/evidence-model-io';
 import {
   MCP_HTTP_URL_ENV,
   MCP_BEARER_TOKEN_ENV,
@@ -42,9 +47,21 @@ import {
 import {
   createDesktopMcpSession,
   isMcpModelWrite,
-} from '@evidence-poc/desktop-services';
-import { createLocalConfig } from './localConfig';
-import type { AgentLaunchSelection } from './ai/aiConfigService';
+} from './desktopMcpSession.js';
+import { createLocalConfig } from './localConfig.js';
+
+export interface AgentLaunchSelection {
+  agentId: string;
+  launch: AcpLaunchSpec;
+  supportsMcpPassthrough: boolean;
+}
+
+export function workspaceAgentSessionDirectory(rootPath: string) {
+  const { root, cache } = openWorkspace(rootPath);
+  const directory = path.join(cache, 'sessions');
+  checkWorkspacePath(root, directory, 'directory');
+  return directory;
+}
 
 export interface AgentRuntimeTransport {
   publishEvent: (event: AgentStreamEvent) => void;

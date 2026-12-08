@@ -2,17 +2,23 @@ import { EventEmitter } from 'node:events';
 import { mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+
 import { describe, expect, it, vi } from 'vitest';
 import { EVIDENCE_IPC_CHANNELS as channels } from '@evidence-poc/desktop-contracts/ipc';
 import type { OpenProjectResult } from '@evidence-poc/desktop-contracts/projects';
 import { registerProjectIpc } from './projectIpc';
-import { createProjectStore } from './projectStore';
+import { createProjectStore } from '@evidence-poc/desktop-services';
 import {
   listEditorWindows,
   openEditorWindow,
   ownsEditorProject,
   takeEditorInitialPrompt,
 } from './windows';
+
+const starterModelsDirectory = path.resolve(
+  import.meta.dirname,
+  '../../starter-models',
+);
 
 const mocks = vi.hoisted(() => ({
   handlers: new Map<string, (...args: unknown[]) => unknown>(),
@@ -70,6 +76,7 @@ describe('project persistence IPC', () => {
     const source = '客户提交开通申请。\n服务商出具开通确认函。';
     try {
       const projectStore = createProjectStore({
+        starterModelsDirectory,
         recentProjectsFile: path.join(root, 'recents.json'),
       });
       const created = await projectStore.create({
@@ -132,6 +139,7 @@ describe('project persistence IPC', () => {
     const other = editor(2);
     try {
       const projectStore = createProjectStore({
+        starterModelsDirectory,
         recentProjectsFile: path.join(root, 'recents.json'),
       });
       const created = await projectStore.create({

@@ -4,8 +4,8 @@ import { openWorkspace } from '@evidence-poc/evidence-model-io';
 import {
   syncDesktopArtifacts,
   type DesktopArtifactOptions,
-} from '@evidence-poc/desktop-services';
-import type { PersistedModel } from './livePersistence';
+} from './syncDesktopArtifacts.js';
+import type { PersistedModel } from './livePersistence.js';
 
 type Job = {
   snapshot: PersistedModel;

@@ -2,6 +2,25 @@ export {
   syncDesktopArtifacts,
   type DesktopArtifactOptions,
 } from './syncDesktopArtifacts.js';
+export {
+  createProjectStore,
+  RECENT_PROJECTS_FILE,
+  type ProjectStore,
+} from './projectStoreService.js';
+export { createProjectEditorService } from './projectEditorService.js';
+export type { PersistedModel } from './livePersistence.js';
+export { createStarterModels } from './starterModels.js';
+export { createArtifactPipeline } from './artifactPipelineService.js';
+export {
+  createAgentRuntime,
+  workspaceAgentSessionDirectory,
+  type AgentRuntime,
+  type AgentRuntimeOptions,
+  type AgentLaunchSelection,
+} from './agentRuntimeService.js';
+export { createLocalConfig } from './localConfig.js';
+export { loadStorySnapshot } from './storyService.js';
+export { createWorkspaceSettingsService } from './workspaceSettingsService.js';
 export { startMcpBridgeRuntime } from './mcpBridgeRuntime.js';
 export { registerMcpIpc } from './mcpIpcHandlers.js';
 export {

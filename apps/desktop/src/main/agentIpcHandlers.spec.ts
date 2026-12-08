@@ -8,7 +8,7 @@ import {
 } from '@evidence-poc/desktop-contracts/agentIpc';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 import { registerAgentIpc } from './agentIpcHandlers';
-import { createAgentRuntime } from './agentRuntime';
+import { createAgentRuntime } from '@evidence-poc/desktop-services';
 
 type Handler = (event: { sender: unknown }, input: unknown) => unknown;
 const ipc = vi.hoisted(() => new Map<string, Handler>());

@@ -1,10 +1,6 @@
 import path from 'node:path';
 import { writeWorkspaceFile } from '@evidence-poc/evidence-model-io';
-import { projectStoryFacts } from '@evidence-poc/evidence-agent';
-import {
-  buildFmCheckReport,
-  resolveStoryTraces,
-} from '@evidence-poc/evidence-model-core';
+import { projectModelStories } from '@evidence-poc/evidence-agent';
 import {
   compactCanonicalJson,
   prettyCanonicalJson,
@@ -29,19 +25,15 @@ export async function storyCommand(
   const exportStory = options.export === true;
   const compact = options.compact === true;
   const model = await loadModel(workspace.model);
-  // Completeness gaps inform the story; a draft is not a failed test run.
-  const { report } = buildFmCheckReport({ model });
-  if (report.errors.length) throw new Error(report.errors.join('\n'));
-  let flows = resolveStoryTraces(model, report);
-  if (targetFlow !== undefined) {
-    flows = flows.filter((flow) => flow.flowId === targetFlow);
-    if (flows.length === 0) {
-      context.stderr(`未找到 ID 为 '${targetFlow}' 的业务流。`);
-      return 1;
-    }
+  const { projections } = projectModelStories(model, {
+    targetFlowId: targetFlow,
+    strict: true,
+    allFlows: true,
+  });
+  if (targetFlow !== undefined && projections.length === 0) {
+    context.stderr(`未找到 ID 为 '${targetFlow}' 的业务流。`);
+    return 1;
   }
-
-  const projections = flows.map((flow) => projectStoryFacts(flow, model));
 
   const content =
     format === 'json'

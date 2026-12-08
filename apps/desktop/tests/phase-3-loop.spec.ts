@@ -20,7 +20,7 @@ import { readModelDirectory } from '@evidence-poc/evidence-model-io';
 import { MCP_BEARER_TOKEN_ENV, TOOL_NAMES } from '@evidence-poc/evidence-mcp';
 import type { EntityCreation } from '@evidence-poc/evidence-schema';
 
-import { createAgentRuntime } from '../src/main/agentRuntime';
+import { createAgentRuntime } from '@evidence-poc/desktop-services';
 
 const FIXTURE_ROOT = path.resolve(
   import.meta.dirname,

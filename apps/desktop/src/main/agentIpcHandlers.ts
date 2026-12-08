@@ -27,7 +27,7 @@ import {
   createAgentRuntime,
   type AgentRuntime,
   type AgentRuntimeOptions,
-} from './agentRuntime';
+} from '@evidence-poc/desktop-services';
 
 export interface AgentIpcOptions {
   createRuntime?: typeof createAgentRuntime;

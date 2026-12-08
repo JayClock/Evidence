@@ -5,7 +5,12 @@ import {
   strictValidateDomainModel,
 } from '@evidence-poc/evidence-schema';
 
-import { createStarterDocument, listProjectTemplates } from './starterModels';
+import { resolve } from 'node:path';
+import { createStarterModels } from '@evidence-poc/desktop-services';
+
+const { createStarterDocument, listProjectTemplates } = createStarterModels(
+  resolve(import.meta.dirname, '../../starter-models'),
+);
 
 const starterContext = { name: '采购履约模型', modelId: 'procurement-demo' };
 

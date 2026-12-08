@@ -20,9 +20,9 @@ import {
   readPublishedHypermediaFormat,
   type DeliveryPlan,
 } from '@evidence-poc/evidence-api';
-import { createArtifactPipeline } from './artifactPipeline';
-import { createLivePersistence } from './livePersistence';
-import { createProjectStore } from './projectStore';
+import { createArtifactPipeline } from './artifactPipelineService.js';
+import { createLivePersistence } from './livePersistence.js';
+import { createProjectStore } from './projectStoreService.js';
 
 let root: string;
 beforeEach(async () => {
@@ -52,6 +52,10 @@ it('writes API and Bruno outputs from the same persisted revision, blocks bad CE
   );
   const store = createProjectStore({
     recentProjectsFile: path.join(root, 'recents.json'),
+    starterModelsDirectory: path.resolve(
+      import.meta.dirname,
+      '../../../../apps/desktop/starter-models',
+    ),
   });
   const digest = (await store.fingerprint(root))!;
   const pipeline = createArtifactPipeline({ fingerprint: store.fingerprint });
@@ -229,6 +233,10 @@ it('syncs the split release and workflow defaults using the same settings as CLI
   const workspace = await initializeWorkspace(root, document);
   const store = createProjectStore({
     recentProjectsFile: path.join(root, 'recents.json'),
+    starterModelsDirectory: path.resolve(
+      import.meta.dirname,
+      '../../../../apps/desktop/starter-models',
+    ),
   });
   const pipeline = createArtifactPipeline({ fingerprint: store.fingerprint });
   const snapshot = {

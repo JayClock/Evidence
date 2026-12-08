@@ -20,7 +20,7 @@ import {
 } from '@evidence-poc/evidence-canvas-interaction';
 import { strictValidateDomainModel } from '@evidence-poc/evidence-schema';
 
-import { createProjectStore } from '../src/main/projectStore';
+import { createProjectStore } from '@evidence-poc/desktop-services';
 
 const FIXTURE_ROOT = path.resolve(
   import.meta.dirname,
@@ -117,6 +117,10 @@ describe('product-procurement end to end', () => {
   it('saves the tree idempotently and keeps it re-parseable', async () => {
     await withFixtureCopy(async (projectRoot) => {
       const store = createProjectStore({
+        starterModelsDirectory: path.resolve(
+          import.meta.dirname,
+          '../starter-models',
+        ),
         recentProjectsFile: path.join(projectRoot, 'recent-projects.json'),
       });
       const opened = await store.open(projectRoot);

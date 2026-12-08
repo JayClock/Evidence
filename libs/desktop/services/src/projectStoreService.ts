@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createLocalConfig } from './localConfig';
+import { createLocalConfig } from './localConfig.js';
 
 import { scaffoldWorkspace } from '@evidence-poc/evidence-acceptance';
 import {
@@ -22,7 +22,7 @@ import type {
   OpenProjectResult,
   WriteProjectResult,
 } from '@evidence-poc/desktop-contracts/projects';
-import { createStarterDocument } from './starterModels';
+import { createStarterModels } from './starterModels.js';
 
 export const RECENT_PROJECTS_FILE = 'workspace-recents.json';
 
@@ -31,10 +31,12 @@ const MAX_RECENT_PROJECTS = 20;
 export interface ProjectStoreOptions {
   /** Absolute path of the JSON file remembering recent projects. */
   recentProjectsFile: string;
+  starterModelsDirectory: string;
   now?: () => Date;
 }
 
 export interface ProjectStore {
+  listTemplates: ReturnType<typeof createStarterModels>['listProjectTemplates'];
   listRecent(): Promise<readonly EvidenceProjectSummary[]>;
   open(rootPath: string): Promise<OpenProjectResult>;
   /** Writes a starter model to a new workspace. */
@@ -90,8 +92,12 @@ const summarize = (
  */
 export const createProjectStore = ({
   recentProjectsFile,
+  starterModelsDirectory,
   now = () => new Date(),
 }: ProjectStoreOptions): ProjectStore => {
+  const { createStarterDocument, listProjectTemplates } = createStarterModels(
+    starterModelsDirectory,
+  );
   const recentProjectsStore = createLocalConfig(
     recentProjectsFile,
     recentProjectsSchema,
@@ -137,6 +143,7 @@ export const createProjectStore = ({
   };
 
   return {
+    listTemplates: listProjectTemplates,
     async listRecent() {
       return readRecent();
     },

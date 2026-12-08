@@ -1,8 +1,4 @@
 import path from 'node:path';
-import {
-  checkWorkspacePath,
-  openWorkspace,
-} from '@evidence-poc/evidence-model-io';
 
 import {
   app,
@@ -25,6 +21,10 @@ import { importLoginEnvironment } from './shellEnv';
 import { EVIDENCE_MCP_IPC_CHANNELS } from '@evidence-poc/desktop-contracts/mcpIpc';
 import { registerAgentIpc } from './agentIpcHandlers';
 import {
+  createArtifactPipeline,
+  createProjectStore,
+  RECENT_PROJECTS_FILE,
+  workspaceAgentSessionDirectory,
   createMcpRequestHandler,
   mcpClientConfigs,
   registerMcpIpc,
@@ -32,10 +32,8 @@ import {
   synchronizeEvidenceMcpRegistration,
 } from '@evidence-poc/desktop-services';
 import { registerDeliveryIpc } from './deliveryIpc';
-import { createArtifactPipeline } from './artifactPipeline';
 import { registerProjectIpc } from './projectIpc';
 import { registerStoryIpc } from './storyIpc';
-import { createProjectStore, RECENT_PROJECTS_FILE } from './projectStore';
 import {
   createDashboardWindow,
   listEditorWindows,
@@ -68,6 +66,7 @@ const startApplication = async (): Promise<void> => {
     );
   }
   const projectStore = createProjectStore({
+    starterModelsDirectory: path.join(app.getAppPath(), 'starter-models'),
     recentProjectsFile: path.join(
       app.getPath('userData'),
       RECENT_PROJECTS_FILE,
@@ -104,10 +103,7 @@ const startApplication = async (): Promise<void> => {
     sessionDirectoryFor(rootPath, sender) {
       if (!ownsEditorProject(sender, rootPath))
         throw new Error('当前窗口未打开此工作区。');
-      const { root, cache } = openWorkspace(rootPath);
-      const directory = path.join(cache, 'sessions');
-      checkWorkspacePath(root, directory, 'directory');
-      return directory;
+      return workspaceAgentSessionDirectory(rootPath);
     },
   });
 

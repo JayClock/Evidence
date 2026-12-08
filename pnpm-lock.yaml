@@ -362,9 +362,6 @@ importers:
       '@evidence-poc/desktop-ui-kit':
         specifier: workspace:*
         version: link:../../libs/desktop/ui-kit
-      '@evidence-poc/evidence-acceptance':
-        specifier: workspace:*
-        version: link:../../libs/evidence-acceptance
       '@evidence-poc/evidence-agent':
         specifier: workspace:*
         version: link:../../libs/evidence-agent
@@ -383,9 +380,6 @@ importers:
       '@evidence-poc/evidence-model-core':
         specifier: workspace:*
         version: link:../../libs/evidence-model-core
-      '@evidence-poc/evidence-model-io':
-        specifier: workspace:*
-        version: link:../../libs/evidence-model-io
       '@evidence-poc/evidence-schema':
         specifier: workspace:*
         version: link:../../libs/evidence-schema
@@ -395,9 +389,6 @@ importers:
       '@headless-tree/react':
         specifier: ^1.8.1
         version: 1.8.1(@headless-tree/core@1.8.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      conf:
-        specifier: ^16.0.0
-        version: 16.0.0
       electron-squirrel-startup:
         specifier: ^1.0.1
         version: 1.0.1(supports-color@8.1.1)
@@ -474,6 +465,12 @@ importers:
       '@evidence-poc/desktop-testing':
         specifier: workspace:*
         version: link:../../libs/desktop/testing
+      '@evidence-poc/evidence-acceptance':
+        specifier: workspace:*
+        version: link:../../libs/evidence-acceptance
+      '@evidence-poc/evidence-model-io':
+        specifier: workspace:*
+        version: link:../../libs/evidence-model-io
       '@tailwindcss/vite':
         specifier: ^4.1.15
         version: 4.3.5(vite@8.3.7(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.4.2)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
@@ -611,6 +608,9 @@ importers:
       '@evidence-poc/desktop-ui-kit':
         specifier: workspace:*
         version: link:../ui-kit
+      '@evidence-poc/evidence-acceptance':
+        specifier: workspace:*
+        version: link:../../evidence-acceptance
       '@evidence-poc/evidence-agent-sensors':
         specifier: workspace:*
         version: link:../../evidence-agent-sensors
@@ -698,6 +698,9 @@ importers:
       '@evidence-poc/desktop-ui-kit':
         specifier: workspace:*
         version: link:../ui-kit
+      '@evidence-poc/evidence-acceptance':
+        specifier: workspace:*
+        version: link:../../evidence-acceptance
       '@evidence-poc/evidence-api':
         specifier: workspace:*
         version: link:../../evidence-api
@@ -820,12 +823,18 @@ importers:
       '@evidence-poc/evidence-schema':
         specifier: workspace:*
         version: link:../../evidence-schema
+      conf:
+        specifier: ^16.0.0
+        version: 16.0.0
       electron:
         specifier: ^38.4.0
         version: 38.8.6(supports-color@10.2.2)
       tslib:
         specifier: ^2.3.0
         version: 2.9.1
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
     devDependencies:
       '@modelcontextprotocol/sdk':
         specifier: 1.32.2

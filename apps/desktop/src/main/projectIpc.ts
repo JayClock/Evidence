@@ -1,10 +1,4 @@
 import {
-  watchModelSource,
-  workspacePaths,
-  type ModelWatcher,
-} from '@evidence-poc/evidence-model-io';
-import { randomUUID } from 'node:crypto';
-import {
   BrowserWindow,
   dialog,
   ipcMain,
@@ -18,13 +12,12 @@ import type {
   CreateProjectDialogResult,
   CreateProjectInput,
   LivePersistenceInput,
-  OpenProjectResult,
 } from '@evidence-poc/desktop-contracts/projects';
-import { DomainModelDocumentSyntaxSchema } from '@evidence-poc/evidence-schema';
-
-import { createLivePersistence, type PersistedModel } from './livePersistence';
-import type { ProjectStore } from './projectStore';
-import { listProjectTemplates } from './starterModels';
+import {
+  createProjectEditorService,
+  type PersistedModel,
+  type ProjectStore,
+} from '@evidence-poc/desktop-services';
 
 export interface ProjectIpcOptions {
   projectStore: ProjectStore;
@@ -49,49 +42,34 @@ export const registerProjectIpc = ({
   takeInitialPrompt,
   onPersisted,
 }: ProjectIpcOptions) => {
-  type Editor = {
-    lane: ReturnType<typeof createLivePersistence>;
-    watcher: ModelWatcher;
-    artifacts?: ArtifactStatus;
-    regenerate: (fromSettings?: boolean) => void;
-  };
-  const editors = new Map<number, Editor>();
-  const opening = new Map<
-    number,
-    { rootPath: string; result: Promise<OpenProjectResult> }
-  >();
-  const stop = (id: number) => {
-    const editor = editors.get(id);
-    if (!editor) return;
-    editor.lane.dispose();
-    editors.delete(id);
-    void editor.watcher
-      .close()
-      .catch((error) => console.warn('[modelWatcher] Close failed:', error));
-  };
-  const attachCloseGuard = (sender: WebContents) => {
+  const projects = createProjectEditorService({
+    projectStore,
+    ownsProject,
+    takeInitialPrompt,
+    onPersisted,
+    onEditorReady: attachCloseGuard,
+    publishArtifacts: (sender, status) =>
+      sender.send(EVIDENCE_IPC_CHANNELS.artifactStatus, status),
+    publishPersistence: (sender, status) =>
+      sender.send(EVIDENCE_IPC_CHANNELS.persistenceStatus, status),
+  });
+  function attachCloseGuard(sender: WebContents) {
     const id = sender.id;
     const window = BrowserWindow.fromWebContents(sender);
     let closing = false;
     window?.on('close', (event) => {
-      const editor = editors.get(id);
-      if (!editor?.lane.hasPending()) return;
+      if (!projects.hasPendingFor(id)) return;
       event.preventDefault();
       if (closing) return;
       closing = true;
-      void editor.lane.flush().then((result) => {
+      void projects.flushFor(id)?.then((result) => {
         closing = false;
         if (!result.success || window.isDestroyed()) return;
         window.close();
       });
     });
-    sender.once('destroyed', () => stop(id));
-  };
-
-  const unavailable = {
-    success: false,
-    error: '当前窗口没有已加载的工作区版本。',
-  } as const;
+    sender.once('destroyed', () => projects.close(id));
+  }
 
   ipcMain.handle(EVIDENCE_IPC_CHANNELS.showOpenDialog, async (event) => {
     const parent = BrowserWindow.fromWebContents(event.sender);
@@ -141,7 +119,10 @@ export const registerProjectIpc = ({
 
   ipcMain.handle(EVIDENCE_IPC_CHANNELS.templates, async () => {
     try {
-      return { success: true, templates: listProjectTemplates() } as const;
+      return {
+        success: true,
+        templates: projectStore.listTemplates(),
+      } as const;
     } catch (error) {
       return {
         success: false,
@@ -152,161 +133,25 @@ export const registerProjectIpc = ({
 
   ipcMain.handle(
     EVIDENCE_IPC_CHANNELS.open,
-    async ({ sender }, rootPath: string, reload?: 'discard-pending') => {
-      if (typeof rootPath !== 'string') return unavailable;
-      if (!ownsProject(sender, rootPath)) return projectStore.open(rootPath);
-      const senderId = sender.id;
-      const previous = editors.get(senderId);
-      const active = opening.get(senderId);
-      if (active?.rootPath === rootPath && reload === undefined)
-        return active.result;
-      if (
-        active ||
-        (previous?.lane.hasPending() && reload !== 'discard-pending')
-      )
-        return { success: false, error: '还有尚未写入磁盘的修改。' } as const;
-      const load = async (): Promise<OpenProjectResult> => {
-        try {
-          await previous?.lane.pause();
-          const result = await projectStore.open(rootPath);
-          if (!result.success || sender.isDestroyed()) return result;
-          if (!result.sourceDigest) return unavailable;
-          const root = result.project.rootPath;
-          const persistenceId = randomUUID();
-          let generation = 0;
-          let lastCommit: PersistedModel | undefined;
-          const committed = (model: PersistedModel) => {
-            lastCommit = model;
-            const current = ++generation;
-            onPersisted?.(
-              model,
-              () =>
-                generation === current &&
-                (!editors.has(senderId) ||
-                  editors.get(senderId)?.lane === lane),
-              (status) => {
-                const editor = editors.get(senderId);
-                if (editor?.lane !== lane || generation !== current) return;
-                editor.artifacts = status;
-                send(EVIDENCE_IPC_CHANNELS.artifactStatus, status);
-              },
-            );
-          };
-          const send = (channel: string, payload: object) => {
-            if (!sender.isDestroyed()) sender.send(channel, payload);
-          };
-          const lane = createLivePersistence({
-            id: persistenceId,
-            rootPath: root,
-            sourceDigest: result.sourceDigest,
-            write: (document, digest) =>
-              projectStore.write(root, document, digest),
-            publish: (status) =>
-              send(EVIDENCE_IPC_CHANNELS.persistenceStatus, status),
-            committed,
-          });
-          const check = async () => {
-            if (await lane.matchesDisk(() => projectStore.fingerprint(root)))
-              return;
-            if (editors.get(senderId)?.lane !== lane || sender.isDestroyed())
-              return;
-            ++generation;
-            lane.markExternalChange();
-          };
-          const watcher = watchModelSource(
-            workspacePaths(root).model,
-            () => void check(),
-          );
-          if (previous) stop(senderId);
-          else attachCloseGuard(sender);
-          editors.set(senderId, {
-            lane,
-            watcher,
-            regenerate: (fromSettings = false) => {
-              if (
-                lastCommit &&
-                (fromSettings || lane.status().kind === 'persisted')
-              )
-                committed(lastCommit);
-            },
-          });
-          void watcher.ready.then(check);
-          committed({
-            persistenceId,
-            revision: 0,
-            rootPath: root,
-            sourceDigest: result.sourceDigest,
-            document: result.document,
-          });
-          const initialPrompt = takeInitialPrompt?.(sender);
-          return {
-            ...result,
-            persistenceId,
-            ...(initialPrompt === undefined ? {} : { initialPrompt }),
-          };
-        } finally {
-          if (editors.get(senderId) === previous) previous?.lane.resume();
-          opening.delete(senderId);
-        }
-      };
-      const result = load();
-      opening.set(senderId, { rootPath, result });
-      return result;
-    },
+    ({ sender }, root: string, reload?: 'discard-pending') =>
+      projects.open(sender, root, reload),
   );
-
   ipcMain.handle(
     EVIDENCE_IPC_CHANNELS.enqueuePersistence,
-    ({ sender }, input: LivePersistenceInput) => {
-      const lane = editors.get(sender.id)?.lane;
-      if (
-        !lane ||
-        !ownsProject(sender, lane.rootPath) ||
-        lane.id !== input?.persistenceId ||
-        !Number.isSafeInteger(input.revision) ||
-        input.revision < 1
-      )
-        return unavailable;
-      const document = DomainModelDocumentSyntaxSchema.safeParse(
-        input.document,
-      );
-      if (!document.success)
-        return {
-          success: false,
-          error: `模型文件结构无效：${document.error.issues[0]?.message}`,
-        } as const;
-      return lane.enqueue({ ...input, document: document.data });
-    },
+    ({ sender }, input: LivePersistenceInput) =>
+      projects.enqueue(sender, input),
   );
   ipcMain.handle(
     EVIDENCE_IPC_CHANNELS.readPersistenceStatus,
-    ({ sender }, id: string) => {
-      const lane = editors.get(sender.id)?.lane;
-      return lane?.id === id ? lane.status() : null;
-    },
+    ({ sender }, id: string) => projects.readPersistence(sender, id),
   );
   ipcMain.handle(
     EVIDENCE_IPC_CHANNELS.readArtifactStatus,
-    ({ sender }, id: string) => {
-      const editor = editors.get(sender.id);
-      return editor?.lane.id === id ? (editor.artifacts ?? null) : null;
-    },
+    ({ sender }, id: string) => projects.readArtifacts(sender, id),
   );
   ipcMain.handle(
     EVIDENCE_IPC_CHANNELS.flushPersistence,
-    async ({ sender }, id: string) => {
-      const editor = editors.get(sender.id);
-      if (
-        !editor ||
-        editor.lane.id !== id ||
-        !ownsProject(sender, editor.lane.rootPath)
-      )
-        return unavailable;
-      const hadPending = editor.lane.hasPending();
-      const result = await editor.lane.flush();
-      if (!hadPending && result.success) editor.regenerate();
-      return result;
-    },
+    ({ sender }, id: string) => projects.flush(sender, id),
   );
 
   ipcMain.handle(
@@ -338,18 +183,8 @@ export const registerProjectIpc = ({
   });
 
   return {
-    regenerate(sender: WebContents, rootPath: string) {
-      const editor = editors.get(sender.id);
-      if (editor?.lane.rootPath === rootPath && ownsProject(sender, rootPath))
-        editor.regenerate(true);
-    },
-    hasPending: () =>
-      [...editors.values()].some(({ lane }) => lane.hasPending()),
-    async drain() {
-      const results = await Promise.all(
-        [...editors.values()].map(({ lane }) => lane.flush()),
-      );
-      return results.every(({ success }) => success);
-    },
+    regenerate: projects.regenerate,
+    hasPending: projects.hasPending,
+    drain: projects.drain,
   };
 };

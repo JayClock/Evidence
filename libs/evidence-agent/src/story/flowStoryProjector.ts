@@ -1,5 +1,7 @@
 import {
+  buildFmCheckReport,
   createDomainGraph,
+  resolveStoryTraces,
   type DomainGraph,
   type FlowScenarioTrace,
   type FlowStepTrace,
@@ -26,6 +28,41 @@ import type {
   StoryScene,
   StoryRoleRef,
 } from './types.js';
+
+/** Project a model in strict (CLI) or draft-friendly (editor) mode. */
+export function projectModelStories(
+  model: DomainModelDocument,
+  {
+    preferredFlowId,
+    targetFlowId,
+    strict = false,
+    allFlows = false,
+  }: {
+    preferredFlowId?: string;
+    targetFlowId?: string;
+    strict?: boolean;
+    allFlows?: boolean;
+  } = {},
+) {
+  const { report } = buildFmCheckReport({ model });
+  if (strict && report.errors.length) throw new Error(report.errors.join('\n'));
+  const flows = resolveStoryTraces(model, report).filter(
+    ({ flowId }) => targetFlowId === undefined || flowId === targetFlowId,
+  );
+  const primary =
+    flows.find(({ flowId }) => flowId === preferredFlowId) ??
+    flows.find(({ kind, forkedFrom }) => kind === 'primary' && !forkedFrom) ??
+    flows[0];
+  const projected = (allFlows ? flows : primary ? [primary] : []).map(
+    (flow) => ({ flow, projection: projectStoryFacts(flow, model) }),
+  );
+  const selected = projected.find(({ flow }) => flow === primary);
+  return {
+    flows,
+    selected,
+    projections: projected.map(({ projection }) => projection),
+  };
+}
 
 const stepRef = (step: FlowStepTrace) => step.ref;
 const roleRef = ({

@@ -1,16 +1,31 @@
-import type {
-  AttributeAST,
-  DomainModelDocument,
-  EntityAST,
-  RelationshipAST,
-  RuleAST,
+import {
+  createEmptyDomainModel,
+  type AttributeAST,
+  type DomainModelDocument,
+  type EntityAST,
+  type RelationshipAST,
+  type RuleAST,
 } from '@evidence-poc/evidence-schema';
 
-const timestamp = (
+type WithoutType<T> = T extends { type: string } ? Omit<T, 'type'> : never;
+
+export const fixtureEntity = (fields: WithoutType<EntityAST>): EntityAST => ({
+  type: 'entity',
+  ...fields,
+});
+export const fixtureRelationship = (
+  fields: WithoutType<RelationshipAST>,
+): RelationshipAST => ({ type: 'relationship', ...fields });
+export const fixtureRule = (fields: WithoutType<RuleAST>): RuleAST => ({
+  type: 'rule',
+  ...fields,
+});
+
+export const timestamp = (
   role: import('@evidence-poc/evidence-schema').TimeRole,
   name: string,
   label: string,
-  meaning: string,
+  meaning = `${label}由责任方登记。`,
 ): AttributeAST => ({
   name,
   label,
@@ -28,16 +43,16 @@ const context = (
   label: string,
   kind: 'contract' | 'domain' | 'pre_contract',
   rootRefs: string[],
-): EntityAST => ({
-  type: 'entity',
-  id,
-  key,
-  category: 'context',
-  kind,
-  name,
-  label,
-  rootRefs,
-});
+): EntityAST =>
+  fixtureEntity({
+    id,
+    key,
+    category: 'context',
+    kind,
+    name,
+    label,
+    rootRefs,
+  });
 
 const partyRole = (
   id: string,
@@ -45,16 +60,16 @@ const partyRole = (
   name: string,
   label: string,
   contextRef: string,
-): EntityAST => ({
-  type: 'entity',
-  id,
-  key,
-  category: 'role',
-  kind: 'party',
-  name,
-  label,
-  contextRef,
-});
+): EntityAST =>
+  fixtureEntity({
+    id,
+    key,
+    category: 'role',
+    kind: 'party',
+    name,
+    label,
+    contextRef,
+  });
 
 const party = (
   id: string,
@@ -276,8 +291,7 @@ export function createProcurementModel(): DomainModelDocument {
   ];
 
   const relationships: RelationshipAST[] = [
-    {
-      type: 'relationship',
+    fixtureRelationship({
       id: 'relation.request-references-contract',
       kind: 'references',
       sourceRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
@@ -285,7 +299,7 @@ export function createProcurementModel(): DomainModelDocument {
       label: '请求引用形成依据',
       sourceCardinality: { min: 1, max: 1 },
       targetCardinality: { min: 1, max: 1 },
-    },
+    }),
     {
       type: 'relationship',
       id: 'relation.confirmation-references-request',
@@ -365,22 +379,18 @@ export function createProcurementModel(): DomainModelDocument {
   ];
 
   return {
-    manifest: {
-      type: 'fm_model',
-      schemaVersion: '11.0',
+    ...createEmptyDomainModel({
       id: 'procurement-core',
       name: '采购履约核心模型',
       version: '1.0.0',
-      ruleLanguage: 'CEL',
       entryContextRefs: [
         'e0d0675e-06b3-5915-af89-0107287723fe',
         '2da449be-a588-5bae-a003-e992e75c00de',
       ],
-    },
+    }),
     entities,
     relationships,
     rules,
-    stories: [],
   };
 }
 
