@@ -1,34 +1,5 @@
-import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
-import path from 'node:path';
 import { z } from 'zod';
-
-export const readJson = async <T>(
-  file: string,
-  schema: z.ZodType<T>,
-  fallback: T,
-): Promise<T> => {
-  try {
-    return schema.parse(JSON.parse(await readFile(file, 'utf8')));
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return fallback;
-    throw new Error('无法读取 AI 配置，请检查文件与目录权限。');
-  }
-};
-
-export async function writeJson(file: string, value: unknown) {
-  const temp = path.join(path.dirname(file), `.${randomUUID()}.tmp`);
-  await mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
-  try {
-    await writeFile(temp, `${JSON.stringify(value, null, 2)}\n`, {
-      mode: 0o600,
-      flag: 'wx',
-    });
-    await rename(temp, file);
-  } finally {
-    await rm(temp, { force: true });
-  }
-}
+import { createLocalConfig } from '../localConfig';
 
 export interface CredentialCipher {
   encryptString(value: string): Buffer;
@@ -37,17 +8,23 @@ export interface CredentialCipher {
 
 export class AiCredentialStore {
   private memory: Record<string, string> = {};
-  private readonly schema = z.record(z.string(), z.string());
+  private readonly encrypted;
 
   constructor(
-    private readonly file: string,
+    file: string,
     private readonly cipher?: CredentialCipher,
-  ) {}
+  ) {
+    this.encrypted = createLocalConfig(
+      file,
+      z.record(z.string(), z.string()),
+      {},
+    );
+  }
 
   async read() {
     const cipher = this.cipher;
     if (!cipher) return { ...this.memory };
-    const encrypted = await readJson(this.file, this.schema, {});
+    const encrypted = this.encrypted.read();
     try {
       return Object.fromEntries(
         Object.entries(encrypted).map(([name, value]) => [
@@ -86,6 +63,6 @@ export class AiCredentialStore {
     } catch {
       throw new Error('无法加密 AI 密钥，请检查系统密钥环。');
     }
-    await writeJson(this.file, encrypted);
+    this.encrypted.save(encrypted);
   }
 }

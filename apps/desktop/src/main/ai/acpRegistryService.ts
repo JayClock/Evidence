@@ -7,7 +7,7 @@ import {
   registryDocumentSchema,
   registryEntrySchema,
 } from './acpRegistrySchema';
-import { readJson, writeJson } from './aiConfigFiles';
+import { createLocalConfig } from '../localConfig';
 
 const registryUrl =
   'https://cdn.agentclientprotocol.com/registry/v1/latest/registry.json';
@@ -28,10 +28,10 @@ async function readDocument(response: Response): Promise<unknown> {
 }
 
 export class AcpRegistryService {
-  private readonly file: string;
+  private readonly cacheStore;
   private readonly remote: string;
   private readonly listeners = new Set<() => void>();
-  private disk?: Promise<void>;
+  private loaded = false;
   private cache: z.infer<typeof registryCacheSchema> | null = null;
   private inFlight?: Promise<void>;
   private retryAfter = 0;
@@ -43,7 +43,13 @@ export class AcpRegistryService {
     url?: string,
     private readonly fetcher = fetch,
   ) {
-    this.file = path.join(agentDir, 'acp-registry-cache.json');
+    this.cacheStore = createLocalConfig(
+      path.join(agentDir, 'acp-registry-cache.json'),
+      registryCacheSchema.nullable(),
+      null,
+      undefined,
+      true,
+    );
     this.remote = url ?? process.env.EVIDENCE_ACP_REGISTRY_URL ?? registryUrl;
   }
 
@@ -59,20 +65,18 @@ export class AcpRegistryService {
   }
 
   private load() {
-    return (this.disk ??= readJson(
-      this.file,
-      registryCacheSchema.nullable(),
-      null,
-    )
-      .catch(() => null)
-      .then((cache) => {
-        this.cache = cache;
-        if (cache) this.state = 'ready';
-      }));
+    if (this.loaded) return;
+    this.loaded = true;
+    try {
+      this.cache = this.cacheStore.read();
+      if (this.cache) this.state = 'ready';
+    } catch {
+      // A disposable offline cache must not block a refresh.
+    }
   }
 
   async getCatalog() {
-    await this.load();
+    this.load();
     if (
       !this.inFlight &&
       Date.now() >= this.retryAfter &&
@@ -100,7 +104,7 @@ export class AcpRegistryService {
   }
 
   private async fetchCatalog() {
-    await this.load();
+    this.load();
     this.retryAfter = Date.now() + retryMs;
     const headers = new Headers();
     if (this.cache?.etag) headers.set('If-None-Match', this.cache.etag);
@@ -153,7 +157,7 @@ export class AcpRegistryService {
         await response.body?.cancel();
         throw new Error('Invalid registry response');
       }
-      await writeJson(this.file, cache);
+      this.cacheStore.save(cache);
       this.cache = cache;
       this.state = 'ready';
       this.error = undefined;

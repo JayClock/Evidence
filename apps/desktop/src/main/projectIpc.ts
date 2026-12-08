@@ -1,3 +1,4 @@
+import { workspacePaths } from '@evidence-poc/evidence-model-io';
 import { randomUUID } from 'node:crypto';
 import {
   BrowserWindow,
@@ -19,7 +20,6 @@ import { DomainModelDocumentSyntaxSchema } from '@evidence-poc/evidence-schema';
 
 import { watchModelSource, type ModelWatcher } from './modelWatcher';
 import { createLivePersistence, type PersistedModel } from './livePersistence';
-import { modelSourceOf } from '@evidence-poc/desktop-services';
 import type { ProjectStore } from './projectStore';
 import { listProjectTemplates } from './starterModels';
 
@@ -211,7 +211,7 @@ export const registerProjectIpc = ({
             lane.markExternalChange();
           };
           const watcher = watchModelSource(
-            modelSourceOf(root),
+            workspacePaths(root).model,
             () => void check(),
           );
           if (previous) stop(senderId);

@@ -9,6 +9,7 @@ import {
 } from 'node:fs';
 import { link, mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import writeFileAtomic from 'write-file-atomic';
 
 import { outputPathSegments } from './outputPaths.js';
 
@@ -29,6 +30,16 @@ export async function writeFileAtomically(
   } = {},
 ): Promise<void> {
   await mkdir(path.dirname(absolutePath), { recursive: true });
+  if (
+    overwrite &&
+    !beforeRename &&
+    !lstatSync(absolutePath, { throwIfNoEntry: false })?.isSymbolicLink()
+  ) {
+    await writeFileAtomic(absolutePath, content);
+    return;
+  }
+  // Guarded writes must check the source after staging. No-clobber writes
+  // publish by hard link instead of a replacing rename.
   const temporary = `${absolutePath}.tmp-${randomUUID()}`;
   try {
     await writeFile(temporary, content, { flag: 'wx', flush: true });

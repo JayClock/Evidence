@@ -8,7 +8,7 @@ import type {
   McpStageGateResult,
 } from '@evidence-poc/evidence-mcp';
 
-import { modelSourceOf } from './modelSource.js';
+import { workspacePaths } from '@evidence-poc/evidence-model-io';
 
 /** Builds one sensors engine per project root and caches it. */
 export interface McpSensorServiceOptions {
@@ -62,7 +62,7 @@ export const createMcpSensorService = ({
     readKeyDataAudit: async (rootPath: string): Promise<McpKeyDataAudit> => {
       try {
         const outcome = await engineFor(rootPath).runFullSensors({
-          modelRoot: modelSourceOf(rootPath),
+          modelRoot: workspacePaths(rootPath).model,
         });
 
         return toAudit(outcome.keyData);
@@ -80,7 +80,7 @@ export const createMcpSensorService = ({
       try {
         const gate = await engineFor(rootPath).checkStageGate({
           target,
-          modelRoot: modelSourceOf(rootPath),
+          modelRoot: workspacePaths(rootPath).model,
         });
 
         return {

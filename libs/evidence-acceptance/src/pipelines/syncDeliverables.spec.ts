@@ -8,7 +8,7 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it } from 'vitest';
 import {
   readModelRoot,
   workspacePaths,
@@ -45,18 +45,11 @@ it('checks revision currency after preparing acceptance and before writing any a
     kind: 'missing',
     path: '.evidence/delivery/release/openapi.json',
   });
-  let current = true;
-  const publishAcceptance = vi.fn(async () => undefined);
   const committed = await commitWorkspaceDeliverables(workspace, plan, {
-    async prepareAcceptance() {
-      await Promise.resolve();
-      current = false;
-      return publishAcceptance;
-    },
-    beforeCommit: () => current,
+    guardExternalEdits: true,
+    beforeCommit: async () => false,
   });
   expect(committed).toBe(false);
-  expect(publishAcceptance).not.toHaveBeenCalled();
   expect(verifyWorkspaceDeliverables(workspace, plan)).toEqual(before);
 
   expect(await commitWorkspaceDeliverables(workspace, plan)).toBe(true);

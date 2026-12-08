@@ -18,7 +18,6 @@ import {
 } from '@evidence-poc/evidence-model-io';
 import { savedDeliveryStatus } from './deliveryProjection';
 import type { PersistedModel } from './livePersistence';
-import { prepareAcceptanceOutput } from './workspaceAcceptanceOutput';
 
 type Job = {
   snapshot: PersistedModel;
@@ -178,10 +177,7 @@ export function createArtifactPipeline({
           deliverables,
           {
             beforeCommit: stillOnDisk,
-            prepareAcceptance: (files, write) =>
-              prepareAcceptanceOutput(workspace, files, write, {
-                preserveBruno: !effectiveConfig.delivery.bruno,
-              }),
+            guardExternalEdits: true,
           },
         );
         if (!committed) return;

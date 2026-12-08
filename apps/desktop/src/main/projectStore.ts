@@ -1,9 +1,9 @@
-import { readFile } from 'node:fs/promises';
+import { z } from 'zod';
+import { createLocalConfig } from './localConfig';
 
 import { serializeDomainModel } from '@evidence-poc/evidence-model-core';
 import { renderGithubWorkflows } from '@evidence-poc/evidence-acceptance';
 import {
-  writeFileAtomically,
   checkManagedFiles,
   initializeWorkspace,
   ModelSourceChangedError,
@@ -49,26 +49,22 @@ export interface ProjectStore {
   fingerprint(rootPath: string): Promise<string | null>;
 }
 
-export const modelRootFor = (rootPath: string) =>
-  workspacePaths(rootPath).model;
-
 const toMessage = (error: unknown): string =>
   error instanceof Error ? error.message : '未知错误。';
 
-const readRecent = async (file: string): Promise<EvidenceProjectSummary[]> => {
-  try {
-    const raw = await readFile(file, 'utf8');
-    const parsed: unknown = JSON.parse(raw);
-
-    return Array.isArray(parsed) ? (parsed as EvidenceProjectSummary[]) : [];
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-      return [];
-    }
-
-    return [];
-  }
-};
+const recentProjectsSchema = z.array(
+  z.strictObject({
+    rootPath: z.string(),
+    modelDirectory: z.string(),
+    name: z.string(),
+    modelId: z.string(),
+    modelVersion: z.string(),
+    entityCount: z.number().int().nonnegative(),
+    relationshipCount: z.number().int().nonnegative(),
+    ruleCount: z.number().int().nonnegative(),
+    lastOpenedAt: z.string(),
+  }),
+);
 
 const summarize = (
   rootPath: string,
@@ -76,7 +72,7 @@ const summarize = (
   lastOpenedAt: string,
 ): EvidenceProjectSummary => ({
   rootPath,
-  modelDirectory: modelRootFor(rootPath),
+  modelDirectory: workspacePaths(rootPath).model,
   name: document.manifest.name,
   modelId: document.manifest.id,
   modelVersion: document.manifest.version,
@@ -97,17 +93,28 @@ export const createProjectStore = ({
   recentProjectsFile,
   now = () => new Date(),
 }: ProjectStoreOptions): ProjectStore => {
-  const remember = async (project: EvidenceProjectSummary): Promise<void> => {
-    const previous = await readRecent(recentProjectsFile);
+  const recentProjectsStore = createLocalConfig(
+    recentProjectsFile,
+    recentProjectsSchema,
+    [],
+    undefined,
+    true,
+  );
+  const readRecent = () => {
+    try {
+      return recentProjectsStore.read();
+    } catch {
+      return [];
+    }
+  };
+  const remember = (project: EvidenceProjectSummary) => {
+    const previous = readRecent();
     const next = [
       project,
       ...previous.filter((item) => item.rootPath !== project.rootPath),
     ].slice(0, MAX_RECENT_PROJECTS);
 
-    await writeFileAtomically(
-      recentProjectsFile,
-      `${JSON.stringify(next, null, 2)}\n`,
-    );
+    recentProjectsStore.save(next);
   };
 
   const writeProject = async (
@@ -119,7 +126,7 @@ export const createProjectStore = ({
     const { root } = await initializeWorkspace(target, document);
     await writeManagedFiles(root, workflows);
     const project = summarize(root, document, now().toISOString());
-    await remember(project);
+    remember(project);
 
     return { success: true, project, document };
   };
@@ -135,7 +142,7 @@ export const createProjectStore = ({
 
   return {
     async listRecent() {
-      return readRecent(recentProjectsFile);
+      return readRecent();
     },
 
     async create(input) {
@@ -167,7 +174,7 @@ export const createProjectStore = ({
 
         const project = summarize(root, parsed.document, now().toISOString());
 
-        await remember(project);
+        remember(project);
 
         return {
           success: true,

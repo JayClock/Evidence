@@ -1,6 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { z } from 'zod';
 import {
-  checkWorkspacePath,
+  readWorkspaceFile,
   workspacePaths,
   writeWorkspaceFile,
 } from './workspace.js';
@@ -52,81 +52,43 @@ export const DEFAULT_WORKSPACE_CONFIG = {
   },
 } as const satisfies ResolvedWorkspaceConfig;
 
-const invalid = (field: string, expected: string): never => {
-  throw new Error(
-    `WORKSPACE_CONFIG_INVALID: .evidence/config.json ${field} ${expected}`,
-  );
+const boundedInteger = (field: keyof typeof WORKSPACE_ACCEPTANCE_LIMITS) => {
+  const { min, max } = WORKSPACE_ACCEPTANCE_LIMITS[field];
+  return z.number().int().min(min).max(max);
 };
 
-function record(value: unknown, field: string, keys: readonly string[]) {
-  if (!value || typeof value !== 'object' || Array.isArray(value))
-    return invalid(field, 'must be an object');
-  for (const key of Object.keys(value)) {
-    if (!keys.includes(key)) invalid(`${field}.${key}`, 'is not supported');
-  }
-  return value as Record<string, unknown>;
-}
-
-const boolean = (value: unknown, field: string) =>
-  typeof value === 'boolean' ? value : invalid(field, 'must be a boolean');
-
-function boundedInteger(
-  value: unknown,
-  field: keyof typeof WORKSPACE_ACCEPTANCE_LIMITS,
-) {
-  const { min, max } = WORKSPACE_ACCEPTANCE_LIMITS[field];
-  return typeof value === 'number' &&
-    Number.isInteger(value) &&
-    value >= min &&
-    value <= max
-    ? value
-    : invalid(
-        `acceptance.${field}`,
-        `must be an integer from ${min} to ${max}`,
-      );
-}
+const WorkspaceConfigSchema = z.strictObject({
+  version: z.literal(1),
+  delivery: z
+    .strictObject({
+      hypermediaFormat: z.enum(['hal', 'hal-forms']),
+      bruno: z.boolean(),
+      agentsMd: z.boolean(),
+      githubWorkflows: z.boolean(),
+    })
+    .partial()
+    .optional(),
+  acceptance: z
+    .strictObject({
+      timeoutMs: boundedInteger('timeoutMs'),
+      concurrency: boundedInteger('concurrency'),
+      allowDrift: z.boolean(),
+      allowPending: z.boolean(),
+    })
+    .partial()
+    .optional(),
+});
 
 export function parseWorkspaceConfig(raw: unknown): WorkspaceConfig {
-  const value = record(raw, 'config', ['version', 'delivery', 'acceptance']);
-  if (value.version !== 1) invalid('version', 'must be 1');
-  const config: WorkspaceConfig = { version: 1 };
-  if (Object.hasOwn(value, 'delivery')) {
-    const delivery = record(
-      value.delivery,
-      'delivery',
-      Object.keys(DEFAULT_WORKSPACE_CONFIG.delivery),
-    );
-    const parsed: Partial<WorkspaceDeliveryConfig> = {};
-    if (Object.hasOwn(delivery, 'hypermediaFormat')) {
-      const format = delivery.hypermediaFormat;
-      if (format !== 'hal' && format !== 'hal-forms')
-        return invalid('delivery.hypermediaFormat', 'must be hal or hal-forms');
-      parsed.hypermediaFormat = format;
-    }
-    for (const key of ['bruno', 'agentsMd', 'githubWorkflows'] as const) {
-      if (Object.hasOwn(delivery, key))
-        parsed[key] = boolean(delivery[key], `delivery.${key}`);
-    }
-    config.delivery = parsed;
-  }
-  if (Object.hasOwn(value, 'acceptance')) {
-    const acceptance = record(
-      value.acceptance,
-      'acceptance',
-      Object.keys(DEFAULT_WORKSPACE_CONFIG.acceptance),
-    );
-    const parsed: Partial<WorkspaceAcceptanceConfig> = {};
-    for (const key of ['timeoutMs', 'concurrency'] as const) {
-      if (Object.hasOwn(acceptance, key))
-        parsed[key] = boundedInteger(acceptance[key], key);
-    }
-    for (const key of ['allowDrift', 'allowPending'] as const) {
-      if (Object.hasOwn(acceptance, key))
-        parsed[key] = boolean(acceptance[key], `acceptance.${key}`);
-    }
-    config.acceptance = parsed;
-  }
-  return config;
+  const parsed = WorkspaceConfigSchema.safeParse(raw);
+  if (parsed.success) return parsed.data;
+  const issues = parsed.error.issues.map((issue) =>
+    [issue.path.join('.') || 'config', issue.message].join(' '),
+  );
+  throw new Error(
+    `WORKSPACE_CONFIG_INVALID: .evidence/config.json ${issues.join('; ')}`,
+    { cause: parsed.error },
+  );
 }
 
 export function resolveWorkspaceConfig(
@@ -144,14 +106,16 @@ export function resolveWorkspaceConfig(
 
 export function readWorkspaceConfig(rootPath: string): WorkspaceConfig {
   const { root, config } = workspacePaths(rootPath);
-  checkWorkspacePath(root, config, 'file');
+  const bytes = readWorkspaceFile(root, config);
+  if (!bytes) return { version: 1 };
   try {
-    return parseWorkspaceConfig(JSON.parse(readFileSync(config, 'utf8')));
+    return parseWorkspaceConfig(JSON.parse(bytes.toString('utf8')));
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT')
-      return { version: 1 };
     if (error instanceof SyntaxError)
-      return invalid('config', `is invalid JSON (${error.message})`);
+      throw new Error(
+        `WORKSPACE_CONFIG_INVALID: .evidence/config.json is invalid JSON (${error.message})`,
+        { cause: error },
+      );
     throw error;
   }
 }

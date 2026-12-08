@@ -45,12 +45,8 @@ import {
 import { AcpRegistryService } from './acpRegistryService';
 import { AcpInstallerService } from './acpInstallerService';
 import { createAcpLaunchResolver } from './acpLaunchResolver';
-import {
-  AiCredentialStore,
-  readJson,
-  writeJson,
-  type CredentialCipher,
-} from './aiConfigFiles';
+import { AiCredentialStore, type CredentialCipher } from './aiConfigFiles';
+import { createLocalConfig } from '../localConfig';
 
 type Model = Parameters<ModelRuntime['completeSimple']>[0];
 const matches = (model: Model, ref: ModelRef) =>
@@ -208,6 +204,8 @@ export class AiConfigService {
   private state?: ReturnType<AiConfigService['readBuiltin']>;
   private queue: Promise<unknown> = Promise.resolve();
   private readonly credentials: AiCredentialStore;
+  private readonly agentsStore;
+  private readonly modelsStore;
   private readonly registry: AcpRegistryService;
   private readonly installer: AcpInstallerService;
 
@@ -227,6 +225,16 @@ export class AiConfigService {
       options.registry ?? new AcpRegistryService(options.agentDir);
     this.installer =
       options.installer ?? new AcpInstallerService(options.agentDir);
+    this.agentsStore = createLocalConfig(
+      this.file('agents.json'),
+      agentSettingsSchema,
+      { activeAgentId: BUILTIN_AGENT_ID },
+    );
+    this.modelsStore = createLocalConfig(
+      this.file('models.json'),
+      modelsSchema,
+      { providers: {} },
+    );
     this.credentials = new AiCredentialStore(
       this.file('credentials.json'),
       options.cipher,
@@ -236,13 +244,11 @@ export class AiConfigService {
   private file(name: string) {
     return path.join(this.options.agentDir, name);
   }
-  private readAgents() {
-    return readJson(this.file('agents.json'), agentSettingsSchema, {
-      activeAgentId: BUILTIN_AGENT_ID,
-    });
+  private async readAgents() {
+    return this.agentsStore.read();
   }
-  private readEndpoints() {
-    return readJson(this.file('models.json'), modelsSchema, { providers: {} });
+  private async readEndpoints() {
+    return this.modelsStore.read();
   }
   private async readSettings() {
     const { SettingsManager } = await import('@earendil-works/pi-coding-agent');
@@ -483,7 +489,7 @@ export class AiConfigService {
         runtime.getProvider(endpoint.id)
       )
         throw new Error('此提供商 ID 已被内置提供商使用。');
-      await writeJson(this.file('models.json'), {
+      this.modelsStore.save({
         providers: { ...providers, [endpoint.id]: toPiProvider(endpoint) },
       });
       this.state = undefined;
@@ -498,7 +504,7 @@ export class AiConfigService {
       await this.credentials.save(id, null);
       this.state = undefined;
       delete providers[id];
-      await writeJson(this.file('models.json'), { providers });
+      this.modelsStore.save({ providers });
     });
   }
 
@@ -550,7 +556,7 @@ export class AiConfigService {
           await this.credentials.save(ACP_ENV_CREDENTIAL, JSON.stringify(env));
         agents.custom = publicProfile;
       }
-      await writeJson(this.file('agents.json'), {
+      this.agentsStore.save({
         ...agents,
         activeAgentId: agentId,
       });
@@ -608,7 +614,7 @@ export class AiConfigService {
       const agents = await this.readAgents();
       await this.installer.uninstall(agentId);
       if (agents.activeAgentId === agentId) {
-        await writeJson(this.file('agents.json'), {
+        this.agentsStore.save({
           ...agents,
           activeAgentId: BUILTIN_AGENT_ID,
         });

@@ -13,14 +13,13 @@ import {
   createEmptyDomainModel,
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
-import { writeModelDirectory } from '@evidence-poc/evidence-model-io';
+import {
+  workspacePaths,
+  writeModelDirectory,
+} from '@evidence-poc/evidence-model-io';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import {
-  createProjectStore,
-  modelRootFor,
-  RECENT_PROJECTS_FILE,
-} from './projectStore';
+import { createProjectStore, RECENT_PROJECTS_FILE } from './projectStore';
 
 const domainModel = (): DomainModelDocument => ({
   ...createEmptyDomainModel({
@@ -70,7 +69,7 @@ describe('projectStore', () => {
   beforeEach(async () => {
     tempRoot = await mkdtemp(path.join(os.tmpdir(), 'evidence-desktop-'));
     projectRoot = path.join(tempRoot, 'repo');
-    await writeModelDirectory(modelRootFor(projectRoot), domainModel());
+    await writeModelDirectory(workspacePaths(projectRoot).model, domainModel());
   });
 
   afterEach(async () => {
@@ -102,7 +101,7 @@ describe('projectStore', () => {
       lastOpenedAt: '2026-11-11T08:00:00.000Z',
     });
     expect(result.project.modelDirectory).toBe(
-      await realpath(modelRootFor(projectRoot)),
+      await realpath(workspacePaths(projectRoot).model),
     );
     expect(result.issues).toEqual([]);
 
@@ -183,7 +182,7 @@ describe('projectStore', () => {
 
       const contents = await readFile(
         path.join(
-          modelRootFor(projectRoot),
+          workspacePaths(projectRoot).model,
           'entities/evidence-contract--contract.json',
         ),
         'utf8',
@@ -198,7 +197,7 @@ describe('projectStore', () => {
     const opened = await projectStore.open(projectRoot);
     if (!opened.success) throw new Error(opened.error);
     const file = path.join(
-      modelRootFor(projectRoot),
+      workspacePaths(projectRoot).model,
       'entities/evidence-contract--contract.json',
     );
     const edited = (await readFile(file, 'utf8')).replace(
@@ -229,7 +228,7 @@ describe('projectStore', () => {
     expect(await projectStore.fingerprint(projectRoot)).not.toBeNull();
 
     const entityFile = path.join(
-      modelRootFor(projectRoot),
+      workspacePaths(projectRoot).model,
       'entities/evidence-contract--contract.json',
     );
     const before = await projectStore.fingerprint(projectRoot);
@@ -289,12 +288,12 @@ describe('projectStore.create', () => {
       lastOpenedAt: '2026-11-11T08:00:00.000Z',
     });
     expect(result.project.modelDirectory).toBe(
-      await realpath(modelRootFor(projectRoot)),
+      await realpath(workspacePaths(projectRoot).model),
     );
 
     const manifest = JSON.parse(
       await readFile(
-        path.join(modelRootFor(projectRoot), 'model.json'),
+        path.join(workspacePaths(projectRoot).model, 'model.json'),
         'utf8',
       ),
     );
@@ -345,7 +344,7 @@ describe('projectStore.create', () => {
   it('refuses a folder that already holds a model', async () => {
     const projectRoot = path.join(tempRoot, 'taken');
 
-    await writeModelDirectory(modelRootFor(projectRoot), domainModel());
+    await writeModelDirectory(workspacePaths(projectRoot).model, domainModel());
 
     const result = await store().create({
       targetPath: projectRoot,

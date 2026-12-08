@@ -1,8 +1,9 @@
-import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import {
   checkWorkspacePath,
   entryAt,
+  readRegularFile,
+  readWorkspaceFile,
   workspacePaths,
 } from '@evidence-poc/evidence-model-io';
 import {
@@ -30,7 +31,9 @@ export function readOpenApiContractFiles(
         ? entry
         : path.join(path.dirname(entry), relative);
     check(file);
-    const content = readFileSync(file, 'utf8');
+    const bytes = readRegularFile(file);
+    if (!bytes) throw new Error(`Missing OpenAPI file: ${file}`);
+    const content = bytes.toString('utf8');
     files.set(relative, { path: relative, content });
     mapUnitReferences(relative, JSON.parse(content), (ref) => {
       if (!ref.startsWith('#'))
@@ -59,8 +62,6 @@ export function readPublishedContract(
 
 export function readPublishedHypermediaFormat(root: string): HypermediaFormat {
   const entry = path.join(workspacePaths(root).release, openApiEntry);
-  checkWorkspacePath(root, entry, 'file');
-  return hypermediaFormatOf(
-    entryAt(entry) ? JSON.parse(readFileSync(entry, 'utf8')) : {},
-  );
+  const bytes = readWorkspaceFile(root, entry);
+  return hypermediaFormatOf(bytes ? JSON.parse(bytes.toString('utf8')) : {});
 }

@@ -11,8 +11,7 @@ import {
 
 import { readDelivery } from './readDelivery.js';
 import { mcpDeliveryTopologyOf } from './deliveryTopology.js';
-import { openWorkspace } from '@evidence-poc/evidence-model-io';
-import { modelSourceOf } from './modelSource.js';
+import { openWorkspace, workspacePaths } from '@evidence-poc/evidence-model-io';
 
 /**
  * The MCP reads that answer "what does this model become".
@@ -38,7 +37,7 @@ export const createMcpDeliveryService = (
   const modelRootOf = (rootPath: string): string =>
     build === readDelivery
       ? openWorkspace(rootPath).model
-      : modelSourceOf(rootPath);
+      : workspacePaths(rootPath).model;
 
   return {
     topology: async (rootPath) =>

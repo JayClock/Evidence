@@ -71,7 +71,7 @@ import {
   type McpPatchResult,
 } from '@evidence-poc/evidence-mcp';
 import { validateLiveDeliveryInput } from './deliveryProjection';
-import { readJson, writeJson } from './ai/aiConfigFiles';
+import { createLocalConfig } from './localConfig';
 import type { AgentLaunchSelection } from './ai/aiConfigService';
 
 export interface AgentRuntimeTransport {
@@ -521,11 +521,14 @@ export const createAgentRuntime = ({
             .digest('hex');
     const resumeFile =
       sessionDirectory && path.join(sessionDirectory, `acp-${resumeKey}.json`);
-    const previous =
-      sessionIds.get(resumeKey) ??
-      (resumeFile
-        ? await readJson(resumeFile, sessionIdSchema, null).catch(() => null)
-        : null);
+    let previous = sessionIds.get(resumeKey) ?? null;
+    if (previous === null && resumeFile) {
+      try {
+        previous = createLocalConfig(resumeFile, sessionIdSchema, null).read();
+      } catch {
+        // A stale resume marker should not prevent a new session.
+      }
+    }
     if (disposed || generation !== current || turn.controller.signal.aborted)
       throw new Error('访谈已取消。');
     const client = sessionFactory({
@@ -705,7 +708,15 @@ export const createAgentRuntime = ({
           if (id && sessionIds.get(active.agentId) !== id) {
             sessionIds.set(active.agentId, id);
             if (active.resumeFile)
-              await writeJson(active.resumeFile, id).catch(() => undefined);
+              try {
+                createLocalConfig(
+                  active.resumeFile,
+                  sessionIdSchema,
+                  null,
+                ).save(id);
+              } catch {
+                // Resumption is best effort.
+              }
           }
         }
       } finally {

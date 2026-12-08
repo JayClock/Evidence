@@ -11,6 +11,10 @@ export {
   writeDirectoryAtomically,
   writeFileAtomically,
 } from './adapters/atomicIo.js';
+export {
+  readRegularFile,
+  syncManagedDirectory,
+} from './adapters/managedDirectory.js';
 export { outputPathSegments } from './adapters/outputPaths.js';
 
 export { modelSourcePaths } from '@evidence-poc/evidence-model-core';
@@ -40,6 +44,8 @@ export {
   findWorkspace,
   initializeWorkspace,
   entryAt,
+  readWorkspaceFile,
+  removeWorkspaceFile,
   writeWorkspaceFile,
 } from './workspace.js';
 export {

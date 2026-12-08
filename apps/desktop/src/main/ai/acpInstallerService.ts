@@ -25,7 +25,7 @@ import {
   type InstalledAgents,
   type RegistryEntry,
 } from './acpRegistrySchema';
-import { readJson, writeJson } from './aiConfigFiles';
+import { createLocalConfig } from '../localConfig';
 
 const maxArchiveBytes = 512 * 1024 * 1024;
 const maxExtractedBytes = 2 * 1024 * 1024 * 1024;
@@ -149,6 +149,7 @@ async function extract(file: string, dir: string, format: 'tar' | 'zip') {
 
 export class AcpInstallerService {
   private readonly root: string;
+  private readonly manifest;
   private readonly inFlight = new Set<string>();
   private queue: Promise<unknown> = Promise.resolve();
   private readonly listeners = new Set<
@@ -161,6 +162,11 @@ export class AcpInstallerService {
     readonly target = registryTarget(),
   ) {
     this.root = path.resolve(agentDir, 'acp-agents');
+    this.manifest = createLocalConfig(
+      path.join(this.root, 'installed.json'),
+      installedAgentsSchema,
+      {},
+    );
   }
 
   onProgress(listener: (progress: AcpInstallProgress) => void) {
@@ -177,12 +183,8 @@ export class AcpInstallerService {
     for (const listener of this.listeners) listener({ agentId, ...update });
   }
 
-  private get manifest() {
-    return path.join(this.root, 'installed.json');
-  }
-
-  readInstalled(): Promise<InstalledAgents> {
-    return readJson(this.manifest, installedAgentsSchema, {});
+  async readInstalled(): Promise<InstalledAgents> {
+    return this.manifest.read();
   }
 
   async installedCommand(id: string, installed: InstalledAgents[string]) {
@@ -299,7 +301,7 @@ export class AcpInstallerService {
             await rename(stage, next);
             promoted = true;
             const { cmd, args, env, target } = distribution;
-            await writeJson(this.manifest, {
+            this.manifest.save({
               ...installed,
               [id]: {
                 cmd,
@@ -356,7 +358,7 @@ export class AcpInstallerService {
         const moved = await moveAside(directory, trash);
         try {
           delete installed[id];
-          await writeJson(this.manifest, installed);
+          this.manifest.save(installed);
         } catch (error) {
           if (moved) await rename(trash, directory);
           throw error;
