@@ -768,9 +768,6 @@ importers:
       '@evidence-poc/evidence-agent':
         specifier: workspace:*
         version: link:../../evidence-agent
-      '@evidence-poc/evidence-cel':
-        specifier: workspace:*
-        version: link:../../evidence-cel
       '@evidence-poc/evidence-model-core':
         specifier: workspace:*
         version: link:../../evidence-model-core

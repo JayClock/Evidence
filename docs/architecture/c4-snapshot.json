@@ -2,11 +2,11 @@
   "schemaVersion": 2,
   "project": "evidence-framework",
   "sourceDigests": {
-    "i18n.zh-CN.json": "f574c940b74b13390d6d58e62f911b83331eefbf485e6c75d5585ce8e7feaf64",
+    "i18n.zh-CN.json": "a99b2fffdc8d499914857aab999b9fa9436fa447064191dc12ff6518e055c3d7",
     "likec4.config.json": "0681020a050bac415063f2dadd0b8eff59ab6e12acc922a53dc534c2fe8777f9",
     "model-context.c4": "14d7e214416113a0af366cd8cb478d40f81a1775adeb454bbb3c41412da23ed9",
     "model-core-libs.c4": "979b5b574bbf6a50000e994da9a20abe04915852b569cffc3b71d52c3158d9a4",
-    "model-desktop-libs.c4": "5abac29bcc922e0f1c4815b2118161f4570af3b39a3fc4525771f95e690afdee",
+    "model-desktop-libs.c4": "f5e9b464900347793a98463f3f1078aac9859d860c79e3710ee20d3d732a0662",
     "specification.c4": "85df2984dfa789b4aefd763aa85230e6c2998afc9efe5751bbaf66cd2f58208e",
     "views.c4": "564e9367196961efca7a7b453d3d6e38d2fb6e9cf1a9abbd18af62f5a59d8b13"
   },
@@ -1266,15 +1266,9 @@
     },
     {
       "source": "evidence.libs.desktop-feature-story",
-      "target": "evidence.libs.evidence-cel",
-      "kind": "inproc",
-      "title": "Displays CEL example outputs"
-    },
-    {
-      "source": "evidence.libs.desktop-feature-story",
       "target": "evidence.libs.evidence-model-core",
       "kind": "inproc",
-      "title": "Resolves story traces and What-If triggers"
+      "title": "Resolves story traces, step previews, and What-If triggers"
     },
     {
       "source": "evidence.libs.desktop-feature-story",

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   createDomainGraph,
+  previewJourneyStep,
   resolveStorySteps,
   evaluateWhatIfTrigger,
   type WhatIfTriggerEvaluation,
@@ -13,7 +14,6 @@ import type {
   DomainModelDocument,
   StoryStepAST,
 } from '@evidence-poc/evidence-schema';
-import { previewJourneyStep } from './journeyPreview';
 import { modeledStoryOutcomes, stepRef, storyForks } from './storyForks';
 import {
   blockedStoryScenes,

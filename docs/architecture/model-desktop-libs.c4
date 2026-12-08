@@ -221,8 +221,7 @@ model {
       -[inproc]-> evidence.libs.desktop-contracts 'Calls story/What-If IPC ports'
       -[inproc]-> evidence.libs.desktop-ui-kit 'Renders timeline and What-If cards'
       -[inproc]-> evidence.libs.evidence-agent 'Uses browser-safe story projection helpers'
-      -[inproc]-> evidence.libs.evidence-cel 'Displays CEL example outputs'
-      -[inproc]-> evidence.libs.evidence-model-core 'Resolves story traces and What-If triggers'
+      -[inproc]-> evidence.libs.evidence-model-core 'Resolves story traces, step previews, and What-If triggers'
       -[inproc]-> evidence.libs.evidence-schema 'Reads story ASTs'
       -[testdep]-> evidence.libs.desktop-testing 'Vitest fixtures'
     }
