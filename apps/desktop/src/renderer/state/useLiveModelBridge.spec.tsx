@@ -1,7 +1,7 @@
 import type { AgentPromptResult } from '@evidence-poc/desktop-contracts/agentIpc';
 import { act, renderHook } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { createModelSession } from '@evidence-poc/evidence-model-core';
+import { createModelSession } from '@evidence-poc/evidence-model-session';
 import {
   commandPatch,
   installDesktopApi,

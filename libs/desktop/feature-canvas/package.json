@@ -29,6 +29,7 @@
     "@evidence-poc/desktop-ui-kit": "workspace:*",
     "@evidence-poc/evidence-canvas-interaction": "workspace:*",
     "@evidence-poc/evidence-model-core": "workspace:*",
+    "@evidence-poc/evidence-model-session": "workspace:*",
     "@evidence-poc/evidence-schema": "workspace:*",
     "@xyflow/react": "^12.12.1",
     "lucide-react": "^1.72.0",

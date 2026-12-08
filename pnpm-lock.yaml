@@ -377,6 +377,9 @@ importers:
       '@evidence-poc/evidence-model-core':
         specifier: workspace:*
         version: link:../../libs/evidence-model-core
+      '@evidence-poc/evidence-model-session':
+        specifier: workspace:*
+        version: link:../../libs/evidence-model-session
       '@evidence-poc/evidence-schema':
         specifier: workspace:*
         version: link:../../libs/evidence-schema
@@ -519,6 +522,9 @@ importers:
       '@evidence-poc/evidence-model-core':
         specifier: workspace:*
         version: link:../../evidence-model-core
+      '@evidence-poc/evidence-model-session':
+        specifier: workspace:*
+        version: link:../../evidence-model-session
       '@evidence-poc/evidence-schema':
         specifier: workspace:*
         version: link:../../evidence-schema
@@ -543,6 +549,9 @@ importers:
       '@evidence-poc/evidence-model-core':
         specifier: workspace:*
         version: link:../../evidence-model-core
+      '@evidence-poc/evidence-model-session':
+        specifier: workspace:*
+        version: link:../../evidence-model-session
       '@evidence-poc/evidence-schema':
         specifier: workspace:*
         version: link:../../evidence-schema
@@ -574,6 +583,9 @@ importers:
       '@evidence-poc/evidence-model-core':
         specifier: workspace:*
         version: link:../../evidence-model-core
+      '@evidence-poc/evidence-model-session':
+        specifier: workspace:*
+        version: link:../../evidence-model-session
       '@evidence-poc/evidence-schema':
         specifier: workspace:*
         version: link:../../evidence-schema
@@ -611,6 +623,9 @@ importers:
       '@evidence-poc/evidence-model-core':
         specifier: workspace:*
         version: link:../../evidence-model-core
+      '@evidence-poc/evidence-model-session':
+        specifier: workspace:*
+        version: link:../../evidence-model-session
       '@evidence-poc/evidence-schema':
         specifier: workspace:*
         version: link:../../evidence-schema
@@ -698,6 +713,9 @@ importers:
       '@evidence-poc/evidence-model-core':
         specifier: workspace:*
         version: link:../../evidence-model-core
+      '@evidence-poc/evidence-model-session':
+        specifier: workspace:*
+        version: link:../../evidence-model-session
       '@evidence-poc/evidence-schema':
         specifier: workspace:*
         version: link:../../evidence-schema
@@ -775,6 +793,9 @@ importers:
       '@evidence-poc/desktop-testing':
         specifier: workspace:*
         version: link:../testing
+      '@evidence-poc/evidence-model-session':
+        specifier: workspace:*
+        version: link:../../evidence-model-session
 
   libs/desktop/services:
     dependencies:
@@ -799,6 +820,9 @@ importers:
       '@evidence-poc/evidence-model-io':
         specifier: workspace:*
         version: link:../../evidence-model-io
+      '@evidence-poc/evidence-model-session':
+        specifier: workspace:*
+        version: link:../../evidence-model-session
       '@evidence-poc/evidence-schema':
         specifier: workspace:*
         version: link:../../evidence-schema
@@ -830,6 +854,9 @@ importers:
       '@evidence-poc/evidence-model-core':
         specifier: workspace:*
         version: link:../../evidence-model-core
+      '@evidence-poc/evidence-model-session':
+        specifier: workspace:*
+        version: link:../../evidence-model-session
       '@evidence-poc/evidence-schema':
         specifier: workspace:*
         version: link:../../evidence-schema
@@ -1020,6 +1047,9 @@ importers:
       '@evidence-poc/evidence-cel':
         specifier: workspace:*
         version: link:../evidence-cel
+      '@evidence-poc/evidence-model-session':
+        specifier: workspace:*
+        version: link:../evidence-model-session
       '@types/picomatch':
         specifier: 4.0.3
         version: 4.0.3
@@ -1111,6 +1141,9 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
+      '@evidence-poc/evidence-model-session':
+        specifier: workspace:*
+        version: link:../evidence-model-session
       '@types/fresh':
         specifier: 0.5.3
         version: 0.5.3
@@ -1171,6 +1204,9 @@ importers:
       '@evidence-poc/evidence-model-io':
         specifier: workspace:*
         version: link:../evidence-model-io
+      '@evidence-poc/evidence-model-session':
+        specifier: workspace:*
+        version: link:../evidence-model-session
       '@evidence-poc/evidence-schema':
         specifier: workspace:*
         version: link:../evidence-schema
@@ -1230,6 +1266,9 @@ importers:
       '@evidence-poc/evidence-model-core':
         specifier: workspace:*
         version: link:../evidence-model-core
+      '@evidence-poc/evidence-model-session':
+        specifier: workspace:*
+        version: link:../evidence-model-session
       '@evidence-poc/evidence-schema':
         specifier: workspace:*
         version: link:../evidence-schema
@@ -1254,18 +1293,9 @@ importers:
       '@evidence-poc/evidence-schema':
         specifier: workspace:*
         version: link:../evidence-schema
-      fast-json-patch:
-        specifier: ^3.1.1
-        version: 3.1.1
-      immer:
-        specifier: ^11.2.10
-        version: 11.2.10
       tslib:
         specifier: ^2.3.0
         version: 2.9.1
-      zod:
-        specifier: 4.6.7
-        version: 4.6.7
 
   libs/evidence-model-io:
     dependencies:
@@ -1297,6 +1327,30 @@ importers:
       '@types/write-file-atomic':
         specifier: 4.0.3
         version: 4.0.3
+
+  libs/evidence-model-session:
+    dependencies:
+      '@evidence-poc/evidence-cel':
+        specifier: workspace:*
+        version: link:../evidence-cel
+      '@evidence-poc/evidence-model-core':
+        specifier: workspace:*
+        version: link:../evidence-model-core
+      '@evidence-poc/evidence-schema':
+        specifier: workspace:*
+        version: link:../evidence-schema
+      fast-json-patch:
+        specifier: ^3.1.1
+        version: 3.1.1
+      immer:
+        specifier: ^11.2.10
+        version: 11.2.10
+      tslib:
+        specifier: ^2.3.0
+        version: 2.9.1
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
 
   libs/evidence-schema:
     dependencies:
@@ -1352,6 +1406,10 @@ importers:
       tslib:
         specifier: ^2.3.0
         version: 2.9.1
+    devDependencies:
+      '@evidence-poc/evidence-model-session':
+        specifier: workspace:*
+        version: link:../evidence-model-session
 
 packages:
 

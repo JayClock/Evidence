@@ -3,10 +3,8 @@ import type {
   CanvasQuickMutatorActions,
 } from '@evidence-poc/desktop-contracts/canvas';
 import type { LiveDeliveryPreview } from '@evidence-poc/desktop-contracts/delivery';
-import type {
-  DomainGraph,
-  ModelSelection,
-} from '@evidence-poc/evidence-model-core';
+import type { DomainGraph } from '@evidence-poc/evidence-model-core';
+import type { ModelSelection } from '@evidence-poc/evidence-model-session';
 import { MultiSelectionSummary } from './inspector/MultiSelectionSummary';
 import { RelationshipInspector } from './inspector/RelationshipInspector';
 import { EntityInspectorPane } from './inspector/EntityInspectorPane';

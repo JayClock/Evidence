@@ -4,8 +4,8 @@ import type {
   ModelSelection,
   ModelPatchRequest,
   ModelPatchResult,
-  SensorReport,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence-poc/evidence-model-session';
+import type { SensorReport } from '@evidence-poc/evidence-model-core';
 import {
   DomainIdSchema,
   EntityIdSchema,

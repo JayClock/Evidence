@@ -7,17 +7,6 @@ import {
   createPaymentStory,
   createProcurementModel,
 } from '../testing/modelFixture.js';
-import { createModelSession } from '../session/createModelSession.js';
-import { executeOperator } from '../operators/execute.js';
-import type { OperatorCommand } from '../operators/registry.js';
-import { runMutation } from '../testing/runMutation.js';
-import { removeAttributeMutator } from '../mutations/attributeMutations.js';
-import { deleteRuleMutator } from '../mutations/ruleMutations.js';
-import {
-  createStory,
-  forkStory,
-  upsertStoryStep,
-} from '../mutations/storyMutations.js';
 import { evaluateScenario } from './scenarioStudio.js';
 
 it('evaluates inherited facts, late confirmation, and missing or inconsistent oracle inputs', () => {
@@ -36,7 +25,7 @@ it('evaluates inherited facts, late confirmation, and missing or inconsistent or
     resultType: 'timestamp',
     target: { entityRef: request.workObjectRef, attribute: 'expired_at' },
   });
-  createStory(model, story);
+  model.stories.push(story);
   const result = evaluateScenario(model, story.id);
   expect(result[0].values.total_minor_units).toBe(200);
   expect(
@@ -44,7 +33,9 @@ it('evaluates inherited facts, late confirmation, and missing or inconsistent or
       ?.value,
   ).toBe(true);
   const late = '2026-01-01T02:00:00Z';
-  forkStory(model, {
+  model.stories.push({
+    type: 'story',
+    kind: 'breach_branch',
     id: 'late',
     title: '逾期付款',
     primaryContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
@@ -67,9 +58,9 @@ it('evaluates inherited facts, late confirmation, and missing or inconsistent or
     ...story.steps[0],
     values: { ...story.steps[0].values, total_minor_units: 999 },
   };
-  upsertStoryStep(model, story.id, first);
+  story.steps[0] = first;
   expect(evaluateScenario(model, 'late')[0].gaps.join()).toContain('不一致');
-  upsertStoryStep(model, story.id, { ...first, values: {} });
+  story.steps[0] = { ...first, values: {} };
   expect(evaluateScenario(model, 'late')[0].gaps.join()).toContain('采购数量');
   expect(evaluateScenario(model, 'absent')).toEqual([]);
 });
@@ -117,13 +108,10 @@ it.each(['basedOn', 'pathParameters'] as const)(
         },
       ],
     };
-    const { document: created } = executeOperator(model, {
-      operator: 'create_story',
-      input: { story: { ...authored, title: story.id } },
-    });
-    const forked = structuredClone(created);
-
-    forkStory(forked, {
+    const forked = structuredClone(model);
+    forked.stories.push(authored, {
+      type: 'story',
+      kind: 'breach_branch',
       id: 'branch',
       title: '分支',
       primaryContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
@@ -156,79 +144,6 @@ it.each(['basedOn', 'pathParameters'] as const)(
     );
   },
 );
-
-it('rolls back broken dependencies and fork anchors and records edits in session history', () => {
-  const document = createProcurementModel();
-  const story = createPaymentStory();
-  document.stories.push(story);
-  const fork = executeOperator(document, {
-    operator: 'fork_story',
-    input: {
-      id: 'child',
-      title: '子故事',
-      primaryContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
-      forkedFrom: {
-        storyId: story.id,
-        stepId: 'confirm',
-        triggerRuleRef: 'rule.payment-completed',
-      },
-      steps: [{ ...story.steps[2], basedOn: ['payment#confirm'] }],
-    },
-  });
-  const before = fork.document;
-  const session = createModelSession({ document: before });
-  const rejected: OperatorCommand[] = [
-    { operator: 'delete_story', input: { storyId: story.id } },
-    {
-      operator: 'remove_story_step',
-      input: { storyId: story.id, stepId: 'confirm' },
-    },
-    {
-      operator: 'delete_entities',
-      input: {
-        entityIds: ['462c8452-5d3d-53b2-a9a6-e4450c3c83f1'],
-        cascade: true,
-      },
-    },
-    {
-      operator: 'reorder_story_steps',
-      input: { storyId: story.id, stepIds: ['confirm', 'request', 'sign'] },
-    },
-  ];
-  for (const command of rejected) {
-    expect(() => session.dispatch(command)).toThrow();
-    expect(session.getDocument()).toBe(before);
-  }
-  expect(() =>
-    runMutation(before, (draft) =>
-      removeAttributeMutator(
-        draft,
-        '462c8452-5d3d-53b2-a9a6-e4450c3c83f1',
-        'paid_minor_units',
-        { cascade: true },
-      ),
-    ),
-  ).toThrow();
-  expect(() =>
-    runMutation(before, (draft) =>
-      deleteRuleMutator(draft, 'rule.payment-completed', { cascade: true }),
-    ),
-  ).toThrow();
-  session.dispatch({
-    operator: 'replace_story',
-    input: { story: { ...before.stories[1], title: '逾期' } },
-  });
-  expect(session.undo()).toBe(true);
-  expect(session.getDocument().stories[1].title).toBe('子故事');
-  expect(session.redo()).toBe(true);
-  expect(session.getDocument().stories[1].title).toBe('逾期');
-  session.dispatch({ operator: 'delete_story', input: { storyId: 'child' } });
-  session.dispatch({
-    operator: 'remove_story_step',
-    input: { storyId: story.id, stepId: 'confirm' },
-  });
-  expect(session.getDocument().stories[0].steps).toHaveLength(2);
-});
 
 it('reports a rejected draft fact as a rehearsal gap', () => {
   const model = createProcurementModel();

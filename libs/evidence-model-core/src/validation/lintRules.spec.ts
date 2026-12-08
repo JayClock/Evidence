@@ -5,7 +5,7 @@ import type {
   EntityAST,
 } from '@evidence-poc/evidence-schema';
 
-import { contractModel, link } from '../../tests/support/contractContexts.js';
+import { contractModel, link } from '../testing/contractContexts.js';
 import {
   auditContractContextConnectivity,
   auditDomainRoleNaming,

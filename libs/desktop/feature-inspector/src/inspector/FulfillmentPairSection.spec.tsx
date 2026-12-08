@@ -2,10 +2,8 @@ import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import { isEvidenceEntity } from '@evidence-poc/evidence-schema';
-import {
-  createDomainGraph,
-  executeOperator,
-} from '@evidence-poc/evidence-model-core';
+import { createDomainGraph } from '@evidence-poc/evidence-model-core';
+import { executeOperator } from '@evidence-poc/evidence-model-session';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 import { FulfillmentPairSection } from './FulfillmentPairSection';
 

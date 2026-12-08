@@ -18,9 +18,11 @@ import {
   primaryNodeIdOf,
   selectedNodeIdsOf,
   selectedEdgeIdOf,
+  type ModelSelection,
+} from '@evidence-poc/evidence-model-session';
+import {
   relationshipCapabilities,
   type DomainGraph,
-  type ModelSelection,
   type SensorSeverity,
   type DiagnosticIndex,
 } from '@evidence-poc/evidence-model-core';

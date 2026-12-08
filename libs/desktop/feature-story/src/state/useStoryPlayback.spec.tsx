@@ -12,10 +12,8 @@ import {
   storyFlow,
   storySnapshot,
 } from '@evidence-poc/desktop-testing/story';
-import {
-  executeOperator,
-  resolveStoryTraces,
-} from '@evidence-poc/evidence-model-core';
+import { executeOperator } from '@evidence-poc/evidence-model-session';
+import { resolveStoryTraces } from '@evidence-poc/evidence-model-core';
 import {
   STORY_REFRESH_DELAY,
   STORY_STEP_DURATION,

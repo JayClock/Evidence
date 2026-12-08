@@ -11,15 +11,17 @@ import type { SensorsEngine } from '@evidence-poc/evidence-sensors';
 import {
   buildWhatIfFocusContext,
   createDomainGraph,
-  describeSelectionContext,
-  matchesCanvasFocus,
   type DomainGraph,
-  primaryNodeIdOf,
-  MODEL_OPERATORS,
-  type ModelSelection,
   type WhatIfFocusContext,
   type SensorReport,
 } from '@evidence-poc/evidence-model-core';
+import {
+  describeSelectionContext,
+  matchesCanvasFocus,
+  primaryNodeIdOf,
+  MODEL_OPERATORS,
+  type ModelSelection,
+} from '@evidence-poc/evidence-model-session';
 import {
   createInProcessMcpSession,
   type EvidenceMcpAppRequest,

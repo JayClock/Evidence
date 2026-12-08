@@ -10,8 +10,10 @@ import {
 import {
   primaryNodeIdOf,
   selectedNodeIdsOf,
-  resolveStorySteps,
   type ModelSelection,
+} from '@evidence-poc/evidence-model-session';
+import {
+  resolveStorySteps,
   splitSensorIssueTarget,
   type SensorIssue,
 } from '@evidence-poc/evidence-model-core';

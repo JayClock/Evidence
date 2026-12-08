@@ -46,10 +46,12 @@ import {
 import {
   primaryNodeIdOf,
   selectedNodeIdsOf,
-  type DomainGraph,
   type ModelSelection,
-  type DiagnosticIndex,
-  type SensorIssue,
+} from '@evidence-poc/evidence-model-session';
+import type {
+  DomainGraph,
+  DiagnosticIndex,
+  SensorIssue,
 } from '@evidence-poc/evidence-model-core';
 import type {
   DomainModelDocument,

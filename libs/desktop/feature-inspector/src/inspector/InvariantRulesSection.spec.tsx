@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { createModelSession } from '@evidence-poc/evidence-model-core';
+import { createModelSession } from '@evidence-poc/evidence-model-session';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 
 import { RightInspector } from '../RightInspector';

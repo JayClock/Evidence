@@ -16,9 +16,9 @@ import {
 import {
   resolveStoryTraces,
   createDomainGraph,
-  executeOperator,
   projectStoryFacts,
 } from '@evidence-poc/evidence-model-core';
+import { executeOperator } from '@evidence-poc/evidence-model-session';
 import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
 import { EditorScreen } from './EditorScreen';
 import { AiConfigurationProvider } from '../state/AiConfiguration';

@@ -1,10 +1,8 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import {
-  createDomainGraph,
-  createModelSession,
-} from '@evidence-poc/evidence-model-core';
+import { createDomainGraph } from '@evidence-poc/evidence-model-core';
+import { createModelSession } from '@evidence-poc/evidence-model-session';
 
 import { resolveInspectorHeaderMeta } from './inspector/inspectorHeaderMeta';
 import { RightInspector, type RightInspectorProps } from './RightInspector';

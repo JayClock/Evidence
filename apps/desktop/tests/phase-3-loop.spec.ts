@@ -12,10 +12,8 @@ import {
   type AcpAgentSession,
   type AcpAgentSessionOptions,
 } from '@evidence-poc/evidence-agent';
-import {
-  createModelSession,
-  type SensorReport,
-} from '@evidence-poc/evidence-model-core';
+import { createModelSession } from '@evidence-poc/evidence-model-session';
+import type { SensorReport } from '@evidence-poc/evidence-model-core';
 import { readModelDirectory } from '@evidence-poc/evidence-model-io';
 import { MCP_BEARER_TOKEN_ENV, TOOL_NAMES } from '@evidence-poc/evidence-mcp';
 import type { EntityCreation } from '@evidence-poc/evidence-schema';

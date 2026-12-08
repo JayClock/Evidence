@@ -2,9 +2,11 @@ import {
   analyzeEntityFocusReadiness,
   buildKeyDataLedger,
   createDomainGraph,
+} from '@evidence-poc/evidence-model-core';
+import {
   describeSelectionContext,
   type ModelSelection,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence-poc/evidence-model-session';
 import {
   isContextEntity,
   isCapabilityRole,

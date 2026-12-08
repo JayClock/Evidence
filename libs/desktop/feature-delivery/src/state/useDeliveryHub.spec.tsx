@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createModelSession } from '@evidence-poc/evidence-model-core';
+import { createModelSession } from '@evidence-poc/evidence-model-session';
 import type {
   LiveDeliveryInput,
   LiveDeliveryResult,

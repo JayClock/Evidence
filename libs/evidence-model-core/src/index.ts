@@ -30,33 +30,6 @@ export {
 export { negativeCoverageGaps } from './model/negativeCoverage.js';
 
 export * from './model/graphCapabilities.js';
-export * from './selection/selectionContext.js';
-export { ModelMutationError } from './mutations/errors.js';
-export {
-  MODEL_OPERATORS,
-  MODEL_OPERATOR_NAMES,
-  type ModelOperatorName,
-  type OperatorCommand,
-} from './operators/registry.js';
-export { executeOperator } from './operators/execute.js';
-export {
-  modelOperatorLabel,
-  prepareCommittedTransaction,
-  type CommittedOperatorTransaction,
-  type ExternalOperatorSource,
-  type ModelPatchRequest,
-  type ModelPatchResult,
-  type ModelTransaction,
-  type OperatorSource,
-} from './session/transactions.js';
-export {
-  primaryNodeIdOf,
-  selectedNodeIdsOf,
-  selectedEdgeIdOf,
-} from './session/types.js';
-export { applyModelPatches } from './session/jsonPatches.js';
-export type { ModelSelection, ModelSessionEvent } from './session/types.js';
-
 export { detectStoryDrift, type StoryDriftItem } from './diff/storyDrift.js';
 export { diffDomainModels, type ModelDiff } from './diff/modelDiff.js';
 
@@ -65,11 +38,6 @@ export {
   keyDataEntryOf,
   type KeyDataEntry,
 } from './keyData/keyDataLedger.js';
-
-export {
-  createModelSession,
-  type ModelSession,
-} from './session/createModelSession.js';
 
 export {
   MODEL_MANIFEST_PATH,

@@ -33,9 +33,6 @@
   "dependencies": {
     "@evidence-poc/evidence-cel": "workspace:*",
     "@evidence-poc/evidence-schema": "workspace:*",
-    "fast-json-patch": "^3.1.1",
-    "immer": "^11.2.10",
-    "tslib": "^2.3.0",
-    "zod": "4.6.7"
+    "tslib": "^2.3.0"
   }
 }

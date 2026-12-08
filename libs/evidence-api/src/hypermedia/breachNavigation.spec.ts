@@ -1,4 +1,4 @@
-import { executeOperator } from '@evidence-poc/evidence-model-core';
+import { executeOperator } from '@evidence-poc/evidence-model-session';
 import { validateProjection } from '../testing/validateProjection.js';
 import { buildSelectedDelivery } from '../testing/selectedRoutes.js';
 import { operationFor } from '../testing/contract.js';

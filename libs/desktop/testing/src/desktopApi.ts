@@ -6,7 +6,7 @@ import {
   prepareCommittedTransaction,
   type ExternalOperatorSource,
   type OperatorCommand,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence-poc/evidence-model-session';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import { liveDeliveryPreview } from './liveDelivery';
 import type {

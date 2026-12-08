@@ -23,11 +23,13 @@ import {
 } from '@evidence-poc/desktop-contracts/canvas';
 import {
   relationshipCapabilities,
-  selectionOperators,
   type DomainGraph,
+} from '@evidence-poc/evidence-model-core';
+import {
+  selectionOperators,
   type ModelSelection,
   type SelectionOperator,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence-poc/evidence-model-session';
 import {
   isParticipantEntity,
   isRoleEntity,

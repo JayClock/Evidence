@@ -4,7 +4,7 @@ import {
   contractModel,
   link,
   sharedSigningChannelModel,
-} from '../../tests/support/contractContexts.js';
+} from '../testing/contractContexts.js';
 import { deriveContextMapGraph, orderContractContexts } from './contextMap.js';
 import { createDomainGraph } from './graph.js';
 

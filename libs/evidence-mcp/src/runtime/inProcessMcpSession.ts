@@ -1,14 +1,16 @@
 import {
   applyModelPatches,
-  createDomainGraph,
-  diffDomainModels,
   ModelMutationError,
   prepareCommittedTransaction,
   selectedEntityDetails,
-  sliceDocumentByContext,
-  summarizeDomainModel,
   type CommittedOperatorTransaction,
   type ModelSelection,
+} from '@evidence-poc/evidence-model-session';
+import {
+  createDomainGraph,
+  diffDomainModels,
+  sliceDocumentByContext,
+  summarizeDomainModel,
   type SensorReport,
 } from '@evidence-poc/evidence-model-core';
 import {

@@ -1,8 +1,8 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
+import { executeOperator } from '@evidence-poc/evidence-model-session';
 import {
-  executeOperator,
   projectStoryFacts,
   resolveStoryTraces,
 } from '@evidence-poc/evidence-model-core';

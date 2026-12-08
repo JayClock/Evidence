@@ -8,9 +8,11 @@ import {
   type StoryDriftItem,
   type DomainGraph,
   type ModelDiff,
-  type ModelSession,
-  type ModelTransaction,
 } from '@evidence-poc/evidence-model-core';
+import type {
+  ModelSession,
+  ModelTransaction,
+} from '@evidence-poc/evidence-model-session';
 import type { RelationshipAST } from '@evidence-poc/evidence-schema';
 
 import type {

@@ -1,4 +1,4 @@
-import { createModelSession } from '@evidence-poc/evidence-model-core';
+import { createModelSession } from '@evidence-poc/evidence-model-session';
 import {
   identities,
   model,

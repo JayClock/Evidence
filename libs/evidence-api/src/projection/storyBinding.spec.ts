@@ -1,4 +1,4 @@
-import { executeOperator } from '@evidence-poc/evidence-model-core';
+import { executeOperator } from '@evidence-poc/evidence-model-session';
 import { createAcceptanceModel } from '../testing/acceptance.js';
 import { buildDeliveryRoutes } from './routes.js';
 import { bindStoryFlowsToRoutes } from './storyBinding.js';

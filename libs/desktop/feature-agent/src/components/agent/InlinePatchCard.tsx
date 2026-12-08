@@ -10,11 +10,12 @@ import {
   KbdChord,
   cn,
 } from '@evidence-poc/desktop-ui-kit';
-import { modelOperatorLabel } from '@evidence-poc/evidence-model-core';
-import type {
-  ModelTransaction,
-  StoryDriftItem,
-} from '@evidence-poc/evidence-model-core';
+import {
+  modelOperatorLabel,
+  type ModelTransaction,
+} from '@evidence-poc/evidence-model-session';
+import type { StoryDriftItem } from '@evidence-poc/evidence-model-core';
+
 import { PATCH_BUSINESS_LABELS } from '../../state/patchBusinessChanges';
 import type { PatchReview } from '../../state/usePatchReview';
 

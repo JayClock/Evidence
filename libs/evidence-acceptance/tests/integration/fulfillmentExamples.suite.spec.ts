@@ -4,12 +4,12 @@ import { expect, it } from 'vitest';
 import {
   buildDeterministicWhatIfTriggers,
   createDomainGraph,
-  createModelSession,
   createWhatIfScenario,
   evaluateScenario,
   evaluateWhatIfTrigger,
   resolveStoryTraces,
 } from '@evidence-poc/evidence-model-core';
+import { createModelSession } from '@evidence-poc/evidence-model-session';
 import { projectAcceptanceTests } from '../../src/compiler/projectSuite.js';
 import { runScopedStubFixture } from '../support/scopedStubFixture.js';
 import { readAcceptanceSuite } from '../../src/suite/io.js';

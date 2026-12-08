@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import { createDomainGraph } from '../model/graph.js';
-import { executeOperator } from '../operators/execute.js';
 import {
   createPaymentStory,
   createProcurementModel,
@@ -257,7 +256,7 @@ describe('What-If focus context', () => {
   });
 
   it('uses the signed term and supplies existing remedies without inventing a hypothesis', () => {
-    let model = fixture();
+    const model = fixture();
     model.entities
       .find(({ id }) => id === focus.entityId)!
       .attributes!.push({
@@ -274,21 +273,28 @@ describe('What-If focus context', () => {
     model.stories[0]!.steps.find(
       ({ id }) => id === focus.stepId,
     )!.values.agreed_quantity = 3;
-    model = executeOperator(model, {
-      operator: 'record_breach_outcome',
-      input: {
-        requestRef: focus.entityId,
-        condition: '催付无果',
-        outcome: {
-          kind: 'terminal_escalation',
-          remedyKind: 'arbitration',
-          handoff: {
-            name: 'Arbitration Application',
-            label: '仲裁申请书',
-          },
-        },
-      },
-    }).document;
+    const handoffRef = '713ff367-72b2-4db8-b4bc-1599d2cf42a1';
+    model.entities.push({
+      type: 'entity',
+      category: 'evidence',
+      kind: 'other_evidence',
+      id: handoffRef,
+      key: 'evidence.handoff',
+      contextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      name: 'Arbitration Application',
+      label: '仲裁申请书',
+    });
+    model.relationships.push({
+      type: 'relationship',
+      id: 'relation.payment-escalation',
+      kind: 'references',
+      flowKind: 'escalation',
+      terminalRemedyKind: 'arbitration',
+      sourceRef: handoffRef,
+      targetRef: focus.entityId,
+      label: '移交争议处理',
+      notes: '催付无果',
+    });
     const context = buildWhatIfFocusContext(createDomainGraph(model), focus);
     expect(context.verdict).toBeUndefined();
     expect(context.forkSource).not.toHaveProperty('asOf');

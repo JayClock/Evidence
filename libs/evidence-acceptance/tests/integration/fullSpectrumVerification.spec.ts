@@ -1,11 +1,13 @@
 import {
   buildFmCheckReport,
   resolveStoryTraces,
-  createModelSession,
-  primaryNodeIdOf,
   parseModelSourceFiles,
   serializeDomainModel,
 } from '@evidence-poc/evidence-model-core';
+import {
+  createModelSession,
+  primaryNodeIdOf,
+} from '@evidence-poc/evidence-model-session';
 import { evaluateRuleOnExample } from '@evidence-poc/evidence-cel';
 import { computeFulfillmentLayout } from '@evidence-poc/evidence-canvas-interaction';
 import { strictValidateDomainModel } from '@evidence-poc/evidence-schema';

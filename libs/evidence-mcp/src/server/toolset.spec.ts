@@ -1,7 +1,7 @@
 import {
   MODEL_OPERATORS,
   prepareCommittedTransaction,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence-poc/evidence-model-session';
 import {
   createCapabilityModel,
   createProcurementModel,

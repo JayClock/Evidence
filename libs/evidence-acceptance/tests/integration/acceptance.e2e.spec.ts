@@ -16,7 +16,7 @@ import {
   writeDirectoryAtomically,
   writeModelDirectory,
 } from '@evidence-poc/evidence-model-io';
-import { executeOperator } from '@evidence-poc/evidence-model-core';
+import { executeOperator } from '@evidence-poc/evidence-model-session';
 import {
   readPublishedContract,
   assertOpenApiContract,

@@ -11,13 +11,10 @@
   "include": ["src/**/*.ts", "src/**/*.tsx"],
   "references": [
     {
-      "path": "../contracts/tsconfig.lib.json"
-    },
-    {
-      "path": "../testing/tsconfig.lib.json"
-    },
-    {
       "path": "../../evidence-schema/tsconfig.lib.json"
+    },
+    {
+      "path": "../../evidence-model-session/tsconfig.lib.json"
     },
     {
       "path": "../../evidence-model-core/tsconfig.lib.json"
@@ -27,6 +24,12 @@
     },
     {
       "path": "../ui-kit/tsconfig.lib.json"
+    },
+    {
+      "path": "../contracts/tsconfig.lib.json"
+    },
+    {
+      "path": "../testing/tsconfig.lib.json"
     }
   ],
   "exclude": [

@@ -23,6 +23,9 @@
       "path": "../contracts/tsconfig.lib.json"
     },
     {
+      "path": "../../evidence-model-session/tsconfig.lib.json"
+    },
+    {
       "path": "../testing/tsconfig.lib.json"
     }
   ],

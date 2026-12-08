@@ -2,7 +2,7 @@ import type { CardinalityAST } from '@evidence-poc/evidence-schema';
 import type {
   OperatorCommand,
   ModelSelection,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence-poc/evidence-model-session';
 import type { AgentTurnFocus } from './agentIpc.js';
 
 export interface CanvasAiIntent {

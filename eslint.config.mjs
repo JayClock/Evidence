@@ -15,18 +15,21 @@ export const retiredJsonImports = [
 ];
 export const privateModelImports = [
   {
-    regex: String.raw`(?:^|/)evidence-model-core/(?:src|dist|mutations|operators)(?:/|$)`,
-    message: 'Use the public evidence-model-core package API.',
+    regex: String.raw`(?:^|/)evidence-model-(?:core|session)/(?:src|dist|mutations|operators|selection|session)(?:/|$)`,
+    message: 'Use the public model package API.',
   },
   {
-    group: ['@evidence-poc/evidence-model-core'],
+    group: [
+      '@evidence-poc/evidence-model-core',
+      '@evidence-poc/evidence-model-session',
+    ],
     importNamePattern: '^(?!executeOperator$).*(?:Mutator|Operator)$',
     allowTypeImports: true,
     message: 'Dispatch a registered model operator.',
   },
 ];
 export const editorWriteImports = {
-  group: ['@evidence-poc/evidence-model-core'],
+  group: ['@evidence-poc/evidence-model-session'],
   importNames: [
     'MODEL_OPERATORS',
     'executeOperator',
@@ -55,7 +58,8 @@ const desktopSyntax = [
 const fsPattern = '^(?:node:)?fs(?:/|$)';
 const fsMessage =
   'Route filesystem I/O through @evidence-poc/evidence-model-io.';
-const enginePackages = 'model-core|api|acceptance|sensors|model-io';
+const enginePackages =
+  'model-core|model-session|api|acceptance|sensors|model-io';
 const rendererSensorsPattern = '^@evidence-poc/evidence-sensors(?:/|$)';
 const rendererSensorsMessage =
   'Run sensors through desktop-services over IPC; read diagnostics from evidence-model-core.';

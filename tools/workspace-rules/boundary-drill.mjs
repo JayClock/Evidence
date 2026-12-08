@@ -52,14 +52,14 @@ const CASES = [
     name: 'a feature test importing a private model mutation',
     project: 'desktop-feature-story',
     file: 'libs/desktop/feature-story/src/__boundary-drill.spec.ts',
-    body: "export { deleteStory } from '@evidence-poc/evidence-model-core/src/mutations/storyMutations';\n",
-    expects: 'Use the public evidence-model-core package API',
+    body: "export { deleteStory } from '@evidence-poc/evidence-model-session/src/mutations/storyMutations';\n",
+    expects: 'Use the public model package API',
   },
   {
     name: 'the renderer reaching the operator executor directly',
     project: 'desktop',
     file: 'apps/desktop/src/renderer/__boundary-drill.ts',
-    body: "import { executeOperator } from '@evidence-poc/evidence-model-core';\n\nexport const drill = executeOperator;\n",
+    body: "import { executeOperator } from '@evidence-poc/evidence-model-session';\n\nexport const drill = executeOperator;\n",
     expects: 'Route editor writes through session.dispatch',
   },
   {
@@ -174,8 +174,8 @@ const CASES = [
     name: 'MCP model tools reaching private model mutations',
     project: 'evidence-mcp',
     file: 'libs/evidence-mcp/src/server/__boundary-drill.ts',
-    body: "export { deleteStory } from '@evidence-poc/evidence-model-core/src/mutations/storyMutations';\n",
-    expects: 'Use the public evidence-model-core package API',
+    body: "export { deleteStory } from '@evidence-poc/evidence-model-session/src/mutations/storyMutations';\n",
+    expects: 'Use the public model package API',
   },
   {
     name: 'a domain library reaching a projection',

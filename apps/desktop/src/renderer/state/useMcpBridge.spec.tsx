@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import type { ModelPatchRequest } from '@evidence-poc/evidence-model-core';
+import {
+  type ModelPatchRequest,
+  createModelSession,
+} from '@evidence-poc/evidence-model-session';
 import { act, render, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { createModelSession } from '@evidence-poc/evidence-model-core';
 import type { McpRendererRequest } from '@evidence-poc/desktop-contracts/mcpIpc';
 
 import { useMcpBridge } from './useMcpBridge';

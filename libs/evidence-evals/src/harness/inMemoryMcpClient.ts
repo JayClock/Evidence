@@ -11,8 +11,8 @@ import {
 import {
   buildWhatIfFocusContext,
   createDomainGraph,
-  type ModelSelection,
 } from '@evidence-poc/evidence-model-core';
+import type { ModelSelection } from '@evidence-poc/evidence-model-session';
 import {
   readModelDirectory,
   selectionForModelDirectory,

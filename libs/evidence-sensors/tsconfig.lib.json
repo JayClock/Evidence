@@ -26,6 +26,9 @@
     },
     {
       "path": "../evidence-acceptance/tsconfig.lib.json"
+    },
+    {
+      "path": "../evidence-model-session/tsconfig.lib.json"
     }
   ],
   "exclude": [

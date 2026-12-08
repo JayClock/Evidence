@@ -5,7 +5,7 @@ import {
   ModelMutationError,
   type OperatorCommand,
   type ModelSession,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence-poc/evidence-model-session';
 import { ZodError } from 'zod';
 
 export function useCanvasQuickMutations(

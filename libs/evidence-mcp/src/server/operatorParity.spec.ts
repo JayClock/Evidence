@@ -10,7 +10,7 @@ import {
   type ModelPatchRequest,
   type ModelPatchResult,
   type OperatorCommand,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence-poc/evidence-model-session';
 import {
   createPaymentStory,
   createProcurementModel,

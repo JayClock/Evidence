@@ -8,7 +8,6 @@ import {
   resolveStoryFixtures,
   resolveStorySteps,
 } from './storyResolver.js';
-import { createStory, forkStory } from '../mutations/storyMutations.js';
 
 it('resolves prerequisite and fork visits with their source and keeps only one instance per alias', () => {
   const model = createProcurementModel();
@@ -19,7 +18,9 @@ it('resolves prerequisite and fork visits with their source and keeps only one i
     steps: primary.steps.slice(0, 1),
   };
   model.stories.push(primary, dependency);
-  forkStory(model, {
+  model.stories.push({
+    type: 'story',
+    kind: 'breach_branch',
     id: 'late',
     title: '逾期',
     primaryContextRef: primary.primaryContextRef,
@@ -103,8 +104,10 @@ it('includes inherited fixtures in the trace and its digest while numbering only
     workObjectRef,
     values: {},
   };
-  createStory(model, { ...story, fixtures: [fixture] });
-  forkStory(model, {
+  model.stories.push({ ...story, fixtures: [fixture] });
+  model.stories.push({
+    type: 'story',
+    kind: 'breach_branch',
     id: 'branch',
     title: '分支',
     primaryContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
@@ -200,15 +203,19 @@ it('expands nested forks through their exact anchor, including local ID reuse', 
     parent = createPaymentStory();
   const narration = '买方按采购合同发起付款申请。';
   parent.steps[1].narration = narration;
-  createStory(model, parent);
-  forkStory(model, {
+  model.stories.push(parent);
+  model.stories.push({
+    type: 'story',
+    kind: 'breach_branch',
     id: 'child',
     title: '分期',
     primaryContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
     forkedFrom: { storyId: parent.id, stepId: 'request' },
     steps: [{ ...parent.steps[2], basedOn: ['payment#request'] }],
   });
-  forkStory(model, {
+  model.stories.push({
+    type: 'story',
+    kind: 'breach_branch',
     id: 'grandchild',
     title: '复核',
     primaryContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',

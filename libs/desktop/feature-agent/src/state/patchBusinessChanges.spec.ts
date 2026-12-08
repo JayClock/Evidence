@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
-import {
-  diffDomainModels,
-  executeOperator,
-} from '@evidence-poc/evidence-model-core';
+import { diffDomainModels } from '@evidence-poc/evidence-model-core';
+import { executeOperator } from '@evidence-poc/evidence-model-session';
 import { describeBusinessChanges } from './patchBusinessChanges';
 
 const describeDelta = (

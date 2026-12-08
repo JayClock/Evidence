@@ -542,3 +542,5 @@ export function createCapabilityModel(): DomainModelDocument {
   });
   return model;
 }
+
+export { sharedSigningChannelModel } from './contractContexts.js';

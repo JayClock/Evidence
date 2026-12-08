@@ -1,9 +1,9 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import {
-  type DomainGraph,
-  type ModelSelection,
-  type ModelSession,
-} from '@evidence-poc/evidence-model-core';
+import type { DomainGraph } from '@evidence-poc/evidence-model-core';
+import type {
+  ModelSelection,
+  ModelSession,
+} from '@evidence-poc/evidence-model-session';
 import {
   compactCanonicalJson,
   type DomainModelDocument,

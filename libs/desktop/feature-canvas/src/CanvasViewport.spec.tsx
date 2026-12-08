@@ -29,12 +29,14 @@ import {
 } from '@evidence-poc/evidence-canvas-interaction';
 import {
   createDomainGraph,
-  createModelSession,
-  executeOperator,
   resolveStorySteps,
-  type ModelSelection,
   createDiagnosticIndex,
 } from '@evidence-poc/evidence-model-core';
+import {
+  createModelSession,
+  executeOperator,
+  type ModelSelection,
+} from '@evidence-poc/evidence-model-session';
 import {
   createDesktopArchitectureFixture,
   createDesktopFixture,

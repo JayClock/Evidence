@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-import type { ModelSession } from '@evidence-poc/evidence-model-core';
+import type { ModelSession } from '@evidence-poc/evidence-model-session';
 import type { McpWriteSettlement } from '@evidence-poc/desktop-contracts/agentIpc';
 import type {
   McpRendererRequest,

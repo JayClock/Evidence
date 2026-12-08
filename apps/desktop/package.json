@@ -25,6 +25,7 @@
     "@evidence-poc/evidence-canvas-interaction": "workspace:*",
     "@evidence-poc/evidence-mcp": "workspace:*",
     "@evidence-poc/evidence-model-core": "workspace:*",
+    "@evidence-poc/evidence-model-session": "workspace:*",
     "@evidence-poc/evidence-schema": "workspace:*",
     "@headless-tree/core": "^1.8.1",
     "@headless-tree/react": "^1.8.1",

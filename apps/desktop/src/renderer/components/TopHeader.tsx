@@ -3,7 +3,7 @@ import { useMemo, type ReactNode } from 'react';
 import { Search } from 'lucide-react';
 
 import type { DomainGraph } from '@evidence-poc/evidence-model-core';
-import type { ModelSelection } from '@evidence-poc/evidence-model-core';
+import type { ModelSelection } from '@evidence-poc/evidence-model-session';
 import {
   Button,
   CATEGORY_TOKENS,

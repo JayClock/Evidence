@@ -12,8 +12,8 @@ import {
   createDesktopStoryFixture,
   storySnapshot,
 } from '@evidence-poc/desktop-testing/story';
+import type { OperatorCommand } from '@evidence-poc/evidence-model-session';
 import {
-  type OperatorCommand,
   projectStoryFacts,
   resolveStoryTraces,
 } from '@evidence-poc/evidence-model-core';

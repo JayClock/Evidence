@@ -8,7 +8,7 @@ import { Badge } from '@evidence-poc/desktop-ui-kit';
 import {
   MODEL_OPERATOR_NAMES,
   modelOperatorLabel,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence-poc/evidence-model-session';
 import { useMemo } from 'react';
 
 import { isRecord } from '@evidence-poc/evidence-schema';

@@ -11,13 +11,16 @@
   "include": ["src/**/*.ts", "src/**/*.tsx"],
   "references": [
     {
+      "path": "../../evidence-schema/tsconfig.lib.json"
+    },
+    {
+      "path": "../../evidence-model-session/tsconfig.lib.json"
+    },
+    {
       "path": "../../evidence-model-core/tsconfig.lib.json"
     },
     {
       "path": "../contracts/tsconfig.lib.json"
-    },
-    {
-      "path": "../../evidence-schema/tsconfig.lib.json"
     }
   ],
   "exclude": [

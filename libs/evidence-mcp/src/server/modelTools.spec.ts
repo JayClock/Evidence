@@ -2,11 +2,13 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   createDomainGraph,
   keyDataEntryOf,
+} from '@evidence-poc/evidence-model-core';
+import {
   createModelSession,
   prepareCommittedTransaction,
   MODEL_OPERATORS,
   ModelMutationError,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence-poc/evidence-model-session';
 import { createProcurementModel } from '@evidence-poc/evidence-model-core/testing';
 import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
 import {

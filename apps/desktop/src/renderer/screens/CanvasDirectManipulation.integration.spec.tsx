@@ -12,7 +12,7 @@ import {
   createDesktopFixture,
 } from '@evidence-poc/desktop-testing';
 import { chooseOption } from '@evidence-poc/desktop-testing/select';
-import { executeOperator } from '@evidence-poc/evidence-model-core';
+import { executeOperator } from '@evidence-poc/evidence-model-session';
 import {
   commandPatch,
   readyCanvas,

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   createModelSession,
   prepareCommittedTransaction,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence-poc/evidence-model-session';
 import type { EntityCreation } from '@evidence-poc/evidence-schema';
 
 import {

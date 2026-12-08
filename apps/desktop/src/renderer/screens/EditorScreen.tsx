@@ -4,8 +4,8 @@ import { Sparkles } from 'lucide-react';
 import {
   createModelSession,
   primaryNodeIdOf,
-  type SensorIssue,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence-poc/evidence-model-session';
+import type { SensorIssue } from '@evidence-poc/evidence-model-core';
 import { useCanvasQuickMutations } from './editor/useCanvasQuickMutations';
 import { type DomainModelDocument } from '@evidence-poc/evidence-schema';
 import type { EvidenceProjectSummary } from '@evidence-poc/desktop-contracts/projects';

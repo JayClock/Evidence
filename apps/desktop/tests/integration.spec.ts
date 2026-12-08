@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import {
   createModelSession,
   primaryNodeIdOf,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence-poc/evidence-model-session';
 import {
   readModelDirectory,
   writeModelDirectory,

@@ -9,7 +9,7 @@ import {
   type AcpAgentSessionOptions,
   type AgentStreamEvent,
 } from '@evidence-poc/evidence-agent';
-import { applyModelPatches } from '@evidence-poc/evidence-model-core';
+import { applyModelPatches } from '@evidence-poc/evidence-model-session';
 import { MCP_BEARER_TOKEN_ENV } from '@evidence-poc/evidence-mcp';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 import {

@@ -8,10 +8,8 @@ import {
 } from 'react';
 import type { ImperativePanelHandle } from 'react-resizable-panels';
 import type { CameraFollowMode } from '@evidence-poc/evidence-canvas-interaction';
-import {
-  resolveStorySteps,
-  type ModelSession,
-} from '@evidence-poc/evidence-model-core';
+import { resolveStorySteps } from '@evidence-poc/evidence-model-core';
+import type { ModelSession } from '@evidence-poc/evidence-model-session';
 import { toast } from '@evidence-poc/desktop-ui-kit';
 import {
   type CanvasViewMode,

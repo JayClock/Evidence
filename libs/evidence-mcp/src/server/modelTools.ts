@@ -8,18 +8,20 @@ import {
 import {
   MODEL_OPERATORS,
   ModelMutationError,
-  createDomainGraph,
-  deriveContextMapGraph,
-  inspectModelHealth,
   type ModelOperatorName,
   type ModelPatchRequest,
   type ModelPatchResult,
   type OperatorCommand,
+} from '@evidence-poc/evidence-model-session';
+import {
+  createDomainGraph,
+  deriveContextMapGraph,
+  inspectModelHealth,
 } from '@evidence-poc/evidence-model-core';
 export type {
   ModelPatchRequest,
   ModelPatchResult,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence-poc/evidence-model-session';
 
 const operatorDefinitions = Object.values(MODEL_OPERATORS);
 export const MODEL_TOOL_NAMES = {

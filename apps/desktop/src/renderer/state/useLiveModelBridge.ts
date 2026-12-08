@@ -11,7 +11,7 @@ import type {
   ModelSession,
   ModelSessionEvent,
   ModelTransaction,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence-poc/evidence-model-session';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 
 type LiveModelConnection = {

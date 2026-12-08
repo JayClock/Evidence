@@ -1,6 +1,6 @@
 import type { EvidenceDesktopApi } from '@evidence-poc/desktop-contracts/ipc';
 import { useEffect, useRef, useState } from 'react';
-import type { ModelSession } from '@evidence-poc/evidence-model-core';
+import type { ModelSession } from '@evidence-poc/evidence-model-session';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import type {
   LiveDeliveryPreview,

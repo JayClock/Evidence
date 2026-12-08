@@ -11,7 +11,7 @@ import {
 } from '@evidence-poc/evidence-schema';
 
 import { readModelRoot } from '../../tests/support/modelRoot.js';
-import { contractModel, link } from '../../tests/support/contractContexts.js';
+import { contractModel, link } from '../testing/contractContexts.js';
 import { createProcurementModel } from '../testing/modelFixture.js';
 import {
   ScopeSelectionError,
