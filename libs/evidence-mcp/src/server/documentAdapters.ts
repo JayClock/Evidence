@@ -5,44 +5,10 @@ import type {
 import type { DeliveryBundle } from '@evidence-poc/evidence-api';
 import type {
   McpAppState,
-  McpContextTopology,
   McpKeyDataAudit,
   McpOpenApiContract,
   McpStageGateResult,
 } from '../types.js';
-
-/** Expose review topology without internal context or link references. */
-export function toMcpContextTopology(
-  bundle: DeliveryBundle,
-): McpContextTopology {
-  const { modelId, modelName, modelVersion, contexts, links, limitations } =
-    bundle;
-  return {
-    modelId,
-    modelName,
-    modelVersion,
-    contexts: contexts.map(
-      ({ id, name, kind, routePrefixes, routes, supplies, consumes }) => ({
-        id,
-        name,
-        kind,
-        routePrefixes,
-        routes,
-        supplies,
-        consumes,
-        routeCount: routes.length,
-      }),
-    ),
-    links: links.map(({ from, to, kind, mode, label }) => ({
-      from,
-      to,
-      kind,
-      mode,
-      label,
-    })),
-    limitations,
-  };
-}
 
 export function toMcpOpenApiContract(
   bundle: DeliveryBundle,

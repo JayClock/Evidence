@@ -158,6 +158,7 @@ export {
 
 export {
   buildFmCheckReport,
+  evaluateFmCheckContract,
   type FmCheckReport,
 } from './validation/fmCheck.js';
 

@@ -1,6 +1,7 @@
 import type {
   ApiNetworkQuery,
   ApiNetworkQueryResult,
+  DeliveryTopologySummary,
 } from '@evidence-poc/evidence-api';
 import type {
   ModelPatchRequest,
@@ -126,29 +127,7 @@ export type McpPatchResult = ModelPatchResult & {
 };
 
 /** Logical contexts and the dependencies that cross their boundaries. */
-export interface McpContextTopology {
-  modelId: string;
-  modelName: string;
-  modelVersion: string;
-  contexts: readonly {
-    id: string;
-    name: string;
-    kind: 'channel' | 'fulfillment' | 'domain' | 'capability';
-    supplies: readonly string[];
-    consumes: readonly string[];
-    routePrefixes: readonly string[];
-    routes: readonly string[];
-    routeCount: number;
-  }[];
-  links: readonly {
-    from: string;
-    to: string;
-    kind: string;
-    mode: string;
-    label: string;
-  }[];
-  limitations: readonly string[];
-}
+export type McpContextTopology = DeliveryTopologySummary;
 
 /** The OpenAPI 3.1 document the model implies, plus where it came from. */
 export interface McpOpenApiContract {

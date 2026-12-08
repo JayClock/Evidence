@@ -1,4 +1,5 @@
 import {
+  isRecord,
   strictValidateDomainModel,
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
@@ -45,6 +46,109 @@ export interface FmCheckOutcome {
 const dedupe = (messages: readonly string[]): string[] => [
   ...new Set(messages),
 ];
+
+const contractFields = [
+  'checkVersion',
+  'consistent',
+  'complete',
+  'valid',
+  'inputChanged',
+  'modelValidated',
+  'errors',
+  'gaps',
+  'scopeRefs',
+  'modelDigest',
+] as const;
+
+const isStringList = (value: unknown): value is readonly string[] =>
+  Array.isArray(value) && value.every((item) => typeof item === 'string');
+
+/** Evaluate saved evidence without treating a digest mismatch as a malformed report. */
+export function evaluateFmCheckContract(
+  report: unknown,
+  options: {
+    requiredScopes?: readonly string[];
+    expectedDigest?: string;
+    requireComplete?: boolean;
+    requireModelValidated?: boolean;
+  } = {},
+): {
+  valid: boolean;
+  stale: boolean;
+  errors: readonly string[];
+  evidence: Record<string, unknown>;
+} {
+  if (!isRecord(report)) {
+    return {
+      valid: false,
+      stale: false,
+      errors: ['FM check report is not a JSON object'],
+      evidence: {},
+    };
+  }
+  const evidence = Object.fromEntries(
+    contractFields.map((field) => [field, report[field]]),
+  );
+  const {
+    checkVersion,
+    consistent,
+    complete,
+    valid,
+    inputChanged,
+    modelValidated,
+    errors: reported,
+    gaps,
+    scopeRefs,
+    modelDigest,
+  } = evidence;
+  const errors: string[] = [];
+  if (checkVersion !== FM_CHECK_VERSION) {
+    errors.push(
+      `FM check contract is not version ${FM_CHECK_VERSION}: ${JSON.stringify(checkVersion)}`,
+    );
+  }
+  if (consistent !== true)
+    errors.push('FM check did not report consistent: true');
+  if (complete !== true && (options.requireComplete || complete !== null)) {
+    errors.push(
+      'FM check did not report complete: true for the requested scope',
+    );
+  }
+  if (valid !== true) errors.push('FM check did not report valid: true');
+  if (inputChanged !== false)
+    errors.push('FM inputs changed after the check; the evidence is stale');
+  if (
+    typeof modelValidated !== 'boolean' ||
+    (options.requireModelValidated !== false && !modelValidated)
+  ) {
+    errors.push('FM check did not report modelValidated: true');
+  }
+  if (!isStringList(reported))
+    errors.push('FM check errors must be an array of strings');
+  else if (reported.length)
+    errors.push(`FM check reported ${reported.length} error(s)`);
+  if (!isStringList(gaps))
+    errors.push('FM check gaps must be an array of strings');
+  else if (gaps.length && (options.requireComplete || complete === true)) {
+    errors.push(`FM check reported ${gaps.length} gap(s)`);
+  }
+  if (!isStringList(scopeRefs))
+    errors.push('FM check scopeRefs must be an array of strings');
+  const covered = new Set(isStringList(scopeRefs) ? scopeRefs : []);
+  evidence['scopeRefs'] = [...covered].sort();
+  for (const scope of options.requiredScopes ?? []) {
+    if (!covered.has(scope))
+      errors.push(`FM check does not cover scope '${scope}'`);
+  }
+  const hasDigest = typeof modelDigest === 'string' && modelDigest.length > 0;
+  if (!hasDigest) errors.push('FM check must provide a model digest');
+  const stale =
+    inputChanged === true ||
+    (hasDigest &&
+      options.expectedDigest !== undefined &&
+      options.expectedDigest !== modelDigest);
+  return { valid: !stale && errors.length === 0, stale, errors, evidence };
+}
 
 /** Consistency and responsibility completeness only; not a backend test runner. */
 export const buildFmCheckReport = (request: FmCheckRequest): FmCheckOutcome => {

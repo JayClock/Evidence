@@ -1,10 +1,10 @@
-import { isRecord } from '@evidence-poc/evidence-schema';
 import path from 'node:path';
 
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import {
   createDomainGraph,
   digestOf,
+  evaluateFmCheckContract,
   type DomainGraph,
 } from '@evidence-poc/evidence-model-core';
 import { readStableModelRoot } from '@evidence-poc/evidence-model-io';
@@ -41,25 +41,6 @@ export interface LoadModelDocumentOptions {
   modelDigest?: string;
 }
 
-/** A missing report is allowed; an invalid supplied report remains visible. */
-export const checkReportProblem = (report: unknown): string | null => {
-  if (report === undefined || report === null) return null;
-  if (!isRecord(report)) return 'FM 检查结果必须是 JSON 对象';
-
-  const valid =
-    report['checkVersion'] === 6 &&
-    report['consistent'] === true &&
-    report['complete'] === true &&
-    report['valid'] === true &&
-    report['inputChanged'] === false &&
-    report['modelValidated'] === true &&
-    Array.isArray(report['errors']) &&
-    report['errors'].length === 0 &&
-    typeof report['modelDigest'] === 'string';
-
-  return valid ? null : 'FM 检查未通过或未证明范围完整性';
-};
-
 /** Builds an index synchronously without filesystem access or invented check results. */
 export const loadModelFromDocument = (
   document: DomainModelDocument,
@@ -69,17 +50,24 @@ export const loadModelFromDocument = (
   document = structuredClone(document);
   const modelDigest = options.modelDigest ?? digestOf(document);
   const diagnostics: Diagnostic[] = [...(options.diagnostics ?? [])];
-  const problem = checkReportProblem(options.checkReport);
-  if (problem !== null) {
+  const check =
+    options.checkReport == null
+      ? null
+      : evaluateFmCheckContract(options.checkReport, {
+          expectedDigest: modelDigest,
+          requireComplete: true,
+        });
+  if (check?.errors.length) {
     diagnostics.push(
-      gapDiagnostic('FM_CHECK_INVALID', 'fm.check.invalid', 'design', problem),
+      gapDiagnostic(
+        'FM_CHECK_INVALID',
+        'fm.check.invalid',
+        'design',
+        'FM 检查未通过或未证明范围完整性',
+      ),
     );
   }
-  if (
-    isRecord(options.checkReport) &&
-    typeof options.checkReport['modelDigest'] === 'string' &&
-    options.checkReport['modelDigest'] !== modelDigest
-  ) {
+  if (check?.stale) {
     diagnostics.push(
       gapDiagnostic(
         'FM_CHECK_STALE',

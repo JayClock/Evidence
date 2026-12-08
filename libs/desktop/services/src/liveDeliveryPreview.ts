@@ -1,5 +1,4 @@
 import { checkNativeApiSensor } from '@evidence-poc/evidence-agent-sensors';
-import { deliveryPreviewOf } from './deliveryTopology.js';
 import { negativeDefensesOf } from '@evidence-poc/evidence-acceptance/projection';
 import { fuzzReadinessOf } from '@evidence-poc/evidence-api/delivery';
 import {
@@ -29,6 +28,7 @@ import {
   bindStoryFlowsToRoutes,
   projectContractFlows,
   projectDomainContexts,
+  projectDeliveryTopologySummary,
   readPublishedContract,
   projectCandidateReviewRoutes,
   type ApiSelectionDocument,
@@ -103,7 +103,7 @@ export const livePreviewOf = async (
     changeLog: diff?.changelog ?? '当前模型与会话基线无法比较。',
     issues: outcome.issues,
     preview: {
-      ...deliveryPreviewOf(outcome.snapshot),
+      ...projectDeliveryTopologySummary(outcome.snapshot),
       network: outcome.snapshot.network,
       negativeDefenses: negativeDefensesOf(
         input.document,

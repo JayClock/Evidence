@@ -14,6 +14,7 @@ import {
   type DomainGraph,
 } from '@evidence-poc/evidence-model-core';
 
+import type { EvidenceApiSnapshot as DeliveryBundle } from '../types.js';
 import { buildDeliveryRoutes, type DeliveryRoute } from './routes.js';
 
 /**
@@ -105,6 +106,43 @@ export interface DeliveryTopology {
   asyncSeams: readonly BusinessAsyncSeam[];
   variationPoints: readonly BusinessVariationPoint[];
 }
+
+/** Public summary shared by the desktop preview and MCP. */
+export interface DeliveryTopologySummary {
+  modelId: string;
+  modelName: string;
+  modelVersion: string;
+  contexts: readonly (Omit<ContextBoundary, 'rootRefs' | 'evidenceRefs'> & {
+    routeCount: number;
+  })[];
+  links: readonly DeliveryLink[];
+  limitations: readonly string[];
+}
+
+export const projectDeliveryTopologySummary = ({
+  modelId,
+  modelName,
+  modelVersion,
+  contexts,
+  links,
+  limitations,
+}: DeliveryBundle): DeliveryTopologySummary => ({
+  modelId,
+  modelName,
+  modelVersion,
+  contexts: contexts.map(
+    ({ rootRefs: _roots, evidenceRefs: _evidence, ...context }) => ({
+      ...context,
+      routePrefixes: [...context.routePrefixes],
+      routes: [...context.routes],
+      supplies: [...context.supplies],
+      consumes: [...context.consumes],
+      routeCount: context.routes.length,
+    }),
+  ),
+  links: links.map((link) => ({ ...link })),
+  limitations: [...limitations],
+});
 
 const uniqueSorted = (ids: Iterable<string>) => [...new Set(ids)].sort();
 

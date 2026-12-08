@@ -5,9 +5,59 @@ import {
   readModelRoot,
   readModelRootBytes,
 } from '../../tests/support/modelRoot.js';
-import { buildFmCheckReport, FM_CHECK_VERSION } from './fmCheck.js';
+import {
+  buildFmCheckReport,
+  evaluateFmCheckContract,
+  FM_CHECK_VERSION,
+} from './fmCheck.js';
 import { digestOf } from './modelDigest.js';
 import { analyzeTraceability } from './traceability.js';
+
+describe('evaluateFmCheckContract', () => {
+  const ready = {
+    checkVersion: FM_CHECK_VERSION,
+    consistent: true,
+    complete: true,
+    valid: true,
+    inputChanged: false,
+    modelValidated: true,
+    errors: [],
+    gaps: [],
+    scopeRefs: ['contract'],
+    modelDigest: 'sha256:abc',
+  };
+  const options = { requireComplete: true, requiredScopes: ['contract'] };
+
+  it('distinguishes contract errors from a digest mismatch', () => {
+    expect(
+      evaluateFmCheckContract(ready, {
+        ...options,
+        expectedDigest: ready.modelDigest,
+      }),
+    ).toMatchObject({ valid: true, stale: false, errors: [] });
+    expect(
+      evaluateFmCheckContract(ready, {
+        ...options,
+        expectedDigest: 'sha256:other',
+      }),
+    ).toMatchObject({ valid: false, stale: true, errors: [] });
+  });
+
+  it.each([
+    null,
+    { ...ready, checkVersion: 4 },
+    { ...ready, consistent: false },
+    { ...ready, complete: null },
+    { ...ready, inputChanged: true },
+    { ...ready, modelValidated: false },
+    { ...ready, errors: undefined },
+    { ...ready, gaps: ['missing responsibility'] },
+    { ...ready, scopeRefs: [] },
+    { ...ready, modelDigest: undefined },
+  ])('refuses evidence that cannot authorize the scope (%j)', (report) => {
+    expect(evaluateFmCheckContract(report, options).valid).toBe(false);
+  });
+});
 
 const fixture = (name: string, models = true): string =>
   fileURLToPath(

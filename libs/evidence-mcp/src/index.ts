@@ -34,7 +34,6 @@ export {
 } from './cli.js';
 
 export {
-  toMcpContextTopology,
   toMcpOpenApiContract,
   toMcpKeyDataAudit,
   toMcpStageGateResult,

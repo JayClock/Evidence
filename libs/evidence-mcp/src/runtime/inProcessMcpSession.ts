@@ -24,13 +24,13 @@ import {
 } from '@evidence-poc/evidence-agent-sensors';
 import {
   buildDelivery,
+  projectDeliveryTopologySummary,
   queryApiNetwork,
   type ApiSelectionDocument,
   type DeliveryBundle,
 } from '@evidence-poc/evidence-api';
 import { toMcpSensorsSummary } from '../browser.js';
 import {
-  toMcpContextTopology,
   toMcpKeyDataAudit,
   toMcpOpenApiContract,
   toMcpStageGateResult,
@@ -320,7 +320,7 @@ export function createInProcessMcpSession(options: SessionOptions) {
       );
     },
     async readContextTopology() {
-      return toMcpContextTopology(await project());
+      return projectDeliveryTopologySummary(await project());
     },
     async getApiNetworkNextHops(input) {
       return queryApiNetwork((await project()).network, input);

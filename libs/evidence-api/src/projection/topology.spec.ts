@@ -12,13 +12,31 @@ import { API_FIXTURES } from '../testing/fixtures.js';
 import { sharedConfirmationModel } from '../testing/fulfillment.js';
 
 import { buildSelectedDelivery } from '../testing/selectedRoutes.js';
-import { buildDeliveryTopology } from './topology.js';
+import {
+  buildDeliveryTopology,
+  projectDeliveryTopologySummary,
+} from './topology.js';
 
 const model = async (): Promise<DomainModelDocument> => {
   const { document } = await readModelRoot(`${API_FIXTURES}full-lifecycle/fm`);
 
   return document;
 };
+
+it('projects a detached review topology without internal context refs', async () => {
+  const bundle = await buildSelectedDelivery(await model());
+  const summary = projectDeliveryTopologySummary(bundle);
+  expect(summary.contexts).toHaveLength(bundle.contexts.length);
+  for (const [index, context] of summary.contexts.entries()) {
+    expect(context).not.toHaveProperty('rootRefs');
+    expect(context).not.toHaveProperty('evidenceRefs');
+    expect(context.routeCount).toBe(context.routes.length);
+    expect(context.routes).not.toBe(bundle.contexts[index]?.routes);
+  }
+  expect(summary.links).toEqual(bundle.links);
+  expect(summary.links[0]).not.toBe(bundle.links[0]);
+  expect(summary.limitations).not.toBe(bundle.limitations);
+});
 
 describe('buildDeliveryTopology', () => {
   it('assigns business routes to their owning context IDs', async () => {

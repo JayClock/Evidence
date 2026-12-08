@@ -2,10 +2,10 @@ import type {
   DeliveryReviewRoute,
   LiveDeliveryPreview,
 } from '@evidence-poc/desktop-contracts/delivery';
-import type { DeliveryPreviewContext } from '@evidence-poc/desktop-contracts/projects';
+import type { DeliveryPreview } from '@evidence-poc/desktop-contracts/projects';
 import { Badge } from '@evidence-poc/desktop-ui-kit';
 
-const kinds: Record<DeliveryPreviewContext['kind'], string> = {
+const kinds: Record<DeliveryPreview['contexts'][number]['kind'], string> = {
   channel: '渠道前置',
   fulfillment: '核心履约',
   domain: '领域资源',

@@ -14,11 +14,7 @@ import {
   readStableModelRoot,
 } from '@evidence-poc/evidence-model-io';
 
-import {
-  checkReportProblem,
-  loadModel,
-  loadModelFromDocument,
-} from './modelIndex.js';
+import { loadModel, loadModelFromDocument } from './modelIndex.js';
 
 const modelDirectory = fileURLToPath(
   new URL('../../tests/fixtures/full-lifecycle/fm', import.meta.url),
@@ -36,40 +32,6 @@ const checkReportOf = async (root: string) => {
 
   return report;
 };
-
-describe('checkReportProblem', () => {
-  const ready = {
-    checkVersion: 6,
-    consistent: true,
-    complete: true,
-    valid: true,
-    inputChanged: false,
-    modelValidated: true,
-    errors: [],
-    modelDigest: 'sha256:abc',
-  };
-
-  it('accepts a report that proves a delivered scope', () => {
-    expect(checkReportProblem(ready)).toBeNull();
-  });
-
-  it('refuses consistency without completeness or a digest', () => {
-    expect(checkReportProblem(undefined)).toBeNull();
-    expect(checkReportProblem(null)).toBeNull();
-    for (const broken of [
-      { ...ready, checkVersion: 4 },
-      { ...ready, consistent: false },
-      { ...ready, complete: false },
-      { ...ready, inputChanged: true },
-      { ...ready, modelValidated: false },
-      { ...ready, errors: ['boom'] },
-      { ...ready, modelDigest: undefined },
-      {},
-    ]) {
-      expect(checkReportProblem(broken)).not.toBeNull();
-    }
-  });
-});
 
 describe('loadModel', () => {
   it('indexes the checked model and its story facts', async () => {

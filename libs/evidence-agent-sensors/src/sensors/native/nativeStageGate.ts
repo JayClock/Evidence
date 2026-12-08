@@ -1,4 +1,4 @@
-import { isRecord } from '@evidence-poc/evidence-schema';
+import { evaluateFmCheckContract } from '@evidence-poc/evidence-model-core';
 import type { StageGateReport } from '../sensorReport.js';
 
 /**
@@ -13,88 +13,6 @@ const unique = <TItem>(values: readonly TItem[]): TItem[] => [
   ...new Set(values),
 ];
 
-/** Fields the gate copies into its evidence block. */
-const EVIDENCE_FIELDS = [
-  'checkVersion',
-  'consistent',
-  'complete',
-  'valid',
-  'inputChanged',
-  'errors',
-] as const;
-
-/**
- * Why the saved FM report does not authorise this scope.
- *
- * Each condition is checked separately so a reviewer sees every reason at once
- * instead of fixing one and discovering the next.
- */
-export const filterFmCheckErrors = (
-  report: unknown,
-  scopes: readonly string[],
-): { errors: string[]; evidence: Record<string, unknown> } => {
-  const errors: string[] = [];
-  const evidence: Record<string, unknown> = {};
-
-  if (!isRecord(report)) {
-    return { errors: ['FM check report is not a JSON object'], evidence };
-  }
-
-  for (const field of EVIDENCE_FIELDS) {
-    evidence[field] = report[field];
-  }
-
-  if (report['checkVersion'] !== 6) {
-    errors.push(
-      `FM check contract is not version 6: ${JSON.stringify(report['checkVersion'])}`,
-    );
-  }
-  if (report['consistent'] !== true) {
-    errors.push('FM check did not report consistent: true');
-  }
-  if (report['complete'] !== true) {
-    errors.push(
-      'FM check did not report complete: true for the requested scope',
-    );
-  }
-  if (report['valid'] !== true) {
-    errors.push('FM check did not report valid: true');
-  }
-  if (report['inputChanged'] !== false) {
-    errors.push('FM inputs changed after the check; the evidence is stale');
-  }
-
-  const reported = Array.isArray(report['errors']) ? report['errors'] : [];
-
-  if (reported.length > 0) {
-    errors.push(`FM check reported ${reported.length} error(s)`);
-  }
-
-  const gaps = Array.isArray(report['gaps']) ? report['gaps'] : [];
-
-  if (gaps.length > 0) {
-    errors.push(`FM check reported ${gaps.length} gap(s)`);
-  }
-
-  const covered = new Set(
-    Array.isArray(report['scopeRefs'])
-      ? report['scopeRefs'].filter(
-          (ref): ref is string => typeof ref === 'string',
-        )
-      : [],
-  );
-
-  evidence['scopeRefs'] = [...covered].sort();
-
-  for (const scope of scopes) {
-    if (!covered.has(scope)) {
-      errors.push(`FM check does not cover scope '${scope}'`);
-    }
-  }
-
-  return { errors, evidence };
-};
-
 export interface StageGateInput {
   target: 'api';
   /** The saved `check_fm` report the gate consumes. */
@@ -107,7 +25,6 @@ export const checkNativeStageGate = (
   input: StageGateInput,
 ): StageGateReport => {
   const errors: string[] = [];
-  const evidence: Record<string, unknown> = { fmCheck: {} };
 
   if (input.scopes.length === 0) {
     errors.push(
@@ -115,9 +32,11 @@ export const checkNativeStageGate = (
     );
   }
 
-  const fm = filterFmCheckErrors(input.fmCheck, input.scopes);
+  const fm = evaluateFmCheckContract(input.fmCheck, {
+    requiredScopes: input.scopes,
+    requireComplete: true,
+  });
   errors.push(...fm.errors);
-  evidence['fmCheck'] = fm.evidence;
 
   return {
     passed: errors.length === 0,

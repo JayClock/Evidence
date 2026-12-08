@@ -13,10 +13,7 @@ import {
   runNativeFmCheck,
 } from './modelSources.js';
 import { runNativeSensors } from './nativeSensors.js';
-import {
-  checkNativeStageGate,
-  filterFmCheckErrors,
-} from './nativeStageGate.js';
+import { checkNativeStageGate } from './nativeStageGate.js';
 
 const fixture = (path: string): string =>
   fileURLToPath(
@@ -174,7 +171,11 @@ describe('checkNativeStageGate', () => {
     });
 
     expect(
-      filterFmCheckErrors({ ...report, inputChanged: true }, []).errors,
+      checkNativeStageGate({
+        target: 'api',
+        fmCheck: { ...report, inputChanged: true },
+        scopes,
+      }).errors,
     ).toEqual(
       expect.arrayContaining([
         'FM inputs changed after the check; the evidence is stale',

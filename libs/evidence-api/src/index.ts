@@ -48,6 +48,8 @@ export { releaseFilesOf } from './publish/releaseFiles.js';
 
 export {
   buildDeliveryTopology,
+  projectDeliveryTopologySummary,
+  type DeliveryTopologySummary,
   type DeliveryLink,
   type ContextBoundary,
 } from './projection/topology.js';
