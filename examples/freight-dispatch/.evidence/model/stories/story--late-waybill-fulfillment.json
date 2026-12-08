@@ -13,9 +13,7 @@
       "workObjectRef": "3197146f-effb-5209-9879-6e8e738f3236",
       "targetActorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
       "asOf": "2026-08-04T11:00:00Z",
-      "basedOn": [
-        "waybill-fulfillment#unload"
-      ],
+      "basedOn": ["waybill-fulfillment#unload"],
       "values": {
         "id": "late-settlement-arrived",
         "seal_id": "seal-381",
@@ -32,9 +30,7 @@
       "workObjectRef": "f312814a-0c0f-5f33-ba5c-c46243a90158",
       "targetActorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
       "asOf": "2026-08-04T11:00:00Z",
-      "basedOn": [
-        "arrived"
-      ],
+      "basedOn": ["arrived"],
       "values": {
         "id": "late-settlement-ask-signoff",
         "started_at": "2026-08-04T11:00:00Z",
@@ -50,9 +46,7 @@
       "workObjectRef": "9e93b844-2d83-5013-92ab-08d5b1963d1b",
       "targetActorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
       "asOf": "2026-08-04T12:00:00Z",
-      "basedOn": [
-        "ask-signoff"
-      ],
+      "basedOn": ["ask-signoff"],
       "values": {
         "id": "late-settlement-signed",
         "seal_id": "seal-381",

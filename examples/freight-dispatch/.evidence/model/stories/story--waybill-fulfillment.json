@@ -31,9 +31,7 @@
       "workObjectRef": "f8ad0bcf-e6c0-52c7-9ad6-be40f2e40d2b",
       "targetActorRef": "9bfdd829-3221-5ac9-9792-868e13a5c3c5",
       "asOf": "2026-08-01T10:00:00Z",
-      "basedOn": [
-        "post-load"
-      ],
+      "basedOn": ["post-load"],
       "values": {
         "id": "on-time-settlement-quote",
         "base_minor": 80000,
@@ -52,9 +50,7 @@
       "workObjectRef": "7d907933-1d49-5cf9-938b-3e695b1a4e7b",
       "targetActorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
       "asOf": "2026-08-01T11:00:00Z",
-      "basedOn": [
-        "quote"
-      ],
+      "basedOn": ["quote"],
       "values": {
         "id": "on-time-settlement-waybill",
         "base_minor": 80000,
@@ -74,9 +70,7 @@
       "workObjectRef": "b825defb-c148-50ee-b88f-1ecc27c0f465",
       "targetActorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
       "asOf": "2026-08-01T12:00:00Z",
-      "basedOn": [
-        "waybill"
-      ],
+      "basedOn": ["waybill"],
       "values": {
         "id": "on-time-settlement-dispatch",
         "started_at": "2026-08-01T12:00:00Z",
@@ -92,9 +86,7 @@
       "workObjectRef": "ad64a27d-3b6a-5a6a-97a3-d6b63a273792",
       "targetActorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
       "asOf": "2026-08-01T12:00:00Z",
-      "basedOn": [
-        "dispatch"
-      ],
+      "basedOn": ["dispatch"],
       "values": {
         "id": "on-time-settlement-matched",
         "dispatch_id": "dispatch-381",
@@ -110,9 +102,7 @@
       "workObjectRef": "ebfd2d23-a7e1-5b3b-a521-24583c363d83",
       "targetActorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
       "asOf": "2026-08-01T13:00:00Z",
-      "basedOn": [
-        "matched"
-      ],
+      "basedOn": ["matched"],
       "values": {
         "id": "on-time-settlement-load",
         "started_at": "2026-08-01T13:00:00Z",
@@ -128,9 +118,7 @@
       "workObjectRef": "95cd5e52-866e-57cf-8a99-44af5f80a176",
       "targetActorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
       "asOf": "2026-08-01T14:00:00Z",
-      "basedOn": [
-        "load"
-      ],
+      "basedOn": ["load"],
       "values": {
         "id": "on-time-settlement-loaded",
         "seal_id": "seal-381",
@@ -146,9 +134,7 @@
       "workObjectRef": "00b1db17-3200-570d-b681-29c7953cbfb9",
       "targetActorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
       "asOf": "2026-08-01T15:00:00Z",
-      "basedOn": [
-        "loaded"
-      ],
+      "basedOn": ["loaded"],
       "values": {
         "id": "on-time-settlement-unload",
         "started_at": "2026-08-01T15:00:00Z",
@@ -164,9 +150,7 @@
       "workObjectRef": "3197146f-effb-5209-9879-6e8e738f3236",
       "targetActorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
       "asOf": "2026-08-03T01:00:00Z",
-      "basedOn": [
-        "unload"
-      ],
+      "basedOn": ["unload"],
       "values": {
         "id": "on-time-settlement-arrived",
         "seal_id": "seal-381",
@@ -183,9 +167,7 @@
       "workObjectRef": "f312814a-0c0f-5f33-ba5c-c46243a90158",
       "targetActorRef": "1adcf302-bead-54f7-93cf-98115bcce8a3",
       "asOf": "2026-08-03T01:00:00Z",
-      "basedOn": [
-        "arrived"
-      ],
+      "basedOn": ["arrived"],
       "values": {
         "id": "on-time-settlement-ask-signoff",
         "started_at": "2026-08-03T01:00:00Z",
@@ -201,9 +183,7 @@
       "workObjectRef": "9e93b844-2d83-5013-92ab-08d5b1963d1b",
       "targetActorRef": "27b2d78f-4da4-5893-b0d8-49f6d5aa7794",
       "asOf": "2026-08-03T02:00:00Z",
-      "basedOn": [
-        "ask-signoff"
-      ],
+      "basedOn": ["ask-signoff"],
       "values": {
         "id": "on-time-settlement-signed",
         "seal_id": "seal-381",

@@ -7,7 +7,11 @@ export const digestBytes = (content: string | Uint8Array): string =>
     sha256(
       typeof content === 'string'
         ? new TextEncoder().encode(content)
-        // A Node Buffer may come from another realm (e.g. Electron or jsdom).
-        : new Uint8Array(content.buffer, content.byteOffset, content.byteLength),
+        : // A Node Buffer may come from another realm (e.g. Electron or jsdom).
+          new Uint8Array(
+            content.buffer,
+            content.byteOffset,
+            content.byteLength,
+          ),
     ),
   );
