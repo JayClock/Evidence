@@ -46,6 +46,20 @@ export const EVIDENCE_IPC_CHANNELS = {
   readArtifactStatus: 'evidence:project:read-artifact-status',
 } as const;
 
+/** Shared channel names only; agent validation stays out of the sandboxed preload. */
+export const EVIDENCE_AGENT_IPC_CHANNELS = {
+  prompt: 'evidence:agent:prompt',
+  abort: 'evidence:agent:abort',
+  events: 'evidence:agent:events',
+  patchCommitted: 'evidence:agent:patch-committed',
+  commitMcpPatch: 'evidence:agent:commit-mcp-patch',
+  canvasContext: 'evidence:agent:canvas-context',
+  triggerSensors: 'evidence:sensor:trigger',
+  modelChanged: 'evidence:sensor:model-changed',
+  latestReport: 'evidence:sensor:latest',
+  report: 'evidence:sensor:report',
+} as const;
+
 /** The only surface the renderer can reach: no `ipcRenderer`, no `fs`. */
 export interface EvidenceDesktopApi {
   aiConfig: EvidenceAiConfigApi;

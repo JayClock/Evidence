@@ -18,24 +18,7 @@ import type { LiveDeliveryInput } from './delivery.js';
 import type { AgentStreamEvent } from '@evidence-poc/evidence-agent/browser';
 import type { SensorReport } from '@evidence-poc/evidence-agent-sensors';
 
-/**
- * IPC channels shared by the main process, the preload bridge and the renderer.
- *
- * The renderer never runs a model inference. The main process commits AI
- * edits and publishes history entries for the renderer to replay.
- */
-export const EVIDENCE_AGENT_IPC_CHANNELS = {
-  prompt: 'evidence:agent:prompt',
-  abort: 'evidence:agent:abort',
-  events: 'evidence:agent:events',
-  patchCommitted: 'evidence:agent:patch-committed',
-  commitMcpPatch: 'evidence:agent:commit-mcp-patch',
-  canvasContext: 'evidence:agent:canvas-context',
-  triggerSensors: 'evidence:sensor:trigger',
-  modelChanged: 'evidence:sensor:model-changed',
-  latestReport: 'evidence:sensor:latest',
-  report: 'evidence:sensor:report',
-} as const;
+export { EVIDENCE_AGENT_IPC_CHANNELS } from './ipc.js';
 
 /** Every call carries the project root so the main process can key its runtimes. */
 export interface AgentProjectInput {

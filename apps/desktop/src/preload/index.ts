@@ -1,17 +1,17 @@
 import { EVIDENCE_AI_CONFIG_IPC_CHANNELS as AI } from '@evidence-poc/desktop-contracts/aiConfig';
 import { contextBridge, ipcRenderer } from 'electron';
 
-import {
-  EVIDENCE_AGENT_IPC_CHANNELS,
-  type AgentPromptInput,
-  type AgentPromptResult,
-  type AgentEventPayload,
-  type PatchCommittedPayload,
-  type CanvasContextRegistration,
-  type SensorReportPayload,
-  type SensorTriggerInput,
+import type {
+  AgentPromptInput,
+  AgentPromptResult,
+  AgentEventPayload,
+  PatchCommittedPayload,
+  CanvasContextRegistration,
+  SensorReportPayload,
+  SensorTriggerInput,
 } from '@evidence-poc/desktop-contracts/agentIpc';
 import {
+  EVIDENCE_AGENT_IPC_CHANNELS,
   EVIDENCE_IPC_CHANNELS,
   type EvidenceDesktopApi,
 } from '@evidence-poc/desktop-contracts/ipc';
