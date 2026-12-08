@@ -53,10 +53,8 @@ import type {
   DomainModelDocument,
   EntityAST,
 } from '@evidence-poc/evidence-schema';
-import {
-  focusOfSelection,
-  type WhatIfFocus,
-} from '@evidence-poc/desktop-contracts/agentIpc';
+import { type WhatIfFocus } from '@evidence-poc/desktop-contracts/agentIpc';
+import { focusOfSelection } from './focusOfSelection';
 import type { CanvasAiIntent } from '@evidence-poc/desktop-contracts/canvas';
 
 import {

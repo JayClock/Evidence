@@ -11,11 +11,11 @@ import {
 } from '@evidence-poc/desktop-ui-kit';
 import { ChevronDown, ChevronUp, Sparkles, X } from 'lucide-react';
 import {
-  focusOfSelection,
   type AgentTurnFocus,
   type InquiryFocus,
   type WhatIfFocus,
 } from '@evidence-poc/desktop-contracts/agentIpc';
+import { focusOfSelection } from './focusOfSelection';
 import {
   nextCardinality,
   roleificationIntent,

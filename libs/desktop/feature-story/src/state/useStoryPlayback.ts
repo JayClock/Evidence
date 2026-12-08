@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  collectBlockedStorySteps,
   createDomainGraph,
   previewJourneyStep,
   resolveStorySteps,
@@ -15,11 +16,7 @@ import type {
   StoryStepAST,
 } from '@evidence-poc/evidence-schema';
 import { modeledStoryOutcomes, stepRef, storyForks } from './storyForks';
-import {
-  blockedStoryScenes,
-  evaluateWhatIfCapability,
-  hasWhatIfBreach,
-} from './whatIfCapability';
+import { evaluateWhatIfCapability, hasWhatIfBreach } from './whatIfCapability';
 import type { StoryScene } from '@evidence-poc/evidence-agent/browser';
 import type { WhatIfFocus } from '@evidence-poc/desktop-contracts/agentIpc';
 import type {
@@ -291,7 +288,7 @@ export const useStoryPlayback = ({
     }
   };
   const hasSandboxBreach = hasWhatIfBreach(activeEvaluation);
-  const breachedStep = hasSandboxBreach ? step?.sequence : undefined;
+  const breachedStep = hasSandboxBreach ? step : undefined;
   const discussionFocus = useMemo<WhatIfFocus | null>(() => {
     if (
       !ready ||
@@ -327,10 +324,19 @@ export const useStoryPlayback = ({
       setTrial({ key: sandboxKey, discussing: true });
     return discussionFocus;
   };
-  const blockedScenes = useMemo(
-    () => blockedStoryScenes(scenes, breachedStep),
-    [scenes, breachedStep],
-  );
+  const blockedScenes = useMemo(() => {
+    if (!flow || !breachedStep) return new Map<number, StoryScene>();
+    const bySequence = new Map(scenes.map((scene) => [scene.stepIndex, scene]));
+    const blocked = new Map<number, StoryScene>();
+    for (const { sequence } of collectBlockedStorySteps(
+      flow.steps,
+      breachedStep,
+    )) {
+      const scene = bySequence.get(sequence);
+      if (scene) blocked.set(sequence, scene);
+    }
+    return blocked;
+  }, [flow, breachedStep, scenes]);
   const selectFlow = (flowId: string, atStep?: FlowStepTrace) => {
     setIsPlaying(false);
     const targetFlow = flows.find((flow) => flow.flowId === flowId);
@@ -459,7 +465,7 @@ export const useStoryPlayback = ({
     beginWhatIfDiscussion,
     modeledOutcomes,
     hasSandboxBreach,
-    breachedStep,
+    breachedStep: breachedStep?.sequence,
     blockedScenes,
     resetSceneTrial,
   };

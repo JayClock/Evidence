@@ -1,7 +1,6 @@
 import { canonicalStepRef } from '@evidence-poc/evidence-schema';
 import type { CanvasQuickMutatorActions } from '@evidence-poc/desktop-contracts/canvas';
 import {
-  focusOfSelection,
   type AgentTurnFocus,
   type InquiryFocus,
 } from '@evidence-poc/desktop-contracts/agentIpc';
@@ -24,6 +23,7 @@ import {
 import {
   CanvasViewport,
   canvasFocusLabel,
+  focusOfSelection,
   canvasSuggestionsFor,
   type CanvasAiControls,
 } from '@evidence-poc/desktop-feature-canvas';

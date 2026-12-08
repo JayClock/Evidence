@@ -112,6 +112,7 @@ export {
   buildForkTreeGroups,
   buildStoryFlowGroups,
   directForksOf,
+  resolveModeledBreachOutcomes,
   storyStepRole,
   type ForkableStory,
   type ForkTreeNode,
@@ -137,6 +138,8 @@ export {
 } from './trace/whatIfTriggers.js';
 export {
   createWhatIfScenario,
+  collectBlockedStorySteps,
+  resolveWhatIfRequestTarget,
   type WhatIfCompletionGap,
   type WhatIfExpectedItem,
   type WhatIfHypothesis,

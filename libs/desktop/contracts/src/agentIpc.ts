@@ -1,15 +1,11 @@
 import { z } from 'zod';
-import {
-  selectedNodeIdsOf,
-  type CommittedOperatorTransaction,
-  type ModelSelection,
-  type DomainGraph,
-  type ModelPatchRequest,
-  type ModelPatchResult,
+import type {
+  CommittedOperatorTransaction,
+  ModelSelection,
+  ModelPatchRequest,
+  ModelPatchResult,
 } from '@evidence-poc/evidence-model-core';
 import {
-  ownerContextOf,
-  isContextEntity,
   DomainIdSchema,
   EntityIdSchema,
   StoryStepIdSchema,
@@ -74,82 +70,6 @@ export type InquiryFocus = Extract<
   AgentTurnFocus,
   { kind: 'entities' | 'relationship' }
 >;
-
-export function matchesCanvasFocus(
-  focus: AgentTurnFocus,
-  selection: ModelSelection,
-): boolean {
-  switch (focus.kind) {
-    case 'canvas':
-      return selection.kind === 'none';
-    case 'relationship':
-      return (
-        selection.kind === 'relationship' && selection.edgeId === focus.edgeId
-      );
-    case 'entities':
-      return (
-        selection.kind === 'entities' &&
-        selection.nodeIds.length === focus.nodeIds.length &&
-        focus.nodeIds.every((id, index) => id === selection.nodeIds[index])
-      );
-    case 'what_if':
-      return (
-        selection.kind === 'entities' &&
-        selection.nodeIds.includes(focus.entityId)
-      );
-  }
-}
-
-export function focusOfSelection(
-  selection: ModelSelection,
-): InquiryFocus | null {
-  if (selection.kind === 'none') return null;
-  return selection.kind === 'relationship'
-    ? { kind: 'relationship', edgeId: selection.edgeId }
-    : { kind: 'entities', nodeIds: selection.nodeIds };
-}
-
-export function canvasContextFor(
-  projectRoot: string,
-  graph: DomainGraph,
-  selection: ModelSelection,
-): CanvasContext {
-  const edge =
-    selection.kind === 'relationship'
-      ? graph.getRelationship(selection.edgeId)
-      : undefined;
-  return {
-    projectRoot,
-    modelId: graph.document.manifest.id,
-    selection,
-    selectedEntities: selectedNodeIdsOf(selection).flatMap((id) => {
-      const entity = graph.getEntity(id);
-      const contextRef = isContextEntity(entity)
-        ? undefined
-        : ownerContextOf(entity);
-      return entity
-        ? [
-            {
-              nodeId: id,
-              label: entity.label,
-              category: entity.category,
-              kind: entity.kind,
-              ...(contextRef !== undefined && { contextRef }),
-            },
-          ]
-        : [];
-    }),
-    ...(edge && {
-      selectedRelationship: {
-        edgeId: edge.id,
-        kind: edge.kind,
-        label: edge.label,
-        sourceRef: edge.sourceRef,
-        targetRef: edge.targetRef,
-      },
-    }),
-  };
-}
 
 export interface AgentPromptInput extends AgentProjectInput {
   text: string;
@@ -247,10 +167,28 @@ export interface SensorTriggerInput extends AgentProjectInput {
   scopeRefs?: readonly string[];
 }
 
-export interface CanvasContextRegistration {
-  rootPath: string;
-  context: CanvasContext;
-}
+export const CanvasContextRegistrationSchema = z
+  .object({
+    rootPath: z.string().min(1),
+    selection: z.discriminatedUnion('kind', [
+      z.object({ kind: z.literal('none') }).strict(),
+      z
+        .object({ kind: z.literal('relationship'), edgeId: DomainIdSchema })
+        .strict(),
+      z
+        .object({
+          kind: z.literal('entities'),
+          nodeIds: EntityIdSchema.array().min(1).readonly(),
+          primaryId: EntityIdSchema,
+          attributeName: z.string().nullable(),
+        })
+        .strict(),
+    ]),
+  })
+  .strict();
+export type CanvasContextRegistration = z.infer<
+  typeof CanvasContextRegistrationSchema
+>;
 
 /** The agent surface the renderer may reach. */
 export interface EvidenceAgentApi {

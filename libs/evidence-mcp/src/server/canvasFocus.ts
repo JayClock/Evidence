@@ -1,24 +1,17 @@
 import {
   analyzeEntityFocusReadiness,
   buildKeyDataLedger,
-  capabilityBindingsOf,
   createDomainGraph,
-  selectedEdgeIdOf,
-  selectedNodeIdsOf,
+  describeSelectionContext,
   type ModelSelection,
 } from '@evidence-poc/evidence-model-core';
 import {
-  ownerContextOf,
   isContextEntity,
   isCapabilityRole,
   isEvidenceEntity,
   isParticipantEntity,
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
-import {
-  focusedEdgeContext,
-  focusedMultiNodeContext,
-} from './focusedSelectionContext.js';
 import type { McpAppState } from '../types.js';
 
 const result = (value: unknown) => ({ value, text: JSON.stringify(value) });
@@ -30,39 +23,45 @@ export function canvasFocus(
   whatIf?: McpAppState['whatIf'],
 ) {
   const graph = createDomainGraph(document);
-  const edgeId = edgeRef ?? (nodeRefs ? null : selectedEdgeIdOf(selection));
   const missing = (ref: string) => ({
     ...result({ ref, missing: true }),
     text: `选区对象 ${ref} 已不存在，请重新选择。`,
     isError: true,
   });
-  if (edgeId) {
-    const edge = graph.getRelationship(edgeId);
-    if (!edge) return missing(edgeId);
-    const context = {
-      selection: selection,
-      ...focusedEdgeContext(graph, edge),
-    };
-    return result(context);
+  const effectiveSelection: ModelSelection = edgeRef
+    ? { kind: 'relationship', edgeId: edgeRef }
+    : nodeRefs
+      ? nodeRefs.length
+        ? {
+            kind: 'entities',
+            nodeIds: nodeRefs,
+            primaryId: nodeRefs[0]!,
+            attributeName: null,
+          }
+        : { kind: 'none' }
+      : selection;
+  const { kind, ...description } = describeSelectionContext(
+    graph,
+    effectiveSelection,
+  );
+  if (
+    kind === 'relationship' &&
+    'missingRef' in description &&
+    description.missingRef
+  )
+    return missing(description.missingRef);
+  if ('missingRefs' in description && description.missingRefs?.[0])
+    return missing(description.missingRefs[0]);
+  if (kind === 'relationship' || kind === 'entities') {
+    const { missingRefs: _missingRefs, ...context } = description;
+    return result({ selection, ...context });
   }
-  const refs = [...new Set(nodeRefs ?? selectedNodeIdsOf(selection))];
-  const entities = [];
-  for (const id of refs) {
-    const entity = graph.getEntity(id);
-    if (!entity) return missing(id);
-    entities.push(entity);
-  }
-  if (entities.length > 1) {
-    const context = {
-      selection: selection,
-      ...focusedMultiNodeContext(graph, entities),
-    };
-    return result(context);
-  }
-  const entity = entities[0];
-  const contextRef = isContextEntity(entity)
-    ? undefined
-    : ownerContextOf(entity);
+  const details = 'details' in description ? description.details : undefined;
+  const entity = details?.entity;
+  const contextRef =
+    'entities' in description
+      ? description.entities?.[0]?.contextRef
+      : undefined;
   const ref = entity?.id ?? null;
   const evidences = document.entities.filter(isEvidenceEntity);
 
@@ -80,7 +79,7 @@ export function canvasFocus(
             attributes: entity.attributes,
             ...(isCapabilityRole(entity) && {
               capabilities: entity.capabilities ?? [],
-              capabilityBindings: capabilityBindingsOf(graph, entity.id),
+              capabilityBindings: details?.capabilityBindings,
             }),
             ...(contextRef !== undefined && { contextRef }),
             ...(isEvidenceEntity(entity)

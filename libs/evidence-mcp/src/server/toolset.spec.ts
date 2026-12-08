@@ -120,6 +120,7 @@ const createClient = (
         supplies: [],
         consumes: [],
         routeCount: 1,
+        notes: '',
         routePrefixes: ['/product-procurements'],
         routes: ['route.sign.25cc1ca8-aa76-5b05-9b4f-cc85b10747f4'],
       },

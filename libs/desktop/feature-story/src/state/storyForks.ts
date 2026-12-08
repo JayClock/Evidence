@@ -1,5 +1,6 @@
 import {
   directForksOf,
+  resolveModeledBreachOutcomes,
   type DomainGraph,
   type FlowScenarioTrace,
   type FlowStepTrace,
@@ -18,39 +19,20 @@ export function modeledStoryOutcomes(
   flows: readonly FlowScenarioTrace[],
   step: FlowStepTrace,
 ) {
-  return graph.breachOutcomesOf(step.entityId).map((branch) => {
-    const entity =
-      branch.kind === 'compensation_pair'
-        ? branch.compensation.request
-        : branch.handoff;
-    const forks = flows.filter(
-      ({ forkedFrom, steps }) =>
-        forkedFrom &&
-        steps.find((s) => s.origin === 'local')?.entityId === entity.id &&
-        steps.some(
-          (s) =>
-            s.storyId === forkedFrom.storyId &&
-            s.stepId === forkedFrom.stepId &&
-            s.entityId === step.entityId,
-        ),
-    );
-    const fork =
-      forks.find(
-        ({ forkedFrom }) =>
-          forkedFrom?.storyId === step.storyId &&
-          forkedFrom.stepId === step.stepId,
-      ) ?? forks[0];
-    const disposition =
-      branch.kind === 'terminal_escalation'
-        ? `${TERMINAL_REMEDY_LABELS[branch.remedyKind]} · ${entity.label}`
-        : [
-            `补救请求《${entity.label}》`,
-            ...branch.compensation.confirmations.map(
-              ({ label }) => `确认凭据《${label}》`,
-            ),
-          ].join('，');
-    return { entity, condition: branch.edge.notes, disposition, fork };
-  });
+  return resolveModeledBreachOutcomes(graph, flows, step).map(
+    ({ branch, entity, fork }) => {
+      const disposition =
+        branch.kind === 'terminal_escalation'
+          ? `${TERMINAL_REMEDY_LABELS[branch.remedyKind]} · ${entity.label}`
+          : [
+              `补救请求《${entity.label}》`,
+              ...branch.compensation.confirmations.map(
+                ({ label }) => `确认凭据《${label}》`,
+              ),
+            ].join('，');
+      return { entity, condition: branch.edge.notes, disposition, fork };
+    },
+  );
 }
 
 /** Attach each direct child to its parent's authored step, even for repeated work objects. */

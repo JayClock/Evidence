@@ -1,5 +1,6 @@
 import {
   buildDeterministicWhatIfTriggers,
+  collectBlockedStorySteps,
   createWhatIfScenario,
   evaluateWhatIfTrigger,
   resolveStoryTraces,
@@ -7,7 +8,6 @@ import {
   type DomainGraph,
   type WhatIfTriggerCategory,
 } from '@evidence-poc/evidence-model-core';
-import { canonicalStepRef } from '@evidence-poc/evidence-schema';
 import { whatIfContractContext } from './whatIfContractContext.js';
 
 interface WhatIfFocusInput {
@@ -63,23 +63,14 @@ export function buildWhatIfFocusContext(
   const evaluation =
     trigger && evaluateWhatIfTrigger(graph, flow, current, trigger);
 
-  const blocked = new Set([canonicalStepRef(current.storyId, current.stepId)]);
   const blockedSteps = evaluation?.breached
-    ? flow.steps
-        .filter((step) => {
-          if (
-            step.sequence <= current.sequence ||
-            !step.basedOn.some((ref) => blocked.has(ref))
-          )
-            return false;
-          blocked.add(canonicalStepRef(step.storyId, step.stepId));
-          return true;
-        })
-        .map(({ sequence, entityId, entityLabel }) => ({
+    ? collectBlockedStorySteps(flow.steps, current).map(
+        ({ sequence, entityId, entityLabel }) => ({
           sequence,
           entityId,
           entityLabel,
-        }))
+        }),
+      )
     : [];
   return {
     request: {

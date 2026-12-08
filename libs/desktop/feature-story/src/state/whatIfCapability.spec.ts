@@ -9,13 +9,8 @@ import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 import {
   createDesktopStoryFixture,
   storyFlow,
-  storySnapshot,
 } from '@evidence-poc/desktop-testing/story';
-import {
-  blockedStoryScenes,
-  evaluateWhatIfCapability,
-  hasWhatIfBreach,
-} from './whatIfCapability';
+import { evaluateWhatIfCapability, hasWhatIfBreach } from './whatIfCapability';
 
 const baseFlow = storyFlow();
 const { steps } = baseFlow;
@@ -40,25 +35,6 @@ describe('What-If capability', () => {
         { category: 'late_confirmation' },
       ],
     });
-  });
-
-  it('freezes direct and transitive dependents and leaves independent scenes available', () => {
-    const [contract, request, confirmation] =
-      storySnapshot().selected!.projection.scenes;
-    const scenes = [
-      contract!,
-      request!,
-      confirmation!,
-      { ...request!, stepIndex: 4 },
-      {
-        ...confirmation!,
-        stepIndex: 5,
-        prerequisites: [
-          { ...confirmation!.prerequisites[0]!, previousStepIndex: 3 },
-        ],
-      },
-    ];
-    expect([...blockedStoryScenes(scenes, 2).keys()]).toEqual([3, 5]);
   });
 
   it('returns from a confirmation or its supporting proof to the causal request instance', () => {

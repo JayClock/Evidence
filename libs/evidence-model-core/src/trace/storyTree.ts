@@ -3,6 +3,8 @@ import type {
   StoryKind,
   StoryPrerequisite,
 } from '@evidence-poc/evidence-schema';
+import type { DomainGraph } from '../model/graph.js';
+import type { FlowScenarioTrace, FlowStepTrace } from './types.js';
 import type { ResolvedStoryStep } from './storyResolver.js';
 
 export type FlowSegmentRole = 'shared' | 'primary' | 'breach';
@@ -111,6 +113,38 @@ export function buildForkTreeGroups<T extends ForkableStory>(
     addGroup(root, 'cyclic');
   }
   return groups;
+}
+
+/** Find a remedy story, preferring the exact authored fork anchor. */
+export function resolveModeledBreachOutcomes(
+  graph: DomainGraph,
+  flows: readonly FlowScenarioTrace[],
+  step: FlowStepTrace,
+) {
+  return graph.breachOutcomesOf(step.entityId).map((branch) => {
+    const entity =
+      branch.kind === 'compensation_pair'
+        ? branch.compensation.request
+        : branch.handoff;
+    const forks = flows.filter(
+      ({ forkedFrom, steps }) =>
+        forkedFrom &&
+        steps.find((s) => s.origin === 'local')?.entityId === entity.id &&
+        steps.some(
+          (s) =>
+            s.storyId === forkedFrom.storyId &&
+            s.stepId === forkedFrom.stepId &&
+            s.entityId === step.entityId,
+        ),
+    );
+    const fork =
+      forks.find(
+        ({ forkedFrom }) =>
+          forkedFrom?.storyId === step.storyId &&
+          forkedFrom.stepId === step.stepId,
+      ) ?? forks[0];
+    return { branch, entity, fork };
+  });
 }
 
 export interface FlattenedBreachStory {

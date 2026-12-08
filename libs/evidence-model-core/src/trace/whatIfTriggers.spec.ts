@@ -10,7 +10,10 @@ import {
   evaluateWhatIfTrigger,
 } from './whatIfTriggers.js';
 import { whatIfDecisionRules, whatIfRulesForStep } from './whatIfRules.js';
-import { createWhatIfScenario } from './whatIfScenario.js';
+import {
+  collectBlockedStorySteps,
+  createWhatIfScenario,
+} from './whatIfScenario.js';
 
 // This isolated request can be opened without signing a contract. Fields unrelated
 // to a trial are optional, and the service owns the modeled cutoff policy.
@@ -60,6 +63,43 @@ const step: FlowStepTrace = {
 };
 
 const trace = { steps: [step], fixtures: [] };
+
+it('blocks transitive dependents by canonical ref, not reused local IDs', () => {
+  const request = {
+    ...step,
+    storyId: 'parent',
+    stepId: 'request',
+    sequence: 1,
+  };
+  const direct = {
+    ...step,
+    storyId: 'child',
+    stepId: 'receipt',
+    sequence: 2,
+    basedOn: ['parent#request'],
+  };
+  const independent = {
+    ...step,
+    storyId: 'child',
+    stepId: 'request',
+    sequence: 3,
+    basedOn: [],
+  };
+  const dependent = {
+    ...step,
+    storyId: 'child',
+    stepId: 'proof',
+    sequence: 4,
+    basedOn: ['child#receipt'],
+  };
+  const unrelated = { ...step, sequence: 5, basedOn: ['child#request'] };
+  expect(
+    collectBlockedStorySteps(
+      [unrelated, dependent, request, direct, independent],
+      request,
+    ),
+  ).toEqual([direct, dependent]);
+});
 
 describe('fixture dependencies in What-If scenarios', () => {
   const product: FlowFixtureTrace = {

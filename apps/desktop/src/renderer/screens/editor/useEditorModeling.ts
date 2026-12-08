@@ -1,8 +1,5 @@
-import {
-  canvasContextFor,
-  matchesCanvasFocus,
-  type WhatIfFocus,
-} from '@evidence-poc/desktop-contracts/agentIpc';
+import { matchesCanvasFocus } from '@evidence-poc/evidence-model-core';
+import type { WhatIfFocus } from '@evidence-poc/desktop-contracts/agentIpc';
 import type { CanvasAiIntent } from '@evidence-poc/desktop-contracts/canvas';
 import {
   useCallback,
@@ -325,9 +322,9 @@ export const useEditorModeling = (
   useEffect(() => {
     void window.evidenceAPI.agent.publishCanvasContext({
       rootPath: project.rootPath,
-      context: canvasContextFor(project.rootPath, state.graph, selection),
+      selection,
     });
-  }, [project.rootPath, state.graph, selection]);
+  }, [project.rootPath, selection]);
 
   return {
     ai,

@@ -1,4 +1,5 @@
 export { canvasFocusLabel, canvasSuggestionsFor } from './CanvasIntentBar.js';
+export { focusOfSelection } from './focusOfSelection.js';
 export type { FlowPlaybackControls } from './FlowActiveBanner.js';
 export {
   CanvasViewport,

@@ -1,12 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
-import {
-  canvasContextFor,
-  matchesCanvasFocus,
-  type AgentTurnFocus,
-  type CanvasContext,
-  type McpWriteSettlement,
-  type PatchTransaction,
+import type {
+  AgentTurnFocus,
+  CanvasContext,
+  McpWriteSettlement,
+  PatchTransaction,
 } from '@evidence-poc/desktop-contracts/agentIpc';
 import type { LiveDeliveryInput } from '@evidence-poc/desktop-contracts/delivery';
 import {
@@ -19,6 +17,9 @@ import type {
 } from '@evidence-poc/evidence-agent-sensors';
 import {
   createDomainGraph,
+  describeSelectionContext,
+  matchesCanvasFocus,
+  type DomainGraph,
   primaryNodeIdOf,
   MODEL_OPERATORS,
   RAW_PATCH_OPERATOR,
@@ -43,6 +44,36 @@ import { readDelivery } from './readDelivery.js';
 
 export const isMcpModelWrite = (name: string) =>
   name === RAW_PATCH_OPERATOR || Object.hasOwn(MODEL_OPERATORS, name);
+
+function canvasContextFor(
+  projectRoot: string,
+  graph: DomainGraph,
+  selection: ModelSelection,
+): CanvasContext {
+  const context = describeSelectionContext(graph, selection);
+  const edge = 'relationship' in context ? context.relationship : undefined;
+  return {
+    projectRoot,
+    modelId: graph.document.manifest.id,
+    selection,
+    selectedEntities:
+      context.kind === 'entity' || context.kind === 'entities'
+        ? context.entities.map(({ id, ...entity }) => ({
+            nodeId: id,
+            ...entity,
+          }))
+        : [],
+    ...(edge && {
+      selectedRelationship: {
+        edgeId: edge.id,
+        kind: edge.kind,
+        label: edge.label,
+        sourceRef: edge.sourceRef,
+        targetRef: edge.targetRef,
+      },
+    }),
+  };
+}
 
 function turnSelection(
   focus: AgentTurnFocus,
@@ -103,11 +134,7 @@ export function createDesktopMcpSession({
     loadDocument: async () =>
       (await readModelDirectory(openWorkspace(rootPath).model)).document,
   });
-  let canvasContext: CanvasContext = {
-    projectRoot: workspace.evidence,
-    selection: { kind: 'none' },
-    selectedEntities: [],
-  };
+  let publishedSelection: ModelSelection = { kind: 'none' };
 
   const commit = (
     request: McpPatchInput,
@@ -204,10 +231,9 @@ export function createDesktopMcpSession({
       session.replace(input);
       return true;
     },
-    setCanvasContext(context: CanvasContext) {
-      canvasContext = context;
+    setCanvasSelection(selection: ModelSelection) {
+      publishedSelection = selection;
     },
-    getCanvasContext: () => canvasContext,
     prepareTurn(
       focus?: AgentTurnFocus,
       expectedRevision?: number,
@@ -224,8 +250,8 @@ export function createDesktopMcpSession({
       if (focus?.kind === 'what_if' && !graph)
         throw new Error('当前画布尚未同步，请重新选择推演步骤。');
       const selection = focus
-        ? turnSelection(focus, canvasContext.selection)
-        : canvasContext.selection;
+        ? turnSelection(focus, publishedSelection)
+        : publishedSelection;
       return {
         selection,
         focusNodeId: focus ? primaryNodeIdOf(selection) : null,
@@ -233,17 +259,9 @@ export function createDesktopMcpSession({
           focus?.kind === 'what_if' && graph
             ? buildWhatIfFocusContext(graph, focus)
             : undefined,
-        canvas:
-          selection === canvasContext.selection
-            ? canvasContext
-            : graph
-              ? canvasContextFor(canvasContext.projectRoot, graph, selection)
-              : {
-                  projectRoot: canvasContext.projectRoot,
-                  modelId: canvasContext.modelId,
-                  selection,
-                  selectedEntities: [],
-                },
+        canvas: graph
+          ? canvasContextFor(rootPath, graph, selection)
+          : { projectRoot: rootPath, selection, selectedEntities: [] },
       };
     },
     commitMcpPatch(
@@ -291,14 +309,14 @@ export function createDesktopMcpSession({
       switch (request.method) {
         case 'get_app_state':
           return session.client.getAppState({
-            selection: (turn?.canvas ?? canvasContext).selection,
+            selection: turn?.canvas.selection ?? publishedSelection,
             whatIf: turn?.whatIf,
           });
         case 'get_domain_model':
           return session.client.getDomainModel(request);
         case 'get_selected_entity':
           return session.client.getSelectedEntity(
-            (turn?.canvas ?? canvasContext).selection,
+            turn?.canvas.selection ?? publishedSelection,
           );
         case 'run_sensors':
         case 'get_api_diff':

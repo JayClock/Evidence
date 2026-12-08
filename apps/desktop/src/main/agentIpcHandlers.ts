@@ -5,12 +5,12 @@ import { z } from 'zod';
 import {
   EVIDENCE_AGENT_IPC_CHANNELS as channels,
   AgentTurnFocusSchema,
+  CanvasContextRegistrationSchema,
   McpWriteInputSchema,
   PatchFeedbackSchema,
   type AgentActionResult,
   type AgentPromptInput,
   type AgentPromptResult,
-  type CanvasContextRegistration,
   type LiveModelInput,
   type McpWriteSettlement,
   type ModelPatchRequest,
@@ -240,14 +240,11 @@ export const registerAgentIpc = ({
     );
     owner.editorId = editorId;
   });
-  ipcMain.handle(
-    channels.canvasContext,
-    (event, input: CanvasContextRegistration) => {
-      ownerFor(event.sender, input.rootPath).runtime.setCanvasContext(
-        input.context,
-      );
-    },
-  );
+  ipcMain.handle(channels.canvasContext, (event, input: unknown) => {
+    const { rootPath, selection } =
+      CanvasContextRegistrationSchema.parse(input);
+    ownerFor(event.sender, rootPath).runtime.setCanvasSelection(selection);
+  });
 
   const editorFor = (sender: WebContents) =>
     [...owners.values()].find(

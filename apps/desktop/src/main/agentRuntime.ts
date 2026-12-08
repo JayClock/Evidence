@@ -388,8 +388,7 @@ export const createAgentRuntime = ({
     ) {
       if (model.replace(input) && signal) feedback(signal.turnId, signal.kind);
     },
-    setCanvasContext: model.setCanvasContext,
-    getCanvasContext: model.getCanvasContext,
+    setCanvasSelection: model.setCanvasSelection,
     resetModel,
     dispose() {
       disposed = true;

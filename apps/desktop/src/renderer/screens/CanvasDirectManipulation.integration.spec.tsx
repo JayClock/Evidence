@@ -401,13 +401,10 @@ describe('direct manipulation in the desktop editor', () => {
           inquiry: 'trace',
         }),
       );
-      expect(api.agentMock.canvasContexts.at(-1)?.context).toMatchObject({
-        selection: {
-          kind: 'entities',
-          primaryId: proposalRef,
-          nodeIds: [proposalRef, rfpRef],
-        },
-        selectedEntities: [{ nodeId: proposalRef }, { nodeId: rfpRef }],
+      expect(api.agentMock.canvasContexts.at(-1)?.selection).toMatchObject({
+        kind: 'entities',
+        primaryId: proposalRef,
+        nodeIds: [proposalRef, rfpRef],
       });
       expect(
         intentBar().queryByRole('button', { name: '批量删除' }),
@@ -486,9 +483,7 @@ describe('direct manipulation in the desktop editor', () => {
       }
       fireEvent.click(proposal);
       fireEvent.click(focusChip);
-      expect(
-        api.agentMock.canvasContexts.at(-1)?.context.selection,
-      ).toMatchObject({
+      expect(api.agentMock.canvasContexts.at(-1)?.selection).toMatchObject({
         kind: 'entities',
         nodeIds: [proposalRef, rfpRef],
       });
@@ -513,14 +508,9 @@ describe('direct manipulation in the desktop editor', () => {
       name: '交付确认回应交付请求',
     });
     const edgeId = 'relation.confirmation-references-request';
-    expect(api.agentMock.canvasContexts.at(-1)?.context).toMatchObject({
-      selection: { kind: 'relationship', edgeId },
-      selectedEntities: [],
-      selectedRelationship: {
-        edgeId,
-        sourceRef: '6f95bdde-3c9e-530c-a110-0eb3b699638a',
-        targetRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
-      },
+    expect(api.agentMock.canvasContexts.at(-1)?.selection).toEqual({
+      kind: 'relationship',
+      edgeId,
     });
     const form = within(screen.getByRole('form', { name: '画布意图' }));
     fireEvent.change(form.getByRole('textbox', { name: '业务场景' }), {
@@ -539,7 +529,7 @@ describe('direct manipulation in the desktop editor', () => {
       screen.getByRole('button', { name: '交付请求（履约请求）' }),
     );
     fireEvent.click(focusChip);
-    expect(api.agentMock.canvasContexts.at(-1)?.context.selection).toEqual({
+    expect(api.agentMock.canvasContexts.at(-1)?.selection).toEqual({
       kind: 'relationship',
       edgeId,
     });
