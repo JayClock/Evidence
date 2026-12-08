@@ -49,6 +49,7 @@
   },
   "devDependencies": {
     "@evidence-poc/evidence-api": "workspace:*",
+    "@evidence-poc/evidence-fulfillment": "workspace:*",
     "vitest": "~4.1.0"
   }
 }

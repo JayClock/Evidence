@@ -17,8 +17,8 @@ import {
   readModelDirectory,
   writeModelDirectory,
 } from '@evidence-poc/evidence-model-io';
+import { evaluateScenario } from '@evidence-poc/evidence-fulfillment';
 import {
-  evaluateScenario,
   resolveStoryTraces,
   resolveStoryFixtures,
   type BusinessStoryProjection,
