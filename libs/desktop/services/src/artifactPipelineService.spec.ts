@@ -43,7 +43,10 @@ it('writes API and Bruno outputs from the same persisted revision, blocks bad CE
   const document = await fixture(
     'libs/evidence-model-core/tests/fixtures/models/shared-evidence-performance',
   );
-  const workspace = await initializeWorkspace(root, document);
+  const workspace = await initializeWorkspace(root, document, {
+    version: 2,
+    delivery: { hypermediaFormat: 'hal-forms' },
+  });
   const release = buildDelivery(document, 'hal-forms');
   await mkdir(workspace.release, { recursive: true });
   await writeFile(
@@ -94,7 +97,7 @@ it('writes API and Bruno outputs from the same persisted revision, blocks bad CE
   );
   const previous = await readFile(manifest);
   expect(JSON.parse(previous.toString())).toMatchObject({
-    version: 16,
+    version: 17,
     projection: {
       hypermediaFormat: 'hal-forms',
       responseSchemas: expect.any(Object),
@@ -133,7 +136,7 @@ it('writes API and Bruno outputs from the same persisted revision, blocks bad CE
   // An older generated suite must be explicitly re-exported, not overwritten by autosync.
   const outdated = previous
     .toString()
-    .replace('"version": 16', '"version": 15');
+    .replace('"version": 17', '"version": 16');
   await writeFile(manifest, outdated);
   editor.enqueue({ persistenceId: 'editor', revision: 3, document });
   expect(await editor.flush()).toEqual({ success: true });

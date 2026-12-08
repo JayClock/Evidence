@@ -22,6 +22,7 @@ import {
   readDeliverySelection,
   readModelDirectory,
   readWorkspaceConfig,
+  resolveWorkspaceConfig,
 } from '@evidence/model-io';
 
 import {
@@ -76,15 +77,17 @@ export const livePreviewOf = async (
 ): Promise<LiveDeliveryPreview> => {
   const input = parseLiveDeliveryInput(request);
   const selection = selectionOverride ?? readDeliverySelection(input.rootPath);
-  const hypermediaFormat =
-    formatOverride ??
-    readWorkspaceConfig(input.rootPath).delivery?.hypermediaFormat;
+  const { delivery, acceptance } = resolveWorkspaceConfig(
+    readWorkspaceConfig(input.rootPath),
+  );
+  const hypermediaFormat = formatOverride ?? delivery.hypermediaFormat;
   const outcome = await checkNativeApiSensor({
     currentDocument: input.document,
     selection,
     baseSelection: input.baseSelection,
     publishedContract: readPublishedContract(input.rootPath),
     hypermediaFormat,
+    policy: delivery,
     baseDocument: input.baseDocument,
   });
   const diff = outcome.diff;
@@ -110,6 +113,7 @@ export const livePreviewOf = async (
         outcome.snapshot.routes,
         outcome.snapshot.openapi,
         outcome.snapshot,
+        { auth: delivery.auth, acceptance },
       ),
       fuzzReadiness: fuzzReadinessOf(outcome.snapshot.openapi),
     },

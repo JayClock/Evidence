@@ -513,6 +513,42 @@ it('previews HAL-FORMS, warns before saving and notifies the workspace after IPC
   expect(screen.queryByText(/Breaking Change/)).not.toBeInTheDocument();
 });
 
+it('saves delivery policy and polling changes together with a contract warning', async () => {
+  const { update } = setupWorkspace();
+  const select = async (label: string, option: string) => {
+    fireEvent.keyDown(await screen.findByRole('combobox', { name: label }), {
+      key: 'ArrowDown',
+    });
+    fireEvent.click(await screen.findByRole('option', { name: option }));
+  };
+  await select('认证方案', 'Bearer');
+  await select('集合分页', '游标');
+  expect(screen.getByText(/Breaking Change/)).toBeVisible();
+  selectTab('验收与门禁');
+  fireEvent.change(
+    screen.getByRole('spinbutton', { name: '异步轮询最大尝试次数' }),
+    { target: { value: '36' } },
+  );
+  await select('实例归属校验', '严格');
+  fireEvent.click(save());
+  await waitFor(() =>
+    expect(update).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        config: expect.objectContaining({
+          delivery: expect.objectContaining({
+            auth: expect.objectContaining({ scheme: 'bearer' }),
+            pagination: expect.objectContaining({ style: 'cursor' }),
+          }),
+          acceptance: expect.objectContaining({
+            asyncPoll: expect.objectContaining({ maxAttempts: 36 }),
+            ownership: { mode: 'strict', rejectionStatus: 404 },
+          }),
+        }),
+      }),
+    ),
+  );
+});
+
 it('retains workspace edits across tabs and focuses an out-of-range field without writing', async () => {
   const { update } = setupWorkspace();
   expect(

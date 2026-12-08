@@ -9,7 +9,11 @@ import {
   type ApiCoverageSummary,
   type SensorIssue,
 } from '@evidence/model-core';
-import { isEvidenceEntity, type DomainModelDocument } from '@evidence/schema';
+import {
+  isEvidenceEntity,
+  type DeliveryProjectionPolicy,
+  type DomainModelDocument,
+} from '@evidence/schema';
 import {
   buildDelivery,
   buildProjection,
@@ -28,6 +32,7 @@ export interface ApiSensorInput {
   baseSelection?: ApiSelectionDocument;
   publishedContract?: Record<string, unknown>;
   hypermediaFormat?: HypermediaFormat;
+  policy?: DeliveryProjectionPolicy;
   baseDocument?: DomainModelDocument;
   mode?: 'draft' | 'release';
 }
@@ -49,6 +54,7 @@ export const checkNativeApiSensor = async ({
   baseSelection = selection,
   publishedContract,
   hypermediaFormat = hypermediaFormatOf(publishedContract ?? {}),
+  policy,
   mode = 'draft',
 }: ApiSensorInput): Promise<ApiSensorOutcome> => {
   const index = loadModelFromDocument(currentDocument).index!;
@@ -56,11 +62,12 @@ export const checkNativeApiSensor = async ({
     index,
     hypermediaFormat,
     selection,
+    policy,
   });
   const baseline =
     baseDocument === undefined || publishedContract
       ? undefined
-      : buildDelivery(baseDocument, undefined, baseSelection);
+      : buildDelivery(baseDocument, hypermediaFormat, baseSelection, policy);
   const invalidBaseline =
     baseline !== undefined && hasContractErrors(baseline.diagnostics);
   const diff =

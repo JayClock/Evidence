@@ -1,13 +1,23 @@
 import { useEffect, useId, useRef } from 'react';
-import { Input, Label } from '@evidence/desktop-ui-kit';
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+  Input,
+  Label,
+} from '@evidence/desktop-ui-kit';
 import type {
   WorkspaceSettingsConfig,
   WorkspaceSettingsSnapshot,
 } from '@evidence/desktop-contracts/settings';
-import { SettingsSection, SettingsToggle } from './SettingsFields';
+import {
+  SettingsInput,
+  SettingsSection,
+  SettingsSelect,
+  SettingsToggle,
+} from './SettingsFields';
 
-export type AcceptanceNumber =
-  keyof WorkspaceSettingsSnapshot['acceptanceLimits'];
+export type AcceptanceNumber = (typeof acceptanceNumbers)[number];
 export type AcceptanceNumbers = Record<AcceptanceNumber, string>;
 export const acceptanceFields = {
   timeoutMs: '单次 HTTP 请求超时（ms）',
@@ -24,6 +34,7 @@ export const isAcceptanceNumber = (
 
 export function AcceptanceSettings({
   value,
+  saved,
   numbers,
   limits,
   invalid,
@@ -31,6 +42,7 @@ export function AcceptanceSettings({
   onChange,
 }: {
   value: WorkspaceSettingsConfig['acceptance'];
+  saved: WorkspaceSettingsConfig['acceptance'];
   numbers: AcceptanceNumbers;
   limits: WorkspaceSettingsSnapshot['acceptanceLimits'];
   invalid: AcceptanceNumber | null;
@@ -38,6 +50,7 @@ export function AcceptanceSettings({
   onChange: (value: WorkspaceSettingsConfig['acceptance']) => void;
 }) {
   const id = useId();
+  const { ownership, asyncPoll, clockHeader, verifyConditionalGet } = value;
   const invalidInput = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (invalid) invalidInput.current?.focus();
@@ -84,9 +97,106 @@ export function AcceptanceSettings({
           </div>
         ))}
       </div>
+      {(ownership.mode !== saved.ownership.mode ||
+        ownership.rejectionStatus !== saved.ownership.rejectionStatus ||
+        clockHeader !== saved.clockHeader ||
+        verifyConditionalGet !== saved.verifyConditionalGet) && (
+        <Alert variant="warning">
+          <AlertTitle>验收契约变更（Breaking Change）</AlertTitle>
+          <AlertDescription>
+            目标服务必须支持相应的身份、缓存和时钟协议。开启严格归属需要在运行时提供同角色、不同主体的凭据。
+          </AlertDescription>
+        </Alert>
+      )}
+      <fieldset className="grid gap-3 sm:grid-cols-2">
+        <legend className="mb-2 text-sm font-semibold">目标与 HTTP 断言</legend>
+        <SettingsInput
+          label="默认目标地址"
+          name="target-host"
+          value={value.targetHost}
+          onChange={(targetHost) => onChange({ ...value, targetHost })}
+        />
+        <SettingsInput
+          label="测试时钟请求头（留空禁用）"
+          name="clock-header"
+          value={clockHeader ?? ''}
+          onChange={(text) => onChange({ ...value, clockHeader: text || null })}
+        />
+        <SettingsSelect
+          label="实例归属校验"
+          name="ownership-mode"
+          value={ownership.mode}
+          choices={[
+            ['off', '关闭'],
+            ['strict', '严格'],
+          ]}
+          onChange={(mode) =>
+            onChange({ ...value, ownership: { ...ownership, mode } })
+          }
+        />
+        {ownership.mode === 'strict' && (
+          <SettingsSelect
+            label="跨主体拒绝状态码"
+            name="ownership-status"
+            value={ownership.rejectionStatus}
+            choices={[
+              [403, '403 Forbidden'],
+              [404, '404 Not Found'],
+            ]}
+            onChange={(rejectionStatus) =>
+              onChange({
+                ...value,
+                ownership: { ...ownership, rejectionStatus },
+              })
+            }
+          />
+        )}
+        <SettingsInput
+          label="异步轮询最大尝试次数"
+          name="poll-attempts"
+          value={asyncPoll.maxAttempts || ''}
+          range={limits.asyncPoll.maxAttempts}
+          onChange={(text) =>
+            onChange({
+              ...value,
+              asyncPoll: { ...asyncPoll, maxAttempts: Number(text) },
+            })
+          }
+        />
+        <SettingsInput
+          label="异步轮询间隔（ms）"
+          name="poll-interval"
+          value={asyncPoll.intervalMs || ''}
+          range={limits.asyncPoll.intervalMs}
+          onChange={(text) =>
+            onChange({
+              ...value,
+              asyncPoll: { ...asyncPoll, intervalMs: Number(text) },
+            })
+          }
+        />
+        <SettingsInput
+          label="单例并发请求数（1 表示不测试）"
+          name="singleton-concurrency"
+          value={value.singletonRaceConcurrency || ''}
+          range={limits.singletonRaceConcurrency}
+          onChange={(text) =>
+            onChange({ ...value, singletonRaceConcurrency: Number(text) })
+          }
+        />
+      </fieldset>
       <fieldset>
         <legend className="mb-2 text-sm font-semibold">门禁策略</legend>
         <div className="rounded-lg border border-border">
+          <SettingsToggle
+            name="verifyConditionalGet"
+            label="验证条件 GET（304）"
+            checked={verifyConditionalGet}
+            onChange={(verifyConditionalGet) =>
+              onChange({ ...value, verifyConditionalGet })
+            }
+            description="对支持 ETag 的 GET 用 If-None-Match 验证空响应体。"
+          />
           <SettingsToggle
             name="allowDrift"
             label="允许响应 Schema 漂移"

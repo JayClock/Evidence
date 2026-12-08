@@ -1,5 +1,11 @@
 import { useId, type ReactNode } from 'react';
-import { Badge } from '@evidence/desktop-ui-kit';
+import {
+  Badge,
+  Input,
+  Label,
+  SelectField,
+  SelectItem,
+} from '@evidence/desktop-ui-kit';
 
 export function SettingsSection({
   title,
@@ -75,6 +81,73 @@ export function SettingsToggle({
         htmlFor={id}
         aria-hidden="true"
         className="grid h-6 w-10 shrink-0 cursor-pointer items-center rounded-full border border-border-strong bg-muted px-1 transition-colors before:size-4 before:rounded-full before:translate-x-0 before:bg-muted-foreground motion-safe:before:transition-[translate] peer-checked:border-primary peer-checked:bg-primary peer-checked:before:translate-x-4 peer-checked:before:bg-primary-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring peer-disabled:opacity-50"
+      />
+    </div>
+  );
+}
+
+export function SettingsSelect<T extends string | number>({
+  label,
+  name,
+  value,
+  choices,
+  onChange,
+}: {
+  label: string;
+  name: string;
+  value: T;
+  choices: readonly (readonly [T, string])[];
+  onChange: (value: T) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <SelectField
+        id={id}
+        name={name}
+        value={String(value)}
+        onValueChange={(selected) => {
+          const choice = choices.find(([key]) => String(key) === selected);
+          if (choice) onChange(choice[0]);
+        }}
+      >
+        {choices.map(([key, text]) => (
+          <SelectItem key={key} value={String(key)}>
+            {text}
+          </SelectItem>
+        ))}
+      </SelectField>
+    </div>
+  );
+}
+
+export function SettingsInput({
+  label,
+  name,
+  value,
+  onChange,
+  range,
+}: {
+  label: string;
+  name: string;
+  value: string | number;
+  onChange: (value: string) => void;
+  range?: { min: number; max: number };
+}) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <Input
+        id={id}
+        name={name}
+        value={value}
+        type={range ? 'number' : 'text'}
+        min={range?.min}
+        max={range?.max}
+        step={range ? 1 : undefined}
+        onChange={(event) => onChange(event.target.value)}
       />
     </div>
   );

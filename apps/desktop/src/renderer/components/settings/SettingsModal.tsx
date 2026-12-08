@@ -379,9 +379,7 @@ export const SettingsModal = ({
                 draft && (
                   <DeliverySettings
                     value={draft.config.delivery}
-                    savedFormat={
-                      draft.snapshot.config.delivery.hypermediaFormat
-                    }
+                    saved={draft.snapshot.config.delivery}
                     onChange={(delivery) =>
                       setDraft({
                         ...draft,
@@ -398,6 +396,7 @@ export const SettingsModal = ({
                 draft && (
                   <AcceptanceSettings
                     value={draft.config.acceptance}
+                    saved={draft.snapshot.config.acceptance}
                     numbers={draft.numbers}
                     limits={draft.snapshot.acceptanceLimits}
                     invalid={invalid}

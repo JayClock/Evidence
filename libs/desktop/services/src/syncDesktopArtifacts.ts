@@ -32,10 +32,7 @@ export async function syncDesktopArtifacts({
   isCurrent: () => boolean;
   update: (change: Partial<ArtifactStatus>) => void;
 }) {
-  const inputs = readWorkspaceDeliverableInputs(workspace, {
-    githubWorkflowsFallback: 'infer-from-disk',
-    inferBrunoFromDisk: true,
-  });
+  const inputs = readWorkspaceDeliverableInputs(workspace);
   const guard = createWorkspaceRevisionGuard(workspace, {
     sourceDigest,
     inputs,

@@ -1,4 +1,7 @@
-import { selectionForModelDirectory } from '@evidence/model-io';
+import {
+  configForModelDirectory,
+  selectionForModelDirectory,
+} from '@evidence/model-io';
 import type { DomainModelDocument } from '@evidence/schema';
 import { checkNativeApiSensor } from './nativeApiSensor.js';
 
@@ -77,7 +80,10 @@ export const runNativeSensors = async (
   input.signal?.throwIfAborted();
   let report = baseReport;
   try {
+    const { delivery } = configForModelDirectory(input.modelRoot);
     const api = await checkNativeApiSensor({
+      hypermediaFormat: delivery.hypermediaFormat,
+      policy: delivery,
       currentDocument: sources.model,
       selection: selectionForModelDirectory(input.modelRoot),
       ...(input.baseDocument === undefined
