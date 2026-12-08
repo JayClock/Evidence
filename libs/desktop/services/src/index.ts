@@ -1,5 +1,6 @@
 export { startMcpBridgeRuntime } from './mcpBridgeRuntime.js';
 export { createMcpDeliveryService } from './mcpDeliveryService.js';
+export { deliveryPreviewOf } from './deliveryTopology.js';
 export { registerMcpIpc } from './mcpIpcHandlers.js';
 export {
   mcpClientConfigs,

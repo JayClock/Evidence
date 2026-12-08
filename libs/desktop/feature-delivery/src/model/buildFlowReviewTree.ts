@@ -8,6 +8,9 @@ import type {
 } from '@evidence-poc/desktop-contracts/delivery';
 import { stableTopologicalOrder } from '@evidence-poc/evidence-model-core';
 import {
+  routeRequestRefs,
+  routeLifecycleStageOf,
+  type RouteLifecycleStage,
   indexApiNetwork,
   storyRefsByRoute,
   type ApiNetworkEdge,
@@ -32,7 +35,7 @@ type ReviewInput = Pick<
 >;
 type Change = NonNullable<ReviewInput['diff']>['changes'][number];
 type Issue = ReviewInput['issues'][number];
-export type FlowReviewStageKey = 'pre_contract' | 'signing' | 'fulfillment';
+export type FlowReviewStageKey = RouteLifecycleStage;
 
 export interface FlowReviewNode {
   readonly route: DeliveryReviewRoute;
@@ -116,8 +119,6 @@ const groupBy = <T, K>(
   return groups;
 };
 
-const requestRefs = (route: DeliveryReviewRoute) =>
-  route.requestRefs ?? (route.requestRef ? [route.requestRef] : []);
 const address = (method: string, path: string) =>
   `${method.toUpperCase()} ${path}`;
 
@@ -186,22 +187,6 @@ export function routeFindings({
   };
 }
 
-const stageOf = ({
-  purpose,
-  evidenceKind,
-}: DeliveryReviewRoute): FlowReviewStageKey => {
-  if (
-    purpose === 'open' ||
-    purpose === 'propose' ||
-    evidenceKind === 'rfp' ||
-    evidenceKind === 'proposal'
-  )
-    return 'pre_contract';
-  return purpose === 'sign' || evidenceKind === 'contract'
-    ? 'signing'
-    : 'fulfillment';
-};
-
 type ReviewRoute = (route: DeliveryReviewRoute) => FlowReviewNode;
 
 function buildDomainContext(
@@ -264,7 +249,7 @@ function orderFulfillment(
   );
   for (const { route, nextEdges } of byId.values()) {
     const refs =
-      route.purpose === 'request' ? [route.entityRef] : requestRefs(route);
+      route.purpose === 'request' ? [route.entityRef] : routeRequestRefs(route);
     for (const edge of nextEdges) {
       if (edge.layer !== 'transition') continue;
       const target = byId.get(edge.targetId);
@@ -304,12 +289,14 @@ function buildBusinessStages(
   const confirmations = groupBy(
     writes
       .filter((route) => route.purpose === 'confirm')
-      .flatMap((route) => requestRefs(route).map((ref) => ({ ref, route }))),
+      .flatMap((route) =>
+        routeRequestRefs(route).map((ref) => ({ ref, route })),
+      ),
     (entry) => entry.ref,
   );
   const byRouteId = new Map(
     routes.map((route): [string, FlowReviewNode] => {
-      const owners = requestRefs(route).flatMap(
+      const owners = routeRequestRefs(route).flatMap(
         (ref) => requests.get(ref) ?? [],
       );
       const compensationResult =
@@ -349,14 +336,14 @@ function buildBusinessStages(
         return !requests.has(route.breachBranch.breachedRequestRef);
       return (
         route.purpose !== 'confirm' ||
-        !requestRefs(route).some((ref) => requests.has(ref))
+        !routeRequestRefs(route).some((ref) => requests.has(ref))
       );
     }),
     ...reads.filter((route) => !entitiesWithWrites.has(route.entityRef)),
   ];
   const grouped = groupBy(
     rootRoutes.map((route) => byRouteId.get(route.id)!),
-    (node) => stageOf(node.route),
+    (node) => routeLifecycleStageOf(node.route, node.route.evidenceKind),
   );
   const preContractOrder = (node: FlowReviewNode) =>
     node.route.purpose === 'open'
@@ -451,7 +438,9 @@ function buildBusinessStages(
     if (placed.has(route.id)) continue;
     placed.add(route.id);
     withChains
-      .find(({ key }) => key === stageOf(route))!
+      .find(
+        ({ key }) => key === routeLifecycleStageOf(route, route.evidenceKind),
+      )!
       .nodes.push(buildChain(byRouteId.get(route.id)!));
   }
   return { stages: withChains, byRouteId };

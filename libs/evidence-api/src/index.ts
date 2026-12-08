@@ -1,4 +1,11 @@
 export {
+  findCanonicalDetailRoute,
+  isCanonicalDetailRoute,
+  routeLifecycleStageOf,
+  routeRequestRefs,
+  type RouteLifecycleStage,
+} from './projection/routeHelpers.js';
+export {
   resolveEffectiveRoutes,
   type CandidateRouteEntry,
 } from './projection/routeSelection.js';

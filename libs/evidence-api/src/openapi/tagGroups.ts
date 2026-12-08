@@ -1,3 +1,4 @@
+import { routeRequestRefs } from '../projection/routeHelpers.js';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import type { DeliveryRoute } from '../projection/routes.js';
 
@@ -92,8 +93,7 @@ function tagsFor(
     case 'read':
       return ['flow:queries'];
     case 'confirm': {
-      const requests =
-        route.requestRefs ?? (route.requestRef ? [route.requestRef] : []);
+      const requests = routeRequestRefs(route);
       if (!requests.some((ref) => compensation.has(ref)))
         return ['flow:fulfillment'];
       // A shared result can close both an ordinary request and a remedy.

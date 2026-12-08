@@ -1,3 +1,4 @@
+import { isCanonicalDetailRoute } from './routeHelpers.js';
 import { type DomainGraph } from '@evidence-poc/evidence-model-core';
 import type { ApiSelectionDocument } from '@evidence-poc/evidence-model-io';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
@@ -20,10 +21,7 @@ export function computeLockedRouteIds(
   const locked = new Set<string>();
   const detailByEntity = new Map(
     routes
-      .filter(
-        ({ method, path, itemPath, responseShape }) =>
-          method === 'GET' && path === itemPath && responseShape === 'item',
-      )
+      .filter(isCanonicalDetailRoute)
       .map(({ entityRef, id }) => [entityRef, id]),
   );
   const polls = new Set<string>();

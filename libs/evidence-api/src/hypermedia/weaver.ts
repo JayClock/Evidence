@@ -1,4 +1,8 @@
 import {
+  findCanonicalDetailRoute,
+  routeRequestRefs,
+} from '../projection/routeHelpers.js';
+import {
   isFulfillmentRequest,
   isContextEntity,
   isEvidenceEntity,
@@ -63,12 +67,7 @@ export const weaveHypermedia = (
   const itemsOf = (ref: string) =>
     forEntity(ref).filter(({ responseShape }) => responseShape === 'item');
   const detailOf = (ref: string) =>
-    forEntity(ref).find(
-      (route) =>
-        route.method === 'GET' &&
-        route.path === route.itemPath &&
-        route.responseShape === 'item',
-    );
+    findCanonicalDetailRoute(forEntity(ref), ref);
   const addLink = (
     source: DeliveryRoute,
     target: DeliveryRoute,
@@ -276,8 +275,7 @@ export const weaveHypermedia = (
   for (const confirm of routes) {
     if (confirm.purpose !== 'confirm') continue;
     const results = itemsOf(confirm.entityRef);
-    for (const ref of confirm.requestRefs ??
-      (confirm.requestRef ? [confirm.requestRef] : [])) {
+    for (const ref of routeRequestRefs(confirm)) {
       const request = detailOf(ref);
       if (request)
         for (const source of results)

@@ -1,7 +1,9 @@
 import { isDomainModelDocumentShape } from '@evidence-poc/evidence-schema';
 import { checkNativeApiSensor } from '@evidence-poc/evidence-agent-sensors';
-import { negativeDeliveryPreviewOf } from '@evidence-poc/desktop-services';
-import type { DeliveryPreview } from '@evidence-poc/desktop-contracts/projects';
+import {
+  deliveryPreviewOf,
+  negativeDeliveryPreviewOf,
+} from '@evidence-poc/desktop-services';
 import type {
   LiveDeliveryInput,
   LiveDeliveryPreview,
@@ -21,7 +23,6 @@ import {
   projectDomainContexts,
   readPublishedContract,
   reviewExamplesOf,
-  type DeliveryBundle,
   type DeliveryPlan,
   type DeliverySyncResult,
 } from '@evidence-poc/evidence-api';
@@ -32,27 +33,6 @@ import {
  * Live previews show the authoring revision; saved MCP hand-offs read disk.
  * Automatic draft delivery writes a single validated contract.
  */
-
-export const previewOf = (bundle: DeliveryBundle): DeliveryPreview => {
-  return {
-    modelId: bundle.modelId,
-    modelName: bundle.modelName,
-    modelVersion: bundle.modelVersion,
-    contexts: bundle.contexts.map((context) => ({
-      id: context.id,
-      name: context.name,
-      kind: context.kind,
-      routePrefixes: [...context.routePrefixes],
-      routes: [...context.routes],
-      supplies: [...context.supplies],
-      consumes: [...context.consumes],
-      notes: context.notes,
-      routeCount: context.routes.length,
-    })),
-    links: bundle.links.map((link) => ({ ...link })),
-    limitations: [...bundle.limitations],
-  };
-};
 
 export function savedDeliveryStatus(
   plan: DeliveryPlan,
@@ -143,7 +123,7 @@ export const livePreviewOf = async (
     changeLog: diff?.changelog ?? '当前模型与会话基线无法比较。',
     issues: outcome.issues,
     preview: {
-      ...previewOf(outcome.snapshot),
+      ...deliveryPreviewOf(outcome.snapshot),
       network: outcome.snapshot.network,
       ...negativeDeliveryPreviewOf(
         input.document,

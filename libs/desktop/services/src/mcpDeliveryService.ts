@@ -10,6 +10,7 @@ import {
 } from '@evidence-poc/evidence-api';
 
 import { readDelivery } from './readDelivery.js';
+import { mcpDeliveryTopologyOf } from './deliveryTopology.js';
 import { openWorkspace } from '@evidence-poc/evidence-model-io';
 import { modelSourceOf } from './modelSource.js';
 
@@ -31,32 +32,6 @@ export interface McpDeliveryService {
   openapi: (rootPath: string) => Promise<McpOpenApiContract>;
 }
 
-const topologyOf = (bundle: DeliveryBundle): McpContextTopology => {
-  return {
-    modelId: bundle.modelId,
-    modelName: bundle.modelName,
-    modelVersion: bundle.modelVersion,
-    contexts: bundle.contexts.map((context) => ({
-      id: context.id,
-      name: context.name,
-      kind: context.kind,
-      routePrefixes: [...context.routePrefixes],
-      routes: [...context.routes],
-      supplies: [...context.supplies],
-      consumes: [...context.consumes],
-      routeCount: context.routes.length,
-    })),
-    links: bundle.links.map((link) => ({
-      from: link.from,
-      to: link.to,
-      kind: link.kind,
-      mode: link.mode,
-      label: link.label,
-    })),
-    limitations: [...bundle.limitations],
-  };
-};
-
 export const createMcpDeliveryService = (
   build: (modelRoot: string) => Promise<DeliveryBundle> = readDelivery,
 ): McpDeliveryService => {
@@ -67,7 +42,7 @@ export const createMcpDeliveryService = (
 
   return {
     topology: async (rootPath) =>
-      topologyOf(await build(modelRootOf(rootPath))),
+      mcpDeliveryTopologyOf(await build(modelRootOf(rootPath))),
     nextHops: async (rootPath, input) =>
       queryApiNetwork((await build(modelRootOf(rootPath))).network, input),
     openapi: async (rootPath) => {

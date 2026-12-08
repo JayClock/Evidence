@@ -7,6 +7,13 @@
  */
 export { resolveEffectiveRoutes } from './projection/routeSelection.js';
 export { buildDeliveryRoutes } from './projection/routes.js';
+export {
+  findCanonicalDetailRoute,
+  isCanonicalDetailRoute,
+  routeLifecycleStageOf,
+  routeRequestRefs,
+  type RouteLifecycleStage,
+} from './projection/routeHelpers.js';
 export { fieldFor } from '@evidence-poc/evidence-model-core';
 export type { DeliveryField } from './projection/routes.js';
 

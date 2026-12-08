@@ -1,5 +1,7 @@
 import type { DeliveryCandidateRoute } from '@evidence-poc/desktop-contracts/delivery';
 import {
+  isCanonicalDetailRoute,
+  routeRequestRefs,
   halFormsTemplatePointer,
   halLinkPointer,
   hypermediaActionPointer,
@@ -211,10 +213,7 @@ export function resolveEntityApiView({
   const byId = new Map(routes.map((route) => [route.id, route]));
   const details = new Map(
     routes
-      .filter(
-        ({ method, path, itemPath, responseShape }) =>
-          method === 'GET' && path === itemPath && responseShape === 'item',
-      )
+      .filter(isCanonicalDetailRoute)
       .map((route) => [route.entityRef, route]),
   );
   const labelOf = (ref: string) =>
@@ -342,9 +341,7 @@ export function resolveEntityApiView({
       ];
     },
   );
-  const requestRefs =
-    writeRoute.requestRefs ??
-    (writeRoute.requestRef ? [writeRoute.requestRef] : []);
+  const requestRefs = routeRequestRefs(writeRoute);
   const transitions =
     successful && writeRoute.purpose === 'confirm'
       ? writeRoute.rules.flatMap<IoTransitionLine>(
