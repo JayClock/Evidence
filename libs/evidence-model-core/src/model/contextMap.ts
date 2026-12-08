@@ -243,14 +243,16 @@ export interface OrderedContractContext {
   readonly dependsOnContextIds: readonly string[];
 }
 
-/** Business review starts with the consuming contract and then visits its providers. */
+/** Business review starts with the consuming contract and then visits its providers.
+ * Reuse the context map when the caller has already derived it from this graph. */
 export function orderContractContexts(
   graph: DomainGraph,
+  contextMap?: ContextMapGraph,
 ): readonly OrderedContractContext[] {
   const contracts = graph.entities().filter(isContractContext);
   const providers = new Map(contracts.map(({ id }) => [id, new Set<string>()]));
   if (contracts.length > 1) {
-    for (const edge of deriveContextMapGraph(graph).edges)
+    for (const edge of (contextMap ?? deriveContextMapGraph(graph)).edges)
       if (isContractDependency(graph, edge))
         providers.get(edge.sourceRef)!.add(edge.targetRef);
   }

@@ -13,6 +13,8 @@ import type {
   BoundStoryFlow,
   BoundStoryStep,
   DeliveryContract,
+  DeliveryContractFlowMeta,
+  DeliveryDomainContextMeta,
   HypermediaFormat,
   DeliveryRoute,
 } from '@evidence-poc/evidence-api';
@@ -59,30 +61,11 @@ export interface UpdateDeliverySelectionInput {
   baseSelection?: ApiSelectionDocument;
 }
 
-export interface DeliveryDomainResourceMeta {
-  readonly entityRef: string;
-  readonly label: string;
-  readonly entityKind: 'party' | 'thing';
-  /** The same-context aggregate parent, if one is modeled. */
-  readonly parentEntityRef: string | null;
-  /** Same-context references to resources in a different aggregate. */
-  readonly relatedEntityRefs: readonly string[];
-}
-
-export interface DeliveryDomainContextMeta {
-  readonly contextId: string;
-  readonly label: string;
-  readonly resources: readonly DeliveryDomainResourceMeta[];
-}
-
-export interface DeliveryContractFlowMeta {
-  readonly contextId: string;
-  readonly contractRef: string | null;
-  readonly label: string;
-  readonly isEntry: boolean;
-  readonly preContractContextIds: readonly string[];
-  readonly dependsOnContextIds: readonly string[];
-}
+export type {
+  DeliveryDomainResourceMeta,
+  DeliveryDomainContextMeta,
+  DeliveryContractFlowMeta,
+} from '@evidence-poc/evidence-api';
 
 export interface DeliveryStoryStepBinding
   extends Omit<BoundStoryStep, 'route' | 'source'> {

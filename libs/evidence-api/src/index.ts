@@ -86,3 +86,11 @@ export {
   type ApiNetworkQuery,
   type ApiNetworkQueryResult,
 } from './hypermedia/networkQuery.js';
+
+export {
+  projectDomainContexts,
+  projectContractFlows,
+  type DeliveryDomainResourceMeta,
+  type DeliveryDomainContextMeta,
+  type DeliveryContractFlowMeta,
+} from './projection/deliveryMeta.js';

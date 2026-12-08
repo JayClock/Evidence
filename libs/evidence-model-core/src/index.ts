@@ -17,6 +17,7 @@ export { storyStepInstanceId } from './scenario/storyStepInstanceId.js';
 export {
   deriveContextMapGraph,
   orderContractContexts,
+  type OrderedContractContext,
 } from './model/contextMap.js';
 export { stableTopologicalOrder } from './model/topologicalOrder.js';
 

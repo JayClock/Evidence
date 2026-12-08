@@ -44,3 +44,11 @@ export {
   type ApiNetworkEdge,
 } from './hypermedia/network.js';
 export { API_NETWORK_DIAGNOSTIC_CODES } from './diagnostics.js';
+
+export {
+  projectDomainContexts,
+  projectContractFlows,
+  type DeliveryDomainResourceMeta,
+  type DeliveryDomainContextMeta,
+  type DeliveryContractFlowMeta,
+} from './projection/deliveryMeta.js';

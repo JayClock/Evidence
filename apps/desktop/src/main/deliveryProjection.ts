@@ -2,24 +2,11 @@ import { checkNativeApiSensor } from '@evidence-poc/evidence-agent-sensors';
 import { negativeDeliveryPreviewOf } from '@evidence-poc/desktop-services';
 import type { DeliveryPreview } from '@evidence-poc/desktop-contracts/projects';
 import type {
-  DeliveryContractFlowMeta,
-  DeliveryDomainContextMeta,
   LiveDeliveryInput,
   LiveDeliveryPreview,
   DeliverySyncStatus,
 } from '@evidence-poc/desktop-contracts/delivery';
-import {
-  createDomainGraph,
-  orderContractContexts,
-  type DomainGraph,
-} from '@evidence-poc/evidence-model-core';
-import {
-  domainHierarchy,
-  isContextEntity,
-  signingContextsOf,
-  isParticipantEntity,
-  type ContextEntityAST,
-} from '@evidence-poc/evidence-schema';
+import { createDomainGraph } from '@evidence-poc/evidence-model-core';
 import path from 'node:path';
 import {
   readDeliverySelection,
@@ -29,6 +16,8 @@ import {
 import {
   bindStoryFlowsToRoutes,
   allowedCallerRoleRefs,
+  projectContractFlows,
+  projectDomainContexts,
   readPublishedContract,
   reviewExamplesOf,
   type DeliveryBundle,
@@ -97,91 +86,6 @@ export const validateLiveDeliveryInput = (input: LiveDeliveryInput): void => {
     }
   }
 };
-
-function domainContextsOf(graph: DomainGraph): DeliveryDomainContextMeta[] {
-  return graph
-    .entities()
-    .filter(isContextEntity)
-    .filter(({ kind }) => kind === 'domain')
-    .sort((a, b) => a.id.localeCompare(b.id))
-    .map((context) => {
-      const { roots, parents } = domainHierarchy(graph.document, context);
-      const parentByRef = new Map<string, string>();
-      const childrenByRef = new Map<string, string[]>();
-      for (const [child, candidates] of parents) {
-        const [parent] = candidates;
-        if (candidates.size !== 1 || parent === undefined) continue;
-        parentByRef.set(child, parent);
-        const children = childrenByRef.get(parent) ?? [];
-        children.push(child);
-        childrenByRef.set(parent, children);
-      }
-      const rootByRef = new Map(roots.map(({ id }) => [id, id]));
-      for (const [ref, root] of rootByRef) {
-        for (const child of childrenByRef.get(ref) ?? []) {
-          if (!rootByRef.has(child)) rootByRef.set(child, root);
-        }
-      }
-      const resources = graph
-        .entitiesInContext(context.id)
-        .filter(isParticipantEntity)
-        .sort((a, b) => a.id.localeCompare(b.id))
-        .map(({ id, kind, label }) => {
-          const root = rootByRef.get(id);
-          const related = new Set<string>();
-          if (root !== undefined) {
-            for (const edge of graph.outgoing(id)) {
-              if (edge.kind !== 'references') continue;
-              const targetRoot = rootByRef.get(edge.targetRef);
-              if (targetRoot !== undefined && targetRoot !== root)
-                related.add(edge.targetRef);
-            }
-          }
-          return {
-            entityRef: id,
-            label,
-            entityKind: kind,
-            parentEntityRef: parentByRef.get(id) ?? null,
-            relatedEntityRefs: [...related].sort(),
-          };
-        });
-      return { contextId: context.id, label: context.label, resources };
-    });
-}
-
-function signingContractContexts(
-  graph: DomainGraph,
-  channel: ContextEntityAST,
-): string[] {
-  const contexts = new Set<string>();
-  for (const evidence of graph.entitiesInContext(channel.id)) {
-    if (evidence.kind !== 'proposal' && evidence.kind !== 'rfp') continue;
-    for (const edge of graph.incoming(evidence.id)) {
-      const signing = signingContextsOf(edge, graph.getEntity);
-      if (signing) contexts.add(signing.contractContextId);
-    }
-  }
-  return [...contexts].sort();
-}
-
-function contractFlowsOf(graph: DomainGraph): DeliveryContractFlowMeta[] {
-  const channelsByContract = new Map<string, string[]>();
-  for (const channel of graph.entities()) {
-    if (channel.category !== 'context' || channel.kind !== 'pre_contract')
-      continue;
-    for (const owner of signingContractContexts(graph, channel)) {
-      const channels = channelsByContract.get(owner) ?? [];
-      channels.push(channel.id);
-      channelsByContract.set(owner, channels);
-    }
-  }
-  return orderContractContexts(graph).map((flow) => ({
-    ...flow,
-    preContractContextIds: (
-      channelsByContract.get(flow.contextId) ?? []
-    ).sort(),
-  }));
-}
 
 export const livePreviewOf = async (
   input: LiveDeliveryInput,
@@ -257,8 +161,8 @@ export const livePreviewOf = async (
     openapi: outcome.snapshot.openapi,
     diff,
     apiSummary: outcome.summary,
-    domainContexts: domainContextsOf(graph),
-    contractFlows: contractFlowsOf(graph),
+    domainContexts: projectDomainContexts(graph),
+    contractFlows: projectContractFlows(graph),
     storyFlows: bindStoryFlowsToRoutes(input.document, candidateRoutes).map(
       ({ fixtures, steps, ...flow }) => ({
         ...flow,
