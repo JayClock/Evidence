@@ -1,7 +1,8 @@
-import type {
-  DomainGraph,
-  FlowScenarioTrace,
-  FlowStepTrace,
+import {
+  directForksOf,
+  type DomainGraph,
+  type FlowScenarioTrace,
+  type FlowStepTrace,
 } from '@evidence-poc/evidence-model-core';
 import { TERMINAL_REMEDY_LABELS } from '@evidence-poc/evidence-schema';
 
@@ -63,9 +64,16 @@ export function storyForks(
       .filter((s) => s.origin === 'local')
       .map((s) => [s.stepId, s.sequence]),
   );
-  for (const flow of flows) {
-    if (flow.forkedFrom?.storyId !== current.flowId) continue;
-    const sequence = anchors.get(flow.forkedFrom.stepId);
+  const children = directForksOf(
+    flows.map((flow) => ({
+      id: flow.flowId,
+      forkedFrom: flow.forkedFrom,
+      flow,
+    })),
+    current.flowId,
+  );
+  for (const { flow, forkedFrom } of children) {
+    const sequence = anchors.get(forkedFrom.stepId);
     const step = flow.steps.find((s) => s.origin === 'local');
     if (sequence !== undefined && step)
       forks.set(sequence, [...(forks.get(sequence) ?? []), { flow, step }]);

@@ -5,6 +5,7 @@ import {
   type DocumentCardField,
   type StoryScene,
 } from '@evidence-poc/evidence-agent';
+import { buildForkTreeGroups } from '@evidence-poc/evidence-model-core';
 
 const emptyMessage = '当前模型中尚无领域故事。';
 const inline = (value: string): string =>
@@ -42,35 +43,30 @@ const paragraphs = (prose: string) => prose.trim().split(/\r?\n\s*\r?\n/u);
 const nextHeading = (scene: StoryScene) =>
   scene.expectation?.isControlGap ? '协同闭环待补' : '协同待办';
 
-function lineage(
+function renderForkList(
   stories: readonly BusinessStoryProjection[],
   format: (text: string) => string,
 ): string[] {
-  const children = new Map<string, BusinessStoryProjection[]>();
-  const ids = new Set(stories.map((story) => story.flowId));
-  const roots: BusinessStoryProjection[] = [];
-  for (const story of stories) {
-    const parent = story.forkedFrom?.storyId;
-    if (!parent || !ids.has(parent)) roots.push(story);
-    else {
-      const siblings = children.get(parent) ?? [];
-      siblings.push(story);
-      children.set(parent, siblings);
-    }
-  }
-  const pending = roots.reverse().map((story) => ({ story, depth: 0 }));
-  const lines: string[] = [];
-  while (pending.length) {
-    const { story, depth } = pending.pop()!;
-    const anchor = story.forkedFrom;
-    const source = anchor ? ` ← ${anchor.storyId}#${anchor.stepId}` : '';
-    lines.push(
-      `${'  '.repeat(depth)}- ${format(`${story.storyTitle} (${story.flowId})${source}`)}`,
-    );
-    for (const child of (children.get(story.flowId) ?? []).reverse())
-      pending.push({ story: child, depth: depth + 1 });
-  }
-  return lines;
+  const groups = buildForkTreeGroups(
+    stories.map((projection) => ({
+      id: projection.flowId,
+      forkedFrom: projection.forkedFrom,
+      projection,
+    })),
+  );
+  const render = (
+    { flowId, forkedFrom, storyTitle }: BusinessStoryProjection,
+    depth: number,
+  ) => {
+    const source = forkedFrom
+      ? ` ← ${forkedFrom.storyId}#${forkedFrom.stepId}`
+      : '';
+    return `${'  '.repeat(depth)}- ${format(`${storyTitle} (${flowId})${source}`)}`;
+  };
+  return groups.flatMap(({ root, descendants }) => [
+    render(root.projection, 0),
+    ...descendants.map(({ story, depth }) => render(story.projection, depth)),
+  ]);
 }
 
 export function renderStoryMarkdown(
@@ -89,12 +85,13 @@ export function renderStoryMarkdown(
   lines.push('## 故事列表与分支', '');
   for (const group of groups.values()) {
     const label = group[0]?.primaryContextLabel ?? group[0]?.primaryContextRef;
+    const forks = renderForkList(group, markdown);
     if (label)
       lines.push(
         `- **${markdown(label)}**`,
-        ...lineage(group, markdown).map((line) => `  ${line}`),
+        ...forks.map((line) => `  ${line}`),
       );
-    else lines.push(...lineage(group, markdown));
+    else lines.push(...forks);
   }
   lines.push('');
   for (const group of groups.values()) {
@@ -164,7 +161,7 @@ export function renderStoryText(
   const paint = (code: number, value: string) =>
     options.color ? `\u001b[${code}m${value}\u001b[0m` : value;
   const lines = ['业务故事 · 业务示例', ''];
-  lines.push('故事列表与分支', ...lineage(stories, inline), '');
+  lines.push('故事列表与分支', ...renderForkList(stories, inline), '');
   for (const story of stories) {
     lines.push(paint(36, inline(story.storyTitle)));
     if (!options.compact) lines.push(`业务目标：${inline(story.businessGoal)}`);

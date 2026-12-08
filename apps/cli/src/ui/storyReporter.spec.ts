@@ -115,3 +115,32 @@ it('keeps the causal rails and commercial values in compact text, without adding
   expect(renderStoryText(stories, { color: true })).toContain('\u001b');
   expect(renderStoryMarkdown([])).toContain('尚无领域故事');
 });
+
+it('renders cyclic branches once in both report indexes', () => {
+  const branch = (
+    flowId: string,
+    storyId: string,
+  ): BusinessStoryProjection => ({
+    ...stories[0]!,
+    flowId,
+    storyTitle: flowId,
+    forkedFrom: { storyId, stepId: 'request' },
+    scenes: [],
+  });
+  const cyclic = [branch('leaf', 'a'), branch('a', 'b'), branch('b', 'a')];
+  expect(
+    renderStoryText(cyclic, { color: false }).split('\n').slice(3, 6),
+  ).toEqual([
+    '- a (a) ← b#request',
+    '  - leaf (leaf) ← a#request',
+    '  - b (b) ← a#request',
+  ]);
+  const markdownIndex = renderStoryMarkdown(cyclic)
+    .split('\n')
+    .filter((line) => /^\s*- /u.test(line));
+  expect(markdownIndex).toEqual([
+    '- a \\(a\\) ← b\\#request',
+    '  - leaf \\(leaf\\) ← a\\#request',
+    '  - b \\(b\\) ← a\\#request',
+  ]);
+});
