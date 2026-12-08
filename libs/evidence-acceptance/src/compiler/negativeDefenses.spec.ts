@@ -2,7 +2,8 @@ import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 import { buildDelivery } from '@evidence-poc/evidence-api';
 import { readModelDirectory } from '@evidence-poc/evidence-model-io';
-import { negativeDeliveryPreviewOf } from './negativeDeliveryPreview.js';
+import { fuzzReadinessOf } from '@evidence-poc/evidence-api/delivery';
+import { negativeDefensesOf } from './negativeDefenses.js';
 
 const example = () =>
   readModelDirectory(
@@ -17,11 +18,7 @@ const example = () =>
 it('groups compiled rejections by their effective POST route', async () => {
   const { document } = await example();
   const { routes, openapi } = buildDelivery(document);
-  const { negativeDefenses, fuzzReadiness } = negativeDeliveryPreviewOf(
-    document,
-    routes,
-    openapi,
-  );
+  const negativeDefenses = negativeDefensesOf(document, routes, openapi);
   const entries = Object.entries(negativeDefenses);
   expect(entries.length).toBeGreaterThan(0);
   expect(
@@ -43,7 +40,7 @@ it('groups compiled rejections by their effective POST route', async () => {
       ]),
     );
   }
-  expect(fuzzReadiness).toMatchObject({
+  expect(fuzzReadinessOf(openapi)).toMatchObject({
     ready: true,
     errorSchemaDeclared: true,
     badRequestDeclared: true,
@@ -54,16 +51,12 @@ it('keeps draft contract readiness independent of story compilation and requires
   const { document } = await example();
   const { routes, openapi } = buildDelivery(document);
   const draft = { ...document, stories: [] };
-  expect(negativeDeliveryPreviewOf(draft, routes, openapi)).toMatchObject({
-    negativeDefenses: {},
-    fuzzReadiness: { ready: true },
-  });
+  expect(negativeDefensesOf(draft, routes, openapi)).toEqual({});
+  expect(fuzzReadinessOf(openapi).ready).toBe(true);
   const post = Object.values(openapi.paths).find(({ post }) => post)?.post;
   if (!post?.responses) throw new Error('Fixture has no write response');
   delete post.responses['400'];
-  expect(
-    negativeDeliveryPreviewOf(draft, routes, openapi).fuzzReadiness,
-  ).toMatchObject({
+  expect(fuzzReadinessOf(openapi)).toMatchObject({
     ready: false,
     errorSchemaDeclared: true,
     badRequestDeclared: false,

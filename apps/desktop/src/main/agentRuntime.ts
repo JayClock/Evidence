@@ -4,29 +4,12 @@ import { z } from 'zod';
 import type { LiveDeliveryInput } from '@evidence-poc/desktop-contracts/delivery';
 import { BUILTIN_AGENT_ID } from '@evidence-poc/desktop-contracts/aiConfig';
 import {
-  canvasContextFor,
-  matchesCanvasFocus,
   type AgentTurnFocus,
   type CanvasContext,
   type LiveModelInput,
-  type McpWriteSettlement,
   type PatchTransaction,
 } from '@evidence-poc/desktop-contracts/agentIpc';
 import {
-  applyModelPatches,
-  createDomainGraph,
-  diffDomainModels,
-  MODEL_OPERATORS,
-  ModelMutationError,
-  primaryNodeIdOf,
-  prepareCommittedTransaction,
-  RAW_PATCH_OPERATOR,
-  selectedEntityDetails,
-  type ModelPatchRequest,
-  type ModelSelection,
-} from '@evidence-poc/evidence-model-core';
-import {
-  buildWhatIfFocusContext,
   createAcpAgentSession,
   createHarnessTelemetry,
   type FeedbackKind,
@@ -44,34 +27,21 @@ import {
 import {
   compactCanonicalJson,
   digestBytes,
-  JsonPatchSchema,
-  strictValidateDomainModel,
 } from '@evidence-poc/evidence-schema';
-import {
-  checkNativeApiSensor,
-  createSensorsEngine,
-  type SensorOutcome,
-  type SensorReport,
-  type SensorsEngine,
+import type {
+  SensorReport,
+  SensorsEngine,
 } from '@evidence-poc/evidence-agent-sensors';
-import {
-  openWorkspace,
-  readModelDirectory,
-  readDeliverySelection,
-  workspacePaths,
-} from '@evidence-poc/evidence-model-io';
+import { workspacePaths } from '@evidence-poc/evidence-model-io';
 import {
   MCP_ENDPOINT_ENV,
   MCP_SESSION_TOKEN_ENV,
-  EvidenceMcpError,
   TOOL_NAMES,
-  type EvidenceMcpAppRequest,
-  type EvidenceMcpAppResult,
-  type McpAppState,
-  type McpBridgeContext,
-  type McpPatchResult,
 } from '@evidence-poc/evidence-mcp';
-import { parseLiveDeliveryInput } from '@evidence-poc/desktop-services';
+import {
+  createDesktopMcpSession,
+  isMcpModelWrite,
+} from '@evidence-poc/desktop-services';
 import { createLocalConfig } from './localConfig';
 import type { AgentLaunchSelection } from './ai/aiConfigService';
 
@@ -116,32 +86,6 @@ type Turn = {
 };
 
 const evidenceTools = new Set<string>(Object.values(TOOL_NAMES));
-const isModelWrite = (name: string) =>
-  name === RAW_PATCH_OPERATOR || Object.hasOwn(MODEL_OPERATORS, name);
-
-function turnSelection(
-  focus: AgentTurnFocus,
-  published: ModelSelection,
-): ModelSelection {
-  if (focus.kind === 'what_if')
-    return {
-      kind: 'entities',
-      nodeIds: [focus.entityId],
-      primaryId: focus.entityId,
-      attributeName: null,
-    };
-  if (matchesCanvasFocus(focus, published)) return published;
-  if (focus.kind === 'canvas') return { kind: 'none' };
-  if (focus.kind === 'relationship')
-    return { kind: 'relationship', edgeId: focus.edgeId };
-  return {
-    kind: 'entities',
-    nodeIds: [...new Set(focus.nodeIds)],
-    primaryId: focus.nodeIds[0],
-    attributeName: null,
-  };
-}
-
 const sessionIdSchema = z.string().min(1).max(4096).nullable();
 
 /** One ACP conversation and one live model mirror per editor. */
@@ -165,9 +109,6 @@ export const createAgentRuntime = ({
   },
 }: AgentRuntimeOptions) => {
   const resolvedRoot = path.resolve(rootPath);
-  const { model: modelRoot, evidence: projectDirectory } =
-    workspacePaths(resolvedRoot);
-  const engine = sensors ?? createSensorsEngine();
   const sessionIds = new Map<string, string>();
   const traces = new Map<
     string,
@@ -185,105 +126,20 @@ export const createAgentRuntime = ({
     turn.sent.add(kind);
     void exportFeedback(turn.trace, kind).catch(() => turn.sent.delete(kind));
   };
-  let live: LiveDeliveryInput | undefined;
-  let runSequence = 0;
   let disposed = false;
   let generation = 0;
   let session: ActiveSession | undefined;
   let opening: ActiveSession | undefined;
   let activeTurn: Turn | null = null;
-  let latestReport: SensorReport | null = null;
-  let canvasContext: CanvasContext = {
-    projectRoot: projectDirectory,
-    selection: { kind: 'none' },
-    selectedEntities: [],
-  };
-
-  const commitMcpPatch = (
-    request: ModelPatchRequest,
-    expectedRevision: number,
-    { sessionToken }: McpBridgeContext = {},
-  ): McpWriteSettlement => {
-    const turn = activeTurn;
-    if (
-      sessionToken !== undefined &&
-      (!turn?.running ||
-        sessionToken !== turn.sessionToken ||
-        turn.controller.signal.aborted)
-    )
-      return {
-        success: false,
-        error: 'ACP 访谈已结束或取消，未提交模型变更。',
-      };
-    if (turn && sessionToken === undefined)
-      return { success: false, error: 'AI 正在编辑模型，请等待本轮结束。' };
-    if (turn?.readOnly)
-      return { success: false, error: '体检探问只读，未提交模型变更。' };
-    if (disposed || !live || live.revision !== expectedRevision)
-      return { success: false, error: '画布修订版本已变化，请重试。' };
-    try {
-      const command = request.command;
-      const whatIf = turn?.whatIf;
-      if (
-        command?.operator === 'record_breach_outcome' &&
-        whatIf &&
-        command.input?.requestRef === whatIf.request.id
-      ) {
-        const { forkSource } = command.input;
-        if (
-          forkSource &&
-          (forkSource.storyId !== whatIf.forkSource.storyId ||
-            forkSource.stepId !== whatIf.forkSource.stepId)
-        )
-          throw new Error('违约分支的起点与当前推演步骤不一致。');
-        const triggerAsOf = whatIf.forkSource.asOf;
-        const asOf = forkSource?.asOf ?? triggerAsOf;
-        if (asOf && triggerAsOf && Date.parse(asOf) < Date.parse(triggerAsOf))
-          throw new Error('违约分支首步的业务时点不能早于当前推演的触发时点。');
-        request = {
-          ...request,
-          command: {
-            ...command,
-            input: {
-              ...command.input,
-              forkSource: {
-                ...forkSource,
-                ...whatIf.forkSource,
-                ...(asOf !== undefined && { asOf }),
-              },
-            },
-          },
-        };
-      }
-      const prepared = prepareCommittedTransaction(
-        live.document,
-        request,
-        turn ? 'agent' : 'mcp',
-      );
-      if (!prepared.transaction)
-        return {
-          success: true,
-          appliedCommands: [],
-          createdIds: [],
-          createdEntities: [],
-          operatorResult: prepared.operatorResult,
-        };
-      const transaction: PatchTransaction = {
-        ...prepared.transaction,
-        id: randomUUID(),
-        turnId: turn?.id ?? randomUUID(),
-        baseRevision: live.revision,
-        revision: live.revision + 1,
-        ...(turn?.focusNodeId != null && { focusNodeId: turn.focusNodeId }),
-      };
-      live = {
-        ...live,
-        revision: transaction.revision,
-        document: prepared.document,
-      };
-      latestReport = null;
-      turn?.committed.push(transaction);
+  const model = createDesktopMcpSession({
+    rootPath: resolvedRoot,
+    sensors,
+    publishReport: transport.publishReport,
+    getTurn: () => activeTurn,
+    onCommit(transaction) {
+      const turn = activeTurn;
       if (turn) {
+        turn.committed.push(transaction);
         turn.lastWriteAt = Date.now();
         const traced = traces.get(turn.id);
         if (traced) traced.writtenAt = turn.lastWriteAt;
@@ -293,190 +149,8 @@ export const createAgentRuntime = ({
       } catch {
         /* Replay on prompt settlement. */
       }
-      return {
-        success: true,
-        appliedCommands: [transaction.operator],
-        createdIds: transaction.createdIds,
-        createdEntities: transaction.createdEntities,
-        operatorResult: prepared.operatorResult,
-        transaction,
-      };
-    } catch (error) {
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : '模型补丁提交失败。',
-        ...(error instanceof ModelMutationError && { code: error.code }),
-      };
-    }
-  };
-
-  const requestSessionPatch = async (
-    patch: ModelPatchRequest,
-    sessionToken: string,
-  ): Promise<McpPatchResult> => {
-    const turn = activeTurn;
-    const snapshot = live;
-    const reject = (error: string): McpPatchResult => ({
-      success: false,
-      error,
-      revision: live?.revision ?? 0,
-      undoable: false,
-      diagnostics: [],
-    });
-    if (
-      !snapshot ||
-      !turn?.running ||
-      turn.sessionToken !== sessionToken ||
-      turn.controller.signal.aborted
-    )
-      return reject('ACP 访谈已结束或取消，未提交模型变更。');
-    if (turn.readOnly) return reject('体检探问只读，未提交模型变更。');
-    const { transaction, ...result } = commitMcpPatch(
-      patch,
-      snapshot.revision,
-      { sessionToken },
-    );
-    const diagnostics =
-      live && result.success
-        ? strictValidateDomainModel(live.document).issues.map((issue) => ({
-            severity: 'block' as const,
-            code: issue.code,
-            message: `${issue.path}: ${issue.message}`,
-          }))
-        : [];
-    const changes: NonNullable<McpPatchResult['changes']>[number][] = [];
-    if (transaction && live) {
-      const diff = diffDomainModels(snapshot.document, live.document);
-      for (const [kind, items] of [
-        ['entity', [...diff.contexts, ...diff.entities]],
-        ['relationship', diff.relationships],
-      ] as const) {
-        for (const { id, label, changeType } of items) {
-          if (changeType !== 'unchanged')
-            changes.push({ id, label, kind, change: changeType });
-        }
-      }
-    }
-    return {
-      ...result,
-      ...(changes.length > 0 && { changes }),
-      revision: live?.revision ?? snapshot.revision,
-      undoable: transaction !== undefined,
-      diagnostics,
-    };
-  };
-
-  const runSensors = async (
-    scopeRefs?: readonly string[],
-    signal?: AbortSignal,
-  ): Promise<SensorOutcome> => {
-    const sequence = ++runSequence;
-    const captured = live;
-    const outcome = await engine.runFullSensors({
-      modelRoot,
-      ...(captured && {
-        document: captured.document,
-        baseDocument: captured.baseDocument,
-      }),
-      signal,
-      scopeRefs,
-    });
-    const report = captured
-      ? { ...outcome.report, documentRevision: captured.revision }
-      : outcome.report;
-    if (
-      !disposed &&
-      !signal?.aborted &&
-      sequence === runSequence &&
-      captured === live
-    ) {
-      latestReport = report;
-      transport.publishReport(report);
-    }
-    return { ...outcome, report };
-  };
-
-  const handleMcpRead = async (
-    request: EvidenceMcpAppRequest,
-    context: McpBridgeContext,
-  ): Promise<EvidenceMcpAppResult | undefined> => {
-    const turn =
-      context.sessionToken !== undefined &&
-      activeTurn?.sessionToken === context.sessionToken
-        ? activeTurn
-        : null;
-    const signal = turn?.controller.signal;
-    signal?.throwIfAborted();
-    switch (request.method) {
-      case 'get_app_state': {
-        if (!context.sessionToken || !live) return;
-        const report = latestReport;
-        return {
-          isRunning: true,
-          activeProject: {
-            rootPath: resolvedRoot,
-            modelRoot,
-            modelId: live.document.manifest.id,
-            modelVersion: live.document.manifest.version,
-            documentRevision: live.revision,
-          },
-          selection: (turn?.canvas ?? canvasContext).selection,
-          whatIf: turn?.whatIf,
-          sensorsSummary: report
-            ? {
-                blockCount: report.blockCount,
-                warnCount: report.warnCount,
-                decisionOwedCount: report.keyDataSummary.decisionOwedCount,
-                isStageGateReady: report.isStageGateReady,
-              }
-            : null,
-          mcp: { connections: 1, calls: 0 },
-        } satisfies McpAppState;
-      }
-      case 'get_selected_entity': {
-        if (!context.sessionToken || !live) return undefined;
-        const selected = selectedEntityDetails(
-          createDomainGraph(live.document),
-          (turn?.canvas ?? canvasContext).selection,
-        );
-        if (!selected)
-          throw new EvidenceMcpError(
-            'NO_SELECTION',
-            '画布上没有选中的业务对象。',
-          );
-        return selected;
-      }
-      case 'run_sensors': {
-        const scope =
-          typeof request.scope === 'string' ? [request.scope] : undefined;
-        return { value: (await runSensors(scope, signal)).report };
-      }
-      case 'sync_api_projection':
-      case 'get_api_diff': {
-        if (request.method === 'sync_api_projection')
-          await runSensors(undefined, signal);
-        const current =
-          live?.document ??
-          (await readModelDirectory(openWorkspace(resolvedRoot).model))
-            .document;
-        const patches =
-          request.method === 'get_api_diff' &&
-          request.proposedPatches !== undefined
-            ? JsonPatchSchema.parse(request.proposedPatches)
-            : undefined;
-        const outcome = await checkNativeApiSensor({
-          selection: readDeliverySelection(resolvedRoot),
-          currentDocument: patches
-            ? applyModelPatches(current, patches)
-            : current,
-          baseDocument: patches ? current : live?.baseDocument,
-        });
-        return { value: outcome };
-      }
-      default:
-        return undefined;
-    }
-  };
+    },
+  });
 
   const openSession = async (turn: Turn) => {
     if (session) {
@@ -547,7 +221,7 @@ export const createAgentRuntime = ({
                 turn.sessionToken === token &&
                 !turn.controller.signal.aborted &&
                 evidenceTools.has(name) &&
-                (!turn.readOnly || !isModelWrite(name))
+                (!turn.readOnly || !isMcpModelWrite(name))
               );
             }
           : undefined,
@@ -610,10 +284,10 @@ export const createAgentRuntime = ({
   };
   return {
     rootPath: resolvedRoot,
-    modelRoot,
-    commitMcpPatch,
-    requestSessionPatch,
-    handleMcpRead,
+    modelRoot: model.modelRoot,
+    commitMcpPatch: model.commitMcpPatch,
+    requestSessionPatch: model.requestSessionPatch,
+    handleMcpRead: model.handleMcpRead,
     ownsToken: (token: string) =>
       !disposed && (session?.token === token || opening?.token === token),
     async prompt(
@@ -626,29 +300,10 @@ export const createAgentRuntime = ({
     ) {
       if (disposed) throw new Error('当前项目已关闭。');
       if (activeTurn) throw new Error('本轮访谈尚未结束。');
-      if (expectedRevision !== undefined && live?.revision !== expectedRevision)
-        throw new Error('画布修订版本已变化，请重试。');
-      const graph = live && createDomainGraph(live.document);
-      if (focus?.kind === 'what_if' && !graph)
-        throw new Error('当前画布尚未同步，请重新选择推演步骤。');
-      const whatIf =
-        focus?.kind === 'what_if' && graph
-          ? buildWhatIfFocusContext(graph, focus)
-          : undefined;
-      const selection = focus
-        ? turnSelection(focus, canvasContext.selection)
-        : canvasContext.selection;
-      const canvas =
-        selection === canvasContext.selection
-          ? canvasContext
-          : graph
-            ? canvasContextFor(canvasContext.projectRoot, graph, selection)
-            : {
-                projectRoot: canvasContext.projectRoot,
-                modelId: canvasContext.modelId,
-                selection,
-                selectedEntities: [],
-              };
+      const { selection, whatIf, canvas, focusNodeId } = model.prepareTurn(
+        focus,
+        expectedRevision,
+      );
       const inquiryFocus =
         focus?.kind === 'entities' || focus?.kind === 'relationship'
           ? focus
@@ -656,7 +311,7 @@ export const createAgentRuntime = ({
       const turn: Turn = {
         id: turnId,
         canvas,
-        focusNodeId: focus ? primaryNodeIdOf(selection) : null,
+        focusNodeId,
         readOnly: inquiryFocus?.readOnly === true,
         whatIf,
         controller: new AbortController(),
@@ -722,33 +377,20 @@ export const createAgentRuntime = ({
     async abort() {
       if (activeTurn) await resetModel();
     },
-    runSensors,
-    latestReport: () => latestReport,
+    runSensors: model.runSensors,
+    latestReport: model.latestReport,
     notifyModelChanged(
       input: LiveDeliveryInput,
       signal?: LiveModelInput['feedback'],
     ) {
-      input = parseLiveDeliveryInput(input);
-      if (path.resolve(input.rootPath) !== resolvedRoot)
-        throw new Error('模型不属于当前项目。');
-      if (live && input.revision <= live.revision) return;
-      if (activeTurn) throw new Error('AI 正在编辑模型，请等待本轮结束。');
-      live = structuredClone({
-        ...input,
-        baseDocument: live?.baseDocument ?? input.baseDocument,
-      });
-      latestReport = null;
-      if (signal) feedback(signal.turnId, signal.kind);
+      if (model.replace(input) && signal) feedback(signal.turnId, signal.kind);
     },
-    setCanvasContext(context: CanvasContext) {
-      canvasContext = context;
-    },
-    getCanvasContext: () => canvasContext,
+    setCanvasContext: model.setCanvasContext,
+    getCanvasContext: model.getCanvasContext,
     resetModel,
     dispose() {
       disposed = true;
-      ++runSequence;
-      live = undefined;
+      model.dispose();
       void resetModel().catch(() => undefined);
     },
   };

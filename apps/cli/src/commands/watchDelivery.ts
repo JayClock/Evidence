@@ -1,15 +1,14 @@
-import { resolveEffectiveWorkspaceConfig } from '@evidence-poc/evidence-acceptance';
+import {
+  createWorkspaceRevisionGuard,
+  readWorkspaceDeliverableInputs,
+  syncWorkspacePipeline,
+} from '@evidence-poc/evidence-acceptance';
 import {
   openWorkspace,
-  readDeliverySelection,
-  readWorkspaceConfig,
   watchModelSource,
 } from '@evidence-poc/evidence-model-io';
-import {
-  loadModel,
-  syncWorkspaceDraft,
-  type HypermediaFormat,
-} from '@evidence-poc/evidence-api';
+import { loadModel, type HypermediaFormat } from '@evidence-poc/evidence-api';
+import { equalJsonData } from '@evidence-poc/evidence-schema';
 import type { CommandContext } from '../context.js';
 
 /** Watch stable saved inputs. Draft sync never publishes a release. */
@@ -27,21 +26,17 @@ export async function watchDelivery(
           .map(({ code, message }) => `${code}: ${message}`)
           .join('\n'),
       );
-    const selection = readDeliverySelection(root);
-    const { hypermediaFormat: format } = resolveEffectiveWorkspaceConfig(
-      workspace,
-      readWorkspaceConfig(root),
-      { overrides: { hypermediaFormat: explicitFormat } },
-    ).delivery;
+    const inputs = readWorkspaceDeliverableInputs(workspace, {
+      overrides: { hypermediaFormat: explicitFormat },
+    });
     return {
       workspace,
-      selection,
-      format,
+      inputs,
       document: index.document,
-      key: JSON.stringify([index.modelDigest, selection, format]),
+      sourceDigest: index.modelDigest,
     };
   }
-  let synced: string | undefined;
+  let synced: unknown;
   let lastError: string | undefined;
   let dirty = false;
   let stopping = false;
@@ -56,16 +51,20 @@ export async function watchDelivery(
 
   async function sync() {
     try {
-      const { key, document, workspace, selection, format } = await read();
-      if (key === synced || stopping) return;
-      const draft = await syncWorkspaceDraft({
-        workspace,
-        document,
-        selection,
-        hypermediaFormat: format,
-        isStillCurrent: async () =>
-          !stopping && (await read()).key === key && !stopping,
+      const job = await read();
+      const { workspace, inputs, sourceDigest } = job;
+      const key = [
+        sourceDigest,
+        inputs.selection,
+        inputs.effectiveConfig.delivery.hypermediaFormat,
+      ];
+      if (equalJsonData(key, synced) || stopping) return;
+      const guard = createWorkspaceRevisionGuard(workspace, {
+        inputs,
+        sourceDigest,
+        isCurrent: () => !stopping,
       });
+      const draft = await syncWorkspacePipeline({ ...job, guard });
       if (draft) {
         for (const { code, message } of draft.plan.issues)
           context.stderr(`${code}: ${message}`);

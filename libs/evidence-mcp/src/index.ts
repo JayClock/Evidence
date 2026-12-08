@@ -14,6 +14,11 @@ export {
   type McpStageGateResult,
 } from './types.js';
 
+export {
+  createInProcessMcpSession,
+  type McpSessionSnapshot,
+} from './runtime/inProcessMcpSession.js';
+
 export { getEvidenceMcpBridgeEndpoint } from './bridge/endpoint.js';
 
 export { createEvidenceMcpBridgeClient } from './bridge/client.js';

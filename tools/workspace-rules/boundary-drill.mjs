@@ -92,6 +92,28 @@ const CASES = [
     expects: 'Route filesystem I/O through @evidence-poc/evidence-model-io',
   },
   {
+    name: 'acceptance reading workspace files directly',
+    project: 'evidence-acceptance',
+    file: 'libs/evidence-acceptance/src/__boundary-drill.ts',
+    body: "export const read = () => import('node:fs/promises');\n",
+    expects: 'Route filesystem I/O through @evidence-poc/evidence-model-io',
+  },
+  {
+    name: 'CLI reading workspace files directly',
+    project: 'cli',
+    file: 'apps/cli/src/__boundary-drill.ts',
+    body: "export { readFileSync } from 'fs';\n",
+    expects: 'Route filesystem I/O through @evidence-poc/evidence-model-io',
+  },
+  {
+    name: 'desktop main preparing its own transactions',
+    project: 'desktop',
+    file: 'apps/desktop/src/main/__boundary-drill.ts',
+    body: "export { prepareCommittedTransaction } from '@evidence-poc/evidence-model-core';\n",
+    expects:
+      'Compose model transactions, validation and delivery through desktop-services or evidence-agent',
+  },
+  {
     name: 'a library importing the retired canonical JSON package',
     project: 'evidence-acceptance',
     file: 'libs/evidence-acceptance/src/__boundary-drill.ts',

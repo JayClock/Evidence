@@ -30,6 +30,10 @@ export {
   type HypermediaLink,
   type HypermediaGraph,
 } from './hypermedia/format.js';
+export {
+  fuzzReadinessOf,
+  type DeliveryFuzzReadiness,
+} from './projection/deliveryMeta.js';
 export type { DeliveryContract } from './openapi/contractBuilder.js';
 
 export {

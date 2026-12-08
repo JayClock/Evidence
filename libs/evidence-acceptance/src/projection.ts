@@ -1,4 +1,8 @@
 /** Browser-safe acceptance compilation: no I/O, HTTP runner or native diff. */
+export {
+  negativeDefensesOf,
+  type RouteNegativeCase,
+} from './compiler/negativeDefenses.js';
 export { projectAcceptanceTests } from './compiler/projectSuite.js';
 export { acceptanceTiers, negativeDerivationRules } from './compiler/types.js';
 export type {

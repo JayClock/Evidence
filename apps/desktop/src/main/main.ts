@@ -188,22 +188,18 @@ const startApplication = async (): Promise<void> => {
       applyModelPatch,
       capture,
       onCall,
-    }) => {
-      const handler = createMcpRequestHandler({
+    }) =>
+      createMcpRequestHandler({
         renderer,
         applyModelPatch,
         capture,
         sensors: mcpSensors,
         delivery: mcpDelivery,
-      });
-      return async (request) => {
-        onCall();
-        const local =
-          contents &&
-          (await agentIpc.handleMcpRead(contents, request, context));
-        return local ?? (await handler(request));
-      };
-    },
+        onCall,
+        readSession: contents
+          ? (request) => agentIpc.handleMcpRead(contents, request, context)
+          : undefined,
+      }),
     publishStatus: (status) => {
       for (const window of BrowserWindow.getAllWindows()) {
         if (!window.isDestroyed()) {

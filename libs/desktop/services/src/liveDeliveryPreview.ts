@@ -1,6 +1,7 @@
 import { checkNativeApiSensor } from '@evidence-poc/evidence-agent-sensors';
 import { deliveryPreviewOf } from './deliveryTopology.js';
-import { negativeDeliveryPreviewOf } from './negativeDeliveryPreview.js';
+import { negativeDefensesOf } from '@evidence-poc/evidence-acceptance/projection';
+import { fuzzReadinessOf } from '@evidence-poc/evidence-api/delivery';
 import {
   LiveDeliveryInputSchema,
   type LiveDeliveryInput,
@@ -9,7 +10,11 @@ import {
 } from '@evidence-poc/desktop-contracts/delivery';
 import path from 'node:path';
 import { equalJsonData } from '@evidence-poc/evidence-schema';
-import { resolveEffectiveWorkspaceConfig } from '@evidence-poc/evidence-acceptance';
+import {
+  createWorkspaceRevisionGuard,
+  readWorkspaceDeliverableInputs,
+  syncWorkspacePipeline,
+} from '@evidence-poc/evidence-acceptance';
 import type { UpdateDeliverySelectionInput } from '@evidence-poc/desktop-contracts/delivery';
 import {
   modelDigestOf,
@@ -26,7 +31,6 @@ import {
   projectDomainContexts,
   readPublishedContract,
   projectCandidateReviewRoutes,
-  syncWorkspaceDraft,
   type ApiSelectionDocument,
   type HypermediaFormat,
   type DeliveryPlan,
@@ -101,12 +105,13 @@ export const livePreviewOf = async (
     preview: {
       ...deliveryPreviewOf(outcome.snapshot),
       network: outcome.snapshot.network,
-      ...negativeDeliveryPreviewOf(
+      negativeDefenses: negativeDefensesOf(
         input.document,
         outcome.snapshot.routes,
         outcome.snapshot.openapi,
         outcome.snapshot,
       ),
+      fuzzReadiness: fuzzReadinessOf(outcome.snapshot.openapi),
     },
     hypermediaFormat: format,
     openapi: outcome.snapshot.openapi,
@@ -140,13 +145,13 @@ export async function updateLiveDeliverySelection(
   if (!path.isAbsolute(input.rootPath) || !ownsProject(input.rootPath))
     throw new Error('当前窗口未打开此工作区。');
   const workspace = openWorkspace(input.rootPath);
-  const format = () =>
-    resolveEffectiveWorkspaceConfig(
-      workspace,
-      readWorkspaceConfig(workspace.root),
-    ).delivery.hypermediaFormat;
-  const hypermediaFormat = format();
-  const previous = readDeliverySelection(workspace.root);
+  const inputs = readWorkspaceDeliverableInputs(workspace);
+  const {
+    effectiveConfig: {
+      delivery: { hypermediaFormat },
+    },
+    selection: previous,
+  } = inputs;
   if (
     input.expectedSelection &&
     !equalJsonData(parseDeliverySelection(input.expectedSelection), previous)
@@ -182,23 +187,18 @@ export async function updateLiveDeliverySelection(
       .map((route) => route.id)
       .sort(),
   };
-  const savedDraft = await syncWorkspaceDraft({
+  const guard = createWorkspaceRevisionGuard(workspace, {
+    sourceDigest: modelDigestOf(saved.files),
+    inputs,
+    isCurrent: () => ownsProject(workspace.root),
+  });
+  const savedDraft = await syncWorkspacePipeline({
     workspace,
     document: saved.document,
-    hypermediaFormat: analysis.hypermediaFormat,
+    inputs,
+    guard,
     selection,
     saveSelection: true,
-    isStillCurrent: async () => {
-      if (!ownsProject(workspace.root)) return false;
-      const current = await readModelDirectory(workspace.model);
-      return (
-        !current.issues.length &&
-        format() === hypermediaFormat &&
-        modelDigestOf(current.files) === modelDigestOf(saved.files) &&
-        equalJsonData(previous, readDeliverySelection(workspace.root)) &&
-        ownsProject(workspace.root)
-      );
-    },
   });
   if (!savedDraft) throw new Error('工作区已变更，请刷新接口清单。');
   return {

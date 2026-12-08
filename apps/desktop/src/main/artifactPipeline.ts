@@ -1,22 +1,10 @@
 import type { ArtifactStatus } from '@evidence-poc/desktop-contracts/delivery';
-import {
-  commitWorkspaceDeliverables,
-  planWorkspaceDeliverables,
-  readWorkspaceDeliverableInputs,
-  type renderDeliverables,
-} from '@evidence-poc/evidence-acceptance';
 import { createSensorsEngine } from '@evidence-poc/evidence-agent-sensors';
+import { openWorkspace } from '@evidence-poc/evidence-model-io';
 import {
-  planDelivery,
-  syncWorkspaceDraft,
-  writeDelivery as writeDraft,
-} from '@evidence-poc/evidence-api';
-import {
-  openWorkspace,
-  readDeliverySelection,
-  readWorkspaceConfig,
-} from '@evidence-poc/evidence-model-io';
-import { savedDeliveryStatus } from '@evidence-poc/desktop-services';
+  syncDesktopArtifacts,
+  type DesktopArtifactOptions,
+} from '@evidence-poc/desktop-services';
 import type { PersistedModel } from './livePersistence';
 
 type Job = {
@@ -31,17 +19,9 @@ const message = (error: unknown) =>
 /** Projects only verified disk revisions. A slow old plan can never publish over a newer commit. */
 export function createArtifactPipeline({
   fingerprint,
-  plan = planDelivery,
-  writeDelivery = writeDraft,
-  renderAcceptance,
   runSensors = createSensorsEngine().runFullSensors,
-}: {
-  fingerprint: (rootPath: string) => Promise<string | null>;
-  plan?: typeof planDelivery;
-  writeDelivery?: typeof writeDraft;
-  renderAcceptance?: typeof renderDeliverables;
-  runSensors?: ReturnType<typeof createSensorsEngine>['runFullSensors'];
-}) {
+  ...options
+}: DesktopArtifactOptions) {
   type Lane = { next?: Job; running?: Promise<void> };
   const lanes = new Map<string, Lane>();
 
@@ -61,126 +41,20 @@ export function createArtifactPipeline({
       status = { ...status, ...change };
       publish(status);
     };
-    let inputs: ReturnType<typeof readWorkspaceDeliverableInputs> | undefined;
-    const stillOnDisk = async () =>
-      isCurrent() &&
-      (await fingerprint(rootPath)) === sourceDigest &&
-      (!inputs ||
-        (JSON.stringify(readDeliverySelection(rootPath)) ===
-          JSON.stringify(inputs.selection) &&
-          JSON.stringify(readWorkspaceConfig(rootPath)) ===
-            JSON.stringify(inputs.config))) &&
-      isCurrent();
-    if (!(await stillOnDisk())) return;
-    update({});
-    let workspace: ReturnType<typeof openWorkspace>;
     try {
-      workspace = openWorkspace(rootPath);
-      inputs = readWorkspaceDeliverableInputs(workspace, {
-        githubWorkflowsFallback: 'infer-from-disk',
-        inferBrunoFromDisk: true,
+      await syncDesktopArtifacts({
+        ...options,
+        workspace: openWorkspace(rootPath),
+        document,
+        sourceDigest,
+        isCurrent,
+        update,
+        runSensors,
       });
     } catch (error) {
       const failed = { kind: 'failed' as const, error: message(error) };
       update({ delivery: failed, acceptance: failed, sensors: failed });
-      return;
     }
-    const { effectiveConfig, selection } = inputs;
-    const planned = Promise.resolve().then(() =>
-      plan(document, effectiveConfig.delivery.hypermediaFormat, selection),
-    );
-    const delivery = async () => {
-      try {
-        const synced = await syncWorkspaceDraft(
-          { workspace, document, planned, isStillCurrent: stillOnDisk },
-          writeDelivery,
-        );
-        if (synced)
-          update({ delivery: savedDeliveryStatus(synced.plan, synced.result) });
-      } catch (error) {
-        update({
-          delivery: {
-            kind: 'failed',
-            error: message(error),
-          },
-        });
-      }
-    };
-    const sensors = async () => {
-      try {
-        const { report } = await runSensors({
-          modelRoot: workspace.model,
-          document,
-        });
-        if (await stillOnDisk())
-          update({ sensors: { kind: 'checked', report } });
-      } catch (error) {
-        update({ sensors: { kind: 'failed', error: message(error) } });
-      }
-    };
-    const acceptance = async () => {
-      let deliverables: Awaited<ReturnType<typeof planWorkspaceDeliverables>>;
-      try {
-        const projection = await planned;
-        if (projection.status === 'blocked') {
-          if (!(await stillOnDisk())) return;
-          const workflows = await planWorkspaceDeliverables(
-            workspace,
-            document,
-            {
-              inputs,
-              openapi: false,
-              tests: false,
-              workflows: 'missing-only',
-            },
-          );
-          if (
-            workflows.workflows &&
-            !(await commitWorkspaceDeliverables(workspace, workflows, {
-              beforeCommit: stillOnDisk,
-            }))
-          )
-            return;
-          update({
-            acceptance: {
-              kind: 'blocked',
-              error: 'API 草稿存在阻断，保留上一次发布契约与验收产物。',
-            },
-          });
-          return;
-        }
-        if (!isCurrent()) return;
-        deliverables = await planWorkspaceDeliverables(workspace, document, {
-          inputs,
-          openapi: true,
-          tests: document.stories.length > 0,
-          clearAcceptance: true,
-          workspaceMetadata: false,
-          render: renderAcceptance,
-        });
-      } catch (error) {
-        update({ acceptance: { kind: 'blocked', error: message(error) } });
-        return;
-      }
-      try {
-        const committed = await commitWorkspaceDeliverables(
-          workspace,
-          deliverables,
-          {
-            beforeCommit: stillOnDisk,
-            guardExternalEdits: true,
-          },
-        );
-        if (!committed) return;
-        const flows = deliverables.stats?.flowCount ?? 0;
-        update({
-          acceptance: flows ? { kind: 'synced', flows } : { kind: 'empty' },
-        });
-      } catch (error) {
-        update({ acceptance: { kind: 'failed', error: message(error) } });
-      }
-    };
-    await Promise.all([delivery(), sensors(), acceptance()]);
   }
 
   return {

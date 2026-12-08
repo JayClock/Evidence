@@ -1,17 +1,6 @@
 import type {
   ApiNetwork,
   HypermediaLink,
-} from '@evidence-poc/evidence-api/delivery';
-import type {
-  DeliveryFuzzReadiness,
-  RouteNegativeCase,
-  LiveDeliveryPreview,
-} from '@evidence-poc/desktop-contracts/delivery';
-import {
-  projectAcceptanceTests,
-  type DerivedFlowMeta,
-} from '@evidence-poc/evidence-acceptance/projection';
-import type {
   DeliveryContract,
   DeliveryRoute,
 } from '@evidence-poc/evidence-api/delivery';
@@ -19,6 +8,36 @@ import {
   DomainModelValidationError,
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
+import { projectAcceptanceTests } from './projectSuite.js';
+import type { DerivedFlowMeta, RuleCounterexampleMeta } from './types.js';
+
+interface NegativeDefenseEvidence {
+  readonly id: string;
+  readonly status: number;
+  readonly title: string;
+  readonly actingRoleLabel: string;
+  readonly reusedSteps: readonly {
+    readonly ref: string;
+    readonly summary: string;
+    readonly method: DeliveryRoute['method'];
+    readonly path: string;
+  }[];
+  readonly requestBody: Readonly<Record<string, unknown>>;
+  readonly responseBody: {
+    readonly code: string;
+    readonly failedRuleRef?: string;
+  };
+  readonly assertions?: Readonly<Record<string, unknown>>;
+}
+
+export type RouteNegativeCase = NegativeDefenseEvidence &
+  (
+    | { readonly origin: 'derived'; readonly derivation: DerivedFlowMeta }
+    | {
+        readonly origin: 'rule_counterexample';
+        readonly counterexample: RuleCounterexampleMeta;
+      }
+  );
 
 const defenseTitle = {
   'auth.forbidden_role': () => '无权角色尝试调用',
@@ -30,12 +49,12 @@ const defenseTitle = {
   'capability.error': (error: string) => `外部能力错误 ${error}`,
 } satisfies Record<DerivedFlowMeta['rule'], (key: string) => string>;
 
-function negativeDefensesOf(
+export function negativeDefensesOf(
   document: DomainModelDocument,
   routes: readonly DeliveryRoute[],
   openapi: DeliveryContract,
   delivery?: { network: ApiNetwork; hypermedia: readonly HypermediaLink[] },
-): LiveDeliveryPreview['preview']['negativeDefenses'] {
+): Readonly<Partial<Record<string, readonly RouteNegativeCase[]>>> {
   if (
     !document.stories.length ||
     !routes.some(({ method }) => method === 'POST')
@@ -109,37 +128,4 @@ function negativeDefensesOf(
       throw error;
   }
   return Object.fromEntries(byRoute);
-}
-
-function fuzzReadinessOf(openapi: DeliveryContract): DeliveryFuzzReadiness {
-  const errorSchemaDeclared = Object.hasOwn(
-    openapi.components.schemas,
-    'ErrorResponse',
-  );
-  const writes = Object.values(openapi.paths).flatMap(({ post }) => post ?? []);
-  const badRequestDeclared =
-    writes.length > 0 &&
-    writes.every(
-      ({ responses }) =>
-        responses !== undefined && Object.hasOwn(responses, '400'),
-    );
-  return {
-    ready: errorSchemaDeclared && badRequestDeclared,
-    errorSchemaDeclared,
-    badRequestDeclared,
-    recommendedCommand:
-      'uvx schemathesis run .evidence/delivery/release/openapi.json --url http://localhost:3000',
-  };
-}
-
-export function negativeDeliveryPreviewOf(
-  document: DomainModelDocument,
-  routes: readonly DeliveryRoute[],
-  openapi: DeliveryContract,
-  delivery?: { network: ApiNetwork; hypermedia: readonly HypermediaLink[] },
-): Pick<LiveDeliveryPreview['preview'], 'negativeDefenses' | 'fuzzReadiness'> {
-  return {
-    negativeDefenses: negativeDefensesOf(document, routes, openapi, delivery),
-    fuzzReadiness: fuzzReadinessOf(openapi),
-  };
 }

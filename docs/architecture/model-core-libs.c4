@@ -213,7 +213,6 @@ model {
   // Eval harness composition links
   evidence.eval-harness -[inproc]-> evidence.libs.evidence-agent 'Runs Pi modeling provider against benchmarks'
   evidence.eval-harness -[inproc]-> evidence.libs.evidence-agent-sensors 'Grades post-turn model & stage gates'
-  evidence.eval-harness -[inproc]-> evidence.libs.evidence-api 'Verifies OpenAPI projection quality'
   evidence.eval-harness -[inproc]-> evidence.libs.evidence-mcp 'Connects Pi via in-memory MCP transport'
   evidence.eval-harness -[inproc]-> evidence.libs.evidence-model-core 'Computes model diffs and static assertions'
   evidence.eval-harness -[inproc]-> evidence.libs.evidence-model-io 'Loads example benchmark fixtures'

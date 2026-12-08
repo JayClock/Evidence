@@ -48,6 +48,9 @@ export type McpCaptureService = (rect: {
 
 export interface McpRequestHandlerDeps {
   renderer: McpRendererChannel;
+  readSession?: (
+    request: EvidenceMcpAppRequest,
+  ) => Promise<EvidenceMcpAppResult | undefined> | undefined;
   applyModelPatch: (patch: McpPatchInput) => Promise<McpPatchResult>;
   sensors: McpSensorService;
   delivery: McpDeliveryService;
@@ -77,6 +80,7 @@ const activeRoot = async (renderer: McpRendererChannel): Promise<string> => {
  */
 export const createMcpRequestHandler = ({
   renderer,
+  readSession,
   applyModelPatch,
   sensors,
   delivery,
@@ -87,6 +91,8 @@ export const createMcpRequestHandler = ({
     request: EvidenceMcpAppRequest,
   ): Promise<EvidenceMcpAppResult> => {
     onCall?.(request.method);
+    const live = await readSession?.(request);
+    if (live !== undefined) return live;
 
     switch (request.method) {
       case 'get_app_state':

@@ -108,6 +108,63 @@ export default [
     },
   },
   {
+    basePath: import.meta.dirname,
+    files: ['apps/desktop/src/main/**/*.ts'],
+    ignores: tests,
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: retiredJsonImports,
+          patterns: [
+            ...privateModelImports,
+            ...[
+              [
+                'model-core',
+                [
+                  'applyModelPatches',
+                  'prepareCommittedTransaction',
+                  'diffDomainModels',
+                  'executeOperator',
+                  'selectedEntityDetails',
+                ],
+              ],
+              [
+                'api',
+                [
+                  'buildDelivery',
+                  'buildProjection',
+                  'planDelivery',
+                  'syncWorkspaceDraft',
+                  'writeDelivery',
+                ],
+              ],
+              [
+                'acceptance',
+                [
+                  'commitWorkspaceDeliverables',
+                  'planWorkspaceDeliverables',
+                  'readWorkspaceDeliverableInputs',
+                  'syncWorkspacePipeline',
+                  'createWorkspaceRevisionGuard',
+                  'projectAcceptanceTests',
+                ],
+              ],
+              ['schema', ['strictValidateDomainModel']],
+              ['agent-sensors', ['checkNativeApiSensor']],
+            ].map(([pkg, importNames]) => ({
+              regex: `^@evidence-poc/evidence-${pkg}(?:/|$)`,
+              importNames,
+              allowTypeImports: true,
+              message:
+                'Compose model transactions, validation and delivery through desktop-services or evidence-agent.',
+            })),
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx'],
     rules: {
       '@nx/enforce-module-boundaries': [

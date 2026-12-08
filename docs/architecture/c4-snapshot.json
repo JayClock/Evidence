@@ -2,11 +2,11 @@
   "schemaVersion": 2,
   "project": "evidence-framework",
   "sourceDigests": {
-    "i18n.zh-CN.json": "e60fb9585c3fab2fc6a7ed11d5ac82e89c952ca85a18c5644fbdbe8a5f64f92e",
+    "i18n.zh-CN.json": "494d3e1215cfb19c8db6d888b0271cd7719936762d379b5f3857da22a9ebcae3",
     "likec4.config.json": "0681020a050bac415063f2dadd0b8eff59ab6e12acc922a53dc534c2fe8777f9",
     "model-context.c4": "14d7e214416113a0af366cd8cb478d40f81a1775adeb454bbb3c41412da23ed9",
-    "model-core-libs.c4": "da8e2fd719ac8f283262f1a7504374c5517de9d515ad6e2d250126e05851e8b2",
-    "model-desktop-libs.c4": "93364ef66b3cd3eb5fcc2f25fa85acbda3bb371975effb942acecdf33f3d0301",
+    "model-core-libs.c4": "431a4a1ae095bf51d602096911044eb2592268123cba20df9f7a34f5e6b279c4",
+    "model-desktop-libs.c4": "a7c7486abb3e1786300a3f8d75f54b1707aaa48b9dd8fd2d6d5c408b76e3b0e9",
     "specification.c4": "85df2984dfa789b4aefd763aa85230e6c2998afc9efe5751bbaf66cd2f58208e",
     "views.c4": "564e9367196961efca7a7b453d3d6e38d2fb6e9cf1a9abbd18af62f5a59d8b13"
   },
@@ -20,12 +20,14 @@
     "index"
   ],
   "viewEdgeLabels": [
+    "Adapts canvas selection and operator policy",
     "Adapts sensor reports to MCP responses",
     "Atomically writes release/, acceptance/, and workflows",
     "Authors fulfillment models visually or via CLI",
     "Builds DomainGraph & runs FM check v6 + CEL oracle",
     "Builds DomainGraph and evaluates contract topology",
     "Builds delivery topology and OpenAPI snapshots",
+    "Builds modeling turn focus",
     "Calls buildDelivery / buildProjection",
     "Calls delivery IPC ports",
     "Calls guarded write tool over MCP socket/stdio",
@@ -138,11 +140,11 @@
     "Serializes and parses .evidence/model trees",
     "Serves guarded operator toolset to agents",
     "Serves stdio/socket MCP endpoints to IDE & Pi clients",
+    "Shares delivery types and host test fixtures",
     "Stores userData preferences, credentials, and cache",
     "Streams modeling turns via Pi SDK / ACP",
     "Submits apply_model_patch with base revision",
     "Summarizes sensors through the MCP browser entry",
-    "Synchronizes draft delivery against the saved revision",
     "Triggers background disk sensors",
     "Triggers background native sensors on saved digest",
     "Uses agent IPC types",
@@ -158,12 +160,11 @@
     "Validates manifests and model files on load",
     "Validates patch & bumps host revision",
     "Validates suite manifests and HTTP value schemas",
-    "Verifies OpenAPI projection quality",
     "Writes changed .evidence/model/*.json atomically"
   ],
   "svgDigests": {
-    "agent-mcp-en.svg": "7b23601c0fe482c021c59b939e769cd598d1c474521841a8b0cc980ee0ce6735",
-    "agent-mcp-zh.svg": "f91ce97404b587baf212bdbd11aa28314cf24424b1586dc63131772d2f1e3516",
+    "agent-mcp-en.svg": "3db62f0c8e136d9631a7388159177334ae5f80531f28d11fdd2c8133b4d8f965",
+    "agent-mcp-zh.svg": "9767b30903f3bb4aff10bf7be76df4f012ba65ab37f860d7941fea381d04327a",
     "containers-en.svg": "f3386afcc1c8801ca5090d18a1c2671e458a353be3c49b8dbe7cea70c1c7e087",
     "containers-zh.svg": "2e69fba2979ed989474787b5a623a67766ed99d8b2586c93971b5d73afb2cb58",
     "core-pipeline-en.svg": "f450f67878388dc2f83616fa5dd3a242b870f5e9cefd4ce2e6e88f6c3f34f1d8",
@@ -746,7 +747,7 @@
       "source": "evidence.desktop-host",
       "target": "evidence.libs.evidence-api",
       "kind": "inproc",
-      "title": "Synchronizes draft delivery against the saved revision"
+      "title": "Shares delivery types and host test fixtures"
     },
     {
       "source": "evidence.desktop-host",
@@ -933,12 +934,6 @@
       "target": "evidence.libs.evidence-agent",
       "kind": "inproc",
       "title": "Runs Pi modeling provider against benchmarks"
-    },
-    {
-      "source": "evidence.eval-harness",
-      "target": "evidence.libs.evidence-api",
-      "kind": "inproc",
-      "title": "Verifies OpenAPI projection quality"
     },
     {
       "source": "evidence.eval-harness",
@@ -1302,6 +1297,12 @@
     },
     {
       "source": "evidence.libs.desktop-services",
+      "target": "evidence.libs.evidence-agent",
+      "kind": "inproc",
+      "title": "Builds modeling turn focus"
+    },
+    {
+      "source": "evidence.libs.desktop-services",
       "target": "evidence.libs.evidence-api",
       "kind": "inproc",
       "title": "Reads saved OpenAPI & delivery topology"
@@ -1311,6 +1312,12 @@
       "target": "evidence.libs.evidence-mcp",
       "kind": "inproc",
       "title": "Hosts local MCP bridge server and request handler"
+    },
+    {
+      "source": "evidence.libs.desktop-services",
+      "target": "evidence.libs.evidence-model-core",
+      "kind": "inproc",
+      "title": "Adapts canvas selection and operator policy"
     },
     {
       "source": "evidence.libs.desktop-services",

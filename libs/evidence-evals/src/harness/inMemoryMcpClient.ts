@@ -1,29 +1,12 @@
 import path from 'node:path';
 import { buildWhatIfFocusContext } from '@evidence-poc/evidence-agent';
+import { createSensorsEngine } from '@evidence-poc/evidence-agent-sensors';
 import {
-  createSensorsEngine,
-  checkNativeApiSensor,
-  type SensorReport,
-} from '@evidence-poc/evidence-agent-sensors';
-import { toMcpSensorsSummary } from '@evidence-poc/evidence-mcp/browser';
-import { queryApiNetwork, buildDelivery } from '@evidence-poc/evidence-api';
-import {
-  EvidenceMcpError,
-  toMcpContextTopology,
-  toMcpOpenApiContract,
-  toMcpKeyDataAudit,
-  toMcpStageGateResult,
-  type EvidenceMcpAppClient,
+  createInProcessMcpSession,
   type McpAppState,
 } from '@evidence-poc/evidence-mcp';
 import {
-  applyModelPatches,
   createDomainGraph,
-  prepareCommittedTransaction,
-  selectedEntityDetails,
-  sliceDocumentByContext,
-  summarizeDomainModel,
-  type CommittedOperatorTransaction,
   type ModelSelection,
 } from '@evidence-poc/evidence-model-core';
 import {
@@ -51,154 +34,38 @@ export interface FixtureOptions {
 
 export async function createInMemoryMcpClient({
   example,
-  document: initial,
-  selection = { kind: 'none' },
+  document,
+  selection,
   whatIf,
 }: FixtureOptions = {}) {
   if (example && !/^[a-z0-9-]+$/.test(example))
     throw new Error(`Invalid example: ${example}`);
-  const modelRoot = example
-    ? path.join(examples, example, '.evidence/model')
-    : path.join(examples, 'empty-model');
-  if (example && !initial) {
-    const { document, issues } = await readModelDirectory(modelRoot);
-    if (issues.length)
+  const rootPath = path.join(examples, example ?? 'empty-model');
+  const modelRoot = example ? path.join(rootPath, '.evidence/model') : rootPath;
+  if (example && !document) {
+    const loaded = await readModelDirectory(modelRoot);
+    if (loaded.issues.length)
       throw new Error(
-        `${example}: ${issues.map((issue) => issue.message).join(', ')}`,
+        `${example}: ${loaded.issues.map(({ message }) => message).join(', ')}`,
       );
-    initial = document;
+    document = loaded.document;
   }
-  const baseline = structuredClone(initial ?? createEmptyDomainModel());
-  let document = baseline;
-  const history: CommittedOperatorTransaction[] = [];
-  let report: SensorReport | undefined;
-  const deliverySelection = selectionForModelDirectory(modelRoot);
-  const project = () => buildDelivery(document, undefined, deliverySelection);
-  const runSensors = (scope?: string) =>
-    engine.runFullSensors({
-      document,
-      modelRoot,
-      scopeRefs: scope ? [scope] : undefined,
-    });
-  const client: EvidenceMcpAppClient = {
-    async getAppState() {
-      return {
-        isRunning: true,
-        activeProject: {
-          rootPath: path.dirname(path.dirname(modelRoot)),
-          modelRoot,
-          modelId: document.manifest.id,
-          modelVersion: document.manifest.version,
-          documentRevision: history.length,
-        },
-        selection,
-        whatIf:
-          whatIf && 'flowId' in whatIf
-            ? buildWhatIfFocusContext(createDomainGraph(document), whatIf)
-            : whatIf,
-        sensorsSummary: toMcpSensorsSummary(report),
-        mcp: { connections: 1, calls: 0 },
-      };
-    },
-    async getDomainModel(options) {
-      const projected = sliceDocumentByContext(document, options);
-      return {
-        document: structuredClone(projected),
-        summary: summarizeDomainModel(projected),
-      };
-    },
-    async getSelectedEntity() {
-      const result = selectedEntityDetails(
-        createDomainGraph(document),
-        selection,
-      );
-      if (!result)
-        throw new EvidenceMcpError(
-          'NO_SELECTION',
-          '画布上没有选中的业务对象。',
-        );
-      return structuredClone(result);
-    },
-    async applyModelPatch(request) {
-      try {
-        const next = prepareCommittedTransaction(document, request, 'mcp');
-        if (next.transaction) {
-          history.push(next.transaction);
-          document = next.document;
-          report = undefined;
-        }
-        return {
-          success: true,
-          revision: history.length,
-          undoable: !!next.transaction,
-          diagnostics: [],
-          appliedCommands: next.transaction ? [request.operator] : [],
-          createdIds: next.transaction?.createdIds ?? [],
-          createdEntities: next.transaction?.createdEntities ?? [],
-          operatorResult: next.operatorResult,
-        };
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        return {
-          success: false,
-          error: message,
-          revision: history.length,
-          undoable: false,
-          diagnostics: [{ severity: 'block', code: 'PATCH_REJECTED', message }],
-        };
-      }
-    },
-    async readModelDiagnostics(request) {
-      if (request.method === 'run_sensors') {
-        const checked = document;
-        const result = await runSensors(request.scope);
-        if (checked === document) report = result.report;
-        return { value: result.report };
-      }
-      const currentDocument =
-        request.method === 'get_api_diff' && request.proposedPatches
-          ? applyModelPatches(document, request.proposedPatches)
-          : document;
-      const api = await checkNativeApiSensor({
-        currentDocument,
-        baseDocument: baseline,
-        selection: deliverySelection,
-      });
-      return {
-        value: { summary: api.summary, diff: api.diff, issues: api.issues },
-      };
-    },
-    async runStageGate({ target }) {
-      const gate = await engine.checkStageGate({
-        document,
-        modelRoot,
-        target,
-        scopeRefs: document.manifest.entryContextRefs,
-      });
-      return toMcpStageGateResult(gate);
-    },
-    async getKeyDataAudit() {
-      return toMcpKeyDataAudit((await runSensors()).keyData);
-    },
-    async getScreenshot() {
-      throw new EvidenceMcpError(
-        'SCREENSHOT_FAILED',
-        '离线评测没有画布渲染器。',
-      );
-    },
-    async readContextTopology() {
-      return toMcpContextTopology(project());
-    },
-    async getApiNetworkNextHops(input) {
-      return queryApiNetwork(project().network, input);
-    },
-    async exportOpenApiContract() {
-      return toMcpOpenApiContract(project());
-    },
-  };
-  return Object.assign(client, {
-    runSensors,
-    getSnapshot: () =>
-      structuredClone({ document, revision: history.length, history }),
+  document ??= createEmptyDomainModel();
+  const session = createInProcessMcpSession({
+    rootPath,
+    modelRoot,
+    initial: { document, baseDocument: document, revision: 0 },
+    sensors: engine,
+    selection: () => selection ?? { kind: 'none' },
+    deliverySelection: () => selectionForModelDirectory(modelRoot),
+    whatIf: (current) =>
+      whatIf && 'flowId' in whatIf
+        ? buildWhatIfFocusContext(createDomainGraph(current), whatIf)
+        : whatIf,
+  });
+  return Object.assign(session.client, {
+    runSensors: (scope?: string) =>
+      session.runSensors(scope ? [scope] : undefined),
+    getSnapshot: session.getSnapshot,
   });
 }

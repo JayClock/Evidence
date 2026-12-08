@@ -19,6 +19,12 @@ export { OasdiffRunner, type OasdiffChange } from './diff/oasdiffRunner.js';
 
 // pipelines
 export {
+  createWorkspaceRevisionGuard,
+  syncWorkspacePipeline,
+  type WorkspaceModelFingerprint,
+  type WorkspacePipelineTools,
+} from './pipelines/syncWorkspacePipeline.js';
+export {
   compileAcceptanceBaseline,
   renderDeliverables,
 } from './pipelines/renderDeliverables.js';

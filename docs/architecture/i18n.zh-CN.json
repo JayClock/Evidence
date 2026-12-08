@@ -337,6 +337,8 @@
     "Reads entity kinds, context boundaries, and flows": "读取实体类型、上下文边界与业务流",
     "Reads manifest, entities, relationships, rules, stories": "读取清单、实体、关系、规则与故事文件",
     "Reads saved .evidence/model trees": "读取已保存的 .evidence/model 目录树",
+    "Builds modeling turn focus": "构建建模会话焦点",
+    "Adapts canvas selection and operator policy": "适配画布选区与算子策略",
     "Reads saved OpenAPI & delivery topology": "读取已保存的 OpenAPI 契约与交付拓扑",
     "Reads saved workspace models on disk": "读取磁盘上已保存的工作区模型",
     "Reads story ASTs": "读取故事 AST",
@@ -393,7 +395,7 @@
     "Streams modeling turns via Pi SDK / ACP": "通过 Pi SDK / ACP 流式执行建模对话轮次",
     "Submits apply_model_patch with base revision": "携带基线 revision 提交 apply_model_patch",
     "Summarizes sensors through the MCP browser entry": "通过 MCP 浏览器入口汇总传感器结果",
-    "Synchronizes draft delivery against the saved revision": "仅针对当前保存版本同步交付草稿",
+    "Shares delivery types and host test fixtures": "共享交付类型与主进程测试夹具",
     "Triggers background disk sensors": "触发后台磁盘传感器检查",
     "Triggers background native sensors on saved digest": "基于已落盘摘要触发后台原生传感器",
     "Uses agent IPC types": "使用 Agent IPC 类型",
@@ -412,7 +414,6 @@
     "Validates manifests and model files on load": "加载时校验清单与模型文件",
     "Validates patch & bumps host revision": "校验补丁并递增主进程修订号",
     "Validates suite manifests and HTTP value schemas": "校验验收清单与 HTTP 值类型 Schema",
-    "Verifies OpenAPI projection quality": "验证 OpenAPI 投影结果质量",
     "Writes changed .evidence/model/*.json atomically": "原子写回变更的 .evidence/model/*.json 文件"
   }
 }

@@ -1,0 +1,334 @@
+import {
+  applyModelPatches,
+  createDomainGraph,
+  diffDomainModels,
+  ModelMutationError,
+  prepareCommittedTransaction,
+  selectedEntityDetails,
+  sliceDocumentByContext,
+  summarizeDomainModel,
+  type CommittedOperatorTransaction,
+  type ModelSelection,
+} from '@evidence-poc/evidence-model-core';
+import {
+  JsonPatchSchema,
+  strictValidateDomainModel,
+  type DomainModelDocument,
+} from '@evidence-poc/evidence-schema';
+import {
+  checkNativeApiSensor,
+  createSensorsEngine,
+  type SensorReport,
+  type SensorOutcome,
+  type SensorsEngine,
+} from '@evidence-poc/evidence-agent-sensors';
+import {
+  buildDelivery,
+  queryApiNetwork,
+  type ApiSelectionDocument,
+} from '@evidence-poc/evidence-api';
+import { toMcpSensorsSummary } from '../browser.js';
+import {
+  toMcpContextTopology,
+  toMcpKeyDataAudit,
+  toMcpOpenApiContract,
+  toMcpStageGateResult,
+} from '../server/documentAdapters.js';
+import {
+  EvidenceMcpError,
+  type EvidenceMcpAppClient,
+  type McpAppState,
+  type McpDiagnosticRequest,
+  type McpDiagnosticResult,
+  type McpPatchInput,
+  type McpPatchResult,
+} from '../types.js';
+
+export interface McpSessionSnapshot {
+  readonly document: DomainModelDocument;
+  readonly revision: number;
+  readonly baseDocument?: DomainModelDocument;
+}
+
+type SessionOptions = {
+  rootPath: string;
+  modelRoot: string;
+  initial?: McpSessionSnapshot;
+  selection?: () => ModelSelection;
+  whatIf?: (document: DomainModelDocument) => McpAppState['whatIf'];
+  deliverySelection?: () => ApiSelectionDocument | undefined;
+  loadDocument?: () => Promise<DomainModelDocument>;
+  sensors?: Pick<SensorsEngine, 'runFullSensors'> &
+    Partial<Pick<SensorsEngine, 'checkStageGate'>>;
+  publishReport?: (report: SensorReport) => void;
+};
+
+export type McpSessionCommit = {
+  result: McpPatchResult;
+  transaction?: CommittedOperatorTransaction;
+};
+
+/** In-memory authoring state shared by desktop tools and offline evaluations. */
+export function createInProcessMcpSession(options: SessionOptions) {
+  const { rootPath, modelRoot } = options;
+  const engine = createSensorsEngine();
+  const selection = () => options.selection?.() ?? ({ kind: 'none' } as const);
+  let snapshot = options.initial && structuredClone(options.initial);
+  let report: SensorReport | undefined;
+  let runSequence = 0;
+  let closed = false;
+  const history: CommittedOperatorTransaction[] = [];
+  const requireSnapshot = () => {
+    if (!snapshot)
+      throw new EvidenceMcpError('NO_ACTIVE_PROJECT', '当前画布尚未同步。');
+    return snapshot;
+  };
+  const rejected = (error: string, code?: string): McpSessionCommit => ({
+    result: {
+      success: false,
+      error,
+      code,
+      revision: snapshot?.revision ?? 0,
+      undoable: false,
+      diagnostics: [
+        { severity: 'block', code: code ?? 'PATCH_REJECTED', message: error },
+      ],
+    },
+  });
+  function commitPatch(
+    request: McpPatchInput,
+    expectedRevision: number,
+    source: 'agent' | 'mcp' = 'mcp',
+  ): McpSessionCommit {
+    if (!snapshot || snapshot.revision !== expectedRevision)
+      return rejected('画布修订版本已变化，请重试。');
+    try {
+      const prepared = prepareCommittedTransaction(
+        snapshot.document,
+        request,
+        source,
+      );
+      const { transaction, document, operatorResult } = prepared;
+      const diagnostics = strictValidateDomainModel(document).issues.map(
+        (issue) => ({
+          severity: 'block' as const,
+          code: issue.code,
+          message: `${issue.path}: ${issue.message}`,
+        }),
+      );
+      const changes: NonNullable<McpPatchResult['changes']>[number][] = [];
+      if (transaction) {
+        const diff = diffDomainModels(snapshot.document, document);
+        for (const [kind, items] of [
+          ['entity', [...diff.contexts, ...diff.entities]],
+          ['relationship', diff.relationships],
+        ] as const) {
+          for (const { id, label, changeType } of items)
+            if (changeType !== 'unchanged')
+              changes.push({ id, label, kind, change: changeType });
+        }
+        snapshot = { ...snapshot, document, revision: snapshot.revision + 1 };
+        history.push(transaction);
+        report = undefined;
+      }
+      return {
+        transaction: transaction ?? undefined,
+        result: {
+          success: true,
+          revision: snapshot.revision,
+          undoable: !!transaction,
+          diagnostics,
+          appliedCommands: transaction ? [transaction.operator] : [],
+          createdIds: transaction?.createdIds ?? [],
+          createdEntities: transaction?.createdEntities ?? [],
+          operatorResult,
+          ...(changes.length && { changes }),
+        },
+      };
+    } catch (error) {
+      return rejected(
+        error instanceof Error ? error.message : '模型补丁提交失败。',
+        error instanceof ModelMutationError ? error.code : undefined,
+      );
+    }
+  }
+  async function runSensors(
+    scopeRefs?: readonly string[],
+    signal?: AbortSignal,
+  ): Promise<SensorOutcome> {
+    const sequence = ++runSequence;
+    const captured = snapshot;
+    const outcome = await (options.sensors ?? engine).runFullSensors({
+      modelRoot,
+      document: captured?.document,
+      baseDocument: captured?.baseDocument,
+      scopeRefs,
+      signal,
+    });
+    const checked = captured
+      ? { ...outcome.report, documentRevision: captured.revision }
+      : outcome.report;
+    if (
+      !closed &&
+      !signal?.aborted &&
+      sequence === runSequence &&
+      snapshot === captured
+    ) {
+      report = checked;
+      options.publishReport?.(checked);
+    }
+    return { ...outcome, report: checked };
+  }
+  const project = () =>
+    buildDelivery(
+      requireSnapshot().document,
+      undefined,
+      options.deliverySelection?.(),
+    );
+  const client = {
+    async getAppState(view?: {
+      selection: ModelSelection;
+      whatIf?: McpAppState['whatIf'];
+    }) {
+      return {
+        isRunning: !closed,
+        activeProject: snapshot
+          ? {
+              rootPath,
+              modelRoot,
+              modelId: snapshot.document.manifest.id,
+              modelVersion: snapshot.document.manifest.version,
+              documentRevision: snapshot.revision,
+            }
+          : null,
+        selection: view?.selection ?? selection(),
+        whatIf: view
+          ? view.whatIf
+          : snapshot && options.whatIf?.(snapshot.document),
+        sensorsSummary: toMcpSensorsSummary(report),
+        mcp: { connections: 1, calls: 0 },
+      };
+    },
+    async getDomainModel(input) {
+      const document = sliceDocumentByContext(
+        requireSnapshot().document,
+        input,
+      );
+      return {
+        document: structuredClone(document),
+        summary: summarizeDomainModel(document),
+      };
+    },
+    async getSelectedEntity(current = selection()) {
+      const result = selectedEntityDetails(
+        createDomainGraph(requireSnapshot().document),
+        current,
+      );
+      if (!result)
+        throw new EvidenceMcpError(
+          'NO_SELECTION',
+          '画布上没有选中的业务对象。',
+        );
+      return structuredClone(result);
+    },
+    async applyModelPatch(request) {
+      return commitPatch(request, snapshot?.revision ?? 0).result;
+    },
+    async readModelDiagnostics(
+      request: McpDiagnosticRequest,
+      signal?: AbortSignal,
+    ): Promise<McpDiagnosticResult> {
+      signal?.throwIfAborted();
+      if (request.method === 'run_sensors') {
+        return {
+          value: (
+            await runSensors(
+              request.scope ? [request.scope] : undefined,
+              signal,
+            )
+          ).report,
+        };
+      }
+      if (request.method === 'sync_api_projection')
+        await runSensors(undefined, signal);
+      signal?.throwIfAborted();
+      const captured = snapshot;
+      const current =
+        captured?.document ??
+        (options.loadDocument
+          ? await options.loadDocument()
+          : requireSnapshot().document);
+      const patches =
+        request.method === 'get_api_diff' &&
+        request.proposedPatches !== undefined
+          ? JsonPatchSchema.parse(request.proposedPatches)
+          : undefined;
+      return {
+        value: await checkNativeApiSensor({
+          currentDocument: patches
+            ? applyModelPatches(current, patches)
+            : current,
+          baseDocument: patches ? current : captured?.baseDocument,
+          selection: options.deliverySelection?.(),
+        }),
+      };
+    },
+    async runStageGate({ target }) {
+      const document = snapshot?.document;
+      return toMcpStageGateResult(
+        await (
+          options.sensors?.checkStageGate?.bind(options.sensors) ??
+          engine.checkStageGate
+        )({
+          modelRoot,
+          target,
+          document,
+          scopeRefs: document?.manifest.entryContextRefs,
+        }),
+      );
+    },
+    async getKeyDataAudit() {
+      return toMcpKeyDataAudit((await runSensors()).keyData);
+    },
+    async getScreenshot() {
+      throw new EvidenceMcpError(
+        'SCREENSHOT_FAILED',
+        '当前会话没有画布渲染器。',
+      );
+    },
+    async readContextTopology() {
+      return toMcpContextTopology(project());
+    },
+    async getApiNetworkNextHops(input) {
+      return queryApiNetwork(project().network, input);
+    },
+    async exportOpenApiContract() {
+      return toMcpOpenApiContract(project());
+    },
+  } satisfies EvidenceMcpAppClient;
+
+  return {
+    client,
+    commitPatch,
+    rejected,
+    runSensors,
+    snapshot: () => snapshot,
+    latestReport: () => report ?? null,
+    getSnapshot: () => structuredClone({ ...requireSnapshot(), history }),
+    replace(next: McpSessionSnapshot) {
+      if (closed || (snapshot && next.revision <= snapshot.revision)) return;
+      snapshot = structuredClone({
+        ...next,
+        baseDocument: snapshot?.baseDocument ?? next.baseDocument,
+      });
+      history.length = 0;
+      report = undefined;
+    },
+    dispose() {
+      closed = true;
+      snapshot = undefined;
+      report = undefined;
+      history.length = 0;
+    },
+  };
+}

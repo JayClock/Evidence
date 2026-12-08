@@ -29,7 +29,6 @@
     "@earendil-works/pi-ai": "1.5.2",
     "@evidence-poc/evidence-agent": "workspace:*",
     "@evidence-poc/evidence-agent-sensors": "workspace:*",
-    "@evidence-poc/evidence-api": "workspace:*",
     "@evidence-poc/evidence-mcp": "workspace:*",
     "@evidence-poc/evidence-model-core": "workspace:*",
     "@evidence-poc/evidence-model-io": "workspace:*",

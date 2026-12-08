@@ -1,3 +1,4 @@
+import type { DeliveryContract } from '../openapi/contractBuilder.js';
 import {
   deriveContextMapGraph,
   orderContractContexts,
@@ -101,4 +102,34 @@ export function projectContractFlows(
       channelsByContract.get(flow.contextId) ?? []
     ).sort(),
   }));
+}
+
+export interface DeliveryFuzzReadiness {
+  readonly ready: boolean;
+  readonly errorSchemaDeclared: boolean;
+  readonly badRequestDeclared: boolean;
+  readonly recommendedCommand: string;
+}
+
+export function fuzzReadinessOf(
+  openapi: DeliveryContract,
+): DeliveryFuzzReadiness {
+  const errorSchemaDeclared = Object.hasOwn(
+    openapi.components.schemas,
+    'ErrorResponse',
+  );
+  const writes = Object.values(openapi.paths).flatMap(({ post }) => post ?? []);
+  const badRequestDeclared =
+    writes.length > 0 &&
+    writes.every(
+      ({ responses }) =>
+        responses !== undefined && Object.hasOwn(responses, '400'),
+    );
+  return {
+    ready: errorSchemaDeclared && badRequestDeclared,
+    errorSchemaDeclared,
+    badRequestDeclared,
+    recommendedCommand:
+      'uvx schemathesis run .evidence/delivery/release/openapi.json --url http://localhost:3000',
+  };
 }

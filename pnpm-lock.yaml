@@ -802,6 +802,9 @@ importers:
       '@evidence-poc/evidence-acceptance':
         specifier: workspace:*
         version: link:../../evidence-acceptance
+      '@evidence-poc/evidence-agent':
+        specifier: workspace:*
+        version: link:../../evidence-agent
       '@evidence-poc/evidence-agent-sensors':
         specifier: workspace:*
         version: link:../../evidence-agent-sensors
@@ -811,6 +814,9 @@ importers:
       '@evidence-poc/evidence-mcp':
         specifier: workspace:*
         version: link:../../evidence-mcp
+      '@evidence-poc/evidence-model-core':
+        specifier: workspace:*
+        version: link:../../evidence-model-core
       '@evidence-poc/evidence-model-io':
         specifier: workspace:*
         version: link:../../evidence-model-io
@@ -1183,9 +1189,6 @@ importers:
       '@evidence-poc/evidence-agent-sensors':
         specifier: workspace:*
         version: link:../evidence-agent-sensors
-      '@evidence-poc/evidence-api':
-        specifier: workspace:*
-        version: link:../evidence-api
       '@evidence-poc/evidence-mcp':
         specifier: workspace:*
         version: link:../evidence-mcp

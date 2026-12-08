@@ -1,8 +1,8 @@
 import type { ContractComparison } from '@evidence-poc/evidence-acceptance';
-import type {
-  DerivedFlowMeta,
-  RuleCounterexampleMeta,
-} from '@evidence-poc/evidence-acceptance/projection';
+import type { RouteNegativeCase } from '@evidence-poc/evidence-acceptance/projection';
+import type { DeliveryFuzzReadiness } from '@evidence-poc/evidence-api/delivery';
+export type { RouteNegativeCase } from '@evidence-poc/evidence-acceptance/projection';
+export type { DeliveryFuzzReadiness } from '@evidence-poc/evidence-api/delivery';
 import {
   isDomainModelDocumentShape,
   type DomainModelDocument,
@@ -26,7 +26,6 @@ import type {
   DeliveryContractFlowMeta,
   DeliveryDomainContextMeta,
   HypermediaFormat,
-  DeliveryRoute,
 } from '@evidence-poc/evidence-api';
 import type {
   ApiCoverageSummary,
@@ -68,34 +67,6 @@ export type {
   DeliveryContractFlowMeta,
 } from '@evidence-poc/evidence-api';
 
-interface NegativeDefenseEvidence {
-  readonly id: string;
-  readonly status: number;
-  readonly title: string;
-  readonly actingRoleLabel: string;
-  readonly reusedSteps: readonly {
-    readonly ref: string;
-    readonly summary: string;
-    readonly method: DeliveryRoute['method'];
-    readonly path: string;
-  }[];
-  readonly requestBody: Readonly<Record<string, unknown>>;
-  readonly responseBody: {
-    readonly code: string;
-    readonly failedRuleRef?: string;
-  };
-  readonly assertions?: Readonly<Record<string, unknown>>;
-}
-
-export type RouteNegativeCase = NegativeDefenseEvidence &
-  (
-    | { readonly origin: 'derived'; readonly derivation: DerivedFlowMeta }
-    | {
-        readonly origin: 'rule_counterexample';
-        readonly counterexample: RuleCounterexampleMeta;
-      }
-  );
-
 export function routeNegativeCasesOf(
   route: Pick<DeliveryReviewRoute, 'method'>,
   defenses: readonly RouteNegativeCase[],
@@ -130,13 +101,6 @@ export function groupRouteNegativeCases(cases: readonly RouteNegativeCase[]) {
     label: [status, statusLabels[status]].filter(Boolean).join(' · '),
     items,
   }));
-}
-
-export interface DeliveryFuzzReadiness {
-  readonly ready: boolean;
-  readonly errorSchemaDeclared: boolean;
-  readonly badRequestDeclared: boolean;
-  readonly recommendedCommand: string;
 }
 
 export interface LiveDeliveryPreview {

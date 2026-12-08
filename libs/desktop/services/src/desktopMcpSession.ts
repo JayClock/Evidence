@@ -1,0 +1,284 @@
+import { randomUUID } from 'node:crypto';
+import path from 'node:path';
+import {
+  canvasContextFor,
+  matchesCanvasFocus,
+  type AgentTurnFocus,
+  type CanvasContext,
+  type PatchTransaction,
+} from '@evidence-poc/desktop-contracts/agentIpc';
+import type { LiveDeliveryInput } from '@evidence-poc/desktop-contracts/delivery';
+import {
+  buildWhatIfFocusContext,
+  type WhatIfFocusContext,
+} from '@evidence-poc/evidence-agent';
+import type {
+  SensorReport,
+  SensorsEngine,
+} from '@evidence-poc/evidence-agent-sensors';
+import {
+  createDomainGraph,
+  primaryNodeIdOf,
+  MODEL_OPERATORS,
+  RAW_PATCH_OPERATOR,
+  type ModelSelection,
+} from '@evidence-poc/evidence-model-core';
+import {
+  createInProcessMcpSession,
+  type EvidenceMcpAppRequest,
+  type McpBridgeContext,
+  type McpPatchInput,
+} from '@evidence-poc/evidence-mcp';
+import {
+  openWorkspace,
+  readDeliverySelection,
+  readModelDirectory,
+  workspacePaths,
+} from '@evidence-poc/evidence-model-io';
+import { parseLiveDeliveryInput } from './liveDeliveryPreview.js';
+
+export const isMcpModelWrite = (name: string) =>
+  name === RAW_PATCH_OPERATOR || Object.hasOwn(MODEL_OPERATORS, name);
+
+function turnSelection(
+  focus: AgentTurnFocus,
+  published: ModelSelection,
+): ModelSelection {
+  if (focus.kind === 'what_if')
+    return {
+      kind: 'entities',
+      nodeIds: [focus.entityId],
+      primaryId: focus.entityId,
+      attributeName: null,
+    };
+  if (matchesCanvasFocus(focus, published)) return published;
+  if (focus.kind === 'canvas') return { kind: 'none' };
+  if (focus.kind === 'relationship')
+    return { kind: 'relationship', edgeId: focus.edgeId };
+  return {
+    kind: 'entities',
+    nodeIds: [...new Set(focus.nodeIds)],
+    primaryId: focus.nodeIds[0],
+    attributeName: null,
+  };
+}
+
+type ActiveTurn = {
+  id: string;
+  canvas: CanvasContext;
+  focusNodeId: string | null;
+  readOnly: boolean;
+  whatIf?: WhatIfFocusContext;
+  controller: AbortController;
+  sessionToken?: string;
+  running: boolean;
+};
+
+export function createDesktopMcpSession({
+  rootPath,
+  sensors,
+  publishReport,
+  getTurn,
+  onCommit,
+}: {
+  rootPath: string;
+  sensors?: Pick<SensorsEngine, 'runFullSensors'>;
+  publishReport: (report: SensorReport) => void;
+  getTurn: () => ActiveTurn | null;
+  onCommit: (transaction: PatchTransaction) => void;
+}) {
+  const workspace = workspacePaths(rootPath);
+  const session = createInProcessMcpSession({
+    rootPath,
+    modelRoot: workspace.model,
+    sensors,
+    publishReport,
+    deliverySelection: () => readDeliverySelection(rootPath),
+    loadDocument: async () =>
+      (await readModelDirectory(openWorkspace(rootPath).model)).document,
+  });
+  let canvasContext: CanvasContext = {
+    projectRoot: workspace.evidence,
+    selection: { kind: 'none' },
+    selectedEntities: [],
+  };
+
+  const commit = (
+    request: McpPatchInput,
+    expectedRevision: number,
+    { sessionToken }: McpBridgeContext = {},
+  ) => {
+    const turn = getTurn();
+    const reject = (error: string) => ({
+      result: session.rejected(error).result,
+      transaction: undefined,
+    });
+    if (
+      sessionToken !== undefined &&
+      (!turn?.running ||
+        sessionToken !== turn.sessionToken ||
+        turn.controller.signal.aborted)
+    )
+      return reject('ACP 访谈已结束或取消，未提交模型变更。');
+    if (turn && sessionToken === undefined)
+      return reject('AI 正在编辑模型，请等待本轮结束。');
+    if (turn?.readOnly) return reject('体检探问只读，未提交模型变更。');
+    try {
+      const command = request.command;
+      const whatIf = turn?.whatIf;
+      if (
+        command?.operator === 'record_breach_outcome' &&
+        whatIf &&
+        command.input?.requestRef === whatIf.request.id
+      ) {
+        const { forkSource } = command.input;
+        if (
+          forkSource &&
+          (forkSource.storyId !== whatIf.forkSource.storyId ||
+            forkSource.stepId !== whatIf.forkSource.stepId)
+        )
+          throw new Error('违约分支的起点与当前推演步骤不一致。');
+        const triggerAsOf = whatIf.forkSource.asOf;
+        const asOf = forkSource?.asOf ?? triggerAsOf;
+        if (asOf && triggerAsOf && Date.parse(asOf) < Date.parse(triggerAsOf))
+          throw new Error('违约分支首步的业务时点不能早于当前推演的触发时点。');
+        request = {
+          ...request,
+          command: {
+            ...command,
+            input: {
+              ...command.input,
+              forkSource: {
+                ...forkSource,
+                ...whatIf.forkSource,
+                ...(asOf !== undefined && { asOf }),
+              },
+            },
+          },
+        };
+      }
+      const { result, transaction } = session.commitPatch(
+        request,
+        expectedRevision,
+        turn ? 'agent' : 'mcp',
+      );
+      if (!transaction) return { result, transaction: undefined };
+      const committed: PatchTransaction = {
+        ...transaction,
+        id: randomUUID(),
+        turnId: turn?.id ?? randomUUID(),
+        baseRevision: expectedRevision,
+        revision: result.revision,
+        ...(turn?.focusNodeId != null && { focusNodeId: turn.focusNodeId }),
+      };
+      onCommit(committed);
+      return { result, transaction: committed };
+    } catch (error) {
+      return reject(
+        error instanceof Error ? error.message : '模型补丁提交失败。',
+      );
+    }
+  };
+  return {
+    modelRoot: workspace.model,
+    runSensors: session.runSensors,
+    latestReport: session.latestReport,
+    dispose: session.dispose,
+    replace(input: LiveDeliveryInput) {
+      input = parseLiveDeliveryInput(input);
+      if (path.resolve(input.rootPath) !== rootPath)
+        throw new Error('模型不属于当前项目。');
+      const previous = session.snapshot();
+      if (previous && input.revision <= previous.revision) return false;
+      if (getTurn()) throw new Error('AI 正在编辑模型，请等待本轮结束。');
+      session.replace(input);
+      return true;
+    },
+    setCanvasContext(context: CanvasContext) {
+      canvasContext = context;
+    },
+    getCanvasContext: () => canvasContext,
+    prepareTurn(focus?: AgentTurnFocus, expectedRevision?: number) {
+      const live = session.snapshot();
+      if (expectedRevision !== undefined && live?.revision !== expectedRevision)
+        throw new Error('画布修订版本已变化，请重试。');
+      const graph = live && createDomainGraph(live.document);
+      if (focus?.kind === 'what_if' && !graph)
+        throw new Error('当前画布尚未同步，请重新选择推演步骤。');
+      const selection = focus
+        ? turnSelection(focus, canvasContext.selection)
+        : canvasContext.selection;
+      return {
+        selection,
+        focusNodeId: focus ? primaryNodeIdOf(selection) : null,
+        whatIf:
+          focus?.kind === 'what_if' && graph
+            ? buildWhatIfFocusContext(graph, focus)
+            : undefined,
+        canvas:
+          selection === canvasContext.selection
+            ? canvasContext
+            : graph
+              ? canvasContextFor(canvasContext.projectRoot, graph, selection)
+              : {
+                  projectRoot: canvasContext.projectRoot,
+                  modelId: canvasContext.modelId,
+                  selection,
+                  selectedEntities: [],
+                },
+      };
+    },
+    commitMcpPatch(
+      patch: McpPatchInput,
+      expectedRevision: number,
+      context?: McpBridgeContext,
+    ) {
+      const { result, transaction } = commit(patch, expectedRevision, context);
+      const {
+        revision: _revision,
+        undoable: _undoable,
+        diagnostics: _diagnostics,
+        changes: _changes,
+        ...settlement
+      } = result;
+      return { ...settlement, transaction };
+    },
+    async requestSessionPatch(patch: McpPatchInput, sessionToken: string) {
+      return commit(patch, session.snapshot()?.revision ?? 0, { sessionToken })
+        .result;
+    },
+    async handleMcpRead(
+      request: EvidenceMcpAppRequest,
+      context: McpBridgeContext,
+    ) {
+      const active = getTurn();
+      const turn =
+        context.sessionToken !== undefined &&
+        active?.sessionToken === context.sessionToken
+          ? active
+          : null;
+      const signal = turn?.controller.signal;
+      signal?.throwIfAborted();
+      switch (request.method) {
+        case 'get_app_state':
+          if (!context.sessionToken || !session.snapshot()) return;
+          return session.client.getAppState({
+            selection: (turn?.canvas ?? canvasContext).selection,
+            whatIf: turn?.whatIf,
+          });
+        case 'get_domain_model':
+          if (!context.sessionToken || !session.snapshot()) return;
+          return session.client.getDomainModel(request);
+        case 'get_selected_entity':
+          if (!context.sessionToken || !session.snapshot()) return;
+          return session.client.getSelectedEntity(
+            (turn?.canvas ?? canvasContext).selection,
+          );
+        case 'run_sensors':
+        case 'get_api_diff':
+        case 'sync_api_projection':
+          return session.client.readModelDiagnostics(request, signal);
+      }
+    },
+  };
+}
