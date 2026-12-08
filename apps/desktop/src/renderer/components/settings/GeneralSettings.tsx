@@ -44,7 +44,7 @@ export function GeneralSettings({
         value={value.canvasLens}
         onChange={(canvasLens) => onChange({ ...value, canvasLens })}
       />
-      <div className="rounded-lg border border-border">
+      <div className="divide-y divide-border rounded-lg border border-border">
         <SettingsToggle
           name="autoUpdate"
           label="自动检查并下载桌面端更新"

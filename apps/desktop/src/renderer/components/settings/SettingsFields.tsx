@@ -33,24 +33,80 @@ export function SettingsSection({
   );
 }
 
+export function SettingsGroup({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <fieldset className="@container min-w-0 rounded-lg border border-border">
+      <legend className="ms-3 px-1 text-sm font-semibold">{title}</legend>
+      <div className="divide-y divide-border">{children}</div>
+    </fieldset>
+  );
+}
+
+export function SettingsFieldPair({ children }: { children: ReactNode }) {
+  return (
+    <div className="grid min-w-0 @md:grid-cols-2 @md:divide-x @md:divide-border">
+      {children}
+    </div>
+  );
+}
+
+interface FieldText {
+  label: string;
+  name: string;
+  description: ReactNode;
+  error?: string;
+}
+
+function FieldHelp({
+  id,
+  description,
+  error,
+}: Pick<FieldText, 'description' | 'error'> & { id: string }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1 text-xs leading-relaxed">
+      <p
+        id={`${id}-description`}
+        className="wrap-break-word text-muted-foreground"
+      >
+        {description}
+      </p>
+      {error && (
+        <p id={`${id}-error`} className="font-medium text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+const describedBy = (id: string, error?: string) =>
+  `${id}-description${error ? ` ${id}-error` : ''}`;
+
 export function SettingsToggle({
   name,
   label,
   description,
+  error,
   checked,
   disabled,
   onChange,
-}: {
-  name: string;
-  label: string;
-  description: ReactNode;
+}: FieldText & {
   checked: boolean;
   disabled?: boolean;
   onChange: (value: boolean) => void;
 }) {
   const id = useId();
   return (
-    <div className="relative flex items-center gap-4 border-b border-border px-4 py-3 last:border-b-0">
+    <div
+      data-settings-field={name}
+      className="relative flex items-center gap-4 px-4 py-3"
+    >
       <input
         id={id}
         name={name}
@@ -59,24 +115,21 @@ export function SettingsToggle({
         checked={checked}
         disabled={disabled}
         aria-labelledby={`${id}-label`}
-        aria-describedby={`${id}-description`}
+        aria-describedby={describedBy(id, error)}
+        aria-invalid={error ? true : undefined}
         onChange={(event) => onChange(event.target.checked)}
         className="peer sr-only"
       />
-      <label
-        htmlFor={id}
-        className="flex min-w-0 flex-1 cursor-pointer flex-col gap-1 peer-disabled:cursor-default"
-      >
-        <span id={`${id}-label`} className="text-sm font-medium">
-          {label}
-        </span>
-        <span
-          id={`${id}-description`}
-          className="text-xs leading-relaxed text-muted-foreground"
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <label
+          id={`${id}-label`}
+          htmlFor={id}
+          className="cursor-pointer text-sm font-medium peer-disabled:cursor-default"
         >
-          {description}
-        </span>
-      </label>
+          {label}
+        </label>
+        <FieldHelp id={id} description={description} error={error} />
+      </div>
       <label
         htmlFor={id}
         aria-hidden="true"
@@ -86,34 +139,43 @@ export function SettingsToggle({
   );
 }
 
+const stackedField = 'flex min-w-0 flex-col gap-2 px-4 py-3';
+const shortField =
+  'grid min-w-0 gap-x-4 gap-y-2 px-4 py-3 @md:grid-cols-[minmax(0,1fr)_11rem] @md:items-start';
+
 export function SettingsSelect<T extends string | number>({
   label,
   name,
+  description,
+  error,
   value,
   choices,
   onChange,
-}: {
-  label: string;
-  name: string;
+}: FieldText & {
   value: T;
-  choices: readonly (readonly [T, string])[];
+  choices: readonly (readonly [T, string, disabled?: boolean])[];
   onChange: (value: T) => void;
 }) {
   const id = useId();
   return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
+    <div data-settings-field={name} className={shortField}>
+      <div className="flex min-w-0 flex-col gap-1">
+        <Label htmlFor={id}>{label}</Label>
+        <FieldHelp id={id} description={description} error={error} />
+      </div>
       <SelectField
         id={id}
         name={name}
         value={String(value)}
+        aria-describedby={describedBy(id, error)}
+        aria-invalid={error ? true : undefined}
         onValueChange={(selected) => {
           const choice = choices.find(([key]) => String(key) === selected);
           if (choice) onChange(choice[0]);
         }}
       >
-        {choices.map(([key, text]) => (
-          <SelectItem key={key} value={String(key)}>
+        {choices.map(([key, text, disabled]) => (
+          <SelectItem key={key} value={String(key)} disabled={disabled}>
             {text}
           </SelectItem>
         ))}
@@ -125,30 +187,63 @@ export function SettingsSelect<T extends string | number>({
 export function SettingsInput({
   label,
   name,
+  description,
+  error,
   value,
   onChange,
   range,
-}: {
-  label: string;
-  name: string;
-  value: string | number;
+  compact = false,
+}: FieldText & {
+  value: string;
   onChange: (value: string) => void;
   range?: { min: number; max: number };
+  compact?: boolean;
 }) {
   const id = useId();
-  return (
-    <div className="flex flex-col gap-1.5">
+  const help = (
+    <FieldHelp
+      id={id}
+      error={error}
+      description={
+        <>
+          {description}
+          {range && (
+            <>
+              {' '}
+              整数范围：{range.min}–{range.max}。
+            </>
+          )}
+        </>
+      }
+    />
+  );
+  const input = (
+    <Input
+      id={id}
+      name={name}
+      value={value}
+      type={range ? 'number' : 'text'}
+      min={range?.min}
+      max={range?.max}
+      step={range ? 1 : undefined}
+      aria-describedby={describedBy(id, error)}
+      aria-invalid={error ? true : undefined}
+      onChange={(event) => onChange(event.target.value)}
+    />
+  );
+  return compact ? (
+    <div data-settings-field={name} className={shortField}>
+      <div className="flex min-w-0 flex-col gap-1">
+        <Label htmlFor={id}>{label}</Label>
+        {help}
+      </div>
+      {input}
+    </div>
+  ) : (
+    <div data-settings-field={name} className={stackedField}>
       <Label htmlFor={id}>{label}</Label>
-      <Input
-        id={id}
-        name={name}
-        value={value}
-        type={range ? 'number' : 'text'}
-        min={range?.min}
-        max={range?.max}
-        step={range ? 1 : undefined}
-        onChange={(event) => onChange(event.target.value)}
-      />
+      {input}
+      {help}
     </div>
   );
 }

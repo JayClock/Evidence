@@ -1,4 +1,12 @@
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import {
   CircleAlert,
   CircleCheck,
@@ -35,21 +43,21 @@ import type {
   AppPreferences,
   AppPreferencesSnapshot,
   EvidenceSettingsApi,
-  WorkspaceSettingsConfig,
   WorkspaceSettingsSnapshot,
 } from '@evidence/desktop-contracts/settings';
 import { aiProviderLabel, type AiSettingsFeedback } from './aiSettingsCopy';
 import { BuiltinModelSettings } from './BuiltinModelSettings';
 import { ExternalAcpSettings } from './ExternalAcpSettings';
 import { DeliverySettings } from './DeliverySettings';
+import { AcceptanceSettings } from './AcceptanceSettings';
 import {
-  AcceptanceSettings,
-  acceptanceFields,
-  acceptanceNumbers,
-  isAcceptanceNumber,
-  type AcceptanceNumber,
-  type AcceptanceNumbers,
-} from './AcceptanceSettings';
+  configFromDraft,
+  settingsNumbersOf,
+  settingsRanges,
+  validateWorkspaceDraft,
+  type NumberField,
+  type SettingsErrors,
+} from './workspaceSettingsDraft';
 import { GeneralSettings } from './GeneralSettings';
 import { loadAppPreferences } from '../../state/appPreferences';
 
@@ -71,17 +79,34 @@ const isWorkspaceTab = (tab: SettingsTab) =>
 const panel =
   'min-h-0 min-w-0 overflow-y-auto overscroll-contain p-5 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
 const form = 'flex flex-col gap-4';
-const toNumbers = ({
-  acceptance,
-}: WorkspaceSettingsConfig): AcceptanceNumbers => ({
-  timeoutMs: String(acceptance.timeoutMs),
-  concurrency: String(acceptance.concurrency),
-});
 const draftOf = (snapshot: WorkspaceSettingsSnapshot) => ({
   snapshot,
   config: snapshot.config,
-  numbers: toNumbers(snapshot.config),
+  numbers: settingsNumbersOf(snapshot.config),
 });
+
+function WorkspaceSettingsForm({
+  focusRequest,
+  summary,
+  ...props
+}: ComponentProps<'form'> & {
+  focusRequest?: { field: string };
+  summary: RefObject<HTMLDivElement | null>;
+}) {
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (!focusRequest) return;
+    const row = Array.from(
+      form.current?.querySelectorAll<HTMLElement>('[data-settings-field]') ??
+        [],
+    ).find((element) => element.dataset.settingsField === focusRequest.field);
+    const control = row?.querySelector<HTMLElement>(
+      'input:not([type="hidden"]):not(:disabled), [role="combobox"]:not(:disabled)',
+    );
+    (control ?? summary.current)?.focus();
+  }, [focusRequest, summary]);
+  return <form ref={form} {...props} />;
+}
 
 export const SettingsModal = ({
   api,
@@ -117,7 +142,9 @@ export const SettingsModal = ({
   const [local, setLocal] = useState<AppPreferencesSnapshot | null>(null);
   const [localDraft, setLocalDraft] = useState<AppPreferences | null>(null);
   const [localError, setLocalError] = useState<string>();
-  const [invalid, setInvalid] = useState<AcceptanceNumber | null>(null);
+  const [errors, setErrors] = useState<SettingsErrors>({});
+  const [focusRequest, setFocusRequest] = useState<{ field: string }>();
+  const validationSummary = useRef<HTMLDivElement>(null);
   const [preview, setPreview] = useState(false);
   const builtinFormId = `${id}-builtin-model-settings-form`;
   const externalFormId = `${id}-external-cli-settings-form`;
@@ -181,52 +208,53 @@ export const SettingsModal = ({
       setPending(null);
     }
   };
-  const draftedConfig = draft && {
-    ...draft.config,
-    acceptance: {
-      ...draft.config.acceptance,
-      timeoutMs:
-        draft.numbers.timeoutMs === '' ? null : Number(draft.numbers.timeoutMs),
-      concurrency:
-        draft.numbers.concurrency === ''
-          ? null
-          : Number(draft.numbers.concurrency),
-    },
-  };
+  const draftedConfig = draft && configFromDraft(draft.config, draft.numbers);
   const workspaceDirty =
     draft &&
     JSON.stringify(draftedConfig) !== JSON.stringify(draft.snapshot.config);
   const localDirty =
     localDraft &&
     JSON.stringify(localDraft) !== JSON.stringify(local?.preferences);
+  const editDraft = (next: NonNullable<typeof draft>) => {
+    setDraft(next);
+    if (Object.keys(errors).length) {
+      const result = validateWorkspaceDraft(
+        configFromDraft(next.config, next.numbers),
+        next.snapshot.acceptanceLimits,
+      );
+      // Clear repaired errors while editing; expose new errors on the next submit.
+      setErrors(
+        result.success
+          ? {}
+          : Object.fromEntries(
+              Object.entries(result.errors).filter(([field]) =>
+                Object.hasOwn(errors, field),
+              ),
+            ),
+      );
+    }
+  };
+  const editNumber = (field: NumberField, value: string) => {
+    if (draft)
+      editDraft({ ...draft, numbers: { ...draft.numbers, [field]: value } });
+  };
   const saveWorkspace = () => {
-    if (!draft || !rootPath) return;
-    const invalidField = acceptanceNumbers.find(
-      (field) =>
-        !isAcceptanceNumber(
-          draft.numbers[field],
-          draft.snapshot.acceptanceLimits[field],
-        ),
+    if (!draft || !draftedConfig || !rootPath || busy) return;
+    const result = validateWorkspaceDraft(
+      draftedConfig,
+      draft.snapshot.acceptanceLimits,
     );
-    if (invalidField) {
-      const range = draft.snapshot.acceptanceLimits[invalidField];
-      setInvalid(invalidField);
-      setTab('acceptance');
-      setFeedback({
-        tone: 'destructive',
-        title: `${acceptanceFields[invalidField]}须为 ${range.min}–${range.max} 的整数。`,
-      });
+    if (!result.success) {
+      const field = Object.keys(result.errors)[0] ?? 'config';
+      setFeedback(null);
+      setErrors(result.errors);
+      setTab(field.startsWith('acceptance.') ? 'acceptance' : 'delivery');
+      setFocusRequest({ field });
       return;
     }
-    setInvalid(null);
-    const config: WorkspaceSettingsConfig = {
-      ...draft.config,
-      acceptance: {
-        ...draft.config.acceptance,
-        timeoutMs: Number(draft.numbers.timeoutMs),
-        concurrency: Number(draft.numbers.concurrency),
-      },
-    };
+    setErrors({});
+    setFocusRequest(undefined);
+    const config = result.data;
     void run('apply', async () => {
       const result = await settings.updateWorkspace({
         rootPath,
@@ -257,10 +285,15 @@ export const SettingsModal = ({
     });
   };
   const aiProps = { api, status, onStatus, pending, run };
-  const workspacePanel = (label: string, content: ReactNode) => (
-    <form
-      id={workspaceFormId}
-      aria-label={label}
+  const workspacePanel = (
+    section: (typeof workspaceTabs)[number],
+    content: ReactNode,
+  ) => (
+    <WorkspaceSettingsForm
+      id={`${workspaceFormId}-${section.id}`}
+      focusRequest={section.id === tab ? focusRequest : undefined}
+      summary={validationSummary}
+      aria-label={section.label}
       className={form}
       noValidate
       onSubmit={(event) => {
@@ -279,7 +312,7 @@ export const SettingsModal = ({
       ) : (
         <p className="text-sm text-muted-foreground">正在读取工作区设置…</p>
       )}
-    </form>
+    </WorkspaceSettingsForm>
   );
   const nav = ({
     id,
@@ -298,7 +331,7 @@ export const SettingsModal = ({
     </TabsTrigger>
   );
   const activeForm = workspaceTab
-    ? workspaceFormId
+    ? `${workspaceFormId}-${tab}`
     : tab === 'general'
       ? generalFormId
       : tab === 'builtin'
@@ -340,6 +373,7 @@ export const SettingsModal = ({
         orientation="vertical"
         onValueChange={(value) => {
           setTab(value as SettingsTab);
+          setFocusRequest(undefined);
           setFeedback(null);
         }}
         className="grid min-h-0 flex-1 grid-cols-[minmax(10rem,25%)_minmax(0,1fr)] lg:grid-cols-[228px_minmax(0,1fr)]"
@@ -375,13 +409,17 @@ export const SettingsModal = ({
           <>
             <TabsContent value="delivery" className={panel}>
               {workspacePanel(
-                '交付与契约',
+                workspaceTabs[0],
                 draft && (
                   <DeliverySettings
                     value={draft.config.delivery}
                     saved={draft.snapshot.config.delivery}
+                    numbers={draft.numbers}
+                    ranges={settingsRanges(draft.snapshot.acceptanceLimits)}
+                    errors={errors}
+                    onNumberChange={editNumber}
                     onChange={(delivery) =>
-                      setDraft({
+                      editDraft({
                         ...draft,
                         config: { ...draft.config, delivery },
                       })
@@ -392,36 +430,22 @@ export const SettingsModal = ({
             </TabsContent>
             <TabsContent value="acceptance" className={panel}>
               {workspacePanel(
-                '验收与门禁',
+                workspaceTabs[1],
                 draft && (
                   <AcceptanceSettings
                     value={draft.config.acceptance}
                     saved={draft.snapshot.config.acceptance}
+                    delivery={draft.config.delivery}
                     numbers={draft.numbers}
-                    limits={draft.snapshot.acceptanceLimits}
-                    invalid={invalid}
+                    ranges={settingsRanges(draft.snapshot.acceptanceLimits)}
+                    errors={errors}
+                    onNumberChange={editNumber}
                     onChange={(acceptance) =>
-                      setDraft({
+                      editDraft({
                         ...draft,
                         config: { ...draft.config, acceptance },
                       })
                     }
-                    onNumberChange={(field, value) => {
-                      setDraft({
-                        ...draft,
-                        numbers: { ...draft.numbers, [field]: value },
-                      });
-                      if (
-                        invalid === field &&
-                        isAcceptanceNumber(
-                          value,
-                          draft.snapshot.acceptanceLimits[field],
-                        )
-                      ) {
-                        setInvalid(null);
-                        setFeedback(null);
-                      }
-                    }}
                   />
                 ),
               )}
@@ -496,10 +520,26 @@ export const SettingsModal = ({
           className="max-h-[30%] shrink-0 overflow-auto overscroll-contain border-t border-border bg-muted px-5 py-3"
         >
           <h3 className="mb-2 text-xs font-semibold">.evidence/config.json</h3>
+          <p className="mb-2 text-xs text-muted-foreground">
+            version 是配置格式版本（当前为 2），由应用管理。
+          </p>
           <pre className="text-xs">
             <code>{JSON.stringify(draftedConfig, null, 2)}</code>
           </pre>
         </section>
+      )}
+      {workspaceTab && Object.keys(errors).length > 0 && (
+        <div
+          ref={validationSummary}
+          tabIndex={-1}
+          className="max-h-[20%] shrink-0 overflow-auto px-5 py-2"
+        >
+          <SettingsFeedback
+            tone="destructive"
+            title="请修正工作区配置后再保存"
+            description={Object.values(errors)[0]}
+          />
+        </div>
       )}
       {((aiTab && status?.error) || feedback) && (
         <div className="flex max-h-[25%] shrink-0 flex-col gap-2 overflow-auto px-5 py-2">

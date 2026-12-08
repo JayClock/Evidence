@@ -458,6 +458,12 @@ const setupWorkspace = () => {
 const selectTab = (name: string) =>
   fireEvent.mouseDown(screen.getByRole('tab', { name }), { button: 0 });
 const save = () => screen.getByRole('button', { name: '保存并应用' });
+const selectSetting = async (label: string, option: string) => {
+  fireEvent.keyDown(await screen.findByRole('combobox', { name: label }), {
+    key: 'ArrowDown',
+  });
+  fireEvent.click(await screen.findByRole('option', { name: option }));
+};
 
 it('opens the three local tabs without a workspace and saves machine preferences independently', async () => {
   const api = installDesktopApi();
@@ -515,21 +521,15 @@ it('previews HAL-FORMS, warns before saving and notifies the workspace after IPC
 
 it('saves delivery policy and polling changes together with a contract warning', async () => {
   const { update } = setupWorkspace();
-  const select = async (label: string, option: string) => {
-    fireEvent.keyDown(await screen.findByRole('combobox', { name: label }), {
-      key: 'ArrowDown',
-    });
-    fireEvent.click(await screen.findByRole('option', { name: option }));
-  };
-  await select('认证方案', 'Bearer');
-  await select('集合分页', '游标');
+  await selectSetting('认证方案', 'Bearer');
+  await selectSetting('集合分页', '游标');
   expect(screen.getByText(/Breaking Change/)).toBeVisible();
   selectTab('验收与门禁');
   fireEvent.change(
     screen.getByRole('spinbutton', { name: '异步轮询最大尝试次数' }),
     { target: { value: '36' } },
   );
-  await select('实例归属校验', '严格');
+  await selectSetting('实例归属校验', '严格');
   fireEvent.click(save());
   await waitFor(() =>
     expect(update).toHaveBeenCalledExactlyOnceWith(
@@ -547,6 +547,155 @@ it('saves delivery policy and polling changes together with a contract warning',
       }),
     ),
   );
+});
+
+it('makes explanations accessible for all visible workspace fields, including mode-specific fields', async () => {
+  setupWorkspace();
+  const described = (form: string) => {
+    const settings = within(screen.getByRole('form', { name: form }));
+    const controls = [
+      'radio',
+      'combobox',
+      'textbox',
+      'spinbutton',
+      'switch',
+    ].flatMap((role) => settings.queryAllByRole(role));
+    expect(controls.length).toBeGreaterThan(10);
+    for (const control of controls)
+      expect(control).toHaveAccessibleDescription(/\S/);
+  };
+  await screen.findByRole('combobox', { name: '认证方案' });
+  described('交付与契约');
+  await selectSetting('认证方案', 'API Key');
+  await selectSetting('集合写入幂等键', '必填');
+  await selectSetting('集合分页', '游标');
+  described('交付与契约');
+  expect(
+    screen.getByRole('textbox', { name: 'API Key 请求头' }),
+  ).toHaveAccessibleDescription(/不填密钥本身/);
+  expect(
+    screen.getByRole('spinbutton', { name: '最大分页大小' }),
+  ).toHaveAccessibleDescription(/1–10000/);
+  selectTab('验收与门禁');
+  await selectSetting('实例归属校验', '严格');
+  described('验收与门禁');
+  expect(
+    screen.getByRole('combobox', { name: '跨主体拒绝状态码' }),
+  ).toHaveAccessibleDescription(/不向调用方透露实例是否存在/);
+});
+
+it('rejects an invalid URL and an empty polling interval before calling IPC', async () => {
+  const { update } = setupWorkspace();
+  await screen.findByRole('combobox', { name: '认证方案' });
+  selectTab('验收与门禁');
+  const host = screen.getByRole('textbox', { name: '默认目标地址' });
+  const interval = screen.getByRole('spinbutton', {
+    name: '异步轮询间隔（ms）',
+  });
+  fireEvent.change(host, { target: { value: 'http://localhost:8080/api' } });
+  fireEvent.change(interval, { target: { value: '' } });
+  expect(interval).toHaveValue(null);
+  expect(host).not.toHaveAttribute('aria-invalid');
+  fireEvent.click(save());
+  expect(host).toHaveFocus();
+  expect(host).toHaveAccessibleDescription(/不含凭据、路径/);
+  expect(interval).toHaveAttribute('aria-invalid', 'true');
+  expect(update).not.toHaveBeenCalled();
+  fireEvent.change(host, { target: { value: 'https://example.test' } });
+  expect(host).not.toHaveAttribute('aria-invalid');
+  fireEvent.click(save());
+  expect(interval).toHaveFocus();
+  fireEvent.change(interval, { target: { value: '1000' } });
+  fireEvent.click(save());
+  await waitFor(() =>
+    expect(update).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        config: expect.objectContaining({
+          acceptance: expect.objectContaining({
+            targetHost: 'https://example.test',
+            asyncPoll: expect.objectContaining({ intervalMs: 1000 }),
+          }),
+        }),
+      }),
+    ),
+  );
+});
+
+it('returns to the default page size when it exceeds the maximum and saves normalized lists', async () => {
+  const { update } = setupWorkspace();
+  await selectSetting('集合分页', '游标');
+  fireEvent.change(screen.getByRole('spinbutton', { name: '默认分页大小' }), {
+    target: { value: '101' },
+  });
+  fireEvent.change(
+    screen.getByRole('textbox', { name: '公开读取上下文（逗号分隔）' }),
+    { target: { value: 'domain,  pre_contract, ' } },
+  );
+  fireEvent.click(
+    screen.getByRole('switch', { name: '同步 AI 助手的工作区指引' }),
+  );
+  selectTab('验收与门禁');
+  fireEvent.click(save());
+  const pageSize = screen.getByRole('spinbutton', { name: '默认分页大小' });
+  expect(pageSize).toHaveFocus();
+  expect(pageSize).toHaveAccessibleDescription(
+    /默认分页大小不能超过最大分页大小/,
+  );
+  expect(update).not.toHaveBeenCalled();
+  fireEvent.change(pageSize, { target: { value: '100' } });
+  fireEvent.click(save());
+  await waitFor(() =>
+    expect(update).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        config: expect.objectContaining({
+          delivery: expect.objectContaining({
+            agentsMd: false,
+            auth: expect.objectContaining({
+              publicReadContexts: ['domain', 'pre_contract'],
+            }),
+            pagination: expect.objectContaining({ defaultPageSize: 100 }),
+          }),
+        }),
+      }),
+    ),
+  );
+});
+
+it('explains cross-tab requirements and focuses existing conflicts without discarding settings', async () => {
+  const { update } = setupWorkspace();
+  await screen.findByRole('combobox', { name: '认证方案' });
+  selectTab('验收与门禁');
+  await selectSetting('实例归属校验', '严格');
+  fireEvent.click(screen.getByRole('switch', { name: '验证条件 GET（304）' }));
+  selectTab('交付与契约');
+  await selectSetting('ETag 范围', '禁用');
+  await selectSetting('认证方案', '无认证');
+  fireEvent.click(save());
+  const conditional = screen.getByRole('switch', {
+    name: '验证条件 GET（304）',
+  });
+  const ownership = screen.getByRole('combobox', { name: '实例归属校验' });
+  expect(conditional).toHaveFocus();
+  expect(conditional).toBeChecked();
+  expect(conditional).toHaveAccessibleDescription(
+    /请先在「交付与契约」启用 ETag/,
+  );
+  expect(ownership).toHaveAccessibleDescription(
+    /请先在「交付与契约」启用身份认证/,
+  );
+  expect(ownership).toHaveTextContent('严格');
+  expect(update).not.toHaveBeenCalled();
+  fireEvent.click(conditional);
+  expect(conditional).toBeDisabled();
+  fireEvent.click(save());
+  expect(ownership).toHaveFocus();
+  await selectSetting('实例归属校验', '关闭');
+  fireEvent.keyDown(ownership, { key: 'ArrowDown' });
+  const strict = await screen.findByRole('option', { name: '严格' });
+  expect(strict).toHaveAttribute('aria-disabled', 'true');
+  fireEvent.keyDown(strict, { key: 'Escape' });
+  fireEvent.click(save());
+  await waitFor(() => expect(update).toHaveBeenCalledOnce());
 });
 
 it('retains workspace edits across tabs and focuses an out-of-range field without writing', async () => {

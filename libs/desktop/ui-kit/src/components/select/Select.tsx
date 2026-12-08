@@ -89,6 +89,8 @@ export function SelectField({
   id,
   title,
   'aria-label': label,
+  'aria-describedby': describedBy,
+  'aria-invalid': invalid,
   className,
   size,
   placeholder,
@@ -97,7 +99,13 @@ export function SelectField({
 }: ComponentProps<typeof Select> &
   Pick<
     ComponentProps<typeof SelectTrigger>,
-    'id' | 'title' | 'aria-label' | 'className' | 'size'
+    | 'id'
+    | 'title'
+    | 'aria-label'
+    | 'aria-describedby'
+    | 'aria-invalid'
+    | 'className'
+    | 'size'
   > & { placeholder?: string }) {
   return (
     <Select {...props}>
@@ -105,6 +113,8 @@ export function SelectField({
         id={id}
         title={title}
         aria-label={label}
+        aria-describedby={describedBy}
+        aria-invalid={invalid}
         className={className}
         size={size}
       >
