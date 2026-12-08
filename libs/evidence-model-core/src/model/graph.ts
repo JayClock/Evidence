@@ -107,6 +107,8 @@ export interface DomainGraph {
   preContractPairs(): readonly PreContractPair[];
   subjectMattersOf(evidenceId: string): readonly ParticipantEntityAST[];
   partiesOfRole(roleId: string): readonly ParticipantEntityAST[];
+  /** Confirmation evidence playing this socket, in stable ID order. */
+  confirmationProvidersOf(socketRoleId: string): readonly EvidenceEntityAST[];
   playedEvidenceRolesOf(evidenceId: string): readonly RoleEntityAST[];
   socketRolesInContext(contextId: string): readonly RoleEntityAST[];
   /** Direct, explicitly modeled outcomes; an untyped escalation is not terminal. */
@@ -509,6 +511,10 @@ export function createDomainGraph(document: DomainModelDocument): DomainGraph {
       roleEndpoints(adjacency.incoming(roleId), 'sourceRef').filter(
         (entity): entity is ParticipantEntityAST =>
           isParticipantEntity(entity) && entity.kind === 'party',
+      ),
+    confirmationProvidersOf: (socketRoleId) =>
+      roleEndpoints(adjacency.incoming(socketRoleId), 'sourceRef').filter(
+        isFulfillmentConfirmation,
       ),
     playedEvidenceRolesOf: (evidenceId) =>
       roleEndpoints(adjacency.outgoing(evidenceId), 'targetRef').filter(

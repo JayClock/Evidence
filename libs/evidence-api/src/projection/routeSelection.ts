@@ -1,3 +1,4 @@
+import { type DomainGraph } from '@evidence-poc/evidence-model-core';
 import type { ApiSelectionDocument } from '@evidence-poc/evidence-model-io';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import type { Diagnostic } from '../diagnostics.js';
@@ -14,6 +15,7 @@ export interface CandidateRouteEntry {
 export function computeLockedRouteIds(
   model: DomainModelDocument,
   routes: readonly DeliveryRoute[],
+  graph?: DomainGraph,
 ): ReadonlySet<string> {
   const locked = new Set<string>();
   const detailByEntity = new Map(
@@ -41,7 +43,7 @@ export function computeLockedRouteIds(
     }
   }
   if (polls.size) {
-    for (const link of weaveHypermedia(model, routes, routes).links)
+    for (const link of weaveHypermedia(model, routes, routes, graph).links)
       if (link.rel === 'ev:result' && polls.has(link.sourceRouteId))
         locked.add(link.targetRouteId);
   }
@@ -52,8 +54,9 @@ export function resolveEffectiveRoutes(
   model: DomainModelDocument,
   routes: readonly DeliveryRoute[],
   selection?: ApiSelectionDocument,
+  graph?: DomainGraph,
 ) {
-  const lockedIds = computeLockedRouteIds(model, routes);
+  const lockedIds = computeLockedRouteIds(model, routes, graph);
   const optionalIds = new Set(selection?.selectedOptionalRouteIds);
   const knownIds = new Set(routes.map((route) => route.id));
   const candidateRoutes = routes.map((route): CandidateRouteEntry => {

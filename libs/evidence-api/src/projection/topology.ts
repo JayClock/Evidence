@@ -338,9 +338,10 @@ const notesFor = (kind: ContextBoundaryKind, supplied: number): string => {
 /** Logical ownership and cross-context dependencies of the selected routes. */
 export const buildDeliveryTopology = (
   document: DomainModelDocument,
-  routes: readonly DeliveryRoute[] = buildDeliveryRoutes(document),
+  routes?: readonly DeliveryRoute[],
+  graph = createDomainGraph(document),
 ): DeliveryTopology => {
-  const graph = createDomainGraph(document);
+  routes ??= buildDeliveryRoutes(document, undefined, graph);
   const { clusters } = deriveContextMapGraph(graph);
   const providersBySocket = new Map(
     clusters.flatMap(({ sockets }) =>

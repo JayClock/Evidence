@@ -1,5 +1,8 @@
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
-import { createDomainGraph } from '@evidence-poc/evidence-model-core';
+import {
+  createDomainGraph,
+  type DomainGraph,
+} from '@evidence-poc/evidence-model-core';
 
 import { compileSchema } from '../schemas/jsonSchema.js';
 import { errorDiagnostic, type Diagnostic } from '../diagnostics.js';
@@ -104,10 +107,9 @@ export interface ModelDelivery extends DeliveryTopology {
 }
 
 const limitationsOf = (
-  document: DomainModelDocument,
+  graph: DomainGraph,
   routes: readonly DeliveryRoute[],
 ): string[] => {
-  const graph = createDomainGraph(document);
   const limitations: string[] = [];
   const withoutConfirmation = graph
     .fulfillmentPairs()
@@ -138,17 +140,22 @@ const limitationsOf = (
 export const buildModelDelivery = (
   document: DomainModelDocument,
   hypermediaFormat: HypermediaFormat = 'hal',
-  routes: readonly DeliveryRoute[] = resolveEffectiveRoutes(
-    document,
-    buildDeliveryRoutes(document),
-  ).effectiveRoutes,
-  candidates: readonly DeliveryRoute[] = buildDeliveryRoutes(document),
+  routes?: readonly DeliveryRoute[],
+  candidates?: readonly DeliveryRoute[],
+  graph = createDomainGraph(document),
 ): ModelDelivery => {
-  const topology = buildDeliveryTopology(document, routes);
+  candidates ??= buildDeliveryRoutes(document, undefined, graph);
+  routes ??= resolveEffectiveRoutes(
+    document,
+    candidates,
+    undefined,
+    graph,
+  ).effectiveRoutes;
+  const topology = buildDeliveryTopology(document, routes, graph);
   const byId = new Map(candidates.map((route) => [route.id, route]));
   for (const route of routes) byId.set(route.id, route);
   const allRoutes = [...byId.values()];
-  const candidateGraph = weaveHypermedia(document, allRoutes, allRoutes);
+  const candidateGraph = weaveHypermedia(document, allRoutes, allRoutes, graph);
   const hypermedia = selectHypermedia(
     candidateGraph,
     new Set(routes.map(({ id }) => id)),
@@ -172,6 +179,6 @@ export const buildModelDelivery = (
     affordances: hypermedia.affordances,
     ...topology,
     openapi: contract.openapi,
-    limitations: limitationsOf(document, routes),
+    limitations: limitationsOf(graph, routes),
   };
 };

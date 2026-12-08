@@ -1,7 +1,7 @@
 import { createDomainGraph } from '@evidence-poc/evidence-model-core';
 import {
   type DomainModelDocument,
-  type EntityAST,
+  isEvidenceEntity,
   type TerminalRemedyKind,
 } from '@evidence-poc/evidence-schema';
 
@@ -35,78 +35,18 @@ export interface CardSummary {
  * states it in its own corner.
  */
 export interface PartyBadge {
-  /** Every party that plays the responsible role, in model order. */
+  /** Every party that plays the responsible role, ordered by ID. */
   participants: readonly { id: string; label: string }[];
   /** Label of the first player; the rest are counted, not spelled out. */
   label: string;
   total: number;
 }
 
-const buildPartyBadges = (
-  document: DomainModelDocument,
-  entities: ReadonlyMap<string, EntityAST>,
-): ReadonlyMap<string, PartyBadge> => {
-  const playersByRole = new Map<string, string[]>();
-
-  for (const relationship of document.relationships) {
-    if (relationship.kind !== 'plays_role') {
-      continue;
-    }
-
-    const player = entities.get(relationship.sourceRef);
-
-    if (player?.category !== 'participant' || player.kind !== 'party') {
-      continue;
-    }
-
-    const bucket = playersByRole.get(relationship.targetRef) ?? [];
-
-    if (!bucket.includes(player.id)) {
-      bucket.push(player.id);
-    }
-
-    playersByRole.set(relationship.targetRef, bucket);
-  }
-
-  const badges = new Map<string, PartyBadge>();
-
-  for (const entity of document.entities) {
-    // A Contract is the bilateral agreement itself: its two roles are the point,
-    // so naming one signer behind a badge would hide the other side.
-    if (entity.category !== 'evidence' || entity.kind === 'contract') {
-      continue;
-    }
-
-    const roleId = entity.responsibleRoleRef;
-    const participants = (
-      roleId === undefined ? [] : (playersByRole.get(roleId) ?? [])
-    )
-      .map((id) => entities.get(id))
-      .filter((candidate): candidate is EntityAST => candidate !== undefined)
-      .map(({ id, label }) => ({ id, label }));
-
-    if (participants.length === 0) {
-      continue;
-    }
-
-    badges.set(entity.id, {
-      participants,
-      label: participants[0]!.label,
-      total: participants.length,
-    });
-  }
-
-  return badges;
-};
-
 /** A view of explicit model facts, not another source of editable metadata. */
 export const summarizeCards = (
   document: DomainModelDocument,
   graph = createDomainGraph(document),
 ): ReadonlyMap<string, CardSummary> => {
-  const entities = new Map(
-    document.entities.map((entity) => [entity.id, entity]),
-  );
   const rulesByEntity = new Map<string, Set<string>>();
   for (const rule of document.rules) {
     const refs = new Set([
@@ -121,8 +61,6 @@ export const summarizeCards = (
       rulesByEntity.set(ref, ids);
     }
   }
-  const rules = new Map(document.rules.map((rule) => [rule.id, rule]));
-  const partyBadges = buildPartyBadges(document, entities);
   const compensationIds = new Set<string>();
   const terminalRemedies = new Map<string, Set<TerminalRemedyKind>>();
   for (const { request } of graph.fulfillmentPairs()) {
@@ -141,27 +79,37 @@ export const summarizeCards = (
   }
 
   return new Map(
-    document.entities.map((entity: EntityAST) => {
-      const ref =
-        entity.category === 'evidence'
-          ? (entity.responsibleRoleRef ?? null)
-          : null;
+    document.entities.map((entity) => {
+      const ref = isEvidenceEntity(entity)
+        ? (entity.responsibleRoleRef ?? null)
+        : null;
+      // A Contract states both sides; a one-signer badge would hide the other.
+      const participants =
+        ref === null || entity.kind === 'contract'
+          ? []
+          : graph.partiesOfRole(ref).map(({ id, label }) => ({ id, label }));
+      const first = participants[0];
       const attributes = [...(entity.attributes ?? [])].sort(
         (left, right) =>
           Number(right.keyData === true) - Number(left.keyData === true),
       );
       const ruleIds = new Set(rulesByEntity.get(entity.id));
       for (const attribute of attributes) {
-        if (attribute.derivedByRuleRef && rules.has(attribute.derivedByRuleRef))
+        if (
+          attribute.derivedByRuleRef &&
+          graph.getRule(attribute.derivedByRuleRef)
+        )
           ruleIds.add(attribute.derivedByRuleRef);
       }
       return [
         entity.id,
         {
           responsibility:
-            ref === null ? null : (entities.get(ref)?.label ?? null),
+            ref === null ? null : (graph.getEntity(ref)?.label ?? null),
           responsibilityRef: ref,
-          partyBadge: partyBadges.get(entity.id) ?? null,
+          partyBadge: first
+            ? { participants, label: first.label, total: participants.length }
+            : null,
           subjectMatters: graph
             .subjectMattersOf(entity.id)
             .map(({ id, label }) => ({ id, label })),
@@ -178,7 +126,7 @@ export const summarizeCards = (
           keyDataCount: attributes.filter(
             (attribute) => attribute.keyData === true,
           ).length,
-          rules: [...ruleIds].map((id) => rules.get(id)!.label),
+          rules: [...ruleIds].map((id) => graph.getRule(id)!.label),
         },
       ];
     }),

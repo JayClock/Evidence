@@ -8,7 +8,6 @@ import {
 import {
   canonicalStepRef,
   isEvidenceEntity,
-  isFulfillmentConfirmation,
   isRoleEntity,
   timeAttributeOf,
   type DomainModelDocument,
@@ -71,10 +70,7 @@ const nextExpectation = (
   const needsConfirmation = missingConfirmation && !expectsConfirmation;
   const observedIds = new Set(confirmations.map((step) => step.entityId));
   const modeledRoles = sockets.map((socket) => {
-    const providers = (graph?.incoming(socket.id) ?? [])
-      .filter((edge) => edge.kind === 'plays_role')
-      .map((edge) => graph?.getEntity(edge.sourceRef))
-      .filter(isFulfillmentConfirmation);
+    const providers = graph?.confirmationProvidersOf(socket.id) ?? [];
     const names = providers
       .filter((provider) => observedIds.has(provider.id))
       .map((provider) => provider.label);

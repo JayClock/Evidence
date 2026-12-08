@@ -86,10 +86,12 @@ describe('loadModel', () => {
     const { index, diagnostics } = await loadModel(modelDirectory, check);
 
     expect(diagnostics).toEqual([]);
-    expect(index?.compiled.entities.length).toBeGreaterThan(0);
-    expect([...(index?.entities.keys() ?? [])][0]).toBe(
-      [...(index?.entities.keys() ?? [])].sort()[0],
-    );
+    const graph = index!.graph;
+    expect(graph.document).toBe(index!.document);
+    expect(graph.entities().length).toBeGreaterThan(0);
+    for (const entity of graph.entities()) {
+      expect(graph.getEntity(entity.id)).toBe(entity);
+    }
     expect(
       Object.keys(index?.files ?? {}).some((file) =>
         file.startsWith('validation/'),
@@ -139,7 +141,7 @@ describe('loadModelFromDocument', () => {
     const { index, diagnostics } = loadModelFromDocument(document);
     expect(diagnostics).toEqual([]);
     expect(index?.check).toBeNull();
-    expect(index?.entities.size).toBe(document.entities.length);
+    expect(index?.graph.entities().length).toBe(document.entities.length);
     expect(index?.modelDigest).toBe(digestOf(document));
     expect(JSON.stringify(document)).toBe(original);
     const edited = {

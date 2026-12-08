@@ -187,8 +187,8 @@ const fieldsOf = (
 export const buildDeliveryRoutes = (
   document: DomainModelDocument,
   contextRefs?: ReadonlySet<string>,
+  graph = createDomainGraph(document),
 ): DeliveryRoute[] => {
-  const graph = createDomainGraph(document);
   const routes = buildRouteAddresses(document, graph).map(
     ({ accepted, ...route }): DeliveryRoute => {
       const { entityRef, purpose, summary } = route;

@@ -47,8 +47,8 @@ export const buildProjection = ({
   selection,
   hypermediaFormat,
 }: BuildProjectionInput): BuildProjectionResult => {
-  const model = index.document;
-  const routes = buildDeliveryRoutes(model);
+  const { document: model, graph } = index;
+  const routes = buildDeliveryRoutes(model, undefined, graph);
   const diagnostics: Diagnostic[] = [...index.diagnostics];
   const checked = strictValidateDomainModel(model);
   for (const issue of checked.issues) {
@@ -73,13 +73,14 @@ export const buildProjection = ({
     occupied.set(key, route.id);
   }
 
-  const resolved = resolveEffectiveRoutes(model, routes, selection);
+  const resolved = resolveEffectiveRoutes(model, routes, selection, graph);
   diagnostics.push(...resolved.diagnostics);
   const delivery = buildModelDelivery(
     model,
     hypermediaFormat,
     resolved.effectiveRoutes,
     routes,
+    graph,
   );
   diagnostics.push(
     ...validateDeliveryExamples(delivery.openapi, delivery.routes),

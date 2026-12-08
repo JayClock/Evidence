@@ -111,6 +111,27 @@ describe('relationship index', () => {
 });
 
 describe('business topology', () => {
+  it('returns only confirmation providers, deduplicated and sorted by ID', () => {
+    const model = createProcurementModel();
+    const confirmation = model.entities.find(isFulfillmentConfirmation)!;
+    const request = model.entities.find(isFulfillmentRequest)!;
+    const socket = 'confirmation-socket';
+    model.entities.push({ ...confirmation, id: 'z-provider' });
+    model.relationships.push(
+      link('z-provider', socket, 'plays_role'),
+      link(confirmation.id, socket, 'plays_role'),
+      { ...link(confirmation.id, socket, 'plays_role'), id: 'duplicate-edge' },
+      link(request.id, socket, 'plays_role'),
+      link('missing', socket, 'plays_role'),
+      link('not-a-player', socket),
+    );
+    const subject = createDomainGraph(model);
+    expect(subject.confirmationProvidersOf(socket).map(({ id }) => id)).toEqual(
+      [confirmation.id, 'z-provider'],
+    );
+    expect(subject.confirmationProvidersOf('missing')).toEqual([]);
+  });
+
   it('resolves supporting evidence from local references before the channel stage', () => {
     const model = sharedSigningChannelModel();
     const attachment: EvidenceEntityAST = {

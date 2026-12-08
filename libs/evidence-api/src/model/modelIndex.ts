@@ -2,16 +2,11 @@ import { isRecord } from '@evidence-poc/evidence-schema';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 
-import type {
-  DomainModelDocument,
-  EntityAST,
-  RelationshipAST,
-  RuleAST,
-} from '@evidence-poc/evidence-schema';
+import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 import {
-  compiledDocument,
+  createDomainGraph,
   digestOf,
-  type CompiledModelDocument,
+  type DomainGraph,
 } from '@evidence-poc/evidence-model-core';
 import { readStableModelRoot } from '@evidence-poc/evidence-model-io';
 
@@ -31,15 +26,11 @@ export type ModelSnapshot = Readonly<Record<string, string>>;
 /** Current model inputs, independent of any previously saved check report. */
 export interface ModelIndex {
   document: DomainModelDocument;
-  compiled: CompiledModelDocument;
+  graph: DomainGraph;
   /** Recorded evidence only. Null means no report was supplied, not a passing check. */
   check: unknown;
   modelDigest: string;
   diagnostics: readonly Diagnostic[];
-  entities: ReadonlyMap<string, EntityAST>;
-  relationships: ReadonlyMap<string, RelationshipAST>;
-  rules: ReadonlyMap<string, RuleAST>;
-  membersByContext: ReadonlyMap<string, readonly string[]>;
   files: ModelSnapshot;
 }
 
@@ -81,7 +72,6 @@ export const loadModelFromDocument = (
 ): LoadModelResult => {
   // Pin the input so later caller edits cannot silently change an existing index.
   document = structuredClone(document);
-  const compiled = compiledDocument(document);
   const modelDigest = options.modelDigest ?? digestOf(document);
   const diagnostics: Diagnostic[] = [...(options.diagnostics ?? [])];
   const problem = checkReportProblem(options.checkReport);
@@ -104,31 +94,14 @@ export const loadModelFromDocument = (
       ),
     );
   }
-  const membersByContext = new Map<string, string[]>();
-  for (const entity of compiled.entities) {
-    if ('contextRef' in entity && typeof entity.contextRef === 'string') {
-      const members = membersByContext.get(entity.contextRef) ?? [];
-      members.push(entity.id);
-      membersByContext.set(entity.contextRef, members);
-    }
-  }
   const sorted = normalizeDiagnostics(diagnostics);
   return {
     index: {
       document,
-      compiled,
+      graph: createDomainGraph(document),
       check: options.checkReport ?? null,
       modelDigest,
       diagnostics: sorted,
-      entities: new Map(compiled.entities.map((entity) => [entity.id, entity])),
-      relationships: new Map(
-        compiled.relationships.map((relationship) => [
-          relationship.id,
-          relationship,
-        ]),
-      ),
-      rules: new Map(compiled.rules.map((rule) => [rule.id, rule])),
-      membersByContext,
       files: options.files ?? {},
     },
     diagnostics: sorted,

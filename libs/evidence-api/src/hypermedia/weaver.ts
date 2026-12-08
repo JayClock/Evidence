@@ -1,5 +1,4 @@
 import {
-  isFulfillmentConfirmation,
   isFulfillmentRequest,
   isContextEntity,
   isEvidenceEntity,
@@ -40,8 +39,10 @@ const propertyTypes: Partial<Record<string, HalFormsProperty['type']>> = {
 export const weaveHypermedia = (
   document: DomainModelDocument,
   effectiveRoutes: readonly DeliveryRoute[],
-  candidates: readonly DeliveryRoute[] = buildDeliveryRoutes(document),
+  candidates?: readonly DeliveryRoute[],
+  graph = createDomainGraph(document),
 ): HypermediaGraph => {
+  candidates ??= buildDeliveryRoutes(document, undefined, graph);
   // Allocate relation names across the entire address space.
   const byId = new Map(candidates.map((route) => [route.id, route]));
   for (const route of effectiveRoutes) byId.set(route.id, route);
@@ -49,7 +50,6 @@ export const weaveHypermedia = (
   const included = new Set(effectiveRoutes.map((route) => route.id));
   const navigable = (edge: HypermediaLink | HypermediaAffordance) =>
     included.has(edge.sourceRouteId) && included.has(edge.targetRouteId);
-  const graph = createDomainGraph(document);
   const keyOf = (ref: string) => graph.getEntity(ref)!.key;
   const links = new Map<string, HypermediaLink>();
   const actions = new Map<string, Map<string, DeliveryRoute>>();
@@ -174,13 +174,11 @@ export const weaveHypermedia = (
     keyOf,
   );
   const providersOf = (socket: string) =>
-    graph.incoming(socket).flatMap((edge) => {
-      const provider = graph.getEntity(edge.sourceRef);
-      if (edge.kind !== 'plays_role' || !isFulfillmentConfirmation(provider))
-        return [];
-      const target = detailOf(provider.id);
-      return target ? [target] : [];
+    graph.confirmationProvidersOf(socket).flatMap(({ id }) => {
+      const route = detailOf(id);
+      return route ? [route] : [];
     });
+
   for (const edge of document.relationships) {
     if (
       edge.kind !== 'references' ||
