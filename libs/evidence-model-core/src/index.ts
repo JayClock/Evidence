@@ -144,6 +144,34 @@ export {
   type WhatIfHypothesis,
   type WhatIfTraceInput,
 } from './trace/whatIfScenario.js';
+export {
+  projectModelStories,
+  projectStoryFacts,
+} from './story/flowStoryProjector.js';
+export {
+  buildWhatIfFocusContext,
+  type WhatIfFocusContext,
+} from './story/whatIfFocusContext.js';
+export { storyRoleLabel } from './story/storyRoleLabel.js';
+export { describeStoryExpectation } from './story/storyExpectation.js';
+export type {
+  BusinessStoryProjection,
+  CausalPrerequisite,
+  DocumentCardField,
+  DocumentCardFieldEmphasis,
+  DocumentCardFieldOrigin,
+  DomainActivity,
+  NextStepExpectation,
+  StoryDocumentCard,
+  StoryFulfillmentRequest,
+  StoryNarrativeText,
+  StoryPartyRef,
+  StoryPrerequisiteFacts,
+  StoryRole,
+  StoryRoleRef,
+  StoryScene,
+  WhatIfContractContext,
+} from './story/types.js';
 
 export {
   compiledDocument,
