@@ -379,7 +379,7 @@ describe('StoryDrawer', () => {
     const panel = screen.getByRole('region', {
       name: '如果这一步没按约定发生？',
     });
-    expect(panel).toHaveClass('bg-background');
+    expect(panel).toHaveClass('bg-surface');
     fireEvent.click(
       within(panel).getByRole('button', { name: '和 AI 一起续写异常分支' }),
     );
@@ -398,7 +398,7 @@ describe('StoryDrawer', () => {
     ).toBeVisible();
     fireEvent.click(card);
     expect(card).toHaveAttribute('aria-pressed', 'false');
-    expect(panel).toHaveClass('bg-background');
+    expect(panel).toHaveClass('bg-surface');
     expect(
       within(panel).queryByRole('heading', { name: '后续故事中断' }),
     ).toBeNull();
@@ -518,7 +518,11 @@ describe('StoryDrawer', () => {
     expect(screen.getByRole('article', { name: '业务单据' })).toHaveTextContent(
       '仲裁移交凭证',
     );
+    const drawer = screen.getByRole('region', { name: '业务故事' });
+    expect(drawer).toHaveClass('bg-background');
+    expect(drawer.querySelector('header')).toHaveClass('bg-surface');
     const summary = screen.getByText('前置已达成事实');
+    expect(summary.closest('details')).toHaveClass('bg-surface');
     expect(summary.closest('details')).not.toHaveAttribute('open');
     fireEvent.click(summary);
     expect(

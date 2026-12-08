@@ -7,7 +7,7 @@ export function ClauseCard({
   snippet: NonNullable<EntityAST['sourceSnippet']>;
 }) {
   return (
-    <InspectorCard title="依据条款原文" className="bg-background">
+    <InspectorCard title="依据条款原文">
       <figure>
         <blockquote className="whitespace-pre-wrap text-secondary-foreground">
           {snippet.text}

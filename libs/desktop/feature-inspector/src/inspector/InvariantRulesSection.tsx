@@ -20,7 +20,7 @@ export const InvariantRulesSection = ({
       {rules.map((rule) => (
         <div
           key={rule.id}
-          className="rounded-md border border-border bg-background p-2"
+          className="rounded-md border border-border bg-surface p-2"
         >
           <CelRuleDetails graph={graph} entityRef={entityId} rule={rule} />
         </div>

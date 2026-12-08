@@ -49,7 +49,7 @@ export const StorySandboxPane = ({
     headingRef.current = node;
   };
   const jump = target && (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-background px-3 py-2">
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface px-3 py-2">
       <span>想推演对应履约的异常？</span>
       <Button
         type="button"
@@ -74,7 +74,7 @@ export const StorySandboxPane = ({
         'flex min-w-0 flex-col gap-3 rounded-lg border p-3',
         activeEvaluation
           ? 'border-warning-border bg-warning-subtle'
-          : 'border-border bg-background',
+          : 'border-border bg-surface',
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">

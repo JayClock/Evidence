@@ -74,7 +74,7 @@ export const StorySceneSheet = ({ scene }: { scene: StoryScene }) => {
   const hasSystemFields = systemFields.length > 0;
   const [expanded, setExpanded] = useState(true);
   return (
-    <Card className="flex flex-col gap-3 bg-background p-3">
+    <Card className="flex flex-col gap-3 p-3 shadow-inspector-card">
       <header className="flex flex-col gap-1">
         <h3 className="break-words text-sm font-semibold leading-relaxed">
           {storyRoleLabel(activity.actor)}{' '}
@@ -153,7 +153,7 @@ export const StorySceneSheet = ({ scene }: { scene: StoryScene }) => {
             <Collapsible
               open={expanded}
               onOpenChange={setExpanded}
-              className="border-t border-dashed border-border bg-background px-3 py-2"
+              className="border-t border-dashed border-border bg-surface px-3 py-2"
             >
               <div className="flex items-center justify-between gap-2">
                 <h5 className="font-medium text-muted-foreground">

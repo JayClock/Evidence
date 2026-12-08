@@ -59,11 +59,11 @@ export const StoryDrawer = ({
       aria-busy={playback.loading}
       inert={collapsed}
       lang="zh-CN"
-      className="flex h-full min-h-0 min-w-0 flex-col bg-surface text-[12px] text-foreground"
+      className="flex h-full min-h-0 min-w-0 flex-col bg-background text-[12px] text-foreground"
     >
       <header
         data-workbench-chrome=""
-        className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-3"
+        className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-3"
       >
         <div className="flex min-w-0 items-center gap-2">
           <h2 className="truncate text-xs font-semibold">故事剧情与步骤</h2>
@@ -104,7 +104,7 @@ export const StoryDrawer = ({
         {playback.projection?.prerequisiteFacts?.length ? (
           <details
             key={playback.activeFlowId}
-            className="rounded-lg border border-border bg-background px-2.5 py-1.5"
+            className="rounded-lg border border-border bg-surface px-2.5 py-1.5"
           >
             <summary className="cursor-pointer font-semibold">
               前置已达成事实

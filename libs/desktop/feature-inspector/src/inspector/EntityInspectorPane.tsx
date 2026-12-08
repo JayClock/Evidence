@@ -3,7 +3,7 @@ import {
   API_NETWORK_DIAGNOSTIC_CODES,
   indexApiNetwork,
 } from '@evidence-poc/evidence-api/delivery';
-import { Badge, Card } from '@evidence-poc/desktop-ui-kit';
+import { Badge, Card, CATEGORY_TOKENS } from '@evidence-poc/desktop-ui-kit';
 import { routeNegativeCasesOf } from '@evidence-poc/desktop-feature-delivery';
 import { whatIfRulesForStep } from '@evidence-poc/evidence-model-core';
 import { entityKindLabel, type EntityAST } from '@evidence-poc/evidence-schema';
@@ -129,7 +129,11 @@ export function EntityInspectorPane({
   return (
     <>
       {apiView?.kind !== 'flow_chain' && (
-        <Card asChild className="flex flex-col gap-2 bg-background p-2.5">
+        <Card
+          asChild
+          className="flex flex-col gap-2 border-l-[3px] p-2.5 shadow-inspector-card"
+          style={{ borderLeftColor: CATEGORY_TOKENS[entity.category].stroke }}
+        >
           <section aria-label="对象摘要">
             <div className="flex flex-wrap items-center gap-1.5">
               <Badge

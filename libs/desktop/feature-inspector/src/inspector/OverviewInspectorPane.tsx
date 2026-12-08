@@ -51,10 +51,7 @@ export function OverviewInspectorPane({
   return (
     <>
       <div className={paneClass}>
-        <InspectorCard
-          title={`合同上下文（${contexts.length}）`}
-          className="bg-background"
-        >
+        <InspectorCard title={`合同上下文（${contexts.length}）`}>
           {contexts.length === 0 && <p>尚未建立合同上下文</p>}
           <ul className="list-disc pl-4">
             {contexts.map((context) => {
@@ -72,13 +69,13 @@ export function OverviewInspectorPane({
         </InspectorCard>
         <InspectorCard title="核心业务故事">
           {stories.length === 0 && <p>尚未记录业务故事</p>}
-          <ul className="flex flex-col gap-1">
+          <ul className="flex flex-col divide-y divide-border/60">
             {stories.map((story) => (
               <li key={story.id}>
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-auto w-full justify-between bg-background py-1.5 text-left whitespace-normal"
+                  className="h-auto w-full justify-between py-1.5 text-left whitespace-normal hover:bg-muted/60"
                   disabled={!onPlayStory}
                   onClick={() => onPlayStory?.(story.id)}
                 >
@@ -102,8 +99,8 @@ export function OverviewInspectorPane({
           title={`待业务澄清事项（${issues.length}）`}
           className={
             issues.length
-              ? 'border-warning-border bg-warning-subtle'
-              : 'border-success-border bg-success-subtle'
+              ? 'border-l-[3px] border-l-warning'
+              : 'border-l-[3px] border-l-success'
           }
         >
           {issues.length ? (
@@ -128,14 +125,14 @@ export function OverviewInspectorPane({
           ).map(([label, count]) => (
             <Card
               key={label}
-              className="flex flex-col-reverse items-center gap-1 bg-background py-2.5"
+              className="flex flex-col-reverse items-center gap-1 py-2.5 shadow-inspector-card"
             >
               <dt className="text-[10px] text-muted-foreground">{label}</dt>
               <dd
                 className={
                   label === '未隔离直连' && count
-                    ? 'text-lg font-semibold text-warning'
-                    : 'text-lg font-semibold'
+                    ? 'text-lg font-semibold text-warning tabular-nums'
+                    : 'text-lg font-semibold tabular-nums'
                 }
               >
                 {count}

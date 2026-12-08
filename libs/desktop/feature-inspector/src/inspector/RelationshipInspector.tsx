@@ -61,7 +61,7 @@ export function RelationshipInspector({
   const target = graph.getEntity(edge.targetRef);
   return (
     <>
-      <Card className="flex flex-col gap-2 bg-background p-2.5">
+      <Card className="flex flex-col gap-2 p-2.5 shadow-inspector-card">
         <Badge>{kind}</Badge>
         <EdgeName edge={edge} quick={quick} />
         <div className="flex flex-wrap items-center gap-1 text-muted-foreground">
@@ -97,7 +97,7 @@ export function RelationshipInspector({
           );
         })}
       </InspectorCard>
-      <InspectorCard title="业务说明" className="bg-background">
+      <InspectorCard title="业务说明">
         <p>
           {edge.notes ??
             `「${source?.label ?? '起点对象'}」${kind}「${target?.label ?? '终点对象'}」。`}
@@ -106,7 +106,7 @@ export function RelationshipInspector({
       {canRoleify && (
         <InspectorCard
           title="未隔离跨合同直连"
-          className="border-warning-border bg-warning-subtle"
+          className="border-l-[3px] border-l-warning"
         >
           <p>
             两份合同的履约确认直接相连。与 AI

@@ -314,12 +314,14 @@ describe('RightInspector', () => {
     renderInspector();
     const summary = screen.getByRole('region', { name: '对象摘要' });
     expect(summary).toHaveTextContent(/^履约请求商品采购交付请求$/);
+    expect(summary).toHaveClass('bg-surface', 'border-l-[3px]');
     expect(within(summary).queryByRole('button')).toBeNull();
     expect(screen.queryByRole('button', { name: /要素台账/ })).toBeNull();
     expect(screen.queryByRole('tablist')).toBeNull();
     const fields = screen.getByRole('region', { name: '字段清单' });
     const fulfillment = screen.getByRole('region', { name: '履约结构' });
     expect(summary).toAppearBefore(fields);
+    expect(fields).toHaveClass('bg-surface');
     expect(fields).toHaveTextContent('来源锁 · API');
     expect(fields).toAppearBefore(fulfillment);
     expect(fulfillment).toHaveTextContent('rule.delivery-completion');
@@ -344,8 +346,17 @@ describe('RightInspector', () => {
     expect(
       screen.getByRole('button', { name: 'signed_at 字段详情' }),
     ).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('listitem', { current: true })).toHaveTextContent(
-      'signed_at',
+    const selected = screen.getByRole('listitem', { current: true });
+    expect(selected).toHaveClass('bg-dev-subtle/70', 'border-l-primary');
+    expect(selected).toHaveTextContent('signed_at: timestamp');
+    const trigger = within(selected).getByRole('button', {
+      name: 'signed_at 字段详情',
+    });
+    expect(within(trigger).getByText('signed_at')).toHaveClass(
+      'text-foreground',
+    );
+    expect(within(trigger).getByText(': timestamp')).toHaveClass(
+      'text-muted-foreground',
     );
   });
 
