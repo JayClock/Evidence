@@ -994,7 +994,10 @@ const CanvasSurface = ({
   return (
     <div
       ref={canvasRef}
-      className="@container/canvas relative h-full w-full min-h-0 min-w-0 flex-1 overflow-hidden bg-background"
+      className={cn(
+        '@container/canvas relative h-full w-full min-h-0 min-w-0 flex-1 overflow-hidden',
+        viewMode === 'standard' ? 'bg-canvas-dev-bg' : 'bg-background',
+      )}
       data-region="canvas-viewport"
       data-canvas-mode={viewMode}
       data-dev-overlay={snapshot !== null}
@@ -1006,6 +1009,13 @@ const CanvasSurface = ({
           : undefined
       }
     >
+      {viewMode === 'standard' && (
+        <span
+          aria-hidden="true"
+          data-evidence-capture-hide=""
+          className="pointer-events-none absolute inset-x-0 top-0 z-30 h-0.5 bg-dev-accent"
+        />
+      )}
       <CanvasInteractionProvider value={interaction}>
         <ReactFlow<CanvasFlowNode, CanvasFlowEdge>
           nodes={nodes}
@@ -1048,7 +1058,11 @@ const CanvasSurface = ({
               }
               gap={grid === 'lines' ? 96 : 18}
               size={1}
-              color="var(--color-border-strong)"
+              color={
+                viewMode === 'standard'
+                  ? 'var(--color-canvas-dev-grid)'
+                  : 'color-mix(in srgb, var(--color-border-strong) 75%, transparent)'
+              }
             />
           )}
 

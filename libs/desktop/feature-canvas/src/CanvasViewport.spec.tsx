@@ -1246,7 +1246,7 @@ describe('CanvasViewport', () => {
       );
       expect(ref.querySelector('[data-edge-line]')).toHaveAttribute(
         'stroke',
-        '#475569',
+        EDGE_STYLES.engineeringStroke,
       );
       expect(ref.querySelector('[data-edge-line]')).not.toHaveAttribute(
         'stroke-dasharray',

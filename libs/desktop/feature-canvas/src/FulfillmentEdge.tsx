@@ -150,6 +150,10 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
             halfHeight: 9,
           }
         : undefined;
+  const backgroundStroke =
+    viewMode === 'standard' && !data.selected && !hovered
+      ? EDGE_STYLES.engineeringStroke
+      : EDGE_STYLES.stroke;
   const stroke =
     data.selected && !flowActive
       ? 'var(--color-primary)'
@@ -166,7 +170,7 @@ export const FulfillmentEdge = ({ data }: EdgeProps<FulfillmentFlowEdge>) => {
                 ? EDGE_STYLES[hoverRole]
                 : edge.kind === 'role_refs'
                   ? EDGE_STYLES.role_refs
-                  : EDGE_STYLES.stroke));
+                  : backgroundStroke));
   const opacity =
     outOfScope || (flowActive && dimmed)
       ? FLOW_HIGHLIGHT_STYLES.dimOpacity
@@ -615,7 +619,7 @@ const CardinalityChip = ({
           data-cardinality-edge={relationshipId}
           data-cardinality-end={end}
           aria-label={`切换${end === 'source' ? '起点' : '终点'}基数：${text}`}
-          className="nodrag nopan pointer-events-auto absolute z-[6] rounded border border-border bg-surface px-1 font-mono text-[9px] text-secondary-foreground hover:border-primary focus-visible:outline-2 focus-visible:outline-primary"
+          className="nodrag nopan pointer-events-auto absolute z-[6] rounded border border-border bg-surface/95 px-1 font-mono text-[9px] text-secondary-foreground shadow-xs hover:border-primary focus-visible:outline-2 focus-visible:outline-primary"
           style={{
             transform: `translate(-50%, -50%) translate(${point.x}px, ${y}px)`,
           }}
@@ -642,7 +646,8 @@ const CardinalityChip = ({
         width={width}
         height={16}
         rx={3}
-        fill="white"
+        className="drop-shadow-xs"
+        fill="var(--color-surface)"
         fillOpacity={0.95}
         stroke="var(--color-border-strong)"
         strokeWidth={0.8}

@@ -531,8 +531,16 @@ describe('EditorScreen', () => {
   it('remembers the canvas lens across restarts and keeps inspection and diagnostics in place', async () => {
     const api = readyProject();
     const editor = <EditorScreen rootPath="/models/procurement" />;
-    const { unmount } = render(editor);
+    const { container, unmount } = render(editor);
     await readyCanvas();
+    const surfaces = ['canvas-viewport', 'right-inspector'].map(
+      (region) => container.querySelector(`[data-region="${region}"]`)!,
+    );
+    const accent = '.bg-dev-accent[data-evidence-capture-hide]';
+    for (const surface of surfaces) {
+      expect(surface).toHaveClass('bg-background');
+      expect(surface.querySelector(accent)).not.toBeInTheDocument();
+    }
     const lens = () => screen.getByRole('button', { name: '画布工程透视' });
     expect(lens()).toHaveAttribute('aria-pressed', 'false');
     fireEvent.click(
@@ -541,6 +549,10 @@ describe('EditorScreen', () => {
     fireEvent.keyDown(window, { key: '2', metaKey: true });
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
     expect(lens()).toHaveAttribute('aria-pressed', 'true');
+    for (const surface of surfaces) {
+      expect(surface).toHaveClass('bg-canvas-dev-bg');
+      expect(surface.querySelector(accent)).toHaveClass('h-0.5');
+    }
     expect(screen.getByRole('region', { name: '字段清单' })).toBeVisible();
     expect(screen.getByLabelText('模型检查结果')).toBeVisible();
     await expect(api.settings.getAppPreferences()).resolves.toMatchObject({

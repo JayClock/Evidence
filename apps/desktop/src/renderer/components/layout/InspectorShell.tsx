@@ -9,12 +9,14 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuTrigger,
+  cn,
 } from '@evidence-poc/desktop-ui-kit';
 
 interface InspectorShellProps {
   header: InspectorHeaderMeta;
   moreActions?: ReactNode;
   collapsed: boolean;
+  engineeringLens?: boolean;
   onReturnToCanvas: () => void;
   returnOnEscape?: boolean;
   children: ReactNode;
@@ -24,6 +26,7 @@ export const InspectorShell = ({
   header: { badge, title, subtitle },
   moreActions,
   collapsed,
+  engineeringLens = false,
   onReturnToCanvas,
   returnOnEscape = true,
   children,
@@ -49,12 +52,22 @@ export const InspectorShell = ({
         event.preventDefault();
         onReturnToCanvas();
       }}
-      className="flex h-full min-h-0 flex-col bg-surface"
+      className={cn(
+        'flex h-full min-h-0 flex-col',
+        engineeringLens ? 'bg-canvas-dev-bg' : 'bg-background',
+      )}
     >
       <header
         data-workbench-chrome=""
-        className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-3"
+        className="relative flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-3"
       >
+        {engineeringLens && (
+          <span
+            aria-hidden="true"
+            data-evidence-capture-hide=""
+            className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-dev-accent"
+          />
+        )}
         <div className="flex min-w-0 items-center gap-1.5">
           {badge && (
             <Badge variant={badge.variant} className="shrink-0">

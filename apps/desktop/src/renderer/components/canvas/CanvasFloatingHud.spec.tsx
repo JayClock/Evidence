@@ -81,6 +81,10 @@ describe('CanvasFloatingHud', () => {
       name: '画布工程透视',
       pressed: true,
     });
+    expect(lens).toHaveClass('bg-dev-accent', 'text-white');
+    expect(screen.getByRole('group', { name: '画布工具' })).toHaveClass(
+      'ring-dev-border',
+    );
     fireEvent.click(lens);
     expect(handlers.onToggleCanvasLens).toHaveBeenCalledOnce();
     expect(screen.queryByRole('combobox')).toBeNull();

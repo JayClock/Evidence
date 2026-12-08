@@ -123,6 +123,7 @@ export const EditorDetailsRail = ({
   return (
     <InspectorShell
       header={header}
+      engineeringLens={engineeringLens}
       moreActions={
         quickMutate &&
         header.deleteLabel && (

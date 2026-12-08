@@ -250,18 +250,21 @@ export const ContextGroupNode = ({ data }: NodeProps<ContextFlowNode>) => {
           ? `color-mix(in srgb, ${architecture.fill} 65%, var(--color-surface))`
           : data.kind === 'domain'
             ? 'color-mix(in srgb, var(--color-domain-participant-subtle) 55%, transparent)'
-            : 'color-mix(in srgb, var(--color-surface) 85%, transparent)',
+            : 'color-mix(in srgb, var(--color-surface) 72%, transparent)',
         borderColor:
           architecture?.stroke ??
           (data.kind === 'domain'
             ? 'var(--color-domain-participant-border)'
-            : 'var(--color-secondary-foreground)'),
+            : 'var(--color-border-strong)'),
         borderStyle: architecture?.borderStyle,
       }}
     >
       <div className="absolute inset-x-4 top-2 flex flex-col gap-0.5 text-[11px] font-medium tracking-wide text-secondary-foreground">
         <div className="flex items-center gap-2">
-          <span className="truncate" title={data.label}>
+          <span
+            className="truncate rounded bg-surface/85 px-1.5 py-0.5 text-secondary-foreground"
+            title={data.label}
+          >
             {data.label}
           </span>
           {data.kind === 'contract' &&

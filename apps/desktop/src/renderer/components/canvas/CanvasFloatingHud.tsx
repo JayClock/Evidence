@@ -17,6 +17,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   Separator,
+  cn,
 } from '@evidence-poc/desktop-ui-kit';
 
 import type { CanvasLens } from '../../screens/editor/useEditorSurfaces';
@@ -46,12 +47,16 @@ export const CanvasFloatingHud = ({
   minimapOpen,
   onToggleMinimap,
 }: CanvasFloatingHudProps) => {
+  const engineering = canvasLens === 'engineering';
   return (
     <div
       role="group"
       aria-label="画布工具"
       data-workbench-chrome=""
-      className="pointer-events-auto flex h-8 min-w-0 max-w-full items-center gap-1 rounded-full border border-border bg-surface px-2 shadow-hud @max-[400px]/canvas:gap-0 @max-[400px]/canvas:px-1"
+      className={cn(
+        'pointer-events-auto flex h-8 min-w-0 max-w-full items-center gap-1 rounded-full border border-border bg-surface px-2 shadow-hud @max-[400px]/canvas:gap-0 @max-[400px]/canvas:px-1',
+        engineering && 'ring-1 ring-dev-border',
+      )}
     >
       <Button
         type="button"
@@ -93,12 +98,16 @@ export const CanvasFloatingHud = ({
       <Button
         type="button"
         size="xs"
-        variant={canvasLens === 'engineering' ? 'default' : 'ghost'}
+        variant={engineering ? 'default' : 'ghost'}
         aria-label="画布工程透视"
-        aria-pressed={canvasLens === 'engineering'}
+        aria-pressed={engineering}
         aria-keyshortcuts="Shift+D"
         onClick={onToggleCanvasLens}
-        className="rounded-full"
+        className={cn(
+          'rounded-full',
+          engineering &&
+            'border-dev-accent bg-dev-accent text-white hover:bg-dev-accent/90',
+        )}
       >
         <span>
           工程<span className="@max-[400px]/canvas:sr-only">透视</span>
