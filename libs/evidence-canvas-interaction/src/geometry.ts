@@ -37,6 +37,31 @@ export const rectCenter = (value: Rect): Point => ({
   y: value.y + value.height / 2,
 });
 
+/** Clip the center-to-center line to the two card boundaries. */
+export function routeStraightEdgeBetweenBoxes(
+  source: Rect,
+  target: Rect,
+): readonly [Point, Point] | null {
+  if (
+    source.width <= 0 ||
+    source.height <= 0 ||
+    target.width <= 0 ||
+    target.height <= 0
+  )
+    return null;
+  const a = rectCenter(source);
+  const b = rectCenter(target);
+  if (a.x === b.x && a.y === b.y) return null;
+  const anchor = (box: Rect, from: Point, to: Point): Point => {
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const scale =
+      0.5 / Math.max(Math.abs(dx) / box.width, Math.abs(dy) / box.height);
+    return { x: from.x + dx * scale, y: from.y + dy * scale };
+  };
+  return [anchor(source, a, b), anchor(target, b, a)];
+}
+
 export const rectsIntersect = (left: Rect, right: Rect): boolean =>
   left.x < rectRight(right) &&
   right.x < rectRight(left) &&

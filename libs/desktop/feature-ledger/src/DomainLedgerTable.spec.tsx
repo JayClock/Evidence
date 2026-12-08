@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DiagnosticIndex } from '@evidence-poc/evidence-agent-sensors/browser';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
 import { DomainLedgerTable } from './DomainLedgerTable';
+import { createDomainGraph } from '@evidence-poc/evidence-model-core';
 import { useEntityLedger } from './useEntityLedger';
 
 const model = createDesktopFixture();
@@ -30,7 +31,7 @@ const renderLedger = (diagnostics: DiagnosticIndex | null = null) => {
   const reveal = vi.fn();
   const Ledger = () => (
     <DomainLedgerTable
-      ledger={useEntityLedger(model, diagnostics, true)}
+      ledger={useEntityLedger(createDomainGraph(model), diagnostics, true)}
       selectedNodeId="35f8cb1d-50ea-5a11-a3d0-20b967bfd12a"
       onRevealOnGraph={reveal}
     />

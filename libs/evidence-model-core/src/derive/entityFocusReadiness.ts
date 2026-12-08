@@ -1,6 +1,7 @@
-import type { DomainGraph } from '@evidence-poc/evidence-model-core';
+import type { DomainGraph } from '../model/graph.js';
 import {
   isContextEntity,
+  isEvidenceEntity,
   isFulfillmentConfirmation,
   isPartyRole,
   timeAttributeOf,
@@ -21,10 +22,12 @@ const fulfillmentMoment = (entity: EvidenceEntityAST) => ({
 });
 
 /** Graph facts and one suggested question, never an interview state or gate. */
-export const focusedBusinessContext = (
+export const analyzeEntityFocusReadiness = (
   graph: DomainGraph,
-  entity: EvidenceEntityAST,
+  entityId: string,
 ) => {
+  const entity = graph.getEntity(entityId);
+  if (!isEvidenceEntity(entity)) return null;
   const stage = graph.evidenceStageOf(entity);
   const owner =
     entity.contextRef === undefined

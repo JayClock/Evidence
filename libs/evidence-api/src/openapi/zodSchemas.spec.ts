@@ -2,13 +2,14 @@ import {
   OpenAPIRegistry,
   OpenApiGeneratorV31,
 } from '@asteasolutions/zod-to-openapi';
-import { VALUE_TYPES } from '@evidence-poc/evidence-schema';
+import { VALUE_TYPE_NAMES } from '@evidence-poc/evidence-schema';
 import { compileSchema } from '../schemas/jsonSchema.js';
 import { valueSchemaFor, z } from './zodSchemas.js';
 
 it('derives payload constraints from the FM vocabulary without tightening the HTTP boundary', () => {
   const registry = new OpenAPIRegistry();
-  for (const type of VALUE_TYPES) registry.register(type, valueSchemaFor(type));
+  for (const type of VALUE_TYPE_NAMES)
+    registry.register(type, valueSchemaFor(type));
   registry.register(
     'requiredDynamic',
     z.object({ value: valueSchemaFor('dynamic') }),

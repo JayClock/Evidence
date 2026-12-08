@@ -6,37 +6,13 @@ import {
 import type { StreamParser, StringStream } from '@codemirror/language';
 import { tags } from '@lezer/highlight';
 
-/**
- * Macros and keywords a CEL rule may call.
- *
- * `in` and `as` are operators, but they are spelled as words, so they travel
- * with the keyword set rather than the operator set.
- */
-const KEYWORDS = new Set(['all', 'exists', 'exists_one', 'filter', 'map']);
+import { CEL_SYNTAX_VOCABULARY } from '@evidence-poc/evidence-cel';
+import { VALUE_TYPE_NAMES } from '@evidence-poc/evidence-schema';
 
-const WORD_OPERATORS = new Set(['in', 'as']);
-
-const ATOMS = new Set(['true', 'false', 'null']);
-
-/** The runtime type names the schema allows as a value type. */
-const TYPE_NAMES = new Set([
-  'int',
-  'uint',
-  'double',
-  'bool',
-  'string',
-  'bytes',
-  'list',
-  'map',
-  'timestamp',
-  'duration',
-  'decimal',
-  'money',
-  'date',
-  'enum',
-  'id',
-  'dynamic',
-]);
+const macros = new Set<string>(CEL_SYNTAX_VOCABULARY.macros);
+const wordOperators = new Set<string>(CEL_SYNTAX_VOCABULARY.wordOperators);
+const atoms = new Set<string>(CEL_SYNTAX_VOCABULARY.atoms);
+const types = new Set<string>(VALUE_TYPE_NAMES);
 
 export interface CelParserState {
   /** Quote character while inside a string literal, null otherwise. */
@@ -126,19 +102,19 @@ export const celStreamParser: StreamParser<CelParserState> = {
         return 'propertyName';
       }
 
-      if (KEYWORDS.has(word)) {
+      if (macros.has(word)) {
         return 'keyword';
       }
 
-      if (WORD_OPERATORS.has(word)) {
+      if (wordOperators.has(word)) {
         return 'operator';
       }
 
-      if (ATOMS.has(word)) {
+      if (atoms.has(word)) {
         return 'atom';
       }
 
-      if (TYPE_NAMES.has(word)) {
+      if (types.has(word)) {
         return 'typeName';
       }
 

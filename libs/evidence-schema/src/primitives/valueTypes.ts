@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /** Value types accepted by FM attributes, CEL rule results and bindings. */
-export const VALUE_TYPES = [
+export const ValueTypeSchema = z.enum([
   'bool',
   'int',
   'uint',
@@ -18,9 +18,8 @@ export const VALUE_TYPES = [
   'list',
   'map',
   'dynamic',
-] as const;
-
-export const ValueTypeSchema = z.enum(VALUE_TYPES);
+]);
+export const VALUE_TYPE_NAMES = ValueTypeSchema.options;
 export type ValueType = z.infer<typeof ValueTypeSchema>;
 
 export function isValueType(value: unknown): value is ValueType {

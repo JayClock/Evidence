@@ -10,6 +10,7 @@ export {
   rectContainsRect,
   rectRight,
   rectsIntersect,
+  routeStraightEdgeBetweenBoxes,
   type Point,
   type Rect,
 } from './geometry.js';

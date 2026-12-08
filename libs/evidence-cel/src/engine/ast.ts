@@ -1,13 +1,9 @@
 import type { ASTNode } from '@marcbachmann/cel-js';
 export { ParseError, type ASTNode } from '@marcbachmann/cel-js';
 
-export const CEL_COLLECTION_MACROS = new Set([
-  'all',
-  'exists',
-  'exists_one',
-  'filter',
-  'map',
-]);
+import { CEL_SYNTAX_VOCABULARY } from './syntaxVocabulary.js';
+
+export const CEL_COLLECTION_MACROS: ReadonlySet<string> = new Set(CEL_SYNTAX_VOCABULARY.macros);
 
 type Local = {
   value: ASTNode;

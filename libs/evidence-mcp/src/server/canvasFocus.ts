@@ -1,4 +1,5 @@
 import {
+  analyzeEntityFocusReadiness,
   buildKeyDataLedger,
   capabilityBindingsOf,
   createDomainGraph,
@@ -14,7 +15,6 @@ import {
   isParticipantEntity,
   type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
-import { focusedBusinessContext } from './focusedBusinessContext.js';
 import {
   focusedEdgeContext,
   focusedMultiNodeContext,
@@ -87,9 +87,8 @@ export function canvasFocus(
               ? { responsibleRoleRef: entity.responsibleRoleRef }
               : {}),
           },
-    flowReadiness: isEvidenceEntity(entity)
-      ? focusedBusinessContext(graph, entity)
-      : null,
+    flowReadiness:
+      ref === null ? null : analyzeEntityFocusReadiness(graph, ref),
     keyData:
       ref === null
         ? []

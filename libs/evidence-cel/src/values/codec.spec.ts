@@ -1,4 +1,4 @@
-import { VALUE_TYPES } from '@evidence-poc/evidence-schema';
+import { VALUE_TYPE_NAMES } from '@evidence-poc/evidence-schema';
 import { Duration, UnsignedInt } from '@marcbachmann/cel-js/evaluator';
 
 import { evaluateCelExpression } from '../engine/evaluator.js';
@@ -8,7 +8,7 @@ const at = (iso: string): Date => new Date(iso);
 
 describe('CEL_TYPE_NAMES', () => {
   it('defines a CEL type mapping for every schema ValueType', () => {
-    for (const valueType of VALUE_TYPES) {
+    for (const valueType of VALUE_TYPE_NAMES) {
       expect(CEL_TYPE_NAMES[valueType]).toBeTypeOf('string');
       expect(CEL_TYPE_NAMES[valueType].length).toBeGreaterThan(0);
     }

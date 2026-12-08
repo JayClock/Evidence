@@ -16,7 +16,7 @@ export {
   isModelVersion,
 } from './primitives/identifiers.js';
 export {
-  VALUE_TYPES,
+  VALUE_TYPE_NAMES,
   isValueType,
   type ValueType,
 } from './primitives/valueTypes.js';

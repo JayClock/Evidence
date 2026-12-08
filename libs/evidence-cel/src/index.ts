@@ -1,4 +1,5 @@
 // Engine
+export { CEL_SYNTAX_VOCABULARY } from './engine/syntaxVocabulary.js';
 export {
   compileCelExpression,
   evaluateCelExpression,

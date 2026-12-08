@@ -1,17 +1,19 @@
 import { useMemo, useState } from 'react';
 
 import type { DiagnosticIndex } from '@evidence-poc/evidence-agent-sensors/browser';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import type {
+  DomainGraph,
+  LedgerRoute,
+} from '@evidence-poc/evidence-model-core';
 import {
   countLedgerCategories,
   filterEntityLedger,
   projectEntityLedger,
   type LedgerCategory,
-  type LedgerRoute,
 } from './entityLedgerProjection';
 
 export const useEntityLedger = (
-  document: DomainModelDocument,
+  graph: DomainGraph,
   diagnostics: DiagnosticIndex | null,
   active: boolean,
   routes?: readonly LedgerRoute[],
@@ -19,8 +21,8 @@ export const useEntityLedger = (
   const [category, setCategory] = useState<LedgerCategory>('all');
   const [query, setQuery] = useState('');
   const projected = useMemo(
-    () => (active ? projectEntityLedger(document, diagnostics, routes) : []),
-    [active, document, diagnostics, routes],
+    () => (active ? projectEntityLedger(graph, diagnostics, routes) : []),
+    [active, graph, diagnostics, routes],
   );
   const counts = useMemo(() => countLedgerCategories(projected), [projected]);
   const rows = useMemo(

@@ -2,13 +2,26 @@ import { describe, expect, it } from 'vitest';
 
 import type { DiagnosticIndex } from '@evidence-poc/evidence-agent-sensors/browser';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
-import type { RuleAST } from '@evidence-poc/evidence-schema';
+import type {
+  DomainModelDocument,
+  RuleAST,
+} from '@evidence-poc/evidence-schema';
+import {
+  createDomainGraph,
+  type LedgerRoute,
+} from '@evidence-poc/evidence-model-core';
 
 import {
   countLedgerCategories,
   filterEntityLedger,
-  projectEntityLedger,
+  projectEntityLedger as projectRows,
 } from './entityLedgerProjection';
+
+const projectEntityLedger = (
+  model: DomainModelDocument,
+  diagnostics: DiagnosticIndex | null,
+  routes?: readonly LedgerRoute[],
+) => projectRows(createDomainGraph(model), diagnostics, routes);
 
 const invariant: RuleAST = {
   type: 'rule',

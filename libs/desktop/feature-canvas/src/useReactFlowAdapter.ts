@@ -1,17 +1,18 @@
 import { Position, type Edge, type Node, type NodeHandle } from '@xyflow/react';
 
-import type {
-  CanvasViewMode,
-  CollapsedContextProjection,
-  ContextScope,
-  DomainGraphLayout,
-  DevOverlaySnapshot,
-  FlowEdgeOverlay,
-  FlowHighlightResult,
-  FlowNodeOverlay,
-  LayoutEdge,
-  LayoutNode,
-  Point,
+import {
+  routeStraightEdgeBetweenBoxes,
+  type CanvasViewMode,
+  type CollapsedContextProjection,
+  type ContextScope,
+  type DomainGraphLayout,
+  type DevOverlaySnapshot,
+  type FlowEdgeOverlay,
+  type FlowHighlightResult,
+  type FlowNodeOverlay,
+  type LayoutEdge,
+  type LayoutNode,
+  type Point,
 } from '@evidence-poc/evidence-canvas-interaction';
 import {
   primaryNodeIdOf,
@@ -436,25 +437,16 @@ export function projectDevEdges(
     const source = layout.nodeById.get(sourceRef);
     const target = layout.nodeById.get(targetRef);
     if (!source || !target) continue;
-    const center = ({ x, y, width, height }: LayoutNode['worldBox']) => ({
-      x: x + width / 2,
-      y: y + height / 2,
-    });
-    const a = center(source.worldBox);
-    const b = center(target.worldBox);
-    const anchor = (box: LayoutNode['worldBox'], from: Point, to: Point) => {
-      const dx = to.x - from.x;
-      const dy = to.y - from.y;
-      const scale =
-        0.5 / Math.max(Math.abs(dx) / box.width, Math.abs(dy) / box.height);
-      return { x: from.x + dx * scale, y: from.y + dy * scale };
-    };
-    if (a.x === b.x && a.y === b.y) continue;
+    const points = routeStraightEdgeBetweenBoxes(
+      source.worldBox,
+      target.worldBox,
+    );
+    if (!points) continue;
     append(
       id,
       sourceRef,
       targetRef,
-      [anchor(source.worldBox, a, b), anchor(target.worldBox, b, a)],
+      points,
       source.contextId !== target.contextId,
       true,
     );

@@ -170,7 +170,7 @@ const EditorWorkspace = ({
       ? delivery.analysis.savedDelivery
       : syncStatus;
   const entityLedger = useEntityLedger(
-    state.document,
+    state.graph,
     diagnosticsStale ? null : diagnostics,
     ledgerActive,
     delivery.analysis?.reviewRoutes,

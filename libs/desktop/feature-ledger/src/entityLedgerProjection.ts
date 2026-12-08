@@ -1,9 +1,10 @@
 import type { DiagnosticIndex } from '@evidence-poc/evidence-agent-sensors/browser';
-import { createDomainGraph } from '@evidence-poc/evidence-model-core';
-import type {
-  DomainModelDocument,
-  EntityCategory,
-} from '@evidence-poc/evidence-schema';
+import {
+  projectEntityLedgerRows,
+  type EntityLedgerFacts,
+  type DomainGraph,
+  type LedgerRoute,
+} from '@evidence-poc/evidence-model-core';
 
 export type LedgerCategory =
   | 'all'
@@ -20,28 +21,7 @@ export const LEDGER_GATE_LABELS: Record<LedgerGate, string> = {
   block: '阻断',
 };
 
-export interface LedgerInvariant {
-  id: string;
-  label: string;
-  expression: string;
-}
-
-export interface LedgerEntityRow {
-  id: string;
-  name: string;
-  label: string;
-  category: Exclude<EntityCategory, 'context'>;
-  contextId: string | null;
-  contextLabel: string | null;
-  fieldCount: number;
-  derivedCount: number;
-  routes: string[];
-  responsible: string;
-  clause: string;
-  missingSource: boolean;
-  invariants: readonly LedgerInvariant[];
-  gate: LedgerGate;
-}
+export type LedgerEntityRow = EntityLedgerFacts & { gate: LedgerGate };
 
 export const LEDGER_CATEGORY_LABELS: Record<
   LedgerEntityRow['category'],
@@ -52,65 +32,19 @@ export const LEDGER_CATEGORY_LABELS: Record<
   role: 'Role',
 };
 
-export type LedgerRoute = { entityRef: string; method: string; path: string };
-const noRoutes: readonly LedgerRoute[] = [];
-
 /** An absent index is not a clean scan. A present index describes one revision. */
 export const projectEntityLedger = (
-  document: DomainModelDocument,
+  graph: DomainGraph,
   diagnostics: DiagnosticIndex | null,
-  routes: readonly LedgerRoute[] = noRoutes,
-): LedgerEntityRow[] => {
-  const graph = createDomainGraph(document);
-  const routesByEntity = new Map<string, string[]>();
-  for (const route of routes) {
-    const captions = routesByEntity.get(route.entityRef) ?? [];
-    captions.push(`${route.method} ${route.path}`);
-    routesByEntity.set(route.entityRef, captions);
-  }
-  const rows: LedgerEntityRow[] = [];
-  for (const entity of graph.entities()) {
-    if (entity.category === 'context') continue;
-    const contextId = entity.contextRef ?? null;
-    rows.push({
-      id: entity.id,
-      name: entity.name,
-      label: entity.label,
-      category: entity.category,
-      contextId,
-      contextLabel:
-        contextId === null ? null : (graph.getEntity(contextId)?.label ?? null),
-      responsible:
-        entity.category === 'evidence'
-          ? (
-              entity.roleRefs ??
-              (entity.responsibleRoleRef ? [entity.responsibleRoleRef] : [])
-            )
-              .map((ref) => graph.getEntity(ref)?.label)
-              .filter(Boolean)
-              .join('、')
-          : '',
-      missingSource: !entity.sourceSnippet?.text?.trim(),
-      clause: [entity.sourceSnippet?.locator, entity.sourceSnippet?.text]
-        .filter(Boolean)
-        .join(' · '),
-      routes: routesByEntity.get(entity.id) ?? [],
-      derivedCount:
-        entity.attributes?.filter((field) => field.derivedByRuleRef).length ??
-        0,
-      fieldCount: entity.attributes?.length ?? 0,
-      invariants: graph
-        .rulesReferencing(entity.id)
-        .filter((rule) => rule.kind === 'invariant')
-        .map(({ id, label, expression }) => ({ id, label, expression })),
-      gate:
-        diagnostics === null
-          ? 'unchecked'
-          : (diagnostics.get(entity.id)?.severity ?? 'clear'),
-    });
-  }
-  return rows;
-};
+  routes?: readonly LedgerRoute[],
+): LedgerEntityRow[] =>
+  projectEntityLedgerRows(graph, routes).map((row) => ({
+    ...row,
+    gate:
+      diagnostics === null
+        ? 'unchecked'
+        : (diagnostics.get(row.id)?.severity ?? 'clear'),
+  }));
 
 export const countLedgerCategories = (
   rows: readonly LedgerEntityRow[],
