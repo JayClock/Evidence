@@ -196,10 +196,21 @@ async function run() {
     await readFile(path.join(temp, '.cursor/mcp.json'), 'utf8'),
   );
   const entry = config.mcpServers['evidence-desktop'];
-  assert.equal(await realpath(entry.command), await realpath(exe));
-  assert.deepEqual(entry.args, [headless, '--mcp-stdio']);
-  assert.equal(entry.env.ELECTRON_RUN_AS_NODE, '1');
-  await withRpc(entry.args, entry.env, async (request, send) => {
+  // Cursor registers HTTP. Use its credentials to exercise the bundled stdio
+  // adapter independently, including on platforms without Claude Desktop.
+  assert.equal(typeof entry?.url, 'string', 'Missing Cursor MCP endpoint');
+  const endpoint = new URL(entry.url);
+  assert.equal(endpoint.origin, `http://127.0.0.1:${endpoint.port}`);
+  const auth = entry.headers?.Authorization;
+  assert(
+    typeof auth === 'string' && auth.startsWith('Bearer ') && auth.length > 7,
+    'Missing Cursor MCP bearer token',
+  );
+  const proxyEnv = {
+    EVIDENCE_MCP_HTTP_URL: entry.url,
+    EVIDENCE_MCP_BEARER_TOKEN: auth.slice('Bearer '.length),
+  };
+  await withRpc([headless, '--mcp-stdio'], proxyEnv, async (request, send) => {
     const info = await request('initialize', {
       protocolVersion: '2025-03-26',
       capabilities: {},
