@@ -1,0 +1,228 @@
+import { createHash } from 'node:crypto';
+import { isBuiltin } from 'node:module';
+import {
+  chmod,
+  copyFile,
+  mkdir,
+  readdir,
+  readFile,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises';
+import path from 'node:path';
+import { build } from 'esbuild';
+import { archives, version as oasdiffVersion } from '../oasdiff/platforms.mjs';
+import {
+  cliName,
+  cliVersion,
+  execute,
+  npm,
+  platformPackage,
+  readJson,
+  releaseTag,
+  root,
+  stageDir,
+  tarballDir,
+  tarballName,
+} from './packages.mjs';
+
+const version = await cliVersion();
+releaseTag(version);
+const cliDir = path.join(stageDir, 'cli');
+const dist = path.join(cliDir, 'dist');
+const repo = 'https://github.com/JayClock/Evidence';
+const metadata = {
+  version,
+  license: 'MIT',
+  engines: { node: '>=22.22.2' },
+  repository: { type: 'git', url: `git+${repo}.git` },
+  homepage: `${repo}#readme`,
+  bugs: { url: `${repo}/issues` },
+  publishConfig: { access: 'public' },
+};
+
+const manifest = (dir, fields) =>
+  writeFile(
+    path.join(dir, 'package.json'),
+    JSON.stringify({ ...metadata, ...fields }, null, 2) + '\n',
+  );
+const acceptance = 'libs/evidence-acceptance';
+const dependencies = await runtimeDependencies();
+await rm(stageDir, { recursive: true, force: true });
+await mkdir(tarballDir, { recursive: true });
+const { metafile } = await build({
+  absWorkingDir: root,
+  entryPoints: {
+    cli: 'apps/cli/src/cli.ts',
+    specEntry: `${acceptance}/src/runner/playwright/specEntry.ts`,
+  },
+  outdir: dist,
+  bundle: true,
+  splitting: true,
+  // import.meta.url in Playwright's configBuilder and the router must resolve
+  // relative to dist/, not dist/chunks/, when either lands in a shared chunk.
+  chunkNames: '[name]-[hash]',
+  format: 'esm',
+  platform: 'node',
+  target: 'node22',
+  conditions: ['@evidence/source'],
+  metafile: true,
+  plugins: [
+    {
+      name: 'external-npm-packages',
+      setup(builder) {
+        builder.onResolve({ filter: /^[\w@]/ }, ({ path: specifier, kind }) => {
+          if (kind !== 'entry-point' && !specifier.startsWith('@evidence/'))
+            return { path: specifier, external: true };
+        });
+      },
+    },
+  ],
+});
+for (const output of Object.values(metafile.outputs)) {
+  for (const reference of output.imports.filter(({ external }) => external)) {
+    const name = packageName(reference.path);
+    if (!isBuiltin(reference.path) && !Object.hasOwn(dependencies, name))
+      throw new Error(`Unexpected external import: ${reference.path}`);
+  }
+}
+const bin = path.join(dist, 'cli.js');
+const source = await readFile(bin, 'utf8');
+if (!source.startsWith('#!/usr/bin/env node\n') || source.includes('\r'))
+  throw new Error('dist/cli.js must have a Node shebang and LF line endings.');
+await chmod(bin, 0o755);
+if (process.platform !== 'win32' && ((await stat(bin)).mode & 0o777) !== 0o755)
+  throw new Error('dist/cli.js must have mode 0755.');
+await copyFile(path.join(root, 'LICENSE'), path.join(cliDir, 'LICENSE'));
+await copyFile(
+  path.join(root, 'apps/cli/README.md'),
+  path.join(cliDir, 'README.md'),
+);
+await manifest(cliDir, {
+  name: cliName,
+  description: 'Model-driven contracts and black-box HTTP acceptance',
+  type: 'module',
+  bin: { evidence: './dist/cli.js' },
+  files: ['dist/'],
+  dependencies,
+  optionalDependencies: Object.fromEntries(
+    Object.keys(archives).map((platform) => [
+      platformPackage(platform),
+      version,
+    ]),
+  ),
+});
+
+const packed = [];
+for (const platform of Object.keys(archives)) {
+  const [os, cpu] = platform.split('-');
+  const dir = path.join(stageDir, `oasdiff-${platform}`);
+  const binDir = path.join(dir, 'bin');
+  const filename = os === 'win32' ? 'oasdiff.exe' : 'oasdiff';
+  await execute(process.execPath, [
+    path.join(root, 'tools/oasdiff/setup.mjs'),
+    '--platform',
+    os,
+    '--arch',
+    cpu,
+    '--out-dir',
+    binDir,
+    '--fresh',
+  ]);
+  await copyFile(path.join(binDir, 'LICENSE'), path.join(dir, 'LICENSE'));
+  await rm(path.join(binDir, 'LICENSE'));
+  const name = platformPackage(platform);
+  await manifest(dir, {
+    name,
+    description: `Pinned oasdiff ${oasdiffVersion} for ${cliName} (${platform})`,
+    license: 'Apache-2.0',
+    os: [os],
+    cpu: [cpu],
+    preferUnplugged: true,
+    files: ['bin/', 'LICENSE'],
+  });
+  await pack(dir, name, [`bin/${filename}`, 'LICENSE', 'package.json']);
+}
+await pack(cliDir, cliName, [
+  'package.json',
+  'README.md',
+  'LICENSE',
+  ...(await readdir(dist)).map((file) => `dist/${file}`),
+]);
+await writeFile(
+  path.join(tarballDir, 'SHA256SUMS.txt'),
+  packed.sort().join('\n') + '\n',
+);
+
+function packageName(specifier) {
+  return specifier
+    .split('/')
+    .slice(0, specifier.startsWith('@') ? 2 : 1)
+    .join('/');
+}
+
+async function runtimeDependencies() {
+  const libs = path.join(root, 'libs');
+  const manifests = new Map();
+  for (const entry of await readdir(libs, { withFileTypes: true })) {
+    if (!entry.isDirectory() || !entry.name.startsWith('evidence-')) continue;
+    try {
+      const pkg = await readJson(path.join(libs, entry.name, 'package.json'));
+      manifests.set(pkg.name, pkg);
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+  }
+  const external = new Map();
+  const seen = new Set();
+  function visit(pkg) {
+    if (seen.has(pkg.name)) return;
+    seen.add(pkg.name);
+    for (const [name, range] of Object.entries(pkg.dependencies ?? {})) {
+      if (name === 'tslib') continue; // esbuild emits its own helpers
+      if (name.startsWith('@evidence/')) {
+        if (!manifests.has(name) || !range.startsWith('workspace:'))
+          throw new Error(
+            `Expected a workspace dependency: ${pkg.name} → ${name}`,
+          );
+        visit(manifests.get(name));
+      } else {
+        const existing = external.get(name);
+        if (existing && existing.range !== range)
+          throw new Error(
+            `Conflicting ${name} ranges: ${existing.owner} (${existing.range}), ${pkg.name} (${range}).`,
+          );
+        external.set(name, { range, owner: pkg.name });
+      }
+    }
+  }
+  visit(await readJson(path.join(root, 'apps/cli/package.json')));
+  // specEntry is a release entry point regardless of what the router imports.
+  visit(manifests.get('@evidence/acceptance'));
+  return Object.fromEntries(
+    [...external.keys()].sort().map((name) => [name, external.get(name).range]),
+  );
+}
+
+async function pack(dir, name, files) {
+  const { stdout } = await npm(
+    ['pack', '--json', '--ignore-scripts', '--pack-destination', tarballDir],
+    { cwd: dir },
+  );
+  const [result] = JSON.parse(stdout);
+  const filename = tarballName(name, version);
+  if (
+    result.filename !== filename ||
+    result.files
+      .map(({ path }) => path)
+      .sort()
+      .join('\n') !== files.sort().join('\n')
+  )
+    throw new Error(`Unexpected contents in ${result.filename}.`);
+  const bytes = await readFile(path.join(tarballDir, filename));
+  packed.push(
+    `${createHash('sha256').update(bytes).digest('hex')}  ${filename}`,
+  );
+  console.log(filename);
+}
