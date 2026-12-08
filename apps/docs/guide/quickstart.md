@@ -32,7 +32,7 @@ pnpm evidence inspect --workspace examples/commodity-rfp
 你将看到类似输出：
 
 ```text
-商品询价与订单签约 (commodity-rfp) — 26 entities, 21 relationships, 12 rules
+商品询价与订单签约 (commodity-rfp) — 27 entities, 21 relationships, 11 rules
 ```
 
 ## 第二步：依次运行三类核心检查
@@ -58,9 +58,8 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 2. **`evidence story --flow order-from-quotation`（离线故事推演）**
    按步骤时间线展开「经询价报价签约」的完整单据流：
    - **第 1 步**：询价方（采购企业）发出《商品询价书》，订购 `cotton-01` 共 12 件，有效期 72 小时。
-   - **第 2 步**：报价方（供货企业）提交《商品报价单》，单价 1,250 分，服务端自动核算整单报价 `15000` 分。
-   - **第 3 步**：采购方**尝试**签署《商品订单合同》并把总价手填为 1 分（`expectedStatus: 422`）——明确记录应被服务端拒绝的负向尝试。
-   - **第 4 步**：采购方提交正确数量与单价签署订单，服务端按 `rule.order-total` 自动核定总价为 `15,000` 分（¥150.00）。
+   - **第 2 步**：报价方（供货企业）提交《商品报价单》，由定价角色核定单价 1,250 分，服务端自动核算整单报价 `15000` 分。
+   - **第 3 步**：采购方签署《商品订单合同》，服务端按 `rule.order-total` 自动核定总价为 `15,000` 分（¥150.00）。客户端如尝试伪造 `total_amount_minor` 提交，会在 `evidence test` 阶段由自动派生的 `input.forbidden_field` 负向用例验证返回 HTTP `422`。
    - 随后依次展开货款支付申请与回执（引用 `payment_proof_id`）、交货申请与回执（引用 `dispatch_note_id`），以及税务开票。
 
    ::: tip 查看另一个签约入口

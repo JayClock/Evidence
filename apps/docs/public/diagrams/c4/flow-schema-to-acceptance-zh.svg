@@ -218,7 +218,7 @@
   <text x="885.5" y="507" text-anchor="middle" fill="#f1f5f9" font-size="14.5" font-weight="600">4. 返回模型文件与 SHA-256 内容摘要</text>
   <line x1="747" y1="626" x2="1306" y2="626" stroke="#94a3b8" stroke-width="2.6" marker-end="url(#arrow-gray)"/>
   <rect x="872" y="589" width="309" height="31" rx="7" fill="#0b1220" fill-opacity="0.96" stroke="#334155" stroke-width="1.2"/>
-  <text x="1026.5" y="609" text-anchor="middle" fill="#f1f5f9" font-size="14.5" font-weight="600">5. 校验 FM v10 语法与严格跨对象语义</text>
+  <text x="1026.5" y="609" text-anchor="middle" fill="#f1f5f9" font-size="14.5" font-weight="600">5. 校验 FM v11 语法与严格跨对象语义</text>
   <line x1="459" y1="759" x2="1594" y2="759" stroke="#94a3b8" stroke-width="2.6" marker-end="url(#arrow-gray)"/>
   <rect x="859" y="703" width="335" height="50" rx="7" fill="#0b1220" fill-opacity="0.96" stroke="#334155" stroke-width="1.2"/>
   <text x="1026.5" y="723" text-anchor="middle" fill="#f1f5f9" font-size="14.5" font-weight="600">6. 构建 DomainGraph 并运行 FM 检查 v6</text>

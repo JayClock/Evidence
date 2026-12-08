@@ -32,7 +32,7 @@ pnpm evidence inspect --workspace examples/commodity-rfp
 Observed output:
 
 ```text
-商品询价与订单签约 (commodity-rfp) — 26 entities, 21 relationships, 12 rules
+商品询价与订单签约 (commodity-rfp) — 27 entities, 21 relationships, 11 rules
 ```
 
 ## Step 2: Run the Three Core Verification Commands
@@ -58,9 +58,8 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 2. **`evidence story --flow order-from-quotation` (Offline Story Projection)**
    Projects the chronological flow of documents and business clocks:
    - **Step 1**: The inquirer issues an inquiry for 12 units of `cotton-01` (valid for 72 hours).
-   - **Step 2**: The supplier submits a quotation at 1,250 minor units each; the server computes the quoted total (`15000`).
-   - **Step 3**: A negative step where the buyer _attempts_ to submit `total_amount_minor = 1` (`expectedStatus: 422`) — documenting the override rejection explicitly.
-   - **Step 4**: The buyer signs the commodity order without overriding the total; the server derives `15,000` minor units via `rule.order-total`.
+   - **Step 2**: The supplier submits a quotation where the pricing role supplies 1,250 minor units each and the server computes the quoted total (`15000`).
+   - **Step 3**: The buyer signs the commodity order; the server derives `15,000` minor units via `rule.order-total`. Attempting to forge `total_amount_minor` on submission is verified during `evidence test` by the auto-derived `input.forbidden_field` negative check (expecting HTTP `422`).
    - Subsequent steps track payment request/confirmation (`payment_proof_id`), delivery request/confirmation (`dispatch_note_id`), and tax invoicing.
 
    ::: tip Inspect the Direct Signing Path

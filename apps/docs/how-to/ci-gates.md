@@ -55,8 +55,6 @@ pnpm evidence export --workspace "$MODEL_DIR"
 
 ```sh
 pnpm evidence diff "$BASE_DIR" "$MODEL_DIR" --format markdown
-# 只比较单个已发布的上下文：
-pnpm evidence diff "$BASE_DIR" "$MODEL_DIR" --context <context-uuid>
 ```
 
 ## 第二步：部署后运行 Regression / DoD 双门禁

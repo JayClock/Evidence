@@ -63,7 +63,7 @@ refresh just the workflows, `--no-github` to skip them, and `--no-bruno` to omit
 optional Bruno debugging files from the suite. The reusable acceptance workflow can be
 called after deployment with `target_url`, and optionally `scope`, `gate`, and `concurrency`.
 
-`test` runs the v15 manifest with Playwright API Testing (no browser download). `--json` emits a machine-readable evidence report. Re-export older suites before running the gate.
+`test` runs the v16 manifest with Playwright API Testing (no browser download). `--json` emits a machine-readable evidence report. Re-export older suites before running the gate.
 
 Generated requests use the business clock declared on each story step. `test --as-of <UTC>`
 overrides request clocks, **not the compiled expected values**. Only trusted test

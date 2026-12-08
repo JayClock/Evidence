@@ -43,7 +43,7 @@ Key attributes awaiting a provider, capability output, or derivation rule do not
 
 In `examples/commodity-rfp`, locate `total_amount_minor` on the Commodity Order. Use the field's AI action to bind the derivation rule and strip conflicting request inputs:
 
-> _"Bind `total_amount_minor` to a CEL derivation rule computing `quantity _ unit_price_minor` and remove conflicting external input sources."\*
+> _"Bind `total_amount_minor` to a CEL derivation rule computing `quantity * unit_price_minor` and remove conflicting external input sources."_
 
 Here is the actual rule file shipped in `examples/commodity-rfp`:
 
@@ -53,21 +53,21 @@ Here is the actual rule file shipped in `examples/commodity-rfp`:
 - `expression` evaluates exact integer minor-unit arithmetic (`order.quantity * order.unit_price_minor`).
 - `target` writes the derived result back to `total_amount_minor`.
 
-## Step 3: Verify OpenAPI Stripping & HTTP 422 Negative Steps
+## Step 3: Verify OpenAPI Stripping & Derived HTTP 422 Checks
 
-Once exported, `total_amount_minor` appears in response payloads and story expectations, never as an accepted request input. To verify that the backend actively rejects tampering, include an explicit negative step in your story.
+Once exported, `total_amount_minor` appears in response payloads and story expectations, never as an accepted request input. To verify that the backend actively rejects tampering without authoring redundant negative steps inside stories, the acceptance compiler automatically derives `input.forbidden_field` flows from positive steps.
 
-In `examples/commodity-rfp/.evidence/model/stories/story--direct-order.json`, step `reject-price-override` tests override rejection:
+In `examples/commodity-rfp/.evidence/acceptance/evidence-acceptance.json`, the derived flow `direct-order__neg__sign__input-forbidden-field-total_amount_minor` tests override rejection:
 
-- **`inputs`**: submits `quantity: 3`, `unit_price_minor: 1500`, and an adversarial `total_amount_minor: 1`;
-- **`expectedStatus`**: `422`;
-- **`expect`**: asserts `$.error == "INVALID_INPUT"`.
+- **`inputs`**: submits `quantity: 3`, `unit_price_minor: 1500`, `sku: "cotton-01"`, and an adversarial read-only `total_amount_minor`;
+- **`status`**: `422`;
+- **`assertions`**: asserts `$.code == "input.forbiddenField"`.
 
-Verify both export parity and live service behavior:
+Verify export parity and run the targeted derived rule check:
 
 ```sh
 pnpm evidence export --workspace examples/commodity-rfp --verify
-pnpm evidence test --workspace examples/commodity-rfp --filter direct-order --target "$TEST_URL"
+pnpm evidence test --workspace examples/commodity-rfp --rule input.forbidden_field --target "$TEST_URL"
 ```
 
-Both `derivedByRuleRef` and `capability-output` attributes are omitted from caller request inputs (and capability-backed endpoints automatically document `502`/`503` responses). If the test backend accepts client overrides or ignores capability error contracts (asserted via derived capability error cases), the acceptance runner fails immediately at that step. See [DSL & JSON Schemas](../reference/dsl-schema) for all rule kinds and capability options.
+Domain rule rejections (such as eligibility or ceiling checks) are declared via `counterexamples` on rules. Both `derivedByRuleRef` and `capability-output` attributes are omitted from caller request inputs (and capability-backed endpoints document capability errors such as `502`/`503`). If the test backend accepts client overrides or ignores capability error contracts (filterable with `--rule capability.error`), the acceptance runner fails immediately at that step. See [DSL & JSON Schemas](../reference/dsl-schema) for all rule kinds and capability options.

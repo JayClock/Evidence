@@ -4,7 +4,7 @@ model {
     evidence-schema = component 'evidence-schema' {
       #layer-schema
       technology 'TypeScript / Zod / canonical JSON'
-      summary 'FM v10 AST schemas, syntax & strict semantic validators, primitives, and domain queries'
+      summary 'FM v11 AST schemas, syntax & strict semantic validators, primitives, and domain queries'
       metadata {
         nxProject 'evidence-schema'
         layer 'schema'

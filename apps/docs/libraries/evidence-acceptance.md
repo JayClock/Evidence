@@ -75,14 +75,14 @@ console.log(suite.flows.length, report.passed);
 
 ## 4. 常见错误与诊断排查表
 
-| 错误 / 报错信息                                                 | 典型触发原因                                                                               | 修复方向                                                                       |
-| :-------------------------------------------------------------- | :----------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
-| `Invalid generated acceptance suite`                            | 目录下缺少 `evidence-acceptance.json`，或清单结构不符合 v16 Schema / 步骤捕获顺序有误      | 重新执行 `pnpm evidence export --tests` 刷新交付物                             |
-| `validateAsOf` / `validateTargetUrl` 抛错                       | `--as-of` 非严格 UTC `Z` 时间戳（如无效日历日期或带偏移），或 `--target` 含 query/fragment | 传入合法 UTC 时间（如 `2026-03-31T10:00:00Z`）与纯净基础 URL                   |
-| `OasdiffError`                                                  | 未运行 `pnpm api:setup`、本地 `oasdiff` 版本不是 `1.38.0`，或契约比较超时                  | 先执行 `pnpm api:setup` 或通过 `EVIDENCE_OASDIFF_BIN` 指定 `1.38.0` 可执行文件 |
-| `API_MODEL_MISMATCH` / `API_SCOPE_MISMATCH`                     | `compareContracts` / `runDiff` 对比的两个工作区 `modelId` 不同，或聚合与单上下文范围混用   | 确认基线与目标属于同一模型且双方使用一致的 `--context`                         |
-| `DriftIssue`（`extraneous_field` / `missing_required`）         | 测试服务响应多出未建模字段（如手填或泄漏内部字段）、缺失必填字段或类型不符合 Schema        | 对照 `DriftIssue.path` 修正后端响应序列化并重新运行 `runAcceptanceSuite`       |
-| `--stub-map requires --scope` / `No acceptance steps for scope` | 传入 `stubMap` 时未指定 `scope`，或所选 `scope`（上下文）内没有任何可执行步骤              | 同步传入 `--scope <id>`，并核对 `scope` ID 是否对应有效上下文                  |
+| 错误 / 报错信息                                                 | 典型触发原因                                                                                     | 修复方向                                                                       |
+| :-------------------------------------------------------------- | :----------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- |
+| `Invalid generated acceptance suite`                            | 目录下缺少 `evidence-acceptance.json`，或清单结构不符合 v16 Schema / 步骤捕获顺序有误            | 重新执行 `pnpm evidence export --tests` 刷新交付物                             |
+| `validateAsOf` / `validateTargetUrl` 抛错                       | `--as-of` 非严格 UTC `Z` 时间戳（如无效日历日期或带偏移），或 `--target` 含 query/fragment       | 传入合法 UTC 时间（如 `2026-03-31T10:00:00Z`）与纯净基础 URL                   |
+| `OasdiffError`                                                  | 未运行 `pnpm api:setup`、本地 `oasdiff` 版本不是 `1.38.0`，或契约比较超时                        | 先执行 `pnpm api:setup` 或通过 `EVIDENCE_OASDIFF_BIN` 指定 `1.38.0` 可执行文件 |
+| `API_MODEL_MISMATCH` / `API_DIFF_INPUT_MISMATCH`                | `compareContracts` / `runDiff` 对比的两个工作区 `modelId` 不同，或混用了模型与 OpenAPI JSON 路径 | 确认基线与目标属于同一模型，且两边同为工作区目录或同为 OpenAPI JSON 入口       |
+| `DriftIssue`（`extraneous_field` / `missing_required`）         | 测试服务响应多出未建模字段（如手填或泄漏内部字段）、缺失必填字段或类型不符合 Schema              | 对照 `DriftIssue.path` 修正后端响应序列化并重新运行 `runAcceptanceSuite`       |
+| `--stub-map requires --scope` / `No acceptance steps for scope` | 传入 `stubMap` 时未指定 `scope`，或所选 `scope`（上下文）内没有任何可执行步骤                    | 同步传入 `--scope <id>`，并核对 `scope` ID 是否对应有效上下文                  |
 
 ## 5. 开发与验证命令
 

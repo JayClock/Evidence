@@ -75,14 +75,14 @@ console.log(suite.flows.length, report.passed);
 
 ## 4. Common Errors & Troubleshooting
 
-| Error / Message                                                 | Typical Cause                                                                                   | How to Fix                                                                 |
-| :-------------------------------------------------------------- | :---------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------- |
-| `Invalid generated acceptance suite`                            | Missing `evidence-acceptance.json`, wrong schema version, or invalid capture ordering           | Regenerate the suite via `pnpm evidence export --tests`                    |
-| `validateAsOf` / `validateTargetUrl` error                      | Non-UTC timestamp, invalid calendar date, or URL with query/fragment/credentials                | Supply a valid UTC timestamp (`2026-03-31T10:00:00Z`) and clean base URL   |
-| `OasdiffError`                                                  | `pnpm api:setup` not run, wrong `oasdiff` version (must be `1.38.0`), or process timeout        | Run `pnpm api:setup` or point `EVIDENCE_OASDIFF_BIN` to `oasdiff 1.38.0`   |
-| `API_MODEL_MISMATCH` / `API_SCOPE_MISMATCH`                     | `compareContracts` / `runDiff` given snapshots from different models or mismatched scopes       | Verify both workspaces share `modelId` and use matching `--context` scopes |
-| `DriftIssue` (`extraneous_field` / `missing_required`)          | Backend returned undeclared fields, missed required properties, or violated JSON Schema types   | Inspect `DriftIssue.path` and align the backend response serialization     |
-| `--stub-map requires --scope` / `No acceptance steps for scope` | `stubMap` supplied without `scope`, or chosen `scope` contains zero executable acceptance steps | Pass `--scope <id>` and verify the context ID                              |
+| Error / Message                                                 | Typical Cause                                                                                          | How to Fix                                                                            |
+| :-------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------ |
+| `Invalid generated acceptance suite`                            | Missing `evidence-acceptance.json`, wrong schema version, or invalid capture ordering                  | Regenerate the suite via `pnpm evidence export --tests`                               |
+| `validateAsOf` / `validateTargetUrl` error                      | Non-UTC timestamp, invalid calendar date, or URL with query/fragment/credentials                       | Supply a valid UTC timestamp (`2026-03-31T10:00:00Z`) and clean base URL              |
+| `OasdiffError`                                                  | `pnpm api:setup` not run, wrong `oasdiff` version (must be `1.38.0`), or process timeout               | Run `pnpm api:setup` or point `EVIDENCE_OASDIFF_BIN` to `oasdiff 1.38.0`              |
+| `API_MODEL_MISMATCH` / `API_DIFF_INPUT_MISMATCH`                | `compareContracts` / `runDiff` given snapshots from different models or mixed workspace/OpenAPI inputs | Verify both inputs share `modelId` and are both workspaces or both OpenAPI JSON files |
+| `DriftIssue` (`extraneous_field` / `missing_required`)          | Backend returned undeclared fields, missed required properties, or violated JSON Schema types          | Inspect `DriftIssue.path` and align the backend response serialization                |
+| `--stub-map requires --scope` / `No acceptance steps for scope` | `stubMap` supplied without `scope`, or chosen `scope` contains zero executable acceptance steps        | Pass `--scope <id>` and verify the context ID                                         |
 
 ## 5. Development & Verification Commands
 

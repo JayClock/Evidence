@@ -19,7 +19,7 @@
     },
     "core-pipeline": {
       "title": "L3 · 核心流水线（Schema → Model → API → Acceptance）",
-      "description": "承载 FM v10 契约、CEL 派生、OpenAPI 3.1 投影与 HTTP 黑盒验收的分层库"
+      "description": "承载 FM v11 契约、CEL 派生、OpenAPI 3.1 投影与 HTTP 黑盒验收的分层库"
     },
     "agent-mcp": {
       "title": "L3 · Agent、MCP 桥接、传感器与离线评测",
@@ -41,7 +41,7 @@
   "elements": {
     "modeler": {
       "title": "业务建模师与架构师",
-      "summary": "在桌面端或 .evidence/ 文件中编写 FM v10 模型、CEL 规则与领域故事"
+      "summary": "在桌面端或 .evidence/ 文件中编写 FM v11 模型、CEL 规则与领域故事"
     },
     "engineer": {
       "title": "后端与 QA 工程师",
@@ -111,13 +111,13 @@
       "summary": "存储 Electron userData、最近项目、加密 AI 凭据与本地会话缓存"
     },
     "evidence.libs": {
-      "title": "工作区共享库（26 个包）",
+      "title": "工作区共享库（28 个包）",
       "summary": "横跨 schema、domain、io、projection、orchestration 与 desktop 分层的 Nx 库"
     },
     "evidence.libs.evidence-schema": {
       "title": "evidence-schema",
       "technology": "TypeScript / Zod / 规范化 JSON",
-      "summary": "FM v10 AST 定义、语法与严格语义校验器、原语类型及领域查询"
+      "summary": "FM v11 AST 定义、语法与严格语义校验器、原语类型及领域查询"
     },
     "evidence.libs.evidence-cel": {
       "title": "evidence-cel",
@@ -444,7 +444,7 @@
     "Validates ASTs, patches, and semantics": "校验 AST、JSON Patch 与语义不变量",
     "Validates CEL expressions inline": "在检查器内实时校验 CEL 表达式",
     "Validates FM documents and schemas": "校验 FM 文档与 JSON Schema",
-    "Validates FM v10 syntax & strict semantics": "校验 FM v10 语法与严格跨对象语义",
+    "Validates FM v11 syntax & strict semantics": "校验 FM v11 语法与严格跨对象语义",
     "Serializes project models and reads story checks": "序列化项目模型并读取故事检查",
     "Validates documents and value schemas": "校验文档与 HTTP 值类型 Schema",
     "Validates editor ASTs": "校验编辑器内存 AST",

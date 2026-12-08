@@ -1,6 +1,6 @@
 ---
 title: Evidence CLI Commands & Flags
-description: Complete command and flag reference for the evidence CLI (init, check, story, export, test, diff, fuzz, compile, inspect, lineage).
+description: Complete command and flag reference for the evidence CLI (init, check, story, export, test, diff, compile, inspect, lineage).
 docType: reference
 nxProjects:
   - cli
@@ -112,6 +112,8 @@ pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --ver
 | `--concurrency <n>`                      | Max concurrent flows. Reads `acceptance.concurrency` (built-in default `4`). Steps within a flow run in sequence.                                       |
 | `--filter <pattern>`                     | Substring or glob matching whole flows (includes inherited prefix steps for branches).                                                                  |
 | `--tag <label>`                          | Repeatable tag filter; flows must match all specified tags.                                                                                             |
+| `--tier <tier>`                          | Repeatable acceptance tier filter (for example `smoke`, `happy`, `breach`, `derived_negative`).                                                         |
+| `--rule <rule>`                          | Repeatable derivation rule filter (for example `input.forbidden_field`, `state.deadline_expired`).                                                      |
 | `--gate <gate>`                          | Run `regression` or `dod` acceptance gate.                                                                                                              |
 | `--baseline-workspace <dir>`             | Baseline workspace used with `--gate` to diff flow fingerprints; falls back to story tags when omitted.                                                 |
 | `--scope <id>`                           | Test one business context against `--target`.                                                                                                           |

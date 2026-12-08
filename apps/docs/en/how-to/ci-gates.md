@@ -55,8 +55,6 @@ Compare two workspaces or contract files locally (after running `pnpm api:setup`
 
 ```sh
 pnpm evidence diff "$BASE_DIR" "$MODEL_DIR" --format markdown
-# Compare a single published context:
-pnpm evidence diff "$BASE_DIR" "$MODEL_DIR" --context <context-uuid>
 ```
 
 ## Step 2: Run Regression and DoD Gates Against a Test Deployment

@@ -43,7 +43,7 @@ This module forms the foundational `layer:schema` and `layer:io` boundary of Evi
    - Canonical serialization & patches: `prettyCanonicalJson`, `compactCanonicalJson`, and `JsonPatchSchema` (RFC 6902).
 2. **L1 Model AST (`model/`)**
    - `DomainModelManifestSchema`: pins `schemaVersion: "11.0"`, `ruleLanguage: "CEL"`, and `entryContextRefs`.
-   - Core collections: `EntityASTSchema` (`context`, `participant`, `role`, `evidence`), `RelationshipASTSchema` (`references`, `plays_role`), `RuleASTSchema`, and `DomainStoryASTSchema` (`primary`, `breach_branch`, `negative`).
+   - Core collections: `EntityASTSchema` (`context`, `participant`, `role`, `evidence`), `RelationshipASTSchema` (`references`, `plays_role`), `RuleASTSchema`, and `DomainStoryASTSchema` (`primary`, `breach_branch`).
 3. **L2 Queries & Two-Stage Validation (`queries/` & `validation/`)**
    - `DomainModelDocumentSyntaxSchema` rejects unknown keys (`.strict()`);
    - `strictValidateDomainModel` enforces cross-object invariants—validating reference targets, `timeRole` requirements (`timestamp`, `required`, `keyData`), mutual exclusion of `source` vs `derivedByRuleRef`, and `breach_branch` `forkedFrom` links.

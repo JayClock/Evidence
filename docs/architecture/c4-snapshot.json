@@ -357,13 +357,13 @@
   },
   "project": "evidence",
   "sourceDigests": {
-    "i18n.zh-CN.json": "ac41f5fb53b8bec206e6666687060cecf42c4d343b5d47e1e22f34f05f808495",
+    "i18n.zh-CN.json": "8311d099b851cc41aa72ebeb8ca43eb691d4e3b22f193f5c8924810ff95e1080",
     "likec4.config.json": "a86c4d03e9d89cc07a882a9a8e8f2bacb5807bf70a1e23fe52bb38a46b8a3efa",
-    "model-context.c4": "24f730e0afad042e092d48fe4b96ea72f3ab127b36ee17b65c1844dda6a9716d",
-    "model-core-libs.c4": "a8c82c701e2ccd6f1ed5ba6fb188b57b9798efa632fe0676992735d65a081735",
+    "model-context.c4": "e5b805a40723b405ad8437df7ebbf3a0713c6e1d733781cb09743dcca4e3f12d",
+    "model-core-libs.c4": "e47788df1e4b561b6ccb9b2455792a1ca1f4e6298d6aef08082cb98637144edb",
     "model-desktop-libs.c4": "6f5daaed140eb9d6a8d24ecdf281a1e137fb4f1f9349e4839efb4392b6a9e758",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
-    "views.c4": "1edef1a76b57feba0b3ebcb54212426dccc2665b8f577d65613e52374c208892"
+    "views.c4": "367895ea9e1870a11e466ea9960a97524195962545d12ead89eea975f0ed81ff"
   },
   "views": [
     "agent-mcp",
@@ -535,7 +535,7 @@
     "Uses workspace creation IPC ports",
     "Validates ASTs, patches, and semantics",
     "Validates FM documents and schemas",
-    "Validates FM v10 syntax & strict semantics",
+    "Validates FM v11 syntax & strict semantics",
     "Validates and prepares PatchTransaction",
     "Validates documents and value schemas",
     "Validates manifests and model files on load",
@@ -550,19 +550,19 @@
   ],
   "svgDigests": {
     "agent-mcp-en.svg": "43041be611cf16e2e958554a8287afba2e182db9556c6427a62c09d4aa42267e",
-    "agent-mcp-zh.svg": "5072577e9a24fbb459b6b7450a1994edfd04ad6c71017a320c8cef1dc1600d51",
-    "containers-en.svg": "0c2eb134299fc74ec40f9711274fc0e0a466e325d961aa5f808e383ab3a6aee7",
-    "containers-zh.svg": "f82fe78044cf40aba17fa4330d24263fd43de67ed6211c4d994f729955019ef6",
-    "core-pipeline-en.svg": "ba1a551576b02e2bc71e11d7e03e59bb86ac3889fd01016b284425d179c3bc0f",
-    "core-pipeline-zh.svg": "11e9a54d63cf54cde7e5a58fd0290aadabbb0ee3aedd0a05e0920d685dc13846",
+    "agent-mcp-zh.svg": "435f2363b47445b11dad49bef296d7ffbc81b4508c61f90367e963d3bb717d14",
+    "containers-en.svg": "3659974c76986d5f2adfdf28ceacb279469fdd304e1ceddd4b1af1dc3f6e9de2",
+    "containers-zh.svg": "af1385fbaca4cf02c99523e556c8a74f0659615bd55c4b471ff3b940d0bf1963",
+    "core-pipeline-en.svg": "ff1e066f07e3418edd094f1e829741c37983fb690a2bd4575a7a1413c7272abf",
+    "core-pipeline-zh.svg": "9838f2cf16c2e4cb7b7f5ef4d57478705b2539584644d552b61cd4b7a1881c01",
     "desktop-workbench-en.svg": "352233cb7ddc1db01450bd7f63cc1d892870d92116c58ccc02ec7abd278ab532",
-    "desktop-workbench-zh.svg": "84c46d2ab9db45bbd1350817d385da6a18509eab695a09c4778f8fac2e8c492a",
+    "desktop-workbench-zh.svg": "a04ece3117823ce0ef80cc8e8489ee0decd4fa45909c4baffa46c337ae5896d0",
     "flow-desktop-mcp-write-en.svg": "bc4cb0dc2ac30863ed58507329be162bdc9d391c2bbfae5b2e0fabc178bac769",
     "flow-desktop-mcp-write-zh.svg": "d521e3e129e46499fc7fdf41c51282790d420bce4a43fd7c37fd1ae658b6e801",
-    "flow-schema-to-acceptance-en.svg": "e39a834c30f7600f6713b59783a4502a7d1d182ee8505faa2a7e44fc840ed991",
-    "flow-schema-to-acceptance-zh.svg": "dd83f1ff0a467b0e01dbb922b4a1c78e53eae1c2d2530ade91a1b6d0a311b8ea",
-    "index-en.svg": "55abf58f06312b5bc221d6d6bcfb8be27f77b8ec830e6888297af22024c486bd",
-    "index-zh.svg": "0a56e44337341058e54e20b7989dc6e72b98ca085360c00a87ea69cfd398d190"
+    "flow-schema-to-acceptance-en.svg": "7431b9fd3ca1195d06dbfb736aedec640f44dfb4a754a364268d834609cbfb88",
+    "flow-schema-to-acceptance-zh.svg": "ad809e964cf63ba710ac0187f005d02bf07787eaf4e2b8f244e9bf12897bdec7",
+    "index-en.svg": "f1795b9b83664acda2755ee90cbd319ca7a98735242f4e63852bc1746a2d2e8d",
+    "index-zh.svg": "a14bfa368fae64dcc84f88a5fd2c82a630ade313254f6f974f2d9cba761354eb"
   },
   "elements": {
     "ci-maintainer": {

@@ -36,7 +36,7 @@ pnpm docs:dev           # 本地预览中英双语文档站
 
 ## 2. 定位代码与架构（以 C4 单模型源为准）
 
-全部 28 个 Nx 项目（`apps/`、`libs/evidence-*`、`libs/desktop/*`）的层级边界、依赖方向与核心流水线均以 **LikeC4 单模型源** 为唯一权威来源，不再在多处文档重复维护包清单：
+全部 32 个 Nx 项目（`apps/`、`libs/evidence-*`、`libs/desktop/*`）的层级边界、依赖方向与核心流水线均以 **LikeC4 单模型源** 为唯一权威来源，不再在多处文档重复维护包清单：
 
 - **全景架构图与分模块原理**：[系统架构总览（C4 Model）](https://jayclock.github.io/Evidence/architecture/)（涵盖 Schema & IO → 模型构建与 CEL → OpenAPI 3.1 投影 → 黑盒验收全链路）。
 - **C4 源码模型**：[docs/architecture/](docs/architecture/likec4.config.json)（运行 `npx likec4 start docs/architecture` 可本地交互式浏览）。

@@ -33,7 +33,7 @@
     <circle cx="1832" cy="120" r="6" fill="none" stroke="#34d399" stroke-width="1.8"/>
     <path d="M 1822 134 C 1822 127, 1842 127, 1842 134" fill="none" stroke="#34d399" stroke-width="1.8"/>
     <text x="1700" y="160" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">业务建模师与架构师</text>
-    <text x="1700" y="189" text-anchor="middle" fill="#94a3b8" font-size="12.5">在桌面端或 .evidence/ 文件中编写 FM v10 模</text>
+    <text x="1700" y="189" text-anchor="middle" fill="#94a3b8" font-size="12.5">在桌面端或 .evidence/ 文件中编写 FM v11 模</text>
     <text x="1700" y="206" text-anchor="middle" fill="#94a3b8" font-size="12.5">型、CEL 规则与领域故事</text>
   </g>
   <g class="c4-node" data-id="engineer">

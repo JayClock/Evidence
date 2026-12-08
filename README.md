@@ -22,7 +22,7 @@
 
 换个视角来看，CRM 的核心本质其实是**管理者与一线销售之间的一份 KPI 约定**：销售日常上传的客户拜访与联系记录，是在构建证明自己达成目标的**凭证**；而季度考核与年度考核，本质上是引用这些联系凭证与季度记录来核算最终结果。围绕「**约定 → 凭证 → 引用与核算**」这套事实主线，管理层、业务方与技术团队天然容易达成一致（参见可运行案例 [组织内部绩效协议](examples/performance-agreement/README.md)）。
 
-**Evidence** 是一个**不负责写业务代码**、专注业务逻辑分析的建模工作台。它通过底层 **Schema 核心协议（FM v10 + CEL）** 约束业务，结构化产出系统必须记录哪些核心凭证数据、数据之间如何相互引用、以及哪些数值必须由服务端核算，沉淀出一份**无歧义的数据与履约模型**；随后再从同一份模型投影出 **OpenAPI 3.1 契约** 与 **端到端 HTTP 黑盒验收套件**，为任意语言栈的实现提供不可伪造的交付基线。
+**Evidence** 是一个**不负责写业务代码**、专注业务逻辑分析的建模工作台。它通过底层 **Schema 核心协议（FM v11 + CEL）** 约束业务，结构化产出系统必须记录哪些核心凭证数据、数据之间如何相互引用、以及哪些数值必须由服务端核算，沉淀出一份**无歧义的数据与履约模型**；随后再从同一份模型投影出 **OpenAPI 3.1 契约** 与 **端到端 HTTP 黑盒验收套件**，为任意语言栈的实现提供不可伪造的交付基线。
 
 <div align="center">
   <img src="apps/docs/public/media/draft-review.jpg" alt="Evidence 桌面工作台：从原文起草凭证并逐轮审阅" width="90%" />
@@ -38,7 +38,7 @@
 
 | 闭环阶段                    | 前端 Design-to-Code（如 Pencil）               | Evidence（业务与后端架构）                                                                                            |
 | --------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| **1. 底层核心协议**         | 底层 `.pen` UI DSL 契约规范                    | 底层 **Schema 核心协议（FM v10）**：严格定义记录哪些核心凭证、跨单据引用链与 CEL 计算规则                             |
+| **1. 底层核心协议**         | 底层 `.pen` UI DSL 契约规范                    | 底层 **Schema 核心协议（FM v11）**：严格定义记录哪些核心凭证、跨单据引用链与 CEL 计算规则                             |
 | **2. 可视化导览与 AI 共创** | 画布按 DSL 渲染；AI 修改 DSL 间接调整设计稿    | **React Flow** 确定性渲染业务全景导览，人类通过空间选区与对话开展 AI 建模与问答（不手改底层 JSON）                    |
 | **3. 下游工程契约**         | 基于 DSL 生成前端 UI 代码                      | 投影为零私有扩展的标准 **OpenAPI 3.1**（可供前后端生态工具衍生类型定义与 Mock 数据；内建生成见 [路线图](ROADMAP.md)） |
 | **4. 端到端验证闭环**       | 用视觉模型对比截图与设计稿，迭代修到像素级还原 | 编译为黑盒 **HTTP 验收流水线**（借鉴 Hurl 声明式验证思路，内置 `evidence test` 与可选 Bruno 集合），驱动实现迭代校准  |
@@ -74,7 +74,7 @@ flowchart LR
 - **领域故事与履约建模法融合实践**：模糊场景先在对话起草带「原文事实 / 待确认补全」的领域故事并按条款三分类 / 服务蓝图表格渐进铺设，再收口为 `pre_contract`、`contract` 与 `domain` 边界、CR 不可变凭证、五阶段生命周期与违约补偿链；支持时刻凭证直连、共享参与元素、跨合同 `plays_role` 反转依赖与 `role.domain` / `third_party` 能力契约。[融合实践](https://jayclock.github.io/Evidence/concepts/domain-storytelling-and-fm) · [履约建模法](https://jayclock.github.io/Evidence/concepts/fulfillment-101)
 - **AI 原生工作台与受控算子**：支持内置 Pi（云端模型或无 Key 本地 Ollama 等 OpenAI 兼容端点）、本地 ACP CLI（`claude-agent-acp`、`codex-acp`、`opencode acp`），以及 Cursor / Claude Desktop 通过 `--mcp-stdio` 连接当前选区。所有写入均为原子补丁，支持逐轮审阅与撤销。[配置 AI 与 MCP](https://jayclock.github.io/Evidence/how-to/ai-and-mcp)
 - **故事回放与 What-If 异常推演**：离线重放带业务时钟和旁白（`narration`）的领域故事；在任意履约请求处推演 5 类本地异常假设（到期未交 / 超时确认 / 量额不足 / 结果不达标 / 缺少佐证），直观查看被冻结的下游步骤并与 AI 续写补救分支。[故事与异常推演](https://jayclock.github.io/Evidence/how-to/story-and-whatif)
-- **CEL 派生与能力输出纪律**：通过 Google CEL 或边界角色 `capability-output` 声明金额、期限、数量和状态规则；模型投影自动将派生与能力输出字段移出接口入参，并支持显式编写 HTTP 422 / 409 与 `capabilityError` 负向验收场景。[锁定派生与能力输出](https://jayclock.github.io/Evidence/how-to/cel-derivation)
+- **CEL 派生与能力输出纪律**：通过 Google CEL 或边界角色 `capability-output` 声明金额、期限、数量和状态规则；模型投影自动将派生与能力输出字段移出接口入参，自动派生 HTTP 422 / 409 与能力错误负向校验，并支持在规则上声明 `counterexamples` 反例。[锁定派生与能力输出](https://jayclock.github.io/Evidence/how-to/cel-derivation)
 - **OpenAPI 3.1 投影与双门禁验收**：导出零私有扩展的标准 OpenAPI 3.1 单点契约（标准相对 `$ref`，含 HAL / HAL-FORMS），可直接对接 `openapi-typescript`、`orval`、Prism 等工具衍生前后端类型与 Mock 数据；同时编译出类似 Hurl 声明式验证思路的 HTTP 验收清单，通过 `evidence test` 运行 `regression` 与 `dod` 黑盒门禁及 `--stub-map` 分服务测试，并用固定版本 `oasdiff` 检查契约兼容性。[接入 CI 门禁](https://jayclock.github.io/Evidence/how-to/ci-gates)
 - **可选 OTLP / Langfuse 观测与 Promptfoo 评测**：默认关闭遥测，支持按 `gen_ai.conversation.id` 与 `evidence.turn.id` 追踪内置 Pi 用量和工具轨迹，将审阅撤回、撤销、覆盖等隐式反馈回流至 Promptfoo 评测套件。[可观测性说明](https://jayclock.github.io/Evidence/how-to/observability)
 
@@ -120,7 +120,7 @@ pnpm evidence export --workspace examples/commodity-rfp --verify
 预期关键输出：
 
 ```text
-商品询价与订单签约 (commodity-rfp) — 26 entities, 21 relationships, 12 rules
+商品询价与订单签约 (commodity-rfp) — 27 entities, 21 relationships, 11 rules
 Model: commodity-rfp
 PASSED: static model checks (not HTTP acceptance)
 ...
@@ -166,15 +166,15 @@ pnpm evidence test --workspace examples/commodity-rfp --target http://127.0.0.1:
 
 所有示例均位于 [`examples/`](examples/README.md)，包含模型源码、故事报告、OpenAPI 3.1 契约与 HTTP 验收套件，可通过 `pnpm examples:verify` 一键核对：
 
-| 梯度                        | 案例目录                                                              | 核心模式与核对重点                                                                                               |
-| --------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| **L1 · 入门**               | [商品询价与订单签约](examples/commodity-rfp/README.md)                | 报价签约与直接签约双入口、CEL 总额派生、HTTP 422 拒收覆盖                                                        |
-| **L2 · 多入口**             | [家庭装修服务](examples/home-renovation/README.md)                    | 多轮设计提案选择、定制 / 套餐 / 直接签约三条入口汇入同一开工流程                                                 |
-| **L2 · 一对多**             | [研发敏捷迭代交付](examples/sprint-delivery/README.md)                | 认领一次清单后逐条登记并去重核验多个用户故事                                                                     |
-| **L2 · 多对一**             | [组织内部绩效协议](examples/performance-agreement/README.md)          | 体现「KPI 约定 → 凭证 → 跨期引用核算」初衷：单份成果同时引用并核销季度与年度指标，并在复核前拦截锁账（HTTP 409） |
-| **L3 · 凭证角色化**         | [内容专栏订阅与第三方代付](examples/column-subscription/README.md)    | 代付协议的划款回执通过 `plays_role` 扮演订阅协议的到账凭证                                                       |
-| **L3 · 共享标的与角色扮演** | [在线视频会员订阅与自动续费](examples/video-vip-membership/README.md) | 共享套餐标的、`Party → role.party` 跨协议身份与 `Evidence → role.evidence` 多期代扣扮演，以及冷静期退款分支      |
-| **L3 · 跨协议结算**         | [三方货运调度与托运履约](examples/freight-dispatch/README.md)         | 跨合同直连卸货与签收凭证、按时间阶梯扣款与发票金额分叉                                                           |
+| 梯度                                | 案例目录                                                               | 核心模式与核对重点                                                                                                                                       |
+| ----------------------------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **L1 · 入门**                       | [商品询价与订单签约](examples/commodity-rfp/README.md)                 | 报价签约与直接签约双入口、CEL 总额派生、HTTP 422 拒收覆盖                                                                                                |
+| **L2 · 多入口**                     | [家庭装修服务](examples/home-renovation/README.md)                     | 多轮设计提案选择、定制 / 套餐 / 直接签约三条入口汇入同一开工流程                                                                                         |
+| **L2 · 一对多**                     | [研发敏捷迭代交付](examples/sprint-delivery/README.md)                 | 认领一次清单后逐条登记并去重核验多个用户故事                                                                                                             |
+| **L2 · 多对一**                     | [组织内部绩效协议](examples/performance-agreement/README.md)           | 体现「KPI 约定 → 凭证 → 跨期引用核算」初衷：单份成果同时引用并核销季度与年度指标，并在复核前拦截锁账（HTTP 409）                                         |
+| **L3 · 多协议出版协作与凭证角色化** | [内容专栏订阅与多协议出版协作](examples/column-subscription/README.md) | 统一 `role.payment-proof` 经 `plays_role` 接入第三方代付与预付费扣款双渠道；覆盖 `pre_contract` 立项门槛、跨合同版税结算、编辑目标驳回与断更退赔递归边界 |
+| **L3 · 共享标的与角色扮演**         | [在线视频会员订阅与自动续费](examples/video-vip-membership/README.md)  | 共享套餐标的、`Party → role.party` 跨协议身份与 `Evidence → role.evidence` 多期代扣扮演，以及冷静期退款分支                                              |
+| **L3 · 跨协议结算**                 | [三方货运调度与托运履约](examples/freight-dispatch/README.md)          | 跨合同直连卸货与签收凭证、按时间阶梯扣款与发票金额分叉                                                                                                   |
 
 ---
 

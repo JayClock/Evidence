@@ -18,7 +18,7 @@
   </defs>
   <rect width="4346" height="3498" rx="16" fill="#0b1220"/>
   <text x="44" y="38" fill="#f8fafc" font-size="24" font-weight="700">L3 · Core Pipeline (Schema -&gt; Model -&gt; API -&gt; Acceptance)</text>
-  <text x="44" y="66" fill="#94a3b8" font-size="15">Layered core libraries implementing FM v10 schema, CEL derivation, OpenAPI 3.1 projection, and black-box HTTP acceptance</text>
+  <text x="44" y="66" fill="#94a3b8" font-size="15">Layered core libraries implementing FM v11 schema, CEL derivation, OpenAPI 3.1 projection, and black-box HTTP acceptance</text>
   <line x1="44" y1="84" x2="4302" y2="84" stroke="#1e293b" stroke-width="1.5"/>
   <g class="c4-group" data-id="evidence">
     <rect x="410" y="112" width="3183" height="3338" rx="14" fill="#0f172a" fill-opacity="0.72" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="2" stroke-dasharray="8 5"/>
@@ -185,7 +185,7 @@
     <text x="2509.5" y="3214" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="700" letter-spacing="0.05em">COMPONENT</text>
     <text x="2607" y="3246" text-anchor="middle" fill="#f8fafc" font-size="20.5" font-weight="700">evidence-schema</text>
     <text x="2607" y="3273" text-anchor="middle" fill="#38bdf8" font-size="13" font-weight="600">[TypeScript / Zod / canonical JSON]</text>
-    <text x="2607" y="3296" text-anchor="middle" fill="#94a3b8" font-size="12.5">FM v10 AST schemas, syntax &amp; strict</text>
+    <text x="2607" y="3296" text-anchor="middle" fill="#94a3b8" font-size="12.5">FM v11 AST schemas, syntax &amp; strict</text>
     <text x="2607" y="3313" text-anchor="middle" fill="#94a3b8" font-size="12.5">semantic validators, primitives, and</text>
     <text x="2607" y="3330" text-anchor="middle" fill="#94a3b8" font-size="12.5">domain queries</text>
   </g>

@@ -1,6 +1,6 @@
 ---
 title: Evidence CLI 命令与参数
-description: evidence 命令行工具全部子命令（init、check、story、export、test、diff、fuzz、compile、inspect、lineage）与参数参考。
+description: evidence 命令行工具全部子命令（init、check、story、export、test、diff、compile、inspect、lineage）与参数参考。
 docType: reference
 nxProjects:
   - cli
@@ -112,6 +112,8 @@ pnpm evidence test --workspace examples/commodity-rfp --target "$TEST_URL" --ver
 | `--concurrency <n>`                      | 并发执行的故事流数量，由 `acceptance.concurrency` 提供默认值（内置 `4`）。每条流内的步骤按顺序执行。        |
 | `--filter <pattern>`                     | 按流程名子串或 glob 筛选整条故事（会包含分支前的所有前置步骤）。                                            |
 | `--tag <label>`                          | 可重复传入多个标签过滤，要求故事同时匹配全部标签。                                                          |
+| `--tier <tier>`                          | 可重复传入验收层级过滤（如 `smoke`、`happy`、`breach`、`derived_negative`）。                               |
+| `--rule <rule>`                          | 可重复传入派生拒绝规则过滤（如 `input.forbidden_field`、`state.deadline_expired`）。                        |
 | `--gate <gate>`                          | 指定 `regression` 或 `dod` 门禁。                                                                           |
 | `--baseline-workspace <dir>`             | 指定基线工作区供 `regression` / `dod` 对比流程指纹；未传基线时按同名标签筛选。                              |
 | `--scope <id>`                           | 仅对指定业务上下文运行验收。                                                                                |

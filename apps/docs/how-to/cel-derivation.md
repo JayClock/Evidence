@@ -53,21 +53,21 @@ covers:
 - `expression` 使用高精度整数运算（分单位 `int`）计算 `order.quantity * order.unit_price_minor`；
 - `target` 指明将结果写回订单的 `total_amount_minor` 属性。
 
-## 第三步：核对 OpenAPI 投影与 HTTP 422 负向用例
+## 第三步：核对 OpenAPI 投影与 HTTP 422 派生负向校验
 
-导出契约后，`total_amount_minor` 仅出现在查询与响应体中，不会出现在签约请求的合法入参里。为了防止后端实现「允许请求体顺带传一个 `total_amount_minor` 并直接落库」，应在故事中添加显式的负向验收步骤。
+导出契约后，`total_amount_minor` 仅出现在查询与响应体中，不会出现在签约请求的合法入参里。为了防止后端实现「允许请求体顺带传一个 `total_amount_minor` 并直接落库」，验收编译器会从故事中的成功步骤自动派生 `input.forbidden_field` 负向用例（无需手写拒收步骤）。
 
-在 `examples/commodity-rfp/.evidence/model/stories/story--direct-order.json` 中，`reject-price-override` 步骤专门测试覆盖攻击：
+在 `examples/commodity-rfp/.evidence/acceptance/evidence-acceptance.json` 中，`direct-order__neg__sign__input-forbidden-field-total_amount_minor` 专门测试客户端覆盖攻击：
 
-- **`inputs`**：提交 `quantity: 3`、`unit_price_minor: 1500`，同时故意传入 `total_amount_minor: 1`；
-- **`expectedStatus`**：`422`；
-- **`expect`**：断言响应 `$.error == "INVALID_INPUT"`。
+- **`inputs`**：提交 `quantity: 3`、`unit_price_minor: 1500`、`sku: "cotton-01"`，同时故意携带只读派生字段 `total_amount_minor`；
+- **`status`**：`422`；
+- **`assertions`**：断言响应 `$.code == "input.forbiddenField"`。
 
-导出与验证命令：
+导出与定向验证命令：
 
 ```sh
 pnpm evidence export --workspace examples/commodity-rfp --verify
-pnpm evidence test --workspace examples/commodity-rfp --filter direct-order --target "$TEST_URL"
+pnpm evidence test --workspace examples/commodity-rfp --rule input.forbidden_field --target "$TEST_URL"
 ```
 
-导出后，`total_amount_minor` 以及绑定了 `capability-output` 的字段都不会出现在请求入参中（后者还会为接口契约补上 `502` / `503` 能力异常响应）。如果测试服务没有拒绝手填的总价或违背能力契约，黑盒验收会立即在该步骤亮红灯（对能力错误可使用 能力错误派生用例 断言）。状态派生（例如凭确认记录与实际交付件数判定是否履约完成）同样适用这一纪律。更多规则语法详见 [DSL 与 JSON Schema 参考](../reference/dsl-schema)。
+业务规则本身的边界拒绝（如资格门槛或金额上限）则通过规则上的 `counterexamples` 声明；导出后，`total_amount_minor` 以及绑定了 `capability-output` 的字段都不会出现在请求入参中（后者还会为接口契约补上 `502` / `503` 能力异常响应）。如果测试服务没有拒绝手填的总价或违背能力契约，黑盒验收会立即在该步骤亮红灯（对能力错误可使用 `--rule capability.error` 定向筛选）。状态派生（例如凭确认记录与实际交付件数判定是否履约完成）同样适用这一纪律。更多规则语法详见 [DSL 与 JSON Schema 参考](../reference/dsl-schema)。
