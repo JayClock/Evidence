@@ -238,7 +238,11 @@ export async function runAcceptanceSuite(
           stubMap.has(confirmation.contextRef)
         )
           authHeaders(
-            { ...confirmation, actingRoleRef: result.readerRoleRef },
+            {
+              ...confirmation,
+              actingRoleRef: result.readerRoleRef,
+              omitAuth: result.omitAuth,
+            },
             projection.execution,
             profiles,
           );

@@ -33,6 +33,7 @@ const pollResult = z.object({
   afterStepRef: name,
   parameters: bindings,
   readerRoleRef: name,
+  omitAuth: z.literal(true).optional(),
 });
 const navigation = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('entry'), path: entryPath }),
@@ -198,6 +199,7 @@ const manifest = z.object({
                     intervalMs: z.number().int().nonnegative().max(2147483647),
                     ...hypermediaRequirements,
                     results: z.array(pollResult),
+                    omitAuth: z.literal(true).optional(),
                   })
                   .optional(),
                 inputs: data,

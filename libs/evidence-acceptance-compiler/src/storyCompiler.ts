@@ -495,7 +495,7 @@ export function projectStory(
           [step.actingRoleRef, confirmation.actingRoleRef].find((role) =>
             detail.allowedPartyRoleRefs.includes(role),
           ) ?? detail.allowedPartyRoleRefs[0];
-        if (!reader)
+        if (!reader && detail.requiresAuth !== false)
           return compilerFail(
             step.ref,
             `result '${name}' has no authorized party reader`,
@@ -510,12 +510,14 @@ export function projectStory(
             name,
             afterStepRef: confirmation.ref,
             parameters,
-            readerRoleRef: reader,
+            readerRoleRef: reader ?? confirmation.actingRoleRef,
+            ...(detail.requiresAuth === false && { omitAuth: true }),
           },
         ];
       });
     step.asyncPoll = {
       ...asyncPoll,
+      ...(read!.requiresAuth === false && { omitAuth: true }),
       ...requirementsOf(
         {
           links: detailNavigation.links.filter((l) =>

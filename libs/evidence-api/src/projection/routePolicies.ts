@@ -37,7 +37,13 @@ export function applyRoutePolicies(
             payloadMismatchStatus: policy.idempotency.payloadMismatchStatus,
           }
         : undefined;
+    const pagination =
+      route.method === 'GET' && route.responseShape === 'collection'
+        ? policy.pagination
+        : undefined;
     const responses = [...route.responses];
+    if (pagination && pagination.style !== 'none')
+      responses.push({ status: 400, description: '分页参数无效' });
     if (requiresAuth)
       responses.push({ status: 401, description: '缺少有效的认证凭据' });
     if (idempotencyHeader) {
@@ -58,10 +64,7 @@ export function applyRoutePolicies(
       requiresAuth,
       responses,
       ...(idempotencyHeader && { idempotencyHeader }),
-      ...(route.method === 'GET' &&
-        route.responseShape === 'collection' && {
-          pagination: policy.pagination,
-        }),
+      ...(pagination && { pagination }),
     };
   });
   return withReadCacheContracts(document, configured, policy);

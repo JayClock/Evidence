@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { workspaceConfigSchema } from '@evidence/schema';
 import { createFulfillmentRuntime } from '@evidence/fulfillment';
 import {
   createCapabilityModel,
@@ -61,6 +62,79 @@ it('rejects caller identity and returns the generated ID through body, Location 
     body: { id: 'server-contract' },
   });
 });
+
+it.each(['cursor', 'offset'] as const)(
+  'pages a domain collection using %s after authorization',
+  (style) => {
+    const document = createProcurementModel();
+    const { routes: candidates } = buildSelectedProjection({
+      index: loadModelFromDocument(document).index!,
+    }).projection;
+    const { delivery } = workspaceConfigSchema.parse({
+      version: 2,
+      delivery: { pagination: { style, defaultPageSize: 1, maxPageSize: 2 } },
+    });
+    const hypermedia = weaveHypermedia(document, candidates);
+    const { routes } = generateDeliveryContract(
+      document,
+      candidates,
+      'hal',
+      hypermedia,
+      delivery,
+    );
+    const collection = routes.find(
+      (route) =>
+        route.entityKey === 'thing.product' &&
+        route.responseShape === 'collection',
+    )!;
+    const runtime = createFulfillmentRuntime(document, {
+      clock: () => '2026-01-01T00:00:00Z',
+      idGenerator: (key, n) => `${key}-${n}`,
+    });
+    for (const id of ['b', 'a'])
+      runtime.seedDomainFact({
+        entityRef: collection.entityRef,
+        instanceId: id,
+        parentRefs: [],
+        values: { product_code: id },
+      });
+    const { handle } = createHttpDispatcher({
+      document,
+      routes,
+      runtime,
+      hypermedia,
+      format: 'hal',
+    });
+    const get = (query = '') =>
+      handle({
+        method: 'GET',
+        path: collection.path + query,
+        headers: { 'x-evidence-role': collection.allowedPartyRoleRefs[0] },
+      });
+    const page = get();
+    const embedded = (code: string) => ({
+      [collection.collectionRel!]: [
+        expect.objectContaining({ product_code: code }),
+      ],
+    });
+    expect(page).toMatchObject({
+      status: 200,
+      body: { _embedded: embedded('a') },
+    });
+    const next =
+      style === 'cursor' ? `?cursor=${page.body.nextCursor}` : '?offset=1';
+    expect(get(next)).toMatchObject({
+      status: 200,
+      body: {
+        _embedded: embedded('b'),
+        ...(style === 'cursor'
+          ? { nextCursor: null }
+          : { limit: 1, offset: 1, total: 2 }),
+      },
+    });
+    expect(get('?limit=3').status).toBe(400);
+  },
+);
 
 it('projects and serves private conditional reads without validating dynamic hypermedia', () => {
   const document = createProcurementModel();

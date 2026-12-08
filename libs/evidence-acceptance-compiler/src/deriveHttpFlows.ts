@@ -62,7 +62,6 @@ export function deriveHttpFlows(
         step: AcceptanceStep,
         length: number,
         changes: Partial<AcceptanceStep>,
-        assigns = false,
       ) {
         const key = `${step.route.id}:${rule}`;
         if (covered.has(key)) return;
@@ -101,14 +100,10 @@ export function deriveHttpFlows(
               generatedId: undefined,
               asyncPoll: undefined,
               requiresLocation: undefined,
-              ...(assigns
-                ? {}
-                : {
-                    assertions: {},
-                    requiredLinkRels: [],
-                    requiredTemplateKeys: undefined,
-                    responseSchemaRef: undefined,
-                  }),
+              assertions: {},
+              requiredLinkRels: [],
+              requiredTemplateKeys: undefined,
+              responseSchemaRef: undefined,
               ...changes,
             },
           ],
@@ -140,7 +135,9 @@ export function deriveHttpFlows(
           });
       }
       const { route } = source;
-      const owned = source.dependencies.some((ref) => !seeds.has(ref));
+      const owned =
+        Object.keys(route.parameterEntityRefs).length > 0 &&
+        source.dependencies.some((ref) => !seeds.has(ref));
       if (route.method === 'GET') {
         readChecks(source, index, owned);
         continue;

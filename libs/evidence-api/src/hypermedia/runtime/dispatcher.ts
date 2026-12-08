@@ -242,7 +242,7 @@ export function createHttpDispatcher({
         const cache = route.cacheContract;
         if (cache) {
           headers['cache-control'] = cache.cacheControl;
-          headers.vary = cache.vary.join(', ');
+          if (cache.vary.length) headers.vary = cache.vary.join(', ');
           if (cache.supportsEtag) {
             // Hash the selected representation after authorization and resource lookup.
             const digest = digestBytes(prettyCanonicalJson(body));
@@ -276,12 +276,74 @@ export function createHttpDispatcher({
             r.path === r.itemPath &&
             r.responseShape === 'item',
         );
-        const items = matches.map((f) => representation(f, detail ?? route));
-        return read({
-          _links: halSelf(request.path),
-          total: items.length,
-          _embedded: { [route.collectionRel!]: items },
-        });
+        const pagination = route.pagination;
+        const sorted = matches.toSorted((a, b) =>
+          a.instanceId < b.instanceId
+            ? -1
+            : a.instanceId === b.instanceId
+              ? 0
+              : 1,
+        );
+        const embed = (
+          facts: readonly FactInstance[],
+          page: Record<string, unknown>,
+        ) =>
+          read({
+            _links: halSelf(request.path),
+            ...page,
+            _embedded: {
+              [route.collectionRel!]: facts.map((fact) =>
+                representation(fact, detail ?? route),
+              ),
+            },
+          });
+        if (!pagination || pagination.style === 'none')
+          return embed(matches, { total: matches.length });
+        const query = new URLSearchParams(request.path.split('?')[1]);
+        const integer = (name: string, fallback: number) => {
+          const raw = query.get(name);
+          return raw === null
+            ? fallback
+            : /^\d+$/.test(raw) && query.getAll(name).length === 1
+              ? Number(raw)
+              : NaN;
+        };
+        const limit = integer('limit', pagination.defaultPageSize);
+        if (
+          !Number.isInteger(limit) ||
+          limit < 1 ||
+          limit > pagination.maxPageSize
+        )
+          return fail(400, 'request.malformed');
+        if (pagination.style === 'offset') {
+          const offset = integer('offset', 0);
+          if (!Number.isSafeInteger(offset))
+            return fail(400, 'request.malformed');
+          return embed(sorted.slice(offset, offset + limit), {
+            total: matches.length,
+            limit,
+            offset,
+          });
+        }
+        const cursor = query.get('cursor');
+        const token = (id: string) => Buffer.from(id).toString('base64url');
+        const after =
+          cursor === null
+            ? -1
+            : sorted.findIndex(
+                ({ instanceId }) => token(instanceId) === cursor,
+              );
+        if (
+          cursor !== null &&
+          (after < 0 || query.getAll('cursor').length !== 1)
+        )
+          return fail(400, 'request.malformed');
+        const page = sorted.slice(after + 1, after + 1 + limit);
+        const nextCursor =
+          after + 1 + limit < sorted.length
+            ? token(page.at(-1)!.instanceId)
+            : null;
+        return embed(page, { nextCursor });
       }
       if (matches.length !== 1) return fail(404, 'resource.missing');
       return read(representation(matches[0]!, route));

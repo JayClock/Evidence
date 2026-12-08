@@ -33,12 +33,14 @@ export interface AsyncPollResult {
   readonly afterStepRef: string;
   readonly parameters: Record<string, string>;
   readonly readerRoleRef: string;
+  readonly omitAuth?: true;
 }
 
 export interface AsyncPollSpec extends Readonly<HypermediaRequirements> {
   readonly maxAttempts: number;
   readonly intervalMs: number;
   readonly results: readonly AsyncPollResult[];
+  readonly omitAuth?: true;
 }
 
 export interface AcceptanceStep extends HypermediaRequirements {

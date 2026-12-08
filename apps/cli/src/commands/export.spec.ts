@@ -141,7 +141,7 @@ it('exports and verifies HAL-FORMS contracts, acceptance and the generated workf
     ),
   ).toContain('export --verify --hypermedia hal-forms');
   expect(await dispatch([...args, '--verify'], context())).toBe(0);
-  expect(await dispatch(['export', '--verify'], context())).toBe(0);
+  expect(await dispatch(['export', '--verify'], context())).toBe(1);
   expect(
     await dispatch(['export', '--verify', '--hypermedia', 'hal'], context()),
   ).toBe(1);

@@ -400,10 +400,14 @@ export async function executeFlow(
       .poll(
         async () => {
           attempt++;
-          response = await send(request, url, {
-            read: true,
-            clock: resultCheck?.confirmation.asOf ?? request.asOf,
-          });
+          response = await send(
+            { ...request, omitAuth: pollSpec.omitAuth },
+            url,
+            {
+              read: true,
+              clock: resultCheck?.confirmation.asOf ?? request.asOf,
+            },
+          );
           if (attempt >= pollSpec.maxAttempts) return true;
           if (response.status === 404) return false;
           if (
@@ -469,7 +473,7 @@ export async function executeFlow(
     }
     const {
       confirmation,
-      result: { parameters, name: resultName, readerRoleRef },
+      result: { parameters, name: resultName, readerRoleRef, omitAuth },
     } = resultCheck;
     if (
       !check(
@@ -482,7 +486,7 @@ export async function executeFlow(
       return;
     const address = followHal(result, response.url, variables(parameters));
     const resultResponse = await send(
-      { ...confirmation, actingRoleRef: readerRoleRef },
+      { ...confirmation, actingRoleRef: readerRoleRef, omitAuth },
       address,
       { read: true },
     );

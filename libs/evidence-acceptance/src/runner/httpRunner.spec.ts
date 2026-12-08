@@ -127,6 +127,102 @@ async function fixture(
   }
 }
 
+it('checks distinct Bearer subjects without sending cookies or test-clock headers', async () => {
+  const role = 'buyer';
+  const route = {
+    method: 'GET',
+    path: '/receipts',
+    requiresAuth: true,
+  } as const;
+  const seen: Array<{ auth?: string; cookie?: string; clock?: string }> = [];
+  const headers = { 'Content-Type': 'application/hal+json' };
+  await fixture(
+    {
+      modelId: 'policy',
+      execution: {
+        auth: { ...execution.auth, scheme: 'bearer' },
+        acceptance: {
+          ...execution.acceptance,
+          clockHeader: null,
+          ownership: { mode: 'strict', rejectionStatus: 404 },
+        },
+      },
+      hypermediaFormat: 'hal',
+      stages,
+      flows: [
+        {
+          id: 'flow',
+          origin: 'authored',
+          tier: 'happy',
+          storyKind: 'primary',
+          domainSeeds: [],
+          steps: [
+            request({ route, ref: 'read', actingRoleRef: role }),
+            request({
+              route,
+              ref: 'anonymous',
+              actingRoleRef: role,
+              omitAuth: true,
+              status: 401,
+            }),
+            request({
+              route,
+              ref: 'other',
+              actingRoleRef: role,
+              actorSlot: 'foreign',
+              status: 404,
+            }),
+          ],
+        },
+      ],
+    },
+    (req, res) => {
+      const auth = req.headers.authorization;
+      seen.push({
+        auth,
+        cookie: req.headers.cookie,
+        clock: req.headers['x-evidence-asof'] as string | undefined,
+      });
+      if (auth === 'Bearer user-a')
+        res
+          .writeHead(200, {
+            ...headers,
+            'Set-Cookie': 'session=user-a; Path=/',
+          })
+          .end(JSON.stringify({ _links: hal }));
+      else if (auth === 'Bearer user-b') res.writeHead(404).end();
+      else res.writeHead(401).end();
+    },
+    async (options) => {
+      const primary = { [role]: { token: 'user-a' } };
+      await expect(
+        runAcceptanceSuite({
+          ...options,
+          authProfiles: { primary, foreign: primary },
+        }),
+      ).rejects.toThrow('different subject');
+      expect(seen).toEqual([]);
+      const report = await runAcceptanceSuite({
+        ...options,
+        authProfiles: { primary, foreign: { [role]: { token: 'user-b' } } },
+      });
+      expect(
+        report.steps.map(({ status, passed }) => [status, passed]),
+      ).toEqual([
+        [200, true],
+        [401, true],
+        [404, true],
+      ]);
+      expect(seen).toEqual([
+        { auth: 'Bearer user-a' },
+        {},
+        { auth: 'Bearer user-b' },
+      ]);
+      expect(JSON.stringify(report)).not.toContain('user-a');
+    },
+  );
+});
+
 it('enforces stage barriers and prunes the full selected lineage after a failure', async () => {
   function flow(
     id: string,

@@ -160,9 +160,8 @@ export function renderGithubWorkflows(
     ...(hypermediaFormat !== (configuredFormat ?? 'hal')
       ? [`--hypermedia ${hypermediaFormat}`]
       : []),
-    ...(configuredBruno !== undefined &&
-    bruno !== undefined &&
-    bruno !== configuredBruno
+    ...(bruno !== undefined &&
+    bruno !== (configuredBruno ?? DEFAULT_WORKSPACE_CONFIG.delivery.bruno)
       ? [bruno ? '--bruno' : '--no-bruno']
       : []),
     ...(agentsMd !== undefined &&

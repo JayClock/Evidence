@@ -3,6 +3,7 @@ import { expect, it } from 'vitest';
 import { createAcceptanceModel } from '@evidence/api/testing';
 import { buildDelivery } from '@evidence/api';
 import { readModelDirectory } from '@evidence/model-io';
+import { workspaceConfigSchema } from '@evidence/schema';
 import { projectAcceptanceTests } from './projectSuite.js';
 import { deriveNegativeFlows } from './deriveNegativeFlows.js';
 
@@ -27,6 +28,28 @@ it('derives each structural rejection with a causal prefix, stable identity and 
     projection,
   );
   expect(document).toEqual(before);
+  const { delivery, acceptance } = workspaceConfigSchema.parse({
+    version: 2,
+    acceptance: { clockHeader: null },
+  });
+  const realClock = projectAcceptanceTests(
+    document,
+    routes,
+    undefined,
+    openapi,
+    { execution: { auth: delivery.auth, acceptance } },
+  );
+  expect(
+    realClock.flows.some(
+      ({ derivation }) => derivation?.rule === 'state.deadline_expired',
+    ),
+  ).toBe(false);
+  expect(realClock.skippedDerivations).toContainEqual(
+    expect.objectContaining({
+      rule: 'state.deadline_expired',
+      reason: expect.stringContaining('clockHeader'),
+    }),
+  );
   const flows = projection.flows.filter(
     ({ tier, derivation }) =>
       tier === 'derived_negative' &&
