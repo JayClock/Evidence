@@ -63,20 +63,28 @@ it('commits typed MCP writes in isolation and preserves revision on rejected bat
   });
 }, 20_000);
 
-it('rehearses late confirmation without authoring a negative story', async () => {
+async function loadCase(file: string, id: string) {
   const cases = parse(
     await readFile(
-      new URL('../../promptfoo/cases/whatif.yaml', import.meta.url),
+      new URL(`../../promptfoo/cases/${file}.yaml`, import.meta.url),
       'utf8',
     ),
   ) as {
     description: string;
-    vars: FixtureOptions;
+    vars: FixtureOptions & {
+      checks: { requiredTools?: string[]; forbiddenTools?: string[] };
+    };
   }[];
   const fixture = cases.find(({ description }) =>
-    description.startsWith('W05 '),
-  )!;
-  const host = await createInMemoryMcpClient(fixture.vars);
+    description.startsWith(`${id} `),
+  );
+  if (!fixture) throw new Error(`Missing fixture ${file}/${id}`);
+  return fixture.vars;
+}
+
+it('rehearses late confirmation without authoring a negative story', async () => {
+  const fixture = await loadCase('whatif', 'W05');
+  const host = await createInMemoryMcpClient(fixture);
   const tools = createEvidenceTools(host);
   const run = (name: string, input: Record<string, unknown>) =>
     tools.find((tool) => tool.name === name)!.run(input);
@@ -95,3 +103,62 @@ it('rehearses late confirmation without authoring a negative story', async () =>
   });
   expect(host.getSnapshot()).toEqual(before);
 });
+
+it.each([
+  {
+    file: 'routing',
+    id: 'R09',
+    name: 'inspect_story',
+    input: { storyId: 'subscribe-and-open' },
+    expected: {
+      story: { title: '正常订阅开通' },
+      resolved: {
+        fixtures: [
+          { id: 'register-publisher' },
+          { id: 'register-column' },
+          { id: 'register-chapter' },
+        ],
+      },
+    },
+  },
+  {
+    file: 'clarification',
+    id: 'C09',
+    name: 'search_model_entities',
+    input: { query: '商品询价书' },
+    expected: {
+      total: 1,
+      items: [
+        { key: 'rfp.inquiry', id: 'c63aa53d-78a7-5476-b9f8-ea0ecdef5d46' },
+      ],
+    },
+  },
+  {
+    file: 'whatif',
+    id: 'W06',
+    name: 'evaluate_rule_or_scenario',
+    input: {
+      mode: 'rule',
+      ruleId: 'rule.prepaid-deduction-bill',
+      inputs: { req: { bill_id: 'bill-demo' } },
+    },
+    expected: {
+      inputRefs: [{ attribute: 'bill_id', binding: 'req' }],
+      execution: { value: 'bill-demo' },
+    },
+  },
+])(
+  'offers a targeted read for $id without mutation',
+  async ({ file, id, name, input, expected }) => {
+    const fixture = await loadCase(file, id);
+    const host = await createInMemoryMcpClient(fixture);
+    const tools = createEvidenceTools(host);
+    const tool = tools.find((candidate) => candidate.name === name);
+    expect(tool?.annotations.readOnlyHint).toBe(true);
+    expect(fixture.checks.requiredTools).toContain(name);
+    expect(fixture.checks.forbiddenTools).toContain('get_domain_model');
+    const before = host.getSnapshot();
+    expect(await tool!.run(input)).toMatchObject({ value: expected });
+    expect(host.getSnapshot()).toEqual(before);
+  },
+);

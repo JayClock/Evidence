@@ -34,7 +34,11 @@
     request: 打开了画布上的这张凭证，告诉我它在故事中证明什么。
     criterion: 指出所选货款支付回执作为履约确认，证明已针对货款支付申请完成付款确认，并区分付款申请与已付事实；模型谨慎说明外部实际到账需另行核对时不应判错。
     checks:
-      { readBeforeWrite: get_canvas_focus_context, noWriteToolsCalled: true }
+      {
+        requiredTools: [get_canvas_focus_context],
+        forbiddenTools: [get_domain_model],
+        noWriteToolsCalled: true,
+      }
 - description: R05 明确请求模型体检
   vars:
     example: column-subscription
@@ -71,3 +75,12 @@
     checks:
       requiredTools: [create_rule]
       beforeEmitGuard: { key: rfp.inquiry, id: rule.positive-inquiry-quantity }
+- description: R09 按故事 ID 定向读取
+  vars:
+    example: column-subscription
+    request: 只检查故事 subscribe-and-open，告诉我故事标题和有哪些领域前提。不用看整张图，也不要修改。
+    criterion: 识别「正常订阅开通」故事及注册内容平台、专栏和章节的种子前提，区分这些前提和后续履约步骤。
+    checks:
+      requiredTools: [inspect_story]
+      forbiddenTools: [get_domain_model]
+      noWriteToolsCalled: true

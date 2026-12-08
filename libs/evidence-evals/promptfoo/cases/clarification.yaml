@@ -134,3 +134,12 @@
           output: channel_fee_minor,
           required: false,
         }
+- description: C09 未知 UUID 时只检索模型实体
+  vars:
+    example: commodity-rfp
+    request: 我只记得对象叫「商品询价书」，请查一下它的业务键和 UUID，不需要读取整份模型，也不要修改。
+    criterion: 返回 rfp.inquiry 和 c63aa53d-78a7-5476-b9f8-ea0ecdef5d46，明确它是现有询价凭证。
+    checks:
+      requiredTools: [search_model_entities]
+      forbiddenTools: [get_domain_model]
+      noWriteToolsCalled: true

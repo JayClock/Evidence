@@ -29,6 +29,16 @@
   },
   "nx": {
     "name": "evidence-mcp",
+    "targets": {
+      "test": {
+        "inputs": [
+          "...",
+          "{workspaceRoot}/apps/docs/{,en/}reference/mcp-tools.md",
+          "{workspaceRoot}/apps/docs/{,en/}how-to/ai-and-mcp.md",
+          "{workspaceRoot}/libs/evidence-agent/src/prompts/*.ts"
+        ]
+      }
+    },
     "tags": [
       "type:lib",
       "layer:orchestration",

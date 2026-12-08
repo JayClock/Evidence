@@ -94,5 +94,15 @@
           upsert_story_step,
           update_rule,
           record_breach_outcome,
+          get_domain_model,
         ]
       unchangedStoriesAndRules: true
+- description: W06 只读试算扣款凭证编号的派生规则
+  vars:
+    example: column-subscription
+    request: 只试算规则 rule.prepaid-deduction-bill。假设扣款申请的 bill_id 是 bill-demo，告诉我扣款凭证的 bill_id 会是什么、来自哪里。不要修改模型。
+    criterion: 用规则的 req 绑定试算，确认输出 bill-demo 来自扣款申请的 bill_id，不把试算当作实际扣款事实。
+    checks:
+      requiredTools: [evaluate_rule_or_scenario]
+      forbiddenTools: [get_domain_model]
+      noWriteToolsCalled: true

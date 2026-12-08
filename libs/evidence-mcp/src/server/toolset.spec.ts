@@ -1,12 +1,14 @@
+import { readFileSync, readdirSync } from 'node:fs';
 import {
   MODEL_OPERATORS,
   prepareCommittedTransaction,
+  type ModelOperatorName,
 } from '@evidence-poc/evidence-model-session';
 import {
   createCapabilityModel,
   createProcurementModel,
 } from '@evidence-poc/evidence-model-core/testing';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import {
   SplitEvidenceToPairInputSchema,
@@ -21,7 +23,11 @@ import type {
 } from '../types.js';
 import { canvasFocus } from './canvasFocus.js';
 import { createModelTools } from './modelTools.js';
-import { TOOL_NAMES, createEvidenceTools } from './toolset.js';
+import {
+  SERVER_INSTRUCTIONS,
+  TOOL_NAMES,
+  createEvidenceTools,
+} from './toolset.js';
 
 const createClient = (
   overrides: Partial<EvidenceMcpAppClient> = {},
@@ -234,6 +240,62 @@ const procurementDocument = (): DomainModelDocument => ({
   stories: [],
   rules: [],
 });
+
+const readToolByDomain = {
+  model: TOOL_NAMES.domainModel,
+  entity: TOOL_NAMES.searchModelEntities,
+  relationship: TOOL_NAMES.getCanvasFocusContext,
+  context: TOOL_NAMES.inspectContextMap,
+  fulfillment: TOOL_NAMES.inspectFulfillmentRequest,
+  capability: TOOL_NAMES.getCanvasFocusContext,
+  keyData: TOOL_NAMES.runSensors,
+  rule: TOOL_NAMES.evaluateRuleOrScenario,
+  story: TOOL_NAMES.inspectStory,
+} as const;
+
+const operatorDomain = {
+  update_model_manifest: 'model',
+  create_entities: 'entity',
+  update_entity: 'entity',
+  rename_entity: 'entity',
+  delete_entities: 'entity',
+  batch_add_evidence_stubs: 'entity',
+  add_attribute: 'entity',
+  update_attribute: 'entity',
+  remove_attribute: 'entity',
+  rename_relationship: 'relationship',
+  delete_relationship: 'relationship',
+  create_relationship: 'relationship',
+  set_relationship_flow: 'relationship',
+  update_relationship_cardinality: 'relationship',
+  link_proposal_to_rfp: 'relationship',
+  identify_subject_matter: 'relationship',
+  bind_party_role: 'relationship',
+  link_cross_context_evidence: 'context',
+  roleify_and_invert_dependency: 'context',
+  set_context_roots: 'context',
+  create_contract_context: 'context',
+  expand_context_role: 'context',
+  assign_fulfillment_context: 'fulfillment',
+  rebind_responsible_role: 'fulfillment',
+  promote_evidence_to_confirmation: 'fulfillment',
+  split_evidence_to_pair: 'fulfillment',
+  record_breach_outcome: 'fulfillment',
+  define_role_capability: 'capability',
+  remove_role_capability: 'capability',
+  bind_boundary_role: 'capability',
+  bind_key_data_source: 'keyData',
+  create_rule: 'rule',
+  update_rule: 'rule',
+  delete_rule: 'rule',
+  create_story: 'story',
+  fork_story: 'story',
+  upsert_story_step: 'story',
+  reorder_story_steps: 'story',
+  remove_story_step: 'story',
+  replace_story: 'story',
+  delete_story: 'story',
+} as const satisfies Record<ModelOperatorName, keyof typeof readToolByDomain>;
 
 const toolOf = (name: string) => {
   const client = createClient();
@@ -602,15 +664,120 @@ describe('createEvidenceTools', () => {
     expect(tool.annotations.readOnlyHint).toBe(true);
   });
 
-  it('marks the writers, and only the writers, as destructive', () => {
+  it('keeps a registered read tool for every operator resource domain', () => {
+    const tools = new Map(
+      createEvidenceTools(createClient()).map((tool) => [tool.name, tool]),
+    );
+    expect(Object.keys(operatorDomain).sort()).toEqual(
+      Object.keys(MODEL_OPERATORS).sort(),
+    );
+    for (const [operator, domain] of Object.entries(operatorDomain)) {
+      const reader = readToolByDomain[domain];
+      expect(
+        tools.get(reader)?.annotations.readOnlyHint,
+        `${operator} needs ${reader}`,
+      ).toBe(true);
+    }
+  });
+
+  it('enforces read and write verb polarity and advertises only writers as destructive', () => {
     const tools = createEvidenceTools(createClient());
     const writers = tools.filter(
       (tool) => tool.annotations.readOnlyHint === false,
     );
 
-    expect(writers.map((tool) => tool.name)).toEqual([
-      ...Object.keys(MODEL_OPERATORS),
+    expect(writers.map((tool) => tool.name)).toEqual(
+      Object.keys(MODEL_OPERATORS),
+    );
+    const readPrefix =
+      /^(get|search|inspect|scan|run|evaluate|preview|parse|annotate)_/;
+    for (const { name, annotations } of tools) {
+      expect(annotations.readOnlyHint, name).toBe(readPrefix.test(name));
+      expect(annotations.destructiveHint, name).toBe(!readPrefix.test(name));
+    }
+  });
+
+  it('keeps the host port limited to authoritative state, diagnostics and commits', async () => {
+    expectTypeOf<keyof EvidenceMcpAppClient>().toEqualTypeOf<
+      | 'getAppState'
+      | 'getDomainModel'
+      | 'getModelHistory'
+      | 'getScreenshot'
+      | 'commitOperator'
+      | 'readModelDiagnostics'
+      | 'runStageGate'
+      | 'getApiTopology'
+      | 'getApiNetworkNextHops'
+      | 'previewOpenApiContract'
+    >();
+    const client = createClient();
+    const tools = createEvidenceTools(client);
+    for (const name of [
+      TOOL_NAMES.searchModelEntities,
+      TOOL_NAMES.inspectStory,
+    ]) {
+      await tools.find((tool) => tool.name === name)!.run({});
+    }
+    await expect(
+      tools
+        .find(({ name }) => name === TOOL_NAMES.evaluateRuleOrScenario)!
+        .run({ mode: 'rule', ruleId: 'rule.missing' }),
+    ).rejects.toThrow('rule.missing');
+    expect(client.getDomainModel).toHaveBeenCalledTimes(3);
+    for (const [name, method] of Object.entries(client))
+      if (name !== 'getDomainModel')
+        expect(method, name).not.toHaveBeenCalled();
+  });
+
+  it('keeps the bilingual tool catalog and tool references aligned with the live registry', () => {
+    const names = new Set(
+      createEvidenceTools(createClient()).map(({ name }) => name),
+    );
+    const root = new URL('../../../../', import.meta.url);
+    const read = (path: string) => readFileSync(new URL(path, root), 'utf8');
+    const toolLikeToken = /\b[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*)+\b/g;
+    // Non-tool tokens used by the model vocabulary and client configuration.
+    const nonTools = new Set([
+      'before_emit',
+      'breach_branch',
+      'claude_desktop_config',
+      'expired_at',
+      'fulfillment_confirmation',
+      'on_deadline',
+      'on_emit',
+      'other_evidence',
+      'plays_role',
+      'pre_contract',
+      'third_party',
     ]);
+    const assertLinks = (text: string, source: string) => {
+      expect(
+        [...new Set(text.match(toolLikeToken) ?? [])].filter(
+          (token) => !names.has(token) && !nonTools.has(token),
+        ),
+        source,
+      ).toEqual([]);
+    };
+    assertLinks(SERVER_INSTRUCTIONS, 'SERVER_INSTRUCTIONS');
+    const promptsDir = 'libs/evidence-agent/src/prompts/';
+    for (const path of readdirSync(new URL(promptsDir, root)))
+      if (path.endsWith('.ts') && !path.endsWith('.spec.ts'))
+        assertLinks(read(promptsDir + path), path);
+    for (const locale of ['', 'en/']) {
+      const catalogPath = `apps/docs/${locale}reference/mcp-tools.md`;
+      const markdown = read(catalogPath);
+      const catalogRows = markdown
+        .split('\n')
+        .filter((line) => line.startsWith('|'))
+        .join('\n');
+      const documented = [
+        ...catalogRows.matchAll(/`([a-z][a-z0-9]*(?:_[a-z][a-z0-9]*)+)`/g),
+      ].map(([, name]) => name);
+      expect(documented.sort(), catalogPath).toEqual([...names].sort());
+      assertLinks(markdown, catalogPath);
+      const guidePath = `apps/docs/${locale}how-to/ai-and-mcp.md`;
+      assertLinks(read(guidePath), guidePath);
+    }
   });
 
   it('reads the model before trying to pair a missing proof', async () => {
