@@ -3,7 +3,7 @@ import {
   compareOpenApiContracts,
   type ContractComparison,
 } from '@evidence-poc/evidence-acceptance';
-import { digestOf } from '@evidence-poc/evidence-model-core';
+import { digestOf, type DomainGraph } from '@evidence-poc/evidence-model-core';
 import {
   isEvidenceEntity,
   type DomainModelDocument,
@@ -32,6 +32,7 @@ export interface ApiSensorInput {
 }
 
 export interface ApiSensorOutcome {
+  graph: DomainGraph;
   candidateRoutes: readonly CandidateRouteEntry[];
   issues: readonly SensorIssue[];
   summary: ApiCoverageSummary;
@@ -49,8 +50,9 @@ export const checkNativeApiSensor = async ({
   hypermediaFormat = hypermediaFormatOf(publishedContract ?? {}),
   mode = 'draft',
 }: ApiSensorInput): Promise<ApiSensorOutcome> => {
+  const index = loadModelFromDocument(currentDocument).index!;
   const { projection: snapshot, candidateRoutes } = buildProjection({
-    index: loadModelFromDocument(currentDocument).index!,
+    index,
     hypermediaFormat,
     selection,
   });
@@ -147,6 +149,7 @@ export const checkNativeApiSensor = async ({
       message: '当前模型投影无 API 缺口；不代表已通过发布审查。',
     });
   return {
+    graph: index.graph,
     snapshot,
     candidateRoutes,
     diff,

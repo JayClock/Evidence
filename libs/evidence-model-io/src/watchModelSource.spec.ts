@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { watchModelSource, type ModelWatcher } from './modelWatcher';
+import { watchModelSource, type ModelWatcher } from './watchModelSource.js';
 
 describe('model source watching (real filesystem)', () => {
   let root: string;
@@ -18,13 +18,13 @@ describe('model source watching (real filesystem)', () => {
     await watcher?.close();
     await rm(root, { recursive: true, force: true });
   });
-  const start = async (source: string) => {
+  const start = async (source: string, additionalFiles?: string[]) => {
     watcher = watchModelSource(
       source,
       (paths) => {
         batches = [...batches, [...paths]];
       },
-      100,
+      { debounceMs: 100, additionalFiles },
     );
     await watcher.ready;
   };
@@ -81,6 +81,22 @@ describe('model source watching (real filesystem)', () => {
     await received(b);
     await delay(400);
     expect(batches).toEqual([[a, b].sort()]);
+  });
+
+  it('observes configured input files without watching generated outputs', async () => {
+    const source = path.join(root, 'model');
+    const delivery = path.join(root, 'delivery');
+    const format = path.join(root, 'config.json');
+    const selection = path.join(delivery, 'selection.json');
+    await mkdir(source);
+    await start(source, [format, selection]);
+    await writeFile(format, '{}');
+    await received(format);
+    await mkdir(delivery);
+    await writeFile(path.join(delivery, 'openapi.json'), '{}');
+    await writeFile(selection, '{}');
+    await received(selection);
+    expect(seen()).toEqual([format, selection]);
   });
 
   it('cancels pending notifications and releases resources on close', async () => {

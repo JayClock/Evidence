@@ -74,3 +74,5 @@ export {
   type WorkspaceDeliveryConfig,
   type WorkspaceAcceptanceConfig,
 } from './workspaceConfig.js';
+
+export { watchModelSource, type ModelWatcher } from './watchModelSource.js';

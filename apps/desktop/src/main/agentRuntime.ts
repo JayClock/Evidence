@@ -70,7 +70,7 @@ import {
   type McpBridgeContext,
   type McpPatchResult,
 } from '@evidence-poc/evidence-mcp';
-import { validateLiveDeliveryInput } from './deliveryProjection';
+import { parseLiveDeliveryInput } from '@evidence-poc/desktop-services';
 import { createLocalConfig } from './localConfig';
 import type { AgentLaunchSelection } from './ai/aiConfigService';
 
@@ -733,7 +733,7 @@ export const createAgentRuntime = ({
       input: LiveDeliveryInput,
       signal?: LiveModelInput['feedback'],
     ) {
-      validateLiveDeliveryInput(input);
+      input = parseLiveDeliveryInput(input);
       if (path.resolve(input.rootPath) !== resolvedRoot)
         throw new Error('模型不属于当前项目。');
       if (live && input.revision <= live.revision) return;

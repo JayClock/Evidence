@@ -64,3 +64,8 @@ export {
   type DeliveryDomainContextMeta,
   type DeliveryContractFlowMeta,
 } from './projection/deliveryMeta.js';
+
+export type {
+  DeliveryCandidateRoute,
+  DeliveryReviewRoute,
+} from './projection/reviewRoutes.js';

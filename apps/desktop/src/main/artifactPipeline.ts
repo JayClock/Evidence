@@ -8,15 +8,15 @@ import {
 import { createSensorsEngine } from '@evidence-poc/evidence-agent-sensors';
 import {
   planDelivery,
+  syncWorkspaceDraft,
   writeDelivery as writeDraft,
 } from '@evidence-poc/evidence-api';
 import {
-  checkWorkspacePath,
   openWorkspace,
   readDeliverySelection,
   readWorkspaceConfig,
 } from '@evidence-poc/evidence-model-io';
-import { savedDeliveryStatus } from './deliveryProjection';
+import { savedDeliveryStatus } from '@evidence-poc/desktop-services';
 import type { PersistedModel } from './livePersistence';
 
 type Job = {
@@ -91,21 +91,12 @@ export function createArtifactPipeline({
     );
     const delivery = async () => {
       try {
-        const projection = await planned;
-        if (!(await stillOnDisk())) return;
-        checkWorkspacePath(workspace.root, workspace.delivery, 'directory');
-        const result = await writeDelivery(
-          workspace.delivery,
-          projection,
-          workspace.model,
-          {
-            beforeCommit: async () => {
-              if (!(await stillOnDisk()))
-                throw new Error('工作区已变更，未写入交付草稿。');
-            },
-          },
+        const synced = await syncWorkspaceDraft(
+          { workspace, document, planned, isStillCurrent: stillOnDisk },
+          writeDelivery,
         );
-        update({ delivery: savedDeliveryStatus(projection, result) });
+        if (synced)
+          update({ delivery: savedDeliveryStatus(synced.plan, synced.result) });
       } catch (error) {
         update({
           delivery: {

@@ -17,7 +17,7 @@ import {
   candidateRoute,
   reviewRoute,
 } from '@evidence-poc/desktop-testing/liveDelivery';
-import { livePreviewOf } from '../../main/deliveryProjection';
+import { livePreviewOf } from '@evidence-poc/desktop-services';
 import { EditorScreen } from './EditorScreen';
 import {
   healthyReport,

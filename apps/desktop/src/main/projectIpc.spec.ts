@@ -39,7 +39,8 @@ vi.mock('electron', () => ({
   },
   dialog: {},
 }));
-vi.mock('./modelWatcher', () => ({
+vi.mock('@evidence-poc/evidence-model-io', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@evidence-poc/evidence-model-io')>()),
   watchModelSource: (_root: string, change: () => void) => {
     mocks.changes.push(change);
     return { close: mocks.close, ready: Promise.resolve() };

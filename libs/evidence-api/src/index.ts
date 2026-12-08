@@ -23,6 +23,8 @@ export {
   type HypermediaFormat,
 } from './hypermedia/format.js';
 
+export { syncWorkspaceDraft } from './publish/workspaceDraft.js';
+export { projectCandidateReviewRoutes } from './projection/reviewRoutes.js';
 export { planDelivery, type DeliveryPlan } from './publish/deliveryPlan.js';
 export {
   writeDelivery,
@@ -77,7 +79,6 @@ export {
   type DeliveryFile,
   type SplitOpenApiContract,
 } from './openapi/splitContract.js';
-export { reviewExamplesOf } from './openapi/contractBuilder.js';
 
 export {
   bindStoryFlowsToRoutes,

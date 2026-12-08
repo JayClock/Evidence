@@ -3,10 +3,19 @@ import type {
   DerivedFlowMeta,
   RuleCounterexampleMeta,
 } from '@evidence-poc/evidence-acceptance/projection';
-import type {
-  DomainModelDocument,
-  EvidenceKind,
+import {
+  isDomainModelDocumentShape,
+  type DomainModelDocument,
 } from '@evidence-poc/evidence-schema';
+import { z } from 'zod';
+import type {
+  DeliveryCandidateRoute,
+  DeliveryReviewRoute,
+} from '@evidence-poc/evidence-api/delivery';
+export type {
+  DeliveryCandidateRoute,
+  DeliveryReviewRoute,
+} from '@evidence-poc/evidence-api/delivery';
 import type {
   ApiNetwork,
   ApiSelectionDocument,
@@ -26,30 +35,22 @@ import type {
 import type { DeliveryPreview } from './projects.js';
 
 /** The baseline is the document at editor open; save does not silently accept changes. */
-export interface LiveDeliveryInput {
-  rootPath: string;
-  revision: number;
-  document: DomainModelDocument;
-  baseDocument: DomainModelDocument;
-  baseSelection?: ApiSelectionDocument;
-}
-
-export interface DeliveryReviewRoute extends Readonly<DeliveryRoute> {
-  readonly entityLabel: string;
-  readonly evidenceKind?: EvidenceKind;
-  readonly anchorEntityRef?: string;
-  readonly anchorEntityLabel?: string;
-  readonly examples: readonly (DeliveryRoute['examples'][number] & {
-    readonly requestBody?: Record<string, unknown>;
-    readonly responseBody: unknown;
-  })[];
-}
-
-export interface DeliveryCandidateRoute extends DeliveryReviewRoute {
-  readonly locked: boolean;
-  readonly selected: boolean;
-  readonly allowedRoleLabels: readonly string[];
-}
+const liveModelSchema = z.custom<DomainModelDocument>(
+  isDomainModelDocumentShape,
+);
+export const LiveDeliveryInputSchema = z.strictObject({
+  rootPath: z.string().min(1),
+  revision: z.number().int().nonnegative(),
+  document: liveModelSchema,
+  baseDocument: liveModelSchema,
+  baseSelection: z
+    .strictObject({
+      schemaVersion: z.literal('1.0'),
+      selectedOptionalRouteIds: z.array(z.string().min(1)).readonly(),
+    })
+    .optional(),
+});
+export type LiveDeliveryInput = z.infer<typeof LiveDeliveryInputSchema>;
 
 export interface UpdateDeliverySelectionInput {
   rootPath: string;

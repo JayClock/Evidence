@@ -39,7 +39,7 @@ import {
   startCanvasSimulation,
 } from '../../../tests/editorScreenFixture';
 import { AiConfigurationProvider } from '../state/AiConfiguration';
-import { livePreviewOf } from '../../main/deliveryProjection';
+import { livePreviewOf } from '@evidence-poc/desktop-services';
 
 describe('Editor modeling and patch review', () => {
   it('regenerates a suggestion with its original focus and keeps the current draft across ledger visits', async () => {

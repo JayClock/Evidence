@@ -233,12 +233,12 @@ export const registerAgentIpc = ({
       if (previous?.editorId !== undefined) previous.detach();
     }
     const owner = ownerFor(event.sender, input.rootPath);
-    const { feedback, ...snapshot } = input;
+    const { editorId, feedback, ...snapshot } = input;
     owner.runtime.notifyModelChanged(
       snapshot,
       PatchFeedbackSchema.optional().parse(feedback),
     );
-    owner.editorId = input.editorId;
+    owner.editorId = editorId;
   });
   ipcMain.handle(
     channels.canvasContext,

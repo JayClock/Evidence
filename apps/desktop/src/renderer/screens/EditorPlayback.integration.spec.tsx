@@ -27,7 +27,7 @@ import {
   projectSummary,
 } from '@evidence-poc/desktop-testing/desktopApi';
 import { createDesktopFixture } from '@evidence-poc/desktop-testing';
-import { livePreviewOf } from '../../main/deliveryProjection';
+import { livePreviewOf } from '@evidence-poc/desktop-services';
 import {
   commandPatch,
   readyCanvas,

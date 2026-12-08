@@ -1,6 +1,5 @@
 export { startMcpBridgeRuntime } from './mcpBridgeRuntime.js';
 export { createMcpDeliveryService } from './mcpDeliveryService.js';
-export { deliveryPreviewOf } from './deliveryTopology.js';
 export { registerMcpIpc } from './mcpIpcHandlers.js';
 export {
   mcpClientConfigs,
@@ -8,4 +7,9 @@ export {
 } from './mcpRegistration.js';
 export { createMcpRequestHandler } from './mcpRequestHandler.js';
 export { createMcpSensorService } from './mcpSensorService.js';
-export { negativeDeliveryPreviewOf } from './negativeDeliveryPreview.js';
+export {
+  livePreviewOf,
+  parseLiveDeliveryInput,
+  savedDeliveryStatus,
+  updateLiveDeliverySelection,
+} from './liveDeliveryPreview.js';

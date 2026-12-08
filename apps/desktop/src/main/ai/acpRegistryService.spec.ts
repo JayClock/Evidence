@@ -104,9 +104,10 @@ describe('ACP Registry', () => {
       agents: [{ id: entry.id }],
       status: { fetchedAt, state: 'refreshing' },
     });
-    expect(fetcher.mock.calls[0]?.[1]?.headers).toEqual(
-      new Headers({ 'If-None-Match': '"1"' }),
-    );
+    await vi.waitFor(() => {
+      const request = fetcher.mock.calls[0]?.[0] as Request | undefined;
+      expect(request?.headers.get('if-none-match')).toBe('"1"');
+    });
     const refresh = registry.refresh();
     pending.resolve(new Response(null, { status: 304 }));
     await refresh;
@@ -115,6 +116,27 @@ describe('ACP Registry', () => {
     expect(status.fetchedAt).not.toBe(fetchedAt);
     expect(agents[0]?.id).toBe(entry.id);
     expect(fetcher).toHaveBeenCalledOnce();
+  });
+
+  it('follows a relative HTTPS redirect and sends requests in manual mode', async () => {
+    const dir = await directory();
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(null, {
+          status: 307,
+          headers: { location: './mirror.json' },
+        }),
+      )
+      .mockResolvedValueOnce(Response.json(doc));
+    const registry = new AcpRegistryService(dir, url, fetcher);
+    await registry.refresh();
+    expect((await registry.getCatalog()).status.state).toBe('ready');
+    const requests = fetcher.mock.calls.map(([request]) => request as Request);
+    expect(requests.map(({ url, redirect }) => [url, redirect])).toEqual([
+      [url, 'manual'],
+      [new URL('./mirror.json', url).href, 'manual'],
+    ]);
   });
 
   it('degrades offline without cache, does not loop, and refuses insecure redirects', async () => {
@@ -137,6 +159,8 @@ describe('ACP Registry', () => {
     expect(fetcher).toHaveBeenCalledOnce();
     await registry.refresh();
     expect((await registry.getCatalog()).status.state).toBe('error');
-    expect(fetcher.mock.calls.map(([request]) => request)).toEqual([url, url]);
+    expect(
+      fetcher.mock.calls.map(([request]) => (request as Request).url),
+    ).toEqual([url, url]);
   });
 });

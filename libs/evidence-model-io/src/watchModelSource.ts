@@ -2,7 +2,10 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { watch } from 'chokidar';
 
-import { MODEL_SOURCE_TREES } from '@evidence-poc/evidence-model-core';
+import {
+  MODEL_MANIFEST_PATH,
+  MODEL_SOURCE_TREES,
+} from '@evidence-poc/evidence-model-core';
 const SOURCE_TREES = new Set<string>(MODEL_SOURCE_TREES);
 const DEFAULT_DEBOUNCE_MS = 200;
 
@@ -12,6 +15,22 @@ export interface ModelWatcher {
   close(): Promise<void>;
 }
 
+interface WatchOptions {
+  debounceMs?: number;
+  additionalFiles?: readonly string[];
+  persistent?: boolean;
+  onError?: (error: unknown) => void;
+}
+
+const within = (parent: string, file: string) => {
+  const relative = path.relative(parent, file);
+  return (
+    relative !== '..' &&
+    !relative.startsWith(`..${path.sep}`) &&
+    !path.isAbsolute(relative)
+  );
+};
+
 /**
  * Chokidar v4 takes real paths, not globs. Watch the parent so replacing or
  * creating the entire model root is observable, pruning unrelated trees before
@@ -20,13 +39,25 @@ export interface ModelWatcher {
 export const watchModelSource = (
   source: string,
   onChange: (paths: readonly string[]) => void,
-  debounceMs = DEFAULT_DEBOUNCE_MS,
+  {
+    debounceMs = DEFAULT_DEBOUNCE_MS,
+    additionalFiles = [],
+    persistent = false,
+    onError = (error) =>
+      console.warn('[modelWatcher] File watching degraded:', error),
+  }: WatchOptions = {},
 ): ModelWatcher => {
   const target = path.resolve(source);
+  const explicit = new Set(additionalFiles.map((file) => path.resolve(file)));
+  if ([...explicit].some((file) => !within(path.dirname(target), file)))
+    throw new Error(
+      'Additional watched files must be alongside the model directory',
+    );
   const relevant = (file: string): boolean => {
     const relative = path.relative(target, file);
     return (
-      relative === 'model.json' ||
+      explicit.has(file) ||
+      relative === MODEL_MANIFEST_PATH ||
       (SOURCE_TREES.has(relative.split(path.sep)[0] ?? '') &&
         path.extname(file) === '.json')
     );
@@ -37,24 +68,20 @@ export const watchModelSource = (
     watchRoot = path.dirname(watchRoot);
   const watcher = watch(watchRoot, {
     ignoreInitial: true,
-    persistent: false,
+    persistent,
     followSymlinks: false,
     atomic: true,
     awaitWriteFinish: { stabilityThreshold: 150, pollInterval: 50 },
     ignored: (file, stats) => {
       // Chokidar may probe missing parents up to the nearest existing ancestor.
-      const toTarget = path.relative(file, target);
       if (
-        toTarget === '' ||
-        (toTarget !== '..' &&
-          !toTarget.startsWith(`..${path.sep}`) &&
-          !path.isAbsolute(toTarget))
+        within(file, target) ||
+        [...explicit].some((extra) => within(file, extra))
       )
         return false;
-
       const relative = path.relative(target, file);
       if (!SOURCE_TREES.has(relative.split(path.sep)[0] ?? ''))
-        return relative !== 'model.json';
+        return relative !== MODEL_MANIFEST_PATH;
       return stats !== undefined && !stats.isDirectory() && !relevant(file);
     },
   });
@@ -77,9 +104,7 @@ export const watchModelSource = (
     timer = setTimeout(flush, debounceMs);
   };
   watcher.on('add', onEvent).on('change', onEvent).on('unlink', onEvent);
-  watcher.on('error', (error) => {
-    console.warn('[modelWatcher] File watching degraded:', error);
-  });
+  watcher.on('error', onError);
 
   return {
     ready,

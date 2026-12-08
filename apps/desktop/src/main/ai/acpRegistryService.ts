@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { AcpRegistryStatus } from '@evidence-poc/desktop-contracts/aiConfig';
 import { z } from 'zod';
-import { AcpDownloadSourceError, fetchAcpHttps } from './acpHttps';
+import { AcpDownloadSourceError, acpDownloadClient } from './acpDownloadClient';
 import {
   registryCacheSchema,
   registryDocumentSchema,
@@ -110,7 +110,8 @@ export class AcpRegistryService {
     if (this.cache?.etag) headers.set('If-None-Match', this.cache.etag);
     let response;
     try {
-      response = await fetchAcpHttps(this.fetcher, this.remote, {
+      response = await acpDownloadClient(this.remote, {
+        fetch: this.fetcher,
         headers,
         signal: AbortSignal.timeout(10_000),
       });

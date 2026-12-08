@@ -14,7 +14,7 @@ import { readModelDirectory } from '@evidence-poc/evidence-model-io';
 import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
 
 import { EditorScreen } from './EditorScreen';
-import { livePreviewOf } from '../../main/deliveryProjection';
+import { livePreviewOf } from '@evidence-poc/desktop-services';
 import {
   installDesktopApi,
   projectSummary,

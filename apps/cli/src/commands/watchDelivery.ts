@@ -1,15 +1,13 @@
-import { setTimeout as pause } from 'node:timers/promises';
 import { resolveEffectiveWorkspaceConfig } from '@evidence-poc/evidence-acceptance';
 import {
-  checkWorkspacePath,
   openWorkspace,
   readDeliverySelection,
   readWorkspaceConfig,
+  watchModelSource,
 } from '@evidence-poc/evidence-model-io';
 import {
   loadModel,
-  planDelivery,
-  writeDelivery,
+  syncWorkspaceDraft,
   type HypermediaFormat,
 } from '@evidence-poc/evidence-api';
 import type { CommandContext } from '../context.js';
@@ -44,43 +42,77 @@ export async function watchDelivery(
     };
   }
   let synced: string | undefined;
-  let observed: string | undefined;
   let lastError: string | undefined;
-  for (;;) {
+  let dirty = false;
+  let stopping = false;
+  let running: Promise<void> | undefined;
+  const stopped = Promise.withResolvers<number>();
+  const stop = (code: number) => {
+    stopping = true;
+    stopped.resolve(code);
+  };
+  const interrupt = () => stop(130);
+  const terminate = () => stop(143);
+
+  async function sync() {
     try {
       const { key, document, workspace, selection, format } = await read();
-      const stable = observed === key;
-      observed = key;
-      if (stable && key !== synced) {
-        const plan = await planDelivery(document, format, selection);
-        checkWorkspacePath(root, workspace.delivery, 'directory');
-        const result = await writeDelivery(
-          workspace.delivery,
-          plan,
-          workspace.model,
-          {
-            beforeCommit: async () => {
-              if ((await read()).key !== key)
-                throw new Error(
-                  'SOURCE_CHANGED: model changed while projecting the OpenAPI draft',
-                );
-            },
-          },
-        );
-        for (const { code, message } of plan.issues)
+      if (key === synced || stopping) return;
+      const draft = await syncWorkspaceDraft({
+        workspace,
+        document,
+        selection,
+        hypermediaFormat: format,
+        isStillCurrent: async () =>
+          !stopping && (await read()).key === key && !stopping,
+      });
+      if (draft) {
+        for (const { code, message } of draft.plan.issues)
           context.stderr(`${code}: ${message}`);
         context.stdout(
-          `OpenAPI draft: ${result.status} (${result.changedFiles.length} files updated).`,
+          `OpenAPI draft: ${draft.result.status} (${draft.result.changedFiles.length} files updated).`,
         );
         synced = key;
       }
       lastError = undefined;
-    } catch (error) {
-      observed = undefined;
-      const message = error instanceof Error ? error.message : String(error);
-      if (message !== lastError) context.stderr(message);
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : String(cause);
+      if (!stopping && message !== lastError) context.stderr(message);
       lastError = message;
     }
-    await pause(500);
+  }
+  const schedule = () => {
+    dirty = true;
+    running ??= (async () => {
+      while (dirty && !stopping) {
+        dirty = false;
+        await sync();
+      }
+    })().finally(() => {
+      running = undefined;
+      if (dirty && !stopping) schedule();
+    });
+  };
+
+  const workspace = openWorkspace(root);
+  const watcher = watchModelSource(workspace.model, schedule, {
+    additionalFiles: [workspace.config, workspace.deliverySelection],
+    persistent: true,
+    onError: (error) => {
+      context.stderr(error instanceof Error ? error.message : String(error));
+      stop(1);
+    },
+  });
+  process.once('SIGINT', interrupt);
+  process.once('SIGTERM', terminate);
+  try {
+    await Promise.race([watcher.ready, stopped.promise]);
+    if (!stopping) schedule();
+    return await stopped.promise;
+  } finally {
+    await watcher.close();
+    await running;
+    process.off('SIGINT', interrupt);
+    process.off('SIGTERM', terminate);
   }
 }

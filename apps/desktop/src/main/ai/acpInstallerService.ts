@@ -15,7 +15,7 @@ import extractZip from 'extract-zip';
 import { x as extractTar } from 'tar';
 import { openPromise as openZip } from 'yauzl';
 import type { AcpInstallProgress } from '@evidence-poc/desktop-contracts/aiConfig';
-import { fetchAcpHttps } from './acpHttps';
+import { acpDownloadClient } from './acpDownloadClient';
 import {
   installedAgentsSchema,
   registryEntrySchema,
@@ -221,7 +221,10 @@ export class AcpInstallerService {
   private async download(agentId: string, archive: string, file: string) {
     this.progress(agentId, { phase: 'downloading', receivedBytes: 0 });
     const signal = AbortSignal.timeout(120_000);
-    const response = await fetchAcpHttps(this.fetcher, archive, { signal });
+    const response = await acpDownloadClient(archive, {
+      fetch: this.fetcher,
+      signal,
+    });
     if (!response.ok || !response.body) {
       await response.body?.cancel();
       throw new AcpInstallError('无法下载安装包，请检查网络。');
