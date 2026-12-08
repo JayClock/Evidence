@@ -99,8 +99,13 @@ export {
   type ResolvedStoryFixture,
 } from './trace/storyResolver.js';
 export {
+  buildForkTreeGroups,
   buildStoryFlowGroups,
+  directForksOf,
   storyStepRole,
+  type ForkableStory,
+  type ForkTreeNode,
+  type ForkTreeGroup,
   type StoryFlowGroup,
   type FlattenedBreachStory,
   type FlowSegmentRole,

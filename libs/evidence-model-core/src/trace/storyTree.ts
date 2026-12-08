@@ -1,8 +1,7 @@
-import {
-  buildStoryDependencyGraph,
-  type DomainStoryAST,
-  type StoryKind,
-  type StoryPrerequisite,
+import type {
+  DomainStoryAST,
+  StoryKind,
+  StoryPrerequisite,
 } from '@evidence-poc/evidence-schema';
 import type { ResolvedStoryStep } from './storyResolver.js';
 
@@ -17,6 +16,102 @@ export function storyStepRole(
 }
 
 type LineageStatus = 'valid' | 'dangling_parent' | 'cyclic';
+
+export interface ForkableStory {
+  readonly id: string;
+  readonly forkedFrom?: {
+    readonly storyId: string;
+    readonly stepId: string;
+  };
+}
+
+export interface ForkTreeNode<T extends ForkableStory> {
+  readonly story: T;
+  readonly depth: number;
+  readonly lineageStatus: LineageStatus;
+}
+
+export interface ForkTreeGroup<T extends ForkableStory> {
+  readonly root: T;
+  readonly descendants: readonly ForkTreeNode<T>[];
+  readonly lineageStatus: LineageStatus;
+}
+
+/** Find the direct children in input order. */
+export function directForksOf<T extends ForkableStory>(
+  stories: readonly T[],
+  parentStoryId: string,
+) {
+  return stories.filter(
+    (story): story is T & { forkedFrom: NonNullable<T['forkedFrom']> } =>
+      story.forkedFrom?.storyId === parentStoryId,
+  );
+}
+
+/** Flatten fork-only lineage, preserving root and sibling input order by default. */
+export function buildForkTreeGroups<T extends ForkableStory>(
+  stories: readonly T[],
+  options: {
+    readonly order?: 'depth-first' | 'breadth-first';
+    readonly compareSiblings?: (a: T, b: T, parent: T) => number;
+  } = {},
+): ForkTreeGroup<T>[] {
+  const byId = new Map(stories.map((story) => [story.id, story]));
+  const children = new Map<string, T[]>();
+  for (const story of byId.values()) {
+    const parentId = story.forkedFrom?.storyId;
+    if (parentId === undefined) continue;
+    const siblings = children.get(parentId) ?? [];
+    siblings.push(story);
+    children.set(parentId, siblings);
+  }
+  const groups: ForkTreeGroup<T>[] = [];
+  const visited = new Set<string>();
+  const breadthFirst = options.order === 'breadth-first';
+  const { compareSiblings } = options;
+
+  function addGroup(root: T, lineageStatus: LineageStatus) {
+    const descendants: ForkTreeNode<T>[] = [];
+    const pending = [{ story: root, depth: 0, lineageStatus }];
+    let head = 0;
+    visited.add(root.id);
+    while (head < pending.length) {
+      const node = (breadthFirst ? pending[head++] : pending.pop())!;
+      const { story, depth } = node;
+      if (depth > 0) descendants.push(node);
+      const siblings = (children.get(story.id) ?? []).filter(
+        (child) => !visited.has(child.id),
+      );
+      if (compareSiblings)
+        siblings.sort((a, b) => compareSiblings(a, b, story));
+      if (!breadthFirst) siblings.reverse();
+      for (const child of siblings) {
+        visited.add(child.id);
+        pending.push({ story: child, depth: depth + 1, lineageStatus });
+      }
+    }
+    groups.push({ root, descendants, lineageStatus });
+  }
+
+  for (const story of byId.values()) {
+    if (!story.forkedFrom) addGroup(story, 'valid');
+    else if (!byId.has(story.forkedFrom.storyId))
+      addGroup(story, 'dangling_parent');
+  }
+  // Remaining components have a cycle. Cut at a member of the cycle, not
+  // at the first descendant we encounter, so the whole draft stays together.
+  for (const story of byId.values()) {
+    if (visited.has(story.id)) continue;
+    const path = new Set<string>();
+    let root = story;
+    while (!path.has(root.id)) {
+      path.add(root.id);
+      root = byId.get(root.forkedFrom!.storyId)!;
+    }
+    addGroup(root, 'cyclic');
+  }
+  return groups;
+}
 
 export interface FlattenedBreachStory {
   readonly story: DomainStoryAST;
@@ -47,79 +142,52 @@ export function buildStoryFlowGroups(
   stories: readonly DomainStoryAST[],
 ): StoryFlowGroup[] {
   const byId = new Map(stories.map((story) => [story.id, story]));
-  const graph = buildStoryDependencyGraph(byId.values());
-  const groups: StoryFlowGroup[] = [];
-  const visited = new Set<string>();
-
-  function addGroup(root: DomainStoryAST, lineageStatus: LineageStatus) {
-    const branches: FlattenedBreachStory[] = [];
-    const queue = [{ story: root, depth: 0 }];
-    visited.add(root.id);
-    for (const { story: parent, depth } of queue) {
-      const children = graph.outNeighbors(parent.id).flatMap((id) => {
-        const story = byId.get(id);
-        return story?.forkedFrom?.storyId === parent.id && !visited.has(id)
-          ? [{ story, fork: story.forkedFrom }]
-          : [];
-      });
-      if (!children.length) continue;
-      const ordinals = new Map(
+  const ordinalsByParent = new Map<string, ReadonlyMap<string, number>>();
+  const forkSequence = (story: DomainStoryAST, parent: DomainStoryAST) => {
+    let ordinals = ordinalsByParent.get(parent.id);
+    if (!ordinals) {
+      ordinals = new Map(
         [...parent.steps]
           .sort((a, b) => a.sequence - b.sequence)
           .map(({ id }, index) => [id, index + 1]),
       );
-      const siblings = children.map(({ story, fork }) => ({
-        story,
-        rootStoryId: root.id,
-        parentStoryId: parent.id,
-        parentStoryTitle: parent.title,
-        depth: depth + 1,
-        forkSequence: ordinals.get(fork.stepId),
-        forkStepId: fork.stepId,
-        triggerRuleRef: fork.triggerRuleRef,
-        forkReason: fork.reason,
-        crossContextFromParent:
-          story.primaryContextRef !== parent.primaryContextRef,
-        lineageStatus,
-      }));
-      siblings.sort(
-        (a, b) => (a.forkSequence ?? Infinity) - (b.forkSequence ?? Infinity),
-      );
-      for (const branch of siblings) {
-        visited.add(branch.story.id);
-        branches.push(branch);
-        queue.push(branch);
-      }
+      ordinalsByParent.set(parent.id, ordinals);
     }
-    groups.push({
+    return ordinals.get(story.forkedFrom!.stepId);
+  };
+  return buildForkTreeGroups(stories, {
+    order: 'breadth-first',
+    compareSiblings: (a, b, parent) =>
+      (forkSequence(a, parent) ?? Infinity) -
+      (forkSequence(b, parent) ?? Infinity),
+  }).map(({ root, descendants, lineageStatus: forkStatus }) => {
+    const lineageStatus =
+      forkStatus === 'valid' && root.kind !== 'primary'
+        ? 'dangling_parent'
+        : forkStatus;
+    return {
       root,
       prerequisiteRefs: root.prerequisites ?? [],
-      branches,
+      branches: descendants.map(({ story, depth }) => {
+        const fork = story.forkedFrom!;
+        const parent = byId.get(fork.storyId)!;
+        return {
+          story,
+          rootStoryId: root.id,
+          parentStoryId: parent.id,
+          parentStoryTitle: parent.title,
+          depth,
+          forkSequence: forkSequence(story, parent),
+          forkStepId: fork.stepId,
+          triggerRuleRef: fork.triggerRuleRef,
+          forkReason: fork.reason,
+          crossContextFromParent:
+            story.primaryContextRef !== parent.primaryContextRef,
+          lineageStatus,
+        };
+      }),
       isOrphanDraft: lineageStatus !== 'valid',
       lineageStatus,
-    });
-  }
-
-  for (const story of byId.values()) {
-    if (story.forkedFrom && byId.has(story.forkedFrom.storyId)) continue;
-    addGroup(
-      story,
-      story.kind === 'primary' && !story.forkedFrom
-        ? 'valid'
-        : 'dangling_parent',
-    );
-  }
-  // Every remaining component has a fork cycle. Cut it at a cycle member,
-  // not at the first descendant we encounter, so the whole draft stays together.
-  for (const story of byId.values()) {
-    if (visited.has(story.id)) continue;
-    const path = new Set<string>();
-    let root = story;
-    while (!path.has(root.id)) {
-      path.add(root.id);
-      root = byId.get(root.forkedFrom!.storyId)!;
-    }
-    addGroup(root, 'cyclic');
-  }
-  return groups;
+    };
+  });
 }

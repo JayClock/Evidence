@@ -1,5 +1,66 @@
 import { createPaymentStory } from '../testing/modelFixture.js';
-import { buildStoryFlowGroups, storyStepRole } from './storyTree.js';
+import {
+  buildForkTreeGroups,
+  buildStoryFlowGroups,
+  directForksOf,
+  storyStepRole,
+} from './storyTree.js';
+
+const fork = (id: string, storyId: string) => ({
+  id,
+  forkedFrom: { storyId, stepId: 'anchor' },
+});
+
+it('flattens fork-only ancestry depth first, in sibling input order', () => {
+  const root = { id: 'root' };
+  const first = fork('first', root.id);
+  const second = fork('second', root.id);
+  const grandchild = fork('grandchild', first.id);
+  const stories = [grandchild, first, second, root];
+
+  expect(buildForkTreeGroups(stories)).toEqual([
+    {
+      root,
+      lineageStatus: 'valid',
+      descendants: [
+        { story: first, depth: 1, lineageStatus: 'valid' },
+        { story: grandchild, depth: 2, lineageStatus: 'valid' },
+        { story: second, depth: 1, lineageStatus: 'valid' },
+      ],
+    },
+  ]);
+  expect(directForksOf(stories, root.id)).toEqual([first, second]);
+  expect(directForksOf(stories, first.id)).toEqual([grandchild]);
+  expect(directForksOf(stories, second.id)).toEqual([]);
+});
+
+it('preserves dangling and cyclic draft groups without revisiting a story', () => {
+  const attached = fork('attached', 'cycle-b');
+  const a = fork('cycle-a', 'cycle-b');
+  const b = fork('cycle-b', 'cycle-a');
+  const dangling = fork('dangling', 'missing');
+  const child = fork('child', dangling.id);
+  const self = fork('self', 'self');
+
+  expect(buildForkTreeGroups([attached, a, b, child, dangling, self])).toEqual([
+    {
+      root: dangling,
+      lineageStatus: 'dangling_parent',
+      descendants: [
+        { story: child, depth: 1, lineageStatus: 'dangling_parent' },
+      ],
+    },
+    {
+      root: b,
+      lineageStatus: 'cyclic',
+      descendants: [
+        { story: attached, depth: 1, lineageStatus: 'cyclic' },
+        { story: a, depth: 1, lineageStatus: 'cyclic' },
+      ],
+    },
+    { root: self, lineageStatus: 'cyclic', descendants: [] },
+  ]);
+});
 
 const primary = createPaymentStory();
 const branch = (
