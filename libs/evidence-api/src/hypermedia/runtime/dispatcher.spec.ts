@@ -84,7 +84,7 @@ it('projects and serves private conditional reads without validating dynamic hyp
       route.method === 'GET' &&
       route.responseShape === 'item',
   )!;
-  const vary = ['Accept', 'Authorization', 'x-evidence-role'];
+  const vary = ['Accept'];
   const cacheControl = 'private, no-cache';
   const headers = {
     'Cache-Control': { schema: { const: cacheControl } },

@@ -40,7 +40,7 @@ describe('model-driven snapshots', () => {
       index: loadModelFromDocument(document).index!,
     }).projection;
     expect(memory).toEqual(projected);
-    expect(memory.schemaVersion).toBe('14.0');
+    expect(memory.schemaVersion).toBe('15.0');
     expect(memory.mode).toBe('draft');
     expect(memory.routes.length).toBeGreaterThan(0);
     expect(

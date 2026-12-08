@@ -5,7 +5,11 @@ import {
   type ZodMediaTypeObject,
   type ZodRequestBody,
 } from '@asteasolutions/zod-to-openapi';
-import type { DomainModelDocument } from '@evidence/schema';
+import {
+  DEFAULT_WORKSPACE_CONFIG,
+  type DeliveryProjectionPolicy,
+  type DomainModelDocument,
+} from '@evidence/schema';
 import type {
   ComponentsObject,
   ExampleObject,
@@ -14,6 +18,7 @@ import type {
   OperationObject,
   ParameterObject,
   ResponseObject,
+  SecuritySchemeObject,
 } from 'openapi3-ts/oas31';
 
 import { rejectionBodyOf } from './rejectionExample.js';
@@ -29,10 +34,8 @@ import {
   type OpenApiTagObject,
 } from './tagGroups.js';
 import { weaveHypermedia } from '../hypermedia/weaver.js';
-import {
-  withReadCacheContracts,
-  type ReadCacheContract,
-} from '../projection/cacheContract.js';
+import type { ReadCacheContract } from '../projection/cacheContract.js';
+import { applyRoutePolicies } from '../projection/routePolicies.js';
 import {
   halSelf,
   HYPERMEDIA_MEDIA_TYPES,
@@ -64,7 +67,8 @@ export interface DeliveryContract extends OpenAPIObject {
   'x-tagGroups'?: readonly OpenApiTagGroup[];
   info: { title: string; version: string; description: string };
   paths: ContractPaths;
-  components: Required<Pick<ComponentsObject, 'schemas' | 'examples'>>;
+  components: Required<Pick<ComponentsObject, 'schemas' | 'examples'>> &
+    Pick<ComponentsObject, 'securitySchemes'>;
 }
 
 type ResponseConfig = Pick<ResponseObject, 'description' | 'headers'> & {
@@ -168,7 +172,15 @@ const responseValue = (
             },
           ],
         },
-        total: 1,
+        ...(route.pagination?.style === 'cursor'
+          ? { nextCursor: null }
+          : {
+              total: 1,
+              ...(route.pagination?.style === 'offset' && {
+                limit: route.pagination.defaultPageSize,
+                offset: 0,
+              }),
+            }),
       }
     : { ...value, ...hypermedia };
 
@@ -210,15 +222,17 @@ const cacheHeaders = ({
   supportsEtag,
 }: ReadCacheContract): Record<string, HeaderObject> => ({
   'Cache-Control': {
-    description: '私有缓存必须在重用前验证；不允许共享缓存。',
+    description: '当前业务表示的缓存策略。',
     required: true,
     schema: { type: 'string', const: cacheControl },
   },
-  Vary: {
-    description: '影响响应选择的请求头（字段名不区分大小写）。',
-    required: true,
-    schema: { type: 'string', example: vary.join(', ') },
-  },
+  ...(vary.length > 0 && {
+    Vary: {
+      description: '影响响应选择的请求头（字段名不区分大小写）。',
+      required: true,
+      schema: { type: 'string', example: vary.join(', ') },
+    },
+  }),
   ...(supportsEtag && {
     ETag: {
       description: '表示验证器；可在 If-None-Match 中使用。',
@@ -275,20 +289,95 @@ function responseContent(
   };
 }
 
+function policyParameters(route: DeliveryRoute): ParameterObject[] {
+  const result: ParameterObject[] = [];
+  if (route.idempotencyHeader) {
+    const { name, required } = route.idempotencyHeader;
+    result.push({
+      name,
+      in: 'header',
+      required,
+      schema: { type: 'string', minLength: 1 },
+    });
+  }
+  const pagination = route.pagination;
+  if (pagination && pagination.style !== 'none') {
+    result.push(
+      pagination.style === 'cursor'
+        ? {
+            name: 'cursor',
+            in: 'query',
+            schema: { type: 'string', minLength: 1 },
+          }
+        : {
+            name: 'offset',
+            in: 'query',
+            schema: { type: 'integer', minimum: 0, default: 0 },
+          },
+    );
+    result.push({
+      name: 'limit',
+      in: 'query',
+      schema: {
+        type: 'integer',
+        minimum: 1,
+        maximum: pagination.maxPageSize,
+        default: pagination.defaultPageSize,
+      },
+    });
+  }
+  return result;
+}
+
+function securitySchemesOf(
+  auth: DeliveryProjectionPolicy['auth'],
+): Record<string, SecuritySchemeObject> {
+  switch (auth.scheme) {
+    case 'none':
+      return {};
+    case 'bearer':
+      return { BearerAuth: { type: 'http', scheme: 'bearer' } };
+    case 'apiKey':
+      return {
+        ApiKeyAuth: { type: 'apiKey', in: 'header', name: auth.apiKeyHeader },
+      };
+    case 'header':
+      return {
+        RoleHeader: {
+          type: 'apiKey',
+          in: 'header',
+          name: auth.roleHeader,
+          description: 'Role asserted by a trusted gateway or test fixture.',
+        },
+        ActorHeader: {
+          type: 'apiKey',
+          in: 'header',
+          name: auth.actorHeader,
+          description: 'Subject asserted by a trusted gateway or test fixture.',
+        },
+      };
+  }
+}
+
 const operationOf = (
   route: DeliveryRoute,
   tags: string[],
   responseSchema: ReturnType<typeof registerSchemas>,
   hypermedia: HypermediaGraph,
   format: HypermediaFormat,
+  security: Record<string, string[]>,
 ): RouteConfig & { responses: Record<string, ResponseConfig> } => ({
   method: methodOf(route.method),
   path: route.path,
   operationId: route.operationId,
   summary: route.summary,
   tags,
+  ...(Object.keys(security).length && {
+    security: route.requiresAuth ? [security] : [],
+  }),
   parameters: [
     ...pathParameters(route),
+    ...policyParameters(route),
     ...(route.cacheContract?.supportsEtag
       ? [
           {
@@ -332,8 +421,13 @@ export const generateDeliveryContract = (
   candidates: readonly DeliveryRoute[],
   format: HypermediaFormat = 'hal',
   hypermedia = weaveHypermedia(document, candidates),
+  policy: DeliveryProjectionPolicy = DEFAULT_WORKSPACE_CONFIG.delivery,
 ): { routes: readonly DeliveryRoute[]; openapi: DeliveryContract } => {
-  const routes = withReadCacheContracts(document, candidates);
+  const routes = applyRoutePolicies(document, candidates, policy);
+  const securitySchemes = securitySchemesOf(policy.auth);
+  const security = Object.fromEntries(
+    Object.keys(securitySchemes).map((name) => [name, []]),
+  );
   const registry = new OpenAPIRegistry();
   const responseSchema = registerSchemas(registry, routes, format);
   const { byRoute, ...navigation } = buildOpenApiTagMetadata(document, routes);
@@ -345,6 +439,7 @@ export const generateDeliveryContract = (
         responseSchema,
         hypermedia,
         format,
+        security,
       ),
     );
 
@@ -369,6 +464,7 @@ export const generateDeliveryContract = (
       components: {
         schemas: components?.schemas ?? {},
         examples: examplesForSchemas(routes),
+        ...(Object.keys(securitySchemes).length && { securitySchemes }),
       },
     },
   };

@@ -206,7 +206,19 @@ export const registerSchemas = (
       .object({
         ...hypermediaShape,
         _embedded: z.object({ [rel]: z.array(summary) }).strict(),
-        total: z.number().int().min(0),
+        ...(collectionRoute.pagination?.style === 'cursor'
+          ? { nextCursor: z.string().min(1).nullable() }
+          : {
+              total: z.number().int().min(0),
+              ...(collectionRoute.pagination?.style === 'offset' && {
+                limit: z
+                  .number()
+                  .int()
+                  .min(1)
+                  .max(collectionRoute.pagination.maxPageSize),
+                offset: z.number().int().min(0),
+              }),
+            }),
       })
       .strict();
     collectionSchemas.set(

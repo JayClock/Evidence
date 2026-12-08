@@ -1,3 +1,4 @@
+import { deliveryPaginationSchema } from '@evidence/schema';
 import { z } from 'zod';
 
 const text = z.string();
@@ -65,7 +66,6 @@ const capability = z.looseObject({
       retryable: z.boolean(),
     }),
   ),
-  idempotency: z.enum(['none', 'natural-key', 'idempotency-key']),
   bindings: z
     .array(
       z.looseObject({ attribute: text, output: text, required: z.boolean() }),
@@ -95,11 +95,20 @@ const route = z.looseObject({
   causalPredecessors: uniqueStrings.optional(),
   cacheContract: z
     .strictObject({
-      cacheControl: z.literal('private, no-cache'),
+      cacheControl: nonempty,
       vary: uniqueStrings,
       supportsEtag: z.boolean(),
     })
     .optional(),
+  requiresAuth: z.boolean().optional(),
+  idempotencyHeader: z
+    .strictObject({
+      name: nonempty,
+      required: z.boolean(),
+      payloadMismatchStatus: z.literal([409, 422]),
+    })
+    .optional(),
+  pagination: deliveryPaginationSchema.optional(),
   fields: list,
   derived: list,
   stamped: list,
@@ -201,7 +210,7 @@ const networkEdge = z.discriminatedUnion('layer', [
 /** The structural v14 wire contract; the compiler owns the richer delivery types. */
 export const apiProjectionSchema = z
   .strictObject({
-    schemaVersion: z.literal('14.0'),
+    schemaVersion: z.literal('15.0'),
     apiId: nonempty,
     mode: z.literal('draft'),
     modelId: text,
@@ -289,5 +298,5 @@ export const apiProjectionSchema = z
     }),
   })
   .meta({
-    $id: 'https://evidence.local/api-snapshot/v14/api-projection.schema.json',
+    $id: 'https://evidence.local/api-snapshot/v15/api-projection.schema.json',
   });

@@ -18,7 +18,12 @@ export type {
   DeliveryBreachBranch,
   DeliveryField,
 } from '@evidence/fulfillment';
-import type { DomainModelDocument, RuleAST, StoryKind } from '@evidence/schema';
+import type {
+  DeliveryProjectionPolicy,
+  DomainModelDocument,
+  RuleAST,
+  StoryKind,
+} from '@evidence/schema';
 
 import { callbackRoles, callerRoles } from './addressing.js';
 import type { ReadCacheContract } from './cacheContract.js';
@@ -55,6 +60,13 @@ export const SHARED_REQUEST_IDS = 'request_ids';
 export interface DeliveryRoute extends Omit<RouteAddress, 'accepted'> {
   /** Present on the final GET projection, after hypermedia selection. */
   cacheContract?: ReadCacheContract;
+  requiresAuth?: boolean;
+  idempotencyHeader?: {
+    name: string;
+    required: boolean;
+    payloadMismatchStatus: 409 | 422;
+  };
+  pagination?: DeliveryProjectionPolicy['pagination'];
   /** Attributes the caller sends; everything else is the service's job. */
   fields: readonly DeliveryField[];
   derived: readonly DeliveryField[];

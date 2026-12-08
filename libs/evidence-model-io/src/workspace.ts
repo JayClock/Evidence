@@ -9,6 +9,7 @@ import type { ZodType } from 'zod';
 import { writeModelDirectory } from './adapters/diskAdapter.js';
 import {
   readWorkspaceConfig,
+  resolveWorkspaceConfig,
   parseWorkspaceConfig,
   type WorkspaceConfig,
 } from './workspaceConfig.js';
@@ -96,6 +97,16 @@ export function readDeliverySelection(root: string): ApiSelectionDocument {
   return value === undefined
     ? { schemaVersion: '1.0', selectedOptionalRouteIds: [] }
     : parseDeliverySelection(value);
+}
+
+/** Standalone model directories have no workspace-owned delivery policy. */
+export function configForModelDirectory(modelDirectory: string) {
+  const paths = workspacePaths(path.resolve(modelDirectory, '../..'));
+  return resolveWorkspaceConfig(
+    paths.model === path.resolve(modelDirectory)
+      ? readWorkspaceConfig(paths.root)
+      : { version: 2 },
+  );
 }
 
 /** Standalone model directories have no workspace-owned selection file. */

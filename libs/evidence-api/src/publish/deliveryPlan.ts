@@ -1,5 +1,6 @@
 import {
   DomainModelDocumentSyntaxSchema,
+  type DeliveryProjectionPolicy,
   type DomainModelDocument,
 } from '@evidence/schema';
 import { analyzeCelExpression, collectCelCandidates } from '@evidence/cel';
@@ -37,6 +38,7 @@ export async function planDelivery(
   input: DomainModelDocument,
   hypermediaFormat?: HypermediaFormat,
   selection?: ApiSelectionDocument,
+  policy?: DeliveryProjectionPolicy,
 ): Promise<DeliveryPlan> {
   const modelId = input.manifest.id;
   let modelDigest = digestOf(input);
@@ -63,7 +65,7 @@ export async function planDelivery(
   }
   const model = parsed.data;
   try {
-    const snapshot = buildDelivery(model, hypermediaFormat, selection);
+    const snapshot = buildDelivery(model, hypermediaFormat, selection, policy);
     modelDigest = snapshot.digests.model;
     diagnostics.push(...snapshot.diagnostics);
     for (const { entityRef, message } of completenessFindings(model))

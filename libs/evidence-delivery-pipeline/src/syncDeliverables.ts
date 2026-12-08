@@ -124,6 +124,7 @@ export async function planWorkspaceDeliverables(
           bruno,
           hypermediaFormat,
           selection,
+          effectiveConfig,
           rulePaths: options.rulePaths,
         })
       : undefined;

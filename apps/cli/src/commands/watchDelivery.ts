@@ -60,7 +60,7 @@ export async function watchDelivery(
       const key = [
         sourceDigest,
         inputs.selection,
-        inputs.effectiveConfig.delivery.hypermediaFormat,
+        inputs.effectiveConfig.delivery,
       ];
       if (equalJsonData(key, synced) || stopping) return;
       const guard = createWorkspaceRevisionGuard(workspace, {

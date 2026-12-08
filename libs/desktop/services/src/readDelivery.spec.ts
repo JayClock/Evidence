@@ -16,7 +16,7 @@ describe('live delivery inputs', () => {
     expect(releaseFilesOf(await readDelivery(modelRoot))).toEqual(
       releaseFilesOf(snapshot),
     );
-    expect(snapshot.schemaVersion).toBe('14.0');
+    expect(snapshot.schemaVersion).toBe('15.0');
     expect(snapshot.mode).toBe('draft');
     expect(snapshot.digests.model).toMatch(/^sha256:[a-f0-9]{64}$/);
     expect(snapshot.digests.checkReport).toBeUndefined();

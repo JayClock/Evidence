@@ -24,40 +24,40 @@
       "$ref": "#/$defs/__schema4"
     },
     "hypermediaFormat": {
-      "$ref": "#/$defs/__schema17"
-    },
-    "hypermedia": {
-      "$ref": "#/$defs/__schema18"
-    },
-    "affordances": {
       "$ref": "#/$defs/__schema20"
     },
+    "hypermedia": {
+      "$ref": "#/$defs/__schema21"
+    },
+    "affordances": {
+      "$ref": "#/$defs/__schema23"
+    },
     "network": {
-      "$ref": "#/$defs/__schema22"
+      "$ref": "#/$defs/__schema25"
     },
     "contexts": {
-      "$ref": "#/$defs/__schema30"
-    },
-    "links": {
-      "$ref": "#/$defs/__schema31"
-    },
-    "asyncSeams": {
       "$ref": "#/$defs/__schema33"
     },
-    "variationPoints": {
+    "links": {
       "$ref": "#/$defs/__schema34"
     },
+    "asyncSeams": {
+      "$ref": "#/$defs/__schema36"
+    },
+    "variationPoints": {
+      "$ref": "#/$defs/__schema37"
+    },
     "openapi": {
-      "$ref": "#/$defs/__schema35"
+      "$ref": "#/$defs/__schema38"
     },
     "limitations": {
       "$ref": "#/$defs/__schema10"
     },
     "diagnostics": {
-      "$ref": "#/$defs/__schema36"
+      "$ref": "#/$defs/__schema39"
     },
     "digests": {
-      "$ref": "#/$defs/__schema37"
+      "$ref": "#/$defs/__schema40"
     }
   },
   "required": [
@@ -82,11 +82,11 @@
     "digests"
   ],
   "additionalProperties": false,
-  "$id": "https://evidence.local/api-snapshot/v14/api-projection.schema.json",
+  "$id": "https://evidence.local/api-snapshot/v15/api-projection.schema.json",
   "$defs": {
     "__schema0": {
       "type": "string",
-      "const": "14.0"
+      "const": "15.0"
     },
     "__schema1": {
       "minLength": 1,
@@ -170,8 +170,7 @@
             "type": "object",
             "properties": {
               "cacheControl": {
-                "type": "string",
-                "const": "private, no-cache"
+                "$ref": "#/$defs/__schema1"
               },
               "vary": {
                 "$ref": "#/$defs/__schema11"
@@ -187,14 +186,56 @@
             ],
             "additionalProperties": false
           },
+          "requiresAuth": {
+            "type": "boolean"
+          },
+          "idempotencyHeader": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/__schema1"
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "payloadMismatchStatus": {
+                "type": "number",
+                "enum": [
+                  409,
+                  422
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "required",
+              "payloadMismatchStatus"
+            ],
+            "additionalProperties": false
+          },
+          "pagination": {
+            "type": "object",
+            "properties": {
+              "style": {
+                "$ref": "#/$defs/__schema12"
+              },
+              "defaultPageSize": {
+                "$ref": "#/$defs/__schema13"
+              },
+              "maxPageSize": {
+                "$ref": "#/$defs/__schema14"
+              }
+            },
+            "additionalProperties": false
+          },
           "fields": {
-            "$ref": "#/$defs/__schema12"
+            "$ref": "#/$defs/__schema15"
           },
           "derived": {
-            "$ref": "#/$defs/__schema12"
+            "$ref": "#/$defs/__schema15"
           },
           "stamped": {
-            "$ref": "#/$defs/__schema12"
+            "$ref": "#/$defs/__schema15"
           },
           "capabilities": {
             "type": "array",
@@ -226,14 +267,14 @@
                 "inputs": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/$defs/__schema13"
+                    "$ref": "#/$defs/__schema16"
                   }
                 },
                 "outputs": {
                   "minItems": 1,
                   "type": "array",
                   "items": {
-                    "$ref": "#/$defs/__schema13"
+                    "$ref": "#/$defs/__schema16"
                   }
                 },
                 "errors": {
@@ -269,19 +310,11 @@
                     "additionalProperties": {}
                   }
                 },
-                "idempotency": {
-                  "type": "string",
-                  "enum": [
-                    "none",
-                    "natural-key",
-                    "idempotency-key"
-                  ]
-                },
                 "bindings": {
                   "minItems": 1,
                   "type": "array",
                   "items": {
-                    "$ref": "#/$defs/__schema14"
+                    "$ref": "#/$defs/__schema17"
                   }
                 }
               },
@@ -295,17 +328,16 @@
                 "inputs",
                 "outputs",
                 "errors",
-                "idempotency",
                 "bindings"
               ],
               "additionalProperties": {}
             }
           },
           "serviceValues": {
-            "$ref": "#/$defs/__schema12"
+            "$ref": "#/$defs/__schema15"
           },
           "serviceIds": {
-            "$ref": "#/$defs/__schema12"
+            "$ref": "#/$defs/__schema15"
           },
           "operation": {
             "type": "object",
@@ -338,7 +370,7 @@
             }
           },
           "responses": {
-            "$ref": "#/$defs/__schema12"
+            "$ref": "#/$defs/__schema15"
           },
           "shape": {
             "type": "string",
@@ -362,13 +394,13 @@
             "$ref": "#/$defs/__schema11"
           },
           "exposure": {
-            "$ref": "#/$defs/__schema15"
+            "$ref": "#/$defs/__schema18"
           },
           "outputFields": {
-            "$ref": "#/$defs/__schema12"
+            "$ref": "#/$defs/__schema15"
           },
           "rules": {
-            "$ref": "#/$defs/__schema12"
+            "$ref": "#/$defs/__schema15"
           },
           "responseShape": {
             "type": "string",
@@ -378,7 +410,7 @@
             ]
           },
           "parameterEntityRefs": {
-            "$ref": "#/$defs/__schema16"
+            "$ref": "#/$defs/__schema19"
           }
         },
         "required": [
@@ -507,10 +539,31 @@
       "$ref": "#/$defs/__schema10"
     },
     "__schema12": {
+      "default": "none",
+      "type": "string",
+      "enum": [
+        "none",
+        "cursor",
+        "offset"
+      ]
+    },
+    "__schema13": {
+      "default": 20,
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10000
+    },
+    "__schema14": {
+      "default": 100,
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10000
+    },
+    "__schema15": {
       "type": "array",
       "items": {}
     },
-    "__schema13": {
+    "__schema16": {
       "type": "object",
       "properties": {
         "name": {
@@ -538,7 +591,7 @@
       ],
       "additionalProperties": {}
     },
-    "__schema14": {
+    "__schema17": {
       "type": "object",
       "properties": {
         "attribute": {
@@ -558,14 +611,14 @@
       ],
       "additionalProperties": {}
     },
-    "__schema15": {
+    "__schema18": {
       "type": "string",
       "enum": [
         "external",
         "internal"
       ]
     },
-    "__schema16": {
+    "__schema19": {
       "type": "object",
       "propertyNames": {
         "$ref": "#/$defs/__schema2"
@@ -574,14 +627,14 @@
         "$ref": "#/$defs/__schema2"
       }
     },
-    "__schema17": {
+    "__schema20": {
       "type": "string",
       "enum": [
         "hal",
         "hal-forms"
       ]
     },
-    "__schema18": {
+    "__schema21": {
       "type": "array",
       "items": {
         "type": "object",
@@ -593,7 +646,7 @@
             "$ref": "#/$defs/__schema2"
           },
           "rel": {
-            "$ref": "#/$defs/__schema19"
+            "$ref": "#/$defs/__schema22"
           },
           "href": {
             "$ref": "#/$defs/__schema2"
@@ -623,17 +676,17 @@
         "additionalProperties": false
       }
     },
-    "__schema19": {
+    "__schema22": {
       "pattern": "^(self|ev:[a-z0-9-]+)$",
       "$ref": "#/$defs/__schema2"
     },
-    "__schema20": {
+    "__schema23": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/__schema21"
+        "$ref": "#/$defs/__schema24"
       }
     },
-    "__schema21": {
+    "__schema24": {
       "type": "object",
       "properties": {
         "sourceRouteId": {
@@ -706,7 +759,7 @@
       ],
       "additionalProperties": false
     },
-    "__schema22": {
+    "__schema25": {
       "type": "object",
       "properties": {
         "nodes": {
@@ -729,13 +782,13 @@
                     "$ref": "#/$defs/__schema11"
                   },
                   "isEntrypoint": {
-                    "$ref": "#/$defs/__schema23"
+                    "$ref": "#/$defs/__schema26"
                   },
                   "reachable": {
-                    "$ref": "#/$defs/__schema24"
+                    "$ref": "#/$defs/__schema27"
                   },
                   "pruned": {
-                    "$ref": "#/$defs/__schema25"
+                    "$ref": "#/$defs/__schema28"
                   },
                   "kind": {
                     "type": "string",
@@ -754,7 +807,7 @@
                     "$ref": "#/$defs/__schema5"
                   },
                   "exposure": {
-                    "$ref": "#/$defs/__schema15"
+                    "$ref": "#/$defs/__schema18"
                   }
                 },
                 "required": [
@@ -790,13 +843,13 @@
                     "$ref": "#/$defs/__schema11"
                   },
                   "isEntrypoint": {
-                    "$ref": "#/$defs/__schema23"
+                    "$ref": "#/$defs/__schema26"
                   },
                   "reachable": {
-                    "$ref": "#/$defs/__schema24"
+                    "$ref": "#/$defs/__schema27"
                   },
                   "pruned": {
-                    "$ref": "#/$defs/__schema25"
+                    "$ref": "#/$defs/__schema28"
                   },
                   "kind": {
                     "type": "string",
@@ -815,7 +868,7 @@
                     "$ref": "#/$defs/__schema5"
                   },
                   "exposure": {
-                    "$ref": "#/$defs/__schema15"
+                    "$ref": "#/$defs/__schema18"
                   }
                 },
                 "required": [
@@ -836,13 +889,13 @@
         "edges": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/__schema26"
+            "$ref": "#/$defs/__schema29"
           }
         },
         "prunedEdges": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/__schema26"
+            "$ref": "#/$defs/__schema29"
           }
         },
         "entrypoints": {
@@ -895,7 +948,7 @@
           }
         },
         "roleLabels": {
-          "$ref": "#/$defs/__schema16"
+          "$ref": "#/$defs/__schema19"
         }
       },
       "required": [
@@ -909,16 +962,16 @@
       ],
       "additionalProperties": false
     },
-    "__schema23": {
-      "type": "boolean"
-    },
-    "__schema24": {
-      "type": "boolean"
-    },
-    "__schema25": {
-      "type": "boolean"
-    },
     "__schema26": {
+      "type": "boolean"
+    },
+    "__schema27": {
+      "type": "boolean"
+    },
+    "__schema28": {
+      "type": "boolean"
+    },
+    "__schema29": {
       "oneOf": [
         {
           "type": "object",
@@ -933,19 +986,19 @@
               "$ref": "#/$defs/__schema2"
             },
             "sourceEntityRef": {
-              "$ref": "#/$defs/__schema27"
+              "$ref": "#/$defs/__schema30"
             },
             "targetEntityRef": {
-              "$ref": "#/$defs/__schema28"
+              "$ref": "#/$defs/__schema31"
             },
             "rel": {
-              "$ref": "#/$defs/__schema19"
+              "$ref": "#/$defs/__schema22"
             },
             "allowedRoleRefs": {
               "$ref": "#/$defs/__schema11"
             },
             "brokenByOverlay": {
-              "$ref": "#/$defs/__schema29"
+              "$ref": "#/$defs/__schema32"
             },
             "layer": {
               "type": "string",
@@ -955,7 +1008,7 @@
               ]
             },
             "affordance": {
-              "$ref": "#/$defs/__schema21"
+              "$ref": "#/$defs/__schema24"
             }
           },
           "required": [
@@ -983,19 +1036,19 @@
               "$ref": "#/$defs/__schema2"
             },
             "sourceEntityRef": {
-              "$ref": "#/$defs/__schema27"
+              "$ref": "#/$defs/__schema30"
             },
             "targetEntityRef": {
-              "$ref": "#/$defs/__schema28"
+              "$ref": "#/$defs/__schema31"
             },
             "rel": {
-              "$ref": "#/$defs/__schema19"
+              "$ref": "#/$defs/__schema22"
             },
             "allowedRoleRefs": {
               "$ref": "#/$defs/__schema11"
             },
             "brokenByOverlay": {
-              "$ref": "#/$defs/__schema29"
+              "$ref": "#/$defs/__schema32"
             },
             "layer": {
               "type": "string",
@@ -1019,16 +1072,16 @@
         }
       ]
     },
-    "__schema27": {
+    "__schema30": {
       "$ref": "#/$defs/__schema2"
     },
-    "__schema28": {
+    "__schema31": {
       "$ref": "#/$defs/__schema2"
     },
-    "__schema29": {
+    "__schema32": {
       "type": "boolean"
     },
-    "__schema30": {
+    "__schema33": {
       "type": "array",
       "items": {
         "type": "object",
@@ -1068,18 +1121,18 @@
         "additionalProperties": {}
       }
     },
-    "__schema31": {
+    "__schema34": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/__schema32"
+        "$ref": "#/$defs/__schema35"
       }
     },
-    "__schema32": {
+    "__schema35": {
       "type": "object",
       "properties": {},
       "additionalProperties": {}
     },
-    "__schema33": {
+    "__schema36": {
       "type": "array",
       "items": {
         "type": "object",
@@ -1130,7 +1183,7 @@
         "additionalProperties": false
       }
     },
-    "__schema34": {
+    "__schema37": {
       "type": "array",
       "items": {
         "type": "object",
@@ -1173,7 +1226,7 @@
         "additionalProperties": false
       }
     },
-    "__schema35": {
+    "__schema38": {
       "type": "object",
       "properties": {
         "openapi": {
@@ -1181,13 +1234,13 @@
           "const": "3.1.0"
         },
         "info": {
-          "$ref": "#/$defs/__schema32"
+          "$ref": "#/$defs/__schema35"
         },
         "paths": {
-          "$ref": "#/$defs/__schema32"
+          "$ref": "#/$defs/__schema35"
         },
         "components": {
-          "$ref": "#/$defs/__schema32"
+          "$ref": "#/$defs/__schema35"
         }
       },
       "required": [
@@ -1198,7 +1251,7 @@
       ],
       "additionalProperties": {}
     },
-    "__schema36": {
+    "__schema39": {
       "type": "array",
       "items": {
         "type": "object",
@@ -1226,7 +1279,7 @@
         "additionalProperties": {}
       }
     },
-    "__schema37": {
+    "__schema40": {
       "type": "object",
       "properties": {
         "model": {

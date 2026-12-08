@@ -5,7 +5,10 @@ import {
   type DeliveryBundle,
 } from '@evidence/api';
 
-import { selectionForModelDirectory } from '@evidence/model-io';
+import {
+  configForModelDirectory,
+  selectionForModelDirectory,
+} from '@evidence/model-io';
 
 /** Reads a model root and projects its delivery. */
 export const readDelivery = async (
@@ -15,7 +18,10 @@ export const readDelivery = async (
   if (loaded.index === null) {
     throw new Error(loaded.diagnostics.map((item) => item.message).join('；'));
   }
+  const { delivery } = configForModelDirectory(modelRoot);
   const built = buildProjection({
+    hypermediaFormat: delivery.hypermediaFormat,
+    policy: delivery,
     index: loaded.index,
     selection: selectionForModelDirectory(modelRoot),
   });

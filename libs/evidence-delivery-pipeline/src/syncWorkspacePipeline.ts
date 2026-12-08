@@ -110,6 +110,7 @@ export async function syncWorkspacePipeline({
       document,
       inputs.effectiveConfig.delivery.hypermediaFormat,
       selection,
+      inputs.effectiveConfig.delivery,
     ),
   );
   async function draft() {

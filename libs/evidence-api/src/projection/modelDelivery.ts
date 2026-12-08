@@ -1,4 +1,7 @@
-import type { DomainModelDocument } from '@evidence/schema';
+import type {
+  DeliveryProjectionPolicy,
+  DomainModelDocument,
+} from '@evidence/schema';
 import { createDomainGraph, type DomainGraph } from '@evidence/model-core';
 
 import { compileSchema } from '../schemas/jsonSchema.js';
@@ -140,6 +143,7 @@ export const buildModelDelivery = (
   routes?: readonly DeliveryRoute[],
   candidates?: readonly DeliveryRoute[],
   graph = createDomainGraph(document),
+  policy?: DeliveryProjectionPolicy,
 ): ModelDelivery => {
   candidates ??= buildDeliveryRoutes(document, undefined, graph);
   routes ??= resolveEffectiveRoutes(
@@ -163,6 +167,7 @@ export const buildModelDelivery = (
     routes,
     hypermediaFormat,
     hypermedia,
+    policy,
   );
 
   return {

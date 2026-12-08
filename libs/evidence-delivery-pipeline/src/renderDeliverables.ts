@@ -1,6 +1,12 @@
-import type { openWorkspace } from '@evidence/model-io';
+import type {
+  openWorkspace,
+  ResolvedWorkspaceConfig,
+} from '@evidence/model-io';
 import { readWorkspaceDeliverableInputs } from './workspaceConfig.js';
-import type { DomainModelDocument } from '@evidence/schema';
+import type {
+  DeliveryProjectionPolicy,
+  DomainModelDocument,
+} from '@evidence/schema';
 import {
   buildDelivery,
   splitOpenApiContract,
@@ -22,8 +28,9 @@ function validatedDelivery(
   model: DomainModelDocument,
   hypermediaFormat?: HypermediaFormat,
   selection?: ApiSelectionDocument,
+  policy?: DeliveryProjectionPolicy,
 ) {
-  const delivery = buildDelivery(model, hypermediaFormat, selection);
+  const delivery = buildDelivery(model, hypermediaFormat, selection, policy);
   if (hasErrors(delivery.diagnostics))
     throw new Error(
       delivery.diagnostics
@@ -38,13 +45,14 @@ export async function compileWorkspaceAcceptanceBaseline(
   workspace: ReturnType<typeof openWorkspace>,
   model: DomainModelDocument,
 ) {
-  const {
-    effectiveConfig: {
-      delivery: { hypermediaFormat },
-    },
+  const { effectiveConfig, selection } =
+    readWorkspaceDeliverableInputs(workspace);
+  const delivery = validatedDelivery(
+    model,
+    effectiveConfig.delivery.hypermediaFormat,
     selection,
-  } = readWorkspaceDeliverableInputs(workspace);
-  const delivery = validatedDelivery(model, hypermediaFormat, selection);
+    effectiveConfig.delivery,
+  );
   await assertOpenApiContract(delivery.openapi);
   return projectAcceptanceTests(
     model,
@@ -64,6 +72,7 @@ export async function renderDeliverables(
     bruno?: boolean;
     hypermediaFormat?: HypermediaFormat;
     selection?: ApiSelectionDocument;
+    effectiveConfig?: ResolvedWorkspaceConfig;
     rulePaths?: ReadonlyMap<string, string>;
   },
 ) {
@@ -71,6 +80,7 @@ export async function renderDeliverables(
     model,
     options.hypermediaFormat,
     options.selection,
+    options.effectiveConfig?.delivery,
   );
   const files: Record<string, string> = {};
   const split = splitOpenApiContract(delivery.openapi);

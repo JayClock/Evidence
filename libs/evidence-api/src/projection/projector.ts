@@ -1,5 +1,6 @@
 import {
   strictValidateDomainModel,
+  type DeliveryProjectionPolicy,
   type DomainModelDocument,
 } from '@evidence/schema';
 
@@ -32,6 +33,7 @@ export interface BuildProjectionInput {
   index: ModelIndex;
   selection?: ApiSelectionDocument;
   hypermediaFormat?: HypermediaFormat;
+  policy?: DeliveryProjectionPolicy;
 }
 
 export interface BuildProjectionResult {
@@ -45,6 +47,7 @@ export const buildProjection = ({
   index,
   selection,
   hypermediaFormat,
+  policy,
 }: BuildProjectionInput): BuildProjectionResult => {
   const { document: model, graph } = index;
   const routes = buildDeliveryRoutes(model, undefined, graph);
@@ -80,6 +83,7 @@ export const buildProjection = ({
     resolved.effectiveRoutes,
     routes,
     graph,
+    policy,
   );
   diagnostics.push(
     ...validateDeliveryExamples(delivery.openapi, delivery.routes),
@@ -88,7 +92,7 @@ export const buildProjection = ({
   const sorted = normalizeDiagnostics(diagnostics);
   const projection: EvidenceApiSnapshot = {
     ...delivery,
-    schemaVersion: '14.0',
+    schemaVersion: '15.0',
     apiId: 'default-api',
     mode: 'draft',
     diagnostics: sorted,
@@ -111,8 +115,9 @@ export const buildDelivery = (
   document: DomainModelDocument,
   hypermediaFormat?: HypermediaFormat,
   selection?: ApiSelectionDocument,
+  policy?: DeliveryProjectionPolicy,
 ): EvidenceApiSnapshot => {
   const { index } = loadModelFromDocument(document);
-  return buildProjection({ index: index!, hypermediaFormat, selection })
+  return buildProjection({ index: index!, hypermediaFormat, selection, policy })
     .projection;
 };

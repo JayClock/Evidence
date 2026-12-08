@@ -51,12 +51,12 @@ export function resolveWorkspaceDiffTarget(
   }
   const paths = workspacePaths(absolute);
   if (entryAt(paths.evidence)) {
-    const workspace = openWorkspace(absolute);
-    const release = path.join(workspace.release, 'openapi.json');
-    checkWorkspacePath(workspace.root, release, 'file');
+    const release = path.join(paths.release, 'openapi.json');
+    checkWorkspacePath(paths.root, release, 'file');
+    // An exported contract is self-contained, even when its workspace uses an older config.
     return resolveWorkspaceDiffTarget(
       cwd,
-      entryAt(release) ? release : workspace.model,
+      entryAt(release) ? release : openWorkspace(absolute).model,
     );
   }
   let modelId: string | undefined;

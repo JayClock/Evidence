@@ -6,7 +6,7 @@ import { createInProcessMcpSession } from './inProcessMcpSession.js';
 
 const bundle = (): DeliveryBundle =>
   ({
-    schemaVersion: '14.0',
+    schemaVersion: '15.0',
     network: {
       nodes: [],
       edges: [],

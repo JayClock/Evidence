@@ -13,6 +13,7 @@ import {
   resolveWorkspaceDiffTarget,
   verifyContainedPath,
   selectionForModelDirectory,
+  configForModelDirectory,
   type WorkspaceDiffTarget,
 } from '@evidence/model-io';
 
@@ -104,11 +105,17 @@ export const runDiff = async (options: DiffCliOptions): Promise<CliResult> => {
         },
         exitCode: 2,
       };
+    const beforePolicy = configForModelDirectory(beforeTarget.path).delivery;
+    const afterPolicy = configForModelDirectory(afterTarget.path).delivery;
     const before = buildProjection({
+      policy: beforePolicy,
+      hypermediaFormat: beforePolicy.hypermediaFormat,
       index: base.index,
       selection: selectionForModelDirectory(beforeTarget.path),
     }).projection;
     const after = buildProjection({
+      policy: afterPolicy,
+      hypermediaFormat: afterPolicy.hypermediaFormat,
       index: target.index,
       selection: selectionForModelDirectory(afterTarget.path),
     }).projection;

@@ -187,7 +187,7 @@ it.each(['hal', 'hal-forms'] as const)(
     const snapshot = buildSelectedDelivery(model, format);
     expect(snapshot.openapi.openapi).toBe('3.1.0');
     expect(JSON.stringify(snapshot.openapi)).not.toMatch(
-      /"(?:network|prunedEdges|brokenByOverlay|x-evidence-role|x-evidence-asof)"/,
+      /"(?:network|prunedEdges|brokenByOverlay|x-evidence-asof)"/,
     );
     expect(validateProjection(snapshot)).toEqual([]);
     const { network: _network, ...withoutNetwork } = snapshot;

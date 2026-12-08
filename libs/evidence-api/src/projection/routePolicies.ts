@@ -1,0 +1,68 @@
+import {
+  DEFAULT_WORKSPACE_CONFIG,
+  type DeliveryProjectionPolicy,
+} from '@evidence/schema';
+import { withReadCacheContracts } from './cacheContract.js';
+import type { DomainModelDocument } from '@evidence/schema';
+import type { DeliveryRoute } from './routes.js';
+
+export function applyRoutePolicies(
+  document: DomainModelDocument,
+  routes: readonly DeliveryRoute[],
+  policy: DeliveryProjectionPolicy = DEFAULT_WORKSPACE_CONFIG.delivery,
+): DeliveryRoute[] {
+  const publicContexts = new Set(policy.auth.publicReadContexts);
+  const anonymous = new Set(
+    document.entities.flatMap((entity) =>
+      entity.category === 'context' &&
+      [entity.id, entity.key, entity.kind].some((key) =>
+        publicContexts.has(key),
+      )
+        ? [entity.id]
+        : [],
+    ),
+  );
+  const configured = routes.map((route): DeliveryRoute => {
+    const requiresAuth =
+      policy.auth.scheme !== 'none' &&
+      !(route.method === 'GET' && anonymous.has(route.contextRef));
+    const idempotencyHeader =
+      route.method === 'POST' &&
+      route.shape === 'collection' &&
+      !route.uniquenessScope &&
+      policy.idempotency.collectionWriteMode !== 'disabled'
+        ? {
+            name: policy.idempotency.headerName,
+            required: policy.idempotency.collectionWriteMode === 'required',
+            payloadMismatchStatus: policy.idempotency.payloadMismatchStatus,
+          }
+        : undefined;
+    const responses = [...route.responses];
+    if (requiresAuth)
+      responses.push({ status: 401, description: '缺少有效的认证凭据' });
+    if (idempotencyHeader) {
+      const status = idempotencyHeader.payloadMismatchStatus;
+      const mismatch = '同一幂等键不能用于不同的请求体';
+      const index = responses.findIndex(
+        (response) => response.status === status,
+      );
+      if (index < 0) responses.push({ status, description: mismatch });
+      else
+        responses[index] = {
+          ...responses[index]!,
+          description: `${responses[index]!.description}；${mismatch}`,
+        };
+    }
+    return {
+      ...route,
+      requiresAuth,
+      responses,
+      ...(idempotencyHeader && { idempotencyHeader }),
+      ...(route.method === 'GET' &&
+        route.responseShape === 'collection' && {
+          pagination: policy.pagination,
+        }),
+    };
+  });
+  return withReadCacheContracts(document, configured, policy);
+}

@@ -317,7 +317,7 @@ const openEndedModel = (): DomainModelDocument => ({
 describe('buildDelivery', () => {
   it('reports unanswered questions and lists each qualified derived field once', () => {
     const bundle = buildSelectedDelivery(openEndedModel());
-    expect(bundle.schemaVersion).toBe('14.0');
+    expect(bundle.schemaVersion).toBe('15.0');
     expect(bundle.modelId).toBe('open-ended');
     expect(bundle.limitations).toEqual([
       'request.delivery 没有履约确认，未生成确认回调接口。',

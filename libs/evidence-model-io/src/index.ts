@@ -38,6 +38,7 @@ export {
   readDeliverySelection,
   parseDeliverySelection,
   selectionForModelDirectory,
+  configForModelDirectory,
   type ApiSelectionDocument,
   checkWorkspacePath,
   verifyContainedPath,
