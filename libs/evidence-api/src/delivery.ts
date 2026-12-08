@@ -28,8 +28,15 @@ export { parseResponsePath } from '@evidence-poc/evidence-model-core';
 export { weaveHypermedia } from './hypermedia/weaver.js';
 export {
   EVIDENCE_CURIE,
+  halFormsTemplatePointer,
+  halLinkPointer,
+  hypermediaActionPointer,
   hypermediaFormatOf,
   HYPERMEDIA_MEDIA_TYPES,
+  OPEN_REQUEST_STATE_SAMPLE,
+  routeOpensRequest,
+  withOpenRequestStateSample,
+  type HypermediaAffordance,
   type HypermediaFormat,
   type HypermediaLink,
   type HypermediaGraph,

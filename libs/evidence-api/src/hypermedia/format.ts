@@ -1,4 +1,7 @@
-import type { DeliveryBreachBranch } from '../projection/routes.js';
+import type {
+  DeliveryBreachBranch,
+  DeliveryRoute,
+} from '../projection/routes.js';
 
 export type HypermediaFormat = 'hal' | 'hal-forms';
 
@@ -62,6 +65,46 @@ export interface HypermediaAffordance {
   /** A documented possibility; evaluated against a resource instance by its owner. */
   breachBranch?: DeliveryBreachBranch;
 }
+
+export const halLinkPointer = (rel: string): string =>
+  `_links[${JSON.stringify(rel)}].href`;
+
+export const halFormsTemplatePointer = ({
+  templateKey,
+}: Pick<HypermediaAffordance, 'templateKey'>): string =>
+  `_templates[${JSON.stringify(templateKey)}]`;
+
+export const hypermediaActionPointer = (
+  affordance: Pick<HypermediaAffordance, 'rel' | 'templateKey'>,
+  format: HypermediaFormat,
+): string =>
+  format === 'hal-forms'
+    ? halFormsTemplatePointer(affordance)
+    : halLinkPointer(affordance.rel);
+
+export const OPEN_REQUEST_STATE_SAMPLE = {
+  name: 'requestState',
+  label: '履约请求状态',
+  required: false,
+  value: 'open',
+} as const;
+
+export const routeOpensRequest = (
+  route: Pick<DeliveryRoute, 'purpose'>,
+  expectedStatus: number,
+): boolean =>
+  expectedStatus >= 200 &&
+  expectedStatus < 300 &&
+  (route.purpose === 'request' || route.purpose === 'compensate');
+
+/** A successful write's initial state, for example representations only. */
+export const withOpenRequestStateSample = (body: unknown): unknown =>
+  body && typeof body === 'object' && !Array.isArray(body)
+    ? {
+        ...body,
+        [OPEN_REQUEST_STATE_SAMPLE.name]: OPEN_REQUEST_STATE_SAMPLE.value,
+      }
+    : body;
 
 export interface HypermediaGraph {
   links: readonly HypermediaLink[];

@@ -4,8 +4,15 @@ export {
 } from './projection/routeSelection.js';
 export type { ApiSelectionDocument } from '@evidence-poc/evidence-model-io';
 export {
+  halFormsTemplatePointer,
+  halLinkPointer,
+  hypermediaActionPointer,
   hypermediaFormatOf,
   HYPERMEDIA_MEDIA_TYPES,
+  OPEN_REQUEST_STATE_SAMPLE,
+  routeOpensRequest,
+  withOpenRequestStateSample,
+  type HypermediaAffordance,
   type HypermediaFormat,
 } from './hypermedia/format.js';
 
