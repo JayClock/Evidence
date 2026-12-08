@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { chooseOption } from '@evidence-poc/desktop-testing/select';
+import { chooseOption } from '@evidence/desktop-testing/select';
 import { useMemo, useState } from 'react';
 import {
   act,
@@ -26,23 +26,23 @@ import {
   computeFlowHighlight,
   computeFulfillmentLayout,
   boundsOfRects,
-} from '@evidence-poc/evidence-canvas-interaction';
+} from '@evidence/canvas-interaction';
 import {
   createDomainGraph,
   resolveStorySteps,
   createDiagnosticIndex,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 import {
   createModelSession,
   executeOperator,
   type ModelSelection,
-} from '@evidence-poc/evidence-model-session';
+} from '@evidence/model-session';
 import {
   createDesktopArchitectureFixture,
   createDesktopFixture,
-} from '@evidence-poc/desktop-testing';
-import { createDesktopStoryFixture } from '@evidence-poc/desktop-testing/story';
-import type { WhatIfFocus } from '@evidence-poc/desktop-contracts/agentIpc';
+} from '@evidence/desktop-testing';
+import { createDesktopStoryFixture } from '@evidence/desktop-testing/story';
+import type { WhatIfFocus } from '@evidence/desktop-contracts/agentIpc';
 import { CanvasViewport } from './CanvasViewport';
 import { canvasSuggestionsFor } from './CanvasIntentBar';
 import { DevOverlayProvider } from './DevOverlayContext';

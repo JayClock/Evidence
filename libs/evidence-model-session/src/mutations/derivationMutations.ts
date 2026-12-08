@@ -7,7 +7,7 @@ import {
   type DomainModelDocument,
   type EntityAST,
   type RuleAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 import { createRuleMutator } from './ruleMutations.js';
 import { fail, requireAttribute, requireEntity } from './guards.js';

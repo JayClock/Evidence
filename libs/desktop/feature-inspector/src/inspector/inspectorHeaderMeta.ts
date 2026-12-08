@@ -1,6 +1,6 @@
-import type { DomainGraph } from '@evidence-poc/evidence-model-core';
-import type { ModelSelection } from '@evidence-poc/evidence-model-session';
-import { entityKindLabel, type EntityAST } from '@evidence-poc/evidence-schema';
+import type { DomainGraph } from '@evidence/model-core';
+import type { ModelSelection } from '@evidence/model-session';
+import { entityKindLabel, type EntityAST } from '@evidence/schema';
 
 export interface InspectorHeaderMeta {
   title: string;

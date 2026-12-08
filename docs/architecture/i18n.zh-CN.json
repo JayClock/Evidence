@@ -11,7 +11,7 @@
   "views": {
     "index": {
       "title": "L1 · 系统上下文（System Context）",
-      "description": "与 Evidence Framework 交互的外部角色与外部系统"
+      "description": "与 Evidence 交互的外部角色与外部系统"
     },
     "containers": {
       "title": "L2 · 运行时容器与存储（Containers）",
@@ -77,7 +77,7 @@
       "summary": "本地 oasdiff 1.38.0 与契约对比、模糊测试的官方 Actions"
     },
     "evidence": {
-      "title": "Evidence Framework",
+      "title": "Evidence",
       "summary": "AI 原生履约建模工作台：沉淀 Schema 模型并投影 OpenAPI 3.1 与 HTTP 黑盒验收"
     },
     "evidence.desktop-renderer": {

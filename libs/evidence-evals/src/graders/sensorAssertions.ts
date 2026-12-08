@@ -1,8 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import {
-  EntityIdSchema,
-  type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+import { EntityIdSchema, type DomainModelDocument } from '@evidence/schema';
 import type { EvidenceMetadata } from '../promptfoo/evidenceProvider.js';
 
 type ToolCall = Extract<

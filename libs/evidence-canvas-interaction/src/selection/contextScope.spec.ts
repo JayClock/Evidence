@@ -1,4 +1,4 @@
-import { createDomainGraph } from '@evidence-poc/evidence-model-core';
+import { createDomainGraph } from '@evidence/model-core';
 import { describe, expect, it } from 'vitest';
 import {
   computeContextScope,

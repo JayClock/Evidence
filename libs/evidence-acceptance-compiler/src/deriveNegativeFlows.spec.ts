@@ -1,8 +1,8 @@
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
-import { createAcceptanceModel } from '@evidence-poc/evidence-api/testing';
-import { buildDelivery } from '@evidence-poc/evidence-api';
-import { readModelDirectory } from '@evidence-poc/evidence-model-io';
+import { createAcceptanceModel } from '@evidence/api/testing';
+import { buildDelivery } from '@evidence/api';
+import { readModelDirectory } from '@evidence/model-io';
 import { projectAcceptanceTests } from './projectSuite.js';
 import { deriveNegativeFlows } from './deriveNegativeFlows.js';
 

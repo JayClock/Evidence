@@ -31,13 +31,13 @@ import {
   type ToolCallMessagePartStatus,
   type ToolCallMessagePartComponent,
 } from '@assistant-ui/react';
-import { cn } from '@evidence-poc/desktop-ui-kit';
+import { cn } from '@evidence/desktop-ui-kit';
 import {
   CollapsibleRoot as Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from './collapsible-root';
-import { Button, Textarea } from '@evidence-poc/desktop-ui-kit';
+import { Button, Textarea } from '@evidence/desktop-ui-kit';
 
 const ANIMATION_DURATION = 200;
 

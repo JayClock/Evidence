@@ -7,7 +7,7 @@ import {
   type RelationshipAST,
   type RelationshipFlowKind,
   type TerminalRemedyKind,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import {
   assertId,
   assertUniqueId,

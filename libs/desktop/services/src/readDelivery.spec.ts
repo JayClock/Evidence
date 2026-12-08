@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { releaseFilesOf } from '@evidence-poc/evidence-api';
+import { releaseFilesOf } from '@evidence/api';
 import { readDelivery } from './readDelivery.js';
 
 const modelRoot = path.resolve(

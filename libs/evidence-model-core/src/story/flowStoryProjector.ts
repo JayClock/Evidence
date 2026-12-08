@@ -4,7 +4,7 @@ import {
   isRoleEntity,
   timeAttributeOf,
   type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 import {
   createDomainGraph,

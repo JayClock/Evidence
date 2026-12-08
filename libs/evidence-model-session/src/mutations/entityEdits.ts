@@ -4,7 +4,7 @@ import {
   isStoryWorkObject,
   type DomainModelDocument,
   type EntityAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import { assertEntityPlacement, fail } from './guards.js';
 import { assertRelationshipValid } from './relationshipGuards.js';
 

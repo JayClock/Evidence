@@ -1,6 +1,6 @@
-import { matchesCanvasFocus } from '@evidence-poc/evidence-model-session';
-import type { WhatIfFocus } from '@evidence-poc/desktop-contracts/agentIpc';
-import type { CanvasAiIntent } from '@evidence-poc/desktop-contracts/canvas';
+import { matchesCanvasFocus } from '@evidence/model-session';
+import type { WhatIfFocus } from '@evidence/desktop-contracts/agentIpc';
+import type { CanvasAiIntent } from '@evidence/desktop-contracts/canvas';
 import {
   useCallback,
   useEffect,
@@ -9,14 +9,11 @@ import {
   useRef,
   useState,
 } from 'react';
-import {
-  isEvidenceEntity,
-  type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+import { isEvidenceEntity, type DomainModelDocument } from '@evidence/schema';
 import {
   useAgentConversation,
   usePatchReview,
-} from '@evidence-poc/desktop-feature-agent';
+} from '@evidence/desktop-feature-agent';
 import { useLiveModelBridge } from '../../state/useLiveModelBridge';
 import { useAiConfiguration } from '../../state/AiConfiguration';
 import type { EditorSessionState } from '../../state/useEditorSession';

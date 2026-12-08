@@ -4,15 +4,15 @@ import type {
   ModelSelection,
   ModelPatchRequest,
   ModelPatchResult,
-} from '@evidence-poc/evidence-model-session';
-import type { SensorReport } from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-session';
+import type { SensorReport } from '@evidence/model-core';
 import {
   DomainIdSchema,
   EntityIdSchema,
   StoryStepIdSchema,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import type { LiveDeliveryInput } from './delivery.js';
-import type { AgentStreamEvent } from '@evidence-poc/evidence-agent/browser';
+import type { AgentStreamEvent } from '@evidence/agent/browser';
 
 export { EVIDENCE_AGENT_IPC_CHANNELS } from './ipc.js';
 

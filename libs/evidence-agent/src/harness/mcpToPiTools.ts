@@ -1,4 +1,4 @@
-import { digestBytes } from '@evidence-poc/evidence-schema';
+import { digestBytes } from '@evidence/schema';
 import path from 'node:path';
 import {
   RequestError,

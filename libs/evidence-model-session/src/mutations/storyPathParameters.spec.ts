@@ -1,12 +1,9 @@
 import { expect, it } from 'vitest';
-import {
-  buildRouteAddresses,
-  type RouteAddress,
-} from '@evidence-poc/evidence-fulfillment';
+import { buildRouteAddresses, type RouteAddress } from '@evidence/fulfillment';
 import {
   createPaymentStory,
   createProcurementModel,
-} from '@evidence-poc/evidence-model-core/testing';
+} from '@evidence/model-core/testing';
 
 import { migrateStoryPathParameters } from './storyPathParameters.js';
 

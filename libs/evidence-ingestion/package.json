@@ -1,5 +1,5 @@
 {
-  "name": "@evidence-poc/evidence-ingestion",
+  "name": "@evidence/ingestion",
   "version": "0.0.1",
   "private": true,
   "type": "module",
@@ -9,7 +9,7 @@
   "exports": {
     "./package.json": "./package.json",
     ".": {
-      "@evidence-poc/source": "./src/index.ts",
+      "@evidence/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
@@ -25,7 +25,7 @@
     ]
   },
   "dependencies": {
-    "@evidence-poc/evidence-schema": "workspace:*",
+    "@evidence/schema": "workspace:*",
     "papaparse": "^5.7.1",
     "remark-gfm": "4.0.1",
     "remark-parse": "11.0.0",

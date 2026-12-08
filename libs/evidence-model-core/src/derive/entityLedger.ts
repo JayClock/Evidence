@@ -1,4 +1,4 @@
-import type { EntityCategory } from '@evidence-poc/evidence-schema';
+import type { EntityCategory } from '@evidence/schema';
 import type { DomainGraph } from '../model/graph.js';
 
 export interface EntityLedgerFacts {

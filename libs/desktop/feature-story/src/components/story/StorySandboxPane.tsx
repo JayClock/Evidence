@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, type RefObject } from 'react';
-import { Button, cn } from '@evidence-poc/desktop-ui-kit';
-import type { WhatIfFocus } from '@evidence-poc/desktop-contracts/agentIpc';
+import { Button, cn } from '@evidence/desktop-ui-kit';
+import type { WhatIfFocus } from '@evidence/desktop-contracts/agentIpc';
 import type { StoryPlaybackController } from '../../state/useStoryPlayback';
 import { WhatIfSection } from './WhatIfSection';
 

@@ -21,7 +21,7 @@ import {
   isFulfillmentRequest,
   isParticipantEntity,
   isRoleEntity,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 /** One request paired with the results and rules that decide its fulfillment. */
 export interface FulfillmentPair {

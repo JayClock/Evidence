@@ -1,8 +1,5 @@
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
-import {
-  createDomainGraph,
-  type DomainGraph,
-} from '@evidence-poc/evidence-model-core';
+import type { DomainModelDocument } from '@evidence/schema';
+import { createDomainGraph, type DomainGraph } from '@evidence/model-core';
 
 import { compileSchema } from '../schemas/jsonSchema.js';
 import { errorDiagnostic, type Diagnostic } from '../diagnostics.js';

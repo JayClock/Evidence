@@ -1,20 +1,20 @@
-import type { ApiNetworkEdge } from '@evidence-poc/evidence-api/delivery';
+import type { ApiNetworkEdge } from '@evidence/api/delivery';
 import type {
   DeliveryReviewRoute,
   DeliveryStoryStepBinding,
-} from '@evidence-poc/desktop-contracts/delivery';
+} from '@evidence/desktop-contracts/delivery';
 import {
   Badge,
   Button,
   FlowDot,
   FLOW_HIGHLIGHT_STYLES,
   FLOW_SEGMENT_LABELS,
-} from '@evidence-poc/desktop-ui-kit';
-import type { FlowSegmentRole } from '@evidence-poc/evidence-model-core';
+} from '@evidence/desktop-ui-kit';
+import type { FlowSegmentRole } from '@evidence/model-core';
 import {
   RELATIONSHIP_FLOW_LABELS,
   TERMINAL_REMEDY_LABELS,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import type {
   FlowReviewNode,
   FlowReviewTree,

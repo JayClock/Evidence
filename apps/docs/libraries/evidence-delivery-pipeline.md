@@ -19,7 +19,7 @@ covers:
 
 # `evidence-delivery-pipeline`
 
-`@evidence-poc/evidence-delivery-pipeline` 是 CLI 与桌面服务使用的 Node 工作区编排层，组合 [OpenAPI 投影](/libraries/evidence-api)、[验收编译器](/libraries/evidence-acceptance-compiler) 和 [套件渲染器](/libraries/evidence-acceptance)。
+`@evidence/delivery-pipeline` 是 CLI 与桌面服务使用的 Node 工作区编排层，组合 [OpenAPI 投影](/libraries/evidence-api)、[验收编译器](/libraries/evidence-acceptance-compiler) 和 [套件渲染器](/libraries/evidence-acceptance)。
 
 - `renderDeliverables(model, options)` 校验契约并返回发布文件、可选的 v16/Bruno 文件与工作区导航内容，不直接落盘。
 - `planWorkspaceDeliverables` 解析生效配置并准备交付计划；`verifyWorkspaceDeliverables` 比较计划与现有文件字节；`commitWorkspaceDeliverables` 通过模型 I/O 提交产物。

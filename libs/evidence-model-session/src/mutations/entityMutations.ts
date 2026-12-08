@@ -8,9 +8,9 @@ import {
   type DomainModelDocument,
   type EntityAST,
   type EvidenceEntityAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
-import { buildRouteAddresses } from '@evidence-poc/evidence-fulfillment';
+import { buildRouteAddresses } from '@evidence/fulfillment';
 import {
   renameEntityInput,
   type RenameEntityInput,

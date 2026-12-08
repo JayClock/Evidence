@@ -2,8 +2,8 @@ import {
   CapabilityOperationSchema,
   isCapabilityRole,
   type CapabilityOperationAST,
-} from '@evidence-poc/evidence-schema';
-import type { DomainGraph } from '@evidence-poc/evidence-model-core';
+} from '@evidence/schema';
+import type { DomainGraph } from '@evidence/model-core';
 import type { DeliveryField } from './fieldOrigin.js';
 
 export interface DeliveryCapabilityRequirement

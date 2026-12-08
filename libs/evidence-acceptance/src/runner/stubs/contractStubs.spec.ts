@@ -2,24 +2,21 @@ import { mkdtemp, rm, mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { it, expect } from 'vitest';
-import { buildDeliveryRoutes } from '@evidence-poc/evidence-api';
-import {
-  createAcceptanceModel,
-  EXAMPLE_AS_OF,
-} from '@evidence-poc/evidence-api/testing';
+import { buildDeliveryRoutes } from '@evidence/api';
+import { createAcceptanceModel, EXAMPLE_AS_OF } from '@evidence/api/testing';
 import {
   writeDirectoryAtomically,
   initializeWorkspace,
-} from '@evidence-poc/evidence-model-io';
+} from '@evidence/model-io';
 import {
   buildDelivery,
   releaseFilesOf,
   splitOpenApiContract,
-} from '@evidence-poc/evidence-api';
+} from '@evidence/api';
 import { loadStubContracts } from './loadStubContracts.js';
 import { startContractStubs } from './stubServer.js';
 import { parseNavigation } from '../httpNavigation.js';
-import { readResponseField as field } from '@evidence-poc/evidence-fulfillment';
+import { readResponseField as field } from '@evidence/fulfillment';
 
 it('handles unscripted HTTP commands in causal order and rechecks guards, roles and closed requests', async () => {
   const document = createAcceptanceModel();

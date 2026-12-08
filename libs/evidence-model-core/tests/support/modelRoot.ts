@@ -1,7 +1,7 @@
 /**
  * Fixture reader for the model-core specs.
  *
- * The production reader lives in `@evidence-poc/evidence-model-io`. Keeping it
+ * The production reader lives in `@evidence/model-io`. Keeping it
  * out of this package is the point of the split: `evidence-model-core` stays
  * free of `node:fs` so the renderer can import it. The specs still assert
  * against real source trees, so this test-only mirror walks a fixture root the

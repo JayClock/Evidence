@@ -4,8 +4,8 @@ import type {
   PersistenceState,
   PersistenceStatus,
   WriteProjectResult,
-} from '@evidence-poc/desktop-contracts/projects';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+} from '@evidence/desktop-contracts/projects';
+import type { DomainModelDocument } from '@evidence/schema';
 
 export const PERSISTENCE_DEBOUNCE_MS = 400;
 

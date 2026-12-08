@@ -5,14 +5,14 @@ import {
   type AttributeAST,
   type DomainModelDocument,
   type DomainStoryAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import { derivationDiagnostics } from './storyRuleDrift.js';
 import { buildRouteAddresses } from '../delivery/routeAddressing.js';
 import {
   storyIssueLocation,
   diffDomainModels,
   type ModelDiff,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 
 export type StoryDriftReason =
   | 'missing_required_field'

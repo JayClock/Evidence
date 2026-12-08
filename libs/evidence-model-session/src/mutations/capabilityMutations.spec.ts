@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { createCapabilityModel } from '@evidence-poc/evidence-model-core/testing';
+import { createCapabilityModel } from '@evidence/model-core/testing';
 import { createModelSession } from '../index.js';
 
 it('requires explicit cascading removal of field bindings and the last boundary reference, and supports undo', () => {

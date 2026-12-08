@@ -16,10 +16,10 @@ import {
   type RecordBreachOutcomeInput,
   type SplitEvidenceToPairInput,
   type TimeRole,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
-import { completionExpressionFor } from '@evidence-poc/evidence-cel';
-import { createDomainGraph } from '@evidence-poc/evidence-model-core';
+import { completionExpressionFor } from '@evidence/cel';
+import { createDomainGraph } from '@evidence/model-core';
 import { addAttributeMutator } from './attributeMutations.js';
 import { forkStory, requireStory } from './storyMutations.js';
 import {

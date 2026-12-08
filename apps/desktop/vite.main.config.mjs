@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 
 /**
- * Workspace packages are consumed from `src` through the `@evidence-poc/source`
+ * Workspace packages are consumed from `src` through the `@evidence/source`
  * export condition declared in their `package.json`, mirroring
  * `customConditions` in `tsconfig.base.json`. That keeps this config free of a
  * package-by-package alias table that has to be updated on every new library.
@@ -10,7 +10,7 @@ import { defineConfig } from 'vite';
  * every Node built-in stays external via its own config.
  */
 const SOURCE_CONDITIONS = [
-  '@evidence-poc/source',
+  '@evidence/source',
   'module',
   'development|production',
 ];

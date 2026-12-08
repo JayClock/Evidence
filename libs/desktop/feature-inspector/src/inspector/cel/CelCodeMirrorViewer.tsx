@@ -2,10 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { bracketMatching } from '@codemirror/language';
-import {
-  analyzeCelExpression,
-  type CelCandidate,
-} from '@evidence-poc/evidence-cel';
+import { analyzeCelExpression, type CelCandidate } from '@evidence/cel';
 import { celHighlighting, celLanguage } from './celLanguage';
 
 const theme = EditorView.theme({

@@ -1,10 +1,6 @@
 import { TriangleAlert } from 'lucide-react';
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from '@evidence-poc/desktop-ui-kit';
-import type { WorkspaceSettingsConfig } from '@evidence-poc/desktop-contracts/settings';
+import { Alert, AlertDescription, AlertTitle } from '@evidence/desktop-ui-kit';
+import type { WorkspaceSettingsConfig } from '@evidence/desktop-contracts/settings';
 import {
   SettingsChoices,
   SettingsSection,

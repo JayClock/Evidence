@@ -2,7 +2,7 @@ import type {
   DomainStoryAST,
   StoryKind,
   StoryPrerequisite,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import type { DomainGraph } from '../model/graph.js';
 import type { FlowScenarioTrace, FlowStepTrace } from './types.js';
 import type { ResolvedStoryStep } from './storyResolver.js';

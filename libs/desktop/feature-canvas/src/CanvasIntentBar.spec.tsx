@@ -1,9 +1,6 @@
 import { expect, it } from 'vitest';
-import { createDomainGraph } from '@evidence-poc/evidence-model-core';
-import {
-  createEmptyDomainModel,
-  type EvidenceStage,
-} from '@evidence-poc/evidence-schema';
+import { createDomainGraph } from '@evidence/model-core';
+import { createEmptyDomainModel, type EvidenceStage } from '@evidence/schema';
 import { canvasSuggestionsFor } from './CanvasIntentBar';
 
 it.each([

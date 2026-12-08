@@ -3,24 +3,21 @@ import {
   equalJsonData,
   type DomainModelDocument,
   type RuleAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import {
   createFulfillmentRuntime,
   deriveExampleValues,
   exampleCapabilityResults,
   readResponsePath,
-} from '@evidence-poc/evidence-fulfillment';
-import {
-  createDomainGraph,
-  storyStepInstanceId,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/fulfillment';
+import { createDomainGraph, storyStepInstanceId } from '@evidence/model-core';
 import {
   type BoundStoryFlow,
   type BoundStoryStep,
   type DeliveryRoute,
   type HypermediaFormat,
   type HypermediaGraph,
-} from '@evidence-poc/evidence-api/delivery';
+} from '@evidence/api/delivery';
 import { domainSeedResourceId, expandPath } from './pathValues.js';
 import { requirementsOf } from './hypermediaRequirements.js';
 import type {

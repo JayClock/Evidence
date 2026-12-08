@@ -5,7 +5,7 @@ import type {
   AcceptanceSyncStatus,
   DeliverySyncStatus,
   LiveDeliveryPreview,
-} from '@evidence-poc/desktop-contracts/delivery';
+} from '@evidence/desktop-contracts/delivery';
 import {
   Badge,
   Button,
@@ -14,7 +14,7 @@ import {
   DialogDescription,
   DialogTitle,
   DialogTrigger,
-} from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-ui-kit';
 import { IncrementalDiffPanel } from './IncrementalDiffPanel';
 
 function DraftSyncDetails({

@@ -1,6 +1,6 @@
 import { Environment, type ParseResult } from '@marcbachmann/cel-js';
 
-import { isTimestampText } from '@evidence-poc/evidence-schema';
+import { isTimestampText } from '@evidence/schema';
 import { walkCelAst } from './ast.js';
 
 const environment = new Environment({ unlistedVariablesAreDyn: true });

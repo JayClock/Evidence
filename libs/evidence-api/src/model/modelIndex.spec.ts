@@ -2,17 +2,11 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import * as modelIo from '@evidence-poc/evidence-model-io';
+import * as modelIo from '@evidence/model-io';
 import { vi } from 'vitest';
 
-import {
-  buildFmCheckReport,
-  digestOf,
-} from '@evidence-poc/evidence-model-core';
-import {
-  readModelRoot,
-  readStableModelRoot,
-} from '@evidence-poc/evidence-model-io';
+import { buildFmCheckReport, digestOf } from '@evidence/model-core';
+import { readModelRoot, readStableModelRoot } from '@evidence/model-io';
 
 import { loadModel, loadModelFromDocument } from './modelIndex.js';
 

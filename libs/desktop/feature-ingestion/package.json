@@ -1,5 +1,5 @@
 {
-  "name": "@evidence-poc/desktop-feature-ingestion",
+  "name": "@evidence/desktop-feature-ingestion",
   "version": "0.0.1",
   "private": true,
   "type": "module",
@@ -9,7 +9,7 @@
   "exports": {
     "./package.json": "./package.json",
     ".": {
-      "@evidence-poc/source": "./src/index.ts",
+      "@evidence/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
@@ -25,13 +25,13 @@
     ]
   },
   "dependencies": {
-    "@evidence-poc/desktop-contracts": "workspace:*",
-    "@evidence-poc/desktop-ui-kit": "workspace:*",
+    "@evidence/desktop-contracts": "workspace:*",
+    "@evidence/desktop-ui-kit": "workspace:*",
     "lucide-react": "^1.72.0",
     "react": "^19.2.8",
     "tslib": "^2.3.0"
   },
   "devDependencies": {
-    "@evidence-poc/desktop-testing": "workspace:*"
+    "@evidence/desktop-testing": "workspace:*"
   }
 }

@@ -16,7 +16,7 @@ covers:
 
 # `evidence-schema` 契约库
 
-`@evidence-poc/evidence-schema` 是 Evidence Framework 最底层的通用契约包（`layer:schema`、`platform:universal`、`scope:shared`），为桌面工作台、模型核心、OpenAPI 投影器与 MCP 工具提供**同一套履约建模法（FM v11）AST 类型、Zod 两段式校验与只读领域查询**。
+`@evidence/schema` 是 Evidence 最底层的通用契约包（`layer:schema`、`platform:universal`、`scope:shared`），为桌面工作台、模型核心、OpenAPI 投影器与 MCP 工具提供**同一套履约建模法（FM v11）AST 类型、Zod 两段式校验与只读领域查询**。
 
 - **运行环境**：零 Node / DOM 依赖，可在浏览器、Electron 渲染进程与 Node 服务端直接导入；包边界禁止依赖任何上层库（`onlyDependOnLibsWithTags: []`）。
 - **源码与契约**：[`libs/evidence-schema`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-schema) · 随包发布 7 份正式 JSON Schema（`libs/evidence-schema/schemas/*.schema.json`）。
@@ -35,7 +35,7 @@ covers:
 下面的自包含示例展示了如何创建一个最小合同上下文模型，执行两段式静态校验，并在失败时读取结构化错误码：
 
 ```ts
-import { DomainModelValidationError, assertValidDomainModel, createEmptyDomainModel, prettyCanonicalJson, strictValidateDomainModel } from '@evidence-poc/evidence-schema';
+import { DomainModelValidationError, assertValidDomainModel, createEmptyDomainModel, prettyCanonicalJson, strictValidateDomainModel } from '@evidence/schema';
 
 const contractContextId = 'c4ba2d7b-cf05-58b9-95e4-d24365c36c34';
 const contractEvidenceId = '7a1f3e20-9b44-4c68-8f12-1e3a9d5b6c01';
@@ -115,7 +115,7 @@ FM v11 的静态校验直接编码了履约建模法的业务不变量。下面 
 
 ## 3. 核心能力速查
 
-按调用意图分为五个常用入口组（全部从 `@evidence-poc/evidence-schema` 根入口导出）：
+按调用意图分为五个常用入口组（全部从 `@evidence/schema` 根入口导出）：
 
 ### 3.1 文档构造与两段式校验
 

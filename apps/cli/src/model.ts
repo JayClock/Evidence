@@ -3,7 +3,7 @@ import {
   findWorkspace,
   openWorkspace,
   readModelRoot,
-} from '@evidence-poc/evidence-model-io';
+} from '@evidence/model-io';
 import {
   stringOption,
   type CommandContext,

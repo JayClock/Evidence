@@ -1,5 +1,5 @@
-import type { ProjectTemplateMeta } from '@evidence-poc/desktop-contracts/projects';
-import { Card } from '@evidence-poc/desktop-ui-kit';
+import type { ProjectTemplateMeta } from '@evidence/desktop-contracts/projects';
+import { Card } from '@evidence/desktop-ui-kit';
 
 interface StarterTemplateCardProps {
   template: ProjectTemplateMeta;

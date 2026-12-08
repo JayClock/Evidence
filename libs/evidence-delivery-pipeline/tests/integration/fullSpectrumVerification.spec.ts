@@ -3,14 +3,11 @@ import {
   resolveStoryTraces,
   parseModelSourceFiles,
   serializeDomainModel,
-} from '@evidence-poc/evidence-model-core';
-import {
-  createModelSession,
-  primaryNodeIdOf,
-} from '@evidence-poc/evidence-model-session';
-import { evaluateRuleOnExample } from '@evidence-poc/evidence-cel';
-import { computeFulfillmentLayout } from '@evidence-poc/evidence-canvas-interaction';
-import { strictValidateDomainModel } from '@evidence-poc/evidence-schema';
+} from '@evidence/model-core';
+import { createModelSession, primaryNodeIdOf } from '@evidence/model-session';
+import { evaluateRuleOnExample } from '@evidence/cel';
+import { computeFulfillmentLayout } from '@evidence/canvas-interaction';
+import { strictValidateDomainModel } from '@evidence/schema';
 import { renderDeliverables } from '../../src/index.js';
 import { fullSpectrumModel } from '../support/fullSpectrumModel.js';
 

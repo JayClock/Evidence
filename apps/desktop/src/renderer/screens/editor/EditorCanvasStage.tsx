@@ -1,9 +1,9 @@
-import { canonicalStepRef } from '@evidence-poc/evidence-schema';
-import type { CanvasQuickMutatorActions } from '@evidence-poc/desktop-contracts/canvas';
+import { canonicalStepRef } from '@evidence/schema';
+import type { CanvasQuickMutatorActions } from '@evidence/desktop-contracts/canvas';
 import {
   type AgentTurnFocus,
   type InquiryFocus,
-} from '@evidence-poc/desktop-contracts/agentIpc';
+} from '@evidence/desktop-contracts/agentIpc';
 import { AgentSwitch } from '../../components/settings/AgentSwitch';
 import { CanvasFloatingHud } from '../../components/canvas/CanvasFloatingHud';
 import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
@@ -15,23 +15,23 @@ import {
   useAui,
   type ExternalThreadAdapter,
   type ThreadMessageLike,
-} from '@evidence-poc/desktop-ui-chat';
+} from '@evidence/desktop-ui-chat';
 import {
   EvidenceAgentThread,
   InlinePatchCard,
-} from '@evidence-poc/desktop-feature-agent';
+} from '@evidence/desktop-feature-agent';
 import {
   CanvasViewport,
   canvasFocusLabel,
   focusOfSelection,
   canvasSuggestionsFor,
   type CanvasAiControls,
-} from '@evidence-poc/desktop-feature-canvas';
+} from '@evidence/desktop-feature-canvas';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
 import type { EditorModeling } from './useEditorModeling';
 import type { CanvasNavigation } from './useCanvasNavigation';
-import type { DiagnosticIndex } from '@evidence-poc/evidence-model-core';
+import type { DiagnosticIndex } from '@evidence/model-core';
 import type { EditorPlayback } from './useEditorPlayback';
 
 const canvasFocus = { kind: 'canvas' } as const;

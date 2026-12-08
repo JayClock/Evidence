@@ -10,7 +10,7 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   resolve: {
     conditions: [
-      '@evidence-poc/source',
+      '@evidence/source',
       'node',
       'module',
       'development|production',

@@ -3,16 +3,13 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { resolveStoryTraces } from '@evidence-poc/evidence-model-core';
-import {
-  initializeWorkspace,
-  readModelDirectory,
-} from '@evidence-poc/evidence-model-io';
+import { resolveStoryTraces } from '@evidence/model-core';
+import { initializeWorkspace, readModelDirectory } from '@evidence/model-io';
 
 import {
   STORY_IPC_CHANNELS,
   type StorySnapshot,
-} from '@evidence-poc/desktop-contracts/story';
+} from '@evidence/desktop-contracts/story';
 import { registerStoryIpc, type StoryIpcOptions } from './storyIpc';
 
 const electron = vi.hoisted(() => ({

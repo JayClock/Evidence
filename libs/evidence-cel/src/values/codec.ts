@@ -1,4 +1,4 @@
-import type { ValueType } from '@evidence-poc/evidence-schema';
+import type { ValueType } from '@evidence/schema';
 import { Duration, UnsignedInt, parse } from '@marcbachmann/cel-js/evaluator';
 
 /** CEL types at the model's JSON evaluation boundary. */

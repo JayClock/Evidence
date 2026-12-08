@@ -4,7 +4,7 @@ import type {
   DomainGraph,
   LedgerRoute,
   DiagnosticIndex,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 import {
   countLedgerCategories,
   filterEntityLedger,

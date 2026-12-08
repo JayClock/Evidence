@@ -8,7 +8,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
   cn,
-} from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-ui-kit';
 
 import {
   RAIL_TAB_CHORDS,

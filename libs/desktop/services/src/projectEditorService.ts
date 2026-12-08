@@ -1,15 +1,12 @@
 import { randomUUID } from 'node:crypto';
-import {
-  watchModelSource,
-  type ModelWatcher,
-} from '@evidence-poc/evidence-model-io';
-import { DomainModelDocumentSyntaxSchema } from '@evidence-poc/evidence-schema';
-import type { ArtifactStatus } from '@evidence-poc/desktop-contracts/delivery';
+import { watchModelSource, type ModelWatcher } from '@evidence/model-io';
+import { DomainModelDocumentSyntaxSchema } from '@evidence/schema';
+import type { ArtifactStatus } from '@evidence/desktop-contracts/delivery';
 import type {
   LivePersistenceInput,
   OpenProjectResult,
   PersistenceStatus,
-} from '@evidence-poc/desktop-contracts/projects';
+} from '@evidence/desktop-contracts/projects';
 import {
   createLivePersistence,
   type PersistedModel,

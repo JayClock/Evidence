@@ -1,7 +1,4 @@
-import type {
-  DraftAttribute,
-  EvidenceKind,
-} from '@evidence-poc/evidence-schema';
+import type { DraftAttribute, EvidenceKind } from '@evidence/schema';
 
 /** Deterministic readers can supply a stable English name even for Chinese-only prose. */
 export const draftEntityName = (id: string, name?: string): string => {
@@ -38,7 +35,7 @@ export const evidenceIdPrefix = (kind: EvidenceKind): string => {
 };
 
 const timeAttribute = (
-  role: import('@evidence-poc/evidence-schema').TimeRole,
+  role: import('@evidence/schema').TimeRole,
   name: string,
   label: string,
   meaning: string,

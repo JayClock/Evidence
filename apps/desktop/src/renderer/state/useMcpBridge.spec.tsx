@@ -2,11 +2,11 @@ import { useState } from 'react';
 import {
   type ModelPatchRequest,
   createModelSession,
-} from '@evidence-poc/evidence-model-session';
+} from '@evidence/model-session';
 import { act, render, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { McpRendererRequest } from '@evidence-poc/desktop-contracts/mcpIpc';
+import type { McpRendererRequest } from '@evidence/desktop-contracts/mcpIpc';
 
 import { useMcpBridge } from './useMcpBridge';
 import { useLiveModelBridge } from './useLiveModelBridge';
@@ -14,8 +14,8 @@ import {
   commandPatch,
   installDesktopApi,
   projectSummary,
-} from '@evidence-poc/desktop-testing/desktopApi';
-import { createDesktopFixture } from '@evidence-poc/desktop-testing';
+} from '@evidence/desktop-testing/desktopApi';
+import { createDesktopFixture } from '@evidence/desktop-testing';
 
 const BridgeHarness = ({
   session,

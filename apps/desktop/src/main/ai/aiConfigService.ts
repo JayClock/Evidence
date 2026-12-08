@@ -16,7 +16,7 @@ import {
   PI_AGENT_DIR_ENV,
   testAcpHandshake,
   type BuiltinPiLaunchConfig,
-} from '@evidence-poc/evidence-agent';
+} from '@evidence/agent';
 import {
   AI_ENDPOINT_APIS,
   AI_NOT_CONFIGURED,
@@ -30,7 +30,7 @@ import {
   type CustomProviderEndpoint,
   type ModelRef,
   type TestAiConnectionResult,
-} from '@evidence-poc/desktop-contracts/aiConfig';
+} from '@evidence/desktop-contracts/aiConfig';
 import { z } from 'zod';
 import {
   ACP_ENV_CREDENTIAL,
@@ -48,7 +48,7 @@ import { AiCredentialStore, type CredentialCipher } from './aiConfigFiles';
 import {
   createLocalConfig,
   type AgentLaunchSelection,
-} from '@evidence-poc/desktop-services';
+} from '@evidence/desktop-services';
 
 type Model = Parameters<ModelRuntime['completeSimple']>[0];
 const matches = (model: Model, ref: ModelRef) =>

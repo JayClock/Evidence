@@ -1,4 +1,4 @@
-import { runDiff } from '@evidence-poc/evidence-acceptance/commands';
+import { runDiff } from '@evidence/acceptance/commands';
 import {
   stringOption,
   type CommandOptions,

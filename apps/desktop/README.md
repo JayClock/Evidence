@@ -1,4 +1,4 @@
-# @evidence-poc/desktop
+# @evidence/desktop
 
 Electron desktop workspace for models built with 履约建模法. It opens a
 local `<project>/.evidence/model` directory, draws the model as an interactive
@@ -143,11 +143,11 @@ and no checkout of this repository. Nothing is discovered from the project
 either: an opened folder only has to hold its `.evidence/` sources.
 
 - The instructions the session starts with are code —
-  `@evidence-poc/evidence-agent/src/prompts/` (role, modeling red lines,
+  `@evidence/agent/src/prompts/` (role, modeling red lines,
   the turn loop). The built-in Pi harness uses these as its system prompt and
   disables project skill, extension and context-file discovery.
 - Every sensor — consistency, key data and the stage gate —
-  is TypeScript. `@evidence-poc/evidence-agent` reads the model once per run
+  is TypeScript. `@evidence/agent` reads the model once per run
   and decides from that one read.
 
 See [ENVIRONMENT.md](../../ENVIRONMENT.md) for the workspace the checks and API
@@ -178,19 +178,19 @@ Renderer behavior is shared through Nx libraries:
 
 | Renderer concern                                                   | Source of truth                                                                      |
 | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
-| read-only graph, story projections, diagnostic reports and indices | `@evidence-poc/evidence-model-core` (universal)                                      |
-| undo, typed commands, patch transactions, and selection            | `@evidence-poc/evidence-model-session` (universal)                                   |
-| canonical delivery addressing and What-If evaluation               | `@evidence-poc/evidence-fulfillment` (universal)                                     |
-| IPC DTOs and channel constants                                     | `@evidence-poc/desktop-contracts`                                                    |
-| layout, viewport                                                   | `@evidence-poc/evidence-canvas-interaction`                                          |
-| canvas and inspector UI                                            | `@evidence-poc/desktop-feature-canvas`, `desktop-feature-inspector`                  |
+| read-only graph, story projections, diagnostic reports and indices | `@evidence/model-core` (universal)                                                   |
+| undo, typed commands, patch transactions, and selection            | `@evidence/model-session` (universal)                                                |
+| canonical delivery addressing and What-If evaluation               | `@evidence/fulfillment` (universal)                                                  |
+| IPC DTOs and channel constants                                     | `@evidence/desktop-contracts`                                                        |
+| layout, viewport                                                   | `@evidence/canvas-interaction`                                                       |
+| canvas and inspector UI                                            | `@evidence/desktop-feature-canvas`, `desktop-feature-inspector`                      |
 | story, delivery, modeling agent UI/hooks                           | `desktop-feature-story`, `desktop-feature-delivery`, `desktop-feature-agent`         |
 | document import, domain ledger, model diagnostics                  | `desktop-feature-ingestion`, `desktop-feature-ledger`, `desktop-feature-diagnostics` |
 | chat thread and message parts                                      | `desktop-ui-chat`                                                                    |
 | desktop MCP bridge and services                                    | `desktop-services`                                                                   |
-| browser agent stream event DTOs                                    | `@evidence-poc/evidence-agent/browser`                                               |
-| domain story acceptance compilation                                | `@evidence-poc/evidence-acceptance-compiler`                                         |
-| shared scripted API/renderer fixtures                              | `@evidence-poc/desktop-testing` (tests only)                                         |
+| browser agent stream event DTOs                                    | `@evidence/agent/browser`                                                            |
+| domain story acceptance compilation                                | `@evidence/acceptance-compiler`                                                      |
+| shared scripted API/renderer fixtures                              | `@evidence/desktop-testing` (tests only)                                             |
 
 The feature libraries own their colocated tests. `EditorScreen` still coordinates
 selection, layout and cross-feature behavior; project services, window lifecycle
@@ -204,7 +204,7 @@ and `createDiagnosticIndex` from model-core.
 ## Module resolution
 
 Workspace libraries are consumed **from source**, not from their built `dist`.
-Each `libs/*/package.json` exports a `@evidence-poc/source` condition and
+Each `libs/*/package.json` exports a `@evidence/source` condition and
 `tsconfig.base.json` sets `customConditions` to the same value, so TypeScript,
 the three Vite configs and the Vitest config all resolve a package to its
 `src/index.ts`. Adding a library therefore means adding a path mapping nowhere —

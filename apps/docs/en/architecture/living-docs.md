@@ -14,7 +14,7 @@ covers:
 
 # Living C4 & Anti-Drift Governance
 
-Hand-drawn architecture diagrams and prose specs silently rot during large refactors. Evidence Framework treats architecture as code and enforces a **four-layer anti-drift system**, assigning each level of detail to the mechanism best suited to keep it honest:
+Hand-drawn architecture diagrams and prose specs silently rot during large refactors. Evidence treats architecture as code and enforces a **four-layer anti-drift system**, assigning each level of detail to the mechanism best suited to keep it honest:
 
 | Layer                         | Source of Truth                                                                             | Sync Trigger                                    | Automated Gate                                                                                                                       |
 | :---------------------------- | :------------------------------------------------------------------------------------------ | :---------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |

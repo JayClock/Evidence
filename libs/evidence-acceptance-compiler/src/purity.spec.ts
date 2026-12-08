@@ -10,7 +10,7 @@ it('bundles the package without Node built-ins', async () => {
     configFile: false,
     logLevel: 'silent',
     resolve: {
-      conditions: ['@evidence-poc/source', 'module', 'browser'],
+      conditions: ['@evidence/source', 'module', 'browser'],
     },
     plugins: [
       {

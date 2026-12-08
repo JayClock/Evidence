@@ -1,8 +1,5 @@
-import { compileCelExpression } from '@evidence-poc/evidence-cel';
-import {
-  resolveCelReference,
-  walkCelAst,
-} from '@evidence-poc/evidence-cel/ast';
+import { compileCelExpression } from '@evidence/cel';
+import { resolveCelReference, walkCelAst } from '@evidence/cel/ast';
 import {
   EVIDENCE_TIME_ATTRIBUTES,
   isAttributeSourceReference,
@@ -10,7 +7,7 @@ import {
   type DomainModelDocument,
   type EvidenceEntityAST,
   type RuleAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import { fail } from './guards.js';
 
 const from = EVIDENCE_TIME_ATTRIBUTES.other_evidence.occurrence;

@@ -12,17 +12,14 @@ import path from 'node:path';
 import {
   createEmptyDomainModel,
   type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
-import {
-  workspacePaths,
-  writeModelDirectory,
-} from '@evidence-poc/evidence-model-io';
+} from '@evidence/schema';
+import { workspacePaths, writeModelDirectory } from '@evidence/model-io';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
   createProjectStore,
   RECENT_PROJECTS_FILE,
-} from '@evidence-poc/desktop-services';
+} from '@evidence/desktop-services';
 
 const starterModelsDirectory = path.resolve(
   import.meta.dirname,

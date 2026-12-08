@@ -1,7 +1,7 @@
 import { runMutation, type MutationRecipe } from '../testing/runMutation.js';
 import { describe, expect, it } from 'vitest';
 
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import type { DomainModelDocument } from '@evidence/schema';
 
 import {
   bindBreachRuleMutator,

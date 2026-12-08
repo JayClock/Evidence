@@ -19,7 +19,7 @@ covers:
 
 # `evidence-delivery-pipeline`
 
-`@evidence-poc/evidence-delivery-pipeline` is the Node-only workspace orchestration layer used by the CLI and desktop services. It composes [OpenAPI projection](/en/libraries/evidence-api) with the [acceptance compiler](/en/libraries/evidence-acceptance-compiler) and the [suite renderer](/en/libraries/evidence-acceptance).
+`@evidence/delivery-pipeline` is the Node-only workspace orchestration layer used by the CLI and desktop services. It composes [OpenAPI projection](/en/libraries/evidence-api) with the [acceptance compiler](/en/libraries/evidence-acceptance-compiler) and the [suite renderer](/en/libraries/evidence-acceptance).
 
 - `renderDeliverables(model, options)` validates the contract and returns release files, optional v16/Bruno files, and workspace navigation content without writing them.
 - `planWorkspaceDeliverables` resolves effective configuration and prepares a plan; `verifyWorkspaceDeliverables` compares planned and existing bytes and `commitWorkspaceDeliverables` publishes through model I/O.

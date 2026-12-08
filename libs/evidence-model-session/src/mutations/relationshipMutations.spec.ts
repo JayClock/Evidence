@@ -5,7 +5,7 @@ import {
   strictValidateDomainModel,
   CapabilityOperationSchema,
   type RelationshipAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 import {
   createRelationshipMutator,
@@ -13,7 +13,7 @@ import {
   setRelationshipFlowMutator,
 } from './relationshipMutations.js';
 import { ModelMutationError } from '../index.js';
-import { createProcurementModel } from '@evidence-poc/evidence-model-core/testing';
+import { createProcurementModel } from '@evidence/model-core/testing';
 
 const base = () => createProcurementModel();
 

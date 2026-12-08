@@ -2,7 +2,7 @@ import {
   canonicalStepRef,
   type DomainModelDocument,
   equalJsonData,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import {
   evaluateScenario,
   type ScenarioEvaluation,

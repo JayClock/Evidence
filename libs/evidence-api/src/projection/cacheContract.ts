@@ -1,4 +1,4 @@
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import type { DomainModelDocument } from '@evidence/schema';
 import type { DeliveryRoute } from './routes.js';
 
 export interface ReadCacheContract {

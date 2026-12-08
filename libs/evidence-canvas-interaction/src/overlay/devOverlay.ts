@@ -1,13 +1,13 @@
 import {
   relationshipCapabilities,
   type DomainGraph,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 import {
   ownerContextOf,
   isContractEntity,
   isFulfillmentConfirmation,
   isFulfillmentRequest,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import { pairEdgeId } from '../adapter/domainToLayoutTree.js';
 import { domainRuleDependencies } from './domainRuleDependencies.js';
 import type {

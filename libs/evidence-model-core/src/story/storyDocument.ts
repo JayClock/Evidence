@@ -3,7 +3,7 @@ import {
   compactCanonicalJson,
   type AttributeAST,
   type EntityAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 import type { DomainGraph } from '../model/graph.js';
 import { formatBusinessQuantity } from '../trace/businessQuantity.js';

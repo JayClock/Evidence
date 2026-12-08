@@ -1,8 +1,8 @@
-import type { AgentTurnFocus } from '@evidence-poc/desktop-contracts/agentIpc';
+import type { AgentTurnFocus } from '@evidence/desktop-contracts/agentIpc';
 import { ArrowUpRight, Crosshair } from 'lucide-react';
 import { useMemo, type ReactNode } from 'react';
-import { Badge, Button, badgeVariants, cn } from '@evidence-poc/desktop-ui-kit';
-import { Thread, type ThreadComponents } from '@evidence-poc/desktop-ui-chat';
+import { Badge, Button, badgeVariants, cn } from '@evidence/desktop-ui-kit';
+import { Thread, type ThreadComponents } from '@evidence/desktop-ui-chat';
 import type { AgentConversation } from '../../state/useAgentConversation';
 
 import { EvidenceToolUis, toolResultNeedsAttention } from './toolUis';

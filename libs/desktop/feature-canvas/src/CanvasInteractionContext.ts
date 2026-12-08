@@ -4,12 +4,12 @@ import type {
   CanvasViewMode,
   FlowForkChip,
   CollapsedContextProjection,
-} from '@evidence-poc/evidence-canvas-interaction';
+} from '@evidence/canvas-interaction';
 import type {
   CanvasAiIntent,
   CanvasQuickMutatorActions,
-} from '@evidence-poc/desktop-contracts/canvas';
-import type { DomainGraph } from '@evidence-poc/evidence-model-core';
+} from '@evidence/desktop-contracts/canvas';
+import type { DomainGraph } from '@evidence/model-core';
 
 export interface CanvasInteraction {
   viewMode: CanvasViewMode;

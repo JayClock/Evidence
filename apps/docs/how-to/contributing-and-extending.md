@@ -18,7 +18,7 @@ covers:
 
 # 贡献者与扩展开发指南
 
-本指南面向希望向 Evidence Framework 贡献新包、扩展 MCP 能力表面或补充 Agent 评测用例的开发者。日常环境搭建与常规 Git 规范请先配合阅读根目录 [`CONTRIBUTING.md`](https://github.com/JayClock/Evidence/blob/main/CONTRIBUTING.md) 与 [`docs/workspace-layout.md`](https://github.com/JayClock/Evidence/blob/main/docs/workspace-layout.md)。
+本指南面向希望向 Evidence 贡献新包、扩展 MCP 能力表面或补充 Agent 评测用例的开发者。日常环境搭建与常规 Git 规范请先配合阅读根目录 [`CONTRIBUTING.md`](https://github.com/JayClock/Evidence/blob/main/CONTRIBUTING.md) 与 [`docs/workspace-layout.md`](https://github.com/JayClock/Evidence/blob/main/docs/workspace-layout.md)。
 
 ## 1. 新增 Nx 库的标准步骤
 
@@ -34,7 +34,7 @@ covers:
    - `platform:*`：`universal`（零 `node:*` 或 DOM 依赖）｜ `node` ｜ `browser`（禁止直接导入 `electron`、`@modelcontextprotocol/sdk` 与 Pi SDK）
    - `scope:*`：`shared` / `model` / `ingestion` / `api` / `acceptance` / `agent` / `mcp` / `desktop` / `evals`（生产代码禁止依赖 `scope:evals`）
    - 如 Node 包需要向浏览器端暴露纯计算子路径（如 `/delivery`、`/projection`），额外声明 `surface:browser-safe`。
-2. **`@evidence-poc/source` 条件导出**：在 `package.json` 的 `exports["."]` 中保留 `"@evidence-poc/source": "./src/index.ts"`，确保 Vitest、Vite 与本地开发直接解析 `src/` 而非陈旧的 `dist/`。
+2. **`@evidence/source` 条件导出**：在 `package.json` 的 `exports["."]` 中保留 `"@evidence/source": "./src/index.ts"`，确保 Vitest、Vite 与本地开发直接解析 `src/` 而非陈旧的 `dist/`。
 3. **依赖声明与 `workspace:*` 协议**：运行时依赖必须写在直接导入它的子包 `package.json` 中（根目录仅放开发工具链）；工作区内部包互相依赖统一写 `"workspace:*"`（`@nx/dependency-checks` 会双向检查漏写或冗余依赖）。
 4. **同步 TypeScript 引用与 C4 架构图**：
 

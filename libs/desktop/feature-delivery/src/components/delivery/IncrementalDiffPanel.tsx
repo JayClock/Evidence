@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { Badge, Button } from '@evidence-poc/desktop-ui-kit';
-import type { LiveDeliveryPreview } from '@evidence-poc/desktop-contracts/delivery';
+import { Badge, Button } from '@evidence/desktop-ui-kit';
+import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
 import { routeFindings } from '../../model/buildFlowReviewTree';
 import { DeliveryCopyButton } from './DeliveryCopyButton';
 

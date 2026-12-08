@@ -14,7 +14,7 @@ covers:
 
 # 安装与环境准备
 
-Evidence Framework 由 **桌面建模工作台**（Electron + React Flow）与 **统一 CLI**（`evidence`）组成。你可以只安装桌面应用浏览模型与画布，也可以克隆仓库运行完整 CLI 与 CI 门禁。
+Evidence 由 **桌面建模工作台**（Electron + React Flow）与 **统一 CLI**（`evidence`）组成。你可以只安装桌面应用浏览模型与画布，也可以克隆仓库运行完整 CLI 与 CI 门禁。
 
 ## 方式一：下载桌面安装包（推荐用于快速体验画布）
 

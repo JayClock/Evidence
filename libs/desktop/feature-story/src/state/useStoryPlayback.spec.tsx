@@ -1,19 +1,19 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createDesktopFixture } from '@evidence-poc/desktop-testing';
+import { createDesktopFixture } from '@evidence/desktop-testing';
 import type {
   StoryLoadInput,
   StorySnapshot,
-} from '@evidence-poc/desktop-contracts/story';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
-import { installDesktopApi } from '@evidence-poc/desktop-testing/desktopApi';
+} from '@evidence/desktop-contracts/story';
+import type { DomainModelDocument } from '@evidence/schema';
+import { installDesktopApi } from '@evidence/desktop-testing/desktopApi';
 import {
   createDesktopStoryFixture,
   storyFlow,
   storySnapshot,
-} from '@evidence-poc/desktop-testing/story';
-import { executeOperator } from '@evidence-poc/evidence-model-session';
-import { resolveStoryTraces } from '@evidence-poc/evidence-model-core';
+} from '@evidence/desktop-testing/story';
+import { executeOperator } from '@evidence/model-session';
+import { resolveStoryTraces } from '@evidence/model-core';
 import {
   STORY_REFRESH_DELAY,
   STORY_STEP_DURATION,

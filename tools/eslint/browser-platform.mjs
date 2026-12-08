@@ -24,17 +24,17 @@ import {
 
 /** Node packages that ship a browser-safe entry and may be imported from one. */
 const NODE_PACKAGES_WITH_BROWSER_ENTRY = [
-  '@evidence-poc/evidence-api',
-  '@evidence-poc/evidence-agent',
-  '@evidence-poc/evidence-mcp',
-  '@evidence-poc/evidence-mcp/cli',
+  '@evidence/api',
+  '@evidence/agent',
+  '@evidence/mcp',
+  '@evidence/mcp/cli',
 ];
 
 const NODE_ONLY_DELIVERY = [
-  '@evidence-poc/evidence-acceptance',
-  '@evidence-poc/evidence-acceptance/commands',
-  '@evidence-poc/evidence-acceptance/runner',
-  '@evidence-poc/evidence-delivery-pipeline',
+  '@evidence/acceptance',
+  '@evidence/acceptance/commands',
+  '@evidence/acceptance/runner',
+  '@evidence/delivery-pipeline',
 ];
 
 const restrictedImports = (modelImports) => ({
@@ -59,7 +59,7 @@ const restrictedImports = (modelImports) => ({
         ...NODE_ONLY_DELIVERY.map((name) => ({
           name,
           message:
-            'Use @evidence-poc/evidence-acceptance-compiler for pure projections or call desktop services over IPC for Node-only delivery.',
+            'Use @evidence/acceptance-compiler for pure projections or call desktop services over IPC for Node-only delivery.',
         })),
       ],
     },

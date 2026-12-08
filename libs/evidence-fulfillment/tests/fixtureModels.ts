@@ -1,4 +1,4 @@
-import { parseModelSourceFiles } from '@evidence-poc/evidence-model-core';
+import { parseModelSourceFiles } from '@evidence/model-core';
 
 const fixtureFiles = import.meta.glob<string>(
   [

@@ -4,32 +4,32 @@ import {
   prepareCommittedTransaction,
   type CommittedOperatorTransaction,
   type ModelSelection,
-} from '@evidence-poc/evidence-model-session';
+} from '@evidence/model-session';
 import {
   diffDomainModels,
   sliceDocumentByContext,
   summarizeDomainModel,
   type KeyDataAuditReport,
   type SensorReport,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 import {
   JsonPatchSchema,
   strictValidateDomainModel,
   type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import {
   checkNativeApiSensor,
   createSensorsEngine,
   type SensorOutcome,
   type SensorsEngine,
-} from '@evidence-poc/evidence-sensors';
+} from '@evidence/sensors';
 import {
   buildDelivery,
   projectDeliveryTopologySummary,
   queryApiNetwork,
   type ApiSelectionDocument,
   type DeliveryBundle,
-} from '@evidence-poc/evidence-api';
+} from '@evidence/api';
 import { toMcpSensorsSummary } from '../browser.js';
 import {
   toMcpOpenApiContract,

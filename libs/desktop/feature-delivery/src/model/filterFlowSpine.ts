@@ -6,7 +6,7 @@ import type {
 import type {
   DeliveryStoryFlow,
   DeliveryStoryStepBinding,
-} from '@evidence-poc/desktop-contracts/delivery';
+} from '@evidence/desktop-contracts/delivery';
 
 export const flowFilters = {
   all: '全部',

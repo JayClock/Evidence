@@ -1,15 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { executeOperator } from '@evidence-poc/evidence-model-session';
-import { readModelRoot } from '@evidence-poc/evidence-model-io';
+import { executeOperator } from '@evidence/model-session';
+import { readModelRoot } from '@evidence/model-io';
 import { fileURLToPath } from 'node:url';
 import { checkNativeApiSensor } from './nativeApiSensor.js';
 import { runNativeSensors } from './nativeSensors.js';
-import { finalizeSensorReport } from '@evidence-poc/evidence-model-core';
+import { finalizeSensorReport } from '@evidence/model-core';
 
-import {
-  createAcceptanceModel,
-  selectAllRoutes,
-} from '@evidence-poc/evidence-api/testing';
+import { createAcceptanceModel, selectAllRoutes } from '@evidence/api/testing';
 const model = async () =>
   (
     await readModelRoot(

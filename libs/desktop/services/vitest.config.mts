@@ -4,16 +4,16 @@ export default defineConfig(() => ({
   root: import.meta.dirname,
   cacheDir: '../../../node_modules/.vite/libs/desktop/services',
   resolve: {
-    conditions: ['@evidence-poc/source', 'node', 'import', 'default'],
+    conditions: ['@evidence/source', 'node', 'import', 'default'],
   },
   ssr: {
     resolve: {
-      conditions: ['@evidence-poc/source', 'node', 'import', 'default'],
+      conditions: ['@evidence/source', 'node', 'import', 'default'],
     },
   },
   test: {
     name: 'desktop-services',
-    server: { deps: { inline: [/@evidence-poc\//] } },
+    server: { deps: { inline: [/@evidence\//] } },
     watch: false,
     globals: true,
     environment: 'node',

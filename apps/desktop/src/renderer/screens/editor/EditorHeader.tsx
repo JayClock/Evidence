@@ -1,15 +1,15 @@
-import { ModelHealthRadar } from '@evidence-poc/desktop-feature-diagnostics';
+import { ModelHealthRadar } from '@evidence/desktop-feature-diagnostics';
 import {
   downloadLedgerCsv,
   useEntityLedger,
-} from '@evidence-poc/desktop-feature-ledger';
+} from '@evidence/desktop-feature-ledger';
 import { TopHeader } from '../../components/TopHeader';
-import { toast } from '@evidence-poc/desktop-ui-kit';
+import { toast } from '@evidence/desktop-ui-kit';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
 import type { EditorModeling } from './useEditorModeling';
 import type { CanvasNavigation } from './useCanvasNavigation';
-import type { StoryPlaybackController } from '@evidence-poc/desktop-feature-story';
+import type { StoryPlaybackController } from '@evidence/desktop-feature-story';
 
 export const EditorHeader = ({
   state,

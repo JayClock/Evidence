@@ -1,11 +1,5 @@
-import {
-  createDomainGraph,
-  parseModelSourceFiles,
-} from '@evidence-poc/evidence-model-core';
-import {
-  createEmptyDomainModel,
-  type RelationshipAST,
-} from '@evidence-poc/evidence-schema';
+import { createDomainGraph, parseModelSourceFiles } from '@evidence/model-core';
+import { createEmptyDomainModel, type RelationshipAST } from '@evidence/schema';
 import {
   computeFulfillmentLayout,
   rectBottom,

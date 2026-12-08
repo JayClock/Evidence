@@ -1,7 +1,7 @@
 import { isCanonicalDetailRoute } from './routeHelpers.js';
-import { type DomainGraph } from '@evidence-poc/evidence-model-core';
-import type { ApiSelectionDocument } from '@evidence-poc/evidence-model-io';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import { type DomainGraph } from '@evidence/model-core';
+import type { ApiSelectionDocument } from '@evidence/model-io';
+import type { DomainModelDocument } from '@evidence/schema';
 import type { Diagnostic } from '../diagnostics.js';
 import { weaveHypermedia } from '../hypermedia/weaver.js';
 import type { DeliveryRoute } from './routes.js';

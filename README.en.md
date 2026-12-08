@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="apps/docs/public/logo.svg" alt="Evidence Framework Logo" width="72" height="72" />
+<img src="apps/docs/public/logo.svg" alt="Evidence Logo" width="72" height="72" />
 
-# Evidence Framework
+# Evidence
 
 **The Pencil for Backend Architecture** · AI-Native Business Modeling & Black-Box Verification Workbench
 
@@ -22,7 +22,7 @@ Even with full-stack engineers fluent in both React and Java—or AI coding assi
 
 Reframe the problem around its core business agreement: a CRM is fundamentally a **KPI agreement** between management and sales. Daily client visits and contact logs are **evidence** proving progress toward those targets, and quarterly or annual reviews simply **reference** those receipts to compute results. Centered on **"Agreement → Evidence → Reference & Calculation"**, leadership, frontline staff, and engineering immediately share the same mental model (see the runnable [Performance Agreement example](examples/performance-agreement/README.md)).
 
-**Evidence Framework** is a modeling workbench that **intentionally does not write application code**. Constrained by an underlying **Schema core protocol (FM v10 + CEL)**, it structurally captures what core evidence records a system must keep, how records reference one another, and how server-side rules calculate results—yielding an unambiguous model. From that same model, it projects standard **OpenAPI 3.1 contracts** and **end-to-end HTTP acceptance suites** to keep any backend implementation honest.
+**Evidence** is a modeling workbench that **intentionally does not write application code**. Constrained by an underlying **Schema core protocol (FM v10 + CEL)**, it structurally captures what core evidence records a system must keep, how records reference one another, and how server-side rules calculate results—yielding an unambiguous model. From that same model, it projects standard **OpenAPI 3.1 contracts** and **end-to-end HTTP acceptance suites** to keep any backend implementation honest.
 
 <div align="center">
   <img src="apps/docs/public/media/draft-review.jpg" alt="Evidence Desktop Workbench — AI Draft and Turn Review" width="90%" />
@@ -36,7 +36,7 @@ Reframe the problem around its core business agreement: a CRM is fundamentally a
 
 Frontend design-to-code tools such as **Pencil** bridge visual design and pixel-accurate code through an underlying UI DSL. Evidence applies that same protocol-driven closed loop to business modeling and backend architecture:
 
-| Loop Stage                              | Frontend Design-to-Code (e.g., Pencil)                          | Evidence Framework (Business & Backend Architecture)                                                                                                                                               |
+| Loop Stage                              | Frontend Design-to-Code (e.g., Pencil)                          | Evidence (Business & Backend Architecture)                                                                                                                                                         |
 | --------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **1. Underlying Core Protocol**         | `.pen` UI DSL contract specification                            | **Core Schema protocol (FM v10)**: formally defines core evidence records, cross-record references, and CEL rules                                                                                  |
 | **2. Visual Overview & AI Co-Creation** | Canvas renders the DSL; AI edits the DSL indirectly             | **React Flow** renders a deterministic business map for fast human review; AI models and answers questions via conversation                                                                        |

@@ -1,4 +1,4 @@
-import { buildDeliveryRoutes } from '@evidence-poc/evidence-api/delivery';
+import { buildDeliveryRoutes } from '@evidence/api/delivery';
 import path from 'node:path';
 
 import {
@@ -10,15 +10,15 @@ import {
 } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { readModelDirectory } from '@evidence-poc/evidence-model-io';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import { readModelDirectory } from '@evidence/model-io';
+import type { DomainModelDocument } from '@evidence/schema';
 
 import { EditorScreen } from './EditorScreen';
-import { livePreviewOf } from '@evidence-poc/desktop-services';
+import { livePreviewOf } from '@evidence/desktop-services';
 import {
   installDesktopApi,
   projectSummary,
-} from '@evidence-poc/desktop-testing/desktopApi';
+} from '@evidence/desktop-testing/desktopApi';
 
 const FIXTURE_ROOT = path.resolve(
   import.meta.dirname,

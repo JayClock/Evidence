@@ -6,10 +6,10 @@ import {
 } from '@usebruno/lang';
 import { runInNewContext } from 'node:vm';
 import { expect, it } from 'vitest';
-import { createAcceptanceModel } from '@evidence-poc/evidence-api/testing';
-import { buildDelivery } from '@evidence-poc/evidence-api';
-import { readModelDirectory } from '@evidence-poc/evidence-model-io';
-import { projectAcceptanceTests } from '@evidence-poc/evidence-acceptance-compiler';
+import { createAcceptanceModel } from '@evidence/api/testing';
+import { buildDelivery } from '@evidence/api';
+import { readModelDirectory } from '@evidence/model-io';
+import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
 import { renderBruno } from './brunoRenderer.js';
 import { renderAcceptanceSuite } from '../suiteRenderer.js';
 

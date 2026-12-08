@@ -1,7 +1,4 @@
-import type {
-  DomainModelDocument,
-  StoryStepAST,
-} from '@evidence-poc/evidence-schema';
+import type { DomainModelDocument, StoryStepAST } from '@evidence/schema';
 import {
   addPaymentFulfillment,
   createProcurementBaseModel,

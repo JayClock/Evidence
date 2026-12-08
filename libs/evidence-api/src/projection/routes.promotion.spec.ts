@@ -1,4 +1,4 @@
-import { strictValidateDomainModel } from '@evidence-poc/evidence-schema';
+import { strictValidateDomainModel } from '@evidence/schema';
 import { halLinksFor } from '../hypermedia/weaver.js';
 import { buildSelectedDelivery } from '../testing/selectedRoutes.js';
 import {

@@ -1,12 +1,12 @@
 ---
 layout: home
 hero:
-  name: Evidence Framework
+  name: Evidence
   text: From Business Agreements to HTTP Verification
   tagline: The Pencil for Backend Architecture · A modeling tool that writes zero app code—align teams on core evidence & references with Schema + React Flow, then project OpenAPI 3.1 and black-box HTTP pipelines.
   image:
     src: /logo.svg
-    alt: Evidence Framework
+    alt: Evidence
   actions:
     - theme: brand
       text: 5-Minute Quickstart
@@ -48,7 +48,7 @@ import { withBase } from 'vitepress'
 ## End-to-End Modeling & Verification Loop
 
 <div class="ev-diagram-card">
-  <img :src="withBase('/diagrams/workflow-en.svg')" alt="Evidence Framework End-to-End Workflow" />
+  <img :src="withBase('/diagrams/workflow-en.svg')" alt="Evidence End-to-End Workflow" />
   <div class="ev-diagram-caption">Just as Pencil pairs a UI DSL with screenshot-diff repair, Evidence pairs a formal Schema + React Flow overview with OpenAPI 3.1 and an iterative black-box HTTP test loop.</div>
 </div>
 

@@ -2,11 +2,8 @@ import {
   TERMINAL_REMEDY_LABELS,
   type EvidenceEntityAST,
   type RuleAST,
-} from '@evidence-poc/evidence-schema';
-import {
-  whatIfRulesForStep,
-  type DomainGraph,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/schema';
+import { whatIfRulesForStep, type DomainGraph } from '@evidence/model-core';
 import { CelRuleDetails } from './CelRuleDetails';
 
 /** Shows declared fulfillment structure without inferring follow-up actions. */

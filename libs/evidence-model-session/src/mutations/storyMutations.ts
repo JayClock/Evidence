@@ -5,7 +5,7 @@ import {
   type DomainStoryAST,
   type StoryStepAST,
   type StoryForkAnchor,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 export function requireStory(
   model: DomainModelDocument,

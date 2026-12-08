@@ -2,7 +2,7 @@ import {
   analyzeCelExpression,
   bindingsForAliases,
   collectCelCandidates,
-} from '@evidence-poc/evidence-cel';
+} from '@evidence/cel';
 import {
   findAttribute,
   isCapabilityRole,
@@ -12,11 +12,8 @@ import {
   type DomainModelDocument,
   equalJsonData,
   uniqueId,
-} from '@evidence-poc/evidence-schema';
-import {
-  createDomainGraph,
-  analyzeTraceability,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/schema';
+import { createDomainGraph, analyzeTraceability } from '@evidence/model-core';
 
 import { bindDerivedRuleMutator } from './derivationMutations.js';
 import { addAttributeMutator } from './attributeMutations.js';

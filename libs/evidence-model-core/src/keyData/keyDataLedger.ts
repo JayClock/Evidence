@@ -8,7 +8,7 @@ import {
   classifyKeyDataSource,
   isAttributeSourceReference,
   isKeyDataDecisionOwed,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import { inspectAttributeSources } from './attributeSources.js';
 
 /** One modeled input that provides a derived value. */

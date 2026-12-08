@@ -1,13 +1,10 @@
-import {
-  createDomainGraph,
-  orderContractContexts,
-} from '@evidence-poc/evidence-model-core';
+import { createDomainGraph, orderContractContexts } from '@evidence/model-core';
 import {
   createEmptyDomainModel,
   type ContextEntityAST,
   type ParticipantEntityAST,
   type RelationshipAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import { projectContractFlows, projectDomainContexts } from './deliveryMeta.js';
 
 const entity = (id: string) => ({

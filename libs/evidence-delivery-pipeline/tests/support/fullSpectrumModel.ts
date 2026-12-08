@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { readModelDirectory } from '@evidence-poc/evidence-model-io';
+import { readModelDirectory } from '@evidence/model-io';
 
 const { document, issues } = await readModelDirectory(
   fileURLToPath(

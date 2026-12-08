@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { createLocalConfig } from './localConfig.js';
 
-import { scaffoldWorkspace } from '@evidence-poc/evidence-delivery-pipeline';
+import { scaffoldWorkspace } from '@evidence/delivery-pipeline';
 import {
   commitModelDirectory,
   ModelSourceChangedError,
@@ -9,11 +9,8 @@ import {
   openWorkspace,
   readModelDirectory,
   workspacePaths,
-} from '@evidence-poc/evidence-model-io';
-import {
-  deriveModelId,
-  type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/model-io';
+import { deriveModelId, type DomainModelDocument } from '@evidence/schema';
 
 import type {
   CreateProjectInput,
@@ -21,7 +18,7 @@ import type {
   EvidenceProjectSummary,
   OpenProjectResult,
   WriteProjectResult,
-} from '@evidence-poc/desktop-contracts/projects';
+} from '@evidence/desktop-contracts/projects';
 import { createStarterModels } from './starterModels.js';
 
 export const RECENT_PROJECTS_FILE = 'workspace-recents.json';

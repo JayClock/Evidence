@@ -3,7 +3,7 @@ import {
   HTTP_VALUE_SCHEMAS,
   isValueType,
   type ValueType,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import type { SchemaObject } from 'openapi3-ts/oas31';
 import { z } from 'zod';
 

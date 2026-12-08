@@ -2,12 +2,12 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { expect, it, vi } from 'vitest';
-import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
+import { createEmptyDomainModel } from '@evidence/schema';
 import {
   initializeWorkspace,
   readStableModelRoot,
   writeWorkspaceConfig,
-} from '@evidence-poc/evidence-model-io';
+} from '@evidence/model-io';
 import { readWorkspaceDeliverableInputs } from './workspaceConfig.js';
 import {
   createWorkspaceRevisionGuard,

@@ -1,9 +1,9 @@
 import { useRef } from 'react';
-import { Button } from '@evidence-poc/desktop-ui-kit';
+import { Button } from '@evidence/desktop-ui-kit';
 import {
   EVOLUTION_TIER_LABELS,
   type DevOverlaySnapshot,
-} from '@evidence-poc/evidence-canvas-interaction';
+} from '@evidence/canvas-interaction';
 import {
   ARCHITECTURE_CONTEXTS,
   ELASTICITY_EDGES,

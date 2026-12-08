@@ -1,4 +1,4 @@
-import type { EvidenceEntityAST } from '@evidence-poc/evidence-schema';
+import type { EvidenceEntityAST } from '@evidence/schema';
 
 import { completionExpressionFor } from './fulfillmentTemplates.js';
 

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { createEvidenceTools } from '@evidence-poc/evidence-mcp';
+import { createEvidenceTools } from '@evidence/mcp';
 import { readFile } from 'node:fs/promises';
 import { parse } from 'yaml';
 import {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createProcurementModel } from '@evidence-poc/evidence-model-core/testing';
+import { createProcurementModel } from '@evidence/model-core/testing';
 import { createEvidenceTools, TOOL_NAMES } from '../server/toolset.js';
 import { createInProcessMcpSession } from './inProcessMcpSession.js';
 

@@ -2,7 +2,7 @@
 // travel with the component, not with the app that happens to host it.
 import '@xyflow/react/dist/style.css';
 
-import { Button, TooltipProvider, cn } from '@evidence-poc/desktop-ui-kit';
+import { Button, TooltipProvider, cn } from '@evidence/desktop-ui-kit';
 
 import {
   useCallback,
@@ -42,24 +42,21 @@ import {
   type ContextScope,
   type DomainGraphLayout,
   type HighlightResult,
-} from '@evidence-poc/evidence-canvas-interaction';
+} from '@evidence/canvas-interaction';
 import {
   primaryNodeIdOf,
   selectedNodeIdsOf,
   type ModelSelection,
-} from '@evidence-poc/evidence-model-session';
+} from '@evidence/model-session';
 import type {
   DomainGraph,
   DiagnosticIndex,
   SensorIssue,
-} from '@evidence-poc/evidence-model-core';
-import type {
-  DomainModelDocument,
-  EntityAST,
-} from '@evidence-poc/evidence-schema';
-import { type WhatIfFocus } from '@evidence-poc/desktop-contracts/agentIpc';
+} from '@evidence/model-core';
+import type { DomainModelDocument, EntityAST } from '@evidence/schema';
+import { type WhatIfFocus } from '@evidence/desktop-contracts/agentIpc';
 import { focusOfSelection } from './focusOfSelection';
-import type { CanvasAiIntent } from '@evidence-poc/desktop-contracts/canvas';
+import type { CanvasAiIntent } from '@evidence/desktop-contracts/canvas';
 
 import {
   CanvasInteractionProvider,
@@ -87,7 +84,7 @@ import { DiagnosticMarkers } from './DiagnosticMarkers';
 import type {
   ModelOverlay,
   OverlayChange,
-} from '@evidence-poc/desktop-contracts/canvas';
+} from '@evidence/desktop-contracts/canvas';
 import {
   boundsOf,
   convertLayoutToReactFlow,

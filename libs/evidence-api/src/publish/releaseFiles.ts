@@ -1,5 +1,5 @@
 import type { EvidenceApiSnapshot } from '../types.js';
-import { prettyCanonicalJson as canonicalJson } from '@evidence-poc/evidence-schema';
+import { prettyCanonicalJson as canonicalJson } from '@evidence/schema';
 import {
   splitOpenApiContract,
   type SplitOpenApiContract,

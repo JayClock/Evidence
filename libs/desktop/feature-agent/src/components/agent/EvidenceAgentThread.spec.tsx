@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { assert, describe, expect, it, vi } from 'vitest';
-import type { AgentTurnFocus } from '@evidence-poc/desktop-contracts/agentIpc';
-import { ExternalThreadProvider } from '@evidence-poc/desktop-ui-chat';
+import type { AgentTurnFocus } from '@evidence/desktop-contracts/agentIpc';
+import { ExternalThreadProvider } from '@evidence/desktop-ui-chat';
 import {
   EvidenceAgentThread as AgentThread,
   type EvidenceAgentThreadProps,

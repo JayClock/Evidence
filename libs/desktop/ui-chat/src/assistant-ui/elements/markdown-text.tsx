@@ -17,7 +17,7 @@ import { CheckIcon, CopyIcon } from 'lucide-react';
 
 import { TooltipIconButton } from './tooltip-icon-button';
 import { useCopyToClipboard } from '../hooks/use-copy-to-clipboard';
-import { cn } from '@evidence-poc/desktop-ui-kit';
+import { cn } from '@evidence/desktop-ui-kit';
 
 type MarkdownTextProps = Partial<TextMessagePartProps> & {
   components?: Parameters<typeof memoizeMarkdownComponents>[0];

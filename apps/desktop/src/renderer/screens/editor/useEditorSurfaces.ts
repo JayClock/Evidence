@@ -7,24 +7,24 @@ import {
   useState,
 } from 'react';
 import type { ImperativePanelHandle } from 'react-resizable-panels';
-import type { CameraFollowMode } from '@evidence-poc/evidence-canvas-interaction';
-import { resolveStorySteps } from '@evidence-poc/evidence-model-core';
-import type { ModelSession } from '@evidence-poc/evidence-model-session';
-import { toast } from '@evidence-poc/desktop-ui-kit';
+import type { CameraFollowMode } from '@evidence/canvas-interaction';
+import { resolveStorySteps } from '@evidence/model-core';
+import type { ModelSession } from '@evidence/model-session';
+import { toast } from '@evidence/desktop-ui-kit';
 import {
   type CanvasViewMode,
   type CanvasViewportMemory,
-} from '@evidence-poc/desktop-feature-canvas';
+} from '@evidence/desktop-feature-canvas';
 import { useWorkspaceLayoutState } from '../../state/useWorkspaceLayoutState';
 import { useWorkspaceViewMode } from '../../state/useWorkspaceViewMode';
 
 import type {
   CanvasLens,
   EvidenceSettingsApi,
-} from '@evidence-poc/desktop-contracts/settings';
+} from '@evidence/desktop-contracts/settings';
 import { loadAppPreferences } from '../../state/appPreferences';
 
-export type { CanvasLens } from '@evidence-poc/desktop-contracts/settings';
+export type { CanvasLens } from '@evidence/desktop-contracts/settings';
 
 const stepWorkObject = (
   session: ModelSession,

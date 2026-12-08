@@ -1,16 +1,16 @@
 import type {
   CanvasAiIntent,
   CanvasQuickMutatorActions,
-} from '@evidence-poc/desktop-contracts/canvas';
-import type { LiveDeliveryPreview } from '@evidence-poc/desktop-contracts/delivery';
-import type { DomainGraph } from '@evidence-poc/evidence-model-core';
-import type { ModelSelection } from '@evidence-poc/evidence-model-session';
+} from '@evidence/desktop-contracts/canvas';
+import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
+import type { DomainGraph } from '@evidence/model-core';
+import type { ModelSelection } from '@evidence/model-session';
 import { MultiSelectionSummary } from './inspector/MultiSelectionSummary';
 import { RelationshipInspector } from './inspector/RelationshipInspector';
 import { EntityInspectorPane } from './inspector/EntityInspectorPane';
 import { OverviewInspectorPane } from './inspector/OverviewInspectorPane';
 import { paneClass } from './inspector/InspectorCard';
-import type { FlowStepRouteContext } from '@evidence-poc/evidence-api/delivery';
+import type { FlowStepRouteContext } from '@evidence/api/delivery';
 
 export interface RightInspectorProps {
   delivery?: {

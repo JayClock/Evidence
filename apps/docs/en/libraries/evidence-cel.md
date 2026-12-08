@@ -16,9 +16,9 @@ covers:
 
 # `evidence-cel` Library
 
-`@evidence-poc/evidence-cel` is the universal CEL expression engine and static analysis package of Evidence Framework (`layer:domain`, `platform:universal`, `scope:model`). Built on `@marcbachmann/cel-js`, it supplies **a single native CEL compiler/evaluator, static type checker, lexical diagnostics, and lossless JSON boundary codecs** for the desktop expression editor, model gates, and offline story replay.
+`@evidence/cel` is the universal CEL expression engine and static analysis package of Evidence (`layer:domain`, `platform:universal`, `scope:model`). Built on `@marcbachmann/cel-js`, it supplies **a single native CEL compiler/evaluator, static type checker, lexical diagnostics, and lossless JSON boundary codecs** for the desktop expression editor, model gates, and offline story replay.
 
-- **Runtime Boundary**: Pure computation with zero I/O—safe in browsers, Electron renderers, and Node services. Exposes both the root entrypoint `@evidence-poc/evidence-cel` and the AST subpath `@evidence-poc/evidence-cel/ast`.
+- **Runtime Boundary**: Pure computation with zero I/O—safe in browsers, Electron renderers, and Node services. Exposes both the root entrypoint `@evidence/cel` and the AST subpath `@evidence/cel/ast`.
 - **Source**: [`libs/evidence-cel`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-cel) · public exports live at `.` and `./ast`.
 
 ### Explicit Non-Goals
@@ -34,8 +34,8 @@ To keep the rule engine pure and cross-runtime, this package **deliberately excl
 The self-contained example below compiles and evaluates a native CEL expression, converts results safely via `celValueToJson`, runs static type & lexical checks with `analyzeRule` and `analyzeCelExpression`, and evaluates typed example bindings with `evaluateRuleOnExample`:
 
 ```ts
-import { analyzeCelExpression, analyzeRule, celValueToJson, compileCelExpression, evaluateRuleOnExample, type CelCandidate } from '@evidence-poc/evidence-cel';
-import { createEmptyDomainModel, type RuleAST } from '@evidence-poc/evidence-schema';
+import { analyzeCelExpression, analyzeRule, celValueToJson, compileCelExpression, evaluateRuleOnExample, type CelCandidate } from '@evidence/cel';
+import { createEmptyDomainModel, type RuleAST } from '@evidence/schema';
 
 const contextId = 'c4ba2d7b-cf05-58b9-95e4-d24365c36c34';
 const orderId = '7a1f3e20-9b44-4c68-8f12-1e3a9d5b6c01';
@@ -119,28 +119,28 @@ Most CEL integration errors stem from type mismatches, collection macro scoping,
 | **Iterate `many` bindings**  | Use CEL collection macros (`confirmations.exists(c, c.confirmed_at <= request.expired_at)`)                              | Access attributes directly on a collection binding (`confirmations.confirmed_at`)    | `analyzeRule` type check error                     |
 | **JSON boundary conversion** | Pass runtime values through `celValueToJson` for `bigint`, `Date`, `Duration`, `UnsignedInt`, and `Map`                  | Call `JSON.stringify` directly on raw CEL outputs (throws on `bigint`)               | `TypeError` / `result is not JSON`                 |
 | **Explicit `asOf` clock**    | Pass an RFC 3339 `asOf` to `evaluateRuleOnExample` matching any `now` / `asOf` runtime binding                           | Omit `asOf` or pass a different value into the `now` binding than `inputs.asOf`      | `'now' must use asOf` / RFC 3339 check             |
-| **Subpath AST imports**      | Import `walkCelAst`, `resolveCelReference`, and `ParseError` from `@evidence-poc/evidence-cel/ast`                       | Deep-import internal source files or scan expression identifiers with ad-hoc regexes | Misses `filter` / `map` macro local scopes         |
+| **Subpath AST imports**      | Import `walkCelAst`, `resolveCelReference`, and `ParseError` from `@evidence/cel/ast`                                    | Deep-import internal source files or scan expression identifiers with ad-hoc regexes | Misses `filter` / `map` macro local scopes         |
 
 ## 3. Core API Quick Reference
 
-### 3.1 Compilation, Evaluation & Example Oracle (`@evidence-poc/evidence-cel`)
+### 3.1 Compilation, Evaluation & Example Oracle (`@evidence/cel`)
 
 - **`compileCelExpression(source)`**: Returns a `CompiledCel` (`expr`, `evaluate(activation)`, and free `identifiers()`, converting RFC 3339 strings to `Date`).
 - **`evaluateCelExpression(source, activation)`**: Convenience single-shot compile + evaluate helper.
 - **`evaluateRuleOnExample(model, rule, inputs)`**: Evaluates a `RuleAST` against `ExampleRuleInputs` (`bindings`, `asOf`, optional `absentEvidenceRefs`), validates typed inputs, treats missing-receipt `no_such_key` on boolean rules as `false`, and asserts JSON-safe output.
 
-### 3.2 Value Codec & Validation (`@evidence-poc/evidence-cel`)
+### 3.2 Value Codec & Validation (`@evidence/cel`)
 
 - **`celValueToJson(value)`**: Losslessly converts CEL runtime types (`Date`, `Duration`, `UnsignedInt`, `bigint`, `Map`, `Uint8Array`) to JSON-safe values.
 - **`validateTypedValue(value, valueType)`**: Validates a value against FM `ValueType` rules (`bool`, `int`, `uint`, `double`, `decimal`, `string`, `bytes`, `enum`, `timestamp`, `date`, `duration`, `id`, `list`, `map`, `money`); returns `null` when valid or a failure reason.
 
-### 3.3 Static Analysis, Candidates & Templates (`@evidence-poc/evidence-cel`)
+### 3.3 Static Analysis, Candidates & Templates (`@evidence/cel`)
 
 - **`analyzeCelExpression({ expression, candidates })`**: Returns `CelAnalysis` (`ok`, offset-sorted `CelDiagnostic[]`, `identifiers`, and macro-resolved `memberReads`). Pass untrimmed source text so offsets match CodeMirror ranges.
 - **`analyzeRule(model, rule)`**: Type-checks bindings, collection macro element types, and `resultType` compatibility against entity definitions; returns `undefined` on success or an error string.
 - **Candidates & Templates**: `collectCelCandidates`, `bindingsForAliases`, `aliasFor`, `derivationRuleOf`, and `completionExpressionFor(request, confirmation)` (generates canonical time-window completion expressions).
 
-### 3.4 Native AST Utilities (`@evidence-poc/evidence-cel/ast`)
+### 3.4 Native AST Utilities (`@evidence/cel/ast`)
 
 - **`walkCelAst(ast, visit)`**: Walks native `ASTNode`s in source order while tracking lexical scopes for `CEL_COLLECTION_MACROS` (`all`, `exists`, `exists_one`, `filter`, `map`) and `cel.bind`.
 - **`resolveCelReference(node, scope)`**: Resolves member reads back through macro aliases and identity `filter`/`map` chains to `{ root, members, iterated }`.

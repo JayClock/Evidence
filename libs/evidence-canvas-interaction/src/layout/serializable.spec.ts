@@ -1,4 +1,4 @@
-import { createDomainGraph } from '@evidence-poc/evidence-model-core';
+import { createDomainGraph } from '@evidence/model-core';
 import { createFixtureDocument } from '../../tests/support/fixtureModel.js';
 import {
   EMPTY_GRAPH_LAYOUT,

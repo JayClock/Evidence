@@ -1,9 +1,9 @@
-import { loadModelFromDocument } from '@evidence-poc/evidence-api';
-import { buildFmCheckReport } from '@evidence-poc/evidence-model-core';
+import { loadModelFromDocument } from '@evidence/api';
+import { buildFmCheckReport } from '@evidence/model-core';
 import {
   createPaymentStory,
   createProcurementModel,
-} from '@evidence-poc/evidence-model-core/testing';
+} from '@evidence/model-core/testing';
 import { fileURLToPath } from 'node:url';
 
 import { runNativeKeyDataAudit } from './nativeKeyDataAudit.js';

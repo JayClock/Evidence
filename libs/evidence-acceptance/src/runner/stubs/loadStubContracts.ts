@@ -9,13 +9,10 @@ import {
   type EvidenceApiSnapshot,
   type DeliveryContract,
   type HypermediaFormat,
-} from '@evidence-poc/evidence-api';
+} from '@evidence/api';
 import { assertLocalReferences } from '../localOpenApi.js';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
-import {
-  readDeliverySelection,
-  workspacePaths,
-} from '@evidence-poc/evidence-model-io';
+import type { DomainModelDocument } from '@evidence/schema';
+import { readDeliverySelection, workspacePaths } from '@evidence/model-io';
 
 export interface StubContract
   extends Pick<

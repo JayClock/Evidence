@@ -1,15 +1,12 @@
 import { fileURLToPath } from 'node:url';
 import { expect } from 'vitest';
-import { buildDelivery } from '@evidence-poc/evidence-api';
-import { evaluateRuleOnExample } from '@evidence-poc/evidence-cel';
-import {
-  readDeliverySelection,
-  readModelDirectory,
-} from '@evidence-poc/evidence-model-io';
+import { buildDelivery } from '@evidence/api';
+import { evaluateRuleOnExample } from '@evidence/cel';
+import { readDeliverySelection, readModelDirectory } from '@evidence/model-io';
 import {
   projectAcceptanceTests,
   type AcceptanceFlow,
-} from '@evidence-poc/evidence-acceptance-compiler';
+} from '@evidence/acceptance-compiler';
 
 export async function loadExample(name: string) {
   const { document, issues } = await readModelDirectory(

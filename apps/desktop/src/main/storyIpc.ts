@@ -1,13 +1,13 @@
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { ipcMain, type WebContents } from 'electron';
-import { loadStorySnapshot } from '@evidence-poc/desktop-services';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import { loadStorySnapshot } from '@evidence/desktop-services';
+import type { DomainModelDocument } from '@evidence/schema';
 import {
   STORY_IPC_CHANNELS,
   type StoryLoadInput,
   type StorySnapshot,
-} from '@evidence-poc/desktop-contracts/story';
+} from '@evidence/desktop-contracts/story';
 
 export interface StoryIpcOptions {
   readModel?: (rootPath: string) => Promise<DomainModelDocument>;

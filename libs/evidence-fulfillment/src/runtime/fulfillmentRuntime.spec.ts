@@ -1,13 +1,10 @@
 import { expect, it, vi } from 'vitest';
-import {
-  assertValidDomainModel,
-  type RuleAST,
-} from '@evidence-poc/evidence-schema';
+import { assertValidDomainModel, type RuleAST } from '@evidence/schema';
 import {
   createCapabilityModel,
   createPaymentStory,
   createProcurementModel,
-} from '@evidence-poc/evidence-model-core/testing';
+} from '@evidence/model-core/testing';
 import type { CapabilityProvider } from './types.js';
 import { createFulfillmentRuntime } from './fulfillmentRuntime.js';
 const model = createProcurementModel();

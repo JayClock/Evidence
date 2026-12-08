@@ -4,8 +4,8 @@ import {
   type DomainGraph,
   type FlowScenarioTrace,
   type FlowStepTrace,
-} from '@evidence-poc/evidence-model-core';
-import { TERMINAL_REMEDY_LABELS } from '@evidence-poc/evidence-schema';
+} from '@evidence/model-core';
+import { TERMINAL_REMEDY_LABELS } from '@evidence/schema';
 
 export const stepRef = (step: FlowStepTrace) => step.ref;
 export interface StoryFork {

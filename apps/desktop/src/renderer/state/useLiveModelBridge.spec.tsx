@@ -1,12 +1,12 @@
-import type { AgentPromptResult } from '@evidence-poc/desktop-contracts/agentIpc';
+import type { AgentPromptResult } from '@evidence/desktop-contracts/agentIpc';
 import { act, renderHook } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { createModelSession } from '@evidence-poc/evidence-model-session';
+import { createModelSession } from '@evidence/model-session';
 import {
   commandPatch,
   installDesktopApi,
-} from '@evidence-poc/desktop-testing/desktopApi';
-import { createDesktopFixture } from '@evidence-poc/desktop-testing';
+} from '@evidence/desktop-testing/desktopApi';
+import { createDesktopFixture } from '@evidence/desktop-testing';
 import { useLiveModelBridge } from './useLiveModelBridge';
 
 it('publishes each document transition immediately, not selection changes, and keeps the baseline', async () => {

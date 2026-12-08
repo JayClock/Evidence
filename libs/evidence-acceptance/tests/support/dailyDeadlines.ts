@@ -1,4 +1,4 @@
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import type { DomainModelDocument } from '@evidence/schema';
 
 /** Match the 24-hour windows of the reference HTTP service. */
 export function modelDailyDeadlines(model: DomainModelDocument) {

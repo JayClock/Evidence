@@ -6,7 +6,7 @@ import {
   isAllowedReferenceEndpoints,
   referenceConstraintIssues,
   isContractEntity,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import { fail, requireEntity } from './guards.js';
 
 export const assertRelationshipValid = (

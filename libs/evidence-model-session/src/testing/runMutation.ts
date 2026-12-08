@@ -1,5 +1,5 @@
 import { applyPatches, produceWithPatches, type Draft } from 'immer';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import type { DomainModelDocument } from '@evidence/schema';
 import { documentChanges } from '../session/documentChanges.js';
 import { snapshotRecipeResult } from '../session/recipeResult.js';
 import '../session/jsonPatches.js';

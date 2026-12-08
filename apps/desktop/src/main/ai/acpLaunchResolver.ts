@@ -2,8 +2,8 @@ import { constants } from 'node:fs';
 import { access, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
-import type { AcpLaunchSpec } from '@evidence-poc/evidence-agent';
-import type { AcpDistributionKind } from '@evidence-poc/desktop-contracts/aiConfig';
+import type { AcpLaunchSpec } from '@evidence/agent';
+import type { AcpDistributionKind } from '@evidence/desktop-contracts/aiConfig';
 import {
   managedDistribution,
   type AcpInstallerService,

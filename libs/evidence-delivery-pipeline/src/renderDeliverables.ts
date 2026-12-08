@@ -1,6 +1,6 @@
-import type { openWorkspace } from '@evidence-poc/evidence-model-io';
+import type { openWorkspace } from '@evidence/model-io';
 import { readWorkspaceDeliverableInputs } from './workspaceConfig.js';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import type { DomainModelDocument } from '@evidence/schema';
 import {
   buildDelivery,
   splitOpenApiContract,
@@ -10,12 +10,9 @@ import {
   hasErrors,
   assertOpenApiContract,
   releaseFilesOf,
-} from '@evidence-poc/evidence-api';
-import { projectAcceptanceTests } from '@evidence-poc/evidence-acceptance-compiler';
-import {
-  indexPaths,
-  renderAcceptanceSuite,
-} from '@evidence-poc/evidence-acceptance';
+} from '@evidence/api';
+import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
+import { indexPaths, renderAcceptanceSuite } from '@evidence/acceptance';
 import {
   renderAgentsEntryBlock,
   renderWorkspaceIndex,

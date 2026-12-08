@@ -14,7 +14,7 @@ import {
   decisionRequestRef,
   isFulfillmentConfirmation,
   isFulfillmentRequest,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 /** Checks that only fail when the model is asked to be complete. */
 export const completenessFindings = (

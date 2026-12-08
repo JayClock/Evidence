@@ -7,7 +7,7 @@ import { sharedConfirmationModel } from '../testing/fulfillment.js';
 import { compileSchema } from '../schemas/jsonSchema.js';
 import { operationFor, type Operation } from '../testing/contract.js';
 import type { EvidenceApiSnapshot } from '../types.js';
-import { readModelRoot } from '@evidence-poc/evidence-model-io';
+import { readModelRoot } from '@evidence/model-io';
 import { fullLifecycle } from '../testing/fixtures.js';
 import { buildSelectedDelivery } from '../testing/selectedRoutes.js';
 import {

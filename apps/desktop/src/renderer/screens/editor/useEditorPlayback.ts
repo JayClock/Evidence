@@ -2,10 +2,10 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type {
   FlowForkChip,
   FlowSimulationSnapshot,
-} from '@evidence-poc/evidence-canvas-interaction';
-import type { FlowPlaybackControls } from '@evidence-poc/desktop-feature-canvas';
-import { resolveStorySteps } from '@evidence-poc/evidence-model-core';
-import { useStoryPlayback } from '@evidence-poc/desktop-feature-story';
+} from '@evidence/canvas-interaction';
+import type { FlowPlaybackControls } from '@evidence/desktop-feature-canvas';
+import { resolveStorySteps } from '@evidence/model-core';
+import { useStoryPlayback } from '@evidence/desktop-feature-story';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
 

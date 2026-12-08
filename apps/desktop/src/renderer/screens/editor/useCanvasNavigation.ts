@@ -6,26 +6,23 @@ import {
   computeFlowHighlight,
   type ContextScope,
   type FlowHighlightResult,
-} from '@evidence-poc/evidence-canvas-interaction';
+} from '@evidence/canvas-interaction';
 import {
   primaryNodeIdOf,
   selectedNodeIdsOf,
   type ModelSelection,
-} from '@evidence-poc/evidence-model-session';
+} from '@evidence/model-session';
 import {
   resolveStorySteps,
   splitSensorIssueTarget,
   type SensorIssue,
-} from '@evidence-poc/evidence-model-core';
-import type { InquiryFocus } from '@evidence-poc/desktop-contracts/agentIpc';
-import {
-  ownerContextOf,
-  isContractContext,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/model-core';
+import type { InquiryFocus } from '@evidence/desktop-contracts/agentIpc';
+import { ownerContextOf, isContractContext } from '@evidence/schema';
 import type {
   CanvasFocusRequest,
   ZoomDirection,
-} from '@evidence-poc/desktop-feature-canvas';
+} from '@evidence/desktop-feature-canvas';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
 

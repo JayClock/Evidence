@@ -3,7 +3,7 @@ import { z } from 'zod';
 import {
   acceptanceTiers,
   type AcceptanceTier,
-} from '@evidence-poc/evidence-acceptance-compiler';
+} from '@evidence/acceptance-compiler';
 import { readAcceptanceSuite } from '../suite/io.js';
 import {
   selectAcceptanceFlows,

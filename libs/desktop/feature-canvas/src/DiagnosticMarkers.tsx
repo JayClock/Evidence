@@ -1,11 +1,8 @@
 import type {
   ContextScope,
   DomainGraphLayout,
-} from '@evidence-poc/evidence-canvas-interaction';
-import type {
-  DiagnosticIndex,
-  DiagnosticStatus,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/canvas-interaction';
+import type { DiagnosticIndex, DiagnosticStatus } from '@evidence/model-core';
 import { diagnosticColor } from './diagnosticColor';
 import { pointOnRoute } from './edgeLabels';
 

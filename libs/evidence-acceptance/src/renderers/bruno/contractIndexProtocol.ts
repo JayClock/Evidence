@@ -2,8 +2,8 @@ import {
   EVIDENCE_CURIE,
   HYPERMEDIA_MEDIA_TYPES,
   type HypermediaFormat,
-} from '@evidence-poc/evidence-api/delivery';
-import { WORKSPACE_RELATIVE_PATHS } from '@evidence-poc/evidence-model-io';
+} from '@evidence/api/delivery';
+import { WORKSPACE_RELATIVE_PATHS } from '@evidence/model-io';
 import { brunoContextHeaders, brunoEnvironment } from './brunoRenderer.js';
 
 export const contractIndexVersion = '3.0';

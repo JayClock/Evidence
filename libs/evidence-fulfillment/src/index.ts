@@ -30,7 +30,7 @@ export {
   exampleInputs,
   type ScenarioEvaluation,
 } from './scenario/scenarioStudio.js';
-export { deriveValues as deriveExampleValues } from '@evidence-poc/evidence-model-core';
+export { deriveValues as deriveExampleValues } from '@evidence/model-core';
 
 export {
   buildDeterministicWhatIfTriggers,

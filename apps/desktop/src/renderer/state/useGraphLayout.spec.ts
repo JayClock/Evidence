@@ -4,17 +4,15 @@ import {
   computeFulfillmentLayout,
   EMPTY_GRAPH_LAYOUT,
   type CanvasViewMode,
-} from '@evidence-poc/evidence-canvas-interaction';
-import { createDomainGraph } from '@evidence-poc/evidence-model-core';
-import { createDesktopFixture } from '@evidence-poc/desktop-testing';
+} from '@evidence/canvas-interaction';
+import { createDomainGraph } from '@evidence/model-core';
+import { createDesktopFixture } from '@evidence/desktop-testing';
 
 import { useGraphLayout } from './useGraphLayout';
 
-vi.mock('@evidence-poc/evidence-canvas-interaction', async (importOriginal) => {
+vi.mock('@evidence/canvas-interaction', async (importOriginal) => {
   const actual =
-    await importOriginal<
-      typeof import('@evidence-poc/evidence-canvas-interaction')
-    >();
+    await importOriginal<typeof import('@evidence/canvas-interaction')>();
   return {
     ...actual,
     computeFulfillmentLayout: vi.fn(actual.computeFulfillmentLayout),

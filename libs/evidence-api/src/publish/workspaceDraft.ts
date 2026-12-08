@@ -1,9 +1,9 @@
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import type { DomainModelDocument } from '@evidence/schema';
 import {
   checkWorkspacePath,
   type ApiSelectionDocument,
   type workspacePaths,
-} from '@evidence-poc/evidence-model-io';
+} from '@evidence/model-io';
 import type { HypermediaFormat } from '../hypermedia/format.js';
 import { planDelivery, type DeliveryPlan } from './deliveryPlan.js';
 import { writeDelivery } from './deliverySync.js';

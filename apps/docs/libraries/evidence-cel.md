@@ -16,10 +16,10 @@ covers:
 
 # `evidence-cel` 表达式引擎与静态分析库
 
-`@evidence-poc/evidence-cel` 是 Evidence Framework 的通用 CEL 规则引擎与静态分析包（`layer:domain`、`platform:universal`、`scope:model`），基于 `@marcbachmann/cel-js` 为桌面表达式编辑器、模型门禁与离线故事推演提供**同一套原生 CEL 编译求值、类型检查、词法诊断与无损 JSON 值转换**。
+`@evidence/cel` 是 Evidence 的通用 CEL 规则引擎与静态分析包（`layer:domain`、`platform:universal`、`scope:model`），基于 `@marcbachmann/cel-js` 为桌面表达式编辑器、模型门禁与离线故事推演提供**同一套原生 CEL 编译求值、类型检查、词法诊断与无损 JSON 值转换**。
 
-- **运行环境**：纯计算零 I/O，可在浏览器、Electron 渲染进程与 Node 服务端直接导入；同时提供子路径 `@evidence-poc/evidence-cel/ast` 暴露原生 AST 遍历与词法引用解析。
-- **源码位置**：[`libs/evidence-cel`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-cel) · 公开入口为 `@evidence-poc/evidence-cel` 与 `@evidence-poc/evidence-cel/ast`。
+- **运行环境**：纯计算零 I/O，可在浏览器、Electron 渲染进程与 Node 服务端直接导入；同时提供子路径 `@evidence/cel/ast` 暴露原生 AST 遍历与词法引用解析。
+- **源码位置**：[`libs/evidence-cel`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-cel) · 公开入口为 `@evidence/cel` 与 `@evidence/cel/ast`。
 
 ### 明确非目标（Non-Goals）
 
@@ -34,8 +34,8 @@ covers:
 下面的自包含示例展示了如何编译并运行原生 CEL 表达式、使用 `celValueToJson` 安全转换精度整数，以及用 `analyzeRule` / `analyzeCelExpression` 与 `evaluateRuleOnExample` 对规则执行静态检查和样例求值：
 
 ```ts
-import { analyzeCelExpression, analyzeRule, celValueToJson, compileCelExpression, evaluateRuleOnExample, type CelCandidate } from '@evidence-poc/evidence-cel';
-import { createEmptyDomainModel, type RuleAST } from '@evidence-poc/evidence-schema';
+import { analyzeCelExpression, analyzeRule, celValueToJson, compileCelExpression, evaluateRuleOnExample, type CelCandidate } from '@evidence/cel';
+import { createEmptyDomainModel, type RuleAST } from '@evidence/schema';
 
 const contextId = 'c4ba2d7b-cf05-58b9-95e4-d24365c36c34';
 const orderId = '7a1f3e20-9b44-4c68-8f12-1e3a9d5b6c01';
@@ -119,28 +119,28 @@ console.log(evaluated); // => 4500
 | **集合绑定用 CEL 宏遍历**    | 对 `cardinality: 'many'` 绑定使用 `confirmations.exists(c, c.confirmed_at <= request.expired_at)` | 对列表绑定直接点访问 `confirmations.confirmed_at`                           | `analyzeRule` 类型检查失败                         |
 | **统一经过 JSON 边界编解码** | 用 `celValueToJson(value)` 转换 `bigint`、`Date`、`Duration`、`UnsignedInt` 与 `Map`              | 直接对 `evaluate` 返回值执行 `JSON.stringify`（遇到 `bigint` 会直接抛错）   | `TypeError` / `result is not JSON`                 |
 | **显式传入业务时钟 `asOf`**  | 在 `evaluateRuleOnExample` 中传入标准 RFC 3339 `asOf`，并与绑定的 `now` / `asOf` 保持一致         | 省略 `asOf` 或向 `now` 绑定传入与 `inputs.asOf` 不同的时间戳                | `'now' must use asOf` / RFC 3339 校验              |
-| **通过子路径导入 AST 工具**  | 从 `@evidence-poc/evidence-cel/ast` 导入 `walkCelAst`、`resolveCelReference` 与 `ParseError`      | 深链 `libs/evidence-cel/src/engine/ast.ts` 或自行用正则匹配表达式中的属性名 | 漏判 `filter` / `map` 宏局部别名作用域             |
+| **通过子路径导入 AST 工具**  | 从 `@evidence/cel/ast` 导入 `walkCelAst`、`resolveCelReference` 与 `ParseError`                   | 深链 `libs/evidence-cel/src/engine/ast.ts` 或自行用正则匹配表达式中的属性名 | 漏判 `filter` / `map` 宏局部别名作用域             |
 
 ## 3. 核心 API 速查
 
-### 3.1 编译、求值与样例 Oracle（`@evidence-poc/evidence-cel`）
+### 3.1 编译、求值与样例 Oracle（`@evidence/cel`）
 
 - **`compileCelExpression(source)`**：返回 `CompiledCel`（含原生 `expr`、`evaluate(activation)` 与自由标识符集合 `identifiers()`，自动将 RFC 3339 字符串转为 `Date`）。
 - **`evaluateCelExpression(source, activation)`**：单次编译并求值的便捷入口。
 - **`evaluateRuleOnExample(model, rule, inputs)`**：基于 `ExampleRuleInputs`（`bindings`、`asOf`、可选 `absentEvidenceRefs`）完成输入类型校验、缺失凭证 `no_such_key` 语义降级为 `false`（布尔规则）及输出 JSON 序列化检查。
 
-### 3.2 值编解码与类型校验（`@evidence-poc/evidence-cel`）
+### 3.2 值编解码与类型校验（`@evidence/cel`）
 
 - **`celValueToJson(value)`**：将 CEL 运行时值（`Date`、`Duration`、`UnsignedInt`、`bigint`、`Map`、`Uint8Array` 等）无损转为合法 JSON 值。
 - **`validateTypedValue(value, valueType)`**：按 FM 值类型表校验值是否合法（支持 `bool`、`int`、`uint`、`double`、`decimal`、`string`、`bytes`、`enum`、`timestamp`、`date`、`duration`、`id`、`list`、`map`、`money`），合法返回 `null`，否则返回原因字符串。
 
-### 3.3 静态分析、候选集与模板（`@evidence-poc/evidence-cel`）
+### 3.3 静态分析、候选集与模板（`@evidence/cel`）
 
 - **`analyzeCelExpression({ expression, candidates })`**：返回 `CelAnalysis`（`ok`、按字符偏移排序的 `CelDiagnostic[]`、`identifiers` 与解析过宏别名的 `memberReads`）。注意传入**未 trim** 的编辑器原文，以便 `offset` / `length` 与 CodeMirror 对齐。
 - **`analyzeRule(model, rule)`**：结合模型实体属性定义构建强类型 CEL `Environment`，校验绑定存在性、集合宏元素字段及 `resultType` 兼容性；通过返回 `undefined`，失败返回错误信息。
 - **候选绑定与模板**：`collectCelCandidates`、`bindingsForAliases`、`aliasFor`、`derivationRuleOf`、`completionExpressionFor(request, confirmation)`（生成标准的履约完成判定时间窗表达式）。
 
-### 3.4 原生 AST 工具（`@evidence-poc/evidence-cel/ast`）
+### 3.4 原生 AST 工具（`@evidence/cel/ast`）
 
 - **`walkCelAst(ast, visit)`**：按源码顺序遍历原生 `ASTNode`，自动维护 `CEL_COLLECTION_MACROS`（`all`、`exists`、`exists_one`、`filter`、`map`）与 `cel.bind` 的词法作用域 `CelScope`，避免把宏局部变量误认为外部自由标识符。
 - **`resolveCelReference(node, scope)`**：透过宏别名与无损 `filter` / 恒等 `map` 还原出底层 `{ root, members, iterated }`，供属性级血缘追溯使用。

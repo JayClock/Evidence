@@ -10,7 +10,7 @@ import {
   isFulfillmentRequest,
   isParticipantEntity,
   type ContextEntityAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import type { DomainGraph } from './graph.js';
 import { stableTopologicalOrder } from './topologicalOrder.js';
 

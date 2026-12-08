@@ -3,7 +3,7 @@ import type {
   StoryKind,
   StoryFactOrigin,
   StoryWorkObjectKind,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 export type DocumentCardFieldOrigin = 'submitted' | 'derived' | 'referenced';
 export type DocumentCardFieldEmphasis = 'normal' | 'number' | 'highlight';

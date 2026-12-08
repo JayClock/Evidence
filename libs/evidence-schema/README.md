@@ -1,4 +1,4 @@
-# @evidence-poc/evidence-schema
+# @evidence/schema
 
 FM v10 通用 AST 类型、Zod v4 运行时校验、静态语义检查、只读领域查询与 JSON Schema 契约（`platform:universal`）。
 

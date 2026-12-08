@@ -156,7 +156,7 @@ async function main() {
   const snapshot = {
     schemaVersion: 3,
     externalDependencies: collectExternalDependencies(rootDir, graph),
-    project: exported.project?.id || 'evidence-framework',
+    project: exported.project?.id || 'evidence',
     sourceDigests: computeSourceDigests(archDir),
     views: viewIds,
     viewEdgeLabels: [...viewEdgeLabelSet].sort(),

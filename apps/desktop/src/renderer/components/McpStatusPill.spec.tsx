@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { McpStatusPill } from './McpStatusPill';
-import { installDesktopApi } from '@evidence-poc/desktop-testing/desktopApi';
+import { installDesktopApi } from '@evidence/desktop-testing/desktopApi';
 
 const status = (
   overrides: Partial<

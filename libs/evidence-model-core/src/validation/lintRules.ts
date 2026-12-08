@@ -1,7 +1,4 @@
-import {
-  isContractContext,
-  type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+import { isContractContext, type DomainModelDocument } from '@evidence/schema';
 import {
   deriveContextMapGraph,
   isContractDependency,

@@ -6,7 +6,7 @@ import {
   isPartyRole,
   timeAttributeOf,
   type EvidenceEntityAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 type NextQuestion =
   | 'clarify_channel_response'

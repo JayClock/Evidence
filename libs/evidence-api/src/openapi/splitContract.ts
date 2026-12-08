@@ -4,8 +4,8 @@ import {
   compareText,
   encodeUriJsonPointerSegment,
   decodeUriJsonPointerSegment,
-} from '@evidence-poc/evidence-schema';
-import { digestBytes } from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
+import { digestBytes } from '@evidence/schema';
 import type { DeliveryContract } from './contractBuilder.js';
 
 export interface DeliveryFile {

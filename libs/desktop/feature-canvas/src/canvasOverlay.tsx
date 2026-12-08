@@ -1,6 +1,6 @@
 import { getSmoothStepPath, Position } from '@xyflow/react';
-import type { Rect } from '@evidence-poc/evidence-canvas-interaction';
-import type { OverlayChange } from '@evidence-poc/desktop-contracts/canvas';
+import type { Rect } from '@evidence/canvas-interaction';
+import type { OverlayChange } from '@evidence/desktop-contracts/canvas';
 
 export const OVERLAY_COLOR: Record<OverlayChange, string> = {
   added: 'var(--color-success)',

@@ -1,18 +1,18 @@
 ---
 title: Comparisons with Other Tools
-description: Objective comparison of Evidence Framework against TypeSpec/Smithy, Cucumber/Hurl/Pact, and Miro/EventStorming—covering positioning, complements, and trade-offs.
+description: Objective comparison of Evidence against TypeSpec/Smithy, Cucumber/Hurl/Pact, and Miro/EventStorming—covering positioning, complements, and trade-offs.
 docType: concept
 ---
 
 # Comparisons with Other Tools
 
-Evidence Framework is positioned as **"The Pencil for Backend Architecture"**: it generates zero application code, instead anchoring product, domain, and engineering teams on **Agreement → Evidence → Reference & Calculation**, then projecting OpenAPI 3.1 contracts and black-box HTTP acceptance suites from that single source of truth.
+Evidence is positioned as **"The Pencil for Backend Architecture"**: it generates zero application code, instead anchoring product, domain, and engineering teams on **Agreement → Evidence → Reference & Calculation**, then projecting OpenAPI 3.1 contracts and black-box HTTP acceptance suites from that single source of truth.
 
 When evaluating Evidence, teams most often compare it with three mature categories: **API contract DSLs**, **BDD/HTTP/contract testing tools**, and **collaborative modeling whiteboards**. Below is a direct breakdown of where each tool shines and when to use them instead.
 
 ## At-a-Glance Matrix
 
-| Dimension                    | Evidence Framework                                                               | TypeSpec / Smithy                                     | Cucumber / Hurl / Pact                                               | Miro / EventStorming                                    |
+| Dimension                    | Evidence                                                                         | TypeSpec / Smithy                                     | Cucumber / Hurl / Pact                                               | Miro / EventStorming                                    |
 | :--------------------------- | :------------------------------------------------------------------------------- | :---------------------------------------------------- | :------------------------------------------------------------------- | :------------------------------------------------------ |
 | **Core Abstraction**         | Fulfillment agreements, evidence (moments/intervals), `plays_role`, CEL rules    | HTTP routes, resource shapes, payload schemas         | Scenario steps, HTTP assertions, consumer-provider contracts         | Sticky notes, swimlanes, domain event timelines         |
 | **Primary Problem Solved**   | Eliminating drift across business consensus, API contracts, and acceptance tests | Authoring and governing large-scale API specs as code | Automating API tests or guarding microservice compatibility          | Facilitating cross-role workshops and early discovery   |

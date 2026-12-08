@@ -6,7 +6,7 @@ import {
   assertMandatoryTime,
 } from './derivationMutations.js';
 import { ModelMutationError } from '../index.js';
-import { createProcurementModel } from '@evidence-poc/evidence-model-core/testing';
+import { createProcurementModel } from '@evidence/model-core/testing';
 
 const base = () => createProcurementModel();
 

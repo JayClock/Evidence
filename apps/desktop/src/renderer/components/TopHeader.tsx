@@ -2,8 +2,8 @@ import { useMemo, type ReactNode } from 'react';
 
 import { Search } from 'lucide-react';
 
-import type { DomainGraph } from '@evidence-poc/evidence-model-core';
-import type { ModelSelection } from '@evidence-poc/evidence-model-session';
+import type { DomainGraph } from '@evidence/model-core';
+import type { ModelSelection } from '@evidence/model-session';
 import {
   Button,
   CATEGORY_TOKENS,
@@ -14,7 +14,7 @@ import {
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-ui-kit';
 
 import type { WorkspaceSurface } from '../state/useWorkspaceViewMode';
 import { CHORDS } from '../state/commandRegistry';

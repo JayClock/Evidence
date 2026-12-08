@@ -1,7 +1,4 @@
-import {
-  createEmptyDomainModel,
-  type RelationshipAST,
-} from '@evidence-poc/evidence-schema';
+import { createEmptyDomainModel, type RelationshipAST } from '@evidence/schema';
 
 export function contractModel(...ids: string[]) {
   const model = createEmptyDomainModel();

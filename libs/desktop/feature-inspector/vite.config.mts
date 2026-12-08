@@ -2,7 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 /**
- * Workspace packages resolve from `src` through the `@evidence-poc/source`
+ * Workspace packages resolve from `src` through the `@evidence/source`
  * export condition, the same way the app and the other libraries resolve them.
  */
 export default defineConfig(() => ({
@@ -10,7 +10,7 @@ export default defineConfig(() => ({
   cacheDir: '../../../node_modules/.vite/libs/desktop/feature-inspector',
   plugins: [react()],
   resolve: {
-    conditions: ['@evidence-poc/source', 'module', 'browser'],
+    conditions: ['@evidence/source', 'module', 'browser'],
   },
   test: {
     name: 'desktop-feature-inspector',

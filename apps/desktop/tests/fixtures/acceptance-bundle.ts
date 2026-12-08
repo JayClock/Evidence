@@ -1,1 +1,1 @@
-export { renderDeliverables } from '@evidence-poc/evidence-delivery-pipeline';
+export { renderDeliverables } from '@evidence/delivery-pipeline';

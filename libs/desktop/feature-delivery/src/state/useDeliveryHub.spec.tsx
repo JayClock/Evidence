@@ -1,13 +1,13 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createModelSession } from '@evidence-poc/evidence-model-session';
+import { createModelSession } from '@evidence/model-session';
 import type {
   LiveDeliveryInput,
   LiveDeliveryResult,
-} from '@evidence-poc/desktop-contracts/delivery';
-import { installDesktopApi } from '@evidence-poc/desktop-testing/desktopApi';
-import { createDesktopFixture } from '@evidence-poc/desktop-testing';
-import { liveDeliveryPreview } from '@evidence-poc/desktop-testing/liveDelivery';
+} from '@evidence/desktop-contracts/delivery';
+import { installDesktopApi } from '@evidence/desktop-testing/desktopApi';
+import { createDesktopFixture } from '@evidence/desktop-testing';
+import { liveDeliveryPreview } from '@evidence/desktop-testing/liveDelivery';
 import { useDeliveryHub } from './useDeliveryHub';
 
 const setup = () => {

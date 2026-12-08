@@ -1,7 +1,4 @@
-import type {
-  DomainModelDocument,
-  RuleAST,
-} from '@evidence-poc/evidence-schema';
+import type { DomainModelDocument, RuleAST } from '@evidence/schema';
 import { Environment } from '@marcbachmann/cel-js';
 
 import { CEL_TYPE_NAMES } from '../values/codec.js';

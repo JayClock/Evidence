@@ -3,11 +3,8 @@ import {
   createDomainGraph,
   parseModelSourceFiles,
   type DomainGraph,
-} from '@evidence-poc/evidence-model-core';
-import {
-  createEmptyDomainModel,
-  type RelationshipAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/model-core';
+import { createEmptyDomainModel, type RelationshipAST } from '@evidence/schema';
 import { collapseContextProjection } from './collapseContextProjection.js';
 import { computeFulfillmentLayout } from './fulfillmentLayout.js';
 

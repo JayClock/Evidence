@@ -3,12 +3,9 @@ import {
   buildFmCheckReport,
   compiledDocument,
   derivedTraceability,
-} from '@evidence-poc/evidence-model-core';
-import {
-  compactCanonicalJson,
-  prettyCanonicalJson,
-} from '@evidence-poc/evidence-schema';
-import { writeWorkspaceFile } from '@evidence-poc/evidence-model-io';
+} from '@evidence/model-core';
+import { compactCanonicalJson, prettyCanonicalJson } from '@evidence/schema';
+import { writeWorkspaceFile } from '@evidence/model-io';
 import type { CommandOptions, CommandContext } from '../context.js';
 import { getWorkspace, loadModel } from '../model.js';
 

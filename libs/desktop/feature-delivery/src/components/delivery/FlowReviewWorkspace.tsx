@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type {
   DeliveryStoryStepBinding,
   LiveDeliveryPreview,
-} from '@evidence-poc/desktop-contracts/delivery';
+} from '@evidence/desktop-contracts/delivery';
 import {
   Button,
   FlowDot,
@@ -14,7 +14,7 @@ import {
   TabsTrigger,
   ToggleGroup,
   ToggleGroupItem,
-} from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-ui-kit';
 import {
   buildFlowReviewTree,
   type FlowReviewTree,

@@ -1,7 +1,4 @@
-import {
-  equalJsonData,
-  type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+import { equalJsonData, type DomainModelDocument } from '@evidence/schema';
 import {
   modelDigestOf,
   readDeliverySelection,
@@ -9,14 +6,14 @@ import {
   readWorkspaceConfig,
   type ApiSelectionDocument,
   type workspacePaths,
-} from '@evidence-poc/evidence-model-io';
+} from '@evidence/model-io';
 import {
   planDelivery,
   syncWorkspaceDraft,
   writeDelivery,
   type DeliveryPlan,
   type DeliverySyncResult,
-} from '@evidence-poc/evidence-api';
+} from '@evidence/api';
 import {
   commitWorkspaceDeliverables,
   planWorkspaceDeliverables,

@@ -6,8 +6,8 @@ import {
 import type { StreamParser, StringStream } from '@codemirror/language';
 import { tags } from '@lezer/highlight';
 
-import { CEL_SYNTAX_VOCABULARY } from '@evidence-poc/evidence-cel';
-import { VALUE_TYPE_NAMES } from '@evidence-poc/evidence-schema';
+import { CEL_SYNTAX_VOCABULARY } from '@evidence/cel';
+import { VALUE_TYPE_NAMES } from '@evidence/schema';
 
 const macros = new Set<string>(CEL_SYNTAX_VOCABULARY.macros);
 const wordOperators = new Set<string>(CEL_SYNTAX_VOCABULARY.wordOperators);

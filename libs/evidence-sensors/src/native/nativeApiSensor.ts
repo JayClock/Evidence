@@ -2,17 +2,14 @@ import {
   compareContracts,
   compareOpenApiContracts,
   type ContractComparison,
-} from '@evidence-poc/evidence-acceptance';
+} from '@evidence/acceptance';
 import {
   digestOf,
   type DomainGraph,
   type ApiCoverageSummary,
   type SensorIssue,
-} from '@evidence-poc/evidence-model-core';
-import {
-  isEvidenceEntity,
-  type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/model-core';
+import { isEvidenceEntity, type DomainModelDocument } from '@evidence/schema';
 import {
   buildDelivery,
   buildProjection,
@@ -23,7 +20,7 @@ import {
   type ApiSelectionDocument,
   hasContractErrors,
   type EvidenceApiSnapshot,
-} from '@evidence-poc/evidence-api';
+} from '@evidence/api';
 
 export interface ApiSensorInput {
   currentDocument: DomainModelDocument;

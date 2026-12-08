@@ -15,10 +15,10 @@ covers:
 
 # `evidence-model-io` 磁盘适配库
 
-`@evidence-poc/evidence-model-io` 是 Evidence Framework 的工作区与磁盘 I/O 适配层（`layer:io`、`platform:node`、`scope:model`），为 CLI、桌面端 Electron 主进程与传感器提供**工作区发现、`.evidence/model/` 源树原子读写、确定性模型指纹计算、共享配置解析与受管 GitHub 工作流同步**。
+`@evidence/model-io` 是 Evidence 的工作区与磁盘 I/O 适配层（`layer:io`、`platform:node`、`scope:model`），为 CLI、桌面端 Electron 主进程与传感器提供**工作区发现、`.evidence/model/` 源树原子读写、确定性模型指纹计算、共享配置解析与受管 GitHub 工作流同步**。
 
 - **运行环境**：强依赖 `node:fs`、`node:crypto` 与 `node:path`，仅可在 Node 进程侧（桌面主进程、CLI、传感器或脚本）导入；纯内存模型解析与序列化由 `evidence-model-core` 承担。
-- **源码位置**：[`libs/evidence-model-io`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-model-io) · 统一从根入口 `@evidence-poc/evidence-model-io` 导出。
+- **源码位置**：[`libs/evidence-model-io`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-model-io) · 统一从根入口 `@evidence/model-io` 导出。
 
 ### 明确非目标（Non-Goals）
 
@@ -33,7 +33,7 @@ covers:
 下面的自包含 Node 示例展示了如何发现或打开一个业务工作区、读取模型并计算确定性摘要，并在带 `expectedFiles` 乐观并发检查的条件下原子写回修改：
 
 ```ts
-import { ModelSourceChangedError, findWorkspace, modelDigestOf, readModelDirectory, writeModelDirectory } from '@evidence-poc/evidence-model-io';
+import { ModelSourceChangedError, findWorkspace, modelDigestOf, readModelDirectory, writeModelDirectory } from '@evidence/model-io';
 
 async function updateModelName(startDir: string, nextName: string) {
   // 1) 从任意子目录向上定位最近的工作区（在 .git 边界停止，不跨越仓库）
@@ -76,17 +76,17 @@ void updateModelName(process.cwd(), 'Commodity Order v2');
 
 磁盘路径安全、并发冲突与受管资产所有权都由本包严格守卫。下面 5 组对比覆盖了最常见的误用边界：
 
-| 主题                 | 推荐写法（Do）                                                                                    | 避免写法（Don't）                                                                 | 对应守卫 / 报错                                         |
-| :------------------- | :------------------------------------------------------------------------------------------------ | :-------------------------------------------------------------------------------- | :------------------------------------------------------ |
-| **路径解析与防逃逸** | 用 `workspacePaths(root)` 派生路径，并在读写前经过 `checkWorkspacePath` 检查符号链接与受管根目录  | 手工 `path.join` 拼接用户传入路径后直接调用 `fs.writeFile`                        | `WORKSPACE_UNSAFE_PATH`、`MODEL_UNSAFE_PATH`            |
-| **乐观并发写回**     | 先读取 `files` 并将其传入 `writeModelDirectory(..., { expectedFiles: files })`                    | 不传 `expectedFiles` 直接覆写磁盘，吞掉 `git checkout` 或外部编辑器的新改动       | `ModelSourceChangedError`                               |
-| **渲染进程隔离**     | 在 Electron 渲染进程或浏览器中只导入 `@evidence-poc/evidence-model-core` 处理 `ModelSourceFile[]` | 在渲染进程组件中直接 `import '@evidence-poc/evidence-model-io'`                   | ESLint 边界规则 & 打包失败                              |
-| **工作区初始化边界** | 通过 `initializeWorkspace(root, doc, config)` 初始化，并接受 `findWorkspace` 在 `.git` 边界停止   | 手工创建残缺 `.evidence/` 目录，或在缺失子工作区时静默回退到父仓库的 `.evidence/` | `WORKSPACE_ALREADY_EXISTS`、`WORKSPACE_NOT_INITIALIZED` |
-| **受管 CI 工作流**   | 通过 `checkManagedFiles` / `writeManagedFiles` 校验首行 `workflowMarker` 再更新 `evidence-*.yml`  | 直接覆盖用户手写的 `.github/workflows/*.yml`，或删掉受管文件首行注释标记          | `WORKFLOW_NOT_MANAGED`                                  |
+| 主题                 | 推荐写法（Do）                                                                                   | 避免写法（Don't）                                                                 | 对应守卫 / 报错                                         |
+| :------------------- | :----------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- | :------------------------------------------------------ |
+| **路径解析与防逃逸** | 用 `workspacePaths(root)` 派生路径，并在读写前经过 `checkWorkspacePath` 检查符号链接与受管根目录 | 手工 `path.join` 拼接用户传入路径后直接调用 `fs.writeFile`                        | `WORKSPACE_UNSAFE_PATH`、`MODEL_UNSAFE_PATH`            |
+| **乐观并发写回**     | 先读取 `files` 并将其传入 `writeModelDirectory(..., { expectedFiles: files })`                   | 不传 `expectedFiles` 直接覆写磁盘，吞掉 `git checkout` 或外部编辑器的新改动       | `ModelSourceChangedError`                               |
+| **渲染进程隔离**     | 在 Electron 渲染进程或浏览器中只导入 `@evidence/model-core` 处理 `ModelSourceFile[]`             | 在渲染进程组件中直接 `import '@evidence/model-io'`                                | ESLint 边界规则 & 打包失败                              |
+| **工作区初始化边界** | 通过 `initializeWorkspace(root, doc, config)` 初始化，并接受 `findWorkspace` 在 `.git` 边界停止  | 手工创建残缺 `.evidence/` 目录，或在缺失子工作区时静默回退到父仓库的 `.evidence/` | `WORKSPACE_ALREADY_EXISTS`、`WORKSPACE_NOT_INITIALIZED` |
+| **受管 CI 工作流**   | 通过 `checkManagedFiles` / `writeManagedFiles` 校验首行 `workflowMarker` 再更新 `evidence-*.yml` | 直接覆盖用户手写的 `.github/workflows/*.yml`，或删掉受管文件首行注释标记          | `WORKFLOW_NOT_MANAGED`                                  |
 
 ## 3. 核心 API 速查
 
-以下全部导出均位于根入口 `@evidence-poc/evidence-model-io`：
+以下全部导出均位于根入口 `@evidence/model-io`：
 
 ### 3.1 工作区发现、初始化与路径守卫
 
@@ -105,7 +105,7 @@ void updateModelName(process.cwd(), 'Commodity Order v2');
 
 ### 3.4 受管工作流同步
 
-- **GitHub Workflows**：`workflowMarker`（`# Generated by Evidence Framework. Do not edit manually.`）、`checkManagedFiles`（返回 `{ missing, stale }`，传 `{ forWrite: true }` 时强制校验所有权标记）、`writeManagedFiles`（原子写入或仅更新带有标记的 `evidence-*.yml`）。
+- **GitHub Workflows**：`workflowMarker`（`# Generated by Evidence. Do not edit manually.`）、`checkManagedFiles`（返回 `{ missing, stale }`，传 `{ forWrite: true }` 时强制校验所有权标记）、`writeManagedFiles`（原子写入或仅更新带有标记的 `evidence-*.yml`）。
 
 ## 4. 常见错误与排查表
 

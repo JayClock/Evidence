@@ -17,7 +17,7 @@ covers:
 
 # `evidence-model-core` 只读领域内核
 
-`@evidence-poc/evidence-model-core` 在内存中读取模型快照，不依赖 Node 内置模块或 DOM，可供浏览器、Electron 渲染进程和 Node 工具使用。运行时只依赖 `evidence-schema`、`evidence-cel` 和 `tslib`。
+`@evidence/model-core` 在内存中读取模型快照，不依赖 Node 内置模块或 DOM，可供浏览器、Electron 渲染进程和 Node 工具使用。运行时只依赖 `evidence-schema`、`evidence-cel` 和 `tslib`。
 
 | 职责           | 入口                                                                                                                                                            |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -33,8 +33,8 @@ covers:
 ## 静态检查与故事投影
 
 ```ts
-import { buildFmCheckReport, projectStoryFacts, resolveStoryTraces } from '@evidence-poc/evidence-model-core';
-import { createPaymentStory, createProcurementModel } from '@evidence-poc/evidence-model-core/testing';
+import { buildFmCheckReport, projectStoryFacts, resolveStoryTraces } from '@evidence/model-core';
+import { createPaymentStory, createProcurementModel } from '@evidence/model-core/testing';
 
 const model = createProcurementModel();
 model.stories.push(createPaymentStory()); // 构造测试夹具，不是编辑器写入。

@@ -7,7 +7,7 @@ import {
   isPartyRole,
   type EvidenceEntityAST,
   type RelationshipAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import type { DomainGraph } from './graph.js';
 
 export function responsibleRoleOptions(

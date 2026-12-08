@@ -23,7 +23,7 @@ import {
   ToolGroupTrigger,
 } from './tool-group.aui';
 import { TooltipIconButton } from './tooltip-icon-button';
-import { Button, Skeleton, cn } from '@evidence-poc/desktop-ui-kit';
+import { Button, Skeleton, cn } from '@evidence/desktop-ui-kit';
 import {
   ActionBarPrimitive,
   AuiIf,

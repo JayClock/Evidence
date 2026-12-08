@@ -14,7 +14,7 @@ covers:
 
 # Installation & Setup
 
-Evidence Framework ships as a **Desktop Modeling Workbench** (Electron + React Flow) and a **Unified CLI** (`evidence`). Install the prebuilt desktop app for visual modeling, or clone the repository to use the CLI, `diff`, and CI verification gates.
+Evidence ships as a **Desktop Modeling Workbench** (Electron + React Flow) and a **Unified CLI** (`evidence`). Install the prebuilt desktop app for visual modeling, or clone the repository to use the CLI, `diff`, and CI verification gates.
 
 ## Option 1: Prebuilt Desktop Installer
 

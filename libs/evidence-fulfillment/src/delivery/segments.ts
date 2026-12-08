@@ -1,4 +1,4 @@
-import type { EvidenceEntityAST } from '@evidence-poc/evidence-schema';
+import type { EvidenceEntityAST } from '@evidence/schema';
 
 /**
  * Turning business keys into URL segments.

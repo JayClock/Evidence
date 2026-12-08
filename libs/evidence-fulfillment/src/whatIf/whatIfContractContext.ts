@@ -4,7 +4,7 @@ import {
   type AttributeAST,
   type RuleAST,
   type TerminalRemedyKind,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 import {
   type DomainGraph,
@@ -14,7 +14,7 @@ import {
   type FlowStepTrace,
   extractRuleAttributeAccesses,
   businessTextValue,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 
 export interface WhatIfContractContext {
   readonly contractTitle?: string;

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { installDesktopApi } from '@evidence-poc/desktop-testing/desktopApi';
+import { installDesktopApi } from '@evidence/desktop-testing/desktopApi';
 import { IngestDraftModal } from './IngestDraftModal';
 
 const submit = () =>

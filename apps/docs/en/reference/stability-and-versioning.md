@@ -13,7 +13,7 @@ covers:
 
 # Stability Policy & Schema Versioning
 
-Evidence Framework assigns explicit stability guarantees across model sources, projected deliverables, and interactive surfaces so downstream repositories, SDK integrators, and CI pipelines know which contracts can be pinned safely and which surfaces evolve actively.
+Evidence assigns explicit stability guarantees across model sources, projected deliverables, and interactive surfaces so downstream repositories, SDK integrators, and CI pipelines know which contracts can be pinned safely and which surfaces evolve actively.
 
 ## 1. Version Identifiers & Evolution Policy
 
@@ -58,7 +58,7 @@ These surfaces iterate rapidly as modeling workflows and agent ergonomics mature
 
 ## 3. Upgrade Verification Checklist
 
-Whenever you upgrade the Evidence Framework toolchain or revise a business model, verify compatibility in order:
+Whenever you upgrade the Evidence toolchain or revise a business model, verify compatibility in order:
 
 ```sh
 # 1. Build the latest CLI and run scoped static checks

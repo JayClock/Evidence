@@ -4,12 +4,12 @@ import {
   orderContractContexts,
   type DomainGraph,
   type OrderedContractContext,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 import {
   domainHierarchy,
   isContextEntity,
   isParticipantEntity,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 export interface DeliveryDomainResourceMeta {
   readonly entityRef: string;

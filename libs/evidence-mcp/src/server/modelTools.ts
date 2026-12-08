@@ -4,7 +4,7 @@ import {
   DomainModelValidationError,
   timeAttributeOf,
   type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import {
   MODEL_OPERATORS,
   ModelMutationError,
@@ -12,12 +12,12 @@ import {
   type ModelPatchRequest,
   type ModelPatchResult,
   type OperatorCommand,
-} from '@evidence-poc/evidence-model-session';
+} from '@evidence/model-session';
 import {
   createDomainGraph,
   deriveContextMapGraph,
   inspectModelHealth,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 import {
   entitySearchParameters,
   evaluateRuleOrScenario,
@@ -29,7 +29,7 @@ import {
 export type {
   ModelPatchRequest,
   ModelPatchResult,
-} from '@evidence-poc/evidence-model-session';
+} from '@evidence/model-session';
 
 const operatorDefinitions = Object.values(MODEL_OPERATORS);
 export const MODEL_TOOL_NAMES = {

@@ -4,23 +4,23 @@ import {
   Card,
   SelectField,
   SelectItem,
-} from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-ui-kit';
 import { Sparkles } from 'lucide-react';
 import {
   RELATIONSHIP_FLOW_LABELS,
   type RelationshipAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import {
   relationshipCapabilities,
   type DomainGraph,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 import {
   cardinalityLabel,
   cardinalityPresets,
   roleificationIntent,
   type CanvasAiIntent,
   type CanvasQuickMutatorActions,
-} from '@evidence-poc/desktop-contracts/canvas';
+} from '@evidence/desktop-contracts/canvas';
 import { InlineName } from './InlineName';
 import { InspectorCard } from './InspectorCard';
 

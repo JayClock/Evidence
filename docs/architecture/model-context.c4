@@ -41,7 +41,7 @@ model {
     summary 'Local oasdiff 1.38.0 and official Actions for contract diff and fuzzing'
   }
 
-  evidence = system 'Evidence Framework' {
+  evidence = system 'Evidence' {
     summary 'AI-native Fulfillment Modeling workbench projecting OpenAPI 3.1 and black-box HTTP acceptance'
 
     desktop-renderer = container 'Desktop Renderer UI' {

@@ -8,26 +8,26 @@ import {
 } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import path from 'node:path';
-import { readModelDirectory } from '@evidence-poc/evidence-model-io';
+import { readModelDirectory } from '@evidence/model-io';
 import {
   createDesktopStoryFixture,
   storySnapshot,
-} from '@evidence-poc/desktop-testing/story';
+} from '@evidence/desktop-testing/story';
 import {
   resolveStoryTraces,
   createDomainGraph,
   projectStoryFacts,
-} from '@evidence-poc/evidence-model-core';
-import { executeOperator } from '@evidence-poc/evidence-model-session';
-import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
+} from '@evidence/model-core';
+import { executeOperator } from '@evidence/model-session';
+import { createEmptyDomainModel } from '@evidence/schema';
 import { EditorScreen } from './EditorScreen';
 import { AiConfigurationProvider } from '../state/AiConfiguration';
 import {
   aiConfigStatus,
   projectSummary,
-} from '@evidence-poc/desktop-testing/desktopApi';
-import { createDesktopFixture } from '@evidence-poc/desktop-testing';
-import { livePreviewOf } from '@evidence-poc/desktop-services';
+} from '@evidence/desktop-testing/desktopApi';
+import { createDesktopFixture } from '@evidence/desktop-testing';
+import { livePreviewOf } from '@evidence/desktop-services';
 import {
   commandPatch,
   readyCanvas,

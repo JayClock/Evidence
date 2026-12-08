@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ZodError } from 'zod';
-import { createProcurementModel } from '@evidence-poc/evidence-model-core/testing';
+import { createProcurementModel } from '@evidence/model-core/testing';
 import { applyModelPatches } from '../session/jsonPatches.js';
 import { executeOperator } from './execute.js';
 import {
@@ -11,7 +11,7 @@ import {
 import {
   createEmptyDomainModel,
   type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 describe('atomic model operator registry', () => {
   it('assigns each named operator a strict object schema', () => {

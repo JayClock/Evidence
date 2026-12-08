@@ -2,12 +2,12 @@ import { expect, it } from 'vitest';
 import {
   createPaymentStory,
   createProcurementModel,
-} from '@evidence-poc/evidence-model-core/testing';
+} from '@evidence/model-core/testing';
 import {
   resolveStoryFixtures,
   resolveStorySteps,
   storyStepRole,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 
 import { createStory, forkStory, requireStory } from './storyMutations.js';
 

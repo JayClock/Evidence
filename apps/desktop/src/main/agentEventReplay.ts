@@ -1,4 +1,4 @@
-import type { AgentStreamEvent } from '@evidence-poc/desktop-contracts/agentIpc';
+import type { AgentStreamEvent } from '@evidence/desktop-contracts/agentIpc';
 
 /** Preserve enough of the turn to recover updates delivered after IPC settles. */
 export class AgentEventReplay {

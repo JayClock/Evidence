@@ -1,20 +1,20 @@
-import { checkNativeApiSensor } from '@evidence-poc/evidence-sensors';
-import { negativeDefensesOf } from '@evidence-poc/evidence-acceptance-compiler';
-import { fuzzReadinessOf } from '@evidence-poc/evidence-api/delivery';
+import { checkNativeApiSensor } from '@evidence/sensors';
+import { negativeDefensesOf } from '@evidence/acceptance-compiler';
+import { fuzzReadinessOf } from '@evidence/api/delivery';
 import {
   LiveDeliveryInputSchema,
   type LiveDeliveryInput,
   type LiveDeliveryPreview,
   type DeliverySyncStatus,
-} from '@evidence-poc/desktop-contracts/delivery';
+} from '@evidence/desktop-contracts/delivery';
 import path from 'node:path';
-import { equalJsonData } from '@evidence-poc/evidence-schema';
+import { equalJsonData } from '@evidence/schema';
 import {
   createWorkspaceRevisionGuard,
   readWorkspaceDeliverableInputs,
   syncWorkspacePipeline,
-} from '@evidence-poc/evidence-delivery-pipeline';
-import type { UpdateDeliverySelectionInput } from '@evidence-poc/desktop-contracts/delivery';
+} from '@evidence/delivery-pipeline';
+import type { UpdateDeliverySelectionInput } from '@evidence/desktop-contracts/delivery';
 import {
   modelDigestOf,
   openWorkspace,
@@ -22,7 +22,7 @@ import {
   readDeliverySelection,
   readModelDirectory,
   readWorkspaceConfig,
-} from '@evidence-poc/evidence-model-io';
+} from '@evidence/model-io';
 
 import {
   bindStoryFlowsToRoutes,
@@ -35,7 +35,7 @@ import {
   type HypermediaFormat,
   type DeliveryPlan,
   type DeliverySyncResult,
-} from '@evidence-poc/evidence-api';
+} from '@evidence/api';
 
 /**
  * Turning a project's model into the documents a delivery hand-off consists of.

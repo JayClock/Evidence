@@ -13,7 +13,7 @@ import {
   DownloadIcon,
 } from 'lucide-react';
 import type { FileMessagePartComponent } from '@assistant-ui/react';
-import { cn } from '@evidence-poc/desktop-ui-kit';
+import { cn } from '@evidence/desktop-ui-kit';
 import { AudioPlayer, VideoPlayer } from './media-player';
 
 const fileVariants = cva(

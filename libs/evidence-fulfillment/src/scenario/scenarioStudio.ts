@@ -5,14 +5,14 @@ import {
   storyStepInstanceId,
   resolveStoryFixtures,
   resolveStorySteps,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 import {
   isDomainParticipant,
   isStoryWorkObject,
   type DomainModelDocument,
   type StoryStepAST,
   equalJsonData,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 import { readResponsePath } from './responsePath.js';
 import { fieldFor } from '../delivery/fieldOrigin.js';

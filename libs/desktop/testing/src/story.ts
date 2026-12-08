@@ -1,8 +1,8 @@
-import type { FlowScenarioTrace } from '@evidence-poc/evidence-model-core';
+import type { FlowScenarioTrace } from '@evidence/model-core';
 import type {
   StoryProjectResult,
   StorySnapshot,
-} from '@evidence-poc/desktop-contracts/story';
+} from '@evidence/desktop-contracts/story';
 import { createDesktopFixture } from './modelFixture.js';
 
 export const storyFlow = (flowId = 'procurement'): FlowScenarioTrace => ({

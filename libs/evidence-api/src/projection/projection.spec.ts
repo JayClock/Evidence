@@ -1,4 +1,4 @@
-import { readModelRoot } from '@evidence-poc/evidence-model-io';
+import { readModelRoot } from '@evidence/model-io';
 import { fullLifecycle, fullLifecycleIndex } from '../testing/fixtures.js';
 import {
   buildSelectedDelivery,

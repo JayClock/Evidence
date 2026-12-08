@@ -5,9 +5,9 @@ import {
   type SensorReport,
   type SensorIssue,
   createDiagnosticIndex,
-} from '@evidence-poc/evidence-model-core';
-import { computeFulfillmentLayout } from '@evidence-poc/evidence-canvas-interaction';
-import { createDesktopFixture } from '@evidence-poc/desktop-testing';
+} from '@evidence/model-core';
+import { computeFulfillmentLayout } from '@evidence/canvas-interaction';
+import { createDesktopFixture } from '@evidence/desktop-testing';
 import { DiagnosticMarkers } from './DiagnosticMarkers';
 
 const issue = (

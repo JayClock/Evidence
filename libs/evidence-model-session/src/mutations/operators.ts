@@ -3,7 +3,7 @@ import {
   type EntityCreation,
   type DomainModelDocument,
   type RoleifyConfirmationIntent,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 import {
   allocateEntityIdentities,

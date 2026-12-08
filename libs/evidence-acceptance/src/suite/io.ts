@@ -1,5 +1,5 @@
-import { readAcceptanceManifestText } from '@evidence-poc/evidence-model-io';
-import type { SuiteProjection } from '@evidence-poc/evidence-acceptance-compiler';
+import { readAcceptanceManifestText } from '@evidence/model-io';
+import type { SuiteProjection } from '@evidence/acceptance-compiler';
 import { parseSuite, suiteManifest } from './schema.js';
 
 /** Load the executable manifest independently of any optional debugging files. */

@@ -1,6 +1,6 @@
 ---
 title: 'Agent Harness & Self-Evolution Loop'
-description: 'How Evidence Framework pairs a runtime modeling Agent Harness with an Agent-First workspace governance loop to deliver deterministic models and continuous regression safety.'
+description: 'How Evidence pairs a runtime modeling Agent Harness with an Agent-First workspace governance loop to deliver deterministic models and continuous regression safety.'
 docType: architecture
 nxProjects:
   - evidence-agent
@@ -30,7 +30,7 @@ covers:
 import { withBase } from 'vitepress'
 </script>
 
-Large language models are probabilistic. Stacking more natural-language instructions alone cannot guarantee consistent domain models, stable API contracts, or clean module boundaries. Evidence Framework enforces a **two-layer Agent Harness** that wraps probabilistic inference inside deterministic engineering guardrails:
+Large language models are probabilistic. Stacking more natural-language instructions alone cannot guarantee consistent domain models, stable API contracts, or clean module boundaries. Evidence enforces a **two-layer Agent Harness** that wraps probabilistic inference inside deterministic engineering guardrails:
 
 1. **In-Product Modeling Agent Harness (Runtime Inner Loop)**: Constrains how built-in Pi and external ACP/MCP assistants inspect and mutate `.evidence/model/`, ensuring every turn is typed, sensor-checked, and atomically reversible—while feeding real-world traces back into Promptfoo regression suites.
 2. **Agent-First Workspace Governance (Development Outer Loop)**: Constrains how human contributors and coding agents evolve the Monorepo itself using strict module boundaries, negative lint drills, and living architecture/documentation checks.
@@ -159,5 +159,5 @@ pnpm docs:check && pnpm docs:test
 ```
 
 ::: info Methodology Note
-The feedforward constraints, deterministic sensors, and offline regression/ablation loop described here apply general **Harness Engineering** principles alongside Fulfillment Modeling and Monorepo boundary governance inside Evidence Framework. For operational setup, see [Contributing & Extending](/en/how-to/contributing-and-extending) and [Trace Modeling Turns with OTLP & Langfuse](/en/how-to/observability).
+The feedforward constraints, deterministic sensors, and offline regression/ablation loop described here apply general **Harness Engineering** principles alongside Fulfillment Modeling and Monorepo boundary governance inside Evidence. For operational setup, see [Contributing & Extending](/en/how-to/contributing-and-extending) and [Trace Modeling Turns with OTLP & Langfuse](/en/how-to/observability).
 :::

@@ -6,23 +6,19 @@ import {
   capabilityRequirements,
   type DeliveryCapabilityRequirement,
   type RouteAddress,
-} from '@evidence-poc/evidence-fulfillment';
+} from '@evidence/fulfillment';
 import {
   createDomainGraph,
   storyStepInstanceId,
   type DomainGraph,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 export type {
   DeliveryCapabilityRequirement,
   DeliveryRouteMethod,
   DeliveryBreachBranch,
   DeliveryField,
-} from '@evidence-poc/evidence-fulfillment';
-import type {
-  DomainModelDocument,
-  RuleAST,
-  StoryKind,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/fulfillment';
+import type { DomainModelDocument, RuleAST, StoryKind } from '@evidence/schema';
 
 import { callbackRoles, callerRoles } from './addressing.js';
 import type { ReadCacheContract } from './cacheContract.js';

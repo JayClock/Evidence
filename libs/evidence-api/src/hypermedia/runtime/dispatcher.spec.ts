@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest';
-import { createFulfillmentRuntime } from '@evidence-poc/evidence-fulfillment';
+import { createFulfillmentRuntime } from '@evidence/fulfillment';
 import {
   createCapabilityModel,
   createProcurementModel,
   createPaymentStory,
-} from '@evidence-poc/evidence-model-core/testing';
+} from '@evidence/model-core/testing';
 import {
   identities,
   model,

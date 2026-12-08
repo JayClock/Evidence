@@ -1,4 +1,4 @@
-import { Badge, Button, Kbd, cn } from '@evidence-poc/desktop-ui-kit';
+import { Badge, Button, Kbd, cn } from '@evidence/desktop-ui-kit';
 
 import { version } from '../../../../package.json';
 import { AiModelStatusPill } from '../settings/AiModelStatusPill';

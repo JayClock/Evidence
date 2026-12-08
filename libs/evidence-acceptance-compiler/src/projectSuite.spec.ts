@@ -1,11 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { executeOperator } from '@evidence-poc/evidence-model-session';
+import { executeOperator } from '@evidence/model-session';
 import { projectAcceptanceTests } from './projectSuite.js';
-import { buildDeliveryRoutes } from '@evidence-poc/evidence-api/delivery';
-import {
-  createAcceptanceModel,
-  EXAMPLE_AS_OF,
-} from '@evidence-poc/evidence-api/testing';
+import { buildDeliveryRoutes } from '@evidence/api/delivery';
+import { createAcceptanceModel, EXAMPLE_AS_OF } from '@evidence/api/testing';
 
 const getStep = (
   model: ReturnType<typeof createAcceptanceModel>,

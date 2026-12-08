@@ -1,5 +1,5 @@
 import { useScrollLock } from '@assistant-ui/react';
-import { cn } from '@evidence-poc/desktop-ui-kit';
+import { cn } from '@evidence/desktop-ui-kit';
 import { ChevronDownIcon } from 'lucide-react';
 import { useRef, type ReactNode } from 'react';
 import {

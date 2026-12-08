@@ -7,17 +7,14 @@ import {
   within,
 } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { createDesktopStoryFixture } from '@evidence-poc/desktop-testing/story';
-import { FLOW_HIGHLIGHT_STYLES } from '@evidence-poc/desktop-ui-kit';
+import { createDesktopStoryFixture } from '@evidence/desktop-testing/story';
+import { FLOW_HIGHLIGHT_STYLES } from '@evidence/desktop-ui-kit';
 import {
   computeFlowHighlight,
   computeFulfillmentLayout,
-} from '@evidence-poc/evidence-canvas-interaction';
-import {
-  createDomainGraph,
-  resolveStorySteps,
-} from '@evidence-poc/evidence-model-core';
-import type { DomainStoryAST } from '@evidence-poc/evidence-schema';
+} from '@evidence/canvas-interaction';
+import { createDomainGraph, resolveStorySteps } from '@evidence/model-core';
+import type { DomainStoryAST } from '@evidence/schema';
 import { FlowDrawer } from './FlowDrawer';
 
 describe('FlowDrawer', () => {

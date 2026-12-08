@@ -3,8 +3,8 @@ import {
   createEmptyDomainModel,
   strictValidateDomainModel,
   type EntityAST,
-} from '@evidence-poc/evidence-schema';
-import { createDomainGraph } from '@evidence-poc/evidence-model-core';
+} from '@evidence/schema';
+import { createDomainGraph } from '@evidence/model-core';
 import { createModelSession } from '../session/createModelSession.js';
 import { updateEntityMutator } from './entityMutations.js';
 import { createRelationshipMutator } from './relationshipMutations.js';

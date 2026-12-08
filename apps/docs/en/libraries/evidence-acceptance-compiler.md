@@ -18,7 +18,7 @@ covers:
 
 # `evidence-acceptance-compiler`
 
-Use `@evidence-poc/evidence-acceptance-compiler` to compile a validated model in memory. The root entry is browser-safe: it does not touch files, start processes, or run HTTP tests. Nx tags it `layer:projection` and `surface:browser-safe` (with `platform:node` because it depends on the browser-safe `evidence-api/delivery` entry of a Node-tagged package).
+Use `@evidence/acceptance-compiler` to compile a validated model in memory. The root entry is browser-safe: it does not touch files, start processes, or run HTTP tests. Nx tags it `layer:projection` and `surface:browser-safe` (with `platform:node` because it depends on the browser-safe `evidence-api/delivery` entry of a Node-tagged package).
 
 - `projectAcceptanceTests(model, routes?)` compiles authored flows, rule counterexamples, and derived negative checks. The projection carries retry-independent flow prefixes, navigation and capture bindings, and transition and breach network coverage.
 - `negativeDefensesOf` and `routeNegativeCasesOf` power route-level checks in the desktop; `byNegativeStatus` and `groupRouteNegativeCases` summarize them for display.

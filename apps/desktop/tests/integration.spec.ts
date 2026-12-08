@@ -4,23 +4,17 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import {
-  createModelSession,
-  primaryNodeIdOf,
-} from '@evidence-poc/evidence-model-session';
-import {
-  readModelDirectory,
-  writeModelDirectory,
-} from '@evidence-poc/evidence-model-io';
+import { createModelSession, primaryNodeIdOf } from '@evidence/model-session';
+import { readModelDirectory, writeModelDirectory } from '@evidence/model-io';
 import {
   computeHighlight,
   computeFulfillmentLayout,
   rectCenter,
   rectRight,
-} from '@evidence-poc/evidence-canvas-interaction';
-import { strictValidateDomainModel } from '@evidence-poc/evidence-schema';
+} from '@evidence/canvas-interaction';
+import { strictValidateDomainModel } from '@evidence/schema';
 
-import { createProjectStore } from '@evidence-poc/desktop-services';
+import { createProjectStore } from '@evidence/desktop-services';
 
 const FIXTURE_ROOT = path.resolve(
   import.meta.dirname,

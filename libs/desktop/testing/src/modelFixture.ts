@@ -1,13 +1,13 @@
 import {
   createEmptyDomainModel,
   type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import {
   fixtureEntity,
   fixtureRelationship,
   fixtureRule,
   timestamp,
-} from '@evidence-poc/evidence-model-core/testing';
+} from '@evidence/model-core/testing';
 
 /** Compact two-context model used by renderer tests. */
 export const createDesktopFixture = (): DomainModelDocument => ({

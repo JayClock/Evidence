@@ -1,6 +1,6 @@
 ---
 title: Agent 驾驭架构与自进化闭环（Agent Harness）
-description: 解析 Evidence Framework 如何通过双层 Harness（运行时建模 Agent 约束与仓库级防漂移治理）实现确定性交付与持续回归。
+description: 解析 Evidence 如何通过双层 Harness（运行时建模 Agent 约束与仓库级防漂移治理）实现确定性交付与持续回归。
 docType: architecture
 nxProjects:
   - evidence-agent
@@ -30,7 +30,7 @@ covers:
 import { withBase } from 'vitepress'
 </script>
 
-大模型生成具有概率波动性，单纯堆砌自然语言提示词无法保证模型产物一致、接口兼容或代码边界不腐化。Evidence Framework 在两个层面构建了确定性的 **Agent 驾驭架构（Agent Harness）**，将“概率推断”包裹在“确定性工程约束”之中：
+大模型生成具有概率波动性，单纯堆砌自然语言提示词无法保证模型产物一致、接口兼容或代码边界不腐化。Evidence 在两个层面构建了确定性的 **Agent 驾驭架构（Agent Harness）**，将“概率推断”包裹在“确定性工程约束”之中：
 
 1. **产品内置的建模 Agent Harness（运行时内环）**：约束桌面端内置 Pi 与外部 ACP/MCP 助手对 `.evidence/model/` 的分析与写入，确保每轮变更可控、可校验、可撤回，并通过遥测与 Promptfoo 持续回归。
 2. **仓库级 Agent-First Workspace（开发期外环）**：约束贡献者与 AI 编码助手对 Monorepo 源码与文档的改动，依靠静态边界、负向演练与活架构门禁防止代码库随迭代漂移。
@@ -161,5 +161,5 @@ pnpm docs:check && pnpm docs:test
 ```
 
 ::: info 方法论说明
-本文所述的“前馈约束 + 确定性传感器 + 离线回归与消融”设计，吸收并实践了业界 **Harness Engineering** 的通用工程方法论，并将其结合履约建模法与 Monorepo 边界治理落地于 Evidence Framework。相关操作步骤参见 [贡献者与扩展开发指南](/how-to/contributing-and-extending) 与 [采集 OTLP / Langfuse 建模轨迹与评测回流](/how-to/observability)。
+本文所述的“前馈约束 + 确定性传感器 + 离线回归与消融”设计，吸收并实践了业界 **Harness Engineering** 的通用工程方法论，并将其结合履约建模法与 Monorepo 边界治理落地于 Evidence。相关操作步骤参见 [贡献者与扩展开发指南](/how-to/contributing-and-extending) 与 [采集 OTLP / Langfuse 建模轨迹与评测回流](/how-to/observability)。
 :::

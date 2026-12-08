@@ -1,9 +1,9 @@
 import { Fragment, useState, type ReactNode } from 'react';
-import type { DeliveryCandidateRoute } from '@evidence-poc/desktop-contracts/delivery';
+import type { DeliveryCandidateRoute } from '@evidence/desktop-contracts/delivery';
 import {
   groupRouteNegativeCases,
   type RouteNegativeCase,
-} from '@evidence-poc/evidence-acceptance-compiler';
+} from '@evidence/acceptance-compiler';
 import {
   Badge,
   Button,
@@ -12,8 +12,8 @@ import {
   ToggleGroup,
   ToggleGroupItem,
   cn,
-} from '@evidence-poc/desktop-ui-kit';
-import { canonicalStepRef } from '@evidence-poc/evidence-schema';
+} from '@evidence/desktop-ui-kit';
+import { canonicalStepRef } from '@evidence/schema';
 import { buildNegativeSpecRows } from './negativeSpecRows';
 import {
   FullRow,

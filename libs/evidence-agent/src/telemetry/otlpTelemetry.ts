@@ -1,4 +1,4 @@
-import { digestBytes } from '@evidence-poc/evidence-schema';
+import { digestBytes } from '@evidence/schema';
 import { LangfuseSpanProcessor } from '@langfuse/otel';
 import {
   createObservationAttributes,

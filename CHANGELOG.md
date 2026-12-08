@@ -1,6 +1,6 @@
 # Changelog
 
-All notable user-facing changes to **Evidence Framework** are documented in this file.
+All notable user-facing changes to **Evidence** are documented in this file.
 
 This project adheres to [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 Released desktop installers, SHA-256 checksums, and tag release notes are published on [GitHub Releases](https://github.com/JayClock/Evidence/releases).
@@ -18,6 +18,7 @@ Released desktop installers, SHA-256 checksums, and tag release notes are publis
 
 ### Changed
 
+- Standardized the project name to **Evidence** and workspace imports to `@evidence/*` (for example, `@evidence/schema`). CLI commands and desktop installer identifiers are unchanged.
 - Standardized methodology terminology to **履约建模法** (Fulfillment Modeling) across schemas, diagnostics, templates, and the seven graded example workspaces.
 
 ---

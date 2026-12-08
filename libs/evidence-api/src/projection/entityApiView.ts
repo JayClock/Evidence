@@ -15,9 +15,9 @@ import {
   type ApiNetwork,
   type ApiNetworkEdge,
 } from '../hypermedia/network.js';
-import { extractRuleAttributeAccesses } from '@evidence-poc/evidence-model-core';
-import type { DeliveryField } from '@evidence-poc/evidence-fulfillment';
-import { canonicalStepRef } from '@evidence-poc/evidence-schema';
+import { extractRuleAttributeAccesses } from '@evidence/model-core';
+import type { DeliveryField } from '@evidence/fulfillment';
+import { canonicalStepRef } from '@evidence/schema';
 
 interface StoryExampleRef {
   readonly storyId: string;

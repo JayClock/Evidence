@@ -355,15 +355,15 @@
       }
     }
   },
-  "project": "evidence-framework",
+  "project": "evidence",
   "sourceDigests": {
-    "i18n.zh-CN.json": "c5b79b88e13642bf4aa53e34480bcc771dac40703b3ac53a91c178058ead58cc",
-    "likec4.config.json": "0681020a050bac415063f2dadd0b8eff59ab6e12acc922a53dc534c2fe8777f9",
-    "model-context.c4": "0992ae56b60f21e434e695b8e313a29e68a0adfdd7b3729a9cbbba2caf56589a",
+    "i18n.zh-CN.json": "ac41f5fb53b8bec206e6666687060cecf42c4d343b5d47e1e22f34f05f808495",
+    "likec4.config.json": "a86c4d03e9d89cc07a882a9a8e8f2bacb5807bf70a1e23fe52bb38a46b8a3efa",
+    "model-context.c4": "24f730e0afad042e092d48fe4b96ea72f3ab127b36ee17b65c1844dda6a9716d",
     "model-core-libs.c4": "a8c82c701e2ccd6f1ed5ba6fb188b57b9798efa632fe0676992735d65a081735",
     "model-desktop-libs.c4": "6f5daaed140eb9d6a8d24ecdf281a1e137fb4f1f9349e4839efb4392b6a9e758",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
-    "views.c4": "987552cd8d26428c40338d3364d6e9f5fa0f5b698e85b4a611d5ed6d53ec583b"
+    "views.c4": "1edef1a76b57feba0b3ebcb54212426dccc2665b8f577d65613e52374c208892"
   },
   "views": [
     "agent-mcp",
@@ -549,20 +549,20 @@
     "Writes changed .evidence/model/*.json atomically"
   ],
   "svgDigests": {
-    "agent-mcp-en.svg": "8227eda7513d45f112462cac6b1265cf22a37e9b7b18a2e43c7562be81af4774",
-    "agent-mcp-zh.svg": "bfc862cf349a33edec5fb86a4498680d1987aca2f0f1ff8a747b1ca558098aa9",
-    "containers-en.svg": "f3386afcc1c8801ca5090d18a1c2671e458a353be3c49b8dbe7cea70c1c7e087",
-    "containers-zh.svg": "2e69fba2979ed989474787b5a623a67766ed99d8b2586c93971b5d73afb2cb58",
-    "core-pipeline-en.svg": "8cdc3d85c467c9f68064319178854af89390a80f23c196747a5d0bdf471e5727",
-    "core-pipeline-zh.svg": "7c39297a9d93d3fed9cff564060a94d95d84a7cffc3613c2eb24ca8c8804bea9",
+    "agent-mcp-en.svg": "43041be611cf16e2e958554a8287afba2e182db9556c6427a62c09d4aa42267e",
+    "agent-mcp-zh.svg": "5072577e9a24fbb459b6b7450a1994edfd04ad6c71017a320c8cef1dc1600d51",
+    "containers-en.svg": "0c2eb134299fc74ec40f9711274fc0e0a466e325d961aa5f808e383ab3a6aee7",
+    "containers-zh.svg": "f82fe78044cf40aba17fa4330d24263fd43de67ed6211c4d994f729955019ef6",
+    "core-pipeline-en.svg": "ba1a551576b02e2bc71e11d7e03e59bb86ac3889fd01016b284425d179c3bc0f",
+    "core-pipeline-zh.svg": "11e9a54d63cf54cde7e5a58fd0290aadabbb0ee3aedd0a05e0920d685dc13846",
     "desktop-workbench-en.svg": "352233cb7ddc1db01450bd7f63cc1d892870d92116c58ccc02ec7abd278ab532",
     "desktop-workbench-zh.svg": "84c46d2ab9db45bbd1350817d385da6a18509eab695a09c4778f8fac2e8c492a",
     "flow-desktop-mcp-write-en.svg": "bc4cb0dc2ac30863ed58507329be162bdc9d391c2bbfae5b2e0fabc178bac769",
     "flow-desktop-mcp-write-zh.svg": "d521e3e129e46499fc7fdf41c51282790d420bce4a43fd7c37fd1ae658b6e801",
     "flow-schema-to-acceptance-en.svg": "e39a834c30f7600f6713b59783a4502a7d1d182ee8505faa2a7e44fc840ed991",
     "flow-schema-to-acceptance-zh.svg": "dd83f1ff0a467b0e01dbb922b4a1c78e53eae1c2d2530ade91a1b6d0a311b8ea",
-    "index-en.svg": "5b519aa0c116f5a1aacb5900b14ba624277cbeef4f2b652478b62f0798dcd3ac",
-    "index-zh.svg": "65590c5f5b01e7d1e2ec2dfb5e7830740a0475ba86710c56847b2440bf69675b"
+    "index-en.svg": "55abf58f06312b5bc221d6d6bcfb8be27f77b8ec830e6888297af22024c486bd",
+    "index-zh.svg": "0a56e44337341058e54e20b7989dc6e72b98ca085360c00a87ea69cfd398d190"
   },
   "elements": {
     "ci-maintainer": {
@@ -582,7 +582,7 @@
     "evidence": {
       "id": "evidence",
       "kind": "system",
-      "title": "Evidence Framework",
+      "title": "Evidence",
       "tags": [],
       "metadata": {}
     },

@@ -4,11 +4,8 @@ import {
   type EntityAST,
   type RelationshipAST,
   type RuleAST,
-} from '@evidence-poc/evidence-schema';
-import {
-  createDomainGraph,
-  type DomainGraph,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/schema';
+import { createDomainGraph, type DomainGraph } from '@evidence/model-core';
 
 import {
   computeFulfillmentLayout,
@@ -16,7 +13,7 @@ import {
 } from '../../src/index.js';
 
 const timestamp = (
-  role: import('@evidence-poc/evidence-schema').TimeRole,
+  role: import('@evidence/schema').TimeRole,
   name: string,
   label: string,
   meaning: string,

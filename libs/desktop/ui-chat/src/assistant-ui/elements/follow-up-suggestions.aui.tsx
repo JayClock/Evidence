@@ -6,7 +6,7 @@ import {
   SuggestionPrimitive,
   ThreadPrimitive,
 } from '@assistant-ui/react';
-import { Button } from '@evidence-poc/desktop-ui-kit';
+import { Button } from '@evidence/desktop-ui-kit';
 
 import { Sparkles } from 'lucide-react';
 

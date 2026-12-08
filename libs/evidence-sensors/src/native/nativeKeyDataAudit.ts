@@ -1,13 +1,10 @@
-import type {
-  DomainModelDocument,
-  KeyDataSourceKind,
-} from '@evidence-poc/evidence-schema';
+import type { DomainModelDocument, KeyDataSourceKind } from '@evidence/schema';
 import {
   buildKeyDataLedger,
   type TraceabilityDocument,
   type KeyDataAuditReport,
   type KeyDataDecision,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 
 /**
  * Key data auditing.

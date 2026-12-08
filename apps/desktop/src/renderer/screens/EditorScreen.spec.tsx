@@ -1,4 +1,4 @@
-import { chooseOption } from '@evidence-poc/desktop-testing/select';
+import { chooseOption } from '@evidence/desktop-testing/select';
 import {
   act,
   fireEvent,
@@ -11,20 +11,20 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import {
   createDesktopStoryFixture,
   storySnapshot,
-} from '@evidence-poc/desktop-testing/story';
-import { resolveStoryTraces } from '@evidence-poc/evidence-model-core';
+} from '@evidence/desktop-testing/story';
+import { resolveStoryTraces } from '@evidence/model-core';
 import {
   candidateRoute,
   reviewRoute,
-} from '@evidence-poc/desktop-testing/liveDelivery';
-import { livePreviewOf } from '@evidence-poc/desktop-services';
+} from '@evidence/desktop-testing/liveDelivery';
+import { livePreviewOf } from '@evidence/desktop-services';
 import { EditorScreen } from './EditorScreen';
 import {
   healthyReport,
   installDesktopApi,
   projectSummary,
-} from '@evidence-poc/desktop-testing/desktopApi';
-import { createDesktopFixture } from '@evidence-poc/desktop-testing';
+} from '@evidence/desktop-testing/desktopApi';
+import { createDesktopFixture } from '@evidence/desktop-testing';
 import {
   commandPatch,
   readyCanvas,

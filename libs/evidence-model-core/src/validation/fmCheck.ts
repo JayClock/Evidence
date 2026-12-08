@@ -2,7 +2,7 @@ import {
   isRecord,
   strictValidateDomainModel,
   type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import { completenessGaps, selectScope, ScopeSelectionError } from './scope.js';
 import { storyIssueLocation } from './storyIssueLocation.js';
 import { digestOf } from './modelDigest.js';

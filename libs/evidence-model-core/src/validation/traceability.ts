@@ -5,7 +5,7 @@ import {
   type DomainModelDocument,
   type EntityAST,
   type RuleAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 import {
   ParseError,
@@ -13,9 +13,9 @@ import {
   CEL_COLLECTION_MACROS,
   resolveCelReference,
   walkCelAst,
-} from '@evidence-poc/evidence-cel/ast';
+} from '@evidence/cel/ast';
 
-import { compileCelExpression } from '@evidence-poc/evidence-cel';
+import { compileCelExpression } from '@evidence/cel';
 import { inspectAttributeSources } from '../keyData/attributeSources.js';
 import type { ModelAdvisory } from './lintRules.js';
 

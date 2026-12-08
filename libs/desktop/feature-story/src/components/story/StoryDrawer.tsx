@@ -1,6 +1,6 @@
-import type { WhatIfFocus } from '@evidence-poc/desktop-contracts/agentIpc';
+import type { WhatIfFocus } from '@evidence/desktop-contracts/agentIpc';
 import { useEffect, useRef } from 'react';
-import { Badge, Button } from '@evidence-poc/desktop-ui-kit';
+import { Badge, Button } from '@evidence/desktop-ui-kit';
 import type { StoryPlaybackController } from '../../state/useStoryPlayback';
 import { StorySandboxPane } from './StorySandboxPane';
 import { StorySceneSheet } from './StorySceneSheet';

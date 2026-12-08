@@ -36,7 +36,7 @@ If you manage a compatible `oasdiff` binary externally, set `EVIDENCE_OASDIFF_BI
 
 ### 3. Custom bundlers or tests load `dist/` instead of `src/`
 
-Workspace libraries resolve from TypeScript `src/` via the `@evidence-poc/source` export condition. Ensure custom Vite/Vitest configs include `@evidence-poc/source` in `resolve.conditions`.
+Workspace libraries resolve from TypeScript `src/` via the `@evidence/source` export condition. Ensure custom Vite/Vitest configs include `@evidence/source` in `resolve.conditions`.
 
 ---
 

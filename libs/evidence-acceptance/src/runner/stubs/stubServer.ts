@@ -7,18 +7,18 @@ import { Ajv2020 } from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { AddressInfo } from 'node:net';
-import { createHttpDispatcher } from '@evidence-poc/evidence-api';
+import { createHttpDispatcher } from '@evidence/api';
 import {
   createFulfillmentRuntime,
   exampleCapabilityResults,
   readResponseField as field,
-} from '@evidence-poc/evidence-fulfillment';
-import { equalJsonData } from '@evidence-poc/evidence-schema';
+} from '@evidence/fulfillment';
+import { equalJsonData } from '@evidence/schema';
 import {
   domainSeedResourceId,
   type SuiteFlow,
   type SuiteStep,
-} from '@evidence-poc/evidence-acceptance-compiler';
+} from '@evidence/acceptance-compiler';
 
 import type { StubContract } from './loadStubContracts.js';
 import { bindEvidenceIds } from '../../suite/evidenceIds.js';

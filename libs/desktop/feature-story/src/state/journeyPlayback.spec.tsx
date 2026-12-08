@@ -3,9 +3,9 @@ import { afterEach, expect, it, vi } from 'vitest';
 import {
   resolveStoryTraces,
   parseModelSourceFiles,
-} from '@evidence-poc/evidence-model-core';
-import { installDesktopApi } from '@evidence-poc/desktop-testing/desktopApi';
-import { storySnapshot } from '@evidence-poc/desktop-testing/story';
+} from '@evidence/model-core';
+import { installDesktopApi } from '@evidence/desktop-testing/desktopApi';
+import { storySnapshot } from '@evidence/desktop-testing/story';
 import { STORY_REFRESH_DELAY, useStoryPlayback } from './useStoryPlayback';
 
 afterEach(() => vi.useRealTimers());

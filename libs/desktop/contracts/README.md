@@ -1,6 +1,6 @@
 # Desktop IPC contracts
 
-Nx project: `desktop-contracts`; package: `@evidence-poc/desktop-contracts`.
+Nx project: `desktop-contracts`; package: `@evidence/desktop-contracts`.
 
 Owns the typed request/response/event DTOs and channel constants shared by
 Electron main, preload and desktop features. Import a focused subpath such as

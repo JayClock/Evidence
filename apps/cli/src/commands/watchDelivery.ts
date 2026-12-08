@@ -2,14 +2,14 @@ import {
   createWorkspaceRevisionGuard,
   readWorkspaceDeliverableInputs,
   syncWorkspacePipeline,
-} from '@evidence-poc/evidence-delivery-pipeline';
+} from '@evidence/delivery-pipeline';
 import {
   openWorkspace,
   readStableModelRoot,
   watchModelSource,
   type WorkspaceDeliveryConfig,
-} from '@evidence-poc/evidence-model-io';
-import { equalJsonData } from '@evidence-poc/evidence-schema';
+} from '@evidence/model-io';
+import { equalJsonData } from '@evidence/schema';
 import type { CommandContext } from '../context.js';
 
 /** Watch stable saved inputs. Draft sync never publishes a release. */

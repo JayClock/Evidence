@@ -5,7 +5,7 @@ import {
   isFulfillmentRequest,
   strictValidateDomainModel,
   type EvidenceEntityAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import {
   link,
   sharedSigningChannelModel,

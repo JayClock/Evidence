@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from 'react';
 import { Sparkles } from 'lucide-react';
-import type { EvidenceDesktopApi } from '@evidence-poc/desktop-contracts';
-import type { EvidenceProjectSummary } from '@evidence-poc/desktop-contracts/projects';
+import type { EvidenceDesktopApi } from '@evidence/desktop-contracts';
+import type { EvidenceProjectSummary } from '@evidence/desktop-contracts/projects';
 import {
   Button,
   DialogClose,
@@ -9,7 +9,7 @@ import {
   Label,
   Textarea,
   WorkbenchDialog,
-} from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-ui-kit';
 import { IngestionFilePicker } from './IngestionFilePicker';
 import { readIngestionFile } from './readIngestionFile';
 

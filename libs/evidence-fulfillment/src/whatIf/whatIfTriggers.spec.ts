@@ -4,8 +4,8 @@ import {
   resolveStoryTraces,
   type FlowFixtureTrace,
   type FlowStepTrace,
-} from '@evidence-poc/evidence-model-core';
-import { createProcurementModel as procurementFixture } from '@evidence-poc/evidence-model-core/testing';
+} from '@evidence/model-core';
+import { createProcurementModel as procurementFixture } from '@evidence/model-core/testing';
 
 import {
   buildDeterministicWhatIfTriggers,

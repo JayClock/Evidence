@@ -4,12 +4,12 @@ import {
   ContextMenuContent,
   ContextMenuGroup,
   ContextMenuItem,
-} from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-ui-kit';
 import {
   nextCardinality,
   cardinalityLabel,
   roleificationIntent,
-} from '@evidence-poc/desktop-contracts/canvas';
+} from '@evidence/desktop-contracts/canvas';
 import { diagnosticColor } from './diagnosticColor';
 import { EdgeLabelRenderer, useStore, type EdgeProps } from '@xyflow/react';
 
@@ -20,7 +20,7 @@ import {
   EVOLUTION_EDGES,
   HYPERMEDIA_EDGES,
 } from './architectureStyles';
-import type { Point } from '@evidence-poc/evidence-canvas-interaction';
+import type { Point } from '@evidence/canvas-interaction';
 import {
   EDGE_STYLES,
   FLOW_HIGHLIGHT_STYLES,

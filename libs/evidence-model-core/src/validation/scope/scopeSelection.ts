@@ -4,7 +4,7 @@ import {
   entitySignature,
   isContextEntity,
   type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 /**
  * Responsibility scope, rebuilt from the single FM source.

@@ -1,12 +1,9 @@
-import {
-  isEvidenceMoment,
-  isFulfillmentRequest,
-} from '@evidence-poc/evidence-schema';
+import { isEvidenceMoment, isFulfillmentRequest } from '@evidence/schema';
 import {
   whatIfRulesForStep,
   type DomainGraph,
   type FlowStepTrace,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 import { buildDeterministicWhatIfTriggers } from './whatIfTriggers.js';
 import type { WhatIfTraceInput } from './whatIfScenario.js';
 

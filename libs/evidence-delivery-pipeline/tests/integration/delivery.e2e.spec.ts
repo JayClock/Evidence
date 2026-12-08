@@ -4,22 +4,13 @@ import { once } from 'node:events';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { expect, it } from 'vitest';
-import {
-  indexPaths,
-  runAcceptanceSuite,
-} from '@evidence-poc/evidence-acceptance';
-import {
-  EVIDENCE_CURIE,
-  HYPERMEDIA_MEDIA_TYPES,
-} from '@evidence-poc/evidence-api/delivery';
-import {
-  createAcceptanceModel,
-  EXAMPLE_AS_OF,
-} from '@evidence-poc/evidence-api/testing';
+import { indexPaths, runAcceptanceSuite } from '@evidence/acceptance';
+import { EVIDENCE_CURIE, HYPERMEDIA_MEDIA_TYPES } from '@evidence/api/delivery';
+import { createAcceptanceModel, EXAMPLE_AS_OF } from '@evidence/api/testing';
 import {
   initializeWorkspace,
   writeDirectoryAtomically,
-} from '@evidence-poc/evidence-model-io';
+} from '@evidence/model-io';
 import { renderDeliverables } from '../../src/index.js';
 
 it.each(['hal', 'hal-forms'] as const)(

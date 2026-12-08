@@ -4,14 +4,14 @@ import {
   DomainIdSchema,
   DomainModelDocumentSchema,
   EntityIdSchema,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import { createModelSession } from './createModelSession.js';
 import {
   prepareCommittedTransaction,
   type ModelPatchRequest,
 } from './transactions.js';
 import type { OperatorCommand } from '../operators/registry.js';
-import { modelSourcePaths } from '@evidence-poc/evidence-model-core';
+import { modelSourcePaths } from '@evidence/model-core';
 
 const existing = '01234567-89ab-5123-89ab-cdef01234567';
 const first = '12345678-0000-4000-8000-000000000000';

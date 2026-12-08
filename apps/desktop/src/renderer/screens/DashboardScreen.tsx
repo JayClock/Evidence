@@ -4,8 +4,8 @@ import type {
   EvidenceProjectSummary,
   ProjectTemplateId,
   ProjectTemplateMeta,
-} from '@evidence-poc/desktop-contracts/projects';
-import { Card } from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-contracts/projects';
+import { Card } from '@evidence/desktop-ui-kit';
 
 import { CreateProjectModal } from '../components/dashboard/CreateProjectModal';
 import { DashboardNavbar } from '../components/dashboard/DashboardNavbar';
@@ -13,7 +13,7 @@ import { HeroIngestionCard } from '../components/dashboard/HeroIngestionCard';
 import { RecentProjectCard } from '../components/dashboard/RecentProjectCard';
 import { StarterTemplateCard } from '../components/dashboard/StarterTemplateCard';
 import { useAiConfiguration } from '../state/AiConfiguration';
-import { IngestDraftModal } from '@evidence-poc/desktop-feature-ingestion';
+import { IngestDraftModal } from '@evidence/desktop-feature-ingestion';
 
 type RecentsState = {
   projects: readonly EvidenceProjectSummary[];

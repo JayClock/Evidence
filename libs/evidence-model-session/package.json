@@ -1,5 +1,5 @@
 {
-  "name": "@evidence-poc/evidence-model-session",
+  "name": "@evidence/model-session",
   "version": "0.0.1",
   "private": true,
   "type": "module",
@@ -9,7 +9,7 @@
   "exports": {
     "./package.json": "./package.json",
     ".": {
-      "@evidence-poc/source": "./src/index.ts",
+      "@evidence/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
@@ -25,10 +25,10 @@
     ]
   },
   "dependencies": {
-    "@evidence-poc/evidence-cel": "workspace:*",
-    "@evidence-poc/evidence-fulfillment": "workspace:*",
-    "@evidence-poc/evidence-model-core": "workspace:*",
-    "@evidence-poc/evidence-schema": "workspace:*",
+    "@evidence/cel": "workspace:*",
+    "@evidence/fulfillment": "workspace:*",
+    "@evidence/model-core": "workspace:*",
+    "@evidence/schema": "workspace:*",
     "fast-json-patch": "^3.1.1",
     "immer": "^11.2.10",
     "tslib": "^2.3.0",

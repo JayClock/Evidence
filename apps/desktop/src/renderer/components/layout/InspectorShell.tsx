@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { ArrowLeft, MoreHorizontal } from 'lucide-react';
-import type { InspectorHeaderMeta } from '@evidence-poc/desktop-feature-inspector';
+import type { InspectorHeaderMeta } from '@evidence/desktop-feature-inspector';
 
 import {
   Badge,
@@ -10,7 +10,7 @@ import {
   DropdownMenuGroup,
   DropdownMenuTrigger,
   cn,
-} from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-ui-kit';
 
 interface InspectorShellProps {
   header: InspectorHeaderMeta;

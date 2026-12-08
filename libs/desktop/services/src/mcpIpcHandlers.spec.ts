@@ -1,7 +1,7 @@
 import { ipcMain } from 'electron';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { McpStatus } from '@evidence-poc/desktop-contracts/mcpIpc';
+import type { McpStatus } from '@evidence/desktop-contracts/mcpIpc';
 
 import type { McpBridgeRuntime } from './mcpBridgeRuntime.js';
 

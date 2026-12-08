@@ -9,11 +9,8 @@ import {
   type ModelSourceFile,
   type ModelSourceIssue,
   type ModelSourceParseResult,
-} from '@evidence-poc/evidence-model-core';
-import {
-  digestBytes,
-  type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/model-core';
+import { digestBytes, type DomainModelDocument } from '@evidence/schema';
 
 /** Tree holding output the checks never read back. */
 export const MODEL_GENERATED_TREE = 'generated';

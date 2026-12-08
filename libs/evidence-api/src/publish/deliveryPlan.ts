@@ -1,17 +1,14 @@
 import {
   DomainModelDocumentSyntaxSchema,
   type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
-import {
-  analyzeCelExpression,
-  collectCelCandidates,
-} from '@evidence-poc/evidence-cel';
+} from '@evidence/schema';
+import { analyzeCelExpression, collectCelCandidates } from '@evidence/cel';
 import {
   completenessFindings,
   createDomainGraph,
   digestOf,
-} from '@evidence-poc/evidence-model-core';
-import type { ApiSelectionDocument } from '@evidence-poc/evidence-model-io';
+} from '@evidence/model-core';
+import type { ApiSelectionDocument } from '@evidence/model-io';
 import {
   errorDiagnostic,
   hasErrors,

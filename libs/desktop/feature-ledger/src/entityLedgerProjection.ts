@@ -4,7 +4,7 @@ import {
   type DomainGraph,
   type LedgerRoute,
   type DiagnosticIndex,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 
 export type LedgerCategory =
   | 'all'

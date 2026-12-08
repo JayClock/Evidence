@@ -1,5 +1,5 @@
 import { Ajv2020 } from 'ajv/dist/2020.js';
-import { escapeJsonPointerSegment } from '@evidence-poc/evidence-schema';
+import { escapeJsonPointerSegment } from '@evidence/schema';
 import type { IPrismDiagnostic } from '@stoplight/prism-core';
 import type { IHttpResponse } from '@stoplight/prism-http';
 import { validateOutput } from '@stoplight/prism-http/dist/validator/index.js';

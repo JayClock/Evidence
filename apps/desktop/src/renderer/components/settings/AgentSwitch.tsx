@@ -5,9 +5,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-ui-kit';
 import { Check, ChevronDown } from 'lucide-react';
-import { isAcpAgentReady } from '@evidence-poc/desktop-contracts/aiConfig';
+import { isAcpAgentReady } from '@evidence/desktop-contracts/aiConfig';
 import { useAiConfiguration } from '../../state/AiConfiguration';
 import { thinkingLevelLabels } from './aiSettingsCopy';
 

@@ -2,11 +2,11 @@ import { useMemo } from 'react';
 import {
   API_NETWORK_DIAGNOSTIC_CODES,
   indexApiNetwork,
-} from '@evidence-poc/evidence-api/delivery';
-import { Badge, Card, CATEGORY_TOKENS } from '@evidence-poc/desktop-ui-kit';
-import { routeNegativeCasesOf } from '@evidence-poc/evidence-acceptance-compiler';
-import { whatIfRulesForStep } from '@evidence-poc/evidence-model-core';
-import { entityKindLabel, type EntityAST } from '@evidence-poc/evidence-schema';
+} from '@evidence/api/delivery';
+import { Badge, Card, CATEGORY_TOKENS } from '@evidence/desktop-ui-kit';
+import { routeNegativeCasesOf } from '@evidence/acceptance-compiler';
+import { whatIfRulesForStep } from '@evidence/model-core';
+import { entityKindLabel, type EntityAST } from '@evidence/schema';
 import type { RightInspectorProps } from '../RightInspector';
 import { AttributeDataGridCard } from './AttributeDataGrid';
 import { CelRuleDetails } from './CelRuleDetails';
@@ -16,7 +16,7 @@ import { InspectorCard } from './InspectorCard';
 import { InvariantRulesSection } from './InvariantRulesSection';
 import { FulfillmentPairSection } from './FulfillmentPairSection';
 import { EntityRoutesSection } from './EntityRoutesSection';
-import { resolveEntityApiView } from '@evidence-poc/evidence-api/delivery';
+import { resolveEntityApiView } from '@evidence/api/delivery';
 
 export function EntityInspectorPane({
   entity,

@@ -1,5 +1,5 @@
 {
-  "name": "@evidence-poc/evidence-api",
+  "name": "@evidence/api",
   "version": "0.0.1",
   "private": true,
   "type": "module",
@@ -10,19 +10,19 @@
   "exports": {
     "./package.json": "./package.json",
     ".": {
-      "@evidence-poc/source": "./src/index.ts",
+      "@evidence/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
     "./delivery": {
-      "@evidence-poc/source": "./src/delivery.ts",
+      "@evidence/source": "./src/delivery.ts",
       "types": "./dist/delivery.d.ts",
       "import": "./dist/delivery.js",
       "default": "./dist/delivery.js"
     },
     "./testing": {
-      "@evidence-poc/source": "./src/testing/index.ts",
+      "@evidence/source": "./src/testing/index.ts",
       "types": "./dist/testing/index.d.ts",
       "import": "./dist/testing/index.js",
       "default": "./dist/testing/index.js"
@@ -58,11 +58,11 @@
   },
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "8.5.0",
-    "@evidence-poc/evidence-cel": "workspace:*",
-    "@evidence-poc/evidence-fulfillment": "workspace:*",
-    "@evidence-poc/evidence-model-core": "workspace:*",
-    "@evidence-poc/evidence-model-io": "workspace:*",
-    "@evidence-poc/evidence-schema": "workspace:*",
+    "@evidence/cel": "workspace:*",
+    "@evidence/fulfillment": "workspace:*",
+    "@evidence/model-core": "workspace:*",
+    "@evidence/model-io": "workspace:*",
+    "@evidence/schema": "workspace:*",
     "@scalar/openapi-parser": "0.29.29",
     "ajv": "^8.20.0",
     "ajv-formats": "3.0.1",
@@ -73,7 +73,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@evidence-poc/evidence-model-session": "workspace:*",
+    "@evidence/model-session": "workspace:*",
     "@types/fresh": "0.5.3",
     "openapi-typescript": "7.13.0",
     "typescript": "~6.0.3"

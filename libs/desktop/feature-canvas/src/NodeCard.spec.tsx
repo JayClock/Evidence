@@ -3,10 +3,10 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   computeFulfillmentLayout,
   toSerializableLayout,
-} from '@evidence-poc/evidence-canvas-interaction';
-import { createDomainGraph } from '@evidence-poc/evidence-model-core';
-import { createDesktopFixture } from '@evidence-poc/desktop-testing';
-import { httpMethodStyle } from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/canvas-interaction';
+import { createDomainGraph } from '@evidence/model-core';
+import { createDesktopFixture } from '@evidence/desktop-testing';
+import { httpMethodStyle } from '@evidence/desktop-ui-kit';
 import { DevOverlayProvider } from './DevOverlayContext';
 import { NodeCard } from './NodeCard';
 import { CATEGORY_TOKENS, ROLE_BADGE_STYLE, entityShape } from './colors';

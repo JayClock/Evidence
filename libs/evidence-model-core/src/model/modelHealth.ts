@@ -8,7 +8,7 @@ import {
   timeAttributeOf,
   type EntityAST,
   type RelationshipAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import type { DomainGraph } from './graph.js';
 import {
   negativeCoverageGaps,

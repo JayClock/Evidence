@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { readModelDirectory } from '@evidence-poc/evidence-model-io';
+import { readModelDirectory } from '@evidence/model-io';
 import { readAcceptanceSuite } from '../../src/suite/io.js';
 import { loadStubContracts } from '../../src/runner/stubs/loadStubContracts.js';
-import { operationFor } from '@evidence-poc/evidence-api/testing';
+import { operationFor } from '@evidence/api/testing';
 import { startContractStubs } from '../../src/runner/stubs/stubServer.js';
 import { loadExample, step } from '../support/fulfillmentExamples.js';
 

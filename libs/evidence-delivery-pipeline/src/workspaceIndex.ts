@@ -1,5 +1,5 @@
-import { indexPaths } from '@evidence-poc/evidence-acceptance';
-import { WORKSPACE_RELATIVE_PATHS } from '@evidence-poc/evidence-model-io';
+import { indexPaths } from '@evidence/acceptance';
+import { WORKSPACE_RELATIVE_PATHS } from '@evidence/model-io';
 
 const { evidenceDir, modelDir, deliveryDir, cacheDir, storiesDir } =
   WORKSPACE_RELATIVE_PATHS;

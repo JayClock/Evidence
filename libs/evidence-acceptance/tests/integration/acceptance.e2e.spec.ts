@@ -15,14 +15,14 @@ import {
   selectionForModelDirectory,
   writeDirectoryAtomically,
   writeModelDirectory,
-} from '@evidence-poc/evidence-model-io';
-import { executeOperator } from '@evidence-poc/evidence-model-session';
+} from '@evidence/model-io';
+import { executeOperator } from '@evidence/model-session';
 import {
   buildDelivery,
   readPublishedContract,
   assertOpenApiContract,
-} from '@evidence-poc/evidence-api';
-import { projectAcceptanceTests } from '@evidence-poc/evidence-acceptance-compiler';
+} from '@evidence/api';
+import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
 import { renderAcceptanceSuite } from '../../src/renderers/suiteRenderer.js';
 import { renderRunnerFixture } from '../support/renderRunnerFixture.js';
 

@@ -20,7 +20,7 @@ covers:
 
 # `evidence-acceptance` 黑盒验收与契约比对库
 
-仅供 Node 使用的 `@evidence-poc/evidence-acceptance` 负责序列化 v16 HTTP 验收清单和可选的 Bruno 集合、用 Playwright API 执行黑盒门禁，以及调用原生 `oasdiff` 比对契约。包标签为 `layer:orchestration`、`platform:node`、`scope:acceptance`。
+仅供 Node 使用的 `@evidence/acceptance` 负责序列化 v16 HTTP 验收清单和可选的 Bruno 集合、用 Playwright API 执行黑盒门禁，以及调用原生 `oasdiff` 比对契约。包标签为 `layer:orchestration`、`platform:node`、`scope:acceptance`。
 
 - 根入口提供套件读写与契约比对；`./runner` 提供 HTTP 执行与参数校验；`./commands` 提供 CLI 的 `runDiff`。
 - 纯内存编译与渲染进程预览使用 [`evidence-acceptance-compiler`](/libraries/evidence-acceptance-compiler)。联合导出 OpenAPI 和验收产物、初始化工作区或生成受管工作流使用 [`evidence-delivery-pipeline`](/libraries/evidence-delivery-pipeline)。
@@ -31,8 +31,8 @@ covers:
 先运行 `pnpm evidence export --tests`，再指定独立运行的测试服务地址。不需要安装浏览器。
 
 ```ts
-import { readAcceptanceSuite } from '@evidence-poc/evidence-acceptance';
-import { runAcceptanceSuite } from '@evidence-poc/evidence-acceptance/runner';
+import { readAcceptanceSuite } from '@evidence/acceptance';
+import { runAcceptanceSuite } from '@evidence/acceptance/runner';
 
 const suitePath = '.evidence/acceptance';
 const suite = await readAcceptanceSuite(suitePath);
@@ -53,7 +53,7 @@ console.log(suite.flows.length, report.passed);
 | **导出产物同步验证**       | 修改模型后通过 `evidence export` 重新生成，再用 `evidence export --verify` 保证 `.evidence/acceptance/` 同步 | 手工改写 `evidence-acceptance.json` 或忽略模型变更后的重新导出               | `evidence export --verify` 校验失败    |
 | **严格校验 UTC `asOf`**    | 业务时钟先经过 `validateAsOf`（严格 UTC RFC 3339）后再传给 `runAcceptanceSuite`                              | 省略 `asOf` 依赖本机本地时间，或传入 `2026-02-30` 等非法日历日期             | `validateAsOf` 抛错                    |
 | **使用固定版本 `oasdiff`** | 运行 `compareContracts` / `OasdiffRunner` 前先执行 `pnpm api:setup` 配置 `oasdiff 1.38.0`                    | 缺失工具时用简单 JSON 对比冒充兼容性检查，或混用不兼容版本的 `oasdiff`       | `OasdiffError`（版本校验 fail-closed） |
-| **按运行环境选子路径**     | 桌面渲染端预览仅导入 `@evidence-poc/evidence-acceptance-compiler`；执行端按需导 `./runner` / `./commands`    | 在浏览器或渲染进程直接导入根入口或 `./runner`（引入 `node:fs` 与子进程执行） | 打包失败 & ESLint 边界错误             |
+| **按运行环境选子路径**     | 桌面渲染端预览仅导入 `@evidence/acceptance-compiler`；执行端按需导 `./runner` / `./commands`                 | 在浏览器或渲染进程直接导入根入口或 `./runner`（引入 `node:fs` 与子进程执行） | 打包失败 & ESLint 边界错误             |
 | **作用域验收配 `--scope`** | 传 `--stub-map` 映射外部依赖地址时必须同时传 `--scope <id>` 隔离单一业务上下文                               | 不传 `--scope` 却指定 `--stub-map`，或在跨轮验收间不重置测试服务状态         | `--stub-map requires --scope`          |
 
 ## 3. 核心 API 速查
@@ -63,7 +63,7 @@ console.log(suite.flows.length, report.passed);
 - **`renderAcceptanceSuite(projection, options?)`** 序列化 v16 清单，并按需渲染 Bruno 文件与契约索引；返回路径到文件内容的映射，不落盘。
 - **`parseSuite` / `readAcceptanceSuite` / `suiteManifest` / `suiteVersion`** 支持从文本或磁盘校验并加载套件，提供清单文件名和版本。
 
-### 3.2 HTTP 执行器与漂移检测（`@evidence-poc/evidence-acceptance/runner` & `.`）
+### 3.2 HTTP 执行器与漂移检测（`@evidence/acceptance/runner` & `.`）
 
 - **`runAcceptanceSuite(options)`**：按 Tier 顺序并发执行（默认并发 `4`、`--bail` 失败剪枝祖先/后续阶段），支持 `gate: 'regression' | 'dod'`、`scope` + `stubMap` 外部契约 Stub 路由、`asyncPoll` 异步结果轮询与超媒体跟踪。
 - **`validateAsOf` / `validateTargetUrl`**：严格校验 UTC RFC 3339 时间戳与无 query/fragment/凭据的 HTTP(S) URL。
@@ -71,7 +71,7 @@ console.log(suite.flows.length, report.passed);
 ### 3.3 契约比对与命令（`.`、`./commands`）
 
 - **契约比对（`.`）**：`compareContracts(baseSnapshot, targetSnapshot, runner?)`（校验同 `modelId`、无契约报错与超媒体格式变更检测）、`compareOpenApiContracts(base, target, runner?)`、`OasdiffRunner`。
-- **CLI 命令封装（`@evidence-poc/evidence-acceptance/commands`）**：`runDiff`（返回 `exitCode` `0` 兼容 / `1` 破坏 / `2` 输入或工具错误）.
+- **CLI 命令封装（`@evidence/acceptance/commands`）**：`runDiff`（返回 `exitCode` `0` 兼容 / `1` 破坏 / `2` 输入或工具错误）.
 
 ## 4. 常见错误与诊断排查表
 

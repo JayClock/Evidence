@@ -1,9 +1,6 @@
-import type { RouteNegativeCase } from '@evidence-poc/desktop-contracts/delivery';
-import { equalJsonData } from '@evidence-poc/evidence-schema';
-import {
-  parseResponsePath,
-  readResponseField,
-} from '@evidence-poc/evidence-fulfillment';
+import type { RouteNegativeCase } from '@evidence/desktop-contracts/delivery';
+import { equalJsonData } from '@evidence/schema';
+import { parseResponsePath, readResponseField } from '@evidence/fulfillment';
 
 interface NegativeSpecRow {
   label: '调用身份' | '入参变异' | '前置状态' | '拒收结果';

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { ArtifactStatus } from '@evidence-poc/desktop-contracts/delivery';
+import type { ArtifactStatus } from '@evidence/desktop-contracts/delivery';
 
 /** Only show artifacts of the revision currently confirmed on disk. */
 export function useArtifactStatus(

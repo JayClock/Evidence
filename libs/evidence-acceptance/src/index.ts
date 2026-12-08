@@ -6,7 +6,7 @@ export type {
   SuiteProjection,
   SuiteFlow,
   SuiteStep,
-} from '@evidence-poc/evidence-acceptance-compiler';
+} from '@evidence/acceptance-compiler';
 export { runAcceptanceSuite, validateAsOf } from './runner/index.js';
 export {
   compareContracts,

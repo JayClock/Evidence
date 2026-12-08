@@ -2,8 +2,8 @@ import {
   storyLineageSteps,
   type DomainModelDocument,
   type StoryStepAST,
-} from '@evidence-poc/evidence-schema';
-import type { SensorIssue } from '@evidence-poc/evidence-model-core';
+} from '@evidence/schema';
+import type { SensorIssue } from '@evidence/model-core';
 
 const signature = ({ workObjectRef, actorRef }: StoryStepAST) =>
   `${workObjectRef}/${actorRef}`;

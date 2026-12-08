@@ -18,7 +18,7 @@ covers:
 
 # Contributing & Extending Evidence
 
-This guide walks through adding new Nx packages, extending the MCP tool surface, and adding Promptfoo evaluation cases to Evidence Framework. For local setup and commit conventions, pair this with [`CONTRIBUTING.en.md`](https://github.com/JayClock/Evidence/blob/main/CONTRIBUTING.en.md) and [`docs/workspace-layout.md`](https://github.com/JayClock/Evidence/blob/main/docs/workspace-layout.md).
+This guide walks through adding new Nx packages, extending the MCP tool surface, and adding Promptfoo evaluation cases to Evidence. For local setup and commit conventions, pair this with [`CONTRIBUTING.en.md`](https://github.com/JayClock/Evidence/blob/main/CONTRIBUTING.en.md) and [`docs/workspace-layout.md`](https://github.com/JayClock/Evidence/blob/main/docs/workspace-layout.md).
 
 ## 1. Adding a New Nx Library
 
@@ -34,7 +34,7 @@ After generating a TypeScript or React library with Nx, verify all four workspac
    - `platform:*`: `universal` (zero `node:*` or DOM imports) | `node` | `browser` (cannot import `electron`, `@modelcontextprotocol/sdk`, or Pi SDK).
    - `scope:*`: `shared` / `model` / `ingestion` / `api` / `acceptance` / `agent` / `mcp` / `desktop` / `evals` (production code cannot depend on `scope:evals`).
    - Add `surface:browser-safe` if a Node library exposes pure, browser-safe sub-entrypoints (such as `/delivery` or `/projection`).
-2. **`@evidence-poc/source` Export Condition**: keep `"@evidence-poc/source": "./src/index.ts"` in `package.json` `exports["."]` so Vitest, Vite, and local tooling resolve TypeScript sources directly instead of stale `dist/` builds.
+2. **`@evidence/source` Export Condition**: keep `"@evidence/source": "./src/index.ts"` in `package.json` `exports["."]` so Vitest, Vite, and local tooling resolve TypeScript sources directly instead of stale `dist/` builds.
 3. **Dependency Declarations (`workspace:*`)**: declare every runtime dependency in the `package.json` of the package that imports it (root `package.json` holds dev tooling only), and reference sibling packages via `"workspace:*"` (`@nx/dependency-checks` checks both missing and unused declarations).
 4. **Sync TypeScript Project References and C4 Architecture**:
 

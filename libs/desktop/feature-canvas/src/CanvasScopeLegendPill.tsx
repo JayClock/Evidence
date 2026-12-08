@@ -9,11 +9,11 @@ import {
   SelectItem,
   Separator,
   cn,
-} from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-ui-kit';
 import type {
   CanvasViewMode,
   ContextLayoutGroup,
-} from '@evidence-poc/evidence-canvas-interaction';
+} from '@evidence/canvas-interaction';
 import { useDevOverlay } from './DevOverlayContext';
 import { ArchitectureLegend, EvolutionSummary } from './ArchitectureLegend';
 

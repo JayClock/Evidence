@@ -2,14 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
   createEmptyDomainModel,
   type EvidenceEntityAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import {
   analyzeTraceability,
   buildFmCheckReport,
   buildKeyDataLedger,
   parseModelSourceFiles,
   serializeDomainModel,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 import { createModelSession, prepareCommittedTransaction } from '../index.js';
 import { removeAttributeMutator } from '../mutations/attributeMutations.js';
 import { runMutation } from '../testing/runMutation.js';

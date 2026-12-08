@@ -1,12 +1,12 @@
-import { API_NETWORK_DIAGNOSTIC_CODES } from '@evidence-poc/evidence-api';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import { API_NETWORK_DIAGNOSTIC_CODES } from '@evidence/api';
+import type { DomainModelDocument } from '@evidence/schema';
 import {
   stageGateSummaryOf,
   type FmCheckReport,
   type KeyDataAuditReport,
   type SensorReport,
   type StageGateSummary,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 import { checkNativeStageGate } from './native/nativeStageGate.js';
 import { runNativeSensors } from './native/nativeSensors.js';
 

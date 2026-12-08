@@ -1,12 +1,9 @@
-import {
-  isParticipantEntity,
-  type DomainStoryAST,
-} from '@evidence-poc/evidence-schema';
+import { isParticipantEntity, type DomainStoryAST } from '@evidence/schema';
 import {
   createCapabilityModel,
   createPaymentStory,
   createProcurementModel,
-} from '@evidence-poc/evidence-model-core/testing';
+} from '@evidence/model-core/testing';
 import { evaluateScenario } from './scenarioStudio.js';
 
 it('evaluates inherited facts, late confirmation, and missing or inconsistent oracle inputs', () => {

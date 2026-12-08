@@ -1,13 +1,13 @@
 import path from 'node:path';
 
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import type { DomainModelDocument } from '@evidence/schema';
 import {
   createDomainGraph,
   digestOf,
   evaluateFmCheckContract,
   type DomainGraph,
-} from '@evidence-poc/evidence-model-core';
-import { readStableModelRoot } from '@evidence-poc/evidence-model-io';
+} from '@evidence/model-core';
+import { readStableModelRoot } from '@evidence/model-io';
 
 import {
   errorDiagnostic,

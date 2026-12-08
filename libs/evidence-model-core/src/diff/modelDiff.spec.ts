@@ -1,7 +1,4 @@
-import type {
-  DomainModelDocument,
-  EntityAST,
-} from '@evidence-poc/evidence-schema';
+import type { DomainModelDocument, EntityAST } from '@evidence/schema';
 
 import {
   createPaymentStory,

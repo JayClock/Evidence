@@ -1,6 +1,6 @@
 import path from 'node:path';
-import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
-import { scaffoldWorkspace } from '@evidence-poc/evidence-delivery-pipeline';
+import { createEmptyDomainModel } from '@evidence/schema';
+import { scaffoldWorkspace } from '@evidence/delivery-pipeline';
 import {
   stringOption,
   type CommandContext,

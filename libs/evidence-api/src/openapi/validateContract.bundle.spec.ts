@@ -11,7 +11,7 @@ it('validates OpenAPI from a standalone CommonJS bundle', async () => {
       configFile: false,
       logLevel: 'silent',
       publicDir: false,
-      resolve: { conditions: ['@evidence-poc/source', 'module', 'node'] },
+      resolve: { conditions: ['@evidence/source', 'module', 'node'] },
       build: {
         outDir,
         lib: {

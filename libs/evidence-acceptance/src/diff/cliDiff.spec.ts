@@ -5,13 +5,10 @@ import {
   writeDirectoryAtomically,
   readModelDirectory,
   writeModelDirectory,
-} from '@evidence-poc/evidence-model-io';
-import { API_FIXTURES } from '@evidence-poc/evidence-api/testing';
-import {
-  bundleOpenApiContract,
-  splitOpenApiContract,
-} from '@evidence-poc/evidence-api';
-import { buildSelectedDelivery } from '@evidence-poc/evidence-api/testing';
+} from '@evidence/model-io';
+import { API_FIXTURES } from '@evidence/api/testing';
+import { bundleOpenApiContract, splitOpenApiContract } from '@evidence/api';
+import { buildSelectedDelivery } from '@evidence/api/testing';
 import { runDiff } from './diffCommand.js';
 
 it('compares model directories as JSON or Markdown without touching inputs', async () => {

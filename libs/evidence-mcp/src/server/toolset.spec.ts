@@ -3,18 +3,18 @@ import {
   MODEL_OPERATORS,
   prepareCommittedTransaction,
   type ModelOperatorName,
-} from '@evidence-poc/evidence-model-session';
+} from '@evidence/model-session';
 import {
   createCapabilityModel,
   createProcurementModel,
-} from '@evidence-poc/evidence-model-core/testing';
+} from '@evidence/model-core/testing';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import {
   SplitEvidenceToPairInputSchema,
   createEmptyDomainModel,
   type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 import type {
   EvidenceMcpAppClient,

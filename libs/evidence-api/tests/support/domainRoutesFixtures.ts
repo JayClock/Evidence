@@ -1,7 +1,7 @@
 import {
   createEmptyDomainModel,
   type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 export const identities: Record<string, string> = {
   'thing.novel': '01000003-0000-5000-8000-000000000000',

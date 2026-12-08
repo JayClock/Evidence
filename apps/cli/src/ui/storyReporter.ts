@@ -5,8 +5,8 @@ import {
   type BusinessStoryProjection,
   type DocumentCardField,
   type StoryScene,
-} from '@evidence-poc/evidence-model-core';
-import { canonicalStepRef } from '@evidence-poc/evidence-schema';
+} from '@evidence/model-core';
+import { canonicalStepRef } from '@evidence/schema';
 
 const emptyMessage = '当前模型中尚无领域故事。';
 const inline = (value: string): string =>

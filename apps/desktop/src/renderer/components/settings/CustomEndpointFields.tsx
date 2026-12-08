@@ -5,11 +5,11 @@ import {
   Label,
   SelectField,
   SelectItem,
-} from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-ui-kit';
 import {
   AI_ENDPOINT_APIS,
   type CustomProviderEndpoint,
-} from '@evidence-poc/desktop-contracts/aiConfig';
+} from '@evidence/desktop-contracts/aiConfig';
 
 export const CustomEndpointFields = ({
   draft,

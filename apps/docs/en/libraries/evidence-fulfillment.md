@@ -17,7 +17,7 @@ covers:
 
 # `evidence-fulfillment` Library
 
-`@evidence-poc/evidence-fulfillment` uses immutable snapshots and rule primitives from [`evidence-model-core`](/en/libraries/evidence-model-core). It does not depend on the editor session, the filesystem, or a live HTTP endpoint.
+`@evidence/fulfillment` uses immutable snapshots and rule primitives from [`evidence-model-core`](/en/libraries/evidence-model-core). It does not depend on the editor session, the filesystem, or a live HTTP endpoint.
 
 | Responsibility                                              | Entry points                                                                                                   |
 | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
@@ -29,8 +29,8 @@ covers:
 OpenAPI and HAL/HAL-FORMS projection live in [`evidence-api`](/en/libraries/evidence-api); they consume the same route and field addressing as scenario replay and acceptance. Use core's `diffDomainModels` when only structural differences are needed. Neither a successful rehearsal nor a What-If verdict is evidence that a deployed service behaves the same way.
 
 ```ts
-import { buildRouteAddresses, evaluateScenario } from '@evidence-poc/evidence-fulfillment';
-import { createPaymentStory, createProcurementModel } from '@evidence-poc/evidence-model-core/testing';
+import { buildRouteAddresses, evaluateScenario } from '@evidence/fulfillment';
+import { createPaymentStory, createProcurementModel } from '@evidence/model-core/testing';
 
 const model = createProcurementModel();
 const story = createPaymentStory();

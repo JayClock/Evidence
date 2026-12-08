@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type {
-  DomainModelDocument,
-  EntityAST,
-} from '@evidence-poc/evidence-schema';
+import type { DomainModelDocument, EntityAST } from '@evidence/schema';
 
 import { contractModel, link } from '../testing/contractContexts.js';
 import {

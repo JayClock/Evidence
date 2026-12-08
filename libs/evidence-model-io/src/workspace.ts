@@ -3,8 +3,8 @@ import { writeFileAtomically } from './adapters/atomicIo.js';
 import { lstatSync, realpathSync, readFileSync, rmSync } from 'node:fs';
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { MODEL_MANIFEST_PATH } from '@evidence-poc/evidence-model-core';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import { MODEL_MANIFEST_PATH } from '@evidence/model-core';
+import type { DomainModelDocument } from '@evidence/schema';
 import type { ZodType } from 'zod';
 import { writeModelDirectory } from './adapters/diskAdapter.js';
 import {

@@ -6,9 +6,9 @@ import {
   FLOW_HIGHLIGHT_STYLES,
   FLOW_SEGMENT_LABELS,
   flowStrokeDasharray,
-} from '@evidence-poc/desktop-ui-kit';
-import type { DeliveryStoryStepBinding } from '@evidence-poc/desktop-contracts/delivery';
-import type { FlowSegmentRole } from '@evidence-poc/evidence-model-core';
+} from '@evidence/desktop-ui-kit';
+import type { DeliveryStoryStepBinding } from '@evidence/desktop-contracts/delivery';
+import type { FlowSegmentRole } from '@evidence/model-core';
 import { useEffect, useId, useRef } from 'react';
 import type {
   FlattenedBreachNode,

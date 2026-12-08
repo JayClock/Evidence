@@ -4,15 +4,15 @@ export default defineConfig(() => ({
   root: import.meta.dirname,
   cacheDir: '../../node_modules/.vite/libs/evidence-model-io',
   resolve: {
-    conditions: ['@evidence-poc/source'],
+    conditions: ['@evidence/source'],
   },
   ssr: {
     resolve: {
-      conditions: ['@evidence-poc/source', 'node', 'import', 'default'],
+      conditions: ['@evidence/source', 'node', 'import', 'default'],
     },
   },
   test: {
-    server: { deps: { inline: [/@evidence-poc\//] } },
+    server: { deps: { inline: [/@evidence\//] } },
     name: 'evidence-model-io',
     watch: false,
     globals: true,

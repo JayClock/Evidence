@@ -1,8 +1,5 @@
-import type {
-  AttributeAST,
-  AttributeSource,
-} from '@evidence-poc/evidence-schema';
-import type { DomainGraph } from '@evidence-poc/evidence-model-core';
+import type { AttributeAST, AttributeSource } from '@evidence/schema';
+import type { DomainGraph } from '@evidence/model-core';
 /** Why an attribute is or is not part of the request body. */
 export type DeliveryFieldReason =
   | 'caller'

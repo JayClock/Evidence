@@ -1,10 +1,7 @@
 import path from 'node:path';
-import { writeWorkspaceFile } from '@evidence-poc/evidence-model-io';
-import { projectModelStories } from '@evidence-poc/evidence-model-core';
-import {
-  compactCanonicalJson,
-  prettyCanonicalJson,
-} from '@evidence-poc/evidence-schema';
+import { writeWorkspaceFile } from '@evidence/model-io';
+import { projectModelStories } from '@evidence/model-core';
+import { compactCanonicalJson, prettyCanonicalJson } from '@evidence/schema';
 import {
   stringOption,
   type CommandContext,

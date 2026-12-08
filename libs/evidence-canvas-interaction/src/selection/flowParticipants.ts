@@ -2,7 +2,7 @@ import type {
   DomainGraph,
   ResolvedStoryFixture,
   ResolvedStoryStep,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 import {
   isContextEntity,
   ownerContextOf,
@@ -10,7 +10,7 @@ import {
   isFulfillmentConfirmation,
   isFulfillmentRequest,
   type EntityAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import { canvasRelationships } from '../adapter/domainToLayoutTree.js';
 import type { CollapsedContextProjection } from '../engine/collapseContextProjection.js';
 import type { DomainGraphLayout } from '../layout/types.js';

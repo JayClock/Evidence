@@ -5,7 +5,7 @@ import {
   type EntityAST,
   type RelationshipAST,
   type RuleAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 type WithoutType<T> = T extends { type: string } ? Omit<T, 'type'> : never;
 
@@ -22,7 +22,7 @@ export const fixtureRule = (fields: WithoutType<RuleAST>): RuleAST => ({
 });
 
 export const timestamp = (
-  role: import('@evidence-poc/evidence-schema').TimeRole,
+  role: import('@evidence/schema').TimeRole,
   name: string,
   label: string,
   meaning = `${label}由责任方登记。`,
@@ -394,7 +394,7 @@ export function createProcurementModel(): DomainModelDocument {
   };
 }
 
-export function createPaymentStory(): import('@evidence-poc/evidence-schema').DomainStoryAST {
+export function createPaymentStory(): import('@evidence/schema').DomainStoryAST {
   const asOf = '2026-01-01T00:00:00Z';
   return {
     type: 'story',

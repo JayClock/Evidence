@@ -1,8 +1,5 @@
-import {
-  stableTopologicalOrder,
-  type DomainGraph,
-} from '@evidence-poc/evidence-model-core';
-import { isContractEntity } from '@evidence-poc/evidence-schema';
+import { stableTopologicalOrder, type DomainGraph } from '@evidence/model-core';
+import { isContractEntity } from '@evidence/schema';
 import {
   buildLayoutTree,
   signingRoleIds,

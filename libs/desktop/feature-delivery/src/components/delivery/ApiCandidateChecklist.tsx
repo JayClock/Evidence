@@ -7,8 +7,8 @@ import {
   SelectItem,
   ToggleGroup,
   ToggleGroupItem,
-} from '@evidence-poc/desktop-ui-kit';
-import type { LiveDeliveryPreview } from '@evidence-poc/desktop-contracts/delivery';
+} from '@evidence/desktop-ui-kit';
+import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
 import { buildFlowReviewTree } from '../../model/buildFlowReviewTree';
 import { RouteContractInspector } from './RouteContractInspector';
 

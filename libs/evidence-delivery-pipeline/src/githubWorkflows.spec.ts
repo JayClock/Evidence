@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import { workflowMarker } from '@evidence-poc/evidence-model-io';
+import { workflowMarker } from '@evidence/model-io';
 import { renderGithubWorkflows } from './githubWorkflows.js';
 
 describe('generated GitHub workflows', () => {

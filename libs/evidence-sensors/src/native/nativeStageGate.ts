@@ -1,7 +1,7 @@
 import {
   evaluateFmCheckContract,
   type StageGateReport,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 
 /**
  * The downstream hand-off gate.

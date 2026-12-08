@@ -10,17 +10,13 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { projectModelStories } from '@evidence-poc/evidence-model-core';
+import { projectModelStories } from '@evidence/model-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  initializeWorkspace,
-  readModelDirectory,
-} from '@evidence-poc/evidence-model-io';
+import { initializeWorkspace, readModelDirectory } from '@evidence/model-io';
 import { dispatch } from '../router.js';
 
-vi.mock('@evidence-poc/evidence-model-core', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('@evidence-poc/evidence-model-core')>();
+vi.mock('@evidence/model-core', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@evidence/model-core')>();
   return { ...actual, projectModelStories: vi.fn(actual.projectModelStories) };
 });
 const project = vi.mocked(projectModelStories);

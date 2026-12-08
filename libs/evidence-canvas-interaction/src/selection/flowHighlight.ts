@@ -3,7 +3,7 @@ import {
   type FlowSegmentRole,
   type DomainGraph,
   type ResolvedStoryStep,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 import {
   canonicalStepRef,
   isContractEntity,
@@ -12,7 +12,7 @@ import {
   type RelationshipAST,
   type StoryForkAnchor,
   type StoryKind,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import type { CollapsedContextProjection } from '../engine/collapseContextProjection.js';
 import { boundsOfRects, type Rect } from '../geometry.js';
 import type { DomainGraphLayout, LayoutEdge } from '../layout/types.js';

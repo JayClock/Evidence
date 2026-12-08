@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { z } from 'zod';
-import type { AppPreferences } from '@evidence-poc/desktop-contracts/settings';
-import { createLocalConfig } from '@evidence-poc/desktop-services';
+import type { AppPreferences } from '@evidence/desktop-contracts/settings';
+import { createLocalConfig } from '@evidence/desktop-services';
 
 const canvasLens = z.enum(['business', 'engineering']);
 const schema = z

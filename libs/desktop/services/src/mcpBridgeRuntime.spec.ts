@@ -1,7 +1,7 @@
-import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
+import { createEmptyDomainModel } from '@evidence/schema';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import { createMcpBearerToken, TOOL_NAMES } from '@evidence-poc/evidence-mcp';
+import { createMcpBearerToken, TOOL_NAMES } from '@evidence/mcp';
 import { expect, it, vi } from 'vitest';
 import { startMcpBridgeRuntime } from './mcpBridgeRuntime.js';
 import { createMcpRequestHandler } from './mcpRequestHandler.js';

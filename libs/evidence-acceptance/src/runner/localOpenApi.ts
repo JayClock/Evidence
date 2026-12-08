@@ -1,7 +1,4 @@
-import {
-  assertOpenApiContract,
-  readPublishedContract,
-} from '@evidence-poc/evidence-api';
+import { assertOpenApiContract, readPublishedContract } from '@evidence/api';
 
 const dialect = 'https://json-schema.org/draft/2020-12/schema';
 

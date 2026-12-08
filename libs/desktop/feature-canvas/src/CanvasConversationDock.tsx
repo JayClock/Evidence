@@ -1,4 +1,4 @@
-import { Badge, Button, KbdChord, cn } from '@evidence-poc/desktop-ui-kit';
+import { Badge, Button, KbdChord, cn } from '@evidence/desktop-ui-kit';
 import { Bot, ChevronDown, Maximize2, Minimize2, Trash2 } from 'lucide-react';
 import { useRef, useState, type RefObject } from 'react';
 import type { CanvasAiControls } from './CanvasViewport';

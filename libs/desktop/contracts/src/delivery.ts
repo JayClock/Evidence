@@ -1,24 +1,24 @@
-import type { ContractComparison } from '@evidence-poc/evidence-acceptance';
-import type { RouteNegativeCase } from '@evidence-poc/evidence-acceptance-compiler';
-import type { DeliveryFuzzReadiness } from '@evidence-poc/evidence-api/delivery';
-export type { RouteNegativeCase } from '@evidence-poc/evidence-acceptance-compiler';
-export type { DeliveryFuzzReadiness } from '@evidence-poc/evidence-api/delivery';
+import type { ContractComparison } from '@evidence/acceptance';
+import type { RouteNegativeCase } from '@evidence/acceptance-compiler';
+import type { DeliveryFuzzReadiness } from '@evidence/api/delivery';
+export type { RouteNegativeCase } from '@evidence/acceptance-compiler';
+export type { DeliveryFuzzReadiness } from '@evidence/api/delivery';
 import {
   isDomainModelDocumentShape,
   type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import { z } from 'zod';
 import type {
   DeliveryCandidateRoute,
   DeliveryReviewRoute,
   DeliveryStoryFlow,
-} from '@evidence-poc/evidence-api/delivery';
+} from '@evidence/api/delivery';
 export type {
   DeliveryCandidateRoute,
   DeliveryReviewRoute,
   DeliveryStoryFlow,
   DeliveryStoryStepBinding,
-} from '@evidence-poc/evidence-api/delivery';
+} from '@evidence/api/delivery';
 import type {
   ApiNetwork,
   ApiSelectionDocument,
@@ -26,12 +26,12 @@ import type {
   DeliveryContractFlowMeta,
   DeliveryDomainContextMeta,
   HypermediaFormat,
-} from '@evidence-poc/evidence-api';
+} from '@evidence/api';
 import type {
   ApiCoverageSummary,
   SensorIssue,
   SensorReport,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 import type { DeliveryPreview } from './projects.js';
 
 /** The baseline is the document at editor open; save does not silently accept changes. */
@@ -65,7 +65,7 @@ export interface UpdateDeliverySelectionInput {
 export type {
   DeliveryDomainContextMeta,
   DeliveryContractFlowMeta,
-} from '@evidence-poc/evidence-api';
+} from '@evidence/api';
 
 export interface LiveDeliveryPreview {
   savedDelivery?: DeliverySyncStatus;

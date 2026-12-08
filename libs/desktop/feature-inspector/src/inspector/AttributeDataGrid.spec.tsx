@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
-import { createDomainGraph } from '@evidence-poc/evidence-model-core';
-import { createDesktopFixture } from '@evidence-poc/desktop-testing';
+import type { DomainModelDocument } from '@evidence/schema';
+import { createDomainGraph } from '@evidence/model-core';
+import { createDesktopFixture } from '@evidence/desktop-testing';
 import { AttributeDataGridCard } from './AttributeDataGrid';
 
 /**

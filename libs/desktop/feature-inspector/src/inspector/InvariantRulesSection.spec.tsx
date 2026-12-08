@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { createModelSession } from '@evidence-poc/evidence-model-session';
-import { createDesktopFixture } from '@evidence-poc/desktop-testing';
+import { createModelSession } from '@evidence/model-session';
+import { createDesktopFixture } from '@evidence/desktop-testing';
 
 import { RightInspector } from '../RightInspector';
 const id = 'rule.quantity-invariant';

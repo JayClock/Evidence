@@ -13,13 +13,13 @@ import {
   initializeWorkspace,
   readModelRoot,
   writeWorkspaceConfig,
-} from '@evidence-poc/evidence-model-io';
+} from '@evidence/model-io';
 import {
   planDelivery,
   buildDelivery,
   readPublishedHypermediaFormat,
   type DeliveryPlan,
-} from '@evidence-poc/evidence-api';
+} from '@evidence/api';
 import { createArtifactPipeline } from './artifactPipelineService.js';
 import { createLivePersistence } from './livePersistence.js';
 import { createProjectStore } from './projectStoreService.js';

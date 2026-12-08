@@ -1,21 +1,21 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { createDomainGraph } from '@evidence-poc/evidence-model-core';
-import { createModelSession } from '@evidence-poc/evidence-model-session';
+import { createDomainGraph } from '@evidence/model-core';
+import { createModelSession } from '@evidence/model-session';
 
 import { resolveInspectorHeaderMeta } from './inspector/inspectorHeaderMeta';
 import { RightInspector, type RightInspectorProps } from './RightInspector';
 import {
   createDesktopArchitectureFixture,
   createDesktopFixture,
-} from '@evidence-poc/desktop-testing';
+} from '@evidence/desktop-testing';
 import {
   candidateRoute,
   forbiddenRoleDefense,
   liveDeliveryPreview,
   reviewRoute,
-} from '@evidence-poc/desktop-testing/liveDelivery';
+} from '@evidence/desktop-testing/liveDelivery';
 
 const setup = (nodeId: string | null) => {
   const session = createModelSession({ document: createDesktopFixture() });

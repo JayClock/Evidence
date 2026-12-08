@@ -1,6 +1,6 @@
 # Delivery feature
 
-Nx project: `desktop-feature-delivery`; package: `@evidence-poc/desktop-feature-delivery`.
+Nx project: `desktop-feature-delivery`; package: `@evidence/desktop-feature-delivery`.
 
 Owns the delivery hub, API candidate checklist, incremental diff panel and preview hook.
 Preview revision guards and the opening baseline live for the editor lifetime,

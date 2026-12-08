@@ -11,17 +11,14 @@ import {
   writeManagedFiles,
   writeWorkspaceFile,
   type workspacePaths,
-} from '@evidence-poc/evidence-model-io';
-import {
-  digestBytes,
-  type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/model-io';
+import { digestBytes, type DomainModelDocument } from '@evidence/schema';
 import { renderGithubWorkflows } from './githubWorkflows.js';
 import {
   suiteManifest,
   readAcceptanceSuite,
   renderAcceptanceSuite,
-} from '@evidence-poc/evidence-acceptance';
+} from '@evidence/acceptance';
 import { renderDeliverables } from './renderDeliverables.js';
 import {
   isBrunoOutputPath,

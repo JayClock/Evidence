@@ -1,10 +1,10 @@
-import { createWorkspaceSettingsService } from '@evidence-poc/desktop-services';
+import { createWorkspaceSettingsService } from '@evidence/desktop-services';
 import { ipcMain, type WebContents } from 'electron';
-import { EVIDENCE_IPC_CHANNELS as channels } from '@evidence-poc/desktop-contracts/ipc';
+import { EVIDENCE_IPC_CHANNELS as channels } from '@evidence/desktop-contracts/ipc';
 import type {
   AppPreferencesSnapshot,
   WorkspaceSettingsUpdate,
-} from '@evidence-poc/desktop-contracts/settings';
+} from '@evidence/desktop-contracts/settings';
 import type { createAppPreferences } from './appPreferences';
 import { autoUpdateDisabledByEnvironment } from './autoUpdate';
 

@@ -7,7 +7,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { digestBytes } from '@evidence-poc/evidence-schema';
+import { digestBytes } from '@evidence/schema';
 import { expect, it } from 'vitest';
 import { writeDirectoryAtomically, writeFileAtomically } from './atomicIo.js';
 

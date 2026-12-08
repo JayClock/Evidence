@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 
-import { isFulfillmentRequest } from '@evidence-poc/evidence-schema';
+import { isFulfillmentRequest } from '@evidence/schema';
 import { expect, it } from 'vitest';
 
 import { readModelRoot } from '../../tests/support/modelRoot.js';

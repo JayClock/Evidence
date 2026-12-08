@@ -1,6 +1,6 @@
-import type { ArtifactStatus } from '@evidence-poc/desktop-contracts/delivery';
-import { createSensorsEngine } from '@evidence-poc/evidence-sensors';
-import { openWorkspace } from '@evidence-poc/evidence-model-io';
+import type { ArtifactStatus } from '@evidence/desktop-contracts/delivery';
+import { createSensorsEngine } from '@evidence/sensors';
+import { openWorkspace } from '@evidence/model-io';
 import {
   syncDesktopArtifacts,
   type DesktopArtifactOptions,

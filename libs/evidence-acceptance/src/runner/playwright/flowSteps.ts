@@ -3,19 +3,19 @@ import { isDeepStrictEqual } from 'node:util';
 import {
   readResponseField as field,
   readResponsePath,
-} from '@evidence-poc/evidence-fulfillment';
+} from '@evidence/fulfillment';
 import {
   EVIDENCE_CURIE,
   HYPERMEDIA_MEDIA_TYPES,
   type HypermediaFormat,
-} from '@evidence-poc/evidence-api/delivery';
+} from '@evidence/api/delivery';
 import {
   expandPath,
   type AsyncPollResult,
   type AsyncPollSpec,
   type SuiteFlow,
   type SuiteStep,
-} from '@evidence-poc/evidence-acceptance-compiler';
+} from '@evidence/acceptance-compiler';
 import type { DriftIssue } from '../driftInspector.js';
 import type { SuiteDrift } from '../suiteDrift.js';
 import {

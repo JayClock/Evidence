@@ -1,5 +1,5 @@
-import { Badge } from '@evidence-poc/desktop-ui-kit';
-import type { DeliveryField } from '@evidence-poc/evidence-api/delivery';
+import { Badge } from '@evidence/desktop-ui-kit';
+import type { DeliveryField } from '@evidence/api/delivery';
 
 export function ApiFieldBadge({ field }: { field: DeliveryField }) {
   const label =

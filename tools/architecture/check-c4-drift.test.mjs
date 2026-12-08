@@ -222,7 +222,7 @@ test('renders bilingual SVGs and wraps CJK text by visual width units', () => {
     nodes: [
       {
         id: 'evidence',
-        title: 'Evidence Framework',
+        title: 'Evidence',
         kind: 'system',
         notation: 'Software System',
         color: 'primary',

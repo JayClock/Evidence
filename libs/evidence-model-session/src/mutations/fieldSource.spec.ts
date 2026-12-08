@@ -1,13 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { AttributeSource } from '@evidence-poc/evidence-schema';
-import {
-  buildKeyDataLedger,
-  analyzeTraceability,
-} from '@evidence-poc/evidence-model-core';
+import type { AttributeSource } from '@evidence/schema';
+import { buildKeyDataLedger, analyzeTraceability } from '@evidence/model-core';
 import {
   createCapabilityModel,
   createProcurementModel,
-} from '@evidence-poc/evidence-model-core/testing';
+} from '@evidence/model-core/testing';
 import { createModelSession } from '../session/createModelSession.js';
 
 import { bindKeyDataSourceMutator } from './fieldSource.js';

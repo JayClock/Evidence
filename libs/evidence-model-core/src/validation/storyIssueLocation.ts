@@ -1,4 +1,4 @@
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import type { DomainModelDocument } from '@evidence/schema';
 
 /** Resolve validation array offsets against the snapshot that produced them. */
 export function storyIssueLocation(model: DomainModelDocument, path: string) {

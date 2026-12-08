@@ -3,11 +3,11 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig(() => ({
   root: import.meta.dirname,
   resolve: {
-    conditions: ['@evidence-poc/source'],
+    conditions: ['@evidence/source'],
   },
   cacheDir: '../../node_modules/.vite/libs/evidence-canvas-interaction',
   test: {
-    name: '@evidence-poc/evidence-canvas-interaction',
+    name: '@evidence/canvas-interaction',
     watch: false,
     globals: true,
     environment: 'node',

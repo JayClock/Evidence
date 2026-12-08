@@ -7,7 +7,7 @@ import {
   unescapeJsonPointerSegment,
   type DomainModelDocument,
   type JsonPatchOperation,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 enablePatches();
 
 /** Keep Immer paths private. Only RFC 6901 pointers cross process/tool boundaries. */

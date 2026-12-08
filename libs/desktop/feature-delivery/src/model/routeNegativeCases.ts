@@ -1,4 +1,4 @@
-import type { LiveDeliveryPreview } from '@evidence-poc/desktop-contracts/delivery';
+import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
 
 export function deliveryNegativeStats({
   preview,

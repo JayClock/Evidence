@@ -14,7 +14,7 @@ import { pipeline } from 'node:stream/promises';
 import extractZip from 'extract-zip';
 import { x as extractTar } from 'tar';
 import { openPromise as openZip } from 'yauzl';
-import type { AcpInstallProgress } from '@evidence-poc/desktop-contracts/aiConfig';
+import type { AcpInstallProgress } from '@evidence/desktop-contracts/aiConfig';
 import { acpDownloadClient } from './acpDownloadClient';
 import {
   installedAgentsSchema,
@@ -25,7 +25,7 @@ import {
   type InstalledAgents,
   type RegistryEntry,
 } from './acpRegistrySchema';
-import { createLocalConfig } from '@evidence-poc/desktop-services';
+import { createLocalConfig } from '@evidence/desktop-services';
 
 const maxArchiveBytes = 512 * 1024 * 1024;
 const maxExtractedBytes = 2 * 1024 * 1024 * 1024;

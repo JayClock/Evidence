@@ -2,7 +2,7 @@ import {
   indexApiNetwork,
   type ApiNetwork,
   type ApiNetworkEdge,
-} from '@evidence-poc/evidence-api/delivery';
+} from '@evidence/api/delivery';
 import type {
   AcceptanceFlow,
   AcceptanceStep,

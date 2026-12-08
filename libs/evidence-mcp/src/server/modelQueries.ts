@@ -4,12 +4,12 @@ import {
   executeRule,
   extractRuleAttributeAccesses,
   resolveStory,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 import {
   derivationDiagnostics,
   detectStoryDrift,
   evaluateScenario,
-} from '@evidence-poc/evidence-fulfillment';
+} from '@evidence/fulfillment';
 import {
   DomainIdSchema,
   EntityIdSchema,
@@ -17,7 +17,7 @@ import {
   TimestampSchema,
   type DomainModelDocument,
   type RuleAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import { z } from 'zod';
 
 export const entitySearchParameters = z.strictObject({

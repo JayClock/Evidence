@@ -4,16 +4,16 @@ export default defineConfig(() => ({
   root: import.meta.dirname,
   cacheDir: '../../node_modules/.vite/libs/evidence-delivery-pipeline',
   resolve: {
-    conditions: ['@evidence-poc/source', 'node', 'import', 'default'],
+    conditions: ['@evidence/source', 'node', 'import', 'default'],
   },
   ssr: {
     resolve: {
-      conditions: ['@evidence-poc/source', 'node', 'import', 'default'],
+      conditions: ['@evidence/source', 'node', 'import', 'default'],
     },
   },
   test: {
     name: 'evidence-delivery-pipeline',
-    server: { deps: { inline: [/@evidence-poc\//] } },
+    server: { deps: { inline: [/@evidence\//] } },
     watch: false,
     globals: true,
     environment: 'node',

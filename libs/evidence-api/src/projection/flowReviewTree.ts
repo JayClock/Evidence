@@ -1,5 +1,5 @@
-import { stableTopologicalOrder } from '@evidence-poc/evidence-model-core';
-import { compareText, groupDefinedBy } from '@evidence-poc/evidence-schema';
+import { stableTopologicalOrder } from '@evidence/model-core';
+import { compareText, groupDefinedBy } from '@evidence/schema';
 import {
   indexApiNetwork,
   type ApiNetwork,

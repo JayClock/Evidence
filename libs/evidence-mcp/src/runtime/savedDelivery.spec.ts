@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { DeliveryBundle } from '@evidence-poc/evidence-api';
+import type { DeliveryBundle } from '@evidence/api';
 
 import { createInProcessMcpSession } from './inProcessMcpSession.js';
 

@@ -1,4 +1,4 @@
-import { EntityIdSchema, EntityKeySchema } from '@evidence-poc/evidence-schema';
+import { EntityIdSchema, EntityKeySchema } from '@evidence/schema';
 import { z } from 'zod';
 
 export const nonEmptyText = z.string().trim().min(1, '请填写业务名称。');

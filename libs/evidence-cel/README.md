@@ -1,4 +1,4 @@
-# @evidence-poc/evidence-cel
+# @evidence/cel
 
 原生 CEL 编译求值、强类型规则检查、编辑器诊断与精度安全 JSON 值编解码（`platform:universal`）。
 

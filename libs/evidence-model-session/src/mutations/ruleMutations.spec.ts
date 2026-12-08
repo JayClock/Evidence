@@ -1,7 +1,7 @@
 import { runMutation, type MutationRecipe } from '../testing/runMutation.js';
 import { describe, expect, it } from 'vitest';
 
-import type { RuleAST } from '@evidence-poc/evidence-schema';
+import type { RuleAST } from '@evidence/schema';
 
 import {
   createRuleMutator,
@@ -9,7 +9,7 @@ import {
   updateRuleMutator,
 } from './ruleMutations.js';
 import { ModelMutationError } from '../index.js';
-import { createProcurementModel } from '@evidence-poc/evidence-model-core/testing';
+import { createProcurementModel } from '@evidence/model-core/testing';
 
 const base = () => createProcurementModel();
 

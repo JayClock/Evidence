@@ -6,7 +6,7 @@ import {
   bundleOpenApiContract,
   readOpenApiContractFiles,
   loadModel,
-} from '@evidence-poc/evidence-api';
+} from '@evidence/api';
 import { compareContracts } from './compareContracts.js';
 import { OasdiffError, OasdiffRunner } from './oasdiffRunner.js';
 import {
@@ -14,7 +14,7 @@ import {
   verifyContainedPath,
   selectionForModelDirectory,
   type WorkspaceDiffTarget,
-} from '@evidence-poc/evidence-model-io';
+} from '@evidence/model-io';
 
 export interface DiffCliOptions {
   base: string;

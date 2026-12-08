@@ -3,7 +3,7 @@ import type { IpcMain } from 'electron';
 import {
   EVIDENCE_MCP_IPC_CHANNELS,
   type McpRendererResponse,
-} from '@evidence-poc/desktop-contracts/mcpIpc';
+} from '@evidence/desktop-contracts/mcpIpc';
 
 import type { McpBridgeRuntime } from './mcpBridgeRuntime.js';
 

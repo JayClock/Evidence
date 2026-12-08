@@ -20,7 +20,7 @@ covers:
 
 # `evidence-acceptance` Library
 
-The Node-only `@evidence-poc/evidence-acceptance` library serializes v16 HTTP acceptance manifests and optional Bruno collections, runs Playwright API gates without a browser, and compares OpenAPI contracts with native `oasdiff`. It owns `layer:orchestration`, `platform:node`, and `scope:acceptance`.
+The Node-only `@evidence/acceptance` library serializes v16 HTTP acceptance manifests and optional Bruno collections, runs Playwright API gates without a browser, and compares OpenAPI contracts with native `oasdiff`. It owns `layer:orchestration`, `platform:node`, and `scope:acceptance`.
 
 - The root renders and reads suites and exposes contract comparison. `./runner` exposes HTTP execution and validation; `./commands` exposes the CLI's `runDiff`.
 - For in-memory compilation and renderer previews, use [`evidence-acceptance-compiler`](/en/libraries/evidence-acceptance-compiler). For joint OpenAPI and suite export, workspace setup, or managed workflows, use [`evidence-delivery-pipeline`](/en/libraries/evidence-delivery-pipeline).
@@ -31,8 +31,8 @@ The Node-only `@evidence-poc/evidence-acceptance` library serializes v16 HTTP ac
 After `pnpm evidence export --tests`, point the runner at a separately running test deployment. No browser installation is required.
 
 ```ts
-import { readAcceptanceSuite } from '@evidence-poc/evidence-acceptance';
-import { runAcceptanceSuite } from '@evidence-poc/evidence-acceptance/runner';
+import { readAcceptanceSuite } from '@evidence/acceptance';
+import { runAcceptanceSuite } from '@evidence/acceptance/runner';
 
 const suitePath = '.evidence/acceptance';
 const suite = await readAcceptanceSuite(suitePath);
@@ -53,7 +53,7 @@ console.log(suite.flows.length, report.passed);
 | **Keep artifacts synchronized** | Re-run `evidence export` and verify with `evidence export --verify` after every model change                | Hand-edit `evidence-acceptance.json` or ship stale test suites                    | `evidence export --verify` mismatch        |
 | **Validate strict UTC `asOf`**  | Validate story/override clocks with `validateAsOf` (strict UTC RFC 3339)                                    | Omit `asOf` to depend on host timezone or pass impossible dates like `2026-02-30` | `validateAsOf` error                       |
 | **Provision pinned `oasdiff`**  | Run `pnpm api:setup` (or set `EVIDENCE_OASDIFF_BIN`) for `oasdiff 1.38.0` before calling `compareContracts` | Fall back to naive JSON comparison or mix incompatible `oasdiff` versions         | `OasdiffError` (fail-closed version check) |
-| **Use targeted subpaths**       | Import `@evidence-poc/evidence-acceptance-compiler` in browsers; use `./runner` or `./commands` in Node     | Import root or `./runner` inside Electron renderer / browser bundles              | ESLint boundary & bundle errors            |
+| **Use targeted subpaths**       | Import `@evidence/acceptance-compiler` in browsers; use `./runner` or `./commands` in Node                  | Import root or `./runner` inside Electron renderer / browser bundles              | ESLint boundary & bundle errors            |
 | **Scoped stubbing**             | Always pass `--scope <id>` whenever supplying `stubMap`, and reset target service state between runs        | Supply `stubMap` without `scope` or reuse dirty target state across forked flows  | `--stub-map requires --scope`              |
 
 ## 3. Core API Quick Reference
@@ -63,7 +63,7 @@ console.log(suite.flows.length, report.passed);
 - **`renderAcceptanceSuite(projection, options?)`** serializes v16 and optionally renders Bruno files and an index. It returns a map of paths to file contents; it does not write them.
 - **`parseSuite` / `readAcceptanceSuite` / `suiteManifest` / `suiteVersion`** validate and load manifests from text or disk and expose the manifest name and version.
 
-### 3.2 HTTP Runner & Drift Detection (`@evidence-poc/evidence-acceptance/runner` & `.`)
+### 3.2 HTTP Runner & Drift Detection (`@evidence/acceptance/runner` & `.`)
 
 - **`runAcceptanceSuite(options)`**: Tier-ordered concurrent runner (default concurrency `4`, `--bail` ancestor/stage pruning), supporting `gate: 'regression' | 'dod'`, `scope` + `stubMap` contract stubs, `asyncPoll` polling, and HAL / HAL-FORMS navigation.
 - **`validateAsOf` / `validateTargetUrl`**: Strict UTC RFC 3339 timestamp validation and credential/query-free HTTP(S) target URL validation.
@@ -71,7 +71,7 @@ console.log(suite.flows.length, report.passed);
 ### 3.3 Contract Diffing and Commands (`.`, `./commands`)
 
 - **Diffing (`.`)**: `compareContracts(baseSnapshot, targetSnapshot, runner?)` (checks matching `modelId`, clean diagnostics, and hypermedia media type changes), `compareOpenApiContracts(base, target, runner?)`, `OasdiffRunner`.
-- **CLI Handlers (`@evidence-poc/evidence-acceptance/commands`)**: `runDiff` (returns exit code `0` compatible / `1` breaking / `2` invalid input or tool error).
+- **CLI Handlers (`@evidence/acceptance/commands`)**: `runDiff` (returns exit code `0` compatible / `1` breaking / `2` invalid input or tool error).
 
 ## 4. Common Errors & Troubleshooting
 

@@ -10,12 +10,12 @@ import {
   type ModelPatchRequest,
   type ModelPatchResult,
   type OperatorCommand,
-} from '@evidence-poc/evidence-model-session';
+} from '@evidence/model-session';
 import {
   createPaymentStory,
   createProcurementModel,
-} from '@evidence-poc/evidence-model-core/testing';
-import { DomainModelValidationError } from '@evidence-poc/evidence-schema';
+} from '@evidence/model-core/testing';
+import { DomainModelValidationError } from '@evidence/schema';
 import { createModelTools } from './modelTools.js';
 
 const story = createPaymentStory();

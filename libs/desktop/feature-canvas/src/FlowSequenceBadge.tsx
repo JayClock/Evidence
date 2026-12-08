@@ -2,8 +2,8 @@ import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from '@evidence-poc/desktop-ui-kit';
-import type { FlowStepBadge } from '@evidence-poc/evidence-canvas-interaction';
+} from '@evidence/desktop-ui-kit';
+import type { FlowStepBadge } from '@evidence/canvas-interaction';
 import { useCanvasInteraction } from './CanvasInteractionContext';
 import { formatFlowSequences } from './edgeLabels';
 

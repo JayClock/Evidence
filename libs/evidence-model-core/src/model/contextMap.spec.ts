@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
+import { createEmptyDomainModel } from '@evidence/schema';
 import {
   contractModel,
   link,

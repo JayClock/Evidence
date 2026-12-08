@@ -1,6 +1,6 @@
 # Story feature
 
-Nx project: `desktop-feature-story`; package: `@evidence-poc/desktop-feature-story`.
+Nx project: `desktop-feature-story`; package: `@evidence/desktop-feature-story`.
 
 `useStoryPlayback` loads model facts and recorded step narration for the selected
 flow. Steps without narration display prose derived from their facts. `StoryDrawer` presents the script, What-If sandbox

@@ -1,5 +1,5 @@
-import { EVIDENCE_CURIE } from '@evidence-poc/evidence-api/delivery';
-import type { SuiteStep } from '@evidence-poc/evidence-acceptance-compiler';
+import { EVIDENCE_CURIE } from '@evidence/api/delivery';
+import type { SuiteStep } from '@evidence/acceptance-compiler';
 import { boundValueExpression, responseExpression } from './expressions.js';
 import { entries, literal } from './literals.js';
 

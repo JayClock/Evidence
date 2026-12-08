@@ -27,16 +27,16 @@ import {
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-ui-kit';
 import {
   Dialog,
   DialogTitle,
   DialogContent,
   DialogTrigger,
-} from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-ui-kit';
 import { TooltipIconButton } from './tooltip-icon-button';
 import { useAttachmentState } from './attachment-state';
-import { cn } from '@evidence-poc/desktop-ui-kit';
+import { cn } from '@evidence/desktop-ui-kit';
 
 type AttachmentPreviewProps = {
   src: string;

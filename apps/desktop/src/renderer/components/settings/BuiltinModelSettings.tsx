@@ -14,12 +14,12 @@ import {
   ToggleGroup,
   ToggleGroupItem,
   cn,
-} from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-ui-kit';
 import {
   BUILTIN_AGENT_ID,
   type AiThinkingLevel,
   type CustomProviderEndpoint,
-} from '@evidence-poc/desktop-contracts/aiConfig';
+} from '@evidence/desktop-contracts/aiConfig';
 import { CustomEndpointFields } from './CustomEndpointFields';
 import {
   aiProviderLabel,

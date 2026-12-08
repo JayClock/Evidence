@@ -1,5 +1,5 @@
-import { EntityIdSchema } from '@evidence-poc/evidence-schema';
-import { buildFmCheckReport } from '@evidence-poc/evidence-model-core';
+import { EntityIdSchema } from '@evidence/schema';
+import { buildFmCheckReport } from '@evidence/model-core';
 import {
   stringOption,
   type CommandContext,

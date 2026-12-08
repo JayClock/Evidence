@@ -9,9 +9,9 @@ import {
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from '@evidence-poc/desktop-ui-kit';
-import { Button } from '@evidence-poc/desktop-ui-kit';
-import { cn } from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-ui-kit';
+import { Button } from '@evidence/desktop-ui-kit';
+import { cn } from '@evidence/desktop-ui-kit';
 
 export type TooltipIconButtonProps = ComponentPropsWithRef<typeof Button> & {
   tooltip: string;

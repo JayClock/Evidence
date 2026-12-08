@@ -4,8 +4,8 @@ import {
   type ApiNetworkProjection,
   type ArchitectureTopology,
   type DevOverlaySnapshot,
-} from '@evidence-poc/evidence-canvas-interaction';
-import type { DomainGraph } from '@evidence-poc/evidence-model-core';
+} from '@evidence/canvas-interaction';
+import type { DomainGraph } from '@evidence/model-core';
 
 export interface DevOverlayValue {
   readonly enabled: boolean;

@@ -1,17 +1,11 @@
 import { current, isDraft } from 'immer';
-import type {
-  DomainModelDocument,
-  StoryStepAST,
-} from '@evidence-poc/evidence-schema';
+import type { DomainModelDocument, StoryStepAST } from '@evidence/schema';
 import {
   type RouteAddress,
   indexStoryRoutes,
   selectStepRoute,
-} from '@evidence-poc/evidence-fulfillment';
-import {
-  resolveStoryFixtures,
-  resolveStorySteps,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/fulfillment';
+import { resolveStoryFixtures, resolveStorySteps } from '@evidence/model-core';
 
 type Captures = NonNullable<StoryStepAST['pathParameters']>;
 

@@ -1,5 +1,5 @@
 {
-  "name": "@evidence-poc/desktop-contracts",
+  "name": "@evidence/desktop-contracts",
   "version": "0.0.1",
   "private": true,
   "type": "module",
@@ -9,61 +9,61 @@
   "exports": {
     "./package.json": "./package.json",
     ".": {
-      "@evidence-poc/source": "./src/index.ts",
+      "@evidence/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
     "./canvas": {
-      "@evidence-poc/source": "./src/canvas.ts",
+      "@evidence/source": "./src/canvas.ts",
       "types": "./dist/canvas.d.ts",
       "import": "./dist/canvas.js",
       "default": "./dist/canvas.js"
     },
     "./aiConfig": {
-      "@evidence-poc/source": "./src/aiConfig.ts",
+      "@evidence/source": "./src/aiConfig.ts",
       "types": "./dist/aiConfig.d.ts",
       "import": "./dist/aiConfig.js",
       "default": "./dist/aiConfig.js"
     },
     "./projects": {
-      "@evidence-poc/source": "./src/projects.ts",
+      "@evidence/source": "./src/projects.ts",
       "types": "./dist/projects.d.ts",
       "import": "./dist/projects.js",
       "default": "./dist/projects.js"
     },
     "./mcpIpc": {
-      "@evidence-poc/source": "./src/mcpIpc.ts",
+      "@evidence/source": "./src/mcpIpc.ts",
       "types": "./dist/mcpIpc.d.ts",
       "import": "./dist/mcpIpc.js",
       "default": "./dist/mcpIpc.js"
     },
     "./settings": {
-      "@evidence-poc/source": "./src/settings.ts",
+      "@evidence/source": "./src/settings.ts",
       "types": "./dist/settings.d.ts",
       "import": "./dist/settings.js",
       "default": "./dist/settings.js"
     },
     "./ipc": {
-      "@evidence-poc/source": "./src/ipc.ts",
+      "@evidence/source": "./src/ipc.ts",
       "types": "./dist/ipc.d.ts",
       "import": "./dist/ipc.js",
       "default": "./dist/ipc.js"
     },
     "./agentIpc": {
-      "@evidence-poc/source": "./src/agentIpc.ts",
+      "@evidence/source": "./src/agentIpc.ts",
       "types": "./dist/agentIpc.d.ts",
       "import": "./dist/agentIpc.js",
       "default": "./dist/agentIpc.js"
     },
     "./story": {
-      "@evidence-poc/source": "./src/story.ts",
+      "@evidence/source": "./src/story.ts",
       "types": "./dist/story.d.ts",
       "import": "./dist/story.js",
       "default": "./dist/story.js"
     },
     "./delivery": {
-      "@evidence-poc/source": "./src/delivery.ts",
+      "@evidence/source": "./src/delivery.ts",
       "types": "./dist/delivery.d.ts",
       "import": "./dist/delivery.js",
       "default": "./dist/delivery.js"
@@ -80,13 +80,13 @@
     ]
   },
   "dependencies": {
-    "@evidence-poc/evidence-acceptance": "workspace:*",
-    "@evidence-poc/evidence-acceptance-compiler": "workspace:*",
-    "@evidence-poc/evidence-agent": "workspace:*",
-    "@evidence-poc/evidence-api": "workspace:*",
-    "@evidence-poc/evidence-model-core": "workspace:*",
-    "@evidence-poc/evidence-model-session": "workspace:*",
-    "@evidence-poc/evidence-schema": "workspace:*",
+    "@evidence/acceptance": "workspace:*",
+    "@evidence/acceptance-compiler": "workspace:*",
+    "@evidence/agent": "workspace:*",
+    "@evidence/api": "workspace:*",
+    "@evidence/model-core": "workspace:*",
+    "@evidence/model-session": "workspace:*",
+    "@evidence/schema": "workspace:*",
     "tslib": "^2.3.0",
     "zod": "4.6.7"
   }

@@ -14,8 +14,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { selectAllRoutes } from '@evidence-poc/evidence-api/testing';
-import { readModelDirectory } from '@evidence-poc/evidence-model-io';
+import { selectAllRoutes } from '@evidence/api/testing';
+import { readModelDirectory } from '@evidence/model-io';
 
 const repo = fileURLToPath(new URL('../../../', import.meta.url));
 const cli = path.join(repo, 'apps/cli/dist/cli.js');

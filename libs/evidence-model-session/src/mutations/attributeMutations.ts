@@ -3,7 +3,7 @@ import {
   type DomainModelDocument,
   isAttributeName,
   isAttributeSourceReference,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import { assignFields } from './entityMutations.js';
 import { fail, requireAttribute, requireEntity } from './guards.js';
 import { assertRuleCel, deleteRuleMutator } from './ruleMutations.js';

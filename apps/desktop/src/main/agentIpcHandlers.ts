@@ -16,18 +16,18 @@ import {
   type ModelPatchRequest,
   type PatchTransaction,
   type SensorTriggerInput,
-} from '@evidence-poc/desktop-contracts/agentIpc';
+} from '@evidence/desktop-contracts/agentIpc';
 import { AgentEventReplay } from './agentEventReplay';
 import type {
   EvidenceMcpAppRequest,
   McpBridgeContext,
   McpPatchResult,
-} from '@evidence-poc/evidence-mcp';
+} from '@evidence/mcp';
 import {
   createAgentRuntime,
   type AgentRuntime,
   type AgentRuntimeOptions,
-} from '@evidence-poc/desktop-services';
+} from '@evidence/desktop-services';
 
 export interface AgentIpcOptions {
   createRuntime?: typeof createAgentRuntime;

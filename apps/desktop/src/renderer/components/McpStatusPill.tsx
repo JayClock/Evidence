@@ -1,7 +1,7 @@
-import { Badge } from '@evidence-poc/desktop-ui-kit';
+import { Badge } from '@evidence/desktop-ui-kit';
 import { useEffect, useState } from 'react';
 
-import type { McpStatus } from '@evidence-poc/desktop-contracts/mcpIpc';
+import type { McpStatus } from '@evidence/desktop-contracts/mcpIpc';
 
 const statusLabel = (status: McpStatus | null): string => {
   if (status === null) {

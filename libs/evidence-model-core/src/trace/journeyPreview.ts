@@ -3,7 +3,7 @@ import type {
   RelationshipAST,
   RelationshipFlowKind,
   RuleAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import { createDomainGraph } from '../model/graph.js';
 import {
   executeRule,

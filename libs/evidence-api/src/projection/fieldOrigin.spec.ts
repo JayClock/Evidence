@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
-import { createDomainGraph } from '@evidence-poc/evidence-model-core';
+import { createDomainGraph } from '@evidence/model-core';
 import { fieldFor } from '../delivery.js';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
-import { createProcurementModel } from '@evidence-poc/evidence-model-core/testing';
+import type { DomainModelDocument } from '@evidence/schema';
+import { createProcurementModel } from '@evidence/model-core/testing';
 
 it('classifies fields without needing a projection or filesystem', () => {
   const graph = createDomainGraph({

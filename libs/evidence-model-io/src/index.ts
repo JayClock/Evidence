@@ -3,7 +3,7 @@
  *
  * Everything in this package touches `node:fs`, so it is imported by the
  * process-side entry points only (the desktop main process, the sensors, the
- * CLI). The in-memory model itself lives in `@evidence-poc/evidence-model-core`
+ * CLI). The in-memory model itself lives in `@evidence/model-core`
  * and stays usable from the renderer.
  */
 export {
@@ -15,7 +15,7 @@ export {
   syncManagedDirectory,
 } from './adapters/managedDirectory.js';
 
-export { modelSourcePaths } from '@evidence-poc/evidence-model-core';
+export { modelSourcePaths } from '@evidence/model-core';
 
 export {
   readModelDirectory,

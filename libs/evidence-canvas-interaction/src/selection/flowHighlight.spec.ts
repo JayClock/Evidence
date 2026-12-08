@@ -1,15 +1,12 @@
 import { assert, describe, expect, it } from 'vitest';
-import {
-  createDomainGraph,
-  resolveStorySteps,
-} from '@evidence-poc/evidence-model-core';
+import { createDomainGraph, resolveStorySteps } from '@evidence/model-core';
 import {
   createEmptyDomainModel,
   type DomainModelDocument,
   type DomainStoryAST,
   type RelationshipAST,
   type StoryStepAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import {
   collapseContextProjection,
   computeFlowHighlight,

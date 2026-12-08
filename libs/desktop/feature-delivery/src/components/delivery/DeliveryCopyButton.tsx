@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Button } from '@evidence-poc/desktop-ui-kit';
+import { Button } from '@evidence/desktop-ui-kit';
 
 export function DeliveryCopyButton({
   label,

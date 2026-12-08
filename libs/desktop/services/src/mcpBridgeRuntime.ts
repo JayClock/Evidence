@@ -10,14 +10,14 @@ import {
   type McpBridgeContext,
   EvidenceMcpError,
   type McpPatchResult,
-} from '@evidence-poc/evidence-mcp';
+} from '@evidence/mcp';
 
 import {
   EVIDENCE_MCP_IPC_CHANNELS,
   type McpRendererRequest,
   type McpRendererResponse,
   type McpStatus,
-} from '@evidence-poc/desktop-contracts/mcpIpc';
+} from '@evidence/desktop-contracts/mcpIpc';
 
 import type {
   McpRendererChannel,

@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
-import type { DomainGraph } from '@evidence-poc/evidence-model-core';
+import type { DomainGraph } from '@evidence/model-core';
 import {
   computeFulfillmentLayout,
   type CollapsedContextProjection,
   EMPTY_GRAPH_LAYOUT,
   type CanvasViewMode,
   type DomainGraphLayout,
-} from '@evidence-poc/evidence-canvas-interaction';
+} from '@evidence/canvas-interaction';
 
 const EMPTY_LAYOUT: DomainGraphLayout = {
   ...EMPTY_GRAPH_LAYOUT,

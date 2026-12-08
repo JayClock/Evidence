@@ -1,7 +1,4 @@
-import {
-  createEmptyDomainModel,
-  type RuleAST,
-} from '@evidence-poc/evidence-schema';
+import { createEmptyDomainModel, type RuleAST } from '@evidence/schema';
 
 import { analyzeRule } from './ruleTypeCheck.js';
 

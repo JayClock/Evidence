@@ -1,4 +1,4 @@
-# @evidence-poc/evidence-acceptance
+# @evidence/acceptance
 
 Node.js v16 HTTP 验收清单与 Bruno 渲染、Playwright API 执行、Prism 响应漂移检查、Regression/DoD 双门禁与原生 `oasdiff` 契约比对。
 

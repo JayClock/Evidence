@@ -7,13 +7,13 @@ import {
   ToggleGroup,
   ToggleGroupItem,
   cn,
-} from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-ui-kit';
 import {
   isAcpAgentReady,
   type AcpAgentProfile,
   type AcpInstallProgress,
   type AcpRegistryStatus,
-} from '@evidence-poc/desktop-contracts/aiConfig';
+} from '@evidence/desktop-contracts/aiConfig';
 import type { AiSettingsTabProps } from './SettingsModal';
 
 type Filter = 'all' | 'ready' | 'installable';

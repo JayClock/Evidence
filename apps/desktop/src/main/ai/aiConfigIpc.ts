@@ -2,7 +2,7 @@ import { BrowserWindow, ipcMain, shell } from 'electron';
 import {
   EVIDENCE_AI_CONFIG_IPC_CHANNELS as AI,
   type AiConfigStatus,
-} from '@evidence-poc/desktop-contracts/aiConfig';
+} from '@evidence/desktop-contracts/aiConfig';
 import { AcpInstallError } from './acpInstallerService';
 import { isHttpsUrl } from './acpRegistrySchema';
 import type { AiConfigService } from './aiConfigService';

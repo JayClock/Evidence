@@ -1,4 +1,4 @@
-import { EVIDENCE_TIME_ATTRIBUTES } from '@evidence-poc/evidence-schema';
+import { EVIDENCE_TIME_ATTRIBUTES } from '@evidence/schema';
 
 export const BUSINESS_TIME_INSTRUCTIONS = `询价、报价和履约请求用 ${EVIDENCE_TIME_ATTRIBUTES.rfp.start}（timeRole 为 start）和 ${EVIDENCE_TIME_ATTRIBUTES.rfp.deadline}（deadline）记录时段。合同、履约确认和其他凭证的 timeRole 都是 occurrence，对应字段名依次是 ${EVIDENCE_TIME_ATTRIBUTES.contract.occurrence}、${EVIDENCE_TIME_ATTRIBUTES.fulfillment_confirmation.occurrence} 和 ${EVIDENCE_TIME_ATTRIBUTES.other_evidence.occurrence}。只声明已明确的时标，设为必填关键 timestamp，并在 label 和 meaning 中记录具体业务含义。`;
 

@@ -1,11 +1,11 @@
-import type { DomainGraph } from '@evidence-poc/evidence-model-core';
-import type { RouteAddress } from '@evidence-poc/evidence-fulfillment';
+import type { DomainGraph } from '@evidence/model-core';
+import type { RouteAddress } from '@evidence/fulfillment';
 import {
   isRoleEntity,
   isContextEntity,
   isEvidenceEntity,
   isPartyRole,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import type { DeliveryRoute } from './routes.js';
 
 const partyRoles = (

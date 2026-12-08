@@ -4,16 +4,16 @@ import {
   SelectItem,
   Button,
   FLOW_KIND_SHORT_LABELS,
-} from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-ui-kit';
 import type {
   CameraFollowMode,
   FlowForkChip,
   FlowHighlightResult,
-} from '@evidence-poc/evidence-canvas-interaction';
+} from '@evidence/canvas-interaction';
 import {
   RELATIONSHIP_FLOW_LABELS,
   type RelationshipFlowKind,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import { FLOW_HIGHLIGHT_STYLES, FLOW_KIND_TO_ROLE } from './colors';
 
 /** Display values and intents only. Story traces and sandbox state stay outside the canvas. */

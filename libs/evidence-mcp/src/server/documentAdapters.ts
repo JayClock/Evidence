@@ -1,5 +1,5 @@
-import type { SensorReport } from '@evidence-poc/evidence-model-core';
-import type { DeliveryBundle } from '@evidence-poc/evidence-api';
+import type { SensorReport } from '@evidence/model-core';
+import type { DeliveryBundle } from '@evidence/api';
 import type {
   McpAppState,
   McpOpenApiContract,

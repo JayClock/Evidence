@@ -1,5 +1,5 @@
 {
-  "name": "@evidence-poc/desktop-feature-ledger",
+  "name": "@evidence/desktop-feature-ledger",
   "version": "0.0.1",
   "private": true,
   "type": "module",
@@ -9,7 +9,7 @@
   "exports": {
     "./package.json": "./package.json",
     ".": {
-      "@evidence-poc/source": "./src/index.ts",
+      "@evidence/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
@@ -25,8 +25,8 @@
     ]
   },
   "dependencies": {
-    "@evidence-poc/desktop-ui-kit": "workspace:*",
-    "@evidence-poc/evidence-model-core": "workspace:*",
+    "@evidence/desktop-ui-kit": "workspace:*",
+    "@evidence/model-core": "workspace:*",
     "@tanstack/react-table": "^8.21.3",
     "@tanstack/react-virtual": "^3.14.26",
     "lucide-react": "^1.72.0",
@@ -35,8 +35,8 @@
     "tslib": "^2.3.0"
   },
   "devDependencies": {
-    "@evidence-poc/desktop-testing": "workspace:*",
-    "@evidence-poc/evidence-schema": "workspace:*",
+    "@evidence/desktop-testing": "workspace:*",
+    "@evidence/schema": "workspace:*",
     "@types/papaparse": "^5.5.2"
   }
 }

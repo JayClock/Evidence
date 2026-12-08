@@ -1,12 +1,12 @@
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import type { DomainModelDocument } from '@evidence/schema';
 import {
   analyzeTraceability,
   buildFmCheckReport,
   digestOf,
   type FmCheckReport,
   type TraceabilityDocument,
-} from '@evidence-poc/evidence-model-core';
-import { readStableModelRoot } from '@evidence-poc/evidence-model-io';
+} from '@evidence/model-core';
+import { readStableModelRoot } from '@evidence/model-io';
 
 /**
  * Reads a model root once for every sensor.

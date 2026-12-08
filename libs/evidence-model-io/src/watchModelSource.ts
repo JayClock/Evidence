@@ -2,10 +2,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { watch } from 'chokidar';
 
-import {
-  MODEL_MANIFEST_PATH,
-  MODEL_SOURCE_TREES,
-} from '@evidence-poc/evidence-model-core';
+import { MODEL_MANIFEST_PATH, MODEL_SOURCE_TREES } from '@evidence/model-core';
 const SOURCE_TREES = new Set<string>(MODEL_SOURCE_TREES);
 const DEFAULT_DEBOUNCE_MS = 200;
 

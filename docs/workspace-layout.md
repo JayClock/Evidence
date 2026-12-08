@@ -91,13 +91,13 @@ Workspace packages are consumed from source, not from `dist`:
 
    ```json
    ".": {
-     "@evidence-poc/source": "./src/index.ts",
+     "@evidence/source": "./src/index.ts",
      "types": "./dist/index.d.ts",
      "import": "./dist/index.js"
    }
    ```
 
-2. `tsconfig.base.json` sets `customConditions: ["@evidence-poc/source"]`, so the
+2. `tsconfig.base.json` sets `customConditions: ["@evidence/source"]`, so the
    type checker reads `src` and needs no `paths` table.
 3. Every bundler and test runner repeats the condition in `resolve.conditions`:
    `apps/desktop/vite.*.config.mjs`, `apps/desktop/vitest.config.mts`, and each
@@ -117,9 +117,10 @@ changes.
 
 ## Project names and tags
 
-Project names are short (`desktop`, `evidence-mcp`) even where the package is
-scoped (`@evidence-poc/desktop`); the `nx.name` field in each `package.json` or
-`project.json` is what sets it. Use the short name on the command line.
+Use the npm package name in imports (`@evidence/schema`, `@evidence/mcp`,
+`@evidence/desktop-contracts`) and the Nx project name on the command line
+(`evidence-schema`, `evidence-mcp`, `desktop-contracts`). The project name is
+set by `nx.name` in `package.json` or by `name` in `project.json`.
 
 Tags drive `@nx/enforce-module-boundaries` in `eslint.config.mjs`:
 
@@ -165,7 +166,7 @@ pnpm desktop:check                           # package and verify desktop entrie
 pnpm install                                 # from the lockfile
 pnpm install --frozen-lockfile               # dependency install in CI
 pnpm api:setup                              # pinned oasdiff for API diff/tests
-pnpm add --filter @evidence-poc/desktop zustand     # add a dep to one project
+pnpm add --filter @evidence/desktop zustand     # add a dep to one project
 pnpm add -Dw vitest                          # add root dev tooling
 
 nx graph                                     # dependency graph
@@ -189,11 +190,11 @@ second definition silently wins and loses the per-file `test-ci--*` targets.
 
 ```bash
 pnpm exec nx g @nx/js:library libs/evidence-foo \
-  --name=evidence-foo --importPath=@evidence-poc/evidence-foo \
+  --name=evidence-foo --importPath=@evidence/foo \
   --bundler=tsc --unitTestRunner=vitest --linter=eslint \
   --tags=type:lib,layer:domain,platform:universal,scope:model
 pnpm exec nx g @nx/react:library libs/desktop/feature-foo \
-  --name=desktop-feature-foo --importPath=@evidence-poc/desktop-feature-foo \
+  --name=desktop-feature-foo --importPath=@evidence/desktop-feature-foo \
   --bundler=none --unitTestRunner=vitest --component=false \
   --tags=type:lib,layer:feature,platform:browser,scope:desktop
 pnpm exec nx sync

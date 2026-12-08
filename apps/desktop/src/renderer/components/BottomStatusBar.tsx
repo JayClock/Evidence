@@ -9,17 +9,14 @@ import {
   AlertDialogCancel,
   AlertDialogAction,
   Button,
-} from '@evidence-poc/desktop-ui-kit';
-import {
-  isFulfillmentRequest,
-  type ValidationResult,
-} from '@evidence-poc/evidence-schema';
-import type { DomainGraphLayout } from '@evidence-poc/evidence-canvas-interaction';
-import type { SensorReport } from '@evidence-poc/evidence-model-core';
+} from '@evidence/desktop-ui-kit';
+import { isFulfillmentRequest, type ValidationResult } from '@evidence/schema';
+import type { DomainGraphLayout } from '@evidence/canvas-interaction';
+import type { SensorReport } from '@evidence/model-core';
 import type {
   AcceptanceSyncStatus,
   DeliverySyncStatus,
-} from '@evidence-poc/desktop-contracts/delivery';
+} from '@evidence/desktop-contracts/delivery';
 
 interface BottomStatusBarProps {
   layout: Pick<DomainGraphLayout, 'nodes' | 'contextGroups'>;
@@ -35,7 +32,7 @@ interface BottomStatusBarProps {
   deliverySync: DeliverySyncStatus | null;
   acceptanceSync: AcceptanceSyncStatus | null;
   onOpenDelivery: () => void;
-  persistence: import('@evidence-poc/desktop-contracts/projects').PersistenceState;
+  persistence: import('@evidence/desktop-contracts/projects').PersistenceState;
   reloadError: string | null;
   onReload: () => void;
   onRetryPersistence: () => void;

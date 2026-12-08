@@ -1,14 +1,14 @@
-import type { ArtifactStatus } from '@evidence-poc/desktop-contracts/delivery';
-import type { SensorsEngine } from '@evidence-poc/evidence-sensors';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
-import type { workspacePaths } from '@evidence-poc/evidence-model-io';
+import type { ArtifactStatus } from '@evidence/desktop-contracts/delivery';
+import type { SensorsEngine } from '@evidence/sensors';
+import type { DomainModelDocument } from '@evidence/schema';
+import type { workspacePaths } from '@evidence/model-io';
 import {
   createWorkspaceRevisionGuard,
   readWorkspaceDeliverableInputs,
   syncWorkspacePipeline,
   type WorkspaceModelFingerprint,
   type WorkspacePipelineTools,
-} from '@evidence-poc/evidence-delivery-pipeline';
+} from '@evidence/delivery-pipeline';
 import { savedDeliveryStatus } from './liveDeliveryPreview.js';
 
 export type DesktopArtifactOptions = WorkspacePipelineTools & {

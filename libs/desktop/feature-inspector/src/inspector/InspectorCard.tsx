@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Card, cn } from '@evidence-poc/desktop-ui-kit';
+import { Card, cn } from '@evidence/desktop-ui-kit';
 
 export const paneClass =
   'flex min-h-0 min-w-0 flex-1 flex-col gap-2.5 overflow-y-auto p-3 text-xs';

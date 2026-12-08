@@ -1,5 +1,5 @@
-import { type DomainGraph } from '@evidence-poc/evidence-model-core';
-import { ownerContextOf, isContextEntity } from '@evidence-poc/evidence-schema';
+import { type DomainGraph } from '@evidence/model-core';
+import { ownerContextOf, isContextEntity } from '@evidence/schema';
 
 /** A rule can read a domain object without an authored references edge. */
 export function domainRuleDependencies(graph: DomainGraph) {

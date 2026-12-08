@@ -1,5 +1,5 @@
-import type { DomainGraph } from '@evidence-poc/evidence-model-core';
-import type { EvidenceKind } from '@evidence-poc/evidence-schema';
+import type { DomainGraph } from '@evidence/model-core';
+import type { EvidenceKind } from '@evidence/schema';
 import type { ModelDelivery } from './modelDelivery.js';
 import { reviewExamplesOf } from '../openapi/contractBuilder.js';
 import { allowedCallerRoleRefs } from './addressing.js';

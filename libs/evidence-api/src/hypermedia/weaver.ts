@@ -10,14 +10,14 @@ import {
   isParticipantEntity,
   domainHierarchy,
   type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
-import { createDomainGraph } from '@evidence-poc/evidence-model-core';
+} from '@evidence/schema';
+import { createDomainGraph } from '@evidence/model-core';
 import {
   createSegmentAllocator,
   createEntitySegmentAllocator,
   pluralSegmentOf,
   rawSegmentOf,
-} from '@evidence-poc/evidence-fulfillment';
+} from '@evidence/fulfillment';
 import {
   buildDeliveryRoutes,
   type DeliveryRoute,

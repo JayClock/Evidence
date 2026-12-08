@@ -1,5 +1,5 @@
 {
-  "name": "@evidence-poc/desktop-feature-canvas",
+  "name": "@evidence/desktop-feature-canvas",
   "version": "0.0.1",
   "private": true,
   "type": "module",
@@ -9,7 +9,7 @@
   "exports": {
     "./package.json": "./package.json",
     ".": {
-      "@evidence-poc/source": "./src/index.ts",
+      "@evidence/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
@@ -25,18 +25,18 @@
     ]
   },
   "dependencies": {
-    "@evidence-poc/desktop-contracts": "workspace:*",
-    "@evidence-poc/desktop-ui-kit": "workspace:*",
-    "@evidence-poc/evidence-canvas-interaction": "workspace:*",
-    "@evidence-poc/evidence-model-core": "workspace:*",
-    "@evidence-poc/evidence-model-session": "workspace:*",
-    "@evidence-poc/evidence-schema": "workspace:*",
+    "@evidence/desktop-contracts": "workspace:*",
+    "@evidence/desktop-ui-kit": "workspace:*",
+    "@evidence/canvas-interaction": "workspace:*",
+    "@evidence/model-core": "workspace:*",
+    "@evidence/model-session": "workspace:*",
+    "@evidence/schema": "workspace:*",
     "@xyflow/react": "^12.12.1",
     "lucide-react": "^1.72.0",
     "react": "^19.2.8",
     "tslib": "^2.3.0"
   },
   "devDependencies": {
-    "@evidence-poc/desktop-testing": "workspace:*"
+    "@evidence/desktop-testing": "workspace:*"
   }
 }

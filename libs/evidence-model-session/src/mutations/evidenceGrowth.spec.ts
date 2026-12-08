@@ -4,13 +4,13 @@ import {
   DomainModelDocumentSchema,
   isEvidenceEntity,
   type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
-import { createDomainGraph } from '@evidence-poc/evidence-model-core';
-import { evaluateScenario } from '@evidence-poc/evidence-fulfillment';
+} from '@evidence/schema';
+import { createDomainGraph } from '@evidence/model-core';
+import { evaluateScenario } from '@evidence/fulfillment';
 import {
   createPaymentStory,
   createProcurementModel,
-} from '@evidence-poc/evidence-model-core/testing';
+} from '@evidence/model-core/testing';
 
 import { createModelSession } from '../session/createModelSession.js';
 import {

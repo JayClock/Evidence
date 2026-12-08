@@ -10,7 +10,7 @@ import type {
   AcceptanceSyncStatus,
   DeliverySyncStatus,
   LiveDeliveryPreview,
-} from '@evidence-poc/desktop-contracts/delivery';
+} from '@evidence/desktop-contracts/delivery';
 import type { DeliveryHubController } from '../../state/useDeliveryHub';
 import {
   flowReviewPreview,
@@ -20,7 +20,7 @@ import {
   reviewRoute,
   candidateRoute,
   forbiddenRoleDefense,
-} from '@evidence-poc/desktop-testing/liveDelivery';
+} from '@evidence/desktop-testing/liveDelivery';
 import { DeliveryHub } from './DeliveryHub';
 
 const base = liveDeliveryPreview();

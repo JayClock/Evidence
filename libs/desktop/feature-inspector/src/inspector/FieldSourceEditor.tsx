@@ -1,15 +1,15 @@
 import { Sparkles } from 'lucide-react';
-import { Button } from '@evidence-poc/desktop-ui-kit';
+import { Button } from '@evidence/desktop-ui-kit';
 import type {
   CanvasAiIntent,
   CanvasQuickMutatorActions,
-} from '@evidence-poc/desktop-contracts/canvas';
-import type { DomainGraph } from '@evidence-poc/evidence-model-core';
+} from '@evidence/desktop-contracts/canvas';
+import type { DomainGraph } from '@evidence/model-core';
 import {
   isFulfillmentRequest,
   type AttributeAST,
   type EvidenceEntityAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 export function FieldSourceEditor({
   graph,

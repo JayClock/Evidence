@@ -1,8 +1,8 @@
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
-import { buildDelivery } from '@evidence-poc/evidence-api';
-import { readModelDirectory } from '@evidence-poc/evidence-model-io';
-import { fuzzReadinessOf } from '@evidence-poc/evidence-api/delivery';
+import { buildDelivery } from '@evidence/api';
+import { readModelDirectory } from '@evidence/model-io';
+import { fuzzReadinessOf } from '@evidence/api/delivery';
 import { negativeDefensesOf } from './negativeDefenses.js';
 
 const example = () =>

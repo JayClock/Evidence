@@ -18,9 +18,9 @@ covers:
 
 # `evidence-api` Library
 
-`@evidence-poc/evidence-api` is the API projection and delivery contract library of Evidence Framework (`layer:projection`, `platform:node`, `surface:browser-safe`, `scope:api`). It deterministically projects `DomainModelDocument` inputs into **context-agnostic business routes, logical service topology, `HAL` / `HAL-FORMS` hypermedia transition networks, extension-free OpenAPI 3.1 contracts, and a single split contract tree**.
+`@evidence/api` is the API projection and delivery contract library of Evidence (`layer:projection`, `platform:node`, `surface:browser-safe`, `scope:api`). It deterministically projects `DomainModelDocument` inputs into **context-agnostic business routes, logical service topology, `HAL` / `HAL-FORMS` hypermedia transition networks, extension-free OpenAPI 3.1 contracts, and a single split contract tree**.
 
-- **Runtime Boundary & Entrypoints**: The root `@evidence-poc/evidence-api` entrypoint provides Node disk loaders, delivery sync, and published contract readers. Browser and Electron renderer consumers must import the `surface:browser-safe` subpath `@evidence-poc/evidence-api/delivery`. Shared cross-library test fixtures are exposed from `@evidence-poc/evidence-api/testing`.
+- **Runtime Boundary & Entrypoints**: The root `@evidence/api` entrypoint provides Node disk loaders, delivery sync, and published contract readers. Browser and Electron renderer consumers must import the `surface:browser-safe` subpath `@evidence/api/delivery`. Shared cross-library test fixtures are exposed from `@evidence/api/testing`.
 - **Source**: [`libs/evidence-api`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-api) · public entrypoints live at `.`, `./delivery`, and `./testing`.
 
 ### Explicit Non-Goals
@@ -36,8 +36,8 @@ To preserve one-way dependencies from domain modeling to API projection, this pa
 The draft writer produces one contract tree. If any check blocks the model, it records diagnostics and retains the last valid tree.
 
 ```ts
-import { assertOpenApiContract, buildDelivery, planDelivery, splitOpenApiContract, writeDelivery } from '@evidence-poc/evidence-api';
-import { openWorkspace, readDeliverySelection, readModelRoot } from '@evidence-poc/evidence-model-io';
+import { assertOpenApiContract, buildDelivery, planDelivery, splitOpenApiContract, writeDelivery } from '@evidence/api';
+import { openWorkspace, readDeliverySelection, readModelRoot } from '@evidence/model-io';
 
 const workspace = openWorkspace(process.cwd());
 const { document, issues } = await readModelRoot(workspace.model);
@@ -56,13 +56,13 @@ await writeDelivery(workspace.delivery, plan, workspace.model);
 | Topic                              | Do                                                                                                      | Don't                                                                                    | Guard / Error                                       |
 | :--------------------------------- | :------------------------------------------------------------------------------------------------------ | :--------------------------------------------------------------------------------------- | :-------------------------------------------------- |
 | **Extension-free OpenAPI SSOT**    | Generate OpenAPI 3.1 via `buildProjection` / `releaseFilesOf` and validate with `assertOpenApiContract` | Hand-edit `.evidence/delivery/release/openapi.json` or inject custom `x-evidence-*` keys | `evidence export --verify` failure                  |
-| **Browser-safe subpath isolation** | Import `@evidence-poc/evidence-api/delivery` in renderer/browser code                                   | Import `@evidence-poc/evidence-api` root (which pulls in `node:fs` publishers)           | ESLint boundary & bundle errors                     |
+| **Browser-safe subpath isolation** | Import `@evidence/api/delivery` in renderer/browser code                                                | Import `@evidence/api` root (which pulls in `node:fs` publishers)                        | ESLint boundary & bundle errors                     |
 | **Runtime hypermedia links**       | Inspect `buildProjection` findings; the reference dispatcher gates actions by live state and role       | Hardcode downstream URIs or ignore `API_OVERLAY_BROKEN_CHAIN` / unreachable diagnostics  | `API_OVERLAY_BROKEN_CHAIN`, `API_ROUTE_UNREACHABLE` |
-| **Shared test fixtures**           | Import cross-library test helpers from `@evidence-poc/evidence-api/testing`                             | Deep-import private files under `libs/evidence-api/tests/fixtures/`                      | Module boundary violations                          |
+| **Shared test fixtures**           | Import cross-library test helpers from `@evidence/api/testing`                                          | Deep-import private files under `libs/evidence-api/tests/fixtures/`                      | Module boundary violations                          |
 
 ## 3. Core API Quick Reference
 
-### 3.1 Model Loading & Projection Core (`@evidence-poc/evidence-api`)
+### 3.1 Model Loading & Projection Core (`@evidence/api`)
 
 - **Loading & Validation**: `loadModel(modelDirectory, checkReport?)` (detects concurrent disk edits via `SOURCE_CHANGED`), `loadModelFromDocument(document, options?)`, `digestBytes`, `assertOpenApiContract`, `reviewExamplesOf`, `diagnosticToJson`, `hasErrors`, `hasContractErrors`.
 - **Projection & Contracts**: `buildProjection({ index, selection, hypermediaFormat })`, `buildDelivery(document, hypermediaFormat?, selection?)`, `buildDeliveryRoutes`, `resolveEffectiveRoutes`, `allowedCallerRoleRefs`, `bindStoryFlowsToRoutes`, `canonicalJson`.
@@ -73,15 +73,15 @@ await writeDelivery(workspace.delivery, plan, workspace.model);
 - **`splitOpenApiContract`** returns the entry and its Path Item, Schema and Example units with lookup maps. **`assertOpenApiContract`** validates the complete graph.
 - **`planDelivery` / `writeDelivery`** stage the draft and update its digest manifest and status. **`releaseFilesOf`** adds `topology.json`; **`readPublishedContract`** bundles the release in memory when needed.
 
-### 3.3 Hypermedia Network & Runtime Dispatcher (`@evidence-poc/evidence-api`)
+### 3.3 Hypermedia Network & Runtime Dispatcher (`@evidence/api`)
 
 - **API Network & Diagnostics**: `API_NETWORK_DIAGNOSTIC_CODES`, `queryApiNetwork` (graph construction and indexing are in `./delivery`).
 - **Runtime Formatting & Dispatch**: `hypermediaFormatOf`, `HYPERMEDIA_MEDIA_TYPES` (`application/hal+json` and `application/prs.hal-forms+json`), `createHttpDispatcher` (in-memory HTTP dispatcher backed by `FulfillmentRuntime`, with Hono route matching and `fresh` for conditional GET).
 
 ### 3.4 Browser-Safe & Testing Subpaths
 
-- **`@evidence-poc/evidence-api/delivery` (`surface:browser-safe`)**: Exports pure in-memory helpers (`buildDeliveryRoutes`, `buildDeliveryContract`, `resolveEffectiveRoutes`, `fieldFor`, `bindStoryFlowsToRoutes`, `itemResponseSchemaOf`, `weaveHypermedia`, `hypermediaFormatOf`, `HYPERMEDIA_MEDIA_TYPES`, `EVIDENCE_CURIE`, `buildApiNetwork`, `indexApiNetwork`, `API_NETWORK_DIAGNOSTIC_CODES`, `parseResponsePath`, `compareText`).
-- **`@evidence-poc/evidence-api/testing`**: Exports shared contract and projection fixtures for cross-library tests.
+- **`@evidence/api/delivery` (`surface:browser-safe`)**: Exports pure in-memory helpers (`buildDeliveryRoutes`, `buildDeliveryContract`, `resolveEffectiveRoutes`, `fieldFor`, `bindStoryFlowsToRoutes`, `itemResponseSchemaOf`, `weaveHypermedia`, `hypermediaFormatOf`, `HYPERMEDIA_MEDIA_TYPES`, `EVIDENCE_CURIE`, `buildApiNetwork`, `indexApiNetwork`, `API_NETWORK_DIAGNOSTIC_CODES`, `parseResponsePath`, `compareText`).
+- **`@evidence/api/testing`**: Exports shared contract and projection fixtures for cross-library tests.
 
 ## 4. Common Errors & Diagnostics
 

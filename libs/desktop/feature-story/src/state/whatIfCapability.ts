@@ -4,12 +4,9 @@ import {
   type WhatIfTrigger,
   type WhatIfTriggerEvaluation,
   type WhatIfTraceInput,
-} from '@evidence-poc/evidence-fulfillment';
-import type {
-  DomainGraph,
-  FlowStepTrace,
-} from '@evidence-poc/evidence-model-core';
-import { isFulfillmentRequest } from '@evidence-poc/evidence-schema';
+} from '@evidence/fulfillment';
+import type { DomainGraph, FlowStepTrace } from '@evidence/model-core';
+import { isFulfillmentRequest } from '@evidence/schema';
 
 export const hasWhatIfBreach = (evaluation?: WhatIfTriggerEvaluation) =>
   evaluation?.breached === true;

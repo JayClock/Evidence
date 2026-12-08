@@ -1,9 +1,9 @@
-import { runBuiltinPiAcpStdio } from '@evidence-poc/evidence-agent';
+import { runBuiltinPiAcpStdio } from '@evidence/agent';
 import {
   MCP_HTTP_URL_ENV,
   MCP_BEARER_TOKEN_ENV,
   runEvidenceMcpStdio,
-} from '@evidence-poc/evidence-mcp';
+} from '@evidence/mcp';
 
 async function run() {
   if (process.argv.includes('--acp-builtin')) {

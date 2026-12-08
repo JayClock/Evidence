@@ -16,14 +16,14 @@ import {
   initializeWorkspace,
   readModelDirectory,
   writeModelDirectory,
-} from '@evidence-poc/evidence-model-io';
-import { evaluateScenario } from '@evidence-poc/evidence-fulfillment';
+} from '@evidence/model-io';
+import { evaluateScenario } from '@evidence/fulfillment';
 import {
   resolveStoryTraces,
   resolveStoryFixtures,
   type BusinessStoryProjection,
-} from '@evidence-poc/evidence-model-core';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+} from '@evidence/model-core';
+import type { DomainModelDocument } from '@evidence/schema';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const repo = fileURLToPath(new URL('../../../', import.meta.url));

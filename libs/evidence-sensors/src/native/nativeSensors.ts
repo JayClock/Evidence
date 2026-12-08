@@ -1,12 +1,12 @@
-import { selectionForModelDirectory } from '@evidence-poc/evidence-model-io';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import { selectionForModelDirectory } from '@evidence/model-io';
+import type { DomainModelDocument } from '@evidence/schema';
 import { checkNativeApiSensor } from './nativeApiSensor.js';
 
 import {
   buildSensorReport,
   finalizeSensorReport,
   type KeyDataAuditReport,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 import type { SensorOutcome } from '../sensorsEngine.js';
 
 import {

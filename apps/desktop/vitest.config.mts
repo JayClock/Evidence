@@ -6,7 +6,7 @@ import react from '@vitejs/plugin-react';
  * configs, and react tests need jsdom while the store tests only use Node APIs
  * that stay available inside the jsdom environment.
  *
- * Workspace packages resolve through the `@evidence-poc/source` export
+ * Workspace packages resolve through the `@evidence/source` export
  * condition, the same way `vite.*.config.mjs` and `tsconfig.base.json` do.
  */
 export default defineConfig({
@@ -15,16 +15,16 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     conditions: [
-      '@evidence-poc/source',
+      '@evidence/source',
       'module',
       'browser',
       'development|production',
     ],
   },
-  ssr: { resolve: { conditions: ['@evidence-poc/source', 'node', 'import'] } },
+  ssr: { resolve: { conditions: ['@evidence/source', 'node', 'import'] } },
   test: {
-    name: '@evidence-poc/desktop',
-    server: { deps: { inline: [/@evidence-poc\//] } },
+    name: '@evidence/desktop',
+    server: { deps: { inline: [/@evidence\//] } },
     watch: false,
     globals: true,
     environment: 'jsdom',

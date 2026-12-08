@@ -3,8 +3,8 @@ import {
   EVIDENCE_AI_CONFIG_IPC_CHANNELS as AI,
   type AcpInstallProgress,
   type AiConfigStatus,
-} from '@evidence-poc/desktop-contracts/aiConfig';
-import { aiConfigStatus } from '@evidence-poc/desktop-testing/desktopApi';
+} from '@evidence/desktop-contracts/aiConfig';
+import { aiConfigStatus } from '@evidence/desktop-testing/desktopApi';
 import type { AiConfigService } from './aiConfigService';
 import { registerAiConfigIpc } from './aiConfigIpc';
 

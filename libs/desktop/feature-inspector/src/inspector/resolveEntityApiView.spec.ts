@@ -1,16 +1,16 @@
-import type { DeliveryReviewRoute } from '@evidence-poc/desktop-contracts/delivery';
+import type { DeliveryReviewRoute } from '@evidence/desktop-contracts/delivery';
 import {
   candidateRoute,
   reviewNetwork,
   reviewNetworkEdge as edge,
   reviewRoute,
-} from '@evidence-poc/desktop-testing/liveDelivery';
-import type { DeliveryField } from '@evidence-poc/evidence-fulfillment';
+} from '@evidence/desktop-testing/liveDelivery';
+import type { DeliveryField } from '@evidence/fulfillment';
 import { describe, expect, it } from 'vitest';
 import {
   resolveEntityApiView,
   type FlowStepRouteContext,
-} from '@evidence-poc/evidence-api/delivery';
+} from '@evidence/api/delivery';
 
 const entityRef = 'request.delivery';
 const agreementRef = 'contract.purchase';

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { createAcceptanceModel } from '@evidence-poc/evidence-api/testing';
-import { projectAcceptanceTests } from '@evidence-poc/evidence-acceptance-compiler';
+import { createAcceptanceModel } from '@evidence/api/testing';
+import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
 import { fingerprintFlow, selectAcceptanceFlows } from './selection.js';
 
 const fixture = () =>

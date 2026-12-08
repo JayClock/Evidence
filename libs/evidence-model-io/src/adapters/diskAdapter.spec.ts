@@ -11,11 +11,11 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { serializeDomainModel } from '@evidence-poc/evidence-model-core';
+import { serializeDomainModel } from '@evidence/model-core';
 import {
   createPaymentStory,
   createProcurementModel,
-} from '@evidence-poc/evidence-model-core/testing';
+} from '@evidence/model-core/testing';
 
 import {
   commitModelDirectory,

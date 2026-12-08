@@ -4,7 +4,7 @@
 
 ## 当前能力与后续方向
 
-Evidence Framework 目前已支持：从业务原文起草履约建模法模型、在桌面端按轮审阅（保留/撤回）与 What-If 异常推演、投影 OpenAPI 3.1 契约，以及运行黑盒 HTTP 验收与 `oasdiff` 契约兼容性检查。
+Evidence 目前已支持：从业务原文起草履约建模法模型、在桌面端按轮审阅（保留/撤回）与 What-If 异常推演、投影 OpenAPI 3.1 契约，以及运行黑盒 HTTP 验收与 `oasdiff` 契约兼容性检查。
 
 以下是正在讨论的产品探索方向（具体交付范围与时间以对应版本发布说明为准，详见 [CHANGELOG.md](CHANGELOG.md)）：
 
@@ -21,7 +21,7 @@ Evidence Framework 目前已支持：从业务原文起草履约建模法模型�
 
 ## Current Capabilities & Upcoming Directions
 
-Evidence Framework currently supports AI-assisted model drafting from business text, turn-based canvas review and What-If breach simulation, OpenAPI 3.1 contract projection, black-box HTTP acceptance testing, and `oasdiff` compatibility checks.
+Evidence currently supports AI-assisted model drafting from business text, turn-based canvas review and What-If breach simulation, OpenAPI 3.1 contract projection, black-box HTTP acceptance testing, and `oasdiff` compatibility checks.
 
 The table below outlines active exploration areas. Committed delivery scopes are documented in [CHANGELOG.md](CHANGELOG.md) and release notes.
 

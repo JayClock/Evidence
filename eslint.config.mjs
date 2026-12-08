@@ -10,26 +10,23 @@ export const tests = ['**/*.{spec,test}.{ts,tsx}'];
 export const retiredJsonImports = [
   {
     name: 'canonicalize',
-    message: 'Use compactCanonicalJson from @evidence-poc/evidence-schema.',
+    message: 'Use compactCanonicalJson from @evidence/schema.',
   },
 ];
 export const privateModelImports = [
   {
-    regex: String.raw`(?:^|/)evidence-model-(?:core|session)/(?:src|dist|mutations|operators|selection|session)(?:/|$)`,
+    regex: String.raw`(?:^@evidence/model-|(?:^|/)evidence-model-)(?:core|session)/(?:src|dist|mutations|operators|selection|session)(?:/|$)`,
     message: 'Use the public model package API.',
   },
   {
-    group: [
-      '@evidence-poc/evidence-model-core',
-      '@evidence-poc/evidence-model-session',
-    ],
+    group: ['@evidence/model-core', '@evidence/model-session'],
     importNamePattern: '^(?!executeOperator$).*(?:Mutator|Operator)$',
     allowTypeImports: true,
     message: 'Dispatch a registered model operator.',
   },
 ];
 export const editorWriteImports = {
-  group: ['@evidence-poc/evidence-model-session'],
+  group: ['@evidence/model-session'],
   importNames: [
     'MODEL_OPERATORS',
     'executeOperator',
@@ -42,7 +39,7 @@ const desktopSyntax = [
   {
     selector:
       'JSXOpeningElement[name.type="JSXIdentifier"][name.name="select"]',
-    message: 'Use Select from @evidence-poc/desktop-ui-kit.',
+    message: 'Use Select from @evidence/desktop-ui-kit.',
   },
   {
     selector: `Literal[value=${arbitraryHexColor}], TemplateElement[value.raw=${arbitraryHexColor}]`,
@@ -56,20 +53,19 @@ const desktopSyntax = [
 ];
 
 const fsPattern = '^(?:node:)?fs(?:/|$)';
-const fsMessage =
-  'Route filesystem I/O through @evidence-poc/evidence-model-io.';
+const fsMessage = 'Route filesystem I/O through @evidence/model-io.';
 const enginePackages =
   'model-core|model-session|fulfillment|api|acceptance|acceptance-compiler|delivery-pipeline|sensors|model-io';
-const rendererSensorsPattern = '^@evidence-poc/evidence-sensors(?:/|$)';
+const rendererSensorsPattern = '^@evidence/sensors(?:/|$)';
 const rendererSensorsMessage =
   'Run sensors through desktop-services over IPC; read diagnostics from evidence-model-core.';
 const rendererSensorsImport = {
   regex: rendererSensorsPattern,
   message: rendererSensorsMessage,
 };
-const mainEnginePattern = `^@evidence-poc/evidence-(?:${enginePackages}|schema)(?:/|$)`;
-const contractEnginePattern = `^@evidence-poc/evidence-(?:${enginePackages}|agent)(?:/|$)`;
-const schemaPattern = '^@evidence-poc/evidence-schema(?:/|$)';
+const mainEnginePattern = `^@evidence/(?:${enginePackages}|schema)(?:/|$)`;
+const contractEnginePattern = `^@evidence/(?:${enginePackages}|agent)(?:/|$)`;
+const schemaPattern = '^@evidence/schema(?:/|$)';
 const mainEngineMessage =
   'Compose model transactions, validation and delivery through desktop-services or evidence-agent.';
 const contractEngineMessage =
@@ -442,7 +438,7 @@ export default [
     const message =
       'Model dependencies flow from session to fulfillment to core.';
     const reverseDependency = forbidden && {
-      regex: `^@evidence-poc/evidence-(?:${forbidden})(?:/|$)`,
+      regex: `^@evidence/(?:${forbidden})(?:/|$)`,
       message,
     };
     const patterns = [

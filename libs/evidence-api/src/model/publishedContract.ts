@@ -5,7 +5,7 @@ import {
   readRegularFile,
   readWorkspaceFile,
   workspacePaths,
-} from '@evidence-poc/evidence-model-io';
+} from '@evidence/model-io';
 import {
   hypermediaFormatOf,
   type HypermediaFormat,

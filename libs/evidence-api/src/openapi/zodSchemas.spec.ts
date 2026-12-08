@@ -2,7 +2,7 @@ import {
   OpenAPIRegistry,
   OpenApiGeneratorV31,
 } from '@asteasolutions/zod-to-openapi';
-import { VALUE_TYPE_NAMES } from '@evidence-poc/evidence-schema';
+import { VALUE_TYPE_NAMES } from '@evidence/schema';
 import { compileSchema } from '../schemas/jsonSchema.js';
 import { valueSchemaFor, z } from './zodSchemas.js';
 

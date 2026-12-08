@@ -2,16 +2,13 @@ import {
   byNegativeStatus,
   routeNegativeCasesOf,
   type RouteNegativeCase,
-} from '@evidence-poc/evidence-acceptance-compiler';
+} from '@evidence/acceptance-compiler';
 import type {
   DeliveryReviewRoute,
   LiveDeliveryPreview,
-} from '@evidence-poc/desktop-contracts/delivery';
-import {
-  indexSensorIssues,
-  sensorOperationKey,
-} from '@evidence-poc/evidence-model-core';
-import { groupDefinedBy } from '@evidence-poc/evidence-schema';
+} from '@evidence/desktop-contracts/delivery';
+import { indexSensorIssues, sensorOperationKey } from '@evidence/model-core';
+import { groupDefinedBy } from '@evidence/schema';
 import {
   buildFlowReviewTopology,
   type DomainResourceNode as Resource,
@@ -19,7 +16,7 @@ import {
   type FlowReviewNode as Node,
   type FlowReviewStage as Stage,
   type FlowReviewTree as Tree,
-} from '@evidence-poc/evidence-api/delivery';
+} from '@evidence/api/delivery';
 import { deliveryNegativeStats } from './routeNegativeCases';
 
 export function routeFindings({

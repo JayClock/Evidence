@@ -1,7 +1,4 @@
-import {
-  groupDefinedBy,
-  type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+import { groupDefinedBy, type DomainModelDocument } from '@evidence/schema';
 import type {
   SensorIssue,
   SensorReport,

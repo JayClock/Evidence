@@ -1,9 +1,9 @@
-import { createDomainGraph } from '@evidence-poc/evidence-model-core';
+import { createDomainGraph } from '@evidence/model-core';
 import {
   type DomainModelDocument,
   isEvidenceEntity,
   type TerminalRemedyKind,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 export interface CardSummary {
   responsibility: string | null;

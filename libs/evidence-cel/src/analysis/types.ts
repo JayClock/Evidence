@@ -1,4 +1,4 @@
-import type { AttributeAST, ValueType } from '@evidence-poc/evidence-schema';
+import type { AttributeAST, ValueType } from '@evidence/schema';
 
 /** One alias the CEL expression may read, with the attributes it exposes. */
 export interface CelCandidate {

@@ -1,4 +1,4 @@
-import type { DomainGraph } from '@evidence-poc/evidence-model-core';
+import type { DomainGraph } from '@evidence/model-core';
 import { rect, type Point } from '../geometry.js';
 import type {
   ContextLayoutGroup,

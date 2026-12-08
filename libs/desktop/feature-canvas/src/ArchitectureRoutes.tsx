@@ -1,8 +1,8 @@
-import { Badge, httpMethodStyle } from '@evidence-poc/desktop-ui-kit';
+import { Badge, httpMethodStyle } from '@evidence/desktop-ui-kit';
 import type {
   ArchitectureRoute,
   ProjectionHealth,
-} from '@evidence-poc/evidence-canvas-interaction';
+} from '@evidence/canvas-interaction';
 
 const exposureLabel = (exposure: ArchitectureRoute['exposure']) =>
   exposure === 'internal' ? '内部' : '对外';

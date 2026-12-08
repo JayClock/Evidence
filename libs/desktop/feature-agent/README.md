@@ -1,6 +1,6 @@
 # Agent feature
 
-Nx project `desktop-feature-agent`, package `@evidence-poc/desktop-feature-agent`.
+Nx project `desktop-feature-agent`, package `@evidence/desktop-feature-agent`.
 
 `EditorCanvasStage` owns a single `ExternalThreadProvider` for the editor. Its adapter dispatches canvas prompts, cancels runs, regenerates the selected reply and supplies suggestions for the current selection or What-If focus. The provider stays mounted during ledger visits so typed drafts survive. The transcript, suggestion row and composer share its runtime. Imported source text seeds that composer and the first sketch retains its original instructions when retried.
 

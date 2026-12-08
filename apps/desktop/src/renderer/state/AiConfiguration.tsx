@@ -6,12 +6,12 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import type { AiConfigStatus } from '@evidence-poc/desktop-contracts/aiConfig';
+import type { AiConfigStatus } from '@evidence/desktop-contracts/aiConfig';
 import {
   SettingsModal,
   type SettingsTab,
 } from '../components/settings/SettingsModal';
-import type { EvidenceProjectSummary } from '@evidence-poc/desktop-contracts/projects';
+import type { EvidenceProjectSummary } from '@evidence/desktop-contracts/projects';
 
 type SettingsWorkspace = Pick<EvidenceProjectSummary, 'rootPath' | 'name'>;
 

@@ -2,14 +2,14 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { EVIDENCE_IPC_CHANNELS as channels } from '@evidence-poc/desktop-contracts/ipc';
-import type { WorkspaceSettingsSnapshot } from '@evidence-poc/desktop-contracts/settings';
+import { EVIDENCE_IPC_CHANNELS as channels } from '@evidence/desktop-contracts/ipc';
+import type { WorkspaceSettingsSnapshot } from '@evidence/desktop-contracts/settings';
 import {
   initializeWorkspace,
   readWorkspaceConfig,
   writeWorkspaceConfig,
-} from '@evidence-poc/evidence-model-io';
-import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
+} from '@evidence/model-io';
+import { createEmptyDomainModel } from '@evidence/schema';
 import { createAppPreferences } from './appPreferences';
 import { registerSettingsIpc } from './settingsIpc';
 

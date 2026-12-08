@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import { FileText } from 'lucide-react';
-import { Button } from '@evidence-poc/desktop-ui-kit';
+import { Button } from '@evidence/desktop-ui-kit';
 import { ingestionFileAccept } from './readIngestionFile';
 
 export const IngestionFilePicker = ({

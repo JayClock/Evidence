@@ -1,7 +1,4 @@
-import type {
-  ClauseAnnotation,
-  ClauseCategory,
-} from '@evidence-poc/evidence-schema';
+import type { ClauseAnnotation, ClauseCategory } from '@evidence/schema';
 
 /**
  * One clause of an agreement, as the workshop reads it.

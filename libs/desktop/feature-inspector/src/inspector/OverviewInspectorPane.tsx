@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
-import { Badge, Button, Card } from '@evidence-poc/desktop-ui-kit';
-import { isContractContext } from '@evidence-poc/evidence-schema';
+import { Badge, Button, Card } from '@evidence/desktop-ui-kit';
+import { isContractContext } from '@evidence/schema';
 import {
   inspectModelHealth,
   relationshipCapabilities,
   buildKeyDataLedger,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 import type { RightInspectorProps } from '../RightInspector';
 import { footerClass, InspectorCard, paneClass } from './InspectorCard';
 

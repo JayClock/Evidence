@@ -1,7 +1,4 @@
-import type {
-  SuiteFlow,
-  SuiteStep,
-} from '@evidence-poc/evidence-acceptance-compiler';
+import type { SuiteFlow, SuiteStep } from '@evidence/acceptance-compiler';
 
 export function sliceFlow(
   flow: SuiteFlow,

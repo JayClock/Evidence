@@ -1,6 +1,6 @@
 import path from 'node:path';
-import { MODEL_MANIFEST_PATH } from '@evidence-poc/evidence-model-core';
-import { isRecord } from '@evidence-poc/evidence-schema';
+import { MODEL_MANIFEST_PATH } from '@evidence/model-core';
+import { isRecord } from '@evidence/schema';
 import {
   checkWorkspacePath,
   entryAt,

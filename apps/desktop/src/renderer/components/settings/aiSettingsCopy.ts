@@ -2,7 +2,7 @@ import type {
   AiThinkingLevel,
   CustomProviderEndpoint,
   TestAiConnectionResult,
-} from '@evidence-poc/desktop-contracts/aiConfig';
+} from '@evidence/desktop-contracts/aiConfig';
 
 const providerLabels: Record<string, string> = {
   anthropic: 'Anthropic',

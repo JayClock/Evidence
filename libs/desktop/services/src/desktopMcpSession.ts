@@ -5,25 +5,25 @@ import type {
   CanvasContext,
   McpWriteSettlement,
   PatchTransaction,
-} from '@evidence-poc/desktop-contracts/agentIpc';
-import type { LiveDeliveryInput } from '@evidence-poc/desktop-contracts/delivery';
-import type { SensorsEngine } from '@evidence-poc/evidence-sensors';
+} from '@evidence/desktop-contracts/agentIpc';
+import type { LiveDeliveryInput } from '@evidence/desktop-contracts/delivery';
+import type { SensorsEngine } from '@evidence/sensors';
 import {
   buildWhatIfFocusContext,
   type WhatIfFocusContext,
-} from '@evidence-poc/evidence-fulfillment';
+} from '@evidence/fulfillment';
 import {
   createDomainGraph,
   type DomainGraph,
   type SensorReport,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 import {
   describeSelectionContext,
   matchesCanvasFocus,
   primaryNodeIdOf,
   MODEL_OPERATORS,
   type ModelSelection,
-} from '@evidence-poc/evidence-model-session';
+} from '@evidence/model-session';
 import {
   createInProcessMcpSession,
   type EvidenceMcpAppRequest,
@@ -31,13 +31,13 @@ import {
   type McpBridgeContext,
   type McpPatchInput,
   type McpPatchResult,
-} from '@evidence-poc/evidence-mcp';
+} from '@evidence/mcp';
 import {
   openWorkspace,
   readDeliverySelection,
   readModelDirectory,
   workspacePaths,
-} from '@evidence-poc/evidence-model-io';
+} from '@evidence/model-io';
 import { parseLiveDeliveryInput } from './liveDeliveryPreview.js';
 import { readDelivery } from './readDelivery.js';
 

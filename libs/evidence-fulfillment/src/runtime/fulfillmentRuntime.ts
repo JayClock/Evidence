@@ -4,8 +4,8 @@ import {
   deriveValues,
   executeRule,
   resolveRuleBindings,
-} from '@evidence-poc/evidence-model-core';
-import { validateTypedValue } from '@evidence-poc/evidence-cel';
+} from '@evidence/model-core';
+import { validateTypedValue } from '@evidence/cel';
 import {
   domainHierarchy,
   isAttributeSourceReference,
@@ -16,7 +16,7 @@ import {
   type DomainModelDocument,
   type EvidenceEntityAST,
   type RuleAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import { capabilityRequirements } from '../delivery/capabilities.js';
 import { invokeCapabilities } from './capabilities.js';
 import { fieldFor } from '../delivery/fieldOrigin.js';

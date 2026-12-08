@@ -10,12 +10,12 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   aiConfigStatus,
   installDesktopApi,
-} from '@evidence-poc/desktop-testing/desktopApi';
+} from '@evidence/desktop-testing/desktopApi';
 import {
   CUSTOM_AGENT_ID,
   type AcpAgentProfile,
   type AcpInstallProgress,
-} from '@evidence-poc/desktop-contracts/aiConfig';
+} from '@evidence/desktop-contracts/aiConfig';
 import { SettingsModal } from './SettingsModal';
 
 const status = aiConfigStatus({

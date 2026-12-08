@@ -1,4 +1,4 @@
-import { storyFlow } from '@evidence-poc/desktop-testing/story';
+import { storyFlow } from '@evidence/desktop-testing/story';
 import { storyForks } from './storyForks';
 it('attaches only direct children to the exact local step', () => {
   const parent = storyFlow();

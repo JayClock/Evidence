@@ -3,10 +3,7 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import {
-  composeEvidenceSystemPrompt,
-  WORKFLOW_PROMPT,
-} from '@evidence-poc/evidence-agent';
+import { composeEvidenceSystemPrompt, WORKFLOW_PROMPT } from '@evidence/agent';
 import { expect, it, vi } from 'vitest';
 import { gradeSensors } from '../graders/sensorAssertions.js';
 import EvidenceProvider, { type EvidenceMetadata } from './evidenceProvider.js';

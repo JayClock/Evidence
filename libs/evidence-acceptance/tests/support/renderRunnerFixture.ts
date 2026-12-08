@@ -3,9 +3,9 @@ import {
   releaseFilesOf,
   splitOpenApiContract,
   type HypermediaFormat,
-} from '@evidence-poc/evidence-api';
-import { projectAcceptanceTests } from '@evidence-poc/evidence-acceptance-compiler';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+} from '@evidence/api';
+import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
+import type { DomainModelDocument } from '@evidence/schema';
 import { renderAcceptanceSuite } from '../../src/renderers/suiteRenderer.js';
 
 /** Build local suite and contract inputs for runner tests, without workspace delivery orchestration. */

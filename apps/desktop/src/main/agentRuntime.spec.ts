@@ -2,26 +2,26 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import type { PatchTransaction } from '@evidence-poc/desktop-contracts/agentIpc';
+import type { PatchTransaction } from '@evidence/desktop-contracts/agentIpc';
 import {
   composeEvidenceSystemPrompt,
   type AcpAgentSession,
   type AcpAgentSessionOptions,
   type AgentStreamEvent,
-} from '@evidence-poc/evidence-agent';
-import { applyModelPatches } from '@evidence-poc/evidence-model-session';
-import { MCP_BEARER_TOKEN_ENV } from '@evidence-poc/evidence-mcp';
-import { createDesktopFixture } from '@evidence-poc/desktop-testing';
+} from '@evidence/agent';
+import { applyModelPatches } from '@evidence/model-session';
+import { MCP_BEARER_TOKEN_ENV } from '@evidence/mcp';
+import { createDesktopFixture } from '@evidence/desktop-testing';
 import {
   commandPatch,
   healthyReport,
-} from '@evidence-poc/desktop-testing/desktopApi';
-import { createDesktopStoryFixture } from '@evidence-poc/desktop-testing/story';
-import type { SensorsEngine } from '@evidence-poc/evidence-sensors';
+} from '@evidence/desktop-testing/desktopApi';
+import { createDesktopStoryFixture } from '@evidence/desktop-testing/story';
+import type { SensorsEngine } from '@evidence/sensors';
 import {
   createAgentRuntime,
   type AgentRuntimeOptions,
-} from '@evidence-poc/desktop-services';
+} from '@evidence/desktop-services';
 
 const rootPath = path.resolve('/models/procurement');
 const document = createDesktopFixture();

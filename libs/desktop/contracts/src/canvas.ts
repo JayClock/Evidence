@@ -1,8 +1,5 @@
-import type { CardinalityAST } from '@evidence-poc/evidence-schema';
-import type {
-  OperatorCommand,
-  ModelSelection,
-} from '@evidence-poc/evidence-model-session';
+import type { CardinalityAST } from '@evidence/schema';
+import type { OperatorCommand, ModelSelection } from '@evidence/model-session';
 import type { AgentTurnFocus } from './agentIpc.js';
 
 export interface CanvasAiIntent {

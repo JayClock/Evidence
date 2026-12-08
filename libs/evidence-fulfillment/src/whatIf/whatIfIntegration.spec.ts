@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  createDomainGraph,
-  resolveStoryTraces,
-} from '@evidence-poc/evidence-model-core';
+import { createDomainGraph, resolveStoryTraces } from '@evidence/model-core';
 import { buildWhatIfFocusContext } from './whatIfFocusContext.js';
 import {
   buildDeterministicWhatIfTriggers,

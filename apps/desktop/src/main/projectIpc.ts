@@ -6,18 +6,18 @@ import {
   type WebContents,
 } from 'electron';
 
-import { EVIDENCE_IPC_CHANNELS } from '@evidence-poc/desktop-contracts/ipc';
-import type { ArtifactStatus } from '@evidence-poc/desktop-contracts/delivery';
+import { EVIDENCE_IPC_CHANNELS } from '@evidence/desktop-contracts/ipc';
+import type { ArtifactStatus } from '@evidence/desktop-contracts/delivery';
 import type {
   CreateProjectDialogResult,
   CreateProjectInput,
   LivePersistenceInput,
-} from '@evidence-poc/desktop-contracts/projects';
+} from '@evidence/desktop-contracts/projects';
 import {
   createProjectEditorService,
   type PersistedModel,
   type ProjectStore,
-} from '@evidence-poc/desktop-services';
+} from '@evidence/desktop-services';
 
 export interface ProjectIpcOptions {
   projectStore: ProjectStore;

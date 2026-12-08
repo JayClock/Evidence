@@ -15,7 +15,7 @@ import {
   aiConfigStatus,
   installDesktopApi,
   projectSummary,
-} from '@evidence-poc/desktop-testing/desktopApi';
+} from '@evidence/desktop-testing/desktopApi';
 
 describe('DashboardScreen', () => {
   it('returns focus and keeps the draft text after closing AI settings', async () => {

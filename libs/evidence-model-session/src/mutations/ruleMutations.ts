@@ -4,9 +4,9 @@ import {
   RuleASTSchema,
   ruleTriggerIssues,
   isContextEntity,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
-import { analyzeRule } from '@evidence-poc/evidence-cel';
+import { analyzeRule } from '@evidence/cel';
 import {
   assertId,
   assertUniqueId,

@@ -10,7 +10,7 @@ import {
   isDomainId,
   isPartyRole,
   type RoleEntityAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 import { MutationErrorCode, ModelMutationError } from './errors.js';
 

@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import {
   liveDeliveryPreview,
   reviewRoute,
-} from '@evidence-poc/desktop-testing/liveDelivery';
+} from '@evidence/desktop-testing/liveDelivery';
 import { IncrementalDiffPanel } from './IncrementalDiffPanel';
 
 const analysis = () => {

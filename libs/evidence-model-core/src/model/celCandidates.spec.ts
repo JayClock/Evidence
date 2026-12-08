@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import type { DomainModelDocument } from '@evidence/schema';
 
 import { createDomainGraph } from './graph.js';
 import {
@@ -8,7 +8,7 @@ import {
   bindingsForAliases,
   collectCelCandidates,
   derivationRuleOf,
-} from '@evidence-poc/evidence-cel';
+} from '@evidence/cel';
 
 const document = (): DomainModelDocument => ({
   manifest: {

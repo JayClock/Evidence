@@ -25,19 +25,19 @@ import {
   TabsTrigger,
   WorkbenchDialog,
   cn,
-} from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-ui-kit';
 import {
   isAcpAgentReady,
   type AiConfigStatus,
   type EvidenceAiConfigApi,
-} from '@evidence-poc/desktop-contracts/aiConfig';
+} from '@evidence/desktop-contracts/aiConfig';
 import type {
   AppPreferences,
   AppPreferencesSnapshot,
   EvidenceSettingsApi,
   WorkspaceSettingsConfig,
   WorkspaceSettingsSnapshot,
-} from '@evidence-poc/desktop-contracts/settings';
+} from '@evidence/desktop-contracts/settings';
 import { aiProviderLabel, type AiSettingsFeedback } from './aiSettingsCopy';
 import { BuiltinModelSettings } from './BuiltinModelSettings';
 import { ExternalAcpSettings } from './ExternalAcpSettings';

@@ -1,5 +1,5 @@
 {
-  "name": "@evidence-poc/evidence-mcp",
+  "name": "@evidence/mcp",
   "version": "0.0.1",
   "private": true,
   "type": "module",
@@ -9,19 +9,19 @@
   "exports": {
     "./package.json": "./package.json",
     ".": {
-      "@evidence-poc/source": "./src/index.ts",
+      "@evidence/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
     "./browser": {
-      "@evidence-poc/source": "./src/browser.ts",
+      "@evidence/source": "./src/browser.ts",
       "types": "./dist/browser.d.ts",
       "import": "./dist/browser.js",
       "default": "./dist/browser.js"
     },
     "./cli": {
-      "@evidence-poc/source": "./src/cli.ts",
+      "@evidence/source": "./src/cli.ts",
       "types": "./dist/cli.d.ts",
       "import": "./dist/cli.js",
       "default": "./dist/cli.js"
@@ -48,13 +48,13 @@
     ]
   },
   "dependencies": {
-    "@evidence-poc/evidence-api": "workspace:*",
-    "@evidence-poc/evidence-fulfillment": "workspace:*",
-    "@evidence-poc/evidence-ingestion": "workspace:*",
-    "@evidence-poc/evidence-model-core": "workspace:*",
-    "@evidence-poc/evidence-model-session": "workspace:*",
-    "@evidence-poc/evidence-schema": "workspace:*",
-    "@evidence-poc/evidence-sensors": "workspace:*",
+    "@evidence/api": "workspace:*",
+    "@evidence/fulfillment": "workspace:*",
+    "@evidence/ingestion": "workspace:*",
+    "@evidence/model-core": "workspace:*",
+    "@evidence/model-session": "workspace:*",
+    "@evidence/schema": "workspace:*",
+    "@evidence/sensors": "workspace:*",
     "@modelcontextprotocol/sdk": "1.32.2",
     "tslib": "^2.3.0",
     "zod": "4.6.7"

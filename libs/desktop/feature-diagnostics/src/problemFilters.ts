@@ -1,4 +1,4 @@
-import type { SensorIssue } from '@evidence-poc/evidence-model-core';
+import type { SensorIssue } from '@evidence/model-core';
 
 /** The three severities the sensors emit. */
 export type SensorSeverity = SensorIssue['severity'];

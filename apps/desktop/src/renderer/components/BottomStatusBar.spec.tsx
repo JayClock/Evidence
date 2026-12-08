@@ -1,13 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { ValidationResult } from '@evidence-poc/evidence-schema';
-import { computeFulfillmentLayout } from '@evidence-poc/evidence-canvas-interaction';
-import { createDomainGraph } from '@evidence-poc/evidence-model-core';
-import { createDesktopFixture } from '@evidence-poc/desktop-testing';
+import type { ValidationResult } from '@evidence/schema';
+import { computeFulfillmentLayout } from '@evidence/canvas-interaction';
+import { createDomainGraph } from '@evidence/model-core';
+import { createDesktopFixture } from '@evidence/desktop-testing';
 
 import { BottomStatusBar } from './BottomStatusBar';
-import { healthyReport } from '@evidence-poc/desktop-testing/desktopApi';
+import { healthyReport } from '@evidence/desktop-testing/desktopApi';
 
 const layout = {
   nodes: [],

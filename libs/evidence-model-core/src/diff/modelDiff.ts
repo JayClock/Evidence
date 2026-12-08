@@ -6,7 +6,7 @@ import {
   type KeyDataSourceKind,
   type RelationshipAST,
   type RuleAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 import { buildKeyDataLedger } from '../keyData/keyDataLedger.js';
 

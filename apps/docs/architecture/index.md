@@ -1,6 +1,6 @@
 ---
 title: 系统架构总览（C4 Model）
-description: Evidence Framework 的 LikeC4 架构即代码全景：L1 系统上下文、L2 容器边界、四维 Nx 依赖约束与 L3 组件流水线。
+description: Evidence 的 LikeC4 架构即代码全景：L1 系统上下文、L2 容器边界、四维 Nx 依赖约束与 L3 组件流水线。
 docType: architecture
 nxProjects:
   - evidence-schema
@@ -29,14 +29,14 @@ covers:
 import { withBase } from 'vitepress'
 </script>
 
-Evidence Framework 采用 **LikeC4 架构即代码（Architecture as Code）** 维护整套系统全景视图，并与 Nx 依赖图及四维 ESLint 边界规则保持自动化同步。本系列文档按 **“Schema 契约 → 模型构建与派生 → API 投影 → 用例编译与黑盒验收”** 拆分为四个核心模块，并在最后一节说明活架构防漂移机制。
+Evidence 采用 **LikeC4 架构即代码（Architecture as Code）** 维护整套系统全景视图，并与 Nx 依赖图及四维 ESLint 边界规则保持自动化同步。本系列文档按 **“Schema 契约 → 模型构建与派生 → API 投影 → 用例编译与黑盒验收”** 拆分为四个核心模块，并在最后一节说明活架构防漂移机制。
 
 ---
 
 ## 1. Level 1 · 系统上下文（System Context）
 
 <div class="ev-diagram-card">
-  <img :src="withBase('/diagrams/c4/index-zh.svg')" alt="Evidence Framework L1 系统上下文" />
+  <img :src="withBase('/diagrams/c4/index-zh.svg')" alt="Evidence L1 系统上下文" />
   <div class="ev-diagram-caption">L1 · 外部角色（建模师、后端/QA 工程师、CI 维护者）与外部系统（.evidence/ 工作区、LLM/ACP、待测服务、OTLP/Langfuse、oasdiff/Schemathesis）</div>
 </div>
 
@@ -47,7 +47,7 @@ Evidence Framework 采用 **LikeC4 架构即代码（Architecture as Code）** �
 整个 Monorepo 虽然包含 32 个 Nx 项目，但真正独立运行或承载持久化的 **C4 Container 只有 6 个**；其余 28 个共享 TypeScript 库（以及独立的 `evidence-evals` 评测框架）遵循 C4 粒度原则，统一在 L3 组件视图中展开，不在容器层把共享库画成进程。
 
 <div class="ev-diagram-card">
-  <img :src="withBase('/diagrams/c4/containers-zh.svg')" alt="Evidence Framework L2 运行时容器与存储" />
+  <img :src="withBase('/diagrams/c4/containers-zh.svg')" alt="Evidence L2 运行时容器与存储" />
   <div class="ev-diagram-caption">L2 · Desktop Renderer、Desktop Main Host、Evidence CLI、Bilingual Docs Site、Agent Evaluation Harness 与本地缓存存储</div>
 </div>
 

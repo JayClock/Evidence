@@ -1,12 +1,12 @@
 import { z } from 'zod';
-import { parseResponsePath } from '@evidence-poc/evidence-fulfillment';
-import { StoryKindSchema } from '@evidence-poc/evidence-schema';
+import { parseResponsePath } from '@evidence/fulfillment';
+import { StoryKindSchema } from '@evidence/schema';
 import {
   acceptanceTiers,
   negativeDerivationRules,
   type SuiteProjection,
   type SuiteVersion,
-} from '@evidence-poc/evidence-acceptance-compiler';
+} from '@evidence/acceptance-compiler';
 
 export const suiteManifest = 'evidence-acceptance.json';
 export const suiteVersion: SuiteVersion = 16;

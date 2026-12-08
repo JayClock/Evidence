@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createLocalConfig } from '@evidence-poc/desktop-services';
+import { createLocalConfig } from '@evidence/desktop-services';
 
 export interface CredentialCipher {
   encryptString(value: string): Buffer;

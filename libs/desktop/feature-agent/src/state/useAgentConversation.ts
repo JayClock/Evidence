@@ -1,10 +1,10 @@
-import type { ThreadMessageLike } from '@evidence-poc/desktop-ui-chat';
+import type { ThreadMessageLike } from '@evidence/desktop-ui-chat';
 import type {
   AgentPromptInput,
   AgentPromptResult,
   AgentTurnFocus,
   EvidenceAgentApi,
-} from '@evidence-poc/desktop-contracts/agentIpc';
+} from '@evidence/desktop-contracts/agentIpc';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AgentTurnMessages } from './agentTurnMessages';
 

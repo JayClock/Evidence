@@ -1,9 +1,6 @@
-import type { CapabilityCallResult } from '@evidence-poc/evidence-fulfillment';
-import type { StoryKind } from '@evidence-poc/evidence-schema';
-import type {
-  DeliveryRoute,
-  HypermediaFormat,
-} from '@evidence-poc/evidence-api/delivery';
+import type { CapabilityCallResult } from '@evidence/fulfillment';
+import type { StoryKind } from '@evidence/schema';
+import type { DeliveryRoute, HypermediaFormat } from '@evidence/api/delivery';
 
 export type StepNavigation =
   | { kind: 'entry'; path: string }

@@ -2,7 +2,7 @@ import {
   isAttributeSourceReference,
   validateAttributeSource,
   type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import type { ModelAdvisory } from '../validation/lintRules.js';
 
 const pathOf = (ref: string, attribute: string) => `${ref}#${attribute}`;

@@ -5,7 +5,7 @@ import {
   DomainModelValidationError,
   type DomainModelDocument,
   type JsonPatchOperation,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import type { EntityIdentity } from '../mutations/entityMutations.js';
 import { ModelMutationError } from '../mutations/errors.js';
 import type { OperatorResult } from '../mutations/operators.js';

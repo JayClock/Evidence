@@ -5,7 +5,7 @@ import {
   inspectModelHealth,
   type DomainGraph,
   type ModelHealthIssue,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 import {
   Button,
   Sheet,
@@ -15,7 +15,7 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
-} from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-ui-kit';
 
 const LEVEL = { priority: '优先澄清', review: '建议复核', notice: '提示' };
 const DIMENSIONS = Object.keys(

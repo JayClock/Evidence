@@ -36,7 +36,7 @@ pnpm api:setup
 
 ### 3. 自定义测试或打包工具加载了旧的 `dist/` 而不是 `src/`
 
-工作区库通过 `@evidence-poc/source` 条件导出直接解析 TypeScript 源码。如果自定义 Vitest/Vite 配置遗漏了 `resolve.conditions` 中的 `@evidence-poc/source`，会静默回退到 `dist/`。请确保保留该条件导出。
+工作区库通过 `@evidence/source` 条件导出直接解析 TypeScript 源码。如果自定义 Vitest/Vite 配置遗漏了 `resolve.conditions` 中的 `@evidence/source`，会静默回退到 `dist/`。请确保保留该条件导出。
 
 ---
 

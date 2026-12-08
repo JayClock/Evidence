@@ -2,12 +2,12 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { buildSelectedDelivery } from '@evidence-poc/evidence-api/testing';
+import { buildSelectedDelivery } from '@evidence/api/testing';
 import { mkdtempSync, cpSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { onTestFinished } from 'vitest';
-import { readModelRoot } from '@evidence-poc/evidence-model-io';
+import { readModelRoot } from '@evidence/model-io';
 import { createSensorsEngine } from './sensorsEngine.js';
 
 const goldenModel = fileURLToPath(

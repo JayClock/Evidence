@@ -3,13 +3,13 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { stringify } from 'yaml';
-import { redactTraceText } from '@evidence-poc/evidence-agent';
-import { TOOL_NAMES } from '@evidence-poc/evidence-mcp';
+import { redactTraceText } from '@evidence/agent';
+import { TOOL_NAMES } from '@evidence/mcp';
 import {
   createEmptyDomainModel,
   digestBytes,
   isRecord,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import { LangfuseClient } from '@langfuse/client';
 
 type LangfuseApi = LangfuseClient['api'];

@@ -1,10 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { SensorIssue } from '@evidence-poc/evidence-model-core';
+import type { SensorIssue } from '@evidence/model-core';
 
 import { ProblemsPanel } from './ProblemsPanel';
-import { healthyReport } from '@evidence-poc/desktop-testing/desktopApi';
+import { healthyReport } from '@evidence/desktop-testing/desktopApi';
 
 const issue = (
   overrides: Partial<SensorIssue> & Pick<SensorIssue, 'issueId'>,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RelationshipASTSchema } from '@evidence-poc/evidence-schema';
+import { RelationshipASTSchema } from '@evidence/schema';
 import { createProcurementModel } from '../testing/modelFixture.js';
 import { breachFlowGaps } from './breachFlow.js';
 import { completenessGaps } from './scope.js';

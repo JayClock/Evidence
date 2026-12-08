@@ -1,11 +1,8 @@
 import {
   createPaymentStory,
   createProcurementModel,
-} from '@evidence-poc/evidence-model-core/testing';
-import {
-  createDomainGraph,
-  inspectModelHealth,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core/testing';
+import { createDomainGraph, inspectModelHealth } from '@evidence/model-core';
 import { expect, it } from 'vitest';
 import { runNativeNegativeCoverage } from './nativeNegativeCoverage.js';
 

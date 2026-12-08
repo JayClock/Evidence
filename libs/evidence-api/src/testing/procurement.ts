@@ -4,7 +4,7 @@ import {
   type DomainModelDocument,
   type EntityAST,
   type RelationshipAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 const identity = (key: string) => ({ id: fixtureIds[key]!, key });
 const fixtureIds: Record<string, string> = {
@@ -44,7 +44,7 @@ const attribute = (
   required = true,
 ): AttributeAST => ({ name, label: name, meaning: name, valueType, required });
 const time = (
-  timeRole: import('@evidence-poc/evidence-schema').TimeRole,
+  timeRole: import('@evidence/schema').TimeRole,
   name: string,
 ): AttributeAST => ({
   ...attribute(name, 'timestamp'),

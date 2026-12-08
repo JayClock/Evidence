@@ -1,4 +1,4 @@
-import type { EntityAST } from '@evidence-poc/evidence-schema';
+import type { EntityAST } from '@evidence/schema';
 import { InspectorCard } from './InspectorCard';
 
 export function ClauseCard({

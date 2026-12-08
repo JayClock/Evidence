@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
-import { toast } from '@evidence-poc/desktop-ui-kit';
-import type { CanvasQuickMutatorActions } from '@evidence-poc/desktop-contracts/canvas';
+import { toast } from '@evidence/desktop-ui-kit';
+import type { CanvasQuickMutatorActions } from '@evidence/desktop-contracts/canvas';
 import {
   ModelMutationError,
   type OperatorCommand,
   type ModelSession,
-} from '@evidence-poc/evidence-model-session';
+} from '@evidence/model-session';
 import { ZodError } from 'zod';
 
 export function useCanvasQuickMutations(

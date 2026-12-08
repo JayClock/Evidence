@@ -1,7 +1,7 @@
 import {
   createEmptyDomainModel,
   type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 import { computeStepHash } from '../../src/trace/storyResolver.js';
 import type {

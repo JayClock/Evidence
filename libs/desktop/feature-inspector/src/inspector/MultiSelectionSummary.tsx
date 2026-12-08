@@ -1,5 +1,5 @@
-import { ownerContextOf } from '@evidence-poc/evidence-schema';
-import { type DomainGraph } from '@evidence-poc/evidence-model-core';
+import { ownerContextOf } from '@evidence/schema';
+import { type DomainGraph } from '@evidence/model-core';
 
 export function MultiSelectionSummary({
   graph,

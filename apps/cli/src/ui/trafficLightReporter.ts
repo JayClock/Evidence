@@ -1,8 +1,8 @@
 import type {
   AcceptanceRunReport,
   StepExecutionResult,
-} from '@evidence-poc/evidence-acceptance/runner';
-import { acceptanceTiers } from '@evidence-poc/evidence-acceptance-compiler';
+} from '@evidence/acceptance/runner';
+import { acceptanceTiers } from '@evidence/acceptance-compiler';
 
 export interface AcceptanceReport {
   readonly passed: boolean;

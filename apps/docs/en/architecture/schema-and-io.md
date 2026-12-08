@@ -16,7 +16,7 @@ covers:
 
 # Module 1: Schema Contracts & Workspace IO
 
-This module forms the foundational `layer:schema` and `layer:io` boundary of Evidence Framework, defining the canonical `DomainModelDocument` AST and deterministic disk persistence for `.evidence/` workspaces.
+This module forms the foundational `layer:schema` and `layer:io` boundary of Evidence, defining the canonical `DomainModelDocument` AST and deterministic disk persistence for `.evidence/` workspaces.
 
 - **Source Packages**: [`libs/evidence-schema`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-schema), [`libs/evidence-model-io`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-model-io)
 - **Runtime Boundary**: `evidence-schema` is `platform:universal` (zero Node or DOM dependencies); `evidence-model-io` is `platform:node`, isolating filesystem discovery, symlink checks, and atomic writes.

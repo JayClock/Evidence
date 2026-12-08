@@ -4,7 +4,7 @@ import {
   isDomainModelDocumentShape,
   type DomainModelDocument,
   type JsonPatchOperation,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import {
   MODEL_OPERATORS,
   MODEL_OPERATOR_NAMES,

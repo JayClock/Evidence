@@ -25,7 +25,7 @@ import type {
   ImageMessagePart,
   ImageMessagePartComponent,
 } from '@assistant-ui/react';
-import { cn } from '@evidence-poc/desktop-ui-kit';
+import { cn } from '@evidence/desktop-ui-kit';
 import { hostOf, safeHref } from '../utils/href';
 
 const extensionForMimeType = (mimeType?: string): string => {

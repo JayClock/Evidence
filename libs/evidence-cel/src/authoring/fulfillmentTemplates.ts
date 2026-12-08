@@ -1,7 +1,4 @@
-import {
-  timeAttributeOf,
-  type EvidenceEntityAST,
-} from '@evidence-poc/evidence-schema';
+import { timeAttributeOf, type EvidenceEntityAST } from '@evidence/schema';
 
 export const completionExpressionFor = (
   request: Pick<EvidenceEntityAST, 'attributes'>,

@@ -1,4 +1,4 @@
-import { initCanvasRoutingRuntime } from '@evidence-poc/evidence-canvas-interaction';
+import { initCanvasRoutingRuntime } from '@evidence/canvas-interaction';
 import libavoidWasmUrl from 'libavoid-js/libavoid.wasm?url';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

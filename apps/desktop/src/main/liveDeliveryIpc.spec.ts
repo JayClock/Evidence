@@ -6,12 +6,12 @@ import {
   initializeWorkspace,
   readModelRoot,
   writeWorkspaceConfig,
-} from '@evidence-poc/evidence-model-io';
+} from '@evidence/model-io';
 import type {
   LiveDeliveryInput,
   LiveDeliveryResult,
-} from '@evidence-poc/desktop-contracts/delivery';
-import { EVIDENCE_IPC_CHANNELS } from '@evidence-poc/desktop-contracts/ipc';
+} from '@evidence/desktop-contracts/delivery';
+import { EVIDENCE_IPC_CHANNELS } from '@evidence/desktop-contracts/ipc';
 
 const handlers = new Map<string, (...args: unknown[]) => unknown>();
 vi.mock('electron', () => ({

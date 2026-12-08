@@ -1,7 +1,7 @@
 import {
   createPaymentStory,
   createProcurementModel,
-} from '@evidence-poc/evidence-model-core/testing';
+} from '@evidence/model-core/testing';
 import { expect, it } from 'vitest';
 import { runNativeStoryComplexity } from './nativeStoryComplexity.js';
 

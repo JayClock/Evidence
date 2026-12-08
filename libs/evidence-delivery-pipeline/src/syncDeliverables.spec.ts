@@ -13,8 +13,8 @@ import {
   readModelRoot,
   workspacePaths,
   writeWorkspaceConfig,
-} from '@evidence-poc/evidence-model-io';
-import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
+} from '@evidence/model-io';
+import { createEmptyDomainModel } from '@evidence/schema';
 import {
   commitWorkspaceDeliverables,
   planWorkspaceDeliverables,

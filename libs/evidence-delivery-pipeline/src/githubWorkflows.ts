@@ -1,10 +1,10 @@
-import type { HypermediaFormat } from '@evidence-poc/evidence-api';
+import type { HypermediaFormat } from '@evidence/api';
 import {
   DEFAULT_WORKSPACE_CONFIG,
   WORKSPACE_RELATIVE_PATHS,
   type WorkspaceDeliveryConfig,
   workflowMarker,
-} from '@evidence-poc/evidence-model-io';
+} from '@evidence/model-io';
 import { stringify } from 'yaml';
 
 type Scalar = string | number | boolean;
@@ -64,7 +64,7 @@ const toolchain: Step[] = [
       ref: expression("vars.EVIDENCE_FRAMEWORK_REF || 'main'"),
       path: '.evidence-toolchain',
     }),
-    name: 'Check out Evidence Framework',
+    name: 'Check out Evidence',
   },
   {
     uses: 'pnpm/action-setup@v4',

@@ -13,27 +13,27 @@ import {
   type LayoutEdge,
   type LayoutNode,
   type Point,
-} from '@evidence-poc/evidence-canvas-interaction';
+} from '@evidence/canvas-interaction';
 import {
   primaryNodeIdOf,
   selectedNodeIdsOf,
   selectedEdgeIdOf,
   type ModelSelection,
-} from '@evidence-poc/evidence-model-session';
+} from '@evidence/model-session';
 import {
   relationshipCapabilities,
   type DomainGraph,
   type SensorSeverity,
   type DiagnosticIndex,
-} from '@evidence-poc/evidence-model-core';
-import type { ContextKind } from '@evidence-poc/evidence-schema';
+} from '@evidence/model-core';
+import type { ContextKind } from '@evidence/schema';
 
 import type { CardSummary } from './cardSummary';
 import { HYPERMEDIA_EDGES } from './architectureStyles';
 import type {
   ModelOverlay,
   OverlayChange,
-} from '@evidence-poc/desktop-contracts/canvas';
+} from '@evidence/desktop-contracts/canvas';
 
 /** A business object placed inside its Context, drawn by `NodeCard`. */
 export interface EntityNodeData extends Record<string, unknown> {

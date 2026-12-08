@@ -17,7 +17,7 @@ covers:
 
 # `evidence-model-core` Library
 
-`@evidence-poc/evidence-model-core` is the read-only domain kernel. It reads a model snapshot in memory, with no Node built-ins or DOM dependencies. Browsers, Electron renderers, and Node tools all use the same API. Its runtime dependencies are `evidence-schema`, `evidence-cel`, and `tslib`.
+`@evidence/model-core` is the read-only domain kernel. It reads a model snapshot in memory, with no Node built-ins or DOM dependencies. Browsers, Electron renderers, and Node tools all use the same API. Its runtime dependencies are `evidence-schema`, `evidence-cel`, and `tslib`.
 
 | Responsibility           | Entry points                                                                                                                                                    |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -33,8 +33,8 @@ covers:
 ## Run a static check and project a story
 
 ```ts
-import { buildFmCheckReport, projectStoryFacts, resolveStoryTraces } from '@evidence-poc/evidence-model-core';
-import { createPaymentStory, createProcurementModel } from '@evidence-poc/evidence-model-core/testing';
+import { buildFmCheckReport, projectStoryFacts, resolveStoryTraces } from '@evidence/model-core';
+import { createPaymentStory, createProcurementModel } from '@evidence/model-core/testing';
 
 const model = createProcurementModel();
 model.stories.push(createPaymentStory()); // Set up a test fixture, not an editor write.

@@ -1,4 +1,4 @@
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import type { DomainModelDocument } from '@evidence/schema';
 
 /** Explicit dependency direction: compensation request / escalation record -> breached request.
  * Labels are never used to infer legal meaning. This proves structure, not legal finality.

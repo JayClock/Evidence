@@ -3,8 +3,8 @@ import type {
   DeliveryStoryStepBinding,
   RouteNegativeCase,
   LiveDeliveryPreview,
-} from '@evidence-poc/desktop-contracts/delivery';
-import type { DeliveryPreview } from '@evidence-poc/desktop-contracts/projects';
+} from '@evidence/desktop-contracts/delivery';
+import type { DeliveryPreview } from '@evidence/desktop-contracts/projects';
 
 type Network = LiveDeliveryPreview['preview']['network'];
 type NetworkEdge = Network['edges'][number];

@@ -1,5 +1,5 @@
-import type { RuleAST } from '@evidence-poc/evidence-schema';
-import type { DomainGraph } from '@evidence-poc/evidence-model-core';
+import type { RuleAST } from '@evidence/schema';
+import type { DomainGraph } from '@evidence/model-core';
 import { CelRuleDetails } from './CelRuleDetails';
 
 export const InvariantRulesSection = ({

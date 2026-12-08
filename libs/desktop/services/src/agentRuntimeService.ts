@@ -1,14 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { z } from 'zod';
-import type { LiveDeliveryInput } from '@evidence-poc/desktop-contracts/delivery';
-import { BUILTIN_AGENT_ID } from '@evidence-poc/desktop-contracts/aiConfig';
+import type { LiveDeliveryInput } from '@evidence/desktop-contracts/delivery';
+import { BUILTIN_AGENT_ID } from '@evidence/desktop-contracts/aiConfig';
 import {
   type AgentTurnFocus,
   type CanvasContext,
   type LiveModelInput,
   type PatchTransaction,
-} from '@evidence-poc/desktop-contracts/agentIpc';
+} from '@evidence/desktop-contracts/agentIpc';
 import {
   createAcpAgentSession,
   createHarnessTelemetry,
@@ -23,25 +23,22 @@ import {
   type AcpMcpServer,
   type AcpLaunchSpec,
   type AgentStreamEvent,
-} from '@evidence-poc/evidence-agent';
-import type { WhatIfFocusContext } from '@evidence-poc/evidence-fulfillment';
-import type { SensorReport } from '@evidence-poc/evidence-model-core';
-import {
-  compactCanonicalJson,
-  digestBytes,
-} from '@evidence-poc/evidence-schema';
-import type { SensorsEngine } from '@evidence-poc/evidence-sensors';
+} from '@evidence/agent';
+import type { WhatIfFocusContext } from '@evidence/fulfillment';
+import type { SensorReport } from '@evidence/model-core';
+import { compactCanonicalJson, digestBytes } from '@evidence/schema';
+import type { SensorsEngine } from '@evidence/sensors';
 import {
   checkWorkspacePath,
   openWorkspace,
   workspacePaths,
-} from '@evidence-poc/evidence-model-io';
+} from '@evidence/model-io';
 import {
   MCP_HTTP_URL_ENV,
   MCP_BEARER_TOKEN_ENV,
   createMcpBearerToken,
   TOOL_NAMES,
-} from '@evidence-poc/evidence-mcp';
+} from '@evidence/mcp';
 import {
   createDesktopMcpSession,
   isMcpModelWrite,

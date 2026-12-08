@@ -2,7 +2,7 @@ import type {
   ElasticityEdgeKind,
   ArchitectureContextKind,
   EvolutionStabilityTier,
-} from '@evidence-poc/evidence-canvas-interaction';
+} from '@evidence/canvas-interaction';
 
 const fulfillment = {
   variant: 'info',

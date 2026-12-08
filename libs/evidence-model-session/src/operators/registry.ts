@@ -34,7 +34,7 @@ import {
   StoryStepASTSchema,
   StoryStepIdSchema,
   type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import {
   createRuleMutator,
   updateRuleMutator,

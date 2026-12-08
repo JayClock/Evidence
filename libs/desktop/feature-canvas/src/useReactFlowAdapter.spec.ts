@@ -5,13 +5,10 @@ import {
   computeContextScope,
   computeFlowHighlight,
   computeFulfillmentLayout,
-} from '@evidence-poc/evidence-canvas-interaction';
-import {
-  createDomainGraph,
-  resolveStorySteps,
-} from '@evidence-poc/evidence-model-core';
-import { createDesktopFixture } from '@evidence-poc/desktop-testing';
-import { createDesktopStoryFixture } from '@evidence-poc/desktop-testing/story';
+} from '@evidence/canvas-interaction';
+import { createDomainGraph, resolveStorySteps } from '@evidence/model-core';
+import { createDesktopFixture } from '@evidence/desktop-testing';
+import { createDesktopStoryFixture } from '@evidence/desktop-testing/story';
 
 import { summarizeCards } from './cardSummary';
 import { boundsOf, convertLayoutToReactFlow } from './useReactFlowAdapter';

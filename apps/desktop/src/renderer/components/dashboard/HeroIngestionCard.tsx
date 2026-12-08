@@ -1,4 +1,4 @@
-import { Button, Card } from '@evidence-poc/desktop-ui-kit';
+import { Button, Card } from '@evidence/desktop-ui-kit';
 import { Sparkles } from 'lucide-react';
 
 export const HeroIngestionCard = ({ onOpen }: { onOpen: () => void }) => (

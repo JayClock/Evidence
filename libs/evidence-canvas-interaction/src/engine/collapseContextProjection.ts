@@ -1,7 +1,4 @@
-import {
-  createDomainGraph,
-  type DomainGraph,
-} from '@evidence-poc/evidence-model-core';
+import { createDomainGraph, type DomainGraph } from '@evidence/model-core';
 import {
   isContractContext,
   isFulfillmentRequest,
@@ -9,7 +6,7 @@ import {
   type EntityAST,
   type RelationshipAST,
   type RoleEntityAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 export interface CollapsedProjectionInput {
   readonly graph: DomainGraph;

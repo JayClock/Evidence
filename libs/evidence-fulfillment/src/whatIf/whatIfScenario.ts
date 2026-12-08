@@ -3,11 +3,8 @@ import {
   isTimestampText,
   timeAttributeOf,
   type RuleAST,
-} from '@evidence-poc/evidence-schema';
-import {
-  evaluateRuleOnExample,
-  validateTypedValue,
-} from '@evidence-poc/evidence-cel';
+} from '@evidence/schema';
+import { evaluateRuleOnExample, validateTypedValue } from '@evidence/cel';
 import {
   createInteractiveScenarioSession,
   exampleInputs,
@@ -18,7 +15,7 @@ import {
   type FlowScenarioTrace,
   type FlowStepTrace,
   whatIfRulesForStep,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 import { fieldFor } from '../delivery/fieldOrigin.js';
 
 export interface WhatIfExpectedItem {

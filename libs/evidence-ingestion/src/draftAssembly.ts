@@ -11,7 +11,7 @@ import {
   type IngestionDraft,
   type IngestionSourceKind,
   type ProvenanceSnippet,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 import {
   draftEntityName,

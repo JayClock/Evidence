@@ -1,14 +1,11 @@
-import {
-  compactCanonicalJson,
-  digestBytes,
-} from '@evidence-poc/evidence-schema';
+import { compactCanonicalJson, digestBytes } from '@evidence/schema';
 import picomatch from 'picomatch';
 import type {
   AcceptanceTier,
   DerivedRule,
   SuiteFlow,
   SuiteProjection,
-} from '@evidence-poc/evidence-acceptance-compiler';
+} from '@evidence/acceptance-compiler';
 
 export type AcceptanceGate = 'regression' | 'dod';
 export interface SuiteSelection {

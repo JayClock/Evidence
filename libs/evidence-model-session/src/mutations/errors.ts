@@ -1,4 +1,4 @@
-import type { EntityPlacementIssue } from '@evidence-poc/evidence-schema';
+import type { EntityPlacementIssue } from '@evidence/schema';
 
 /** Stable machine-readable failure reasons for rejected commands. */
 export type MutationErrorCode =

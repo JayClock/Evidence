@@ -7,17 +7,14 @@ import {
   timeAttributeOf,
   type DomainModelDocument,
   type RuleCounterexample,
-} from '@evidence-poc/evidence-schema';
-import {
-  createDomainGraph,
-  storyStepInstanceId,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/schema';
+import { createDomainGraph, storyStepInstanceId } from '@evidence/model-core';
 import {
   createFulfillmentRuntime,
   type DispatchResult,
   readResponsePath,
-} from '@evidence-poc/evidence-fulfillment';
-import type { DeliveryRoute } from '@evidence-poc/evidence-api/delivery';
+} from '@evidence/fulfillment';
+import type { DeliveryRoute } from '@evidence/api/delivery';
 import { domainSeedResourceId } from './pathValues.js';
 import { compilerFail } from './storyCompiler.js';
 import type {

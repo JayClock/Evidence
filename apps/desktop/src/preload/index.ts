@@ -1,4 +1,4 @@
-import { EVIDENCE_AI_CONFIG_IPC_CHANNELS as AI } from '@evidence-poc/desktop-contracts/aiConfig';
+import { EVIDENCE_AI_CONFIG_IPC_CHANNELS as AI } from '@evidence/desktop-contracts/aiConfig';
 import { contextBridge, ipcRenderer } from 'electron';
 
 import type {
@@ -9,19 +9,19 @@ import type {
   CanvasContextRegistration,
   SensorReportPayload,
   SensorTriggerInput,
-} from '@evidence-poc/desktop-contracts/agentIpc';
+} from '@evidence/desktop-contracts/agentIpc';
 import {
   EVIDENCE_AGENT_IPC_CHANNELS,
   EVIDENCE_IPC_CHANNELS,
   type EvidenceDesktopApi,
-} from '@evidence-poc/desktop-contracts/ipc';
-import { STORY_IPC_CHANNELS } from '@evidence-poc/desktop-contracts/story';
+} from '@evidence/desktop-contracts/ipc';
+import { STORY_IPC_CHANNELS } from '@evidence/desktop-contracts/story';
 import {
   EVIDENCE_MCP_IPC_CHANNELS,
   type McpRendererRequest,
   type McpRendererResponse,
   type McpStatus,
-} from '@evidence-poc/desktop-contracts/mcpIpc';
+} from '@evidence/desktop-contracts/mcpIpc';
 
 /**
  * Minimal, typed bridge: the renderer never sees `ipcRenderer`, `fs` or any

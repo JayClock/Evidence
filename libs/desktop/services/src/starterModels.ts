@@ -1,13 +1,13 @@
-import { readRegularFile } from '@evidence-poc/evidence-model-io';
+import { readRegularFile } from '@evidence/model-io';
 import { resolve } from 'node:path';
 import {
   DomainModelDocumentSyntaxSchema,
   type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import type {
   ProjectTemplateId,
   ProjectTemplateMeta,
-} from '@evidence-poc/desktop-contracts/projects';
+} from '@evidence/desktop-contracts/projects';
 
 /** Manifest fields a caller supplies when a project is created. */
 export interface StarterContext {

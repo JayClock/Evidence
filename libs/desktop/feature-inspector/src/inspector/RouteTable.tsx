@@ -1,12 +1,7 @@
-import type { ApiNetworkNode } from '@evidence-poc/evidence-api/delivery';
+import type { ApiNetworkNode } from '@evidence/api/delivery';
 import type { ReactNode, Ref } from 'react';
-import type { DeliveryCandidateRoute } from '@evidence-poc/desktop-contracts/delivery';
-import {
-  Badge,
-  Button,
-  cn,
-  httpMethodStyle,
-} from '@evidence-poc/desktop-ui-kit';
+import type { DeliveryCandidateRoute } from '@evidence/desktop-contracts/delivery';
+import { Badge, Button, cn, httpMethodStyle } from '@evidence/desktop-ui-kit';
 
 export const routeCell = 'px-2 py-1.5 align-top wrap-anywhere';
 

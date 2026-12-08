@@ -1,19 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
-import {
-  createDomainGraph,
-  keyDataEntryOf,
-} from '@evidence-poc/evidence-model-core';
+import { createDomainGraph, keyDataEntryOf } from '@evidence/model-core';
 import {
   createModelSession,
   prepareCommittedTransaction,
   MODEL_OPERATORS,
   ModelMutationError,
-} from '@evidence-poc/evidence-model-session';
+} from '@evidence/model-session';
 import {
   createPaymentStory,
   createProcurementModel,
-} from '@evidence-poc/evidence-model-core/testing';
-import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
+} from '@evidence/model-core/testing';
+import { createEmptyDomainModel } from '@evidence/schema';
 import {
   createModelTools,
   MODEL_TOOL_NAMES as names,

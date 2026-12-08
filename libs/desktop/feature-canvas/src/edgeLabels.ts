@@ -1,4 +1,4 @@
-import type { Point } from '@evidence-poc/evidence-canvas-interaction';
+import type { Point } from '@evidence/canvas-interaction';
 
 /** Keep a label off the elbows, including routes with extra collinear waypoints. */
 export function longestSegmentMidpoint(points: readonly Point[]): Point {

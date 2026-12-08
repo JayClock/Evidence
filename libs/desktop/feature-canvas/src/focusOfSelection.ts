@@ -1,5 +1,5 @@
-import type { ModelSelection } from '@evidence-poc/evidence-model-session';
-import type { InquiryFocus } from '@evidence-poc/desktop-contracts/agentIpc';
+import type { ModelSelection } from '@evidence/model-session';
+import type { InquiryFocus } from '@evidence/desktop-contracts/agentIpc';
 
 export function focusOfSelection(
   selection: ModelSelection,

@@ -1,11 +1,11 @@
 import { fileURLToPath } from 'node:url';
 
-import { buildFmCheckReport } from '@evidence-poc/evidence-model-core';
+import { buildFmCheckReport } from '@evidence/model-core';
 import {
   modelDigestOf,
   readModelRoot,
   readModelRootBytes,
-} from '@evidence-poc/evidence-model-io';
+} from '@evidence/model-io';
 
 import { loadModel, type ModelIndex } from '../model/modelIndex.js';
 

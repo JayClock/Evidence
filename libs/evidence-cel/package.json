@@ -1,5 +1,5 @@
 {
-  "name": "@evidence-poc/evidence-cel",
+  "name": "@evidence/cel",
   "version": "0.0.1",
   "private": true,
   "type": "module",
@@ -9,13 +9,13 @@
   "exports": {
     "./package.json": "./package.json",
     ".": {
-      "@evidence-poc/source": "./src/index.ts",
+      "@evidence/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
     "./ast": {
-      "@evidence-poc/source": "./src/engine/ast.ts",
+      "@evidence/source": "./src/engine/ast.ts",
       "types": "./dist/engine/ast.d.ts",
       "import": "./dist/engine/ast.js",
       "default": "./dist/engine/ast.js"
@@ -31,7 +31,7 @@
     ]
   },
   "dependencies": {
-    "@evidence-poc/evidence-schema": "workspace:*",
+    "@evidence/schema": "workspace:*",
     "@marcbachmann/cel-js": "^8.0.0",
     "tslib": "^2.3.0"
   }

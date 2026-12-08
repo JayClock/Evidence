@@ -1,5 +1,5 @@
-import { procurementEvolution } from '@evidence-poc/evidence-api/testing';
-import { buildSelectedDelivery } from '@evidence-poc/evidence-api/testing';
+import { procurementEvolution } from '@evidence/api/testing';
+import { buildSelectedDelivery } from '@evidence/api/testing';
 import { compareContracts } from './compareContracts.js';
 
 const stages = procurementEvolution();

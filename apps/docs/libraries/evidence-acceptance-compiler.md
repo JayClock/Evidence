@@ -18,7 +18,7 @@ covers:
 
 # `evidence-acceptance-compiler`
 
-使用 `@evidence-poc/evidence-acceptance-compiler` 在内存中编译已校验模型。根入口可直接用于浏览器，不读写磁盘、不启动进程，也不执行 HTTP 测试。Nx 标记为 `layer:projection` 和 `surface:browser-safe`；由于依赖 Node 包的浏览器安全入口 `evidence-api/delivery`，仍保留 `platform:node`。
+使用 `@evidence/acceptance-compiler` 在内存中编译已校验模型。根入口可直接用于浏览器，不读写磁盘、不启动进程，也不执行 HTTP 测试。Nx 标记为 `layer:projection` 和 `surface:browser-safe`；由于依赖 Node 包的浏览器安全入口 `evidence-api/delivery`，仍保留 `platform:node`。
 
 - `projectAcceptanceTests(model, routes?)` 编译手写故事、规则反例与派生负向检查，生成带因果前缀、超媒体导航、变量捕获及转换与违约网络覆盖率的验收投影。
 - `negativeDefensesOf` 和 `routeNegativeCasesOf` 为桌面提供路由级检查；`byNegativeStatus` 和 `groupRouteNegativeCases` 供界面分组展示。

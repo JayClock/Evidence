@@ -5,11 +5,8 @@ import {
   type FlowSegmentRole,
   type ResolvedStoryFixture,
   type ResolvedStoryStep,
-} from '@evidence-poc/evidence-model-core';
-import {
-  indexStoryRoutes,
-  selectStepRoute,
-} from '@evidence-poc/evidence-fulfillment';
+} from '@evidence/model-core';
+import { indexStoryRoutes, selectStepRoute } from '@evidence/fulfillment';
 import type {
   DomainModelDocument,
   DomainStoryAST,
@@ -17,7 +14,7 @@ import type {
   StoryKind,
   StoryFactOrigin,
   StoryPrerequisite,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import { allowedCallerRoleRefs } from './addressing.js';
 import type { DeliveryRoute } from './routes.js';
 

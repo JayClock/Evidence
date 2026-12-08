@@ -4,7 +4,7 @@ import type {
   StoryPrerequisite,
   StoryKind,
   EvidenceKind,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 export interface StepFingerprintInput {
   readonly entityId: string;

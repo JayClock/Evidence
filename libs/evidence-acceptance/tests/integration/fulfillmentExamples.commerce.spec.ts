@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { operationFor } from '@evidence-poc/evidence-api/testing';
-import { evaluateScenario } from '@evidence-poc/evidence-fulfillment';
-import { projectAcceptanceTests } from '@evidence-poc/evidence-acceptance-compiler';
+import { operationFor } from '@evidence/api/testing';
+import { evaluateScenario } from '@evidence/fulfillment';
+import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
 import { loadStubContracts } from '../../src/runner/stubs/loadStubContracts.js';
 import { startContractStubs } from '../../src/runner/stubs/stubServer.js';
 import { readAcceptanceSuite } from '../../src/suite/io.js';

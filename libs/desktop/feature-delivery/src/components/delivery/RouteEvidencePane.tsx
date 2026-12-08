@@ -9,12 +9,12 @@ import {
   Badge,
   FlowDot,
   FLOW_KIND_SHORT_LABELS,
-} from '@evidence-poc/desktop-ui-kit';
-import { storyStepRole } from '@evidence-poc/evidence-model-core';
-import { canonicalStepRef } from '@evidence-poc/evidence-schema';
-import type { DeliveryReviewRoute } from '@evidence-poc/desktop-contracts/delivery';
+} from '@evidence/desktop-ui-kit';
+import { storyStepRole } from '@evidence/model-core';
+import { canonicalStepRef } from '@evidence/schema';
+import type { DeliveryReviewRoute } from '@evidence/desktop-contracts/delivery';
 import type { FlowReviewNode } from '../../model/buildFlowReviewTree';
-import type { RouteNegativeCase } from '@evidence-poc/desktop-contracts/delivery';
+import type { RouteNegativeCase } from '@evidence/desktop-contracts/delivery';
 import { ExampleBody } from './ExampleBody';
 import { NegativeCaseEvidence } from './RouteNegativeChecks';
 

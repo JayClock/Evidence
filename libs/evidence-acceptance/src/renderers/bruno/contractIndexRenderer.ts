@@ -5,12 +5,12 @@ import {
   mapUnitReferences,
   splitOpenApiContract,
   type SplitOpenApiContract,
-} from '@evidence-poc/evidence-api';
+} from '@evidence/api';
 import {
   HYPERMEDIA_MEDIA_TYPES,
   type DeliveryRoute,
-} from '@evidence-poc/evidence-api/delivery';
-import { modelSourcePaths } from '@evidence-poc/evidence-model-io';
+} from '@evidence/api/delivery';
+import { modelSourcePaths } from '@evidence/model-io';
 import {
   acceptanceTiers,
   domainSeedResourceId,
@@ -18,12 +18,12 @@ import {
   type DomainSeed,
   type SuiteProjection,
   type SuiteStep,
-} from '@evidence-poc/evidence-acceptance-compiler';
+} from '@evidence/acceptance-compiler';
 import {
   compactCanonicalJson,
   digestBytes,
   type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import {
   brunoEnvironment,
   brunoFlowFolders,

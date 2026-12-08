@@ -1,4 +1,4 @@
-# @evidence-poc/evidence-model-core
+# @evidence/model-core
 
 只读领域内核（`platform:universal`）：纯内存 `DomainGraph`、`FmCheckReport` v6、关键数据与血缘、诊断契约和索引、静态故事投影、结构差异及模型文件编解码。
 

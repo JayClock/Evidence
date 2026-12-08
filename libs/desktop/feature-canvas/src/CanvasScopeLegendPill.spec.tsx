@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { createDomainGraph } from '@evidence-poc/evidence-model-core';
-import { createDesktopArchitectureFixture } from '@evidence-poc/desktop-testing';
+import { createDomainGraph } from '@evidence/model-core';
+import { createDesktopArchitectureFixture } from '@evidence/desktop-testing';
 import { DevOverlayProvider } from './DevOverlayContext';
 import { CanvasScopeLegendPill } from './CanvasScopeLegendPill';
 import { CATEGORY_TOKENS, FLOW_HIGHLIGHT_STYLES } from './colors';

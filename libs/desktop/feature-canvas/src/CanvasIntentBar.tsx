@@ -8,28 +8,28 @@ import {
   DropdownMenuTrigger,
   KbdChord,
   cn,
-} from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-ui-kit';
 import { ChevronDown, ChevronUp, Sparkles, X } from 'lucide-react';
 import {
   type AgentTurnFocus,
   type InquiryFocus,
   type WhatIfFocus,
-} from '@evidence-poc/desktop-contracts/agentIpc';
+} from '@evidence/desktop-contracts/agentIpc';
 import { focusOfSelection } from './focusOfSelection';
 import {
   nextCardinality,
   roleificationIntent,
   type CanvasQuickMutatorActions,
-} from '@evidence-poc/desktop-contracts/canvas';
+} from '@evidence/desktop-contracts/canvas';
 import {
   relationshipCapabilities,
   type DomainGraph,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 import {
   selectionOperators,
   type ModelSelection,
   type SelectionOperator,
-} from '@evidence-poc/evidence-model-session';
+} from '@evidence/model-session';
 import {
   isParticipantEntity,
   isRoleEntity,
@@ -38,7 +38,7 @@ import {
   isFulfillmentConfirmation,
   isFulfillmentRequest,
   type EntityAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import type { ReactNode } from 'react';
 
 export interface SelectionActionsProps {

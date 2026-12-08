@@ -1,4 +1,4 @@
-import type { EvidenceKind } from '@evidence-poc/evidence-schema';
+import type { EvidenceKind } from '@evidence/schema';
 import type { DeliveryRoute } from './routes.js';
 
 export type RouteLifecycleStage = 'pre_contract' | 'signing' | 'fulfillment';

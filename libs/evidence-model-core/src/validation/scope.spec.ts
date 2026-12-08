@@ -8,7 +8,7 @@ import {
   isFulfillmentRequest,
   canonicalTimeAttributeName,
   type EvidenceEntityAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 import { readModelRoot } from '../../tests/support/modelRoot.js';
 import { contractModel, link } from '../testing/contractContexts.js';

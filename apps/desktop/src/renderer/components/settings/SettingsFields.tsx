@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react';
-import { Badge } from '@evidence-poc/desktop-ui-kit';
+import { Badge } from '@evidence/desktop-ui-kit';
 
 export function SettingsSection({
   title,

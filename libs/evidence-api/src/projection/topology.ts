@@ -7,12 +7,12 @@ import {
   isAttributeSourceReference,
   isContractContext,
   type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import {
   createDomainGraph,
   deriveContextMapGraph,
   type DomainGraph,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 
 import type { EvidenceApiSnapshot as DeliveryBundle } from '../types.js';
 import { buildDeliveryRoutes, type DeliveryRoute } from './routes.js';

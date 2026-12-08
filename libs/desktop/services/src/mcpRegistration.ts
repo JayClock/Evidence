@@ -1,14 +1,8 @@
 import { stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
-import {
-  readRegularFile,
-  writeFileAtomically,
-} from '@evidence-poc/evidence-model-io';
-import {
-  MCP_HTTP_URL_ENV,
-  MCP_BEARER_TOKEN_ENV,
-} from '@evidence-poc/evidence-mcp';
+import { readRegularFile, writeFileAtomically } from '@evidence/model-io';
+import { MCP_HTTP_URL_ENV, MCP_BEARER_TOKEN_ENV } from '@evidence/mcp';
 
 export interface McpClientConfig {
   client: string;

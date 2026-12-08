@@ -1,18 +1,18 @@
 ---
 title: 与其他方案的对比（Comparisons）
-description: 客观对比 Evidence Framework 与 TypeSpec/Smithy、Cucumber/Hurl/Pact 及 Miro/EventStorming 的定位、互补关系与选型边界。
+description: 客观对比 Evidence 与 TypeSpec/Smithy、Cucumber/Hurl/Pact 及 Miro/EventStorming 的定位、互补关系与选型边界。
 docType: concept
 ---
 
 # 与其他方案的对比（Comparisons）
 
-Evidence Framework 的定位是 **“后端架构的 Pencil（The Pencil for Backend Architecture）”**：它不生成业务实现代码，而是从**业务约定与凭证（Agreement → Evidence → Reference & Calculation）**出发，把业务共识沉淀为可静态校验的模型，再向下游投影 OpenAPI 3.1 契约与黑盒 HTTP 验收套件。
+Evidence 的定位是 **“后端架构的 Pencil（The Pencil for Backend Architecture）”**：它不生成业务实现代码，而是从**业务约定与凭证（Agreement → Evidence → Reference & Calculation）**出发，把业务共识沉淀为可静态校验的模型，再向下游投影 OpenAPI 3.1 契约与黑盒 HTTP 验收套件。
 
 在技术选型时，开源团队最常将它与三类成熟工具对比：**API 契约 DSL**、**行为/契约测试工具**、以及**业务建模白板**。下面直接给出客观的边界与取舍建议。
 
 ## 总览对比
 
-| 维度                   | Evidence Framework                                    | TypeSpec / Smithy                    | Cucumber / Hurl / Pact                        | Miro / EventStorming             |
+| 维度                   | Evidence                                              | TypeSpec / Smithy                    | Cucumber / Hurl / Pact                        | Miro / EventStorming             |
 | :--------------------- | :---------------------------------------------------- | :----------------------------------- | :-------------------------------------------- | :------------------------------- |
 | **核心抽象**           | 履约约定、凭证（时刻/时段）、`plays_role` 与 CEL 规则 | HTTP 路由、资源模型、Payload Schema  | 场景步骤、HTTP 请求断言、消费者-提供者契约    | 便利贴、泳道图、领域事件时间线   |
 | **解决的核心痛点**     | 消除“业务共识 ↔ API 契约 ↔ 验收测试”三层脱节        | 用代码化 DSL 高效维护大规模 API 规范 | 自动化执行接口测试或防微服破坏性变更          | 促进跨角色头脑风暴与快速共识探索 |

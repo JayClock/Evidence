@@ -1,5 +1,5 @@
-import type { EvidenceProjectSummary } from '@evidence-poc/desktop-contracts/projects';
-import { Badge, Button, Card, cn } from '@evidence-poc/desktop-ui-kit';
+import type { EvidenceProjectSummary } from '@evidence/desktop-contracts/projects';
+import { Badge, Button, Card, cn } from '@evidence/desktop-ui-kit';
 
 interface RecentProjectCardProps {
   project: EvidenceProjectSummary;

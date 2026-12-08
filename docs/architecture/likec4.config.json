@@ -1,6 +1,6 @@
 {
   "$schema": "https://likec4.dev/schemas/config.json",
-  "name": "evidence-framework",
-  "title": "Evidence Framework Architecture",
-  "contactPerson": "Evidence Framework Maintainers"
+  "name": "evidence",
+  "title": "Evidence Architecture",
+  "contactPerson": "Evidence Maintainers"
 }

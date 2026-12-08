@@ -1,11 +1,11 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { createDesktopFixture } from '@evidence-poc/desktop-testing';
-import { createModelSession } from '@evidence-poc/evidence-model-session';
+import { createDesktopFixture } from '@evidence/desktop-testing';
+import { createModelSession } from '@evidence/model-session';
 import {
   installDesktopApi,
   projectSummary,
-} from '@evidence-poc/desktop-testing/desktopApi';
+} from '@evidence/desktop-testing/desktopApi';
 import { useEditorSession } from './useEditorSession';
 
 vi.mock('./useGraphLayout', () => ({

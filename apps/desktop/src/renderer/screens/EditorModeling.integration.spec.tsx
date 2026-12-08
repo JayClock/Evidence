@@ -11,24 +11,21 @@ import { StrictMode } from 'react';
 import {
   createDesktopStoryFixture,
   storySnapshot,
-} from '@evidence-poc/desktop-testing/story';
-import type { OperatorCommand } from '@evidence-poc/evidence-model-session';
-import {
-  projectStoryFacts,
-  resolveStoryTraces,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/desktop-testing/story';
+import type { OperatorCommand } from '@evidence/model-session';
+import { projectStoryFacts, resolveStoryTraces } from '@evidence/model-core';
 import {
   createPaymentStory,
   createProcurementModel,
-} from '@evidence-poc/evidence-model-core/testing';
-import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
+} from '@evidence/model-core/testing';
+import { createEmptyDomainModel } from '@evidence/schema';
 import { EditorScreen } from './EditorScreen';
 import {
   aiConfigStatus,
   installDesktopApi,
   projectSummary,
-} from '@evidence-poc/desktop-testing/desktopApi';
-import { createDesktopFixture } from '@evidence-poc/desktop-testing';
+} from '@evidence/desktop-testing/desktopApi';
+import { createDesktopFixture } from '@evidence/desktop-testing';
 import {
   commandPatch,
   readyCanvas,
@@ -36,7 +33,7 @@ import {
   startCanvasSimulation,
 } from '../../../tests/editorScreenFixture';
 import { AiConfigurationProvider } from '../state/AiConfiguration';
-import { livePreviewOf } from '@evidence-poc/desktop-services';
+import { livePreviewOf } from '@evidence/desktop-services';
 
 describe('Editor modeling and patch review', () => {
   it('regenerates a suggestion with its original focus and keeps the current draft across ledger visits', async () => {

@@ -10,13 +10,13 @@ import {
   aiConfigStatus,
   installDesktopApi,
   projectSummary,
-} from '@evidence-poc/desktop-testing/desktopApi';
+} from '@evidence/desktop-testing/desktopApi';
 import {
   createDesktopStoryFixture,
   storySnapshot,
-} from '@evidence-poc/desktop-testing/story';
-import { resolveStoryTraces } from '@evidence-poc/evidence-model-core';
-import type { AiConfigStatus } from '@evidence-poc/desktop-contracts/aiConfig';
+} from '@evidence/desktop-testing/story';
+import { resolveStoryTraces } from '@evidence/model-core';
+import type { AiConfigStatus } from '@evidence/desktop-contracts/aiConfig';
 import { AiConfigurationProvider } from './AiConfiguration';
 import { startCanvasSimulation } from '../../../tests/editorScreenFixture';
 import { EditorScreen } from '../screens/EditorScreen';

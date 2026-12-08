@@ -11,7 +11,7 @@ One pnpm workspace, two directories: `apps/` (runnable) and `libs/` (TypeScript 
 
 - Declare a runtime dependency in the `package.json` of the project that imports it; the root manifest keeps dev tooling only.
 - A dependency on a workspace package uses `workspace:*`.
-- Workspace packages resolve from `src` through the `@evidence-poc/source` export condition, so a bundler or test runner that omits it in `resolve.conditions` silently falls back to `dist`.
+- Workspace packages resolve from `src` through the `@evidence/source` export condition, so a bundler or test runner that omits it in `resolve.conditions` silently falls back to `dist`.
 - `node_modules/.cache` holds build caches (Nx, Vite) and the provisioned `oasdiff` installation. After deleting `node_modules`, rerun `pnpm install` and the setup command for any optional tool you use.
 - See [docs/workspace-layout.md](docs/workspace-layout.md) before adding a package or a target.
 

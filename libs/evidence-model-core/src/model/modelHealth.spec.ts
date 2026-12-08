@@ -6,7 +6,7 @@ import {
   type EntityAST,
   type DomainStoryAST,
   type RelationshipAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import { createDomainGraph } from './graph.js';
 import { inspectModelHealth } from './modelHealth.js';
 

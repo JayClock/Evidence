@@ -14,11 +14,11 @@ import handlingInstallerEvent from 'electron-squirrel-startup';
 import { startAutoUpdates } from './autoUpdate';
 import { createAppPreferences } from './appPreferences';
 import { registerSettingsIpc } from './settingsIpc';
-import { EVIDENCE_IPC_CHANNELS } from '@evidence-poc/desktop-contracts/ipc';
+import { EVIDENCE_IPC_CHANNELS } from '@evidence/desktop-contracts/ipc';
 import { rendererResponse } from './rendererProtocol';
 import { importLoginEnvironment } from './shellEnv';
 
-import { EVIDENCE_MCP_IPC_CHANNELS } from '@evidence-poc/desktop-contracts/mcpIpc';
+import { EVIDENCE_MCP_IPC_CHANNELS } from '@evidence/desktop-contracts/mcpIpc';
 import { registerAgentIpc } from './agentIpcHandlers';
 import {
   createArtifactPipeline,
@@ -30,7 +30,7 @@ import {
   registerMcpIpc,
   startMcpBridgeRuntime,
   synchronizeEvidenceMcpRegistration,
-} from '@evidence-poc/desktop-services';
+} from '@evidence/desktop-services';
 import { registerDeliveryIpc } from './deliveryIpc';
 import { registerProjectIpc } from './projectIpc';
 import { registerStoryIpc } from './storyIpc';

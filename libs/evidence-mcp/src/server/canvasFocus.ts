@@ -2,18 +2,18 @@ import {
   analyzeEntityFocusReadiness,
   buildKeyDataLedger,
   createDomainGraph,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 import {
   describeSelectionContext,
   type ModelSelection,
-} from '@evidence-poc/evidence-model-session';
+} from '@evidence/model-session';
 import {
   isContextEntity,
   isCapabilityRole,
   isEvidenceEntity,
   isParticipantEntity,
   type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import type { McpAppState } from '../types.js';
 
 const result = (value: unknown) => ({ value, text: JSON.stringify(value) });

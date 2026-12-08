@@ -5,7 +5,7 @@ import {
   multiContractReviewPreview,
   reviewRoute,
   reviewNetworkEdge,
-} from '@evidence-poc/desktop-testing/liveDelivery';
+} from '@evidence/desktop-testing/liveDelivery';
 import {
   buildFlowReviewTree,
   type FlowReviewNode,

@@ -2,7 +2,7 @@ import type {
   ApiNetwork,
   ApiNetworkEdge,
   DeliveryRoute,
-} from '@evidence-poc/evidence-api/delivery';
+} from '@evidence/api/delivery';
 import { networkCoverageOf } from './networkCoverage.js';
 import type { AcceptanceFlow, AcceptanceStep } from './types.js';
 

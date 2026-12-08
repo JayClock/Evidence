@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import { prettyCanonicalJson as canonicalJson } from '@evidence-poc/evidence-schema';
+import { prettyCanonicalJson as canonicalJson } from '@evidence/schema';
 import {
   diagnosticToJson,
   errorDiagnostic,

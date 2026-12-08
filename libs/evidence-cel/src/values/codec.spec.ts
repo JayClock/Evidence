@@ -1,4 +1,4 @@
-import { VALUE_TYPE_NAMES } from '@evidence-poc/evidence-schema';
+import { VALUE_TYPE_NAMES } from '@evidence/schema';
 import { Duration, UnsignedInt } from '@marcbachmann/cel-js/evaluator';
 
 import { evaluateCelExpression } from '../engine/evaluator.js';

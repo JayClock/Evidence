@@ -1,7 +1,4 @@
-import {
-  equalJsonData,
-  type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+import { equalJsonData, type DomainModelDocument } from '@evidence/schema';
 
 import type { EntityIdentity } from '../mutations/entityMutations.js';
 

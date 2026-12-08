@@ -1,4 +1,4 @@
-# Contributing to Evidence Framework
+# Contributing to Evidence
 
 [中文](CONTRIBUTING.md) · [Documentation](https://jayclock.github.io/Evidence/en/) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Security Policy](SECURITY.md)
 
@@ -29,7 +29,7 @@ pnpm docs:dev           # Starts the local bilingual VitePress documentation ser
 >
 > - `pnpm-workspace.yaml` sets `nodeLinker: hoisted` so Electron Forge can bundle runtime dependencies reliably.
 > - Declare runtime dependencies in the `package.json` of the package that imports them; keep internal workspace dependencies on `workspace:*`.
-> - Workspace libraries resolve directly from `src/` via the `@evidence-poc/source` export condition. Custom bundlers or test runners that omit this condition silently fall back to `dist/`.
+> - Workspace libraries resolve directly from `src/` via the `@evidence/source` export condition. Custom bundlers or test runners that omit this condition silently fall back to `dist/`.
 > - Deleting `node_modules` clears the cached `oasdiff` binary; rerun `pnpm install` and `pnpm api:setup` afterward. See [ENVIRONMENT.md](ENVIRONMENT.md) for full details.
 
 ---

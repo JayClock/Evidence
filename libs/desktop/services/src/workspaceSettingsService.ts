@@ -1,9 +1,9 @@
-import { digestBytes } from '@evidence-poc/evidence-schema';
+import { digestBytes } from '@evidence/schema';
 import type {
   WorkspaceSettingsSnapshot,
   WorkspaceSettingsUpdate,
-} from '@evidence-poc/desktop-contracts/settings';
-import { resolveEffectiveWorkspaceConfig } from '@evidence-poc/evidence-delivery-pipeline';
+} from '@evidence/desktop-contracts/settings';
+import { resolveEffectiveWorkspaceConfig } from '@evidence/delivery-pipeline';
 import {
   openWorkspace,
   parseWorkspaceConfig,
@@ -11,7 +11,7 @@ import {
   resolveWorkspaceConfig,
   writeWorkspaceConfig,
   WORKSPACE_ACCEPTANCE_LIMITS,
-} from '@evidence-poc/evidence-model-io';
+} from '@evidence/model-io';
 function readSettings(
   workspace: ReturnType<typeof openWorkspace>,
 ): WorkspaceSettingsSnapshot {

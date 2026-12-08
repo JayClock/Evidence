@@ -3,7 +3,7 @@ import {
   buildStoryDependencyGraph,
   compareText,
   type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import {
   bindStoryFlowsToRoutes,
   buildApiNetwork,
@@ -17,7 +17,7 @@ import {
   type HypermediaLink,
   type DeliveryContract,
   type DeliveryRoute,
-} from '@evidence-poc/evidence-api/delivery';
+} from '@evidence/api/delivery';
 import { networkCoverageOf } from './networkCoverage.js';
 import { createHypermediaNavigation } from './hypermediaRequirements.js';
 import { deriveNegativeFlows } from './deriveNegativeFlows.js';

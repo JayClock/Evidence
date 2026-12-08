@@ -1,5 +1,5 @@
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
-import type { DeliveryTopologySummary } from '@evidence-poc/evidence-api';
+import type { DomainModelDocument } from '@evidence/schema';
+import type { DeliveryTopologySummary } from '@evidence/api';
 
 /** A directory that owns a canonical .evidence workspace. */
 export interface EvidenceProjectSummary {

@@ -1,19 +1,16 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
-import { executeOperator } from '@evidence-poc/evidence-model-session';
-import {
-  projectStoryFacts,
-  resolveStoryTraces,
-} from '@evidence-poc/evidence-model-core';
-import { installDesktopApi } from '@evidence-poc/desktop-testing/desktopApi';
-import { storyFlow } from '@evidence-poc/desktop-testing/story';
+import { createEmptyDomainModel } from '@evidence/schema';
+import { executeOperator } from '@evidence/model-session';
+import { projectStoryFacts, resolveStoryTraces } from '@evidence/model-core';
+import { installDesktopApi } from '@evidence/desktop-testing/desktopApi';
+import { storyFlow } from '@evidence/desktop-testing/story';
 import {
   STORY_REFRESH_DELAY,
   useStoryPlayback,
   type StoryPlaybackController,
 } from '../../state/useStoryPlayback';
-import { createDesktopStoryFixture } from '@evidence-poc/desktop-testing/story';
+import { createDesktopStoryFixture } from '@evidence/desktop-testing/story';
 import { StoryDrawer } from './StoryDrawer';
 
 const setup = async ({

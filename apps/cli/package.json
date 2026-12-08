@@ -1,5 +1,5 @@
 {
-  "name": "@evidence-poc/cli",
+  "name": "@evidence/cli",
   "version": "0.0.1",
   "private": true,
   "type": "module",
@@ -40,18 +40,18 @@
     }
   },
   "dependencies": {
-    "@evidence-poc/evidence-acceptance-compiler": "workspace:*",
-    "@evidence-poc/evidence-delivery-pipeline": "workspace:*",
-    "@evidence-poc/evidence-model-core": "workspace:*",
-    "@evidence-poc/evidence-model-io": "workspace:*",
-    "@evidence-poc/evidence-schema": "workspace:*",
+    "@evidence/acceptance-compiler": "workspace:*",
+    "@evidence/delivery-pipeline": "workspace:*",
+    "@evidence/model-core": "workspace:*",
+    "@evidence/model-io": "workspace:*",
+    "@evidence/schema": "workspace:*",
     "cac": "^6.7.14",
     "tslib": "^2.3.0",
-    "@evidence-poc/evidence-acceptance": "workspace:*"
+    "@evidence/acceptance": "workspace:*"
   },
   "devDependencies": {
-    "@evidence-poc/evidence-api": "workspace:*",
-    "@evidence-poc/evidence-fulfillment": "workspace:*",
+    "@evidence/api": "workspace:*",
+    "@evidence/fulfillment": "workspace:*",
     "vitest": "~4.1.0"
   }
 }

@@ -1,4 +1,4 @@
-import type { AttributeAST } from '@evidence-poc/evidence-schema';
+import type { AttributeAST } from '@evidence/schema';
 
 const currencies = new Set(Intl.supportedValuesOf('currency'));
 

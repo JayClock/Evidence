@@ -1,8 +1,8 @@
-import { Badge } from '@evidence-poc/desktop-ui-kit';
+import { Badge } from '@evidence/desktop-ui-kit';
 import type {
   AppPreferences,
   AppPreferencesSnapshot,
-} from '@evidence-poc/desktop-contracts/settings';
+} from '@evidence/desktop-contracts/settings';
 import {
   SettingsChoices,
   SettingsSection,

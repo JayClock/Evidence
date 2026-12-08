@@ -3,7 +3,7 @@ import {
   type DomainGraph,
   resolveStoryTraces,
   whatIfRulesForStep,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 
 import { createWhatIfScenario } from './whatIfScenario.js';
 import {

@@ -5,7 +5,7 @@ import {
   type ZodMediaTypeObject,
   type ZodRequestBody,
 } from '@asteasolutions/zod-to-openapi';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import type { DomainModelDocument } from '@evidence/schema';
 import type {
   ComponentsObject,
   ExampleObject,

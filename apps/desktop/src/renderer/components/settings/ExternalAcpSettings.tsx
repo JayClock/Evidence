@@ -6,13 +6,13 @@ import {
   Input,
   Label,
   Textarea,
-} from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-ui-kit';
 import {
   CUSTOM_AGENT_ID,
   isAcpAgentReady,
   type AcpAgentProfile,
   type SelectAgentRequest,
-} from '@evidence-poc/desktop-contracts/aiConfig';
+} from '@evidence/desktop-contracts/aiConfig';
 import { connectionTestFeedback } from './aiSettingsCopy';
 import { AcpRegistryCatalog } from './AcpRegistryCatalog';
 import type { AiSettingsTabProps } from './SettingsModal';

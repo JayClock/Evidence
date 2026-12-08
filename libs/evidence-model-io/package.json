@@ -1,5 +1,5 @@
 {
-  "name": "@evidence-poc/evidence-model-io",
+  "name": "@evidence/model-io",
   "version": "0.0.1",
   "private": true,
   "type": "module",
@@ -10,7 +10,7 @@
   "exports": {
     "./package.json": "./package.json",
     ".": {
-      "@evidence-poc/source": "./src/index.ts",
+      "@evidence/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
@@ -26,8 +26,8 @@
     ]
   },
   "dependencies": {
-    "@evidence-poc/evidence-model-core": "workspace:*",
-    "@evidence-poc/evidence-schema": "workspace:*",
+    "@evidence/model-core": "workspace:*",
+    "@evidence/schema": "workspace:*",
     "chokidar": "^4.0.3",
     "proper-lockfile": "4.1.2",
     "tslib": "^2.3.0",

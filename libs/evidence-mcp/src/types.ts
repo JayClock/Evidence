@@ -2,17 +2,17 @@ import type {
   ApiNetworkQuery,
   ApiNetworkQueryResult,
   DeliveryTopologySummary,
-} from '@evidence-poc/evidence-api';
+} from '@evidence/api';
 import type {
   ModelOperatorName,
   ModelPatchRequest,
   ModelPatchResult,
   ModelSelection,
-} from '@evidence-poc/evidence-model-session';
-import type { ModelDiff } from '@evidence-poc/evidence-model-core';
-import type { WhatIfTriggerEvaluation } from '@evidence-poc/evidence-fulfillment';
-import type { JsonPatchOperation } from '@evidence-poc/evidence-schema';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+} from '@evidence/model-session';
+import type { ModelDiff } from '@evidence/model-core';
+import type { WhatIfTriggerEvaluation } from '@evidence/fulfillment';
+import type { JsonPatchOperation } from '@evidence/schema';
+import type { DomainModelDocument } from '@evidence/schema';
 
 /** Stable failure reasons a bridge call can report. */
 export type EvidenceMcpErrorCode =

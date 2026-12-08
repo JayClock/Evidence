@@ -4,12 +4,12 @@ import {
   DomainIdSchema,
   EntityIdSchema,
   JsonPatchSchema,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import {
   annotateContractClauses,
   domainNounOf,
   parseBlueprint,
-} from '@evidence-poc/evidence-ingestion';
+} from '@evidence/ingestion';
 import { canvasFocus } from './canvasFocus.js';
 import { createModelTools, MODEL_TOOL_NAMES } from './modelTools.js';
 

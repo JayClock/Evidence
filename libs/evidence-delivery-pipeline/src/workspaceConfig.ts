@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { readPublishedHypermediaFormat } from '@evidence-poc/evidence-api';
+import { readPublishedHypermediaFormat } from '@evidence/api';
 import {
   checkManagedFiles,
   checkWorkspacePath,
@@ -11,9 +11,9 @@ import {
   type ResolvedWorkspaceConfig,
   type WorkspaceConfig,
   type WorkspaceDeliveryConfig,
-} from '@evidence-poc/evidence-model-io';
+} from '@evidence/model-io';
 import { renderGithubWorkflows } from './githubWorkflows.js';
-import { suiteManifest } from '@evidence-poc/evidence-acceptance';
+import { suiteManifest } from '@evidence/acceptance';
 
 /** Pin the inputs shared by draft planning and release/acceptance planning. */
 export function readWorkspaceDeliverableInputs(

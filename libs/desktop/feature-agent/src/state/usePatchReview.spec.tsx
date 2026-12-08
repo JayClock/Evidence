@@ -4,16 +4,16 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   createModelSession,
   prepareCommittedTransaction,
-} from '@evidence-poc/evidence-model-session';
-import type { EntityCreation } from '@evidence-poc/evidence-schema';
+} from '@evidence/model-session';
+import type { EntityCreation } from '@evidence/schema';
 
 import {
   createPaymentStory,
   createProcurementModel,
-} from '@evidence-poc/evidence-model-core/testing';
+} from '@evidence/model-core/testing';
 import { usePatchReview } from './usePatchReview';
-import { installDesktopApi } from '@evidence-poc/desktop-testing/desktopApi';
-import { createDesktopFixture } from '@evidence-poc/desktop-testing';
+import { installDesktopApi } from '@evidence/desktop-testing/desktopApi';
+import { createDesktopFixture } from '@evidence/desktop-testing';
 
 const participant = (
   key: string,

@@ -3,7 +3,7 @@ import {
   isFulfillmentConfirmation,
   isFulfillmentRequest,
   type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 export function sliceDocumentByContext(
   document: DomainModelDocument,

@@ -5,7 +5,7 @@ import remarkGfm from 'remark-gfm';
 import {
   normalizeDraftEvidenceKind,
   type IngestionDraft,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 import {
   assembleDraftFromRows,

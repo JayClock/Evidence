@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Badge, cn } from '@evidence-poc/desktop-ui-kit';
+import { Badge, cn } from '@evidence/desktop-ui-kit';
 
 import { useDevOverlay } from './DevOverlayContext';
 import { ArchitectureRoutes } from './ArchitectureRoutes';
@@ -11,12 +11,12 @@ import {
   evidenceTimeRolesOf,
   timeAttributeOf,
   type EntityAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import type {
   CanvasViewMode,
   FlowNodeOverlay,
   LayoutNode,
-} from '@evidence-poc/evidence-canvas-interaction';
+} from '@evidence/canvas-interaction';
 import type { CardSummary } from './cardSummary';
 
 import {

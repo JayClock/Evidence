@@ -3,11 +3,8 @@ import {
   type DomainModelDocument,
   type ValidationResult,
   strictValidateDomainModel,
-} from '@evidence-poc/evidence-schema';
-import {
-  createDomainGraph,
-  type DomainGraph,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/schema';
+import { createDomainGraph, type DomainGraph } from '@evidence/model-core';
 import { ModelMutationError } from '../mutations/errors.js';
 import { executeOperator } from '../operators/execute.js';
 import type {

@@ -1,5 +1,5 @@
-import type { ThreadMessageLike } from '@evidence-poc/desktop-ui-chat';
-import type { AgentStreamEvent } from '@evidence-poc/desktop-contracts/agentIpc';
+import type { ThreadMessageLike } from '@evidence/desktop-ui-chat';
+import type { AgentStreamEvent } from '@evidence/desktop-contracts/agentIpc';
 
 type Part = Exclude<ThreadMessageLike['content'], string>[number];
 type ToolPart = Extract<Part, { type: 'tool-call' }> & { toolCallId: string };

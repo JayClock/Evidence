@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { OpenProjectResult } from '@evidence-poc/desktop-contracts/projects';
+import type { OpenProjectResult } from '@evidence/desktop-contracts/projects';
 import type { ReactNode } from 'react';
 
 type LoadState =

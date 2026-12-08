@@ -3,19 +3,19 @@ import {
   resolveCelReference,
   walkCelAst,
   type CelScope,
-} from '@evidence-poc/evidence-cel/ast';
-import type { AttributeAST, RuleAST } from '@evidence-poc/evidence-schema';
+} from '@evidence/cel/ast';
+import type { AttributeAST, RuleAST } from '@evidence/schema';
 import {
   celValueToJson,
   compileCelExpression,
   validateTypedValue,
-} from '@evidence-poc/evidence-cel';
+} from '@evidence/cel';
 import {
   type DomainGraph,
   formatBusinessQuantity,
   type FlowStepTrace,
   whatIfRulesForStep,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 
 import {
   createWhatIfScenario,

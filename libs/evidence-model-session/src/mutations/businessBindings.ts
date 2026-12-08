@@ -12,12 +12,12 @@ import {
   type LinkProposalToRfpInput,
   type RelationshipAST,
   type RoleEntityAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 import {
   createDomainGraph,
   responsibleRoleOptions,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 
 import {
   allocateEntityIdentities,

@@ -1,13 +1,13 @@
 import {
   BUILTIN_AGENT_ID,
   type AiConfigStatus,
-} from '@evidence-poc/desktop-contracts/aiConfig';
+} from '@evidence/desktop-contracts/aiConfig';
 import {
   prepareCommittedTransaction,
   type ExternalOperatorSource,
   type OperatorCommand,
-} from '@evidence-poc/evidence-model-session';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+} from '@evidence/model-session';
+import type { DomainModelDocument } from '@evidence/schema';
 import { liveDeliveryPreview } from './liveDelivery';
 import type {
   AgentEventPayload,
@@ -18,18 +18,18 @@ import type {
   CanvasContextRegistration,
   SensorReport,
   SensorReportPayload,
-} from '@evidence-poc/desktop-contracts/agentIpc';
-import type { ArtifactStatus } from '@evidence-poc/desktop-contracts/delivery';
-import type { EvidenceDesktopApi } from '@evidence-poc/desktop-contracts/ipc';
+} from '@evidence/desktop-contracts/agentIpc';
+import type { ArtifactStatus } from '@evidence/desktop-contracts/delivery';
+import type { EvidenceDesktopApi } from '@evidence/desktop-contracts/ipc';
 import type {
   AppPreferencesSnapshot,
   WorkspaceSettingsSnapshot,
-} from '@evidence-poc/desktop-contracts/settings';
+} from '@evidence/desktop-contracts/settings';
 import type {
   McpRendererRequest,
   McpRendererResponse,
   McpStatus,
-} from '@evidence-poc/desktop-contracts/mcpIpc';
+} from '@evidence/desktop-contracts/mcpIpc';
 import type {
   CreateProjectDialogResult,
   CreateProjectInput,
@@ -40,7 +40,7 @@ import type {
   OpenProjectResult,
   PersistenceStatus,
   ProjectTemplateMeta,
-} from '@evidence-poc/desktop-contracts/projects';
+} from '@evidence/desktop-contracts/projects';
 
 export const aiConfigStatus = (
   overrides: Partial<AiConfigStatus> = {},

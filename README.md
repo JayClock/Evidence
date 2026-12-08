@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="apps/docs/public/logo.svg" alt="Evidence Framework Logo" width="72" height="72" />
+<img src="apps/docs/public/logo.svg" alt="Evidence Logo" width="72" height="72" />
 
-# Evidence Framework
+# Evidence
 
 **The Pencil for Backend Architecture** · AI 原生业务建模与黑盒验收工作台
 
@@ -22,7 +22,7 @@
 
 换个视角来看，CRM 的核心本质其实是**管理者与一线销售之间的一份 KPI 约定**：销售日常上传的客户拜访与联系记录，是在构建证明自己达成目标的**凭证**；而季度考核与年度考核，本质上是引用这些联系凭证与季度记录来核算最终结果。围绕「**约定 → 凭证 → 引用与核算**」这套事实主线，管理层、业务方与技术团队天然容易达成一致（参见可运行案例 [组织内部绩效协议](examples/performance-agreement/README.md)）。
 
-**Evidence Framework** 是一个**不负责写业务代码**、专注业务逻辑分析的建模工作台。它通过底层 **Schema 核心协议（FM v10 + CEL）** 约束业务，结构化产出系统必须记录哪些核心凭证数据、数据之间如何相互引用、以及哪些数值必须由服务端核算，沉淀出一份**无歧义的数据与履约模型**；随后再从同一份模型投影出 **OpenAPI 3.1 契约** 与 **端到端 HTTP 黑盒验收套件**，为任意语言栈的实现提供不可伪造的交付基线。
+**Evidence** 是一个**不负责写业务代码**、专注业务逻辑分析的建模工作台。它通过底层 **Schema 核心协议（FM v10 + CEL）** 约束业务，结构化产出系统必须记录哪些核心凭证数据、数据之间如何相互引用、以及哪些数值必须由服务端核算，沉淀出一份**无歧义的数据与履约模型**；随后再从同一份模型投影出 **OpenAPI 3.1 契约** 与 **端到端 HTTP 黑盒验收套件**，为任意语言栈的实现提供不可伪造的交付基线。
 
 <div align="center">
   <img src="apps/docs/public/media/draft-review.jpg" alt="Evidence 桌面工作台：从原文起草凭证并逐轮审阅" width="90%" />
@@ -36,7 +36,7 @@
 
 前端 Design-to-Code 工具（如 Pencil）通过底层 UI DSL 打通设计稿与像素级代码还原；Evidence 将这套「核心契约驱动 + 可视化共创 + 闭环验收」的工程思路映射到业务逻辑与后端架构：
 
-| 闭环阶段                    | 前端 Design-to-Code（如 Pencil）               | Evidence Framework（业务与后端架构）                                                                                  |
+| 闭环阶段                    | 前端 Design-to-Code（如 Pencil）               | Evidence（业务与后端架构）                                                                                            |
 | --------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | **1. 底层核心协议**         | 底层 `.pen` UI DSL 契约规范                    | 底层 **Schema 核心协议（FM v10）**：严格定义记录哪些核心凭证、跨单据引用链与 CEL 计算规则                             |
 | **2. 可视化导览与 AI 共创** | 画布按 DSL 渲染；AI 修改 DSL 间接调整设计稿    | **React Flow** 确定性渲染业务全景导览，人类通过空间选区与对话开展 AI 建模与问答（不手改底层 JSON）                    |

@@ -11,8 +11,8 @@ import {
   serializeDomainModel,
   type ModelSourceFile,
   type ModelSourceParseResult,
-} from '@evidence-poc/evidence-model-core';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+} from '@evidence/model-core';
+import type { DomainModelDocument } from '@evidence/schema';
 
 export interface WriteModelResult {
   written: string[];

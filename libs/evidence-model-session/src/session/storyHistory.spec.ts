@@ -1,7 +1,7 @@
 import {
   createPaymentStory,
   createProcurementModel,
-} from '@evidence-poc/evidence-model-core/testing';
+} from '@evidence/model-core/testing';
 import { executeOperator } from '../operators/execute.js';
 import type { OperatorCommand } from '../operators/registry.js';
 import { runMutation } from '../testing/runMutation.js';

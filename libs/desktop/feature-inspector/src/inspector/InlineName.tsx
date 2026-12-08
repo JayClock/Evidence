@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
-import { Input, Label } from '@evidence-poc/desktop-ui-kit';
+import { Input, Label } from '@evidence/desktop-ui-kit';
 
 export function InlineName({
   label,

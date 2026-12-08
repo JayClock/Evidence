@@ -22,8 +22,8 @@ export default [
               message: 'The acceptance compiler must be browser-safe.',
             },
             {
-              regex: '^@evidence-poc/evidence-api(?:$|/(?!delivery$))',
-              message: 'Import only @evidence-poc/evidence-api/delivery.',
+              regex: '^@evidence/api(?:$|/(?!delivery$))',
+              message: 'Import only @evidence/api/delivery.',
             },
           ],
         },

@@ -4,7 +4,7 @@ const repo = 'https://github.com/JayClock/Evidence';
 const base = process.env.DOCS_BASE || '/';
 
 export default defineConfig({
-  title: 'Evidence Framework',
+  title: 'Evidence',
   base,
   cleanUrls: true,
   lastUpdated: true,
@@ -62,7 +62,7 @@ export default defineConfig({
     root: {
       label: '简体中文',
       lang: 'zh-CN',
-      title: 'Evidence Framework',
+      title: 'Evidence',
       description:
         'AI 原生业务建模与黑盒验收工作台：从履约模型到 OpenAPI 3.1 与 HTTP 验收。',
       themeConfig: {
@@ -241,7 +241,7 @@ export default defineConfig({
         docFooter: { prev: '上一页', next: '下一页' },
         footer: {
           message: '基于 MIT License 开源发布',
-          copyright: 'Evidence Framework Contributors',
+          copyright: 'Evidence Contributors',
         },
       },
     },
@@ -249,7 +249,7 @@ export default defineConfig({
       label: 'English',
       lang: 'en-US',
       link: '/en/',
-      title: 'Evidence Framework',
+      title: 'Evidence',
       description:
         'AI-native Fulfillment Modeling workbench from business obligations to OpenAPI 3.1 and HTTP acceptance.',
       themeConfig: {
@@ -447,7 +447,7 @@ export default defineConfig({
         docFooter: { prev: 'Previous', next: 'Next' },
         footer: {
           message: 'Released under the MIT License.',
-          copyright: 'Evidence Framework Contributors',
+          copyright: 'Evidence Contributors',
         },
       },
     },

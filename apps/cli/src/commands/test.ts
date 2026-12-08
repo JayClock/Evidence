@@ -6,18 +6,18 @@ import {
   resolveWorkspaceConfig,
   checkWorkspacePath,
   writeWorkspaceFile,
-} from '@evidence-poc/evidence-model-io';
+} from '@evidence/model-io';
 import {
   runAcceptanceSuite,
   type AcceptanceGate,
   validateAsOf,
   validateTargetUrl,
-} from '@evidence-poc/evidence-acceptance/runner';
+} from '@evidence/acceptance/runner';
 import {
   acceptanceTiers,
   negativeDerivationRules,
-} from '@evidence-poc/evidence-acceptance-compiler';
-import { compileWorkspaceAcceptanceBaseline } from '@evidence-poc/evidence-delivery-pipeline';
+} from '@evidence/acceptance-compiler';
+import { compileWorkspaceAcceptanceBaseline } from '@evidence/delivery-pipeline';
 import { getWorkspace, loadModel } from '../model.js';
 import { markdownReport, junitReport } from '../ui/markdownReporter.js';
 import {

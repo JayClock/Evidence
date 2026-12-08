@@ -9,7 +9,7 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { createEmptyDomainModel } from '@evidence-poc/evidence-schema';
+import { createEmptyDomainModel } from '@evidence/schema';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { initializeWorkspace, openWorkspace } from './workspace.js';
 import {

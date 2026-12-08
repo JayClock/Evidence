@@ -1,4 +1,4 @@
-# @evidence-poc/evidence-mcp
+# @evidence/mcp
 
 将运行中的桌面工作台投影为 stdio MCP 服务，提供本地权限隔离 IPC 桥接与统一工具集（`platform:node`）。
 

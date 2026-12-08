@@ -1,4 +1,4 @@
-import type { RelationshipAST } from '@evidence-poc/evidence-schema';
+import type { RelationshipAST } from '@evidence/schema';
 
 /** How a change relates to the object the active model draws. */
 export type OverlayChange = 'added' | 'removed' | 'modified';

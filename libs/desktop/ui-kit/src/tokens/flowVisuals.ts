@@ -1,4 +1,4 @@
-import type { StoryKind } from '@evidence-poc/evidence-schema';
+import type { StoryKind } from '@evidence/schema';
 
 const segmentColors = {
   primary: '#2563eb',

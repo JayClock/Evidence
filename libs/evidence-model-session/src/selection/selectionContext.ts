@@ -7,12 +7,12 @@ import {
   isFulfillmentConfirmation,
   type EntityAST,
   type RelationshipAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import {
   type DomainGraph,
   capabilityBindingsOf,
   relationshipCapabilities,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 
 import type { ModelSelection } from '../session/types.js';
 import type { OperatorCommand } from '../operators/registry.js';

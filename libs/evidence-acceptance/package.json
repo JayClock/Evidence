@@ -1,5 +1,5 @@
 {
-  "name": "@evidence-poc/evidence-acceptance",
+  "name": "@evidence/acceptance",
   "version": "0.0.1",
   "private": true,
   "type": "module",
@@ -9,19 +9,19 @@
   "exports": {
     "./package.json": "./package.json",
     ".": {
-      "@evidence-poc/source": "./src/index.ts",
+      "@evidence/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
     "./commands": {
-      "@evidence-poc/source": "./src/commands.ts",
+      "@evidence/source": "./src/commands.ts",
       "types": "./dist/commands.d.ts",
       "import": "./dist/commands.js",
       "default": "./dist/commands.js"
     },
     "./runner": {
-      "@evidence-poc/source": "./src/runner/index.ts",
+      "@evidence/source": "./src/runner/index.ts",
       "types": "./dist/runner/index.d.ts",
       "import": "./dist/runner/index.js",
       "default": "./dist/runner/index.js"
@@ -74,11 +74,11 @@
     }
   },
   "dependencies": {
-    "@evidence-poc/evidence-acceptance-compiler": "workspace:*",
-    "@evidence-poc/evidence-api": "workspace:*",
-    "@evidence-poc/evidence-fulfillment": "workspace:*",
-    "@evidence-poc/evidence-model-io": "workspace:*",
-    "@evidence-poc/evidence-schema": "workspace:*",
+    "@evidence/acceptance-compiler": "workspace:*",
+    "@evidence/api": "workspace:*",
+    "@evidence/fulfillment": "workspace:*",
+    "@evidence/model-io": "workspace:*",
+    "@evidence/schema": "workspace:*",
     "@hono/node-server": "2.1.11",
     "@playwright/test": "1.65.2",
     "@stoplight/prism-core": "5.16.0",
@@ -95,9 +95,9 @@
   },
   "description": "从 API 契约生成验收脚本、执行 HTTP 门禁并检测契约兼容性",
   "devDependencies": {
-    "@evidence-poc/evidence-cel": "workspace:*",
-    "@evidence-poc/evidence-model-core": "workspace:*",
-    "@evidence-poc/evidence-model-session": "workspace:*",
+    "@evidence/cel": "workspace:*",
+    "@evidence/model-core": "workspace:*",
+    "@evidence/model-session": "workspace:*",
     "@types/picomatch": "4.0.3"
   }
 }

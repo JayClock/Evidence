@@ -3,12 +3,12 @@ import type {
   LiveDeliveryInput,
   LiveDeliveryResult,
   UpdateDeliverySelectionInput,
-} from '@evidence-poc/desktop-contracts/delivery';
-import { EVIDENCE_IPC_CHANNELS } from '@evidence-poc/desktop-contracts/ipc';
+} from '@evidence/desktop-contracts/delivery';
+import { EVIDENCE_IPC_CHANNELS } from '@evidence/desktop-contracts/ipc';
 import {
   livePreviewOf,
   updateLiveDeliverySelection,
-} from '@evidence-poc/desktop-services';
+} from '@evidence/desktop-services';
 
 const failed = (cause: unknown, revision = -1): LiveDeliveryResult => ({
   success: false,

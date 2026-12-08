@@ -9,7 +9,7 @@ import {
   type RefObject,
 } from 'react';
 import { PauseIcon, PlayIcon } from 'lucide-react';
-import { cn } from '@evidence-poc/desktop-ui-kit';
+import { cn } from '@evidence/desktop-ui-kit';
 import { field, inkButton, mono, paper } from './surfaces';
 
 export interface AudioPlayerProps

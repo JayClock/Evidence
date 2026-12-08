@@ -1,5 +1,5 @@
-import { FM_SCHEMA_VERSION } from '@evidence-poc/evidence-schema';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import { FM_SCHEMA_VERSION } from '@evidence/schema';
+import type { DomainModelDocument } from '@evidence/schema';
 
 /**
  * The model as one sorted document.

@@ -1,12 +1,9 @@
-import type {
-  AttributeAST,
-  EvidenceEntityAST,
-} from '@evidence-poc/evidence-schema';
+import type { AttributeAST, EvidenceEntityAST } from '@evidence/schema';
 import {
   createPaymentStory,
   createProcurementModel,
-} from '@evidence-poc/evidence-model-core/testing';
-import { diffDomainModels } from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core/testing';
+import { diffDomainModels } from '@evidence/model-core';
 
 import { detectStoryDrift } from './storyDrift.js';
 

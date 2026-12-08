@@ -9,7 +9,7 @@ import {
 import {
   createPaymentStory,
   createProcurementModel,
-} from '@evidence-poc/evidence-model-core/testing';
+} from '@evidence/model-core/testing';
 
 const session = (historyLimit?: number) =>
   createModelSession({ document: createProcurementModel(), historyLimit });

@@ -3,15 +3,15 @@ import {
   ToolCardShell,
   type ToolCardStatus,
   type ToolCallMessagePartProps,
-} from '@evidence-poc/desktop-ui-chat';
-import { Badge } from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-ui-chat';
+import { Badge } from '@evidence/desktop-ui-kit';
 import {
   MODEL_OPERATOR_NAMES,
   modelOperatorLabel,
-} from '@evidence-poc/evidence-model-session';
+} from '@evidence/model-session';
 import { useMemo } from 'react';
 
-import { isRecord } from '@evidence-poc/evidence-schema';
+import { isRecord } from '@evidence/schema';
 
 /** ACP agents return structured output, MCP text blocks or the JSON text from Pi. */
 function readToolResult(result: unknown): unknown {

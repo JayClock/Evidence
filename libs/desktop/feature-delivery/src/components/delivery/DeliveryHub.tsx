@@ -10,11 +10,11 @@ import {
   DialogClose,
   DialogContent,
   DialogTitle,
-} from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-ui-kit';
 import type {
   AcceptanceSyncStatus,
   DeliverySyncStatus,
-} from '@evidence-poc/desktop-contracts/delivery';
+} from '@evidence/desktop-contracts/delivery';
 import type { DeliveryHubController } from '../../state/useDeliveryHub';
 import { DeliveryCopyButton } from './DeliveryCopyButton';
 import { DeliveryStatusBar } from './DeliveryStatusBar';

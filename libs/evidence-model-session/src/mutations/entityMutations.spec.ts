@@ -2,7 +2,7 @@ import {
   sharedSigningChannelModel,
   createPaymentStory,
   createProcurementModel,
-} from '@evidence-poc/evidence-model-core/testing';
+} from '@evidence/model-core/testing';
 
 import { runMutation, type MutationRecipe } from '../testing/runMutation.js';
 import { describe, expect, it } from 'vitest';
@@ -11,7 +11,7 @@ import {
   strictValidateDomainModel,
   type EvidenceEntityAST,
   type ParticipantEntityAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 import {
   createContractMutator,

@@ -1,8 +1,5 @@
 import { expect, it } from 'vitest';
-import {
-  HTTP_METHOD_STYLES,
-  httpMethodStyle,
-} from '@evidence-poc/desktop-ui-kit';
+import { HTTP_METHOD_STYLES, httpMethodStyle } from '@evidence/desktop-ui-kit';
 import {
   CATEGORY_TOKENS,
   FLOW_HIGHLIGHT_STYLES,

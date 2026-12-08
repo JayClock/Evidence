@@ -4,7 +4,7 @@ import {
   type HypermediaFormat,
   type HypermediaGraph,
   type HypermediaLink,
-} from '@evidence-poc/evidence-api/delivery';
+} from '@evidence/api/delivery';
 import type { HypermediaRequirements } from './types.js';
 
 export function requirementsOf(

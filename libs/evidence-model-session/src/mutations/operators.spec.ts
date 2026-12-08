@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { strictValidateDomainModel } from '@evidence-poc/evidence-schema';
+import { strictValidateDomainModel } from '@evidence/schema';
 
 import {
   expandContextRoleOperator,
   roleifyConfirmationMutator,
 } from './operators.js';
 import { runMutation } from '../testing/runMutation.js';
-import { createProcurementModel } from '@evidence-poc/evidence-model-core/testing';
+import { createProcurementModel } from '@evidence/model-core/testing';
 
 describe('expandContextRoleOperator', () => {
   const input = {

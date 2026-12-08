@@ -1,4 +1,4 @@
-import type { SensorSeverity } from '@evidence-poc/evidence-model-core';
+import type { SensorSeverity } from '@evidence/model-core';
 
 export const diagnosticColor = (severity: SensorSeverity): string =>
   severity === 'block'

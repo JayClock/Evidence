@@ -11,16 +11,13 @@ import {
 } from 'node:crypto';
 import { c as createTar } from 'tar';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  AI_HARNESS_CONFIG_ENV,
-  testAcpHandshake,
-} from '@evidence-poc/evidence-agent';
+import { AI_HARNESS_CONFIG_ENV, testAcpHandshake } from '@evidence/agent';
 import { AiConfigService } from './aiConfigService';
 import { AcpRegistryService } from './acpRegistryService';
 import { AcpInstallerService } from './acpInstallerService';
 import { registryTarget } from './acpRegistrySchema';
 
-vi.mock('@evidence-poc/evidence-agent', async (importOriginal) => ({
+vi.mock('@evidence/agent', async (importOriginal) => ({
   ...(await importOriginal()),
   testAcpHandshake: vi.fn(async () => ({ protocolVersion: 1 })),
 }));

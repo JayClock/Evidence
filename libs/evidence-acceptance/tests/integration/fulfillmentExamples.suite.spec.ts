@@ -6,13 +6,10 @@ import {
   createWhatIfScenario,
   evaluateScenario,
   evaluateWhatIfTrigger,
-} from '@evidence-poc/evidence-fulfillment';
-import {
-  createDomainGraph,
-  resolveStoryTraces,
-} from '@evidence-poc/evidence-model-core';
-import { createModelSession } from '@evidence-poc/evidence-model-session';
-import { projectAcceptanceTests } from '@evidence-poc/evidence-acceptance-compiler';
+} from '@evidence/fulfillment';
+import { createDomainGraph, resolveStoryTraces } from '@evidence/model-core';
+import { createModelSession } from '@evidence/model-session';
+import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
 import { runScopedStubFixture } from '../support/scopedStubFixture.js';
 import { readAcceptanceSuite } from '../../src/suite/io.js';
 import { loadExample, step } from '../support/fulfillmentExamples.js';

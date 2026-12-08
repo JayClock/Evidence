@@ -1,4 +1,4 @@
-# @evidence-poc/evidence-api
+# @evidence/api
 
 交付路由、逻辑上下文拓扑、HAL / HAL-FORMS 超媒体网络与零扩展 OpenAPI 3.1 投影（含 `./delivery` 浏览器安全子入口）。
 

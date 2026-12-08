@@ -3,8 +3,8 @@ import { assert, describe, expect, it, vi } from 'vitest';
 import type {
   AgentPromptResult,
   AgentTurnFocus,
-} from '@evidence-poc/desktop-contracts/agentIpc';
-import { installDesktopApi } from '@evidence-poc/desktop-testing/desktopApi';
+} from '@evidence/desktop-contracts/agentIpc';
+import { installDesktopApi } from '@evidence/desktop-testing/desktopApi';
 import { useAgentConversation } from './useAgentConversation';
 
 const root = '/models/procurement';

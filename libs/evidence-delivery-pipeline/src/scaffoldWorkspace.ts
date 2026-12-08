@@ -1,9 +1,9 @@
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import type { DomainModelDocument } from '@evidence/schema';
 import {
   checkManagedFiles,
   initializeWorkspace,
   writeManagedFiles,
-} from '@evidence-poc/evidence-model-io';
+} from '@evidence/model-io';
 import { renderGithubWorkflows } from './githubWorkflows.js';
 
 /** Preflight workflow ownership before claiming a new workspace. */

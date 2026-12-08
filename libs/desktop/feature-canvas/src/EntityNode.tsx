@@ -1,4 +1,4 @@
-import { EVOLUTION_TIER_LABELS } from '@evidence-poc/evidence-canvas-interaction';
+import { EVOLUTION_TIER_LABELS } from '@evidence/canvas-interaction';
 import { Handle, Position, type NodeProps } from '@xyflow/react';
 import {
   Button,
@@ -8,7 +8,7 @@ import {
   ContextMenuContent,
   ContextMenuGroup,
   ContextMenuItem,
-} from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-ui-kit';
 
 import { useCanvasInteraction } from './CanvasInteractionContext';
 import { useDevOverlay } from './DevOverlayContext';

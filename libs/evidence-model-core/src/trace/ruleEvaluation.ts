@@ -1,8 +1,5 @@
-import {
-  evaluateRuleOnExample,
-  type ExampleRuleInputs,
-} from '@evidence-poc/evidence-cel';
-import type { RuleAST } from '@evidence-poc/evidence-schema';
+import { evaluateRuleOnExample, type ExampleRuleInputs } from '@evidence/cel';
+import type { RuleAST } from '@evidence/schema';
 import { extractRuleAttributeAccesses } from '../validation/traceability.js';
 import type { DomainGraph } from '../model/graph.js';
 

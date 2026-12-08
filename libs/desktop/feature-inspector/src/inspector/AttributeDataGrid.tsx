@@ -7,10 +7,10 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
   cn,
-} from '@evidence-poc/desktop-ui-kit';
-import { fieldFor } from '@evidence-poc/evidence-api/delivery';
-import { buildKeyDataLedger } from '@evidence-poc/evidence-model-core';
-import type { EntityAST, TimeRole } from '@evidence-poc/evidence-schema';
+} from '@evidence/desktop-ui-kit';
+import { fieldFor } from '@evidence/api/delivery';
+import { buildKeyDataLedger } from '@evidence/model-core';
+import type { EntityAST, TimeRole } from '@evidence/schema';
 import type { RightInspectorProps } from '../RightInspector';
 import { ApiFieldBadge } from './ApiFieldBadge';
 import { DerivedRuleSection } from './DerivedRuleSection';

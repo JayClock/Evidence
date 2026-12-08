@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { strictValidateDomainModel } from '@evidence-poc/evidence-schema';
-import { createProcurementModel } from '@evidence-poc/evidence-model-core/testing';
+import { strictValidateDomainModel } from '@evidence/schema';
+import { createProcurementModel } from '@evidence/model-core/testing';
 import { bindPartyRoleMutator } from './businessBindings.js';
 import { createEntityMutator, updateEntityMutator } from './entityMutations.js';
 import { createModelSession } from '../session/createModelSession.js';

@@ -1,4 +1,4 @@
-import { DOMAIN_ID_PATTERN } from '@evidence-poc/evidence-schema';
+import { DOMAIN_ID_PATTERN } from '@evidence/schema';
 
 /** Replay a documented identity when present, otherwise use the stable story reference. */
 export function storyStepInstanceId(

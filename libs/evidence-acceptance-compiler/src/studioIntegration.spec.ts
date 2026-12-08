@@ -1,10 +1,10 @@
 import {
   createModelSession,
   prepareCommittedTransaction,
-} from '@evidence-poc/evidence-model-session';
-import { evaluateScenario } from '@evidence-poc/evidence-fulfillment';
-import { resolveStoryTraces } from '@evidence-poc/evidence-model-core';
-import { createAcceptanceModel } from '@evidence-poc/evidence-api/testing';
+} from '@evidence/model-session';
+import { evaluateScenario } from '@evidence/fulfillment';
+import { resolveStoryTraces } from '@evidence/model-core';
+import { createAcceptanceModel } from '@evidence/api/testing';
 import { projectAcceptanceTests } from './projectSuite.js';
 
 describe('scenario studio to standard acceptance', () => {

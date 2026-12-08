@@ -3,7 +3,7 @@ import {
   type CapabilityOperationAST,
   type DomainModelDocument,
   equalJsonData,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import { fail, requireEntity } from './guards.js';
 
 function capabilityRole(draft: DomainModelDocument, roleRef: string) {

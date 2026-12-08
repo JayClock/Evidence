@@ -4,10 +4,10 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { describe, expect, it, vi } from 'vitest';
-import { EVIDENCE_IPC_CHANNELS as channels } from '@evidence-poc/desktop-contracts/ipc';
-import type { OpenProjectResult } from '@evidence-poc/desktop-contracts/projects';
+import { EVIDENCE_IPC_CHANNELS as channels } from '@evidence/desktop-contracts/ipc';
+import type { OpenProjectResult } from '@evidence/desktop-contracts/projects';
 import { registerProjectIpc } from './projectIpc';
-import { createProjectStore } from '@evidence-poc/desktop-services';
+import { createProjectStore } from '@evidence/desktop-services';
 import {
   listEditorWindows,
   openEditorWindow,
@@ -45,8 +45,8 @@ vi.mock('electron', () => ({
   },
   dialog: {},
 }));
-vi.mock('@evidence-poc/evidence-model-io', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@evidence-poc/evidence-model-io')>()),
+vi.mock('@evidence/model-io', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@evidence/model-io')>()),
   watchModelSource: (_root: string, change: () => void) => {
     mocks.changes.push(change);
     return { close: mocks.close, ready: Promise.resolve() };

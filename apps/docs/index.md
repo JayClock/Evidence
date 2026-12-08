@@ -1,12 +1,12 @@
 ---
 layout: home
 hero:
-  name: Evidence Framework
+  name: Evidence
   text: 从业务约定到黑盒验收
   tagline: The Pencil for Backend Architecture · 不代写业务代码，用底层 Schema 核心协议与 React Flow 导览对齐需求共识，再投影 OpenAPI 3.1 与端到端 HTTP 黑盒验收。
   image:
     src: /logo.svg
-    alt: Evidence Framework
+    alt: Evidence
   actions:
     - theme: brand
       text: 五分钟快速体验
@@ -48,7 +48,7 @@ import { withBase } from 'vitepress'
 ## 端到端建模与验证闭环
 
 <div class="ev-diagram-card">
-  <img :src="withBase('/diagrams/workflow-zh.svg')" alt="Evidence Framework 端到端工作流" />
+  <img :src="withBase('/diagrams/workflow-zh.svg')" alt="Evidence 端到端工作流" />
   <div class="ev-diagram-caption">正如 Pencil 用 UI DSL + 截图比对迭代修复前端代码，Evidence 用 Schema 核心协议 + React Flow 对话共创 + OpenAPI 3.1 + 端到端 HTTP 黑盒流水线迭代校验任意语言栈实现。</div>
 </div>
 

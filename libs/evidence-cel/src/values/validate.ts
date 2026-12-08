@@ -1,10 +1,6 @@
 import { parse } from '@marcbachmann/cel-js';
 
-import {
-  isRecord,
-  DOMAIN_ID_PATTERN,
-  isTimestampText,
-} from '@evidence-poc/evidence-schema';
+import { isRecord, DOMAIN_ID_PATTERN, isTimestampText } from '@evidence/schema';
 
 /** Typed-value rules for compile-time example evaluation. */
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;

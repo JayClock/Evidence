@@ -1,8 +1,5 @@
-import {
-  createDomainGraph,
-  type ModelDiff,
-} from '@evidence-poc/evidence-model-core';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import { createDomainGraph, type ModelDiff } from '@evidence/model-core';
+import type { DomainModelDocument } from '@evidence/schema';
 
 export const PATCH_BUSINESS_LABELS = {
   fulfillment: '关联履约请求与确认',

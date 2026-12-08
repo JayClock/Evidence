@@ -1,12 +1,12 @@
-import type { DeliveryStoryFlow } from '@evidence-poc/desktop-contracts/delivery';
+import type { DeliveryStoryFlow } from '@evidence/desktop-contracts/delivery';
 import { useId, useLayoutEffect, useMemo, useState } from 'react';
-import type { DomainStoryAST } from '@evidence-poc/evidence-schema';
-import type { FlowHighlightResult } from '@evidence-poc/evidence-canvas-interaction';
+import type { DomainStoryAST } from '@evidence/schema';
+import type { FlowHighlightResult } from '@evidence/canvas-interaction';
 import {
   buildStoryFlowGroups,
   type FlattenedBreachStory,
   type StoryFlowGroup,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 import { hotkeysCoreFeature, syncDataLoaderFeature } from '@headless-tree/core';
 import { useTree } from '@headless-tree/react';
 import { ChevronRight } from 'lucide-react';
@@ -20,7 +20,7 @@ import {
   FLOW_HIGHLIGHT_STYLES,
   FLOW_KIND_TO_ROLE,
   FlowDot,
-} from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-ui-kit';
 
 type FlowDrawerProps = {
   coverage?: readonly DeliveryStoryFlow[];

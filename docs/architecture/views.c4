@@ -2,7 +2,7 @@ views {
   // L1: System Context (9 elements)
   view index {
     title 'L1 · System Context'
-    description 'External actors and systems interacting with Evidence Framework'
+    description 'External actors and systems interacting with Evidence'
     include
       modeler,
       engineer,

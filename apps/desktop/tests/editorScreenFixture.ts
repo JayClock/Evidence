@@ -2,9 +2,9 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import {
   installDesktopApi,
   projectSummary,
-} from '@evidence-poc/desktop-testing/desktopApi';
-import { createDesktopFixture } from '@evidence-poc/desktop-testing';
-export { commandPatch } from '@evidence-poc/desktop-testing/desktopApi';
+} from '@evidence/desktop-testing/desktopApi';
+import { createDesktopFixture } from '@evidence/desktop-testing';
+export { commandPatch } from '@evidence/desktop-testing/desktopApi';
 
 export const readyProject = (document = createDesktopFixture()) =>
   installDesktopApi({

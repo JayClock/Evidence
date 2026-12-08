@@ -1,15 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import {
-  createDomainGraph,
-  resolveStoryTraces,
-} from '@evidence-poc/evidence-model-core';
-import { evaluateWhatIfTrigger } from '@evidence-poc/evidence-fulfillment';
-import { isFulfillmentRequest } from '@evidence-poc/evidence-schema';
-import { createDesktopFixture } from '@evidence-poc/desktop-testing';
+import { createDomainGraph, resolveStoryTraces } from '@evidence/model-core';
+import { evaluateWhatIfTrigger } from '@evidence/fulfillment';
+import { isFulfillmentRequest } from '@evidence/schema';
+import { createDesktopFixture } from '@evidence/desktop-testing';
 import {
   createDesktopStoryFixture,
   storyFlow,
-} from '@evidence-poc/desktop-testing/story';
+} from '@evidence/desktop-testing/story';
 import { evaluateWhatIfCapability, hasWhatIfBreach } from './whatIfCapability';
 
 const baseFlow = storyFlow();

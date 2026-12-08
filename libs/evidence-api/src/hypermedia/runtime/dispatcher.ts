@@ -7,13 +7,13 @@ import {
   type CapabilityRef,
   type FulfillmentRuntime,
   type RouteAddress,
-} from '@evidence-poc/evidence-fulfillment';
+} from '@evidence/fulfillment';
 import {
   isTimestampText,
   digestBytes,
   prettyCanonicalJson,
   type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import { allowedCallerRoleRefs } from '../../projection/addressing.js';
 import {
   SHARED_REQUEST_IDS,

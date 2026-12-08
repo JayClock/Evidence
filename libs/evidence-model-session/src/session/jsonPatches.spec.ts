@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  JsonPatchSchema,
-  type JsonPatchOperation,
-} from '@evidence-poc/evidence-schema';
+import { JsonPatchSchema, type JsonPatchOperation } from '@evidence/schema';
 import {
   applyModelPatches,
   prepareCommittedTransaction,
@@ -13,7 +10,7 @@ import { runMutation } from '../testing/runMutation.js';
 import {
   createPaymentStory,
   createProcurementModel,
-} from '@evidence-poc/evidence-model-core/testing';
+} from '@evidence/model-core/testing';
 
 const base = () => createProcurementModel();
 

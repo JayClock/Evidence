@@ -1,5 +1,5 @@
 {
-  "name": "@evidence-poc/evidence-delivery-pipeline",
+  "name": "@evidence/delivery-pipeline",
   "version": "0.0.1",
   "private": true,
   "type": "module",
@@ -9,7 +9,7 @@
   "exports": {
     "./package.json": "./package.json",
     ".": {
-      "@evidence-poc/source": "./src/index.ts",
+      "@evidence/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
@@ -30,19 +30,19 @@
     }
   },
   "dependencies": {
-    "@evidence-poc/evidence-acceptance": "workspace:*",
-    "@evidence-poc/evidence-acceptance-compiler": "workspace:*",
-    "@evidence-poc/evidence-api": "workspace:*",
-    "@evidence-poc/evidence-model-io": "workspace:*",
-    "@evidence-poc/evidence-schema": "workspace:*",
+    "@evidence/acceptance": "workspace:*",
+    "@evidence/acceptance-compiler": "workspace:*",
+    "@evidence/api": "workspace:*",
+    "@evidence/model-io": "workspace:*",
+    "@evidence/schema": "workspace:*",
     "tslib": "^2.3.0",
     "yaml": "2.9.1"
   },
   "description": "编排工作区的 API 发布、验收套件及 CI 产物",
   "devDependencies": {
-    "@evidence-poc/evidence-canvas-interaction": "workspace:*",
-    "@evidence-poc/evidence-cel": "workspace:*",
-    "@evidence-poc/evidence-model-core": "workspace:*",
-    "@evidence-poc/evidence-model-session": "workspace:*"
+    "@evidence/canvas-interaction": "workspace:*",
+    "@evidence/cel": "workspace:*",
+    "@evidence/model-core": "workspace:*",
+    "@evidence/model-session": "workspace:*"
   }
 }

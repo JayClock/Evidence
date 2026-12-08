@@ -1,25 +1,22 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { DomainGraph } from '@evidence-poc/evidence-model-core';
-import type {
-  ModelSelection,
-  ModelSession,
-} from '@evidence-poc/evidence-model-session';
+import type { DomainGraph } from '@evidence/model-core';
+import type { ModelSelection, ModelSession } from '@evidence/model-session';
 import {
   compactCanonicalJson,
   type DomainModelDocument,
   type ValidationResult,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import {
   collapseContextProjection,
   type CanvasViewMode,
   type CollapsedContextProjection,
   type DomainGraphLayout,
-} from '@evidence-poc/evidence-canvas-interaction';
+} from '@evidence/canvas-interaction';
 import type {
   EvidenceProjectSummary,
   PersistenceResult,
   PersistenceState,
-} from '@evidence-poc/desktop-contracts/projects';
+} from '@evidence/desktop-contracts/projects';
 import { placeGraph, useGraphLayout } from './useGraphLayout';
 
 const EXPANDED: ReadonlySet<string> = new Set();

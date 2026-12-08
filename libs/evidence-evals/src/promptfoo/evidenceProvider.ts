@@ -18,14 +18,11 @@ import {
   PI_AGENT_DIR_ENV,
   type PiSessionUsage,
   type PromptSectionKey,
-} from '@evidence-poc/evidence-agent';
-import {
-  createEvidenceMcpServer,
-  createEvidenceTools,
-} from '@evidence-poc/evidence-mcp';
+} from '@evidence/agent';
+import { createEvidenceMcpServer, createEvidenceTools } from '@evidence/mcp';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
-import type { SensorOutcome } from '@evidence-poc/evidence-sensors';
+import type { DomainModelDocument } from '@evidence/schema';
+import type { SensorOutcome } from '@evidence/sensors';
 import type {
   ApiProvider,
   CallApiContextParams,

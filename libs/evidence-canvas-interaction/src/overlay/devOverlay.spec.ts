@@ -1,5 +1,5 @@
-import { createDomainGraph } from '@evidence-poc/evidence-model-core';
-import type { RelationshipAST } from '@evidence-poc/evidence-schema';
+import { createDomainGraph } from '@evidence/model-core';
+import type { RelationshipAST } from '@evidence/schema';
 import { describe, expect, it } from 'vitest';
 import { createFixtureDocument } from '../../tests/support/fixtureModel.js';
 import { pairEdgeId } from '../adapter/domainToLayoutTree.js';

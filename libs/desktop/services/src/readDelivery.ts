@@ -3,9 +3,9 @@ import {
   hasErrors,
   loadModel,
   type DeliveryBundle,
-} from '@evidence-poc/evidence-api';
+} from '@evidence/api';
 
-import { selectionForModelDirectory } from '@evidence-poc/evidence-model-io';
+import { selectionForModelDirectory } from '@evidence/model-io';
 
 /** Reads a model root and projects its delivery. */
 export const readDelivery = async (

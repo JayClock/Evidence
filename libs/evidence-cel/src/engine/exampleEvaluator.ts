@@ -2,7 +2,7 @@ import {
   isTimestampText,
   type DomainModelDocument,
   type RuleAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import { EvaluationError } from '@marcbachmann/cel-js';
 
 import { celValueToJson, typedToCel } from '../values/codec.js';

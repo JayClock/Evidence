@@ -5,22 +5,22 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { HYPERMEDIA_MEDIA_TYPES } from '@evidence-poc/evidence-api';
+import { HYPERMEDIA_MEDIA_TYPES } from '@evidence/api';
 import {
   addExternalPayment,
   createAcceptanceModel,
   EXAMPLE_AS_OF,
-} from '@evidence-poc/evidence-api/testing';
+} from '@evidence/api/testing';
 import {
   writeDirectoryAtomically,
   initializeWorkspace,
-} from '@evidence-poc/evidence-model-io';
+} from '@evidence/model-io';
 import {
   acceptanceTiers,
   type SuiteFlow,
   type SuiteProjection,
   type SuiteStep,
-} from '@evidence-poc/evidence-acceptance-compiler';
+} from '@evidence/acceptance-compiler';
 import { readAcceptanceSuite } from '../suite/io.js';
 import { renderAcceptanceSuite } from '../renderers/suiteRenderer.js';
 import { renderRunnerFixture } from '../../tests/support/renderRunnerFixture.js';

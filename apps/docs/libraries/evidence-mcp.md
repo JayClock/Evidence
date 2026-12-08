@@ -16,7 +16,7 @@ covers:
 
 # `evidence-mcp` 桌面桥接与 MCP 服务库
 
-`@evidence-poc/evidence-mcp` 为内置 Pi、ACP 助手和外部客户端提供同一套模型工具。协议由 MCP SDK 承载；图谱查询交给 `evidence-model-core`，类型化写入交给 `evidence-model-session`，桌面授权、Electron IPC 和截图由桌面服务负责。
+`@evidence/mcp` 为内置 Pi、ACP 助手和外部客户端提供同一套模型工具。协议由 MCP SDK 承载；图谱查询交给 `evidence-model-core`，类型化写入交给 `evidence-model-session`，桌面授权、Electron IPC 和截图由桌面服务负责。
 
 ## 接入方式
 
@@ -47,6 +47,6 @@ try {
 - `startEvidenceMcpHttp({ handleRequest, ownsSessionToken? })`：返回回环端点、令牌和关闭方法。
 - `createEvidenceMcpServer`、`createEvidenceTools`、`TOOL_NAMES`：注册相同的工具，在内存测试和桌面共享行为。
 - `createInProcessMcpSession`：共享模型快照、修订版本、事务、传感器与交付查询；不负责持久化。
-- `@evidence-poc/evidence-mcp/cli`：stdio 转发器 `runEvidenceMcpStdio({ endpoint, token })`。
+- `@evidence/mcp/cli`：stdio 转发器 `runEvidenceMcpStdio({ endpoint, token })`。
 
 模型写入超时后，先用 `get_domain_model` 检查新修订是否已经提交，不要盲目重试。参见 [MCP 工具清单与边界](../reference/mcp-tools)；运行 `pnpm exec nx test evidence-mcp` 验证协议与工具。

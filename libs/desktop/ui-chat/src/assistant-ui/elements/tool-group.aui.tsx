@@ -5,7 +5,7 @@ import { useCallback, useRef, useState } from 'react';
 import { ChevronDownIcon, LoaderIcon } from 'lucide-react';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { useScrollLock } from '@assistant-ui/react';
-import { cn } from '@evidence-poc/desktop-ui-kit';
+import { cn } from '@evidence/desktop-ui-kit';
 import {
   CollapsibleRoot as Collapsible,
   CollapsibleContent,

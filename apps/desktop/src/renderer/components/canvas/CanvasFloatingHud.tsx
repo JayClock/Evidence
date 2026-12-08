@@ -3,7 +3,7 @@ import { Ellipsis, Maximize2, Minus, Plus } from 'lucide-react';
 import type {
   CanvasGridStyle,
   CanvasHudControls,
-} from '@evidence-poc/desktop-feature-canvas';
+} from '@evidence/desktop-feature-canvas';
 import {
   Button,
   KbdChord,
@@ -18,7 +18,7 @@ import {
   DropdownMenuSeparator,
   Separator,
   cn,
-} from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-ui-kit';
 
 import type { CanvasLens } from '../../screens/editor/useEditorSurfaces';
 import { CHORDS } from '../../state/commandRegistry';

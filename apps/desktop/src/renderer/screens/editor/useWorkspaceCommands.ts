@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { CATEGORY_TOKENS } from '@evidence-poc/desktop-ui-kit';
+import { CATEGORY_TOKENS } from '@evidence/desktop-ui-kit';
 import type { CommandTarget } from '../../components/command/CommandPalette';
 import type {
   CommandCapabilities,

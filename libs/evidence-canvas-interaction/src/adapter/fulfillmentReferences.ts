@@ -1,11 +1,5 @@
-import type {
-  DomainGraph,
-  FulfillmentPair,
-} from '@evidence-poc/evidence-model-core';
-import {
-  isEvidenceEntity,
-  type RelationshipAST,
-} from '@evidence-poc/evidence-schema';
+import type { DomainGraph, FulfillmentPair } from '@evidence/model-core';
+import { isEvidenceEntity, type RelationshipAST } from '@evidence/schema';
 
 /** A local receipt or proof cites its request or an earlier confirmation. */
 export function isFulfillmentResultReference(

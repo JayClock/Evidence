@@ -3,7 +3,7 @@ import {
   storyRoleLabel,
   type DocumentCardField,
   type StoryScene,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 import {
   Badge,
   Button,
@@ -12,7 +12,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
   cn,
-} from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-ui-kit';
 
 function ReceiptFields({
   fields,

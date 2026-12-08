@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react';
 
-import type { ModelSession } from '@evidence-poc/evidence-model-session';
-import type { McpWriteSettlement } from '@evidence-poc/desktop-contracts/agentIpc';
+import type { ModelSession } from '@evidence/model-session';
+import type { McpWriteSettlement } from '@evidence/desktop-contracts/agentIpc';
 import type {
   McpRendererRequest,
   McpRendererResponse,
-} from '@evidence-poc/desktop-contracts/mcpIpc';
+} from '@evidence/desktop-contracts/mcpIpc';
 
 import { resolveCaptureRect, type CaptureRect } from './mcpCapture';
 

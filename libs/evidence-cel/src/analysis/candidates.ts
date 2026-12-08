@@ -3,7 +3,7 @@ import type {
   EntityAST,
   RuleBinding,
   RuleAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 import type { CelCandidate } from './types.js';
 

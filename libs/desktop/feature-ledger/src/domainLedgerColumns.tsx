@@ -1,5 +1,5 @@
 import { createColumnHelper } from '@tanstack/react-table';
-import { Button, CATEGORY_TOKENS, cn } from '@evidence-poc/desktop-ui-kit';
+import { Button, CATEGORY_TOKENS, cn } from '@evidence/desktop-ui-kit';
 
 import {
   LEDGER_GATE_LABELS,

@@ -16,7 +16,7 @@ covers:
 
 # `evidence-schema` Library
 
-`@evidence-poc/evidence-schema` is the foundational universal contract package of Evidence Framework (`layer:schema`, `platform:universal`, `scope:shared`). It provides the single source of truth for **Fulfillment Modeling (FM v11) AST types, two-stage Zod validation, and pure read-only domain queries** shared by the desktop workbench, model core, OpenAPI projector, and MCP tools.
+`@evidence/schema` is the foundational universal contract package of Evidence (`layer:schema`, `platform:universal`, `scope:shared`). It provides the single source of truth for **Fulfillment Modeling (FM v11) AST types, two-stage Zod validation, and pure read-only domain queries** shared by the desktop workbench, model core, OpenAPI projector, and MCP tools.
 
 - **Runtime Boundary**: Zero Node.js or DOM dependencies—safe to import in browsers, Electron renderers, and Node services. Package boundaries forbid importing any upper layer (`onlyDependOnLibsWithTags: []`).
 - **Source & Schemas**: [`libs/evidence-schema`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-schema) · ships 7 formal JSON Schema files under `libs/evidence-schema/schemas/*.schema.json`.
@@ -35,7 +35,7 @@ To keep the bottom contract layer pure and deterministic, this package **deliber
 The self-contained example below builds a minimal contract context model, runs two-stage static validation, and handles structured validation diagnostics:
 
 ```ts
-import { DomainModelValidationError, assertValidDomainModel, createEmptyDomainModel, prettyCanonicalJson, strictValidateDomainModel } from '@evidence-poc/evidence-schema';
+import { DomainModelValidationError, assertValidDomainModel, createEmptyDomainModel, prettyCanonicalJson, strictValidateDomainModel } from '@evidence/schema';
 
 const contractContextId = 'c4ba2d7b-cf05-58b9-95e4-d24365c36c34';
 const contractEvidenceId = '7a1f3e20-9b44-4c68-8f12-1e3a9d5b6c01';
@@ -115,7 +115,7 @@ FM v11 static validation encodes core Fulfillment Modeling invariants. These six
 
 ## 3. Core API Quick Reference
 
-All symbols below are exported from the root entrypoint `@evidence-poc/evidence-schema`:
+All symbols below are exported from the root entrypoint `@evidence/schema`:
 
 ### 3.1 Document Construction & Two-Stage Validation
 

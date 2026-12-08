@@ -2,7 +2,7 @@
 
 [English](CONTRIBUTING.en.md) · [在线文档](https://jayclock.github.io/Evidence/) · [行为准则](CODE_OF_CONDUCT.md) · [安全策略](SECURITY.md)
 
-欢迎参与 Evidence Framework 的开发、文档完善、案例补充与模型评测。如果只是想体验现有模型或学习建模，请先阅读 [五分钟快速开始](https://jayclock.github.io/Evidence/guide/quickstart)。
+欢迎参与 Evidence 的开发、文档完善、案例补充与模型评测。如果只是想体验现有模型或学习建模，请先阅读 [五分钟快速开始](https://jayclock.github.io/Evidence/guide/quickstart)。
 
 ---
 
@@ -29,7 +29,7 @@ pnpm docs:dev           # 本地预览中英双语文档站
 >
 > - 仓库使用 `pnpm-workspace.yaml` 中的 `nodeLinker: hoisted` 以确保 Electron Forge 正确收集依赖。
 > - 运行时依赖声明在直接导入它的子包 `package.json` 中；工作区内部包引用使用 `workspace:*`。
-> - 内部包通过 `@evidence-poc/source` 条件导出直接解析 `src/`；如配置自定义打包器或测试器，请确保保留该解析条件，否则会悄然回退到 `dist/`。
+> - 内部包通过 `@evidence/source` 条件导出直接解析 `src/`；如配置自定义打包器或测试器，请确保保留该解析条件，否则会悄然回退到 `dist/`。
 > - 删除 `node_modules` 会清除缓存的 `oasdiff`，之后须重新执行 `pnpm install` 与 `pnpm api:setup`。更多细节见 [ENVIRONMENT.md](ENVIRONMENT.md)。
 
 ---

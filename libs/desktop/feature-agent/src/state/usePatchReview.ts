@@ -1,4 +1,4 @@
-import { ownerContextOf, isContextEntity } from '@evidence-poc/evidence-schema';
+import { ownerContextOf, isContextEntity } from '@evidence/schema';
 import { useMemo, useSyncExternalStore } from 'react';
 
 import {
@@ -6,21 +6,15 @@ import {
   diffDomainModels,
   type DomainGraph,
   type ModelDiff,
-} from '@evidence-poc/evidence-model-core';
-import {
-  detectStoryDrift,
-  type StoryDriftItem,
-} from '@evidence-poc/evidence-fulfillment';
-import type {
-  ModelSession,
-  ModelTransaction,
-} from '@evidence-poc/evidence-model-session';
-import type { RelationshipAST } from '@evidence-poc/evidence-schema';
+} from '@evidence/model-core';
+import { detectStoryDrift, type StoryDriftItem } from '@evidence/fulfillment';
+import type { ModelSession, ModelTransaction } from '@evidence/model-session';
+import type { RelationshipAST } from '@evidence/schema';
 
 import type {
   ModelOverlay,
   OverlayChange,
-} from '@evidence-poc/desktop-contracts/canvas';
+} from '@evidence/desktop-contracts/canvas';
 import {
   describeBusinessChanges,
   type PatchBusinessChange,

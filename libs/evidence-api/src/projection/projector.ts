@@ -1,13 +1,13 @@
 import {
   strictValidateDomainModel,
   type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 import { loadModelFromDocument, type ModelIndex } from '../model/modelIndex.js';
 import {
   digestBytes,
   prettyCanonicalJson as canonicalJson,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import {
   buildModelDelivery,
   validateDeliveryExamples,
@@ -26,7 +26,7 @@ import {
   resolveEffectiveRoutes,
   type CandidateRouteEntry,
 } from './routeSelection.js';
-import { type ApiSelectionDocument } from '@evidence-poc/evidence-model-io';
+import { type ApiSelectionDocument } from '@evidence/model-io';
 
 export interface BuildProjectionInput {
   index: ModelIndex;

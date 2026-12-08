@@ -1,5 +1,5 @@
-import type { RuleExecutionOutcome } from '@evidence-poc/evidence-model-core';
-import type { DomainStoryAST, RuleAST } from '@evidence-poc/evidence-schema';
+import type { RuleExecutionOutcome } from '@evidence/model-core';
+import type { DomainStoryAST, RuleAST } from '@evidence/schema';
 import type { DeliveryRoutePurpose } from '../delivery/routeAddressing.js';
 
 export interface CapabilityInvocation {
@@ -127,7 +127,7 @@ export interface FulfillmentRuntime {
     instanceId: string,
     rule: RuleAST,
     asOf: string,
-  ): import('@evidence-poc/evidence-cel').ExampleRuleInputs;
+  ): import('@evidence/cel').ExampleRuleInputs;
   /** Latest decision actually fired for this request and rule in this branch. */
   lastDecision(
     instanceId: string,

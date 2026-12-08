@@ -1,12 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  deriveModelId,
-  strictValidateDomainModel,
-} from '@evidence-poc/evidence-schema';
+import { deriveModelId, strictValidateDomainModel } from '@evidence/schema';
 
 import { resolve } from 'node:path';
-import { createStarterModels } from '@evidence-poc/desktop-services';
+import { createStarterModels } from '@evidence/desktop-services';
 
 const { createStarterDocument, listProjectTemplates } = createStarterModels(
   resolve(import.meta.dirname, '../../starter-models'),

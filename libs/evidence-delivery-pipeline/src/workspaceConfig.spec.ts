@@ -6,10 +6,10 @@ import {
   readWorkspaceConfig,
   workspacePaths,
   writeWorkspaceConfig,
-} from '@evidence-poc/evidence-model-io';
+} from '@evidence/model-io';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { renderGithubWorkflows } from './githubWorkflows.js';
-import { suiteManifest } from '@evidence-poc/evidence-acceptance';
+import { suiteManifest } from '@evidence/acceptance';
 import {
   resolveEffectiveWorkspaceConfig,
   type ResolveEffectiveConfigOptions,

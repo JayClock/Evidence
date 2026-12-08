@@ -3,7 +3,7 @@ import {
   hasContractErrors,
   HYPERMEDIA_MEDIA_TYPES,
   type EvidenceApiSnapshot,
-} from '@evidence-poc/evidence-api';
+} from '@evidence/api';
 import { OasdiffRunner, type OasdiffComparison } from './oasdiffRunner.js';
 
 export interface ContractComparison extends OasdiffComparison {

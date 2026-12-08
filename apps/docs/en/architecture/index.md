@@ -1,6 +1,6 @@
 ---
 title: 'System Architecture Overview (C4 Model)'
-description: 'LikeC4 Architecture-as-Code overview of Evidence Framework: L1 context, L2 containers, four-dimensional Nx boundaries, and L3 component pipelines.'
+description: 'LikeC4 Architecture-as-Code overview of Evidence: L1 context, L2 containers, four-dimensional Nx boundaries, and L3 component pipelines.'
 docType: architecture
 nxProjects:
   - evidence-schema
@@ -29,14 +29,14 @@ covers:
 import { withBase } from 'vitepress'
 </script>
 
-Evidence Framework maintains its system architecture using **LikeC4 (Architecture as Code)**, verified continuously against the live Nx dependency graph and four-dimensional ESLint module boundaries. The pipeline from **Schema → Model Building → OpenAPI Projection → Acceptance Generation** is documented in four focused module guides, followed by our Living C4 anti-drift workflow.
+Evidence maintains its system architecture using **LikeC4 (Architecture as Code)**, verified continuously against the live Nx dependency graph and four-dimensional ESLint module boundaries. The pipeline from **Schema → Model Building → OpenAPI Projection → Acceptance Generation** is documented in four focused module guides, followed by our Living C4 anti-drift workflow.
 
 ---
 
 ## 1. Level 1 · System Context
 
 <div class="ev-diagram-card">
-  <img :src="withBase('/diagrams/c4/index-en.svg')" alt="Evidence Framework L1 System Context" />
+  <img :src="withBase('/diagrams/c4/index-en.svg')" alt="Evidence L1 System Context" />
   <div class="ev-diagram-caption">L1 · External actors (modelers, backend/QA engineers, CI maintainers) and external systems (.evidence/ workspace, LLM/ACP runtimes, target HTTP services, OTLP/Langfuse, oasdiff/Schemathesis)</div>
 </div>
 
@@ -47,7 +47,7 @@ Evidence Framework maintains its system architecture using **LikeC4 (Architectur
 Although the workspace hosts 32 Nx projects, only **6 true C4 Containers** run as independent processes or storage units. The 28 shared TypeScript libraries (plus the standalone `evidence-evals` harness) are expanded at Level 3 rather than modeled as containers.
 
 <div class="ev-diagram-card">
-  <img :src="withBase('/diagrams/c4/containers-en.svg')" alt="Evidence Framework L2 Containers" />
+  <img :src="withBase('/diagrams/c4/containers-en.svg')" alt="Evidence L2 Containers" />
   <div class="ev-diagram-caption">L2 · Desktop Renderer UI, Desktop Main Host, Evidence CLI, Bilingual Docs Site, Agent Evaluation Harness, and local storage</div>
 </div>
 

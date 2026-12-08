@@ -5,7 +5,7 @@ import {
   Button,
   ToggleGroup,
   ToggleGroupItem,
-} from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-ui-kit';
 import { useState } from 'react';
 
 import type {
@@ -13,7 +13,7 @@ import type {
   EvidenceProjectSummary,
   ProjectTemplateId,
   ProjectTemplateMeta,
-} from '@evidence-poc/desktop-contracts/projects';
+} from '@evidence/desktop-contracts/projects';
 
 export interface CreateProjectModalProps {
   templates: readonly ProjectTemplateMeta[];

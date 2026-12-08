@@ -3,11 +3,11 @@ import type {
   HypermediaLink,
   DeliveryContract,
   DeliveryRoute,
-} from '@evidence-poc/evidence-api/delivery';
+} from '@evidence/api/delivery';
 import {
   DomainModelValidationError,
   type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import { projectAcceptanceTests } from './projectSuite.js';
 import type { DerivedFlowMeta, RuleCounterexampleMeta } from './types.js';
 

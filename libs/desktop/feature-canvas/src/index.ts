@@ -10,5 +10,5 @@ export {
   type CanvasViewportMemory,
   type ZoomDirection,
 } from './CanvasViewport.js';
-export type { CanvasViewMode } from '@evidence-poc/evidence-canvas-interaction';
+export type { CanvasViewMode } from '@evidence/canvas-interaction';
 export { DevOverlayProvider } from './DevOverlayContext.js';

@@ -7,8 +7,8 @@ import {
   decisionRequestRef,
   isFulfillmentConfirmation,
   isFulfillmentRequest,
-} from '@evidence-poc/evidence-schema';
-import { completionExpressionFor } from '@evidence-poc/evidence-cel';
+} from '@evidence/schema';
+import { completionExpressionFor } from '@evidence/cel';
 
 import { fail, requireContractContext, requireEntity } from './guards.js';
 import { assertMandatoryTime } from './derivationMutations.js';

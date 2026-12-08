@@ -2,7 +2,7 @@ import { OasdiffRunner } from './oasdiffRunner.js';
 import {
   buildSelectedDelivery,
   procurementEvolution,
-} from '@evidence-poc/evidence-api/testing';
+} from '@evidence/api/testing';
 import { compareContracts } from './compareContracts.js';
 
 const spec = () => ({

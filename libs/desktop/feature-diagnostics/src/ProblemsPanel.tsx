@@ -1,10 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ChevronDown, Crosshair, RefreshCw, X, Zap } from 'lucide-react';
 
-import type {
-  SensorIssue,
-  SensorReport,
-} from '@evidence-poc/evidence-model-core';
+import type { SensorIssue, SensorReport } from '@evidence/model-core';
 import {
   Badge,
   Collapsible,
@@ -15,7 +12,7 @@ import {
   ToggleGroupItem,
   Button,
   cn,
-} from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-ui-kit';
 
 import { filterIssues, type SensorSeverity } from './problemFilters';
 

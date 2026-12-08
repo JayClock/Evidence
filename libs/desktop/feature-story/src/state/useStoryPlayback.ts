@@ -8,23 +8,20 @@ import {
   type FlowScenarioTrace,
   type FlowStepTrace,
   type StoryScene,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 import {
   evaluateWhatIfTrigger,
   type WhatIfTriggerEvaluation,
   type WhatIfTrigger,
-} from '@evidence-poc/evidence-fulfillment';
-import type {
-  DomainModelDocument,
-  StoryStepAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/fulfillment';
+import type { DomainModelDocument, StoryStepAST } from '@evidence/schema';
 import { modeledStoryOutcomes, stepRef, storyForks } from './storyForks';
 import { evaluateWhatIfCapability, hasWhatIfBreach } from './whatIfCapability';
-import type { WhatIfFocus } from '@evidence-poc/desktop-contracts/agentIpc';
+import type { WhatIfFocus } from '@evidence/desktop-contracts/agentIpc';
 import type {
   EvidenceStoryApi,
   StorySnapshot,
-} from '@evidence-poc/desktop-contracts/story';
+} from '@evidence/desktop-contracts/story';
 
 export const STORY_REFRESH_DELAY = 180;
 export const STORY_STEP_DURATION = 4500;

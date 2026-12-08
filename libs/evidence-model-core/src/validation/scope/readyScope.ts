@@ -1,4 +1,4 @@
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+import type { DomainModelDocument } from '@evidence/schema';
 import { selectScope } from './scopeSelection.js';
 
 /** Everything a successful FM check report has to prove before delivery. */

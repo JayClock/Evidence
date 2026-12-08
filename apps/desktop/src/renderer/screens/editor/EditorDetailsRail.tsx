@@ -1,19 +1,19 @@
-import type { FlowStepRouteContext } from '@evidence-poc/evidence-api/delivery';
+import type { FlowStepRouteContext } from '@evidence/api/delivery';
 import { useMemo } from 'react';
-import type { LiveDeliveryPreview } from '@evidence-poc/desktop-contracts/delivery';
-import type { CanvasQuickMutatorActions } from '@evidence-poc/desktop-contracts/canvas';
+import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
+import type { CanvasQuickMutatorActions } from '@evidence/desktop-contracts/canvas';
 import { InspectorShell } from '../../components/layout/InspectorShell';
-import { StoryDrawer } from '@evidence-poc/desktop-feature-story';
-import { DropdownMenuItem } from '@evidence-poc/desktop-ui-kit';
+import { StoryDrawer } from '@evidence/desktop-feature-story';
+import { DropdownMenuItem } from '@evidence/desktop-ui-kit';
 import {
   RightInspector,
   resolveInspectorHeaderMeta,
-} from '@evidence-poc/desktop-feature-inspector';
+} from '@evidence/desktop-feature-inspector';
 import type { EditorSessionState } from '../../state/useEditorSession';
 import type { EditorSurfaces } from './useEditorSurfaces';
 import type { EditorModeling } from './useEditorModeling';
-import type { StoryPlaybackController } from '@evidence-poc/desktop-feature-story';
-import type { SensorReport } from '@evidence-poc/evidence-model-core';
+import type { StoryPlaybackController } from '@evidence/desktop-feature-story';
+import type { SensorReport } from '@evidence/model-core';
 
 export const EditorDetailsRail = ({
   state,

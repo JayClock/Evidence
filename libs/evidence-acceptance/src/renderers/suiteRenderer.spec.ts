@@ -1,10 +1,10 @@
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
-import { buildDelivery } from '@evidence-poc/evidence-api';
-import { readModelDirectory } from '@evidence-poc/evidence-model-io';
+import { buildDelivery } from '@evidence/api';
+import { readModelDirectory } from '@evidence/model-io';
 import { fingerprintFlow, selectAcceptanceFlows } from '../suite/selection.js';
-import { createAcceptanceModel } from '@evidence-poc/evidence-api/testing';
-import { projectAcceptanceTests } from '@evidence-poc/evidence-acceptance-compiler';
+import { createAcceptanceModel } from '@evidence/api/testing';
+import { projectAcceptanceTests } from '@evidence/acceptance-compiler';
 import { parseSuite, suiteManifest, suiteVersion } from '../suite/schema.js';
 import { renderAcceptanceSuite } from './suiteRenderer.js';
 import { renderBruno } from './bruno/brunoRenderer.js';

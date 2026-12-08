@@ -14,7 +14,7 @@ import {
   TabsList,
   TabsTrigger,
   TabsContent,
-} from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-ui-kit';
 
 import { createLedgerColumns } from './domainLedgerColumns';
 import type { useEntityLedger } from './useEntityLedger';

@@ -1,19 +1,13 @@
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
-import {
-  buildDelivery,
-  splitOpenApiContract,
-} from '@evidence-poc/evidence-api';
-import { createAcceptanceModel } from '@evidence-poc/evidence-api/testing';
-import {
-  readDeliverySelection,
-  readModelDirectory,
-} from '@evidence-poc/evidence-model-io';
+import { buildDelivery, splitOpenApiContract } from '@evidence/api';
+import { createAcceptanceModel } from '@evidence/api/testing';
+import { readDeliverySelection, readModelDirectory } from '@evidence/model-io';
 import {
   projectAcceptanceTests,
   type SuiteProjection,
   type SuiteStep,
-} from '@evidence-poc/evidence-acceptance-compiler';
+} from '@evidence/acceptance-compiler';
 import { renderAcceptanceSuite } from '../suiteRenderer.js';
 import { renderBruno } from './brunoRenderer.js';
 import { renderBrunoContractIndex as renderIndex } from './contractIndexRenderer.js';

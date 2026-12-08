@@ -4,7 +4,7 @@ import {
   isRoleEntity,
   domainHierarchy,
   type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import { allowedCallerRoleRefs } from '../projection/addressing.js';
 import type { DeliveryRoute } from '../projection/routes.js';
 import type { HypermediaAffordance, HypermediaGraph } from './format.js';

@@ -6,13 +6,13 @@ import type {
   LiveModelInput,
   PatchCommittedPayload,
   PatchTransaction,
-} from '@evidence-poc/desktop-contracts/agentIpc';
+} from '@evidence/desktop-contracts/agentIpc';
 import type {
   ModelSession,
   ModelSessionEvent,
   ModelTransaction,
-} from '@evidence-poc/evidence-model-session';
-import type { DomainModelDocument } from '@evidence-poc/evidence-schema';
+} from '@evidence/model-session';
+import type { DomainModelDocument } from '@evidence/schema';
 
 type LiveModelConnection = {
   getRevision: () => number;

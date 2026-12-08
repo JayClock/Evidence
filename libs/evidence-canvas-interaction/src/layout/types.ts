@@ -1,7 +1,4 @@
-import type {
-  ContextEntityAST,
-  EntityAST,
-} from '@evidence-poc/evidence-schema';
+import type { ContextEntityAST, EntityAST } from '@evidence/schema';
 import type { Point, Rect } from '../geometry.js';
 
 export type CanvasViewMode = 'simplified' | 'standard';
@@ -38,7 +35,7 @@ export type LayoutEdgeKind = 'plays_role' | 'references' | 'role_refs';
 export interface LayoutEdge {
   relationshipId: string;
   kind: LayoutEdgeKind;
-  flowKind?: import('@evidence-poc/evidence-schema').RelationshipFlowKind;
+  flowKind?: import('@evidence/schema').RelationshipFlowKind;
   sourceRef: string;
   targetRef: string;
   /** Absolute orthogonal route, including the endpoints. */

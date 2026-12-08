@@ -12,10 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import {
-  initializeWorkspace,
-  readModelDirectory,
-} from '@evidence-poc/evidence-model-io';
+import { initializeWorkspace, readModelDirectory } from '@evidence/model-io';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 
 const repo = fileURLToPath(new URL('../../../', import.meta.url));

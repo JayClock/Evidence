@@ -1,11 +1,11 @@
-import type { DomainGraph } from '@evidence-poc/evidence-model-core';
+import type { DomainGraph } from '@evidence/model-core';
 import {
   isContractEntity,
   isPartyRole,
   type EntityAST,
   type EvidenceEntityAST,
   type RelationshipAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import type { CanvasViewMode, LayoutEdgeKind } from '../layout/types.js';
 import { domainRuleDependencies } from '../overlay/domainRuleDependencies.js';
 import type { LayoutTreeNode } from './layoutTree.js';

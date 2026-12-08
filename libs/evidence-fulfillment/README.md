@@ -1,4 +1,4 @@
-# @evidence-poc/evidence-fulfillment
+# @evidence/fulfillment
 
 纯内存履约运行时、规范路由与字段寻址、情景回放、What-If 推演和动态故事漂移。不依赖编辑会话或磁盘 I/O。
 

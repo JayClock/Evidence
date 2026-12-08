@@ -1,16 +1,13 @@
-import { projectModelStories } from '@evidence-poc/evidence-model-core';
-import {
-  openWorkspace,
-  readModelDirectory,
-} from '@evidence-poc/evidence-model-io';
+import { projectModelStories } from '@evidence/model-core';
+import { openWorkspace, readModelDirectory } from '@evidence/model-io';
 import {
   DomainModelDocumentSchema,
   type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import type {
   StoryLoadInput,
   StorySnapshot,
-} from '@evidence-poc/desktop-contracts/story';
+} from '@evidence/desktop-contracts/story';
 
 async function readSavedModel(rootPath: string) {
   const { document, issues } = await readModelDirectory(

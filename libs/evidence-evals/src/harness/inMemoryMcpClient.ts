@@ -1,24 +1,21 @@
 import path from 'node:path';
-import {
-  createSensorsEngine,
-  type SensorOutcome,
-} from '@evidence-poc/evidence-sensors';
+import { createSensorsEngine, type SensorOutcome } from '@evidence/sensors';
 import {
   createInProcessMcpSession,
   type EvidenceMcpAppClient,
   type McpAppState,
-} from '@evidence-poc/evidence-mcp';
-import { buildWhatIfFocusContext } from '@evidence-poc/evidence-fulfillment';
-import { createDomainGraph } from '@evidence-poc/evidence-model-core';
-import type { ModelSelection } from '@evidence-poc/evidence-model-session';
+} from '@evidence/mcp';
+import { buildWhatIfFocusContext } from '@evidence/fulfillment';
+import { createDomainGraph } from '@evidence/model-core';
+import type { ModelSelection } from '@evidence/model-session';
 import {
   readModelDirectory,
   selectionForModelDirectory,
-} from '@evidence-poc/evidence-model-io';
+} from '@evidence/model-io';
 import {
   createEmptyDomainModel,
   type DomainModelDocument,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 const examples = path.resolve(import.meta.dirname, '../../../../examples');
 const engine = createSensorsEngine({

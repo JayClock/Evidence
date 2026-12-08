@@ -10,7 +10,7 @@ import {
   type RelationshipAST,
   type RuleAST,
   strictValidateDomainModel,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 
 export const MODEL_MANIFEST_PATH = 'model.json';
 export const MODEL_VERSION_ISSUE_CODE = 'model.schema-version';

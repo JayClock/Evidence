@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Anti-drift validator for Evidence Framework documentation (`apps/docs/` & `libs/`).
+ * Anti-drift validator for Evidence documentation (`apps/docs/` & `libs/`).
  *
  * Enforces six offline deterministic checks:
  *  1. Directory allowlist for markdown files across the repository.

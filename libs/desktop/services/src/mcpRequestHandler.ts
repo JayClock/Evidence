@@ -5,8 +5,8 @@ import {
   type McpPatchInput,
   type McpPatchResult,
   type McpScreenshot,
-} from '@evidence-poc/evidence-mcp';
-import type { McpRendererMethod } from '@evidence-poc/desktop-contracts/mcpIpc';
+} from '@evidence/mcp';
+import type { McpRendererMethod } from '@evidence/desktop-contracts/mcpIpc';
 
 /** Only geometry and write authorization cross the renderer boundary. */
 export type McpRendererChannel = (

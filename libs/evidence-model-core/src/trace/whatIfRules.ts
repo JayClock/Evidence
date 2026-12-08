@@ -2,7 +2,7 @@ import {
   canonicalStepRef,
   decisionRequestRef,
   type RuleAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import type { DomainGraph } from '../model/graph.js';
 
 import type { FlowStepTrace } from './types.js';

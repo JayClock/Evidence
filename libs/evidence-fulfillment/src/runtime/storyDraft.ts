@@ -2,8 +2,8 @@ import {
   DomainStoryASTSchema,
   isContractContext,
   type DomainStoryAST,
-} from '@evidence-poc/evidence-schema';
-import type { DomainGraph } from '@evidence-poc/evidence-model-core';
+} from '@evidence/schema';
+import type { DomainGraph } from '@evidence/model-core';
 import type {
   DispatchCommand,
   DispatchResult,

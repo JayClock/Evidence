@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef } from 'react';
-import { Input, Label } from '@evidence-poc/desktop-ui-kit';
+import { Input, Label } from '@evidence/desktop-ui-kit';
 import type {
   WorkspaceSettingsConfig,
   WorkspaceSettingsSnapshot,
-} from '@evidence-poc/desktop-contracts/settings';
+} from '@evidence/desktop-contracts/settings';
 import { SettingsSection, SettingsToggle } from './SettingsFields';
 
 export type AcceptanceNumber =

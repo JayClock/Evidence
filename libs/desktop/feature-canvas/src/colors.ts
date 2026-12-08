@@ -1,10 +1,10 @@
-import { evidenceTimeRolesOf } from '@evidence-poc/evidence-schema';
-import type { EntityAST } from '@evidence-poc/evidence-schema';
-import type { FlowNodeOverlay } from '@evidence-poc/evidence-canvas-interaction';
+import { evidenceTimeRolesOf } from '@evidence/schema';
+import type { EntityAST } from '@evidence/schema';
+import type { FlowNodeOverlay } from '@evidence/canvas-interaction';
 import {
   CATEGORY_TOKENS,
   FLOW_HIGHLIGHT_STYLES,
-} from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-ui-kit';
 export {
   EDGE_STYLES,
   CATEGORY_TOKENS,
@@ -12,11 +12,8 @@ export {
   FLOW_HIGHLIGHT_STYLES,
   FLOW_KIND_TO_ROLE,
   flowStrokeDasharray,
-} from '@evidence-poc/desktop-ui-kit';
-export {
-  entityKindLabel,
-  TERMINAL_REMEDY_LABELS,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/desktop-ui-kit';
+export { entityKindLabel, TERMINAL_REMEDY_LABELS } from '@evidence/schema';
 
 export function flowNodeOpacity(
   overlay: FlowNodeOverlay | undefined,

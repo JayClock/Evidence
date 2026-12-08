@@ -1,15 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { createDesktopFixture } from '@evidence-poc/desktop-testing';
-import type {
-  DomainModelDocument,
-  RuleAST,
-} from '@evidence-poc/evidence-schema';
+import { createDesktopFixture } from '@evidence/desktop-testing';
+import type { DomainModelDocument, RuleAST } from '@evidence/schema';
 import {
   createDomainGraph,
   type LedgerRoute,
   type DiagnosticIndex,
-} from '@evidence-poc/evidence-model-core';
+} from '@evidence/model-core';
 
 import {
   countLedgerCategories,

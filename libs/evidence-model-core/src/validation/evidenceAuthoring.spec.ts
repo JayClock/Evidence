@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   createEmptyDomainModel,
   type EvidenceEntityAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import {
   buildFmCheckReport,
   buildKeyDataLedger,

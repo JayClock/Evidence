@@ -1,5 +1,5 @@
 {
-  "name": "@evidence-poc/evidence-evals",
+  "name": "@evidence/evals",
   "version": "0.0.1",
   "private": true,
   "type": "module",
@@ -9,7 +9,7 @@
   "exports": {
     "./package.json": "./package.json",
     ".": {
-      "@evidence-poc/source": "./src/index.ts",
+      "@evidence/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js",
       "default": "./dist/index.js"
@@ -27,14 +27,14 @@
   "dependencies": {
     "@agentclientprotocol/sdk": "2.12.0",
     "@earendil-works/pi-ai": "1.5.2",
-    "@evidence-poc/evidence-agent": "workspace:*",
-    "@evidence-poc/evidence-fulfillment": "workspace:*",
-    "@evidence-poc/evidence-mcp": "workspace:*",
-    "@evidence-poc/evidence-model-core": "workspace:*",
-    "@evidence-poc/evidence-model-io": "workspace:*",
-    "@evidence-poc/evidence-model-session": "workspace:*",
-    "@evidence-poc/evidence-schema": "workspace:*",
-    "@evidence-poc/evidence-sensors": "workspace:*",
+    "@evidence/agent": "workspace:*",
+    "@evidence/fulfillment": "workspace:*",
+    "@evidence/mcp": "workspace:*",
+    "@evidence/model-core": "workspace:*",
+    "@evidence/model-io": "workspace:*",
+    "@evidence/model-session": "workspace:*",
+    "@evidence/schema": "workspace:*",
+    "@evidence/sensors": "workspace:*",
     "@langfuse/client": "6.2.0",
     "@modelcontextprotocol/sdk": "1.32.2",
     "tslib": "^2.3.0",

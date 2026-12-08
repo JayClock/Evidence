@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   aiConfigStatus,
   installDesktopApi,
-} from '@evidence-poc/desktop-testing/desktopApi';
-import type { AiConfigStatus } from '@evidence-poc/desktop-contracts/aiConfig';
+} from '@evidence/desktop-testing/desktopApi';
+import type { AiConfigStatus } from '@evidence/desktop-contracts/aiConfig';
 import { AiConfigurationProvider, useAiConfiguration } from './AiConfiguration';
 const empty = aiConfigStatus({
   isConfigured: false,

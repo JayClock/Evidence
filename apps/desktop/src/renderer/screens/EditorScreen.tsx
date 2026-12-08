@@ -1,34 +1,31 @@
-import { DevOverlayProvider } from '@evidence-poc/desktop-feature-canvas';
+import { DevOverlayProvider } from '@evidence/desktop-feature-canvas';
 import { useLayoutEffect, useMemo, useState } from 'react';
 import { Sparkles } from 'lucide-react';
-import {
-  createModelSession,
-  primaryNodeIdOf,
-} from '@evidence-poc/evidence-model-session';
-import type { SensorIssue } from '@evidence-poc/evidence-model-core';
+import { createModelSession, primaryNodeIdOf } from '@evidence/model-session';
+import type { SensorIssue } from '@evidence/model-core';
 import { useCanvasQuickMutations } from './editor/useCanvasQuickMutations';
-import { type DomainModelDocument } from '@evidence-poc/evidence-schema';
-import type { EvidenceProjectSummary } from '@evidence-poc/desktop-contracts/projects';
+import { type DomainModelDocument } from '@evidence/schema';
+import type { EvidenceProjectSummary } from '@evidence/desktop-contracts/projects';
 import { BottomStatusBar } from '../components/BottomStatusBar';
-import { ProblemsPanel } from '@evidence-poc/desktop-feature-diagnostics';
+import { ProblemsPanel } from '@evidence/desktop-feature-diagnostics';
 import { CommandPalette } from '../components/command/CommandPalette';
 import {
   DomainLedgerTable,
   useEntityLedger,
-} from '@evidence-poc/desktop-feature-ledger';
+} from '@evidence/desktop-feature-ledger';
 import { ActivityRail } from '../components/layout/ActivityRail';
 import { FlowDrawer } from '../components/layout/FlowDrawer';
 import {
   DeliveryHub,
   useDeliveryHub,
-} from '@evidence-poc/desktop-feature-delivery';
+} from '@evidence/desktop-feature-delivery';
 import {
   Button,
   ResizableHandle,
   ResizablePanel,
   ResizablePanelGroup,
   Toaster,
-} from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-ui-kit';
 import { useMcpBridge } from '../state/useMcpBridge';
 import { useAiConfiguration } from '../state/AiConfiguration';
 import { useEditorSession } from '../state/useEditorSession';

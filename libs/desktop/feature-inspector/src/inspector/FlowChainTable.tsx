@@ -1,16 +1,16 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { Badge, Button, cn } from '@evidence-poc/desktop-ui-kit';
-import type { HypermediaFormat } from '@evidence-poc/evidence-api/delivery';
+import { Badge, Button, cn } from '@evidence/desktop-ui-kit';
+import type { HypermediaFormat } from '@evidence/api/delivery';
 import {
   RELATIONSHIP_FLOW_LABELS,
   TERMINAL_REMEDY_LABELS,
   type AttributeAST,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import type {
   EntityApiView,
   PostReadItem,
   RouteAffordance,
-} from '@evidence-poc/evidence-api/delivery';
+} from '@evidence/api/delivery';
 import {
   DisclosureRow,
   FullRow,

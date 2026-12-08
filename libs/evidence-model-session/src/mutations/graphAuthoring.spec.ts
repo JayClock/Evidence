@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { strictValidateDomainModel } from '@evidence-poc/evidence-schema';
-import { createDomainGraph } from '@evidence-poc/evidence-model-core';
-import { createProcurementModel } from '@evidence-poc/evidence-model-core/testing';
+import { strictValidateDomainModel } from '@evidence/schema';
+import { createDomainGraph } from '@evidence/model-core';
+import { createProcurementModel } from '@evidence/model-core/testing';
 
 import {
   identifySubjectMatterMutator,

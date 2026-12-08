@@ -107,7 +107,7 @@ libraries). Package-manager settings live in `pnpm-workspace.yaml`, not
 `.npmrc`. See [docs/workspace-layout.md](docs/workspace-layout.md) before adding a
 package or a target.
 
-Workspace packages resolve from `src` through the `@evidence-poc/source` export
+Workspace packages resolve from `src` through the `@evidence/source` export
 condition, so a bundler or test runner that omits it in `resolve.conditions`
 silently falls back to `dist`.
 

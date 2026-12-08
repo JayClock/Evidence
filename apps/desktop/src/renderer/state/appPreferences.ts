@@ -1,7 +1,7 @@
 import type {
   CanvasLens,
   EvidenceSettingsApi,
-} from '@evidence-poc/desktop-contracts/settings';
+} from '@evidence/desktop-contracts/settings';
 
 const legacyKey = 'evidence.canvas.lens';
 const legacyCanvasLens = (): CanvasLens | undefined => {

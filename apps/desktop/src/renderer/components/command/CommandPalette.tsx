@@ -8,7 +8,7 @@ import {
   CommandItem,
   CommandList,
   CommandShortcut,
-} from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-ui-kit';
 
 import {
   groupCommands,

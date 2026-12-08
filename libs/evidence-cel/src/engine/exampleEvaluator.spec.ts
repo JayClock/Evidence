@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  createEmptyDomainModel,
-  type RuleAST,
-} from '@evidence-poc/evidence-schema';
+import { createEmptyDomainModel, type RuleAST } from '@evidence/schema';
 import { evaluateRuleOnExample } from './exampleEvaluator.js';
 
 const model = createEmptyDomainModel({

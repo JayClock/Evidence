@@ -2,7 +2,7 @@ export {
   resolveEffectiveRoutes,
   type CandidateRouteEntry,
 } from './projection/routeSelection.js';
-export type { ApiSelectionDocument } from '@evidence-poc/evidence-model-io';
+export type { ApiSelectionDocument } from '@evidence/model-io';
 export {
   hypermediaFormatOf,
   HYPERMEDIA_MEDIA_TYPES,
@@ -25,7 +25,7 @@ export {
   type Diagnostic,
 } from './diagnostics.js';
 
-export { prettyCanonicalJson as canonicalJson } from '@evidence-poc/evidence-schema';
+export { prettyCanonicalJson as canonicalJson } from '@evidence/schema';
 
 export {
   readOpenApiContractFiles,

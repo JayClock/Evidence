@@ -1,16 +1,13 @@
-import { chooseOption } from '@evidence-poc/desktop-testing/select';
+import { chooseOption } from '@evidence/desktop-testing/select';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { createDesktopStoryFixture } from '@evidence-poc/desktop-testing/story';
-import {
-  createDomainGraph,
-  resolveStorySteps,
-} from '@evidence-poc/evidence-model-core';
+import { createDesktopStoryFixture } from '@evidence/desktop-testing/story';
+import { createDomainGraph, resolveStorySteps } from '@evidence/model-core';
 import {
   computeFlowHighlight,
   computeFulfillmentLayout,
-} from '@evidence-poc/evidence-canvas-interaction';
-import { FLOW_KIND_SHORT_LABELS } from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/canvas-interaction';
+import { FLOW_KIND_SHORT_LABELS } from '@evidence/desktop-ui-kit';
 import { FlowActiveBanner } from './FlowActiveBanner';
 
 const document = createDesktopStoryFixture();

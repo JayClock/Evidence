@@ -1,12 +1,12 @@
 import {
   syncManagedDirectory,
   type ApiSelectionDocument,
-} from '@evidence-poc/evidence-model-io';
+} from '@evidence/model-io';
 import path from 'node:path';
 import {
   digestBytes,
   prettyCanonicalJson as canonicalJson,
-} from '@evidence-poc/evidence-schema';
+} from '@evidence/schema';
 import type { DeliveryPlan } from './deliveryPlan.js';
 import { isOpenApiUnit } from '../openapi/splitContract.js';
 

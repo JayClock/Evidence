@@ -3,12 +3,12 @@ import {
   forbiddenRoleDefense,
   reviewRoute,
   reviewNetworkEdge,
-} from '@evidence-poc/desktop-testing/liveDelivery';
-import { httpMethodStyle } from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-testing/liveDelivery';
+import { httpMethodStyle } from '@evidence/desktop-ui-kit';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { EntityRoutesSection } from './EntityRoutesSection';
-import type { EntityApiView } from '@evidence-poc/evidence-api/delivery';
+import type { EntityApiView } from '@evidence/api/delivery';
 
 const agreement = candidateRoute(
   reviewRoute('agreement', 'read', { entityLabel: '采购协议' }),

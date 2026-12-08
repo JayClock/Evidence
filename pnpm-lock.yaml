@@ -292,22 +292,22 @@ importers:
 
   apps/cli:
     dependencies:
-      '@evidence-poc/evidence-acceptance':
+      '@evidence/acceptance':
         specifier: workspace:*
         version: link:../../libs/evidence-acceptance
-      '@evidence-poc/evidence-acceptance-compiler':
+      '@evidence/acceptance-compiler':
         specifier: workspace:*
         version: link:../../libs/evidence-acceptance-compiler
-      '@evidence-poc/evidence-delivery-pipeline':
+      '@evidence/delivery-pipeline':
         specifier: workspace:*
         version: link:../../libs/evidence-delivery-pipeline
-      '@evidence-poc/evidence-model-core':
+      '@evidence/model-core':
         specifier: workspace:*
         version: link:../../libs/evidence-model-core
-      '@evidence-poc/evidence-model-io':
+      '@evidence/model-io':
         specifier: workspace:*
         version: link:../../libs/evidence-model-io
-      '@evidence-poc/evidence-schema':
+      '@evidence/schema':
         specifier: workspace:*
         version: link:../../libs/evidence-schema
       cac:
@@ -317,10 +317,10 @@ importers:
         specifier: ^2.3.0
         version: 2.9.1
     devDependencies:
-      '@evidence-poc/evidence-api':
+      '@evidence/api':
         specifier: workspace:*
         version: link:../../libs/evidence-api
-      '@evidence-poc/evidence-fulfillment':
+      '@evidence/fulfillment':
         specifier: workspace:*
         version: link:../../libs/evidence-fulfillment
       vitest:
@@ -335,61 +335,61 @@ importers:
       '@earendil-works/pi-coding-agent':
         specifier: ^1.5.2
         version: 1.5.2(@aws-sdk/credential-provider-node@3.972.95)(@modelcontextprotocol/sdk@1.32.2(supports-color@8.1.1)(zod@4.6.7))(@smithy/hash-node@4.5.2)(@smithy/signature-v4@5.7.5)(supports-color@8.1.1)(ws@8.22.2)(zod@4.6.7)
-      '@evidence-poc/desktop-contracts':
+      '@evidence/desktop-contracts':
         specifier: workspace:*
         version: link:../../libs/desktop/contracts
-      '@evidence-poc/desktop-feature-agent':
+      '@evidence/desktop-feature-agent':
         specifier: workspace:*
         version: link:../../libs/desktop/feature-agent
-      '@evidence-poc/desktop-feature-canvas':
+      '@evidence/desktop-feature-canvas':
         specifier: workspace:*
         version: link:../../libs/desktop/feature-canvas
-      '@evidence-poc/desktop-feature-delivery':
+      '@evidence/desktop-feature-delivery':
         specifier: workspace:*
         version: link:../../libs/desktop/feature-delivery
-      '@evidence-poc/desktop-feature-diagnostics':
+      '@evidence/desktop-feature-diagnostics':
         specifier: workspace:*
         version: link:../../libs/desktop/feature-diagnostics
-      '@evidence-poc/desktop-feature-ingestion':
+      '@evidence/desktop-feature-ingestion':
         specifier: workspace:*
         version: link:../../libs/desktop/feature-ingestion
-      '@evidence-poc/desktop-feature-inspector':
+      '@evidence/desktop-feature-inspector':
         specifier: workspace:*
         version: link:../../libs/desktop/feature-inspector
-      '@evidence-poc/desktop-feature-ledger':
+      '@evidence/desktop-feature-ledger':
         specifier: workspace:*
         version: link:../../libs/desktop/feature-ledger
-      '@evidence-poc/desktop-feature-story':
+      '@evidence/desktop-feature-story':
         specifier: workspace:*
         version: link:../../libs/desktop/feature-story
-      '@evidence-poc/desktop-services':
+      '@evidence/desktop-services':
         specifier: workspace:*
         version: link:../../libs/desktop/services
-      '@evidence-poc/desktop-ui-chat':
+      '@evidence/desktop-ui-chat':
         specifier: workspace:*
         version: link:../../libs/desktop/ui-chat
-      '@evidence-poc/desktop-ui-kit':
+      '@evidence/desktop-ui-kit':
         specifier: workspace:*
         version: link:../../libs/desktop/ui-kit
-      '@evidence-poc/evidence-agent':
+      '@evidence/agent':
         specifier: workspace:*
         version: link:../../libs/evidence-agent
-      '@evidence-poc/evidence-api':
+      '@evidence/api':
         specifier: workspace:*
         version: link:../../libs/evidence-api
-      '@evidence-poc/evidence-canvas-interaction':
+      '@evidence/canvas-interaction':
         specifier: workspace:*
         version: link:../../libs/evidence-canvas-interaction
-      '@evidence-poc/evidence-mcp':
+      '@evidence/mcp':
         specifier: workspace:*
         version: link:../../libs/evidence-mcp
-      '@evidence-poc/evidence-model-core':
+      '@evidence/model-core':
         specifier: workspace:*
         version: link:../../libs/evidence-model-core
-      '@evidence-poc/evidence-model-session':
+      '@evidence/model-session':
         specifier: workspace:*
         version: link:../../libs/evidence-model-session
-      '@evidence-poc/evidence-schema':
+      '@evidence/schema':
         specifier: workspace:*
         version: link:../../libs/evidence-schema
       '@headless-tree/core':
@@ -471,16 +471,16 @@ importers:
       '@electron/fuses':
         specifier: ^1.8.0
         version: 1.8.0
-      '@evidence-poc/desktop-testing':
+      '@evidence/desktop-testing':
         specifier: workspace:*
         version: link:../../libs/desktop/testing
-      '@evidence-poc/evidence-delivery-pipeline':
+      '@evidence/delivery-pipeline':
         specifier: workspace:*
         version: link:../../libs/evidence-delivery-pipeline
-      '@evidence-poc/evidence-model-io':
+      '@evidence/model-io':
         specifier: workspace:*
         version: link:../../libs/evidence-model-io
-      '@evidence-poc/evidence-sensors':
+      '@evidence/sensors':
         specifier: workspace:*
         version: link:../../libs/evidence-sensors
       '@tailwindcss/vite':
@@ -519,25 +519,25 @@ importers:
 
   libs/desktop/contracts:
     dependencies:
-      '@evidence-poc/evidence-acceptance':
+      '@evidence/acceptance':
         specifier: workspace:*
         version: link:../../evidence-acceptance
-      '@evidence-poc/evidence-acceptance-compiler':
+      '@evidence/acceptance-compiler':
         specifier: workspace:*
         version: link:../../evidence-acceptance-compiler
-      '@evidence-poc/evidence-agent':
+      '@evidence/agent':
         specifier: workspace:*
         version: link:../../evidence-agent
-      '@evidence-poc/evidence-api':
+      '@evidence/api':
         specifier: workspace:*
         version: link:../../evidence-api
-      '@evidence-poc/evidence-model-core':
+      '@evidence/model-core':
         specifier: workspace:*
         version: link:../../evidence-model-core
-      '@evidence-poc/evidence-model-session':
+      '@evidence/model-session':
         specifier: workspace:*
         version: link:../../evidence-model-session
-      '@evidence-poc/evidence-schema':
+      '@evidence/schema':
         specifier: workspace:*
         version: link:../../evidence-schema
       tslib:
@@ -549,25 +549,25 @@ importers:
 
   libs/desktop/feature-agent:
     dependencies:
-      '@evidence-poc/desktop-contracts':
+      '@evidence/desktop-contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@evidence-poc/desktop-ui-chat':
+      '@evidence/desktop-ui-chat':
         specifier: workspace:*
         version: link:../ui-chat
-      '@evidence-poc/desktop-ui-kit':
+      '@evidence/desktop-ui-kit':
         specifier: workspace:*
         version: link:../ui-kit
-      '@evidence-poc/evidence-fulfillment':
+      '@evidence/fulfillment':
         specifier: workspace:*
         version: link:../../evidence-fulfillment
-      '@evidence-poc/evidence-model-core':
+      '@evidence/model-core':
         specifier: workspace:*
         version: link:../../evidence-model-core
-      '@evidence-poc/evidence-model-session':
+      '@evidence/model-session':
         specifier: workspace:*
         version: link:../../evidence-model-session
-      '@evidence-poc/evidence-schema':
+      '@evidence/schema':
         specifier: workspace:*
         version: link:../../evidence-schema
       lucide-react:
@@ -580,28 +580,28 @@ importers:
         specifier: ^2.3.0
         version: 2.9.1
     devDependencies:
-      '@evidence-poc/desktop-testing':
+      '@evidence/desktop-testing':
         specifier: workspace:*
         version: link:../testing
 
   libs/desktop/feature-canvas:
     dependencies:
-      '@evidence-poc/desktop-contracts':
+      '@evidence/desktop-contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@evidence-poc/desktop-ui-kit':
+      '@evidence/desktop-ui-kit':
         specifier: workspace:*
         version: link:../ui-kit
-      '@evidence-poc/evidence-canvas-interaction':
+      '@evidence/canvas-interaction':
         specifier: workspace:*
         version: link:../../evidence-canvas-interaction
-      '@evidence-poc/evidence-model-core':
+      '@evidence/model-core':
         specifier: workspace:*
         version: link:../../evidence-model-core
-      '@evidence-poc/evidence-model-session':
+      '@evidence/model-session':
         specifier: workspace:*
         version: link:../../evidence-model-session
-      '@evidence-poc/evidence-schema':
+      '@evidence/schema':
         specifier: workspace:*
         version: link:../../evidence-schema
       '@xyflow/react':
@@ -617,31 +617,31 @@ importers:
         specifier: ^2.3.0
         version: 2.9.1
     devDependencies:
-      '@evidence-poc/desktop-testing':
+      '@evidence/desktop-testing':
         specifier: workspace:*
         version: link:../testing
 
   libs/desktop/feature-delivery:
     dependencies:
-      '@evidence-poc/desktop-contracts':
+      '@evidence/desktop-contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@evidence-poc/desktop-ui-kit':
+      '@evidence/desktop-ui-kit':
         specifier: workspace:*
         version: link:../ui-kit
-      '@evidence-poc/evidence-acceptance-compiler':
+      '@evidence/acceptance-compiler':
         specifier: workspace:*
         version: link:../../evidence-acceptance-compiler
-      '@evidence-poc/evidence-api':
+      '@evidence/api':
         specifier: workspace:*
         version: link:../../evidence-api
-      '@evidence-poc/evidence-model-core':
+      '@evidence/model-core':
         specifier: workspace:*
         version: link:../../evidence-model-core
-      '@evidence-poc/evidence-model-session':
+      '@evidence/model-session':
         specifier: workspace:*
         version: link:../../evidence-model-session
-      '@evidence-poc/evidence-schema':
+      '@evidence/schema':
         specifier: workspace:*
         version: link:../../evidence-schema
       react:
@@ -651,16 +651,16 @@ importers:
         specifier: ^2.3.0
         version: 2.9.1
     devDependencies:
-      '@evidence-poc/desktop-testing':
+      '@evidence/desktop-testing':
         specifier: workspace:*
         version: link:../testing
 
   libs/desktop/feature-diagnostics:
     dependencies:
-      '@evidence-poc/desktop-ui-kit':
+      '@evidence/desktop-ui-kit':
         specifier: workspace:*
         version: link:../ui-kit
-      '@evidence-poc/evidence-model-core':
+      '@evidence/model-core':
         specifier: workspace:*
         version: link:../../evidence-model-core
       lucide-react:
@@ -673,16 +673,16 @@ importers:
         specifier: ^2.3.0
         version: 2.9.1
     devDependencies:
-      '@evidence-poc/desktop-testing':
+      '@evidence/desktop-testing':
         specifier: workspace:*
         version: link:../testing
 
   libs/desktop/feature-ingestion:
     dependencies:
-      '@evidence-poc/desktop-contracts':
+      '@evidence/desktop-contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@evidence-poc/desktop-ui-kit':
+      '@evidence/desktop-ui-kit':
         specifier: workspace:*
         version: link:../ui-kit
       lucide-react:
@@ -695,7 +695,7 @@ importers:
         specifier: ^2.3.0
         version: 2.9.1
     devDependencies:
-      '@evidence-poc/desktop-testing':
+      '@evidence/desktop-testing':
         specifier: workspace:*
         version: link:../testing
 
@@ -710,31 +710,31 @@ importers:
       '@codemirror/view':
         specifier: ^6.43.15
         version: 6.43.15
-      '@evidence-poc/desktop-contracts':
+      '@evidence/desktop-contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@evidence-poc/desktop-ui-kit':
+      '@evidence/desktop-ui-kit':
         specifier: workspace:*
         version: link:../ui-kit
-      '@evidence-poc/evidence-acceptance-compiler':
+      '@evidence/acceptance-compiler':
         specifier: workspace:*
         version: link:../../evidence-acceptance-compiler
-      '@evidence-poc/evidence-api':
+      '@evidence/api':
         specifier: workspace:*
         version: link:../../evidence-api
-      '@evidence-poc/evidence-cel':
+      '@evidence/cel':
         specifier: workspace:*
         version: link:../../evidence-cel
-      '@evidence-poc/evidence-fulfillment':
+      '@evidence/fulfillment':
         specifier: workspace:*
         version: link:../../evidence-fulfillment
-      '@evidence-poc/evidence-model-core':
+      '@evidence/model-core':
         specifier: workspace:*
         version: link:../../evidence-model-core
-      '@evidence-poc/evidence-model-session':
+      '@evidence/model-session':
         specifier: workspace:*
         version: link:../../evidence-model-session
-      '@evidence-poc/evidence-schema':
+      '@evidence/schema':
         specifier: workspace:*
         version: link:../../evidence-schema
       '@lezer/highlight':
@@ -752,10 +752,10 @@ importers:
 
   libs/desktop/feature-ledger:
     dependencies:
-      '@evidence-poc/desktop-ui-kit':
+      '@evidence/desktop-ui-kit':
         specifier: workspace:*
         version: link:../ui-kit
-      '@evidence-poc/evidence-model-core':
+      '@evidence/model-core':
         specifier: workspace:*
         version: link:../../evidence-model-core
       '@tanstack/react-table':
@@ -777,10 +777,10 @@ importers:
         specifier: ^2.3.0
         version: 2.9.1
     devDependencies:
-      '@evidence-poc/desktop-testing':
+      '@evidence/desktop-testing':
         specifier: workspace:*
         version: link:../testing
-      '@evidence-poc/evidence-schema':
+      '@evidence/schema':
         specifier: workspace:*
         version: link:../../evidence-schema
       '@types/papaparse':
@@ -789,19 +789,19 @@ importers:
 
   libs/desktop/feature-story:
     dependencies:
-      '@evidence-poc/desktop-contracts':
+      '@evidence/desktop-contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@evidence-poc/desktop-ui-kit':
+      '@evidence/desktop-ui-kit':
         specifier: workspace:*
         version: link:../ui-kit
-      '@evidence-poc/evidence-fulfillment':
+      '@evidence/fulfillment':
         specifier: workspace:*
         version: link:../../evidence-fulfillment
-      '@evidence-poc/evidence-model-core':
+      '@evidence/model-core':
         specifier: workspace:*
         version: link:../../evidence-model-core
-      '@evidence-poc/evidence-schema':
+      '@evidence/schema':
         specifier: workspace:*
         version: link:../../evidence-schema
       react:
@@ -811,49 +811,49 @@ importers:
         specifier: ^2.3.0
         version: 2.9.1
     devDependencies:
-      '@evidence-poc/desktop-testing':
+      '@evidence/desktop-testing':
         specifier: workspace:*
         version: link:../testing
-      '@evidence-poc/evidence-model-session':
+      '@evidence/model-session':
         specifier: workspace:*
         version: link:../../evidence-model-session
 
   libs/desktop/services:
     dependencies:
-      '@evidence-poc/desktop-contracts':
+      '@evidence/desktop-contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@evidence-poc/evidence-acceptance-compiler':
+      '@evidence/acceptance-compiler':
         specifier: workspace:*
         version: link:../../evidence-acceptance-compiler
-      '@evidence-poc/evidence-agent':
+      '@evidence/agent':
         specifier: workspace:*
         version: link:../../evidence-agent
-      '@evidence-poc/evidence-api':
+      '@evidence/api':
         specifier: workspace:*
         version: link:../../evidence-api
-      '@evidence-poc/evidence-delivery-pipeline':
+      '@evidence/delivery-pipeline':
         specifier: workspace:*
         version: link:../../evidence-delivery-pipeline
-      '@evidence-poc/evidence-fulfillment':
+      '@evidence/fulfillment':
         specifier: workspace:*
         version: link:../../evidence-fulfillment
-      '@evidence-poc/evidence-mcp':
+      '@evidence/mcp':
         specifier: workspace:*
         version: link:../../evidence-mcp
-      '@evidence-poc/evidence-model-core':
+      '@evidence/model-core':
         specifier: workspace:*
         version: link:../../evidence-model-core
-      '@evidence-poc/evidence-model-io':
+      '@evidence/model-io':
         specifier: workspace:*
         version: link:../../evidence-model-io
-      '@evidence-poc/evidence-model-session':
+      '@evidence/model-session':
         specifier: workspace:*
         version: link:../../evidence-model-session
-      '@evidence-poc/evidence-schema':
+      '@evidence/schema':
         specifier: workspace:*
         version: link:../../evidence-schema
-      '@evidence-poc/evidence-sensors':
+      '@evidence/sensors':
         specifier: workspace:*
         version: link:../../evidence-sensors
       conf:
@@ -875,16 +875,16 @@ importers:
 
   libs/desktop/testing:
     dependencies:
-      '@evidence-poc/desktop-contracts':
+      '@evidence/desktop-contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@evidence-poc/evidence-model-core':
+      '@evidence/model-core':
         specifier: workspace:*
         version: link:../../evidence-model-core
-      '@evidence-poc/evidence-model-session':
+      '@evidence/model-session':
         specifier: workspace:*
         version: link:../../evidence-model-session
-      '@evidence-poc/evidence-schema':
+      '@evidence/schema':
         specifier: workspace:*
         version: link:../../evidence-schema
       '@testing-library/react':
@@ -902,7 +902,7 @@ importers:
       '@assistant-ui/react-markdown':
         specifier: 0.14.26
         version: 0.14.26(@assistant-ui/react@0.15.37(@opentelemetry/api@1.10.0)(@opentelemetry/exporter-trace-otlp-http@0.301.2(@opentelemetry/api@1.10.0))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(ai@6.0.342(zod@4.6.7))(immer@11.2.10)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(redis@5.12.4(@opentelemetry/api@1.10.0))(use-sync-external-store@1.7.0(react@19.3.1)))(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@10.2.2)
-      '@evidence-poc/desktop-ui-kit':
+      '@evidence/desktop-ui-kit':
         specifier: workspace:*
         version: link:../ui-kit
       '@radix-ui/react-slot':
@@ -932,7 +932,7 @@ importers:
 
   libs/desktop/ui-kit:
     dependencies:
-      '@evidence-poc/evidence-schema':
+      '@evidence/schema':
         specifier: workspace:*
         version: link:../../evidence-schema
       '@radix-ui/react-alert-dialog':
@@ -1010,19 +1010,19 @@ importers:
 
   libs/evidence-acceptance:
     dependencies:
-      '@evidence-poc/evidence-acceptance-compiler':
+      '@evidence/acceptance-compiler':
         specifier: workspace:*
         version: link:../evidence-acceptance-compiler
-      '@evidence-poc/evidence-api':
+      '@evidence/api':
         specifier: workspace:*
         version: link:../evidence-api
-      '@evidence-poc/evidence-fulfillment':
+      '@evidence/fulfillment':
         specifier: workspace:*
         version: link:../evidence-fulfillment
-      '@evidence-poc/evidence-model-io':
+      '@evidence/model-io':
         specifier: workspace:*
         version: link:../evidence-model-io
-      '@evidence-poc/evidence-schema':
+      '@evidence/schema':
         specifier: workspace:*
         version: link:../evidence-schema
       '@hono/node-server':
@@ -1065,13 +1065,13 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@evidence-poc/evidence-cel':
+      '@evidence/cel':
         specifier: workspace:*
         version: link:../evidence-cel
-      '@evidence-poc/evidence-model-core':
+      '@evidence/model-core':
         specifier: workspace:*
         version: link:../evidence-model-core
-      '@evidence-poc/evidence-model-session':
+      '@evidence/model-session':
         specifier: workspace:*
         version: link:../evidence-model-session
       '@types/picomatch':
@@ -1080,16 +1080,16 @@ importers:
 
   libs/evidence-acceptance-compiler:
     dependencies:
-      '@evidence-poc/evidence-api':
+      '@evidence/api':
         specifier: workspace:*
         version: link:../evidence-api
-      '@evidence-poc/evidence-fulfillment':
+      '@evidence/fulfillment':
         specifier: workspace:*
         version: link:../evidence-fulfillment
-      '@evidence-poc/evidence-model-core':
+      '@evidence/model-core':
         specifier: workspace:*
         version: link:../evidence-model-core
-      '@evidence-poc/evidence-schema':
+      '@evidence/schema':
         specifier: workspace:*
         version: link:../evidence-schema
       tslib:
@@ -1099,10 +1099,10 @@ importers:
         specifier: 3.1.1
         version: 3.1.1
     devDependencies:
-      '@evidence-poc/evidence-model-io':
+      '@evidence/model-io':
         specifier: workspace:*
         version: link:../evidence-model-io
-      '@evidence-poc/evidence-model-session':
+      '@evidence/model-session':
         specifier: workspace:*
         version: link:../evidence-model-session
 
@@ -1117,7 +1117,7 @@ importers:
       '@earendil-works/pi-coding-agent':
         specifier: ^1.5.2
         version: 1.5.2(@aws-sdk/credential-provider-node@3.972.95)(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))(@smithy/hash-node@4.5.2)(@smithy/signature-v4@5.7.5)(supports-color@10.2.2)(ws@8.22.2)(zod@4.6.7)
-      '@evidence-poc/evidence-schema':
+      '@evidence/schema':
         specifier: workspace:*
         version: link:../evidence-schema
       '@langfuse/otel':
@@ -1156,19 +1156,19 @@ importers:
       '@asteasolutions/zod-to-openapi':
         specifier: 8.5.0
         version: 8.5.0(zod@4.6.7)
-      '@evidence-poc/evidence-cel':
+      '@evidence/cel':
         specifier: workspace:*
         version: link:../evidence-cel
-      '@evidence-poc/evidence-fulfillment':
+      '@evidence/fulfillment':
         specifier: workspace:*
         version: link:../evidence-fulfillment
-      '@evidence-poc/evidence-model-core':
+      '@evidence/model-core':
         specifier: workspace:*
         version: link:../evidence-model-core
-      '@evidence-poc/evidence-model-io':
+      '@evidence/model-io':
         specifier: workspace:*
         version: link:../evidence-model-io
-      '@evidence-poc/evidence-schema':
+      '@evidence/schema':
         specifier: workspace:*
         version: link:../evidence-schema
       '@scalar/openapi-parser':
@@ -1196,7 +1196,7 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
-      '@evidence-poc/evidence-model-session':
+      '@evidence/model-session':
         specifier: workspace:*
         version: link:../evidence-model-session
       '@types/fresh':
@@ -1211,10 +1211,10 @@ importers:
 
   libs/evidence-canvas-interaction:
     dependencies:
-      '@evidence-poc/evidence-model-core':
+      '@evidence/model-core':
         specifier: workspace:*
         version: link:../evidence-model-core
-      '@evidence-poc/evidence-schema':
+      '@evidence/schema':
         specifier: workspace:*
         version: link:../evidence-schema
       libavoid-js:
@@ -1229,7 +1229,7 @@ importers:
 
   libs/evidence-cel:
     dependencies:
-      '@evidence-poc/evidence-schema':
+      '@evidence/schema':
         specifier: workspace:*
         version: link:../evidence-schema
       '@marcbachmann/cel-js':
@@ -1241,19 +1241,19 @@ importers:
 
   libs/evidence-delivery-pipeline:
     dependencies:
-      '@evidence-poc/evidence-acceptance':
+      '@evidence/acceptance':
         specifier: workspace:*
         version: link:../evidence-acceptance
-      '@evidence-poc/evidence-acceptance-compiler':
+      '@evidence/acceptance-compiler':
         specifier: workspace:*
         version: link:../evidence-acceptance-compiler
-      '@evidence-poc/evidence-api':
+      '@evidence/api':
         specifier: workspace:*
         version: link:../evidence-api
-      '@evidence-poc/evidence-model-io':
+      '@evidence/model-io':
         specifier: workspace:*
         version: link:../evidence-model-io
-      '@evidence-poc/evidence-schema':
+      '@evidence/schema':
         specifier: workspace:*
         version: link:../evidence-schema
       tslib:
@@ -1263,16 +1263,16 @@ importers:
         specifier: 2.9.1
         version: 2.9.1
     devDependencies:
-      '@evidence-poc/evidence-canvas-interaction':
+      '@evidence/canvas-interaction':
         specifier: workspace:*
         version: link:../evidence-canvas-interaction
-      '@evidence-poc/evidence-cel':
+      '@evidence/cel':
         specifier: workspace:*
         version: link:../evidence-cel
-      '@evidence-poc/evidence-model-core':
+      '@evidence/model-core':
         specifier: workspace:*
         version: link:../evidence-model-core
-      '@evidence-poc/evidence-model-session':
+      '@evidence/model-session':
         specifier: workspace:*
         version: link:../evidence-model-session
 
@@ -1284,28 +1284,28 @@ importers:
       '@earendil-works/pi-ai':
         specifier: 1.5.2
         version: 1.5.2(@aws-sdk/credential-provider-node@3.972.100)(@modelcontextprotocol/sdk@1.32.2(supports-color@10.2.2)(zod@4.6.7))(@smithy/hash-node@4.5.2)(@smithy/signature-v4@5.7.5)(supports-color@10.2.2)(undici@7.30.3)(ws@8.23.1)(zod@4.6.7)
-      '@evidence-poc/evidence-agent':
+      '@evidence/agent':
         specifier: workspace:*
         version: link:../evidence-agent
-      '@evidence-poc/evidence-fulfillment':
+      '@evidence/fulfillment':
         specifier: workspace:*
         version: link:../evidence-fulfillment
-      '@evidence-poc/evidence-mcp':
+      '@evidence/mcp':
         specifier: workspace:*
         version: link:../evidence-mcp
-      '@evidence-poc/evidence-model-core':
+      '@evidence/model-core':
         specifier: workspace:*
         version: link:../evidence-model-core
-      '@evidence-poc/evidence-model-io':
+      '@evidence/model-io':
         specifier: workspace:*
         version: link:../evidence-model-io
-      '@evidence-poc/evidence-model-session':
+      '@evidence/model-session':
         specifier: workspace:*
         version: link:../evidence-model-session
-      '@evidence-poc/evidence-schema':
+      '@evidence/schema':
         specifier: workspace:*
         version: link:../evidence-schema
-      '@evidence-poc/evidence-sensors':
+      '@evidence/sensors':
         specifier: workspace:*
         version: link:../evidence-sensors
       '@langfuse/client':
@@ -1327,13 +1327,13 @@ importers:
 
   libs/evidence-fulfillment:
     dependencies:
-      '@evidence-poc/evidence-cel':
+      '@evidence/cel':
         specifier: workspace:*
         version: link:../evidence-cel
-      '@evidence-poc/evidence-model-core':
+      '@evidence/model-core':
         specifier: workspace:*
         version: link:../evidence-model-core
-      '@evidence-poc/evidence-schema':
+      '@evidence/schema':
         specifier: workspace:*
         version: link:../evidence-schema
       tslib:
@@ -1342,7 +1342,7 @@ importers:
 
   libs/evidence-ingestion:
     dependencies:
-      '@evidence-poc/evidence-schema':
+      '@evidence/schema':
         specifier: workspace:*
         version: link:../evidence-schema
       papaparse:
@@ -1367,25 +1367,25 @@ importers:
 
   libs/evidence-mcp:
     dependencies:
-      '@evidence-poc/evidence-api':
+      '@evidence/api':
         specifier: workspace:*
         version: link:../evidence-api
-      '@evidence-poc/evidence-fulfillment':
+      '@evidence/fulfillment':
         specifier: workspace:*
         version: link:../evidence-fulfillment
-      '@evidence-poc/evidence-ingestion':
+      '@evidence/ingestion':
         specifier: workspace:*
         version: link:../evidence-ingestion
-      '@evidence-poc/evidence-model-core':
+      '@evidence/model-core':
         specifier: workspace:*
         version: link:../evidence-model-core
-      '@evidence-poc/evidence-model-session':
+      '@evidence/model-session':
         specifier: workspace:*
         version: link:../evidence-model-session
-      '@evidence-poc/evidence-schema':
+      '@evidence/schema':
         specifier: workspace:*
         version: link:../evidence-schema
-      '@evidence-poc/evidence-sensors':
+      '@evidence/sensors':
         specifier: workspace:*
         version: link:../evidence-sensors
       '@modelcontextprotocol/sdk':
@@ -1400,10 +1400,10 @@ importers:
 
   libs/evidence-model-core:
     dependencies:
-      '@evidence-poc/evidence-cel':
+      '@evidence/cel':
         specifier: workspace:*
         version: link:../evidence-cel
-      '@evidence-poc/evidence-schema':
+      '@evidence/schema':
         specifier: workspace:*
         version: link:../evidence-schema
       tslib:
@@ -1412,10 +1412,10 @@ importers:
 
   libs/evidence-model-io:
     dependencies:
-      '@evidence-poc/evidence-model-core':
+      '@evidence/model-core':
         specifier: workspace:*
         version: link:../evidence-model-core
-      '@evidence-poc/evidence-schema':
+      '@evidence/schema':
         specifier: workspace:*
         version: link:../evidence-schema
       chokidar:
@@ -1443,16 +1443,16 @@ importers:
 
   libs/evidence-model-session:
     dependencies:
-      '@evidence-poc/evidence-cel':
+      '@evidence/cel':
         specifier: workspace:*
         version: link:../evidence-cel
-      '@evidence-poc/evidence-fulfillment':
+      '@evidence/fulfillment':
         specifier: workspace:*
         version: link:../evidence-fulfillment
-      '@evidence-poc/evidence-model-core':
+      '@evidence/model-core':
         specifier: workspace:*
         version: link:../evidence-model-core
-      '@evidence-poc/evidence-schema':
+      '@evidence/schema':
         specifier: workspace:*
         version: link:../evidence-schema
       fast-json-patch:
@@ -1504,26 +1504,26 @@ importers:
 
   libs/evidence-sensors:
     dependencies:
-      '@evidence-poc/evidence-acceptance':
+      '@evidence/acceptance':
         specifier: workspace:*
         version: link:../evidence-acceptance
-      '@evidence-poc/evidence-api':
+      '@evidence/api':
         specifier: workspace:*
         version: link:../evidence-api
-      '@evidence-poc/evidence-model-core':
+      '@evidence/model-core':
         specifier: workspace:*
         version: link:../evidence-model-core
-      '@evidence-poc/evidence-model-io':
+      '@evidence/model-io':
         specifier: workspace:*
         version: link:../evidence-model-io
-      '@evidence-poc/evidence-schema':
+      '@evidence/schema':
         specifier: workspace:*
         version: link:../evidence-schema
       tslib:
         specifier: ^2.3.0
         version: 2.9.1
     devDependencies:
-      '@evidence-poc/evidence-model-session':
+      '@evidence/model-session':
         specifier: workspace:*
         version: link:../evidence-model-session
 

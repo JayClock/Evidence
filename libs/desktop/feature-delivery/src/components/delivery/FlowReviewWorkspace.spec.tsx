@@ -1,4 +1,4 @@
-import { chooseOption } from '@evidence-poc/desktop-testing/select';
+import { chooseOption } from '@evidence/desktop-testing/select';
 import { useState } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -9,7 +9,7 @@ import {
   homeRenovationReviewPreview,
   multiContractReviewPreview,
   reviewRoute,
-} from '@evidence-poc/desktop-testing/liveDelivery';
+} from '@evidence/desktop-testing/liveDelivery';
 import { FlowReviewWorkspace } from './FlowReviewWorkspace';
 
 function show(

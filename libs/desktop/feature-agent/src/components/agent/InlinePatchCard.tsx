@@ -9,12 +9,12 @@ import {
   Button,
   KbdChord,
   cn,
-} from '@evidence-poc/desktop-ui-kit';
+} from '@evidence/desktop-ui-kit';
 import {
   modelOperatorLabel,
   type ModelTransaction,
-} from '@evidence-poc/evidence-model-session';
-import type { StoryDriftItem } from '@evidence-poc/evidence-fulfillment';
+} from '@evidence/model-session';
+import type { StoryDriftItem } from '@evidence/fulfillment';
 
 import { PATCH_BUSINESS_LABELS } from '../../state/patchBusinessChanges';
 import type { PatchReview } from '../../state/usePatchReview';

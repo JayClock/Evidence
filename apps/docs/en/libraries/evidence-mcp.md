@@ -16,7 +16,7 @@ covers:
 
 # `evidence-mcp` Library
 
-`@evidence-poc/evidence-mcp` exposes one tool registry to built-in Pi, ACP agents, and external clients. The MCP SDK owns transport; `evidence-model-core` owns graph queries and `evidence-model-session` owns typed writes; desktop services own authorization, Electron IPC, and canvas capture.
+`@evidence/mcp` exposes one tool registry to built-in Pi, ACP agents, and external clients. The MCP SDK owns transport; `evidence-model-core` owns graph queries and `evidence-model-session` owns typed writes; desktop services own authorization, Electron IPC, and canvas capture.
 
 ## Connect a client
 
@@ -47,6 +47,6 @@ Stdio-only clients run `headless.js --mcp-stdio` with `EVIDENCE_MCP_HTTP_URL` an
 - `startEvidenceMcpHttp({ handleRequest, ownsSessionToken? })` returns a loopback endpoint, bearer token, and close method.
 - `createEvidenceMcpServer`, `createEvidenceTools`, and `TOOL_NAMES` define the same tools in desktop and in-process tests.
 - `createInProcessMcpSession` shares model snapshots, revisions, transactions, sensors, and delivery reads without owning persistence.
-- `@evidence-poc/evidence-mcp/cli` provides `runEvidenceMcpStdio({ endpoint, token })` for stdio forwarding.
+- `@evidence/mcp/cli` provides `runEvidenceMcpStdio({ endpoint, token })` for stdio forwarding.
 
 After a write timeout, check `get_domain_model` for the committed revision before retrying. See [MCP Tools & Boundaries](../reference/mcp-tools) and run `pnpm exec nx test evidence-mcp` to verify protocol and tool behavior.
