@@ -5,6 +5,7 @@ import type {
   UpdateDeliverySelectionInput,
 } from '@evidence-poc/desktop-contracts/delivery';
 import { EVIDENCE_IPC_CHANNELS } from '@evidence-poc/desktop-contracts/ipc';
+import { resolveEffectiveWorkspaceConfig } from '@evidence-poc/evidence-acceptance';
 import {
   openWorkspace,
   parseDeliverySelection,
@@ -13,11 +14,7 @@ import {
   readModelDirectory,
   modelDigestOf,
 } from '@evidence-poc/evidence-model-io';
-import {
-  planDelivery,
-  readPublishedHypermediaFormat,
-  writeDelivery,
-} from '@evidence-poc/evidence-api';
+import { planDelivery, writeDelivery } from '@evidence-poc/evidence-api';
 import { livePreviewOf, savedDeliveryStatus } from './deliveryProjection';
 
 const failed = (cause: unknown, revision = -1): LiveDeliveryResult => ({
@@ -56,8 +53,10 @@ export function registerDeliveryIpc(
           throw new Error('当前窗口未打开此工作区。');
         const workspace = openWorkspace(input.rootPath);
         const format = () =>
-          readWorkspaceConfig(workspace.root).delivery?.hypermediaFormat ??
-          readPublishedHypermediaFormat(workspace.root);
+          resolveEffectiveWorkspaceConfig(
+            workspace,
+            readWorkspaceConfig(workspace.root),
+          ).delivery.hypermediaFormat;
         const hypermediaFormat = format();
         const previous = readDeliverySelection(workspace.root);
         if (

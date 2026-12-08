@@ -1,4 +1,5 @@
 import { setTimeout as pause } from 'node:timers/promises';
+import { resolveEffectiveWorkspaceConfig } from '@evidence-poc/evidence-acceptance';
 import {
   checkWorkspacePath,
   openWorkspace,
@@ -8,7 +9,6 @@ import {
 import {
   loadModel,
   planDelivery,
-  readPublishedHypermediaFormat,
   writeDelivery,
   type HypermediaFormat,
 } from '@evidence-poc/evidence-api';
@@ -30,10 +30,11 @@ export async function watchDelivery(
           .join('\n'),
       );
     const selection = readDeliverySelection(root);
-    const format =
-      explicitFormat ??
-      readWorkspaceConfig(root).delivery?.hypermediaFormat ??
-      readPublishedHypermediaFormat(root);
+    const { hypermediaFormat: format } = resolveEffectiveWorkspaceConfig(
+      workspace,
+      readWorkspaceConfig(root),
+      { overrides: { hypermediaFormat: explicitFormat } },
+    ).delivery;
     return {
       workspace,
       selection,

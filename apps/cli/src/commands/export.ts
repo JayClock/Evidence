@@ -3,12 +3,10 @@ import path from 'node:path';
 import {
   renderDeliverables,
   renderGithubWorkflows,
+  resolveEffectiveWorkspaceConfig,
   suiteManifest,
 } from '@evidence-poc/evidence-acceptance';
-import {
-  readPublishedHypermediaFormat,
-  writeOutput,
-} from '@evidence-poc/evidence-api';
+import { writeOutput } from '@evidence-poc/evidence-api';
 import {
   readDeliverySelection,
   checkManagedFiles,
@@ -18,7 +16,6 @@ import {
   writeManagedFiles,
   readWorkspaceConfig,
   writeWorkspaceFile,
-  DEFAULT_WORKSPACE_CONFIG,
 } from '@evidence-poc/evidence-model-io';
 import { watchDelivery } from './watchDelivery.js';
 import {
@@ -35,7 +32,7 @@ export async function exportCommand(
 ): Promise<number> {
   const workspace = getWorkspace(context, values);
   const config = readWorkspaceConfig(workspace.root);
-  const { delivery: configured, acceptance } = config;
+  const { delivery: configured } = config;
   const explicitFormat = stringOption(values.hypermedia);
   if (
     explicitFormat !== undefined &&
@@ -58,41 +55,27 @@ export async function exportCommand(
       );
     return watchDelivery(workspace.root, explicitFormat, context);
   }
-  const hypermediaFormat =
-    explicitFormat ??
-    configured?.hypermediaFormat ??
-    readPublishedHypermediaFormat(workspace.root);
-  const { document: model, rulePaths } = await readSourceModel(workspace.model);
   const openapi = !githubOnly && (values.openapi === true || !values.tests);
   const tests = !githubOnly && (values.tests === true || !values.openapi);
-  if (tests)
-    checkWorkspacePath(workspace.root, workspace.acceptance, 'directory');
-  const explicitBruno =
-    typeof values.bruno === 'boolean' ? values.bruno : undefined;
-  const configuredBruno = explicitBruno ?? configured?.bruno;
-  const bruno =
-    configuredBruno ??
-    (DEFAULT_WORKSPACE_CONFIG.delivery.bruno &&
-      (!verify ||
-        !tests ||
-        !lstatSync(path.join(workspace.acceptance, suiteManifest), {
-          throwIfNoEntry: false,
-        }) ||
-        Boolean(
-          lstatSync(path.join(workspace.acceptance, 'bruno.json'), {
-            throwIfNoEntry: false,
-          }),
-        )));
-  const agentsMd =
-    typeof values.agentsMd === 'boolean'
-      ? values.agentsMd
-      : (configured?.agentsMd ?? DEFAULT_WORKSPACE_CONFIG.delivery.agentsMd);
-  const github =
-    typeof values.github === 'boolean'
-      ? values.github
-      : githubOnly ||
-        (configured?.githubWorkflows ??
-          DEFAULT_WORKSPACE_CONFIG.delivery.githubWorkflows);
+  const effective = resolveEffectiveWorkspaceConfig(workspace, config, {
+    overrides: {
+      ...(explicitFormat !== undefined && { hypermediaFormat: explicitFormat }),
+      ...(typeof values.bruno === 'boolean' && { bruno: values.bruno }),
+      ...(typeof values.agentsMd === 'boolean' && {
+        agentsMd: values.agentsMd,
+      }),
+      ...(typeof values.github === 'boolean'
+        ? { githubWorkflows: values.github }
+        : githubOnly
+          ? { githubWorkflows: true }
+          : {}),
+    },
+    githubWorkflowsFallback: 'default',
+    inferBrunoFromDisk: verify && tests,
+  });
+  const { hypermediaFormat, bruno, agentsMd, githubWorkflows } =
+    effective.delivery;
+  const { document: model, rulePaths } = await readSourceModel(workspace.model);
   const selection = readDeliverySelection(workspace.root);
   const delivery = githubOnly
     ? undefined
@@ -107,10 +90,10 @@ export async function exportCommand(
   const acceptanceFiles = delivery?.files ?? {};
   for (const warning of delivery?.warnings ?? [])
     context.stderr(`${warning.code}: ${warning.message}`);
-  const workflows = !github
+  const workflows = !githubWorkflows
     ? undefined
     : renderGithubWorkflows(hypermediaFormat, {
-        concurrency: acceptance?.concurrency,
+        concurrency: effective.acceptance.concurrency,
         bruno,
         agentsMd,
         workspaceDelivery: configured,

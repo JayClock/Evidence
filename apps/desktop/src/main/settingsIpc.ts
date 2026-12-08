@@ -6,6 +6,7 @@ import type {
   WorkspaceSettingsSnapshot,
   WorkspaceSettingsUpdate,
 } from '@evidence-poc/desktop-contracts/settings';
+import { resolveEffectiveWorkspaceConfig } from '@evidence-poc/evidence-acceptance';
 import {
   openWorkspace,
   parseWorkspaceConfig,
@@ -16,7 +17,6 @@ import {
 } from '@evidence-poc/evidence-model-io';
 import type { createAppPreferences } from './appPreferences';
 import { autoUpdateDisabledByEnvironment } from './autoUpdate';
-import { resolveDesktopWorkspaceConfig } from './desktopWorkspaceConfig';
 
 const errorMessage = (cause: unknown) =>
   cause instanceof Error ? cause.message : String(cause);
@@ -33,7 +33,10 @@ function readSettings(
 ): WorkspaceSettingsSnapshot {
   const config = readWorkspaceConfig(workspace.root);
   return {
-    config: resolveDesktopWorkspaceConfig(workspace, config),
+    config: resolveEffectiveWorkspaceConfig(workspace, config, {
+      githubWorkflowsFallback: 'infer-from-disk',
+      inferBrunoFromDisk: true,
+    }),
     acceptanceLimits: WORKSPACE_ACCEPTANCE_LIMITS,
     revision: createHash('sha256').update(JSON.stringify(config)).digest('hex'),
   };

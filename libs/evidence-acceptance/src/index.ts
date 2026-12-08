@@ -25,3 +25,7 @@ export {
   compileAcceptanceBaseline,
   renderDeliverables,
 } from './pipelines/renderDeliverables.js';
+export {
+  resolveEffectiveWorkspaceConfig,
+  type ResolveEffectiveConfigOptions,
+} from './pipelines/workspaceConfig.js';

@@ -4,6 +4,7 @@ import type { ArtifactStatus } from '@evidence-poc/desktop-contracts/delivery';
 import {
   renderDeliverables,
   renderGithubWorkflows,
+  resolveEffectiveWorkspaceConfig,
 } from '@evidence-poc/evidence-acceptance';
 import { createSensorsEngine } from '@evidence-poc/evidence-agent-sensors';
 import {
@@ -25,7 +26,6 @@ import {
   generatedOutputMatches,
   prepareAcceptanceOutput,
 } from './workspaceAcceptanceOutput';
-import { resolveDesktopWorkspaceConfig } from './desktopWorkspaceConfig';
 
 type Job = {
   snapshot: PersistedModel;
@@ -84,12 +84,15 @@ export function createArtifactPipeline({
     if (!(await stillOnDisk())) return;
     update({});
     let workspace: ReturnType<typeof openWorkspace>;
-    let settings: ReturnType<typeof resolveDesktopWorkspaceConfig>;
+    let settings: ReturnType<typeof resolveEffectiveWorkspaceConfig>;
     try {
       workspace = openWorkspace(rootPath);
       selection = readDeliverySelection(rootPath);
       config = readWorkspaceConfig(rootPath);
-      settings = resolveDesktopWorkspaceConfig(workspace, config);
+      settings = resolveEffectiveWorkspaceConfig(workspace, config, {
+        githubWorkflowsFallback: 'infer-from-disk',
+        inferBrunoFromDisk: true,
+      });
     } catch (error) {
       const failed = { kind: 'failed' as const, error: message(error) };
       update({ delivery: failed, acceptance: failed, sensors: failed });
