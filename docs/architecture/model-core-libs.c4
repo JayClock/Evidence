@@ -136,29 +136,68 @@ model {
       -[inproc]-> evidence.libs.evidence-schema 'Validates documents and value schemas'
     }
 
+    evidence-acceptance-compiler = component 'evidence-acceptance-compiler' {
+      #layer-projection
+      #browser-safe
+      technology 'TypeScript / In-memory story compilation'
+      summary 'Compiles stories, hypermedia navigation, network coverage, and negative defenses without I/O'
+      metadata {
+        nxProject 'evidence-acceptance-compiler'
+        layer 'projection'
+        platform 'node'
+        scope 'acceptance'
+        surface 'browser-safe'
+      }
+      -[inproc]-> evidence.libs.evidence-api 'Consumes browser-safe delivery routes and hypermedia types'
+      -[inproc]-> evidence.libs.evidence-fulfillment 'Rehearses fulfillment scenarios and candidate negative flows'
+      -[inproc]-> evidence.libs.evidence-model-core 'Resolves story traces, fixtures, and assertions'
+      -[inproc]-> evidence.libs.evidence-schema 'Reads model, story, and value schemas'
+      -[testdep]-> evidence.libs.evidence-model-io 'Loads model examples for compiler tests'
+      -[testdep]-> evidence.libs.evidence-model-session 'Exercises model changes in projection tests'
+    }
+
     // --- Layer: Orchestration (node) ---
     evidence-acceptance = component 'evidence-acceptance' {
       #layer-orchestration
-      #browser-safe
-      technology 'Node.js + Browser-Safe / Playwright + Hono + oasdiff'
-      summary 'Compiles v15 acceptance, runs Playwright API gates and Prism drift checks, and renders contract CI'
+      technology 'Node.js / Playwright + Hono + Prism + oasdiff'
+      summary 'Renders v16 manifests and Bruno suites, runs HTTP gates and Prism drift checks, and compares contracts'
       metadata {
         nxProject 'evidence-acceptance'
         layer 'orchestration'
         platform 'node'
         scope 'acceptance'
-        surface 'browser-safe'
       }
+      -[inproc]-> evidence.libs.evidence-acceptance-compiler 'Shares flow types and path expansion'
       -[inproc]-> evidence.libs.evidence-api 'Consumes projected routes, hypermedia, and OpenAPI'
-      -[inproc]-> evidence.libs.evidence-canvas-interaction 'Projects step navigation metadata'
-      -[inproc]-> evidence.libs.evidence-cel 'Evaluates step-time CEL example expectations'
-      -[inproc]-> evidence.libs.evidence-model-core 'Resolves story flows, domain fixtures, and acceptance assertions'
-      -[inproc]-> evidence.libs.evidence-fulfillment 'Rehearses fulfillment scenarios and reads response paths'
-      -[testdep]-> evidence.libs.evidence-model-session 'Exercises authored changes in acceptance tests'
-      -[inproc]-> evidence.libs.evidence-model-io 'Reads workspace inputs and guards generated acceptance output'
+      -[inproc]-> evidence.libs.evidence-fulfillment 'Runs scoped contract stubs and reads response paths'
+      -[inproc]-> evidence.libs.evidence-model-io 'Reads suite manifests, release contracts, and workspace sources'
       -[inproc]-> evidence.libs.evidence-schema 'Validates suite manifests and HTTP value schemas'
+      -[testdep]-> evidence.libs.evidence-cel 'Evaluates step-time CEL example expectations'
+      -[testdep]-> evidence.libs.evidence-model-core 'Checks story projection in suite fixtures'
+      -[testdep]-> evidence.libs.evidence-model-session 'Exercises authored changes in acceptance tests'
       -[http]-> target-service 'Runs Playwright HTTP acceptance steps'
       -[subprocess]-> external-tooling 'Runs oasdiff 1.38.0 for compatibility'
+    }
+
+    evidence-delivery-pipeline = component 'evidence-delivery-pipeline' {
+      #layer-orchestration
+      technology 'Node.js / Workspace delivery'
+      summary 'Scaffolds workspaces, validates and publishes API and acceptance artifacts, and generates managed CI'
+      metadata {
+        nxProject 'evidence-delivery-pipeline'
+        layer 'orchestration'
+        platform 'node'
+        scope 'delivery'
+      }
+      -[inproc]-> evidence.libs.evidence-acceptance-compiler 'Compiles model stories into an acceptance projection'
+      -[inproc]-> evidence.libs.evidence-acceptance 'Renders v16 suites and the Bruno contract index'
+      -[inproc]-> evidence.libs.evidence-api 'Projects, validates, and prepares OpenAPI releases'
+      -[inproc]-> evidence.libs.evidence-model-io 'Resolves workspace settings and atomically writes managed files'
+      -[inproc]-> evidence.libs.evidence-schema 'Reads model types and hashes revisions and artifacts'
+      -[testdep]-> evidence.libs.evidence-canvas-interaction 'Verifies layout does not change release bytes'
+      -[testdep]-> evidence.libs.evidence-cel 'Verifies example rule evaluation across delivery'
+      -[testdep]-> evidence.libs.evidence-model-core 'Verifies model validity and story causality'
+      -[testdep]-> evidence.libs.evidence-model-session 'Verifies editor changes and undo across delivery'
     }
 
     evidence-sensors = component 'evidence-sensors' {
@@ -220,7 +259,9 @@ model {
   }
 
   // CLI composition links into workspace libraries
-  evidence.cli -[inproc]-> evidence.libs.evidence-acceptance 'Scaffolds workspaces and runs diff, test, and deliverable rendering'
+  evidence.cli -[inproc]-> evidence.libs.evidence-acceptance 'Runs HTTP acceptance and contract diffing'
+  evidence.cli -[inproc]-> evidence.libs.evidence-acceptance-compiler 'Shares tier and rule names for filters and reports'
+  evidence.cli -[inproc]-> evidence.libs.evidence-delivery-pipeline 'Scaffolds workspaces and publishes or verifies deliverables'
   evidence.cli -[testdep]-> evidence.libs.evidence-api 'Prepares delivery route fixtures for CLI tests'
   evidence.cli -[testdep]-> evidence.libs.evidence-fulfillment 'Checks offline rehearsal in CLI story tests'
   evidence.cli -[inproc]-> evidence.libs.evidence-model-core 'Runs FM check v6, story projection, compile, and lineage'

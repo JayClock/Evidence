@@ -182,8 +182,16 @@ export default defineConfig({
                 link: '/libraries/evidence-api',
               },
               {
+                text: 'evidence-acceptance-compiler 验收编译器',
+                link: '/libraries/evidence-acceptance-compiler',
+              },
+              {
                 text: 'evidence-acceptance 黑盒验收库',
                 link: '/libraries/evidence-acceptance',
+              },
+              {
+                text: 'evidence-delivery-pipeline 工作区交付流水线',
+                link: '/libraries/evidence-delivery-pipeline',
               },
               {
                 text: 'evidence-mcp 桌面桥接库',
@@ -382,8 +390,16 @@ export default defineConfig({
                 link: '/en/libraries/evidence-api',
               },
               {
+                text: 'evidence-acceptance-compiler',
+                link: '/en/libraries/evidence-acceptance-compiler',
+              },
+              {
                 text: 'evidence-acceptance',
                 link: '/en/libraries/evidence-acceptance',
+              },
+              {
+                text: 'evidence-delivery-pipeline',
+                link: '/en/libraries/evidence-delivery-pipeline',
               },
               {
                 text: 'evidence-mcp',

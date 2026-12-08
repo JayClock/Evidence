@@ -189,15 +189,16 @@ Renderer behavior is shared through Nx libraries:
 | chat thread and message parts                                      | `desktop-ui-chat`                                                                    |
 | desktop MCP bridge and services                                    | `desktop-services`                                                                   |
 | browser agent stream event DTOs                                    | `@evidence-poc/evidence-agent/browser`                                               |
-| domain story acceptance compilation                                | `@evidence-poc/evidence-acceptance/projection`                                       |
+| domain story acceptance compilation                                | `@evidence-poc/evidence-acceptance-compiler`                                         |
 | shared scripted API/renderer fixtures                              | `@evidence-poc/desktop-testing` (tests only)                                         |
 
 The feature libraries own their colocated tests. `EditorScreen` still coordinates
 selection, layout and cross-feature behavior; project services, window lifecycle
 and IPC registration remain in the Electron main process. No library imports
 application files. Node agent/acceptance implementations are never imported as
-runtime code by a browser feature. `desktop-services` runs the Node-only
-`evidence-sensors` engine; renderer diagnostics consume `SensorReport` over IPC
+runtime code by a browser feature. `desktop-services` uses the Node-only
+`evidence-delivery-pipeline` for workspace exports and the `evidence-sensors`
+engine for diagnostics; renderer diagnostics consume `SensorReport` over IPC
 and `createDiagnosticIndex` from model-core.
 
 ## Module resolution

@@ -1,0 +1,33 @@
+---
+title: evidence-delivery-pipeline
+description: Node workspace orchestration for OpenAPI releases, acceptance suites, and managed CI.
+docType: library
+nxProjects:
+  - evidence-delivery-pipeline
+nxTargets:
+  - evidence-delivery-pipeline:build
+  - evidence-delivery-pipeline:test
+  - evidence-delivery-pipeline:typecheck
+  - evidence-delivery-pipeline:lint
+covers:
+  - libs/evidence-delivery-pipeline/src/index.ts
+  - libs/evidence-delivery-pipeline/src/renderDeliverables.ts
+  - libs/evidence-delivery-pipeline/src/syncWorkspacePipeline.ts
+  - libs/evidence-delivery-pipeline/src/syncDeliverables.ts
+  - libs/evidence-delivery-pipeline/src/githubWorkflows.ts
+---
+
+# `evidence-delivery-pipeline`
+
+`@evidence-poc/evidence-delivery-pipeline` is the Node-only workspace orchestration layer used by the CLI and desktop services. It composes [OpenAPI projection](/en/libraries/evidence-api) with the [acceptance compiler](/en/libraries/evidence-acceptance-compiler) and the [suite renderer](/en/libraries/evidence-acceptance).
+
+- `renderDeliverables(model, options)` validates the contract and returns release files, optional v16/Bruno files, and workspace navigation content without writing them.
+- `planWorkspaceDeliverables` resolves effective configuration and prepares a plan; `verifyWorkspaceDeliverables` compares planned and existing bytes and `commitWorkspaceDeliverables` publishes through model I/O.
+- `syncWorkspacePipeline` uses `createWorkspaceRevisionGuard` to prevent stale drafts or outputs from replacing newer revisions. `compileWorkspaceAcceptanceBaseline(workspace, model)` applies the same contract validation to an in-memory baseline.
+- `scaffoldWorkspace` initializes a workspace. `renderGithubWorkflows`, `renderWorkspaceIndex`, and `renderAgentsEntryBlock` generate CI and navigation content.
+
+On the command line, use `pnpm evidence export` to publish and `pnpm evidence export --verify` to check for drift. Browser code must use the compiler or call desktop services over IPC.
+
+```sh
+pnpm nx run-many -t lint,typecheck,test -p evidence-delivery-pipeline
+```

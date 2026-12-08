@@ -30,7 +30,7 @@
     <rect x="92" y="502" width="1574" height="2289" rx="14" fill="#0f172a" fill-opacity="0.72" stroke="#64748b" stroke-opacity="0.55" stroke-width="2" stroke-dasharray="8 5"/>
     <rect x="106" y="514" width="113" height="22" rx="6" fill="#1e293b" stroke="#64748b" stroke-opacity="0.45"/>
     <text x="162.5" y="529" text-anchor="middle" fill="#64748b" font-size="11" font-weight="700" letter-spacing="0.05em">PACKAGE RING</text>
-    <text x="231" y="530" fill="#e2e8f0" font-size="16" font-weight="700">Workspace Libraries (26 Packages)</text>
+    <text x="231" y="530" fill="#e2e8f0" font-size="16" font-weight="700">Workspace Libraries (28 Packages)</text>
   </g>
   <g class="c4-node" data-id="llm-providers">
     <rect x="2733" y="1247" width="320" height="180" rx="12" fill="#111827" stroke="#64748b" stroke-width="2"/>

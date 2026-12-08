@@ -3,18 +3,27 @@
 The repository is one pnpm workspace driven by Nx. Two directories carry code;
 each answers a different question.
 
-| Directory       | Holds                                                                                                    | Listed in `pnpm-workspace.yaml` |
-| --------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| `apps/`         | Runnable entry points: `desktop` (Electron Forge), `cli` (the `evidence` command) and `docs` (VitePress) | yes (`apps/*`)                  |
-| `libs/`         | Model/schema/interaction engines, model I/O, shared tools, API projection, acceptance, Agent and MCP     | yes (`libs/*`)                  |
-| `libs/desktop/` | Desktop contracts, Node services, UI libraries, feature libraries and test support                       | yes (`libs/desktop/*`)          |
+| Directory       | Holds                                                                                                          | Listed in `pnpm-workspace.yaml` |
+| --------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| `apps/`         | Runnable entry points: `desktop` (Electron Forge), `cli` (the `evidence` command) and `docs` (VitePress)       | yes (`apps/*`)                  |
+| `libs/`         | Model/schema/interaction engines, model I/O, shared tools, API projection, acceptance, delivery, Agent and MCP | yes (`libs/*`)                  |
+| `libs/desktop/` | Desktop contracts, Node services, UI libraries, feature libraries and test support                             | yes (`libs/desktop/*`)          |
 
 Nothing is a library in two toolchains: every `libs/*` entry is a TypeScript
 package consumed through pnpm, and no Java or Gradle module lives in this
 repository. A new workspace library goes under `libs/`, never under `apps/`.
 `apps/desktop` and `apps/cli` compose libraries. `apps/cli` owns the `evidence`
-binary and terminal argument parsing. The model I/O and acceptance libraries
-expose typed functions, not executable entry points.
+binary and terminal argument parsing. The model I/O, acceptance, and delivery
+libraries expose typed functions, not executable entry points.
+
+The delivery path has three separate libraries. `evidence-acceptance-compiler`
+compiles stories, route checks, and coverage in memory. It is browser-safe at
+the root, though tagged `platform:node` because it consumes `evidence-api/delivery`.
+`evidence-acceptance` is Node-only: it serializes v16 suites, renders Bruno,
+runs HTTP acceptance, and compares contracts. `evidence-delivery-pipeline`
+composes OpenAPI and acceptance output, coordinates workspace revision guards,
+and publishes artifacts and workflows via model I/O. CLI and desktop services
+call the pipeline; renderer features import the compiler instead.
 
 ## Desktop canvas and playback
 
@@ -124,7 +133,8 @@ Tags drive `@nx/enforce-module-boundaries` in `eslint.config.mjs`:
   `tools/eslint/browser-platform.mjs` also prohibits Node builtins and the
   unsafe package roots.
 - `scope:*` records business ownership and disallows reverse edges (for example,
-  acceptance may consume API projection but may not consume Agent or desktop).
+  the delivery pipeline composes acceptance and API, but acceptance cannot
+  depend on delivery, Agent, or desktop).
 - Model packages form a one-way graph: `evidence-model-session` depends on `evidence-fulfillment` for canonical route addressing, and both depend on the read-only `evidence-model-core`.
 - Desktop editor features dispatch typed model operators through `ModelSession`.
   Built-in Pi and external ACP agents call the same MCP tool registry, which
@@ -142,7 +152,7 @@ Tags drive `@nx/enforce-module-boundaries` in `eslint.config.mjs`:
 
 ## Architecture & extraction boundaries (C4 source of truth)
 
-The authoritative system, container, and library dependency boundaries (all 30 Nx projects and their `layer:*` / `platform:*` / `scope:*` tags) live in the LikeC4 architecture model at [`docs/architecture/`](architecture/likec4.config.json) and the bilingual [Architecture Overview](../apps/docs/en/architecture/index.md).
+The authoritative system, container, and library dependency boundaries (all 32 Nx projects and their `layer:*` / `platform:*` / `scope:*` tags) live in the LikeC4 architecture model at [`docs/architecture/`](architecture/likec4.config.json) and the bilingual [Architecture Overview](../apps/docs/en/architecture/index.md).
 
 - Run `pnpm c4:check` to verify the C4 model, rendered bilingual SVGs, Nx graph/tag parity, and the external dependency inventory at Nx project roots.
 - Run `pnpm c4:sync` after adding/removing a workspace package or changing workspace or external dependencies.

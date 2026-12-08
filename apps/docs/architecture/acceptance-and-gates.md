@@ -1,15 +1,21 @@
 ---
 title: 模块四：用例编译、契约比对与黑盒验收
-description: 解析 layer:orchestration (evidence-acceptance 与 cli)：故事与负向派生编译、HTTP 执行器、Regression/DoD 门禁及 oasdiff/Schemathesis 集成。
+description: 故事与负向派生编译、工作区交付、HTTP 执行、Regression/DoD 门禁及契约检查。
 docType: architecture
 nxProjects:
+  - evidence-acceptance-compiler
   - evidence-acceptance
+  - evidence-delivery-pipeline
   - cli
 nxTargets:
+  - evidence-acceptance-compiler:test
   - evidence-acceptance:test
+  - evidence-delivery-pipeline:test
   - cli:build
 covers:
+  - libs/evidence-acceptance-compiler/src/index.ts
   - libs/evidence-acceptance/src/index.ts
+  - libs/evidence-delivery-pipeline/src/index.ts
   - apps/cli/src/router.ts
 ---
 
@@ -19,10 +25,11 @@ covers:
 import { withBase } from 'vitepress'
 </script>
 
-本模块位于 `layer:orchestration`（`scope:acceptance`），把“模型 + 投影契约 + 领域故事”编译为可独立执行、不可篡改的黑盒 HTTP 考卷，并整合双门禁筛选、原生 `oasdiff` 契约兼容性检查与 Schemathesis 模糊测试。
+三个包把已校验模型与投影契约依次变成内存验收用例、工作区交付物和可执行的 HTTP 门禁：
 
-- **源码位置**：[`libs/evidence-acceptance`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-acceptance)、[`apps/cli`](https://github.com/JayClock/Evidence/tree/main/apps/cli)
-- **子入口分层**：`evidence-acceptance/projection` 仅包含浏览器安全编译器（无磁盘 I/O 与进程调用）；Node 根入口与 `/runner`、`/commands` 负责渲染产物、HTTP 执行、契约对比与模糊测试。
+- [`evidence-acceptance-compiler`](/libraries/evidence-acceptance-compiler) 是浏览器安全的投影层；在内存中编译故事流程、规则反例和技术拒收检查，不访问磁盘或子进程。
+- [`evidence-acceptance`](/libraries/evidence-acceptance) 只供 Node 使用，负责渲染和读取 v16 套件与 Bruno 文件、执行 HTTP 门禁及比对契约。
+- [`evidence-delivery-pipeline`](/libraries/evidence-delivery-pipeline) 只供 Node 使用，为 CLI 与桌面服务联合导出 OpenAPI 和验收产物、保护工作区修订并管理 CI 与导航文件。
 
 ---
 
@@ -41,7 +48,7 @@ import { withBase } from 'vitepress'
 | :------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **输入**       | 已校验的 `DomainModelDocument`、投影后的 `DeliveryRoute[]` 与 OpenAPI 3.1 规格、测试目标服务地址 `--target <url>`（以及可选基线工作区 `--baseline-workspace`、Stub 映射 `--stub-map`）。                  |
 | **输出**       | `.evidence/acceptance/evidence-acceptance.json` 清单、可选 Bruno `.bru` 调试集合、受管 `.github/workflows/evidence-*.yml`、以及 Regression/DoD 验收报告（JSON / Markdown / JUnit）与 `oasdiff` 差异报告。 |
-| **核心不变量** | 验收导出先全部编译并通过 `assertOpenApiContract`，再原子替换输出目录；运行时测试使用 Node 原生 HTTP（不执行仓库里的 Bruno 脚本），Schema 漂移默认阻断通过。                                               |
+| **核心不变量** | 交付流水线先校验 OpenAPI 3.1 并渲染全部输出，再原子替换输出目录。Playwright API 执行器不运行 Bruno 脚本，响应漂移默认阻断通过。                                                                           |
 
 ---
 
@@ -80,7 +87,7 @@ import { withBase } from 'vitepress'
 
 ```sh
 # 1. 运行验收与对比单元测试（如已运行过 pnpm api:setup）
-pnpm nx test evidence-acceptance
+pnpm nx run-many -t test -p evidence-acceptance-compiler,evidence-acceptance,evidence-delivery-pipeline
 
 # 2. 对内置参考后端跑通真实端到端 HTTP 验收
 pnpm nx build cli

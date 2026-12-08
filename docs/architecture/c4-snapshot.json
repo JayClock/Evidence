@@ -204,12 +204,16 @@
         "openapi-backend": "5.26.1",
         "picomatch": "4.0.7",
         "tslib": "^2.3.0",
-        "url-template": "3.1.1",
-        "yaml": "2.9.1",
         "zod": "4.6.7"
       },
       "devDependencies": {
         "@types/picomatch": "4.0.3"
+      }
+    },
+    "evidence-acceptance-compiler": {
+      "dependencies": {
+        "tslib": "^2.3.0",
+        "url-template": "3.1.1"
       }
     },
     "evidence-agent": {
@@ -258,6 +262,12 @@
       "dependencies": {
         "@marcbachmann/cel-js": "^8.0.0",
         "tslib": "^2.3.0"
+      }
+    },
+    "evidence-delivery-pipeline": {
+      "dependencies": {
+        "tslib": "^2.3.0",
+        "yaml": "2.9.1"
       }
     },
     "evidence-evals": {
@@ -347,13 +357,13 @@
   },
   "project": "evidence-framework",
   "sourceDigests": {
-    "i18n.zh-CN.json": "736874d828fff7e8838643c25601fc6a2a74ac38eb6b9c974624ee80b4f7c0ef",
+    "i18n.zh-CN.json": "c5b79b88e13642bf4aa53e34480bcc771dac40703b3ac53a91c178058ead58cc",
     "likec4.config.json": "0681020a050bac415063f2dadd0b8eff59ab6e12acc922a53dc534c2fe8777f9",
-    "model-context.c4": "f98e5f42445dcfc3ce97105d60b98baff643b058167891f76680085eecefbc19",
-    "model-core-libs.c4": "23a799d2442c9bea802dd53022587ef26ab1ec028d6bb26b0527e1f3bb34acef",
-    "model-desktop-libs.c4": "525a155a63729ca30958f7c727fb046c58c333b71088231dd10065c1b03cd5cb",
+    "model-context.c4": "0992ae56b60f21e434e695b8e313a29e68a0adfdd7b3729a9cbbba2caf56589a",
+    "model-core-libs.c4": "a8c82c701e2ccd6f1ed5ba6fb188b57b9798efa632fe0676992735d65a081735",
+    "model-desktop-libs.c4": "6f5daaed140eb9d6a8d24ecdf281a1e137fb4f1f9349e4839efb4392b6a9e758",
     "specification.c4": "2b00b3c182092eea5c60aea6a2aa89ccca4e5308b97a70ad36df78fde7e8692e",
-    "views.c4": "7da4d980b18163f5a706fc274eaa16b534be9a27c0b322036e66195df1f74714"
+    "views.c4": "987552cd8d26428c40338d3364d6e9f5fa0f5b698e85b4a611d5ed6d53ec583b"
   },
   "views": [
     "agent-mcp",
@@ -378,19 +388,23 @@
     "Calls buildDelivery / buildProjection",
     "Calls delivery IPC ports",
     "Calls guarded write tool over MCP HTTP or stdio",
-    "Calls renderDeliverables / projectAcceptanceTests",
+    "Calls projectAcceptanceTests with projected routes",
+    "Calls renderDeliverables for workspace export",
     "Calls story/What-If IPC ports",
     "Calls typed contextBridge API and receives PatchTransactions",
     "Checks and rewrites rule expressions during edits",
     "Checks offline rehearsal in CLI story tests",
+    "Checks story projection in suite fixtures",
+    "Commits generated files through workspace I/O",
     "Commits the queued model revision with a digest guard",
-    "Compiles authored stories + derived 403/409/422 negative flows",
+    "Compiles model stories into an acceptance projection",
     "Compiles/evaluates CEL derivations & example bindings",
     "Compiles/evaluates CEL rules and lineage",
     "Composes shared UI primitives",
     "Computes SensorReport & stage gates",
     "Computes structural diffs and static assertions",
     "Connects Pi via in-memory MCP transport",
+    "Consumes browser-safe delivery routes and hypermedia types",
     "Consumes preload window.evidenceAPI types",
     "Consumes projected routes, hypermedia, and OpenAPI",
     "Delegates project persistence, story and settings IPC, artifacts and agent sessions",
@@ -404,6 +418,7 @@
     "Evaluates step-time CEL example expectations",
     "Executes evidence test --target <url> or diff",
     "Exercises authored changes in acceptance tests",
+    "Exercises model changes in projection tests",
     "Exercises sensors in main-process and integration tests",
     "Exports OpenAPI 3.1 contracts and runs HTTP acceptance",
     "Exports opt-in turn and MCP spans",
@@ -424,6 +439,7 @@
     "Invokes oasdiff 1.38.0 for native diff",
     "Invokes pinned oasdiff locally",
     "Launches the headless agent and resolves provider configuration",
+    "Loads model examples for compiler tests",
     "Loads workspace sources and syncs draft delivery through managed I/O",
     "Mounts AI modeling & patch review dock",
     "Mounts API delivery hub",
@@ -437,8 +453,8 @@
     "Prepares delivery route fixtures for CLI tests",
     "Projects DomainGraph and story traces into lanes",
     "Projects canonical routes, field origins, and runtime affordances",
-    "Projects step navigation metadata",
     "Projects story snapshots",
+    "Projects, validates, and prepares OpenAPI releases",
     "Pushes committed PatchTransaction over IPC",
     "Queries DomainGraph and adapts SensorReport",
     "Queries DomainGraph and guards story dependencies",
@@ -449,14 +465,16 @@
     "Reads fulfillment facts, inputs, and story ASTs",
     "Reads graphs, story steps, and rule evaluation primitives",
     "Reads manifest, entities, relationships, rules, stories",
+    "Reads model types and hashes revisions and artifacts",
+    "Reads model, story, and value schemas",
     "Reads operator definitions and prepares model transactions",
     "Reads saved OpenAPI & delivery topology",
-    "Reads workspace inputs and guards generated acceptance output",
+    "Reads suite manifests, release contracts, and workspace sources",
     "Reads/watches .evidence/model and writes atomic files",
     "Reads/writes .evidence/model and derived artifacts",
     "Reads/writes .evidence/model/, config.json, and workflows",
     "Recomputes route bindings when an entity key changes",
-    "Rehearses fulfillment scenarios and reads response paths",
+    "Rehearses fulfillment scenarios and candidate negative flows",
     "Renders assistant-ui thread",
     "Renders chat surfaces",
     "Renders controls and theme tokens",
@@ -467,18 +485,23 @@
     "Renders problems panel UI",
     "Renders review controls",
     "Renders shell controls & tokens",
+    "Renders the manifest and optional Bruno files",
     "Renders timeline and What-If cards",
+    "Renders v16 suites and the Bruno contract index",
     "Replays candidate negative scenarios",
     "Replays transaction into ModelSession undo/redo stack",
     "Requests approval over IPC",
     "Resolves field origins (derived/service-time/caller)",
-    "Resolves story flows, domain fixtures, and acceptance assertions",
+    "Resolves story traces, fixtures, and assertions",
+    "Resolves workspace settings and atomically writes managed files",
     "Returns HTTP status & JSON responses",
     "Returns OpenAPI 3.1 + HAL/HAL-FORMS routes & topology",
+    "Returns authored stories and derived negative flows",
     "Returns files + SHA-256 model digest",
     "Runs ACP sessions and model-focused turns",
     "Runs FM check v6, key-data ledger, and composes SensorReport",
     "Runs FM check v6, story projection, compile, and lineage",
+    "Runs HTTP acceptance and contract diffing",
     "Runs Pi modeling provider against benchmarks",
     "Runs Pi modeling turns and serves MCP tools",
     "Runs Playwright HTTP acceptance steps",
@@ -492,13 +515,16 @@
     "Runs native sensors and stage gates on workspace models",
     "Runs non-interactive verification in CI workflows",
     "Runs oasdiff 1.38.0 for compatibility",
+    "Runs scoped contract stubs and reads response paths",
     "Runs sensors and stage gates for MCP tools",
-    "Scaffolds workspaces and runs diff, test, and deliverable rendering",
+    "Scaffolds workspaces and publishes or verifies deliverables",
     "Sends HTTP requests, follows Location/HAL, checks drift",
     "Serializes and parses .evidence/model trees",
     "Serves authenticated Streamable HTTP to IDE and Pi clients",
     "Shares What-If evaluation types",
+    "Shares flow types and path expansion",
     "Shares model selection types",
+    "Shares tier and rule names for filters and reports",
     "Stores userData preferences, credentials, and cache",
     "Streams modeling turns via Pi SDK / ACP",
     "Submits typed operator commit with baseline",
@@ -516,21 +542,25 @@
     "Validates model syntax and semantics",
     "Validates suite manifests and HTTP value schemas",
     "Validates tool input and builds a model write request",
+    "Verifies editor changes and undo across delivery",
+    "Verifies example rule evaluation across delivery",
+    "Verifies layout does not change release bytes",
+    "Verifies model validity and story causality",
     "Writes changed .evidence/model/*.json atomically"
   ],
   "svgDigests": {
-    "agent-mcp-en.svg": "6213e5a8e28ca3e8d15a31fcaa85545b7a0f3d3d2154feb775e668c8852add7f",
+    "agent-mcp-en.svg": "8227eda7513d45f112462cac6b1265cf22a37e9b7b18a2e43c7562be81af4774",
     "agent-mcp-zh.svg": "bfc862cf349a33edec5fb86a4498680d1987aca2f0f1ff8a747b1ca558098aa9",
     "containers-en.svg": "f3386afcc1c8801ca5090d18a1c2671e458a353be3c49b8dbe7cea70c1c7e087",
     "containers-zh.svg": "2e69fba2979ed989474787b5a623a67766ed99d8b2586c93971b5d73afb2cb58",
-    "core-pipeline-en.svg": "47aa83657697c5524c608aea4ed8b80c0c18f4dcd01efb67cb7efb53a533c836",
-    "core-pipeline-zh.svg": "3f6217e5d4148be75ca56e7ac0f518a0bbde865cc31955ce49f3b2ac804b7d0b",
-    "desktop-workbench-en.svg": "f54001f21636408d46b39c48e8cf1f8d098e1af976f93123efde73e02c569269",
+    "core-pipeline-en.svg": "8cdc3d85c467c9f68064319178854af89390a80f23c196747a5d0bdf471e5727",
+    "core-pipeline-zh.svg": "7c39297a9d93d3fed9cff564060a94d95d84a7cffc3613c2eb24ca8c8804bea9",
+    "desktop-workbench-en.svg": "352233cb7ddc1db01450bd7f63cc1d892870d92116c58ccc02ec7abd278ab532",
     "desktop-workbench-zh.svg": "84c46d2ab9db45bbd1350817d385da6a18509eab695a09c4778f8fac2e8c492a",
     "flow-desktop-mcp-write-en.svg": "bc4cb0dc2ac30863ed58507329be162bdc9d391c2bbfae5b2e0fabc178bac769",
     "flow-desktop-mcp-write-zh.svg": "d521e3e129e46499fc7fdf41c51282790d420bce4a43fd7c37fd1ae658b6e801",
-    "flow-schema-to-acceptance-en.svg": "bb102a68ebd26df73d1a0766dadfe0bd68ee95ebb4f335b0d3b8650ec13d583d",
-    "flow-schema-to-acceptance-zh.svg": "45c3a8799d571efefa3f83347eeb2e9a655d0ad0e7ff73908cde51efbf5bc490",
+    "flow-schema-to-acceptance-en.svg": "e39a834c30f7600f6713b59783a4502a7d1d182ee8505faa2a7e44fc840ed991",
+    "flow-schema-to-acceptance-zh.svg": "dd83f1ff0a467b0e01dbb922b4a1c78e53eae1c2d2530ade91a1b6d0a311b8ea",
     "index-en.svg": "5b519aa0c116f5a1aacb5900b14ba624277cbeef4f2b652478b62f0798dcd3ac",
     "index-zh.svg": "65590c5f5b01e7d1e2ec2dfb5e7830740a0475ba86710c56847b2440bf69675b"
   },
@@ -632,7 +662,7 @@
     "evidence.libs": {
       "id": "evidence.libs",
       "kind": "subsystem",
-      "title": "Workspace Libraries (26 Packages)",
+      "title": "Workspace Libraries (28 Packages)",
       "tags": [
         "internal-libs"
       ],
@@ -828,12 +858,26 @@
       "kind": "component",
       "title": "evidence-acceptance",
       "tags": [
-        "browser-safe",
         "layer-orchestration"
       ],
       "metadata": {
         "nxProject": "evidence-acceptance",
         "layer": "orchestration",
+        "platform": "node",
+        "scope": "acceptance"
+      }
+    },
+    "evidence.libs.evidence-acceptance-compiler": {
+      "id": "evidence.libs.evidence-acceptance-compiler",
+      "kind": "component",
+      "title": "evidence-acceptance-compiler",
+      "tags": [
+        "browser-safe",
+        "layer-projection"
+      ],
+      "metadata": {
+        "nxProject": "evidence-acceptance-compiler",
+        "layer": "projection",
         "platform": "node",
         "scope": "acceptance",
         "surface": "browser-safe"
@@ -897,6 +941,20 @@
         "layer": "domain",
         "platform": "universal",
         "scope": "model"
+      }
+    },
+    "evidence.libs.evidence-delivery-pipeline": {
+      "id": "evidence.libs.evidence-delivery-pipeline",
+      "kind": "component",
+      "title": "evidence-delivery-pipeline",
+      "tags": [
+        "layer-orchestration"
+      ],
+      "metadata": {
+        "nxProject": "evidence-delivery-pipeline",
+        "layer": "orchestration",
+        "platform": "node",
+        "scope": "delivery"
       }
     },
     "evidence.libs.evidence-fulfillment": {
@@ -1108,15 +1166,27 @@
     },
     {
       "source": "evidence.cli",
+      "target": "evidence.libs.evidence-acceptance-compiler",
+      "kind": "inproc",
+      "title": "Shares tier and rule names for filters and reports"
+    },
+    {
+      "source": "evidence.cli",
       "target": "evidence.libs.evidence-acceptance",
       "kind": "inproc",
-      "title": "Scaffolds workspaces and runs diff, test, and deliverable rendering"
+      "title": "Runs HTTP acceptance and contract diffing"
     },
     {
       "source": "evidence.cli",
       "target": "evidence.libs.evidence-api",
       "kind": "testdep",
       "title": "Prepares delivery route fixtures for CLI tests"
+    },
+    {
+      "source": "evidence.cli",
+      "target": "evidence.libs.evidence-delivery-pipeline",
+      "kind": "inproc",
+      "title": "Scaffolds workspaces and publishes or verifies deliverables"
     },
     {
       "source": "evidence.cli",
@@ -1180,15 +1250,15 @@
     },
     {
       "source": "evidence.desktop-host",
-      "target": "evidence.libs.evidence-acceptance",
-      "kind": "testdep",
-      "title": "Tests artifact generation"
-    },
-    {
-      "source": "evidence.desktop-host",
       "target": "evidence.libs.evidence-agent",
       "kind": "inproc",
       "title": "Launches the headless agent and resolves provider configuration"
+    },
+    {
+      "source": "evidence.desktop-host",
+      "target": "evidence.libs.evidence-delivery-pipeline",
+      "kind": "testdep",
+      "title": "Tests artifact generation"
     },
     {
       "source": "evidence.desktop-host",
@@ -1414,9 +1484,15 @@
     },
     {
       "source": "evidence.libs.desktop-contracts",
+      "target": "evidence.libs.evidence-acceptance-compiler",
+      "kind": "inproc",
+      "title": "Shares route negative case DTO types"
+    },
+    {
+      "source": "evidence.libs.desktop-contracts",
       "target": "evidence.libs.evidence-acceptance",
       "kind": "inproc",
-      "title": "Shares acceptance gate & diff DTO types"
+      "title": "Shares contract diff DTO types"
     },
     {
       "source": "evidence.libs.desktop-contracts",
@@ -1558,7 +1634,7 @@
     },
     {
       "source": "evidence.libs.desktop-feature-delivery",
-      "target": "evidence.libs.evidence-acceptance",
+      "target": "evidence.libs.evidence-acceptance-compiler",
       "kind": "inproc",
       "title": "Uses browser-safe negative case grouping"
     },
@@ -1642,7 +1718,7 @@
     },
     {
       "source": "evidence.libs.desktop-feature-inspector",
-      "target": "evidence.libs.evidence-acceptance",
+      "target": "evidence.libs.evidence-acceptance-compiler",
       "kind": "inproc",
       "title": "Uses browser-safe negative case grouping"
     },
@@ -1756,9 +1832,9 @@
     },
     {
       "source": "evidence.libs.desktop-services",
-      "target": "evidence.libs.evidence-acceptance",
+      "target": "evidence.libs.evidence-acceptance-compiler",
       "kind": "inproc",
-      "title": "Scaffolds workspaces and synchronizes release and acceptance artifacts"
+      "title": "Projects negative defenses for live delivery previews"
     },
     {
       "source": "evidence.libs.desktop-services",
@@ -1771,6 +1847,12 @@
       "target": "evidence.libs.evidence-api",
       "kind": "inproc",
       "title": "Reads saved OpenAPI & delivery topology"
+    },
+    {
+      "source": "evidence.libs.desktop-services",
+      "target": "evidence.libs.evidence-delivery-pipeline",
+      "kind": "inproc",
+      "title": "Scaffolds workspaces and synchronizes release and acceptance artifacts"
     },
     {
       "source": "evidence.libs.desktop-services",
@@ -1851,6 +1933,48 @@
       "title": "Uses schema value types and category labels"
     },
     {
+      "source": "evidence.libs.evidence-acceptance-compiler",
+      "target": "evidence.libs.evidence-api",
+      "kind": "inproc",
+      "title": "Consumes browser-safe delivery routes and hypermedia types"
+    },
+    {
+      "source": "evidence.libs.evidence-acceptance-compiler",
+      "target": "evidence.libs.evidence-fulfillment",
+      "kind": "inproc",
+      "title": "Rehearses fulfillment scenarios and candidate negative flows"
+    },
+    {
+      "source": "evidence.libs.evidence-acceptance-compiler",
+      "target": "evidence.libs.evidence-model-core",
+      "kind": "inproc",
+      "title": "Resolves story traces, fixtures, and assertions"
+    },
+    {
+      "source": "evidence.libs.evidence-acceptance-compiler",
+      "target": "evidence.libs.evidence-model-io",
+      "kind": "testdep",
+      "title": "Loads model examples for compiler tests"
+    },
+    {
+      "source": "evidence.libs.evidence-acceptance-compiler",
+      "target": "evidence.libs.evidence-model-session",
+      "kind": "testdep",
+      "title": "Exercises model changes in projection tests"
+    },
+    {
+      "source": "evidence.libs.evidence-acceptance-compiler",
+      "target": "evidence.libs.evidence-schema",
+      "kind": "inproc",
+      "title": "Reads model, story, and value schemas"
+    },
+    {
+      "source": "evidence.libs.evidence-acceptance",
+      "target": "evidence.libs.evidence-acceptance-compiler",
+      "kind": "inproc",
+      "title": "Shares flow types and path expansion"
+    },
+    {
       "source": "evidence.libs.evidence-acceptance",
       "target": "evidence.libs.evidence-api",
       "kind": "inproc",
@@ -1858,33 +1982,27 @@
     },
     {
       "source": "evidence.libs.evidence-acceptance",
-      "target": "evidence.libs.evidence-canvas-interaction",
-      "kind": "inproc",
-      "title": "Projects step navigation metadata"
-    },
-    {
-      "source": "evidence.libs.evidence-acceptance",
       "target": "evidence.libs.evidence-cel",
-      "kind": "inproc",
+      "kind": "testdep",
       "title": "Evaluates step-time CEL example expectations"
     },
     {
       "source": "evidence.libs.evidence-acceptance",
       "target": "evidence.libs.evidence-fulfillment",
       "kind": "inproc",
-      "title": "Rehearses fulfillment scenarios and reads response paths"
+      "title": "Runs scoped contract stubs and reads response paths"
     },
     {
       "source": "evidence.libs.evidence-acceptance",
       "target": "evidence.libs.evidence-model-core",
-      "kind": "inproc",
-      "title": "Resolves story flows, domain fixtures, and acceptance assertions"
+      "kind": "testdep",
+      "title": "Checks story projection in suite fixtures"
     },
     {
       "source": "evidence.libs.evidence-acceptance",
       "target": "evidence.libs.evidence-model-io",
       "kind": "inproc",
-      "title": "Reads workspace inputs and guards generated acceptance output"
+      "title": "Reads suite manifests, release contracts, and workspace sources"
     },
     {
       "source": "evidence.libs.evidence-acceptance",
@@ -1981,6 +2099,60 @@
       "target": "evidence.libs.evidence-schema",
       "kind": "inproc",
       "title": "Reads FM AST, rule bindings, and value types"
+    },
+    {
+      "source": "evidence.libs.evidence-delivery-pipeline",
+      "target": "evidence.libs.evidence-acceptance-compiler",
+      "kind": "inproc",
+      "title": "Compiles model stories into an acceptance projection"
+    },
+    {
+      "source": "evidence.libs.evidence-delivery-pipeline",
+      "target": "evidence.libs.evidence-acceptance",
+      "kind": "inproc",
+      "title": "Renders v16 suites and the Bruno contract index"
+    },
+    {
+      "source": "evidence.libs.evidence-delivery-pipeline",
+      "target": "evidence.libs.evidence-api",
+      "kind": "inproc",
+      "title": "Projects, validates, and prepares OpenAPI releases"
+    },
+    {
+      "source": "evidence.libs.evidence-delivery-pipeline",
+      "target": "evidence.libs.evidence-canvas-interaction",
+      "kind": "testdep",
+      "title": "Verifies layout does not change release bytes"
+    },
+    {
+      "source": "evidence.libs.evidence-delivery-pipeline",
+      "target": "evidence.libs.evidence-cel",
+      "kind": "testdep",
+      "title": "Verifies example rule evaluation across delivery"
+    },
+    {
+      "source": "evidence.libs.evidence-delivery-pipeline",
+      "target": "evidence.libs.evidence-model-core",
+      "kind": "testdep",
+      "title": "Verifies model validity and story causality"
+    },
+    {
+      "source": "evidence.libs.evidence-delivery-pipeline",
+      "target": "evidence.libs.evidence-model-io",
+      "kind": "inproc",
+      "title": "Resolves workspace settings and atomically writes managed files"
+    },
+    {
+      "source": "evidence.libs.evidence-delivery-pipeline",
+      "target": "evidence.libs.evidence-model-session",
+      "kind": "testdep",
+      "title": "Verifies editor changes and undo across delivery"
+    },
+    {
+      "source": "evidence.libs.evidence-delivery-pipeline",
+      "target": "evidence.libs.evidence-schema",
+      "kind": "inproc",
+      "title": "Reads model types and hashes revisions and artifacts"
     },
     {
       "source": "evidence.libs.evidence-fulfillment",

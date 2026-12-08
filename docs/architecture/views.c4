@@ -35,7 +35,7 @@ views {
     autoLayout TopBottom 100 60
   }
 
-  // L3A: Core Modeling, Projection & Acceptance Pipeline (14 elements)
+  // L3A: Core Modeling, Projection & Acceptance Pipeline (16 elements)
   view core-pipeline {
     title 'L3 · Core Pipeline (Schema -> Model -> API -> Acceptance)'
     description 'Layered core libraries implementing FM v10 schema, CEL derivation, OpenAPI 3.1 projection, and black-box HTTP acceptance'
@@ -50,7 +50,9 @@ views {
       evidence.libs.evidence-canvas-interaction,
       evidence.libs.evidence-model-io,
       evidence.libs.evidence-api,
+      evidence.libs.evidence-acceptance-compiler,
       evidence.libs.evidence-acceptance,
+      evidence.libs.evidence-delivery-pipeline,
       workspace-fs,
       target-service,
       external-tooling
@@ -114,13 +116,16 @@ views {
     evidence.libs.evidence-model-io -> evidence.libs.evidence-schema 'Validates FM v10 syntax & strict semantics'
     evidence.cli -> evidence.libs.evidence-model-core 'Builds DomainGraph & runs FM check v6 + CEL oracle'
     evidence.libs.evidence-model-core -> evidence.libs.evidence-cel 'Compiles/evaluates CEL derivations & example bindings'
-    evidence.cli -> evidence.libs.evidence-api 'Calls buildDelivery / buildProjection'
+    evidence.cli -> evidence.libs.evidence-delivery-pipeline 'Calls renderDeliverables for workspace export'
+    evidence.libs.evidence-delivery-pipeline -> evidence.libs.evidence-api 'Calls buildDelivery / buildProjection'
     evidence.libs.evidence-api -> evidence.libs.evidence-fulfillment 'Resolves field origins (derived/service-time/caller)'
-    evidence.cli <- evidence.libs.evidence-api 'Returns OpenAPI 3.1 + HAL/HAL-FORMS routes & topology'
-    evidence.cli -> evidence.libs.evidence-acceptance 'Calls renderDeliverables / projectAcceptanceTests'
-    evidence.libs.evidence-acceptance -> evidence.libs.evidence-fulfillment 'Replays candidate negative scenarios'
-    evidence.libs.evidence-acceptance -> evidence.libs.evidence-acceptance 'Compiles authored stories + derived 403/409/422 negative flows'
-    evidence.cli -> workspace-fs 'Atomically writes release/, acceptance/, and workflows'
+    evidence.libs.evidence-delivery-pipeline <- evidence.libs.evidence-api 'Returns OpenAPI 3.1 + HAL/HAL-FORMS routes & topology'
+    evidence.libs.evidence-delivery-pipeline -> evidence.libs.evidence-acceptance-compiler 'Calls projectAcceptanceTests with projected routes'
+    evidence.libs.evidence-acceptance-compiler -> evidence.libs.evidence-fulfillment 'Replays candidate negative scenarios'
+    evidence.libs.evidence-delivery-pipeline <- evidence.libs.evidence-acceptance-compiler 'Returns authored stories and derived negative flows'
+    evidence.libs.evidence-delivery-pipeline -> evidence.libs.evidence-acceptance 'Renders the manifest and optional Bruno files'
+    evidence.libs.evidence-delivery-pipeline -> evidence.libs.evidence-model-io 'Commits generated files through workspace I/O'
+    evidence.libs.evidence-model-io -> workspace-fs 'Atomically writes release/, acceptance/, and workflows'
     evidence.cli -> evidence.libs.evidence-acceptance 'Executes evidence test --target <url> or diff'
     evidence.libs.evidence-acceptance -> target-service 'Sends HTTP requests, follows Location/HAL, checks drift'
     evidence.libs.evidence-acceptance <- target-service 'Returns HTTP status & JSON responses'

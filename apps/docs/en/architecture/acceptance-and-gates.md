@@ -1,15 +1,21 @@
 ---
 title: 'Module 4: Acceptance Compilation, Contract Diff & Black-Box Gates'
-description: 'Architecture of layer:orchestration (evidence-acceptance & cli): story and negative-flow compilation, HTTP runner, Regression/DoD gates, and oasdiff/Schemathesis.'
+description: Story and negative-flow compilation, workspace delivery, HTTP execution, Regression/DoD gates, and contract checks.
 docType: architecture
 nxProjects:
+  - evidence-acceptance-compiler
   - evidence-acceptance
+  - evidence-delivery-pipeline
   - cli
 nxTargets:
+  - evidence-acceptance-compiler:test
   - evidence-acceptance:test
+  - evidence-delivery-pipeline:test
   - cli:build
 covers:
+  - libs/evidence-acceptance-compiler/src/index.ts
   - libs/evidence-acceptance/src/index.ts
+  - libs/evidence-delivery-pipeline/src/index.ts
   - apps/cli/src/router.ts
 ---
 
@@ -19,10 +25,11 @@ covers:
 import { withBase } from 'vitepress'
 </script>
 
-This module occupies `layer:orchestration` (`scope:acceptance`), compiling models, projected routes, and domain stories into tamper-resistant HTTP black-box acceptance suites alongside `regression`/`dod` gate selection, native `oasdiff` diffing, and Schemathesis fuzzing.
+Three packages take a validated model and its projected contract from in-memory stories to published artifacts and executable HTTP gates:
 
-- **Source Packages**: [`libs/evidence-acceptance`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-acceptance), [`apps/cli`](https://github.com/JayClock/Evidence/tree/main/apps/cli)
-- **Sub-Entry Split**: `evidence-acceptance/projection` exposes the browser-safe suite compiler (zero disk I/O or subprocesses); the Node root and `/runner`, `/commands` entries execute HTTP flows, contract diffs, and fuzzing.
+- [`evidence-acceptance-compiler`](/en/libraries/evidence-acceptance-compiler) is a browser-safe projection. It compiles story flows, rule counterexamples, and technical rejection checks without I/O or subprocesses.
+- [`evidence-acceptance`](/en/libraries/evidence-acceptance) is Node-only. It renders and reads v16 suites and Bruno files, runs HTTP gates, and compares contracts.
+- [`evidence-delivery-pipeline`](/en/libraries/evidence-delivery-pipeline) is Node-only. It composes OpenAPI and acceptance exports, guards workspace revisions, and manages CI and navigation files for the CLI and desktop services.
 
 ---
 
@@ -37,11 +44,11 @@ This module occupies `layer:orchestration` (`scope:acceptance`), compiling model
 
 ## 2. Input & Output Contract
 
-| Boundary       | Details                                                                                                                                                                                                                        |
-| :------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Inputs**     | Validated `DomainModelDocument`, projected `DeliveryRoute[]` and OpenAPI 3.1 spec, `--target <url>` test service base URL (plus optional `--baseline-workspace` and `--stub-map`).                                             |
-| **Outputs**    | `.evidence/acceptance/evidence-acceptance.json`, optional Bruno `.bru` debugging files, managed `.github/workflows/evidence-*.yml`, Regression/DoD reports (JSON/Markdown/JUnit), and `oasdiff` reports.                       |
-| **Invariants** | `renderDeliverables` compiles and validates OpenAPI 3.1 before atomically replacing output folders; `evidence test` executes via Node native HTTP (never running Bruno scripts) and fails on response schema drift by default. |
+| Boundary       | Details                                                                                                                                                                                                             |
+| :------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Inputs**     | Validated `DomainModelDocument`, projected `DeliveryRoute[]` and OpenAPI 3.1 spec, `--target <url>` test service base URL (plus optional `--baseline-workspace` and `--stub-map`).                                  |
+| **Outputs**    | `.evidence/acceptance/evidence-acceptance.json`, optional Bruno `.bru` debugging files, managed `.github/workflows/evidence-*.yml`, Regression/DoD reports (JSON/Markdown/JUnit), and `oasdiff` reports.            |
+| **Invariants** | The delivery pipeline validates OpenAPI 3.1 and renders all output before atomically replacing output directories. The Playwright API runner does not execute Bruno scripts and fails on response drift by default. |
 
 ---
 
@@ -80,7 +87,7 @@ This module occupies `layer:orchestration` (`scope:acceptance`), compiling model
 
 ```sh
 # 1. Run acceptance and diff unit tests (requires pnpm api:setup for oasdiff tests)
-pnpm nx test evidence-acceptance
+pnpm nx run-many -t test -p evidence-acceptance-compiler,evidence-acceptance,evidence-delivery-pipeline
 
 # 2. Run end-to-end HTTP acceptance against the bundled reference server
 pnpm nx build cli

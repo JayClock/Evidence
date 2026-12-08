@@ -1,6 +1,8 @@
 # @evidence-poc/evidence-acceptance
 
-v16 HTTP 验收编译（故事 DAG、规则反例与自动派生校验）、Playwright API 执行、Prism 响应漂移检查、Regression/DoD 双门禁与原生 `oasdiff` 契约比对。CI 使用官方 oasdiff 与 Schemathesis Actions。
+Node.js v16 HTTP 验收清单与 Bruno 渲染、Playwright API 执行、Prism 响应漂移检查、Regression/DoD 双门禁与原生 `oasdiff` 契约比对。
+
+纯内存验收编译见 [`evidence-acceptance-compiler`](../evidence-acceptance-compiler/)；工作区交付与受管工作流见 [`evidence-delivery-pipeline`](../evidence-delivery-pipeline/)。
 
 完整文档：[`apps/docs/libraries/evidence-acceptance.md`](../../apps/docs/libraries/evidence-acceptance.md) · [English](../../apps/docs/en/libraries/evidence-acceptance.md)
 

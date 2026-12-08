@@ -1,6 +1,6 @@
 ---
 title: evidence-acceptance 黑盒验收与契约比对库
-description: 领域故事与确定性技术拒收与规则反例编译、Node HTTP 黑盒执行与 Schema 漂移检测、原生 oasdiff 契约比对以及受管 GitHub 工作流。
+description: v16 验收清单、Bruno 集合、Playwright HTTP 门禁、Prism 响应漂移检测与原生 oasdiff 契约比对。
 docType: library
 nxProjects:
   - evidence-acceptance
@@ -15,121 +15,62 @@ covers:
   - libs/evidence-acceptance/src/index.ts
   - libs/evidence-acceptance/src/commands.ts
   - libs/evidence-acceptance/src/runner/index.ts
-  - libs/evidence-acceptance/src/projection.ts
+  - libs/evidence-acceptance/src/renderers/suiteRenderer.ts
 ---
 
 # `evidence-acceptance` 黑盒验收与契约比对库
 
-`@evidence-poc/evidence-acceptance` 是 Evidence Framework 的黑盒验收编排与契约演进库（`layer:orchestration`、`platform:node`、`surface:browser-safe`、`scope:acceptance`），把领域模型与 OpenAPI 3.1 投影编译为**不可篡改的 v16 HTTP 验收套件与 Bruno 调试集合、并发隔离执行器（支持 Regression / DoD 双门禁与按作用域 Stub 隔离）、原生 `oasdiff 1.38.0` 契约兼容性检查与受管 GitHub 工作流生成**。
+仅供 Node 使用的 `@evidence-poc/evidence-acceptance` 负责序列化 v16 HTTP 验收清单和可选的 Bruno 集合、用 Playwright API 执行黑盒门禁，以及调用原生 `oasdiff` 比对契约。包标签为 `layer:orchestration`、`platform:node`、`scope:acceptance`。
 
-- **多子入口分层**：`./projection` 保持浏览器安全；`./runner` 负责 Playwright API 执行与报告；`./commands` 导出 `runDiff`。
-- **源码位置**：[`libs/evidence-acceptance`](https://github.com/JayClock/Evidence/tree/main/libs/evidence-acceptance) · 公开导出路径为 `.`、`./commands`、`./runner`、`./projection`。
+- 根入口提供套件读写与契约比对；`./runner` 提供 HTTP 执行与参数校验；`./commands` 提供 CLI 的 `runDiff`。
+- 纯内存编译与渲染进程预览使用 [`evidence-acceptance-compiler`](/libraries/evidence-acceptance-compiler)。联合导出 OpenAPI 和验收产物、初始化工作区或生成受管工作流使用 [`evidence-delivery-pipeline`](/libraries/evidence-delivery-pipeline)。
+- 作用域验收可为外部依赖上下文提供契约 Stub；被测系统必须独立运行。
 
-### 明确非目标（Non-Goals）
+## 1. 运行生成的验收套件
 
-为坚守「黑盒外部考卷」定位，本包**刻意不包含**以下能力：
-
-- **修改领域模型 AST**：验收编译器仅消费通过校验的 `DomainModelDocument`，不回写 `.evidence/model/`。
-- **内置生产级业务后端或持久化数据库**：`./runner` 只在 `--scope` 模式下为**外部依赖上下文**提供契约 Stub；目标服务必须由被测系统独立运行。
-- **工具配置**：`pnpm api:setup` 仅安装原生 `oasdiff 1.38.0`。HTTP 验收无需浏览器二进制，生成的模糊测试工作流使用官方 Schemathesis Action。
-
-## 1. 最小可运行闭环
-
-下面的自包含示例展示了如何编译并渲染验收产物（`compileAcceptanceBaseline` / `renderDeliverables`）、校验业务时钟 `validateAsOf` 并加载套件 `readAcceptanceSuite`，以及通过 `runAcceptanceSuite` 执行黑盒验收或调用 `compareOpenApiContracts` 对比契约变化：
+先运行 `pnpm evidence export --tests`，再指定独立运行的测试服务地址。不需要安装浏览器。
 
 ```ts
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import path from 'node:path';
-import { OasdiffRunner, compileAcceptanceBaseline, compareOpenApiContracts, readAcceptanceSuite, renderDeliverables, runAcceptanceSuite, validateAsOf } from '@evidence-poc/evidence-acceptance';
-import { createPaymentStory, createProcurementModel } from '@evidence-poc/evidence-model-core/testing';
+import { readAcceptanceSuite } from '@evidence-poc/evidence-acceptance';
+import { runAcceptanceSuite } from '@evidence-poc/evidence-acceptance/runner';
 
-async function compileAndVerifyAcceptance() {
-  const model = createProcurementModel();
-  model.stories.push(createPaymentStory());
-
-  // 1) 校验交付并编译验收基线（含 authored 主流与规则反例与自动派生校验）
-  const baseline = await compileAcceptanceBaseline(model);
-  console.log('Compiled flows:', baseline.flows.length);
-
-  // 2) 渲染 OpenAPI 发布物、v16 验收清单（evidence-acceptance.json）与 Bruno 调试集合
-  const deliverables = await renderDeliverables(model, {
-    openapi: true,
-    tests: true,
-    bruno: true,
-  });
-
-  // 3) 写入临时验收目录，用 readAcceptanceSuite + validateAsOf 校验输入合法性
-  const dir = mkdtempSync(path.join(tmpdir(), 'evidence-accept-demo-'));
-  try {
-    for (const [relPath, content] of Object.entries(deliverables.files)) {
-      const target = path.join(dir, relPath);
-      mkdirSync(path.dirname(target), { recursive: true });
-      writeFileSync(target, content, 'utf8');
-    }
-
-    const suite = await readAcceptanceSuite(dir);
-    const clock = validateAsOf('2026-01-01T00:00:00Z');
-    console.log('Loaded suite flows:', suite.flows.length, 'Validated clock:', clock);
-
-    // 4) 对运行中的测试服务执行黑盒验收（示例使用空 filter 或真实 targetUrl）
-    if (process.env['TEST_TARGET_URL']) {
-      const report = await runAcceptanceSuite({
-        suitePath: dir,
-        targetUrl: process.env['TEST_TARGET_URL'],
-        asOf: clock,
-        concurrency: 4,
-      });
-      console.log('Acceptance passed:', report.passed, 'Tiers:', report.tiers);
-    }
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-
-  // 5) 可选：在执行 pnpm api:setup 后对比两份 OpenAPI 3.1 契约兼容性
-  if (process.env['EVIDENCE_OASDIFF_BIN']) {
-    const openapi = JSON.parse(deliverables.releaseFiles['openapi.json']!) as Record<string, unknown>;
-    const diff = await compareOpenApiContracts(openapi, openapi, new OasdiffRunner());
-    console.log('Breaking changes:', diff.hasBreakingChanges); // => false
-  }
-}
-
-void compileAndVerifyAcceptance();
+const suitePath = '.evidence/acceptance';
+const suite = await readAcceptanceSuite(suitePath);
+const report = await runAcceptanceSuite({
+  suitePath,
+  targetUrl: 'http://127.0.0.1:8080',
+  tiers: ['smoke'],
+});
+console.log(suite.flows.length, report.passed);
 ```
 
-> **响应漂移默认阻断**：Prism 按发布的 OpenAPI 检查状态码、媒体类型、响应头和响应体。缺少发布契约时，v16 用 `responseSchemaRef` 查 `responseSchemas` 去重表；`strictDrift: false` 仅将漂移降为提醒，不放宽业务断言。
+> **响应漂移默认阻断**：Prism 按发布的 OpenAPI 校验响应。没有发布契约时，v16 清单用 `responseSchemaRef` 查找 `responseSchemas`；`strictDrift: false` 仅将漂移降为提醒，不放宽业务断言。
 
 ## 2. 常见误用对比（Do / Don't）
 
-| 主题                       | 推荐写法（Do）                                                                                              | 避免写法（Don't）                                                            | 对应守卫 / 报错                        |
-| :------------------------- | :---------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------- | :------------------------------------- |
-| **导出产物同步验证**       | 修改模型后通过 `renderDeliverables` 或 `evidence export --verify` 保证 `.evidence/acceptance/` 同步         | 手工改写 `evidence-acceptance.json` 或忽略模型变更后的重新导出               | `evidence export --verify` 校验失败    |
-| **严格校验 UTC `asOf`**    | 业务时钟先经过 `validateAsOf`（严格 UTC RFC 3339）后再传给 `runAcceptanceSuite`                             | 省略 `asOf` 依赖本机本地时间，或传入 `2026-02-30` 等非法日历日期             | `validateAsOf` 抛错                    |
-| **使用固定版本 `oasdiff`** | 运行 `compareContracts` / `OasdiffRunner` 前先执行 `pnpm api:setup` 配置 `oasdiff 1.38.0`                   | 缺失工具时用简单 JSON 对比冒充兼容性检查，或混用不兼容版本的 `oasdiff`       | `OasdiffError`（版本校验 fail-closed） |
-| **按运行环境选子路径**     | 桌面渲染端预览仅导入 `@evidence-poc/evidence-acceptance/projection`；执行端按需导 `./runner` / `./commands` | 在浏览器或渲染进程直接导入根入口或 `./runner`（引入 `node:fs` 与子进程执行） | 打包失败 & ESLint 边界错误             |
-| **作用域验收配 `--scope`** | 传 `--stub-map` 映射外部依赖地址时必须同时传 `--scope <id>` 隔离单一业务上下文                              | 不传 `--scope` 却指定 `--stub-map`，或在跨轮验收间不重置测试服务状态         | `--stub-map requires --scope`          |
+| 主题                       | 推荐写法（Do）                                                                                               | 避免写法（Don't）                                                            | 对应守卫 / 报错                        |
+| :------------------------- | :----------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------- | :------------------------------------- |
+| **导出产物同步验证**       | 修改模型后通过 `evidence export` 重新生成，再用 `evidence export --verify` 保证 `.evidence/acceptance/` 同步 | 手工改写 `evidence-acceptance.json` 或忽略模型变更后的重新导出               | `evidence export --verify` 校验失败    |
+| **严格校验 UTC `asOf`**    | 业务时钟先经过 `validateAsOf`（严格 UTC RFC 3339）后再传给 `runAcceptanceSuite`                              | 省略 `asOf` 依赖本机本地时间，或传入 `2026-02-30` 等非法日历日期             | `validateAsOf` 抛错                    |
+| **使用固定版本 `oasdiff`** | 运行 `compareContracts` / `OasdiffRunner` 前先执行 `pnpm api:setup` 配置 `oasdiff 1.38.0`                    | 缺失工具时用简单 JSON 对比冒充兼容性检查，或混用不兼容版本的 `oasdiff`       | `OasdiffError`（版本校验 fail-closed） |
+| **按运行环境选子路径**     | 桌面渲染端预览仅导入 `@evidence-poc/evidence-acceptance-compiler`；执行端按需导 `./runner` / `./commands`    | 在浏览器或渲染进程直接导入根入口或 `./runner`（引入 `node:fs` 与子进程执行） | 打包失败 & ESLint 边界错误             |
+| **作用域验收配 `--scope`** | 传 `--stub-map` 映射外部依赖地址时必须同时传 `--scope <id>` 隔离单一业务上下文                               | 不传 `--scope` 却指定 `--stub-map`，或在跨轮验收间不重置测试服务状态         | `--stub-map requires --scope`          |
 
 ## 3. 核心 API 速查
 
-### 3.1 浏览器安全编译（`@evidence-poc/evidence-acceptance/projection`）
+### 3.1 套件渲染与读取（`.`）
 
-- **`projectAcceptanceTests(model, routes?, storyId?, contract?, options?)`**：按故事 `prerequisites` / `forkedFrom` 依赖展开验收序列，计算 `networkCoverage`，再编译规则反例并自动派生技术拒收用例，产出 `AcceptanceProjection`。
-- **常量与类型**：`acceptanceTiers`（`smoke` / `happy` / `rule_counterexample` / `derived_negative`）、`negativeDerivationRules`（`auth.forbidden_role`、`input.missing_required`、`input.forbidden_field`、`state.duplicate_singleton`、`state.breach_not_open`、`state.deadline_expired`、`capability.error`）、`AcceptanceFlow`、`AcceptanceStep`、`DomainSeed`、`NetworkCoverage`。
+- **`renderAcceptanceSuite(projection, options?)`** 序列化 v16 清单，并按需渲染 Bruno 文件与契约索引；返回路径到文件内容的映射，不落盘。
+- **`parseSuite` / `readAcceptanceSuite` / `suiteManifest` / `suiteVersion`** 支持从文本或磁盘校验并加载套件，提供清单文件名和版本。
 
-### 3.2 产物渲染与套件读取（`@evidence-poc/evidence-acceptance`）
-
-- **`compileAcceptanceBaseline(model, hypermediaFormat?, selection?)`**：先执行 `buildDelivery` + `assertOpenApiContract` 再编译验收基线，供 `regression` / `dod` 门禁或内存预览使用。
-- **`renderDeliverables(model, options)`**：一次性产出 `releaseFiles`（OpenAPI 3.1 交付树）与 `files`（v16 清单与可选 Bruno `.bru` 集合和契约索引），并渲染 `workspaceIndex` 与 `agentsEntryBlock`；任一静态或契约报错即中止。
-- **`renderAcceptanceSuite` / `renderGithubWorkflows` / `readAcceptanceSuite` / `suiteManifest`**：分别负责 v16 套件规范化序列化（`evidence-acceptance.json`）、受管 `.github/workflows/evidence-*.yml` 生成与磁盘套件解析校验。
-
-### 3.3 HTTP 执行器与漂移检测（`@evidence-poc/evidence-acceptance/runner` & `.`）
+### 3.2 HTTP 执行器与漂移检测（`@evidence-poc/evidence-acceptance/runner` & `.`）
 
 - **`runAcceptanceSuite(options)`**：按 Tier 顺序并发执行（默认并发 `4`、`--bail` 失败剪枝祖先/后续阶段），支持 `gate: 'regression' | 'dod'`、`scope` + `stubMap` 外部契约 Stub 路由、`asyncPoll` 异步结果轮询与超媒体跟踪。
 - **`validateAsOf` / `validateTargetUrl`**：严格校验 UTC RFC 3339 时间戳与无 query/fragment/凭据的 HTTP(S) URL。
 
-### 3.4 契约比对与命令（`.`、`./commands`）
+### 3.3 契约比对与命令（`.`、`./commands`）
 
-- **契约比对（`.`）**：`compareContracts(baseSnapshot, targetSnapshot, runner?)`（校验同 `modelId`、无契约报错与超媒体格式变更检测）、`compareOpenApiContracts(base, target, runner?)`、`OasdiffRunner`、`OasdiffError`、`OASDIFF_VERSION`（`'1.38.0'`）。
+- **契约比对（`.`）**：`compareContracts(baseSnapshot, targetSnapshot, runner?)`（校验同 `modelId`、无契约报错与超媒体格式变更检测）、`compareOpenApiContracts(base, target, runner?)`、`OasdiffRunner`。
 - **CLI 命令封装（`@evidence-poc/evidence-acceptance/commands`）**：`runDiff`（返回 `exitCode` `0` 兼容 / `1` 破坏 / `2` 输入或工具错误）.
 
 ## 4. 常见错误与诊断排查表
