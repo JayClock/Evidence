@@ -114,17 +114,13 @@ describe('API sensor', () => {
 
   it('keeps a stable baseline and escalates breaking changes only for release analysis', async () => {
     const before = await model();
-    const { document: after } = executeOperator(
-      before,
-      {
-        operator: 'delete_entities',
-        input: {
-          entityIds: ['3625d3a3-dedc-5dee-86b0-05af5d63dac2'],
-          cascade: true,
-        },
+    const { document: after } = executeOperator(before, {
+      operator: 'delete_entities',
+      input: {
+        entityIds: ['3625d3a3-dedc-5dee-86b0-05af5d63dac2'],
+        cascade: true,
       },
-      { source: 'ui' },
-    );
+    });
     const draft = await checkNativeApiSensor({
       currentDocument: after,
       baseDocument: before,
@@ -176,14 +172,10 @@ describe('API sensor', () => {
   it('reports removal of the published path when a typed rename changes the key', async () => {
     const baseDocument = await model();
     const entityId = '3625d3a3-dedc-5dee-86b0-05af5d63dac2';
-    const { document: currentDocument } = executeOperator(
-      baseDocument,
-      {
-        operator: 'rename_entity',
-        input: { entityId, key: 'confirmation.payment-receipt' },
-      },
-      { source: 'mcp' },
-    );
+    const { document: currentDocument } = executeOperator(baseDocument, {
+      operator: 'rename_entity',
+      input: { entityId, key: 'confirmation.payment-receipt' },
+    });
     const report = await checkNativeApiSensor({
       baseDocument,
       currentDocument,

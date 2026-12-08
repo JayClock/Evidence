@@ -3,7 +3,7 @@ import { toast } from '@evidence-poc/desktop-ui-kit';
 import type { CanvasQuickMutatorActions } from '@evidence-poc/desktop-contracts/canvas';
 import {
   ModelMutationError,
-  type DualOperatorCommand,
+  type OperatorCommand,
   type ModelSession,
 } from '@evidence-poc/evidence-model-core';
 import { ZodError } from 'zod';
@@ -24,7 +24,7 @@ export function useCanvasQuickMutations(
         | 'delete_entities'
         | 'bind_key_data_source',
     >(
-      command: DualOperatorCommand<Name>,
+      command: OperatorCommand<Name>,
     ) => {
       if (session.isDocumentLocked() || session.getPendingReview()) return;
       try {

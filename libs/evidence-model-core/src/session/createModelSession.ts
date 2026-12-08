@@ -8,8 +8,8 @@ import { createDomainGraph, type DomainGraph } from '../model/graph.js';
 import { ModelMutationError } from '../mutations/errors.js';
 import { executeOperator } from '../operators/execute.js';
 import type {
-  DualChannelOperatorName,
-  DualOperatorCommand,
+  ModelOperatorName,
+  OperatorCommand,
   OperatorResultFor,
 } from '../operators/registry.js';
 import { applyModelPatches } from './jsonPatches.js';
@@ -24,7 +24,7 @@ export interface ModelSessionOptions {
   historyLimit?: number;
 }
 
-export interface OperatorDispatchResult<TName extends DualChannelOperatorName> {
+export interface OperatorDispatchResult<TName extends ModelOperatorName> {
   readonly result: OperatorResultFor<TName>;
   readonly document: DomainModelDocument;
   readonly transaction: ModelTransaction<'ui'> | null;
@@ -48,8 +48,8 @@ export interface ModelSession {
   validate(): ValidationResult;
   canUndo(): boolean;
   canRedo(): boolean;
-  dispatch<TName extends DualChannelOperatorName>(
-    command: DualOperatorCommand<TName>,
+  dispatch<TName extends ModelOperatorName>(
+    command: OperatorCommand<TName>,
     options?: { rationale?: string; review?: ModelReviewTurn },
   ): OperatorDispatchResult<TName>;
   /** Suspend local writes while an external writer owns the document. Selection remains local. */
@@ -185,8 +185,8 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
     updateDocument(next);
     emit({ type: 'document-changed', action: 'stage', transaction: entry });
   };
-  const dispatch = <TName extends DualChannelOperatorName>(
-    command: DualOperatorCommand<TName>,
+  const dispatch = <TName extends ModelOperatorName>(
+    command: OperatorCommand<TName>,
     options?: { rationale?: string; review?: ModelReviewTurn },
   ): OperatorDispatchResult<TName> => {
     assertWritable();
@@ -201,7 +201,7 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
       affectedIds,
       createdIds,
       createdEntities,
-    } = executeOperator<TName>(document, command, { source: 'ui' });
+    } = executeOperator<TName>(document, command);
     if (!patches.length) return { result, document, transaction: null };
     const transaction: ModelTransaction<'ui'> = {
       operator,
@@ -263,7 +263,7 @@ export function createModelSession(options: ModelSessionOptions): ModelSession {
     applyCommittedTransaction: (transaction, review) => {
       if (transaction.source !== 'agent' && transaction.source !== 'mcp')
         throw new ModelMutationError(
-          'operator.channelForbidden',
+          'transaction.invalidSource',
           '仅可回放已提交的外部事务。',
         );
       assertReviewTurn(review);

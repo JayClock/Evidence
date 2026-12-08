@@ -337,22 +337,18 @@ describe('story playback', () => {
 
   it('offers agreed remedies on the request before selecting a trial', async () => {
     const { hook, tick } = setup();
-    const { document } = executeOperator(
-      createDesktopStoryFixture(),
-      {
-        operator: 'record_breach_outcome',
-        input: {
-          requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
-          condition: '验收失败',
-          outcome: {
-            kind: 'terminal_escalation',
-            remedyKind: 'arbitration',
-            handoff: { name: 'Arbitration Referral', label: '仲裁移交单' },
-          },
+    const { document } = executeOperator(createDesktopStoryFixture(), {
+      operator: 'record_breach_outcome',
+      input: {
+        requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+        condition: '验收失败',
+        outcome: {
+          kind: 'terminal_escalation',
+          remedyKind: 'arbitration',
+          handoff: { name: 'Arbitration Referral', label: '仲裁移交单' },
         },
       },
-      { source: 'ui' },
-    );
+    });
     hook.rerender({ document, enabled: true });
     await tick();
     expect(hook.result.current.modeledOutcomes).toEqual([]);

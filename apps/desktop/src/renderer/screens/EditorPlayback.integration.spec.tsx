@@ -539,50 +539,46 @@ describe('Editor playback', () => {
     };
     confirmationStep.asOf = '2026-11-11T10:00:00Z';
     confirmationStep.values = { confirmed_at: confirmationStep.asOf };
-    document = executeOperator(
-      document,
-      {
-        operator: 'record_breach_outcome',
-        input: {
-          requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
-          forkSource: {
-            storyId: 'procurement',
-            stepId: requestStep.id,
-            asOf: '2026-11-12T09:00:00.000Z',
+    document = executeOperator(document, {
+      operator: 'record_breach_outcome',
+      input: {
+        requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+        forkSource: {
+          storyId: 'procurement',
+          stepId: requestStep.id,
+          asOf: '2026-11-12T09:00:00.000Z',
+        },
+        condition: '请求过期且未交付',
+        breachRule: {
+          id: 'rule.delivery-timeout',
+          trigger: {
+            event: 'on_deadline',
+            subjectRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
           },
-          condition: '请求过期且未交付',
-          breachRule: {
-            id: 'rule.delivery-timeout',
-            trigger: {
-              event: 'on_deadline',
-              subjectRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+          label: '未按期交付',
+          description: '未在期限内取得交付确认。',
+          bindings: {
+            request: { ref: '9f790b4d-f91f-59f1-afa0-5408679f49dd' },
+            confirmations: {
+              ref: '6f95bdde-3c9e-530c-a110-0eb3b699638a',
+              cardinality: 'many',
             },
-            label: '未按期交付',
-            description: '未在期限内取得交付确认。',
-            bindings: {
-              request: { ref: '9f790b4d-f91f-59f1-afa0-5408679f49dd' },
-              confirmations: {
-                ref: '6f95bdde-3c9e-530c-a110-0eb3b699638a',
-                cardinality: 'many',
-              },
-              now: { type: 'timestamp' },
-            },
-            expression:
-              'now > request.expired_at && !confirmations.exists(c, c.confirmed_at <= request.expired_at)',
+            now: { type: 'timestamp' },
           },
-          outcome: {
-            kind: 'terminal_escalation',
-            remedyKind: 'arbitration',
-            handoff: {
-              key: 'evidence.arbitration',
-              name: 'Arbitration Referral',
-              label: '仲裁移交',
-            },
+          expression:
+            'now > request.expired_at && !confirmations.exists(c, c.confirmed_at <= request.expired_at)',
+        },
+        outcome: {
+          kind: 'terminal_escalation',
+          remedyKind: 'arbitration',
+          handoff: {
+            key: 'evidence.arbitration',
+            name: 'Arbitration Referral',
+            label: '仲裁移交',
           },
         },
       },
-      { source: 'ui' },
-    ).document;
+    }).document;
     const api = readyProject(document);
     api.aiConfig.getStatus = async () =>
       aiConfigStatus({

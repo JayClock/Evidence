@@ -470,27 +470,23 @@ describe('StoryDrawer', () => {
   it('reopens the agreed handoff from an offline trigger and keeps its inherited anchor read-only', async () => {
     const model = createDesktopStoryFixture();
     model.stories[0]!.steps[1]!.values.expired_at = '2026-11-11T18:00:00+08:00';
-    const { document } = executeOperator(
-      model,
-      {
-        operator: 'record_breach_outcome',
-        input: {
-          requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
-          condition: '未按期交付',
-          outcome: {
-            kind: 'terminal_escalation',
-            remedyKind: 'arbitration',
-            handoff: { name: 'Arbitration Referral', label: '仲裁移交凭证' },
-          },
-          forkSource: {
-            storyId: 'procurement',
-            stepId: 'step-2',
-            asOf: '2026-11-12T18:00:00+08:00',
-          },
+    const { document } = executeOperator(model, {
+      operator: 'record_breach_outcome',
+      input: {
+        requestRef: '9f790b4d-f91f-59f1-afa0-5408679f49dd',
+        condition: '未按期交付',
+        outcome: {
+          kind: 'terminal_escalation',
+          remedyKind: 'arbitration',
+          handoff: { name: 'Arbitration Referral', label: '仲裁移交凭证' },
+        },
+        forkSource: {
+          storyId: 'procurement',
+          stepId: 'step-2',
+          asOf: '2026-11-12T18:00:00+08:00',
         },
       },
-      { source: 'agent' },
-    );
+    });
     await setup({
       model: structuredClone(document),
       breach: true,

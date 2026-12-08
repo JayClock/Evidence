@@ -12,7 +12,7 @@ import {
 } from '@evidence-poc/evidence-schema';
 import type { DomainGraph } from './graph.js';
 import type { ModelSelection } from '../session/types.js';
-import type { DualOperatorCommand } from '../operators/registry.js';
+import type { OperatorCommand } from '../operators/registry.js';
 
 export function matchesCanvasFocus(
   focus:
@@ -164,7 +164,7 @@ export function relationshipCapabilities(
   return { isCrossContext, canRoleify, canSetCardinality };
 }
 
-export type SelectionOperator = DualOperatorCommand<
+export type SelectionOperator = OperatorCommand<
   | 'link_proposal_to_rfp'
   | 'identify_subject_matter'
   | 'bind_boundary_role'

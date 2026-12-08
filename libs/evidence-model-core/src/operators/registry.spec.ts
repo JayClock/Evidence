@@ -6,15 +6,10 @@ import { executeOperator } from './execute.js';
 import { MODEL_OPERATORS, type OperatorCommand } from './registry.js';
 
 describe('atomic model operator registry', () => {
-  it('assigns each named operator a channel and a strict object schema', () => {
+  it('assigns each named operator a strict object schema', () => {
     expect(Object.keys(MODEL_OPERATORS)).toEqual(
       Object.values(MODEL_OPERATORS).map(({ name }) => name),
     );
-    expect(
-      Object.values(MODEL_OPERATORS)
-        .filter(({ channel }) => channel === 'ai-only')
-        .map(({ name }) => name),
-    ).toEqual(['batch_add_evidence_stubs', 'create_story', 'fork_story']);
     for (const def of Object.values(MODEL_OPERATORS)) {
       expect(def.label).not.toBe('');
       expect(def.description).not.toBe('');
@@ -22,27 +17,13 @@ describe('atomic model operator registry', () => {
     }
   });
 
-  it('rejects AI-only and unknown command names before inspecting their input', () => {
+  it('rejects unknown command names before inspecting their input', () => {
     const document = createProcurementModel();
     expect(() =>
-      executeOperator(
-        document,
-        {
-          operator: 'batch_add_evidence_stubs',
-          input: { evidences: [] },
-        },
-        { source: 'ui' },
-      ),
-    ).toThrow(expect.objectContaining({ code: 'operator.channelForbidden' }));
-    expect(() =>
-      executeOperator(
-        document,
-        {
-          operator: 'constructor',
-          input: {},
-        } as unknown as OperatorCommand,
-        { source: 'agent' },
-      ),
+      executeOperator(document, {
+        operator: 'constructor',
+        input: {},
+      } as unknown as OperatorCommand),
     ).toThrow(expect.objectContaining({ code: 'operator.unknown' }));
   });
 
@@ -52,20 +33,12 @@ describe('atomic model operator registry', () => {
       entityId: '186b3e07-8be8-5cea-ad93-f899c416d066',
     } as const;
     const execute = (value: string, entityId: string = input.entityId) =>
-      executeOperator(
-        document,
-        {
-          operator: 'rename_entity',
-          input: { entityId, label: value },
-        },
-        { source: 'ui' },
-      );
+      executeOperator(document, {
+        operator: 'rename_entity',
+        input: { entityId, label: value },
+      });
     expect(() =>
-      executeOperator(
-        document,
-        { operator: 'rename_entity', input },
-        { source: 'ui' },
-      ),
+      executeOperator(document, { operator: 'rename_entity', input }),
     ).toThrow(expect.objectContaining({ code: 'entity.shape' }));
     expect(() => execute('   ')).toThrow(ZodError);
     expect(() =>
@@ -120,8 +93,8 @@ describe('atomic model operator registry', () => {
       operator: 'expand_context_role',
       input: { contextRoleId: '61f19fc7-93fd-5f3f-a798-970e803cfc60' },
     } as const;
-    const first = executeOperator(document, command, { source: 'ui' });
-    const second = executeOperator(document, command, { source: 'agent' });
+    const first = executeOperator(document, command);
+    const second = executeOperator(document, command);
     expect(
       first.createdEntities.find(({ id }) => id === first.result.contextId)
         ?.key,
@@ -153,7 +126,7 @@ it.each([
       input: { ruleId: rule.id, patch: { expression } },
     },
   ] as const) {
-    expect(() => executeOperator(model, command, { source: 'agent' })).toThrow(
+    expect(() => executeOperator(model, command)).toThrow(
       expect.objectContaining({ code: 'rule.celInvalid' }),
     );
   }
@@ -163,16 +136,12 @@ it('creates a derivation and its target binding in one reversible transaction', 
   const model = createProcurementModel();
   const rule = model.rules.find((r) => r.kind === 'derivation')!;
   const target = { ...rule.target!, attribute: 'quantity' };
-  const result = executeOperator(
-    model,
-    {
-      operator: 'create_rule',
-      input: {
-        rule: { ...rule, id: 'rule.quantity', expression: '1', target },
-      },
+  const result = executeOperator(model, {
+    operator: 'create_rule',
+    input: {
+      rule: { ...rule, id: 'rule.quantity', expression: '1', target },
     },
-    { source: 'ui' },
-  );
+  });
   const entity = result.document.entities.find(
     (e) => e.id === target.entityRef,
   )!;
@@ -198,7 +167,7 @@ it('rolls back field changes that would invalidate an existing expression', () =
       input: { ...input, patch: { valueType: 'bool' } },
     },
   ] as const) {
-    expect(() => executeOperator(model, command, { source: 'ui' })).toThrow(
+    expect(() => executeOperator(model, command)).toThrow(
       expect.objectContaining({ code: 'rule.celInvalid' }),
     );
   }

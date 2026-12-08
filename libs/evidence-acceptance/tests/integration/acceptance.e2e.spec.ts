@@ -90,27 +90,23 @@ describe(
       let { document } = await readModelDirectory(model);
       const parent = document.stories.find((story) => story.id === 'payment')!;
       const [agreement, request, confirmation] = parent.steps;
-      document = executeOperator(
-        document,
-        {
-          operator: 'fork_story',
-          input: {
-            id: 'payment-review',
-            title: '复核付款',
-            primaryContextRef: parent.primaryContextRef,
-            forkedFrom: { storyId: parent.id, stepId: request!.id },
-            steps: [
-              {
-                ...confirmation!,
-                id: 'reviewed',
-                sequence: 1,
-                basedOn: [`${parent.id}#${request!.id}`],
-              },
-            ],
-          },
+      document = executeOperator(document, {
+        operator: 'fork_story',
+        input: {
+          id: 'payment-review',
+          title: '复核付款',
+          primaryContextRef: parent.primaryContextRef,
+          forkedFrom: { storyId: parent.id, stepId: request!.id },
+          steps: [
+            {
+              ...confirmation!,
+              id: 'reviewed',
+              sequence: 1,
+              basedOn: [`${parent.id}#${request!.id}`],
+            },
+          ],
         },
-        { source: 'agent' },
-      ).document;
+      }).document;
       const modelDirectory = path.join(root, 'model');
       await writeModelDirectory(modelDirectory, document);
       await writeSuite(modelDirectory, suite);

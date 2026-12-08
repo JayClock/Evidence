@@ -18,7 +18,6 @@ import {
   type ModelOperatorName,
   type OperatorCommand,
   type OperatorResultFor,
-  type OperatorSource,
 } from './registry.js';
 
 export interface OperatorExecutionResult<
@@ -39,12 +38,10 @@ export interface OperatorExecutionResult<
 export function executeOperator<TName extends ModelOperatorName>(
   document: DomainModelDocument,
   command: OperatorCommand<TName>,
-  options: { source: OperatorSource },
 ): OperatorExecutionResult<OperatorResultFor<TName>, TName>;
 export function executeOperator(
   document: DomainModelDocument,
   command: OperatorCommand,
-  { source }: { source: OperatorSource },
 ): OperatorExecutionResult {
   const { operator } = command;
   if (!Object.hasOwn(MODEL_OPERATORS, operator))
@@ -54,11 +51,6 @@ export function executeOperator(
     );
   // The parser, apply callback and summarizer are selected together.
   const def = MODEL_OPERATORS[operator] as ModelOperatorDefinition;
-  if (source === 'ui' && def.channel === 'ai-only')
-    throw new ModelMutationError(
-      'operator.channelForbidden',
-      `画布不能调用算子 ${operator}。`,
-    );
 
   const input = def.inputSchema.parse(command.input);
   let result!: OperatorResult;

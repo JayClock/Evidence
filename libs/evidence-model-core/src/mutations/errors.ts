@@ -4,7 +4,7 @@ import type { EntityPlacementIssue } from '@evidence-poc/evidence-schema';
 export type MutationErrorCode =
   | EntityPlacementIssue['code']
   | 'operator.unknown'
-  | 'operator.channelForbidden'
+  | 'transaction.invalidSource'
   | 'operator.rejected'
   | 'id.invalid'
   | 'id.duplicate'

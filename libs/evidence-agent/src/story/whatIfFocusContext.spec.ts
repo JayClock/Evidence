@@ -275,25 +275,21 @@ describe('What-If focus context', () => {
     model.stories[0]!.steps.find(
       ({ id }) => id === focus.stepId,
     )!.values.agreed_quantity = 3;
-    model = executeOperator(
-      model,
-      {
-        operator: 'record_breach_outcome',
-        input: {
-          requestRef: focus.entityId,
-          condition: '催付无果',
-          outcome: {
-            kind: 'terminal_escalation',
-            remedyKind: 'arbitration',
-            handoff: {
-              name: 'Arbitration Application',
-              label: '仲裁申请书',
-            },
+    model = executeOperator(model, {
+      operator: 'record_breach_outcome',
+      input: {
+        requestRef: focus.entityId,
+        condition: '催付无果',
+        outcome: {
+          kind: 'terminal_escalation',
+          remedyKind: 'arbitration',
+          handoff: {
+            name: 'Arbitration Application',
+            label: '仲裁申请书',
           },
         },
       },
-      { source: 'ui' },
-    ).document;
+    }).document;
     const context = buildWhatIfFocusContext(createDomainGraph(model), focus);
     expect(context.verdict).toBeUndefined();
     expect(context.forkSource).not.toHaveProperty('asOf');

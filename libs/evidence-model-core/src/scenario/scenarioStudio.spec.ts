@@ -9,7 +9,7 @@ import {
 } from '../testing/modelFixture.js';
 import { createModelSession } from '../session/createModelSession.js';
 import { executeOperator } from '../operators/execute.js';
-import type { DualOperatorCommand } from '../operators/registry.js';
+import type { OperatorCommand } from '../operators/registry.js';
 import { runMutation } from '../testing/runMutation.js';
 import { removeAttributeMutator } from '../mutations/attributeMutations.js';
 import { deleteRuleMutator } from '../mutations/ruleMutations.js';
@@ -117,27 +117,19 @@ it.each(['basedOn', 'pathParameters'] as const)(
         },
       ],
     };
-    const { document: created } = executeOperator(
-      model,
-      {
-        operator: 'create_scenario',
-        input: {
-          title: story.id,
-          primaryContextRef: story.primaryContextRef,
-          steps: authored.steps,
-          fixtures: authored.fixtures,
-        },
+    const { document: created } = executeOperator(model, {
+      operator: 'create_scenario',
+      input: {
+        title: story.id,
+        primaryContextRef: story.primaryContextRef,
+        steps: authored.steps,
+        fixtures: authored.fixtures,
       },
-      { source: 'ui' },
-    );
-    const { document: copyResult } = executeOperator(
-      created,
-      {
-        operator: 'copy_scenario',
-        input: { storyId: story.id, title: 'copy' },
-      },
-      { source: 'ui' },
-    );
+    });
+    const { document: copyResult } = executeOperator(created, {
+      operator: 'copy_scenario',
+      input: { storyId: story.id, title: 'copy' },
+    });
     const copied = structuredClone(copyResult);
 
     forkStory(copied, {
@@ -181,27 +173,23 @@ it('rolls back broken dependencies and fork anchors and records edits in session
   const document = createProcurementModel();
   const story = createPaymentStory();
   document.stories.push(story);
-  const fork = executeOperator(
-    document,
-    {
-      operator: 'fork_story',
-      input: {
-        id: 'child',
-        title: '子故事',
-        primaryContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
-        forkedFrom: {
-          storyId: story.id,
-          stepId: 'confirm',
-          triggerRuleRef: 'rule.payment-completed',
-        },
-        steps: [{ ...story.steps[2], basedOn: ['payment#confirm'] }],
+  const fork = executeOperator(document, {
+    operator: 'fork_story',
+    input: {
+      id: 'child',
+      title: '子故事',
+      primaryContextRef: 'e0d0675e-06b3-5915-af89-0107287723fe',
+      forkedFrom: {
+        storyId: story.id,
+        stepId: 'confirm',
+        triggerRuleRef: 'rule.payment-completed',
       },
+      steps: [{ ...story.steps[2], basedOn: ['payment#confirm'] }],
     },
-    { source: 'agent' },
-  );
+  });
   const before = fork.document;
   const session = createModelSession({ document: before });
-  const rejected: DualOperatorCommand[] = [
+  const rejected: OperatorCommand[] = [
     { operator: 'delete_story', input: { storyId: story.id } },
     {
       operator: 'remove_story_step',

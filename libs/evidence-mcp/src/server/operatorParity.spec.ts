@@ -5,11 +5,11 @@ import {
   ModelMutationError,
   createModelSession,
   prepareCommittedTransaction,
-  type DualChannelOperatorName,
-  type DualOperatorCommand,
   type ExternalOperatorSource,
+  type ModelOperatorName,
   type ModelPatchRequest,
   type ModelPatchResult,
+  type OperatorCommand,
 } from '@evidence-poc/evidence-model-core';
 import {
   createPaymentStory,
@@ -172,15 +172,28 @@ const model = () => {
 };
 
 type ParityCases = {
-  [Name in DualChannelOperatorName]: {
-    valid: DualOperatorCommand<Name>['input'];
-    invalid: DualOperatorCommand<Name>['input'];
+  [Name in ModelOperatorName]: {
+    valid: OperatorCommand<Name>['input'];
+    invalid: OperatorCommand<Name>['input'];
   };
 };
 
 const baseRule = createProcurementModel().rules[0]!;
 const freeEntity = '55be199f-b3f2-5cb1-a3d2-8937cd0a379f';
 const attribute = { name: 'amount', label: '金额', meaning: '由申请方填写。' };
+const evidenceStub = {
+  stage: 'rfp',
+  key: 'rfp.new',
+  name: 'New Request for Proposal',
+  label: '新询价',
+} as const;
+const breachFork = {
+  id: 'payment-fork',
+  title: '付款分支',
+  primaryContextRef: story.primaryContextRef,
+  forkedFrom: { storyId: story.id, stepId: 'request' },
+  steps: [{ ...story.steps[2], basedOn: [`${story.id}#request`] }],
+};
 const cases = {
   create_rule: {
     valid: { rule: { ...baseRule, id: 'rule.second' } },
@@ -478,6 +491,23 @@ const cases = {
     valid: { storyId: story.id, title: '付款复核' },
     invalid: { storyId: story.id, title: story.title },
   },
+  batch_add_evidence_stubs: {
+    valid: { evidences: [evidenceStub] },
+    invalid: { evidences: [{ ...evidenceStub, key: 'rfp.sale' }] },
+  },
+  create_story: {
+    valid: {
+      story: { ...story, id: 'new-signing', title: '再次签约', steps: [sign] },
+    },
+    invalid: { story },
+  },
+  fork_story: {
+    valid: breachFork,
+    invalid: {
+      ...breachFork,
+      forkedFrom: { ...breachFork.forkedFrom, stepId: 'missing' },
+    },
+  },
 } satisfies ParityCases;
 
 const errorCodeOf = (error: unknown): string | undefined => {
@@ -487,12 +517,9 @@ const errorCodeOf = (error: unknown): string | undefined => {
   throw error;
 };
 
-it('has valid and invalid cases for every dual-channel operator', () => {
+it('has valid and invalid cases for every model operator', () => {
   expect(Object.keys(cases).sort()).toEqual(
-    Object.values(MODEL_OPERATORS)
-      .filter(({ channel }) => channel === 'dual')
-      .map(({ name }) => name)
-      .sort(),
+    Object.keys(MODEL_OPERATORS).sort(),
   );
 });
 
@@ -516,18 +543,7 @@ it('creates a breach fork and rejects obsolete story kinds through the modeling 
       };
     },
   }).find(({ name }) => name === 'fork_story')!;
-  const input = {
-    id: 'payment-fork',
-    title: '付款分支',
-    primaryContextRef: story.primaryContextRef,
-    forkedFrom: { storyId: story.id, stepId: 'request' },
-    steps: [
-      {
-        ...story.steps[2],
-        basedOn: ['payment#request'],
-      },
-    ],
-  };
+  const input = cases.fork_story.valid;
   await expect(tool.run({ ...input, kind: 'negative' })).rejects.toThrow(
     ZodError,
   );
@@ -631,7 +647,7 @@ describe.each(['agent', 'mcp'] satisfies ExternalOperatorSource[])(
           ui.dispatch({
             operator,
             input: malformed,
-          } as unknown as DualOperatorCommand),
+          } as unknown as OperatorCommand),
         ).toThrow(ZodError);
         await expect(tool.run(malformed)).rejects.toThrow(ZodError);
         expect(loadDocument).not.toHaveBeenCalled();
@@ -639,7 +655,7 @@ describe.each(['agent', 'mcp'] satisfies ExternalOperatorSource[])(
         const rejected = {
           operator,
           input: input.invalid,
-        } as DualOperatorCommand;
+        } as OperatorCommand;
         let code: string | undefined;
         try {
           ui.dispatch(rejected);
@@ -666,7 +682,7 @@ describe.each(['agent', 'mcp'] satisfies ExternalOperatorSource[])(
         const { transaction: uiTransaction } = ui.dispatch({
           operator,
           input: input.valid,
-        } as DualOperatorCommand);
+        } as OperatorCommand);
         expect(uiTransaction).not.toBeNull();
         sequence = 0;
         const result = await tool

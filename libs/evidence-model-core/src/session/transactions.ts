@@ -7,9 +7,7 @@ import {
 } from '@evidence-poc/evidence-schema';
 import {
   MODEL_OPERATORS,
-  type DualChannelOperatorName,
   type ModelOperatorName,
-  type OperatorSource,
 } from '../operators/registry.js';
 import type { EntityIdentity } from '../mutations/entityMutations.js';
 import type { OperatorResult } from '../mutations/operators.js';
@@ -28,6 +26,8 @@ export const MODEL_WRITE_OPERATOR_NAMES: readonly ModelWriteOperatorName[] =
     RAW_PATCH_OPERATOR,
     ...Object.values(MODEL_OPERATORS).map(({ name }) => name),
   ]);
+/** Records where a transaction originated, independently of operator execution. */
+export type OperatorSource = 'ui' | 'agent' | 'mcp';
 export type ExternalOperatorSource = Exclude<OperatorSource, 'ui'>;
 
 export const modelOperatorLabel = (operator: ModelWriteOperatorName): string =>
@@ -38,9 +38,7 @@ export const modelOperatorLabel = (operator: ModelWriteOperatorName): string =>
 export interface ModelTransaction<
   TSource extends OperatorSource = OperatorSource,
 > {
-  readonly operator: TSource extends 'ui'
-    ? DualChannelOperatorName
-    : ModelWriteOperatorName;
+  readonly operator: ModelWriteOperatorName;
   readonly source: TSource;
   readonly rationale: string;
   readonly patches: readonly JsonPatchOperation[];
@@ -175,9 +173,7 @@ export function prepareCommittedTransaction(
       throw new Error('模型算子的基线已过期，请重新读取模型后重试。');
     // executeOperator validates the input with this operator's strict schema and
     // validates the whole draft before allowing the transaction to commit.
-    const executed = executeOperator(document, command as OperatorCommand, {
-      source,
-    });
+    const executed = executeOperator(document, command as OperatorCommand);
     return {
       document: executed.document,
       operatorResult: executed.result,

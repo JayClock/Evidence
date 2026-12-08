@@ -5,9 +5,11 @@ import {
   prepareCommittedTransaction,
   type ModelSession,
   type ModelSessionEvent,
-  type DualOperatorCommand,
 } from '../index.js';
-import { createProcurementModel } from '../testing/modelFixture.js';
+import {
+  createPaymentStory,
+  createProcurementModel,
+} from '../testing/modelFixture.js';
 
 const session = (historyLimit?: number) =>
   createModelSession({ document: createProcurementModel(), historyLimit });
@@ -61,7 +63,28 @@ describe('operator dispatch', () => {
     );
   });
 
-  it('rejects server-only, invalid and guarded commands without changing state', () => {
+  it('dispatches story creation as a local transaction and supports undo and redo', () => {
+    const subject = session();
+    const before = subject.getDocument();
+    const story = createPaymentStory();
+    const { document, transaction } = subject.dispatch({
+      operator: 'create_story',
+      input: { story },
+    });
+
+    expect(document.stories).toEqual([...before.stories, story]);
+    expect(transaction).toMatchObject({
+      operator: 'create_story',
+      source: 'ui',
+      createdIds: [story.id],
+    });
+    expect(subject.undo()).toBe(true);
+    expect(subject.getDocument()).toEqual(before);
+    expect(subject.redo()).toBe(true);
+    expect(subject.getDocument()).toEqual(document);
+  });
+
+  it('rejects invalid and guarded commands without changing state', () => {
     const subject = session();
     subject.select('186b3e07-8be8-5cea-ad93-f899c416d066');
     rename(subject, 'changed');
@@ -70,15 +93,6 @@ describe('operator dispatch', () => {
     const graph = subject.getGraph();
     const listener = vi.fn();
     subject.subscribe(listener);
-    const aiOnly = {
-      operator: 'batch_add_evidence_stubs',
-      input: { evidences: [] },
-    } as const;
-    // @ts-expect-error AI-only commands are excluded from the UI command union.
-    const forbidden: DualOperatorCommand = aiOnly;
-    expect(() => subject.dispatch(forbidden)).toThrow(
-      expect.objectContaining({ code: 'operator.channelForbidden' }),
-    );
     expect(() => rename(subject, ' ')).toThrow('请填写业务名称');
     expect(() =>
       remove(
@@ -147,6 +161,20 @@ describe('undo and redo', () => {
     expect(subject.getDocument()).toStrictEqual(before);
     subject.redo();
     expect(subject.getDocument()).toStrictEqual(after);
+  });
+
+  it('rejects local transactions at the external replay boundary', () => {
+    const subject = session();
+    const before = subject.getDocument();
+    const { transaction } = rename(session(), '本地修改');
+    if (!transaction) throw new Error('Expected a local transaction');
+
+    expect(() => {
+      // @ts-expect-error Local transactions must also be rejected at runtime.
+      subject.applyCommittedTransaction(transaction);
+    }).toThrow(expect.objectContaining({ code: 'transaction.invalidSource' }));
+    expect(subject.getDocument()).toBe(before);
+    expect(subject.canUndo()).toBe(false);
   });
 
   it('replays a committed external transaction while local writes are locked', () => {

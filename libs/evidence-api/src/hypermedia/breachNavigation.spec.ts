@@ -17,60 +17,51 @@ const modeledBranches = () => {
     ['refund', 'penalty'],
   ]) {
     model = structuredClone(
-      executeOperator(
-        model,
-        {
-          operator: 'record_breach_outcome',
-          input: {
-            requestRef: model.entities.find(
-              ({ key }) => key === `request.${original}`,
-            )!.id,
-            condition: '未按约完成',
-            outcome: {
-              kind: 'compensation_pair',
-              request: {
-                key: `request.${name}`,
-                name,
-                label: name === 'refund' ? '退款' : '违约金',
-                responsibleRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
-              },
-              confirmation: {
-                key: `confirmation.${name}`,
-                name,
-                label: name === 'refund' ? '退款' : '违约金',
-                responsibleRoleRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
-              },
-            },
-          },
-        },
-        { source: 'ui' },
-      ).document,
-    );
-  }
-  model = structuredClone(
-    executeOperator(
-      model,
-      {
+      executeOperator(model, {
         operator: 'record_breach_outcome',
         input: {
           requestRef: model.entities.find(
-            ({ key }) => key === 'request.penalty',
+            ({ key }) => key === `request.${original}`,
           )!.id,
-          condition: '赔付未到账，移交法务',
+          condition: '未按约完成',
           outcome: {
-            kind: 'terminal_escalation',
-            remedyKind: 'arbitration',
-            handoff: {
-              key: 'evidence.handoff',
-              name: 'Legal Referral',
-              label: '移交法务',
+            kind: 'compensation_pair',
+            request: {
+              key: `request.${name}`,
+              name,
+              label: name === 'refund' ? '退款' : '违约金',
               responsibleRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+            },
+            confirmation: {
+              key: `confirmation.${name}`,
+              name,
+              label: name === 'refund' ? '退款' : '违约金',
+              responsibleRoleRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
             },
           },
         },
+      }).document,
+    );
+  }
+  model = structuredClone(
+    executeOperator(model, {
+      operator: 'record_breach_outcome',
+      input: {
+        requestRef: model.entities.find(({ key }) => key === 'request.penalty')!
+          .id,
+        condition: '赔付未到账，移交法务',
+        outcome: {
+          kind: 'terminal_escalation',
+          remedyKind: 'arbitration',
+          handoff: {
+            key: 'evidence.handoff',
+            name: 'Legal Referral',
+            label: '移交法务',
+            responsibleRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
+          },
+        },
       },
-      { source: 'ui' },
-    ).document,
+    }).document,
   );
   return buildSelectedDelivery(model);
 };

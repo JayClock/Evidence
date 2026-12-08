@@ -1,6 +1,6 @@
 import type { CardinalityAST } from '@evidence-poc/evidence-schema';
 import type {
-  DualOperatorCommand,
+  OperatorCommand,
   ModelSelection,
 } from '@evidence-poc/evidence-model-core';
 import type { AgentTurnFocus } from './agentIpc.js';
@@ -20,10 +20,10 @@ export const roleificationIntent = {
 };
 
 export interface CanvasQuickMutatorActions {
-  renameEntity(input: DualOperatorCommand<'rename_entity'>['input']): boolean;
+  renameEntity(input: OperatorCommand<'rename_entity'>['input']): boolean;
   renameRelationship(id: string, label: string): boolean;
   updateCardinality(
-    input: DualOperatorCommand<'update_relationship_cardinality'>['input'],
+    input: OperatorCommand<'update_relationship_cardinality'>['input'],
   ): boolean;
   rebindResponsibleRole(evidenceRef: string, roleRef?: string): boolean;
   deleteSelection(selection: ModelSelection): void;

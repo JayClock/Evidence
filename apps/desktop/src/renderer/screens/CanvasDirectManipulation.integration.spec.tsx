@@ -255,18 +255,14 @@ describe('direct manipulation in the desktop editor', () => {
       valueType: 'timestamp',
       keyData: true,
     });
-    const derivedModel = executeOperator(
-      fixture,
-      {
-        operator: 'bind_key_data_source',
-        input: {
-          evidenceRef: request.id,
-          attribute: 'due_at',
-          decision: { kind: 'expression', expression: 'self.expired_at' },
-        },
+    const derivedModel = executeOperator(fixture, {
+      operator: 'bind_key_data_source',
+      input: {
+        evidenceRef: request.id,
+        attribute: 'due_at',
+        decision: { kind: 'expression', expression: 'self.expired_at' },
       },
-      { source: 'agent' },
-    ).document;
+    }).document;
     const api = readyProject(derivedModel);
     render(editor);
     await readyCanvas();
@@ -329,29 +325,25 @@ describe('direct manipulation in the desktop editor', () => {
     'pins a multi-selection and reviews all three operator steps before %s',
     async (decision) => {
       let document = createDesktopFixture();
-      const initial = executeOperator(
-        document,
-        {
-          operator: 'batch_add_evidence_stubs',
-          input: {
-            evidences: [
-              {
-                key: 'evidence.quotation',
-                name: 'Quotation',
-                label: '商品报价',
-                stage: 'proposal',
-              },
-              {
-                key: 'evidence.enquiry',
-                name: 'Inquiry',
-                label: '商品询价',
-                stage: 'rfp',
-              },
-            ],
-          },
+      const initial = executeOperator(document, {
+        operator: 'batch_add_evidence_stubs',
+        input: {
+          evidences: [
+            {
+              key: 'evidence.quotation',
+              name: 'Quotation',
+              label: '商品报价',
+              stage: 'proposal',
+            },
+            {
+              key: 'evidence.enquiry',
+              name: 'Inquiry',
+              label: '商品询价',
+              stage: 'rfp',
+            },
+          ],
         },
-        { source: 'agent' },
-      );
+      });
       document = initial.document;
       const [proposalRef, rfpRef] = initial.createdEntities.map(({ id }) => id);
       const api = readyProject(document);

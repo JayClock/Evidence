@@ -243,47 +243,43 @@ describe('native story acceptance projection', () => {
     const expiredAt = '2026-04-04T10:00:00Z';
     const requestId = '186b3e07-8be8-5cea-ad93-f899c416d066';
     model = structuredClone(
-      executeOperator(
-        model,
-        {
-          operator: 'record_breach_outcome',
-          input: {
-            requestRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
-            condition: '未按期付款',
-            breachRule: {
-              id: 'rule.overdue-payment',
-              label: '超期未付款',
-              description: '超期未付款',
-              expression: 'true',
-              bindings: {},
-              trigger: { event: 'on_deadline', subjectRef: requestId },
+      executeOperator(model, {
+        operator: 'record_breach_outcome',
+        input: {
+          requestRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
+          condition: '未按期付款',
+          breachRule: {
+            id: 'rule.overdue-payment',
+            label: '超期未付款',
+            description: '超期未付款',
+            expression: 'true',
+            bindings: {},
+            trigger: { event: 'on_deadline', subjectRef: requestId },
+          },
+          forkSource: {
+            storyId: 'payment',
+            stepId: 'requested',
+            asOf,
+            values: { expired_at: expiredAt },
+          },
+          outcome: {
+            kind: 'compensation_pair',
+            request: {
+              key: 'request.penalty',
+              name: 'Penalty',
+              label: '违约金',
+              deadlineMeaning: '索赔后两天内支付',
+              responsibleRoleRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
             },
-            forkSource: {
-              storyId: 'payment',
-              stepId: 'requested',
-              asOf,
-              values: { expired_at: expiredAt },
-            },
-            outcome: {
-              kind: 'compensation_pair',
-              request: {
-                key: 'request.penalty',
-                name: 'Penalty',
-                label: '违约金',
-                deadlineMeaning: '索赔后两天内支付',
-                responsibleRoleRef: '49cf3b57-b5d5-5982-a5a6-dda759fc3da4',
-              },
-              confirmation: {
-                key: 'confirmation.penalty',
-                name: 'Payment Confirmation',
-                label: '确认到账',
-                responsibleRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
-              },
+            confirmation: {
+              key: 'confirmation.penalty',
+              name: 'Payment Confirmation',
+              label: '确认到账',
+              responsibleRoleRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
             },
           },
         },
-        { source: 'ui' },
-      ).document,
+      }).document,
     );
     const branch = model.stories[1]!;
     const projection = projectAcceptanceTests(model, undefined, branch.id);

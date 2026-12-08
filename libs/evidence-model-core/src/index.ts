@@ -47,8 +47,6 @@ export * from './model/selectionContext.js';
 export { ModelMutationError } from './mutations/errors.js';
 export {
   MODEL_OPERATORS,
-  type DualChannelOperatorName,
-  type DualOperatorCommand,
   type ModelOperatorName,
   type OperatorCommand,
 } from './operators/registry.js';
@@ -63,6 +61,7 @@ export {
   type ModelPatchRequest,
   type ModelPatchResult,
   type ModelTransaction,
+  type OperatorSource,
 } from './session/transactions.js';
 export {
   primaryNodeIdOf,
