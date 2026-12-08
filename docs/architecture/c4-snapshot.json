@@ -2,11 +2,11 @@
   "schemaVersion": 2,
   "project": "evidence-framework",
   "sourceDigests": {
-    "i18n.zh-CN.json": "a99b2fffdc8d499914857aab999b9fa9436fa447064191dc12ff6518e055c3d7",
+    "i18n.zh-CN.json": "e60fb9585c3fab2fc6a7ed11d5ac82e89c952ca85a18c5644fbdbe8a5f64f92e",
     "likec4.config.json": "0681020a050bac415063f2dadd0b8eff59ab6e12acc922a53dc534c2fe8777f9",
     "model-context.c4": "14d7e214416113a0af366cd8cb478d40f81a1775adeb454bbb3c41412da23ed9",
-    "model-core-libs.c4": "979b5b574bbf6a50000e994da9a20abe04915852b569cffc3b71d52c3158d9a4",
-    "model-desktop-libs.c4": "f5e9b464900347793a98463f3f1078aac9859d860c79e3710ee20d3d732a0662",
+    "model-core-libs.c4": "da8e2fd719ac8f283262f1a7504374c5517de9d515ad6e2d250126e05851e8b2",
+    "model-desktop-libs.c4": "93364ef66b3cd3eb5fcc2f25fa85acbda3bb371975effb942acecdf33f3d0301",
     "specification.c4": "85df2984dfa789b4aefd763aa85230e6c2998afc9efe5751bbaf66cd2f58208e",
     "views.c4": "564e9367196961efca7a7b453d3d6e38d2fb6e9cf1a9abbd18af62f5a59d8b13"
   },
@@ -20,6 +20,7 @@
     "index"
   ],
   "viewEdgeLabels": [
+    "Adapts sensor reports to MCP responses",
     "Atomically writes release/, acceptance/, and workflows",
     "Authors fulfillment models visually or via CLI",
     "Builds DomainGraph & runs FM check v6 + CEL oracle",
@@ -37,13 +38,12 @@
     "Compiles/evaluates CEL rules and lineage",
     "Composes shared UI primitives",
     "Computes SensorReport v6 & stage gates",
-    "Computes live delivery draft previews",
     "Computes model diffs and static assertions",
     "Configures bridge endpoint & stdio mode",
     "Connects Pi via in-memory MCP transport",
     "Consumes preload window.evidenceAPI types",
     "Consumes projected routes, hypermedia, and OpenAPI",
-    "Delegates MCP bridge, sensors, and saved delivery",
+    "Delegates MCP bridge, sensors, and live delivery previews",
     "Discovers workspace & loads .evidence/model/",
     "Discovers workspaces and writes derived files",
     "Edits models, plays stories, reviews AI patch turns",
@@ -57,14 +57,13 @@
     "Exports opt-in turn/MCP telemetry and imports traces",
     "Generates evidence identifiers for model mutations",
     "Grades post-turn model & stage gates",
-    "Highlights turn-affected nodes on canvas",
     "Hosts Pi agent and bridges ACP / external MCP clients",
     "Hosts local MCP bridge server and request handler",
     "Implements Electron IPC channels",
     "Implements typed MCP/delivery IPC contracts",
     "Imports Langfuse traces into regression suites",
     "Imports browser-safe agent types",
-    "Imports browser-safe sensor types",
+    "Indexes browser-safe sensor findings",
     "Inspects API projection diagnostics and network",
     "Inspects and projects OpenAPI 3.1 contracts",
     "Inspects live delivery preview snapshots",
@@ -72,7 +71,7 @@
     "Invokes native oasdiff for breaking checks",
     "Invokes oasdiff 1.38.0 for native diff",
     "Invokes pinned oasdiff locally",
-    "Loads route selection and workspace models",
+    "Loads workspace sources and syncs draft delivery through managed I/O",
     "Mounts AI modeling & patch review dock",
     "Mounts API delivery hub",
     "Mounts React Flow canvas screen",
@@ -90,11 +89,11 @@
     "Queues debounced atomic write to disk",
     "Reads .evidence/model and writes release/ & acceptance/ outputs",
     "Reads FM AST, rule bindings, and value types",
-    "Reads acceptance suites and config defaults",
     "Reads bilingual modeling guides and architecture docs",
     "Reads entity kinds, context boundaries, and flows",
     "Reads manifest, entities, relationships, rules, stories",
     "Reads saved OpenAPI & delivery topology",
+    "Reads workspace inputs and guards generated acceptance output",
     "Reads/watches .evidence/model and writes atomic files",
     "Reads/writes .evidence/model and derived artifacts",
     "Reads/writes .evidence/model/, config.json, and workflows",
@@ -116,7 +115,6 @@
     "Returns HTTP status & JSON responses",
     "Returns OpenAPI 3.1 + HAL/HAL-FORMS routes & topology",
     "Returns files + SHA-256 model digest",
-    "Reuses routeNegativeCasesOf & route views",
     "Runs FM check v6, compile, and lineage",
     "Runs Pi / ACP agent runtime",
     "Runs Pi modeling provider against benchmarks",
@@ -140,10 +138,11 @@
     "Serializes and parses .evidence/model trees",
     "Serves guarded operator toolset to agents",
     "Serves stdio/socket MCP endpoints to IDE & Pi clients",
-    "Shares DiagnosticIndex projections",
     "Stores userData preferences, credentials, and cache",
     "Streams modeling turns via Pi SDK / ACP",
     "Submits apply_model_patch with base revision",
+    "Summarizes sensors through the MCP browser entry",
+    "Synchronizes draft delivery against the saved revision",
     "Triggers background disk sensors",
     "Triggers background native sensors on saved digest",
     "Uses agent IPC types",
@@ -163,14 +162,14 @@
     "Writes changed .evidence/model/*.json atomically"
   ],
   "svgDigests": {
-    "agent-mcp-en.svg": "4ffcacc542e5ff1ca7da3424bada6e4cd73324d150c670492d8d6d5e41c31c02",
-    "agent-mcp-zh.svg": "2bc748ac272e30e46bc8a335ed3166fa9eac1faf26f3673e61e31b74f04bbf52",
+    "agent-mcp-en.svg": "7b23601c0fe482c021c59b939e769cd598d1c474521841a8b0cc980ee0ce6735",
+    "agent-mcp-zh.svg": "f91ce97404b587baf212bdbd11aa28314cf24424b1586dc63131772d2f1e3516",
     "containers-en.svg": "f3386afcc1c8801ca5090d18a1c2671e458a353be3c49b8dbe7cea70c1c7e087",
     "containers-zh.svg": "2e69fba2979ed989474787b5a623a67766ed99d8b2586c93971b5d73afb2cb58",
-    "core-pipeline-en.svg": "9ab06b34c1892b7963732aeed707aad59f665dcd6337b6344edba87f4dff92b8",
-    "core-pipeline-zh.svg": "a73dabb29c96015bdb26c5fb74adc07fef15eade454a3a53d2c80b0e56684d14",
-    "desktop-workbench-en.svg": "0c55325b8a258ea8e12845ab1880ba7cbd105e28d919b0fa32694c537c1ed085",
-    "desktop-workbench-zh.svg": "465eab5e960b3ceb7a43c8263effdb38feaf84757c1d5fb11114f0e30ab6db14",
+    "core-pipeline-en.svg": "f450f67878388dc2f83616fa5dd3a242b870f5e9cefd4ce2e6e88f6c3f34f1d8",
+    "core-pipeline-zh.svg": "0a36e3619c1e7463573fe3a3165d52fc84b95ddb13776545e85c777d2658b5d4",
+    "desktop-workbench-en.svg": "8e7cac4063bf80bda65c8b80ee332da97487f81e8b28fa1f65d0da5ec8540540",
+    "desktop-workbench-zh.svg": "8e9e704a85488e5653abb0baed5d74f80a947269fa138e4b53ce3c3d5df7b520",
     "flow-desktop-mcp-write-en.svg": "7fead98b83e0b2906cecccc26b89e421d099c5f83d8b01e5ee4e93aa02ccbc02",
     "flow-desktop-mcp-write-zh.svg": "c88cc7dc03da632ca962a76c15b01c9d21514abf6e0122868299ace941a9af09",
     "flow-schema-to-acceptance-en.svg": "88bb4af9ee59c0dc9bc33a95bc8b87ff58a76b327d5a19deaaab1820d29569f4",
@@ -515,12 +514,13 @@
       "id": "evidence.libs.evidence-mcp",
       "kind": "component",
       "title": "evidence-mcp",
-      "tags": ["layer-orchestration"],
+      "tags": ["browser-safe", "layer-orchestration"],
       "metadata": {
         "nxProject": "evidence-mcp",
         "layer": "orchestration",
         "platform": "node",
-        "scope": "mcp"
+        "scope": "mcp",
+        "surface": "browser-safe"
       }
     },
     "evidence.libs.evidence-model-core": {
@@ -716,7 +716,7 @@
       "source": "evidence.desktop-host",
       "target": "evidence.libs.desktop-services",
       "kind": "inproc",
-      "title": "Delegates MCP bridge, sensors, and saved delivery"
+      "title": "Delegates MCP bridge, sensors, and live delivery previews"
     },
     {
       "source": "evidence.desktop-host",
@@ -746,7 +746,7 @@
       "source": "evidence.desktop-host",
       "target": "evidence.libs.evidence-api",
       "kind": "inproc",
-      "title": "Computes live delivery draft previews"
+      "title": "Synchronizes draft delivery against the saved revision"
     },
     {
       "source": "evidence.desktop-host",
@@ -764,7 +764,7 @@
       "source": "evidence.desktop-host",
       "target": "evidence.libs.evidence-model-io",
       "kind": "inproc",
-      "title": "Manages ProjectStore, chokidar watcher, and atomic writes"
+      "title": "Opens and watches workspace model sources"
     },
     {
       "source": "evidence.desktop-host",
@@ -884,7 +884,7 @@
       "source": "evidence.desktop-renderer",
       "target": "evidence.libs.evidence-agent-sensors",
       "kind": "inproc",
-      "title": "Imports browser-safe sensor types"
+      "title": "Indexes browser-safe sensor findings"
     },
     {
       "source": "evidence.desktop-renderer",
@@ -903,6 +903,12 @@
       "target": "evidence.libs.evidence-canvas-interaction",
       "kind": "inproc",
       "title": "Computes layout & edge routing"
+    },
+    {
+      "source": "evidence.desktop-renderer",
+      "target": "evidence.libs.evidence-mcp",
+      "kind": "inproc",
+      "title": "Summarizes sensors through the MCP browser entry"
     },
     {
       "source": "evidence.desktop-renderer",
@@ -1014,12 +1020,6 @@
     },
     {
       "source": "evidence.libs.desktop-feature-agent",
-      "target": "evidence.libs.desktop-feature-canvas",
-      "kind": "inproc",
-      "title": "Highlights turn-affected nodes on canvas"
-    },
-    {
-      "source": "evidence.libs.desktop-feature-agent",
       "target": "evidence.libs.desktop-testing",
       "kind": "testdep",
       "title": "Vitest fixtures"
@@ -1110,6 +1110,12 @@
     },
     {
       "source": "evidence.libs.desktop-feature-delivery",
+      "target": "evidence.libs.evidence-agent-sensors",
+      "kind": "inproc",
+      "title": "Indexes findings by API operation and model target"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-delivery",
       "target": "evidence.libs.evidence-api",
       "kind": "inproc",
       "title": "Renders route projections and contract diffs"
@@ -1176,12 +1182,6 @@
     },
     {
       "source": "evidence.libs.desktop-feature-inspector",
-      "target": "evidence.libs.desktop-feature-delivery",
-      "kind": "inproc",
-      "title": "Reuses routeNegativeCasesOf & route views"
-    },
-    {
-      "source": "evidence.libs.desktop-feature-inspector",
       "target": "evidence.libs.desktop-testing",
       "kind": "testdep",
       "title": "Vitest fixtures"
@@ -1218,12 +1218,6 @@
     },
     {
       "source": "evidence.libs.desktop-feature-ledger",
-      "target": "evidence.libs.desktop-feature-canvas",
-      "kind": "inproc",
-      "title": "Shares DiagnosticIndex projections"
-    },
-    {
-      "source": "evidence.libs.desktop-feature-ledger",
       "target": "evidence.libs.desktop-testing",
       "kind": "testdep",
       "title": "Vitest fixtures"
@@ -1233,6 +1227,18 @@
       "target": "evidence.libs.desktop-ui-kit",
       "kind": "inproc",
       "title": "Renders ledger table controls"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-ledger",
+      "target": "evidence.libs.evidence-agent-sensors",
+      "kind": "inproc",
+      "title": "Shares DiagnosticIndex projections"
+    },
+    {
+      "source": "evidence.libs.desktop-feature-ledger",
+      "target": "evidence.libs.evidence-model-core",
+      "kind": "inproc",
+      "title": "Queries rule bindings and entity labels"
     },
     {
       "source": "evidence.libs.desktop-feature-ledger",
@@ -1376,7 +1382,7 @@
       "source": "evidence.libs.evidence-acceptance",
       "target": "evidence.libs.evidence-model-io",
       "kind": "inproc",
-      "title": "Reads acceptance suites and config defaults"
+      "title": "Reads workspace inputs and guards generated acceptance output"
     },
     {
       "source": "evidence.libs.evidence-acceptance",
@@ -1478,7 +1484,7 @@
       "source": "evidence.libs.evidence-api",
       "target": "evidence.libs.evidence-model-io",
       "kind": "inproc",
-      "title": "Loads route selection and workspace models"
+      "title": "Loads workspace sources and syncs draft delivery through managed I/O"
     },
     {
       "source": "evidence.libs.evidence-api",
@@ -1509,6 +1515,12 @@
       "target": "evidence.libs.evidence-schema",
       "kind": "inproc",
       "title": "Uses ingestion draft schemas for parsed blueprints"
+    },
+    {
+      "source": "evidence.libs.evidence-mcp",
+      "target": "evidence.libs.evidence-agent-sensors",
+      "kind": "inproc",
+      "title": "Adapts sensor reports to MCP responses"
     },
     {
       "source": "evidence.libs.evidence-mcp",

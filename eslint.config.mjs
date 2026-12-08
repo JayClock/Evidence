@@ -7,6 +7,12 @@ export const desktopModelEditors = [
   'libs/desktop/feature-*/src/**/*.{ts,tsx}',
 ];
 export const tests = ['**/*.{spec,test}.{ts,tsx}'];
+export const retiredJsonImports = [
+  {
+    name: 'canonicalize',
+    message: 'Use compactCanonicalJson from @evidence-poc/evidence-schema.',
+  },
+];
 export const privateModelImports = [
   {
     regex: String.raw`(?:^|/)evidence-model-core/(?:src|dist|mutations|operators)(?:/|$)`,
@@ -59,6 +65,40 @@ export default [
       '**/vite.config.*.timestamp*',
       '**/vitest.config.*.timestamp*',
     ],
+  },
+  {
+    files: ['**/*.{ts,tsx,cts,mts,js,jsx,cjs,mjs}'],
+    rules: {
+      'no-restricted-imports': ['error', { paths: retiredJsonImports }],
+    },
+  },
+  {
+    basePath: import.meta.dirname,
+    files: ['libs/evidence-api/src/**/*.ts'],
+    ignores: tests,
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: retiredJsonImports,
+          patterns: [
+            {
+              regex: '^(?:node:)?fs(?:/|$)',
+              message:
+                'Route filesystem I/O through @evidence-poc/evidence-model-io.',
+            },
+          ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'ImportExpression[source.value=/^(?:node:)?fs(?:\\/|$)/]',
+          message:
+            'Route filesystem I/O through @evidence-poc/evidence-model-io.',
+        },
+      ],
+    },
   },
   {
     files: ['**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx'],
@@ -155,7 +195,6 @@ export default [
               // Feature libraries assemble the rings below them for one screen.
               sourceTag: 'layer:feature',
               onlyDependOnLibsWithTags: [
-                'layer:feature',
                 'layer:contract',
                 'layer:ui',
                 'layer:orchestration',
@@ -296,7 +335,10 @@ export default [
       'libs/evidence-{agent,mcp,tools}/src/**/*.ts',
     ],
     rules: {
-      'no-restricted-imports': ['error', { patterns: privateModelImports }],
+      'no-restricted-imports': [
+        'error',
+        { paths: retiredJsonImports, patterns: privateModelImports },
+      ],
     },
   },
   {
@@ -307,6 +349,7 @@ export default [
       'no-restricted-imports': [
         'error',
         {
+          paths: retiredJsonImports,
           patterns: [...privateModelImports, editorWriteImports],
         },
       ],

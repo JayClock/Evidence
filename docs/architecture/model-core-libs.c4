@@ -87,7 +87,7 @@ model {
     evidence-model-io = component 'evidence-model-io' {
       #layer-io
       technology 'Node.js / Workspace Adapter'
-      summary 'Discovers .evidence/ workspaces, writes atomic model files, manages config.json and workflows'
+      summary 'Discovers and watches workspaces, validates config, and publishes managed files under locks'
       metadata {
         nxProject 'evidence-model-io'
         layer 'io'
@@ -104,7 +104,7 @@ model {
       #layer-projection
       #browser-safe
       technology 'Node.js + Browser-Safe / OpenAPI 3.1'
-      summary 'Projects aggregate URIs, field origins, HAL/HAL-FORMS hypermedia, topology, and OpenAPI 3.1'
+      summary 'Projects OpenAPI, hypermedia, delivery flow trees, and entity route reviews'
       metadata {
         nxProject 'evidence-api'
         layer 'projection'
@@ -114,7 +114,7 @@ model {
       }
       -[inproc]-> evidence.libs.evidence-cel 'Inspects rule derivations for readOnly field origins'
       -[inproc]-> evidence.libs.evidence-model-core 'Builds DomainGraph and evaluates contract topology'
-      -[inproc]-> evidence.libs.evidence-model-io 'Loads route selection and workspace models'
+      -[inproc]-> evidence.libs.evidence-model-io 'Loads workspace sources and syncs draft delivery through managed I/O'
       -[inproc]-> evidence.libs.evidence-schema 'Validates documents and value schemas'
     }
 
@@ -135,7 +135,7 @@ model {
       -[inproc]-> evidence.libs.evidence-canvas-interaction 'Projects step navigation metadata'
       -[inproc]-> evidence.libs.evidence-cel 'Evaluates step-time CEL example expectations'
       -[inproc]-> evidence.libs.evidence-model-core 'Resolves story flows, domain fixtures, and acceptance assertions'
-      -[inproc]-> evidence.libs.evidence-model-io 'Reads acceptance suites and config defaults'
+      -[inproc]-> evidence.libs.evidence-model-io 'Reads workspace inputs and guards generated acceptance output'
       -[inproc]-> evidence.libs.evidence-schema 'Validates suite manifests and HTTP value schemas'
       -[http]-> target-service 'Runs Playwright HTTP acceptance steps'
       -[subprocess]-> external-tooling 'Runs oasdiff 1.38.0 for compatibility'
@@ -182,6 +182,7 @@ model {
 
     evidence-mcp = component 'evidence-mcp' {
       #layer-orchestration
+      #browser-safe
       technology 'MCP SDK / Local Socket & Named Pipe'
       summary 'Exposes MCP modeling, sensor, screenshot, and delivery tools over stdio and local IPC bridge'
       metadata {
@@ -189,7 +190,9 @@ model {
         layer 'orchestration'
         platform 'node'
         scope 'mcp'
+        surface 'browser-safe'
       }
+      -[inproc]-> evidence.libs.evidence-agent-sensors 'Adapts sensor reports to MCP responses'
       -[inproc]-> evidence.libs.evidence-api 'Builds delivery topology and OpenAPI snapshots'
       -[inproc]-> evidence.libs.evidence-ingestion 'Parses service blueprints and annotates contract clauses'
       -[inproc]-> evidence.libs.evidence-model-core 'Prepares JSON patches and queries DomainGraph'

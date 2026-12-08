@@ -17,6 +17,7 @@ import {
   desktopModelEditors,
   editorWriteImports,
   privateModelImports,
+  retiredJsonImports,
   tests,
 } from '../../eslint.config.mjs';
 
@@ -28,6 +29,8 @@ const NODE_PACKAGES_WITH_BROWSER_ENTRY = [
   '@evidence-poc/evidence-acceptance/runner',
   '@evidence-poc/evidence-agent',
   '@evidence-poc/evidence-agent-sensors',
+  '@evidence-poc/evidence-mcp',
+  '@evidence-poc/evidence-mcp/cli',
 ];
 
 const restrictedImports = (modelImports) => ({
@@ -42,11 +45,14 @@ const restrictedImports = (modelImports) => ({
         },
         ...modelImports,
       ],
-      paths: NODE_PACKAGES_WITH_BROWSER_ENTRY.map((name) => ({
-        name,
-        message:
-          'Import the browser-safe subpath (`…/delivery`, `…/browser`, `…/projection`). The package root re-exports Node-only modules.',
-      })),
+      paths: [
+        ...retiredJsonImports,
+        ...NODE_PACKAGES_WITH_BROWSER_ENTRY.map((name) => ({
+          name,
+          message:
+            'Import the browser-safe subpath (`…/delivery`, `…/browser`, `…/projection`). The package root re-exports Node-only modules.',
+        })),
+      ],
     },
   ],
 });

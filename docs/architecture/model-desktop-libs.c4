@@ -117,6 +117,7 @@ model {
       -[inproc]-> evidence.libs.desktop-contracts 'Calls delivery IPC ports'
       -[inproc]-> evidence.libs.desktop-ui-kit 'Renders delivery hub UI'
       -[inproc]-> evidence.libs.evidence-api 'Renders route projections and contract diffs'
+      -[inproc]-> evidence.libs.evidence-agent-sensors 'Indexes findings by API operation and model target'
       -[inproc]-> evidence.libs.evidence-model-core 'Reads context scopes and story traces'
       -[inproc]-> evidence.libs.evidence-schema 'Inspects entity and attribute schemas'
       -[testdep]-> evidence.libs.desktop-testing 'Vitest fixtures'
@@ -133,7 +134,6 @@ model {
         scope 'desktop'
       }
       -[inproc]-> evidence.libs.desktop-contracts 'Uses agent IPC types'
-      -[inproc]-> evidence.libs.desktop-feature-canvas 'Highlights turn-affected nodes on canvas'
       -[inproc]-> evidence.libs.desktop-ui-chat 'Renders assistant-ui thread'
       -[inproc]-> evidence.libs.desktop-ui-kit 'Renders review controls'
       -[inproc]-> evidence.libs.evidence-model-core 'Applies/reverts ModelSession patch turns'
@@ -183,7 +183,6 @@ model {
         scope 'desktop'
       }
       -[inproc]-> evidence.libs.desktop-contracts 'Uses inspector IPC ports'
-      -[inproc]-> evidence.libs.desktop-feature-delivery 'Reuses routeNegativeCasesOf & route views'
       -[inproc]-> evidence.libs.desktop-ui-kit 'Renders inspector forms'
       -[inproc]-> evidence.libs.evidence-api 'Inspects field origins and projected routes'
       -[inproc]-> evidence.libs.evidence-cel 'Validates CEL expressions inline'
@@ -202,7 +201,8 @@ model {
         platform 'browser'
         scope 'desktop'
       }
-      -[inproc]-> evidence.libs.desktop-feature-canvas 'Shares DiagnosticIndex projections'
+      -[inproc]-> evidence.libs.evidence-agent-sensors 'Shares DiagnosticIndex projections'
+      -[inproc]-> evidence.libs.evidence-model-core 'Queries rule bindings and entity labels'
       -[inproc]-> evidence.libs.desktop-ui-kit 'Renders ledger table controls'
       -[inproc]-> evidence.libs.evidence-schema 'Reads attribute metadata'
       -[testdep]-> evidence.libs.desktop-testing 'Vitest fixtures'
@@ -229,14 +229,14 @@ model {
 
   // Desktop Host (Electron Main + Preload) composition edges
   evidence.desktop-host -[inproc]-> evidence.libs.desktop-contracts 'Implements Electron IPC channels'
-  evidence.desktop-host -[inproc]-> evidence.libs.desktop-services 'Delegates MCP bridge, sensors, and saved delivery'
+  evidence.desktop-host -[inproc]-> evidence.libs.desktop-services 'Delegates MCP bridge, sensors, and live delivery previews'
   evidence.desktop-host -[inproc]-> evidence.libs.evidence-acceptance 'Runs acceptance artifact generation & diff'
   evidence.desktop-host -[inproc]-> evidence.libs.evidence-agent 'Runs Pi / ACP agent runtime'
   evidence.desktop-host -[inproc]-> evidence.libs.evidence-agent-sensors 'Triggers background disk sensors'
-  evidence.desktop-host -[inproc]-> evidence.libs.evidence-api 'Computes live delivery draft previews'
+  evidence.desktop-host -[inproc]-> evidence.libs.evidence-api 'Synchronizes draft delivery against the saved revision'
   evidence.desktop-host -[inproc]-> evidence.libs.evidence-mcp 'Configures bridge endpoint & stdio mode'
   evidence.desktop-host -[inproc]-> evidence.libs.evidence-model-core 'Validates and prepares atomic PatchTransactions'
-  evidence.desktop-host -[inproc]-> evidence.libs.evidence-model-io 'Manages ProjectStore, chokidar watcher, and atomic writes'
+  evidence.desktop-host -[inproc]-> evidence.libs.evidence-model-io 'Opens and watches workspace model sources'
   evidence.desktop-host -[inproc]-> evidence.libs.evidence-schema 'Validates persisted FM documents'
   evidence.desktop-host -[testdep]-> evidence.libs.desktop-testing 'Main-process test fixtures'
 
@@ -253,7 +253,8 @@ model {
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-ui-chat 'Renders chat surfaces'
   evidence.desktop-renderer -[inproc]-> evidence.libs.desktop-ui-kit 'Renders shell controls & tokens'
   evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-agent 'Imports browser-safe agent types'
-  evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-agent-sensors 'Imports browser-safe sensor types'
+  evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-agent-sensors 'Indexes browser-safe sensor findings'
+  evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-mcp 'Summarizes sensors through the MCP browser entry'
   evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-api 'Inspects live delivery preview snapshots'
   evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-canvas-interaction 'Computes layout & edge routing'
   evidence.desktop-renderer -[inproc]-> evidence.libs.evidence-model-core 'Owns ModelSession undo/redo & dispatch'

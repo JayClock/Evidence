@@ -78,6 +78,27 @@ const CASES = [
       'The editor session and live model bridge adopt external documents',
   },
   {
+    name: 'a feature reaching a sibling feature',
+    project: 'desktop-feature-ledger',
+    file: 'libs/desktop/feature-ledger/src/__boundary-drill.ts',
+    body: "export * from '@evidence-poc/desktop-feature-canvas';\n",
+    expects: 'A project tagged with "layer:feature" can only depend on libs',
+  },
+  {
+    name: 'API projection opening files directly',
+    project: 'evidence-api',
+    file: 'libs/evidence-api/src/__boundary-drill.ts',
+    body: "export { readFile } from 'node:fs/promises';\n",
+    expects: 'Route filesystem I/O through @evidence-poc/evidence-model-io',
+  },
+  {
+    name: 'a library importing the retired canonical JSON package',
+    project: 'evidence-acceptance',
+    file: 'libs/evidence-acceptance/src/__boundary-drill.ts',
+    body: "export { default as canonical } from 'canonicalize';\n",
+    expects: 'Use compactCanonicalJson from @evidence-poc/evidence-schema',
+  },
+  {
     name: 'API projection reaching the acceptance runtime',
     project: 'evidence-api',
     file: 'libs/evidence-api/src/__boundary-drill.ts',
@@ -110,7 +131,7 @@ const CASES = [
     name: 'a browser library reaching a Node-only library',
     project: 'desktop-feature-canvas',
     file: 'libs/desktop/feature-canvas/src/__boundary-drill.ts',
-    body: "export * from '@evidence-poc/evidence-mcp';\n",
+    body: "export * from '@evidence-poc/evidence-evals';\n",
     expects:
       'A project tagged with "platform:browser" can only depend on libs tagged',
   },
