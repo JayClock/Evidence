@@ -26,6 +26,14 @@ export {
   renderDeliverables,
 } from './pipelines/renderDeliverables.js';
 export {
+  commitWorkspaceDeliverables,
+  planWorkspaceDeliverables,
+  readWorkspaceDeliverableInputs,
+  verifyWorkspaceDeliverables,
+  type DeliverableDifference,
+  type WorkspaceDeliverablesPlan,
+} from './pipelines/syncDeliverables.js';
+export {
   isBrunoOutputPath,
   resolveEffectiveWorkspaceConfig,
   type ResolveEffectiveConfigOptions,

@@ -1,25 +1,8 @@
-import { lstatSync, readFileSync } from 'node:fs';
-import path from 'node:path';
 import {
-  isBrunoOutputPath,
-  renderDeliverables,
-  renderGithubWorkflows,
-  resolveEffectiveWorkspaceConfig,
-  suiteManifest,
+  commitWorkspaceDeliverables,
+  planWorkspaceDeliverables,
+  verifyWorkspaceDeliverables,
 } from '@evidence-poc/evidence-acceptance';
-
-import {
-  writeDirectoryAtomically,
-  readDeliverySelection,
-  checkManagedFiles,
-  checkWorkspacePath,
-  mergeManagedSection,
-  verifyDirectoryOutput,
-  verifyManagedSection,
-  writeManagedFiles,
-  readWorkspaceConfig,
-  writeWorkspaceFile,
-} from '@evidence-poc/evidence-model-io';
 import { watchDelivery } from './watchDelivery.js';
 import {
   stringOption,
@@ -33,8 +16,6 @@ export async function exportCommand(
   context: CommandContext,
 ): Promise<number> {
   const workspace = getWorkspace(context, values);
-  const config = readWorkspaceConfig(workspace.root);
-  const { delivery: configured } = config;
   const explicitFormat = stringOption(values.hypermedia);
   if (
     explicitFormat !== undefined &&
@@ -59,7 +40,12 @@ export async function exportCommand(
   }
   const openapi = !githubOnly && (values.openapi === true || !values.tests);
   const tests = !githubOnly && (values.tests === true || !values.openapi);
-  const effective = resolveEffectiveWorkspaceConfig(workspace, config, {
+  const { document, rulePaths } = await readSourceModel(workspace.model);
+  const plan = await planWorkspaceDeliverables(workspace, document, {
+    openapi,
+    tests,
+    verify,
+    rulePaths,
     overrides: {
       ...(explicitFormat !== undefined && { hypermediaFormat: explicitFormat }),
       ...(typeof values.bruno === 'boolean' && { bruno: values.bruno }),
@@ -75,111 +61,19 @@ export async function exportCommand(
     githubWorkflowsFallback: 'default',
     inferBrunoFromDisk: verify && tests,
   });
-  const { hypermediaFormat, bruno, agentsMd, githubWorkflows } =
-    effective.delivery;
-  const { document: model, rulePaths } = await readSourceModel(workspace.model);
-  const selection = readDeliverySelection(workspace.root);
-  const delivery = githubOnly
-    ? undefined
-    : await renderDeliverables(model, {
-        openapi,
-        rulePaths,
-        tests,
-        bruno,
-        selection,
-        hypermediaFormat,
-      });
-  const acceptanceFiles = delivery?.files ?? {};
-  for (const warning of delivery?.warnings ?? [])
+  for (const warning of plan.warnings)
     context.stderr(`${warning.code}: ${warning.message}`);
-  const workflows = !githubWorkflows
-    ? undefined
-    : renderGithubWorkflows(hypermediaFormat, {
-        concurrency: effective.acceptance.concurrency,
-        bruno,
-        agentsMd,
-        workspaceDelivery: configured,
-      });
-  const managed =
-    workflows &&
-    checkManagedFiles(workspace.root, workflows, { forWrite: !verify });
-  const outputs: [string, Record<string, string>, boolean?][] = [];
-  if (openapi && delivery)
-    outputs.push([workspace.release, delivery.releaseFiles]);
-  if (tests) outputs.push([workspace.acceptance, acceptanceFiles, !bruno]);
-  for (const [directory] of outputs)
-    checkWorkspacePath(workspace.root, directory, 'directory');
-  const workspaceIndex = delivery && {
-    ...delivery.workspaceIndex,
-    file: path.join(workspace.root, delivery.workspaceIndex.path),
-  };
-  if (workspaceIndex)
-    checkWorkspacePath(workspace.root, workspaceIndex.file, 'file');
-  const agentEntries = [];
-  if (delivery && agentsMd) {
-    const block = delivery.agentsEntryBlock;
-    for (const name of ['AGENTS.md', 'CLAUDE.md']) {
-      const file = path.join(workspace.root, name);
-      checkWorkspacePath(workspace.root, file, 'file');
-      const exists = lstatSync(file, { throwIfNoEntry: false });
-      if (!exists && name === 'CLAUDE.md') continue;
-      const bytes = exists ? readFileSync(file) : Buffer.alloc(0);
-      const status = verifyManagedSection(bytes, block);
-      if (verify) agentEntries.push({ name, status });
-      else if (status !== 'synchronized') {
-        try {
-          agentEntries.push({
-            name,
-            status,
-            content: mergeManagedSection(bytes, block),
-          });
-        } catch (error) {
-          throw new Error(
-            `${name}: ${error instanceof Error ? error.message : String(error)}`,
-            { cause: error },
-          );
-        }
-      }
-    }
-  }
   if (verify) {
-    const differences = outputs.flatMap(([directory, expected, skipBruno]) => {
-      const result = verifyDirectoryOutput(directory, expected, {
-        ignore: skipBruno ? isBrunoOutputPath : undefined,
-      });
-      const prefix = path.relative(workspace.root, directory);
-      return [
-        ...result.missingFiles.map(
-          (file) => `MISSING: ${path.join(prefix, file)}`,
-        ),
-        ...result.staleFiles.map(
-          (file) => `MODIFIED: ${path.join(prefix, file)}`,
-        ),
-        ...result.extraFiles.map((file) => `EXTRA: ${path.join(prefix, file)}`),
-      ];
-    });
-    const describe = (files: readonly string[], label: string) =>
-      files.map((file) => `${label}: ${path.relative(workspace.root, file)}`);
-    if (managed)
-      differences.push(
-        ...describe(managed.missing, 'MISSING'),
-        ...describe(managed.stale, 'MODIFIED'),
-      );
-    if (workspaceIndex) {
-      const { file, content, path: relativePath } = workspaceIndex;
-      if (!lstatSync(file, { throwIfNoEntry: false }))
-        differences.push(`MISSING: ${relativePath}`);
-      else if (!readFileSync(file).equals(Buffer.from(content)))
-        differences.push(`MODIFIED: ${relativePath}`);
-    }
-    for (const { name, status } of agentEntries) {
-      if (status === 'missing')
-        differences.push(`MISSING: ${name} (Evidence section)`);
-      if (status === 'stale')
-        differences.push(`MODIFIED: ${name} (Evidence section)`);
-    }
+    const differences = verifyWorkspaceDeliverables(workspace, plan);
     if (differences.length) {
-      context.stderr(differences.join('\n'));
+      context.stderr(
+        differences
+          .map(
+            ({ kind, path, section }) =>
+              `${kind.toUpperCase()}: ${path}${section ? ' (' + section + ' section)' : ''}`,
+          )
+          .join('\n'),
+      );
       return 1;
     }
     context.stdout(
@@ -187,42 +81,14 @@ export async function exportCommand(
     );
     return 0;
   }
-  for (const [directory, expected, skipBruno] of outputs) {
-    if (
-      verifyDirectoryOutput(directory, expected, {
-        ignore: skipBruno ? isBrunoOutputPath : undefined,
-      }).synchronized
-    )
-      continue;
-    if (skipBruno) {
-      await writeWorkspaceFile(
-        workspace.root,
-        path.join(directory, suiteManifest),
-        expected[suiteManifest]!,
-      );
-      continue;
-    }
-    writeDirectoryAtomically(directory, expected);
-  }
-  if (workspaceIndex)
-    await writeWorkspaceFile(
-      workspace.root,
-      workspaceIndex.file,
-      workspaceIndex.content,
-    );
-  for (const { name, content } of agentEntries)
-    if (content)
-      await writeWorkspaceFile(
-        workspace.root,
-        path.join(workspace.root, name),
-        content,
-      );
-  if (workflows) await writeManagedFiles(workspace.root, workflows);
-  if (delivery)
+  await commitWorkspaceDeliverables(workspace, plan);
+  const stats = plan.stats;
+  if (stats)
     context.stdout(
-      `OpenAPI 3.1 validation: PASSED (${delivery.endpointCount} endpoints)\nAcceptance: ${delivery.flowCount} flows, ${delivery.stepCount} steps (Authored: ${delivery.authoredFlowCount}, Rule counterexamples: ${delivery.ruleCounterexampleFlowCount}, Derived: ${delivery.derivedFlowCount})`,
+      `OpenAPI 3.1 validation: PASSED (${stats.endpointCount} endpoints)\nAcceptance: ${stats.flowCount} flows, ${stats.stepCount} steps (Authored: ${stats.authoredFlowCount}, Rule counterexamples: ${stats.ruleCounterexampleFlowCount}, Derived: ${stats.derivedFlowCount})`,
     );
-  for (const [directory] of outputs) context.stdout(directory);
-  if (workflows) context.stdout(workspace.workflows);
+  if (plan.releaseFiles) context.stdout(workspace.release);
+  if (plan.acceptanceFiles) context.stdout(workspace.acceptance);
+  if (plan.workflows) context.stdout(workspace.workflows);
   return 0;
 }

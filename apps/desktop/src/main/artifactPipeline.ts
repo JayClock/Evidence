@@ -1,9 +1,9 @@
-import path from 'node:path';
 import type { ArtifactStatus } from '@evidence-poc/desktop-contracts/delivery';
 import {
-  renderDeliverables,
-  renderGithubWorkflows,
-  resolveEffectiveWorkspaceConfig,
+  commitWorkspaceDeliverables,
+  planWorkspaceDeliverables,
+  readWorkspaceDeliverableInputs,
+  type renderDeliverables,
 } from '@evidence-poc/evidence-acceptance';
 import { createSensorsEngine } from '@evidence-poc/evidence-agent-sensors';
 import {
@@ -11,14 +11,10 @@ import {
   writeDelivery as writeDraft,
 } from '@evidence-poc/evidence-api';
 import {
-  writeDirectoryAtomically,
-  checkManagedFiles,
   checkWorkspacePath,
   openWorkspace,
   readDeliverySelection,
   readWorkspaceConfig,
-  verifyDirectoryOutput,
-  writeManagedFiles,
 } from '@evidence-poc/evidence-model-io';
 import { savedDeliveryStatus } from './deliveryProjection';
 import type { PersistedModel } from './livePersistence';
@@ -38,7 +34,7 @@ export function createArtifactPipeline({
   fingerprint,
   plan = planDelivery,
   writeDelivery = writeDraft,
-  renderAcceptance = renderDeliverables,
+  renderAcceptance,
   runSensors = createSensorsEngine().runFullSensors,
 }: {
   fingerprint: (rootPath: string) => Promise<string | null>;
@@ -66,27 +62,22 @@ export function createArtifactPipeline({
       status = { ...status, ...change };
       publish(status);
     };
-    let selection: ReturnType<typeof readDeliverySelection>;
-    let config: ReturnType<typeof readWorkspaceConfig>;
+    let inputs: ReturnType<typeof readWorkspaceDeliverableInputs> | undefined;
     const stillOnDisk = async () =>
       isCurrent() &&
       (await fingerprint(rootPath)) === sourceDigest &&
-      (!selection ||
-        JSON.stringify(readDeliverySelection(rootPath)) ===
-          JSON.stringify(selection)) &&
-      (!config ||
-        JSON.stringify(readWorkspaceConfig(rootPath)) ===
-          JSON.stringify(config)) &&
+      (!inputs ||
+        (JSON.stringify(readDeliverySelection(rootPath)) ===
+          JSON.stringify(inputs.selection) &&
+          JSON.stringify(readWorkspaceConfig(rootPath)) ===
+            JSON.stringify(inputs.config))) &&
       isCurrent();
     if (!(await stillOnDisk())) return;
     update({});
     let workspace: ReturnType<typeof openWorkspace>;
-    let settings: ReturnType<typeof resolveEffectiveWorkspaceConfig>;
     try {
       workspace = openWorkspace(rootPath);
-      selection = readDeliverySelection(rootPath);
-      config = readWorkspaceConfig(rootPath);
-      settings = resolveEffectiveWorkspaceConfig(workspace, config, {
+      inputs = readWorkspaceDeliverableInputs(workspace, {
         githubWorkflowsFallback: 'infer-from-disk',
         inferBrunoFromDisk: true,
       });
@@ -95,8 +86,9 @@ export function createArtifactPipeline({
       update({ delivery: failed, acceptance: failed, sensors: failed });
       return;
     }
+    const { effectiveConfig, selection } = inputs;
     const planned = Promise.resolve().then(() =>
-      plan(document, settings.delivery.hypermediaFormat, selection),
+      plan(document, effectiveConfig.delivery.hypermediaFormat, selection),
     );
     const delivery = async () => {
       try {
@@ -136,38 +128,29 @@ export function createArtifactPipeline({
         update({ sensors: { kind: 'failed', error: message(error) } });
       }
     };
-    const workflowFiles = () =>
-      renderGithubWorkflows(settings.delivery.hypermediaFormat, {
-        bruno: settings.delivery.bruno,
-        workspaceDelivery: config.delivery,
-        concurrency: settings.acceptance.concurrency,
-      });
     const acceptance = async () => {
-      let files: Record<string, string> = {};
-      let releaseFiles: Record<string, string> | undefined;
-      let workflows: Record<string, string> | undefined;
-      let flows = 0;
-      const hasScenarios = document.stories.length > 0;
+      let deliverables: Awaited<ReturnType<typeof planWorkspaceDeliverables>>;
       try {
         const projection = await planned;
         if (projection.status === 'blocked') {
+          if (!(await stillOnDisk())) return;
+          const workflows = await planWorkspaceDeliverables(
+            workspace,
+            document,
+            {
+              inputs,
+              openapi: false,
+              tests: false,
+              workflows: 'missing-only',
+            },
+          );
           if (
-            config.delivery?.githubWorkflows === true &&
-            (await stillOnDisk())
-          ) {
-            const generated = workflowFiles();
-            const { missing } = checkManagedFiles(workspace.root, generated);
-            if (missing.length)
-              await writeManagedFiles(
-                workspace.root,
-                Object.fromEntries(
-                  missing.map((file) => {
-                    const name = path.basename(file);
-                    return [name, generated[name]!];
-                  }),
-                ),
-              );
-          }
+            workflows.workflows &&
+            !(await commitWorkspaceDeliverables(workspace, workflows, {
+              beforeCommit: stillOnDisk,
+            }))
+          )
+            return;
           update({
             acceptance: {
               kind: 'blocked',
@@ -177,43 +160,32 @@ export function createArtifactPipeline({
           return;
         }
         if (!isCurrent()) return;
-        checkWorkspacePath(workspace.root, workspace.acceptance, 'directory');
-        const { delivery } = settings;
-        const rendered = await renderAcceptance(document, {
+        deliverables = await planWorkspaceDeliverables(workspace, document, {
+          inputs,
           openapi: true,
-          tests: hasScenarios,
-          hypermediaFormat: delivery.hypermediaFormat,
-          selection,
-          bruno: delivery.bruno,
+          tests: document.stories.length > 0,
+          clearAcceptance: true,
+          workspaceMetadata: false,
+          render: renderAcceptance,
         });
-        files = rendered.files;
-        releaseFiles = rendered.releaseFiles;
-        flows = rendered.flowCount;
-        if (delivery.githubWorkflows) {
-          workflows = workflowFiles();
-          checkManagedFiles(workspace.root, workflows, { forWrite: true });
-        }
       } catch (error) {
         update({ acceptance: { kind: 'blocked', error: message(error) } });
         return;
       }
       try {
-        checkWorkspacePath(workspace.root, workspace.acceptance, 'directory');
-        const commit = await prepareAcceptanceOutput(workspace, files, {
-          preserveBruno: !settings.delivery.bruno,
-        });
-        if (!(await stillOnDisk())) return;
-        checkWorkspacePath(workspace.root, workspace.acceptance, 'directory');
-        if (releaseFiles) {
-          checkWorkspacePath(workspace.root, workspace.release, 'directory');
-          if (
-            !verifyDirectoryOutput(workspace.release, releaseFiles).synchronized
-          ) {
-            writeDirectoryAtomically(workspace.release, releaseFiles);
-          }
-        }
-        await commit();
-        if (workflows) await writeManagedFiles(workspace.root, workflows);
+        const committed = await commitWorkspaceDeliverables(
+          workspace,
+          deliverables,
+          {
+            beforeCommit: stillOnDisk,
+            prepareAcceptance: (files, write) =>
+              prepareAcceptanceOutput(workspace, files, write, {
+                preserveBruno: !effectiveConfig.delivery.bruno,
+              }),
+          },
+        );
+        if (!committed) return;
+        const flows = deliverables.stats?.flowCount ?? 0;
         update({
           acceptance: flows ? { kind: 'synced', flows } : { kind: 'empty' },
         });

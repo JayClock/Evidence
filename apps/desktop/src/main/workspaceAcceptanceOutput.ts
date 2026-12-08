@@ -1,4 +1,4 @@
-import { lstatSync, readFileSync, rmSync } from 'node:fs';
+import { lstatSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import {
   readAcceptanceSuite,
@@ -7,7 +7,6 @@ import {
 } from '@evidence-poc/evidence-acceptance';
 
 import {
-  writeDirectoryAtomically,
   digestBytes,
   checkWorkspacePath,
   verifyDirectoryOutput,
@@ -18,7 +17,7 @@ import {
 function writeBrunoProof(
   root: string,
   proofFile: string,
-  files: Record<string, string>,
+  files: Readonly<Record<string, string>>,
 ) {
   if (!Object.hasOwn(files, 'bruno.json')) return;
   const proof = Object.fromEntries(
@@ -32,15 +31,23 @@ function writeBrunoProof(
 /** Never replace hand-maintained files in the automatic export path. */
 export async function prepareAcceptanceOutput(
   workspace: ReturnType<typeof workspacePaths>,
-  files: Record<string, string>,
+  files: Readonly<Record<string, string>>,
+  write: () => Promise<void>,
   { preserveBruno = false }: { preserveBruno?: boolean } = {},
 ) {
   const directory = workspace.acceptance;
   const retainedBruno = path.join(workspace.cache, 'retained-bruno.json');
   if (preserveBruno)
-    return prepareManifest(workspace, retainedBruno, files[suiteManifest]);
+    return prepareManifest(
+      workspace,
+      retainedBruno,
+      files[suiteManifest],
+      write,
+    );
   if (verifyDirectoryOutput(directory, files).synchronized)
     return async () => {
+      if (!verifyDirectoryOutput(directory, files).synchronized)
+        throw new Error('验收目录已变更，未替换。');
       await writeBrunoProof(workspace.root, retainedBruno, files);
     };
   const hasNative = Boolean(
@@ -86,7 +93,7 @@ export async function prepareAcceptanceOutput(
       !matchesRetained()
     )
       throw new Error('验收目录含外部修改或非生成文件，未替换。');
-    writeDirectoryAtomically(directory, files);
+    await write();
     // Contract index cards also depend on release metadata, not only the suite.
     await writeBrunoProof(workspace.root, retainedBruno, files);
   };
@@ -97,6 +104,7 @@ async function prepareManifest(
   workspace: ReturnType<typeof workspacePaths>,
   retainedBruno: string,
   next: string | undefined,
+  write: () => Promise<void>,
 ) {
   const directory = workspace.acceptance;
   const file = path.join(directory, suiteManifest);
@@ -109,6 +117,7 @@ async function prepareManifest(
   };
   const current = read();
   if (current === next) return async () => undefined;
+  let proof: Readonly<Record<string, string>> | undefined;
   if (current !== undefined) {
     const projection = await readAcceptanceSuite(directory);
     const previous = renderAcceptanceSuite(projection, { bruno: false });
@@ -122,7 +131,7 @@ async function prepareManifest(
       try {
         const generated = renderAcceptanceSuite(projection);
         if (verifyDirectoryOutput(directory, generated).synchronized)
-          await writeBrunoProof(workspace.root, retainedBruno, generated);
+          proof = generated;
       } catch {
         // A paused Bruno collection must never prevent native suite updates.
       }
@@ -130,10 +139,13 @@ async function prepareManifest(
   }
   return async () => {
     if (read() !== current) throw new Error('验收清单已变更，未替换。');
-    if (next === undefined) {
-      rmSync(file, { force: true });
-      return;
+    try {
+      if (proof && verifyDirectoryOutput(directory, proof).synchronized)
+        await writeBrunoProof(workspace.root, retainedBruno, proof);
+    } catch {
+      // Proof of an untouched Bruno collection is best-effort while paused.
     }
-    await writeWorkspaceFile(workspace.root, file, next);
+    if (read() !== current) throw new Error('验收清单已变更，未替换。');
+    await write();
   };
 }

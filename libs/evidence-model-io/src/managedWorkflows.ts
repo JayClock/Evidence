@@ -44,9 +44,12 @@ export function checkManagedFiles(
 export async function writeManagedFiles(
   root: string,
   files: Readonly<Record<string, string>>,
+  { missingOnly = false }: { missingOnly?: boolean } = {},
 ) {
-  const { missing, stale } = checkManagedFiles(root, files, { forWrite: true });
-  for (const file of [...missing, ...stale]) {
+  const { missing, stale } = checkManagedFiles(root, files, {
+    forWrite: !missingOnly,
+  });
+  for (const file of missingOnly ? missing : [...missing, ...stale]) {
     const content = files[path.basename(file)]!;
     const checkPath = () => checkWorkspacePath(root, file, 'file');
     try {
@@ -57,6 +60,7 @@ export async function writeManagedFiles(
       });
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+      if (missingOnly) continue;
       await writeFileAtomically(file, content, {
         beforeRename: () => {
           checkPath();
