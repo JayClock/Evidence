@@ -26,7 +26,6 @@ export type MutationErrorCode =
   | 'role.capability.notFound'
   | 'role.capability.referenced'
   | 'role.notParty'
-  | 'role.notBound'
   | 'relationship.notFound'
   | 'relationship.endpoint'
   | 'relationship.shape'

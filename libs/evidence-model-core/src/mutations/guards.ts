@@ -5,10 +5,8 @@ import {
   type ContextEntityAST,
   type DomainModelDocument,
   type EntityAST,
-  type EvidenceEntityAST,
   entityPlacementIssues,
   isContextEntity,
-  isContractEntity,
   isDomainId,
   isPartyRole,
   type RoleEntityAST,
@@ -86,26 +84,6 @@ export const requireContractContext = (
     : fail('context.notContract', `'${contextId}' is not a Contract Context.`);
 };
 
-/** Enforces the root Contract of a Contract Context, the responsibility anchor. */
-export const requireRootContract = (
-  document: DomainModelDocument,
-  contextId: string,
-): EvidenceEntityAST => {
-  const context = requireContractContext(document, contextId);
-  const contracts = (context.rootRefs ?? [])
-    .map((ref) => document.entities.find((entity) => entity.id === ref))
-    .filter(isContractEntity);
-
-  if (contracts.length !== 1) {
-    fail(
-      'context.rootMissing',
-      `Contract Context '${contextId}' requires exactly one root Contract.`,
-    );
-  }
-
-  return contracts[0];
-};
-
 export const requirePartyRole = (
   document: DomainModelDocument,
   roleId: string,
@@ -115,33 +93,6 @@ export const requirePartyRole = (
   return isPartyRole(role)
     ? role
     : fail('role.notParty', `'${roleId}' must be a Party Role.`);
-};
-
-/** The responsible role of an evidence moment must be bound by the root Contract. */
-export const requireRoleBoundByContract = (
-  document: DomainModelDocument,
-  contextId: string,
-  roleId: string,
-): void => {
-  const contract = requireRootContract(document, contextId);
-  const boundRoles = contract.roleRefs ?? [];
-
-  if (!boundRoles.includes(roleId)) {
-    fail(
-      'role.notBound',
-      `Role '${roleId}' is not bound by Contract '${contract.id}'.`,
-      boundRoles,
-    );
-  }
-
-  const role = requirePartyRole(document, roleId);
-
-  if (role.contextRef !== contextId) {
-    fail(
-      'role.notBound',
-      `Role '${roleId}' must belong to Contract Context '${contextId}'.`,
-    );
-  }
 };
 
 export const requireAttribute = (
