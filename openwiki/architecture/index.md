@@ -1,3 +1,3 @@
-# 文件
+# Files
 
-- [系统架构与依赖边界](overview.md) - 三个应用宿主与二十六个共享库（共 29 个 Nx 项目）如何围绕 FM 文档协作、模块分层与平台依赖边界，以及基于 LikeC4 单模型源的 C4 架构图谱与 Nx 漂移门禁。
+- [System architecture and dependency boundaries](overview.md) - How one Evidence model flows through editing, diagnostics, API projection, acceptance compilation and workspace publishing, and how the boundaries are enforced.

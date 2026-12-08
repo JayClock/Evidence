@@ -1,180 +1,184 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ac4b3ad8a5f110769e1c497271d996055bd349f2ad9eea74cc6d327f7136965f",
+  "pageVersion": "sha256:b0717f854a3779eb19715eae28ef82bf343713bfe3cc8eb3047dc4234d550462",
   "claims": [
     {
       "id": "claim_a007c15b40764a179f770eb7c0348624",
-      "statement": "传感器共享同次读取的模型、stories 和文件字节摘要；磁盘来源支持二次摘要检测漂移，不接受直接 bundle 路径。",
+      "statement": "Native sensors share the loaded document, stories and source digest; the disk digest can be re-read to detect drift.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-agent-sensors/src/sensors/native/modelSources.ts",
-          "version": "repo-file-v1:sha256:76389b263437da1df60d9beaa2af04b06e22c006020d66ea708bc39739fa0a81"
+          "resource": "repo://libs/evidence-model-io/src/adapters/modelRoot.ts",
+          "version": "repo-file-v1:sha256:2d6923c14878c945685954688339602b5f8142fdbc4ed554d39b61da7cd0fdfd"
+        },
+        {
+          "resource": "repo://libs/evidence-sensors/src/native/modelSources.ts#L11-L36",
+          "version": "repo-lines-v1:sha256:b6ca64a3d3c742e1b0863b5166b8aa1f0d18a24a1d1406beb3224ac1da35b235:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkMjVlYTgzMzU0NzhlZTA1MGRjNWI4MmNiM2E4ZTA0YjZlYTc3MGM3NjkyMjI0M2E0NDM5NDM4YTk3MzMzNjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJlMmJjNTgyMmM2OWQzMzBmMGRjZDQwZmQ3MjNmMDRiOWExZjY3MDAwZTM1MTEwNzQzY2MxZjJkZWYwYzUzYmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM5MzBjNDVkMWY0ZTc3MDkxODVhM2YxMDViNTJiZjE5Y2JiNDI0N2Y3MmNhMGE2MzMxYTA4ZDM1M2MwMDA3MWMifQ"
+        },
+        {
+          "resource": "repo://libs/evidence-sensors/src/native/modelSources.ts#L55-L87",
+          "version": "repo-lines-v1:sha256:75cdf6c966d5077522a6ca5423b9e0c87ae547fa9fe2c555b464fc304f445f08:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmMDcxNzBhZGY0YTViMDcyM2I1ZjVmNTU1ZmRjMDUyNDFhZjM4ZGI0NmY1Zjc4N2MzNDk0YTcyMzI4NzRjNmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzYjM5N2M2OTcyODE3NjM5YTg4MmIwMjgxMmUwZDE3MmM5NDZhNGIxNDBiY2NhYTI3YTMxOTM1OGViYmRkM2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjljNzdkMjM5NTVlODcwZjEyOTdhMjllMTA2MmVjOGRkNmY3NWUyNTBiOTcyOTZkZmQ0MGEzYTQ4NzBlOWYwYWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5NjAyNDMyMzU4ZWU3OGNlM2NkY2QxMzU3OTMzYzI4YTI5NDU2NWViNzI1MjQ0MGZmOTQ5YzBmMTgxMDVhZDkifQ"
         }
       ]
     },
     {
       "id": "claim_81cd15232f1b4cdc8d5d42f046a2d73a",
-      "statement": "FM errors 为 blocking，gaps/inputChanged 为 warning，advisories 保留 code 和定位，已无 FM_NO_SCENARIO。",
+      "statement": "FM errors become blockers; gaps, input changes and advisories are warnings with advisory codes and targets preserved.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorReport.ts",
-          "version": "repo-file-v1:sha256:3d41fa918c3918ab38f13b16f88c25b782ac515d49446b8c1ea234614debca13"
+          "resource": "repo://libs/evidence-model-core/src/diagnostics/sensorReport.ts#L150-L215",
+          "version": "repo-lines-v1:sha256:cda2fc562dc0f4bdae582cf7882f801c8d796faac6072cca64d38c0c8e123cd9:eyJzZWxlY3RlZExpbmVDb3VudCI6NjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM0MGU1NzUyNGZmYWVlYzUzYTU5Mjg1N2I3NTI5MTk2NTFiZDcwYzEyMjc3ZGQ3YTBhMjkyNzBiMzQ1YWYxYmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMyYzExOWVmY2Y2NjE2MGE4YjY5YWQ1NzI2NmE4MmEyZmNlNmZjNmM0YWE1Zjk5ZGI5NGRhMTc5YjJjZDRlNTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZlNDQ2ZDhjNWVhOTUxMWQ0NGFlM2I2YmVlODNhMWQ5NWJhYzRhMWNhZTcxMGQyMGY4MzZjNTBmOTJmOGY4NjkifQ"
         }
       ]
     },
     {
       "id": "claim_a6f25c560fb04fca9e096985be9e2743",
-      "statement": "Key data items that still owe a provider decision become warning KEY_DATA_DECISION_OWED findings with targetNodeId entity#attribute, increment decisionOwedCount, and are capped at 40 emitted findings while the summary still counts the full ledger; a ledger with nothing owed produces one informational KEY_DATA_RESOLVED finding, and owed decisions stay warnings but still keep the stage gate closed.",
+      "statement": "The key-data ledger emits up to 40 warning findings for owed provider decisions but counts them all; an empty unresolved list emits KEY_DATA_RESOLVED. Owed decisions prevent readiness.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorReport.ts",
-          "version": "repo-file-v1:sha256:3d41fa918c3918ab38f13b16f88c25b782ac515d49446b8c1ea234614debca13"
+          "resource": "repo://libs/evidence-model-core/src/diagnostics/sensorReport.ts#L222-L262",
+          "version": "repo-lines-v1:sha256:15b202541948684edb98066a8f22b1da77d942efd342f0f94a6cea01e7737e88:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4N2M5MzU5ZDliOGJiOTgzZTkwMmRkOTZhZWM5YzQ3YzYxYjM2NWFiY2NiMDc1NGU1ZjViMThkNGY3NzMzNTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc4ODU4ODRhYmY0ZDdmZDA3MThlOTYyZWVlZjljNzFlOWQ5N2JhM2RiZTE5ZDMxMDcxYWUxZDAyNGQyM2IyM2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE5MjViMTNjOGUzNzRmODkyNTQxNGQxNzViMGI2NGZjOWJmNWQyZjA5YzkyZWExZDk1Njc0NDU5MmI0NjJjYzIifQ"
+        },
+        {
+          "resource": "repo://libs/evidence-model-core/src/diagnostics/sensorReport.ts#L308-L316",
+          "version": "repo-lines-v1:sha256:3a9fdbc4afaffdc4d515f9abd5b306aa26bceca1944424471e7c01006926cc7d:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDM2OGYyMGJkNjA2NGViMzlmYTExY2YyNGFhNzVmNjUzZDlmNjgxMjZmMTcwMWVjNjA0OGIxZGE1MjlhNWVlZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2Y3Y2M5ZmQ0MmI0Yjc2Nzk5MWJjYjQ5MDYxZDlmZjk2NDM2NTZhYTZmYzUyYjkxOTNkNjFiZThlMzA1MzNmNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjhiMDM0NGM0ZGMxY2JmMDAzOTBhNTRjN2UwOTZkZWVjOTY5NjE3MmM3YjRmZWJmOWQ4Y2VhZTU5NGU5ZDEwZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzI2NmQyMjA5YWFjZjAyZTk0ZmY2ZTQ2MGM3MGVjMTIyZDNkMjljZDc0NjIyYTcwNmZkZjlkMDljM2I0MTAzNyJ9"
         }
       ]
     },
     {
       "id": "claim_673e8ff985fc4760a0ca4aaf7265d558",
-      "statement": "报告以 Map 按 issueId 去重，后值覆盖且保持键顺序，重算严重性和零阻塞 verdict。",
+      "statement": "Report aggregation deduplicates by issueId with later values winning, then recalculates severity and the zero-block verdict.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorReport.ts",
-          "version": "repo-file-v1:sha256:3d41fa918c3918ab38f13b16f88c25b782ac515d49446b8c1ea234614debca13"
+          "resource": "repo://libs/evidence-model-core/src/diagnostics/sensorReport.ts#L275-L317",
+          "version": "repo-lines-v1:sha256:969deb2925687a83c6c6f99ce1d2bcf4b23651f260d6b751a83f7ecb27066391:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhlOTllMjk5YmUyMmRjYjE4NGMyYThlZDA3MzUxZTZlNjRkZDBmYzUyZmJhNTc1ZTk5YzA4MjNjMmU2OThkZmUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkZjcwMzU0M2U1NzRhN2ExZGJkNWUxOTQwZmY3YzgyNTdhZDRlNDI4NTc5N2Q4ZDgzMzMxODFjZDJmNWIwYjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBlNDU2YjhmMGVkYWYwZTRlNDZlZDg2NmE4ZDcwZWM5YTA1MjcxNDQwZDBlYWRhMTFhY2Y1NGNjZjU0YzZlZGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI3ZmJhNzBlNzdlNmI5MTY0MGMyM2FkMzRjYjZlYzA5NjcyMzE0ZjNhYzc1MjExMjljM2JkOGMyZTliYmExZjcifQ"
         }
       ]
     },
     {
       "id": "claim_78f0f5453cd946b68100ef3e1fcefe7b",
-      "statement": "isStageGateReady 要求显式 passing stageGate、零待决与零 blocking，API summary 存在时还要求零未覆盖与 breaking；普通 native run 不传 gate，故不能表示自动交付批准。",
+      "statement": "Readiness requires a passing stage gate, no owed decisions or blocking findings, and zero uncovered entities and breaking changes when an API summary is present.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/renderer/components/BottomStatusBar.tsx",
-          "version": "repo-file-v1:sha256:9ae2a377345e26ee2e55304e895bdeb4a4c1539bd92ab7b509bca830ce3e2eb5"
+          "resource": "repo://libs/evidence-model-core/src/diagnostics/sensorReport.ts#L295-L317",
+          "version": "repo-lines-v1:sha256:303935ad990a4159bc06bd3779ad7fde051653b99aa56577b8acbd9e599c50c5:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwMGY1NWU4ZGNhYzlhYzQ5NmZmYjdhZDUyNDUzODg0MjgyYjMyNmQ0M2NjNjg0MDc0ZDEyYjE2OTY5MjQxNzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkZjcwMzU0M2U1NzRhN2ExZGJkNWUxOTQwZmY3YzgyNTdhZDRlNDI4NTc5N2Q4ZDgzMzMxODFjZDJmNWIwYjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM5Y2M3YTE5NjNiMmIyNTUxMzBiZTZkNTk2NDg5MjE0ODI1OGQzMTM3NTM5YzIwNmE5YzliNzUyMTZjNWZjMDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI3ZmJhNzBlNzdlNmI5MTY0MGMyM2FkMzRjYjZlYzA5NjcyMzE0ZjNhYzc1MjExMjljM2JkOGMyZTliYmExZjcifQ"
         },
         {
-          "resource": "repo://libs/evidence-agent-sensors/src/sensors/native/nativeSensors.ts",
-          "version": "repo-file-v1:sha256:6baabd3a614b2b9064bd63d7961d01527c776d78e1f3675232e06b7ba0642c40"
-        },
-        {
-          "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorReport.ts",
-          "version": "repo-file-v1:sha256:3d41fa918c3918ab38f13b16f88c25b782ac515d49446b8c1ea234614debca13"
+          "resource": "repo://libs/evidence-sensors/src/native/nativeSensors.ts#L63-L91",
+          "version": "repo-lines-v1:sha256:42a5b747298d6068c7def41dd6e712c801b03b93c8ab1edf6e8199d484165c61:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhM2U0NmY5NDI3NmI2ZjZmNGVkMWYwMmFmNzhiZWY2YTJlZTFjNDM5ZGQ1NTg0Yjk3Mzk0ODMxMzIxNGQyYjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlYjM0MjI0MmI3M2RmY2IwNTRiZjY1NDFjZWM5NDkyZWE4ZTcwMzFkMDkzMDE4YjU2NDY1NWIyMDY3OWU0MzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjliZDBhZjk3NGNhMjQ3MDQ4N2ZiN2UwMDQ4NjMwYzk3MGJiNWUyZjUzZDJjYmZhMzVkZDYzNjJiYWQ3YzljOTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMyZjBmMDA4NTlkNzBjYTQ3YjUzMjZlMGUwMmEwZWNhMTAxNjNmYzM3MTlhMDhjMzI3MTljZWQ4MDUwZTFhZjUifQ"
         }
       ]
     },
     {
       "id": "claim_1f02922e42d44d4fbb58af076f6174bb",
-      "statement": "阶段门禁要求 checkVersion 6、非空覆盖 scope、consistent/complete/valid=true、inputChanged=false、无 errors/gaps，累积所有拒绝原因。",
+      "statement": "The API gate requires a version 6 FM check covering nonempty requested scopes, a validated unchanged model, consistency and completeness with no errors or gaps.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-agent-sensors/src/sensors/native/nativeStageGate.ts",
-          "version": "repo-file-v1:sha256:cb476d1d6b05ba62d1bc07666584ba0eced2f74c151d486a3b845964cb135a0e"
+          "resource": "repo://libs/evidence-model-core/src/validation/fmCheck.ts#L67-L154",
+          "version": "repo-lines-v1:sha256:c3acb68bc740f5149436cea9584d5da2749f15b2cb1247877e86d3345dfe80bb:eyJzZWxlY3RlZExpbmVDb3VudCI6ODgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzZDUxYWZkNzliN2UxZGEyNDY2ZDRkMTc3ZDAzZGI2NGVjZWEwN2M5NTIyMjhjNmJmZjA3ZDJlNzQwYWM2YzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwYThhYmM4YzRlZjk1ODRjY2Q1ZDJiZGZlOTY4NjJlMjkwZGNmZThlYzY1YjA2ZWIzNjhjMGQ1MTMyYjczY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY3YTUzZDVjY2I3MDY2NDY0MTI4ODRiMWU0ODU3YjFmYTI3MDlhMzUyZDEyNTcyMTU3MWUzODczNzQ0NjM3ZjIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE4ZDU3NWI4YmFhNDY0ZWQ1YWM5ZTI0Mzc1M2E4MTMzNjgyN2M3NTljMzI1ZDdmNmRiMTIwMzdhZTU1YzVjODMifQ"
+        },
+        {
+          "resource": "repo://libs/evidence-sensors/src/native/nativeStageGate.ts",
+          "version": "repo-file-v1:sha256:c1cf1fbbebc7294b03a44d4161a7a6db0ec94b2acf1c1834d0a553fdf7f7b0a2"
         }
       ]
     },
     {
       "id": "claim_745815363c844149841ea1dae676c5a6",
-      "statement": "engine 的阶段目标仅 api，每次 gate 都 fresh run release sensors，再以 supplied 或 fresh FM 报告与非空 scope 判定。",
+      "statement": "API is the stage-gate target and each gate rechecks the model in release mode before evaluating supplied or fresh FM evidence.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-agent-sensors/src/sensors/native/nativeStageGate.ts",
-          "version": "repo-file-v1:sha256:cb476d1d6b05ba62d1bc07666584ba0eced2f74c151d486a3b845964cb135a0e"
-        },
-        {
-          "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorsEngine.ts",
-          "version": "repo-file-v1:sha256:8981aa81887ceaac0dbcff210cb86fd013efbce8b203e4c5da2f286dde18ec73"
+          "resource": "repo://libs/evidence-sensors/src/sensorsEngine.ts#L44-L96",
+          "version": "repo-lines-v1:sha256:ee3defcfda3ae4d6855284c5bbb65a544aa67212482bff2523720758a3fa6f3f:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiOThkYzJhZDMzYzFiNjU3Y2I2YmVlZGE4NjE1ZjQ4ZGYyZjlmYjFiMWU3ZjQzMGI1MDJkYzE2ZmZmOTJiMTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZkMjkxNzMxZmI5OGMxNmQwNjI5YjI4Y2RhODM5MGJhOGUzOWI5MmE5NjE2NmIwNzUwN2ZiYjFlMjg5OGVmOGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVkMjlhMTIzMzU0OTVjZTk3NTJlNDQ3OTRjMTcwNjJlMjAyNTEwMjk3ZWQ2NWM5MTNmZDhiMGU1YzBmNzBhYTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFiMDk2Y2YwYTA5MzY4MDkwZWQ5NWE2YWRjOTVlZDY1MjFmNDQyZTU3NjQ5ZTI5NjhlMWI3OTEwNDZlMmNjZGMifQ"
         }
       ]
     },
     {
       "id": "claim_791cb7e175a64caba8b0080223958a1e",
-      "statement": "测试保护严重性、计数/去重、台账、不可用失败、scope/v6 门禁与 API release 检查。",
+      "statement": "Focused tests cover report aggregation, negative coverage, API failure and fresh release-mode scope checks.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-agent-sensors/src/sensors/native/nativeSensors.spec.ts",
-          "version": "repo-file-v1:sha256:2b9cf6a13db233a6fb8a91cfb5d21215879333f72735bdf45fcbea7aed387a57"
-        },
-        {
-          "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorReport.spec.ts",
+          "resource": "repo://libs/evidence-model-core/src/diagnostics/sensorReport.spec.ts",
           "version": "repo-file-v1:sha256:9e20eb5d79ccad4e0961cc0bfee95fccd60bab4f01be1c6c7604f636968a1e03"
         },
         {
-          "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorsEngine.spec.ts",
-          "version": "repo-file-v1:sha256:7690bdd482647b749f2b0091f7b823038b72f2126d4877da941af5904edba419"
+          "resource": "repo://libs/evidence-sensors/src/native/nativeSensors.spec.ts",
+          "version": "repo-file-v1:sha256:ef303c59fdac902e755058f280a47c980e45190345c1100a83c453f14f8bd7ea"
+        },
+        {
+          "resource": "repo://libs/evidence-sensors/src/sensorsEngine.spec.ts",
+          "version": "repo-file-v1:sha256:5a9972a4563f5bdfdad9a2c839c2a857594fc0cdd82764495780ac6ea715d24c"
         }
       ]
     },
     {
       "id": "claim_10193f9fa05d426797e9395ebd61dbdc",
-      "statement": "SensorIssue 以 source:code:identity 标识，identity 默认是 message；孤立合约提示使用实体 ID，API 差异可附 apiOperation 的 method/path。",
+      "statement": "Sensor findings have stable identities and can carry explicit model references or an API method and path.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-agent-sensors/src/sensors/native/nativeApiSensor.ts#L118-L130",
-          "version": "repo-lines-v1:sha256:357d51358a965ed93a8276846a4b6cfe58723607bb91c278331e7062a87db870:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg4MDBkOGEzNGFiNDhmM2VkNTc2MTJiZWFjYWNmODI2N2FkNjMzMjZkYjgwMjVlZmNkNWY4MGFhNTY5NzJjYTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4ZDZjOWRhNjlmYzIwMWMxNmMxN2E1OWFmOTRmNTQ4NDdmOWVkYjU2YjRiMDM5YTRmOTlhZjYxNGQ0OTI4YjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVkNjc1ZTMxMWQ0YjFmY2NlZGM5MTAxYmI0MTk0YzAwOTZlMmUxNTg3MTJlMGM1NGVmMTA1YzE3MDY3NTk3MjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE3Y2E5ZWJmY2IyYmFhODFlM2RkN2YzZmFmZWM5YzU2NTA4ZTZmNWUzMTQ3YTAzMzgzMGU5NmVkYjAxMzc3ODIifQ"
+          "resource": "repo://libs/evidence-model-core/src/diagnostics/sensorReport.ts#L12-L27",
+          "version": "repo-lines-v1:sha256:7cb97d05ba6c0365fa2064b31a3c784719e0b27c5ec0b14cd332dffe07c360fd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM1NGJiYzUwODE5YzVmYWUxNDIyNzQwNDBiOTM0ZWI3YmFiZWQzOTNkNWIxYjA2YmVkNjY0NDFmOGQ0ZWRjN2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUwMTZlOGRlMjRjMTJmZDU4Y2VlMjRjOTY1ZWRhMDgxNTI0MWJjOGVhMDU5NDNjODFjNDMxNmEzOTdlYzRkODgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg1ZWQ1MTYwZDMzNjFlMTA0MTQ1NmRmZjgxNmIyZmM2ZDIyYWMyZjA3MDg5YjIyNjQ0Zjg2YTVlY2RiM2ExMTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjljNDUxZGEwOTQ4ODg2OTNlZGVjYTBkMDBkMDg3ZTUwNjY4NjI5OTI1OTZlMjVkNzY1ZjkyNzk2N2YzYzZiNWIifQ"
         },
         {
-          "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorReport.ts#L12-L27",
-          "version": "repo-lines-v1:sha256:532dd62d14eab01495b159635f1cd15ce43c90ce858f1bdbc576507e59ea8a06:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljYzcyMGMxZjc2ZjMxNTBkNzk4N2M0ZGEzNzZiY2VjNjdkY2U3MjBkMjUxZjIzOTQ5MjEzYWY0ZDUyMjM1MTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM0YTdlNGU1ZGFkNGU2YzM4NjViOTVjODA5NzBhM2JmZWQ2N2I2ZTQxNjIxNTFiNjkyZGVkOGQwMDFkMWY3ZDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJkZjk3NThkNTlkMjNjM2Y4M2JjM2NlZmJkNjUyOTM4YTE1N2FmODdlNGRkNWRhMGMxMDAzNzdkZjVjYzU4ODQifQ"
-        },
-        {
-          "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorReport.ts#L196-L200",
+          "resource": "repo://libs/evidence-model-core/src/diagnostics/sensorReport.ts#L196-L200",
           "version": "repo-lines-v1:sha256:54bbb3de3fd36c75bada399cc1c1a3aa75eb911f18a284563a53e685f2b6b997:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTkzZmM5Nzg5NDE0MDYyMzA5NmNhOWRiNzE1NDQyMmQ0MDQ0Y2RkYmZjOTVhZDQwZGFhNzg1ZjliOTM0MmNmYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTk1YWMyMDBmNzRkNWJiMTc1NjQ0NzQ3MjljNDc0Y2IxNWIyM2JlMDI0NTI2YTNiMjNlY2FmZWM0NDBjODdiZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDQxMDY5NTRjM2MwMDVhZmE4NWUyZWFjZDE1NmU2ZWFjM2FhNjI2OTQwNWI0ODM0NjhlNGQyZjQxZDIzYjVlMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjMzYjY5ZTRjMDQyZmE5MWZhY2ZhYzc2NTg1MGZjYmFmYTQzOWM2YjJmZWEwYWYwNjc1OWU5ODI1Nzk5Mjk3YiJ9"
         },
         {
-          "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorReport.ts#L86-L99",
-          "version": "repo-lines-v1:sha256:a524cba7af48d5737fa196345afdd1a5f65087d78be5f334c2d4c49857e73479:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1YTU3Zjk1NmJkMTdiMGE5YTZhZWUzNzExNjI1OTc5MzNmYWI3ZjdjOTU1ZGUyYTM5MGVjNzk4MjIzNzlhZDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmOWM4MWUyYTUwMDE1NmZiYzFkNDg3NTVhMTk5NTEwYTE3MjI5NTFhOGY3M2IwZTA3MWU1NTAxOTY4MjE2YjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlmNDBiM2Q1MjUzNjcwNDQ4NzE1ZGFkMDQwN2MzMzU5OTIwZWZhNWM2OGQ2MzAwMmNjOThiOTUwNmMyYmMwZDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRiN2Y2MTM0NzNiODc2ZDdkNWY0NDc4NmNkZmI4MTEzMDhlNjA5OTE1NjM3MzFmNjZiMTM5NzNjY2VkMzkwYTMifQ"
+          "resource": "repo://libs/evidence-model-core/src/diagnostics/sensorReport.ts#L86-L99",
+          "version": "repo-lines-v1:sha256:ff26511e4fda57afbb636c09e20b60ebd8462fc444d8fd0e9692c6ede5c13120:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIxODlkNmNhNzU1NzA3MDYyYzQyYjljNzI3ZjBlYWM4NzQzODUxYjdkNmQ1Mjk2NjVmYmE3M2UzNThiYWZjOWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxZTc0MDEwOWM5NDZjMzAyNzk2OTJlYzMxY2QwZWI1YzhjMzdiMmUzODY1Y2RlNGExNDAzNzUzMDA2ZjQ0NGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMzZjVmYmM2MDUxZTdjZmY3NjlhNmNmMDlkNWE3OWI1OWY5ZTU5Njk5NDhhNGM0ODI5ZWQ4YjhmMmMxYmU5ODYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZlNDFmY2E3ODY2MjJjNzFhMTBlZGVlNzIyODJlZTZmNjBlZDQ1YjYxZTQxMGE0OTRmM2MzODBjOGU3ODU4YjcifQ"
+        },
+        {
+          "resource": "repo://libs/evidence-sensors/src/native/nativeApiSensor.ts#L118-L144",
+          "version": "repo-lines-v1:sha256:c2a602eda1a503819671471ec02e290ad87dc8883c2521a522020a098f6bffc4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1OWY4YTgyODE4Nzk4YjhlMzFkYWNhZjYyODBlYTY3MjcwOTkzMWRhODY4MTY5NjIxN2I5Nzc5ZGFmOGRjMDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlMzhkNjJiYjViZjg0YWM4MDQxM2VjMjU0NzQ5MzExYjY2NTc2MGEzZmVjZTJhZDUzZWMxZDRjYmQzODIyMzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg0NGFlNDBhYzRlYmRmN2FhOTUxOWU2MDhjODA4ZjM4MGQxZjM3YWNiMjk5MjJkZTIzMGI2M2FhMzQzNmVjMWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAyODUyYjg2YWM2ZTMwN2E1OGZmOTRjMzM2YzU3YmYzNTUwZGJjMDIxNjg4M2VlYTQ4ODg0NWExNDkxNWM5YTYifQ"
         }
       ]
     },
     {
       "id": "claim_7578f47088054d89b9adfc1422890b11",
-      "statement": "内存 document 使用固定摘要，rereadDigest 不变，不产生磁盘 FM_INPUT_CHANGED。",
+      "statement": "In-memory model sources use a stable document digest and do not produce disk-drift findings.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-agent-sensors/src/sensors/native/modelSources.ts",
-          "version": "repo-file-v1:sha256:76389b263437da1df60d9beaa2af04b06e22c006020d66ea708bc39739fa0a81"
+          "resource": "repo://libs/evidence-sensors/src/native/modelSources.ts#L38-L49",
+          "version": "repo-lines-v1:sha256:59d7cbd7e7085df51e8641652609570562e6aed58fbdce315741a56927454c0e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyYTJjYjI1YTEyMmI0NDIyMWE2MjM0ZWM2NjBhN2I1ZmI3ZjliZGU3YjNiOWUyYjNjNTU5YTBkOTZmYWM3MzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3NmY1Yjg0ODYyZjdmYmZhMDIxYzVhNGQ4Y2NlMDBkZTdmZGJjMTk5Yzg4NjE0YjEyNzNjZGViODBlY2U0MmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYyYTA0YzI2NWFjZGM0OTU4MzM3MjVkYTJkMjRiNDU0OGFjMzNmNTBiOGM3OGUzOWMxNGY5YjMzZTcxYTVmZmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM0YTc2MDI3ZDY4ZTM2ZDRiYTczYmE0ZTJkNzRjNTczMjJjMTQwMWZjZTg0NzNhOWJjMWUxZWEyNmI3ZmQ2NjAifQ"
         }
       ]
     },
     {
       "id": "claim_5eb0c79cfb85480fb1bbe173c96f1981",
-      "statement": "API 传感器仅统计 evidence 覆盖，oasdiff level>=2 在 draft 警告/release 阻塞，无问题输出 API_ALIGNED，不再手工输出 derivation drift。",
+      "statement": "The API sensor measures evidence coverage, classifies breaking differences as draft warnings or release blockers, and emits API_ALIGNED when issue-free.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-agent-sensors/src/sensors/native/nativeApiSensor.ts",
-          "version": "repo-file-v1:sha256:e97a488cb40acdbe3fb52a86c744d27246ea46d8c929ba3e9ee437e5c2b7626a"
+          "resource": "repo://libs/evidence-sensors/src/native/nativeApiSensor.ts",
+          "version": "repo-file-v1:sha256:ecf58d1b7ea2eecad6c352024fbb9e1db5149c305e51ec4dee3d4d2e939ed2eb"
         }
       ]
     },
     {
       "id": "claim_ea75435fe54a412a99f3b74bd1b5118e",
-      "statement": "API 异常保留 FM/台账，追加 audit_api unavailable 的 blocking 诊断。",
+      "statement": "API failure preserves the rest of the sensor findings and adds a blocking unavailable result.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-agent-sensors/src/sensors/native/nativeSensors.ts",
-          "version": "repo-file-v1:sha256:6baabd3a614b2b9064bd63d7961d01527c776d78e1f3675232e06b7ba0642c40"
+          "resource": "repo://libs/evidence-sensors/src/native/nativeSensors.ts#L69-L109",
+          "version": "repo-lines-v1:sha256:3c0d218569e4a8dcb1da466285024a7e5cf30e2b92fe264f9e26f5065982ae21:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1M2IwZWNmYmU4MThjM2I2NDQ5MGYwMmI2NWE4MDg3NjYwZmRlZDRjYWQ5OGExNjZkNWY2YTQ5M2MwNzE5ZjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyZDExY2FmNDNlOTdlZjM2OWU2YmVlZDFhMjY4YmQwNTgzOGYyOWI5ZGQyNTRiZjY5YmE2NDg4NDE0NzIzNGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzN2U1ZDFkZDA5NmVhMGE0NzNmMmUxYTE1ZjJjYTEwMjE2MDAzYzhmNjgxOWYzY2Q5MGM1MjlkZWI1ZDIxN2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI1ZGFhZDk0YWJlNGViOWM1NzU5MGZlOThkOGZmZjQ3NjQ3Yzk5MjQxOGM0ZDVlOTIyZTlhMDcyMjBkYTJmMTEifQ"
         }
       ]
     },
     {
       "id": "claim_5960684fae664bada335d3f46627bd37",
-      "statement": "API gate 每次重新跑 release sensors，收集全部 block 以及除 API_NETWORK_DIAGNOSTIC_CODES 以外的 audit_api warnings；拒绝 supplied FM 报告与 fresh digest 不同，visualization target 已删除。",
+      "statement": "The fresh release-mode gate blocks API blockers and non-network warnings and rejects a supplied FM digest that does not equal the fresh digest.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorsEngine.spec.ts",
-          "version": "repo-file-v1:sha256:7690bdd482647b749f2b0091f7b823038b72f2126d4877da941af5904edba419"
-        },
-        {
-          "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorsEngine.ts#L75-L115",
-          "version": "repo-lines-v1:sha256:e4241ad4bdfed107bd5193a18077a0cd975646627d353d0694f26cb7ca664fc1:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVlNzExMjdmN2Y1ZjE3MTdiOTZlN2U5NzY5MGE3ZDE4MWE1MDcyMzdmY2FkMTg4NDBiYmIwOTM0MDIyYTkyMGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNkZmZkZjJhZDRjMWQ5ODUxOTIwYmIxYzMwMDViYWY1OWEwNTYzOTIxZjQ4Zjc0NDY3ZTc3ZTlmN2Q1ZGFkODUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIxYjk2OGI4M2E2NzY0YzA0ZmY0M2I4ZDA0NTZiMzM3YzBmZDU2ZTU2MTc5MTkzNTg2MzQ1OTFlMjZmMjA4Y2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU4OTgyMGMyYTU2YjdhMjkzM2U4OTUwMTllMzU0OTRhMTFhY2JjNmM5NDczODI1MWM5YzdjMjA1NzAwNjA5ZmIifQ"
+          "resource": "repo://libs/evidence-sensors/src/sensorsEngine.ts#L75-L117",
+          "version": "repo-lines-v1:sha256:85833a1bb1d847d4b991c119f0fffe2daf9fd5fd9b1e2b11531644c6d1d8d6e7:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVlNzExMjdmN2Y1ZjE3MTdiOTZlN2U5NzY5MGE3ZDE4MWE1MDcyMzdmY2FkMTg4NDBiYmIwOTM0MDIyYTkyMGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkOWUxMjU0NjQyNTU3NmQzZGVhZThjOWI5ZGJmMTI4ZDVkNmRkYWY1ZDdmZTg1NzkzNDkyN2RlZmZhM2I5ZGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIxYjk2OGI4M2E2NzY0YzA0ZmY0M2I4ZDA0NTZiMzM3YzBmZDU2ZTU2MTc5MTkzNTg2MzQ1OTFlMjZmMjA4Y2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVlMTMyNzQ1ZTNlN2IyZGU2NTI1NTM5NTc1Y2NlNDE3ZmQwZjJhNTVkMjRkZDA1ODNlZjczYjE1NDA3ZDAyOTYifQ"
         }
       ]
     },
     {
       "id": "claim_0f33d0bb7b854d189078e317af1bdd9d",
-      "statement": "运行时只发布未被后续请求取代、且捕获镜像仍有效的结果，报告带 documentRevision。",
+      "statement": "The main-process session tags reports with the captured revision and publishes only the still-current noncancelled result.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/src/main/agentRuntime.ts#L371-L396",
-          "version": "repo-lines-v1:sha256:52f6be35015639d15887d67923f56664d9e42e60ff9de910436fd7e2d408983f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxNmQzZWJlZWMxY2ZjZDdkZGNlYjRjMTA1NTRkZDg3NWYwZWU4NDZiZTdjNWRlZDliNDc4MDQ5YTQ4NmJjYzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyYTJjYjI1YTEyMmI0NDIyMWE2MjM0ZWM2NjBhN2I1ZmI3ZjliZGU3YjNiOWUyYjNjNTU5YTBkOTZmYWM3MzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNhMGI5MDNhY2JlMmExNmI0YmU4MDYxYTZlMzc5NjdmZThkNWYwNzkzNTc1NGRlMWNlZTkwNGFiMmI1ZmI0ZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRkNjljZDIwZjBlZDM3YzgzM2IzNjkyODhiOGM1ZDQwNzBlMGQxZDA0ZDI2MDJjOWM1MDgyNmVmYjYyNzVmZjgifQ"
+          "resource": "repo://libs/evidence-mcp/src/runtime/inProcessMcpSession.ts#L187-L212",
+          "version": "repo-lines-v1:sha256:ea70c2f3e096c5be9777d42e6d4b6ce056e7967cc6c748edf0210ab9e14386c1:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhNjY0ZjNiYjFmZmNjOGQyY2RjZTBjNTMyOGZiZDA1MWNmMjdlNTQyNjRkNTZhZmFkMjczOTI0NTBhZjg2NjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4YjE0M2ZjOWYzZTczMzdhMjc3Y2UzYjIxY2RiZGNjMjFjMTkzYWI2YmZiZTg0ZTNmY2Q2YTBjMmRiYTdiOGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhhYTRmMTk3Yzk5Mjg3YzI4MWIyYmIwYmNkZWFiM2U1YmYxNDdmYjNhN2U5N2JmZWZlMTIyOWZlMmU3M2I4MWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3NDcyYzExMjY4MDhiMTI4YTMwM2JkOWFiOWYzNjNkMjc2MTBlODZlNDdkYzY2ZTFjMjVkODA2ZDc4Yzc3ZjIifQ"
         }
       ]
     },
@@ -184,21 +188,21 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/state/useSensorsState.ts",
-          "version": "repo-file-v1:sha256:f066a0d21f5ea7dd77c4f70a4dcd40675ecf05c2b58833e1ff3d3d01c6d40b8f"
+          "version": "repo-file-v1:sha256:02a0841d56ea71ffe1539d66f2f96d742f494997e15b2677cedcbf429ac0b200"
         }
       ]
     },
     {
       "id": "claim_c47958565b1d42f3acea7761f23c50d5",
-      "statement": "createDiagnosticIndex attaches a finding to a node only through an explicit reference: it splits targetNodeId at # and accepts the id only if it exists in the current document, otherwise falls back to contextRef only when that id is a context entity, drops anything else, de-duplicates by issueId and keeps the highest severity for the node, so an id merely mentioned in a message attaches nothing.",
+      "statement": "The shared index uses explicit known model targets or a known context fallback, deduplicates by issueId and preserves the highest severity.",
       "evidence": [
         {
-          "resource": "repo://libs/desktop/feature-canvas/src/diagnosticIndex.spec.tsx",
-          "version": "repo-file-v1:sha256:17c35478ad989206a33b3804b88e93751e758b21fd95b1147f69abd2b291f054"
+          "resource": "repo://libs/evidence-model-core/src/diagnostics/diagnosticIndex.spec.ts",
+          "version": "repo-file-v1:sha256:782c500ad165dbbf9637903b34557799c4fa7befc0f686f0284eb8b608eb8d0b"
         },
         {
-          "resource": "repo://libs/desktop/feature-canvas/src/diagnosticIndex.ts",
-          "version": "repo-file-v1:sha256:ad62184618b9214c82a3d9d4424ab5885125adaad33b62c2a24565d1d0c48e93"
+          "resource": "repo://libs/evidence-model-core/src/diagnostics/diagnosticIndex.ts",
+          "version": "repo-file-v1:sha256:2bbda10ac8b9f0858a3d3a825c635b6e7a99162bab6a16c1629ab8ef986406b6"
         }
       ]
     },
@@ -207,7 +211,7 @@
       "statement": "ProblemsPanel 提供严重级筛选、分组、计数、过期和活动项提示；普通条目仅对可定位项展示定位并区分机器检查与业务批准，audit_negative_coverage 条目渲染 onResolveNegativeCoverage 处置按钮。",
       "evidence": [
         {
-          "resource": "repo://libs/desktop/feature-diagnostics/src/ProblemsPanel.tsx#L41-L254",
+          "resource": "repo://libs/desktop/feature-diagnostics/src/ProblemsPanel.tsx#L38-L251",
           "version": "repo-lines-v1:sha256:58f6c42bfedec6ebb9c19de7eeb9fc356f49cb04959aed26d180060390684250:eyJzZWxlY3RlZExpbmVDb3VudCI6MjE0LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI1NDMwYTdmMjYyOTI2NGZkNWFjZjI3OWIxNjM1ZTExZWEzNTUyMjE3NzQzODAzMjlhZjVjMjg4N2FjYTI4NWRiIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiJhYTFkMWE2MzM5MDIyOWM3OTgzNDdlODNhMDQwNTQ0MWM5NDAwMDM1Mjg0YWQxNjhjMWJmNmNkZjFkNzBhMzcwIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI4OTUwMGQ2OTU5NTRkMzhhZTliOTc3MzhmOWI4MGY4ODA2NzRlMDA1YmJlY2U4YTYyM2ViMjBjOTI1OGZiYjVkIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
         }
       ]
@@ -218,35 +222,51 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/renderer/screens/editor/useEditorDiagnostics.ts",
-          "version": "repo-file-v1:sha256:4ecb6b2e6de271421ff613801ab0078c62a5e93dc7c33a3f35fdf0674ab0e6b3"
+          "version": "repo-file-v1:sha256:be44fd93315eaa824b5dd916a0ff1cfc0171b9b759fca002ef50f1af53629c04"
         }
       ]
     },
     {
       "id": "claim_c5547a66859e4057a4e2fbd1ed562330",
-      "statement": "runNativeSensors 执行 runNativeNegativeCoverage 对模型计算负向覆盖缺口，以 source 为 audit_negative_coverage、严重级为 info 的 SensorIssue 输出并附带 ruleRef 或 capabilityOperation 元数据。",
+      "statement": "Native sensors emit informational audit_negative_coverage gaps tied to rule or capability-operation references.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-agent-sensors/src/sensors/native/nativeNegativeCoverage.ts#L8-L35",
-          "version": "repo-lines-v1:sha256:80176e3512fb1ee4cf718f9624d3c49c9d06e62074a19f1fa4c074a0dc16a32f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjYTE5Y2I4ZjY1ZjM4ODk1YTMyMDg4MjZkMzAxYTU2NjdhNzYyZjVkMmEwNzM0YjBlNjUxMTQ4NTJhMzY2ZmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1ZWYwMWJjMDhkYmMzYjYzZTRlNzVlYTNkMjZhNWI5NDE4OTE4NzdlMjdhZDg5MTMyOWM4NDExZDdkOGRjNGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNkZTkyYWMyNjE1NmNlMTE5N2RhMzJkMjE0ODg3ZTY4MzE3ZjU5MzVkMzI3NjQzOTAyMmMxMmE4ZWZkODcyY2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEifQ"
+          "resource": "repo://libs/evidence-sensors/src/native/nativeNegativeCoverage.ts",
+          "version": "repo-file-v1:sha256:4923c885f82069edf4400391abcf08624a56b428d0af22caee92e16d4fd4f2a4"
         },
         {
-          "resource": "repo://libs/evidence-agent-sensors/src/sensors/native/nativeSensors.spec.ts#L205-L235",
-          "version": "repo-lines-v1:sha256:6104525aa4e64a162537c1e2eeb3bbf1b3bfb4fff1c2a4ac2c0464879b474da6:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0MzNkMGVhOWVjZjJmMzljOWE1MDQwNzM5NWVlNDExNzJmZTY4MmM5Yzg4NWEzNTA4Zjc1YmRlZTE1MWVmZmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0ZTQyMDhjZDZmZmI4YzRhMzU0N2IyZjU0YWRhMTk5NzhjM2YzNjVlNzhmOTUwMmVmNTE0NWNkZDJhYTg1NDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU5ZDljMWYyMzhkNWQyOTVmODZjZTRhMjExZjA5ZDYyNzcyNGY2ZTM4ODU5NDFjNTEyN2M1MWFkYTAyYjQxZjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzZDljMzgwY2UyMDNhMjIxZDQwMjUwZTQzZjUzZGU0MDgyZmNhMzk0N2IzZGIyMzdlNjhmMmZhNmM4MTMxYWYifQ"
+          "resource": "repo://libs/evidence-sensors/src/native/nativeSensors.ts#L69-L75",
+          "version": "repo-lines-v1:sha256:2710cf4b2a8ef9e5666705264e2db0bca61258267ba3c389e5c1ed07fcc9d393:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjUzYjBlY2ZiZTgxOGMzYjY0NDkwZjAyYjY1YTgwODc2NjBmZGVkNGNhZDk4YTE2NmQ1ZjZhNDkzYzA3MTlmMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQwMTkwYTMwNThkOWIxZTc2YjNjNTUzN2U3MjdiNWJjMzZkYjA1NTRiODcxZTUwZGJiOGRjOTViODY5ODI2MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjM3ZTVkMWRkMDk2ZWEwYTQ3M2YyZTFhMTVmMmNhMTAyMTYwMDNjOGY2ODE5ZjNjZDkwYzUyOWRlYjVkMjE3ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTViZjEyOWZmOTY5Mjg4ZDFhMTFiZDAzM2I1YzViYjQxMzJkZTc2OTMzOTZkNTIwMjVhMGU3YThlNzA0ZmMwMiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_17ccf56d6dfb4f1eaae7b0550c7678d6",
+      "statement": "The isolated Node sensor engine does not depend on the agent; universal findings and diagnostic indexing live in model-core.",
+      "evidence": [
+        {
+          "resource": "repo://libs/evidence-model-core/src/diagnostics/diagnosticIndex.ts",
+          "version": "repo-file-v1:sha256:2bbda10ac8b9f0858a3d3a825c635b6e7a99162bab6a16c1629ab8ef986406b6"
         },
         {
-          "resource": "repo://libs/evidence-agent-sensors/src/sensors/native/nativeSensors.ts#L70-L73",
-          "version": "repo-lines-v1:sha256:48c496e5ea69d831c9c1e443dab115a73f5acd6c806ca176944830b06b41299b:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjJkMGY1NmNiZDkwYjcwYTIzZTdjNzY2ZGRkODU0NDBlN2Q0MzllZmM4ZDVlZWFiNDFkYzI5MTc1MmU5NmZjMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDQwMTkwYTMwNThkOWIxZTc2YjNjNTUzN2U3MjdiNWJjMzZkYjA1NTRiODcxZTUwZGJiOGRjOTViODY5ODI2MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGI3OTliMWIzZGJmY2ZlZWRjMjg2ZDFjZDhjMjkzYmZhNTA0Yzk5Y2E1NTk1NTNkNmY5ZTQ0MjJhZTZmNjQ5OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTViZjEyOWZmOTY5Mjg4ZDFhMTFiZDAzM2I1YzViYjQxMzJkZTc2OTMzOTZkNTIwMjVhMGU3YThlNzA0ZmMwMiJ9"
-        },
+          "resource": "repo://libs/evidence-sensors/package.json",
+          "version": "repo-file-v1:sha256:2c952dce08af38b1a5b6b9ad1bc73b17227e192747a4cee8f02da2cc7ed98b3b"
+        }
+      ]
+    },
+    {
+      "id": "claim_ed7fa5d85f3c4023a9bbb550266a0acd",
+      "statement": "The native run also emits story complexity findings.",
+      "evidence": [
         {
-          "resource": "repo://libs/evidence-agent-sensors/src/sensors/sensorReport.ts#L4-L11",
-          "version": "repo-lines-v1:sha256:3c7cf5a06b28e3d59d73a077f8fab9b2aa1f8bb49077c67d525482511c707c49:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWVmMzNiYjI1NTlkMDBhYjgyNWYxNWUxNzFiNTUzZTMxNjQ5M2M1NTFhYzczNmIxYWE2YTRiMDQxNTJiYmE4NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTg1YjI4NTZkODY1NWI1OTM3NmE5OTIwODExMzVlY2VmNjQ4ZDM0NGEyZTI4ODc3OTliOGQ0NjE2YTY4ZDc5OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTJhNDQyNzRjMGM0Yjg3NGQyNWQzZjdhY2Q0NGQyMzdjOGRmZDQ5NTRmMzhiMjY5NWQ0ZmJmMTM0ZThmMjE2YyJ9"
+          "resource": "repo://libs/evidence-sensors/src/native/nativeSensors.ts#L63-L75",
+          "version": "repo-lines-v1:sha256:e0980dfc6110ce1302cf08f467c93412abc63cab4a690858d64c23e56494abe7:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhM2U0NmY5NDI3NmI2ZjZmNGVkMWYwMmFmNzhiZWY2YTJlZTFjNDM5ZGQ1NTg0Yjk3Mzk0ODMxMzIxNGQyYjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0MDE5MGEzMDU4ZDliMWU3NmIzYzU1MzdlNzI3YjViYzM2ZGIwNTU0Yjg3MWU1MGRiYjhkYzk1Yjg2OTgyNjAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjliZDBhZjk3NGNhMjQ3MDQ4N2ZiN2UwMDQ4NjMwYzk3MGJiNWUyZjUzZDJjYmZhMzVkZDYzNjJiYWQ3YzljOTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE1YmYxMjlmZjk2OTI4OGQxYTExYmQwMzNiNWM1YmI0MTMyZGU3NjkzMzk2ZDUyMDI1YTBlN2E4ZTcwNGZjMDIifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-06T09:02:30.306Z"
+    "at": "2026-12-08T11:13:44.479Z"
   }
 }

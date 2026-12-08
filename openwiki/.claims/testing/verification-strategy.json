@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4aedb09fd026649f7c26f8f47f8220f8dac8c2e16b7f8ea69c7ac126a94b4a64",
+  "pageVersion": "sha256:870778bd4705d5647a794f7b99a863aa858b54824af74ec14eb71759d83944a2",
   "claims": [
     {
       "id": "claim_43d00c9569fe434d960f89fac57a8acd",
@@ -8,11 +8,11 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/vitest.config.mts",
-          "version": "repo-file-v1:sha256:0baf9b98b086153a6d0c255dce8995fc91ef34d21c0b2c87b12bccd7db45f136"
+          "version": "repo-file-v1:sha256:62aa5b61c18c50eb307a223e17b3a7b38d34b38544f3708be65b05ca822bb19d"
         },
         {
           "resource": "repo://apps/desktop/vitest.config.mts",
-          "version": "repo-file-v1:sha256:ffea6f7fa24dfa2759f22dd053616919bee4c7e061c7f22135ea8c2adf727c94"
+          "version": "repo-file-v1:sha256:21ab7be75c9108a25f7cebf24016e38be631d2a5d617c5ce8272e3a70082f44e"
         },
         {
           "resource": "repo://nx.json",
@@ -30,7 +30,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/tests/phase-3-loop.spec.ts",
-          "version": "repo-file-v1:sha256:1d86997fa274f9b5da28de19ced2fa8874cee3200e2103be8274f3de6807bed9"
+          "version": "repo-file-v1:sha256:659fdc9ef0ef432f44070f7014a53fb37a7b65495f4dd7cfff4f059f1902b38c"
         },
         {
           "resource": "repo://libs/evidence-agent/src/client/acpAgentSession.spec.ts",
@@ -48,21 +48,25 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/tests/fixtures/README.md",
-          "version": "repo-file-v1:sha256:b98d0f4f172579fe708721a929be3bc4b247d41495f2bc39b8170ebd0c7befd2"
+          "version": "repo-file-v1:sha256:6a1b01753a97b29b34b485fee24d90fe7fc88abf9a422efa850cd70c06a43d60"
         }
       ]
     },
     {
       "id": "claim_eb318bc76ccc4f1d96d471ebb4806089",
-      "statement": "静态模型与验收样例使用不同 fixture；evidence-api/testing 导出共享 builder，HTTP 测试启动本地服务并在临时端口运行。",
+      "statement": "Static model tests use managed fixture trees; acceptance can reuse public testing builders and its HTTP runner tests bind a local ephemeral port.",
       "evidence": [
         {
-          "resource": "repo://ENVIRONMENT.md#L99-L116",
-          "version": "repo-lines-v1:sha256:df99c6a5574ac28374dd1136341cc8028d5174fa677581f9d4d6963d7fc110ca:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkOTYyOWZlZjNlMmUwMWRiMjkzNjg2MThhMGM1ODMzYmU1N2ZjODE2OTJiNDA0MGIyMDM2OTc2NmY3ZDQ0NjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgxYTBmNmI2OWUwYTliMzA2NGZjZDNmZWUyZmIwMjE0NjEyZjZmZWJlOThlZmNhNjk5OTZkYjVmZTk3YjRmZTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA2ZTM5YTAzM2I0ZDI2NzQ3MDI5YWJmYjA3MzNjOTA5YTA5YWVjNmU2OWE1ZDI4OTExZDIyNTY5ZjM3OGUxMDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ2MzAzOTgxNjhmYzhiNDgzNDEyODIwMDc1NzM4MDdhYzNlY2UwMDNlZTJmNzE4MmRkOTQ3MDg0YTZjOTc5YWUifQ"
+          "resource": "repo://libs/evidence-acceptance/src/runner/httpRunner.spec.ts#L59-L120",
+          "version": "repo-lines-v1:sha256:2cedc394f4f20b15f7139df5070521a8603325b2c950d7ae98e39f7b4d5538a0:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlZWNmNTEzMTI3NjI3ZTM4MDRkYTRlOTc3YTIwNjEwZGU2YzY4OTFmNjgwNzg3NmUxNTIzYjU0YTYzNmZlMzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliYzM0YzM2ZWJmZDA1ZWJkM2ZkNjI4MjM0YjZjNDNkZmYxMmI2MDM4OWQ1NjVkZDdmNGVhYWRmNTc3MmMxNTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkyMDQwZTA5NWE5NGUyYWRhNzRlNDIxZjM3MTg3NTFhOTFhODEwYmZkNjZmNDhmNGU5MzljN2I3NDgwZWI2NzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZiNTgwZTk2NGY4M2E0NzNmNDNkNDQzODQ2Mjk0OWQ2OGI1NjAwZmRhNzg3ZjE2Mzc0NWQwMGRlODljYmYzNmEifQ"
+        },
+        {
+          "resource": "repo://libs/evidence-api/src/testing/index.ts",
+          "version": "repo-file-v1:sha256:a86ee72532631a1c5613ef25fb9c3c3105c2abd4dea3f2a19ed9956fcf1d0d06"
         },
         {
           "resource": "repo://libs/evidence-model-core/tests/fixtures/README.md",
-          "version": "repo-file-v1:sha256:b98d0f4f172579fe708721a929be3bc4b247d41495f2bc39b8170ebd0c7befd2"
+          "version": "repo-file-v1:sha256:6a1b01753a97b29b34b485fee24d90fe7fc88abf9a422efa850cd70c06a43d60"
         }
       ]
     },
@@ -72,7 +76,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/tests/integration.spec.ts",
-          "version": "repo-file-v1:sha256:c7f0383cc94c3abbb3145f735e8ebec604842be482dff4e55dc29056649be213"
+          "version": "repo-file-v1:sha256:49fbc8590f56b49b8b5bd7cf31fef15441a91ed499fa0d7c69f54c4aac5911c4"
         }
       ]
     },
@@ -82,17 +86,17 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/tests/integration.spec.ts",
-          "version": "repo-file-v1:sha256:c7f0383cc94c3abbb3145f735e8ebec604842be482dff4e55dc29056649be213"
+          "version": "repo-file-v1:sha256:49fbc8590f56b49b8b5bd7cf31fef15441a91ed499fa0d7c69f54c4aac5911c4"
         }
       ]
     },
     {
       "id": "claim_6ee9f065dd9f48d78f5e88f9d40dc0c5",
-      "statement": "桌面组合测试注入 ACP 客户端，验证主进程批准提交后真实 ModelSession 重放并撤销。",
+      "statement": "The desktop composition test injects an ACP client but runs the real session transaction and undo path.",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/tests/phase-3-loop.spec.ts#L83-L195",
-          "version": "repo-lines-v1:sha256:89c4abf5417629a21df727ebad4aada42d134dc5cac4bc5105f9b02af2b68d8f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEzLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiIyN2U1Nzg4ZDVkOWQ3M2QyNGE4MWRiYzBhNWE3NGJmYTgyYzljM2IzYWY5OWU1MmFmNzk2ZTkwYjQ2OGE4YTNkIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwZWU1ZmNjYjZkMGY2OGVkNGY5MzA2NWE1MjBkNzAyZTExZTFmZTNhMGZkM2JkZjdjYmM3NmNjZTlmN2Y2OGQ3IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiJjYTU3Nzg0YjBiZTBmNjhkY2UyMTU4YmRkNTdmNjJmMTk1Mzk4NDk2MzVlNDRhZGZiZjA1MjNiNjI5M2NkNGRhIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI0YWQxYTRhZDA3MTY4MjM4MjZlODBkMDljMGI1ZGM4ZGQyOGRlNDRiNTAzZjY3MjE3YjAwNGU3MzNjMzg2MmUwIn0"
+          "resource": "repo://apps/desktop/tests/phase-3-loop.spec.ts",
+          "version": "repo-file-v1:sha256:659fdc9ef0ef432f44070f7014a53fb37a7b65495f4dd7cfff4f059f1902b38c"
         }
       ]
     },
@@ -102,11 +106,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/tests/phase-3-loop.spec.ts",
-          "version": "repo-file-v1:sha256:1d86997fa274f9b5da28de19ced2fa8874cee3200e2103be8274f3de6807bed9"
+          "version": "repo-file-v1:sha256:659fdc9ef0ef432f44070f7014a53fb37a7b65495f4dd7cfff4f059f1902b38c"
         },
         {
           "resource": "repo://libs/desktop/testing/src/desktopApi.ts",
-          "version": "repo-file-v1:sha256:45695433201b31a2cb7d46e1091e11873cf068058a54276d2f3cadf141c4a324"
+          "version": "repo-file-v1:sha256:40d832e2deb267ce33f7178f6daf65fe019decaf19b46e621e7c6a375e8b302e"
         }
       ]
     },
@@ -116,11 +120,11 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-api/package.json",
-          "version": "repo-file-v1:sha256:768d7fe1fbf79da8acd69f85070e1d5c8fb9cb86a602560d2403acfe827d1077"
+          "version": "repo-file-v1:sha256:9163264ce89f9d6428d2f1693c5be96ff91f9f8f8bb2c758ec6e7fd39fc8f476"
         },
         {
           "resource": "repo://libs/evidence-api/src/testing/fixtures.ts",
-          "version": "repo-file-v1:sha256:fc3753ce853702da6307acf04d7b09c7131c4933eca0c55a36c997c73a13941b"
+          "version": "repo-file-v1:sha256:a4f7264d85ad275e52a9a6620d76502fd13275098b665eb4d7cf5c99095cf453"
         }
       ]
     },
@@ -130,55 +134,51 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/validation/fmCheck.spec.ts",
-          "version": "repo-file-v1:sha256:faec19bbde2a5bc45381c0d37caad8c4cbb172198bdf187932983478cafa8a1a"
+          "version": "repo-file-v1:sha256:30a8bc4d86925482100c2290ec77150515075a36f418d7ad4feb2efffad3009f"
         },
         {
           "resource": "repo://libs/evidence-model-core/src/validation/modelDigest.spec.ts",
-          "version": "repo-file-v1:sha256:89c3b39e5396435c97c2e708fe30384c0ee288bb3826c8a99885c72749077335"
+          "version": "repo-file-v1:sha256:eac5aa7ed47296d4c502d2c382edcba7c3acc747227dd8c05a62ba6ed6079937"
         }
       ]
     },
     {
       "id": "claim_89885858d86c4b429fd598ac02e86f39",
-      "statement": "API/acceptance 分包测试保护业务根 URI、HAL 主 GET、overlay、schema/消费者类型与真实 oasdiff；边界 drill 证明 API 不反依 acceptance。",
+      "statement": "API and acceptance tests protect business routes, split contracts, HAL behavior and real compatibility checks; boundary tests prevent reverse dependencies.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-acceptance/README.md",
-          "version": "repo-file-v1:sha256:e526522f4460c8e926bb5a1d224645bbf66275655305edd0e2d76b885040b641"
+          "resource": "repo://libs/evidence-acceptance/src/diff/oasdiffRunner.spec.ts",
+          "version": "repo-file-v1:sha256:1c229d17ec691250a07b57ffe928921949b9d20a3c09469bfba9fefc23541474"
         },
         {
           "resource": "repo://libs/evidence-api/src/openapi/openapi.spec.ts",
-          "version": "repo-file-v1:sha256:8763a06cfd63c7bb7de13ee3ff41df947ab762cbd8479d4272d07a5f65bdcf78"
+          "version": "repo-file-v1:sha256:56eaa924e94eac0c18b76b4154defc9a9078baabe1b6053bc7e55c6d052dc6cd"
+        },
+        {
+          "resource": "repo://libs/evidence-api/src/openapi/splitContract.spec.ts",
+          "version": "repo-file-v1:sha256:9cb3154788bbadf60ac1d99dbdb9bc88806e06924245b0c97d31c9904c497827"
         },
         {
           "resource": "repo://libs/evidence-api/src/projection/routes.spec.ts",
-          "version": "repo-file-v1:sha256:4aa96a55b222bcedb4685e9c85c096656772c9db8f31134d3ec4bdb7ce5d475a"
+          "version": "repo-file-v1:sha256:18f27794eecab8f911ff78ebcf363274100d1e06e5909a2e781b5686a4ac1e34"
         },
         {
           "resource": "repo://tools/workspace-rules/boundary-drill.mjs",
-          "version": "repo-file-v1:sha256:1c598ba3ac98eb0eabf5ceef3026a5be558a222cc85429fcb4423280890a5c8f"
+          "version": "repo-file-v1:sha256:9bc79b80a169e8c56982d4ee688e4d9f194eff6376a32091428801499d1c55d3"
         }
       ]
     },
     {
       "id": "claim_763d7f2d33f1425c9fc023a66a14149f",
-      "statement": "端到端 HTTP 验收使用原生 Node HTTP 请求真实本地后端（httpRunner.spec.ts）；CI 另通过 examples:verify 与 examples:fuzz 逐例核验样例产物与契约。",
+      "statement": "HTTP runner tests bind local Node fixtures on ephemeral ports and use real HTTP via Playwright API Testing.",
       "evidence": [
         {
-          "resource": "repo://.github/workflows/ci.yml",
-          "version": "repo-file-v1:sha256:3fcc4328aba79a23dcd289935df0852356f586846250da202383628b14de12d5"
-        },
-        {
           "resource": "repo://ENVIRONMENT.md#L56-L78",
-          "version": "repo-lines-v1:sha256:1fd58d16d3fe7f7b884a26e2e0a3c97c595320ebcaca6c7493bf47b0662a5fb5:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3YzA2YzU2MWQ1YzMyNzM0MzY4NTI2OGE0NmIzMzkxZjM5OThlZWU4OTBkMmJlNTFmMGQyMWNjNGE1M2FlNmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJlODE4Y2RkZmQzMzUzZDJkMGI3MTU2ODgwNTUzOTMzNGMyNWE0YTg2NDdjYTU5NDk0ZWFhNGMxN2JlNjU3ZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA5OGUwYmNhZTI0MWJjMjRmMzNkMjJjMzdlMjk2Yzg3ODcwMmU0ZTQzOGE2MDg1MmE3NTg1YzdkNWNiZmIzMjgifQ"
+          "version": "repo-lines-v1:sha256:b18522097b3b1579d5b2527a4b769d03d9eb166d5142ac905f5291f20bdbeb9d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3YzA2YzU2MWQ1YzMyNzM0MzY4NTI2OGE0NmIzMzkxZjM5OThlZWU4OTBkMmJlNTFmMGQyMWNjNGE1M2FlNmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJlODE4Y2RkZmQzMzUzZDJkMGI3MTU2ODgwNTUzOTMzNGMyNWE0YTg2NDdjYTU5NDk0ZWFhNGMxN2JlNjU3ZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA5OGUwYmNhZTI0MWJjMjRmMzNkMjJjMzdlMjk2Yzg3ODcwMmU0ZTQzOGE2MDg1MmE3NTg1YzdkNWNiZmIzMjgifQ"
         },
         {
           "resource": "repo://libs/evidence-acceptance/src/runner/httpRunner.spec.ts",
-          "version": "repo-file-v1:sha256:bb9b3535fa5d2178e20c0e7c7e7bb7aca680029880c3d6058aa6ca7a6373495b"
-        },
-        {
-          "resource": "repo://tools/verify-fulfillment-examples.mjs",
-          "version": "repo-file-v1:sha256:56c5efd2e649be1e645092d1f3396b35417d5040a839bc17fdf092ac4fba87f0"
+          "version": "repo-file-v1:sha256:f546e5e11acf4a3c9433f5cf02cb56d4dc8f7d9c2c8cbc6e641c9e0e30e4001e"
         }
       ]
     },
@@ -188,49 +188,45 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/src/main/projectIpc.spec.ts",
-          "version": "repo-file-v1:sha256:b3d61ddb31b887ea6101845834f2caa2d68a0bf40a7257729e7342c0fff93b90"
+          "version": "repo-file-v1:sha256:adccb76e8c2006e35e168f3da3cd30dadaa992cbcd9eba76c8de1a11d78f755e"
         },
         {
           "resource": "repo://libs/evidence-model-io/src/workspace.spec.ts",
-          "version": "repo-file-v1:sha256:b7d84693c629565e914c178e57686d12aa1a8f97238978e6ac8282ecfad56bb5"
+          "version": "repo-file-v1:sha256:97b72a0e78d0abfbf8c2c2ff8b4a18b9e4dfddd0643ae9cf12cd80b90afb9a1f"
         }
       ]
     },
     {
       "id": "claim_fa7edf7ea59b46bd8eaaa69ffcc05238",
-      "statement": "deriveNegativeFlows 为未手工覆盖的 POST 路由分叉运行时派生 auth.forbidden_role、input.missing_required、input.forbidden_field、state.duplicate_singleton 与 state.breach_not_open 负向场景；networkCoverage 统计手写 Story 对 API transition 与 breach 边的覆盖率。",
+      "statement": "Compiler tests protect automatic negative flows for role, input and state failures and track authored transition and breach coverage.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-acceptance/src/compiler/deriveNegativeFlows.ts",
-          "version": "repo-file-v1:sha256:4f2825546557d960a5615fc3c1a1b44e00e32fc52815a84905e72a7137ee0459"
+          "resource": "repo://libs/evidence-acceptance-compiler/src/deriveNegativeFlows.spec.ts",
+          "version": "repo-file-v1:sha256:1126caf097fd452d422b6af350490cb3aa26dadbb75994fa20e04a751fadb1fa"
         },
         {
-          "resource": "repo://libs/evidence-acceptance/src/compiler/networkCoverage.ts",
-          "version": "repo-file-v1:sha256:e84d1834d060d4d83e27708b7428a8e40ec71fd4d417ed71284f3e12e3259601"
+          "resource": "repo://libs/evidence-acceptance-compiler/src/networkCoverage.spec.ts",
+          "version": "repo-file-v1:sha256:ff871058c2f1f43b18b44f8d7289244aacec9be2b3686425b8c7780636bb5e2f"
         }
       ]
     },
     {
       "id": "claim_9e8b3c990e3b4560928dccf864740127",
-      "statement": "verify-example-contracts 与 schemathesisRunner.spec 验证基于本地 Fuzz stub 的 Schemathesis 契约模糊测试；check-c4-drift.test 保护 Living C4 模型、双语 SVG 摘要与 Nx 标签依赖漂移检查。",
+      "statement": "Generated workspace CI uses official Schemathesis for contract checks; architecture tests independently verify SVG, translation and Nx graph drift.",
       "evidence": [
         {
-          "resource": "repo://libs/evidence-acceptance/src/fuzz/schemathesisRunner.spec.ts",
-          "version": "repo-file-v1:sha256:33a6de6ee034981c233d48677ad737c9bf19ab5325c3c6e9f24993a6feec740b"
+          "resource": "repo://libs/evidence-delivery-pipeline/src/githubWorkflows.ts",
+          "version": "repo-file-v1:sha256:ac702290c90b0f405aa2dd3d2c317e54237a2de855ec70ca053f2788ad2c4d84"
         },
         {
           "resource": "repo://tools/architecture/check-c4-drift.test.mjs",
-          "version": "repo-file-v1:sha256:bc8db550bab85f7b218a28a6651e60d4b4d6dc61c8dfdb1d82533d315e3b4ea2"
-        },
-        {
-          "resource": "repo://tools/verify-example-contracts.mjs",
-          "version": "repo-file-v1:sha256:b4b7f97447c07994c1e19e8cd6f897350601ed4350387998322da8566ade6975"
+          "version": "repo-file-v1:sha256:3cfc556670d91d4ac716a7396e4f48b99b38b604339fde86ee1b47829fb64396"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-06T09:02:30.306Z"
+    "at": "2026-12-08T11:13:44.479Z"
   }
 }

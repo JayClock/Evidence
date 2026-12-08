@@ -1,3 +1,3 @@
-# 文件
+# Files
 
-- [统一 CLI 与分层验收工作流](cli-governance.md) - 统一 Evidence CLI 的契约索引与工作区导航、分层 Playwright API 验收和生成式 GitHub 工作流门禁。
+- [Evidence CLI and layered HTTP acceptance](cli-governance.md) - From scoped FM checks and story projection to workspace export, compatibility, Playwright API suites, and generated CI gates.

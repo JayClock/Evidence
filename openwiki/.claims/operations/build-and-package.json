@@ -1,28 +1,28 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f02bd02c30b943f7f5cf9448d1f787eccce19e76a6d03f2931f4a847959f4d09",
+  "pageVersion": "sha256:867a62af15d9e13cccc273b017cb09426680087c1286f7ec30def55610f14222",
   "claims": [
     {
       "id": "claim_567a05d269c14d5e97a102d43a9b3bcf",
-      "statement": "Node/pnpm 为唯一框架工具链；验收用原生 HTTP，API 比较和相应测试单独准备 pin 的 oasdiff。",
+      "statement": "HTTP acceptance uses Playwright API Testing without browser binaries; compatibility checks provision pinned native oasdiff separately.",
       "evidence": [
         {
           "resource": "repo://ENVIRONMENT.md#L1-L16",
           "version": "repo-lines-v1:sha256:f6e50f3dda88837e5066fc2d63a6378e2bd1a9e49baf276f08d9001311a44a7d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0YTM0YjQ4MjUwODI1MDhjM2YzYmRhNzM1MmZjMTBjYTBiNzRmMjk3ZWE3MjgzNWUyYWU5YjI2ZTY0NDkwYjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlZjhkZDY5MjYyNTBmYzg5ODliYTUyODk5OTRhN2JiMGE1MjZiYWU4Yjc0OGQyYjQ5YzFhMzRkYjMzZThhMTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQxYjc5ZDAyMjBlN2FiNDJjYzk0NDdhZmY0MTM5NDRmZjg2MWEyM2Y1NDJjNDJjNmRiZDgzN2I2YTEyYjdiOWEifQ"
         },
         {
-          "resource": "repo://ENVIRONMENT.md#L56-L81",
-          "version": "repo-lines-v1:sha256:4c7bfa9e43917d6d05444d7b357f22a0be1880f535ff54b2f59908a0f5de8819:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3YzA2YzU2MWQ1YzMyNzM0MzY4NTI2OGE0NmIzMzkxZjM5OThlZWU4OTBkMmJlNTFmMGQyMWNjNGE1M2FlNmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNzYzMGI2OGVkMGU0YmIyN2JmMmYyZjQ4NjM4ZTk2NTYzMjU0OTllM2M4MGJmNjU0ZTgyYWU4YTBkMTM1ZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJlODE4Y2RkZmQzMzUzZDJkMGI3MTU2ODgwNTUzOTMzNGMyNWE0YTg2NDdjYTU5NDk0ZWFhNGMxN2JlNjU3ZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBiNWMzZDVlODVjOWIyOWU2OGE0NWJjOWEyMGU5N2U5YWZlNTk0MWU4MWJkYTZkNGJkNzIyODEyZjhhYzg2NGQifQ"
+          "resource": "repo://ENVIRONMENT.md#L56-L85",
+          "version": "repo-lines-v1:sha256:cff49adf6d2f87f6933352a12ca7541ef22df19bb2e4dd359785f74eb1161d8a:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3YzA2YzU2MWQ1YzMyNzM0MzY4NTI2OGE0NmIzMzkxZjM5OThlZWU4OTBkMmJlNTFmMGQyMWNjNGE1M2FlNmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3M2Y5YTJhNmM1ZTRjYjFkYjJiM2UzZGRhMDNkM2Q3NDc4YTUzMTg3OGM3N2ZlMTZkNDgxMjY1MGU0NjA2MzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJlODE4Y2RkZmQzMzUzZDJkMGI3MTU2ODgwNTUzOTMzNGMyNWE0YTg2NDdjYTU5NDk0ZWFhNGMxN2JlNjU3ZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY3MjcyMjlhOTJlYjgzMzgxNGE0ZjdmY2RlNmFhOWRiZGIzYzhlOWE0NWM2ODA5NDg3ZjliMmQyNTVlOGFkMzkifQ"
         }
       ]
     },
     {
       "id": "claim_85547394beef40fa9a8013a860c10150",
-      "statement": "pnpm-workspace.yaml sets nodeLinker hoisted because Electron Forge's flora-colossus does not follow pnpm symlinks, disables blockExoticSubdeps for electron-winstaller's git dependency, approves six lifecycle-script packages, and exempts the exact @earendil-works/pi-* 1.5.2 versions from the release-age quarantine.",
+      "statement": "Workspace settings use a hoisted linker for Forge, allow the required Git subdependency, and explicitly gate lifecycle scripts and Pi SDK release-age exceptions.",
       "evidence": [
         {
           "resource": "repo://pnpm-workspace.yaml",
-          "version": "repo-file-v1:sha256:a8d1e46b5becc604c14ef3b0293e65249b058ab657f985f0eca684d27dbd50da"
+          "version": "repo-file-v1:sha256:72232183fc47d39b1f765255ebcc6291faced638985f68c4813dc4aeda186e26"
         }
       ]
     },
@@ -38,15 +38,15 @@
     },
     {
       "id": "claim_2308ba6974a9490681deb937e6e3454f",
-      "statement": "Workspace packages export a @evidence-poc/source condition pointing at src before types/import, and tsconfig.base.json sets customConditions to the same name, so the type checker reads sources without a paths table.",
+      "statement": "The @evidence/source export condition maps to sources and TypeScript customConditions selects it before dist.",
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/package.json",
-          "version": "repo-file-v1:sha256:31784f38e010779282aa05bcf9fb7bff0339f74266f529448b714f59f7d80675"
+          "version": "repo-file-v1:sha256:19437e2d0858365fbd799c4b8f0323c2acef825ecaebec1285eab0adb7fd876a"
         },
         {
           "resource": "repo://tsconfig.base.json",
-          "version": "repo-file-v1:sha256:331491f84340ca023402ea4d278950a4bd865f76b6c584496092cabe1d205cc2"
+          "version": "repo-file-v1:sha256:fdf323a30b7bf7a7751e45d4f43a07876bb72959640eb6db92fb7e69338e12a9"
         }
       ]
     },
@@ -56,11 +56,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/vitest.config.mts",
-          "version": "repo-file-v1:sha256:ffea6f7fa24dfa2759f22dd053616919bee4c7e061c7f22135ea8c2adf727c94"
+          "version": "repo-file-v1:sha256:21ab7be75c9108a25f7cebf24016e38be631d2a5d617c5ce8272e3a70082f44e"
         },
         {
           "resource": "repo://libs/evidence-model-core/vitest.config.mts",
-          "version": "repo-file-v1:sha256:d2d3ecd753bb3d397d0f692cd02db0d7edcfadc79f1955d6b4841e503a7ba212"
+          "version": "repo-file-v1:sha256:604427c1494ef9f5054da8a2bdae9c35bdbaf9c52ecc1abe124028e12d2badb6"
         },
         {
           "resource": "repo://nx.json",
@@ -74,7 +74,7 @@
       "evidence": [
         {
           "resource": "repo://eslint.config.mjs",
-          "version": "repo-file-v1:sha256:dd9368596856ed13b0290b8eb7074c47a01bb12952e14cdb9336863fbcc6a2e5"
+          "version": "repo-file-v1:sha256:a69566d3e23489b06c52875bd2917722a4d1f6f409a62f815084c03949e07fae"
         }
       ]
     },
@@ -98,7 +98,7 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/forge.config.mjs",
-          "version": "repo-file-v1:sha256:5e2a3a541279267598974132d2659f68b747c2c12fb2155b191dc3cf37d4c6d8"
+          "version": "repo-file-v1:sha256:251c886bd5d38264acb7c36848cdf725943915fd9ec9ee2fe60bef4c9c380715"
         }
       ]
     },
@@ -108,11 +108,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/vite.main.config.mjs",
-          "version": "repo-file-v1:sha256:f50295f8270b616f4b9bc79d53bafe1ca3f1e8efe62bcc5bc9d4ccc1e0f3dd98"
+          "version": "repo-file-v1:sha256:f336182cf74c12fc4a318c8bb450f169290e6c1dbb9227e10ee9be3ec0661f1e"
         },
         {
           "resource": "repo://apps/desktop/vite.preload.config.mjs",
-          "version": "repo-file-v1:sha256:715625f408764656c35b44d9f4b26c16bb9331d792e2aaeaee3843070d29b2aa"
+          "version": "repo-file-v1:sha256:0d84737fd08e33e0d0894334f7a68060e0476584ca9a7e31abbad4e332b7242e"
         }
       ]
     },
@@ -132,11 +132,11 @@
       "evidence": [
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:3ae9499983980c7f8abbddf687e7689042e38ad063e3ac4ff10985ee113706e0"
+          "version": "repo-file-v1:sha256:d4877f5469c33c5791f64b6d81861c859faa7dc124fec37411850448d758d291"
         },
         {
           "resource": "repo://pnpm-workspace.yaml",
-          "version": "repo-file-v1:sha256:a8d1e46b5becc604c14ef3b0293e65249b058ab657f985f0eca684d27dbd50da"
+          "version": "repo-file-v1:sha256:72232183fc47d39b1f765255ebcc6291faced638985f68c4813dc4aeda186e26"
         }
       ]
     },
@@ -146,11 +146,11 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/package.json",
-          "version": "repo-file-v1:sha256:d2ca0caf923736c9567219fb3ade2e92c22afe1983df6b171b147a8e3646f20e"
+          "version": "repo-file-v1:sha256:61eda75071b4dcbf3c5e446852fcd0c7ba14c014cb0cf7fefd3f8dbbb30f1cd0"
         },
         {
           "resource": "repo://docs/workspace-layout.md",
-          "version": "repo-file-v1:sha256:160c8b4390dc1f313c890121b22ef117b5ac8d8c1ea23b91c497d11c1a067b0b"
+          "version": "repo-file-v1:sha256:020aee3b14ea6ef1a557dc0236f128e093f73ae30efe1d6aef4d656c16739dcf"
         }
       ]
     },
@@ -160,15 +160,15 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/package.json",
-          "version": "repo-file-v1:sha256:d2ca0caf923736c9567219fb3ade2e92c22afe1983df6b171b147a8e3646f20e"
+          "version": "repo-file-v1:sha256:61eda75071b4dcbf3c5e446852fcd0c7ba14c014cb0cf7fefd3f8dbbb30f1cd0"
         },
         {
           "resource": "repo://eslint.config.mjs",
-          "version": "repo-file-v1:sha256:dd9368596856ed13b0290b8eb7074c47a01bb12952e14cdb9336863fbcc6a2e5"
+          "version": "repo-file-v1:sha256:a69566d3e23489b06c52875bd2917722a4d1f6f409a62f815084c03949e07fae"
         },
         {
           "resource": "repo://libs/evidence-agent/package.json",
-          "version": "repo-file-v1:sha256:190aa23532d10501a42defe47f8d4d88484ac57c0de430385efdfb51060dc26f"
+          "version": "repo-file-v1:sha256:bdaec7d6c87a6ff64ec2cfee71df221e3eea9cd67a82ae8aa4747edb780d183f"
         }
       ]
     },
@@ -178,7 +178,7 @@
       "evidence": [
         {
           "resource": "repo://docs/workspace-layout.md",
-          "version": "repo-file-v1:sha256:160c8b4390dc1f313c890121b22ef117b5ac8d8c1ea23b91c497d11c1a067b0b"
+          "version": "repo-file-v1:sha256:020aee3b14ea6ef1a557dc0236f128e093f73ae30efe1d6aef4d656c16739dcf"
         },
         {
           "resource": "repo://libs/evidence-api/eslint.config.mjs",
@@ -215,7 +215,7 @@
       "statement": "Forge postPackage 钩子核验 resources/oasdiff 二进制与 LICENSE，以及 app.asar 内 main/headless/preload/main_window 入口、starter-models 与 libavoid WASM 精确字节。",
       "evidence": [
         {
-          "resource": "repo://apps/desktop/forge.config.mjs#L74-L143",
+          "resource": "repo://apps/desktop/forge.config.mjs#L75-L144",
           "version": "repo-lines-v1:sha256:3a4f66c3d81dcdbe098c6e50cc323308371f7b92c53bc0e71af6e88afeb91a56:eyJzZWxlY3RlZExpbmVDb3VudCI6NzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4ZmI4ZjdmMTk3MzVhZjI4ODNmODJiOWJjYzEyZmNjM2I4NTU5M2EyMjlhNjY2ZjU5YTk5YjcyNGY5YjFjMzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1MzQ0ZjU1NGVjZGQzZmFlMDVkOGQ1MThjYjNlM2E1OWNmYTA1ZTJmZjgwY2JhYjVlYWJhMzVjZTY5NWQzZWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVkMGY3NWRkZDBjYmU4ZTU3ODUzNGU5M2I2YzUzZTM0YWE0MjE5OWU2MTk2ODI2N2VhZTg5NTE4NjY0OTZiMzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFjZDBhOGM0ZTkyYTc4MzIwNTBjZTljZDllMDM1YTM5OTZmMjQ3NGNmZTYyNzgzOWM1ZDkxMWU1ZGU3ZWRjMmYifQ"
         }
       ]
@@ -226,11 +226,11 @@
       "evidence": [
         {
           "resource": "repo://apps/desktop/vite.main.config.mjs",
-          "version": "repo-file-v1:sha256:f50295f8270b616f4b9bc79d53bafe1ca3f1e8efe62bcc5bc9d4ccc1e0f3dd98"
+          "version": "repo-file-v1:sha256:f336182cf74c12fc4a318c8bb450f169290e6c1dbb9227e10ee9be3ec0661f1e"
         },
         {
           "resource": "repo://apps/desktop/vite.preload.config.mjs",
-          "version": "repo-file-v1:sha256:715625f408764656c35b44d9f4b26c16bb9331d792e2aaeaee3843070d29b2aa"
+          "version": "repo-file-v1:sha256:0d84737fd08e33e0d0894334f7a68060e0476584ca9a7e31abbad4e332b7242e"
         }
       ]
     },
@@ -240,11 +240,11 @@
       "evidence": [
         {
           "resource": "repo://apps/cli/package.json",
-          "version": "repo-file-v1:sha256:d2ca0caf923736c9567219fb3ade2e92c22afe1983df6b171b147a8e3646f20e"
+          "version": "repo-file-v1:sha256:61eda75071b4dcbf3c5e446852fcd0c7ba14c014cb0cf7fefd3f8dbbb30f1cd0"
         },
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:3ae9499983980c7f8abbddf687e7689042e38ad063e3ac4ff10985ee113706e0"
+          "version": "repo-file-v1:sha256:d4877f5469c33c5791f64b6d81861c859faa7dc124fec37411850448d758d291"
         }
       ]
     },
@@ -258,7 +258,7 @@
         },
         {
           "resource": "repo://tools/eslint/browser-platform.mjs",
-          "version": "repo-file-v1:sha256:326ed520c7541de92521f2af2b92b269c6b45166dcc775759f13e5c531144a03"
+          "version": "repo-file-v1:sha256:a47b9ee998b86a7d0536a6a7b6d72454d4b87f0d698906e059a5a218fbf9439a"
         }
       ]
     },
@@ -268,7 +268,7 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-model-core/src/purity.spec.ts",
-          "version": "repo-file-v1:sha256:d73ab5df15f49459a9d72808d4636d871dd34ba4aaafd57473eac350c7e27985"
+          "version": "repo-file-v1:sha256:efa460fd1570d98eb6fb62b2285a131bb178b82cd0720ef21e061b15dc8b791b"
         }
       ]
     },
@@ -278,17 +278,17 @@
       "evidence": [
         {
           "resource": "repo://tools/workspace-rules/boundary-drill.mjs",
-          "version": "repo-file-v1:sha256:1c598ba3ac98eb0eabf5ceef3026a5be558a222cc85429fcb4423280890a5c8f"
+          "version": "repo-file-v1:sha256:9bc79b80a169e8c56982d4ee688e4d9f194eff6376a32091428801499d1c55d3"
         }
       ]
     },
     {
       "id": "claim_f81a981b7cd042da8cdb894cc1fe3f61",
-      "statement": "CI 包含 static-quality（boundaries:drill、c4:check && c4:test、lint/typecheck）、unit-tests（api:setup + 全量测试）、examples-matrix、desktop-build 与 contract-fuzz（Python 3.12 + fuzz:setup + examples:fuzz）。",
+      "statement": "Repository CI separates static quality, unit tests with api:setup, and desktop build.",
       "evidence": [
         {
           "resource": "repo://.github/workflows/ci.yml",
-          "version": "repo-file-v1:sha256:3fcc4328aba79a23dcd289935df0852356f586846250da202383628b14de12d5"
+          "version": "repo-file-v1:sha256:9a892ed7285b686fce1af3ead91083acf24b37c48ef3c43faaae40c956d1650c"
         }
       ]
     },
@@ -308,53 +308,57 @@
       "evidence": [
         {
           "resource": "repo://.github/workflows/openwiki-update.yml",
-          "version": "repo-file-v1:sha256:fbc9793bb4fce6541d65c78b5f0aba46a1452ba70375ea9238186bdb6ad4cd4c"
+          "version": "repo-file-v1:sha256:f350485f3e6e88c2730bab2ba058406233b66eb812989ae0f1fa5f05b4b51289"
         },
         {
           "resource": "repo://AGENTS.md",
-          "version": "repo-file-v1:sha256:5caf596afea419091cfd19d59d1e9f47f53702a3f65a0bce1bd87ca458dc1efb"
-        }
-      ]
-    },
-    {
-      "id": "claim_2e7fb998077046adbc8a68ea91774c3a",
-      "statement": "pnpm fuzz:setup 从 schemathesis-version.json 读取固定版本，优先复用 uv 或 Python 3.11+ venv 在 node_modules/.cache/evidence/schemathesis 隔离安装 Schemathesis 并校验版本，供 evidence fuzz 与 contract-fuzz CI 使用。",
-      "evidence": [
-        {
-          "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:3ae9499983980c7f8abbddf687e7689042e38ad063e3ac4ff10985ee113706e0"
-        },
-        {
-          "resource": "repo://tools/setup-fuzz.mjs",
-          "version": "repo-file-v1:sha256:2fe82bdc2843a24d5fba7abdcbd090ac5cd4eb22f0ace5920ecf5e9fc1a6e362"
+          "version": "repo-file-v1:sha256:122fb77535c31fe6efa48356f042ec2825b90d5d30b4602b8059d152110490a5"
         }
       ]
     },
     {
       "id": "claim_4e0a3053156442609fd57308622c90fc",
-      "statement": "pnpm c4:sync 校验 LikeC4 并生成 14 张中英 SVG 与 c4-snapshot.json；pnpm c4:check 与 c4:test 验证视图与 Nx 标签/边界无漂移；docs.yml 执行 c4:check、examples 与 commodity-rfp 验收后构建双语 VitePress 站点并发布 GitHub Pages。",
+      "statement": "Architecture sync generates the snapshot and bilingual SVG assets; documentation CI checks the architecture and tutorial artifacts before building and publishing VitePress.",
       "evidence": [
         {
           "resource": "repo://.github/workflows/docs.yml",
-          "version": "repo-file-v1:sha256:f262a624113278f038736ab2f6b3b8aba6c09d319285a8b272049db8d9c923e5"
+          "version": "repo-file-v1:sha256:797c455b0f5186ad935474d02829b9e6c7b99ce02fbae2a265db4e6d5f5cadec"
         },
         {
           "resource": "repo://package.json",
-          "version": "repo-file-v1:sha256:3ae9499983980c7f8abbddf687e7689042e38ad063e3ac4ff10985ee113706e0"
+          "version": "repo-file-v1:sha256:d4877f5469c33c5791f64b6d81861c859faa7dc124fec37411850448d758d291"
         },
         {
           "resource": "repo://tools/architecture/check-c4-drift.mjs",
-          "version": "repo-file-v1:sha256:b793b27ea0ebe634f769c53634247777ecf35ba486ff1b7a6aceb9d7fac63a66"
+          "version": "repo-file-v1:sha256:53f1f8526f8494af65bbc76f5affc14ae51d3c56bbbaf8d5984b8ceafe03be19"
         },
         {
           "resource": "repo://tools/architecture/sync-architecture.mjs",
-          "version": "repo-file-v1:sha256:b33813c41c1e62bfe0a311a642fe81fc47cb48f89ca13ab4745631d62852c4a9"
+          "version": "repo-file-v1:sha256:581ca8f3f818a60e45509cd18dbf3bfab5522be41ac0cc3240f1c297ea9ec0b1"
+        }
+      ]
+    },
+    {
+      "id": "claim_fe99d0e857b0491d89d6682d53ca9ba9",
+      "statement": "Generated workspace compatibility and fuzz gates use the official oasdiff and Schemathesis Actions, not a local evidence fuzz runner.",
+      "evidence": [
+        {
+          "resource": "repo://ENVIRONMENT.md#L73-L89",
+          "version": "repo-lines-v1:sha256:7b9b8663a5292588cbbdbf857bcd32e2124e884009642be327e814bf4f03103f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyYmZjN2JhNTI5MzQyOTdhMzExNmVjMzY5ODlkY2Y4YzgxYTM1NmQzZDUwNGE1YmFjNjVlMDNhZDhlNjU0ZGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwMmFmMzkwMDMzOTE5NjkzZDRlYWRmZmE4MmZiNzYxMGI0YTI0NDkzZDM1MzJjOWUzNDA5YjBlY2EyNzk4ODAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM5ZDc5YmE3N2E5ZGQzZDU1NTZjZDE2NTgzZTM1NTIwZjViMzE4NDUxZjEwMmY1NjkzYTdjNDc2NzkxNzE4YmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ0NGVkN2JmNDRmODUxYTZlOTE4Y2Q0ZDkwNDA0ZmRhYjUzZjM1YmI5OGIyZDY5ZDliZmRlOWQ5YjQ1NmE2ZGEifQ"
+        },
+        {
+          "resource": "repo://apps/cli/src/router.ts",
+          "version": "repo-file-v1:sha256:6863d16fb5441e26d31eb0518d3056a01c84708c0930ab8c0bff803b2f3b5270"
+        },
+        {
+          "resource": "repo://libs/evidence-delivery-pipeline/src/githubWorkflows.ts",
+          "version": "repo-file-v1:sha256:ac702290c90b0f405aa2dd3d2c317e54237a2de855ec70ca053f2788ad2c4d84"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-06T09:02:30.306Z"
+    "at": "2026-12-08T11:13:44.479Z"
   }
 }

@@ -2,11 +2,11 @@
 okf_version: "0.2"
 ---
 
-# 文件
+# Files
 
-- [快速开始与任务导航](quickstart.md) - 从干净环境安装 Evidence 框架（含 api:setup、fuzz:setup、c4:check），并用 commodity-rfp 跑通桌面工作台、FM v10 检查、Acceptance v14 导出、HTTP 验收与 Schemathesis fuzz。
+- [Evidence quickstart and task map](quickstart.md) - Install Evidence, verify a tutorial workspace, and find the right guide for FM v11, the desktop, OpenAPI and Acceptance v16.
 
-# 目录
+# Directories
 
 - [agents](agents/)
 - [architecture](architecture/)

@@ -1,18 +1,22 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:d4b55aaf369256365a6a7a1939708b24ada0f8b975e12cf46784225dc279651c",
+  "pageVersion": "sha256:0d1c6f74b041da3be723bacaa73ece0e75620ad0dbfbef7232cb2f0817c8ff7e",
   "claims": [
     {
       "id": "claim_8f09d2f9e00849f7b31f776628bec281",
-      "statement": "Pi 评测通过内存 MCP 连接建模工具，并结合模型检查与独立裁判。",
+      "statement": "Pi evaluations share the in-process MCP model session and combine deterministic model and sensor assertions with an independent rubric judge.",
       "evidence": [
-        {
-          "resource": "repo://docs/workspace-layout.md",
-          "version": "repo-file-v1:sha256:160c8b4390dc1f313c890121b22ef117b5ac8d8c1ea23b91c497d11c1a067b0b"
-        },
         {
           "resource": "repo://libs/evidence-evals/promptfoo/defaults.yaml",
           "version": "repo-file-v1:sha256:c5e15b816e4d442cb444892cdd8216f8bb6b5bc437942e0e36bdc1683334aaed"
+        },
+        {
+          "resource": "repo://libs/evidence-evals/src/harness/inMemoryMcpClient.ts",
+          "version": "repo-file-v1:sha256:55afa5957f6fea2eec9d7e0f576444f4263c4398938fd23642027ae710958b31"
+        },
+        {
+          "resource": "repo://libs/evidence-evals/src/promptfoo/evidenceProvider.ts",
+          "version": "repo-file-v1:sha256:66d7b28f5fd66d08b1c68759ccb947b9b58a4337b5fe10c68a9704709a26c164"
         }
       ]
     },
@@ -58,27 +62,27 @@
       "evidence": [
         {
           "resource": "repo://libs/evidence-evals/src/sync/importFromLangfuse.ts",
-          "version": "repo-file-v1:sha256:9893de7ccbad56853fc24e706c144ad4f92347f6156feb02ea18a9ba5b4a7747"
+          "version": "repo-file-v1:sha256:fe5e8f9e0fdccd87d4e5bfe34e3c5df58ffda66565f17d3d74f9fe098a92ec69"
         }
       ]
     },
     {
       "id": "claim_984dd736265a4e99918e5c7031098857",
-      "statement": "createInMemoryMcpClient 在内存中挂载同源 MCP 工具、buildDelivery 与传感器引擎；importFromLangfuse 从 Langfuse 拉取轨迹并经脱敏与硬链接防覆盖写入 cases/imported 草稿。",
+      "statement": "Evaluations use a shared in-process host; trace import redacts captured material and creates private no-clobber drafts.",
       "evidence": [
         {
           "resource": "repo://libs/evidence-evals/src/harness/inMemoryMcpClient.ts",
-          "version": "repo-file-v1:sha256:906a801918bb3c12b2c8d23882e6b327433ba823a5b18797ac8ace6770d1cb0d"
+          "version": "repo-file-v1:sha256:55afa5957f6fea2eec9d7e0f576444f4263c4398938fd23642027ae710958b31"
         },
         {
-          "resource": "repo://libs/evidence-evals/src/sync/importFromLangfuse.ts",
-          "version": "repo-file-v1:sha256:9893de7ccbad56853fc24e706c144ad4f92347f6156feb02ea18a9ba5b4a7747"
+          "resource": "repo://libs/evidence-evals/src/sync/importFromLangfuse.ts#L175-L228",
+          "version": "repo-lines-v1:sha256:bf64c91098717bb49606cd81094893890a6fccf59cf2c792a00f2a7ebceb7a92:eyJzZWxlY3RlZExpbmVDb3VudCI6NTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5Mzk1MzhhZTQ3NjBjN2FhY2M0NzdlNzczMWFhYmNmN2NhNzAxNWFhZTkxOGU4ODc4Y2QyMmU4ZGZiMTQ1YjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjODgxOGEyZGVlMTc5ODM4YThlNmJhYzhkNmU1ZjBmNzlkMmI2NmQzZWM3ZjMwZDE3NDM1NjFjODhiYWY4YWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdhNGI0ODk1OWRjMDUzMTQ5ZWNlNDEyZGUyODU2ZWMxNzVmZTg4N2RjZjU3YWE2MTIzZjBmY2IyMmIyNzM2N2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQwNmQwMDgzOTVlZWFhODg3YjVmNmJhZTg2YzFmZjQyOWYyNGE1NzcyYmUyOGIzMmQ4MDM4MzdjZGM3Njg0N2IifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.9.0",
-    "at": "2026-12-06T09:02:30.306Z"
+    "at": "2026-12-08T11:13:44.479Z"
   }
 }

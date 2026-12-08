@@ -1,11 +1,11 @@
 ---
 type: workflow
-title: 资料导入与对话内审查
-description: 非结构化资料如何通过空白工作区交给画布 AI 起草、evidence-ingestion 蓝图/协议解析与单调定点草稿编译规则，以及 AI 轮次补丁的事务化审阅、故事漂移提示、保留与一键撤回机制。
-tags: [ingestion, draft, blueprint, contract-clauses, patch-review, story-drift, desktop]
+title: Source ingestion and in-conversation patch review
+description: Starting a blank workspace from source text and reviewing, keeping or retracting a committed modeling turn.
+tags: [desktop, ingestion, agent, patch-review, model-session]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-06T09:02:30.306Z
+    at: 2026-12-08T11:13:44.479Z
 sources:
   - id: openwiki-source-96631daa0b2c8e332a97ecb3
     resource: repo://apps/desktop/src/main/windows.ts
@@ -27,46 +27,25 @@ sources:
     resource: repo://libs/desktop/feature-ingestion/src/IngestDraftModal.tsx
   - id: openwiki-source-a8401c74bdabce3583ee0faa
     resource: repo://libs/evidence-ingestion/src/blueprintParser.ts
-  - id: openwiki-source-c72f3ae3bdeedab3b69531aa
-    resource: repo://libs/evidence-ingestion/src/compileDraft.ts
-  - id: openwiki-source-bea3b070120987aa7086cae7
-    resource: repo://libs/evidence-ingestion/src/draftSupport.ts
-  - id: openwiki-source-b4abb2821db0f045818014a1
-    resource: repo://libs/evidence-model-core/src/session/createModelSession.ts
-generated: { by: "pi", at: "2026-12-06T09:02:30.306Z" }
+  - id: openwiki-source-77a6892a2470b8429822dcb4
+    resource: repo://libs/evidence-ingestion/src/index.ts
+  - id: openwiki-source-aac6631a251b846350b2d550
+    resource: repo://libs/evidence-mcp/src/server/toolset.ts
+  - id: openwiki-source-8bff1d28b6f6217237be826f
+    resource: repo://libs/evidence-model-session/src/session/createModelSession.ts
+generated: { by: "pi", at: "2026-12-08T11:13:44.479Z" }
 ---
 
-# 资料导入与对话内审查
+# Source ingestion and in-conversation patch review
 
-桌面资料导入不经独立的桌面读取与编排 IPC：Dashboard 从模板/目录 API 创建空白项目后，将业务原文作为一次性 `initialPrompt` 交给普通画布 AI 建模；已批准的 AI/MCP 模型改动在渲染端按轮暂存为 `PatchReview`，由用户在同一对话线程中决定保留或一键撤回。与此同时，`evidence-ingestion` 库仍提供独立的协议分句、服务蓝图解析与草稿编译能力，既可供测试直接调用，也由 MCP 的只读导入辅助工具暴露给 Agent。
+Desktop import accepts pasted or locally loaded text. It requires non-blank content, keeps it if directory selection is cancelled, and creates a blank workspace once. If opening the new editor fails, the user can retry with the same content without scaffolding again. The editor consumes a one-time `initialPrompt`. A ready empty canvas can start a draft; a nonempty canvas keeps the text for review instead of silently replacing its model. There is no separate desktop compile IPC. The ingestion library exposes standalone contract-clause annotation and service-blueprint parsing, which MCP also presents as read-only helpers.
 
-## 从资料到空白画布
+## Permission, commit and review
 
-`IngestDraftModal`（`libs/desktop/feature-ingestion`）接受粘贴文本或本地文件，在同一原文字段上拒绝空白输入；选择目录取消时保留已填原文，创建项目成功后若打开编辑器失败也保留原文以支持直接重试而不重复建库。
+Tool permission precedes model mutation; the patch review follows it. Main validates and commits against the owner revision, producing a transaction only for a net change. The renderer merges pushed transactions and prompt results by revision and applies them through `ModelSession.applyCommittedTransaction`, staging a whole turn for review. It can replay already committed writes even if the turn later fails.
 
-主进程 `windows.ts` 为新开启的编辑窗口保存一次性 `initialPrompt`，`useEditorModeling.startImportedSketch` 会在画布与 AI 就绪、且文档尚无任何实体时附加导入前缀发起起草；若工作区已存在业务对象则保留原文并提示用户核对后发送，不自动覆盖既有模型。
+`usePatchReview` compares the turn's before and after documents for nodes, edges and contexts. It projects changed targets and removal locations, provides a business change summary, and reports drift against authored story steps. The review is shown in the same conversation. Pending changes are not equivalent to accepted or persisted model facts.
 
-独立 `libs/evidence-ingestion` 库包含：
+The user can keep or retract a pending turn only while the model is unlocked and still matches its after snapshot. Keeping records the entire turn in normal undo history. Retraction restores the before snapshot, rather than consuming a normal undo entry while the turn remains pending. Running turns and permission prompts take precedence over modeling review shortcuts.
 
-- **`blueprintParser`**：解析包含 `stage`、`activity`、`fulfillmentAction`、`evidence`、`kind`、`party`、`thing`、`system` 等中英表头别名的服务蓝图表格（同时支持 MCP 的 `parse_service_blueprint` 只读梳理）。
-- **`compileIngestionDraft`（`compileDraft.ts`）**：为草稿实体重编唯一 ID，并在 Context、Role、Thing/Participant 与 Evidence 四个集合上以单调不动点迭代计算可写性——例如丢失合同会传递性裁掉其立足的上下文及所属凭证，每次裁撤只报告一次且绝不凭空编造缺失角色或根对象。
-
-## 从工具授权到逐轮审查
-
-工具权限审批是写入模型前的关口，线程中的补丁审阅卡则是写入后的整轮复核：主进程针对 owner 的 live revision 原子验证并提交 RFC 6902 补丁（拒绝、仅 `test` 或无净变更不生成事务），渲染端 `useLiveModelBridge` 合并广播与回执、按 revision 顺序去重并重放 `ModelSession.applyCommittedTransaction` 至当前待审轮次。
-
-`usePatchReview`（`libs/desktop/feature-agent`）对比轮次前（`before`）与轮次后（`after`）快照的实体、关系与上下文，额外计算：
-
-- **变更与删除定位**：新增/修改节点与边高亮，并在上下文中统计与定位被移除的节点和边（`removedLocations`）。
-- **业务变更摘要与故事漂移（`storyDrifts`）**：调用 `describeBusinessChanges` 与 `detectStoryDrift` 提示本轮改写是否造成既有故事或步骤失配，待审期间台账与交付预览不将未保留修改当作已保存事实。
-
-审阅快捷键受 `modelActionsBlocked` / `canKeepPatch` 守卫：存在未决权限请求或会话仍在运行/锁定时禁用快捷键；当且仅当文档仍匹配待审 `after` 且未被锁定时可执行保留（`acceptReview` 将整轮事务记入历史栈）或撤回（`revertReview` 恢复 `before` 快照）。保留之后仍可通过常规撤销历史回退。
-
-代表测试：`IngestDraftModal.spec.tsx` 保护取消、空输入与重试；`usePatchReview.spec.tsx` 保护前后快照差异、删除定位、故事漂移与保留/撤回；`EditorScreen.spec.tsx` 保护权限请求优先级与画布快捷键守卫。
-
-## 相关页面
-
-- [工作区、台账与交付](./workspace-surfaces.md)
-- [ACP Agent 与 Pi Harness](../agents/pi-harness.md)
-- [受控模型变更、会话与历史](../model/commands-and-session.md)
-- [渲染会话、布局与实时同步](./renderer-state.md)
+Focused tests cover file and clipboard-equivalent import, cancellation, retry, diff and story drift display, keep/retract, and shortcut priority. See [workspace surfaces](./workspace-surfaces.md), [agent harness](../agents/pi-harness.md) and [model sessions](../model/commands-and-session.md).

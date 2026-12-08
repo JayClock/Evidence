@@ -1,14 +1,12 @@
 ---
 type: architecture
-title: 渲染会话、布局与实时同步
-description: 单个编辑窗口如何维护单一 ModelSession、同步折叠上下文几何、递增实时镜像与持久化版本、归因补丁反馈信号，并隔离写入、交付与诊断的并发竞态。
-tags: [desktop, renderer, state, model-session, ipc, mcp, react]
+title: Renderer session, layout and live synchronization
+description: How a single editor session feeds the canvas, persistence, agent mirror, delivery previews, diagnostics and playback without duplicating model state.
+tags: [desktop, renderer, session, ipc, persistence]
 verified:
   - by: openwiki/0.9.0
-    at: 2026-12-06T09:02:30.306Z
+    at: 2026-12-08T11:13:44.479Z
 sources:
-  - id: openwiki-source-55138c775f581f8c989ca7dc
-    resource: repo://apps/desktop/src/main/agentRuntime.ts
   - id: openwiki-source-8e48283f038c8d59905f24b7
     resource: repo://apps/desktop/src/renderer/screens/editor/useCanvasNavigation.ts
   - id: openwiki-source-6a569b2430203dde1ec18e6b
@@ -45,33 +43,37 @@ sources:
     resource: repo://libs/desktop/feature-delivery/src/state/useDeliveryHub.ts
   - id: openwiki-source-245f4a200cbde2a0d89ec4b6
     resource: repo://libs/desktop/feature-story/src/state/useStoryPlayback.ts
+  - id: openwiki-source-b204e8e3f9acde657a4f110f
+    resource: repo://libs/desktop/services/src/desktopMcpSession.ts
   - id: openwiki-source-582687140a7ffcc45796a4a5
     resource: repo://libs/desktop/services/src/mcpBridgeRuntime.ts
+  - id: openwiki-source-f914c929c674a53cdbb8b53c
+    resource: repo://libs/desktop/services/src/mcpRequestHandler.ts
   - id: openwiki-source-29536c90f762c67d4e41b9c9
     resource: repo://libs/desktop/testing/src/desktopApi.ts
-  - id: openwiki-source-b4abb2821db0f045818014a1
-    resource: repo://libs/evidence-model-core/src/session/createModelSession.ts
-generated: { by: "pi", at: "2026-12-06T09:02:30.306Z" }
+  - id: openwiki-source-9562cc245051b15bca4909e4
+    resource: repo://libs/evidence-mcp/src/runtime/inProcessMcpSession.ts
+  - id: openwiki-source-8bff1d28b6f6217237be826f
+    resource: repo://libs/evidence-model-session/src/session/createModelSession.ts
+generated: { by: "pi", at: "2026-12-08T11:13:44.479Z" }
 ---
 
-# 渲染会话、布局与实时同步
+# Renderer session, layout and live synchronization
 
-`EditorWorkspace`（`EditorScreen.tsx`）为每个打开的工作区创建唯一的 `ModelSession`（初始文档为打开时的 `initialDocument`），业务图与撤销/重做历史在切换画布、总台账、Story 放映与交付中心时不分叉。`useEditorSession` 在 layout effect 订阅会话变更与持久化状态；`useGraphLayout` / `placeGraph` 按 `graph`、`viewMode` 与折叠上下文集合（`collapsedContextIds`）计算同步布局几何并在异常时回退为空几何与错误信息。React Flow 仅管理视口与渲染，纯选区或回放操作不重算几何。
+Each editor constructs one `ModelSession`; canvas, ledger, story playback and delivery share the document and history rather than maintaining editable copies. `useGraphLayout` computes geometry from the graph, view mode and collapsed contexts, with an empty fallback and error if layout fails. Selection and playback are separate from geometry. Ledger navigation can refocus the canvas and clear a scope that hides the target.
 
-## 写入、持久化与基线
+## Persistence and revisioned IPC
 
-本地文档变更（排除 `reload`、`stage` 与 `revert-review`）递增 `persistenceRevision` 并携带 `persistenceId` 进入主进程 `enqueuePersistence` 队列，暂存（`stage`）与审查撤回不直接触发落盘。检测到磁盘外部冲突时绝不覆盖文件；显式触发 `reloadFromDisk` 时先锁会话并请求 `discard-pending`（若存在正在编辑或待审轮次则阻止重载）。编辑器始终把最初打开的 `initialDocument` 作为实时桥（`baseDocument`）与交付预览比较的会话基线，保存磁盘不等于自动批准基线变更。
+Model edits increment the persistence revision under a `persistenceId`. Reload and pending review events (`stage`, `revert-review`) do not enqueue ordinary writes. An external conflict requires explicit reload and protects unpersisted revisions. Reload is blocked when a turn or review would be disrupted. The opened document is also the comparison baseline for live delivery and the agent bridge; saving does not redefine it.
 
-## 实时桥、工具、反馈归因与审查
+The live bridge allocates an `editorId` and publishes advancing document revisions, not duplicate snapshots for pure selection or replay. It waits for the current revision to be published before prompting or settling a write. The main mirror rejects foreign models, ignores non-increasing revisions, preserves its baseline and clears outdated reports. Host writes check the active revision, advance it only for a real transaction and leave the transaction committed even when strict diagnostics report issues.
 
-`useLiveModelBridge` 为编辑窗口分配 `editorId`：首次挂载与每次非 `stage` 的本地文档变更都会向主进程发布递增快照，纯选区变化和已提交事务重放不会重复上传。`trackPatchFeedback` 同时跟踪与 agent 轮次绑定的事务，识别并随下次 `notifyModelChanged` 回传 `reject_patch`、`undo_ai_write` 与精确字段级的 `overwrite_ai_write` 反馈信号。`withWriteLock` 等待当前镜像发布成功后才允许发起 `prompt` 或 `commitMcpPatch`；主进程 `agentRuntime` 拒绝非当前项目的镜像、忽略不大于当前 `revision` 的旧快照、保留首个 `baseDocument`，并在文档更新后清除过期的 `latestReport`。
+The renderer merges pushes and prompt results, deduplicating by editor and revision. It replays strictly consecutive transactions into the pending review; a gap or baseline mismatch faults the bridge. The user can then keep the turn in history or retract to the pre-turn snapshot. The bridge also attributes review rejection, undo and same-field replacement feedback to the original AI turn.
 
-主进程通过 `commitMcpPatch` 与 `requestSessionPatch` 按 `revision` 与活动轮次守卫原子提交补丁（仅净变更递增 `revision` 并广播事务，严格诊断不回滚已提交事务）。`useLiveModelBridge` 合并广播推送与请求回执，按 `editorId` 与严格连续的 `baseRevision`/`revision` 排序去重并重放 `applyCommittedTransaction` 至当前待审轮（`stage`）；若出现序号缺口或基线错配立即置 `fault` 报错。待审轮在当前文档仍匹配 `after` 时可由 `usePatchReview` 保留入历史或还原至 `before`。普通 MCP 截图截取可见视口与舞台/目标节点的交集矩形（整数像素、`VIEWPORT_INSET = 0`、无布局返回 `null`），主进程捕获前后 `finally` 恢复编辑器外观。
+## Renderer services
 
-## 交付、诊断与工作台表面控制器
+The MCP renderer answers crop measurements and staged write tickets, not ordinary model reads. Screenshot geometry intersects the visible viewport with the stage or requested target; unusable rectangles yield null and the main process restores decorations after capture. `useDeliveryHub` debounces read-only preview at 150 ms, ignores outdated responses and uses the pre-turn document while review is pending. Diagnostics prefer a report for the live revision and fall back to the current saved artifact report; loading and errors suppress markers. The sensors hook reads the cache and subscribes by workspace, and checks the canvas only on explicit refresh.
 
-`useDeliveryHub` 对交付预览防抖 150ms 并携带请求代号（`generation`），拒绝过期响应与修订不匹配结果（还支持 `settingsRevision` 变更刷新与勾选保存锁），待审阶段始终使用轮前快照 `before` 且只读预览不写盘。`useEditorDiagnostics` 优先采用匹配实时 revision 的手动传感报告，否则使用匹配保存版本的产物流水线报告，不以旧镜像结果覆盖更新修订。
+The conversation hook resets on workspace changes and merges streamed events with the final response. Story feature playback drives the editor's What-If and focus coordination. Layout state and the command registry integrate canvas, ledger, drawers and editing permissions. `installDesktopApi` supplies scripted IPC and event subscriptions to renderer tests without a real Electron host.
 
-`useAgentConversation` 跟踪会话事件与工具审批并在切换项目根时重置对话、在结束时合并回执。`useEditorPlayback` 与 `useStoryPlayback` 协调场景播放、What-If 焦点与拒签分支预览。`useWorkspaceLayoutState` 统一管理流程抽屉（`⌘+3`）、诊断面板（`⌘+2`）与交付模态，工程动作受 Dev Mode（工程透视）约束；`useCanvasNavigation` 与 `useWorkspaceViewMode` 共享跨表面选区，从台账定位可自动切回画布并清除遮挡 Scope；`commandRegistry` 按当前表面权限与 handler 实时生成命令与快捷键；`libs/desktop/testing/src/desktopApi.ts` 的 `installDesktopApi` 为渲染端提供无 Electron/真实模型运行的脚本化测试替身。
-
-相关：[桌面宿主与项目生命周期](./app-shell.md) · [业务泳道画布与属性检查器](./canvas-and-inspector.md) · [受控模型变更、会话与历史](../model/commands-and-session.md) · [建模轮次、工具分组与反馈归属](../agents/turn-observability.md)
+See [desktop lifecycle](./app-shell.md), [canvas and inspector](./canvas-and-inspector.md), [patch review](./ingestion-and-patch-review.md) and [model sessions](../model/commands-and-session.md).
