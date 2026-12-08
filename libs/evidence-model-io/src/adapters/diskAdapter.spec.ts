@@ -12,7 +12,10 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { serializeDomainModel } from '@evidence-poc/evidence-model-core';
-import { createProcurementModel } from '@evidence-poc/evidence-model-core/testing';
+import {
+  createPaymentStory,
+  createProcurementModel,
+} from '@evidence-poc/evidence-model-core/testing';
 
 import { readModelDirectory, writeModelDirectory } from '../index.js';
 
@@ -69,28 +72,7 @@ describe('writeModelDirectory', () => {
   it('writes, updates and removes an individual story file', async () => {
     const model = createProcurementModel();
     await writeModelDirectory(root, model);
-    const story = {
-      type: 'story',
-      id: 'payment',
-      title: '付款',
-      kind: 'primary',
-      steps: [
-        {
-          id: 'pay',
-          sequence: 1,
-          actorRef: '60db6e9d-fb72-5844-a565-ecfdfeabe61b',
-          activity: '申请',
-          workObjectRef: '186b3e07-8be8-5cea-ad93-f899c416d066',
-          asOf: '2026-03-31T10:00:00Z',
-          basedOn: [],
-          values: {},
-        },
-      ],
-    } as const;
-    model.stories.push({
-      ...story,
-      steps: [{ ...story.steps[0], basedOn: [] }],
-    });
+    model.stories.push(createPaymentStory());
     const path = 'stories/story--payment.json';
     expect((await writeModelDirectory(root, model)).written).toEqual([path]);
     model.stories[0]!.title = '申请付款';
