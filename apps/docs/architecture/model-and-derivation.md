@@ -1,6 +1,6 @@
 ---
 title: 模块二：模型构建、CEL 派生与静态门禁
-description: 解析 layer:domain 核心引擎：DomainGraph、双通道 ModelSession 事务、原生 CEL 求值与 FmCheckReport v6 静态门禁。
+description: 解析 layer:domain 核心引擎：DomainGraph、统一算子与 ModelSession 事务、原生 CEL 求值与 FmCheckReport v6 静态门禁。
 docType: architecture
 nxProjects:
   - evidence-model-core
@@ -41,7 +41,7 @@ import { withBase } from 'vitepress'
 
 ---
 
-## 2. 受控变更与双通道事务模型
+## 2. 受控变更与 UI / 外部事务双写入路径
 
 <div class="ev-diagram-card">
   <img :src="withBase('/diagrams/c4/flow-desktop-mcp-write-zh.svg')" alt="桌面端与 MCP 单一事务写通道" />
@@ -52,8 +52,8 @@ import { withBase } from 'vitepress'
    - MCP 通过 `parse_service_blueprint` 解析服务蓝图，通过 `annotate_contract_clauses` 标注合同条款。建模 Agent 根据这些资料与用户确认的事实，调用受控算子写入模型。
 2. **DomainGraph 与 Guarded Mutators（`evidence-model-core`）**
    - `createDomainGraph` 构建实体索引、履约对（`FulfillmentPair`）与关系拓扑；`mutations/` 内的函数在 Immer 草稿上执行原地变更并校验业务守卫（例如禁止自引用关系、禁止删除仍被派生规则引用的目标属性、`plays_role` 方向检验）。
-3. **双通道算子与 `ModelSession`**
-   - `evidence-mcp` 内部工具注册表提交类型化模型命令，`evidence-model-core` 通过 `operators/execute.ts` 执行算子。
+3. **统一算子契约与 `ModelSession`**
+   - UI 通过 `session.dispatch` 执行模型命令，Agent / MCP 通过 `evidence-mcp` 内的工具注册表提交类型化命令，两者共用 `MODEL_OPERATORS` 与 `executeOperator(document, command)`。算子不区分调用方；事务层保留 `source` 用于审计与审阅。
    - `createModelSession` 持有当前文档、惰性 `DomainGraph` 与 100 条正/反补丁历史；外部 MCP 写入先在桌面主进程原子校验 revision 并生成 `PatchTransaction`，再由渲染进程通过 `applyCommittedTransaction` 重放入同一撤销/重做栈（ESLint 规则禁止 UI 层直接调用私有 `mutate` 或绕过 `session.dispatch`）。
 
 ---

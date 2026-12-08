@@ -1,6 +1,6 @@
 ---
 title: evidence-model-core 领域引擎库
-description: 履约模型图谱、双通道会话与事务算子、FmCheckReport v6 静态门禁、故事回放与 What-If 推演，以及交付路由与字段归属寻址。
+description: 履约模型图谱、统一算子与双写入路径事务同步、FmCheckReport v6 静态门禁、故事回放与 What-If 推演，以及交付路由与字段归属寻址。
 docType: library
 nxProjects:
   - evidence-model-core
@@ -41,13 +41,10 @@ const procurement = createProcurementModel();
 const paymentStory = createPaymentStory();
 const session = createModelSession({ document: procurement });
 
-// 1) 通过双通道算子原子提交变更（自动生成正/反 JSON Patch 与撤销历史）
+// 1) 通过类型化算子原子提交变更（自动生成正/反 JSON Patch 与撤销历史）
 const { document, transaction } = session.dispatch({
-  operator: 'create_scenario',
-  input: {
-    title: paymentStory.title,
-    steps: paymentStory.steps,
-  },
+  operator: 'create_story',
+  input: { story: paymentStory },
 });
 console.log('Committed:', transaction?.operator, 'created:', transaction?.createdIds);
 
@@ -83,13 +80,13 @@ console.log('Route count:', routes.length);
 
 领域引擎以事务不变量和单一寻址真源为核心设计原则。下面 5 组对比总结了最容易踩坑的使用边界：
 
-| 主题                   | 推荐写法（Do）                                                                                          | 避免写法（Don't）                                                               | 对应约束 / 报错                                   |
-| :--------------------- | :------------------------------------------------------------------------------------------------------ | :------------------------------------------------------------------------------ | :------------------------------------------------ |
-| **通过算子修改模型**   | 使用 `session.dispatch`、`executeOperator` 或 `prepareCommittedTransaction` 原子校验并生成逆向补丁      | 直接原地修改 `DomainModelDocument` 数组或绕过 `MODEL_OPERATORS` 强改规则/属性   | `ModelMutationError`、`operator.channelForbidden` |
-| **区分静态与运行时**   | 用 `buildFmCheckReport` 检查一致性与作用域完备性，用 `evaluateScenario` 离线验证故事步骤                | 把 `report.valid === true` 或 `testExampleCount` 当成后端已通过运行时验收       | `humanConfirmation: 'not-asserted-by-machine'`    |
-| **复用交付寻址真源**   | 通过 `buildRouteAddresses`、`selectStepRoute` 与 `fieldFor` 计算接口路径、请求字段归属与分支路由        | 在下游自行拼接 URI 路径或重复手写 `derivedByRuleRef` / `timeRole` 字段过滤逻辑  | 下游契约与验收地址失配                            |
-| **尊重双通道算子权限** | 画布 UI 仅调度 `channel: 'dual'` 算子；`ai-only` 算子（如 `create_story`）经 `'agent'`/`'mcp'` 通道执行 | 从 `'ui'` 源强行调用 `batch_add_evidence_stubs` / `create_story` / `fork_story` | `operator.channelForbidden`                       |
-| **夹具走测试子路径**   | 在单测中从 `@evidence-poc/evidence-model-core/testing` 导入 `createProcurementModel` 等受检夹具         | 手写上百行大段裸 JSON 夹具，在 Schema 演进时大面积漂移失效                      | 夹具与静态校验脱节                                |
+| 主题                 | 推荐写法（Do）                                                                                     | 避免写法（Don't）                                                              | 对应约束 / 报错                                |
+| :------------------- | :------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------- | :--------------------------------------------- |
+| **通过算子修改模型** | 使用 `session.dispatch`、`executeOperator` 或 `prepareCommittedTransaction` 原子校验并生成逆向补丁 | 直接原地修改 `DomainModelDocument` 数组或绕过 `MODEL_OPERATORS` 强改规则/属性  | `ModelMutationError`                           |
+| **区分静态与运行时** | 用 `buildFmCheckReport` 检查一致性与作用域完备性，用 `evaluateScenario` 离线验证故事步骤           | 把 `report.valid === true` 或 `testExampleCount` 当成后端已通过运行时验收      | `humanConfirmation: 'not-asserted-by-machine'` |
+| **复用交付寻址真源** | 通过 `buildRouteAddresses`、`selectStepRoute` 与 `fieldFor` 计算接口路径、请求字段归属与分支路由   | 在下游自行拼接 URI 路径或重复手写 `derivedByRuleRef` / `timeRole` 字段过滤逻辑 | 下游契约与验收地址失配                         |
+| **区分事务来源**     | UI 通过 `session.dispatch` 执行算子；外部写入通过 `prepareCommittedTransaction` 提交并回放         | 将本地 UI 事务传给 `applyCommittedTransaction`                                 | `transaction.invalidSource`                    |
+| **夹具走测试子路径** | 在单测中从 `@evidence-poc/evidence-model-core/testing` 导入 `createProcurementModel` 等受检夹具    | 手写上百行大段裸 JSON 夹具，在 Schema 演进时大面积漂移失效                     | 夹具与静态校验脱节                             |
 
 ## 3. 核心 API 速查
 
@@ -103,7 +100,7 @@ console.log('Route count:', routes.length);
 ### 3.2 会话、事务与算子
 
 - **会话管理**：`createModelSession`（维护不可变文档、惰性 `DomainGraph`、选中态、100 步正/反补丁历史、写锁与待审阅暂存 `PendingModelReview`）。
-- **算子执行与外部事务**：`MODEL_OPERATORS`、`executeOperator(doc, command, { source })`、`prepareCommittedTransaction(doc, request, source)`、`applyModelPatches`、`MODEL_WRITE_OPERATOR_NAMES`、`RAW_PATCH_OPERATOR`、`ModelMutationError`。
+- **算子执行与外部事务**：`MODEL_OPERATORS`、`executeOperator(doc, command)`、`prepareCommittedTransaction(doc, request, source)`、`applyModelPatches`、`MODEL_WRITE_OPERATOR_NAMES`、`RAW_PATCH_OPERATOR`、`ModelMutationError`。
 
 ### 3.3 静态门禁、血缘与内存源文件
 
@@ -125,7 +122,7 @@ console.log('Route count:', routes.length);
 
 | 错误类 / 错误码前缀                                               | 典型触发原因                                                                                     | 修复方向                                                                             |
 | :---------------------------------------------------------------- | :----------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- |
-| `ModelMutationError`（`operator.channelForbidden`）               | UI 通道调用了 `ai-only` 算子，或向 `applyCommittedTransaction` 传入非 `'agent'`/`'mcp'` 事务     | 改用对应通道的 `dual` 算子（如 `create_scenario`），或通过合法外部通道提交           |
+| `ModelMutationError`（`transaction.invalidSource`）               | 向 `applyCommittedTransaction` 传入非 `'agent'`/`'mcp'` 事务                                     | 本地操作使用 `session.dispatch`，仅通过外部事务入口回放外部写入                      |
 | `ModelMutationError`（`operator.rejected` / `entity.referenced`） | 试图删除仍被关系、规则或故事引用的对象，或算子前置守卫不满足                                     | 显式传 `cascade: true` 清理可级联依赖，或先解除故事与引用关系                        |
 | 通用补丁被 `prepareCommittedTransaction` 拒绝                     | `apply_model_patch` 企图增删实体、改 `id`/`key`，或修改 `/rules`、`/attributes`、`/capabilities` | 改用 `create_entities`、`rename_entity`、`create_rule`、`add_attribute` 等类型化算子 |
 | `ScopeSelectionError` / `completenessGaps` 阻塞                   | `scopeRefs` 目标上下文不存在，或所选上下文缺失 `rootRefs`、双角色或关键数据来源                  | 补齐合同 `rootRefs`、两个不同 `role.party`、凭证 `responsibleRoleRef` 与来源         |
@@ -143,6 +140,6 @@ pnpm nx lint evidence-model-core
 
 ## 延伸阅读
 
-- [模块二：模型构建、CEL 派生与静态门禁](/architecture/model-and-derivation) — 了解 `DomainGraph`、双通道事务与 `FmCheckReport` 的架构位置。
+- [模块二：模型构建、CEL 派生与静态门禁](/architecture/model-and-derivation) — 了解 `DomainGraph`、统一算子事务与 `FmCheckReport` 的架构位置。
 - [播放业务故事与推演 What-If 异常分支](/how-to/story-and-whatif) — 在工作台与 CLI 中实践故事回放与违约推演。
 - [校验错误码与阶段门禁排查手册](/reference/diagnostics) — 检索完整的追溯、作用域完备性与体检建议代码。

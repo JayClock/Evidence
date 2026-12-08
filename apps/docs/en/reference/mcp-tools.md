@@ -56,7 +56,7 @@ When a workspace is open in the desktop workbench, built-in Pi, ACP CLIs, and ex
 | **Entities & Relationships**         | `create_entities`, `batch_add_evidence_stubs`, `rename_entity`, `rename_relationship`, `delete_entities`, `delete_relationship`, `update_relationship_cardinality`, `link_cross_context_evidence`, `identify_subject_matter` |
 | **Responsibilities, Roles & Pairs**  | `rebind_responsible_role`, `expand_context_role`, `split_evidence_to_pair`, `link_proposal_to_rfp`, `bind_party_role`, `bind_boundary_role`, `assign_fulfillment_context`, `roleify_and_invert_dependency`                   |
 | **Attributes, Capabilities & Rules** | `add_attribute`, `update_attribute`, `remove_attribute`, `define_role_capability`, `remove_role_capability`, `bind_key_data_source`, `create_rule`, `update_rule`, `delete_rule`, `record_breach_outcome`                    |
-| **Stories & Scenarios**              | `create_story`, `fork_story`, `upsert_story_step`, `reorder_story_steps`, `remove_story_step`, `replace_story`, `delete_story`, `create_scenario`, `copy_scenario`                                                           |
+| **Stories & Scenarios**              | `create_story`, `fork_story`, `upsert_story_step`, `reorder_story_steps`, `remove_story_step`, `replace_story`, `delete_story`                                                                                               |
 | **Constrained RFC 6902 Patch**       | `apply_model_patch` (cannot add/delete entities, mutate `id`/`key`, or alter rules/entity attributes; use typed operators such as `rename_entity`, `create_rule`, `add_attribute`, and `define_role_capability` instead)     |
 
 ## Architectural & Safety Rules

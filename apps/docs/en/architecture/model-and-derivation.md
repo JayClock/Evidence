@@ -1,6 +1,6 @@
 ---
 title: 'Module 2: Model Building, CEL Derivation & Static Gates'
-description: 'Architecture of the layer:domain engines: DomainGraph, dual-channel ModelSession transactions, native CEL evaluation, and FmCheckReport v6 gates.'
+description: 'Architecture of the layer:domain engines: DomainGraph, unified operators and ModelSession transactions, native CEL evaluation, and FmCheckReport v6 gates.'
 docType: architecture
 nxProjects:
   - evidence-model-core
@@ -41,7 +41,7 @@ This module sits in `layer:domain` (`platform:universal`), implementing the in-m
 
 ---
 
-## 2. Controlled Mutations & Single-Transaction Write Channel
+## 2. Controlled Mutations & Local/External Transaction Paths
 
 <div class="ev-diagram-card">
   <img :src="withBase('/diagrams/c4/flow-desktop-mcp-write-en.svg')" alt="Desktop & MCP Single-Transaction Write" />
@@ -52,8 +52,8 @@ This module sits in `layer:domain` (`platform:universal`), implementing the in-m
    - MCP uses `parse_service_blueprint` to parse service blueprints and `annotate_contract_clauses` to annotate contract clauses. The modeling agent uses the source material and confirmed facts to update the model through guarded operators.
 2. **DomainGraph & Guarded Mutators (`evidence-model-core`)**
    - `createDomainGraph` indexes entities, `FulfillmentPair`s, and relationships; mutators inside `mutations/` run against Immer drafts with business guards (rejecting self-references, dangling derivation target removals, or invalid `plays_role` directions).
-3. **Dual-Channel Operators & `ModelSession`**
-   - The MCP tool registry in `evidence-mcp` submits typed model commands; `evidence-model-core` executes the operators through `operators/execute.ts`.
+3. **Unified Operators & `ModelSession`**
+   - The UI dispatches model commands via `session.dispatch`; Agent and MCP callers submit typed commands through the tool registry in `evidence-mcp`. Both use `MODEL_OPERATORS` and `executeOperator(document, command)`, without caller-specific restrictions in the operators. Transactions retain `source` for audit and review.
    - `createModelSession` manages the active document, lazy `DomainGraph`, and a 100-entry undo/redo stack. External MCP mutations commit atomically in the Electron main process with revision preconditions and replay into the renderer via `applyCommittedTransaction`.
 
 ---
