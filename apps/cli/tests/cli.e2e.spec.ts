@@ -3,7 +3,6 @@ import { once } from 'node:events';
 import {
   cpSync,
   mkdtempSync,
-  mkdirSync,
   readFileSync,
   readdirSync,
   renameSync,
@@ -14,8 +13,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { selectAllRoutes } from '@evidence/api/testing';
-import { readModelDirectory } from '@evidence/model-io';
+import { workspacePaths } from '@evidence/model-io';
 
 const repo = fileURLToPath(new URL('../../../', import.meta.url));
 const cli = path.join(repo, 'apps/cli/dist/cli.js');
@@ -54,45 +52,19 @@ function invoke(args: string[]) {
   );
 }
 
-it('watches a saved model and retains the last valid contract when the draft is blocked', async () => {
-  const source = path.join(root, '.evidence/model');
-  // Start the watcher with delivery outputs belonging only to this model.
-  rmSync(path.join(root, '.evidence/delivery'), {
-    recursive: true,
-    force: true,
-  });
-  rmSync(source, { recursive: true });
-  cpSync(
-    path.join(repo, 'libs/evidence-api/tests/fixtures/full-lifecycle/fm'),
-    source,
-    { recursive: true },
-  );
-  const delivery = path.join(root, '.evidence/delivery');
-  mkdirSync(delivery, { recursive: true });
-  const selectionFile = path.join(delivery, 'selection.json');
-  const select = (ids: string[]) =>
-    writeFileSync(
-      selectionFile,
-      JSON.stringify({ schemaVersion: '1.0', selectedOptionalRouteIds: ids }),
-    );
-  const { document } = await readModelDirectory(source);
-  select(selectAllRoutes(document).selectedOptionalRouteIds);
-  const rulesDir = path.join(source, 'rules');
-  const rulePath = readdirSync(rulesDir)
-    .map((file) => path.join(rulesDir, file))
-    .find(
-      (file) =>
-        JSON.parse(readFileSync(file, 'utf8')).contextRef ===
-        'b42f9151-623d-5450-b4a0-8d9713d923bf',
-    );
-  if (!rulePath) throw new Error('Missing procurement rule in the fixture');
-  const original = readFileSync(rulePath, 'utf8');
-  const writeRule = (content: string) => {
-    const staging = `${rulePath}.tmp`;
+it('watches saved model and settings changes, preserving the last valid release and suite on errors', async () => {
+  const workspace = workspacePaths(root);
+  const writeAtomic = (file: string, content: string) => {
+    const staging = `${file}.tmp`;
     writeFileSync(staging, content);
-    renameSync(staging, rulePath);
+    renameSync(staging, file);
   };
-  const aggregate = path.join(root, '.evidence/delivery/openapi.json');
+  const rule = path.join(workspace.model, 'rules', 'rule--total-amount.json');
+  const originalRule = readFileSync(rule, 'utf8');
+  const release = path.join(workspace.release, 'openapi.json');
+  const manifest = path.join(workspace.acceptance, 'evidence-acceptance.json');
+  const arazzo = path.join(workspace.acceptance, 'evidence.arazzo.json');
+  const index = path.join(workspace.acceptance, 'index/manifest.json');
   const child = spawn(process.execPath, [cli, 'export', '--watch'], {
     cwd: root,
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -104,45 +76,83 @@ it('watches a saved model and retains the last valid contract when the draft is 
   child.stderr.on('data', (chunk) => {
     output += String(chunk);
   });
-  // Each sync waits for two stable reads and writes only the draft.
-  const syncTimeout = 8_000;
-  const expectAggregate = (state: string) =>
-    expect
-      .poll(
-        () => {
-          try {
-            const { status } = JSON.parse(
-              readFileSync(
-                path.join(root, '.evidence/delivery/delivery-status.json'),
-                'utf8',
-              ),
-            );
-            return status;
-          } catch {
-            return undefined;
-          }
-        },
-        { timeout: syncTimeout, message: `Waiting for ${state} aggregate` },
-      )
-      .toBe(state);
+  const timeout = 8_000;
+  const waitFor = (message: string) =>
+    expect.poll(() => output, { timeout }).toContain(message);
+  const sync = 'OpenAPI release and acceptance synchronized';
   try {
-    await expectAggregate('synced');
-    const previous = readFileSync(aggregate);
-    writeRule(JSON.stringify({ ...JSON.parse(original), expression: '(' }));
-    await expectAggregate('blocked');
-    expect(readFileSync(aggregate)).toEqual(previous);
-    writeRule(original);
-    await expectAggregate('synced');
-    select([]);
+    await waitFor(sync);
+    const bruno = path.join(
+      workspace.acceptance,
+      readdirSync(workspace.acceptance, { recursive: true })
+        .map(String)
+        .find(
+          (file) =>
+            /[\\/]\d+-.*\.bru$/.test(file) &&
+            readFileSync(
+              path.join(workspace.acceptance, file),
+              'utf8',
+            ).includes('x-evidence-asof'),
+        )!,
+    );
+    const snapshot = () =>
+      [release, manifest, arazzo, bruno, index].map((file) =>
+        readFileSync(file, 'utf8'),
+      );
+    const previous = snapshot();
+    expect(previous[2]).toContain('"arazzo": "1.1.0"');
+    expect(previous[4]).toContain('"asOf": "x-evidence-asof"');
+
+    output = '';
+    writeAtomic(
+      rule,
+      JSON.stringify({ ...JSON.parse(originalRule), expression: '(' }),
+    );
+    await waitFor('Acceptance blocked:');
+    expect(snapshot()).toEqual(previous);
+
+    output = '';
+    writeAtomic(rule, originalRule);
+    writeAtomic(
+      workspace.manifest,
+      JSON.stringify({
+        ...JSON.parse(readFileSync(workspace.manifest, 'utf8')),
+        name: 'Updated procurement',
+      }),
+    );
     await expect
-      .poll(() => JSON.parse(readFileSync(aggregate, 'utf8')).paths, {
-        timeout: syncTimeout,
-      })
-      .toEqual({});
+      .poll(() => readFileSync(index, 'utf8'), { timeout })
+      .toContain('Updated procurement');
+    expect(readFileSync(release, 'utf8')).toContain('Updated procurement');
+
+    output = '';
+    writeAtomic(
+      workspace.config,
+      JSON.stringify({
+        version: 2,
+        acceptance: { clockHeader: 'x-test-clock' },
+      }),
+    );
+    await expect
+      .poll(() => readFileSync(index, 'utf8'), { timeout })
+      .toContain('x-test-clock');
+    for (const file of [manifest, arazzo, bruno])
+      expect(readFileSync(file, 'utf8')).toContain('x-test-clock');
+
+    output = '';
+    writeFileSync(arazzo, 'local changes');
+    const beforeConflict = snapshot();
+    writeAtomic(
+      workspace.config,
+      JSON.stringify({
+        version: 2,
+        acceptance: { clockHeader: 'x-next-clock' },
+      }),
+    );
+    await waitFor('Acceptance failed:');
+    expect(snapshot()).toEqual(beforeConflict);
   } catch (error) {
-    throw new Error(`OpenAPI draft watcher failed: ${output}`, {
-      cause: error,
-    });
+    throw new Error(`Delivery watcher failed: ${output}`, { cause: error });
   } finally {
     if (child.exitCode === null && child.signalCode === null) {
       const exit = once(child, 'exit');

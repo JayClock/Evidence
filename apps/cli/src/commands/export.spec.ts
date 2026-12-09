@@ -535,6 +535,14 @@ it.each(['--bruno', '--no-bruno'])(
   },
 );
 
+it.each(['--verify', '--tests', '--openapi', '--no-github', '--agents-md'])(
+  'rejects combining --watch with %s',
+  async (flag) => {
+    expect(await dispatch(['export', '--watch', flag], context())).toBe(1);
+    expect(existsSync(paths.acceptance)).toBe(false);
+  },
+);
+
 it('records the GitHub opt-out during initialization', async () => {
   const child = path.join(root, 'no-github');
   mkdirSync(child);

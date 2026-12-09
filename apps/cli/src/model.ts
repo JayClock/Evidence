@@ -23,12 +23,17 @@ export async function readSourceModel(source: string) {
     throw new Error(
       `FM_INVALID:\n${issues.map((issue) => `${issue.path}: ${issue.message}`).join('\n')}`,
     );
-  const rulePaths = new Map(
+  return { document, rulePaths: rulePathsOf(files) };
+}
+
+export function rulePathsOf(
+  files: readonly { path: string; content: string }[],
+) {
+  return new Map(
     files
       .filter(({ path }) => path.startsWith('rules/'))
       .map(({ path, content }) => [String(JSON.parse(content).id), path]),
   );
-  return { document, rulePaths };
 }
 
 export async function loadModel(source: string) {

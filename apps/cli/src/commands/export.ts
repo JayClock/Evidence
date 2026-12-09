@@ -21,9 +21,13 @@ export async function exportCommand(
   )
     throw new Error('--github-only is exclusive with other output selections');
   if (watch) {
-    if (values.tests || verify)
+    if (values.openapi || values.tests || verify)
       throw new Error(
-        '--watch syncs the OpenAPI draft and cannot be combined with --tests or --verify',
+        '--watch syncs all model artifacts and cannot be combined with --openapi, --tests or --verify',
+      );
+    if (values.github !== undefined || values.agentsMd !== undefined)
+      throw new Error(
+        '--watch uses workspace settings; remove the GitHub or agent entry flags',
       );
     return watchDelivery(workspace.root, context);
   }

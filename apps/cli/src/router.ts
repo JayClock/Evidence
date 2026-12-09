@@ -118,7 +118,7 @@ function createCli(context: CommandContext): CAC {
     .option('--verify', 'Read-only exact byte verification')
     .option(
       '--watch',
-      'Continuously sync the OpenAPI draft from the saved model',
+      'Continuously sync the OpenAPI draft, release and acceptance from the saved model',
     )
     .action((options: CommandOptions) => exportCommand(options, context));
   cli

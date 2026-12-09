@@ -2,6 +2,7 @@ import {
   createWorkspaceRevisionGuard,
   readWorkspaceDeliverableInputs,
   syncWorkspacePipeline,
+  type WorkspaceAcceptanceSync,
 } from '@evidence/delivery-pipeline';
 import {
   openWorkspace,
@@ -10,15 +11,16 @@ import {
 } from '@evidence/model-io';
 import { equalJsonData } from '@evidence/schema';
 import type { CommandContext } from '../context.js';
+import { rulePathsOf } from '../model.js';
 
-/** Watch stable saved inputs. Draft sync never publishes a release. */
+/** Watch stable saved inputs and publish with the same guards as desktop autosync. */
 export async function watchDelivery(
   root: string,
   context: CommandContext,
 ): Promise<number> {
   async function read() {
     const workspace = openWorkspace(root);
-    const { document, digest, changedDuringRead, issues } =
+    const { document, digest, changedDuringRead, issues, files } =
       await readStableModelRoot(workspace.model, { verifyUnchanged: true });
     if (changedDuringRead)
       throw new Error('SOURCE_CHANGED: FM 输入在读取期间发生变化');
@@ -33,6 +35,7 @@ export async function watchDelivery(
       workspace,
       inputs,
       document,
+      rulePaths: rulePathsOf(files),
       sourceDigest: digest,
     };
   }
@@ -53,26 +56,43 @@ export async function watchDelivery(
     try {
       const job = await read();
       const { workspace, inputs, sourceDigest } = job;
-      const key = [
-        sourceDigest,
-        inputs.selection,
-        inputs.effectiveConfig.delivery,
-      ];
+      const key = [sourceDigest, inputs.selection, inputs.effectiveConfig];
       if (equalJsonData(key, synced) || stopping) return;
       const guard = createWorkspaceRevisionGuard(workspace, {
         inputs,
         sourceDigest,
         isCurrent: () => !stopping,
       });
-      const draft = await syncWorkspacePipeline({ ...job, guard });
+      let acceptance: WorkspaceAcceptanceSync | undefined;
+      let draftError: string | undefined;
+      const draft = await syncWorkspacePipeline({
+        ...job,
+        guard,
+        onDraft: (status) => {
+          if ('error' in status) draftError = status.error;
+        },
+        onAcceptance: (status) => {
+          acceptance = status;
+        },
+      });
+      if (!(await guard())) return;
       if (draft) {
         for (const { code, message } of draft.plan.issues)
           context.stderr(`${code}: ${message}`);
         context.stdout(
           `OpenAPI draft: ${draft.result.status} (${draft.result.changedFiles.length} files updated).`,
         );
-        synced = key;
       }
+      if (draft && acceptance) synced = key;
+      if (acceptance && !('error' in acceptance))
+        context.stdout(
+          acceptance.kind === 'synced'
+            ? `OpenAPI release and acceptance synchronized (${acceptance.flows} flows).`
+            : 'OpenAPI release synchronized; no acceptance flows.',
+        );
+      if (acceptance && 'error' in acceptance)
+        context.stderr(`Acceptance ${acceptance.kind}: ${acceptance.error}`);
+      if (draftError) context.stderr(`OpenAPI draft failed: ${draftError}`);
       lastError = undefined;
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : String(cause);

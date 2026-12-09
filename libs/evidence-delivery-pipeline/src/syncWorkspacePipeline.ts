@@ -71,7 +71,7 @@ export type WorkspacePipelineTools = {
 const message = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 
-/** Draft-only jobs never authorize a release; desktop autosync can opt into both. */
+/** Draft-only jobs never authorize a release; autosync callers can opt into both. */
 export async function syncWorkspacePipeline({
   workspace,
   document,
@@ -79,6 +79,7 @@ export async function syncWorkspacePipeline({
   guard,
   selection = inputs.selection,
   saveSelection,
+  rulePaths,
   onDraft,
   onAcceptance,
   sensors,
@@ -91,6 +92,7 @@ export async function syncWorkspacePipeline({
   guard: () => Promise<boolean>;
   selection?: ApiSelectionDocument;
   saveSelection?: boolean;
+  rulePaths?: ReadonlyMap<string, string>;
   onStart?: () => void;
   onDraft?: (
     result:
@@ -164,6 +166,7 @@ export async function syncWorkspacePipeline({
         tests: document.stories.length > 0,
         clearAcceptance: true,
         workspaceMetadata: false,
+        rulePaths,
         render: tools.renderAcceptance,
       });
     } catch (error) {
