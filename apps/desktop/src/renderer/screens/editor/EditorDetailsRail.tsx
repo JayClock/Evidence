@@ -177,6 +177,9 @@ export const EditorDetailsRail = ({
           flowId={debugFlowId}
           chooseFlow={onChooseDebugFlow}
           step={step}
+          route={
+            step && analysis?.reviewRoutes.find(({ id }) => id === step.routeId)
+          }
           entityLabel={(id) => state.graph.getEntity(id)?.label ?? id}
         />
       )}

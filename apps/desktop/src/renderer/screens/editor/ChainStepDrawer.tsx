@@ -9,10 +9,14 @@ import {
   TabsTrigger,
 } from '@evidence/desktop-ui-kit';
 import { useLiveChain } from '@evidence/desktop-feature-canvas';
-import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
+import type {
+  DeliveryReviewRoute,
+  LiveDeliveryPreview,
+} from '@evidence/desktop-contracts/delivery';
 import { NegativeCasesTable } from '@evidence/desktop-feature-inspector';
 import { ChainAddressBar } from './ChainAddressBar';
 import { ChainContextBar } from './ChainContextBar';
+import { ChainContractPane } from './ChainContractPane';
 import type { ChainStep, EntityLabel } from './ChainRailContent';
 import { ChainRequestPane, type RequestTab } from './ChainRequestPane';
 import { ChainResponseDock } from './ChainResponseDock';
@@ -98,10 +102,12 @@ function StepTabs({
   step,
   analysis,
   entityLabel,
+  route,
 }: {
   step: ChainStep;
   analysis: LiveDeliveryPreview;
   entityLabel: EntityLabel;
+  route?: DeliveryReviewRoute;
 }) {
   const chain = useLiveChain();
   const [mode, setMode] = useState('positive');
@@ -138,6 +144,7 @@ function StepTabs({
       <TabsList variant="underline" aria-label="联调用例" className="w-full">
         <TabsTrigger value="positive">正向联调</TabsTrigger>
         <TabsTrigger value="negative">负向用例 ({cases.length})</TabsTrigger>
+        <TabsTrigger value="contract">契约</TabsTrigger>
       </TabsList>
       <TabsContent
         value="positive"
@@ -153,13 +160,24 @@ function StepTabs({
           cases={cases}
           receipts={chain.snapshot?.caseReceipts}
           busy={chain.busy}
-          onRun={(ids) =>
-            chain.invoke(ids.map((caseId) => ({ stepRef: step.ref, caseId })))
+          onRun={(ids, onResult) =>
+            chain.invoke(
+              ids.map((caseId) => ({ stepRef: step.ref, caseId })),
+              ({ caseId }, receipt) => {
+                if (caseId) onResult(caseId, receipt);
+              },
+            )
           }
           renderReceipt={(receipt) => (
             <ChainResponseDock receipt={receipt} fill={false} />
           )}
         />
+      </TabsContent>
+      <TabsContent
+        value="contract"
+        className="min-h-0 min-w-0 flex-1 overflow-y-auto"
+      >
+        <ChainContractPane route={route} entityLabel={entityLabel} />
       </TabsContent>
     </Tabs>
   );
@@ -171,12 +189,14 @@ export function ChainStepDrawer({
   chooseFlow,
   step,
   entityLabel,
+  route,
 }: {
   analysis: LiveDeliveryPreview | null;
   flowId?: string;
   chooseFlow: (id: string) => void;
   step?: ChainStep;
   entityLabel: EntityLabel;
+  route?: DeliveryReviewRoute;
 }) {
   const chain = useLiveChain();
   return (
@@ -209,6 +229,7 @@ export function ChainStepDrawer({
           step={step}
           analysis={analysis}
           entityLabel={entityLabel}
+          route={route}
         />
       ) : !chain.busy && !chain.error ? (
         <p className="text-muted-foreground">

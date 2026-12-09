@@ -15,6 +15,7 @@ import {
 } from '@evidence/canvas-interaction';
 import type { DomainGraph } from '@evidence/model-core';
 import type {
+  CallReceipt,
   ChainSnapshot,
   ChainStartInput,
   ChainTarget,
@@ -55,7 +56,10 @@ export interface LiveChainValue {
   focusedStep: string | null;
   focusStep: (ref: string, entityId: string) => void;
   stepOf: (entityId: string, preferredRef?: string) => ChainStep | undefined;
-  invoke: (commands: readonly Invocation[]) => void;
+  invoke: (
+    commands: readonly Invocation[],
+    onResult?: (request: Invocation, receipt: CallReceipt) => void,
+  ) => void;
   runTo: (stepRef: string, roleRef?: string) => void;
   reset: () => void;
   roleOf: (step: ChainStep) => string;
@@ -206,22 +210,24 @@ export function LiveChainProvider({
     [api, run],
   );
   const invoke = useCallback(
-    (commands: readonly Invocation[]) =>
+    (
+      commands: readonly Invocation[],
+      onResult?: (request: Invocation, receipt: CallReceipt) => void,
+    ) =>
       run(async (session, update) => {
         for (const request of commands) {
           if (!session.active) break;
           const roleRef = request.caseId
             ? undefined
             : (request.roleRef ?? session.roles.get(request.stepRef));
-          update(
-            (
-              await api.invoke({
-                ...request,
-                ...(roleRef && { roleRef }),
-                id: session.id,
-              })
-            ).snapshot,
-          );
+          const result = await api.invoke({
+            ...request,
+            ...(roleRef && { roleRef }),
+            id: session.id,
+          });
+          if (!session.active) return;
+          update(result.snapshot);
+          onResult?.(request, result.receipt);
         }
       }),
     [api, run],

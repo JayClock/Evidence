@@ -1,10 +1,32 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { ChevronRight } from 'lucide-react';
 import {
   groupRouteNegativeCases,
   type RouteNegativeCase,
 } from '@evidence/acceptance-compiler';
 import type { CallReceipt } from '@evidence/desktop-contracts/chainDebug';
-import { Badge, Button } from '@evidence/desktop-ui-kit';
+import {
+  Badge,
+  Button,
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+  ToggleGroup,
+  ToggleGroupItem,
+} from '@evidence/desktop-ui-kit';
+
+const filters = [
+  ['all', '全部'],
+  ['failed', '仅失败'],
+  ['rule_counterexample', '规则反例'],
+  ['derived', '自动派生'],
+] as const;
+
+type Filter = (typeof filters)[number][0];
+
+function verdict(receipt?: CallReceipt) {
+  return !receipt ? 'pending' : receipt.passed ? 'passed' : 'failed';
+}
 
 export function NegativeCasesTable({
   cases,
@@ -16,73 +38,161 @@ export function NegativeCasesTable({
   cases: readonly RouteNegativeCase[];
   receipts?: Readonly<Record<string, CallReceipt>>;
   busy: boolean;
-  onRun: (ids: readonly string[]) => void;
+  onRun: (
+    ids: readonly string[],
+    onResult: (id: string, receipt: CallReceipt) => void,
+  ) => void;
   renderReceipt: (receipt: CallReceipt) => ReactNode;
 }) {
+  const [filter, setFilter] = useState<Filter>('all');
+  const [expandedIds, setExpandedIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
   if (!cases.length)
     return <p className="text-muted-foreground">此步骤没有负向用例。</p>;
-  const groups = groupRouteNegativeCases(cases);
+
+  const counts = { passed: 0, failed: 0, pending: 0 };
+  const ordered = groupRouteNegativeCases(cases).flatMap(({ items }) => items);
+  const visible = ordered.filter((item) => {
+    const status = verdict(receipts?.[item.id]);
+    counts[status] += 1;
+    return filter === 'all' || filter === status || filter === item.origin;
+  });
+  const expand = (id: string, open: boolean) =>
+    setExpandedIds((previous) => {
+      const next = new Set(previous);
+      if (open) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  function run(ids: readonly string[]) {
+    let revealed = false;
+    onRun(ids, (id, receipt) => {
+      if (receipt.passed || revealed) return;
+      revealed = true;
+      expand(id, true);
+      const origin = cases.find((item) => item.id === id)?.origin;
+      setFilter((value) =>
+        value === 'failed' || value === origin ? value : 'all',
+      );
+    });
+  }
   return (
     <>
-      <Button
-        size="xs"
-        variant="outline"
-        className="self-end"
-        disabled={busy}
-        onClick={() =>
-          onRun(groups.flatMap(({ items }) => items.map(({ id }) => id)))
-        }
-      >
-        ▶ 运行全部
-      </Button>
-      {groups.map(({ status, label, items }) => (
-        <section
-          key={status}
-          aria-label={label}
-          className="flex flex-col gap-2"
+      <div className="sticky top-0 z-10 flex min-w-0 flex-col gap-1.5 border-b border-border bg-canvas-dev-bg pb-2">
+        <div className="flex min-w-0 items-center justify-between gap-1">
+          <div
+            role="status"
+            aria-label="负向用例统计"
+            className="flex flex-wrap gap-1"
+          >
+            <Badge variant="success">通过 {counts.passed}</Badge>
+            <Badge variant={counts.failed ? 'destructive' : 'outline'}>
+              失败 {counts.failed}
+            </Badge>
+            <Badge variant="outline">未跑 {counts.pending}</Badge>
+          </div>
+          <Button
+            type="button"
+            size="xs"
+            variant="outline"
+            disabled={busy}
+            onClick={() => run(ordered.map(({ id }) => id))}
+          >
+            ▶ 运行全部
+          </Button>
+        </div>
+        <ToggleGroup
+          type="single"
+          aria-label="筛选负向用例"
+          value={filter}
+          className="max-w-full flex-wrap"
+          onValueChange={(value) => {
+            if (value) setFilter(value as Filter);
+          }}
         >
-          <h3 className="font-semibold">{label}</h3>
-          <ul className="flex flex-col gap-2">
-            {items.map((item) => {
-              const receipt = receipts?.[item.id];
-              return (
-                <li
-                  key={item.id}
-                  className="flex flex-col gap-2 rounded-md border border-border bg-surface p-2"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <Badge
-                        variant={
-                          item.origin === 'derived' ? 'outline' : 'warning'
-                        }
+          {filters.map(([value, label]) => (
+            <ToggleGroupItem key={value} value={value}>
+              {label}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      </div>
+      {visible.length === 0 ? (
+        <p className="text-muted-foreground">没有匹配的负向用例。</p>
+      ) : (
+        <ul aria-label="负向用例列表" className="flex min-w-0 flex-col gap-1">
+          {visible.map((item) => {
+            const receipt = receipts?.[item.id];
+            const open = expandedIds.has(item.id);
+            return (
+              <Collapsible
+                asChild
+                key={item.id}
+                open={open}
+                onOpenChange={(value) => expand(item.id, value)}
+              >
+                <li className="min-w-0 rounded-md border border-border bg-surface">
+                  <div className="flex min-w-0 items-center gap-1 p-1">
+                    <CollapsibleTrigger asChild>
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="ghost"
+                        className="min-w-0 flex-1 shrink justify-start text-foreground"
+                        title={item.title}
                       >
-                        {item.origin === 'derived' ? '自动派生' : '规则反例'}
-                      </Badge>
-                      <p className="mt-1 font-medium wrap-anywhere">
-                        {item.title}
-                      </p>
-                      <p className="wrap-anywhere text-muted-foreground">
-                        {item.actingRoleLabel} · 预期 {item.status}{' '}
-                        {item.responseBody.code}
-                      </p>
-                    </div>
+                        <ChevronRight
+                          aria-hidden="true"
+                          className="size-3 in-data-[state=open]:rotate-90"
+                        />
+                        <span className="min-w-0 flex-1 truncate text-left">
+                          {item.title}
+                        </span>
+                        <Badge
+                          variant={
+                            item.origin === 'derived' ? 'outline' : 'warning'
+                          }
+                        >
+                          {item.origin === 'derived' ? '自动派生' : '规则反例'}
+                        </Badge>
+                        <Badge
+                          variant={
+                            !receipt
+                              ? 'outline'
+                              : receipt.passed
+                                ? 'success'
+                                : 'destructive'
+                          }
+                        >
+                          {!receipt ? '未跑' : receipt.passed ? '通过' : '失败'}
+                        </Badge>
+                      </Button>
+                    </CollapsibleTrigger>
                     <Button
+                      type="button"
                       size="xs"
                       variant="outline"
+                      aria-label={`${receipt ? '重跑' : '运行'}：${item.title}`}
                       disabled={busy}
-                      onClick={() => onRun([item.id])}
+                      onClick={() => run([item.id])}
                     >
                       {receipt ? '↻ 重跑' : '▶ 运行'}
                     </Button>
                   </div>
-                  {receipt && renderReceipt(receipt)}
+                  <CollapsibleContent className="min-w-0 border-t border-border">
+                    <p className="px-2 py-1.5 wrap-anywhere text-muted-foreground">
+                      {item.actingRoleLabel} · 预期 {item.status}{' '}
+                      {item.responseBody.code}
+                    </p>
+                    {open && receipt && renderReceipt(receipt)}
+                  </CollapsibleContent>
                 </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
+              </Collapsible>
+            );
+          })}
+        </ul>
+      )}
     </>
   );
 }

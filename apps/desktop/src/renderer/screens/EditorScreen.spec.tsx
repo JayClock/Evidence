@@ -740,10 +740,22 @@ describe('EditorScreen', () => {
     api.chainDebug.invoke = vi.fn(async (input) =>
       input.caseId
         ? {
-            receipt: { ...receipt, status: 403 },
+            receipt: {
+              ...receipt,
+              status: 500,
+              expectedStatus: 403,
+              passed: false,
+            },
             snapshot: {
               ...snapshot,
-              caseReceipts: { [caseId]: { ...receipt, status: 403 } },
+              caseReceipts: {
+                [caseId]: {
+                  ...receipt,
+                  status: 500,
+                  expectedStatus: 403,
+                  passed: false,
+                },
+              },
             },
           }
         : {
@@ -761,6 +773,35 @@ describe('EditorScreen', () => {
           success: true,
           analysis: {
             ...analysis,
+            reviewRoutes: [
+              ...analysis.reviewRoutes.filter(({ id }) => id !== routeId),
+              reviewRoute(routeId, 'request', {
+                path: '/requests',
+                allowedPartyRoleRefs: [request.actorRef],
+                allowedCallbackRoleRefs: [story.steps[2]!.actorRef],
+                fields: [
+                  {
+                    name: 'quantity',
+                    label: '交付数量',
+                    required: true,
+                    reason: 'caller',
+                    valueType: 'int',
+                    meaning: '',
+                  },
+                ],
+                derived: [
+                  {
+                    name: 'total',
+                    label: '总额',
+                    required: true,
+                    reason: 'derived',
+                    valueType: 'int',
+                    meaning: '',
+                    ruleRef: 'derive.total',
+                  },
+                ],
+              }),
+            ],
             preview: {
               ...analysis.preview,
               negativeDefenses: { [routeId]: [forbiddenRoleDefense] },
@@ -809,12 +850,15 @@ describe('EditorScreen', () => {
     });
     expect(drawer.queryByRole('tabpanel', { name: '正向联调' })).toBeNull();
     fireEvent.click(drawer.getByRole('button', { name: '▶ 运行全部' }));
-    expect(await drawer.findByText('403 · 5 ms')).toBeVisible();
+    expect(await drawer.findByText('500 · 5 ms')).toBeVisible();
+    expect(
+      drawer.getByRole('status', { name: '负向用例统计' }),
+    ).toHaveTextContent('失败 1');
     expect(api.chainDebug.invoke).toHaveBeenLastCalledWith(
       expect.objectContaining({ caseId, stepRef }),
     );
     fireEvent.click(drawer.getByRole('button', { name: '重置会话' }));
-    await waitFor(() => expect(drawer.queryByText('403 · 5 ms')).toBeNull());
+    await waitFor(() => expect(drawer.queryByText('500 · 5 ms')).toBeNull());
     expect(api.chainDebug.resetSession).toHaveBeenCalledWith(
       vi.mocked(api.chainDebug.startSession).mock.calls[0]![0].id,
     );
@@ -822,6 +866,26 @@ describe('EditorScreen', () => {
       key: 'Enter',
     });
     expect(drawer.getByText('尚未运行')).toBeVisible();
+    fireEvent.keyDown(drawer.getByRole('tab', { name: '契约' }), {
+      key: 'Enter',
+    });
+    const contract = within(drawer.getByRole('tabpanel', { name: '契约' }));
+    expect(contract.getByText('调用角色').nextElementSibling).toHaveTextContent(
+      document.entities.find(({ id }) => id === request.actorRef)!.label,
+    );
+    expect(
+      contract.getByText('回调委托角色').nextElementSibling,
+    ).toHaveTextContent(
+      document.entities.find(({ id }) => id === story.steps[2]!.actorRef)!
+        .label,
+    );
+    expect(contract.getByRole('row', { name: /quantity/ })).toHaveTextContent(
+      '必填',
+    );
+    expect(contract.getByRole('row', { name: /total/ })).toHaveTextContent(
+      '服务端派生',
+    );
+    expect(contract.queryByRole('textbox')).toBeNull();
     fireEvent.keyDown(window, { key: 'D', shiftKey: true });
     await waitFor(() =>
       expect(api.chainDebug.stopSession).toHaveBeenCalledTimes(1),
