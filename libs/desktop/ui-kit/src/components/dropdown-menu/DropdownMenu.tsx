@@ -51,6 +51,23 @@ export function DropdownMenuSeparator({
     />
   );
 }
+export function DropdownMenuCheckboxItem({
+  className,
+  children,
+  ...props
+}: ComponentProps<typeof Primitive.CheckboxItem>) {
+  return (
+    <Primitive.CheckboxItem
+      className={cn(menuItemClass, 'justify-between', className)}
+      {...props}
+    >
+      {children}
+      <Primitive.ItemIndicator>
+        <Check aria-hidden="true" className="size-3" />
+      </Primitive.ItemIndicator>
+    </Primitive.CheckboxItem>
+  );
+}
 export function DropdownMenuRadioItem({
   className,
   children,
@@ -63,7 +80,7 @@ export function DropdownMenuRadioItem({
     >
       {children}
       <Primitive.ItemIndicator>
-        <Check className="size-3" />
+        <Check aria-hidden="true" className="size-3" />
       </Primitive.ItemIndicator>
     </Primitive.RadioItem>
   );

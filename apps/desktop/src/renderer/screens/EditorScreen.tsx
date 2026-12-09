@@ -28,6 +28,7 @@ import {
 } from '@evidence/desktop-ui-kit';
 import { useMcpBridge } from '../state/useMcpBridge';
 import { useAiConfiguration } from '../state/AiConfiguration';
+import { AgentSessionProvider } from '../state/AgentSessionState';
 import { useEditorSession } from '../state/useEditorSession';
 import { EditorCanvasStage } from './editor/EditorCanvasStage';
 import { EditorDetailsRail } from './editor/EditorDetailsRail';
@@ -313,17 +314,22 @@ const EditorWorkspace = ({
             >
               <ResizablePanel id="center-stage" order={1} minSize={35}>
                 <div className="relative h-full min-h-0">
-                  <EditorCanvasStage
-                    initialPrompt={initialPrompt}
-                    state={state}
-                    surfaces={surfaces}
-                    navigation={navigation}
-                    modeling={modeling}
-                    playback={playback}
-                    diagnostics={diagnostics}
-                    quickMutate={quickMutate}
-                    problemsPanel={problemsPanel}
-                  />
+                  <AgentSessionProvider
+                    rootPath={project.rootPath}
+                    running={modeling.agent.running}
+                  >
+                    <EditorCanvasStage
+                      initialPrompt={initialPrompt}
+                      state={state}
+                      surfaces={surfaces}
+                      navigation={navigation}
+                      modeling={modeling}
+                      playback={playback}
+                      diagnostics={diagnostics}
+                      quickMutate={quickMutate}
+                      problemsPanel={problemsPanel}
+                    />
+                  </AgentSessionProvider>
                 </div>
               </ResizablePanel>
 

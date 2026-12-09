@@ -34,6 +34,73 @@ import {
 } from '../../../tests/editorScreenFixture';
 import { AiConfigurationProvider } from '../state/AiConfiguration';
 import { livePreviewOf } from '@evidence/desktop-services';
+import type { AgentSessionState } from '@evidence/desktop-contracts/agentIpc';
+
+const exampleCli = {
+  id: 'example-acp',
+  name: 'Example CLI',
+  kind: 'external',
+  source: 'registry',
+  installStatus: 'runnable',
+  canInstall: false,
+  canUninstall: false,
+  supportsMcpPassthrough: true,
+} as const;
+const sessionReady: AgentSessionState = {
+  rootPath: '/models/procurement',
+  agentId: exampleCli.id,
+  phase: 'ready',
+  configOptions: [
+    {
+      id: 'reasoning',
+      name: '深入思考',
+      category: 'thought_level',
+      type: 'boolean',
+      currentValue: false,
+    },
+    {
+      id: 'model',
+      name: '模型',
+      category: 'model',
+      type: 'select',
+      currentValue: 'fast',
+      options: [
+        {
+          group: 'example',
+          name: 'Example Models',
+          options: [
+            { value: 'fast', name: 'Fast Model' },
+            { value: 'smart', name: 'Smart Model' },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'mode',
+      name: '模式',
+      category: 'mode',
+      type: 'select',
+      currentValue: 'build',
+      options: [
+        { value: 'build', name: 'Build' },
+        { value: 'plan', name: 'Plan' },
+      ],
+    },
+  ],
+};
+const activeCli = () =>
+  aiConfigStatus({
+    activeAgentId: exampleCli.id,
+    agents: [...aiConfigStatus().agents, exampleCli],
+  });
+const editorWithAi = () => (
+  <AiConfigurationProvider>
+    <EditorScreen rootPath={sessionReady.rootPath} />
+  </AiConfigurationProvider>
+);
+const cliButton = (suffix = '') => ({
+  name: `切换对话引擎 · CLI · Example CLI${suffix ? ` · ${suffix}` : ''}`,
+});
 
 describe('Editor modeling and patch review', () => {
   it('regenerates a suggestion with its original focus and keeps the current draft across ledger visits', async () => {
@@ -455,30 +522,18 @@ describe('Editor modeling and patch review', () => {
     });
     const configuration = {
       ...builtin,
-      agents: [
-        ...builtin.agents,
-        {
-          id: 'example-acp',
-          name: 'Example CLI',
-          kind: 'external' as const,
-          source: 'registry' as const,
-          installStatus: 'runnable' as const,
-          canInstall: false,
-          canUninstall: false,
-          supportsMcpPassthrough: true,
-        },
-      ],
+      agents: [...builtin.agents, exampleCli],
     };
     api.aiConfig.getStatus = async () => configuration;
-    api.aiConfig.selectAgent = vi.fn(async ({ agentId }) => ({
-      ...configuration,
-      activeAgentId: agentId,
-    }));
-    render(
-      <AiConfigurationProvider>
-        <EditorScreen rootPath="/models/procurement" />
-      </AiConfigurationProvider>,
-    );
+    api.aiConfig.selectAgent = vi.fn(async ({ agentId }) => {
+      api.agentMock.emitSessionState({
+        ...sessionReady,
+        phase: 'warming',
+        configOptions: [],
+      });
+      return { ...configuration, activeAgentId: agentId };
+    });
+    render(editorWithAi());
     await readyCanvas();
     const model = await screen.findByRole('button', {
       name: '切换对话引擎 · deepseek-chat · 低思考',
@@ -488,10 +543,42 @@ describe('Editor modeling and patch review', () => {
     expect(screen.getByRole('menuitem', { name: '配置模型…' })).toBeVisible();
     fireEvent.click(screen.getByRole('menuitem', { name: 'Example CLI' }));
     expect(
-      await screen.findByRole('button', {
-        name: '切换对话引擎 · CLI · Example CLI',
-      }),
+      await screen.findByRole('button', cliButton('连接中…')),
     ).toBeVisible();
+    act(() => api.agentMock.emitSessionState(sessionReady));
+    fireEvent.keyDown(
+      await screen.findByRole('button', cliButton('Fast Model')),
+      { key: 'Enter' },
+    );
+    expect(
+      screen.getByRole('menuitemradio', { name: 'Fast Model', checked: true }),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Smart Model' }));
+    expect(
+      await screen.findByRole('button', cliButton('Smart Model')),
+    ).toBeEnabled();
+    fireEvent.keyDown(screen.getByRole('button', cliButton('Smart Model')), {
+      key: 'Enter',
+    });
+    expect(
+      screen.getByRole('menuitemradio', { name: 'Build', checked: true }),
+    ).toBeVisible();
+    fireEvent.click(
+      screen.getByRole('menuitemcheckbox', {
+        name: '深入思考',
+        checked: false,
+      }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', cliButton('Smart Model')),
+      ).toBeEnabled(),
+    );
+    expect(api.calls.setConfigOption).toEqual([
+      { rootPath: sessionReady.rootPath, configId: 'model', value: 'smart' },
+      { rootPath: sessionReady.rootPath, configId: 'reasoning', value: true },
+    ]);
+    expect(api.calls.prompt).toEqual([]);
 
     fireEvent.click(
       screen.getByRole('button', { name: '交付请求（履约请求）' }),
@@ -526,6 +613,99 @@ describe('Editor modeling and patch review', () => {
       '围绕「交付请求」提问或描述修改…',
     );
     expect(api.calls.persistence).toHaveLength(0);
+  });
+
+  it('recovers a failed CLI session without blocking the canvas and degrades when no options are exposed', async () => {
+    const api = readyProject();
+    api.aiConfig.getStatus = async () => activeCli();
+    const failed: AgentSessionState = {
+      ...sessionReady,
+      phase: 'error',
+      error: '请先在 CLI 登录。',
+      configOptions: [],
+    };
+    api.agentMock.emitSessionState(failed);
+    const noOptions: AgentSessionState = { ...sessionReady, configOptions: [] };
+    api.agent.warmSession = vi.fn(async () => {
+      api.agentMock.emitSessionState(noOptions);
+      return noOptions;
+    });
+    render(editorWithAi());
+    await readyCanvas();
+    const disconnected = await screen.findByRole('button', cliButton('未连接'));
+    act(() =>
+      api.agentMock.emitSessionState({
+        ...sessionReady,
+        rootPath: '/models/other-project',
+      }),
+    );
+    expect(disconnected).toBeVisible();
+    expect(screen.getByRole('textbox', { name: '业务场景' })).toBeEnabled();
+    fireEvent.keyDown(disconnected, { key: 'Enter' });
+    expect(screen.getByText('请先在 CLI 登录。')).toBeVisible();
+    fireEvent.click(
+      screen.getByRole('menuitem', { name: '重新连接 CLI 会话' }),
+    );
+    const fallback = await screen.findByRole('button', cliButton());
+    await waitFor(() => expect(fallback).toBeEnabled());
+    expect(api.agent.warmSession).toHaveBeenCalledExactlyOnceWith({
+      rootPath: sessionReady.rootPath,
+    });
+    fireEvent.keyDown(fallback, { key: 'Enter' });
+    expect(screen.queryByRole('menuitemradio')).toBeNull();
+    expect(
+      screen.queryByRole('menuitem', { name: '重新连接 CLI 会话' }),
+    ).toBeNull();
+    expect(screen.getByRole('menuitem', { name: '配置模型…' })).toBeVisible();
+  });
+
+  it('renders config failures and prevents changing CLI options during a turn', async () => {
+    const api = readyProject();
+    api.aiConfig.getStatus = async () => activeCli();
+    api.agentMock.emitSessionState(sessionReady);
+    let finish = () => undefined as void;
+    api.agent.prompt = async () => {
+      await new Promise<void>((resolve) => {
+        finish = resolve;
+      });
+      return { success: true };
+    };
+    let settleConfig = () => undefined as void;
+    api.agent.setConfigOption = vi.fn(async () => {
+      await new Promise<void>((resolve) => {
+        settleConfig = resolve;
+      });
+      return { success: false as const, error: 'CLI 拒绝了模型切换。' };
+    });
+    render(editorWithAi());
+    await readyCanvas();
+    const trigger = await screen.findByRole('button', cliButton('Fast Model'));
+    fireEvent.keyDown(trigger, { key: 'Enter' });
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Smart Model' }));
+    expect(trigger).toBeDisabled();
+    await act(async () => settleConfig());
+    expect(await screen.findByText('CLI 拒绝了模型切换。')).toHaveAttribute(
+      'role',
+      'alert',
+    );
+    const input = screen.getByRole('textbox', { name: '业务场景' });
+    fireEvent.change(input, { target: { value: '核对交付期限' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await within(screen.getByRole('form', { name: '画布意图' })).findByRole(
+      'button',
+      { name: '停止' },
+    );
+    fireEvent.keyDown(screen.getByRole('button', cliButton('Fast Model')), {
+      key: 'Enter',
+    });
+    const choice = screen.getByRole('menuitemradio', { name: 'Smart Model' });
+    expect(choice).toHaveAttribute('aria-disabled', 'true');
+    expect(
+      screen.getByRole('menuitemcheckbox', { name: '深入思考' }),
+    ).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(choice);
+    expect(api.agent.setConfigOption).toHaveBeenCalledOnce();
+    await act(async () => finish());
   });
 
   it('stops a turn with the dock collapsed and keeps the draft available', async () => {
