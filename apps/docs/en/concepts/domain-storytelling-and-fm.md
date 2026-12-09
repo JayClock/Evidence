@@ -72,7 +72,11 @@ Acceptance derives technical rejections. To verify a CEL eligibility, amount, or
 
 ### 5. Business-Language `narration` Discipline
 
-Every created or edited step should carry 2–3 sentences of business `narration` grounded strictly in that step's `values` and direct `basedOn` predecessors—naming actors, documents, amounts, counts, and deadlines without leaking UUIDs, JSON field names, hashes, or rule IDs.
+Every new or edited step should carry two or three sentences of `narration` in business language. Describe who did what, when, for whom, and which documents, amounts, quantities, or deadlines mattered. Use only the step's facts, its direct `basedOn` predecessors, and the business relationships directly attached to its document. Do not turn chronological order into causation or include UUIDs, field names, JSON, hashes, or rule IDs.
+
+Describe supporting documents, evidence roles and their providers, external context roles, and third-party services in the relevant step rather than creating separate steps for them. For example, say that the supplier relied on a dispatch note issued by the warehouse service. Leave internal domain roles (`role.domain`) out of the prose and report only their business results, such as the quoted unit price.
+
+During playback, the canvas highlights the supporting nodes, internal domain roles, and their existing links for the current step. These secondary highlights clear when playback moves on and do not add route numbers.
 
 ---
 

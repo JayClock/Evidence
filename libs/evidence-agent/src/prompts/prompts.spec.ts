@@ -95,13 +95,26 @@ describe('evidence modeling instructions', () => {
   it('asks the modeling agent to record business narration and keep stories anchored', () => {
     expect(EVIDENCE_SYSTEM_PROMPT).toContain('`narration`');
     expect(EVIDENCE_SYSTEM_PROMPT).toContain(
-      '仅基于本步事实与 `basedOn` 直接引用的前置单据',
+      '只依据本步事实、上述直接关联和 `basedOn` 直接引用的前置单据',
     );
     expect(EVIDENCE_SYSTEM_PROMPT).toContain('`workObjectRef` 只填具体凭证');
     expect(EVIDENCE_SYSTEM_PROMPT).toContain(
-      '不为映射或 `role.evidence` 单列步骤',
+      '不为 `plays_role` 映射、角色凭证或单纯提供佐证的凭证增设步骤',
     );
+    expect(EVIDENCE_SYSTEM_PROMPT).toContain(
+      '支撑凭证（`other_evidence`）及其外部上下文角色（`role.context`）',
+    );
+    expect(EVIDENCE_SYSTEM_PROMPT).toContain(
+      '角色凭证（`role.evidence`）及其扮演渠道或实际提供的凭证',
+    );
+    expect(EVIDENCE_SYSTEM_PROMPT).toContain(
+      '签发支撑单据或回调确认的第三方服务（`role.third_party`）',
+    );
+    expect(EVIDENCE_SYSTEM_PROMPT).toContain('不要在旁白中提及 `role.domain`');
     expect(EVIDENCE_SYSTEM_PROMPT).toContain('作为哪份凭据、对应哪笔请求');
+    expect(STORMING_PROMPT).toContain(
+      '保存旁白前，先核对本步凭证直接关联的支撑凭证',
+    );
     expect(EVIDENCE_SYSTEM_PROMPT).toContain('简短动词');
     expect(STORMING_PROMPT).toContain('primaryContextRef');
     expect(STORMING_PROMPT).toContain('超过 14 步必须拆分');

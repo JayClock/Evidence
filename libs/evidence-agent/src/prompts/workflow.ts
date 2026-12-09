@@ -3,7 +3,7 @@ export const INTENT_ROUTING_INSTRUCTIONS = `按本轮意图选择处理方式：
 - 已有模型上明确的修改指令（如增删字段、修改规则表达式或 anchorRef、绑定角色、补齐单个履约对、同步指定故事步骤）直接调用对应算子。增删改字段用 add_attribute、remove_attribute、update_attribute，字段来源用 bind_key_data_source；增删改规则用 create_rule、delete_rule、update_rule。完成后用 run_sensors 核对。无需重新起草领域故事。
 - 围绕既有故事提出异常或局部后续流程时，按异常探问从 forkSource 追问；触发条件和处置已确认且用户要求记录时才暂存分支。`;
 
-export const STORY_ENTRY_INSTRUCTIONS = `领域故事从第一份跨角色凭证开始。每条主故事必须用 primaryContextRef 锚定一个合同上下文，steps 的工作对象必须是凭证，且只写已经发生的业务事实。已有签约渠道时，签约前入口凭证（询价或独立报价）仍是第一步，必须导向主合同。支撑合同只内联通过 plays_role 提供即时凭证的最小交互，其余跨合同事实用 prerequisites 引用，禁止从零重演上游合同。用 storyId#stepId 引用前置凭证，重复实例用 alias#stepId 区分。目标是 6–12 个自有步骤，超过 14 步必须拆分。除非特意核对一对多汇总，优先调整单笔金额，避免复制整段子流程。领域数据资源用 fixtures 建立。禁止把 HTTP 4xx/5xx 的技术拒收写入领域故事。`;
+export const STORY_ENTRY_INSTRUCTIONS = `领域故事从第一份跨角色凭证开始。每条主故事必须用 primaryContextRef 锚定一个合同上下文，steps 的工作对象必须是凭证，且只写已经发生的业务事实。已有签约渠道时，签约前入口凭证（询价或独立报价）仍是第一步，必须导向主合同。支撑合同只内联通过 plays_role 提供即时凭证的最小交互，其余跨合同事实用 prerequisites 引用，禁止从零重演上游合同。用 storyId#stepId 引用前置凭证，重复实例用 alias#stepId 区分。目标是 6–12 个自有步骤，超过 14 步必须拆分。除非特意核对一对多汇总，优先调整单笔金额，避免复制整段子流程。领域数据资源用 fixtures 建立。保存旁白前，先核对本步凭证直接关联的支撑凭证、角色凭证及其扮演来源、外部上下文角色和第三方服务，再把本步涉及的协作写入 narration；不为这些支撑要素单列虚拟步骤，也不把内部 role.domain 写入旁白。禁止把 HTTP 4xx/5xx 的技术拒收写入领域故事。`;
 
 export const STORMING_PROMPT = `# 头脑风暴
 
