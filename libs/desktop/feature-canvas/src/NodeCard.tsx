@@ -200,6 +200,20 @@ export const NodeCard = ({
   const status = chain.overlay?.nodes
     .get(entity.id)
     ?.find(({ ref }) => ref === step?.ref)?.status;
+  const guard =
+    status === 'guard'
+      ? step?.caseIds
+          .map((id) => chain.snapshot?.caseReceipts[id])
+          .find((result) => result?.passed && (result.status ?? 0) >= 400)
+      : undefined;
+  const runReceipt = guard ?? step?.receipt;
+  const capturedId =
+    typeof step?.receipt?.body === 'object' &&
+    step.receipt.body !== null &&
+    'id' in step.receipt.body &&
+    typeof step.receipt.body.id === 'string'
+      ? step.receipt.body.id
+      : undefined;
   const standard = viewMode === 'standard';
   const token = CATEGORY_TOKENS[entity.category];
   const time = businessTime(entity);
@@ -582,13 +596,14 @@ export const NodeCard = ({
           <span
             className="min-w-0 truncate font-semibold"
             style={{ color: chainStatusStyle[status][1] }}
-            title={JSON.stringify(step.receipt?.captures)}
+            title={capturedId ? `捕获 ID：${capturedId}` : undefined}
           >
             {chainStatusStyle[status][0]}
-            {step.receipt?.status && status !== 'async'
-              ? ` · ${step.receipt.status}`
+            {runReceipt?.status && status !== 'async'
+              ? ` · ${runReceipt.status}`
               : ''}
-            {step.receipt ? ` · ${step.receipt.durationMs} ms` : ''}
+            {runReceipt ? ` · ${runReceipt.durationMs} ms` : ''}
+            {capturedId ? ` · ${capturedId}` : ''}
           </span>
           {step.url && (
             <Button

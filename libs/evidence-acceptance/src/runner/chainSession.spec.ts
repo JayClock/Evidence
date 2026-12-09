@@ -1,3 +1,5 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { describe, expect, it } from 'vitest';
 import { buildDelivery, buildDeliveryRoutes } from '@evidence/api';
 import { createAcceptanceModel } from '@evidence/api/testing';
@@ -69,6 +71,19 @@ describe.each(['hal', 'hal-forms'] as const)('chain session (%s)', (format) => {
         status: 403,
       });
       expect(snapshot.steps).toEqual(before);
+      const unauthenticated = projection.flows.find(
+        ({ derivation, steps }) =>
+          derivation?.rule === 'auth.unauthenticated' &&
+          steps.at(-1)?.route.method === 'POST',
+      )!;
+      const missingAuth = await session.invoke({
+        stepRef: unauthenticated.derivation!.sourceStepRef,
+        caseId: unauthenticated.id,
+      });
+      expect(
+        missingAuth.receipt,
+        JSON.stringify(missingAuth.receipt),
+      ).toMatchObject({ passed: true, status: 401 });
       const files = await session.exportSuite('arazzo');
       const arazzo = JSON.parse(files['chain.arazzo.json']!);
       expect(arazzo).toMatchObject({
@@ -97,4 +112,165 @@ describe.each(['hal', 'hal-forms'] as const)('chain session (%s)', (format) => {
       await session.close();
     }
   });
+});
+
+it('keeps a 202 receipt and discovers the delegated callback', async () => {
+  const model = createAcceptanceModel();
+  modelDailyDeadlines(model);
+  const steps = model.stories[0]!.steps;
+  const request = model.entities.find(
+    ({ id }) => id === steps[1]?.workObjectRef,
+  );
+  const callback = model.entities.find(
+    ({ id }) => id === steps[2]?.workObjectRef,
+  );
+  if (
+    request?.category !== 'evidence' ||
+    callback?.category !== 'evidence' ||
+    !callback.contextRef
+  )
+    throw new Error('Expected request and confirmation');
+  request.asyncAcceptance = true;
+  const roleRef = '01000005-0000-5000-8000-000000000000';
+  model.entities.push({
+    type: 'entity',
+    category: 'role',
+    kind: 'third_party',
+    id: roleRef,
+    key: 'role.notifier',
+    name: 'Notifier',
+    label: '通知方',
+    contextRef: callback.contextRef,
+  });
+  callback.callbackRoleRefs = [roleRef];
+  steps[2]!.actorRef = roleRef;
+  const delivery = buildDelivery(model, 'hal-forms', {
+    schemaVersion: '1.0',
+    selectedOptionalRouteIds: buildDeliveryRoutes(model).map(({ id }) => id),
+  });
+  const { routes, openapi } = delivery;
+  const projection = projectAcceptanceTests(model, routes, undefined, openapi, {
+    delivery,
+  });
+  const flow = projection.flows.find(({ origin }) => origin === 'authored')!;
+  const session = await startChainSession(
+    projection,
+    {
+      ...delivery,
+      model,
+      document: openapi,
+      contextIds: [...new Set(routes.map(({ contextRef }) => contextRef))],
+    },
+    flow.id,
+    { mode: 'stub' },
+    new AbortController().signal,
+  );
+  try {
+    const refs = flow.steps.map(({ ref }) => ref);
+    await session.invoke({ stepRef: refs[0]! });
+    const { receipt, snapshot } = await session.invoke({ stepRef: refs[1]! });
+    expect(receipt, JSON.stringify(receipt)).toMatchObject({
+      status: 202,
+      passed: true,
+    });
+    expect(snapshot.steps[2]).toMatchObject({
+      callback: true,
+      url: expect.any(String),
+    });
+    const result = await session.invoke({ stepRef: refs[2]! });
+    expect(result.receipt, JSON.stringify(result.receipt)).toMatchObject({
+      status: 201,
+      passed: true,
+    });
+  } finally {
+    await session.close();
+  }
+});
+
+it('uses an explicitly mapped context backend but keeps an out-of-origin affordance locked', async () => {
+  const model = createAcceptanceModel();
+  modelDailyDeadlines(model);
+  const delivery = buildDelivery(model, 'hal', {
+    schemaVersion: '1.0',
+    selectedOptionalRouteIds: buildDeliveryRoutes(model).map(({ id }) => id),
+  });
+  const { routes, openapi } = delivery;
+  const projection = projectAcceptanceTests(model, routes, undefined, openapi, {
+    delivery,
+  });
+  const flow = projection.flows.find(({ origin }) => origin === 'authored')!;
+  const context = flow.steps[0]!.contextRef;
+  const calls: string[] = [];
+  const server = createServer((request, response) => {
+    calls.push(`${request.method} ${request.url}`);
+    if (request.method !== 'POST') {
+      response.writeHead(404).end();
+      return;
+    }
+    response.writeHead(201, {
+      'content-type': 'application/hal+json',
+      location: '/agreements/agr-remote',
+    });
+    response.end(
+      JSON.stringify({
+        id: 'agr-remote',
+        signed_at: flow.steps[0]!.asOf,
+        _links: {
+          curies: [
+            {
+              name: 'ev',
+              href: 'https://evidence.local/rels/{rel}',
+              templated: true,
+            },
+          ],
+          self: { href: '/agreements/agr-remote' },
+          'ev:request-payment': {
+            href: 'http://127.0.0.1:1/agreements/agr-remote/payments',
+          },
+        },
+      }),
+    );
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const backend = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const signal = new AbortController();
+  try {
+    const session = await startChainSession(
+      projection,
+      { ...delivery, model, document: openapi, contextIds: [context] },
+      flow.id,
+      {
+        mode: 'backend',
+        baseUrl: 'http://unused.evidence.invalid',
+        stubMap: { [context]: backend },
+      },
+      signal.signal,
+    );
+    try {
+      const [entry, next] = session.snapshot().steps;
+      expect(entry?.url).toBe(`${backend}/agreements`);
+      const { receipt, snapshot } = await session.invoke({
+        stepRef: entry!.ref,
+      });
+      expect(receipt, JSON.stringify(receipt)).toMatchObject({
+        status: 201,
+        passed: true,
+      });
+      expect(snapshot.steps[1]?.url).toBeUndefined();
+      await expect(session.invoke({ stepRef: next!.ref })).rejects.toThrow(
+        'navigation',
+      );
+      expect(calls[0]).toBe('POST /agreements');
+      expect([...new Set(calls.slice(1))]).toEqual([
+        'GET /agreements/agr-remote',
+      ]);
+    } finally {
+      await session.close();
+    }
+  } finally {
+    signal.abort();
+    await new Promise<void>((resolve, reject) =>
+      server.close((error) => (error ? reject(error) : resolve())),
+    );
+  }
 });

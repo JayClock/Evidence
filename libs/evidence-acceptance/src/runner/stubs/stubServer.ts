@@ -28,7 +28,7 @@ export async function startContractStubs(
   source: StubContract | undefined,
   flow: Pick<SuiteFlow, 'domainSeeds' | 'steps'>,
   evidenceIds: ReadonlyMap<string, string> = new Map(),
-  roleOverrides?: ReadonlyMap<string, string>,
+  debug?: { roleOverrides?: ReadonlyMap<string, string> },
 ) {
   const contexts = new Set(source?.contextIds);
   const routesByOperation = new Map(
@@ -125,13 +125,16 @@ export async function startContractStubs(
           : 'input.invalid'
         : undefined;
       const role = req.header('x-evidence-role') ?? '';
+      if (debug && route.requiresAuth && !role)
+        return http.json({ code: 'auth.unauthenticated' }, 401);
       const body = route.method === 'POST' ? context.request.requestBody : {};
       const candidates = flow.steps.filter(
         (step) =>
           step.contextRef === contextId &&
           step.route.method === req.method &&
           step.route.path === route.path &&
-          (roleOverrides?.get(step.ref) ?? step.actingRoleRef) === role &&
+          (debug?.roleOverrides?.get(step.ref) ?? step.actingRoleRef) ===
+            role &&
           equalJsonData(bindEvidenceIds(step.inputs, evidenceIds), body),
       );
       const step =

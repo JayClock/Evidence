@@ -128,7 +128,7 @@ export async function startChainSession(
       local.contextIds.length ? local : undefined,
       subject,
       evidenceIds,
-      negative ? undefined : roleOverrides,
+      { roleOverrides: negative ? undefined : roleOverrides },
     );
     if (signal.aborted) {
       await stubs.close();
@@ -142,6 +142,20 @@ export async function startChainSession(
         scope: '@interactive',
         interactive: true,
         allowOptionalEntry: negative,
+        discoveryRoles: (step) => {
+          const writer = source.routes.find(
+            (route) => route.operationId === step.route.operationId,
+          );
+          const reader =
+            writer &&
+            source.routes.find(
+              (route) =>
+                route.entityRef === writer.entityRef &&
+                route.method === 'GET' &&
+                route.path === writer.itemPath,
+            );
+          return reader ? allowedCallerRoleRefs(reader) : [];
+        },
         signal,
         strictDrift: true,
         inspectDrift,

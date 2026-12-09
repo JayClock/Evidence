@@ -78,17 +78,27 @@ the local installer, version preview and GitHub release commands.
   press **Esc** to return to the current scene and press it again to exit the flow.
   From engineering view, **Esc** exits the flow directly. Opening **总台账** pauses
   playback. Returning to the canvas restores the selected step.
-- The canvas toolbar controls zoom, fit and **工程透视**. Toggle the lens there or
-  press **Shift+D** on the canvas to see context boundaries, route hints and
-  endpoint cardinalities. Outside a business flow, the selected object's inspector
-  shows its projected endpoints in a compact list. During playback, the inspector
-  follows the current step and shows its HAL or HAL-FORMS call chain from the
-  prerequisite `GET` through the core `POST` to the result `GET`. Switch between
-  **结构** and **JSON** to inspect field handoffs or view the primary example bodies.
-  Select an input or server-processed field to open it in **字段清单**, or use
-  **契约详情** to open the delivery hub. Toggle the lens back to return to the
-  current scene. The canvas remembers the lens across windows and restarts.
-  **更多画布工具** contains canvas texture and selection controls.
+- Switch to **工程视角** from the canvas toolbar or press **Shift+D**. Select
+  a story in the right rail, or use **在工程视角原位联调** from a story step in the
+  delivery hub. Run a node or the whole chain. Dependent commands stay locked
+  until the upstream response provides a matching link or form; enable optional
+  routes in the delivery hub when they are needed for navigation. **正向请求**
+  shows the allowed roles, captures and OpenAPI checks. **负向用例** runs the
+  compiled rule counterexamples and derived checks with a separate prerequisite
+  replay. The business lens and local story simulation have not changed.
+- Use **内置 Stub** for an isolated model-backed run. **真实后端** is for a test
+  environment: enter its base URL and optionally map individual context UUIDs
+  to alternate URLs or to `null` (use the built-in Stub). For authenticated test
+  backends, launch the app with `EVIDENCE_ACCEPTANCE_AUTH_PROFILES`, the same
+  JSON `primary` / `foreign` role profiles as the CLI. HTTP requests can change
+  remote data; switching, stopping, and resetting a session do not undo them.
+  Transport checks such as ownership, idempotency and caching should be verified
+  against the real test backend.
+- The **HAL / HAL-FORMS** switch updates the project's shared delivery format.
+  The engineering toolbar previews and saves the current story and its negative
+  cases as a Bruno collection or Arazzo 1.1 JSON with the matching OpenAPI
+  document. Standard Arazzo runners can use the operation-based workflow;
+  Evidence-specific navigation and checks are described in `x-evidence-*` fields.
 - In the business view of a flow, double-click or Alt+click a step node, press
   **Alt+Enter** while it has focus, or use its context menu to open the same
   inspector used outside the flow.

@@ -46,6 +46,7 @@ export interface HttpRunOptions {
   /** Interactive chains require a real affordance and constrain its origin. */
   interactive?: boolean;
   allowOptionalEntry?: boolean;
+  discoveryRoles?: (step: SuiteStep) => readonly string[];
   signal?: AbortSignal;
 }
 
@@ -192,6 +193,24 @@ export function createFlowExecutor(
           expandPath(step.route.path, variables(step.parameters)))
     );
   }
+  function routeAddress(url: URL, owner: string) {
+    if (!scope) return { destination: url, address: url };
+    const publicPath = publicPathOf(url);
+    const mapped = owner === scope ? targetUrl : options.stubMap.get(owner);
+    if (!mapped)
+      return {
+        destination: stubs.address(owner, publicPath, url.search),
+        address: url,
+      };
+    const base = new URL(mapped);
+    const alreadyMapped =
+      url.origin === base.origin &&
+      (base.pathname === '/' || url.pathname.startsWith(`${base.pathname}/`));
+    const address = alreadyMapped
+      ? url
+      : webUrl(`${mapped}${publicPath}${url.search}`);
+    return { destination: address, address };
+  }
   async function send(
     step: SuiteStep,
     url: URL,
@@ -214,25 +233,7 @@ export function createFlowExecutor(
       throw new Error(
         'Navigation leaves the configured backend or does not match the modeled operation.',
       );
-    let destination = url;
-    let address = url;
-    if (scope) {
-      const publicPath = publicPathOf(url);
-      const owner = step.contextRef;
-      const mapped = owner === scope ? targetUrl : options.stubMap.get(owner);
-      if (mapped) {
-        const mappedBase = new URL(mapped);
-        const alreadyMapped =
-          url.origin === mappedBase.origin &&
-          (mappedBase.pathname === '/' ||
-            url.pathname.startsWith(`${mappedBase.pathname}/`));
-        if (!alreadyMapped)
-          destination = webUrl(`${mapped}${publicPath}${url.search}`);
-        address = destination;
-      } else {
-        destination = stubs.address(owner, publicPath, url.search);
-      }
-    }
+    const { destination, address } = routeAddress(url, step.contextRef);
     const localStub = destination !== address;
     const auth = options.execution.auth;
     const sensitiveIdentity =
@@ -250,7 +251,9 @@ export function createFlowExecutor(
     const clockHeader = options.execution.acceptance.clockHeader;
     const identity = localStub
       ? {
-          'x-evidence-role': step.actingRoleRef,
+          ...((!options.interactive || !step.omitAuth) && {
+            'x-evidence-role': step.actingRoleRef,
+          }),
           'x-evidence-asof': options.asOf ?? clock,
         }
       : authHeaders(step, options.execution, options.authProfiles);
@@ -528,7 +531,8 @@ export function createFlowExecutor(
       return;
     try {
       const url = navigate(step);
-      if (!options.interactive || allowedAddress(url, step)) return url.href;
+      if (!options.interactive || allowedAddress(url, step))
+        return routeAddress(url, step.contextRef).address.href;
     } catch {
       // A missing or malformed affordance is not runnable.
     }
@@ -716,8 +720,8 @@ export function createFlowExecutor(
       succeeded.add(step.ref);
       if (options.interactive && observed?.headers.has('location')) {
         // Command representations can hide actions from the caller (e.g. a
-        // delegated callback). Discover them via the returned resource, using
-        // the intended next actor, never by guessing the command URI.
+        // delegated callback). Read the returned resource as the intended next
+        // actor or a modeled reader, never by guessing the command URI.
         for (const next of flow.steps) {
           if (
             next.navigation.kind === 'entry' ||
@@ -726,20 +730,25 @@ export function createFlowExecutor(
             address(next)
           )
             continue;
-          try {
-            const resource = await send(
-              {
-                ...step,
-                actingRoleRef: next.actingRoleRef,
-                omitAuth: undefined,
-              },
-              locationOf(observed),
-              { read: true, clock: next.asOf },
-            );
-            if (resource.status === 200 && !resource.invalidJson)
-              discovered.set(next.ref, resource);
-          } catch {
-            // Missing or forbidden discovery leaves the downstream step locked.
+          for (const role of new Set([
+            next.actingRoleRef,
+            ...(options.discoveryRoles?.(step) ?? []),
+          ])) {
+            if (options.signal?.aborted) break;
+            try {
+              const resource = await send(
+                { ...step, actingRoleRef: role, omitAuth: undefined },
+                locationOf(observed),
+                { read: true, clock: next.asOf },
+              );
+              if (resource.status === 200 && !resource.invalidJson) {
+                discovered.set(next.ref, resource);
+                if (allowedAddress(navigate(next), next)) break;
+              }
+            } catch {
+              // Missing or forbidden discovery leaves the downstream step locked.
+            }
+            discovered.delete(next.ref);
           }
         }
       }
