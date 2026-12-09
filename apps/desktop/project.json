@@ -79,7 +79,11 @@
     "typecheck": {
       "executor": "nx:run-commands",
       "dependsOn": ["^build"],
-      "inputs": ["default", "^production"],
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/tsconfig.base.json"
+      ],
       "options": {
         "commands": ["tsc -p tsconfig.app.json", "tsc -p tsconfig.spec.json"],
         "cwd": "apps/desktop",

@@ -35,9 +35,10 @@ jobs:
         name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Verify module boundaries
-        run: pnpm boundaries:drill
-      - name: Verify Living C4 architecture parity
-        run: pnpm c4:check && pnpm c4:test
+        run: pnpm exec nx run workspace:boundaries-drill
+      - name: Verify architecture, documentation and unused code
+        run: pnpm exec nx run-many -p workspace -t c4-check,docs-check,knip
+      - run: pnpm c4:test && pnpm docs:test
       - name: Check formatting (Nx)
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -54,7 +55,14 @@ jobs:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: pnpm exec commitlint --from "$PR_BASE_SHA" --to "$PR_HEAD_SHA" --verbose
       - name: Lint and typecheck
-        run: pnpm nx run-many -t lint,typecheck --all
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            pnpm exec nx affected -t lint,typecheck --base="$PR_BASE_SHA" --head=HEAD
+          else
+            pnpm exec nx run-many -t lint,typecheck --all
+          fi
 
   unit-tests:
     runs-on: ubuntu-latest
@@ -64,6 +72,7 @@ jobs:
       - *pnpm
       - *node
       - *install
+      # Some suites read shared examples or templates outside the project graph.
       - name: Run workspace tests
         env:
           # Acceptance tests also start Playwright API workers in child processes.

@@ -13,6 +13,16 @@
       "!{projectRoot}/src/test/**/*"
     ],
     "sharedGlobals": ["{workspaceRoot}/tools/eslint/**/*"],
+    "nxProjectGraph": [
+      "{workspaceRoot}/nx.json",
+      "{workspaceRoot}/package.json",
+      "{workspaceRoot}/pnpm-workspace.yaml",
+      "{workspaceRoot}/pnpm-lock.yaml",
+      "{workspaceRoot}/tsconfig*.json",
+      "{workspaceRoot}/{apps,libs}/**/*.{js,cjs,mjs,jsx,ts,cts,mts,tsx,json}",
+      "{workspaceRoot}/tools/**/project.json",
+      "{workspaceRoot}/tools/nx-plugin/**/*"
+    ],
     "oasdiffSetup": [
       "{workspaceRoot}/tools/oasdiff/setup.mjs",
       "{workspaceRoot}/tools/oasdiff/platforms.mjs",

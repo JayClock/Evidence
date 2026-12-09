@@ -2,6 +2,49 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "name": "workspace",
   "targets": {
+    "c4-check": {
+      "command": "node tools/architecture/check-c4-drift.mjs",
+      "cache": true,
+      "inputs": [
+        "nxProjectGraph",
+        "{workspaceRoot}/docs/architecture/**/*",
+        "{workspaceRoot}/apps/docs/public/diagrams/c4/*.svg",
+        "{workspaceRoot}/tools/architecture/check-c4-drift.mjs"
+      ]
+    },
+    "docs-check": {
+      "command": "node tools/docs/check-docs-drift.mjs",
+      "cache": true,
+      "inputs": [
+        "nxProjectGraph",
+        "{workspaceRoot}/**/*.md",
+        "{workspaceRoot}/tools/docs/check-docs-drift.mjs",
+        "{workspaceRoot}/tools/architecture/check-c4-drift.mjs",
+        { "runtime": "git ls-files --cached --others --exclude-standard -z" }
+      ]
+    },
+    "boundaries-drill": {
+      "command": "node tools/workspace-rules/boundary-drill.mjs",
+      "cache": true,
+      "inputs": [
+        "nxProjectGraph",
+        "{workspaceRoot}/eslint.config.mjs",
+        "{workspaceRoot}/tools/eslint/**/*",
+        "{projectRoot}/boundary-drill.mjs"
+      ]
+    },
+    "knip": {
+      "command": "knip",
+      "cache": true,
+      "inputs": [
+        "nxProjectGraph",
+        "{workspaceRoot}/knip.json",
+        "{workspaceRoot}/eslint.config.mjs",
+        "{workspaceRoot}/vitest.config.mts",
+        "{workspaceRoot}/{tools,apps,libs,.github/scripts}/**/*.{cjs,mjs,js,jsx,cts,mts,ts,tsx,json,css}",
+        "{workspaceRoot}/.github/workflows/*.yml"
+      ]
+    },
     "api-setup": {
       "command": "node tools/oasdiff/setup.mjs",
       "cache": true,

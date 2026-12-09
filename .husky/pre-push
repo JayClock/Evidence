@@ -10,5 +10,5 @@ if ! git rev-parse --verify --quiet --end-of-options "$BASE_REF^{commit}" >/dev/
 fi
 
 pnpm nx affected -t lint,typecheck --base="$BASE_REF"
-pnpm boundaries:drill
-pnpm c4:check
+pnpm exec nx run workspace:boundaries-drill
+pnpm exec nx run-many -p workspace -t c4-check,docs-check,knip
