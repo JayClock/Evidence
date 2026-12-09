@@ -52,6 +52,7 @@ pnpm evidence check --workspace examples/commodity-rfp --json
 pnpm evidence export --workspace examples/commodity-rfp
 # This example provisions local subjects and starts the test service for you.
 pnpm example:commodity-rfp:accept
+pnpm api:setup
 pnpm evidence diff ./baseline-workspace ./target-workspace --format markdown
 ```
 

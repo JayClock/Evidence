@@ -44,12 +44,12 @@ npx likec4 start docs/architecture
 
 ## 2. 一键校验、布局导出与 SVG 渲染（`pnpm exec nx sync`）
 
-执行 `pnpm exec nx sync`（脚本位于 [`tools/architecture/sync-architecture.mjs`](https://github.com/JayClock/Evidence/blob/main/tools/architecture/sync-architecture.mjs)）会按顺序完成四件事，且**不依赖 Playwright 或本地安装 `dot` 二进制**：
+Nx 会同时运行 [C4 同步生成器](https://github.com/JayClock/Evidence/blob/main/tools/nx-plugin/sync-c4.mjs)、TypeScript 引用同步和 JSON Schema 生成器。C4 产物有漂移时，生成器使用固定版本的 LikeC4 重新生成，**不依赖 Playwright 或本地安装 `dot` 二进制**：
 
 1. 调用 `likec4 validate --no-layout --max-warnings 0 --json` 严格校验语法与 FQN 引用；
 2. 调用 `likec4 export json` 触发 LikeC4 内置 Graphviz WASM 引擎计算各视图布局坐标与序列图泳道；
 3. 调用 [`render-c4-svg.mjs`](https://github.com/JayClock/Evidence/blob/main/tools/architecture/render-c4-svg.mjs) 结合 [`i18n.zh-CN.json`](https://github.com/JayClock/Evidence/blob/main/docs/architecture/i18n.zh-CN.json) 将全部视图确定性地渲染为暗色主题的中英文双语 SVG（`*-zh.svg` 与 `*-en.svg`），输出到 `apps/docs/public/diagrams/c4/`；
-4. 生成精简的 `docs/architecture/c4-snapshot.json`（含 `.c4` 源文件摘要、`.svg` 摘要、元素元数据及模型边），并立即执行一次 `check-c4-drift.mjs`。
+4. 对照合并后的 Nx 项目图校验快照和双语 SVG，然后交由 Nx 写入。`pnpm exec nx sync:check` 只报告待同步的文件，不写入这些产物。
 
 ---
 
@@ -60,7 +60,7 @@ npx likec4 start docs/architecture
 1. **`.c4` / `i18n` 源与快照一致性**：若修改了 `.c4` 或 `i18n.zh-CN.json` 文件但忘记执行 `pnpm exec nx sync`，立即失败报错。
 2. **双语 SVG 与翻译完整性**：确保 `apps/docs/public/diagrams/c4/` 中每个视图均存在且仅存在最新的 `*-zh.svg` 与 `*-en.svg`，且所有视图、元素与连线文案均已翻译。
 3. **Nx 项目全覆盖**：对比实时 `nx graph` 与 `metadata.nxProject`，只要新增或删除 `apps/*` / `libs/*` 而未更新 C4 模型，CI 立即阻断。
-4. **四维标签一致**：校验各包 `package.json` / `project.json` 中的 `layer:*`、`platform:*`、`scope:*`、`surface:browser-safe` 与 C4 元数据严格对齐。
+4. **四维标签一致**：校验合并后的 Nx 项目图中的 `layer:*`、`platform:*`、`scope:*`、`surface:browser-safe` 与 C4 元数据严格对齐。
 5. **跨包依赖边双向对齐**：把 `nx graph` 的真实包依赖边与 LikeC4 模型边做双向集合比对（自动聚合拆分了主进程/渲染进程的 `apps/desktop` 边），任何新增越界依赖或已删除的陈旧连线都会在 PR 阶段暴露。
 
 ---

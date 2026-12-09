@@ -44,12 +44,12 @@ npx likec4 start docs/architecture
 
 ## 2. Deterministic Validation & SVG Generation (`pnpm exec nx sync`)
 
-[`tools/architecture/sync-architecture.mjs`](https://github.com/JayClock/Evidence/blob/main/tools/architecture/sync-architecture.mjs) updates all C4 artifacts without requiring Playwright or a native `dot` binary:
+Nx invokes [the C4 sync generator](https://github.com/JayClock/Evidence/blob/main/tools/nx-plugin/sync-c4.mjs) alongside the TypeScript reference and JSON Schema generators. If the C4 artifacts are stale, it uses the pinned LikeC4 CLI to regenerate them without Playwright or a native `dot` binary:
 
 1. Runs `likec4 validate --no-layout --max-warnings 0 --json` to enforce syntax, FQN resolution, and zero warnings;
 2. Runs `likec4 export json` using LikeC4's built-in Graphviz WASM layout engine;
 3. Renders deterministic bilingual dark-theme SVGs (`*-zh.svg` and `*-en.svg`) via [`render-c4-svg.mjs`](https://github.com/JayClock/Evidence/blob/main/tools/architecture/render-c4-svg.mjs) and [`i18n.zh-CN.json`](https://github.com/JayClock/Evidence/blob/main/docs/architecture/i18n.zh-CN.json) into `apps/docs/public/diagrams/c4/`;
-4. Writes `docs/architecture/c4-snapshot.json` (source digests, SVG digests, elements, relations) and executes `check-c4-drift.mjs`.
+4. Checks the snapshot and SVGs against the merged Nx graph and stages the changes in the Nx tree. `pnpm exec nx sync:check` reports pending changes without writing them.
 
 ---
 
@@ -60,7 +60,7 @@ npx likec4 start docs/architecture
 1. **Source-to-Snapshot Parity**: `.c4`, `likec4.config.json`, or `i18n.zh-CN.json` files edited without running `pnpm exec nx sync`.
 2. **Bilingual SVG & Translation Parity**: Every view has matching `*-zh.svg` and `*-en.svg` files synced with `c4-snapshot.json`, and every view/element/edge label has a `zh-CN` entry.
 3. **Nx Project Coverage**: Any new `apps/*` or `libs/*` package missing from C4, or any removed package still referenced by `metadata.nxProject`.
-4. **4D Tag Parity**: Any `layer:*`, `platform:*`, `scope:*`, or `surface:*` tag mismatch between `package.json`/`project.json` and LikeC4 `metadata`.
+4. **4D Tag Parity**: Any `layer:*`, `platform:*`, `scope:*`, or `surface:*` tag mismatch between the merged Nx graph and LikeC4 `metadata`.
 5. **Bidirectional Edge Parity**: Any new or deleted dependency edge in `nx graph` not reflected in the LikeC4 model (aggregating `desktop-host` and `desktop-renderer` under `nxProject: "desktop"`).
 
 ---
