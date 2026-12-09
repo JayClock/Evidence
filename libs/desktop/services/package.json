@@ -25,11 +25,12 @@
     ]
   },
   "dependencies": {
-    "@evidence/desktop-contracts": "workspace:*",
-    "@evidence/delivery-pipeline": "workspace:*",
+    "@evidence/acceptance": "workspace:*",
     "@evidence/acceptance-compiler": "workspace:*",
     "@evidence/agent": "workspace:*",
     "@evidence/api": "workspace:*",
+    "@evidence/delivery-pipeline": "workspace:*",
+    "@evidence/desktop-contracts": "workspace:*",
     "@evidence/fulfillment": "workspace:*",
     "@evidence/mcp": "workspace:*",
     "@evidence/model-core": "workspace:*",

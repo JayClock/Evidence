@@ -1,8 +1,5 @@
-import {
-  expect,
-  request as requestFactory,
-  type APIRequestContext,
-} from '@playwright/test';
+import type { APIRequestContext } from '@playwright/test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { randomUUID } from 'node:crypto';
 import { authHeaders, type AuthProfiles } from '../authProfiles.js';
 import { isDeepStrictEqual } from 'node:util';
@@ -46,6 +43,10 @@ export interface HttpRunOptions {
   scope?: string;
   stubMap: ReadonlyMap<string, string>;
   inspectDrift?: SuiteDrift;
+  /** Interactive chains require a real affordance and constrain its origin. */
+  interactive?: boolean;
+  allowOptionalEntry?: boolean;
+  signal?: AbortSignal;
 }
 
 interface HttpResponse {
@@ -65,13 +66,24 @@ function expectations(assertions: AssertionResult[]) {
   };
 }
 
-export async function executeFlow(
+export type HttpTransport = (
+  url: URL,
+  request: {
+    method: string;
+    headers: Record<string, string>;
+    body?: string;
+    timeout: number;
+    isolated: boolean;
+  },
+) => Promise<{ status: number; headers: Headers; text: string }>;
+
+export function createFlowExecutor(
   flow: SuiteFlow,
   options: HttpRunOptions,
-  request: APIRequestContext,
+  transport: HttpTransport,
   stubs: Awaited<ReturnType<typeof startContractStubs>>,
   evidenceIds: Map<string, string>,
-): Promise<StepExecutionResult[]> {
+) {
   const { targetUrl, scope } = options;
   const mediaType = HYPERMEDIA_MEDIA_TYPES[options.hypermediaFormat];
   const primary = new URL(targetUrl);
@@ -80,13 +92,21 @@ export async function executeFlow(
     ...[...options.stubMap.values()].map((url) => new URL(url)),
   ].sort((a, b) => b.pathname.length - a.pathname.length);
   const responses = new Map<string, HttpResponse>();
-  const captures = new Map(
+  const discovered = new Map<string, HttpResponse>();
+  const seeds = new Map(
     flow.domainSeeds.flatMap(({ values, captures }) =>
       Object.entries(captures).map(
         ([name, path]) => [name, readResponsePath(values, path)] as const,
       ),
     ),
   );
+  const capturedByStep = new Map<string, Record<string, unknown>>();
+  const succeeded = new Set<string>();
+  const captures = () =>
+    new Map([
+      ...seeds,
+      ...[...capturedByStep.values()].flatMap(Object.entries),
+    ]);
   const results = new Map<
     string,
     { request: SuiteStep; result: AsyncPollResult }[]
@@ -99,10 +119,11 @@ export async function executeFlow(
     }
   }
   function variables(parameters: Record<string, string>) {
+    const values = captures();
     return new Map([
-      ...captures,
+      ...values,
       ...Object.entries(parameters).map(
-        ([key, capture]) => [key, captures.get(capture)] as const,
+        ([key, capture]) => [key, values.get(capture)] as const,
       ),
     ]);
   }
@@ -112,7 +133,8 @@ export async function executeFlow(
       return webUrl(
         `${targetUrl}${expandPath(navigation.path, variables(step.parameters))}`,
       );
-    const upstream = responses.get(navigation.fromStepRef);
+    const upstream =
+      discovered.get(step.ref) ?? responses.get(navigation.fromStepRef);
     if (!upstream)
       throw new Error(`Missing response from ${navigation.fromStepRef}`);
     if (navigation.kind === 'follow-location') return locationOf(upstream);
@@ -123,6 +145,7 @@ export async function executeFlow(
       const template = upstream.navigation.template(navigation.key);
       if (
         !template &&
+        (!options.interactive || options.allowOptionalEntry) &&
         navigation.optional &&
         !field(field(upstream.body, '_templates'), navigation.key)
       )
@@ -136,6 +159,7 @@ export async function executeFlow(
     const link = upstream.navigation.link(navigation.rel, navigation.name);
     if (
       !link &&
+      (!options.interactive || options.allowOptionalEntry) &&
       navigation.optional &&
       !field(field(upstream.body, '_links'), navigation.rel)
     )
@@ -155,6 +179,19 @@ export async function executeFlow(
     );
     return base ? url.pathname.slice(base.pathname.length) : url.pathname;
   }
+  function allowedAddress(url: URL, step: SuiteStep, read = false) {
+    return (
+      bases.some(
+        (base) =>
+          base.origin === url.origin &&
+          (base.pathname === '/' ||
+            url.pathname.startsWith(`${base.pathname}/`)),
+      ) &&
+      (read ||
+        publicPathOf(url) ===
+          expandPath(step.route.path, variables(step.parameters)))
+    );
+  }
   async function send(
     step: SuiteStep,
     url: URL,
@@ -173,6 +210,10 @@ export async function executeFlow(
     } = {},
   ): Promise<HttpResponse> {
     const method = read ? 'GET' : step.route.method;
+    if (options.interactive && !allowedAddress(url, step, read))
+      throw new Error(
+        'Navigation leaves the configured backend or does not match the modeled operation.',
+      );
     let destination = url;
     let address = url;
     if (scope) {
@@ -215,45 +256,30 @@ export async function executeFlow(
       : authHeaders(step, options.execution, options.authProfiles);
     // A server may have set a cookie during the prefix; don't reuse it for
     // authentication-negative checks or when switching subjects.
-    const isolated =
-      step.omitAuth || step.actorSlot === 'foreign'
-        ? await requestFactory.newContext()
-        : undefined;
-    const response = await (isolated ?? request)
-      .fetch(destination.href, {
-        method,
-        headers: {
-          accept: `${mediaType}, application/json`,
-          ...identity,
-          ...(localStub && !read && { 'x-evidence-step': step.ref }),
-          ...(!localStub &&
-            clockHeader && { [clockHeader]: options.asOf ?? clock }),
-          ...(etag && { 'If-None-Match': etag }),
-          ...(method === 'POST' &&
-            step.route.idempotencyHeader && {
-              [step.route.idempotencyHeader.name]: key ?? randomUUID(),
-            }),
-          ...(method === 'POST' && { 'content-type': 'application/json' }),
-        },
-        ...(method === 'POST' && {
-          data: JSON.stringify(bindEvidenceIds(inputs, evidenceIds)),
-        }),
-        maxRedirects: 0,
-        timeout: options.timeoutMs,
-      })
-      .catch(async () => {
-        await isolated?.dispose();
-        throw new Error(
-          `HTTP ${method} failed for ${address.origin}${address.pathname}`,
-        );
-      });
-    const status = response.status();
-    const headers = new Headers();
-    for (const { name, value } of response.headersArray())
-      headers.append(name, value);
-    const text = await response.text().finally(async () => {
-      await response.dispose();
-      await isolated?.dispose();
+    const { status, headers, text } = await transport(destination, {
+      method,
+      headers: {
+        accept: `${mediaType}, application/json`,
+        ...identity,
+        ...(localStub && !read && { 'x-evidence-step': step.ref }),
+        ...(!localStub &&
+          clockHeader && { [clockHeader]: options.asOf ?? clock }),
+        ...(etag && { 'If-None-Match': etag }),
+        ...(method === 'POST' &&
+          step.route.idempotencyHeader && {
+            [step.route.idempotencyHeader.name]: key ?? randomUUID(),
+          }),
+        ...(method === 'POST' && { 'content-type': 'application/json' }),
+      },
+      ...(method === 'POST' && {
+        body: JSON.stringify(bindEvidenceIds(inputs, evidenceIds)),
+      }),
+      isolated: step.omitAuth === true || step.actorSlot === 'foreign',
+      timeout: options.timeoutMs,
+    }).catch(() => {
+      throw new Error(
+        `HTTP ${method} failed for ${address.origin}${address.pathname}`,
+      );
     });
     let body: unknown;
     let invalidJson = false;
@@ -395,55 +421,39 @@ export async function executeFlow(
     const url = locationOf(accepted);
     const name = resultCheck?.result.name;
     let response: HttpResponse | undefined;
-    let attempt = 0;
-    await expect
-      .poll(
-        async () => {
-          attempt++;
-          response = await send(
-            { ...request, omitAuth: pollSpec.omitAuth },
-            url,
-            {
-              read: true,
-              clock: resultCheck?.confirmation.asOf ?? request.asOf,
-            },
-          );
-          if (attempt >= pollSpec.maxAttempts) return true;
-          if (response.status === 404) return false;
-          if (
-            name &&
-            response.status === 200 &&
-            !response.navigation.link('ev:result', name)
-          ) {
-            const attemptChecks: AssertionResult[] = [];
-            const attemptDrift: DriftIssue[] = [];
-            validate(response, expectations(attemptChecks), attemptDrift, {
-              ...pollSpec,
-              status: 200,
-              step: request,
-              read: true,
-              prefix: 'poll.',
-            });
-            if (
-              attemptChecks.every(({ passed }) => passed) &&
-              !response.invalidJson
-            ) {
-              drift.push(...attemptDrift);
-              return false;
-            }
-          }
-          return true;
-        },
-        {
-          intervals: [pollSpec.intervalMs],
-          timeout: Math.min(
-            2147483647,
-            pollSpec.maxAttempts * (pollSpec.intervalMs + options.timeoutMs) +
-              1000,
-          ),
-        },
-      )
-      .toBe(true);
+    for (let attempt = 1; attempt <= pollSpec.maxAttempts; attempt++) {
+      if (attempt > 1)
+        await delay(pollSpec.intervalMs, undefined, { signal: options.signal });
+      response = await send({ ...request, omitAuth: pollSpec.omitAuth }, url, {
+        read: true,
+        clock: resultCheck?.confirmation.asOf ?? request.asOf,
+      });
+      if (attempt >= pollSpec.maxAttempts) break;
+      if (response.status === 404) continue;
+      if (
+        name &&
+        response.status === 200 &&
+        !response.navigation.link('ev:result', name)
+      ) {
+        const attemptChecks: AssertionResult[] = [];
+        const attemptDrift: DriftIssue[] = [];
+        validate(response, expectations(attemptChecks), attemptDrift, {
+          ...pollSpec,
+          status: 200,
+          step: request,
+          read: true,
+          prefix: 'poll.',
+        });
+        if (
+          attemptChecks.every(({ passed }) => passed) &&
+          !response.invalidJson
+        ) {
+          drift.push(...attemptDrift);
+          continue;
+        }
+      }
+      break;
+    }
     if (!response) throw new Error('Missing polling response');
     const result = name
       ? response.navigation.link('ev:result', name)
@@ -507,9 +517,25 @@ export async function executeFlow(
       );
   }
 
-  const steps: StepExecutionResult[] = [];
-  let failedStep: string | undefined;
-  for (const [index, step] of flow.steps.entries()) {
+  function address(step: SuiteStep) {
+    if (
+      !step.dependencies.every(
+        (ref) =>
+          succeeded.has(ref) ||
+          flow.domainSeeds.some((seed) => seed.ref === ref),
+      )
+    )
+      return;
+    try {
+      const url = navigate(step);
+      if (!options.interactive || allowedAddress(url, step)) return url.href;
+    } catch {
+      // A missing or malformed affordance is not runnable.
+    }
+    return undefined;
+  }
+
+  async function run(step: SuiteStep, index: number, failedStep?: string) {
     const started = performance.now();
     const assertions: AssertionResult[] = [];
     const drift: DriftIssue[] = [];
@@ -519,6 +545,7 @@ export async function executeFlow(
     let status: number | undefined;
     let url = `${targetUrl}${step.route.path}`;
     let failureDetails: string | undefined;
+    let observed: HttpResponse | undefined;
     if (!skipped) {
       try {
         const address = navigate(step);
@@ -603,6 +630,7 @@ export async function executeFlow(
           }
           return send(step, address);
         })();
+        observed = response;
         url = response.url.href;
         status = response.status;
         validate(response, check, drift, { ...step, step });
@@ -647,8 +675,15 @@ export async function executeFlow(
               response.body,
             );
           }
-          for (const [name, path] of Object.entries(step.captures))
-            captures.set(name, readResponsePath(response.body, path));
+          capturedByStep.set(
+            step.ref,
+            Object.fromEntries(
+              Object.entries(step.captures).map(([name, path]) => [
+                name,
+                readResponsePath(response.body, path),
+              ]),
+            ),
+          );
           if (step.asyncPoll)
             await poll(
               step,
@@ -677,7 +712,39 @@ export async function executeFlow(
       }
     }
     const passed = !skipped && !failureDetails && canContinue();
-    steps.push({
+    if (passed) {
+      succeeded.add(step.ref);
+      if (options.interactive && observed?.headers.has('location')) {
+        // Command representations can hide actions from the caller (e.g. a
+        // delegated callback). Discover them via the returned resource, using
+        // the intended next actor, never by guessing the command URI.
+        for (const next of flow.steps) {
+          if (
+            next.navigation.kind === 'entry' ||
+            next.navigation.kind === 'follow-location' ||
+            next.navigation.fromStepRef !== step.ref ||
+            address(next)
+          )
+            continue;
+          try {
+            const resource = await send(
+              {
+                ...step,
+                actingRoleRef: next.actingRoleRef,
+                omitAuth: undefined,
+              },
+              locationOf(observed),
+              { read: true, clock: next.asOf },
+            );
+            if (resource.status === 200 && !resource.invalidJson)
+              discovered.set(next.ref, resource);
+          } catch {
+            // Missing or forbidden discovery leaves the downstream step locked.
+          }
+        }
+      }
+    } else invalidate([step.ref]);
+    return {
       id: `${flow.id}/${index + 1}`,
       flow: flow.id,
       tier: flow.tier,
@@ -694,8 +761,75 @@ export async function executeFlow(
       assertions,
       ...(failureDetails && { failureDetails }),
       ...(drift.length && { driftIssues: drift }),
-    });
-    if (!passed && !skipped) failedStep = step.ref;
+      body: observed?.body,
+      captures: capturedByStep.get(step.ref) ?? {},
+      navigation: observed?.navigation.listNavigation() ?? [],
+    };
+  }
+
+  function invalidate(refs: readonly string[]) {
+    for (const ref of refs) {
+      succeeded.delete(ref);
+      responses.delete(ref);
+      if (ref !== refs[0]) discovered.delete(ref);
+      capturedByStep.delete(ref);
+      const identity = flow.steps.find((step) => step.ref === ref)?.generatedId;
+      if (identity) evidenceIds.delete(identity);
+    }
+  }
+  return { address, invalidate, run, variables };
+}
+
+export async function executeFlow(
+  flow: SuiteFlow,
+  options: HttpRunOptions,
+  request: APIRequestContext,
+  stubs: Awaited<ReturnType<typeof startContractStubs>>,
+  evidenceIds: Map<string, string>,
+  createIsolatedRequest: () => Promise<APIRequestContext>,
+): Promise<StepExecutionResult[]> {
+  const transport: HttpTransport = async (url, { isolated, body, ...init }) => {
+    const context = isolated ? await createIsolatedRequest() : request;
+    try {
+      const response = await context.fetch(url.href, {
+        ...init,
+        data: body,
+        maxRedirects: 0,
+      });
+      try {
+        const headers = new Headers();
+        for (const { name, value } of response.headersArray())
+          headers.append(name, value);
+        return {
+          status: response.status(),
+          headers,
+          text: await response.text(),
+        };
+      } finally {
+        await response.dispose();
+      }
+    } finally {
+      if (isolated) await context.dispose();
+    }
+  };
+  const executor = createFlowExecutor(
+    flow,
+    options,
+    transport,
+    stubs,
+    evidenceIds,
+  );
+  const steps: StepExecutionResult[] = [];
+  let failedStep: string | undefined;
+  for (const [index, step] of flow.steps.entries()) {
+    const {
+      body: _body,
+      captures: _captures,
+      navigation: _navigation,
+      ...result
+    } = await executor.run(step, index, failedStep);
+    steps.push(result);
+    if (!result.passed && !result.skipped) failedStep = step.ref;
   }
   return steps;
 }

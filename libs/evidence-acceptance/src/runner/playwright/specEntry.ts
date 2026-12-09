@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, request as requestFactory, test } from '@playwright/test';
 import type { AcceptanceTier } from '@evidence/acceptance-compiler';
 import { createSuiteDrift } from '../suiteDrift.js';
 import { startContractStubs } from '../stubs/stubServer.js';
@@ -74,6 +74,7 @@ export function registerAcceptanceTests(file: string, tier: AcceptanceTier) {
               request,
               stubs,
               evidenceIds,
+              () => requestFactory.newContext(),
             );
             await info.attach('evidence-steps', {
               body: JSON.stringify(steps),

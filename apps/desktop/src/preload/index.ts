@@ -12,6 +12,7 @@ import type {
   SensorTriggerInput,
 } from '@evidence/desktop-contracts/agentIpc';
 import {
+  CHAIN_DEBUG_IPC_CHANNELS,
   EVIDENCE_AGENT_IPC_CHANNELS,
   EVIDENCE_IPC_CHANNELS,
   type EvidenceDesktopApi,
@@ -29,6 +30,16 @@ import {
  * Node module, only the project calls and the agent surface.
  */
 const api: EvidenceDesktopApi = {
+  chainDebug: {
+    startSession: (input) =>
+      ipcRenderer.invoke(CHAIN_DEBUG_IPC_CHANNELS.startSession, input),
+    invoke: (input) =>
+      ipcRenderer.invoke(CHAIN_DEBUG_IPC_CHANNELS.invoke, input),
+    resetSession: (id) =>
+      ipcRenderer.invoke(CHAIN_DEBUG_IPC_CHANNELS.resetSession, id),
+    stopSession: (id) =>
+      ipcRenderer.invoke(CHAIN_DEBUG_IPC_CHANNELS.stopSession, id),
+  },
   aiConfig: {
     getStatus: () => ipcRenderer.invoke(AI.getStatus),
     reload: () => ipcRenderer.invoke(AI.reload),

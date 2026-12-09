@@ -62,6 +62,12 @@
       "import": "./dist/story.js",
       "default": "./dist/story.js"
     },
+    "./chainDebug": {
+      "@evidence/source": "./src/chainDebug.ts",
+      "types": "./dist/chainDebug.d.ts",
+      "import": "./dist/chainDebug.js",
+      "default": "./dist/chainDebug.js"
+    },
     "./delivery": {
       "@evidence/source": "./src/delivery.ts",
       "types": "./dist/delivery.d.ts",

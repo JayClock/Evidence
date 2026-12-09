@@ -1,3 +1,4 @@
+import type { EvidenceChainDebugApi } from './chainDebug.js';
 import type { EvidenceAiConfigApi } from './aiConfig.js';
 import type { EvidenceSettingsApi } from './settings.js';
 import type {
@@ -64,10 +65,18 @@ export const EVIDENCE_AGENT_IPC_CHANNELS = {
   report: 'evidence:sensor:report',
 } as const;
 
+export const CHAIN_DEBUG_IPC_CHANNELS = {
+  startSession: 'evidence:chain-debug:start',
+  invoke: 'evidence:chain-debug:invoke',
+  resetSession: 'evidence:chain-debug:reset',
+  stopSession: 'evidence:chain-debug:stop',
+} as const;
+
 /** The only surface the renderer can reach: no `ipcRenderer`, no `fs`. */
 export interface EvidenceDesktopApi {
   aiConfig: EvidenceAiConfigApi;
   settings: EvidenceSettingsApi;
+  chainDebug: EvidenceChainDebugApi;
   projects: {
     showOpenDialog: () => Promise<OpenProjectDialogResult>;
     /** Picks the workspace root directory for a new project. */

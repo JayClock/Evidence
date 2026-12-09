@@ -34,6 +34,12 @@
       "path": "../../evidence-fulfillment/tsconfig.lib.json"
     },
     {
+      "path": "../contracts/tsconfig.lib.json"
+    },
+    {
+      "path": "../../evidence-delivery-pipeline/tsconfig.lib.json"
+    },
+    {
       "path": "../../evidence-api/tsconfig.lib.json"
     },
     {
@@ -43,10 +49,7 @@
       "path": "../../evidence-acceptance-compiler/tsconfig.lib.json"
     },
     {
-      "path": "../../evidence-delivery-pipeline/tsconfig.lib.json"
-    },
-    {
-      "path": "../contracts/tsconfig.lib.json"
+      "path": "../../evidence-acceptance/tsconfig.lib.json"
     }
   ],
   "exclude": [

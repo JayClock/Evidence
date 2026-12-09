@@ -821,6 +821,9 @@ importers:
 
   libs/desktop/services:
     dependencies:
+      '@evidence/acceptance':
+        specifier: workspace:*
+        version: link:../../evidence-acceptance
       '@evidence/acceptance-compiler':
         specifier: workspace:*
         version: link:../../evidence-acceptance-compiler

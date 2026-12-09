@@ -28,6 +28,7 @@ export async function startContractStubs(
   source: StubContract | undefined,
   flow: Pick<SuiteFlow, 'domainSeeds' | 'steps'>,
   evidenceIds: ReadonlyMap<string, string> = new Map(),
+  roleOverrides?: ReadonlyMap<string, string>,
 ) {
   const contexts = new Set(source?.contextIds);
   const routesByOperation = new Map(
@@ -130,7 +131,7 @@ export async function startContractStubs(
           step.contextRef === contextId &&
           step.route.method === req.method &&
           step.route.path === route.path &&
-          step.actingRoleRef === role &&
+          (roleOverrides?.get(step.ref) ?? step.actingRoleRef) === role &&
           equalJsonData(bindEvidenceIds(step.inputs, evidenceIds), body),
       );
       const step =

@@ -20,6 +20,12 @@
       "import": "./dist/commands.js",
       "default": "./dist/commands.js"
     },
+    "./chainSession": {
+      "@evidence/source": "./src/runner/chainSession.ts",
+      "types": "./dist/runner/chainSession.d.ts",
+      "import": "./dist/runner/chainSession.js",
+      "default": "./dist/runner/chainSession.js"
+    },
     "./runner": {
       "@evidence/source": "./src/runner/index.ts",
       "types": "./dist/runner/index.d.ts",

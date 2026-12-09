@@ -32,6 +32,7 @@ import {
   synchronizeEvidenceMcpRegistration,
 } from '@evidence/desktop-services';
 import { registerDeliveryIpc } from './deliveryIpc';
+import { registerChainDebugIpc } from './chainDebugIpc';
 import { registerProjectIpc } from './projectIpc';
 import { registerStoryIpc } from './storyIpc';
 import {
@@ -133,6 +134,7 @@ const startApplication = async (): Promise<void> => {
   app.once('will-quit', () => aiConfigIpc.dispose());
   app.once('will-quit', () => storyIpc.dispose());
   registerDeliveryIpc(ownsEditorProject, persistence.regenerate);
+  app.once('will-quit', registerChainDebugIpc(ownsEditorProject));
   registerSettingsIpc({
     ownsProject: ownsEditorProject,
     preferences,

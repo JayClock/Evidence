@@ -61,6 +61,32 @@ export async function parseNavigation(body: unknown, base: URL) {
     ),
   );
   return {
+    listNavigation() {
+      return [
+        ...Object.entries(links).flatMap(([rel, candidates]) =>
+          candidates.flatMap(({ name }) => {
+            const link = state.links
+              .getMany(rel)
+              .find((entry) => entry.name === name);
+            return link
+              ? [
+                  {
+                    kind: 'link' as const,
+                    rel,
+                    ...(typeof name === 'string' && { name }),
+                    href: link.href,
+                  },
+                ]
+              : [];
+          }),
+        ),
+        ...[...templates].flatMap(([key, href]) =>
+          state.findAction(key)
+            ? [{ kind: 'template' as const, key, href }]
+            : [],
+        ),
+      ];
+    },
     link(rel: string, name?: string) {
       const link = state.links
         .getMany(rel)

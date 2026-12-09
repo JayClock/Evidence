@@ -1,0 +1,305 @@
+import { allowedCallerRoleRefs } from '@evidence/api';
+import type {
+  AcceptanceFlow,
+  AcceptanceProjection,
+  AcceptanceStep,
+} from '@evidence/acceptance-compiler';
+import { authProfilesEnv, parseAuthProfiles } from './authProfiles.js';
+import {
+  createFlowExecutor,
+  type HttpTransport,
+} from './playwright/flowSteps.js';
+import type { StubContract } from './stubs/loadStubContracts.js';
+import { startContractStubs } from './stubs/stubServer.js';
+import { createSuiteDrift } from './suiteDrift.js';
+import { webUrl } from './webUrl.js';
+
+type Executor = ReturnType<typeof createFlowExecutor>;
+export type CallReceipt = Awaited<ReturnType<Executor['run']>>;
+export type ChainInvocation = {
+  stepRef: string;
+  caseId?: string;
+  roleRef?: string;
+};
+export type ChainTarget =
+  | { mode: 'stub' }
+  | {
+      mode: 'backend';
+      baseUrl: string;
+      /** An alternate base URL, or null to use the in-process contract stub. */
+      stubMap?: Record<string, string | null>;
+    };
+
+function baseUrl(input: string) {
+  const url = webUrl(input);
+  if (url.search) throw new Error('Backend URL must not contain a query.');
+  return url.href.replace(/\/$/, '');
+}
+
+function invalidatedSteps(flow: AcceptanceFlow, start: string) {
+  const refs = new Set([start]);
+  const captures = new Set<string>();
+  for (const step of flow.steps) {
+    if (
+      step.dependencies.some((ref) => refs.has(ref)) ||
+      (step.navigation.kind !== 'entry' &&
+        refs.has(step.navigation.fromStepRef)) ||
+      Object.values(step.parameters).some((capture) => captures.has(capture))
+    )
+      refs.add(step.ref);
+    if (refs.has(step.ref))
+      Object.keys(step.captures).forEach((capture) => captures.add(capture));
+  }
+  return [...refs];
+}
+
+export async function startChainSession(
+  projection: AcceptanceProjection,
+  source: StubContract,
+  flowId: string,
+  target: ChainTarget,
+  signal: AbortSignal,
+) {
+  const flow = projection.flows.find(
+    (item) => item.id === flowId && item.origin === 'authored',
+  );
+  if (!flow) throw new Error('No executable story selected.');
+  const negatives = projection.flows.filter(
+    (item) => (item.derivation ?? item.counterexample)?.sourceFlowId === flowId,
+  );
+  const contexts = new Set(source.contextIds);
+  const stubMap = new Map<string, string>();
+  const targetUrl =
+    target.mode === 'stub'
+      ? 'http://stub.evidence.invalid'
+      : baseUrl(target.baseUrl);
+  if (target.mode === 'backend') {
+    for (const id of Object.keys(target.stubMap ?? {})) {
+      if (!contexts.has(id)) throw new Error(`Unknown context: ${id}`);
+    }
+    for (const id of contexts) {
+      const mapped = target.stubMap?.[id];
+      if (mapped !== null)
+        stubMap.set(id, mapped === undefined ? targetUrl : baseUrl(mapped));
+    }
+  }
+  const local = {
+    ...source,
+    contextIds: [...contexts].filter((id) => !stubMap.has(id)),
+  };
+  const inspectDrift = await createSuiteDrift(projection, source.document);
+  const authProfiles =
+    target.mode === 'backend'
+      ? parseAuthProfiles(process.env[authProfilesEnv])
+      : undefined;
+  const transport: HttpTransport = async (
+    url,
+    { timeout, isolated: _isolated, ...init },
+  ) => {
+    const response = await fetch(url, {
+      ...init,
+      redirect: 'manual',
+      signal: AbortSignal.any([signal, AbortSignal.timeout(timeout)]),
+    });
+    const reader = response.body?.getReader();
+    const decoder = new TextDecoder();
+    let size = 0;
+    let text = '';
+    if (reader) {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > 2_000_000) {
+          await reader.cancel();
+          throw new Error('Response exceeds the chain preview limit.');
+        }
+        text += decoder.decode(value, { stream: true });
+      }
+      text += decoder.decode();
+    }
+    return { status: response.status, headers: response.headers, text };
+  };
+  const roleOverrides = new Map<string, string>();
+  async function open(subject: AcceptanceFlow, negative = false) {
+    signal.throwIfAborted();
+    const evidenceIds = new Map<string, string>();
+    const stubs = await startContractStubs(
+      local.contextIds.length ? local : undefined,
+      subject,
+      evidenceIds,
+      negative ? undefined : roleOverrides,
+    );
+    if (signal.aborted) {
+      await stubs.close();
+      signal.throwIfAborted();
+    }
+    const executor = createFlowExecutor(
+      subject,
+      {
+        targetUrl,
+        stubMap,
+        scope: '@interactive',
+        interactive: true,
+        allowOptionalEntry: negative,
+        signal,
+        strictDrift: true,
+        inspectDrift,
+        authProfiles,
+        execution: projection.execution,
+        hypermediaFormat: projection.hypermediaFormat,
+        timeoutMs: projection.execution.acceptance.timeoutMs,
+      },
+      transport,
+      stubs,
+      evidenceIds,
+    );
+    return { executor, close: stubs.close };
+  }
+  function rolesOf(step: AcceptanceStep) {
+    return [...new Set(allowedCallerRoleRefs(step.route))];
+  }
+  const labelOf = new Map(
+    source.model.entities.map(({ id, label }) => [id, label]),
+  );
+  const captureSources = new Map(
+    [...flow.domainSeeds, ...flow.steps].flatMap(({ ref, captures }) =>
+      Object.entries(captures).map(
+        ([name, path]) => [name, { ref, path }] as const,
+      ),
+    ),
+  );
+  let active = await open(flow);
+  let busy = false;
+  const caseReceipts = new Map<string, CallReceipt>();
+  const receipts = new Map<string, CallReceipt>();
+  function snapshot() {
+    return {
+      flowId,
+      format: projection.hypermediaFormat,
+      steps: flow!.steps.map((step) => ({
+        ref: step.ref,
+        routeId: step.route.id,
+        entityId: step.route.entityRef,
+        method: step.route.method,
+        path: step.route.path,
+        url: active.executor.address(step),
+        navigation: step.navigation,
+        roleRef: roleOverrides.get(step.ref) ?? step.actingRoleRef,
+        allowedRoles: rolesOf(step).map((ref) => ({
+          ref,
+          label: labelOf.get(ref) ?? ref,
+        })),
+        callback:
+          step.route.allowedCallbackRoleRefs?.includes(
+            roleOverrides.get(step.ref) ?? step.actingRoleRef,
+          ) ?? false,
+        inputs: step.inputs,
+        variables: Object.fromEntries(
+          Object.entries(step.parameters).map(([name, capture]) => [
+            name,
+            {
+              capture,
+              ...captureSources.get(capture),
+              value: active.executor.variables(step.parameters).get(name),
+            },
+          ]),
+        ),
+        receipt: receipts.get(step.ref),
+        caseIds: negatives
+          .filter(
+            (item) =>
+              (item.derivation ?? item.counterexample)?.sourceStepRef ===
+              step.ref,
+          )
+          .map(({ id }) => id),
+      })),
+      caseReceipts: Object.fromEntries(caseReceipts),
+    };
+  }
+  async function exclusive<T>(run: () => Promise<T>) {
+    signal.throwIfAborted();
+    if (busy) throw new Error('Another chain operation is in progress.');
+    busy = true;
+    try {
+      return await run();
+    } finally {
+      busy = false;
+    }
+  }
+  return {
+    snapshot,
+    exportProjection: (): AcceptanceProjection => ({
+      ...projection,
+      flows: [flow, ...negatives],
+    }),
+    async invoke({ stepRef, roleRef, caseId }: ChainInvocation) {
+      return exclusive(async () => {
+        const index = flow.steps.findIndex(({ ref }) => ref === stepRef);
+        const step = flow.steps[index];
+        if (!step) throw new Error('Unknown chain step.');
+        if (caseId !== undefined) {
+          const negative = negatives.find(
+            (item) =>
+              item.id === caseId &&
+              (item.derivation ?? item.counterexample)?.sourceStepRef ===
+                stepRef,
+          );
+          if (!negative || roleRef !== undefined)
+            throw new Error('Negative case does not belong to this step.');
+          const isolated = await open(negative, true);
+          try {
+            let receipt: CallReceipt | undefined;
+            for (const [i, request] of negative.steps.entries()) {
+              signal.throwIfAborted();
+              receipt = await isolated.executor.run(request, i);
+              if (!receipt.passed) break;
+            }
+            if (!receipt)
+              throw new Error('Negative case contains no requests.');
+            caseReceipts.set(caseId, receipt);
+            return { receipt, snapshot: snapshot() };
+          } finally {
+            await isolated.close();
+          }
+        }
+        if (!active.executor.address(step))
+          throw new Error('Step has no valid upstream navigation.');
+        const role =
+          roleRef ?? roleOverrides.get(step.ref) ?? step.actingRoleRef;
+        const allowed = rolesOf(step);
+        if (
+          allowed.length ? !allowed.includes(role) : role !== step.actingRoleRef
+        )
+          throw new Error('Role is not allowed for this request.');
+        const invalidated = invalidatedSteps(flow, step.ref);
+        active.executor.invalidate(invalidated);
+        for (const ref of invalidated) receipts.delete(ref);
+        roleOverrides.set(step.ref, role);
+        const receipt = await active.executor.run(
+          { ...step, actingRoleRef: role },
+          index,
+        );
+        receipts.set(step.ref, receipt);
+        return { receipt, snapshot: snapshot() };
+      });
+    },
+    async reset() {
+      return exclusive(async () => {
+        const replacement = await open(flow);
+        await active.close();
+        active = replacement;
+        receipts.clear();
+        caseReceipts.clear();
+        roleOverrides.clear();
+        return snapshot();
+      });
+    },
+    async close() {
+      await active.close();
+    },
+  };
+}
+
+export type ChainDebugSession = Awaited<ReturnType<typeof startChainSession>>;
+export type ChainSnapshot = ReturnType<ChainDebugSession['snapshot']>;

@@ -13,7 +13,7 @@ model {
         scope 'desktop'
         surface 'browser-safe'
       }
-      -[inproc]-> evidence.libs.evidence-acceptance 'Shares contract diff DTO types'
+      -[inproc]-> evidence.libs.evidence-acceptance 'Shares contract diff and live chain receipt DTO types'
       -[inproc]-> evidence.libs.evidence-acceptance-compiler 'Shares route negative case DTO types'
       -[inproc]-> evidence.libs.evidence-agent 'Shares Agent stream event types'
       -[inproc]-> evidence.libs.evidence-api 'Shares delivery preview & OpenAPI DTOs'
@@ -34,7 +34,8 @@ model {
       }
       -[inproc]-> evidence.libs.desktop-contracts 'Implements typed workspace, story, agent and delivery IPC operations'
       -[inproc]-> evidence.libs.evidence-delivery-pipeline 'Scaffolds workspaces and synchronizes release and acceptance artifacts'
-      -[inproc]-> evidence.libs.evidence-acceptance-compiler 'Projects negative defenses for live delivery previews'
+      -[inproc]-> evidence.libs.evidence-acceptance-compiler 'Projects story steps and negative defenses for live delivery'
+      -[inproc]-> evidence.libs.evidence-acceptance 'Runs window-scoped hypermedia debug sessions with contract stubs or a configured backend'
       -[inproc]-> evidence.libs.evidence-sensors 'Runs native sensors and stage gates on workspace models'
       -[inproc]-> evidence.libs.evidence-agent 'Runs ACP sessions and model-focused turns'
       -[inproc]-> evidence.libs.evidence-model-core 'Projects story snapshots'
@@ -241,7 +242,7 @@ model {
 
   // Desktop Host (Electron Main + Preload) composition edges
   evidence.desktop-host -[inproc]-> evidence.libs.desktop-contracts 'Implements Electron IPC channels'
-  evidence.desktop-host -[inproc]-> evidence.libs.desktop-services 'Delegates project persistence, story and settings IPC, artifacts and agent sessions'
+  evidence.desktop-host -[inproc]-> evidence.libs.desktop-services 'Delegates project persistence, story, settings and chain-debug IPC, artifacts and agent sessions'
   evidence.desktop-host -[inproc]-> evidence.libs.evidence-agent 'Launches the headless agent and resolves provider configuration'
   evidence.desktop-host -[inproc]-> evidence.libs.evidence-mcp 'Forwards headless MCP stdio'
   evidence.desktop-host -[testdep]-> evidence.libs.evidence-delivery-pipeline 'Tests artifact generation'

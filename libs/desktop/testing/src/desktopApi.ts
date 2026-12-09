@@ -416,7 +416,16 @@ export const installDesktopApi = ({
   const preferenceListeners = new Set<
     (snapshot: AppPreferencesSnapshot) => void
   >();
+  const noChain = async () => {
+    throw new Error('No chain session installed in test');
+  };
   const api: DesktopApiMock = {
+    chainDebug: {
+      startSession: noChain,
+      invoke: noChain,
+      resetSession: noChain,
+      stopSession: async () => undefined,
+    },
     calls,
     agentMock,
     mcpMock,

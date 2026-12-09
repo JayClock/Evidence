@@ -22,6 +22,7 @@ export {
 } from './agentRuntimeService.js';
 export { createLocalConfig } from './localConfig.js';
 export { loadStorySnapshot } from './storyService.js';
+export { startChainDebug } from './chainDebugService.js';
 export { createWorkspaceSettingsService } from './workspaceSettingsService.js';
 export { startMcpBridgeRuntime } from './mcpBridgeRuntime.js';
 export { registerMcpIpc } from './mcpIpcHandlers.js';
