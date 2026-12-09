@@ -1,0 +1,137 @@
+import {
+  Badge,
+  SelectField,
+  SelectItem,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from '@evidence/desktop-ui-kit';
+import { useLiveChain } from '@evidence/desktop-feature-canvas';
+import {
+  ChainCopy,
+  ChainJson,
+  ChainVariables,
+  type ChainStep,
+  type EntityLabel,
+} from './ChainRailContent';
+
+export type RequestTab = 'body' | 'variables' | 'identity';
+
+export function ChainRequestPane({
+  step,
+  entityLabel,
+  tab,
+  onTabChange,
+}: {
+  step: ChainStep;
+  entityLabel: EntityLabel;
+  tab: RequestTab;
+  onTabChange: (tab: RequestTab) => void;
+}) {
+  const chain = useLiveChain();
+  const role = chain.roleOf(step);
+  const roleLabel = step.allowedRoles.find(({ ref }) => ref === role)?.label;
+  const variables = Object.entries(step.variables);
+  const body = step.method === 'POST' ? step.inputs : undefined;
+  return (
+    <Tabs
+      value={tab}
+      onValueChange={(value) => onTabChange(value as RequestTab)}
+      className="flex h-full min-w-0 flex-col bg-surface"
+    >
+      <div className="flex min-w-0 shrink-0 items-center justify-between gap-1 border-b border-border px-1">
+        <TabsList variant="underline" aria-label="请求" className="border-b-0">
+          <TabsTrigger value="body">Body</TabsTrigger>
+          <TabsTrigger value="variables">变量 ({variables.length})</TabsTrigger>
+          <TabsTrigger value="identity">身份</TabsTrigger>
+        </TabsList>
+        {tab === 'body' && <ChainCopy label="复制请求体" value={body} />}
+      </div>
+      <TabsContent
+        value="body"
+        className="min-h-0 min-w-0 flex-1 overflow-y-auto p-2"
+      >
+        {body === undefined ? (
+          <p className="text-muted-foreground">此请求没有请求体。</p>
+        ) : (
+          <ChainJson value={body} />
+        )}
+      </TabsContent>
+      <TabsContent
+        value="variables"
+        className="min-h-0 min-w-0 flex-1 overflow-y-auto p-2"
+      >
+        {variables.length === 0 ? (
+          <p className="text-muted-foreground">此请求不依赖变量。</p>
+        ) : (
+          <ChainVariables
+            label="请求变量"
+            source
+            rows={variables.map(([name, variable]) => {
+              const parent = chain.snapshot?.steps.find(
+                ({ ref }) => ref === variable.ref,
+              );
+              return {
+                name,
+                value: variable.value,
+                source: (
+                  <div className="flex min-w-0 flex-col items-start gap-1">
+                    <Badge variant={parent ? 'info' : 'outline'}>
+                      {parent ? '上游接口捕获' : '领域种子'}
+                    </Badge>
+                    {parent && (
+                      <button
+                        type="button"
+                        className="text-left wrap-anywhere text-primary underline underline-offset-2"
+                        onClick={() =>
+                          chain.focusStep(parent.ref, parent.entityId)
+                        }
+                      >
+                        {parent.method} {entityLabel(parent.entityId)}
+                      </button>
+                    )}
+                    <code className="text-muted-foreground">
+                      {variable.path ?? variable.capture}
+                    </code>
+                  </div>
+                ),
+              };
+            })}
+          />
+        )}
+      </TabsContent>
+      <TabsContent
+        value="identity"
+        className="min-h-0 min-w-0 flex-1 overflow-y-auto p-2"
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-muted-foreground">调用身份</span>
+          {step.allowedRoles.length > 1 ? (
+            <SelectField
+              size="xs"
+              className="max-w-full"
+              aria-label="调用身份"
+              value={role}
+              disabled={chain.busy}
+              onValueChange={(ref) => chain.setRole(step.ref, ref)}
+            >
+              {step.allowedRoles.map(({ ref, label }) => (
+                <SelectItem key={ref} value={ref}>
+                  {label}
+                </SelectItem>
+              ))}
+            </SelectField>
+          ) : (
+            <span className="font-medium wrap-anywhere">
+              {roleLabel ?? '无需角色'}
+            </span>
+          )}
+          {step.callback && role === step.roleRef && (
+            <Badge variant="info">回调角色</Badge>
+          )}
+        </div>
+      </TabsContent>
+    </Tabs>
+  );
+}

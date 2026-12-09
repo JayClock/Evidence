@@ -162,12 +162,9 @@ const EditorWorkspace = ({
     ai?.settingsRevision ?? 0,
   );
   const engineering = surfaces.canvasLens === 'engineering';
-  const [debugFlow, setDebugFlow] = useState<string>();
   const storyFlows = delivery.analysis?.storyFlows;
   const flowId = (
-    storyFlows?.find(
-      ({ storyId }) => storyId === (debugFlow ?? selectedFlowId),
-    ) ??
+    storyFlows?.find(({ storyId }) => storyId === selectedFlowId) ??
     storyFlows?.find(({ kind }) => kind === 'primary') ??
     storyFlows?.[0]
   )?.storyId;
@@ -256,6 +253,7 @@ const EditorWorkspace = ({
       enabled={engineering}
       request={chainEnabled ? chainRequest : undefined}
       network={delivery.analysis?.preview.network}
+      activeFlowStep={surfaces.activeFlowStep}
       focusEntity={focusNode}
     >
       <div
@@ -378,10 +376,9 @@ const EditorWorkspace = ({
                   analysis={delivery.analysis}
                   deliveryStale={delivery.stale}
                   debugFlowId={flowId}
-                  onChooseDebugFlow={setDebugFlow}
+                  onChooseDebugFlow={playback.selectFlow}
                   selectionError={delivery.error}
                   onPlayStory={(storyId) => {
-                    setDebugFlow(undefined);
                     if (storyId) playback.openStory(storyId);
                     else playback.playCoreStory();
                   }}
@@ -419,7 +416,7 @@ const EditorWorkspace = ({
             }}
             onDebugFlow={(id, entityRef) => {
               playback.story.pause();
-              setDebugFlow(id);
+              playback.selectFlow(id);
               surfaces.applyCanvasLens('engineering');
               layout.closeDelivery();
               workspaceView.returnToGraph();

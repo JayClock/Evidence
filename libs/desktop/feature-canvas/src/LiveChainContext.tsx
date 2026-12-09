@@ -58,6 +58,7 @@ export interface LiveChainValue {
   invoke: (commands: readonly Invocation[]) => void;
   runTo: (stepRef: string, roleRef?: string) => void;
   reset: () => void;
+  roleOf: (step: ChainStep) => string;
   setRole: (ref: string, roleRef: string) => void;
 }
 
@@ -74,6 +75,7 @@ const LiveChainContext = createContext<LiveChainValue>({
   invoke: noop,
   runTo: noop,
   reset: noop,
+  roleOf: (step) => step.roleRef,
   setRole: noop,
 });
 const message = (error: unknown) =>
@@ -90,6 +92,7 @@ export function LiveChainProvider({
   request,
   graph,
   network,
+  activeFlowStep,
   focusEntity,
   children,
 }: {
@@ -98,14 +101,15 @@ export function LiveChainProvider({
   request?: Omit<ChainStartInput, 'id' | 'target'>;
   graph: DomainGraph;
   network?: ApiNetworkProjection;
+  activeFlowStep?: number | null;
   focusEntity: (entityId: string) => void;
   children: ReactNode;
 }) {
   const [target, setTarget] = useState<ChainTarget>(stub);
-  const [focusedStep, setFocusedStep] = useState<string | null>(null);
   const [view, setView] = useState<{
     input: PendingSession['input'];
     snapshot?: ChainSnapshot;
+    roles?: ReadonlyMap<string, string>;
     busy: boolean;
     error?: string;
   }>();
@@ -114,6 +118,17 @@ export function LiveChainProvider({
     () => (enabled && request ? { ...request, target } : undefined),
     [enabled, request, target],
   );
+
+  // A new session or playback position supersedes a manually focused chain step.
+  const focusScope = useMemo(
+    () => ({ input, activeFlowStep }),
+    [input, activeFlowStep],
+  );
+  const [focus, setFocus] = useState<{
+    ref: string;
+    scope: typeof focusScope;
+  }>();
+  const focusedStep = focus?.scope === focusScope ? focus.ref : null;
 
   useEffect(() => {
     if (!input) return;
@@ -159,6 +174,7 @@ export function LiveChainProvider({
           setView({
             input: session.input,
             snapshot: session.snapshot,
+            roles: new Map(session.roles),
             busy: session.busy,
             error,
           });
@@ -219,13 +235,17 @@ export function LiveChainProvider({
     )
       return;
     session.roles.set(ref, roleRef);
+    const roles = new Map(session.roles);
+    setView((view) =>
+      view?.input === session.input ? { ...view, roles } : view,
+    );
   }, []);
   const focusStep = useCallback(
     (ref: string, entityId: string) => {
-      setFocusedStep(ref);
+      setFocus({ ref, scope: focusScope });
       focusEntity(entityId);
     },
-    [focusEntity],
+    [focusEntity, focusScope],
   );
 
   const runTo = useCallback(
@@ -262,9 +282,15 @@ export function LiveChainProvider({
     [api, focusStep, run],
   );
 
-  const snapshot = input && view?.input === input ? view.snapshot : undefined;
-  const busy = !!input && (view?.input !== input || view.busy);
-  const error = input && view?.input === input ? view.error : undefined;
+  const activeView = input && view?.input === input ? view : undefined;
+  const snapshot = activeView?.snapshot;
+  const busy = !!input && (!activeView || activeView.busy);
+  const error = activeView?.error;
+  const roles = activeView?.roles;
+  const roleOf = useCallback(
+    (step: ChainStep) => roles?.get(step.ref) ?? step.roleRef,
+    [roles],
+  );
   const overlay = useMemo(
     () => snapshot && projectLiveChainOverlay(graph, network, snapshot),
     [graph, network, snapshot],
@@ -298,6 +324,7 @@ export function LiveChainProvider({
       invoke,
       runTo,
       reset,
+      roleOf,
       setRole,
     }),
     [
@@ -313,6 +340,7 @@ export function LiveChainProvider({
       invoke,
       runTo,
       reset,
+      roleOf,
       setRole,
     ],
   );

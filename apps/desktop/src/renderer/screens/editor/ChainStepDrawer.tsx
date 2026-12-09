@@ -1,226 +1,154 @@
-import { useId, useState } from 'react';
+import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import {
-  Badge,
-  Button,
-  SelectField,
-  SelectItem,
+  ResizableHandle,
+  ResizablePanel,
+  ResizablePanelGroup,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
 } from '@evidence/desktop-ui-kit';
-import { chainRunLabel, useLiveChain } from '@evidence/desktop-feature-canvas';
-import type {
-  CallReceipt,
-  ChainSnapshot,
-} from '@evidence/desktop-contracts/chainDebug';
+import { useLiveChain } from '@evidence/desktop-feature-canvas';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
 import { NegativeCasesTable } from '@evidence/desktop-feature-inspector';
-import { ChainTargetSwitch } from './ChainTargetSwitch';
+import { ChainAddressBar } from './ChainAddressBar';
+import { ChainContextBar } from './ChainContextBar';
+import type { ChainStep, EntityLabel } from './ChainRailContent';
+import { ChainRequestPane, type RequestTab } from './ChainRequestPane';
+import { ChainResponseDock } from './ChainResponseDock';
 
-type Step = ChainSnapshot['steps'][number];
+const paneMinPx = 120;
+const handlePx = 3;
 
-function Json({ value }: { value: unknown }) {
+function ForwardPane({
+  step,
+  entityLabel,
+}: {
+  step: ChainStep;
+  entityLabel: EntityLabel;
+}) {
+  const { busy } = useLiveChain();
+  const [requestTab, setRequestTab] = useState<RequestTab>('body');
+  const split = useRef<HTMLDivElement>(null);
+  const [minSize, setMinSize] = useState(0);
+  useLayoutEffect(() => {
+    const element = split.current;
+    if (!element) return;
+    // The panel primitive takes percentages, but its content needs a pixel floor.
+    const measure = () => {
+      const height = element.clientHeight - handlePx;
+      if (height > 0) setMinSize(Math.min(50, (paneMinPx / height) * 100));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
   return (
-    <pre className="max-h-64 overflow-auto rounded-md bg-muted p-2 font-mono text-[11px] whitespace-pre-wrap wrap-anywhere">
-      {JSON.stringify(value ?? null, null, 2)}
-    </pre>
-  );
-}
-
-function Receipt({ receipt }: { receipt: CallReceipt }) {
-  const id = useId();
-  const drift = receipt.driftIssues ?? [];
-  const checked =
-    receipt.assertions.some(({ path }) => path.endsWith('schema')) ||
-    drift.length > 0;
-  return (
-    <section
-      className="flex flex-col gap-2 rounded-md border border-border bg-surface p-2"
-      aria-labelledby={id}
-    >
-      <h3 id={id} className="font-semibold">
-        运行回执
-      </h3>
-      <div className="flex flex-wrap gap-2" role="status">
-        <Badge variant={receipt.passed ? 'success' : 'destructive'}>
-          {receipt.status ?? '未收到响应'} · {receipt.durationMs} ms
-        </Badge>
-        <Badge
-          variant={checked ? (drift.length ? 'warning' : 'success') : 'outline'}
+    <>
+      <ChainAddressBar
+        step={step}
+        entityLabel={entityLabel}
+        onIdentity={() => setRequestTab('identity')}
+      />
+      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+        <div
+          ref={split}
+          className="h-full min-w-0 overflow-hidden rounded-md border border-border"
+          style={{ minHeight: 2 * paneMinPx + handlePx + 2 }}
         >
-          OpenAPI 3.1 ·{' '}
-          {checked
-            ? drift.length
-              ? `${drift.length} 项漂移`
-              : '通过'
-            : '未完成校验'}
-        </Badge>
-      </div>
-      {receipt.failureDetails && (
-        <p className="text-destructive">{receipt.failureDetails}</p>
-      )}
-      {receipt.assertions
-        .filter(({ passed }) => !passed)
-        .map(({ path, expected, actual }, index) => (
-          <p
-            key={`${path}-${index}`}
-            className="wrap-anywhere text-destructive"
+          <ResizablePanelGroup
+            direction="vertical"
+            autoSaveId="evidence-chain-debug-vertical-v1"
           >
-            {path}：预期 {JSON.stringify(expected) ?? '无'}，实际{' '}
-            {JSON.stringify(actual) ?? '无'}
-          </p>
-        ))}
-      {drift.map(({ path, message }, index) => (
-        <p key={index} className="wrap-anywhere text-warning">
-          {path} {message}
-        </p>
-      ))}
-      {!!Object.keys(receipt.captures).length && (
-        <details>
-          <summary>捕获变量</summary>
-          <Json value={receipt.captures} />
-        </details>
-      )}
-      {receipt.body !== undefined && (
-        <details>
-          <summary>响应 JSON</summary>
-          <Json value={receipt.body} />
-        </details>
-      )}
-    </section>
-  );
-}
-
-function RequestUrl({ step }: { step: Step }) {
-  return (
-    <TooltipProvider>
-      <code
-        className="min-w-0 flex-1 wrap-anywhere"
-        aria-label="请求 URL"
-        title={step.url}
-      >
-        {step.path.split(/(\{[^}]+\})/g).map((part, i) => {
-          const variable = step.variables[part.slice(1, -1)];
-          if (!variable || !part.startsWith('{')) return part;
-          return (
-            <Tooltip key={i}>
-              <TooltipTrigger asChild>
-                <span
-                  tabIndex={0}
-                  className="rounded bg-dev-accent/10 px-1 font-semibold text-dev-accent focus-visible:outline-2"
-                >
-                  {variable.value === undefined ? part : String(variable.value)}
-                </span>
-              </TooltipTrigger>
-              <TooltipContent>
-                {part} ← {variable.ref ?? variable.capture} {variable.path}
-              </TooltipContent>
-            </Tooltip>
-          );
-        })}
-      </code>
-    </TooltipProvider>
+            <ResizablePanel
+              id="chain-request"
+              order={1}
+              defaultSize={45}
+              minSize={minSize}
+            >
+              <ChainRequestPane
+                step={step}
+                entityLabel={entityLabel}
+                tab={requestTab}
+                onTabChange={setRequestTab}
+              />
+            </ResizablePanel>
+            <ResizableHandle
+              withHandle
+              aria-label="调整请求和响应面板高度"
+              style={{ height: handlePx }}
+            />
+            <ResizablePanel
+              id="chain-response"
+              order={2}
+              defaultSize={55}
+              minSize={minSize}
+            >
+              <ChainResponseDock receipt={step.receipt} busy={busy} />
+            </ResizablePanel>
+          </ResizablePanelGroup>
+        </div>
+      </div>
+    </>
   );
 }
 
 function StepTabs({
   step,
   analysis,
+  entityLabel,
 }: {
-  step: Step;
+  step: ChainStep;
   analysis: LiveDeliveryPreview;
+  entityLabel: EntityLabel;
 }) {
   const chain = useLiveChain();
-  const [role, setRole] = useState(step.roleRef);
+  const [mode, setMode] = useState('positive');
   const cases = Object.values(analysis.preview.negativeDefenses)
     .flatMap((items) => items ?? [])
     .filter(({ id }) => step.caseIds.includes(id));
-  const nav = step.navigation;
-  const relation =
-    nav.kind === 'follow-hal'
-      ? nav.rel
-      : nav.kind === 'follow-location'
-        ? 'Location'
-        : null;
-  const roleName =
-    step.allowedRoles.find(({ ref }) => ref === role)?.label ?? role;
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (
+      mode !== 'positive' ||
+      chain.busy ||
+      event.defaultPrevented ||
+      event.key !== 'Enter' ||
+      !(event.metaKey || event.ctrlKey) ||
+      event.repeat ||
+      event.nativeEvent.isComposing ||
+      !(event.target instanceof Element) ||
+      !event.currentTarget.contains(event.target) ||
+      event.target.closest(
+        'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="combobox"], dialog, [role="dialog"]',
+      )
+    )
+      return;
+    event.preventDefault();
+    chain.runTo(step.ref);
+  };
+
   return (
-    <Tabs defaultValue="positive" className="flex min-w-0 flex-col gap-2">
-      <TabsList
-        variant="underline"
-        aria-label="联调用例"
-        className="w-full whitespace-nowrap"
-      >
-        <TabsTrigger value="positive">正向请求</TabsTrigger>
-        <TabsTrigger value="negative">负向用例 {cases.length}</TabsTrigger>
+    <Tabs
+      value={mode}
+      onValueChange={setMode}
+      onKeyDownCapture={onKeyDown}
+      className="flex min-h-0 min-w-0 flex-1 flex-col gap-2"
+    >
+      <TabsList variant="underline" aria-label="联调用例" className="w-full">
+        <TabsTrigger value="positive">正向联调</TabsTrigger>
+        <TabsTrigger value="negative">负向用例 ({cases.length})</TabsTrigger>
       </TabsList>
-      <TabsContent value="positive" className="flex flex-col gap-3">
-        <div className="flex items-center gap-2 rounded-md border border-dev-border bg-surface p-2">
-          <Badge variant="info">{step.method}</Badge>
-          <RequestUrl step={step} />
-          <Button
-            size="xs"
-            className="shrink-0"
-            disabled={chain.busy}
-            onClick={() => chain.runTo(step.ref, role)}
-          >
-            {chainRunLabel(step)}
-          </Button>
-        </div>
-        {step.url ? (
-          <code className="wrap-anywhere text-muted-foreground">
-            {step.url}
-          </code>
-        ) : (
-          <p className="text-muted-foreground">
-            等待上游链接：「运行至此」会自动执行前置步骤以获取链接。
-          </p>
-        )}
-        {relation && (
-          <p className="wrap-anywhere text-muted-foreground">
-            {nav.kind !== 'entry' && nav.fromStepRef} → <code>{relation}</code>
-          </p>
-        )}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-muted-foreground">调用身份</span>
-          {step.allowedRoles.length > 1 ? (
-            <SelectField
-              size="xs"
-              aria-label="调用身份"
-              value={role}
-              onValueChange={(ref) => {
-                setRole(ref);
-                chain.setRole(step.ref, ref);
-              }}
-              disabled={chain.busy}
-            >
-              {step.allowedRoles.map(({ ref, label }) => (
-                <SelectItem key={ref} value={ref}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectField>
-          ) : (
-            <Badge variant="outline">
-              {step.allowedRoles.length === 1 ? roleName : '无需角色'}
-            </Badge>
-          )}
-          {step.callback && <Badge variant="info">回调角色</Badge>}
-        </div>
-        {step.method === 'POST' && (
-          <section className="flex flex-col gap-2" aria-label="请求体">
-            <h3 className="font-semibold">JSON 请求体</h3>
-            <Json value={step.inputs} />
-          </section>
-        )}
-        {step.receipt && <Receipt receipt={step.receipt} />}
+      <TabsContent
+        value="positive"
+        className="flex min-h-0 min-w-0 flex-1 flex-col gap-2"
+      >
+        <ForwardPane step={step} entityLabel={entityLabel} />
       </TabsContent>
-      <TabsContent value="negative" className="flex flex-col gap-2">
+      <TabsContent
+        value="negative"
+        className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-y-auto"
+      >
         <NegativeCasesTable
           cases={cases}
           receipts={chain.snapshot?.caseReceipts}
@@ -228,7 +156,9 @@ function StepTabs({
           onRun={(ids) =>
             chain.invoke(ids.map((caseId) => ({ stepRef: step.ref, caseId })))
           }
-          renderReceipt={(receipt) => <Receipt receipt={receipt} />}
+          renderReceipt={(receipt) => (
+            <ChainResponseDock receipt={receipt} fill={false} />
+          )}
         />
       </TabsContent>
     </Tabs>
@@ -240,36 +170,27 @@ export function ChainStepDrawer({
   flowId,
   chooseFlow,
   step,
+  entityLabel,
 }: {
   analysis: LiveDeliveryPreview | null;
   flowId?: string;
   chooseFlow: (id: string) => void;
-  step?: Step;
+  step?: ChainStep;
+  entityLabel: EntityLabel;
 }) {
   const chain = useLiveChain();
   return (
     <section
       aria-label="链式联调"
-      className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-3 text-xs"
+      className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 overflow-x-hidden p-3 text-xs"
     >
-      {chain.enabled && <ChainTargetSwitch />}
-      {!!analysis?.storyFlows.length && (
-        <SelectField
-          size="xs"
-          aria-label="联调业务流"
-          value={flowId ?? ''}
-          onValueChange={chooseFlow}
-        >
-          {analysis.storyFlows.map(({ storyId, title, kind }) => (
-            <SelectItem key={storyId} value={storyId}>
-              {kind === 'breach_branch' ? '违约 · ' : ''}
-              {title}
-            </SelectItem>
-          ))}
-        </SelectField>
-      )}
+      <ChainContextBar
+        flows={analysis?.storyFlows}
+        flowId={flowId}
+        chooseFlow={chooseFlow}
+      />
       {chain.error && (
-        <p role="alert" className="text-destructive">
+        <p role="alert" className="wrap-anywhere text-destructive">
           {chain.error}
         </p>
       )}
@@ -287,6 +208,7 @@ export function ChainStepDrawer({
           key={`${flowId}/${step.ref}`}
           step={step}
           analysis={analysis}
+          entityLabel={entityLabel}
         />
       ) : !chain.busy && !chain.error ? (
         <p className="text-muted-foreground">

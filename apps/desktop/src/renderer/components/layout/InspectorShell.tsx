@@ -45,7 +45,7 @@ export const InspectorShell = ({
           !returnOnEscape ||
           (event.target instanceof Element &&
             event.target.closest(
-              'input, textarea, select, [contenteditable="true"], [role="dialog"]',
+              'input, textarea, select, [contenteditable="true"], dialog, [role="dialog"]',
             ))
         )
           return;

@@ -18,6 +18,9 @@ import {
 } from '@evidence/model-core';
 import { executeOperator } from '@evidence/model-session';
 import { createEmptyDomainModel } from '@evidence/schema';
+import { chooseOption } from '@evidence/desktop-testing/select';
+import { livePreviewOf } from '@evidence/desktop-services';
+import type { ChainSnapshot } from '@evidence/desktop-contracts/chainDebug';
 import { EditorScreen } from './EditorScreen';
 import { AiConfigurationProvider } from '../state/AiConfiguration';
 import {
@@ -196,6 +199,81 @@ describe('Editor playback', () => {
     expect(canvas.getByText('3 步')).toBeVisible();
     expect(screen.getByRole('region', { name: '业务故事' })).toBeVisible();
     expect(viewport).toHaveAttribute('data-flow-id', 'procurement');
+  });
+
+  it('shares the engineering rail flow with the FlowDrawer and follows its pinned step', async () => {
+    const document = createDesktopStoryFixture();
+    const primary = document.stories[0]!;
+    const branch = {
+      ...primary,
+      id: 'late',
+      title: '逾期交付',
+      kind: 'breach_branch' as const,
+      forkedFrom: { storyId: primary.id, stepId: primary.steps[0]!.id },
+      steps: [{ ...primary.steps[1]!, sequence: 1 }],
+    };
+    document.stories.push(branch);
+    const api = readyProject(document);
+    vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
+      async (input) => ({
+        success: true,
+        analysis: await livePreviewOf(input),
+      }),
+    );
+    api.chainDebug.startSession = vi.fn(
+      async ({ flowId }): Promise<ChainSnapshot> => ({
+        flowId,
+        caseReceipts: {},
+        steps: document.stories
+          .find(({ id }) => id === flowId)!
+          .steps.map((step) => ({
+            ref: `${flowId}#${step.id}`,
+            routeId: step.id,
+            entityId: step.workObjectRef,
+            roleRef: step.actorRef,
+            allowedRoles: [],
+            method: 'POST',
+            path: `/${step.id}`,
+            url: `http://stub.evidence.invalid/${step.id}`,
+            navigation: { kind: 'entry', path: `/${step.id}` },
+            dependencies: [],
+            callback: false,
+            inputs: {},
+            variables: {},
+            caseIds: [],
+            receipt: undefined,
+          })),
+      }),
+    );
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+    fireEvent.click(screen.getByRole('button', { name: '业务流' }));
+    const left = within(screen.getByRole('complementary', { name: '业务流' }));
+    const right = within(screen.getByRole('region', { name: '链式联调' }));
+    const select = await right.findByRole('combobox', { name: '联调业务流' });
+    expect(select).toHaveTextContent(primary.title);
+    chooseOption(select, branch.title);
+    expect(left.getByRole('treeitem', { name: /逾期交付/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await waitFor(() =>
+      expect(api.chainDebug.startSession).toHaveBeenLastCalledWith(
+        expect.objectContaining({ flowId: branch.id }),
+      ),
+    );
+    fireEvent.click(left.getByRole('treeitem', { name: /采购履约流/ }));
+    expect(select).toHaveTextContent(primary.title);
+    const steps = within(left.getByRole('list', { name: '采购履约流的步骤' }));
+    fireEvent.click(steps.getAllByRole('button')[2]!);
+    expect(await right.findByLabelText('请求 URL')).toHaveTextContent(
+      `/${primary.steps[2]!.id}`,
+    );
+    fireEvent.click(steps.getAllByRole('button')[1]!);
+    expect(right.getByLabelText('请求 URL')).toHaveTextContent(
+      `/${primary.steps[1]!.id}`,
+    );
   });
 
   it('returns from a flow object to its story before Escape exits the flow', async () => {
