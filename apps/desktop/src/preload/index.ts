@@ -35,8 +35,6 @@ const api: EvidenceDesktopApi = {
       ipcRenderer.invoke(CHAIN_DEBUG_IPC_CHANNELS.startSession, input),
     invoke: (input) =>
       ipcRenderer.invoke(CHAIN_DEBUG_IPC_CHANNELS.invoke, input),
-    resetSession: (id) =>
-      ipcRenderer.invoke(CHAIN_DEBUG_IPC_CHANNELS.resetSession, id),
     stopSession: (id) =>
       ipcRenderer.invoke(CHAIN_DEBUG_IPC_CHANNELS.stopSession, id),
   },

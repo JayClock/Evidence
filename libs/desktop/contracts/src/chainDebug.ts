@@ -44,6 +44,5 @@ export interface EvidenceChainDebugApi {
   invoke(
     input: z.infer<typeof ChainInvokeSchema>,
   ): Promise<{ receipt: CallReceipt; snapshot: ChainSnapshot }>;
-  resetSession(id: string): Promise<ChainSnapshot>;
   stopSession(id: string): Promise<void>;
 }

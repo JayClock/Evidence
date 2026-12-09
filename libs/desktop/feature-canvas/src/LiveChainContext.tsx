@@ -43,8 +43,6 @@ export interface LiveChainValue {
   focusStep: (ref: string, entityId: string) => void;
   stepOf: (entityId: string, preferredRef?: string) => ChainStep | undefined;
   invoke: (commands: readonly Invocation[]) => void;
-  runAll: () => void;
-  reset: () => void;
   setRole: (ref: string, roleRef: string) => void;
 }
 
@@ -59,8 +57,6 @@ const LiveChainContext = createContext<LiveChainValue>({
   focusStep: noop,
   stepOf: noop,
   invoke: noop,
-  runAll: noop,
-  reset: noop,
   setRole: noop,
 });
 const message = (error: unknown) =>
@@ -188,30 +184,6 @@ export function LiveChainProvider({
       }),
     [api, run],
   );
-  const runAll = useCallback(
-    () =>
-      run(async (session, update) => {
-        for (const { ref } of session.snapshot?.steps ?? []) {
-          if (!session.active) return;
-          const step = session.snapshot?.steps.find((item) => item.ref === ref);
-          if (step?.receipt?.passed) continue;
-          if (!step?.url) throw new Error(`${ref}：未发现可用的上游链接。`);
-          const roleRef = session.roles.get(ref);
-          const result = await api.invoke({
-            id: session.id,
-            stepRef: ref,
-            ...(roleRef && { roleRef }),
-          });
-          update(result.snapshot);
-          if (!result.receipt.passed) break;
-        }
-      }),
-    [api, run],
-  );
-  const reset = useCallback(
-    () => run(async ({ id }, update) => update(await api.resetSession(id))),
-    [api, run],
-  );
   const setRole = useCallback((ref: string, roleRef: string) => {
     const session = current.current;
     if (
@@ -264,8 +236,6 @@ export function LiveChainProvider({
       focusStep,
       stepOf,
       invoke,
-      runAll,
-      reset,
       setRole,
     }),
     [
@@ -279,8 +249,6 @@ export function LiveChainProvider({
       focusStep,
       stepOf,
       invoke,
-      runAll,
-      reset,
       setRole,
     ],
   );

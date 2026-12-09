@@ -44,12 +44,7 @@ afterEach(() => {
 it('registers only live session channels', () => {
   dispose = registerChainDebugIpc(() => true);
   expect([...mocks.handlers.keys()].sort()).toEqual(
-    [
-      channels.startSession,
-      channels.invoke,
-      channels.resetSession,
-      channels.stopSession,
-    ].sort(),
+    [channels.startSession, channels.invoke, channels.stopSession].sort(),
   );
 });
 

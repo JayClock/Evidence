@@ -20,6 +20,7 @@ import type {
 } from '@evidence/desktop-contracts/chainDebug';
 import type { LiveDeliveryPreview } from '@evidence/desktop-contracts/delivery';
 import { NegativeCasesTable } from '@evidence/desktop-feature-inspector';
+import { ChainTargetSwitch } from './ChainTargetSwitch';
 
 type Step = ChainSnapshot['steps'][number];
 
@@ -251,6 +252,7 @@ export function ChainStepDrawer({
       aria-label="链式联调"
       className="flex min-h-0 flex-1 flex-col gap-3 overflow-auto p-3 text-xs"
     >
+      {chain.enabled && <ChainTargetSwitch />}
       {!!analysis?.storyFlows.length && (
         <SelectField
           size="xs"

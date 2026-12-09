@@ -69,7 +69,6 @@ import {
 } from './CanvasIntentBar';
 import { CanvasScopeLegendPill } from './CanvasScopeLegendPill';
 import { useLiveChain } from './LiveChainContext';
-import { LivePlaybackDock } from './LivePlaybackDock';
 import { longestSegmentMidpoint } from './edgeLabels';
 import { CanvasConversationDock } from './CanvasConversationDock';
 import { ContextGroupNode, EntityNode } from './EntityNode';
@@ -1204,7 +1203,6 @@ const CanvasSurface = ({
                 : '展开对话'}
             </Button>
           )}
-          <LivePlaybackDock />
           <div hidden={hideComposer} className="shrink-0">
             <CanvasIntentBar
               composerSlot={composerSlot}

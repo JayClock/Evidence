@@ -80,22 +80,22 @@ the local installer, version preview and GitHub release commands.
   playback. Returning to the canvas restores the selected step.
 - Switch to **工程视角** from the canvas toolbar or press **Shift+D**. Select
   a story in the right rail, or use **在工程视角原位联调** from a story step in the
-  delivery hub. Run a node or the whole chain. Dependent commands stay locked
+  delivery hub. Run a node on the canvas or in the drawer. Dependent commands stay locked
   until the upstream response provides a matching HAL link; enable optional
   routes in the delivery hub when they are needed for navigation. **正向请求**
   shows the allowed roles, captures and OpenAPI checks. **负向用例** runs the
   compiled rule counterexamples and derived checks with a separate prerequisite
   replay. The business lens and local story simulation have not changed.
-- Use **内置 Stub** for an isolated model-backed run. **真实后端** is for a test
-  environment: enter its base URL and optionally map individual context UUIDs
+- At the top of the chain debug drawer, use **内置 Stub** for an isolated
+  model-backed run or **真实后端** for a test environment. Enter its base URL
+  (click the displayed URL to edit it) and optionally map individual context UUIDs
   to alternate URLs or to `null` (use the built-in Stub). For authenticated test
   backends, launch the app with `EVIDENCE_ACCEPTANCE_AUTH_PROFILES`, the same
   JSON `primary` / `foreign` role profiles as the CLI. HTTP requests can change
-  remote data; switching, stopping, and resetting a session do not undo them.
+  remote data; switching targets or stopping a session does not undo them.
   Transport checks such as ownership, idempotency and caching should be verified
   against the real test backend.
-- The engineering toolbar displays the active target mode. Saved model changes
-  automatically synchronize the OpenAPI release and the complete acceptance
+- Saved model changes automatically synchronize the OpenAPI release and the complete acceptance
   suite under `.evidence/acceptance/`, including native, Bruno, contract index
   and Arazzo 1.1 files. Arazzo references the released OpenAPI document;
   Evidence-specific navigation and checks are described in `x-evidence-*` fields.

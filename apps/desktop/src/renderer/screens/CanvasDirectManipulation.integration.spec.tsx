@@ -414,9 +414,7 @@ describe('direct manipulation in the desktop editor', () => {
           container.querySelector(`[data-overlay-node-id="${id}"]`),
         ).toHaveAttribute('data-overlay-change', 'modified');
       expect(viewport).toHaveAttribute('data-live-chain', 'false');
-      expect(
-        screen.getByRole('button', { name: '▶ 运行全链路' }),
-      ).toBeDisabled();
+      expect(viewport?.querySelector('[data-chain-status]')).toBeNull();
       const settle = screen.getByRole('button', { name: decision });
       expect(settle).toBeDisabled();
       await act(async () => {

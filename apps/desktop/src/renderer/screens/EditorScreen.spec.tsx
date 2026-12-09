@@ -593,6 +593,94 @@ describe('EditorScreen', () => {
     expect(api.calls.persistence).toHaveLength(0);
   });
 
+  it('switches and edits the chain target from the right drawer', async () => {
+    const document = createDesktopStoryFixture();
+    const api = readyProject(document);
+    const flowId = document.stories[0]!.id;
+    vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
+      async (input) => ({
+        success: true,
+        analysis: await livePreviewOf(input),
+      }),
+    );
+    api.chainDebug.startSession = vi.fn(async () => ({
+      flowId,
+      steps: [],
+      caseReceipts: {},
+    }));
+    api.chainDebug.stopSession = vi.fn(async () => undefined);
+    render(<EditorScreen rootPath="/models/procurement" />);
+    await readyCanvas();
+    fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+    const drawer = within(screen.getByRole('region', { name: '链式联调' }));
+    const targets = within(drawer.getByRole('group', { name: '联调目标' }));
+    const stub = targets.getByRole('button', { name: '内置 Stub' });
+    const backend = targets.getByRole('button', { name: '真实后端' });
+    expect(stub).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(() =>
+      expect(api.chainDebug.startSession).toHaveBeenCalledTimes(1),
+    );
+
+    // jsdom does not implement the native dialog methods.
+    const dialog = targets.getByRole<HTMLDialogElement>('dialog', {
+      hidden: true,
+    });
+    dialog.showModal = () => {
+      dialog.open = true;
+    };
+    dialog.close = () => {
+      dialog.open = false;
+    };
+    fireEvent.click(backend);
+    expect(drawer.getByRole('dialog', { name: '真实后端联调' })).toBeVisible();
+    const config = within(dialog);
+    const baseUrl = config.getByLabelText('基础 URL');
+    const mapping = config.getByLabelText(/上下文映射/);
+    const save = config.getByRole('button', { name: '切换到测试后端' });
+    fireEvent.change(baseUrl, {
+      target: { value: 'https://test.example/?secret=1' },
+    });
+    fireEvent.click(save);
+    expect(config.getByRole('alert')).toHaveTextContent('请输入不带凭证');
+    expect(api.chainDebug.startSession).toHaveBeenCalledTimes(1);
+
+    const url = 'https://test.example/api';
+    const stubMap = { [document.stories[0]!.primaryContextRef]: null };
+    fireEvent.change(baseUrl, { target: { value: url } });
+    fireEvent.change(mapping, { target: { value: JSON.stringify(stubMap) } });
+    fireEvent.click(save);
+    await waitFor(() =>
+      expect(api.chainDebug.startSession).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          target: { mode: 'backend', baseUrl: url, stubMap },
+        }),
+      ),
+    );
+    expect(backend).toHaveAttribute('aria-pressed', 'true');
+    const edit = targets.getByRole('button', { name: /修改后端地址/ });
+    expect(edit).toHaveTextContent(url);
+    fireEvent.click(edit);
+    expect(baseUrl).toHaveValue(url);
+    expect(mapping).toHaveValue(JSON.stringify(stubMap, null, 2));
+    const updatedUrl = 'https://other-test.example';
+    fireEvent.change(baseUrl, { target: { value: updatedUrl } });
+    fireEvent.click(config.getByRole('button', { name: '取消' }));
+    fireEvent.click(edit);
+    expect(baseUrl).toHaveValue(url);
+    fireEvent.change(baseUrl, { target: { value: updatedUrl } });
+    fireEvent.click(config.getByRole('button', { name: '保存后端配置' }));
+    await waitFor(() => expect(edit).toHaveTextContent(updatedUrl));
+
+    fireEvent.click(stub);
+    expect(stub).toHaveAttribute('aria-pressed', 'true');
+    expect(targets.queryByRole('button', { name: /修改后端地址/ })).toBeNull();
+    await waitFor(() =>
+      expect(api.chainDebug.startSession).toHaveBeenLastCalledWith(
+        expect.objectContaining({ target: { mode: 'stub' } }),
+      ),
+    );
+  });
+
   it('runs a ready node and runs a negative case from its separate tab', async () => {
     const document = createDesktopStoryFixture();
     const api = readyProject(document);

@@ -1,21 +1,26 @@
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { Button, Input } from '@evidence/desktop-ui-kit';
 import { ChainTargetSchema } from '@evidence/desktop-contracts/chainDebug';
-import { useLiveChain } from './LiveChainContext';
+import { useLiveChain } from '@evidence/desktop-feature-canvas';
 
-export function LivePlaybackDock() {
+export function ChainTargetSwitch() {
   const chain = useLiveChain();
   const dialog = useRef<HTMLDialogElement>(null);
+  const form = useRef<HTMLFormElement>(null);
   const title = useId();
   const [error, setError] = useState('');
-  if (!chain.enabled) return null;
   const backend = chain.target.mode === 'backend' ? chain.target : undefined;
+  const open = () => {
+    form.current?.reset();
+    setError('');
+    dialog.current?.showModal();
+  };
   const apply = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const data = new FormData(event.currentTarget);
     try {
-      const mapping = String(form.get('mapping')).trim();
-      const baseUrl = String(form.get('baseUrl')).trim();
+      const mapping = String(data.get('mapping')).trim();
+      const baseUrl = String(data.get('baseUrl')).trim();
       const url = new URL(baseUrl);
       if (
         !['http:', 'https:'].includes(url.protocol) ||
@@ -41,62 +46,53 @@ export function LivePlaybackDock() {
   };
   return (
     <div
-      className="pointer-events-auto mx-auto flex max-w-full flex-wrap items-center justify-center gap-1 rounded-lg border border-dev-border bg-surface p-1 shadow-hud"
-      data-canvas-control=""
-      data-evidence-capture-hide=""
+      role="group"
+      aria-label="联调目标"
+      className="flex min-w-0 flex-wrap items-center gap-1"
     >
       <Button
         size="xs"
-        onClick={chain.runAll}
-        disabled={
-          chain.busy ||
-          !chain.snapshot?.steps.some((step) => !step.receipt?.passed)
-        }
+        variant={backend ? 'ghost' : 'secondary'}
+        aria-pressed={!backend}
+        onClick={() => {
+          if (backend) chain.setTarget({ mode: 'stub' });
+        }}
       >
-        ▶ 运行全链路
+        内置 Stub
       </Button>
       <Button
         size="xs"
-        variant="outline"
-        onClick={chain.reset}
-        disabled={chain.busy || !chain.snapshot}
+        variant={backend ? 'secondary' : 'ghost'}
+        aria-pressed={!!backend}
+        aria-haspopup="dialog"
+        onClick={open}
       >
-        ↺ 重置
+        真实后端
       </Button>
-      <div role="group" aria-label="联调目标" className="flex gap-1">
+      {backend && (
         <Button
           size="xs"
-          variant={!backend ? 'secondary' : 'ghost'}
-          aria-pressed={!backend}
-          onClick={() => {
-            if (backend) chain.setTarget({ mode: 'stub' });
-          }}
+          variant="ghost"
+          aria-haspopup="dialog"
+          className="min-w-0 max-w-full font-mono"
+          title={backend.baseUrl}
+          onClick={open}
         >
-          内置 Stub
+          <span className="sr-only">修改后端地址：</span>
+          <span className="truncate">{backend.baseUrl}</span>
         </Button>
-        <Button
-          size="xs"
-          variant={backend ? 'secondary' : 'ghost'}
-          aria-pressed={!!backend}
-          onClick={() => {
-            setError('');
-            dialog.current?.showModal();
-          }}
-        >
-          真实后端
-        </Button>
-      </div>
+      )}
       <dialog
         ref={dialog}
         aria-labelledby={title}
-        className="m-auto w-[min(32rem,90vw)] rounded-xl border border-border bg-surface p-5 text-foreground shadow-lg overscroll-contain backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-black/30"
+        className="m-auto w-[min(32rem,90vw)] overscroll-contain rounded-xl border border-border bg-surface p-5 text-foreground shadow-lg backdrop:overflow-hidden backdrop:overscroll-contain backdrop:bg-black/30"
       >
-        <form onSubmit={apply} className="flex flex-col gap-3">
+        <form ref={form} onSubmit={apply} className="flex flex-col gap-3">
           <h1 id={title} className="text-base font-semibold">
             真实后端联调
           </h1>
           <p className="text-xs text-warning">
-            仅连接测试环境。运行及重跑会写入后端；负向用例会独立重放前置请求。重置不会回滚远端数据。
+            仅连接测试环境。运行及重跑会写入后端；负向用例会独立重放前置请求。切换目标不会回滚远端数据。
           </p>
           <label className="flex flex-col gap-1 text-xs">
             基础 URL
@@ -105,7 +101,7 @@ export function LivePlaybackDock() {
               type="url"
               required
               placeholder="http://localhost:8080"
-              defaultValue={backend?.baseUrl}
+              defaultValue={backend?.baseUrl ?? ''}
             />
           </label>
           <label className="flex flex-col gap-1 text-xs">
@@ -115,7 +111,7 @@ export function LivePlaybackDock() {
               rows={3}
               className="resize-y rounded-md border border-input bg-background p-2 font-mono"
               defaultValue={
-                backend?.stubMap && JSON.stringify(backend.stubMap, null, 2)
+                backend?.stubMap ? JSON.stringify(backend.stubMap, null, 2) : ''
               }
               placeholder="{}"
             />
@@ -135,7 +131,7 @@ export function LivePlaybackDock() {
               取消
             </Button>
             <Button size="sm" type="submit">
-              切换到测试后端
+              {backend ? '保存后端配置' : '切换到测试后端'}
             </Button>
           </div>
         </form>

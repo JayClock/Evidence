@@ -68,7 +68,6 @@ export const EVIDENCE_AGENT_IPC_CHANNELS = {
 export const CHAIN_DEBUG_IPC_CHANNELS = {
   startSession: 'evidence:chain-debug:start',
   invoke: 'evidence:chain-debug:invoke',
-  resetSession: 'evidence:chain-debug:reset',
   stopSession: 'evidence:chain-debug:stop',
 } as const;
 
