@@ -47,6 +47,24 @@
     }
   ],
   "targetDefaults": {
+    "build": {
+      "cache": true,
+      "dependsOn": ["^build"],
+      "inputs": ["production", "^production"]
+    },
+    "lint": { "cache": true },
+    "typecheck": { "cache": true },
+    "generate-schemas": {
+      "cache": true,
+      "dependsOn": ["build"],
+      "inputs": [
+        "production",
+        "^production",
+        "!{projectRoot}/schemas/**/*",
+        { "dependentTasksOutputFiles": "**/*.js", "transitive": true }
+      ],
+      "outputs": ["{projectRoot}/schemas"]
+    },
     "test": {
       "dependsOn": ["^build"]
     }

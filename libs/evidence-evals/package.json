@@ -22,7 +22,39 @@
       "layer:orchestration",
       "platform:node",
       "scope:evals"
-    ]
+    ],
+    "targets": {
+      "eval-regression": {
+        "command": "promptfoo eval -c libs/evidence-evals/promptfoo/regression.yaml -o dist/evals/regression.json dist/evals/regression.html dist/evals/regression.csv",
+        "dependsOn": [
+          "build"
+        ]
+      },
+      "eval-capability": {
+        "command": "promptfoo eval -c libs/evidence-evals/promptfoo/capability.yaml -o dist/evals/capability.json dist/evals/capability.html dist/evals/capability.csv",
+        "dependsOn": [
+          "build"
+        ]
+      },
+      "eval-ablation": {
+        "command": "promptfoo eval -c libs/evidence-evals/promptfoo/ablation.yaml --no-cache -o dist/evals/ablation.json dist/evals/ablation.html dist/evals/ablation.csv",
+        "dependsOn": [
+          "build"
+        ]
+      },
+      "eval-matrix": {
+        "command": "promptfoo eval -c libs/evidence-evals/promptfoo/models.yaml --no-cache -o dist/evals/models.json dist/evals/models.html dist/evals/models.csv",
+        "dependsOn": [
+          "build"
+        ]
+      },
+      "import-traces": {
+        "command": "node libs/evidence-evals/dist/sync/importFromLangfuse.js",
+        "dependsOn": [
+          "build"
+        ]
+      }
+    }
   },
   "dependencies": {
     "@agentclientprotocol/sdk": "2.12.0",

@@ -22,7 +22,12 @@
       "layer:schema",
       "platform:universal",
       "scope:shared"
-    ]
+    ],
+    "targets": {
+      "generate-schemas": {
+        "command": "node libs/evidence-schema/tools/generate-schemas.mjs"
+      }
+    }
   },
   "dependencies": {
     "@noble/hashes": "^2.4.0",

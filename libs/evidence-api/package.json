@@ -38,6 +38,9 @@
       "scope:api"
     ],
     "targets": {
+      "generate-schemas": {
+        "command": "node libs/evidence-api/tools/generate-schemas.mjs"
+      },
       "export-openapi": {
         "executor": "nx:run-commands",
         "cache": false,

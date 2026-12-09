@@ -51,9 +51,7 @@ jobs:
       - run: pnpm c4:check
       - run: pnpm docs:check && pnpm docs:test
       - name: Verify tutorial examples and published artifacts
-        run: |
-          pnpm nx build cli
-          pnpm examples:verify
+        run: pnpm examples:verify
       - name: Verify the quickstart against its reference server
         run: pnpm example:commodity-rfp:accept
       - name: Read the Pages site path
