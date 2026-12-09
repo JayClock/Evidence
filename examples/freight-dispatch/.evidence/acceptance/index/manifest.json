@@ -16,7 +16,7 @@
     "id": "freight-dispatch",
     "name": "三方货运调度与托运履约",
     "version": "1.0.0",
-    "digest": "sha256:a50ce8935f132cde452239c2b86f06f26e4f6f3c31dc4c2d5a0c564367618f7c",
+    "digest": "sha256:5aac90e8c2c7be514c47d7442840349471a81a0e00604a0c7a91e0c6ac52cd35",
     "hypermediaFormat": "hal",
     "mediaType": "application/hal+json"
   },
@@ -193,7 +193,7 @@
         "requestRequestDispatch"
       ],
       "dependsOnDomainSeeds": false,
-      "digest": "sha256:08f7323378124b90d04dd2201decf52a6175c1f7b9bac82c4d69802bb0d7258b",
+      "digest": "sha256:6709a93be49d490e090cd18147d0d501e822e94fc6f4d1507bdd09eac44340a5",
       "file": ".evidence/acceptance/index/slices/confirmConfirmationDispatch.json"
     },
     {

@@ -1,5 +1,5 @@
 {
-  "description": "撮合服务商核对《撮合确认申请》，向托运方出具《平台撮合回执》。本次派车的流水号为 dispatch-381。",
+  "description": "撮合服务商响应《撮合确认申请》，确认司机接单，并将《平台撮合回执》回传给托运方。回执载明本次派车流水号 dispatch-381。",
   "summary": "waybill-fulfillment#matched",
   "value": {}
 }

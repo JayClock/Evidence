@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { readModelRoot } from '../../tests/support/modelRoot.js';
 import {
   buildFmCheckReport,
+  projectModelStories,
   projectStoryFacts,
   resolveStoryTraces,
 } from '../index.js';
@@ -23,6 +24,77 @@ const acceptanceModel = async (name: string) => {
 };
 
 describe('M1 trace to M2 story integration', () => {
+  it('keeps commodity-rfp business support in both narration modes without changing scene facts', async () => {
+    const { document, issues } = await readModelRoot(
+      fileURLToPath(
+        new URL(
+          '../../../../examples/commodity-rfp/.evidence/model',
+          import.meta.url,
+        ),
+      ),
+    );
+    expect(issues).toEqual([]);
+    const recorded = projectModelStories(document, {
+      strict: true,
+      allFlows: true,
+    }).projections;
+    const withoutNarration = {
+      ...document,
+      stories: document.stories.map((story) => ({
+        ...story,
+        steps: story.steps.map((step) => ({ ...step, narration: undefined })),
+      })),
+    };
+    const baseline = projectModelStories(withoutNarration, {
+      strict: true,
+      allFlows: true,
+    }).projections;
+    expect(recorded.map(({ flowId }) => flowId)).toEqual(
+      expect.arrayContaining(['direct-order', 'order-from-quotation']),
+    );
+    expect(
+      baseline.map(({ scenes }) =>
+        scenes.map(({ narrative, ...facts }) => ({
+          ...facts,
+          headline: narrative.headline,
+        })),
+      ),
+    ).toEqual(
+      recorded.map(({ scenes }) =>
+        scenes.map(({ narrative, ...facts }) => ({
+          ...facts,
+          headline: narrative.headline,
+        })),
+      ),
+    );
+    for (const [status, projections] of [
+      ['recorded', recorded],
+      ['baseline', baseline],
+    ] as const) {
+      for (const { flowId, scenes } of projections) {
+        const byStep = new Map(
+          scenes.map(({ stepId, narrative }) => [stepId, narrative]),
+        );
+        for (const [stepId, terms] of [
+          ['pay', ['快捷支付渠道', '《支付凭证》']],
+          ['deliver', ['仓储履约服务', '《发货单》']],
+          ['issued', ['税务开票服务', '《电子发票》', '《发票开具确认》']],
+        ] as const) {
+          const narration = byStep.get(stepId);
+          expect(narration?.status).toBe(status);
+          for (const term of terms) expect(narration?.prose).toContain(term);
+        }
+        if (flowId === 'order-from-quotation')
+          expect(byStep.get('quote')?.prose).toContain('12.50元');
+        expect(
+          scenes.map(({ narrative }) => narrative.prose).join('\n'),
+        ).not.toMatch(
+          /价格计算器|capability-output|plays_role|other_evidence|role\.(?:domain|evidence|context|third_party)|[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}/iu,
+        );
+      }
+    }
+  });
+
   it.each(['procurement', 'procurement-deposit'])(
     'projects %s with recorded narration and deterministic facts',
     async (name) => {
