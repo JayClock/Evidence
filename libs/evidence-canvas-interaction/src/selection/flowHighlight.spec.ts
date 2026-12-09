@@ -508,6 +508,121 @@ describe('applySimulationToFlowHighlight', () => {
     triggeredRuleCount: 1,
     forksByStep: new Map([[2, [fork]]]),
   };
+  it('highlights support and implementation dependencies only on their active step', () => {
+    const doc = model();
+    for (const [id, kind, contextRef] of [
+      ['calculator', 'domain', 'buyer'],
+      ['warehouse', 'context', 'bank'],
+      ['channel', 'context', 'buyer'],
+      ['receipt', 'evidence', 'buyer'],
+      ['tax', 'third_party', 'buyer'],
+      ['callback', 'third_party', 'buyer'],
+    ] as const) {
+      doc.entities.push({
+        type: 'entity',
+        category: 'role',
+        kind,
+        id,
+        key: id,
+        name: id,
+        label: id,
+        contextRef,
+      });
+    }
+    const request = doc.entities.find(({ id }) => id === 'request');
+    assert(request?.category === 'evidence');
+    request.kind = 'fulfillment_request';
+    link(doc, 'request', 'calculator');
+    link(doc, 'confirmation', 'receipt');
+    link(doc, 'channel', 'receipt', 'plays_role');
+    link(doc, 'bank.start', 'warehouse');
+    link(doc, 'bank.start', 'tax');
+    const support = doc.entities.find(({ id }) => id === 'bank.start');
+    assert(support?.category === 'evidence');
+    support.attributes = [
+      {
+        name: 'invoice_number',
+        label: '发票号码',
+        meaning: '开票结果',
+        source: {
+          kind: 'capability-output',
+          roleRef: 'tax',
+          operation: 'issue',
+          output: 'number',
+        },
+      },
+    ];
+    const confirmation = doc.entities.find(({ id }) => id === 'confirmation');
+    assert(confirmation?.category === 'evidence');
+    confirmation.kind = 'fulfillment_confirmation';
+    confirmation.callbackRoleRefs = ['callback'];
+    const flow = story(doc, 'main', ['request', 'confirmation', 'unlinked']);
+    flow.steps[1]!.actorRef = 'callback';
+    const base = highlight(doc, flow);
+    const at = (activeStep: number | null) =>
+      applySimulationToFlowHighlight(base, { ...simulation, activeStep });
+    const quote = at(1);
+    expect(quote.nodeOverlays.get('calculator')).toMatchObject({
+      participantRole: 'flow_member',
+      sequences: [],
+    });
+    expect(quote.edgeOverlays.get('request-calculator')).toMatchObject({
+      participantLink: 'context_link',
+      badges: [],
+    });
+
+    const active = at(2);
+    const nodes = ['bank.start', 'warehouse', 'channel', 'receipt', 'tax'];
+    const edges = [
+      'bank.start-confirmation',
+      'bank.start-warehouse',
+      'bank.start-tax',
+      'confirmation-receipt',
+    ];
+    for (const id of nodes)
+      expect(active.nodeOverlays.get(id)).toMatchObject({
+        participantRole: 'flow_member',
+        sequences: [],
+        fallbackSequences: [],
+      });
+    for (const id of edges)
+      expect(active.edgeOverlays.get(id)).toMatchObject({
+        participantLink: 'context_link',
+        badges: [],
+      });
+    expect(active.edgeOverlays.get('channel-receipt')).toMatchObject({
+      participantLink: 'roleify_link',
+      badges: [],
+    });
+    expect(active.nodeOverlays.get('callback')?.participantRole).toBe('actor');
+    expect(active.nodeOverlays.has('calculator')).toBe(false);
+    expect(active.edgeOverlays.has('request-calculator')).toBe(false);
+    expect(active.edgeOverlays.get('confirmation-request')).toMatchObject({
+      progressState: 'active',
+      badges: [{ sequence: 2 }],
+    });
+    for (const inactive of [at(3), at(null)]) {
+      for (const id of nodes) expect(inactive.nodeOverlays.has(id)).toBe(false);
+      for (const id of [...edges, 'channel-receipt'])
+        expect(inactive.edgeOverlays.has(id)).toBe(false);
+    }
+
+    const folded = highlight(doc, flow, 'bank');
+    const foldedActive = applySimulationToFlowHighlight(folded, simulation);
+    expect(
+      foldedActive.nodeOverlays.get('__collapsed_ctx:buyer:bank'),
+    ).toMatchObject({ participantRole: 'flow_member', sequences: [] });
+    const aggregateEdges = folded.stepParticipants
+      .get(2)!
+      .supportingEdgeIds.filter((id) => id.startsWith('__collapsed_edge:'));
+    expect(aggregateEdges).toHaveLength(2);
+    for (const id of aggregateEdges)
+      expect(foldedActive.edgeOverlays.get(id)).toMatchObject({
+        participantLink: 'context_link',
+        badges: [],
+      });
+  });
+
   it('keeps side roles and their links independent of document visits, progress and branches', () => {
     const doc = model();
     doc.entities.push(

@@ -1,7 +1,9 @@
-import type {
-  DomainGraph,
-  ResolvedStoryFixture,
-  ResolvedStoryStep,
+import {
+  collectStepSupportingContext,
+  type DomainGraph,
+  type ResolvedStoryFixture,
+  type ResolvedStoryStep,
+  type StepSupportingContext,
 } from '@evidence/model-core';
 import {
   isContextEntity,
@@ -26,6 +28,9 @@ export interface FlowStepParticipant {
   readonly linkEdgeIds: readonly string[];
   readonly partyLinkEdgeIds: readonly string[];
   readonly roleifyEdgeIds: readonly string[];
+  readonly supportingNodeIds: readonly string[];
+  readonly supportingEdgeIds: readonly string[];
+  readonly supportingRoleifyEdgeIds: readonly string[];
 }
 
 /** Resolve original endpoints before translating them to visible cards and aggregate edges. */
@@ -169,6 +174,55 @@ export function collectFlowParticipants(
       }
     }
   }
+  const supportParticipants = (
+    support: StepSupportingContext,
+    workObjectRef: string,
+    context?: string,
+  ) => {
+    const nodes = new Set<string>();
+    const edges = new Set<string>();
+    const roleifyEdges = new Set<string>();
+    const addEdges = (ids: readonly string[], into = edges) => {
+      for (const id of ids) {
+        const edge = visibleEdges.get(id);
+        if (edge) into.add(edge.relationshipId);
+      }
+    };
+    const add = (
+      { entity, edgeIds }: { entity: EntityAST; edgeIds: readonly string[] },
+      into = edges,
+    ) => {
+      const node = visibleNode(entity.id, context);
+      if (node) nodes.add(node);
+      addEdges(edgeIds, into);
+    };
+    for (const evidence of support.supportingEvidences) {
+      add(evidence);
+      for (const source of evidence.sources) add(source);
+    }
+    for (const socket of support.referencedEvidenceRoles) {
+      add(socket);
+      // Concrete story receipts are matched to their occurrence by the numbered route and bridges.
+      for (const provider of socket.providers)
+        if (provider.entity.category === 'role') add(provider, roleifyEdges);
+    }
+    for (const link of support.thirdPartyCollaborations) add(link);
+    for (const link of support.domainRoleDependencies) add(link);
+    const played = new Set(support.playedEvidenceRoles.map(({ id }) => id));
+    addEdges(
+      graph
+        .outgoing(workObjectRef)
+        .flatMap(({ kind, targetRef, id }) =>
+          kind === 'plays_role' && played.has(targetRef) ? [id] : [],
+        ),
+      roleifyEdges,
+    );
+    return {
+      supportingNodeIds: [...nodes],
+      supportingEdgeIds: [...edges],
+      supportingRoleifyEdgeIds: [...roleifyEdges],
+    };
+  };
   const actorNodeIds = new Set<string>();
   const stepParticipants = new Map<number, FlowStepParticipant>();
   for (const step of steps) {
@@ -188,11 +242,11 @@ export function collectFlowParticipants(
         parties.flatMap((party) => visibleNode(party.id, context) ?? []),
       ),
     ];
-    const playedRoles = graph.playedEvidenceRolesOf(step.workObjectRef);
+    const support = collectStepSupportingContext(graph, step.workObjectRef);
     const bridge = bridges.get(step.sequence);
     const socketIds = new Set([
       ...(bridge?.socketIds ?? []),
-      ...playedRoles.map((role) => role.id),
+      ...support.playedEvidenceRoles.map((role) => role.id),
     ]);
     const playedRoleNodeIds = [
       ...new Set(
@@ -234,6 +288,7 @@ export function collectFlowParticipants(
       linkEdgeIds: [...linkEdgeIds],
       partyLinkEdgeIds: [...partyLinkEdgeIds],
       roleifyEdgeIds: [...(bridge?.edgeIds ?? [])],
+      ...supportParticipants(support, step.workObjectRef, context),
     });
   }
   return { actorNodeIds, stepParticipants, contextNodeIds, contextLinkEdgeIds };

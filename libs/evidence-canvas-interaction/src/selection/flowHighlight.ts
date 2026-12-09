@@ -610,6 +610,7 @@ export function applySimulationToFlowHighlight(
   };
   for (const id of base.actorNodeIds) markRole(id, 'flow_member');
   if (step && participant) {
+    for (const id of participant.supportingNodeIds) markRole(id, 'flow_member');
     for (const id of participant.playedRoleNodeIds) markRole(id, 'flow_member');
     for (const id of participant.partyNodeIds) markRole(id, 'party');
     markRole(participant.recipientNodeId, 'recipient');
@@ -627,6 +628,11 @@ export function applySimulationToFlowHighlight(
       };
       edges.set(id, { ...edge, participantLink });
     };
+    // Folded support links can share an edge with a numbered route. Keep the route's styling.
+    for (const id of participant.supportingEdgeIds)
+      if (!edges.get(id)?.badges.length) markLink(id, 'context_link');
+    for (const id of participant.supportingRoleifyEdgeIds)
+      if (!edges.get(id)?.badges.length) markLink(id, 'roleify_link');
     for (const id of participant.linkEdgeIds)
       markLink(
         id,
