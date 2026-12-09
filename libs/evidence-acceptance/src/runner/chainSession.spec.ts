@@ -39,6 +39,7 @@ describe('chain session', () => {
     try {
       const [first, second] = session.snapshot().steps;
       expect(first!.url).toBeDefined();
+      expect(second!.dependencies).toContain(first!.ref);
       expect(second!.url).toBeUndefined();
       await expect(session.invoke({ stepRef: second!.ref })).rejects.toThrow(
         'navigation',

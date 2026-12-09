@@ -720,6 +720,7 @@ describe('EditorScreen', () => {
           path: '/requests',
           url: receipt.url,
           navigation: { kind: 'entry', path: '/requests' },
+          dependencies: [],
           callback: false,
           inputs: {},
           variables: {},
@@ -799,6 +800,206 @@ describe('EditorScreen', () => {
     );
     expect(screen.queryByRole('region', { name: '链式联调' })).toBeNull();
   });
+
+  it.each([
+    { entry: 'canvas', outcome: 'passed' },
+    { entry: 'drawer', outcome: 'failed' },
+    { entry: 'drawer', outcome: 'missing link' },
+  ])(
+    'runs a locked step from the $entry and handles $outcome',
+    async ({ entry, outcome }) => {
+      const document = createDesktopStoryFixture();
+      const api = readyProject(document);
+      vi.spyOn(api.projects, 'deliveryLivePreview').mockImplementation(
+        async (input) => ({
+          success: true,
+          analysis: await livePreviewOf(input),
+        }),
+      );
+      const story = document.stories[0]!;
+      const [contract, request, confirmation] = story.steps;
+      const alternateRole = request!.actorRef;
+      const origin = 'http://stub.evidence.invalid';
+      const makeStep = (
+        modelStep: (typeof story.steps)[number],
+        path: string,
+        overrides: Partial<ChainSnapshot['steps'][number]> = {},
+      ): ChainSnapshot['steps'][number] => ({
+        ref: `${story.id}#${modelStep.id}`,
+        routeId: `route.${modelStep.workObjectRef}`,
+        entityId: modelStep.workObjectRef,
+        roleRef: modelStep.actorRef,
+        allowedRoles: [{ ref: modelStep.actorRef, label: '默认角色' }],
+        method: 'POST',
+        path,
+        url: `${origin}${path}`,
+        navigation: { kind: 'entry', path },
+        dependencies: [],
+        callback: false,
+        inputs: {},
+        variables: {},
+        caseIds: [],
+        receipt: undefined,
+        ...overrides,
+      });
+      const root = makeStep(contract!, '/contracts', {
+        dependencies: ['seed'],
+      });
+      const audit = makeStep(contract!, '/audit', { ref: `${story.id}#audit` });
+      const unrelated = makeStep(contract!, '/unrelated', {
+        ref: `${story.id}#unrelated`,
+      });
+      const upstream = makeStep(request!, '/requests', {
+        dependencies: [root.ref],
+        navigation: {
+          kind: 'follow-hal',
+          fromStepRef: root.ref,
+          rel: 'request',
+        },
+      });
+      const target = makeStep(confirmation!, '/confirmations', {
+        allowedRoles: [
+          { ref: confirmation!.actorRef, label: '默认角色' },
+          { ref: alternateRole, label: '备选角色' },
+        ],
+        dependencies: [audit.ref, upstream.ref],
+        navigation: {
+          kind: 'follow-hal',
+          fromStepRef: upstream.ref,
+          rel: 'confirm',
+        },
+        url: undefined,
+      });
+      const later = makeStep(confirmation!, '/later', {
+        ref: `${story.id}#later`,
+        dependencies: [target.ref],
+        navigation: { kind: 'follow-location', fromStepRef: target.ref },
+        url: undefined,
+      });
+      const receiptOf = (step: typeof root, passed = true): CallReceipt => ({
+        id: step.ref,
+        flow: story.id,
+        tier: 'happy',
+        name: step.ref,
+        method: step.method,
+        url: `${origin}${step.path}`,
+        status: passed ? 201 : 500,
+        expectedStatus: 201,
+        passed,
+        skipped: false,
+        errored: false,
+        durationMs: 5,
+        assertions: [],
+        captures: {},
+        navigation: [],
+        body: undefined,
+      });
+      let snapshot: ChainSnapshot = {
+        flowId: story.id,
+        steps: [
+          { ...root, receipt: receiptOf(root) },
+          audit,
+          unrelated,
+          upstream,
+          target,
+          later,
+        ],
+        caseReceipts: {},
+      };
+      api.chainDebug.startSession = vi.fn(async () => snapshot);
+      api.chainDebug.stopSession = vi.fn(async () => undefined);
+      const invoke = vi.fn<typeof api.chainDebug.invoke>(
+        async ({ stepRef }) => {
+          const invoked = snapshot.steps.find(({ ref }) => stepRef === ref)!;
+          expect(invoked.url).toBeDefined();
+          const receipt = receiptOf(
+            invoked,
+            stepRef !== upstream.ref || outcome !== 'failed',
+          );
+          snapshot = {
+            ...snapshot,
+            steps: snapshot.steps.map((step) => {
+              if (step.ref === stepRef) return { ...step, receipt };
+              if (
+                stepRef === upstream.ref &&
+                step.ref === target.ref &&
+                outcome === 'passed'
+              )
+                return { ...step, url: `${origin}${step.path}` };
+              return step;
+            }),
+          };
+          return { receipt, snapshot };
+        },
+      );
+      api.chainDebug.invoke = invoke;
+      const { container } = render(
+        <EditorScreen rootPath="/models/procurement" />,
+      );
+      await readyCanvas();
+      fireEvent.keyDown(window, { key: 'D', shiftKey: true });
+      const canvas = within(
+        container.querySelector<HTMLElement>(
+          '[data-region="canvas-viewport"]',
+        )!,
+      );
+      const drawer = within(screen.getByRole('region', { name: '链式联调' }));
+      const lockedRun = await canvas.findByRole('button', {
+        name: '▶ 运行至此',
+      });
+      if (entry === 'drawer') {
+        fireEvent.click(
+          canvas.getByRole('button', { name: '交付确认（履约确认）' }),
+        );
+        expect(drawer.getByText(/等待上游链接/)).toBeVisible();
+      }
+      const run =
+        entry === 'canvas'
+          ? lockedRun
+          : drawer.getByRole('button', { name: '▶ 运行至此' });
+      expect(run).toBeEnabled();
+      fireEvent.click(run);
+
+      const invokedRefs = () =>
+        invoke.mock.calls.map(([{ stepRef }]) => stepRef);
+      if (outcome === 'passed') {
+        expect(await drawer.findByText('201 · 5 ms')).toBeVisible();
+        expect(invokedRefs()).toEqual([audit.ref, upstream.ref, target.ref]);
+        chooseOption(
+          drawer.getByRole('combobox', { name: '调用身份' }),
+          '备选角色',
+        );
+        fireEvent.click(drawer.getByRole('button', { name: '↻ 重跑' }));
+        await waitFor(() =>
+          expect(drawer.getByRole('button', { name: '↻ 重跑' })).toBeEnabled(),
+        );
+        expect(invokedRefs()).toEqual([
+          audit.ref,
+          upstream.ref,
+          target.ref,
+          target.ref,
+        ]);
+        expect(invoke).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            stepRef: target.ref,
+            roleRef: alternateRole,
+          }),
+        );
+      } else {
+        if (outcome === 'failed') {
+          expect(await drawer.findByText('500 · 5 ms')).toBeVisible();
+          expect(drawer.getByLabelText('请求 URL')).toHaveTextContent(
+            '/requests',
+          );
+        } else {
+          expect(await drawer.findByRole('alert')).toHaveTextContent(
+            `${target.ref}：未发现可用的上游链接`,
+          );
+        }
+        expect(invokedRefs()).toEqual([audit.ref, upstream.ref]);
+      }
+    },
+  );
 
   it('explains a missing project path instead of rendering an empty canvas', async () => {
     installDesktopApi();

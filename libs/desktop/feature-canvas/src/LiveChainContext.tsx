@@ -23,6 +23,19 @@ import type {
 
 type ChainStep = ChainSnapshot['steps'][number];
 type Invocation = Omit<Parameters<EvidenceChainDebugApi['invoke']>[0], 'id'>;
+
+function stepsThrough(steps: readonly ChainStep[], targetRef: string) {
+  const required = new Set([targetRef]);
+  // Walk the compiled topological order backwards to collect only ancestors.
+  for (const step of [...steps].reverse()) {
+    if (!required.has(step.ref)) continue;
+    for (const ref of step.dependencies) required.add(ref);
+    if (step.navigation.kind !== 'entry')
+      required.add(step.navigation.fromStepRef);
+  }
+  // Domain seeds may be dependencies, but are not invocable steps.
+  return steps.filter((step) => required.has(step.ref));
+}
 interface PendingSession {
   id: string;
   input: Omit<ChainStartInput, 'id'>;
@@ -43,6 +56,7 @@ export interface LiveChainValue {
   focusStep: (ref: string, entityId: string) => void;
   stepOf: (entityId: string, preferredRef?: string) => ChainStep | undefined;
   invoke: (commands: readonly Invocation[]) => void;
+  runTo: (stepRef: string, roleRef?: string) => void;
   setRole: (ref: string, roleRef: string) => void;
 }
 
@@ -57,6 +71,7 @@ const LiveChainContext = createContext<LiveChainValue>({
   focusStep: noop,
   stepOf: noop,
   invoke: noop,
+  runTo: noop,
   setRole: noop,
 });
 const message = (error: unknown) =>
@@ -202,6 +217,40 @@ export function LiveChainProvider({
     [focusEntity],
   );
 
+  const runTo = useCallback(
+    (targetRef: string, targetRole?: string) =>
+      run(async (session, update) => {
+        for (const { ref } of stepsThrough(
+          session.snapshot?.steps ?? [],
+          targetRef,
+        )) {
+          if (!session.active) return;
+          const step = session.snapshot?.steps.find((item) => item.ref === ref);
+          if (!step || (ref !== targetRef && step.receipt?.passed)) continue;
+          const roleRef =
+            (ref === targetRef ? targetRole : undefined) ??
+            session.roles.get(ref);
+          try {
+            if (!step.url) throw new Error(`${ref}：未发现可用的上游链接。`);
+            const result = await api.invoke({
+              id: session.id,
+              stepRef: ref,
+              ...(roleRef && { roleRef }),
+            });
+            if (!session.active) return;
+            update(result.snapshot);
+            if (result.receipt.passed) continue;
+          } catch (error) {
+            if (session.active) focusStep(ref, step.entityId);
+            throw error;
+          }
+          focusStep(ref, step.entityId);
+          return;
+        }
+      }),
+    [api, focusStep, run],
+  );
+
   const snapshot = input && view?.input === input ? view.snapshot : undefined;
   const busy = !!input && (view?.input !== input || view.busy);
   const error = input && view?.input === input ? view.error : undefined;
@@ -215,8 +264,8 @@ export function LiveChainProvider({
         (step) => step.entityId === entityId,
       );
       return (
-        steps?.find((step) => step.ref === preferredRef) ??
         steps?.find((step) => step.ref === focusedStep) ??
+        steps?.find((step) => step.ref === preferredRef) ??
         steps?.find((step) => step.url && !step.receipt?.passed) ??
         steps?.[0]
       );
@@ -236,6 +285,7 @@ export function LiveChainProvider({
       focusStep,
       stepOf,
       invoke,
+      runTo,
       setRole,
     }),
     [
@@ -249,6 +299,7 @@ export function LiveChainProvider({
       focusStep,
       stepOf,
       invoke,
+      runTo,
       setRole,
     ],
   );
@@ -261,4 +312,5 @@ export function LiveChainProvider({
 
 export const useLiveChain = () => useContext(LiveChainContext);
 
-export const chainRunLabel = (rerun: boolean) => (rerun ? '↻ 重跑' : '▶ 运行');
+export const chainRunLabel = (step: ChainStep) =>
+  !step.url ? '▶ 运行至此' : step.receipt ? '↻ 重跑' : '▶ 运行';

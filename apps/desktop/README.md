@@ -80,9 +80,11 @@ the local installer, version preview and GitHub release commands.
   playback. Returning to the canvas restores the selected step.
 - Switch to **工程视角** from the canvas toolbar or press **Shift+D**. Select
   a story in the right rail, or use **在工程视角原位联调** from a story step in the
-  delivery hub. Run a node on the canvas or in the drawer. Dependent commands stay locked
-  until the upstream response provides a matching HAL link; enable optional
-  routes in the delivery hub when they are needed for navigation. **正向请求**
+  delivery hub. Use **运行至此** on a downstream node or in its drawer to run
+  just the unpassed prerequisites and stop after that node. If a prerequisite
+  fails, the drawer shows its receipt and no further steps run. Requests still
+  need matching HAL links or Location headers; enable optional routes in the
+  delivery hub when they are needed for navigation. **正向请求**
   shows the allowed roles, captures and OpenAPI checks. **负向用例** runs the
   compiled rule counterexamples and derived checks with a separate prerequisite
   replay. The business lens and local story simulation have not changed.

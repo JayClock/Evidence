@@ -166,10 +166,10 @@ function StepTabs({
           <Button
             size="xs"
             className="shrink-0"
-            disabled={!step.url || chain.busy}
-            onClick={() => chain.invoke([{ stepRef: step.ref, roleRef: role }])}
+            disabled={chain.busy}
+            onClick={() => chain.runTo(step.ref, role)}
           >
-            {chainRunLabel(!!step.receipt)}
+            {chainRunLabel(step)}
           </Button>
         </div>
         {step.url ? (
@@ -178,7 +178,7 @@ function StepTabs({
           </code>
         ) : (
           <p className="text-muted-foreground">
-            未到达：等待上游返回可用的链接。
+            等待上游链接：「运行至此」会自动执行前置步骤以获取链接。
           </p>
         )}
         {relation && (

@@ -605,20 +605,18 @@ export const NodeCard = ({
             {runReceipt ? ` · ${runReceipt.durationMs} ms` : ''}
             {capturedId ? ` · ${capturedId}` : ''}
           </span>
-          {step.url && (
-            <Button
-              size="xs"
-              variant={step.receipt ? 'outline' : 'default'}
-              disabled={chain.busy}
-              onClick={(event) => {
-                event.stopPropagation();
-                chain.focusStep(step.ref, step.entityId);
-                chain.invoke([{ stepRef: step.ref }]);
-              }}
-            >
-              {chainRunLabel(!!step.receipt)}
-            </Button>
-          )}
+          <Button
+            size="xs"
+            variant={step.receipt || !step.url ? 'outline' : 'default'}
+            disabled={chain.busy}
+            onClick={(event) => {
+              event.stopPropagation();
+              chain.focusStep(step.ref, step.entityId);
+              chain.runTo(step.ref);
+            }}
+          >
+            {chainRunLabel(step)}
+          </Button>
         </div>
       )}
       {sequenceBadge && (

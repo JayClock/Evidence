@@ -197,6 +197,7 @@ export async function startChainSession(
         path: step.route.path,
         url: active.executor.address(step),
         navigation: step.navigation,
+        dependencies: step.dependencies,
         roleRef: roleOverrides.get(step.ref) ?? step.actingRoleRef,
         allowedRoles: rolesOf(step).map((ref) => ({
           ref,
